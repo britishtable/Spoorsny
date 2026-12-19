@@ -1,0 +1,8 @@
+[
+  {
+    "id": "read-from-anywhere",
+    "allowed": { "origins": ["*"], "methods": ["GET", "HEAD"], "headers": ["range", "if-match"] },
+    "exposeHeaders": ["ETag", "Content-Range", "Content-Length", "Accept-Ranges"],
+    "maxAgeSeconds": 86400
+  }
+]

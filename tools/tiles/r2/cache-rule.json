@@ -1,0 +1,16 @@
+[
+  {
+    "description": "Map tiles: keep found files a year, never keep an error",
+    "expression": "(http.host eq \"tiles.spoorsny.app\")",
+    "action": "set_cache_settings",
+    "action_parameters": {
+      "cache": true,
+      "edge_ttl": {
+        "mode": "override_origin",
+        "default": 31536000,
+        "status_code_ttl": [{ "status_code_range": { "from": 400, "to": 599 }, "value": -1 }]
+      },
+      "origin_range_requests": { "mode": "on" }
+    }
+  }
+]

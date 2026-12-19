@@ -6,6 +6,10 @@
   "scripts": {
     "build:data": "tsx scripts/transform.ts",
     "tiles:manifest": "node scripts/tile-manifest.mjs",
+    "tiles:list": "node scripts/tile-manifest.mjs list",
+    "tiles:verify": "node scripts/tile-files.mjs",
+    "tiles:check": "node scripts/tile-files.mjs remote",
+    "tiles:publish": "node scripts/publish-tiles.mjs",
     "copy:maplibre": "node scripts/copy-maplibre-worker.mjs",
     "build:native": "node scripts/build-native.mjs",
     "android": "node scripts/android.mjs",

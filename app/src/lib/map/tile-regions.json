@@ -1,0 +1,124 @@
+{
+ "regions": [
+  {
+   "id": "cape-town",
+   "bytes": 7848882,
+   "version": "b9bac53ebb33de8e",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 3575678,
+     "sha256": "1141c49ba589dc1c08f349c619e79fee088371fb4ea71bd1f717c1889e385f4c"
+    },
+    {
+     "name": "contours",
+     "bytes": 1130596,
+     "sha256": "a6c168c47eea12003e2931821d9cc779b233be67a2e33b69c7477b47e2e43b67"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 2160400,
+     "sha256": "778ea8a1cb3f90fd98310a1522999a616d66aadab0107274a3b4248f911774c4"
+    },
+    {
+     "name": "terrain",
+     "bytes": 982208,
+     "sha256": "1dc7feffcee78da696213aa8941f569ac5b3a2b6e3bc8de0f72d0f61d6bde73d"
+    }
+   ]
+  },
+  {
+   "id": "hex-river",
+   "bytes": 53415987,
+   "version": "a64fcb5907b03aab",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 5953529,
+     "sha256": "73841960794b26b49440002caacdb245ddfab4ba5bd97ac7f4d117dc77b6070d"
+    },
+    {
+     "name": "contours",
+     "bytes": 16284920,
+     "sha256": "0bb206411c46375a40157a90c4dcf293ccb84758763b079496074c188a73fd1a"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 20537570,
+     "sha256": "29f9e8eaccb5b5c3456aa01f9632c7a5cdfb0fc8449c94fbfdada7b410d476f0"
+    },
+    {
+     "name": "terrain",
+     "bytes": 10639968,
+     "sha256": "ae5aa43a8a590fe1915c66338fa44263f138e6ac12d944ad3dbe1a45a626a74c"
+    }
+   ]
+  },
+  {
+   "id": "cape-winelands",
+   "bytes": 41835796,
+   "version": "f83c50d7b6ccee72",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 10679475,
+     "sha256": "3b7e4608d3b7ba2dd799e1f69baafd8c99805d2844e8a8d410ebfdc2f117257b"
+    },
+    {
+     "name": "contours",
+     "bytes": 10755527,
+     "sha256": "5208c6b08ee07c2347e69e08ca0ed58c348c5145f02778a55c88e61a4eee391d"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 13360595,
+     "sha256": "3119050ecf21e8ae19b90b9020628faa4fe7a7e3fac9b94426bdabacb11e6039"
+    },
+    {
+     "name": "terrain",
+     "bytes": 7040199,
+     "sha256": "f1025e7993860991eef95322ea954218849ffe5b9a3ca9046faf9a58e0da8914"
+    }
+   ]
+  },
+  {
+   "id": "cederberg",
+   "bytes": 27836307,
+   "version": "ffcc5d864d4385c3",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 1343777,
+     "sha256": "89586dbc00d7b321ccfa673fbe508267b7c3a0ba0ac335c813b7aae1177e2761"
+    },
+    {
+     "name": "contours",
+     "bytes": 9904098,
+     "sha256": "ee4654f3748ad2835d91a1e3ea4b54f523a6503f4ca5b2defcf43bd12da0431a"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 10358329,
+     "sha256": "d6afffa82b3ca4fe3345022d340122de8bcc42781f843ccf29a3558c84032753"
+    },
+    {
+     "name": "terrain",
+     "bytes": 6230103,
+     "sha256": "0c6db9d9281b2f79c84b7170f316adc7520f435b6151e632f76b5d64bd5b3707"
+    }
+   ]
+  }
+ ],
+ "country": [
+  {
+   "name": "backdrop",
+   "bytes": 4263872,
+   "sha256": "ac4f27b7ac9c9bc7d3ef032b5699ddeaa54ccd8fa99f540fa962e0205d29470e"
+  },
+  {
+   "name": "backdrop-relief",
+   "bytes": 9299565,
+   "sha256": "12c5912615746e0c4dc14a95799508a2422702619204d8e270a57d61cc60a094"
+  }
+ ]
+}
