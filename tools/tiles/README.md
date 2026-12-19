@@ -149,13 +149,18 @@ own attribution belongs in the style's attribution string too.
 | 2026-12-14 | cape-town | 5,953,492 B (~5.7 MB) | 1,114,448 B (~1.1 MB) | 2,121,908 B (~2.0 MB) | 8.8 MB (+ terrain 0.9 MB) | release asset `tiles-cape-town-v2` |
 | 2026-12-14 | hex-river | 8,271,140 B (~7.9 MB) | 16,284,920 B (~15.5 MB) | 20,537,570 B (~19.6 MB) | 43.0 MB (+ terrain 10.1 MB) | release asset `tiles-hex-river-v2` |
 
-Rebuilding: run the build scripts for the region, then upload the new archives. From
-2026-12-14 the archives with the landmark categories are `tiles-<region>-v2`; the website
-stays on `tiles-cape-town-v1` until its style knows the new kinds. To move a deploy, change `TILES_TAG` in
-`.github/workflows/deploy.yml`. That variable also gates the `fonts.tar.gz` fetch (same
-workflow, same tag), so **a new tiles release must carry `fonts.tar.gz` alongside the
-`.pmtiles` files** — omitting it fails CI, since the deploy step downloads glyphs from
-that release too.
+Publishing a rebuilt map, in this order:
+
+1. Run the build scripts and copy the archives to `app/static/tiles/`.
+2. Upload them to their GitHub release (`tiles-<region>-v2`, `tiles-backdrop-v1`): the master copies,
+   and what the deploy's browser tests read.
+3. In `app/`: `npm run tiles:list` rewrites `src/lib/map/tile-regions.json`, then `npm run tiles:publish`
+   uploads what is new to `tiles.spoorsny.app` (Cloudflare R2, see `r2/README.md`).
+4. Commit the list and push. The deploy stops if a release or `tiles.spoorsny.app` does not match it.
+
+Going back to an earlier map is a revert of the list, with the release's archives put back to match: old
+files are never deleted from `tiles.spoorsny.app`. A new region also needs its id in `REGIONS` in
+`.github/workflows/deploy.yml`. The fonts come from the `tiles-cape-town-v2` release (`fonts.tar.gz`).
 
 Contours dominate the province-wide total — the 20 m interval over mountainous terrain was
 the cost there. At regional scale, trails dominate instead; hillshade is the one raster

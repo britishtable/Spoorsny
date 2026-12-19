@@ -8,12 +8,13 @@ map tiles in `app/static/`. `npm run android` stops and says so when something i
 ## Maps are not inside the app
 
 The app carries routes and write-ups but no maps, which keeps it near 11 MB. With signal it reads each
-region's map from `https://spoorsny.app/tiles/`. A hiker downloads the regions they want under
+region's map from `https://tiles.spoorsny.app`. A hiker downloads the regions they want under
 Settings, Downloaded maps; those are kept in the app's own storage and work with no signal. The
-build still needs the tiles in `app/static/tiles/`, only to write `data/tile-regions.json`, the list
-of each region's files, sizes and version (`npm run tiles:manifest`). The site publishes the same
-list, and a downloaded region whose version differs from the site's is offered an update. A region
-must therefore be on the site before an app that lists it is released.
+app's addresses come from `src/lib/map/tile-regions.json`, the committed list of every map file. The
+site publishes the same list, and a downloaded region whose version differs from the site's is offered
+an update. Without a download, the app shows the map versions it was built with. Of the maps, the build
+needs only the two country ones in `app/static/tiles/`, which go inside the app. Maps must be published
+(`npm run tiles:publish`) before an app that lists them is released.
 
 ## The signing key
 
