@@ -63,7 +63,8 @@
   <p>These receive a request from your device, which includes your internet address, as any website
     does. None is told who you are.</p>
   <ul>
-    <li><strong>GitHub</strong> hosts the website and the map downloads.</li>
+    <li><strong>GitHub</strong> hosts the website and the satellite download.</li>
+    <li><strong>Cloudflare</strong> hosts the maps, at tiles.spoorsny.app.</li>
     <li><strong>Open-Meteo</strong> supplies the mountain forecast. It is asked for the middle of the
       region you are viewing, not for your position.</li>
     <li><strong>Esri</strong> supplies satellite imagery, only while that layer is switched on.</li>

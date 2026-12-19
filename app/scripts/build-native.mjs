@@ -29,7 +29,7 @@ if (missing.length > 0) {
 
 run(process.execPath, [resolve(app, 'node_modules/vite/bin/vite.js'), 'build'], nativeEnv(process.env));
 
-// The app carries no region's map: it reads them from the site, or from the regions its user
+// The app carries no region's map: it reads them from tiles.spoorsny.app, or the regions its user
 // downloaded (src/lib/map/region-packs.ts). Vite copies all of static/, so they are taken
 // out. The sparse map of the country stays: with it there is always a map.
 keepOnlyBackdrop(resolve(app, 'build-native', 'tiles'));

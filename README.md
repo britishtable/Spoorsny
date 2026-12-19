@@ -5,7 +5,7 @@ Every niche route, written up by people who've walked it, on a map built to work
 
 > **Status:** in active development. The early web preview is live at
 > **[spoorsny.app](https://spoorsny.app/)**: the 133 routes around
-> Cape Town (184 catalogued across the Western Cape). The Android app reads its maps from the site and keeps the regions its user downloads for use with no signal. Accounts and the iOS build are in progress for Release 1.
+> Cape Town (184 catalogued across the Western Cape). The site and the Android app read their maps from tiles.spoorsny.app (Cloudflare R2), and the app keeps the regions its user downloads for use with no signal. Accounts and the iOS build are in progress for Release 1.
 
 <p align="center">
   <img src="docs/images/route.png" width="100%" alt="Little Lion's Head on the contour map, with grade, time, height gain and route notes" />

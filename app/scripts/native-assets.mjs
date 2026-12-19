@@ -1,7 +1,7 @@
 // What the native build needs on disk before it starts. Fonts and route data are
 // gitignored, so a missing one would not fail the build: the app would install
 // fine and be broken the first time it is offline. The regions' maps are not in
-// the app: it reads them from the site, or from regions the hiker downloaded. The
+// the app: it reads them from tiles.spoorsny.app, or from regions the hiker downloaded. The
 // sparse map of the country is, so there is always a map.
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
