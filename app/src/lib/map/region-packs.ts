@@ -1,12 +1,12 @@
 import { derived, writable, type Readable } from 'svelte/store';
 import type { PackFs } from './packs';
-import { parseManifest, tileFileUrl, type TileManifest, type TileRegion } from './tile-manifest';
+import { parseManifest, tileDownloadUrl, tileFileUrl, type TileManifest, type TileRegion } from './tile-manifest';
 import { registerArchive, unregisterArchive } from './tiles';
 
 /**
  * A region's map, kept on the phone by the hiker's choice.
  *
- * The app carries no maps: it reads each region's four archives from the site. A downloaded
+ * The app carries no maps: it reads each region's four archives from tiles.spoorsny.app. A downloaded
  * region is those four files in the app's own storage, registered under the same addresses,
  * so the map reads the phone's copy and works with no signal. Nothing here downloads by
  * itself. A region is on the phone only when all four files are whole and the finishing note
@@ -223,7 +223,7 @@ export async function downloadRegionPack(regionId: string): Promise<void> {
     let done = 0;
     for (const f of region.files) {
       const path = fileOf(fresh, f.name);
-      await fs.download(tileFileUrl(f.name, regionId), path, (p) =>
+      await fs.download(tileDownloadUrl(f, regionId), path, (p) =>
         set(regionId, {
           status: 'downloading',
           progress: Math.max(0, Math.min(1, (done + Math.max(0, Math.min(1, p)) * f.bytes) / region.bytes)),

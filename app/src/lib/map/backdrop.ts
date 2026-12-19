@@ -1,4 +1,4 @@
-import type { GeoJSONSourceSpecification, LayerSpecification, SourceSpecification } from 'maplibre-gl';
+import type { GeoJSONSourceSpecification, LayerSpecification } from 'maplibre-gl';
 import { REGIONS, regionContaining, type Region } from './region';
 
 /**
@@ -30,38 +30,8 @@ export const REGION_FROM_ZOOM = 9;
  */
 export const REGION_RELIEF_OPACITY = [9, 0.06, 11, 0.11, 13, 0.22, 14, 0.09, 15, 0.02];
 
-/** The two archives, each one file for the whole country: `<name>-za.pmtiles`. */
-export const BACKDROP_ARCHIVES = ['backdrop', 'backdrop-relief'] as const;
-
-/**
- * Where a backdrop archive lives. The same on the website and in the Android app, which
- * carries both files inside itself (unlike a region's, which it reads from the site).
- */
-export const backdropArchiveUrl = (name: (typeof BACKDROP_ARCHIVES)[number], base: string) =>
-  `${base}/tiles/${name}-za.pmtiles`;
-
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const PAPER = '#f4f1ea';
 const FONT = ['Open Sans Regular'];
-
-export function backdropSources(base: string): Record<string, SourceSpecification> {
-  return {
-    backdrop: {
-      type: 'vector',
-      url: `pmtiles://${backdropArchiveUrl('backdrop', base)}`,
-      // Built zoom 0-9: past it MapLibre draws the zoom-9 tiles larger.
-      maxzoom: 9,
-      attribution: ATTRIBUTION
-    },
-    'backdrop-relief': {
-      type: 'raster',
-      url: `pmtiles://${backdropArchiveUrl('backdrop-relief', base)}`,
-      tileSize: 256,
-      maxzoom: 8,
-      attribution: ATTRIBUTION
-    }
-  };
-}
 
 /** A region's box as a closed ring, south-west first. */
 const ring = (r: Region): [number, number][] => {

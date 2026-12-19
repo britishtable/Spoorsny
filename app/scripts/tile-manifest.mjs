@@ -13,7 +13,7 @@ import { LIST_PATH, sha256, TILES_DIR } from './tile-files.mjs';
 
 /** The same four, in the same order, as TILE_ARCHIVES in src/lib/map/style.ts. */
 export const TILE_NAMES = ['trails', 'contours', 'hillshade', 'terrain'];
-/** The same two, in the same order, as BACKDROP_ARCHIVES in src/lib/map/backdrop.ts. */
+/** The same two, in the same order, as BACKDROP_ARCHIVES in src/lib/map/backdrop-archives.ts. */
 export const COUNTRY_NAMES = ['backdrop', 'backdrop-relief'];
 
 /**

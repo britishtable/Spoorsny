@@ -4,7 +4,7 @@ import { NATIVE } from '$lib/native/flag';
 import { WholeFileSource } from '$lib/native/tile-source';
 import { tileArchiveUrl, TILE_ARCHIVES } from './style';
 import { regionById } from './region';
-import { BACKDROP_ARCHIVES, backdropArchiveUrl } from './backdrop';
+import { BACKDROP_ARCHIVES, backdropArchiveUrl } from './backdrop-archives';
 
 /**
  * The pmtiles:// protocol for a map. On the web it is the plain Protocol, reading the site's

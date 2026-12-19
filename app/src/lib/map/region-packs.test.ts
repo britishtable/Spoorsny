@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import type { PackFs } from './packs';
-import type { TileManifest } from './tile-manifest';
+import { tileFileUrl, type TileManifest } from './tile-manifest';
 
 const registerArchive = vi.fn();
 const unregisterArchive = vi.fn();
@@ -20,7 +20,7 @@ const manifestOf = (version: string, sizes = [10, 20, 30, 40]): TileManifest => 
 });
 const V1 = manifestOf('1111111111111111');
 const V2 = manifestOf('2222222222222222', [11, 21, 31, 41]);
-const KEY = (n: string) => `https://spoorsny.app/tiles/${n}-hex-river.pmtiles`;
+const KEY = (n: string) => tileFileUrl(n, 'hex-river');
 
 /** An in-memory phone: path → size (files) or text. */
 function fakeFs(opts: { failOn?: string; short?: string; failMoveFrom?: string; failMovesFrom?: string[] } = {}) {
@@ -33,7 +33,7 @@ function fakeFs(opts: { failOn?: string; short?: string; failMoveFrom?: string; 
     },
     download: async (url, path, onProgress) => {
       if (opts.failOn && url.includes(opts.failOn)) throw new Error('connection lost');
-      const m = /tiles\/([a-z]+)-/.exec(url)!;
+      const m = /\/([a-z]+)-hex-river/.exec(url)!;
       const site = (fs as unknown as { site: TileManifest }).site;
       const bytes = site.regions[0].files.find((f) => f.name === m[1])!.bytes;
       onProgress(0.5);
@@ -128,6 +128,20 @@ describe('region packs', () => {
     expect(seen).toEqual([...seen].sort((a, b) => a - b));
     expect(seen).toContain(0.05);
     expect(Math.max(...seen)).toBe(1);
+  });
+
+  it("downloads the version the site lists, and serves it where the app's own style looks", async () => {
+    const { fs } = fakeFs();
+    const asked: string[] = [];
+    const download = fs.download;
+    fs.download = (url, path, p) => (asked.push(url), download(url, path, p));
+    const newer = manifestOf('3333333333333333');
+    newer.regions[0].files.forEach((f) => (f.sha256 = 'c'.repeat(64)));
+    mod.configureRegionPacks(fs, V1, async () => newer);
+    await mod.downloadRegionPack('hex-river');
+    expect(asked).toEqual(NAMES.map((n) => `https://tiles.spoorsny.app/${n}-hex-river.cccccccc.pmtiles`));
+    expect(registerArchive.mock.calls.map((c) => c[0])).toEqual(NAMES.map(KEY));
+    expect(KEY('trails')).not.toBe(asked[0]);
   });
 
   it('is found ready on the next start', async () => {

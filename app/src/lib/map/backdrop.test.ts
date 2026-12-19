@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  BACKDROP_BOUNDS, REGION_FROM_ZOOM, BACKDROP_ARCHIVES,
-  backdropArchiveUrl, backdropSources, backdropLayers, backdropLabels, regionFloor, regionOutlines, inBackdrop, noDetailHere, showThroughRegion
+  BACKDROP_BOUNDS, REGION_FROM_ZOOM, backdropLayers, backdropLabels, regionFloor, regionOutlines, inBackdrop, noDetailHere, showThroughRegion
 } from './backdrop';
+import { BACKDROP_ARCHIVES, backdropArchiveUrl, backdropSources } from './backdrop-archives';
 import { REGIONS, regionById } from './region';
 import { buildStyle } from './style';
 

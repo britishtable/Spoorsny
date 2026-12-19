@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildStyle } from './style';
+import { tileFileUrl } from './tile-manifest';
 import { regionById } from './region';
 
 // NATIVE is a build-time constant; the native branch is exercised here by
@@ -9,7 +10,7 @@ vi.mock('$lib/native/flag', () => ({ NATIVE: true }));
 afterEach(() => vi.unstubAllGlobals());
 
 describe('createTileProtocol (native)', () => {
-  const KEY = 'https://spoorsny.app/tiles/trails-cape-town.pmtiles';
+  const KEY = tileFileUrl('trails', 'cape-town');
   const LOCAL = 'https://localhost/_capacitor_file_/data/packs/map-cape-town/trails.pmtiles';
 
   it('names every archive by its public address', () => {
@@ -17,9 +18,9 @@ describe('createTileProtocol (native)', () => {
     const urls = Object.values(style.sources)
       .map((s) => ('url' in s ? s.url : undefined))
       .filter((u): u is string => !!u && u.startsWith('pmtiles://'));
-    const ofTheRegion = urls.filter((u) => u.endsWith('-hex-river.pmtiles'));
+    const ofTheRegion = urls.filter((u) => u.includes('-hex-river.'));
     expect(ofTheRegion).toHaveLength(3);
-    for (const u of ofTheRegion) expect(u).toMatch(/^pmtiles:\/\/https:\/\/spoorsny\.app\/tiles\/[a-z]+-hex-river\.pmtiles$/);
+    for (const u of ofTheRegion) expect(u).toMatch(/^pmtiles:\/\/https:\/\/tiles\.spoorsny\.app\/[a-z]+-hex-river\.[0-9a-f]{8}\.pmtiles$/);
     // The country backdrop is the one map the app does carry: read from inside it.
     expect(urls.filter((u) => !ofTheRegion.includes(u)).sort()).toEqual([
       'pmtiles:///tiles/backdrop-relief-za.pmtiles',

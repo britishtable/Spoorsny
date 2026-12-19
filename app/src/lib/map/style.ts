@@ -1,11 +1,13 @@
 import { NATIVE } from '$lib/native/flag';
+import { REMOTE_TILES } from './remote-tiles';
 import { tileFileUrl } from './tile-manifest';
 import type {
   ExpressionSpecification,
   FilterSpecification, LayerSpecification, RasterDEMSourceSpecification, StyleSpecification
 } from 'maplibre-gl';
 import { SHIPPED_REGION, REGIONS, type Region } from './region';
-import { REGION_FROM_ZOOM, REGION_RELIEF_OPACITY, backdropLayers, backdropLabels, backdropSources, regionFloor, regionOutlines } from './backdrop';
+import { REGION_FROM_ZOOM, REGION_RELIEF_OPACITY, backdropLayers, backdropLabels, regionFloor, regionOutlines } from './backdrop';
+import { backdropSources } from './backdrop-archives';
 import { iconId } from './landmark-icons';
 import {
   routeLineFilter, routeLinePaint, routeLineCasingPaint,
@@ -24,15 +26,15 @@ export const TILE_ARCHIVES = ['trails', 'contours', 'hillshade', 'terrain'] as c
 
 /**
  * Where an archive lives: what the style's pmtiles:// URL names, and the key a downloaded copy
- * is registered under. On the website it is a path on the site. The app carries no maps, so
- * there it is the archive's public address: read from the site by ranges until the region is
+ * is registered under. On the published website and in the app it is the archive's public
+ * address; in any other build, a path on the site. The app reads it by ranges until the region is
  * downloaded, then from the phone under the same key (see tiles.ts and region-packs.ts).
  */
 export const tileArchiveUrl = (
   name: (typeof TILE_ARCHIVES)[number],
   base: string,
   region: Region = SHIPPED_REGION
-) => (NATIVE ? tileFileUrl(name, region.id) : `${base}/tiles/${name}-${region.id}.pmtiles`);
+) => (NATIVE || REMOTE_TILES ? tileFileUrl(name, region.id) : `${base}/tiles/${name}-${region.id}.pmtiles`);
 
 export const ATTRIBUTION_OSM = '© OpenStreetMap contributors';
 const ATTRIBUTION_OPENTOPO = `${ATTRIBUTION_OSM}, © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)`;

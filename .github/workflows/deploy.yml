@@ -39,32 +39,15 @@ jobs:
           gh release download "tiles-backdrop-v1" --pattern '*.pmtiles' --dir static/tiles --clobber
           gh release download "tiles-cape-town-v2" --pattern 'fonts.tar.gz' --dir static --clobber
           tar xzf static/fonts.tar.gz -C static && rm static/fonts.tar.gz
-          # Presence is not validity: a truncated or half-uploaded asset still
-          # exists. Assert a size floor per archive (about 60% of the published
-          # size), and that glyphs actually landed, so a corrupt download fails
-          # here rather than deploying a blank map — the same silent-failure
-          # class as the maplibre worker 404.
-          # The trails floors are for archives cut at their region's box
-          # (tools/tiles/clip-archive.sh), which made them about a third smaller.
-          floor() { test "$(stat -c%s "static/tiles/$1.pmtiles")" -gt "$2" || { echo "::error::$1.pmtiles is too small"; exit 1; }; }
-          floor trails-cape-town     2100000
-          floor contours-cape-town    660000
-          floor hillshade-cape-town  1270000
-          floor terrain-cape-town     570000
-          floor trails-hex-river     3600000
-          floor contours-hex-river   9700000
-          floor hillshade-hex-river 12300000
-          floor terrain-hex-river    6300000
-          floor trails-cape-winelands     6400000
-          floor contours-cape-winelands   6000000
-          floor hillshade-cape-winelands  7300000
-          floor terrain-cape-winelands    3800000
-          floor trails-cederberg      780000
-          floor contours-cederberg   5900000
-          floor hillshade-cederberg  6200000
-          floor terrain-cederberg    3700000
-          floor backdrop-za          2400000
-          floor backdrop-relief-za   5300000
+          # Presence is not validity: a truncated, half-uploaded or rebuilt asset still exists.
+          # Every archive must be, byte for byte, the one the committed list names
+          # (src/lib/map/tile-regions.json), and glyphs must actually have landed, so a wrong
+          # download fails here rather than deploying a blank map.
+          npm run tiles:verify
+          # The published site and the app read their maps from tiles.spoorsny.app, not from
+          # these copies: every listed archive must be there, whole. If this fails, run
+          # `npm run tiles:publish` on the computer the maps were built on.
+          npm run tiles:check
           test "$(find static/fonts -name '*.pbf' | wc -l)" -gt 100
           ls -la static/tiles
           find static/fonts -name '*.pbf' | wc -l
@@ -86,9 +69,14 @@ jobs:
       # is what keeps the app working if it is ever served under a path again.
       # Only this build, the one that is published, has accounts: the browser tests above build
       # without the server's address, so they never sign anyone up on the live server.
+      # Only it reads its maps from tiles.spoorsny.app, too: the tests above read the archives
+      # fetched here. The copies still go out with the site, for installed apps that predate the move.
       - run: npm run build
         env:
           VITE_API_BASE_URL: https://api.spoorsny.app
+          VITE_REMOTE_TILES: '1'
+      # So the one thing left to prove is that this very build draws its maps from there.
+      - run: npm run test:published
       - run: node scripts/check-size.mjs build
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -25,6 +25,7 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p tsconfig.scripts.json",
     "test": "vitest run",
     "test:e2e": "playwright test && playwright test --config=playwright.subpath.config.ts",
+    "test:published": "playwright test --config=playwright.published.config.ts",
     "gen:api": "openapi-typescript ../server/openapi.json -o src/lib/api/schema.d.ts"
   },
   "devDependencies": {
