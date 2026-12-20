@@ -49,7 +49,7 @@ const jump = (page: Page, lon: number, lat: number, zoom: number) =>
   onMap(page, (map, [x, y, z]) => { map.jumpTo({ center: [x, y], zoom: z }); }, [lon, lat, zoom] as const);
 
 test.describe('the country backdrop', () => {
-  test('the map can be moved out of the region and over the country', async ({ page }) => {
+  test('the map can be moved out of the region and over the country', { tag: '@core' }, async ({ page }) => {
     await openIn(page, 'cape-town');
     await jump(page, 28.0, -26.2, 6);
     const seen = await onMap(page, (map) => ({
@@ -160,7 +160,7 @@ test.describe('the country backdrop', () => {
 test.describe('changing region by moving the map', () => {
   const chip = (page: Page) => page.getByRole('button', { name: /^Region: / });
 
-  test('resting in another region brings it up, and the camera stays where it was put', async ({ page }) => {
+  test('resting in another region brings it up, and the camera stays where it was put', { tag: '@core' }, async ({ page }) => {
     await openIn(page, 'cape-town');
     await onMap(page, (map) => { (window as unknown as { __backdrop: unknown }).__backdrop = map.getSource('backdrop'); }, null);
     // Inside Hex River only, close in.

@@ -52,7 +52,7 @@ test('tapping the Pipe Track says how far, how high and how hard, and links Open
   await expect(card.getByRole('img').first()).toBeVisible();
 });
 
-test('tapping a line selects its route, as a guide route is selected', async ({ page }) => {
+test('tapping a line selects its route, as a guide route is selected', { tag: '@core' }, async ({ page }) => {
   await tapLine(page, PIPE[0], PIPE[1]);
   const preview = page.getByLabel('Route preview');
   await expect(preview.getByRole('heading', { name: 'Pipe Track' })).toBeVisible();

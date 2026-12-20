@@ -82,7 +82,7 @@ test('extras like picnic spots stay off until turned on', async ({ page }) => {
   expect(await settledCount(page, 18.4278, -33.9258, 13, ['pois-picnic-dot', 'pois-food-dot'])).toBe(0);
 });
 
-test("tapping King's Blockhouse shows its sourced description", async ({ page }) => {
+test("tapping King's Blockhouse shows its sourced description", { tag: '@core' }, async ({ page }) => {
   await open(page);
   await appearsAt(page, 18.45029, -33.95072, 15, ['pois-history']);
   const at = await page.evaluate(() => {

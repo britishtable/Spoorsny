@@ -113,13 +113,13 @@ async function jumpToPin(page: Page): Promise<{ x: number; y: number }> {
 }
 
 test.describe('map', () => {
-  test('mounts a WebGL canvas', async ({ page }) => {
+  test('mounts a WebGL canvas', { tag: ['@core', '@subpath'] }, async ({ page }) => {
     await page.goto('');
     const canvas = page.locator('[data-testid="map"] canvas');
     await expect(canvas).toBeVisible();
   });
 
-  test('adds the pin layer once the style has loaded', async ({ page }) => {
+  test('adds the pin layer once the style has loaded', { tag: ['@core', '@subpath'] }, async ({ page }) => {
     await page.goto('');
     // MapView sets data-map-ready only after the style load event fired and the
     // pins layer was added, so this asserts the real thing rather than merely
@@ -129,7 +129,7 @@ test.describe('map', () => {
     });
   });
 
-  test('shows the OpenStreetMap attribution the licence requires', async ({ page }) => {
+  test('shows the OpenStreetMap attribution the licence requires', { tag: '@core' }, async ({ page }) => {
     await page.goto('');
     // The attribution is the sources': it exists once the style has loaded, which under load can
     // take longer than expect's default 5 s.
@@ -167,7 +167,7 @@ test.describe('map', () => {
     expect(vis).toEqual(['none', 'visible']);
   });
 
-  test('switches to the Hex River map, with its own tiles and its huts', async ({ page }) => {
+  test('switches to the Hex River map, with its own tiles and its huts', { tag: ['@core', '@subpath'] }, async ({ page }) => {
     await page.goto('');
     const ready = page.locator('[data-testid="map"][data-map-ready="true"]');
     await expect(ready).toBeAttached({ timeout: 15_000 });
@@ -222,7 +222,7 @@ test.describe('map', () => {
     await expect(row).not.toHaveAttribute('aria-current', 'true');
   });
 
-  test('a located route page shows its locator map', async ({ page }) => {
+  test('a located route page shows its locator map', { tag: ['@core', '@subpath'] }, async ({ page }) => {
     await page.goto('route/table-mountain--atlantic-west--kasteelspoort');
     await expect(page.getByTestId('locator-map')).toBeVisible();
   });
@@ -352,7 +352,7 @@ test.describe('map', () => {
     expect(sidebar.scrollHeight).toBeGreaterThan(sidebar.clientHeight);
   });
 
-  test('clicking a pin opens a popup whose route link navigates client-side', async ({ page }) => {
+  test('clicking a pin opens a popup whose route link navigates client-side', { tag: ['@core', '@subpath'] }, async ({ page }) => {
     // Also covers the setHTML -> setDOMContent change: the popup must still
     // render the title/grade/link correctly when built from DOM nodes.
     await page.goto('');
@@ -907,7 +907,7 @@ test.describe('route lines', () => {
     });
   }
 
-  test('selecting a route with a line draws it', async ({ page }) => {
+  test('selecting a route with a line draws it', { tag: '@core' }, async ({ page }) => {
     await ready(page);
     const target = await withLine(page);
     test.skip(!target, 'no route in this build has a line yet');
@@ -1036,7 +1036,7 @@ test.describe('route lines', () => {
       .toBeGreaterThan(0);
   });
 
-  test('a route page with heights shows its profile, and scrubbing moves the map marker', async ({
+  test('a route page with heights shows its profile, and scrubbing moves the map marker', { tag: '@core' }, async ({
     page
   }) => {
     // Relative fetch() below needs a document to resolve against — the other

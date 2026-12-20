@@ -40,7 +40,7 @@ test('the panel has no search box; the map has one Search button', async ({ page
   await expect(page.getByRole('combobox', { name: 'Search' })).toHaveCount(0);
 });
 
-test('picking a route previews it and closes the search', async ({ page }) => {
+test('picking a route previews it and closes the search', { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await searchFor(page, 'kasteelspoort path');
   await option(page, /Kasteelspoort path \(KP\)/).click();
@@ -100,7 +100,7 @@ test('a place the map tiles have no point for, the Maltese Cross, is found and o
     .toBeLessThan(0.01);
 });
 
-test('picking a route in the other region switches region and previews it', async ({ page }) => {
+test('picking a route in the other region switches region and previews it', { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await searchFor(page, 'pells hut waaihoek');
   await option(page, /^Pells Hut . Waaihoek Peak/).click();

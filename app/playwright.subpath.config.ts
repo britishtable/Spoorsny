@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-// Runs the same e2e/ specs a second time against a production-shaped build:
-// BASE_PATH=/KaapSpoor, exactly what .github/workflows/deploy.yml ships,
+// Runs the e2e/ tests tagged @subpath against a build served under a path, BASE_PATH=/KaapSpoor,
+// which is what production was before it had its own address (spoorsny.app, at the root),
 // on a different port so this webServer never collides with
 // playwright.config.ts's own. Every route this branch fixed — the maplibre
 // worker URL, pmtiles URLs, font URLs, in-app links — was base-path
@@ -13,13 +13,16 @@ import { defineConfig } from '@playwright/test';
 // wait for one to finish before starting another, so two `npm run build`
 // invocations under a single config's webServer list would race on the
 // static/maplibre and static/data output that `npm run build` writes as a
-// side effect. Two full sequential `playwright test` runs — see package.json's
-// "test:e2e" — cost a bit more time but avoid that race entirely.
+// side effect. Two sequential `playwright test` runs (package.json's "test:e2e") avoid that race.
+//
+// Only @subpath tests: the worker, tiles, fonts and links are what a path can break. Everything
+// else behaves the same at either address, and running it all twice took 15 minutes.
 const PORT = 4174;
 const BASE_PATH = '/KaapSpoor';
 
 export default defineConfig({
   testDir: './e2e',
+  grep: /@subpath/,
   webServer: {
     command: `npm run build && npm run preview -- --port ${PORT}`,
     port: PORT,

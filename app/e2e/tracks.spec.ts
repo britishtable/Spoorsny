@@ -13,7 +13,7 @@ const GPX = `<?xml version="1.0"?>
 </gpx>`;
 
 test.describe('My tracks', () => {
-  test('a GPX file is imported, listed, drawn on the map, followed and deleted', async ({ page }) => {
+  test('a GPX file is imported, listed, drawn on the map, followed and deleted', { tag: '@core' }, async ({ page }) => {
     await page.goto('tracks');
     await expect(page.getByText(/Import a GPX file from a watch or another app/)).toBeVisible();
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });

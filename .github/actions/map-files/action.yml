@@ -1,0 +1,32 @@
+name: Map files
+description: Fetches the map archives and fonts the browser tests draw from, and checks them.
+inputs:
+  token:
+    description: A token that can read this repository's releases
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: app
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REGIONS: cape-town hex-river cape-winelands cederberg
+      run: |
+        mkdir -p static/tiles
+        # One release per area (tools/tiles/regions.json); the fonts are the same in each.
+        for r in $REGIONS; do
+          gh release download "tiles-$r-v2" --pattern '*.pmtiles' --dir static/tiles --clobber
+        done
+        # The sparse map of the whole country that every region is drawn on
+        # (tools/tiles/build-backdrop.sh): one release, not one per area.
+        gh release download "tiles-backdrop-v1" --pattern '*.pmtiles' --dir static/tiles --clobber
+        gh release download "tiles-cape-town-v2" --pattern 'fonts.tar.gz' --dir static --clobber
+        tar xzf static/fonts.tar.gz -C static && rm static/fonts.tar.gz
+        # Presence is not validity: a truncated, half-uploaded or rebuilt asset still exists.
+        # Every archive must be, byte for byte, the one the committed list names
+        # (src/lib/map/tile-regions.json), and glyphs must actually have landed, so a wrong
+        # download fails here rather than deploying a blank map.
+        npm run tiles:verify
+        test "$(find static/fonts -name '*.pbf' | wc -l)" -gt 100
+        ls -la static/tiles

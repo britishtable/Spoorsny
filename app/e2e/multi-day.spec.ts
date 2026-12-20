@@ -88,7 +88,7 @@ test('picking Multi-day hikes in the Hex River lists both hikes with their days,
   await expect(chipButton(page)).toBeVisible();
 });
 
-test('the traverse opens day by day: four days in order with their figures and the month it was walked', async ({ page }) => {
+test('the traverse opens day by day: four days in order with their figures and the month it was walked', { tag: '@core' }, async ({ page }) => {
   await ready(page, '?for=multi-day');
   await openTraverse(page);
   await expect(preview(page).getByText('4 days · 26.1 km · ↑ 2,462 m · walked December 2026')).toBeVisible();

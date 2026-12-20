@@ -28,7 +28,7 @@ test.describe('Navigate here along the network', () => {
     await context.grantPermissions(['geolocation']);
   });
 
-  test('on the path: the walk along the lines, with the straight distance beside it', async ({ context, page }) => {
+  test('on the path: the walk along the lines, with the straight distance beside it', { tag: '@core' }, async ({ context, page }) => {
     await context.setGeolocation(ON_PATH);
     await guideToPerry(page);
     const strip = page.getByRole('status').filter({ hasText: 'Perry Refuge' });

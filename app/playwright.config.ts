@@ -2,6 +2,9 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // Every test opens its own page, so a file's tests need not stay together: this is what lets
+  // full-tests.yml share them evenly between machines.
+  fullyParallel: true,
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173',
     port: 4173,

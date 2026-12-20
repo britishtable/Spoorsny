@@ -1,0 +1,57 @@
+name: Full tests
+# Every browser test. Publishing waits only for the core ones (deploy.yml), so this must be green
+# before a release: run it by hand on the commit being released, or push its version tag.
+# The nightly run finds what the core tests missed, on days when something changed.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  schedule:
+    - cron: '0 1 * * *' # 03:00 in South Africa
+permissions:
+  contents: read
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: look
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || [ -n "$(git log -1 --since='25 hours ago' --format=%h)" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+  browser:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      # One failing part must not hide what the others would have found.
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 1 of 4, run: npx playwright test --shard=1/4 }
+          - { name: 2 of 4, run: npx playwright test --shard=2/4 }
+          - { name: 3 of 4, run: npx playwright test --shard=3/4 }
+          - { name: 4 of 4, run: npx playwright test --shard=4/4 }
+          - { name: under a path, run: npm run test:subpath }
+    name: browser (${{ matrix.name }})
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - uses: ./.github/actions/map-files
+        with:
+          token: ${{ github.token }}
+      - run: npx playwright install --with-deps chromium
+      - run: ${{ matrix.run }}

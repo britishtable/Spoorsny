@@ -61,7 +61,7 @@ test('the Sphinx Route is a Cape Winelands multi-day hike: listed, opened by day
 
 const CIRCUIT = 'Central Cederberg Circuit';
 
-test("the Central Cederberg Circuit says CapeNature's closure notice first, on its row and in its panel, and its days in the article's words", async ({ page }) => {
+test("the Central Cederberg Circuit says CapeNature's closure notice first, on its row and in its panel, and its days in the article's words", { tag: '@core' }, async ({ page }) => {
   await ready(page, '?for=multi-day', 'cederberg');
   await expect(page.getByRole('heading', { name: /^Multi-day hikes in / })).toHaveText('Multi-day hikes in Cederberg · 1');
   const row = rows(page).filter({ hasText: CIRCUIT });

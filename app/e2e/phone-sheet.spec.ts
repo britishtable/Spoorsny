@@ -26,7 +26,7 @@ test('a press on the bar opens the list, and another folds it', async ({ page })
   expect(await sheetHeight(page)).toBeLessThan(70);
 });
 
-test('picking a route opens the sheet on it', async ({ page }) => {
+test('picking a route opens the sheet on it', { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await page.getByRole('button', { name: 'Search' }).click();
   await page.getByRole('combobox', { name: 'Search' }).fill('kasteelspoort path');

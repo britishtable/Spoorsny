@@ -65,7 +65,7 @@ test.describe('live position', () => {
   const watching = (page: Page) =>
     page.evaluate(() => (window as unknown as { __watching: number }).__watching);
 
-  test('on route, then off it, with distances and a mark on the map and profile', async ({ context, page }) => {
+  test('on route, then off it, with distances and a mark on the map and profile', { tag: '@core' }, async ({ context, page }) => {
     const target = await findTarget(page);
     test.skip(!target, 'no route in this build has a line yet');
     await context.setGeolocation(at(target!.on));

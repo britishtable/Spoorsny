@@ -135,7 +135,7 @@ function expectFramed(f: { zoom: number; want: number; dLng: number; dLat: numbe
 }
 
 test.describe('the opening map', () => {
-  test('draws the five top-level washes and no pins', async ({ page }) => {
+  test('draws the five top-level washes and no pins', { tag: '@core' }, async ({ page }) => {
     await ready(page);
     expect(await washesDrawn(page)).toEqual([
       'peninsula--chapmans-peak-drive-noordhoek', 'peninsula--hout-bay', 'peninsula--silvermine',
@@ -184,7 +184,7 @@ test.describe('the opening map', () => {
 });
 
 test.describe('going in', () => {
-  test('Table Mountain shows six sides; Atlantic (West) sets ?area=, fits the area and draws its trails', async ({ page }) => {
+  test('Table Mountain shows six sides; Atlantic (West) sets ?area=, fits the area and draws its trails', { tag: '@core' }, async ({ page }) => {
     await ready(page);
     await page.getByRole('button', { name: /^Table Mountain/ }).click();
     await expect(page).toHaveURL(/\?area=table-mountain$/);
@@ -618,7 +618,7 @@ test.describe('filters at the opening level', () => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('tapping the Silvermine row shows its card with Explore, and Explore goes in', async ({ page }) => {
+  test('tapping the Silvermine row shows its card with Explore, and Explore goes in', { tag: '@core' }, async ({ page }) => {
     await ready(page);
     // The phone's list starts folded to one bar.
     await page.getByRole('button', { name: 'Show Hiking areas' }).tap();

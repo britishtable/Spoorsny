@@ -94,12 +94,15 @@ Production configuration is documented in [`server/README.md`](server/README.md)
 
 ## Testing and CI
 
-- **App:** Vitest unit tests, `svelte-check`, and Playwright end-to-end tests (also run under the
-  GitHub Pages sub-path).
+- **App:** Vitest unit tests, `svelte-check`, and Playwright end-to-end tests. While working, run the
+  spec of the feature you changed (`npx playwright test e2e/search.spec.ts`) or `npm run test:core`.
 - **Server:** integration tests against a real PostGIS container. `OpenApiSnapshotTest` fails if the
   live API differs from the committed contract.
 - **CI:** GitHub Actions regenerates the API client and fails on any diff, runs the test suites,
   and deploys the web build to GitHub Pages.
+  Publishing waits for the browser tests tagged `@core`, at least one per feature. The **Full tests**
+  workflow runs every browser test: nightly when something changed, on a `v*` tag, and by hand.
+- **Before a release:** Full tests must be green on the commit being released.
 
 ## Roadmap
 

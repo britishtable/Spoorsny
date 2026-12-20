@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const D = process.env.KS_SHOTS;
 
 // A third region: its hiking areas come from the guide's Winelands chapter, one level deeper than Cape Town's.
-test('the Cape Winelands open on their hiking areas, and Jonkershoek lists guide and map routes together', async ({ page }) => {
+test('the Cape Winelands open on their hiking areas, and Jonkershoek lists guide and map routes together', { tag: '@core' }, async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'cape-winelands'));
   await page.goto('');
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });

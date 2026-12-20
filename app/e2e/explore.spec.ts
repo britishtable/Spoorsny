@@ -91,7 +91,7 @@ test('picking Explore lists the region\'s write-ups by kind, history first, draw
   expect(pins).toBe(0);
 });
 
-test('a row goes to its place and opens its sourced card; the purpose stays on', async ({ page }) => {
+test('a row goes to its place and opens its sourced card; the purpose stays on', { tag: '@core' }, async ({ page }) => {
   await ready(page, '?for=explore');
   await page.getByRole('button', { name: "King's Blockhouse", exact: true }).click();
   const c = card(page, "King's Blockhouse");

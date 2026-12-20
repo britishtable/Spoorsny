@@ -100,7 +100,7 @@ test('Everything is the default: no chip, the control says so, the areas are lis
   expect(new URL(page.url()).searchParams.get('for')).toBeNull();
 });
 
-test('picking Scrambles sets the address, shows the chip and the grade-ordered list, and pins the matches', async ({ page }) => {
+test('picking Scrambles sets the address, shows the chip and the grade-ordered list, and pins the matches', { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await pickScrambles(page);
   expect(new URL(page.url()).searchParams.get('for')).toBe('scrambles');

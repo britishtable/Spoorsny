@@ -11,7 +11,8 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  build:
+  # Beside the build, not before it: neither needs the other, and deploy waits for both.
+  unit:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -27,46 +28,34 @@ jobs:
       - run: npm run gen:api && git diff --exit-code src/lib/api/schema.d.ts
       - run: npm test
       - run: npm run check
-      - name: Fetch map tiles and fonts
-        run: |
-          mkdir -p static/tiles
-          # One release per area (tools/tiles/regions.json); the fonts are the same in each.
-          for r in $REGIONS; do
-            gh release download "tiles-$r-v2" --pattern '*.pmtiles' --dir static/tiles --clobber
-          done
-          # The sparse map of the whole country that every region is drawn on
-          # (tools/tiles/build-backdrop.sh): one release, not one per area.
-          gh release download "tiles-backdrop-v1" --pattern '*.pmtiles' --dir static/tiles --clobber
-          gh release download "tiles-cape-town-v2" --pattern 'fonts.tar.gz' --dir static --clobber
-          tar xzf static/fonts.tar.gz -C static && rm static/fonts.tar.gz
-          # Presence is not validity: a truncated, half-uploaded or rebuilt asset still exists.
-          # Every archive must be, byte for byte, the one the committed list names
-          # (src/lib/map/tile-regions.json), and glyphs must actually have landed, so a wrong
-          # download fails here rather than deploying a blank map.
-          npm run tiles:verify
-          # The published site and the app read their maps from tiles.spoorsny.app, not from
-          # these copies: every listed archive must be there, whole. If this fails, run
-          # `npm run tiles:publish` on the computer the maps were built on.
-          npm run tiles:check
-          test "$(find static/fonts -name '*.pbf' | wc -l)" -gt 100
-          ls -la static/tiles
-          find static/fonts -name '*.pbf' | wc -l
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REGIONS: cape-town hex-river cape-winelands cederberg
-      # e2e is the only thing that proves the map works in a real browser
-      # (npm test above is jsdom, no WebGL). It runs after the tiles/fonts are
-      # in place — its own webServer builds the site same as the deploy build
-      # below — and twice: once at base '' and once at BASE_PATH=/KaapSpoor
-      # (see playwright.subpath.config.ts), which is what production served
-      # under before it had its own address. Every URL this branch fixed (the maplibre worker,
-      # pmtiles, fonts, in-app links) was base-path dependent, so only testing
-      # base '' would let that exact class of bug back through.
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - uses: ./.github/actions/map-files
+        with:
+          token: ${{ github.token }}
+      # The published site and the app read their maps from tiles.spoorsny.app, not from the
+      # copies just fetched: every listed archive must be there, whole. If this fails, run
+      # `npm run tiles:publish` on the computer the maps were built on.
+      - run: npm run tiles:check
+      # A real browser is the only thing that proves the map works (the unit tests are jsdom, no
+      # WebGL). Publishing waits for the core tests only, at least one per feature; the full set
+      # is full-tests.yml: nightly, on a version tag, and by hand before a release.
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:core
       # The site is served from the root of its own address, spoorsny.app, so
-      # the deploy build has no base path. The subpath e2e run above stays: it
-      # is what keeps the app working if it is ever served under a path again.
+      # the deploy build has no base path. The @subpath tests in full-tests.yml
+      # are what keep the app working if it is ever served under a path again.
       # Only this build, the one that is published, has accounts: the browser tests above build
       # without the server's address, so they never sign anyone up on the live server.
       # Only it reads its maps from tiles.spoorsny.app, too: the tests above read the archives
@@ -109,7 +98,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
   deploy:
-    needs: [build, geocode]
+    needs: [unit, build, geocode]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

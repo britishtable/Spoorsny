@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('a started and finished hike, and a past hike with no date, persist across reload', async ({ page }) => {
+test('a started and finished hike, and a past hike with no date, persist across reload', { tag: '@core' }, async ({ page }) => {
   // Route rows are an area's since the area map: the opening panel lists
   // areas. Enter one, as a reader does, to have rows to open.
   await page.goto('?area=table-mountain--atlantic-west');
