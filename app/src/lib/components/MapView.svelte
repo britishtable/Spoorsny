@@ -19,35 +19,27 @@
     ROUTE_LINE_SOURCE, routeLineFilter, activeSegmentFilter, lineBounds,
     ARROW_IMAGE, arrowImage
   } from '$lib/map/route-lines';
-  import {
-    AREA_SOURCE, AREA_WASH_MAX_ZOOM, washFilter, enteredFilter, areaFillPaint, areaLinePaint, areaLabelLayout, areaBounds,
-    TRAIL_LAYERS, trailFilter, trailLabelFilter, areaTrailPaint, areaTrailLabelLayout
-  } from '$lib/map/area-style';
-  import { addAreaLayers, oncePerTap, type TapEvent, ownersAt, POINTER_OWNERS, tapTaker, wireAreaEvents, setWashThreshold, WASH_LAYERS } from '$lib/map/area-layers';
-  import { areaAt } from '$lib/map/area-at';
-  import type { FeatureCollection, LineString, MultiLineString, Polygon } from 'geojson';
+  import { AREA_WASH_MAX_ZOOM, TRAIL_LAYERS, trailFilter, trailLabelFilter, areaTrailPaint, areaTrailLabelLayout } from '$lib/map/area-style';
+  import { addAreaLayers, oncePerTap, type TapEvent, ownersAt, POINTER_OWNERS, tapTaker, wireAreaEvents } from '$lib/map/area-layers';
+  import type { FeatureCollection, LineString, MultiLineString } from 'geojson';
   import { routesToGeoJSON, boundsOf } from '$lib/map/geojson';
-  import { pinsPaint, uncertaintyPaint, uncertaintyBounds, clusterCountLayout, CLUSTER_RADIUS_PX } from '$lib/map/pins';
+  import { pinsPaint, uncertaintyBounds } from '$lib/map/pins';
   import { summariseGrade } from '$lib/data/grade';
   import { selection, setHovered, setSelected, clearSelection } from '$lib/map/selection';
   import { doneRouteIds } from '$lib/journal/store';
   import { currentRegion, lookingAtRegion, regionForView, regionTapped, viewMayChangeRegion, type Region } from '$lib/map/region';
   import { BACKDROP_BOUNDS, REGION_FROM_ZOOM, noDetailHere, showThroughRegion } from '$lib/map/backdrop';
   import { CONE_IMAGE, CONE_TRAVEL_IMAGE, coneImage, POSITION_SOURCE, POSITION_LAYERS, positionFeatures } from '$lib/map/position-layer';
-  import { EMIT_MS, SAVER_EMIT_MS, facing, startFacing } from '$lib/position/heading';
+  import { facing } from '$lib/position/heading';
   import { onMissingImage } from '$lib/map/landmark-icons';
-  import { derived as derivedStore } from 'svelte/store';
-  import { livePosition, startLive, stopLive } from '$lib/position/live';
+  import { livePosition } from '$lib/position/live';
   import LocateButton from './LocateButton.svelte';
   import TrackButton from './TrackButton.svelte';
   import RecordCheck from './RecordCheck.svelte';
-  import { needsAttention, type RecordingHealth } from '$lib/track/health';
   import {
-    trackState, initTrack, startTrack, stopTrack, clearTrack,
-    waypoints, addWaypoint, noteWaypoint, deleteWaypoint, type Waypoint
+    trackState, initTrack, stopTrack, clearTrack, waypoints, addWaypoint, noteWaypoint, deleteWaypoint, type Waypoint
   } from '$lib/track/recorder';
   import { webTrackSource } from '$lib/track/web-source';
-  import { toGpx } from '$lib/track/track';
   import { NATIVE } from '$lib/native/flag';
   import { noteFor, type TrailNote } from '$lib/map/trail-notes';
   import { landmarkFor, landmarkPopup, type Landmark } from '$lib/map/landmarks';
@@ -69,7 +61,6 @@
   import { guidance, lineEnd, lineStart } from '$lib/map/guidance';
   import { dayProgress, paceFactor } from '$lib/map/trip-progress';
   import { AIM_AHEAD_M, aimPoint, pointGuide, routeToTarget, trailNet, type TrailNet, type TrailRoute } from '$lib/map/trail-route';
-  import { GUIDE_COLOUR } from '$lib/map/guidance';
   import { haversineM } from '$lib/map/snap';
   import { batterySaver, trackStepM } from '$lib/map/power';
   import { setTrackStep } from '$lib/track/recorder';
@@ -90,6 +81,12 @@
     networkSummary, alsoOn, legNear, tripLabelPoints, tripSummary
   } from '$lib/map/network';
   import type { RouteIndexEntry } from '$lib/data/types';
+  import type { MapHost } from '$lib/map/view/host';
+  import { addPinLayers } from '$lib/map/view/pin-layers';
+  import { addGuideLayers, addTrackLayers, trackLine, waypointFeatures } from '$lib/map/view/trip-layers';
+  import { areasOn } from '$lib/map/view/areas.svelte';
+  import { locateOn } from '$lib/map/view/locate.svelte';
+  import { recording } from '$lib/map/view/recording.svelte';
 
   // The area props all default to inert: no washes drawn, nothing hovered,
   // no fit, callbacks that do nothing. Until the page passes them the map
@@ -177,12 +174,9 @@
   let map: MapLibreMap | undefined;
   let loaded = $state(false);
 
-  // The area shapes, once fetched. Null until then, and the fit effect waits
-  // on it, so a fit asked for before the file lands still happens.
-  let areaShapes = $state.raw<FeatureCollection<Polygon, { areaId: string; parent: string | null }> | null>(null);
-  // The area under the pointer, which wins over the hoveredArea prop while it
-  // is set: the thing the pointer is on is the thing that should light.
-  let pointerArea = $state<string | null>(null);
+  // The parts that keep to themselves (map/view/): each gets the map and draws its own layers.
+  const host: MapHost = { get map() { return map; }, get loaded() { return loaded; } };
+  const rec = recording();
 
   // Each region's map is drawn on a sparse map of the whole country (map/backdrop.ts), and
   // the camera is free across it: held only to the box the backdrop is built for, so it
@@ -354,7 +348,7 @@
     // No GeolocateControl: LocateButton below is the one locate button, on the
     // web and in the app, and it runs the GPS only once the hiker taps it.
     // Dragging the map hands the camera back to the hiker.
-    map.on('dragstart', () => (following = false));
+    map.on('dragstart', () => locate.letGo());
     map.on('rotate', () => (mapBearing = map!.getBearing()));
 
     // A region with a walking-area focus (Hex River) opens on it; Cape Town opens as the
@@ -378,89 +372,19 @@
         (map.getSource(ROUTE_LINE_SOURCE) as GeoJSONSource | undefined)?.setData(routeLines);
         if (!map.hasImage(ARROW_IMAGE)) map.addImage(ARROW_IMAGE, arrowImage());
       }
-      map.addSource('routes', {
-        type: 'geojson',
-        data: routesToGeoJSON(entries),
-        // MapLibre parseInt()s string feature ids on GeoJSON sources, so our slug
-        // ids become NaN and setFeatureState never matches. promoteId reads the id
-        // from properties instead, which is what makes done/active styling work.
-        promoteId: 'id',
-        cluster: true,
-        clusterRadius: 40,
-        clusterMaxZoom: 13
-      });
-
-      // The circle gets its OWN source, deliberately not the clustered `routes`
-      // one. Framing a selection on its uncertainty bounds lands the camera at
-      // z11-12.2 (measured across viewports), below clusterMaxZoom 13, so the
-      // selected point is inside a cluster and a filter against `routes` draws
-      // nothing at all -- the feature the filter looks for does not exist at
-      // that zoom. This was live and invisible until a browser check caught it.
-      // An unclustered source of exactly one point cannot have that problem.
-      map.addSource('selected-uncertainty', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] }
-      });
-
-      // Added first so it sits under every pin and cluster: a translucent disc
-      // several kilometres across must never obscure the thing it describes.
-      // It holds the SELECTED route alone (see the selection effect below),
-      // because the 31 approximate routes share just 9 centroids and permanent
-      // circles would be an overlapping soup. The reasoning is in pins.ts.
-      map.addLayer({
-        id: 'uncertainty',
-        type: 'circle',
-        source: 'selected-uncertainty',
-        paint: uncertaintyPaint()
-      });
-
-      map.addLayer({
-        id: 'pins-cluster',
-        type: 'circle',
-        source: 'routes',
-        filter: ['has', 'point_count'],
-        paint: {
-          // Deliberately NOT the done-green (#4a6741, see the pins layer below):
-          // a cluster says "several routes here", which is a different claim
-          // from "you have done this one". Sharing a colour made green ambiguous.
-          'circle-color': '#55606b',
-          'circle-radius': CLUSTER_RADIUS_PX,
-          'circle-opacity': 0.85
-        }
-      });
-      map.addLayer({
-        id: 'pins-cluster-count',
-        type: 'symbol',
-        source: 'routes',
-        filter: ['has', 'point_count'],
-        // Always drawn: in collision a count under an area name was dropped, leaving a blank
-        // disc. It does take its place, padded out to the disc's size, so labels placed after
-        // it (the area names, moved below it in area-layers) step beside the disc, not onto it.
-        layout: clusterCountLayout(),
-        paint: { 'text-color': '#fff' }
-      });
-      map.addLayer({
-        id: 'pins',
-        type: 'circle',
-        source: 'routes',
-        filter: ['!', ['has', 'point_count']],
-        paint: pinsPaint(dotColor)
-      });
+      addPinLayers(map, entries, dotColor);
 
       addAreaLayers(map, {
         washes, enteredArea, areaColors, areaNames, washMaxZoom, trailColors, trailNames
       });
-      void loadAreas();
+      void areas.loadAreas();
       // The area events need the area layers, and are layer-scoped, so they outlive a style
       // swap: wired once, on the first style load.
       if (!areaEventsWired) {
         areaEventsWired = true;
         wireAreaEvents(map, {
-        onAreaMove: (id, point) => {
-          pointerArea = id;
-          onareahover(id, point);
-        },
-        onAreaLeave: dropPointerArea,
+        onAreaMove: areas.pointAt,
+        onAreaLeave: areas.dropPointerArea,
         onAreaClick: (id) => onareaclick(id),
         onTrailMove: (id) => {
           // Only a change reaches the store.
@@ -502,63 +426,9 @@
       map.addSource(MY_TRACKS_SOURCE, { type: 'geojson', data: tracksGeoJson($savedTracks) });
       for (const layer of myTrackLayers()) map.addLayer(layer);
 
-      // The breadcrumb track, under the hiker's dot: a white casing so it reads over any line.
-      map.addSource('track', { type: 'geojson', data: trackLine($trackState.points) });
-      map.addLayer({
-        id: 'track-casing', type: 'line', source: 'track',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#ffffff', 'line-width': 6, 'line-opacity': 0.9 }
-      });
-      map.addLayer({
-        id: 'track-line', type: 'line', source: 'track',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#1b2a4a', 'line-width': 3 }
-      });
+      addTrackLayers(map, $trackState.points, $waypoints);
 
-      // Marked spots: small flags, above the lines and under the dot.
-      map.addSource('waypoints', { type: 'geojson', data: waypointFeatures($waypoints) });
-      map.addLayer({
-        id: 'waypoints-dot', type: 'circle', source: 'waypoints',
-        paint: { 'circle-radius': 7, 'circle-color': '#0f766e', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 }
-      });
-      map.addLayer({
-        id: 'waypoints-label', type: 'symbol', source: 'waypoints', minzoom: 12,
-        layout: { 'text-field': ['get', 'note'], 'text-font': ['Open Sans Regular'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-max-width': 10 },
-        paint: { 'text-color': '#0f766e', 'text-halo-color': '#fff', 'text-halo-width': 1.4 }
-      });
-
-      // The way still to go: the route's network pieces in the guide colour, solid or dashed as
-      // the lines themselves are, and any straight piece dotted and named for what it is.
-      map.addSource('guide', { type: 'geojson', data: guideLine() });
-      const isBasis = (...b: string[]) => ['match', ['get', 'basis'], b, true, false] as never;
-      map.addLayer({
-        id: 'guide-casing', type: 'line', source: 'guide', filter: isBasis('osm', 'track', 'approximate'),
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 }
-      });
-      map.addLayer({
-        id: 'guide-solid', type: 'line', source: 'guide', filter: isBasis('osm', 'track'),
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': GUIDE_COLOUR, 'line-width': 4 }
-      });
-      map.addLayer({
-        id: 'guide-approx', type: 'line', source: 'guide', filter: isBasis('approximate'),
-        layout: { 'line-join': 'round' },
-        paint: { 'line-color': GUIDE_COLOUR, 'line-width': 4, 'line-dasharray': [2, 1.5] }
-      });
-      map.addLayer({
-        id: 'guide-straight', type: 'line', source: 'guide', filter: isBasis('straight'),
-        layout: { 'line-cap': 'round' },
-        paint: { 'line-color': '#22201c', 'line-width': 2, 'line-dasharray': [1, 2], 'line-opacity': 0.75 }
-      });
-      map.addLayer({
-        id: 'guide-straight-label', type: 'symbol', source: 'guide', filter: isBasis('straight'),
-        layout: {
-          'symbol-placement': 'line', 'text-field': 'straight line', 'text-font': ['Open Sans Regular'],
-          'text-size': 11, 'text-offset': [0, -0.8]
-        },
-        paint: { 'text-color': '#22201c', 'text-halo-color': '#fff', 'text-halo-width': 1.6 }
-      });
+      addGuideLayers(map, guideLine() as never);
 
       // Explore's places, over every other landmark and under the hiker's dot.
       map.addSource(EXPLORE_SOURCE, { type: 'geojson', data: exploreFeatures(places ?? []) });
@@ -892,7 +762,7 @@
       if (region && region.id !== shownRegion.id) return;
       trackRequest.set(null);
       // Showing the track is the whole action: the next GPS fix must not take the map back.
-      following = false;
+      locate.letGo();
       map!.fitBounds([[t.bbox[0], t.bbox[1]], [t.bbox[2], t.bbox[3]]], { padding: 64, maxZoom: region ? 15 : 12, animate: false });
       openTrackCard(t);
     });
@@ -910,7 +780,7 @@
     untrack(() => {
       placeRequest.set(null);
       // Going to the place is the whole action: the next GPS fix must not take the map back.
-      following = false;
+      locate.letGo();
       map!.jumpTo({ center: [req.lon, req.lat], zoom: Math.max(map!.getZoom(), 15) });
       const pop = landmarkPopup(landmarkFor(list.list, req), { name: req.name, kind: req.kind, ele: req.ele });
       open({
@@ -958,52 +828,12 @@
     const p = $trackState.points.at(-1);
     return p ? { lon: p.lon, lat: p.lat, accuracy: p.accuracy, at: p.at } : null;
   }
-  // GPS that guidance or the emergency sheet switched on is theirs: it stays on while one of
-  // them needs it (also after coming back from Settings, which unmounts the map) and goes off
-  // after, unless the hiker has since tapped Locate and made it theirs.
-  let autoLive = false;
-  $effect(() => {
-    const needed = !!$guidance || $emergencyOpen;
-    const on = $livePosition.on;
-    if (needed && !on) {
-      liveToken = startLive();
-      autoLive = true;
-    } else if (!needed && on && autoLive) {
-      stopLive(liveToken ?? undefined);
-      liveToken = null;
-      autoLive = false;
-    }
-  });
+  const locate = locateOn(host);
   // The battery saver's step for the breadcrumb; a running recording restarts with it.
   $effect(() => {
     void setTrackStep(trackStepM($batterySaver));
   });
-  // The saver also reaches a live watch already running (its interval is set at start), and
-  // draws the map at one pixel per CSS pixel: a third to a ninth of the GPU work on a phone.
-  let saverSeen: boolean | null = null;
-  $effect(() => {
-    const on = $batterySaver;
-    // Untracked: setting it resizes the map, which fires 'moveend' there and then, and
-    // everything those handlers read (the selection, the entered area) would become this
-    // effect's to run again on: a resize and a redraw on every hover.
-    if (map && loaded) untrack(() => map!.setPixelRatio(on ? 1 : (globalThis.devicePixelRatio || 1)));
-    const changed = saverSeen !== null && saverSeen !== on;
-    saverSeen = on;
-    if (changed && untrack(() => $livePosition.on)) {
-      stopLive(liveToken ?? undefined);
-      liveToken = startLive();
-    }
-  });
 
-  function waypointFeatures(list: Waypoint[]) {
-    return {
-      type: 'FeatureCollection' as const,
-      features: list.map((w) => ({
-        type: 'Feature' as const, properties: { id: w.id, note: w.note },
-        geometry: { type: 'Point' as const, coordinates: [w.lon, w.lat] }
-      }))
-    };
-  }
   $effect(() => {
     const list = $waypoints;
     if (!map || !loaded) return;
@@ -1028,42 +858,6 @@
    * Marks the hiker's spot (a live fix, or a breadcrumb point under two hours old), or the
    * map's centre with neither, and says which, then opens it for a note.
    */
-  // The check before recording (RecordCheck): shown only when something on the phone could
-  // leave gaps in the track. Loaded in the app only: the website's bundle carries none of it.
-  let recordCheck = $state<RecordingHealth | null>(null);
-  async function phoneHealth(): Promise<typeof import('$lib/native/track-health')> {
-    if (NATIVE) return import('$lib/native/track-health');
-    throw new Error('recording is the phone app\'s');
-  }
-  async function record(): Promise<void> {
-    if (NATIVE) {
-      try {
-        const h = await (await phoneHealth()).trackHealth();
-        if (needsAttention(h)) {
-          recordCheck = h;
-          return;
-        }
-      } catch {
-        // The check must never be what stops a recording.
-      }
-    }
-    await startTrack();
-  }
-  async function recheck(): Promise<void> {
-    if (!recordCheck) return;
-    const h = await (await phoneHealth()).trackHealth().catch(() => null);
-    if (h && recordCheck) recordCheck = h;
-  }
-  async function allowNotifications(): Promise<void> {
-    const m = await phoneHealth();
-    await m.askNotifications().catch(() => {});
-    const h = await m.trackHealth().catch(() => null);
-    if (!h) return;
-    if (recordCheck) recordCheck = h;
-    // Android stops asking after two refusals: then the switch is on Spoorsny's settings page.
-    if (!h.notifications) await m.openAppSettings().catch(() => {});
-  }
-
   async function markSpot(): Promise<void> {
     const best = bestSheetFix($livePosition.fix, lastTrackFix(), Date.now());
     const c = map?.getCenter();
@@ -1263,7 +1057,7 @@
         map.on('mouseleave', id, () => (map!.getCanvas().style.cursor = ''));
       }
       // The area under the centre, for the panel's one-line offer of it.
-      map.on('moveend', reportViewArea);
+      map.on('moveend', areas.reportViewArea);
       map.on('moveend', followView);
       map.on('moveend', noteDetail);
       // On the country view a region is its box, and a tap on the box goes to it. From
@@ -1469,7 +1263,7 @@
       /* map never finished initializing; nothing to remove */
     }
     removeProtocol('pmtiles');
-    if (liveToken) stopLive(liveToken);
+    locate.stop();
     globalThis.window?.removeEventListener('online', wentOnline);
     globalThis.window?.removeEventListener('offline', wentOffline);
   });
@@ -1478,36 +1272,11 @@
   // starts its recorder here, foreground only.
   if (!NATIVE) void initTrack(webTrackSource).catch(() => {});
 
-  function trackLine(points: { lon: number; lat: number }[]) {
-    return {
-      type: 'Feature' as const,
-      properties: {},
-      geometry: { type: 'LineString' as const, coordinates: points.map((p) => [p.lon, p.lat]) }
-    };
-  }
-
   $effect(() => {
     const pts = $trackState.points;
     if (!map || !loaded) return;
     (map.getSource('track') as GeoJSONSource | undefined)?.setData(trackLine(pts));
   });
-
-  async function exportTrack(): Promise<void> {
-    const pts = $trackState.points;
-    const day = new Date(pts[0]?.at ?? Date.now()).toISOString().slice(0, 10);
-    const name = `spoorsny-track-${day}.gpx`;
-    const gpx = toGpx(pts, `Spoorsny track ${day}`, $waypoints);
-    if (NATIVE) {
-      const { shareFile } = await import('$lib/native/export');
-      await shareFile(name, gpx, 'Spoorsny track');
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));
-      a.download = name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }
-  }
 
   // The guide target, for the line: a point, or the end of the day being followed.
   let guideTarget = $derived.by(() => {
@@ -1539,59 +1308,6 @@
     (map.getSource('guide') as GeoJSONSource | undefined)?.setData(guideLine() as never);
   });
   let mapBearing = $state(0);
-
-  // Which way the phone faces: while the GPS is on and the app is in front (startFacing watches
-  // that). Battery saver keeps it, redrawn less often: a long day is when it is needed most.
-  // Derived stores, so a new fix does not restart it: the travel direction needs the fixes.
-  const liveOn = derivedStore(livePosition, (p) => p.on);
-  const liveFix = derivedStore(livePosition, (p) => p.fix);
-  $effect(() => {
-    if (!$liveOn) return;
-    return startFacing({ declination: $currentRegion.declination, fixes: liveFix, emitMs: $batterySaver ? SAVER_EMIT_MS : EMIT_MS });
-  });
-
-  // Where am I. The watch runs only between the hiker's taps; the camera follows
-  // the dot until the hiker drags the map, and a tap then brings it back.
-  let liveToken: symbol | null = null;
-  let following = $state(false);
-  let centred = false;
-
-  function toggleLocate(): void {
-    // Tapping Locate makes the GPS the hiker's: guidance ending no longer switches it off.
-    autoLive = false;
-    if ($livePosition.on && following) {
-      stopLive(liveToken ?? undefined);
-      liveToken = null;
-      following = false;
-      return;
-    }
-    if (!$livePosition.on) {
-      liveToken = startLive();
-      centred = false;
-    }
-    following = true;
-    const fix = $livePosition.fix;
-    if (fix && map) map.easeTo({ center: [fix.lon, fix.lat], zoom: Math.max(map.getZoom(), 14) });
-  }
-
-  // The dot and its cone: apart from the camera below, which must not ease on every compass turn.
-  $effect(() => {
-    const fix = $livePosition.fix;
-    const f = $facing;
-    if (!map || !loaded) return;
-    (map.getSource(POSITION_SOURCE) as GeoJSONSource | undefined)?.setData(positionFeatures(fix, f));
-  });
-  $effect(() => {
-    const fix = $livePosition.fix;
-    if (!map || !loaded) return;
-    if (!fix || !following) return;
-    if (!centred) {
-      centred = true;
-      map.easeTo({ center: [fix.lon, fix.lat], zoom: Math.max(map.getZoom(), 14) });
-    } else {
-      map.easeTo({ center: [fix.lon, fix.lat] });
-    }
-  });
 
   // Bumped every time the pin source's data is replaced, so the feature-state
   // effects below can declare an explicit dependency on "the data currently in
@@ -1794,120 +1510,22 @@
     }
   });
 
-  // The area shapes. Only the shapes: names and colours are page data and
-  // arrive as props. Fetched once on load; a failure leaves the map without
-  // washes, which is the same as the page asking for none.
-  async function loadAreas(): Promise<void> {
-    try {
-      const res = await fetch(`${base}/data/areas.geojson`);
-      if (!res.ok) throw new Error(`HTTP ${res.status} for area shapes`);
-      const shapes = (await res.json()) as NonNullable<typeof areaShapes>;
-      (map?.getSource(AREA_SOURCE) as GeoJSONSource | undefined)?.setData(shapes);
-      areaShapes = shapes;
-    } catch (err) {
-      console.warn('MapView: could not load areas', err);
-    }
-  }
-
-  // Which washes draw. Filter only, so it is cheap to run on every change.
-  $effect(() => {
-    const filter = washFilter(washes);
-    if (!map || !loaded) return;
-    for (const id of WASH_LAYERS) map.setFilter(id, filter);
-    // The wash under the pointer may just have gone (a click went into it, or
-    // a tap on a phone, where no mouseleave follows). Untracked: this must
-    // run when the washes change, not whenever the pointer moves.
-    untrack(dropPointerArea);
-  });
-
-  // The level's wash threshold: the layers' zoom range and their fade, from
-  // the one value the page's `pastWashes` reads too.
-  $effect(() => {
-    const maxZoom = washMaxZoom;
-    if (!map || !loaded) return;
-    setWashThreshold(map, maxZoom);
-    // A wash the pointer is on may just have passed its new threshold.
-    if (map.getZoom() >= maxZoom) untrack(dropPointerArea);
-  });
-
-  $effect(() => {
-    const filter = enteredFilter(enteredArea);
-    if (!map || !loaded) return;
-    map.setFilter('area-entered-fill', filter);
-    map.setFilter('area-entered-line', filter);
-  });
-
-  // Colours and names arrive with areas.json on the page, possibly after the
-  // map loaded.
-  $effect(() => {
-    const fill = areaFillPaint(areaColors)['fill-color'];
-    const line = areaLinePaint(areaColors)['line-color'];
-    const label = areaLabelLayout(areaNames)['text-field'];
-    if (!map || !loaded) return;
-    map.setPaintProperty('area-fill', 'fill-color', fill);
-    map.setPaintProperty('area-line', 'line-color', line);
-    map.setPaintProperty('area-entered-fill', 'fill-color', fill);
-    map.setPaintProperty('area-entered-line', 'line-color', line);
-    map.setLayoutProperty('area-label', 'text-field', label);
+  const areas = areasOn(host, {
+    get washes() { return washes; },
+    get washMaxZoom() { return washMaxZoom; },
+    get enteredArea() { return enteredArea; },
+    get hoveredArea() { return hoveredArea; },
+    get areaColors() { return areaColors; },
+    get areaNames() { return areaNames; },
+    get fitArea() { return fitArea; },
+    get onareahover() { return onareahover; },
+    get onviewarea() { return onviewarea; },
+    openingBounds
   });
 
   function openingBounds() {
     return boundsOf(openingEntries ?? entries);
   }
-
-  /** The pointer is no longer over a wash: lower it, and tell the page so its card goes. */
-  function dropPointerArea(): void {
-    if (pointerArea === null) return;
-    pointerArea = null;
-    onareahover(null, null);
-  }
-
-  // The area currently painted hovered. Plain, so writing it does not re-run
-  // the effect that reads it.
-  let paintedHover: string | null = null;
-
-  // One hovered area at a time, from the pointer or from outside, so a panel
-  // row and its wash always agree. Only a change touches feature-state.
-  $effect(() => {
-    const id = pointerArea ?? hoveredArea;
-    if (!map || !loaded) return;
-    if (id === paintedHover) return;
-    if (paintedHover) map.setFeatureState({ source: AREA_SOURCE, id: paintedHover }, { hovered: false });
-    if (id) map.setFeatureState({ source: AREA_SOURCE, id }, { hovered: true });
-    paintedHover = id;
-  });
-
-  // The fit the camera has already made, by nonce. Plain and non-reactive for
-  // the reason cameraFollowedId is: this effect re-runs whenever anything it
-  // reads changes, and the camera must move once per request, never again on
-  // a later run, or a hand-panned view snaps back to the area.
-  let fittedNonce: number | null = null;
-
-  /** fitBounds options with the request's cap; an explicit maxZoom: undefined makes MapLibre 6 frame on NaN. */
-  const fitOptions = (padding: number, maxZoom: number | undefined) =>
-    maxZoom === undefined ? { padding } : { padding, maxZoom };
-
-  $effect(() => {
-    const request = fitArea;
-    const shapes = areaShapes;
-    if (!map || !loaded || !request || !shapes) return;
-    if (request.nonce === fittedNonce) return;
-    fittedNonce = request.nonce;
-    if (request.id === null) {
-      // Back out to the whole region, but no further than where its own map begins: a
-      // region wider than a phone fits below that, on the country view with none of it drawn.
-      const bounds = openingBounds();
-      if (!bounds) return;
-      const options = fitOptions(48, request.maxZoom);
-      const fit = map.cameraForBounds(bounds, options);
-      if (fit?.zoom !== undefined && fit.zoom < REGION_FROM_ZOOM) map.easeTo({ center: fit.center, zoom: REGION_FROM_ZOOM });
-      else map.fitBounds(bounds, options);
-      return;
-    }
-    const feature = shapes.features.find((f) => f.properties.areaId === request.id);
-    const bounds = feature ? areaBounds(feature.geometry) : null;
-    if (bounds) map.fitBounds(bounds, fitOptions(32, request.maxZoom));
-  });
 
   // The trail under the pointer, so a mousemove along one line reaches the
   // selection store once, not on every pixel.
@@ -1941,22 +1559,6 @@
     if (!map || !loaded || !map.getLayer('area-trails')) return;
     for (const id of TRAIL_LAYERS) map.setPaintProperty(id, 'line-color', id.includes('-faint') ? faint : quiet);
     map.setLayoutProperty('area-trail-label', 'text-field', label);
-  });
-
-  // The area last reported. Plain, so reading it never re-runs an effect.
-  let viewArea: string | null = null;
-  function reportViewArea(): void {
-    if (!map || !areaShapes) return;
-    const c = map.getCenter();
-    const among = new Set(areaShapes.features.map((f) => f.properties.areaId));
-    const id = areaAt([c.lng, c.lat], areaShapes, among);
-    if (id === viewArea) return;
-    viewArea = id;
-    onviewarea(id);
-  }
-  // The shapes land after the first camera settles, so that view is reported when they do.
-  $effect(() => {
-    if (areaShapes && loaded) reportViewArea();
   });
 
   // The route currently painted lifted. Plain, so writing it does not re-run
@@ -2005,18 +1607,7 @@
    * card beside an area rather than over it.
    */
   export function areaBox(id: string): { left: number; top: number; right: number; bottom: number } | null {
-    const feature = areaShapes?.features.find((f) => f.properties.areaId === id);
-    if (!map || !feature) return null;
-    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-    for (const [lon, lat] of feature.geometry.coordinates[0] ?? []) {
-      const p = map.project([lon, lat]);
-      left = Math.min(left, p.x); right = Math.max(right, p.x);
-      top = Math.min(top, p.y); bottom = Math.max(bottom, p.y);
-    }
-    const canvas = map.getCanvas();
-    left = Math.max(0, left); top = Math.max(0, top);
-    right = Math.min(canvas.clientWidth, right); bottom = Math.min(canvas.clientHeight, bottom);
-    return left < right && top < bottom ? { left, top, right, bottom } : null;
+    return areas.areaBox(id);
   }
 </script>
 
@@ -2029,14 +1620,14 @@
   {#if nothingFiner}<p class="no-detail" role="status">No detailed map here yet.</p>{/if}
   <GuideStrip fix={$livePosition.fix} {mapBearing} facing={$facing?.deg ?? null} info={dayInfo ?? pointInfo} />
   <InfoCard />
-  {#if recordCheck}
+  {#if rec.check}
     <RecordCheck
-      health={recordCheck}
-      onrecord={() => { recordCheck = null; void startTrack(); }}
-      oncancel={() => (recordCheck = null)}
-      onallow={() => void allowNotifications()}
-      onbattery={() => void phoneHealth().then((m) => m.openAppSettings()).catch(() => {})}
-      onrecheck={() => void recheck()} />
+      health={rec.check}
+      onrecord={rec.startAnyway}
+      oncancel={rec.cancel}
+      onallow={() => void rec.allowNotifications()}
+      onbattery={rec.openSettings}
+      onrecheck={() => void rec.recheck()} />
   {/if}
   <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} shelters={shelterList} exits={exits.exits} />
   <div class="locate-slot" class:under-card={!!$infoCard}>
@@ -2049,17 +1640,17 @@
         recording={$trackState.recording}
         points={$trackState.points}
         problem={$trackState.problem}
-        onstart={() => void record()}
+        onstart={() => void rec.record()}
         onstop={() => void stopTrack()}
-        onexport={() => void exportTrack().catch((e) => console.warn('track export failed', e))}
+        onexport={() => void rec.exportTrack().catch((e) => console.warn('track export failed', e))}
         onclear={() => void clearTrack()}
         onsave={saveRecording} />
     {/if}
     <LocateButton
       on={$livePosition.on}
-      {following}
+      following={locate.following}
       problem={$livePosition.problem}
-      ontoggle={toggleLocate} />
+      ontoggle={locate.toggleLocate} />
   </div>
 </div>
 
