@@ -11,12 +11,14 @@ runs:
       working-directory: app
       env:
         GH_TOKEN: ${{ inputs.token }}
-        REGIONS: cape-town hex-river cape-winelands cederberg overberg
+        # Each region with its release: a region built again gets a new one, so that older versions
+        # of the app still find the files they list.
+        REGIONS: cape-town-v2 hex-river-v2 cape-winelands-v3 cederberg-v2 overberg-v2
       run: |
         mkdir -p static/tiles
         # One release per area (tools/tiles/regions.json); the fonts are the same in each.
         for r in $REGIONS; do
-          gh release download "tiles-$r-v2" --pattern '*.pmtiles' --dir static/tiles --clobber
+          gh release download "tiles-$r" --pattern '*.pmtiles' --dir static/tiles --clobber
         done
         # The sparse map of the whole country that every region is drawn on
         # (tools/tiles/build-backdrop.sh): one release, not one per area.

@@ -152,7 +152,7 @@ own attribution belongs in the style's attribution string too.
 Publishing a rebuilt map, in this order:
 
 1. Run the build scripts and copy the archives to `app/static/tiles/`.
-2. Upload them to their GitHub release (`tiles-<region>-v2`, `tiles-backdrop-v1`): the master copies,
+2. Upload them to their GitHub release (`tiles-<region>-v2`, `tiles-backdrop-v1`; a region built again gets the next number, named in `.github/actions/map-files/action.yml`): the master copies,
    and what the deploy's browser tests read.
 3. In `app/`: `npm run tiles:list` rewrites `src/lib/map/tile-regions.json`, then `npm run tiles:publish`
    uploads what is new to `tiles.spoorsny.app` (Cloudflare R2, see `r2/README.md`).
