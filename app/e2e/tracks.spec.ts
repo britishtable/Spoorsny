@@ -26,7 +26,7 @@ test.describe('My tracks', () => {
     // On the map: framed, drawn, and its card open.
     await page.getByRole('button', { name: 'Show on map' }).click();
     await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
-    await expect(page.getByText('Platteklip test walk').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Platteklip test walk' })).toBeVisible();
     await expect
       .poll(() => page.evaluate(() => {
         const map = (document.querySelector('[data-testid="map"]') as unknown as { __maplibreMap: import('maplibre-gl').Map }).__maplibreMap;
@@ -89,7 +89,7 @@ test.describe('My tracks', () => {
     expect(seen.zoom).toBeLessThanOrEqual(12);
     // The region it was opened in is still the one up: there is none here to change to.
     await expect(page.getByRole('button', { name: 'Region: Cape Town' })).toBeVisible();
-    await expect(page.getByText('Amphitheatre').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Amphitheatre' })).toBeVisible();
     await expect(page.getByText('No detailed map here yet.')).toBeVisible();
   });
 
