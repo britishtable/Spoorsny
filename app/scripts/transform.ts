@@ -22,6 +22,8 @@ import { isRole } from '../src/lib/data/segments';
 import { withTrails, type TrailLine } from './trails';
 import { withMultiDay, type DayCollection, type MultiDayFile } from './multi-day';
 import type { TrailNote } from '../src/lib/map/trail-notes';
+import type { RegionOverviews } from '../src/lib/data/overviews';
+import { PURPOSES } from '../src/lib/data/purposes';
 import {
   resolvePlan, assemble, planStats, gapM, joins, JUNCTION_TOLERANCE_M, type PlanSegment
 } from '../src/lib/data/plan';
@@ -242,7 +244,27 @@ export function readMultiDay(dataDir: string, regionId: string): { file: MultiDa
   return { file: JSON.parse(readFileSync(spec, 'utf-8')), days: JSON.parse(readFileSync(built, 'utf-8')) };
 }
 
-/** A region's landmark descriptions from data/, or none. */
+/** A region's purpose overviews from data/, or none when it has no file. */
+export function readOverviews(dataDir: string, regionId: string): { overviews: RegionOverviews } {
+  const path = resolve(dataDir, `overviews-${regionId}.json`);
+  return existsSync(path) ? { overviews: JSON.parse(readFileSync(path, 'utf-8')).overviews ?? {} } : { overviews: {} };
+}
+
+/** An overview that names a route or place the app does not have, or no source; empty when good. */
+export function validateOverviews(regionId: string, overviews: RegionOverviews, routeIds: Set<string>, placeNames: Set<string>): string[] {
+  const problems: string[] = [];
+  for (const [id, o] of Object.entries(overviews)) {
+    const at = `overviews-${regionId} ${id}`;
+    if (!PURPOSES.some((p) => p.id === id)) problems.push(`${at}: no such purpose`);
+    if (!o.sources.length) problems.push(`${at}: no sources`);
+    if (o.picks.length > 3) problems.push(`${at}: more than three picks`);
+    for (const p of o.picks) {
+      if (p.route !== undefined ? !routeIds.has(p.route) : !placeNames.has(p.place)) problems.push(`${at}: no ${p.route ?? p.place}`);
+    }
+  }
+  return problems;
+}
+
 /** A region's sourced trail notes from data/, or none when it has no file. */
 export function readTrailNotes(dataDir: string, regionId: string): { trails: unknown[] } {
   const path = resolve(dataDir, `trail-notes-${regionId}.json`);
@@ -255,6 +277,7 @@ export function readMapNames(dataDir: string, regionId: string): { names: unknow
   return existsSync(path) ? { names: JSON.parse(readFileSync(path, 'utf-8')).names ?? [] } : { names: [] };
 }
 
+/** A region's landmark descriptions from data/, or none. */
 export function readLandmarks(dataDir: string, regionId: string): { landmarks: unknown[] } {
   const path = resolve(dataDir, `landmarks-${regionId}.json`);
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf-8')) : { landmarks: [] };
@@ -352,7 +375,13 @@ async function main() {
   if (existsSync(sharesPath)) withSharedPaths(content, JSON.parse(readFileSync(sharesPath, 'utf-8')).pairs);
   for (const c of content) await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
   // Every region gets a network file, empty or not, so the map's source never 404s.
+  const routeIds = new Set(index.map((e) => e.id));
   for (const id of regionIds) {
+    const { overviews } = readOverviews(dataDir, id);
+    const places = new Set((readLandmarks(dataDir, id).landmarks as { name: string }[]).map((l) => l.name));
+    const wrong = validateOverviews(id, overviews, routeIds, places);
+    if (wrong.length) throw new Error(`Overviews are inconsistent:\n${wrong.join('\n')}`);
+    await writeFile(resolve(out, `overviews-${id}.json`), JSON.stringify({ overviews }));
     await writeFile(resolve(out, `landmarks-${id}.json`), JSON.stringify(readLandmarks(resolve(here, '../../data'), id)));
     await writeFile(resolve(out, `map-names-${id}.json`), JSON.stringify(readMapNames(resolve(here, '../../data'), id)));
     await writeFile(resolve(out, `trail-notes-${id}.json`), JSON.stringify(readTrailNotes(resolve(here, '../../data'), id)));

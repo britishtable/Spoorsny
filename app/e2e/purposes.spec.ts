@@ -14,7 +14,7 @@ const GRADE_2_ID = 'table-mountain--atlantic-west--diagonal-route';
 const LIONS_HEAD = 'table-mountain--lions-head';
 const OSM_ONLY_TITLE = 'Pipe Track';
 
-async function ready(page: Page, path = '', region: 'cape-town' | 'hex-river' = 'cape-town'): Promise<void> {
+async function ready(page: Page, path = '', region: 'cape-town' | 'hex-river' | 'overberg' = 'cape-town'): Promise<void> {
   await page.addInitScript((r) => {
     if (!sessionStorage.getItem('purposes-spec')) {
       localStorage.setItem('kaapspoor.region', r);
@@ -69,6 +69,7 @@ async function markDone(page: Page, routeId: string): Promise<void> {
 
 // ---- the page's pieces, by role and copy ---------------------------------------------------
 const control = (page: Page) => page.getByRole('button', { name: /^(Everything|Scrambles)$/ });
+const card = (page: Page, name: RegExp) => page.getByRole('group', { name: 'What are you here for?' }).getByRole('button', { name });
 const chipButton = (page: Page) => page.getByRole('button', { name: 'Leave Scrambles, show everything' });
 const areasHeading = (page: Page) => page.getByRole('heading', { name: 'Hiking areas' });
 const rows = (page: Page) => page.getByTestId('route-link');
@@ -76,8 +77,7 @@ const grade = (page: Page, n: number) => page.getByRole('group', { name: 'Grade'
 const listHeading = (page: Page) => page.getByRole('heading', { name: /^Scrambles in / });
 
 async function pickScrambles(page: Page): Promise<void> {
-  await control(page).click();
-  await page.getByRole('menuitemradio', { name: /^Scrambles/ }).click();
+  await card(page, /^Scrambles/).click();
   await expect(page).toHaveURL(/for=scrambles/);
 }
 
@@ -94,7 +94,7 @@ async function setRange45(page: Page): Promise<void> {
 
 test('Everything is the default: no chip, the control says so, the areas are listed', async ({ page }) => {
   await ready(page);
-  await expect(control(page)).toHaveText('Everything');
+  await expect(card(page, /^Scrambles, \d+ routes$/)).toBeVisible();
   await expect(chipButton(page)).toHaveCount(0);
   await expect(areasHeading(page)).toBeVisible();
   expect(new URL(page.url()).searchParams.get('for')).toBeNull();
@@ -175,7 +175,7 @@ test('a purpose is not remembered: opening the app afresh is Everything', async 
   await expect(chipButton(page)).toBeVisible();
   await page.goto('');
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
-  await expect(control(page)).toHaveText('Everything');
+  await expect(card(page, /^Scrambles, \d+ routes$/)).toBeVisible();
   await expect(chipButton(page)).toHaveCount(0);
 });
 
@@ -229,7 +229,7 @@ test('a hand-edited address does not break the page', async ({ page }) => {
   const errors: Error[] = [];
   page.on('pageerror', (e) => errors.push(e));
   await ready(page, '?for=nonsense');
-  await expect(control(page)).toHaveText('Everything');
+  await expect(card(page, /^Scrambles, \d+ routes$/)).toBeVisible();
   await expect(chipButton(page)).toHaveCount(0);
   await expect(areasHeading(page)).toBeVisible();
 
@@ -242,8 +242,9 @@ test('a hand-edited address does not break the page', async ({ page }) => {
 test('a purpose with nothing in the region says so and points to the region that has some', async ({ page }) => {
   await ready(page, '', 'hex-river');
   await expect(page.getByRole('button', { name: 'Region: Hex River' })).toBeVisible();
-  await control(page).click();
-  await expect(page.getByText('Scrambles - none in Hex River yet')).toBeVisible();
+  await card(page, /^Scrambles, None here yet$/).click();
+  await expect(page.getByText('No scrambles in Hex River yet.')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Grade' })).toHaveCount(0);
   const elsewhere = page.getByRole('button', { name: /^\d+ in Cape Town/ });
   await expect(elsewhere).toBeVisible();
   await elsewhere.click();
@@ -276,9 +277,9 @@ test('a step up: after a grade-2 hike, one press leaves only grade 3', async ({ 
 
 test('a step up counts the hardest scramble logged in any region, not only the open one', async ({ page }) => {
   await markDone(page, GRADE_2_ID);
-  // The Hex has no scrambles; the grade-2 hike logged in Cape Town still sets the step.
-  await ready(page, '?for=scrambles', 'hex-river');
-  await expect(page.getByRole('button', { name: 'Region: Hex River' })).toBeVisible();
+  // The grade-2 hike logged in Cape Town still sets the step in the Overberg.
+  await ready(page, '?for=scrambles', 'overberg');
+  await expect(page.getByRole('button', { name: 'Region: Overberg' })).toBeVisible();
   const step = page.getByRole('button', { name: 'A step up' });
   await expect(step).toBeVisible({ timeout: 20_000 });
   await step.click();
@@ -350,4 +351,28 @@ test('the Filter still applies under a purpose: nothing done, so nothing listed'
   await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await page.getByLabel('Done status').selectOption('done');
   await expect(page.getByText('No scrambles at this grade in Cape Town.')).toBeVisible();
+});
+
+test("the Overberg's Scrambles opens with its overview, and a pick opens that route", async ({ page }) => {
+  await ready(page, '', 'overberg');
+  await pickScrambles(page);
+  const overview = page.getByRole('region', { name: 'Overview' });
+  await expect(overview.getByRole('heading', { name: 'Start with' })).toBeVisible();
+  await overview.getByText('What the grades mean').click();
+  await expect(overview.getByText(/A route takes the grade of its hardest section/)).toBeVisible();
+  await expect(listHeading(page)).toHaveText(/^Scrambles in Overberg/);
+  await overview.getByRole('button', { name: /^Steenbras Ridge/ }).click();
+  await expect(page.getByLabel('Route preview')).toBeVisible();
+});
+
+test.describe('the choices on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('are in sight with the sheet folded, and one opens the sheet on its page', async ({ page }) => {
+    await ready(page, '', 'overberg');
+    await expect(page.getByRole('button', { name: 'Show Hiking areas' })).toBeVisible();
+    await card(page, /^Explore, 7 places$/).tap();
+    await expect(page.getByRole('region', { name: 'Overview' })).toBeVisible();
+    await page.getByRole('region', { name: 'Overview' }).getByRole('button', { name: /^Hangklip/ }).tap();
+    await expect(page.getByRole('heading', { name: 'Hangklip' })).toBeVisible();
+  });
 });

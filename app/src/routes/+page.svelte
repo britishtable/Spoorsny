@@ -22,7 +22,7 @@
   import MapView from '$lib/components/MapView.svelte';
   import BottomSheet from '$lib/components/BottomSheet.svelte';
   import RoutePreview from '$lib/components/RoutePreview.svelte';
-  import { selection, clearSelection } from '$lib/map/selection';
+  import { selection, clearSelection, setSelected } from '$lib/map/selection';
   import InfoCard from '$lib/components/InfoCard.svelte';
   import { closeCard, infoCard } from '$lib/map/info-card';
   import { areaState, enterArea, hoverArea, showCard, areaFromUrl } from '$lib/map/area-state';
@@ -36,6 +36,9 @@
   import { placeRequest } from '$lib/map/place-request';
   import { drawnByDay, hikeDays, openHike } from '$lib/map/multi-day-state';
   import PurposeControl from '$lib/components/PurposeControl.svelte';
+  import PurposeCards from '$lib/components/PurposeCards.svelte';
+  import PurposeOverview from '$lib/components/PurposeOverview.svelte';
+  import { loadOverviews, type OverviewPick, type RegionOverviews } from '$lib/data/overviews';
   import PurposeChip from '$lib/components/PurposeChip.svelte';
   import { PURPOSE_VIEWS } from '$lib/components/purpose-views';
   import { areaFitMaxZoom, washMaxZoom } from '$lib/map/area-style';
@@ -357,6 +360,35 @@
     placeRequest.set({ name: l.name, kind: l.kind, lon: l.lon, lat: l.lat, regionId: $currentRegion.id });
   }
 
+  // What each purpose is like in the open region and how to go about it, above the purpose's list.
+  let overviews = $state.raw<{ regionId: string; of: RegionOverviews } | null>(null);
+  $effect(() => {
+    const id = $currentRegion.id;
+    let left = false;
+    void loadOverviews(fetch, base, id).then((of) => {
+      if (!left) overviews = { regionId: id, of };
+    });
+    return () => (left = true);
+  });
+  // The region's, so not inside an area, and never the last region's while the next one's is read.
+  let overview = $derived(
+    purposeDef && !listArea && overviews?.regionId === $currentRegion.id ? (overviews.of[purposeDef.id] ?? null) : null
+  );
+  function openPick(pick: OverviewPick) {
+    if (pick.route !== undefined) return setSelected(pick.route);
+    const place = placesHere?.find((l) => l.name === pick.place);
+    if (place) goToPlace(place);
+  }
+
+  /** One of the three choices: its page is what was asked for, so the phone's sheet opens on it. */
+  function chooseCard(id: PurposeId) {
+    choosePurpose(id);
+    sheetFolded = false;
+    void tick().then(() => sheet?.scrollTo(0));
+  }
+  // At the region's own level with nothing chosen or open. Elsewhere the pill does the choosing.
+  let showCards = $derived(!purposeDef && !selectedId && !sheetCard && !$infoCard && level.kind === 'top');
+
   /** A wash clicked or a row chosen: going in on a computer, its card on a phone. */
   function choose(id: string) {
     if (canHover) enter(id);
@@ -516,7 +548,8 @@
   </div>
   <!-- A region with no routes at all gives the whole screen to the map, until something on it is tapped. -->
   {#if regional.length || $infoCard}
-  <BottomSheet bind:this={sheet} bind:collapsed={sheetFolded} label={sheetLabel}>
+  {#snippet choices()}<PurposeCards {counts} onchoose={chooseCard} />{/snippet}
+  <BottomSheet bind:this={sheet} bind:collapsed={sheetFolded} label={sheetLabel} peek={showCards ? choices : undefined}>
     <InfoCard back={panelLabel} over={stretch && selectedId ? titleOf(selectedId) : null} />
     <!-- Hidden under a card, not taken down: a list keeps its choices, a hike its chosen day. -->
     <div class="under" class:below={stretch} hidden={covered}>
@@ -535,14 +568,16 @@
       <!-- What the reader came for, and the two filters, each behind one word at every
            level. Finding by name is the map's search (the toolbar), so the panel has no search box. -->
       <div class="controls">
-        <PurposeControl
-          value={purpose.id}
-          {counts}
-          {elsewhere}
-          regionName={$currentRegion.label}
-          onchoose={choosePurpose}
-          onregion={(r, id) => void purposeRegion(r, id)}
-        />
+        {#if !showCards}
+          <PurposeControl
+            value={purpose.id}
+            {counts}
+            {elsewhere}
+            regionName={$currentRegion.label}
+            onchoose={choosePurpose}
+            onregion={(r, id) => void purposeRegion(r, id)}
+          />
+        {/if}
         <FilterControl bind:value={opts} />
       </div>
       <!-- Zoomed in by hand: the area being looked at, offered in one row. The
@@ -556,6 +591,7 @@
         <!-- Under a purpose the panel is one flat list, the region's or the area entered: the
              purpose's own view (purpose-views.ts), its control above its rows. -->
         {@const View = PURPOSE_VIEWS[purposeDef.id]}
+        {#if overview}<PurposeOverview {overview} {titleOf} onpick={openPick} />{/if}
         <View
           {purpose}
           routes={purposeList}
@@ -569,7 +605,7 @@
           onback={() => leaveTo(null)}
           onclear={() => choosePurpose(null)}
           onplace={goToPlace}
-          elsewhere={elsewhere[purposeDef.id] ?? null}
+          elsewhere={counts[purposeDef.id] === 0 ? (elsewhere[purposeDef.id] ?? null) : null}
           onregion={(r) => void purposeRegion(r, purposeDef!.id)}
         />
       {:else if level.kind === 'top'}

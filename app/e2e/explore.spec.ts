@@ -53,7 +53,8 @@ const drawnNames = (page: Page) =>
   );
 
 // ---- the page's pieces, by role and copy ---------------------------------------------------
-const control = (page: Page) => page.getByRole('button', { name: /^(Everything|Scrambles|Explore)$/ });
+const choice = (page: Page, name: RegExp) => page.getByRole('group', { name: 'What are you here for?' }).getByRole('button', { name });
+const control = (page: Page) => page.getByRole('button', { name: /^(Scrambles|Explore)$/ });
 const chipButton = (page: Page) => page.getByRole('button', { name: 'Leave Explore, show everything' });
 const listHeading = (page: Page) => page.getByRole('heading', { name: /^Explore in / });
 const areasHeading = (page: Page) => page.getByRole('heading', { name: 'Hiking areas' });
@@ -65,8 +66,7 @@ const listed = async (page: Page) => Number((await listHeading(page).textContent
 const placeRows = (page: Page) => page.locator('button[aria-describedby]').filter({ has: page.locator('[id$="-name"]') });
 
 async function pickExplore(page: Page): Promise<void> {
-  await control(page).click();
-  await page.getByRole('menuitemradio', { name: /^Explore/ }).click();
+  await choice(page, /^Explore/).click();
   await expect(page).toHaveURL(/for=explore/);
 }
 
@@ -211,7 +211,7 @@ test('Explore is not remembered: opening the app afresh is Everything', async ({
   await expect(chipButton(page)).toBeVisible();
   await page.goto('');
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
-  await expect(control(page)).toHaveText('Everything');
+  await expect(choice(page, /^Explore, \d+ places$/)).toBeVisible();
   await expect(chipButton(page)).toHaveCount(0);
 });
 
@@ -225,7 +225,8 @@ test('search wins over Explore: picking a route leaves it', async ({ page }) => 
 });
 
 test('the picker answers the keyboard: Down to Explore, Enter chooses it', async ({ page }) => {
-  await ready(page);
+  // The picker is how one purpose is changed for another.
+  await ready(page, '?for=scrambles');
   await control(page).focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('menuitemradio', { name: /^Everything/ })).toBeFocused();

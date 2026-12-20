@@ -1,0 +1,51 @@
+<script lang="ts">
+  /**
+   * The three things people come for, at the top of the panel and in sight even while the phone's
+   * sheet is folded. One with nothing in the region can still be chosen: its page says so and
+   * points to the region that has some.
+   */
+  import { PURPOSES, type PurposeId } from '../data/purposes';
+
+  let { counts, onchoose }: {
+    /** Matches in the open region; a purpose missing here is still loading. */
+    counts: Partial<Record<PurposeId, number>>;
+    onchoose: (id: PurposeId) => void;
+  } = $props();
+
+  const SHORT: Record<PurposeId, string> = { 'multi-day': 'Multi-day', scrambles: 'Scrambles', explore: 'Explore' };
+  const UNIT: Record<PurposeId, [string, string]> = { 'multi-day': ['hike', 'hikes'], scrambles: ['route', 'routes'], explore: ['place', 'places'] };
+  const ICON: Record<PurposeId, string> = {
+    'multi-day': 'M12 4 3 20h18L12 4Zm0 8-4.5 8M12 12l4.5 8',
+    scrambles: 'M2 20 9 6l4 7 3-4 6 11H2Z',
+    explore: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.8 5.2-2.2 5.4-5.4 2.2 2.2-5.4 5.4-2.2Z'
+  };
+  const line = (id: PurposeId) => {
+    const n = counts[id];
+    return n === undefined ? '' : n === 0 ? 'None here yet' : `${n} ${UNIT[id][n === 1 ? 0 : 1]}`;
+  };
+</script>
+
+<div class="cards" role="group" aria-label="What are you here for?">
+  {#each PURPOSES as p (p.id)}
+    <button type="button" class:none={counts[p.id] === 0} aria-label={`${p.label}${line(p.id) ? `, ${line(p.id)}` : ''}`} onclick={() => onchoose(p.id)}>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={ICON[p.id]} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /></svg>
+      <span class="label">{SHORT[p.id]}</span>
+      <span class="n">{line(p.id) || ' '}</span>
+    </button>
+  {/each}
+</div>
+
+<style>
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 0.25rem 0 0.6rem; }
+  button {
+    display: flex; flex-direction: column; align-items: flex-start; min-height: 84px; padding: 0.6rem 0.7rem;
+    border: 0; border-radius: var(--ks-radius-pop); background: var(--ks-accent-fill); color: #fff;
+    font: inherit; line-height: 1.25; text-align: left; cursor: pointer;
+  }
+  button:hover, button:active { background: var(--ks-accent-fill-strong); }
+  .label { margin-top: 0.35rem; font-size: 0.95rem; font-weight: 700; }
+  .n { font-size: 0.8rem; white-space: nowrap; }
+  /* Nothing here: quieter, still a way to the region that has some. */
+  .none { background: var(--ks-page-raised); color: inherit; }
+  .none:hover, .none:active { background: color-mix(in srgb, currentColor 14%, var(--ks-page)); }
+</style>

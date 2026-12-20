@@ -59,7 +59,8 @@ const drawnDays = (page: Page) =>
   );
 
 // ---- the page's pieces, by role and copy ---------------------------------------------------
-const control = (page: Page) => page.getByRole('button', { name: /^(Everything|Multi-day hikes)$/ });
+const card = (page: Page, name: RegExp) => page.getByRole('group', { name: 'What are you here for?' }).getByRole('button', { name });
+const control = (page: Page) => page.getByRole('button', { name: /^(Scrambles|Multi-day hikes)$/ });
 const chipButton = (page: Page) => page.getByRole('button', { name: 'Leave Multi-day hikes, show everything' });
 const listHeading = (page: Page) => page.getByRole('heading', { name: /^Multi-day hikes in / });
 const rows = (page: Page) => page.getByTestId('route-link');
@@ -68,8 +69,7 @@ const day = (page: Page, n: number) => preview(page).getByRole('button', { name:
 const onTheGround = (page: Page) => preview(page).getByRole('heading', { name: 'On the ground' }).locator('xpath=following-sibling::ol[1]');
 
 async function pickMultiDay(page: Page): Promise<void> {
-  await control(page).click();
-  await page.getByRole('menuitemradio', { name: /^Multi-day hikes/ }).click();
+  await card(page, /^Multi-day hikes/).click();
   await expect(page).toHaveURL(/for=multi-day/);
 }
 
@@ -167,7 +167,7 @@ test("a region with none says so and offers the Hex River, keeping the purpose",
 });
 
 test('the picker greys Multi-day hikes in a region with none and offers the Hex River', async ({ page }) => {
-  await ready(page, '', 'cape-town');
+  await ready(page, '?for=scrambles', 'cape-town');
   await control(page).click();
   await expect(page.getByText('Multi-day hikes - none in Cape Town yet')).toBeVisible();
   await page.getByRole('button', { name: '2 in Hex River' }).click();
@@ -183,7 +183,7 @@ test("the chip's button and Back each leave the purpose in one step", async ({ p
   await pickMultiDay(page);
   await page.goBack();
   await expect(page).not.toHaveURL(/for=/);
-  await expect(control(page)).toHaveText('Everything');
+  await expect(card(page, /^Multi-day hikes, \d+ hikes?$/)).toBeVisible();
   await expect(chipButton(page)).toHaveCount(0);
 });
 
@@ -192,7 +192,7 @@ test('Multi-day hikes are not remembered: opening the app afresh is Everything',
   await expect(chipButton(page)).toBeVisible();
   await page.goto('');
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
-  await expect(control(page)).toHaveText('Everything');
+  await expect(card(page, /^Multi-day hikes, \d+ hikes?$/)).toBeVisible();
   await expect(chipButton(page)).toHaveCount(0);
 });
 

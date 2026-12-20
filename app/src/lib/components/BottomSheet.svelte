@@ -8,9 +8,16 @@
   import type { Snippet } from 'svelte';
   let {
     children,
+    peek,
     label = 'the list',
     collapsed = $bindable(false)
-  }: { children: Snippet; label?: string; collapsed?: boolean } = $props();
+  }: {
+    children: Snippet;
+    /** What stays in sight under the bar while the sheet is folded. */
+    peek?: Snippet;
+    label?: string;
+    collapsed?: boolean;
+  } = $props();
 
   // What scrolls: the body on a phone, the whole column on a wide screen.
   let sheet = $state<HTMLElement>();
@@ -38,6 +45,7 @@
     <span class="what">{label}</span>
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
   </button>
+  {#if peek}<div class="peek">{@render peek()}</div>{/if}
   <div class="body" bind:this={body}>{@render children()}</div>
 </aside>
 
@@ -104,6 +112,7 @@
     .bar:focus-visible { outline-offset: -3px; border-radius: var(--ks-radius-card); }
     @media (prefers-reduced-motion: reduce) { .bar svg { transition: none; } }
     .sheet:not(.collapsed) .bar svg { transform: rotate(180deg); }
+    .peek { flex: none; padding: 0 0.75rem; }
     .body { overflow-y: auto; padding: 0 0.75rem 0.75rem; }
     .collapsed .body { display: none; }
   }

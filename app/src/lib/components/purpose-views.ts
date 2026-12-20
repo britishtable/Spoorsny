@@ -34,7 +34,7 @@ export interface PurposeViewProps {
   onclear: () => void;
   /** A place chosen: go there and open its card. */
   onplace: (place: Landmark) => void;
-  /** With none in the open region: the region with the most, and the way there with the purpose kept. */
+  /** Only with none in the open region at all: the region with the most, and the way there with the purpose kept. */
   elsewhere?: Elsewhere | null;
   onregion?: (regionId: string) => void;
 }

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readMapNames, readTrailNotes,
+  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes,
   type RawDataset, type RouteLines
 } from './transform';
 import type { AreasFile } from '../src/lib/data/area-map';
@@ -506,6 +506,22 @@ describe('readMapNames', () => {
     writeFileSync(join(dir, 'map-names-hex-river.json'), JSON.stringify({ names: [{ name: 'Tierkop', kind: 'peak', lon: 19.3, lat: -33.5 }] }));
     expect(readMapNames(dir, 'hex-river').names).toHaveLength(1);
     expect(readMapNames(dir, 'cape-town')).toEqual({ names: [] });
+  });
+});
+
+describe('overviews', () => {
+  const overview = { intro: 'i', find: [], how: [], picks: [{ route: 'a', why: 'w' }, { place: 'P', why: 'w' }], sources: [{ title: 't', url: 'u' }] };
+  it("reads a region's overviews, none when it has no file", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ks-ov-'));
+    writeFileSync(join(dir, 'overviews-overberg.json'), JSON.stringify({ overviews: { explore: overview } }));
+    expect(readOverviews(dir, 'overberg').overviews.explore?.intro).toBe('i');
+    expect(readOverviews(dir, 'cape-town')).toEqual({ overviews: {} });
+  });
+  it('names a pick the app does not have, and an overview with no source', () => {
+    expect(validateOverviews('r', { explore: overview }, new Set(['a']), new Set(['P']))).toEqual([]);
+    expect(validateOverviews('r', { explore: { ...overview, sources: [] } }, new Set(), new Set())).toEqual([
+      'overviews-r explore: no sources', 'overviews-r explore: no a', 'overviews-r explore: no P'
+    ]);
   });
 });
 
