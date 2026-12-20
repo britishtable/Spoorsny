@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare": "svelte-kit sync",
     "build:data": "tsx scripts/transform.ts",
     "tiles:manifest": "node scripts/tile-manifest.mjs",
     "tiles:list": "node scripts/tile-manifest.mjs list",
