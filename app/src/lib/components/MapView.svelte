@@ -12,21 +12,13 @@
   } from 'maplibre-gl';
   import { createTileProtocol, releaseRegion } from '$lib/map/tiles';
   import 'maplibre-gl/dist/maplibre-gl.css';
-  import {
-    buildStyle, SHIPPED_BASEMAP, pathNameFilter, NAMED_PATH_LAYER, terrainSource, type Basemap
-  } from '$lib/map/style';
-  import {
-    ROUTE_LINE_SOURCE, routeLineFilter, activeSegmentFilter, lineBounds,
-    ARROW_IMAGE, arrowImage
-  } from '$lib/map/route-lines';
-  import { AREA_WASH_MAX_ZOOM, TRAIL_LAYERS, trailFilter, trailLabelFilter, areaTrailPaint, areaTrailLabelLayout } from '$lib/map/area-style';
+  import { buildStyle, SHIPPED_BASEMAP, terrainSource, type Basemap } from '$lib/map/style';
+  import { AREA_WASH_MAX_ZOOM, TRAIL_LAYERS } from '$lib/map/area-style';
   import { addAreaLayers, oncePerTap, type TapEvent, ownersAt, POINTER_OWNERS, tapTaker, wireAreaEvents } from '$lib/map/area-layers';
-  import type { FeatureCollection, LineString, MultiLineString } from 'geojson';
-  import { routesToGeoJSON, boundsOf } from '$lib/map/geojson';
-  import { pinsPaint, uncertaintyBounds } from '$lib/map/pins';
+  import type { FeatureCollection, LineString } from 'geojson';
+  import { boundsOf } from '$lib/map/geojson';
   import { summariseGrade } from '$lib/data/grade';
   import { selection, setHovered, setSelected, clearSelection } from '$lib/map/selection';
-  import { doneRouteIds } from '$lib/journal/store';
   import { currentRegion, lookingAtRegion, regionForView, regionTapped, viewMayChangeRegion, type Region } from '$lib/map/region';
   import { BACKDROP_BOUNDS, REGION_FROM_ZOOM, noDetailHere, showThroughRegion } from '$lib/map/backdrop';
   import { CONE_IMAGE, CONE_TRAVEL_IMAGE, coneImage, POSITION_SOURCE, POSITION_LAYERS, positionFeatures } from '$lib/map/position-layer';
@@ -45,12 +37,11 @@
   import { landmarkFor, landmarkPopup, type Landmark } from '$lib/map/landmarks';
   import { EXPLORE_LAYER, EXPLORE_SOURCE, exploreFeatures, exploreLayer, quietLandmarks } from '$lib/map/explore-layer';
   import { placeRequest, placeFate } from '$lib/map/place-request';
-  import { followCoords, hops } from '$lib/tracks/follow';
-  import { savedTracks, tracksLoaded, loadTracks, segmentCoords, setTrackVisible, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
+  import { savedTracks, loadTracks, segmentCoords, setTrackVisible, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
   import { MY_TRACKS_SOURCE, myTrackLayers, trackOnMap, trackRegion, tracksGeoJson } from '$lib/tracks/layer';
   import { trackRequest } from '$lib/tracks/request';
   import { saveRecording } from '$lib/tracks/save-recording';
-  import { drawnByDay, hikeDays, loadHikeDays, openHike } from '$lib/map/multi-day-state';
+  import { hikeDays, loadHikeDays, openHike } from '$lib/map/multi-day-state';
   import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayBounds, dayLayers, dayLineFeatures, hikeOverviewFeatures, hikePointFeatures, overviewLayers } from '$lib/map/multi-day-layer';
   import { climb, dayDistance, type DayCollection } from '$lib/data/multi-day';
   import { featureInfo } from '$lib/map/feature-info';
@@ -59,13 +50,9 @@
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
   import { guidance, lineEnd, lineStart } from '$lib/map/guidance';
-  import { dayProgress, paceFactor } from '$lib/map/trip-progress';
-  import { AIM_AHEAD_M, aimPoint, pointGuide, routeToTarget, trailNet, type TrailNet, type TrailRoute } from '$lib/map/trail-route';
-  import { haversineM } from '$lib/map/snap';
+  import { trailNet, type TrailNet } from '$lib/map/trail-route';
   import { batterySaver, trackStepM } from '$lib/map/power';
   import { setTrackStep } from '$lib/track/recorder';
-  import { sunset, hhmm } from '$lib/map/sun';
-  import type { RouteStatus } from '$lib/position/route-status';
   import { profilePoints, type Point3 } from '$lib/map/profile';
   import { showCard, closeCard, infoCard, type Card } from '$lib/map/info-card';
   import { imagery, imagerySource, imageryBefore, imageryLayer, HIDDEN_UNDER_IMAGERY } from '$lib/map/imagery';
@@ -86,6 +73,8 @@
   import { addGuideLayers, addTrackLayers, trackLine, waypointFeatures } from '$lib/map/view/trip-layers';
   import { areasOn } from '$lib/map/view/areas.svelte';
   import { locateOn } from '$lib/map/view/locate.svelte';
+  import { guideOn, type TripData } from '$lib/map/view/guide.svelte';
+  import { routesOn } from '$lib/map/view/routes.svelte';
   import { recording } from '$lib/map/view/recording.svelte';
 
   // The area props all default to inert: no washes drawn, nothing hovered,
@@ -367,11 +356,7 @@
 
   function addRuntimeLayers(): void {
       if (!map) return;
-      // A style swapped in by a region switch starts with an empty line source.
-      if (routeLines) {
-        (map.getSource(ROUTE_LINE_SOURCE) as GeoJSONSource | undefined)?.setData(routeLines);
-        if (!map.hasImage(ARROW_IMAGE)) map.addImage(ARROW_IMAGE, arrowImage());
-      }
+      routes.putLinesBack();
       addPinLayers(map, entries, dotColor);
 
       addAreaLayers(map, {
@@ -428,7 +413,7 @@
 
       addTrackLayers(map, $trackState.points, $waypoints);
 
-      addGuideLayers(map, guideLine() as never);
+      addGuideLayers(map, guide.guideLine() as never);
 
       // Explore's places, over every other landmark and under the hiker's dot.
       map.addSource(EXPLORE_SOURCE, { type: 'geojson', data: exploreFeatures(places ?? []) });
@@ -456,7 +441,7 @@
       void loadExits(shownRegion.id);
 
       loaded = true;
-      dataVersion = ++dataVersionCounter;
+      routes.pinsReplaced();
   }
 
   let detailBase: Record<string, number> = {};
@@ -567,8 +552,8 @@
       sources: noteSources.length || s.links.length ? [...noteSources, ...s.links] : undefined,
       link: { href: `${base}/route/${routeId}`, label: 'Open route' },
       actions: [
-        ...(b ? [{ label: `To ${props.to ?? 'the end'}`, tone: 'primary' as const, run: () => navigateTo(props.to ?? s.title, b[0], b[1]) }] : []),
-        ...(a ? [{ label: `To ${props.from ?? 'the start'}`, run: () => navigateTo(props.from ?? s.title, a[0], a[1]) }] : [])
+        ...(b ? [{ label: `To ${props.to ?? 'the end'}`, tone: 'primary' as const, run: () => guide.navigateTo(props.to ?? s.title, b[0], b[1]) }] : []),
+        ...(a ? [{ label: `To ${props.from ?? 'the start'}`, run: () => guide.navigateTo(props.from ?? s.title, a[0], a[1]) }] : [])
       ]
     });
   }
@@ -708,7 +693,7 @@
       title: pop.title, sub: pop.sub, text: pop.text,
       lines: pop.text ? [] : [NOTHING_PUBLISHED],
       sources: pop.sources, at: [lon, lat],
-      actions: [{ label: 'Navigate here', tone: 'primary', run: () => navigateTo(pop.title, lon, lat) }]
+      actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, lon, lat) }]
     });
   }
 
@@ -730,19 +715,15 @@
     (map.getSource(MY_TRACKS_SOURCE) as GeoJSONSource | undefined)?.setData(tracksGeoJson(tracks));
   });
 
-  // Where the hiker is along a track being followed forwards, for its profile's marker.
-  const alongTrack = (t: SavedTrack): number | null =>
-    $guidance?.kind === 'track' && $guidance.id === t.id && !$guidance.reverse && dayStatus && 'alongM' in dayStatus ? dayStatus.alongM : null;
-
   /** A saved track's card: what it is, its height profile, and what can be done with it. */
   function openTrackCard(t: SavedTrack, at?: [number, number]): void {
     const coords = t.segments.flatMap(segmentCoords);
     open({
       title: t.name, sub: savedTrackLine(t), at,
-      profile: t.ascentM !== null ? { points: profilePoints(coords), markerM: alongTrack(t) } : undefined,
+      profile: t.ascentM !== null ? { points: profilePoints(coords), markerM: guide.along('track', t.id) } : undefined,
       link: { href: `${base}/tracks?id=${t.id}`, label: 'Details' },
       actions: [
-        { label: 'Follow this track', tone: 'primary', run: () => followTrack(t) },
+        { label: 'Follow this track', tone: 'primary', run: () => guide.followTrack(t) },
         { label: 'Hide', run: () => { closeCard(); void setTrackVisible(t.id, false); } }
       ]
     });
@@ -785,7 +766,7 @@
       const pop = landmarkPopup(landmarkFor(list.list, req), { name: req.name, kind: req.kind, ele: req.ele });
       open({
         title: pop.title, sub: pop.sub, text: pop.text, lines: pop.text ? [] : [NOTHING_PUBLISHED], sources: pop.sources, at: [req.lon, req.lat],
-        actions: [{ label: 'Navigate here', tone: 'primary', run: () => navigateTo(pop.title, req.lon, req.lat) }]
+        actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, req.lon, req.lat) }]
       });
     });
   });
@@ -797,7 +778,7 @@
   // The trip as loaded, so a tapped day's whole line (not its tile piece) gives its end.
   // State, so a day being followed picks its line up again once the trip loads after a
   // region switch or a restart.
-  let tripData = $state.raw<{ features: { properties: Record<string, unknown>; geometry: { coordinates: number[][] } }[] } | null>(null);
+  let tripData = $state.raw<TripData | null>(null);
   function tripDayEnd(id: string): number[] | null {
     const f = tripData?.features.find((x) => x.properties?.id === id && x.geometry.coordinates.length > 1);
     return f ? f.geometry.coordinates[f.geometry.coordinates.length - 1] : null;
@@ -848,7 +829,7 @@
       lines: where ? [{ text: `Marked ${where}.`, tone: 'muted' }] : undefined,
       edit: { value: w.note, placeholder: 'Add a note: water, cairns, a good bivvy…', save: (v) => { void noteWaypoint(w.id, v.trim()); closeCard(); } },
       actions: [
-        { label: 'Navigate here', tone: 'primary', run: () => navigateTo(w.note || 'Marked spot', w.lon, w.lat) },
+        { label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(w.note || 'Marked spot', w.lon, w.lat) },
         { label: 'Delete', tone: 'danger', run: () => { void deleteWaypoint(w.id); closeCard(); } }
       ]
     });
@@ -868,100 +849,6 @@
     const where = !best ? 'at the map centre: there was no position yet'
       : best.recorded ? `at your last recorded position, ${ageOf(Date.now() - best.fix.at)}` : null;
     if (w) showWaypoint(w, where);
-  }
-
-  /** Follows a saved track, from its start or backwards from its end, as a trip day is followed. */
-  function followTrack(t: SavedTrack, reverse = false): void {
-    dayStatus = null;
-    dayPrev = null;
-    dayStatusFix = null;
-    guidance.set({ kind: 'track', id: t.id, label: t.name, reverse });
-    closeCard();
-  }
-  let followedTrack = $derived.by(() => {
-    const g = $guidance;
-    return g?.kind === 'track' ? ($savedTracks.find((x) => x.id === g.id) ?? null) : null;
-  });
-  // A followed track that has been deleted is no longer followed. Only once the device has been
-  // read: before that every track is absent.
-  $effect(() => {
-    if ($guidance?.kind === 'track' && $tracksLoaded && !followedTrack) untrack(() => guidance.set(null));
-  });
-  // The line being followed, whichever kind: a trip day's, or a saved track's.
-  let followedLine = $derived.by((): Point3[] | null => {
-    const g = $guidance;
-    if (g?.kind === 'day') {
-      const f = tripData?.features.find((x) => x.properties?.id === g.id && x.geometry.coordinates.length > 1);
-      return f ? (f.geometry.coordinates as Point3[]) : null;
-    }
-    if (g?.kind === 'track') return followedTrack ? followCoords(followedTrack, g.reverse) : null;
-    return null;
-  });
-
-  /** Follows a trip day: on or off its line, distance, climb and time left. */
-  function followDay(id: string, label: string): void {
-    dayStatus = null;
-    dayPrev = null;
-    dayStatusFix = null;
-    guidance.set({ kind: 'day', id, label });
-    closeCard();
-  }
-
-  // The last progress status, so off-route hysteresis and direction carry from fix to fix.
-  // Advanced once per fix: other things re-running the progress maths (the pace, as the track
-  // grows) must not feed a fix's status back in as its own previous one.
-  let dayStatus: RouteStatus | null = null;
-  let dayStatusFix: object | null = null;
-  let dayPrev: RouteStatus | null = null;
-  let dayInfo = $derived.by(() => {
-    const g = $guidance;
-    const fix = $livePosition.fix;
-    const coords = followedLine;
-    if (!g || !fix || !coords) return null;
-    const now = Date.now();
-    if (fix !== dayStatusFix) {
-      dayPrev = dayStatus;
-      dayStatusFix = fix;
-    }
-    const p = dayProgress({ coords, fix, prev: dayPrev, now, pace: paceFactor($trackState.points, now) });
-    if (!p) return null;
-    dayStatus = p.status;
-    const sun = sunset(new Date(now), fix.lat, fix.lon);
-    const late = sun && p.etaS > 0 && now + p.etaS * 1000 > sun.getTime();
-    const detail = !sun || !p.detail ? p.detail
-      : late ? `${p.detail} · after sunset (${hhmm(sun)})` : `${p.detail} · sunset ${hhmm(sun)}`;
-    const st = p.status.kind === 'rough' ? p.status.prevGood : p.status;
-    const along = st && (st.kind === 'on' || st.kind === 'off') ? st.alongM : null;
-    return { headline: p.headline, detail, aim: aimPoint(coords, fix, AIM_AHEAD_M, along) };
-  });
-
-  // Navigate here's route, worked out again only when the target or the network changes or
-  // the hiker has moved 25 m since: fixes arrive every few seconds and the strip should not jitter.
-  const ROUTE_AGAIN_M = 25;
-  let routeMemo: { key: string; at: [number, number]; route: TrailRoute } | null = null;
-  let pointRoute = $derived.by(() => {
-    const g = $guidance;
-    const fix = $livePosition.fix;
-    const tn = trailNetwork;
-    if (g?.kind !== 'point' || !fix || !tn || tn.id !== $currentRegion.id) return null;
-    const key = `${tn.id}|${g.lon},${g.lat}`;
-    const here: [number, number] = [fix.lon, fix.lat];
-    if (routeMemo?.key === key && haversineM(here, routeMemo.at) <= ROUTE_AGAIN_M) return routeMemo.route;
-    const route = routeToTarget(tn.net, fix, g);
-    routeMemo = { key, at: here, route };
-    return route;
-  });
-  let pointInfo = $derived.by(() => {
-    const g = $guidance;
-    const fix = $livePosition.fix;
-    if (g?.kind !== 'point' || !fix) return null;
-    return pointGuide(pointRoute, fix, g, paceFactor($trackState.points, Date.now()));
-  });
-
-  /** Guides to a point: the strip, a line from the dot, and live position on if it was off. */
-  function navigateTo(name: string, lon: number, lat: number): void {
-    guidance.set({ kind: 'point', name, lon, lat });
-    closeCard();
   }
 
   /**
@@ -1015,13 +902,13 @@
         const dayId = String(f.properties?.id);
         const end = tripDayEnd(dayId) ?? lineEnd(f.geometry as never);
         const whole = tripData?.features.find((x) => x.properties?.id === dayId && x.geometry.coordinates.length > 1);
-        const along = $guidance?.kind === 'day' && $guidance.id === dayId && dayStatus && 'alongM' in dayStatus ? dayStatus.alongM : null;
+        const along = guide.along('day', dayId);
         open({
           title: t.title, sub: t.stats, lines, at: [e.lngLat.lng, e.lngLat.lat],
           profile: whole ? { points: profilePoints(whole.geometry.coordinates as Point3[]), markerM: along } : undefined,
           actions: [
-            { label: 'Follow this day', tone: 'primary', run: () => followDay(String(f.properties?.id), t.title) },
-            ...(end ? [{ label: 'Navigate to the end', run: () => navigateTo(`End of ${t.title}`, end[0], end[1]) }] : [])
+            { label: 'Follow this day', tone: 'primary', run: () => guide.followDay(String(f.properties?.id), t.title) },
+            ...(end ? [{ label: 'Navigate to the end', run: () => guide.navigateTo(`End of ${t.title}`, end[0], end[1]) }] : [])
           ]
         });
       });
@@ -1150,7 +1037,7 @@
   // An opened hike is framed whole (all its days: a hike merged into an OSM route has its line in
   // several pieces, and the selection frames only one), a day chosen in the preview is framed, and
   // choosing the whole hike again frames all of it. Only a change moves the camera, as with a
-  // selection (cameraFollowedId below).
+  // selection (cameraFollowedId in routes.svelte.ts).
   let framedDay: string | null = null;
   $effect(() => {
     const open = shownHike;
@@ -1185,8 +1072,8 @@
       profile: c.every((p) => p.length > 2) ? { points: profilePoints(c as Point3[]) } : undefined,
       at,
       actions: [
-        { label: `To ${d.to}`, tone: 'primary', run: () => navigateTo(d.to, end[0], end[1]) },
-        { label: `To ${d.from}`, run: () => navigateTo(d.from, start[0], start[1]) }
+        { label: `To ${d.to}`, tone: 'primary', run: () => guide.navigateTo(d.to, end[0], end[1]) },
+        { label: `To ${d.from}`, run: () => guide.navigateTo(d.from, start[0], start[1]) }
       ]
     });
   }
@@ -1201,7 +1088,7 @@
       const pop = landmarkPopup(entry, { name, kind: entry?.kind ?? 'hut' });
       open({
         title: pop.title, sub: String(p.name ?? ''), text: pop.text, lines: pop.text ? [] : [NOTHING_PUBLISHED], sources: pop.sources, at: [lon, lat],
-        actions: [{ label: 'Navigate here', tone: 'primary', run: () => navigateTo(pop.title, lon, lat) }]
+        actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, lon, lat) }]
       });
       return;
     }
@@ -1211,7 +1098,7 @@
       sub: kind === 'warning' ? "Warning, in the walker's words" : "Waypoint, in the walker's words",
       lines: kind === 'warning' ? [{ text: 'Marked as a warning by the walker who recorded this hike.', tone: 'warn' }] : [],
       at: [lon, lat],
-      actions: [{ label: 'Navigate here', tone: 'primary', run: () => navigateTo(name, lon, lat) }]
+      actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(name, lon, lat) }]
     });
   }
 
@@ -1278,238 +1165,20 @@
     (map.getSource('track') as GeoJSONSource | undefined)?.setData(trackLine(pts));
   });
 
-  // The guide target, for the line: a point, or the end of the day being followed.
-  let guideTarget = $derived.by(() => {
-    const g = $guidance;
-    if (g?.kind === 'point') return [g.lon, g.lat];
-    const line = followedLine;
-    return line ? line[line.length - 1] : null;
-  });
-  function guideLine() {
-    const line = (basis: string, coordinates: number[][]) => ({
-      type: 'Feature' as const, properties: { basis }, geometry: { type: 'LineString' as const, coordinates }
-    });
-    const route = pointRoute;
-    if (route?.kind === 'route') {
-      return { type: 'FeatureCollection' as const, features: route.pieces.map((p) => line(p.basis, p.coords.map((c) => [c[0], c[1]]))) };
-    }
-    const fix = $livePosition.fix;
-    const features = fix && guideTarget ? [line('straight', [[fix.lon, fix.lat], guideTarget])] : [];
-    // The gaps in a followed track: nobody recorded what lies between, so they are dashed.
-    const g = $guidance;
-    if (g?.kind === 'track' && followedTrack) for (const hop of hops(followedTrack, g.reverse)) features.push(line('approximate', hop));
-    return { type: 'FeatureCollection' as const, features };
-  }
-  $effect(() => {
-    void $livePosition.fix;
-    void guideTarget;
-    void pointRoute;
-    if (!map || !loaded) return;
-    (map.getSource('guide') as GeoJSONSource | undefined)?.setData(guideLine() as never);
-  });
+  const guide = guideOn(host, { get trip() { return tripData; }, get trailNetwork() { return trailNetwork; } });
   let mapBearing = $state(0);
 
-  // Bumped every time the pin source's data is replaced, so the feature-state
-  // effects below can declare an explicit dependency on "the data currently in
-  // the source" rather than relying on both effects happening to read `entries`
-  // and hoping the scheduler runs them in source order.
-  let dataVersion = $state(0);
-  // Plain, non-reactive counter backing the bump above. `dataVersion++` would
-  // read *and* write the reactive `dataVersion`, making the effect below
-  // depend on the very state it writes — every write re-triggers the effect,
-  // which writes again, forever (Svelte throws effect_update_depth_exceeded).
-  // Deriving the new value from this untracked counter instead breaks that
-  // self-dependency.
-  let dataVersionCounter = 0;
-
-  // Keep the pin source in step with the filtered entries. Without this,
-  // MapView wrote the GeoJSON once inside map.on('load') and never again, so
-  // narrowing the panel with search/filters left the map showing every pin.
-  $effect(() => {
-    const data = routesToGeoJSON(entries);
-    if (!map || !loaded) return;
-    (map.getSource('routes') as GeoJSONSource | undefined)?.setData(data);
-    dataVersion = ++dataVersionCounter;
+  const routes = routesOn(host, {
+    get entries() { return entries; },
+    get openingEntries() { return openingEntries; },
+    get pathVocabulary() { return pathVocabulary; },
+    get trailIds() { return trailIds; },
+    get faintIds() { return faintIds; },
+    get trailColors() { return trailColors; },
+    get trailNames() { return trailNames; },
+    get liftedId() { return liftedId; },
+    get dotColor() { return dotColor; }
   });
-
-  // The quiet label tier. Driven from the FULL in-region vocabulary the page
-  // passes in, deliberately not from `entries` — `entries` is already narrowed
-  // by the panel's search and filters, and narrowing the list must not
-  // un-label the mountain underneath it.
-  $effect(() => {
-    const names = pathVocabulary;
-    if (!map || !loaded) return;
-    map.setFilter(NAMED_PATH_LAYER, pathNameFilter(names));
-  });
-
-  // Paint done state from the journal.
-  $effect(() => {
-    const done = $doneRouteIds;
-    dataVersion; // re-run after the source data above is swapped
-    if (!map || !loaded) return;
-    // Every route the map can show, not only today's pins: inside an area the
-    // lined routes are not pins, and a selected one's line must still read done.
-    for (const e of openingEntries ?? entries) {
-      if (!e.coords) continue;
-      map.setFeatureState({ source: 'routes', id: e.id }, { done: done.has(e.id) });
-      // The line reads done/to-do exactly as the pin does. promoteId on the
-      // route-lines source (style.ts) is what makes a slug id match here.
-      // Cleared as well as set, for the same reason the pin state is: a route
-      // un-ticked in the journal must go back to to-do without a reload.
-      if (e.hasLine) {
-        map.setFeatureState({ source: ROUTE_LINE_SOURCE, id: e.id }, { done: done.has(e.id) });
-      }
-    }
-  });
-
-  // The selection the camera has already responded to.
-  //
-  // Plain and non-reactive on purpose: writing it must not re-trigger the effect
-  // that reads it. The effect below has to re-run on every hover (it paints the
-  // active pin), and the pins layer's own mouseenter/mouseleave fire constantly
-  // as the pointer crosses pins -- which is exactly what panning does. Moving
-  // the camera on every run therefore yanked the map back to the selected route
-  // mid-pan, repeatedly. Measured: two flyTo calls from pointer movement alone,
-  // returning the centre to the selection exactly. The camera belongs to the
-  // user once it has arrived; it is the *change* of selection that owns it.
-  let cameraFollowedId: string | null = null;
-
-  // The lines for every route, fetched ONCE the first time a selection needs
-  // them. Deliberately not part of routes-index.json: 184 entries would each
-  // carry a few hundred coordinates for a shape only the selected route draws.
-  let routeLines: FeatureCollection<LineString | MultiLineString, { routeId: string }> | null = null;
-  // The one fetch, shared by every caller. A second call while the first is
-  // in flight must wait for the SAME fetch, not resolve at once with
-  // routeLines still null: a route picked from an area's list just after
-  // entering it (whose trails had started the fetch) would otherwise fly to
-  // its pin instead of framing its line.
-  let routeLinesPromise: Promise<void> | null = null;
-
-  function ensureRouteLines(): Promise<void> {
-    return (routeLinesPromise ??= loadRouteLines());
-  }
-
-  async function loadRouteLines(): Promise<void> {
-    try {
-      const res = await fetch(`${base}/data/route-lines.geojson`);
-      if (!res.ok) throw new Error(`HTTP ${res.status} for route lines`);
-      routeLines = await res.json();
-      const source = map?.getSource(ROUTE_LINE_SOURCE) as GeoJSONSource | undefined;
-      if (source && routeLines) source.setData(routeLines);
-      // The style names the image; the map has to be given it.
-      if (map && !map.hasImage(ARROW_IMAGE)) map.addImage(ARROW_IMAGE, arrowImage());
-    } catch (err) {
-      // A failed fetch means no line draws, which is the same as a route that
-      // has none — the map stays usable and the pin still carries the route.
-      // Forget the failed fetch, so the next caller (another area, a route
-      // chosen) tries again instead of sharing this failure for the session.
-      routeLinesPromise = null;
-      console.warn('MapView: could not load route lines', err);
-    }
-  }
-
-  // Highlight and fly when the panel selects or hovers a route.
-  $effect(() => {
-    const { hoveredId, selectedId } = $selection;
-    // A multi-day hike open in the preview draws day by day (the hike layers): its single line steps
-    // aside, but only once its day lines have landed, so a hike whose lines cannot be read keeps its own.
-    const daysDrawn = drawnByDay($openHike, selectedId, $hikeDays, $currentRegion.id) !== null;
-    dataVersion; // re-run after the source data above is swapped
-    if (!map || !loaded) return;
-    const active = selectedId ?? hoveredId;
-    for (const e of entries) {
-      if (!e.coords) continue;
-      map.setFeatureState({ source: 'routes', id: e.id }, { active: e.id === active });
-    }
-    const target = selectedId ? entries.find((e) => e.id === selectedId) : undefined;
-    // The route's own line. Selection only — hovering fires constantly while
-    // panning, and this both re-filters layers and moves the camera.
-    // FILTER ONLY. This effect re-runs on every hover, and hover fires
-    // constantly as the pointer crosses pins while panning — so anything that
-    // moves the camera must live in the camera branch below, which runs once
-    // per CHANGE of selection. Framing here yanked a panned view back on every
-    // pointer sweep, the exact defect cameraFollowedId exists to prevent.
-    if (target?.hasLine) {
-      void ensureRouteLines().then(() => {
-        // The selection may have moved on while the fetch was in flight; a
-        // late arrival must not draw a route the user has left.
-        if (!map || $selection.selectedId !== selectedId) return;
-        const lineId = daysDrawn ? null : selectedId;
-        map.setFilter('route-line-casing', routeLineFilter(lineId));
-        map.setFilter('route-line', routeLineFilter(lineId));
-        map.setFilter('route-line-arrows', routeLineFilter(lineId));
-        map.setFilter('route-line-active', activeSegmentFilter($selection.planSegmentIds));
-      });
-    } else {
-      map.setFilter('route-line-casing', routeLineFilter(null));
-      map.setFilter('route-line', routeLineFilter(null));
-      map.setFilter('route-line-arrows', routeLineFilter(null));
-      map.setFilter('route-line-active', activeSegmentFilter([]));
-    }
-    const approxRadius =
-      target?.coordsSource === 'area-approx' && target.coordsAccuracyM
-        ? target.coordsAccuracyM
-        : null;
-
-    // Show the uncertainty circle for the selected route and no other; an empty
-    // collection is how it goes away again.
-    (map.getSource('selected-uncertainty') as GeoJSONSource | undefined)?.setData(
-      approxRadius && target?.coords
-        ? {
-            type: 'Feature',
-            geometry: { type: 'Point', coordinates: [target.coords.lon, target.coords.lat] },
-            properties: { coordsAccuracyM: approxRadius }
-          }
-        : { type: 'FeatureCollection', features: [] }
-    );
-
-    // Only a change of selection moves the camera. Recorded even when there is
-    // nothing to fly to, so that selecting an unlocated route and then coming
-    // back to a located one still counts as a change and still flies.
-    if (selectedId !== cameraFollowedId) {
-      cameraFollowedId = selectedId;
-      if (target?.coords) {
-        if (approxRadius) {
-          // Do NOT fly to z14 here. That frames a ~1.5 km-wide view on a
-          // position known to within kilometres, which asserts precisely the
-          // precision this route does not have -- and it would push the circle
-          // far outside the pane, leaving a full-screen tint with no visible
-          // edge. Framing on the circle's own bounds instead makes the
-          // uncertainty the subject: you see its whole extent, and the pin
-          // sitting at the middle of it.
-          map.fitBounds(uncertaintyBounds(target.coords.lon, target.coords.lat, approxRadius), {
-            padding: 48,
-            // A tight radius must not zoom in further than a surveyed route does.
-            maxZoom: 14
-          });
-        } else if (target.hasLine) {
-          // Framing the line rather than flying to the pin is the point of
-          // having a line: you see the whole walk, not its trailhead.
-          const coords = target.coords;
-          const frame = () => {
-            if (!map) return;
-            const feature = routeLines?.features.find((f) => f.properties.routeId === target.id);
-            const bounds = feature ? lineBounds(feature.geometry) : null;
-            if (bounds) map.fitBounds(bounds, { padding: 64, maxZoom: 15 });
-            else map.flyTo({ center: [coords.lon, coords.lat], zoom: 14, speed: 1.4 });
-          };
-          if (routeLines) frame();
-          else {
-            // First selection of the session: the file is still in flight, so
-            // frame once it lands — and only if this selection is still the
-            // one the camera is following, so a fast click-through does not
-            // end on the wrong route's extent.
-            void ensureRouteLines().then(() => {
-              if (cameraFollowedId === selectedId && $selection.selectedId === selectedId) frame();
-            });
-          }
-        } else {
-          map.flyTo({ center: [target.coords.lon, target.coords.lat], zoom: 14, speed: 1.4 });
-        }
-      }
-    }
-  });
-
   const areas = areasOn(host, {
     get washes() { return washes; },
     get washMaxZoom() { return washMaxZoom; },
@@ -1530,69 +1199,6 @@
   // The trail under the pointer, so a mousemove along one line reaches the
   // selection store once, not on every pixel.
   let pointerTrail: string | null = null;
-
-  // Which trails draw. The lines are fetched the first time an area needs
-  // them; the filter can be set before they land, and applies when they do.
-  // The trails the lines were last asked for. trailIds is rebuilt as a new array whenever
-  // the page re-derives it (the journal loading, for one), so the same trails must not
-  // count as a new caller: after a failed fetch, only a real change or a chosen route
-  // tries again.
-  let trailsAskedFor = '';
-  $effect(() => {
-    const ids = trailIds;
-    const faint = faintIds;
-    if (!map || !loaded || !map.getLayer('area-trails')) return;
-    const key = [...ids, '|', ...faint].join(',');
-    if (ids.length + faint.length > 0 && key !== trailsAskedFor) void ensureRouteLines();
-    trailsAskedFor = key;
-    map.setFilter('area-trails', trailFilter(ids, 'mapped'));
-    map.setFilter('area-trails-approx', trailFilter(ids, 'approximate'));
-    map.setFilter('area-trails-faint', trailFilter(faint, 'mapped'));
-    map.setFilter('area-trails-faint-approx', trailFilter(faint, 'approximate'));
-  });
-
-  // The area colours arrive with the page's areas.json, as the wash colours do.
-  $effect(() => {
-    const quiet = areaTrailPaint(trailColors, 'quiet')['line-color'];
-    const faint = areaTrailPaint(trailColors, 'faint')['line-color'];
-    const label = areaTrailLabelLayout(trailNames)['text-field'];
-    if (!map || !loaded || !map.getLayer('area-trails')) return;
-    for (const id of TRAIL_LAYERS) map.setPaintProperty(id, 'line-color', id.includes('-faint') ? faint : quiet);
-    map.setLayoutProperty('area-trail-label', 'text-field', label);
-  });
-
-  // The route currently painted lifted. Plain, so writing it does not re-run
-  // the effect that reads it; this effect is the one owner of `lifted`.
-  let paintedLift: string | null = null;
-
-  // One lifted trail at a time, and only one this area draws: a hovered pin
-  // or a list row elsewhere must not lift a line that is not shown. Feature
-  // state rather than a filter, because promoteId makes routeId the feature
-  // id, so one state lifts every segment of the route together.
-  $effect(() => {
-    const id = liftedId && (trailIds.includes(liftedId) || faintIds.includes(liftedId)) ? liftedId : null;
-    if (!map || !loaded || !map.getLayer('area-trails')) return;
-    if (id === paintedLift) return;
-    if (paintedLift) map.setFeatureState({ source: ROUTE_LINE_SOURCE, id: paintedLift }, { lifted: false });
-    if (id) map.setFeatureState({ source: ROUTE_LINE_SOURCE, id }, { lifted: true });
-    // Labels cannot read feature-state, so the name follows by filter.
-    map.setFilter('area-trail-label', trailLabelFilter(id));
-    paintedLift = id;
-  });
-
-  // Open dots inside an area, today's pins everywhere else.
-  $effect(() => {
-    const paint = pinsPaint(dotColor);
-    if (!map || !loaded) return;
-    for (const [prop, value] of Object.entries(paint)) {
-      map.setPaintProperty('pins', prop as Parameters<MapLibreMap['setPaintProperty']>[1], value);
-    }
-    // Inside an area every unlined route is its own small dot. Clustered, an
-    // area fitted at z12-13 (below clusterMaxZoom) drew grey count badges in
-    // place of most of its dots (measured: 3 clusters and 1 dot in Atlantic
-    // (West)). Outside an area the clusters stay, as they were.
-    void (map.getSource('routes') as GeoJSONSource | undefined)?.setClusterOptions({ cluster: dotColor === null });
-  });
 
   /** Where the map is looking, or null before it is made. */
   export function centre(): [number, number] | null {
@@ -1618,7 +1224,7 @@
   <div class="map" bind:this={container} data-testid="map" data-map-ready={loaded}></div>
   {#if unavailable && onRegion}<MapUnavailable regionName={$currentRegion.label} />{/if}
   {#if nothingFiner}<p class="no-detail" role="status">No detailed map here yet.</p>{/if}
-  <GuideStrip fix={$livePosition.fix} {mapBearing} facing={$facing?.deg ?? null} info={dayInfo ?? pointInfo} />
+  <GuideStrip fix={$livePosition.fix} {mapBearing} facing={$facing?.deg ?? null} info={guide.info} />
   <InfoCard />
   {#if rec.check}
     <RecordCheck
