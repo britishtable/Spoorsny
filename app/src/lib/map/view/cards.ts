@@ -1,0 +1,213 @@
+import type { MapGeoJSONFeature } from 'maplibre-gl';
+import { base } from '$app/paths';
+import { climb, dayDistance } from '$lib/data/multi-day';
+import { lineEnd, lineStart } from '$lib/map/guidance';
+import { closeCard, showCard, type Card } from '$lib/map/info-card';
+import { landmarkFor, landmarkPopup } from '$lib/map/landmarks';
+import { alsoOn, legNear, networkSummary, tripSummary } from '$lib/map/network';
+import { profilePoints, type Point3 } from '$lib/map/profile';
+import { noteFor } from '$lib/map/trail-notes';
+import { deleteWaypoint, noteWaypoint, type Waypoint } from '$lib/track/recorder';
+import { segmentCoords, setTrackVisible, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
+import type { guideOn } from './guide.svelte';
+import type { hikesOn } from './hikes.svelte';
+import type { MapHost } from './host';
+import type { regionDataOn } from './region-data.svelte';
+
+export type Leg = { properties: Record<string, unknown> | null; geometry: { type: string; coordinates: number[][] } };
+
+type Parts = {
+  data: ReturnType<typeof regionDataOn>;
+  guide: ReturnType<typeof guideOn>;
+  openDays: ReturnType<typeof hikesOn>;
+};
+
+/** The card each thing on the map opens when it is tapped: what it is, and what can be done with it. */
+export function cardsOn(host: MapHost, { data, guide, openDays }: Parts) {
+  /**
+   * Opens the card, and moves the map only if the tapped spot would sit under it: the
+   * card covers up to 45% of the map from the bottom.
+   */
+  function open(card: Card): void {
+    showCard(card);
+    if (!host.map || !card.at) return;
+    const p = host.map.project(card.at);
+    const h = host.map.getContainer().clientHeight;
+    if (p.y > h * 0.5) host.map.easeTo({ center: host.map.unproject([p.x, p.y + h * 0.25]) as never, duration: 300 });
+  }
+
+  /**
+   * A tap on a drawn route that is in the region's network also says, for the leg tapped:
+   * what it is, how long, how it was placed, where it goes and what shares it. The route
+   * itself is selected by the same tap, as any route's is; the card adds what a preview
+   * cannot say about this one leg. A guide route with no leg in the network gets no card.
+   */
+  function openLegCard(routeId: string, at: [number, number], under: string[]) {
+    const legs = (data.network?.id === host.region.id ? data.network.data.features : []) as Leg[];
+    const f = legNear(legs, routeId, at);
+    if (!f) return;
+    const s = networkSummary(f as never);
+    const lines: NonNullable<Card['lines']> = [];
+    if (s.difficulty) lines.push({ text: s.difficulty });
+    lines.push({ text: s.basis, tone: 'muted' });
+    if (s.note) lines.push({ text: s.note });
+    // Named routes often share a path: say which others this stretch is part of.
+    const here = under.map((id) => legNear(legs, id, at)).map((x) => String(x?.properties?.name ?? ''));
+    const others = alsoOn(here.filter(Boolean), s.title);
+    if (others.length) lines.push({ text: `Also part of: ${others.join(', ')}` });
+    const geom = f.geometry;
+    const [a, b] = [lineStart(geom), lineEnd(geom)];
+    const props = (f.properties ?? {}) as Record<string, string>;
+    const coords = geom.type === 'LineString' ? (geom.coordinates as Point3[]) : [];
+    const note = data.trailNotes.id === host.region.id ? noteFor(data.trailNotes.list, props) : null;
+    const noteSources = (note?.sources ?? []).map((x) => ({ ...x, host: new URL(x.url).hostname.replace(/^www\./, '') }));
+    open({
+      title: s.title, sub: s.climb ? `${s.distance} · ${s.climb}` : s.distance, lines, at,
+      profile: coords.length > 1 && coords.every((c) => c.length > 2) ? { points: profilePoints(coords) } : undefined,
+      text: note?.text ?? null,
+      sources: noteSources.length || s.links.length ? [...noteSources, ...s.links] : undefined,
+      link: { href: `${base}/route/${routeId}`, label: 'Open route' },
+      actions: [
+        ...(b ? [{ label: `To ${props.to ?? 'the end'}`, tone: 'primary' as const, run: () => guide.navigateTo(props.to ?? s.title, b[0], b[1]) }] : []),
+        ...(a ? [{ label: `To ${props.from ?? 'the start'}`, run: () => guide.navigateTo(props.from ?? s.title, a[0], a[1]) }] : [])
+      ]
+    });
+  }
+
+  /** The card's line for a place with no write-up: said, so an empty card is not read as a fault. */
+  const NOTHING_PUBLISHED = { text: 'Nothing published about this place was found when the map was made.', tone: 'muted' } as const;
+
+  function showLandmark(f: MapGeoJSONFeature): void {
+    const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
+    const props = f.properties ?? {};
+    const kind = props.kind ?? (f.layer.id.startsWith('peaks') ? 'peak' : null);
+    const entry = data.landmarks.id === host.region.id ? landmarkFor(data.landmarks.list, { name: props.name, lon, lat, kind }) : null;
+    const pop = landmarkPopup(entry, { name: props.name, ele: props.ele, kind, subtype: props.subtype });
+    open({
+      title: pop.title, sub: pop.sub, text: pop.text,
+      lines: pop.text ? [] : [NOTHING_PUBLISHED],
+      sources: pop.sources, at: [lon, lat],
+      actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, lon, lat) }]
+    });
+  }
+
+  /** A saved track's card: what it is, its height profile, and what can be done with it. */
+  function openTrackCard(t: SavedTrack, at?: [number, number]): void {
+    const coords = t.segments.flatMap(segmentCoords);
+    open({
+      title: t.name, sub: savedTrackLine(t), at,
+      profile: t.ascentM !== null ? { points: profilePoints(coords), markerM: guide.along('track', t.id) } : undefined,
+      link: { href: `${base}/tracks?id=${t.id}`, label: 'Details' },
+      actions: [
+        { label: 'Follow this track', tone: 'primary', run: () => guide.followTrack(t) },
+        { label: 'Hide', run: () => { closeCard(); void setTrackVisible(t.id, false); } }
+      ]
+    });
+  }
+
+  function showInfo(info: { title: string; lines: string[] }, at: { lng: number; lat: number }): void {
+    open({ title: info.title, lines: info.lines.map((text) => ({ text })), at: [at.lng, at.lat] });
+  }
+
+  function tripDayEnd(id: string): number[] | null {
+    const f = data.trip?.features.find((x) => x.properties?.id === id && x.geometry.coordinates.length > 1);
+    return f ? f.geometry.coordinates[f.geometry.coordinates.length - 1] : null;
+  }
+
+  function showWaypoint(w: Waypoint, where: string | null = null): void {
+    const t = new Date(w.at);
+    const when = `${t.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    open({
+      title: w.note || 'Marked spot', sub: `Marked ${when}`, at: [w.lon, w.lat],
+      lines: where ? [{ text: `Marked ${where}.`, tone: 'muted' }] : undefined,
+      edit: { value: w.note, placeholder: 'Add a note: water, cairns, a good bivvy…', save: (v) => { void noteWaypoint(w.id, v.trim()); closeCard(); } },
+      actions: [
+        { label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(w.note || 'Marked spot', w.lon, w.lat) },
+        { label: 'Delete', tone: 'danger', run: () => { void deleteWaypoint(w.id); closeCard(); } }
+      ]
+    });
+  }
+
+  /** A day line tapped: the day's figures (its published distance where there is one) and its profile. */
+  function openDayCard(n: number, at: [number, number]): void {
+    const shown = openDays.shown;
+    const f = openDays.days?.features.find((x) => x.properties.routeId === shown?.routeId && x.properties.day === n);
+    const d = shown?.hike.dayList.find((x) => x.day === n);
+    if (!shown || !f || !d) return;
+    const c = f.geometry.coordinates;
+    const [start, end] = [c[0], c[c.length - 1]];
+    const dist = dayDistance(d);
+    open({
+      title: `Day ${n}: ${d.from} to ${d.to}`,
+      sub: `${dist.text} · ${climb(d.ascentM, d.published !== null)}`,
+      lines: [
+        ...(dist.published ? [{ text: `Distance as published by ${dist.published.title}.`, tone: 'muted' as const }] : []),
+        ...(d.basis === 'approximate' ? [{ text: 'Approximate line: a guess at the way, not a mapped path.', tone: 'warn' as const }] : []),
+        ...(d.sleep ? [{ text: `Sleep: ${d.sleep.name}` }] : [])
+      ],
+      profile: c.every((p) => p.length > 2) ? { points: profilePoints(c as Point3[]) } : undefined,
+      at,
+      actions: [
+        { label: `To ${d.to}`, tone: 'primary', run: () => guide.navigateTo(d.to, end[0], end[1]) },
+        { label: `To ${d.from}`, run: () => guide.navigateTo(d.from, start[0], start[1]) }
+      ]
+    });
+  }
+
+  /** A night, a waypoint or a warning of the open hike tapped: what it is, and Navigate here. */
+  function openHikeMark(p: Record<string, unknown>, [lon, lat]: [number, number]): void {
+    const kind = String(p.kind ?? '');
+    if (kind === 'night') {
+      // The night's place is a landmark with its own write-up: its card, as a tap on the landmark gives.
+      const name = String(p.name ?? '').replace(/^Night \d+ · /, '');
+      const entry = data.landmarks.id === host.region.id ? landmarkFor(data.landmarks.list, { name, lon, lat, kind: 'hut' }) : null;
+      const pop = landmarkPopup(entry, { name, kind: entry?.kind ?? 'hut' });
+      open({
+        title: pop.title, sub: String(p.name ?? ''), text: pop.text, lines: pop.text ? [] : [NOTHING_PUBLISHED], sources: pop.sources, at: [lon, lat],
+        actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, lon, lat) }]
+      });
+      return;
+    }
+    const name = String(p.name ?? 'Waypoint');
+    open({
+      title: name,
+      sub: kind === 'warning' ? "Warning, in the walker's words" : "Waypoint, in the walker's words",
+      lines: kind === 'warning' ? [{ text: 'Marked as a warning by the walker who recorded this hike.', tone: 'warn' }] : [],
+      at: [lon, lat],
+      actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(name, lon, lat) }]
+    });
+  }
+
+  /** A day of the trip: its distance, climb and what to know. */
+  function tripDay(f: MapGeoJSONFeature, at: [number, number]): void {
+    const t = tripSummary(f as never);
+    const lines: NonNullable<Card['lines']> = [];
+    if (t.note) lines.push({ text: t.note });
+    if (t.water) lines.push({ text: `Water: ${t.water}`, tone: 'water' });
+    if (t.streams) lines.push({ text: t.streams, tone: 'water' });
+    if (t.source) lines.push({ text: t.source, tone: 'muted' });
+    const dayId = String(f.properties?.id);
+    const end = tripDayEnd(dayId) ?? lineEnd(f.geometry as never);
+    const whole = data.trip?.features.find((x) => x.properties?.id === dayId && x.geometry.coordinates.length > 1);
+    const along = guide.along('day', dayId);
+    open({
+      title: t.title, sub: t.stats, lines, at,
+      profile: whole ? { points: profilePoints(whole.geometry.coordinates as Point3[]), markerM: along } : undefined,
+      actions: [
+        { label: 'Follow this day', tone: 'primary', run: () => guide.followDay(String(f.properties?.id), t.title) },
+        ...(end ? [{ label: 'Navigate to the end', run: () => guide.navigateTo(`End of ${t.title}`, end[0], end[1]) }] : [])
+      ]
+    });
+  }
+
+  /** A place picked in the search, as a tap on it would open it. */
+  function showPlace(req: { name: string; kind: string; ele?: number; lon: number; lat: number }): void {
+    const pop = landmarkPopup(landmarkFor(data.landmarks.list, req), { name: req.name, kind: req.kind, ele: req.ele });
+    open({
+      title: pop.title, sub: pop.sub, text: pop.text, lines: pop.text ? [] : [NOTHING_PUBLISHED], sources: pop.sources, at: [req.lon, req.lat],
+      actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, req.lon, req.lat) }]
+    });
+  }
+
+  return { open, openLegCard, showLandmark, openTrackCard, showInfo, showWaypoint, openDayCard, openHikeMark, tripDay, showPlace };
+}

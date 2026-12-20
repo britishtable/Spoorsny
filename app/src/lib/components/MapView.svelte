@@ -12,10 +12,10 @@
   } from 'maplibre-gl';
   import { createTileProtocol, releaseRegion } from '$lib/map/tiles';
   import 'maplibre-gl/dist/maplibre-gl.css';
-  import { buildStyle, SHIPPED_BASEMAP, terrainSource, type Basemap } from '$lib/map/style';
+  import { buildStyle, POI_KINDS, SHIPPED_BASEMAP, type Basemap } from '$lib/map/style';
   import { AREA_WASH_MAX_ZOOM, TRAIL_LAYERS } from '$lib/map/area-style';
-  import { addAreaLayers, oncePerTap, type TapEvent, ownersAt, POINTER_OWNERS, tapTaker, wireAreaEvents } from '$lib/map/area-layers';
-  import type { FeatureCollection, LineString } from 'geojson';
+  import { addAreaLayers, oncePerTap, ownersAt, POINTER_OWNERS, type TapEvent, tapTaker, wireAreaEvents } from '$lib/map/area-layers';
+  import type { FeatureCollection } from 'geojson';
   import { boundsOf } from '$lib/map/geojson';
   import { summariseGrade } from '$lib/data/grade';
   import { selection, setHovered, setSelected, clearSelection } from '$lib/map/selection';
@@ -28,53 +28,43 @@
   import LocateButton from './LocateButton.svelte';
   import TrackButton from './TrackButton.svelte';
   import RecordCheck from './RecordCheck.svelte';
-  import {
-    trackState, initTrack, stopTrack, clearTrack, waypoints, addWaypoint, noteWaypoint, deleteWaypoint, type Waypoint
-  } from '$lib/track/recorder';
+  import { trackState, initTrack, stopTrack, clearTrack, waypoints, addWaypoint } from '$lib/track/recorder';
   import { webTrackSource } from '$lib/track/web-source';
   import { NATIVE } from '$lib/native/flag';
-  import { noteFor, type TrailNote } from '$lib/map/trail-notes';
-  import { landmarkFor, landmarkPopup, type Landmark } from '$lib/map/landmarks';
+  import type { Landmark } from '$lib/map/landmarks';
   import { EXPLORE_LAYER, EXPLORE_SOURCE, exploreFeatures, exploreLayer, quietLandmarks } from '$lib/map/explore-layer';
   import { placeRequest, placeFate } from '$lib/map/place-request';
-  import { savedTracks, loadTracks, segmentCoords, setTrackVisible, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
+  import { savedTracks, loadTracks } from '$lib/tracks/store';
   import { MY_TRACKS_SOURCE, myTrackLayers, trackOnMap, trackRegion, tracksGeoJson } from '$lib/tracks/layer';
   import { trackRequest } from '$lib/tracks/request';
   import { saveRecording } from '$lib/tracks/save-recording';
-  import { hikeDays, loadHikeDays, openHike } from '$lib/map/multi-day-state';
-  import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayBounds, dayLayers, dayLineFeatures, hikeOverviewFeatures, hikePointFeatures, overviewLayers } from '$lib/map/multi-day-layer';
-  import { climb, dayDistance, type DayCollection } from '$lib/data/multi-day';
+  import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayLayers, overviewLayers } from '$lib/map/multi-day-layer';
   import { featureInfo } from '$lib/map/feature-info';
   import InfoCard from './InfoCard.svelte';
   import GuideStrip from './GuideStrip.svelte';
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
-  import { guidance, lineEnd, lineStart } from '$lib/map/guidance';
-  import { trailNet, type TrailNet } from '$lib/map/trail-route';
+  import { guidance } from '$lib/map/guidance';
   import { batterySaver, trackStepM } from '$lib/map/power';
   import { setTrackStep } from '$lib/track/recorder';
-  import { profilePoints, type Point3 } from '$lib/map/profile';
-  import { showCard, closeCard, infoCard, type Card } from '$lib/map/info-card';
-  import { imagery, imagerySource, imageryBefore, imageryLayer, HIDDEN_UNDER_IMAGERY } from '$lib/map/imagery';
-  import { packs } from '$lib/map/packs';
-  import { POI_KINDS } from '$lib/map/style';
+  import { closeCard, infoCard } from '$lib/map/info-card';
   import { regionPacks } from '$lib/map/region-packs';
   import { mapUnavailable, tileWatch } from '$lib/map/map-availability';
   import MapUnavailable from './MapUnavailable.svelte';
   import { layerVisibility, applyVisibility } from '$lib/map/layer-groups';
-  import { detail, applyDetail, minzoomsOf } from '$lib/map/detail';
-  import { terrain3d, TERRAIN_EXAGGERATION, TERRAIN_PITCH } from '$lib/map/terrain';
-  import {
-    networkSummary, alsoOn, legNear, tripLabelPoints, tripSummary
-  } from '$lib/map/network';
+  import { legNear } from '$lib/map/network';
   import type { RouteIndexEntry } from '$lib/data/types';
   import type { MapHost } from '$lib/map/view/host';
   import { addPinLayers } from '$lib/map/view/pin-layers';
   import { addGuideLayers, addTrackLayers, trackLine, waypointFeatures } from '$lib/map/view/trip-layers';
   import { areasOn } from '$lib/map/view/areas.svelte';
   import { locateOn } from '$lib/map/view/locate.svelte';
-  import { guideOn, type TripData } from '$lib/map/view/guide.svelte';
+  import { guideOn } from '$lib/map/view/guide.svelte';
   import { routesOn } from '$lib/map/view/routes.svelte';
+  import { baseMapOn } from '$lib/map/view/base-map.svelte';
+  import { hikesOn } from '$lib/map/view/hikes.svelte';
+  import { regionDataOn } from '$lib/map/view/region-data.svelte';
+  import { cardsOn, type Leg } from '$lib/map/view/cards';
   import { recording } from '$lib/map/view/recording.svelte';
 
   // The area props all default to inert: no washes drawn, nothing hovered,
@@ -164,7 +154,9 @@
   let loaded = $state(false);
 
   // The parts that keep to themselves (map/view/): each gets the map and draws its own layers.
-  const host: MapHost = { get map() { return map; }, get loaded() { return loaded; } };
+  const host: MapHost = { get map() { return map; }, get loaded() { return loaded; }, get region() { return shownRegion; } };
+  const baseMap = baseMapOn(host);
+  const data = regionDataOn(host);
   const rec = recording();
 
   // Each region's map is drawn on a sparse map of the whole country (map/backdrop.ts), and
@@ -384,10 +376,11 @@
         onTrailClick: (id, at, under) => {
           // Where routes share a path, the one the network names for this ground is the
           // one picked, so the preview and the leg's card always speak of the same route.
-          const legs = (network?.id === shownRegion.id ? network.data.features : []) as Leg[];
+          const legs = (data.network?.id === shownRegion.id ? data.network.data.features : []) as Leg[];
           const picked = under.find((x) => legNear(legs, x, at)) ?? id;
           setSelected(picked);
-          openLegCard(picked, at, under);
+          // A marked spot or a landmark there answers for itself.
+          if (map && !waypointAt(map.project(at)) && !landmarkAt(map.project(at))) cards.openLegCard(picked, at, under);
         },
         onBlankClick: () => onblankclick(),
         onZoom: (z) => onzoom(z),
@@ -428,193 +421,11 @@
       // A new style starts with every layer visible and no terrain: both go on again.
       applyVisibility(map, $layerVisibility);
       quietLandmarks(map, quieting !== null, quieting?.keep);
-      // The style's own starting zooms, before "Show details" moves any of them.
-      detailBase = minzoomsOf(map);
-      applyDetail(map, detailBase, $detail);
-      imageryShown = null;
-      showImagery();
-      if ($terrain3d) showTerrain();
-      void loadNetwork(shownRegion.id);
-      void loadTrailNotes(shownRegion.id);
-      void loadTrip(shownRegion.id);
-      void loadLandmarks(shownRegion.id);
-      void loadExits(shownRegion.id);
+      baseMap.styleLoaded();
+      data.load(shownRegion.id);
 
       loaded = true;
       routes.pinsReplaced();
-  }
-
-  let detailBase: Record<string, number> = {};
-  $effect(() => {
-    const d = $detail;
-    if (map && loaded) applyDetail(map, detailBase, d);
-  });
-
-  $effect(() => {
-    const vis = $layerVisibility;
-    if (map && loaded) {
-      applyVisibility(map, vis);
-      imageryShown = null;
-      showImagery();
-    }
-  });
-
-  // Satellite under the lines and labels, when chosen. Offline imagery only once its pack is
-  // on the phone; until then the drawn map shows.
-  let imageryShown: string | null = null;
-  function showImagery(): void {
-    if (!map) return;
-    const kind = $imagery === 'sat-offline' && $packs[shownRegion.id]?.state !== 'ready' ? 'map' : $imagery;
-    const key = `${kind}:${shownRegion.id}`;
-    if (key === imageryShown) return;
-    imageryShown = key;
-    if (map.getLayer('imagery')) map.removeLayer('imagery');
-    if (map.getSource('imagery')) map.removeSource('imagery');
-    const src = imagerySource(kind, base, shownRegion);
-    if (src) {
-      map.addSource('imagery', src);
-      // Over the backdrop's fills, the floor and the sea; under every drawn line and label.
-      map.addLayer(imageryLayer(), imageryBefore(map.getStyle().layers));
-    }
-    for (const id of HIDDEN_UNDER_IMAGERY) {
-      if (!map.getLayer(id)) continue;
-      const hiddenByToggle = id === 'hillshade' && !$layerVisibility.hillshade;
-      map.setLayoutProperty(id, 'visibility', src || hiddenByToggle ? 'none' : 'visible');
-    }
-  }
-
-  $effect(() => {
-    void $imagery;
-    void $packs;
-    if (map && loaded) showImagery();
-  });
-
-  // 3D: the terrain under the map and the camera tilted to see it; flat again off.
-  // Acts on a change only: a style load re-attaches terrain in addRuntimeLayers
-  // and must not also move the camera. Plain, not $state, for the same reason
-  // as shownRegion.
-  let terrainShown = false;
-  $effect(() => {
-    const on = $terrain3d;
-    if (!map || !loaded || on === terrainShown) return;
-    terrainShown = on;
-    if (on) {
-      showTerrain();
-      map.easeTo({ pitch: TERRAIN_PITCH, duration: 600 });
-    } else {
-      map.setTerrain(null);
-      // Removed, not just detached: a declared source keeps its archive in memory.
-      if (map.getSource('terrain')) map.removeSource('terrain');
-      map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
-    }
-  });
-
-  function showTerrain(): void {
-    if (!map) return;
-    if (!map.getSource('terrain')) map.addSource('terrain', terrainSource(base, shownRegion));
-    map.setTerrain({ source: 'terrain', exaggeration: TERRAIN_EXAGGERATION });
-  }
-
-  // The current region's whole network, so a tapped line is measured end to end.
-  let network: { id: string; data: { features: never[] } } | null = null;
-
-  type Leg = { properties: Record<string, unknown> | null; geometry: { type: string; coordinates: number[][] } };
-  /**
-   * A tap on a drawn route that is in the region's network also says, for the leg tapped:
-   * what it is, how long, how it was placed, where it goes and what shares it. The route
-   * itself is selected by the same tap, as any route's is; the card adds what a preview
-   * cannot say about this one leg. A guide route with no leg in the network gets no card.
-   */
-  function openLegCard(routeId: string, at: [number, number], under: string[]) {
-    if (!map || waypointAt(map.project(at)) || landmarkAt(map.project(at))) return;
-    const legs = (network?.id === shownRegion.id ? network.data.features : []) as Leg[];
-    const f = legNear(legs, routeId, at);
-    if (!f) return;
-    const s = networkSummary(f as never);
-    const lines: NonNullable<Card['lines']> = [];
-    if (s.difficulty) lines.push({ text: s.difficulty });
-    lines.push({ text: s.basis, tone: 'muted' });
-    if (s.note) lines.push({ text: s.note });
-    // Named routes often share a path: say which others this stretch is part of.
-    const here = under.map((id) => legNear(legs, id, at)).map((x) => String(x?.properties?.name ?? ''));
-    const others = alsoOn(here.filter(Boolean), s.title);
-    if (others.length) lines.push({ text: `Also part of: ${others.join(', ')}` });
-    const geom = f.geometry;
-    const [a, b] = [lineStart(geom), lineEnd(geom)];
-    const props = (f.properties ?? {}) as Record<string, string>;
-    const coords = geom.type === 'LineString' ? (geom.coordinates as Point3[]) : [];
-    const note = trailNotes.id === shownRegion.id ? noteFor(trailNotes.list, props) : null;
-    const noteSources = (note?.sources ?? []).map((x) => ({ ...x, host: new URL(x.url).hostname.replace(/^www\./, '') }));
-    open({
-      title: s.title, sub: s.climb ? `${s.distance} · ${s.climb}` : s.distance, lines, at,
-      profile: coords.length > 1 && coords.every((c) => c.length > 2) ? { points: profilePoints(coords) } : undefined,
-      text: note?.text ?? null,
-      sources: noteSources.length || s.links.length ? [...noteSources, ...s.links] : undefined,
-      link: { href: `${base}/route/${routeId}`, label: 'Open route' },
-      actions: [
-        ...(b ? [{ label: `To ${props.to ?? 'the end'}`, tone: 'primary' as const, run: () => guide.navigateTo(props.to ?? s.title, b[0], b[1]) }] : []),
-        ...(a ? [{ label: `To ${props.from ?? 'the start'}`, run: () => guide.navigateTo(props.from ?? s.title, a[0], a[1]) }] : [])
-      ]
-    });
-  }
-  // The same network made ready to route on, for Navigate here.
-  let trailNetwork = $state.raw<{ id: string; net: TrailNet } | null>(null);
-  async function loadNetwork(id: string): Promise<void> {
-    try {
-      if (network?.id !== id) {
-        const res = await fetch(`${base}/data/network-${id}.geojson`);
-        if (!res.ok) return;
-        network = { id, data: await res.json() };
-        trailNetwork = { id, net: trailNet(network.data as never) };
-      }
-    } catch {
-      /* without it a tapped leg is measured as the piece under the finger, and Navigate here goes straight */
-    }
-  }
-
-  // The trip's days plus a label point each (name, distance, climb).
-  async function loadTrip(id: string): Promise<void> {
-    try {
-      const res = await fetch(`${base}/data/trip-${id}.geojson`);
-      if (!res.ok || !map || shownRegion.id !== id) return;
-      tripData = await res.json();
-      (map.getSource('trip') as GeoJSONSource | undefined)?.setData(tripLabelPoints(tripData as never) as never);
-    } catch {
-      /* the day lines still draw from the style's own URL; only their labels are missing */
-    }
-  }
-
-  // Sourced notes on the region's named OSM routes, from trail-notes-<region>.json (once per region).
-  let trailNotes = $state.raw<{ id: string; list: TrailNote[] }>({ id: '', list: [] });
-  async function loadTrailNotes(id: string): Promise<void> {
-    if (trailNotes.id === id) return;
-    try {
-      const res = await fetch(`${base}/data/trail-notes-${id}.json`);
-      trailNotes = { id, list: res.ok ? (await res.json()).trails : [] };
-    } catch {
-      /* the cards still show their facts; only the notes are missing */
-    }
-  }
-
-  // What each landmark is, from landmarks-<region>.json (sourced text, loaded once per region).
-  let landmarks = $state.raw<{ id: string; list: Landmark[] }>({ id: '', list: [] });
-  async function loadLandmarks(id: string): Promise<void> {
-    try {
-      if (landmarks.id !== id) {
-        const res = await fetch(`${base}/data/landmarks-${id}.json`);
-        landmarks = { id, list: res.ok ? (await res.json()).landmarks : [] };
-      }
-      if (!map || shownRegion.id !== id) return;
-      (map.getSource('landmarks') as GeoJSONSource | undefined)?.setData({
-        type: 'FeatureCollection',
-        features: landmarks.list.map((l) => ({
-          type: 'Feature', properties: { name: l.name, kind: l.kind },
-          geometry: { type: 'Point', coordinates: [l.lon, l.lat] }
-        }))
-      });
-    } catch {
-      landmarks = { id, list: [] };
-    }
   }
 
   /**
@@ -680,23 +491,6 @@
     return t === 'trip-waypoint' || t === 'explore-place' || t === 'landmark';
   };
 
-  /** The card's line for a place with no write-up: said, so an empty card is not read as a fault. */
-  const NOTHING_PUBLISHED = { text: 'Nothing published about this place was found when the map was made.', tone: 'muted' } as const;
-
-  function showLandmark(f: NonNullable<ReturnType<typeof landmarkAt>>): void {
-    const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
-    const props = f.properties ?? {};
-    const kind = props.kind ?? (f.layer.id.startsWith('peaks') ? 'peak' : null);
-    const entry = landmarks.id === shownRegion.id ? landmarkFor(landmarks.list, { name: props.name, lon, lat, kind }) : null;
-    const pop = landmarkPopup(entry, { name: props.name, ele: props.ele, kind, subtype: props.subtype });
-    open({
-      title: pop.title, sub: pop.sub, text: pop.text,
-      lines: pop.text ? [] : [NOTHING_PUBLISHED],
-      sources: pop.sources, at: [lon, lat],
-      actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, lon, lat) }]
-    });
-  }
-
   // Explore's places, and the base map quieted under them, whenever they change; a new style
   // (a region switch) has them added again in addRuntimeLayers.
   $effect(() => {
@@ -715,20 +509,6 @@
     (map.getSource(MY_TRACKS_SOURCE) as GeoJSONSource | undefined)?.setData(tracksGeoJson(tracks));
   });
 
-  /** A saved track's card: what it is, its height profile, and what can be done with it. */
-  function openTrackCard(t: SavedTrack, at?: [number, number]): void {
-    const coords = t.segments.flatMap(segmentCoords);
-    open({
-      title: t.name, sub: savedTrackLine(t), at,
-      profile: t.ascentM !== null ? { points: profilePoints(coords), markerM: guide.along('track', t.id) } : undefined,
-      link: { href: `${base}/tracks?id=${t.id}`, label: 'Details' },
-      actions: [
-        { label: 'Follow this track', tone: 'primary', run: () => guide.followTrack(t) },
-        { label: 'Hide', run: () => { closeCard(); void setTrackVisible(t.id, false); } }
-      ]
-    });
-  }
-
   // "Show on map" in My tracks: frame the track, in its own region's map. A track in another
   // region switches to it first, and this runs again once that map is up. A track in no
   // region is framed on the country map, no closer than the backdrop still reads.
@@ -745,7 +525,7 @@
       // Showing the track is the whole action: the next GPS fix must not take the map back.
       locate.letGo();
       map!.fitBounds([[t.bbox[0], t.bbox[1]], [t.bbox[2], t.bbox[3]]], { padding: 64, maxZoom: region ? 15 : 12, animate: false });
-      openTrackCard(t);
+      cards.openTrackCard(t);
     });
   });
 
@@ -754,7 +534,7 @@
   // lands once the switch has finished.
   $effect(() => {
     const req = $placeRequest;
-    const list = landmarks;
+    const list = data.landmarks;
     const fate = req ? placeFate(req, $currentRegion.id, list.id) : 'wait';
     if (fate === 'drop') { untrack(() => placeRequest.set(null)); return; }
     if (!req || !map || !loaded || fate !== 'go') return;
@@ -763,44 +543,16 @@
       // Going to the place is the whole action: the next GPS fix must not take the map back.
       locate.letGo();
       map!.jumpTo({ center: [req.lon, req.lat], zoom: Math.max(map!.getZoom(), 15) });
-      const pop = landmarkPopup(landmarkFor(list.list, req), { name: req.name, kind: req.kind, ele: req.ele });
-      open({
-        title: pop.title, sub: pop.sub, text: pop.text, lines: pop.text ? [] : [NOTHING_PUBLISHED], sources: pop.sources, at: [req.lon, req.lat],
-        actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, req.lon, req.lat) }]
-      });
+      cards.showPlace(req);
     });
   });
 
-  function showInfo(info: { title: string; lines: string[] }, at: { lng: number; lat: number }): void {
-    open({ title: info.title, lines: info.lines.map((text) => ({ text })), at: [at.lng, at.lat] });
-  }
-
-  // The trip as loaded, so a tapped day's whole line (not its tile piece) gives its end.
-  // State, so a day being followed picks its line up again once the trip loads after a
-  // region switch or a restart.
-  let tripData = $state.raw<TripData | null>(null);
-  function tripDayEnd(id: string): number[] | null {
-    const f = tripData?.features.find((x) => x.properties?.id === id && x.geometry.coordinates.length > 1);
-    return f ? f.geometry.coordinates[f.geometry.coordinates.length - 1] : null;
-  }
-
-  // Ways out and extra shelters for the emergency sheet, per region.
-  let exits = $state.raw<{ id: string; exits: { name: string; lon: number; lat: number; note?: string }[]; shelters: { name: string; lon: number; lat: number }[] }>(
-    { id: '', exits: [], shelters: [] });
-  async function loadExits(id: string): Promise<void> {
-    try {
-      const res = await fetch(`${base}/data/exits-${id}.json`);
-      if (res.ok) exits = { id, ...(await res.json()) };
-    } catch {
-      /* the sheet still shows position and rescue numbers */
-    }
-  }
   let shelterList = $derived([
     ...landmarksForSheet(),
-    ...(exits.id === $currentRegion.id ? exits.shelters : [])
+    ...(data.exits.id === $currentRegion.id ? data.exits.shelters : [])
   ]);
   function landmarksForSheet() {
-    return landmarks.list.filter((l) => l.kind === 'hut').map((l) => ({ name: l.name, lon: l.lon, lat: l.lat }));
+    return data.landmarks.list.filter((l) => l.kind === 'hut').map((l) => ({ name: l.name, lon: l.lon, lat: l.lat }));
   }
   // The best position there is: the live fix, else a breadcrumb point under two hours old,
   // labelled as such. An older point is never offered as where the hiker is.
@@ -821,20 +573,6 @@
     (map.getSource('waypoints') as GeoJSONSource | undefined)?.setData(waypointFeatures(list) as never);
   });
 
-  function showWaypoint(w: Waypoint, where: string | null = null): void {
-    const t = new Date(w.at);
-    const when = `${t.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
-    open({
-      title: w.note || 'Marked spot', sub: `Marked ${when}`, at: [w.lon, w.lat],
-      lines: where ? [{ text: `Marked ${where}.`, tone: 'muted' }] : undefined,
-      edit: { value: w.note, placeholder: 'Add a note: water, cairns, a good bivvy…', save: (v) => { void noteWaypoint(w.id, v.trim()); closeCard(); } },
-      actions: [
-        { label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(w.note || 'Marked spot', w.lon, w.lat) },
-        { label: 'Delete', tone: 'danger', run: () => { void deleteWaypoint(w.id); closeCard(); } }
-      ]
-    });
-  }
-
   /**
    * Marks the hiker's spot (a live fix, or a breadcrumb point under two hours old), or the
    * map's centre with neither, and says which, then opens it for a note.
@@ -848,19 +586,7 @@
     const w = $waypoints.find((x) => x.id === id);
     const where = !best ? 'at the map centre: there was no position yet'
       : best.recorded ? `at your last recorded position, ${ageOf(Date.now() - best.fix.at)}` : null;
-    if (w) showWaypoint(w, where);
-  }
-
-  /**
-   * Opens the card, and moves the map only if the tapped spot would sit under it: the
-   * card covers up to 45% of the map from the bottom.
-   */
-  function open(card: Card): void {
-    showCard(card);
-    if (!map || !card.at) return;
-    const p = map.project(card.at);
-    const h = container.clientHeight;
-    if (p.y > h * 0.5) map.easeTo({ center: map.unproject([p.x, p.y + h * 0.25]) as never, duration: 300 });
+    if (w) cards.showWaypoint(w, where);
   }
 
   // Layer-scoped handlers belong to the map, not the style, so they survive a
@@ -872,9 +598,9 @@
       map.on('click', (e) => {
         const taker = takerAt(e);
         const w = taker === 'trip-waypoint' ? waypointAt(e.point) : null;
-        if (w) return showWaypoint(w);
+        if (w) return cards.showWaypoint(w);
         const lm = taker === 'explore-place' || taker === 'landmark' ? landmarkAt(e.point, taker) : null;
-        if (lm) return showLandmark(lm);
+        if (lm) return cards.showLandmark(lm);
         // A tap on nothing in particular puts the card away; the handlers below reopen it.
         closeCard();
         // Route, trip and hike lines, pins and marks answer for themselves (their own handlers), where
@@ -884,7 +610,7 @@
         const box = [[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]] as [[number, number], [number, number]];
         const plain = ['paths', 'waterways', 'cliffs', 'cliffs-teeth'].filter((id) => map!.getLayer(id));
         const f = map!.queryRenderedFeatures(box, { layers: plain })[0];
-        if (f) showInfo(featureInfo(f.sourceLayer ?? '', f.properties ?? {}), e.lngLat);
+        if (f) cards.showInfo(featureInfo(f.sourceLayer ?? '', f.properties ?? {}), e.lngLat);
       });
       // A day of the trip says its distance, climb and what to know.
       map.on('click', 'trip-line', (e) => {
@@ -893,24 +619,7 @@
         // A route line on top of the trip answers the tap instead.
         const routeLayers = [...TRAIL_LAYERS].filter((id) => map!.getLayer(id));
         if (!f || map!.queryRenderedFeatures(e.point, { layers: routeLayers }).length) return;
-        const t = tripSummary(f as never);
-        const lines: NonNullable<Card['lines']> = [];
-        if (t.note) lines.push({ text: t.note });
-        if (t.water) lines.push({ text: `Water: ${t.water}`, tone: 'water' });
-        if (t.streams) lines.push({ text: t.streams, tone: 'water' });
-        if (t.source) lines.push({ text: t.source, tone: 'muted' });
-        const dayId = String(f.properties?.id);
-        const end = tripDayEnd(dayId) ?? lineEnd(f.geometry as never);
-        const whole = tripData?.features.find((x) => x.properties?.id === dayId && x.geometry.coordinates.length > 1);
-        const along = guide.along('day', dayId);
-        open({
-          title: t.title, sub: t.stats, lines, at: [e.lngLat.lng, e.lngLat.lat],
-          profile: whole ? { points: profilePoints(whole.geometry.coordinates as Point3[]), markerM: along } : undefined,
-          actions: [
-            { label: 'Follow this day', tone: 'primary', run: () => guide.followDay(String(f.properties?.id), t.title) },
-            ...(end ? [{ label: 'Navigate to the end', run: () => guide.navigateTo(`End of ${t.title}`, end[0], end[1]) }] : [])
-          ]
-        });
+        cards.tripDay(f, [e.lngLat.lng, e.lngLat.lat]);
       });
       // A saved track says what it is. A route or trip line on top of it answers instead.
       map.on('click', 'my-tracks-line', (e) => {
@@ -918,19 +627,19 @@
         const above = ['trip-line', ...TRAIL_LAYERS].filter((id) => map!.getLayer(id));
         if (map!.queryRenderedFeatures(e.point, { layers: above }).length) return;
         const t = $savedTracks.find((x) => x.id === e.features?.[0]?.properties?.id);
-        if (t) openTrackCard(t, [e.lngLat.lng, e.lngLat.lat]);
+        if (t) cards.openTrackCard(t, [e.lngLat.lng, e.lngLat.lat]);
       });
       // A day of the open multi-day hike: its figures and profile, and the way to either end.
       map.on('click', 'hike-day-line', (e) => {
         if (takerAt(e) !== 'hike-day-line') return;
         const n = Number(e.features?.[0]?.properties?.day);
-        if (Number.isFinite(n)) openDayCard(n, [e.lngLat.lng, e.lngLat.lat]);
+        if (Number.isFinite(n)) cards.openDayCard(n, [e.lngLat.lng, e.lngLat.lat]);
       });
       for (const id of HIKE_MARKS) {
         map.on('click', id, (e) => {
           if (takerAt(e) !== id) return;
           const f = e.features?.[0];
-          if (f) openHikeMark(f.properties ?? {}, (f.geometry as GeoJSON.Point).coordinates as [number, number]);
+          if (f) cards.openHikeMark(f.properties ?? {}, (f.geometry as GeoJSON.Point).coordinates as [number, number]);
         });
       }
       // A listed hike's whole line opens it, as its row does. A pin on it answers for itself.
@@ -986,7 +695,7 @@
         // the field trails long prose on most routes.
         const { level, stars } = summariseGrade(f.properties?.grade ?? null);
         const done = !!map!.getFeatureState({ source: 'routes', id })?.done;
-        open({
+        cards.open({
           title: f.properties?.title ?? '',
           sub: done ? 'Done' : undefined,
           grade: level ? { level, stars: stars ? stars.length : 0 } : undefined,
@@ -1012,95 +721,8 @@
   // ---- The open multi-day hike --------------------------------------------------
 
   const HIKE_MARKS = ['hike-warning', 'hike-night', 'hike-waypoint'];
-  const NO_DAYS: DayCollection = { type: 'FeatureCollection', features: [] };
 
-  /** The open hike, while the route it is stays selected: what the hike layers draw. */
-  let shownHike = $derived($openHike && $openHike.routeId === $selection.selectedId ? $openHike : null);
-  // The region's day lines (multi-day-state.ts), read when a hike opens or the purpose lists hikes.
-  let regionDays = $derived($hikeDays?.id === $currentRegion.id ? $hikeDays.data : null);
-
-  $effect(() => {
-    const open = shownHike;
-    const days = regionDays;
-    if (!map || !loaded) return;
-    if ((open || hikes.length) && !days) void loadHikeDays($currentRegion.id, `${base}/data/multi-day-${$currentRegion.id}.geojson`);
-    const names = Object.fromEntries(hikes.map((h) => [h.id, h.title]));
-    (map.getSource(HIKE_ALL_SOURCE) as GeoJSONSource | undefined)?.setData(
-      hikeOverviewFeatures(days ?? NO_DAYS, hikes.map((h) => h.id), open?.routeId ?? null, names)
-    );
-    const all = days ?? NO_DAYS;
-    const id = open?.routeId ?? null;
-    (map.getSource(HIKE_LINE_SOURCE) as GeoJSONSource | undefined)?.setData(dayLineFeatures(all, id, open?.day ?? null));
-    (map.getSource(HIKE_POINT_SOURCE) as GeoJSONSource | undefined)?.setData(hikePointFeatures(all, id, open?.hike ?? null));
-  });
-
-  // An opened hike is framed whole (all its days: a hike merged into an OSM route has its line in
-  // several pieces, and the selection frames only one), a day chosen in the preview is framed, and
-  // choosing the whole hike again frames all of it. Only a change moves the camera, as with a
-  // selection (cameraFollowedId in routes.svelte.ts).
-  let framedDay: string | null = null;
-  $effect(() => {
-    const open = shownHike;
-    const days = regionDays;
-    if (!map || !loaded) return;
-    const key = open ? `${open.routeId}|${open.day ?? 'all'}` : null;
-    if (key === framedDay) return;
-    if (!open) { framedDay = null; return; }
-    const mine = (days?.features ?? []).filter((f) => f.properties.routeId === open.routeId && (open.day === null || f.properties.day === open.day));
-    if (!mine.length) return; // the lines are still on their way: framed when they land
-    framedDay = key;
-    map.fitBounds(dayBounds(mine.flatMap((f) => f.geometry.coordinates)), { padding: 64, maxZoom: 15 });
-  });
-
-  /** A day line tapped: the day's figures (its published distance where there is one) and its profile. */
-  function openDayCard(n: number, at: [number, number]): void {
-    const shown = shownHike;
-    const f = regionDays?.features.find((x) => x.properties.routeId === shown?.routeId && x.properties.day === n);
-    const d = shown?.hike.dayList.find((x) => x.day === n);
-    if (!shown || !f || !d) return;
-    const c = f.geometry.coordinates;
-    const [start, end] = [c[0], c[c.length - 1]];
-    const dist = dayDistance(d);
-    open({
-      title: `Day ${n}: ${d.from} to ${d.to}`,
-      sub: `${dist.text} · ${climb(d.ascentM, d.published !== null)}`,
-      lines: [
-        ...(dist.published ? [{ text: `Distance as published by ${dist.published.title}.`, tone: 'muted' as const }] : []),
-        ...(d.basis === 'approximate' ? [{ text: 'Approximate line: a guess at the way, not a mapped path.', tone: 'warn' as const }] : []),
-        ...(d.sleep ? [{ text: `Sleep: ${d.sleep.name}` }] : [])
-      ],
-      profile: c.every((p) => p.length > 2) ? { points: profilePoints(c as Point3[]) } : undefined,
-      at,
-      actions: [
-        { label: `To ${d.to}`, tone: 'primary', run: () => guide.navigateTo(d.to, end[0], end[1]) },
-        { label: `To ${d.from}`, run: () => guide.navigateTo(d.from, start[0], start[1]) }
-      ]
-    });
-  }
-
-  /** A night, a waypoint or a warning of the open hike tapped: what it is, and Navigate here. */
-  function openHikeMark(p: Record<string, unknown>, [lon, lat]: [number, number]): void {
-    const kind = String(p.kind ?? '');
-    if (kind === 'night') {
-      // The night's place is a landmark with its own write-up: its card, as a tap on the landmark gives.
-      const name = String(p.name ?? '').replace(/^Night \d+ · /, '');
-      const entry = landmarks.id === shownRegion.id ? landmarkFor(landmarks.list, { name, lon, lat, kind: 'hut' }) : null;
-      const pop = landmarkPopup(entry, { name, kind: entry?.kind ?? 'hut' });
-      open({
-        title: pop.title, sub: String(p.name ?? ''), text: pop.text, lines: pop.text ? [] : [NOTHING_PUBLISHED], sources: pop.sources, at: [lon, lat],
-        actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, lon, lat) }]
-      });
-      return;
-    }
-    const name = String(p.name ?? 'Waypoint');
-    open({
-      title: name,
-      sub: kind === 'warning' ? "Warning, in the walker's words" : "Waypoint, in the walker's words",
-      lines: kind === 'warning' ? [{ text: 'Marked as a warning by the walker who recorded this hike.', tone: 'warn' }] : [],
-      at: [lon, lat],
-      actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(name, lon, lat) }]
-    });
-  }
+  const openDays = hikesOn(host, () => hikes);
 
   // A region switch: the other region's selection means nothing here, the
   // camera frames the new region, and its archives replace the old ones.
@@ -1165,7 +787,8 @@
     (map.getSource('track') as GeoJSONSource | undefined)?.setData(trackLine(pts));
   });
 
-  const guide = guideOn(host, { get trip() { return tripData; }, get trailNetwork() { return trailNetwork; } });
+  const guide = guideOn(host, data);
+  const cards = cardsOn(host, { data, guide, openDays });
   let mapBearing = $state(0);
 
   const routes = routesOn(host, {
@@ -1235,7 +858,7 @@
       onbattery={rec.openSettings}
       onrecheck={() => void rec.recheck()} />
   {/if}
-  <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} shelters={shelterList} exits={exits.exits} />
+  <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} shelters={shelterList} exits={data.exits.exits} />
   <div class="locate-slot" class:under-card={!!$infoCard}>
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
     {#if NATIVE}

@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
+import type { Region } from '$lib/map/region';
 
 /**
  * What the parts of MapView share: the map once it is made, and whether its style and the app's
@@ -8,4 +9,6 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 export interface MapHost {
   readonly map: MapLibreMap | undefined;
   readonly loaded: boolean;
+  /** The region whose style the map is showing, which a switch changes last. Not reactive. */
+  readonly region: Region;
 }
