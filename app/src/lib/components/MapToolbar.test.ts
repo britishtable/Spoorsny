@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MapToolbar from './MapToolbar.svelte';
@@ -84,8 +84,8 @@ describe('MapToolbar', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     const f = screen.getByRole('region', { name: 'Forecast' });
     expect(f.textContent).toContain('5–14°');
-    expect(f.textContent).toContain('6.4 mm');
-    expect(f.textContent).toContain('gusts 81');
+    expect(within(f).getAllByRole('cell').map((c) => c.textContent)).toEqual(['5–14°', '6.4', '80%', '49', '81']);
+    expect(f.textContent).toContain('Rain in mm, wind in km/h');
     expect(f.textContent).toContain('5 h ago');
     await fireEvent.click(screen.getByRole('button', { name: 'Update forecast' }));
     expect(fetchMock).toHaveBeenCalled();

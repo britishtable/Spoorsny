@@ -17,7 +17,6 @@
   import { addAreaLayers, oncePerTap, ownersAt, POINTER_OWNERS, type TapEvent, tapTaker, wireAreaEvents } from '$lib/map/area-layers';
   import type { FeatureCollection } from 'geojson';
   import { boundsOf } from '$lib/map/geojson';
-  import { summariseGrade } from '$lib/data/grade';
   import { selection, setHovered, setSelected, clearSelection } from '$lib/map/selection';
   import { currentRegion, lookingAtRegion, regionForView, regionTapped, viewMayChangeRegion, type Region } from '$lib/map/region';
   import { BACKDROP_BOUNDS, REGION_FROM_ZOOM, noDetailHere, showThroughRegion } from '$lib/map/backdrop';
@@ -40,14 +39,13 @@
   import { saveRecording } from '$lib/tracks/save-recording';
   import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayLayers, overviewLayers } from '$lib/map/multi-day-layer';
   import { featureInfo } from '$lib/map/feature-info';
-  import InfoCard from './InfoCard.svelte';
   import GuideStrip from './GuideStrip.svelte';
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
   import { guidance } from '$lib/map/guidance';
   import { batterySaver, trackStepM } from '$lib/map/power';
   import { setTrackStep } from '$lib/track/recorder';
-  import { closeCard, infoCard } from '$lib/map/info-card';
+  import { closeCard } from '$lib/map/info-card';
   import { regionPacks } from '$lib/map/region-packs';
   import { mapUnavailable, tileWatch } from '$lib/map/map-availability';
   import MapUnavailable from './MapUnavailable.svelte';
@@ -688,20 +686,8 @@
         // sits among them. A mark only beside the finger does not take the pin's tap (takerAt).
         if (!f || takerAt(e) !== 'pins') return;
         const id = String(f.properties?.id);
+        // The panel's preview of the route is the answer: a card here only said it twice.
         setSelected(id);
-
-        // title/grade come from the Mountain Meanders crawl and are untrusted text; the card
-        // renders them as text, never as markup. Only the grade's level and stars show here:
-        // the field trails long prose on most routes.
-        const { level, stars } = summariseGrade(f.properties?.grade ?? null);
-        const done = !!map!.getFeatureState({ source: 'routes', id })?.done;
-        cards.open({
-          title: f.properties?.title ?? '',
-          sub: done ? 'Done' : undefined,
-          grade: level ? { level, stars: stars ? stars.length : 0 } : undefined,
-          link: { href: `${base}/route/${id}`, label: 'Open route' },
-          at: (f.geometry as GeoJSON.Point).coordinates as [number, number]
-        });
       });
 
       map.on('mouseenter', 'pins', (e) => {
@@ -848,7 +834,6 @@
   {#if unavailable && onRegion}<MapUnavailable regionName={$currentRegion.label} />{/if}
   {#if nothingFiner}<p class="no-detail" role="status">No detailed map here yet.</p>{/if}
   <GuideStrip fix={$livePosition.fix} {mapBearing} facing={$facing?.deg ?? null} info={guide.info} />
-  <InfoCard />
   {#if rec.check}
     <RecordCheck
       health={rec.check}
@@ -859,7 +844,7 @@
       onrecheck={() => void rec.recheck()} />
   {/if}
   <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} shelters={shelterList} exits={data.exits.exits} />
-  <div class="locate-slot" class:under-card={!!$infoCard}>
+  <div class="locate-slot">
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
     {#if NATIVE}
       <button type="button" class="mark ks-control" aria-label="Mark this spot" title="Mark this spot" onclick={() => void markSpot()}>
@@ -895,7 +880,6 @@
     box-shadow: var(--ks-shadow-control, 0 1px 4px rgb(0 0 0 / 0.2));
   }
   /* Above the compact attribution, where a thumb reaches on a phone. */
-  .locate-slot.under-card { visibility: hidden; }
   .mark {
     width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
     color: #0f766e;

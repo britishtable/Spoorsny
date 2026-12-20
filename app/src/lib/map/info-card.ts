@@ -1,9 +1,9 @@
 import { writable } from 'svelte/store';
 
 /**
- * What a tap on the map opened, shown in a card docked at the bottom of the screen rather than
- * a popup pinned to the map: it can never sit off-screen, and it does not move or scale with
- * the map.
+ * What a tap on the map opened, shown in the panel beside the map (the phone's bottom sheet) in
+ * place of what the panel held, which is there again once the card closes. Never a second panel
+ * over the map: the two covered each other, and neither scrolled well.
  */
 export interface Card {
   title: string;
@@ -12,15 +12,15 @@ export interface Card {
   lines?: { text: string; tone?: 'water' | 'muted' | 'warn' }[];
   sources?: { title: string; host: string; url: string }[];
   link?: { href: string; label: string };
-  /** A guide route's grade, set as a printed guide sets it: the level, then its stars. */
-  grade?: { level: string; stars: number };
   /** A height profile (a trip day's), with where the hiker is along it when following. */
   profile?: { points: { distanceM: number; elevationM: number }[]; markerM?: number | null };
   /** A note to edit in place (a marked spot's). */
   edit?: { value: string; placeholder: string; save: (v: string) => void };
   /** Buttons under the text: Navigate here, Follow this day, Delete. */
   actions?: { label: string; run: () => void; tone?: 'primary' | 'danger' }[];
-  /** Where on the map it was tapped, so the map can keep that spot above the card. */
+  /** The route this card is a stretch of. While that route is open, the card sits on top of it. */
+  routeId?: string;
+  /** Where on the map it was tapped, so the map can keep that spot in view. */
   at?: [number, number];
 }
 

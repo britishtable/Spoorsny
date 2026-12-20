@@ -458,7 +458,7 @@ test.describe('MapView fixes found by wiring the page', () => {
     const last = spot!.on[spot!.on.length - 1];
     await page.mouse.click(box.x + last.x, box.y + last.y);
     await expect(page.getByTestId('preview-body')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Open route' })).toHaveAttribute('href', new RegExp(`route/${spot!.pin}$`));
+    await expect(page.getByRole('link', { name: 'Open full route' })).toHaveAttribute('href', new RegExp(`route/${spot!.pin}$`));
   });
 
   /** A point a few pixels inside an area's wash, found by scanning the map. */

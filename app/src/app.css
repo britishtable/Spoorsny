@@ -48,6 +48,8 @@
   /* "Approximate", wherever the app says it (5.7:1 by day, 7.9:1 by night), and the brown of a
      path the map names (8.8:1, 7.4:1). */
   --ks-caveat: #96560a;
+  /* Water on a hike: streams, taps (6.2:1 by day, 8.9:1 by night). */
+  --ks-water: #1f5f8b;
   --ks-path-name: #6b3f24;
 }
 @media (prefers-color-scheme: dark) {
@@ -59,6 +61,7 @@
     --ks-page: #1c211f;
     --ks-page-ink: #e9ede8;
     --ks-caveat: #f0a654;
+    --ks-water: #93c5fd;
     --ks-path-name: #d9a583;
     --ks-page-raised: #272d2a;
   }

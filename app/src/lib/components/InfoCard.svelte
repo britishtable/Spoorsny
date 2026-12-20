@@ -1,7 +1,21 @@
 <script lang="ts">
-  /** The card a tap on the map opens, docked at the bottom of the map. */
+  /**
+   * What a tap on the map opened, inside the panel (the phone's bottom sheet). It takes the panel's
+   * place, with a way back to what was there; or, for a stretch of the route that is open, it sits
+   * on top of that route's preview.
+   */
   import { infoCard, closeCard } from '$lib/map/info-card';
   import { miniProfile } from '$lib/map/mini-profile';
+
+  let {
+    back = null,
+    over = null
+  }: {
+    /** What the panel held before, named on the way back to it. */
+    back?: string | null;
+    /** The open route this card is a stretch of: its title, which is then not said twice. */
+    over?: string | null;
+  } = $props();
 
   // The note being typed, until saved; a new card starts from its own value.
   let draft = $state<string | null>(null);
@@ -13,22 +27,17 @@
 
 {#if $infoCard}
   {@const c = $infoCard}
-  <div class="card" role="dialog" aria-label={c.title}>
+  <div class="card" class:stretch={over !== null} role="dialog" aria-label={c.title}>
+    {#if over === null}
+      <button type="button" class="back" aria-label={back ? `Back to ${back}` : 'Back'} onclick={closeCard}>
+        <span aria-hidden="true">←</span> <span class="where">{back ?? 'Back'}</span>
+      </button>
+    {/if}
     <div class="head">
-      {#if c.grade}
-        <div class="rp-grade" role="img"
-          aria-label={c.grade.stars ? `Grade ${c.grade.level}, ${c.grade.stars} ${c.grade.stars === 1 ? 'star' : 'stars'}` : `Grade ${c.grade.level}`}>
-          <span class="rp-level">{c.grade.level}</span>
-          {#if c.grade.stars}<span class="rp-stars">{'★'.repeat(c.grade.stars)}</span>{/if}
-        </div>
-      {/if}
       <div class="titles">
-        <h2>{c.title}</h2>
+        <h2>{over === c.title ? 'This stretch' : c.title}</h2>
         {#if c.sub}<p class="sub">{c.sub}</p>{/if}
       </div>
-      <button type="button" class="close" aria-label="Close" onclick={closeCard}>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
-      </button>
     </div>
     <div class="body">
       {#if c.profile && c.profile.points.length > 1}
@@ -73,53 +82,49 @@
 {/if}
 
 <style>
-  .card {
-    position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 4;
-    max-width: 30rem; margin: 0 auto; max-height: 45%;
-    display: flex; flex-direction: column;
-    background: var(--ks-surface, #fafaf7); color: var(--ks-ink, #1b2420);
-    border-radius: var(--ks-radius-card); box-shadow: var(--ks-shadow-pop);
-    animation: rise 160ms ease-out;
+  /* Part of the panel, so it wears the panel's paper and ink in either scheme, and the panel scrolls it. */
+  .card { display: flex; flex-direction: column; padding: 0 var(--ks-inset, 0.5rem) 0.5rem; }
+  .card.stretch { margin-bottom: 1rem; padding: 0.6rem 0.8rem 0.8rem; border-radius: var(--ks-radius-pop); background: var(--ks-page-raised); }
+  .back {
+    display: inline-flex; align-items: center; gap: 0.4rem; align-self: flex-start; max-width: 100%;
+    min-height: 48px; margin: 0 0 0.25rem calc(-1 * var(--ks-inset, 0.5rem)); padding: 0 var(--ks-inset, 0.5rem);
+    border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer;
   }
-  @keyframes rise { from { transform: translateY(12px); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
-  .head { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.85rem 0.6rem 0.2rem 1rem; }
+  .where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .back:hover, .back:focus-visible { background: color-mix(in srgb, currentColor 8%, transparent); }
+  .back:active { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .head { display: flex; align-items: flex-start; gap: 0.5rem; }
   .titles { flex: 1; min-width: 0; }
-  .rp-grade {
-    flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    min-width: 2.4rem; padding-right: 0.7rem; margin-right: 0.1rem; border-right: 1px solid rgb(36 31 26 / 0.16);
+  h2 { margin: 0; font-size: 1.2rem; font-weight: 650; line-height: 1.25; }
+  .stretch h2 { font-size: 1rem; }
+  .sub { margin: 0.1rem 0 0; font-size: 0.85rem; color: var(--ks-page-muted); }
+  /* In the phone's sheet the bar above is the title: the heading stays for a screen reader, unseen. */
+  @media (max-width: 48rem) {
+    :global(aside.sheet) .card:not(.stretch) h2 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
-  .rp-level { font-size: 1.45rem; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
-  .rp-stars { color: var(--ks-accent, #3f7a66); font-size: 0.55rem; letter-spacing: 0.06em; margin-top: 0.25rem; }
-  h2 { margin: 0; font-size: 1.05rem; font-weight: 650; line-height: 1.25; }
-  .sub { margin: 0.1rem 0 0; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
-  .close {
-    flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%;
-    background: var(--ks-chip, #e9ece6); color: #3d4742; display: grid; place-items: center;
-  }
-  .close:hover, .close:active, .act:not(.primary):hover, .act:not(.primary):active { background: var(--ks-chip-strong); }
-  .body { overflow-y: auto; overscroll-behavior: contain; padding: 0.2rem 1rem 0.9rem; }
+  .act:not(.primary):hover, .act:not(.primary):active { background: color-mix(in srgb, currentColor 16%, transparent); }
+  .body { padding: 0.2rem 0 0.4rem; }
   .prof { display: block; width: 100%; height: 56px; margin-top: 0.4rem; }
-  .range { margin: 0.1rem 0 0; font-size: 0.72rem; color: var(--ks-muted, #5d6862); text-align: right; }
+  .range { margin: 0.1rem 0 0; font-size: 0.72rem; color: var(--ks-page-muted); text-align: right; }
   .text { margin: 0.35rem 0 0; font-size: 0.9rem; line-height: 1.45; }
   .line { margin: 0.4rem 0 0; font-size: 0.84rem; line-height: 1.4; }
-  .line.water { color: #1f5f8b; }
-  .line.muted { color: var(--ks-muted, #5d6862); }
-  .line.warn { color: #9a3412; }
-  .src { margin: 0.55rem 0 0; font-size: 0.74rem; color: var(--ks-muted, #5d6862); }
-  .src a { color: var(--ks-link, #2f6f9f); }
+  .line.water { color: var(--ks-water); }
+  .line.muted { color: var(--ks-page-muted); }
+  .line.warn { color: var(--ks-caveat); }
+  .src { margin: 0.55rem 0 0; font-size: 0.78rem; color: var(--ks-page-muted); }
+  .src a { color: inherit; }
   .edit { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; align-items: flex-start; }
   .edit textarea {
     width: 100%; box-sizing: border-box; font: inherit; font-size: 0.9rem; padding: 0.5rem 0.6rem;
-    border: 1px solid #c5ccc4; border-radius: var(--ks-radius-row); background: #fff; color: inherit; resize: vertical;
+    border: 1px solid var(--ks-page-outline); border-radius: var(--ks-radius-row); background: transparent; color: inherit; resize: vertical;
   }
   .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
   .act {
     min-height: 40px; padding: 0 0.95rem; border: 0; border-radius: 999px; font: inherit; font-size: 0.85rem;
-    font-weight: 600; background: var(--ks-chip, #e9ece6); color: var(--ks-ink, #1b2420);
+    font-weight: 600; background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; cursor: pointer;
   }
-  .act.primary { background: var(--ks-ink, #1b2420); color: #fff; }
-  .act.danger { color: #9a3412; }
+  .act.primary { background: var(--ks-page-ink); color: var(--ks-page); }
+  .act.danger { color: var(--ks-error); }
   .go {
     display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px;
     /* The accent a shade deeper: white on --ks-accent itself is 4:1, under AA for text this size. */

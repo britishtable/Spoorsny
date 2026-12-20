@@ -11,9 +11,21 @@
     label = 'the list',
     collapsed = $bindable(false)
   }: { children: Snippet; label?: string; collapsed?: boolean } = $props();
+
+  // What scrolls: the body on a phone, the whole column on a wide screen.
+  let sheet = $state<HTMLElement>();
+  let body = $state<HTMLElement>();
+  /** How far the panel is scrolled, so it can be put back after something else was shown in it. */
+  export function scrolled(): number {
+    return Math.max(sheet?.scrollTop ?? 0, body?.scrollTop ?? 0);
+  }
+  export function scrollTo(top: number): void {
+    if (sheet) sheet.scrollTop = top;
+    if (body) body.scrollTop = top;
+  }
 </script>
 
-<aside class="sheet" class:collapsed>
+<aside class="sheet" class:collapsed bind:this={sheet}>
   <!-- Phones only (CSS): the bar that folds and opens the sheet. -->
   <button
     type="button"
@@ -26,13 +38,16 @@
     <span class="what">{label}</span>
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
   </button>
-  <div class="body">{@render children()}</div>
+  <div class="body" bind:this={body}>{@render children()}</div>
 </aside>
 
 <style>
   /* Desktop: an ordinary sidebar column. */
   /* One left edge for everything in the list: a row's highlight starts at the padding, and its
      text, like every heading and paragraph, sits --ks-inset further in. */
+  /* No scroll anchoring: a card put in above the list moved the list by the card's height before
+     the page had noted where it was, and Back then returned to the wrong place. */
+  .sheet, .body { overflow-anchor: none; }
   .sheet {
     overflow-y: auto;
     border-left: 1px solid var(--ks-page-line);

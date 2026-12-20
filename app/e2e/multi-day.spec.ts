@@ -272,7 +272,9 @@ test('with no purpose on, a tapped day line answers with its day, and the hike s
   const p = await pointOn(page, 'hike-day-line', TRAILS);
   expect(p, 'a day line over a network trail').not.toBeNull();
   await page.mouse.click(p!.x, p!.y);
-  await expect(page.getByRole('dialog', { name: /^Day \d: / })).toBeVisible({ timeout: 10_000 });
+  const c = page.getByRole('dialog', { name: /^Day \d: / });
+  await expect(c).toBeVisible({ timeout: 10_000 });
+  await c.getByRole('button', { name: `Back to ${TRAVERSE}` }).click();
   await expect(preview(page).getByRole('heading', { name: TRAVERSE })).toBeVisible();
   await expect(day(page, 1)).toBeVisible();
 });
@@ -285,8 +287,8 @@ test("a tapped night mark opens its hut's card with Navigate here, and a warning
   const hut = page.getByRole('dialog', { name: /^(Thomas Hut|Perry Refuge|Hoare Hut)$/ });
   await expect(hut).toBeVisible({ timeout: 10_000 });
   await expect(hut.getByRole('button', { name: 'Navigate here' })).toBeVisible();
+  await hut.getByRole('button', { name: `Back to ${TRAVERSE}` }).click();
   await expect(preview(page).getByRole('heading', { name: TRAVERSE })).toBeVisible();
-  await hut.getByRole('button', { name: 'Close' }).click();
   const warning = await pointOn(page, 'hike-warning');
   expect(warning).not.toBeNull();
   await page.mouse.click(warning!.x, warning!.y);
@@ -356,12 +358,9 @@ test("a tap on a pin just beside one of the open hike's marks selects the pin's 
   const p = await pinBesideMark(page);
   expect(p, "a pin within 20 px of the hike's night or waypoint mark").not.toBeNull();
   await page.mouse.click(p!.x, p!.y);
-  // One answer, the pin's: its card, and its route the one selected.
-  const card = page.getByRole('dialog', { name: p!.title });
-  await expect(card).toBeVisible({ timeout: 10_000 });
-  await expect(card.getByRole('link', { name: 'Open route' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(1);
+  // One answer, the pin's: its route's preview, and no card.
   await expect(preview(page).getByRole('heading', { level: 2 })).toHaveText(p!.title, { timeout: 10_000 });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test.describe('on a phone, the open hike', () => {
@@ -375,7 +374,7 @@ test.describe('on a phone, the open hike', () => {
     const hut = page.getByRole('dialog', { name: /^(Thomas Hut|Perry Refuge|Hoare Hut)$/ });
     await expect(hut).toBeVisible({ timeout: 10_000 });
     await expect(hut.getByRole('button', { name: 'Navigate here' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^(Show|Hide) Hex traverse/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: `Back to ${TRAVERSE}` })).toBeVisible();
   });
 
   test("a tapped warning opens a card with the walker's exact words, which stays up", async ({ page }) => {
@@ -413,6 +412,6 @@ test.describe('on a phone', () => {
     await expect(card).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(1500);
     await expect(card).toBeVisible();
-    await expect(page.getByRole('button', { name: /^(Show|Hide) Hex traverse/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: `Back to ${TRAVERSE}` })).toBeVisible();
   });
 });

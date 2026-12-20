@@ -160,7 +160,7 @@ test('the Maltese Cross, which the tiles have no point for, is listed, drawn at 
   );
   expect(others).toBe(0);
   // A tap on its mark opens the same card.
-  await c.getByRole('button', { name: 'Close', exact: true }).click();
+  await c.getByRole('button', { name: /^Back to Explore/ }).click();
   await expect(card(page, 'Maltese Cross')).toHaveCount(0);
   const at = await onMap(page, (map) => map.project([19.1771985, -32.51234]));
   await page.locator('[data-testid="map"] canvas').click({ position: { x: at.x, y: at.y } });
@@ -249,12 +249,49 @@ test.describe('on a phone', () => {
     await expect(chipButton(page)).toHaveCount(0);
   });
 
-  test('a row folds the sheet and opens the card over the map', async ({ page }) => {
+  test('a row opens the card in the sheet itself, never a second panel, and Back is the list where it was', async ({ page }) => {
     await ready(page, '?for=explore');
     await page.getByRole('button', { name: /^Show Explore · \d+/ }).tap();
-    await page.getByRole('button', { name: "King's Blockhouse", exact: true }).tap();
-    await expect(card(page, "King's Blockhouse")).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('button', { name: /^Show Explore · \d+/ })).toBeVisible();
+    const scroll = () => page.locator('aside.sheet > .body').evaluate((b) => b.scrollTop);
+    const row = page.getByRole('button', { name: "King's Blockhouse", exact: true });
+    await row.scrollIntoViewIfNeeded();
+    // Where the list is at the tap itself: Playwright may scroll a little more to reach the row.
+    await page.evaluate(() => addEventListener('click', () => {
+      (window as unknown as { __at: number }).__at = document.querySelector('aside.sheet > .body')!.scrollTop;
+    }, { capture: true, once: true }));
+    await row.tap();
+    const was = await page.evaluate(() => (window as unknown as { __at: number }).__at);
+    expect(was).toBeGreaterThan(0);
+    const c = card(page, "King's Blockhouse");
+    await expect(c).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('complementary').getByRole('dialog')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: "Hide King's Blockhouse" })).toBeVisible();
+    await expect(row).toBeHidden();
+    expect(await scroll()).toBe(0);
     await expect(chipButton(page)).toBeVisible();
+    await c.getByRole('button', { name: /^Back to Explore/ }).tap();
+    await expect(row).toBeVisible();
+    await expect.poll(scroll).toBe(was);
+  });
+
+  test('a landmark tapped with the sheet folded opens it, stays in view, and Back folds it again', async ({ page }) => {
+    await ready(page, '?for=explore');
+    await onMap(page, (map) => map.jumpTo({ center: [18.39846, -33.97265], zoom: 15 }));
+    // Low on the map, where the opened sheet comes to lie.
+    const at = await onMap(page, (map) => {
+      const h = map.getContainer().clientHeight;
+      map.panBy([0, -h * 0.35], { duration: 0 });
+      const f = map.queryRenderedFeatures(undefined, { layers: ['explore-places'] }).sort((a, b) =>
+        map.project((b.geometry as GeoJSON.Point).coordinates as [number, number]).y - map.project((a.geometry as GeoJSON.Point).coordinates as [number, number]).y)[0];
+      const lngLat = (f.geometry as GeoJSON.Point).coordinates as [number, number];
+      const p = map.project(lngLat);
+      return { x: p.x, y: p.y, lngLat };
+    });
+    await page.touchscreen.tap(at.x, at.y);
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 20_000 });
+    const seen = () => onMap(page, (map, l) => { const p = map.project(l); return p.y > 60 && p.y < map.getContainer().clientHeight; }, at.lngLat);
+    await expect.poll(seen).toBe(true);
+    await page.getByRole('button', { name: /^Back to Explore/ }).tap();
+    await expect(page.getByRole('button', { name: /^Show Explore · \d+/ })).toBeVisible();
   });
 });

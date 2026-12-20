@@ -28,11 +28,18 @@ describe('InfoCard', () => {
     expect(screen.getByRole('link', { name: 'Open route' })).toBeTruthy();
   });
 
-  it('closes', async () => {
-    render(InfoCard);
+  it('goes back to what the panel held, by name', async () => {
+    render(InfoCard, { back: 'Explore · 129' });
     showCard({ title: 'X' });
-    await fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'Back to Explore · 129' }));
     expect(get(infoCard)).toBeNull();
+  });
+
+  it('on top of the open route it has no way back of its own (the preview under it closes both), and does not say the title twice', async () => {
+    render(InfoCard, { back: 'Pipe Track', over: 'Pipe Track' });
+    showCard({ title: 'Pipe Track', routeId: 'osm-1' });
+    expect(await screen.findByRole('heading', { name: 'This stretch' })).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('offers its actions as buttons', async () => {

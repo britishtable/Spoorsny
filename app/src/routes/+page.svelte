@@ -23,6 +23,8 @@
   import BottomSheet from '$lib/components/BottomSheet.svelte';
   import RoutePreview from '$lib/components/RoutePreview.svelte';
   import { selection, clearSelection } from '$lib/map/selection';
+  import InfoCard from '$lib/components/InfoCard.svelte';
+  import { closeCard, infoCard } from '$lib/map/info-card';
   import { areaState, enterArea, hoverArea, showCard, areaFromUrl } from '$lib/map/area-state';
   import { purposeState, resetPurposeState, setPurposeState } from '$lib/map/purpose-state';
   import {
@@ -350,10 +352,9 @@
     });
   });
 
-  /** A place chosen in a purpose's list: there, with its card open, as a search pick does. The phone's sheet folds to show it. */
+  /** A place chosen in a purpose's list: there, with its card in the panel, as a search pick does. Back returns to the list, where it was. */
   function goToPlace(l: Landmark) {
     placeRequest.set({ name: l.name, kind: l.kind, lon: l.lon, lat: l.lat, regionId: $currentRegion.id });
-    sheetFolded = true;
   }
 
   /** A wash clicked or a row chosen: going in on a computer, its card on a phone. */
@@ -411,7 +412,42 @@
   $effect(() => {
     if (selectedId !== null || sheetCard !== null || areaId !== null) sheetFolded = false;
   });
-  let sheetLabel = $derived(
+
+  // What a tap on the map opened. It takes the panel's place, with a way back, except for a stretch of
+  // the route that is open: that one sits on top of the route's own preview.
+  let stretch = $derived($infoCard?.routeId !== undefined && $infoCard.routeId === selectedId);
+  let covered = $derived($infoCard !== null && !stretch);
+
+  // Opening a card opens the phone's sheet; closing it puts the panel back as it was, folded or
+  // scrolled, unless the reader has gone somewhere else meanwhile.
+  let sheet = $state<BottomSheet>();
+  let before: { folded: boolean; top: number; selectedId: string | null; areaId: string | null } | null = null;
+  $effect.pre(() => {
+    const card = $infoCard;
+    untrack(() => {
+      if (card) {
+        before ??= { folded: sheetFolded, top: sheet?.scrolled() ?? 0, selectedId, areaId };
+        sheetFolded = false;
+        void tick().then(() => sheet?.scrollTo(0));
+      } else if (before) {
+        const was = before;
+        before = null;
+        if (was.selectedId !== selectedId || was.areaId !== areaId) return;
+        sheetFolded = was.folded;
+        void tick().then(() => sheet?.scrollTo(was.top));
+      }
+    });
+  });
+  // Going to a route, an area or a purpose leaves the card: it would hide what was just asked for.
+  $effect(() => {
+    void `${selectedId}|${areaId}|${purpose.id}`;
+    untrack(() => {
+      if ($infoCard && ($infoCard.routeId === undefined || $infoCard.routeId !== selectedId)) closeCard();
+    });
+  });
+
+  // What the panel holds under any card: the phone's bar says it, and the card's way back names it.
+  let panelLabel = $derived(
     selectedId ? titleOf(selectedId)
     : sheetCard ? sheetCard.name
     // Under a purpose the bar is the list's title (PurposeList hides its own heading in the sheet),
@@ -421,6 +457,7 @@
     : level.kind === 'sides' ? 'Table Mountain'
     : topAreas.length ? 'Hiking areas' : 'Routes'
   );
+  let sheetLabel = $derived(covered && $infoCard ? $infoCard.title : panelLabel);
 
   let hoveredArea = $derived(canHover ? $areaState.hoveredAreaId : ($areaState.cardAreaId ?? $areaState.hoveredAreaId));
 </script>
@@ -477,9 +514,12 @@
       </div>
     {/if}
   </div>
-  <!-- A region with no routes at all gives the whole screen to the map. -->
-  {#if regional.length}
-  <BottomSheet bind:collapsed={sheetFolded} label={sheetLabel}>
+  <!-- A region with no routes at all gives the whole screen to the map, until something on it is tapped. -->
+  {#if regional.length || $infoCard}
+  <BottomSheet bind:this={sheet} bind:collapsed={sheetFolded} label={sheetLabel}>
+    <InfoCard back={panelLabel} over={stretch && selectedId ? titleOf(selectedId) : null} />
+    <!-- Hidden under a card, not taken down: a list keeps its choices, a hike its chosen day. -->
+    <div class="under" class:below={stretch} hidden={covered}>
     <!-- Selecting a route turns the panel into that route, filters and all:
          leaving the filter up would let it drop the very route being
          read out of the list underneath it. The filter state itself survives in
@@ -564,6 +604,7 @@
         />
       {/if}
     {/if}
+    </div>
   </BottomSheet>
   {/if}
 </div>
@@ -601,6 +642,13 @@
     /* Its own padding is the inset; the card inside adds none. */
     --ks-inset: 0rem;
   }
+
+  /* No box of its own, so a route's preview still fills the panel. */
+  .under { display: contents; }
+  .under[hidden] { display: none; }
+  /* Under a card the preview takes its own height, and the panel scrolls the two as one. */
+  .under.below :global(.preview) { height: auto; }
+  .under.below :global(.preview .body) { overflow: visible; }
 
   /* The purpose pill and Filter on one line. The pill's open list is ordered after Filter and
      takes the whole width, so it opens under the row and never pushes Filter off it. */

@@ -149,28 +149,43 @@
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       </button>
       {#if menu}
-        <div class="pop" role="menu">
-          <button type="button" role="menuitem" class="sos ks-row" onclick={() => { emergencyOpen.set(true); menu = false; }}>Emergency</button>
-          <button type="button" class="ks-row" role="menuitemcheckbox" aria-checked={$batterySaver} onclick={() => batterySaver.update((v) => !v)}>
-            <span class="tog" class:on={$batterySaver} aria-hidden="true"></span> Battery saver
-          </button>
-          {#if battery}
-            <p class="info">Battery {Math.round(battery.level * 100)}%{battery.perHour != null ? ` · about ${battery.perHour}%/h recording` : ''}</p>
-          {/if}
-          {#if sunsetText}<p class="info">{sunsetText}</p>{/if}
+        <div class="pop menu" role="menu">
+          <button type="button" role="menuitem" class="sos" onclick={() => { emergencyOpen.set(true); menu = false; }}>Emergency</button>
           <section class="fc" aria-label="Forecast">
-            <p class="fch">Forecast at about 1,700 m</p>
+            <h2 class="fch">Forecast</h2>
+            <p class="fcat">{$currentRegion.label}, at about 1,700 m</p>
             {#if $forecast && $forecast.regionId === $currentRegion.id && $forecast.days.length}
-              {#each upcoming($forecast.days) as d (d.date)}
-                <p class="fcd"><span class="dn">{dayName(d.date)}</span> {d.tmin}–{d.tmax}° · {d.rainMm} mm{d.rainPct != null ? ` (${d.rainPct}%)` : ''} · wind {d.windKmh}, gusts {d.gustKmh} km/h</p>
-              {/each}
-              <p class="info">Updated {ageText($forecast.fetchedAt, Date.now())}</p>
+              <table>
+                <thead><tr><th scope="col">Day</th><th scope="col">Temp</th><th scope="col">Rain</th><th scope="col">Chance</th><th scope="col">Wind</th><th scope="col">Gusts</th></tr></thead>
+                <tbody>
+                  {#each upcoming($forecast.days) as d (d.date)}
+                    <tr>
+                      <th scope="row">{dayName(d.date)}</th>
+                      <td>{d.tmin}–{d.tmax}°</td>
+                      <td>{d.rainMm}</td>
+                      <td>{d.rainPct != null ? `${d.rainPct}%` : '–'}</td>
+                      <td>{d.windKmh}</td>
+                      <td>{d.gustKmh}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+              <p class="info">Rain in mm, wind in km/h. Updated {ageText($forecast.fetchedAt, Date.now())}</p>
               {#if failed}<p class="info">No signal: showing the saved one.</p>{/if}
             {:else}
               <p class="info">{failed ? 'No signal: no forecast saved yet.' : 'No forecast saved yet.'}</p>
             {/if}
             <button type="button" class="upd" onclick={() => void refresh()} disabled={updating}>{updating ? 'Updating…' : 'Update forecast'}</button>
           </section>
+          {#if battery || sunsetText}
+            <p class="now">
+              {#if sunsetText}<span>{sunsetText}</span>{/if}
+              {#if battery}<span>Battery {Math.round(battery.level * 100)}%{battery.perHour != null ? `, about ${battery.perHour}%/h recording` : ''}</span>{/if}
+            </p>
+          {/if}
+          <button type="button" class="ks-row" role="menuitemcheckbox" aria-checked={$batterySaver} onclick={() => batterySaver.update((v) => !v)}>
+            Battery saver <span class="tog" class:on={$batterySaver} aria-hidden="true"></span>
+          </button>
           <a class="ks-row" role="menuitem" href="{base}/tracks">My tracks</a>
           <a class="ks-row" role="menuitem" href="{base}/settings">Settings</a>
           <a class="ks-row" role="menuitem" href="{base}/account">Account</a>
@@ -179,8 +194,8 @@
     </div>
     <div class="wrap">
       <button type="button" class="chip ks-control ks-hit" aria-label="Region: {$currentRegion.label}" aria-expanded={regions} onclick={() => { regions = !regions; menu = false; }}>
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2 19 9 7l4 6 3-4 6 10z" fill="currentColor" opacity="0.85" /></svg>
-        <span>{$currentRegion.label}</span>
+        <svg class="peak" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2 19 9 7l4 6 3-4 6 10z" fill="currentColor" opacity="0.85" /></svg>
+        <span class="rn">{$currentRegion.label}</span>
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
       </button>
       {#if regions}
@@ -211,34 +226,61 @@
   }
   .left, .right { display: flex; gap: 8px; align-items: flex-start; pointer-events: auto; }
   .left.searching { flex: 1; min-width: 0; }
-  .wrap { position: relative; }
+  .left { min-width: 0; }
+  .wrap { position: relative; min-width: 0; }
+  .round { flex: none; }
+  .right { flex: none; }
   .round, .chip { height: 40px; }
   .round { width: 40px; border-radius: 50%; display: grid; place-items: center; }
   .round[aria-expanded='true'], .chip[aria-expanded='true'] { background: var(--ks-ink, #1b2420); color: #fff; }
   .chip {
     display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 0.8rem 0 0.75rem;
-    border-radius: 999px; font-size: 0.88rem; font-weight: 600;
+    border-radius: 999px; font-size: 0.88rem; font-weight: 600; max-width: 100%;
+  }
+  .chip svg { flex: none; }
+  .rn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* A long region name on a phone keeps one line: the room comes from the mark and the gaps. */
+  @media (max-width: 26rem) {
+    .bar, .left, .right { gap: 6px; }
+    .chip { padding: 0 0.65rem; }
+    .peak { display: none; }
+  }
+  @media (max-width: 23rem) {
+    .bar { left: 6px; right: 6px; }
+    .bar, .left, .right { gap: 4px; }
+    .chip { padding: 0 0.5rem; gap: 0.2rem; font-size: 0.82rem; }
   }
   .pop {
     position: absolute; top: 48px; left: 0; min-width: 11rem; max-width: calc(100vw - 16px); width: max-content; padding: 0.35rem;
-    max-height: 75vh; overflow-y: auto;
-    display: flex; flex-direction: column; background: var(--ks-surface, #fafaf7);
+    max-height: calc(100dvh - 72px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto;
+    /* Its own ink, always: the paper is light in either scheme, and text left to inherit the page's
+       came out near-white on it on a phone in dark mode. */
+    display: flex; flex-direction: column; background: var(--ks-surface, #fafaf7); color: var(--ks-ink, #1b2420);
     border-radius: var(--ks-radius-pop); box-shadow: var(--ks-shadow-pop);
   }
   .pop a, .pop button {
     display: flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border: 0; border-radius: var(--ks-radius-row);
     background: none; color: var(--ks-ink, #1b2420); font: inherit; font-size: 0.92rem; text-align: left; text-decoration: none;
   }
-  .pop .sos { color: #b3261e; font-weight: 700; }
-  .fc { border-top: 1px solid var(--ks-line); border-bottom: 1px solid var(--ks-line); margin: 0.3rem 0; padding: 0.3rem 0; }
-  .fch { margin: 0.2rem 0.8rem 0.1rem; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ks-muted, #5d6862); }
-  .fcd { margin: 0; padding: 0.2rem 0.8rem; font-size: 0.8rem; line-height: 1.35; }
-  .dn { font-weight: 650; display: inline-block; min-width: 3.6rem; }
-  .pop .upd { min-height: 40px; margin: 0.2rem 0.5rem 0.3rem; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-chip, #e9ece6); font-size: 0.82rem; font-weight: 600; }
+  .pop.menu { width: min(21rem, calc(100vw - 16px)); box-sizing: border-box; padding: 0.6rem; }
+  .pop .sos { justify-content: center; min-height: 48px; border-radius: 999px; background: #b3261e; color: #fff; font-weight: 700; cursor: pointer; }
+  .pop .sos:hover, .pop .sos:active { background: #8f1d17; }
+  .fc { margin: 0.6rem 0 0.2rem; padding: 0.75rem 0.8rem 0.8rem; border-radius: var(--ks-radius-row); background: var(--ks-chip, #e9ece6); }
+  .fch { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
+  .fcat { margin: 0.1rem 0 0.4rem; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
+  .fc table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .fc th, .fc td { padding: 0.3rem 0 0.3rem 0.4rem; text-align: right; white-space: nowrap; }
+  .fc tr > :first-child { padding-left: 0; text-align: left; }
+  .fc thead th { padding-top: 0; font-size: 0.75rem; font-weight: 500; color: var(--ks-muted, #5d6862); }
+  .fc tbody tr { border-top: 1px solid color-mix(in srgb, var(--ks-ink) 12%, transparent); }
+  .fc tbody th { font-weight: 650; }
+  .fc .info { padding: 0.35rem 0 0; }
+  .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: 0.85rem; border-bottom: 1px solid var(--ks-line); }
+  .pop .upd { min-height: 40px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: 0.82rem; font-weight: 600; }
   .pop .upd:hover:not(:disabled), .pop .upd:active:not(:disabled) { background: var(--ks-chip-strong); }
   .pop .upd:disabled { color: var(--ks-muted, #5d6862); }
   .info { margin: 0; padding: 0.35rem 0.8rem; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
-  .tog { width: 30px; height: 18px; border-radius: 999px; background: #d3d9d1; position: relative; margin-right: 0.6rem; flex: none; }
+  .tog { width: 30px; height: 18px; border-radius: 999px; background: #d3d9d1; position: relative; margin-left: auto; flex: none; }
   .tog::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 150ms; }
   @media (prefers-reduced-motion: reduce) { .tog::after { transition: none; } }
   .tog.on { background: #2f7d4f; }

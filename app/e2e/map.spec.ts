@@ -352,9 +352,7 @@ test.describe('map', () => {
     expect(sidebar.scrollHeight).toBeGreaterThan(sidebar.clientHeight);
   });
 
-  test('clicking a pin opens a popup whose route link navigates client-side', { tag: ['@core', '@subpath'] }, async ({ page }) => {
-    // Also covers the setHTML -> setDOMContent change: the popup must still
-    // render the title/grade/link correctly when built from DOM nodes.
+  test('clicking a pin opens the preview of its route, whose link navigates client-side', { tag: ['@core', '@subpath'] }, async ({ page }) => {
     await page.goto('');
     await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({
       timeout: 15_000
@@ -377,7 +375,7 @@ test.describe('map', () => {
     if (!box) throw new Error('map container has no bounding box');
     await page.mouse.click(box.x + point.x, box.y + point.y);
 
-    const link = page.getByRole('link', { name: 'Open route' });
+    const link = page.getByRole('link', { name: 'Open full route' });
     await expect(link).toBeVisible();
 
     // A full page load tears down the JS realm and any global set on
@@ -810,11 +808,10 @@ test.describe('camera ownership', () => {
 
 });
 
-test.describe('pin popup', () => {
+test.describe('a tapped pin', () => {
   test('states the grade without its trailing prose', async ({ page }) => {
     // The grade field is "<level><stars>: <prose>", and the prose runs to 132
-    // characters on this route. A popup is an annotation on the map; dumping the
-    // whole field turned it into a paragraph floating over the terrain.
+    // characters on this route: the preview shows the level and stars, not the paragraph.
     await page.goto('');
     await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({
       timeout: 15_000
@@ -846,14 +843,12 @@ test.describe('pin popup', () => {
     const box = (await page.locator('[data-testid="map"]').boundingBox())!;
     await page.mouse.click(box.x + point.x, box.y + point.y);
 
-    // The docked card that replaced the map popup: on screen whatever was tapped.
-    const popup = page.getByRole('dialog');
-    await expect(popup).toBeVisible();
-    await expect(popup.locator('.rp-level')).toHaveText('5');
-    await expect(popup).not.toContainText('bundu-bashing');
-    // The grade reaches assistive tech as one fact, not as a run of glyph names.
-    await expect(popup.locator('.rp-grade')).toHaveAttribute('aria-label', 'Grade 5, 1 star');
-    await expect(page.getByRole('link', { name: 'Open route' })).toBeVisible();
+    // The panel's preview answers; no card repeats it over the map.
+    const preview = page.getByLabel('Route preview');
+    await expect(preview.getByRole('link', { name: 'Open full route' })).toBeVisible();
+    await expect(preview.locator('dl.brief')).toContainText('Grade5');
+    await expect(preview.locator('dl.brief')).not.toContainText('bundu-bashing');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });
 

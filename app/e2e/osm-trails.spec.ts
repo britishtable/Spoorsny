@@ -66,14 +66,13 @@ test('a stretch two routes share says so on the card', async ({ page }) => {
 
 test('a route the guide also has opens the guide route, the same route', async ({ page }) => {
   await tapLine(page, 18.435683, -33.96284);
-  const card = page.getByRole('dialog', { name: 'Newlands Ravine' });
-  await expect(card.getByRole('link', { name: 'Open route' })).toHaveAttribute('href', /\/route\/table-mountain--newlands-east--newlands-ravine$/);
+  await expect(page.getByRole('dialog', { name: 'Newlands Ravine' })).toBeVisible();
+  await expect(page.getByLabel('Route preview').getByRole('link', { name: 'Open full route' })).toHaveAttribute('href', /\/route\/table-mountain--newlands-east--newlands-ravine$/);
 });
 
 test('an OSM-only route opens its own route page, notes and all', async ({ page }) => {
   await tapLine(page, PIPE[0], PIPE[1]);
-  const card = page.getByRole('dialog', { name: 'Pipe Track' });
-  await card.getByRole('link', { name: 'Open route' }).click();
+  await page.getByLabel('Route preview').getByRole('link', { name: 'Open full route' }).click();
   await expect(page).toHaveURL(/\/route\/osm-6305522$/);
   await expect(page.getByRole('heading', { name: 'Pipe Track', level: 1 })).toBeVisible();
   await expect(page.getByText('From a named route in OpenStreetMap.')).toBeVisible();
@@ -92,8 +91,9 @@ test('search finds an OSM route and previews it', async ({ page }) => {
 
 test("a route with sourced notes shows them, with where they're from", async ({ page }) => {
   await tapLine(page, 18.393875, -33.945629);
-  const card = page.getByRole('dialog', { name: 'Pipe Track' });
-  await expect(card).toContainText('named after the water pipeline beside it, built in 1887');
-  await expect(card.getByRole('link', { name: 'secretcapetown.co.za' })).toBeVisible();
-  await expect(card.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible();
+  const preview = page.getByLabel('Route preview');
+  await expect(preview).toContainText('named after the water pipeline beside it, built in 1887');
+  await expect(preview.getByRole('link', { name: /Secret Cape Town/i })).toBeVisible();
+  // Said once: the stretch on top of it keeps to its own facts.
+  await expect(page.getByRole('dialog', { name: 'Pipe Track' })).not.toContainText('1887');
 });
