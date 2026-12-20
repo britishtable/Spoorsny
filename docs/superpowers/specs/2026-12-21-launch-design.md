@@ -16,6 +16,8 @@ The owner intends the app to make money, published by their registered business,
 
 ## Goals at launch
 
+Launch on the web and Android (owner, 2026-12-21). The iPhone follows.
+
 1. **The whole of South Africa.**
    - Map and OpenStreetMap trails everywhere, one downloadable region at a time, through the
      existing build pipeline and the country backdrop.
@@ -48,12 +50,14 @@ The owner intends the app to make money, published by their registered business,
 **Decided by the owner:** one offline region free; every other offline region is premium, with
 updates included. The map online stays free.
 
-**Proposed, not yet confirmed:** route planner (snap to trail, distance, climb, time); off-route
-alerts on your own and imported routes; personal time estimates; alerts for saved routes
-(closures, fire, the planned day's forecast); more photo storage; stats and yearly summaries;
-3D and extra map layers.
+**Agreed in principle by the owner (2026-12-21), list still growing:** every offline region,
+personal time estimates, alerts for saved routes, full photo storage, stats, 3D and extra map
+layers. Pricing and purchase types are still to settle.
 
-**Always free:** the written guides and openly licensed content, safety (live position, reports,
+**The route planner is free** (owner, 2026-12-21): drawing and sharing your own route is a social
+feature.
+
+**Always free:** the route planner, the written guides and openly licensed content, safety (live position, reports,
 check-in), recording, friends, reviews, "been here", basic history, and exporting your own
 data (a POPIA right).
 
@@ -76,7 +80,6 @@ information only. Sightings keep the location blurring their sources already app
 
 ## Open, for the owner
 
-- The iPhone: launch on Android and the web first, or wait for Apple enrolment.
 - Which areas get written guides.
 - The premium list above, and the price.
 - A tax adviser's read on running subscriptions through Student Trove.
