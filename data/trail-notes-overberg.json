@@ -1,0 +1,235 @@
+{
+ "region": "overberg",
+ "checked": "2026-12-20",
+ "comment": "Notes on the region's named OpenStreetMap routes (data/network-overberg.geojson), keyed by OSM way. Each text is written only from the listed pages, read in full on the 'checked' date; points the pages disagree on are left out. A route with nothing published about it has no entry. A link titled 'Where to ask' was not read: it is the body to ask about access that could not be confirmed.",
+ "trails": [
+  {
+   "osmWay": 101083856,
+   "name": "Palmiet River Walk",
+   "text": "An easy walk along the Palmiet River in Kogelberg Nature Reserve. CapeNature gives it as 10 km and about 3 hours, and recommends starting no later than 14:00; the mapped line is 5 km, one way. Take swimwear as well as water and a hat. Permits are sold at the reserve office or through CapeNature's Central Reservations. CapeNature requires closed shoes on the Kogelberg trails and asks hikers to keep their distance from the resident baboon troop.",
+   "sources": [
+    {
+     "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 823584950,
+   "name": "Perdeberg Trail",
+   "text": "This trail may be closed until 31 March 2027: ask CapeNature on 087 087 8250 before you go. The line is part of the way to the Perdeberg lookout. CapeNature describes its Perdeberg Trail as a moderate to long walk of 22 km, 7 to 8 hours, starting from the Iona wine estate, and recommends starting no later than 10:00 in summer and 08:00 in winter. The mapped line is only 2.5 km of it. CapeNature requires closed shoes on the Kogelberg trails and asks hikers to keep their distance from the resident baboon troop.",
+   "sources": [
+    {
+     "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 764472261,
+   "name": "Three Sisters Trail",
+   "text": "The path over the Three Sisters above Kleinmond. CapeNature describes a moderate walk of 8 km, about 4 hours, from the Kleinmond golf course, where there is parking, and recommends starting no later than 13:00. It says no permit is needed, because the trail starts and ends on municipal land. A hiker who walked the circuit in January 2025 found it narrow in parts, with light scrambling near the Sisters and packed rock steps on most of the lower slopes, and reached 634 m. The mapped line is 2.9 km of the circuit.",
+   "sources": [
+    {
+     "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
+    },
+    {
+     "title": "Three Sisters hike - Ralph Pina (2025)",
+     "url": "https://ralphpina.com/2025/01/three-sisters-hike/"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 765487322,
+   "name": "Highlands Trail",
+   "text": "A piece of CapeNature's two-day Highlands Trail, which starts at the farm Iona: 16 km on the first day and 21 km on the second, with the night in Kleinmond, which hikers arrange themselves. It needs a permit from CapeNature's Central Reservations and is limited to 12 people. The first day crosses the Bot River vlei, where the water can be waist deep in winter; the second goes round the Three Sisters and up to Perdeberg. The trail crosses private farmland.",
+   "sources": [
+    {
+     "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 848872835,
+   "name": "Highlands Trail",
+   "text": "A piece of CapeNature's two-day Highlands Trail near Perdeberg. The second day, 21 km and about 8 hours, starts from the Kleinmond golf course, goes round the Three Sisters and up to Perdeberg, and returns through private conservation land. It needs a permit from CapeNature's Central Reservations and is limited to 12 people.",
+   "sources": [
+    {
+     "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 26216701,
+   "name": "Cliff Path",
+   "text": "The path along the Hermanus cliffs. An 800 m section at Poole's Bay opened in October 2025, so the walk is now continuous for 12 km from the New Harbour to Piet-se-Bos near Grotto Beach; before that, walkers had to go round by the main road. The mapped line is 9 km. The municipality allows dogs only on a leash.",
+   "sources": [
+    {
+     "title": "Hermanus cliff path finally reconnected after years of delays - EWN (2025)",
+     "url": "https://www.ewn.co.za/2025/10/13/linked-up-hermanus-cliff-path-finally-opens-fantastic-way-for-tourists-to-discover-western-cape-coastal-magic-says-winde"
+    },
+    {
+     "title": "Hermanus Cliff Path gets a boost - Overstrand Municipality",
+     "url": "https://www.overstrand.gov.za/hermanus-cliff-path-gets-a-boost/"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 245098408,
+   "name": "Red Trail",
+   "text": "One of the paths of Fernkloof Nature Reserve above Hermanus, which has about 60 km of trails. The Overstrand Municipality reopened all the reserve's paths on 20 December 2024 after attacks on hikers, with patrols added. It gives the hours as 07:00 to 19:00, advises walking in groups of more than four or else keeping to the lower paths, and asks hikers to write their route in the visitors' book at the Visitor Centre. Phone reception is limited or absent in parts of the reserve. Dogs are not allowed here.",
+   "sources": [
+    {
+     "title": "Fernkloof Nature Reserve paths reopened to hikers following enhanced safety measures - Overstrand Municipality",
+     "url": "https://www.overstrand.gov.za/?p=27009"
+    },
+    {
+     "title": "Safety Measures in Fernkloof After Recent Hiker Attacks - Overstrand Municipality",
+     "url": "https://www.overstrand.gov.za/enhanced-safety-measures-in-fernkloof-nature-reserve-following-recent-hiker-attack/"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 245100731,
+   "name": "Green Trail",
+   "text": "One of the paths of Fernkloof Nature Reserve above Hermanus, which has about 60 km of trails. The Overstrand Municipality reopened all the reserve's paths on 20 December 2024 after attacks on hikers, with patrols added. It gives the hours as 07:00 to 19:00, advises walking in groups of more than four or else keeping to the lower paths, and asks hikers to write their route in the visitors' book at the Visitor Centre. Phone reception is limited or absent in parts of the reserve. Dogs are not allowed here.",
+   "sources": [
+    {
+     "title": "Fernkloof Nature Reserve paths reopened to hikers following enhanced safety measures - Overstrand Municipality",
+     "url": "https://www.overstrand.gov.za/?p=27009"
+    },
+    {
+     "title": "Safety Measures in Fernkloof After Recent Hiker Attacks - Overstrand Municipality",
+     "url": "https://www.overstrand.gov.za/enhanced-safety-measures-in-fernkloof-nature-reserve-following-recent-hiker-attack/"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 445128740,
+   "name": "Adder Ladder Trail",
+   "text": "One of the paths of Fernkloof Nature Reserve above Hermanus, which has about 60 km of trails. The Overstrand Municipality reopened all the reserve's paths on 20 December 2024 after attacks on hikers, with patrols added. It gives the hours as 07:00 to 19:00, advises walking in groups of more than four or else keeping to the lower paths, and asks hikers to write their route in the visitors' book at the Visitor Centre. Phone reception is limited or absent in parts of the reserve. Dogs are not allowed here.",
+   "sources": [
+    {
+     "title": "Fernkloof Nature Reserve paths reopened to hikers following enhanced safety measures - Overstrand Municipality",
+     "url": "https://www.overstrand.gov.za/?p=27009"
+    },
+    {
+     "title": "Safety Measures in Fernkloof After Recent Hiker Attacks - Overstrand Municipality",
+     "url": "https://www.overstrand.gov.za/enhanced-safety-measures-in-fernkloof-nature-reserve-following-recent-hiker-attack/"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 445128999,
+   "name": "Blue Trail",
+   "text": "One of the paths of Fernkloof Nature Reserve above Hermanus, which has about 60 km of trails. The Overstrand Municipality reopened all the reserve's paths on 20 December 2024 after attacks on hikers, with patrols added. It gives the hours as 07:00 to 19:00, advises walking in groups of more than four or else keeping to the lower paths, and asks hikers to write their route in the visitors' book at the Visitor Centre. Phone reception is limited or absent in parts of the reserve. Dogs are allowed on the reserve's Blue Route only, on a leash.",
+   "sources": [
+    {
+     "title": "Fernkloof Nature Reserve paths reopened to hikers following enhanced safety measures - Overstrand Municipality",
+     "url": "https://www.overstrand.gov.za/?p=27009"
+    },
+    {
+     "title": "Safety Measures in Fernkloof After Recent Hiker Attacks - Overstrand Municipality",
+     "url": "https://www.overstrand.gov.za/enhanced-safety-measures-in-fernkloof-nature-reserve-following-recent-hiker-attack/"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 1429252759,
+   "name": "Duiwelsgat hiking trail",
+   "text": "Part of the coastal trail from Gansbaai harbour to the Klipgat cave at De Kelders, which the map has in separate pieces. It passes tidal pools, coves, milkwoods and limestone cliffs. The trail is named after a cavern at sea level under De Kelders; above it is a sinkhole with a stone wall around it. It runs one way, so arrange a car at the De Kelders end. CapeNature says Klipgat is reached through the De Kelders gate of Walker Bay Nature Reserve, by a boardwalk and a little rock-hopping, and that people lived in the cave in the Middle Stone Age.",
+   "sources": [
+    {
+     "title": "Duiwelsgat Hiking Trail - SA-Venues",
+     "url": "https://www.sa-venues.com/things-to-do/westerncape/duiwelsgat-hiking-trail/"
+    },
+    {
+     "title": "Duiwelsgat Hiking Trail - Xplorio Gansbaai",
+     "url": "https://xplorio.com/gansbaai/duiwelsgat-hiking-trail"
+    },
+    {
+     "title": "Walker Bay Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/walker-bay-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 1429252764,
+   "name": "Duiwelsgat hiking trail",
+   "text": "Part of the coastal trail from Gansbaai harbour to the Klipgat cave at De Kelders, which the map has in separate pieces. It passes tidal pools, coves, milkwoods and limestone cliffs. The trail is named after a cavern at sea level under De Kelders; above it is a sinkhole with a stone wall around it. It runs one way, so arrange a car at the De Kelders end. CapeNature says Klipgat is reached through the De Kelders gate of Walker Bay Nature Reserve, by a boardwalk and a little rock-hopping, and that people lived in the cave in the Middle Stone Age.",
+   "sources": [
+    {
+     "title": "Duiwelsgat Hiking Trail - SA-Venues",
+     "url": "https://www.sa-venues.com/things-to-do/westerncape/duiwelsgat-hiking-trail/"
+    },
+    {
+     "title": "Duiwelsgat Hiking Trail - Xplorio Gansbaai",
+     "url": "https://xplorio.com/gansbaai/duiwelsgat-hiking-trail"
+    },
+    {
+     "title": "Walker Bay Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/walker-bay-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 1429252769,
+   "name": "Duiwelsgat hiking trail",
+   "text": "Part of the coastal trail from Gansbaai harbour to the Klipgat cave at De Kelders, which the map has in separate pieces. It passes tidal pools, coves, milkwoods and limestone cliffs. The trail is named after a cavern at sea level under De Kelders; above it is a sinkhole with a stone wall around it. It runs one way, so arrange a car at the De Kelders end. CapeNature says Klipgat is reached through the De Kelders gate of Walker Bay Nature Reserve, by a boardwalk and a little rock-hopping, and that people lived in the cave in the Middle Stone Age.",
+   "sources": [
+    {
+     "title": "Duiwelsgat Hiking Trail - SA-Venues",
+     "url": "https://www.sa-venues.com/things-to-do/westerncape/duiwelsgat-hiking-trail/"
+    },
+    {
+     "title": "Duiwelsgat Hiking Trail - Xplorio Gansbaai",
+     "url": "https://xplorio.com/gansbaai/duiwelsgat-hiking-trail"
+    },
+    {
+     "title": "Walker Bay Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/walker-bay-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmWay": 42196919,
+   "name": "Waterfall Trail",
+   "text": "A short, easy walk in Salmonsdam Nature Reserve, east of Stanford: out and back through fynbos, Cape beech and spoonwood to a waterfall. It is given as 2 km and about an hour.",
+   "sources": [
+    {
+     "title": "Salmonsdam Waterfall Trail - SA-Venues",
+     "url": "https://www.sa-venues.com/things-to-do/westerncape/salmonsdam-waterfall-trail/"
+    }
+   ],
+   "checked": "2026-12-20"
+  },
+  {
+   "osmRelation": 14013992,
+   "name": "Haarkapper Hiking Trail",
+   "text": "Access may be limited to Phillipskop members and guests staying there: ask Phillipskop Mountain Reserve before you go. The trail crosses private land between Phillipskop, near Stanford, and Tesselaarsdal.",
+   "sources": [
+    {
+     "title": "Where to ask: Phillipskop Mountain Reserve",
+     "url": "https://www.phillipskop.co.za/explore/hiking-trails/haarkapper-hiking-trail/"
+    }
+   ],
+   "checked": "2026-12-20"
+  }
+ ]
+}

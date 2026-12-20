@@ -44,12 +44,26 @@ test("a neighbouring region's wash is not drawn where two maps overlap", async (
   expect(drawn).toBe(0);
 });
 
-test('Steenbras is on the Winelands map, with its routes', async ({ page }) => {
+test('the Steenbras routes are on the Winelands map too, outside its areas', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'cape-winelands'));
   await page.goto('');
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
-  await page.getByRole('button', { name: /^Steenbras/ }).click();
+  // Most of the Overberg coast's routes are on its own map, so here they are listed without their area.
+  await expect(page.getByRole('button', { name: /^Overberg coast, \d+ routes/ })).toHaveCount(0);
   await expect(page.getByTestId('route-link').filter({ hasText: 'Crystal Pools at Steenbras' })).toBeVisible();
+});
+
+test('the Overberg has its own map: the coast area, a footpath beyond it, and its peaks in search', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'overberg'));
+  await page.goto('');
+  await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+  await expect(page.getByTestId('route-link').filter({ hasText: 'Haarkapper Hiking Trail' })).toBeVisible();
+  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('combobox', { name: 'Search' }).fill('platberg');
+  await expect(page.getByRole('option', { name: /Platberg.*peak/i }).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Overberg coast, \d+ routes/ }).click();
+  await expect(page.getByTestId('route-link').filter({ hasText: 'Hangklip' }).first()).toBeVisible();
 });
 
 // A region with a single guide area has no washes: its routes are listed flat.

@@ -29,7 +29,7 @@ MIN_M = 500
 # Ways of one name this close are one path; further apart, the same name is another place.
 TOGETHER_M = 150
 BIKE_NAME = re.compile(
-    r'\bmtb\b|4x4|single ?track|pump ?track'
+    r'\bmtb\b|4x4|single ?track|pump ?track|cycle ?track|wines ?(2|to) ?whales'
     r'|\b(red|black|blue|green|yellow|orange|white|purple|pink)\b.*\b(route|loop)\b'
     r'|\b(external|inner|outer)\s+(red|black|blue|green|yellow|orange|white|purple|pink)\b', re.I)
 ALLOWED = {'yes', 'permissive', 'designated'}

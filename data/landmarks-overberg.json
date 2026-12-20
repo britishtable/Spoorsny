@@ -1,0 +1,76 @@
+{
+ "region": "overberg",
+ "checked": "2026-12-20",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry.",
+ "landmarks": [
+  {
+   "name": "Disa Kloof Waterfall",
+   "kind": "waterfall",
+   "lon": 18.92396,
+   "lat": -34.3443,
+   "text": "The waterfall at the end of the Disa Kloof Trail in the Harold Porter National Botanical Garden at Betty's Bay: 950 m from the entrance, about 30 minutes each way, through shady trees beside the Disa River. SANBI says the whole route can be used with a wheelchair or pushchair, and a boardwalk with a seat stands near the fall. Red disas flower on the cliffs from late December to late January.",
+   "sources": [
+    {
+     "title": "Disa Kloof Trail - SANBI",
+     "url": "https://www.sanbi.org/gardens/harold-porter/tours/disa-kloof-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Leopard's Kloof Waterfall",
+   "kind": "waterfall",
+   "lon": 18.93494,
+   "lat": -34.34322,
+   "text": "The last of three waterfalls in Leopard's Kloof, in the Harold Porter National Botanical Garden. You need a permit and a gate key from the garden entrance: keys are not issued after 13:00, must be back by 16:00 and carry a R50 deposit. The path crosses the stream several times, and ladders lead up from the first fall; permission may be refused after heavy rain, when the crossings are dangerous. Swimming is not allowed. Red disas flower here from late December to the end of January.",
+   "sources": [
+    {
+     "title": "Leopard's Kloof Trail - SANBI",
+     "url": "https://www.sanbi.org/gardens/harold-porter/tours/leopards-kloof-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Hangklip",
+   "kind": "peak",
+   "lon": 18.8282,
+   "lat": -34.36549,
+   "text": "The mountain behind Pringle Bay at the eastern entrance to False Bay. A clear path from Clarence Drive in Pringle Bay goes up the valley behind it, and a right turn at a junction leads to the summit, with views across the bay to Cape Point and east towards Hermanus. The Cape Hangklip lighthouse below it was commissioned in 1960 and is not open to the public. Sea Farm, on the seaward side, is a private reserve that needs permission.",
+   "sources": [
+    {
+     "title": "Hangklip @ Pringle Bay - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/hangklip"
+    },
+    {
+     "title": "Cape Hangklip Lighthouse - Xplorio Pringle Bay",
+     "url": "https://xplorio.com/pringle-bay/cape-hangklip-lighthouse"
+    }
+   ]
+  },
+  {
+   "name": "Maanskynkop",
+   "kind": "peak",
+   "lon": 19.34339,
+   "lat": -34.39317,
+   "text": "The highest and most popular of the Hermanus peaks, also spelt Maanschynkop. It stands in a CapeNature reserve that can only be reached over private land, so no public permits are issued: the usual path starts in the private Vogelgat reserve, and you must go with a Vogelgat member.",
+   "sources": [
+    {
+     "title": "Hermanus - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/hermanus"
+    }
+   ]
+  },
+  {
+   "name": "Platberg",
+   "kind": "peak",
+   "lon": 18.92887,
+   "lat": -34.32758,
+   "text": "The 909 m mountain that the Kogelberg Trail circles, in Kogelberg Nature Reserve. From its side the trail looks down Disa Kloof, which ends at the Harold Porter garden, and it passes through the Oudebos forest on the way round.",
+   "sources": [
+    {
+     "title": "Kogelberg Trail - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/kogelberg-trail"
+    }
+   ]
+  }
+ ]
+}

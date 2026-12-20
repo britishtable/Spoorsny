@@ -148,6 +148,14 @@
       },
       "source": "crawl"
     },
+    "cape-country--overberg--klipspringer": {
+      "coords": {
+        "lat": -34.23591,
+        "lon": 18.85268,
+        "zoom": 15
+      },
+      "source": "curated"
+    },
     "cape-country--overberg--kogelberg-trail": {
       "coords": {
         "lat": -34.31342,

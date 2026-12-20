@@ -47,7 +47,7 @@ describe('routeAndAreaSources', () => {
       { id: 'table-mountain--atlantic-west', name: 'Atlantic (West)', regionId: 'cape-town', detail: 'Table Mountain · 2 routes' }
     ]);
   });
-  it('lists every region', () => expect(got.regions.map((r) => r.id).sort()).toEqual(['cape-town', 'cape-winelands', 'cederberg', 'hex-river']));
+  it('lists every region', () => expect(got.regions.map((r) => r.id).sort()).toEqual(['cape-town', 'cape-winelands', 'cederberg', 'hex-river', 'overberg']));
 });
 
 describe('loadPlaces', () => {
@@ -62,8 +62,8 @@ describe('loadPlaces', () => {
     const asked: string[] = [];
     await loadPlaces((async (url: string) => { asked.push(url); return file('x'); }) as unknown as typeof fetch, '/KaapSpoor');
     expect(asked.sort()).toEqual([
-      '/KaapSpoor/data/landmarks-cape-town.json', '/KaapSpoor/data/landmarks-cape-winelands.json', '/KaapSpoor/data/landmarks-cederberg.json', '/KaapSpoor/data/landmarks-hex-river.json',
-      '/KaapSpoor/data/map-names-cape-town.json', '/KaapSpoor/data/map-names-cape-winelands.json', '/KaapSpoor/data/map-names-cederberg.json', '/KaapSpoor/data/map-names-hex-river.json'
+      '/KaapSpoor/data/landmarks-cape-town.json', '/KaapSpoor/data/landmarks-cape-winelands.json', '/KaapSpoor/data/landmarks-cederberg.json', '/KaapSpoor/data/landmarks-hex-river.json', '/KaapSpoor/data/landmarks-overberg.json',
+      '/KaapSpoor/data/map-names-cape-town.json', '/KaapSpoor/data/map-names-cape-winelands.json', '/KaapSpoor/data/map-names-cederberg.json', '/KaapSpoor/data/map-names-hex-river.json', '/KaapSpoor/data/map-names-overberg.json'
     ]);
   });
 
@@ -110,12 +110,12 @@ describe('loadPlaces', () => {
     it('still gives the written-up places when the names file is missing', async () => {
       const fetchFn = (async (url: string) =>
         url.includes('map-names') ? { ok: false, status: 404 } : file('MCSA Hut')) as unknown as typeof fetch;
-      expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(['MCSA Hut', 'MCSA Hut', 'MCSA Hut', 'MCSA Hut']);
+      expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(5).fill('MCSA Hut'));
     });
   });
   it('skips a file that is not there, and keeps the rest', async () => {
     const fetchFn = (async (url: string) => (url.includes('hex-river') ? { ok: false, status: 404 } : file('MCSA Hut'))) as unknown as typeof fetch;
-    expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(['MCSA Hut', 'MCSA Hut', 'MCSA Hut']);
+    expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(4).fill('MCSA Hut'));
   });
   it('is empty, not an error, with no connection', async () => {
     const fetchFn = (async () => { throw new TypeError('offline'); }) as unknown as typeof fetch;

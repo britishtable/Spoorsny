@@ -11,7 +11,7 @@ runs:
       working-directory: app
       env:
         GH_TOKEN: ${{ inputs.token }}
-        REGIONS: cape-town hex-river cape-winelands cederberg
+        REGIONS: cape-town hex-river cape-winelands cederberg overberg
       run: |
         mkdir -p static/tiles
         # One release per area (tools/tiles/regions.json); the fonts are the same in each.

@@ -60,6 +60,16 @@ export const REGIONS: Region[] = [
     focus: { west: 19.0, south: -32.6, east: 19.36, north: -32.3 },
     // About 24.5 deg W (WMM-2025 for Clanwilliam), rounded as the other regions are.
     declination: -25
+  },
+  // The coast and its mountains from Steenbras and Kogelberg to Hermanus, Stanford and De Kelders.
+  {
+    id: 'overberg', label: 'Overberg',
+    bbox: { west: 18.78, south: -34.62, east: 19.7, north: -34.15 },
+    // Steenbras to Hangklip and Kleinmond, where most of the guide's walks are. Out to Hermanus as well,
+    // a phone opened on mostly sea.
+    focus: { west: 18.8, south: -34.39, east: 19.05, north: -34.17 },
+    // As for Cape Town and the Winelands beside it, rounded as the other regions are.
+    declination: -25
   }
 ];
 

@@ -34,6 +34,14 @@
       "note": "OSM carries no way named plainly 'Otter Trail', only its numbered escape routes, so no exact-name match was possible. The trail runs ~45 km west to Nature's Valley; this pins its eastern end rather than its middle."
     },
     {
+      "routeId": "cape-country--overberg--klipspringer",
+      "lat": -34.23591,
+      "lon": 18.85268,
+      "zoom": 15,
+      "source": "OpenStreetMap: the R44 end of way/507581755 'Klipspringer Trail', 110 m from the node 'Kogel Bay Resort'. The guide gives the start as opposite the entrance to the Kogel Bay beach. From the 2026-12-14 Geofabrik south-africa extract.",
+      "note": "The start of the walk, on the R44."
+    },
+    {
       "routeId": "cape-country--cederberg--maltese-cross-hike",
       "lat": -32.50479,
       "lon": 19.20366,

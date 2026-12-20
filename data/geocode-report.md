@@ -2,13 +2,13 @@
 
 **OSM extract date:** 2026-08-17
 
-Located **181 / 184** routes; **3** remain unlocated.
+Located **182 / 184** routes; **2** remain unlocated.
 
 ## Tier mix
 
 | Source | Routes |
 |---|---|
-| `curated` | 11 |
+| `curated` | 12 |
 | `crawl` | 125 |
 | `osm-match` | 13 |
 | `area-approx` | 32 |
@@ -57,7 +57,6 @@ None.
 
 - `cape-country--garden-route-little-karoo--donkey-trail-1`
 - `cape-country--garden-route-little-karoo--swartberg`
-- `cape-country--overberg--klipspringer`
 
 ## Area-approximate
 

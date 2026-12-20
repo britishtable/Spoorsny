@@ -55,6 +55,19 @@
       "areas": [
         "cape-country/cederberg"
       ]
+    },
+    {
+      "id": "overberg",
+      "label": "Overberg",
+      "bbox": {
+        "west": 18.78,
+        "south": -34.62,
+        "east": 19.7,
+        "north": -34.15
+      },
+      "areas": [
+        "cape-country/overberg"
+      ]
     }
   ]
 }
