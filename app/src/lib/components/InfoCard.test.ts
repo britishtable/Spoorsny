@@ -35,6 +35,15 @@ describe('InfoCard', () => {
     expect(get(infoCard)).toBeNull();
   });
 
+  it("takes the phone's Back while open, and leaves it alone once closed", async () => {
+    render(InfoCard, { back: 'Explore · 7' });
+    showCard({ title: 'X' });
+    await screen.findByRole('dialog');
+    expect(window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true }))).toBe(false);
+    expect(get(infoCard)).toBeNull();
+    expect(window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true }))).toBe(true);
+  });
+
   it('on top of the open route it has no way back of its own (the preview under it closes both), and does not say the title twice', async () => {
     render(InfoCard, { back: 'Pipe Track', over: 'Pipe Track' });
     showCard({ title: 'Pipe Track', routeId: 'osm-1' });

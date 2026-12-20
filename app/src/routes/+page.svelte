@@ -453,18 +453,18 @@
   // Opening a card opens the phone's sheet; closing it puts the panel back as it was, folded or
   // scrolled, unless the reader has gone somewhere else meanwhile.
   let sheet = $state<BottomSheet>();
-  let before: { folded: boolean; top: number; selectedId: string | null; areaId: string | null } | null = null;
+  let before: { folded: boolean; top: number; selectedId: string | null; areaId: string | null; purposeId: PurposeId | null } | null = null;
   $effect.pre(() => {
     const card = $infoCard;
     untrack(() => {
       if (card) {
-        before ??= { folded: sheetFolded, top: sheet?.scrolled() ?? 0, selectedId, areaId };
+        before ??= { folded: sheetFolded, top: sheet?.scrolled() ?? 0, selectedId, areaId, purposeId: purpose.id };
         sheetFolded = false;
         void tick().then(() => sheet?.scrollTo(0));
       } else if (before) {
         const was = before;
         before = null;
-        if (was.selectedId !== selectedId || was.areaId !== areaId) return;
+        if (was.selectedId !== selectedId || was.areaId !== areaId || was.purposeId !== purpose.id) return;
         sheetFolded = was.folded;
         void tick().then(() => sheet?.scrollTo(was.top));
       }

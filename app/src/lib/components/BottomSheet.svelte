@@ -23,12 +23,15 @@
   let sheet = $state<HTMLElement>();
   let body = $state<HTMLElement>();
   /** How far the panel is scrolled, so it can be put back after something else was shown in it. */
+  // Only the one that scrolls: on a phone the sheet clips its overflow but can still be scrolled
+  // from code, and scrolling it there moved the bar and the list out of sight.
+  const scroller = (): HTMLElement | undefined => (sheet && getComputedStyle(sheet).overflowY !== 'hidden' ? sheet : body);
   export function scrolled(): number {
-    return Math.max(sheet?.scrollTop ?? 0, body?.scrollTop ?? 0);
+    return scroller()?.scrollTop ?? 0;
   }
   export function scrollTo(top: number): void {
-    if (sheet) sheet.scrollTop = top;
-    if (body) body.scrollTop = top;
+    const el = scroller();
+    if (el) el.scrollTop = top;
   }
 </script>
 
@@ -106,7 +109,7 @@
     .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.2rem; font-weight: 700; line-height: 1.25; }
     .sheet:not(.collapsed) .what { white-space: normal; overflow-wrap: anywhere; }
     /* Room for that close button, which is there only while the sheet is open. */
-    .sheet:not(.collapsed):has(:global(.preview)) .bar { padding-right: calc(0.75rem + 44px + 0.5rem); }
+    .sheet:not(.collapsed):has(:global(.preview), :global(.card:not(.stretch))) .bar { padding-right: calc(0.75rem + 44px + 0.5rem); }
     .bar svg { flex: none; transition: transform 0.15s; }
     .bar:active { background: color-mix(in srgb, currentColor 6%, transparent); }
     .bar:focus-visible { outline-offset: -3px; border-radius: var(--ks-radius-card); }

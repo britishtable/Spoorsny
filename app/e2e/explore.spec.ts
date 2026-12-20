@@ -273,6 +273,18 @@ test.describe('on a phone', () => {
     await c.getByRole('button', { name: /^Back to Explore/ }).tap();
     await expect(row).toBeVisible();
     await expect.poll(scroll).toBe(was);
+    // Only the list scrolls: the sheet itself stays put, its bar in sight (it once went blank).
+    expect(await page.locator('aside.sheet').evaluate((s) => s.scrollTop)).toBe(0);
+    await expect(page.getByRole('button', { name: /^Hide Explore · \d+/ })).toBeInViewport();
+
+    // The phone's Back closes the card and stays in Explore.
+    await row.tap();
+    await expect(c).toBeVisible({ timeout: 20_000 });
+    const taken = await page.evaluate(() => !window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true })));
+    expect(taken).toBe(true);
+    await expect(c).toHaveCount(0);
+    await expect(row).toBeVisible();
+    await expect(page).toHaveURL(/for=explore/);
   });
 
   test('a landmark tapped with the sheet folded opens it, stays in view, and Back folds it again', async ({ page }) => {

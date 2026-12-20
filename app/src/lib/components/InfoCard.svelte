@@ -19,6 +19,17 @@
 
   // The note being typed, until saved; a new card starts from its own value.
   let draft = $state<string | null>(null);
+  // The phone's Back closes the card, back to what the panel held, as it closes the search.
+  $effect(() => {
+    const back = (e: Event) => {
+      if ($infoCard) {
+        e.preventDefault();
+        closeCard();
+      }
+    };
+    window.addEventListener('kaapspoor:back', back);
+    return () => window.removeEventListener('kaapspoor:back', back);
+  });
   $effect(() => {
     void $infoCard;
     draft = null;
@@ -28,16 +39,17 @@
 {#if $infoCard}
   {@const c = $infoCard}
   <div class="card" class:stretch={over !== null} role="dialog" aria-label={c.title}>
-    {#if over === null}
-      <button type="button" class="back" aria-label={back ? `Back to ${back}` : 'Back'} onclick={closeCard}>
-        <span aria-hidden="true">←</span> <span class="where">{back ?? 'Back'}</span>
-      </button>
-    {/if}
     <div class="head">
       <div class="titles">
         <h2>{over === c.title ? 'This stretch' : c.title}</h2>
         {#if c.sub}<p class="sub">{c.sub}</p>{/if}
       </div>
+      <!-- The same close as a route's preview: a round cross at the right, over the phone's bar. -->
+      {#if over === null}
+        <button type="button" class="close" aria-label={back ? `Back to ${back}` : 'Back'} onclick={closeCard}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        </button>
+      {/if}
     </div>
     <div class="body">
       {#if c.profile && c.profile.points.length > 1}
@@ -85,14 +97,18 @@
   /* Part of the panel, so it wears the panel's paper and ink in either scheme, and the panel scrolls it. */
   .card { display: flex; flex-direction: column; padding: 0 var(--ks-inset, 0.5rem) 0.5rem; }
   .card.stretch { margin-bottom: 1rem; padding: 0.6rem 0.8rem 0.8rem; border-radius: var(--ks-radius-pop); background: var(--ks-page-raised); }
-  .back {
-    display: inline-flex; align-items: center; gap: 0.4rem; align-self: flex-start; max-width: 100%;
-    min-height: 48px; margin: 0 0 0.25rem calc(-1 * var(--ks-inset, 0.5rem)); padding: 0 var(--ks-inset, 0.5rem);
-    border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer;
+  .close {
+    flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-left: auto;
+    border: none; border-radius: 50%; background: color-mix(in srgb, currentColor 8%, transparent);
+    color: inherit; cursor: pointer;
   }
-  .where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .back:hover, .back:focus-visible { background: color-mix(in srgb, currentColor 8%, transparent); }
-  .back:active { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .close:hover, .close:active { background: color-mix(in srgb, currentColor 16%, transparent); }
+  @media (pointer: coarse) { .close { width: 44px; height: 44px; } }
+  /* In the phone's sheet: over the bar's right end, where a route preview's close sits (the sheet
+     is its positioned ancestor, so nothing between here and there may be positioned). */
+  @media (max-width: 48rem) {
+    :global(aside.sheet) .close { position: absolute; top: 8px; right: 0.75rem; z-index: 1; width: 44px; height: 44px; }
+  }
   .head { display: flex; align-items: flex-start; gap: 0.5rem; }
   .titles { flex: 1; min-width: 0; }
   h2 { margin: 0; font-size: 1.2rem; font-weight: 650; line-height: 1.25; }
