@@ -41,7 +41,7 @@
   let lineText = $derived(
     // Only a line someone drew from the guide: a network route's line is described by TrailFacts.
     route.hasLine && route.source === 'mountain-meanders' && !route.trail?.lineFromOsm
-      ? 'Line drawn from the Mountain Meanders description and from walking the route.'
+      ? 'Line drawn from the Mountain Meanders description and mapped paths.'
       : null
   );
 </script>

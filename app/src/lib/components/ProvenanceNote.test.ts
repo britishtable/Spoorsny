@@ -14,6 +14,10 @@ describe('ProvenanceNote', () => {
     render(ProvenanceNote, { route: { ...base, hasLine: true, source: 'openstreetmap' } });
     expect(screen.queryByTestId('line-provenance')).toBeNull();
   });
+  it('says a drawn line follows the description and mapped paths, not that anyone walked it', () => {
+    render(ProvenanceNote, { route: { ...base, hasLine: true } });
+    expect(screen.getByTestId('line-provenance').textContent).toContain('Line drawn from the Mountain Meanders description and mapped paths.');
+  });
   it("leaves a guide route's OSM line to the OSM facts", () => {
     const trail = { osmRelation: 1, difficulty: null, basis: 'osm', descentM: null, legs: [], sourceText: null, notes: [], links: [], lineFromOsm: true };
     render(ProvenanceNote, { route: { ...base, hasLine: true, trail } as never });
