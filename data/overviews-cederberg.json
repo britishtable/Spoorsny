@@ -1,0 +1,219 @@
+{
+ "region": "cederberg",
+ "checked": "2026-12-20",
+ "overviews": {
+  "scrambles": {
+   "intro": "The guide grades only five routes here. Most are easy walks among rock formations. The one serious climb is Tafelberg, the range's second-highest peak.",
+   "find": [
+    {
+     "title": "The terrain",
+     "text": "Sandstone pillars, arches and cliffs. The Rooiberg Trail takes a scrambling line under the Rooiberg cliffs and comes down a rocky ridge that needs care. Tafelberg's gully ends in an exposed step and a chain up a smooth water chute."
+    },
+    {
+     "title": "The scenery",
+     "text": "Truitjieskraal is a short walk through the range's strange rock shapes, and passes San paintings near the parking areas."
+    }
+   ],
+   "picks": [
+    {
+     "route": "cape-country--cederberg--truitjieskraal-trail",
+     "why": "Grade 1. A short, fascinating walk on an easy path."
+    },
+    {
+     "route": "cape-country--cederberg--rooiberg-trail",
+     "why": "Grade 2. About 12 km and five to six hours from Nuwerust, under and over the Rooiberg cliffs."
+    },
+    {
+     "route": "cape-country--cederberg--tafelberg-gully-route",
+     "why": "Grade B, the easiest way up Tafelberg. The guide says the descent is even trickier: go with an experienced leader."
+    }
+   ],
+   "how": [
+    {
+     "title": "What the grades mean",
+     "text": "The guide's numbers run from 1, easy hiking, to 4, difficult scrambling. 5 is technical rock climbing. A route takes the grade of its hardest section, and the grade says nothing about how long it is. The stars are how enjoyable the guide found it."
+    },
+    {
+     "title": "The letters",
+     "text": "Some routes are graded with letters from the Mountain Club's system, which rise with how severe the rock work is."
+    },
+    {
+     "title": "Permits",
+     "text": "Truitjieskraal needs a permit from Kromriver Farm or the Matjiesrivier office, free to Wild Card holders. Tafelberg needs a CapeNature permit."
+    },
+    {
+     "title": "Water and nights",
+     "text": "Water on Tafelberg is often a problem, so carry enough. Most parties sleep in one of the caves at Welbedacht, Spout or Panorama."
+    },
+    {
+     "title": "Closures",
+     "text": "CapeNature's flood notice of May 2026 closed several areas and roads in the Cederberg. Check its latest notice before you go."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Route grading - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/introduction/route-grading"
+    },
+    {
+     "title": "Truitjieskraal trail - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/cederberg/truitjieskraal-trail"
+    },
+    {
+     "title": "Rooiberg Trail - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/cederberg/rooiberg-trail"
+    },
+    {
+     "title": "Tafelberg Gully Route - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/cederberg/tafelberg-gully-route"
+    },
+    {
+     "title": "Cederberg post fire and flood updates, May 2026 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Cederberg_Post-Flood-Access-Updates_May-2026.pdf"
+    }
+   ]
+  },
+  "multi-day": {
+   "intro": "One hike: the Central Cederberg Circuit, about 72 km in five days with a tent. Read CapeNature's closure notice before planning it.",
+   "find": [
+    {
+     "title": "The way",
+     "text": "From Algeria by Crystal Pools and Welbedacht Cave, up Gabriel's Pass to the Wolfberg Arch and Cracks, through the Valley of the Red Gods, past the Maltese Cross to Sneeuberg Hut, and out to the Uitkyk Pass road."
+    },
+    {
+     "title": "Side trips",
+     "text": "Tafelberg and Spout Cave from Welbedacht, the narrow crack of the Wolfberg, and Sneeuberg, the range's highest peak, from its hut. Each adds hours or a day."
+    }
+   ],
+   "picks": [
+    {
+     "route": "cederberg--central-cederberg-circuit",
+     "why": "Five days, as Hiking South Africa suggests it. The article says four to seven, depending on the side trips."
+    },
+    {
+     "place": "Wolfberg Cracks",
+     "why": "Deep clefts in the Wolfberg cliffs. The narrow ones mean squeezes and hauling packs on a rope; the wide crack is easier."
+    },
+    {
+     "place": "Sneeuberg",
+     "why": "About 2,027 m, with an exposed hour of scrambling to the top."
+    }
+   ],
+   "how": [
+    {
+     "title": "Closures",
+     "text": "CapeNature's notice of 27 May 2026 closed areas B and C until December 2026, closed the Maltese Cross and Wolfberg Arch pending assessments, and closed Uitkyk Pass after a road collapse. It does not say which areas the circuit crosses. Ask CapeNature on 087 087 8250."
+    },
+    {
+     "title": "Self-sufficient",
+     "text": "You carry tents and need the Slingsby Hike the Cederberg maps and the skill to navigate with them."
+    },
+    {
+     "title": "CapeNature's rules",
+     "text": "A permit is required, and at least three adults for any Cederberg Wilderness trail. No fires, gas cookers included, and no camping at the Wolfberg Arch or the Maltese Cross."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Central Cederberg Circuit - Hiking South Africa",
+     "url": "https://hikingsouthafrica.co.za/blogs/trails/central-cederberg-circuit"
+    },
+    {
+     "title": "Cederberg post fire and flood updates, May 2026 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Cederberg_Post-Flood-Access-Updates_May-2026.pdf"
+    },
+    {
+     "title": "Cederberg Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/cederberg-wilderness-area"
+    },
+    {
+     "title": "Hiking and overnighting in the Cederberg - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Hiking-and-Overnight-In-the-Cederberg_2026-11-25-082127_vlux.pdf"
+    },
+    {
+     "title": "Hiking and walking in the Cederberg - CapeNature",
+     "url": "https://www.capenature.co.za/activities/hiking-and-walking-cederberg-wilderness-area-1"
+    },
+    {
+     "title": "Cederberg, 27 October to 1 November - MCSA South Cape",
+     "url": "https://southcape.mcsa.org.za/2024/11/13/cederberg-27-october-to-1-november/"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "Rock is the story here: pillars, arches and caves worn out of the sandstone, some with San paintings. Add the passes Thomas Bain built and the huts in the wilderness.",
+   "find": [
+    {
+     "title": "Rock formations",
+     "text": "The Maltese Cross is a lone column about five storeys tall. The Wolfberg Arch, about 15 m high, was shaped by the wind. Lot's Wife is one of the most photographed sights in the area."
+    },
+    {
+     "title": "Caves and rock art",
+     "text": "The Stadsaal Caves are a great domed cavern with names on the walls from the late 1800s. Close by, a San painting of elephants is at least 1,000 years old."
+    },
+    {
+     "title": "Passes and graves",
+     "text": "Thomas Bain built the Pakhuis Pass in the 1870s. The poet C. Louis Leipoldt's ashes lie beside it, under faint San paintings."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Stadsaal Caves",
+     "why": "A trail of about 30 minutes circles the formation from the parking area. A CapeNature permit is required."
+    },
+    {
+     "place": "Lot's Wife",
+     "why": "A short circular walk of an hour or so on Dwarsrivier farm, an introduction to the range's pillars and arches."
+    },
+    {
+     "place": "C. Louis Leipoldt's Grave",
+     "why": "On the Pakhuis Pass about 15 km from Clanwilliam, with parking for visitors."
+    }
+   ],
+   "how": [
+    {
+     "title": "Permits",
+     "text": "Most sites need a permit. CapeNature sells them at its Algeria and Matjiesrivier offices; Sanddrif sells them for Dwarsrivier's walks."
+    },
+    {
+     "title": "Closures",
+     "text": "CapeNature's flood notice of May 2026 closed the Maltese Cross, the Wolfberg Arch and the Stadsaal elephant paintings. Check its latest notice before you go."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Matjiesrivier Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/matjiesrivier-nature-reserve"
+    },
+    {
+     "title": "Stadsaal Caves - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Stadsaal_Caves"
+    },
+    {
+     "title": "Walks and hikes in the central Cederberg - Clanwilliam Tourism",
+     "url": "https://clanwilliam.info/walks-hikes-in-the-central-cederberg/"
+    },
+    {
+     "title": "Day hikes - Cederberg Conservancy",
+     "url": "https://www.cederberg.co.za/activities/day-hikes"
+    },
+    {
+     "title": "Cederberg is a work of art - IOL",
+     "url": "https://www.iol.co.za/travel/south-africa/western-cape/cederberg-is-a-work-of-art-1355624"
+    },
+    {
+     "title": "Pakhuis Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Pakhuis_Pass"
+    },
+    {
+     "title": "C. Louis Leipoldt - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/C._Louis_Leipoldt"
+    },
+    {
+     "title": "Cederberg post fire and flood updates, May 2026 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Cederberg_Post-Flood-Access-Updates_May-2026.pdf"
+    }
+   ]
+  }
+ }
+}

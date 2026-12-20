@@ -1,0 +1,156 @@
+{
+ "region": "hex-river",
+ "checked": "2026-12-20",
+ "overviews": {
+  "multi-day": {
+   "intro": "Two hikes. The Hex traverse crosses the high Hex River Mountains in four days, sleeping in huts and a refuge. The Arangieskop Trail is a marked two-day circuit with a hut, in the Langeberg behind Robertson.",
+   "find": [
+    {
+     "title": "The terrain",
+     "text": "The traverse is high and rough, on faint paths and cairns. The descent from Fonteintjiesberg to Pulpit Nek is steep, cliff-broken ground, and Brodie Gully has a crux scramble. Arangieskop is on a good, clear path, but very steep, especially going down."
+    },
+    {
+     "title": "The scenery",
+     "text": "Matroosberg, the highest peak of the Hex River Mountains, is about 2,249 m. Deep kloofs with overhanging faces surround Buffels Dome in the middle of the range."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-14139322",
+     "why": "The gentler start: a marked path, and a cottage with a hot-water donkey boiler for the night."
+    },
+    {
+     "route": "hex-river--hex-traverse",
+     "why": "Four days from Fairy Glen to Waaihoek, sleeping at Thomas Hut, Perry Refuge and Hoare Hut."
+    }
+   ],
+   "how": [
+    {
+     "title": "Huts and keys",
+     "text": "Thomas Hut is booked through the MCSA Worcester Section, at least four working days ahead. Hoare Hut is locked: the key comes with a permit from the UCT Mountain and Ski Club. Perry Refuge is a small emergency shelter."
+    },
+    {
+     "title": "Water",
+     "text": "There is no water between Hoare Hut and Perry Refuge in summer. Perry Refuge has water all year."
+    },
+    {
+     "title": "Weather",
+     "text": "The weather on the high ground can be extreme. The Mountain Club advises full winter kit for Milner Vlakte."
+    },
+    {
+     "title": "Arangieskop",
+     "text": "Book with the Langeberg Municipality. The first day climbs about 1,150 m in six to eight hours. Hiking poles are recommended for the steep way down, and there is an easier alternative for it."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Thomas Hut - MCSA Worcester",
+     "url": "https://worcester.mcsa.org.za/properties/thomas-hut/"
+    },
+    {
+     "title": "Perry Refuge - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/perry-refuge/"
+    },
+    {
+     "title": "Buffelshoek Peak - SummitPost",
+     "url": "https://www.summitpost.org/buffelshoek-peak/151481"
+    },
+    {
+     "title": "Standard route from Hoare Hut - SummitPost",
+     "url": "https://www.summitpost.org/standard-route-from-hoare-hut/155920"
+    },
+    {
+     "title": "Cape trip, days 9 to 11: Hex mountains",
+     "url": "https://jonathantheghaznavid.com/2021/10/22/cape-trip-days-9-to-11-hex-mountains/"
+    },
+    {
+     "title": "Buffels Dome - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/2018/04/buffels-dome/"
+    },
+    {
+     "title": "Matroosberg - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Matroosberg"
+    },
+    {
+     "title": "Arangieskop Hiking Trail - Robertson Tourism",
+     "url": "https://www.robertsonr62.com/product-page/arangieskop-hiking-trail"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "High peaks and the huts that climbers and skiers built to reach them. Most of what is written up here is a summit or a place to sleep, along with the three passes into the range.",
+   "find": [
+    {
+     "title": "Huts",
+     "text": "Thomas Hut was built in 1930 by the founders of the Ski Club of South Africa and the MCSA Worcester Section. On Zuurberg, the UCT club's land, Hoare Hut sleeps twenty and Pells Hut is the older, smaller one."
+    },
+    {
+     "title": "Peaks",
+     "text": "Matroosberg is the highest, named for a rock below the summit that looks like a sailor beside his ship. Milner Peak has two summits and is an easy mountain for one weekend."
+    },
+    {
+     "title": "Passes",
+     "text": "Andrew Geddes Bain built Michell's Pass into Ceres in 1848. The N1 crosses the Hex River Pass."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Thomas Hut",
+     "why": "A one-room hut from 1930 on the flanks of Brandwacht, with running water in its kitchen."
+    },
+    {
+     "place": "Perry Refuge",
+     "why": "A small A-frame shelter in one of the most remote corners of the range, with a dipping pool."
+    },
+    {
+     "place": "Matroosberg",
+     "why": "The highest peak of the Hex, about 2,249 m. A strenuous climb from De Doorns."
+    }
+   ],
+   "how": [
+    {
+     "title": "Permits",
+     "text": "Most of the high ground is private or club land. Milner Peak and Zuurberg need a UCT Mountain and Ski Club permit, and Thomas Hut is booked through the MCSA."
+    },
+    {
+     "title": "Water",
+     "text": "Carry water up Waaihoek Peak from November to April. Milner Peak has none except snow or ice in winter."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Thomas Hut - MCSA Worcester",
+     "url": "https://worcester.mcsa.org.za/properties/thomas-hut/"
+    },
+    {
+     "title": "Perry Refuge - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/perry-refuge/"
+    },
+    {
+     "title": "Waaihoek - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Waaihoek"
+    },
+    {
+     "title": "Waaihoek - SummitPost",
+     "url": "https://www.summitpost.org/waaihoek/150667"
+    },
+    {
+     "title": "Matroosberg - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Matroosberg"
+    },
+    {
+     "title": "Milner Peak - SummitPost",
+     "url": "https://www.summitpost.org/milner-peak/151995"
+    },
+    {
+     "title": "Michell's Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Michell%27s_Pass"
+    },
+    {
+     "title": "Hex River Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Hex_River_Pass"
+    }
+   ]
+  }
+ }
+}

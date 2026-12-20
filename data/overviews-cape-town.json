@@ -1,0 +1,156 @@
+{
+ "region": "cape-town",
+ "checked": "2026-12-20",
+ "overviews": {
+  "scrambles": {
+   "intro": "Table Mountain and the peaks around it have more graded routes than anywhere else on the app: well over a hundred. They run from official paths to very exposed ridges. The front and the Atlantic side of the mountain have most of the classics.",
+   "find": [
+    {
+     "title": "The terrain",
+     "text": "Sandstone buttresses, ravines and ledges. Many routes are cross-country, and some are bushy. Several of the well-known ones have chains or staples on their hardest step, and a lot more scrambling between them."
+    },
+    {
+     "title": "The scenery",
+     "text": "Camps Bay and the Atlantic below the Twelve Apostles, and the city below the front face. Lion's Head is often clear when the rest of the mountain is in cloud."
+    }
+   ],
+   "picks": [
+    {
+     "route": "table-mountain--atlantic-west--kasteelspoort",
+     "why": "Grade 1. The most popular and easiest path up the Twelve Apostles, above Camps Bay."
+    },
+    {
+     "route": "table-mountain--front-face-north--india-venster-path-b",
+     "why": "Grade 3 to 4, and not merely an easy walk: one step has staples and chains, and many others are tricky."
+    },
+    {
+     "route": "table-mountain--atlantic-west--woody-buttress",
+     "why": "Grade 4. A classic scramble ridge, with a chimney where a short rope helps haul packs."
+    }
+   ],
+   "how": [
+    {
+     "title": "What the grades mean",
+     "text": "The guide's numbers run from 1, easy hiking, to 4, difficult scrambling. 5 is technical rock climbing. A route takes the grade of its hardest section, and the grade says nothing about how long it is. The stars are how enjoyable the guide found it."
+    },
+    {
+     "title": "Before a grade 3",
+     "text": "The guide says not to try grade 3 or higher unless you are experienced on exposed rock, or are with an experienced leader."
+    },
+    {
+     "title": "Staying on the route",
+     "text": "India Venster passes the starts of several advanced routes and vague trails. The guide says to know the route before you go, so you don't veer off onto one of them."
+    },
+    {
+     "title": "Weather",
+     "text": "Avoid Lion's Head's B route in the wet: it has narrow ledges with steep drops."
+    },
+    {
+     "title": "Permits",
+     "text": "The routes from Orange Kloof need a permit."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Route grading - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/introduction/route-grading"
+    },
+    {
+     "title": "Kasteelspoort path - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/atlantic-west/kasteelspoort"
+    },
+    {
+     "title": "India Venster 'B' - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/front-face-north/india-venster-path-b"
+    },
+    {
+     "title": "Wood(y) Buttress 'B' - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/atlantic-west/woody-buttress"
+    },
+    {
+     "title": "Lion's Head B - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/lions-head/lions-head-b"
+    },
+    {
+     "title": "Frustration Buttress - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/orange-kloof/frustration-buttress-1"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "More than a hundred places with a story, and history is the biggest group: forts and blockhouses, kramats, crosses and shipwrecks. Between them are caves, waterfalls and the old huts of the mountain.",
+   "find": [
+    {
+     "title": "History",
+     "text": "The British built a line of blockhouses up Devil's Peak after 1795, and King's Blockhouse still stands on its point. Down on Signal Hill, the Noon Gun has been Cape Town's time signal since 1806."
+    },
+    {
+     "title": "Caves",
+     "text": "Woodstock Cave is a crack about 50 m wide, halfway up Devil's Peak. Elephant's Eye sits high on Constantiaberg, where the eye of the elephant would be."
+    },
+    {
+     "title": "Waterfalls and huts",
+     "text": "Skeleton Waterfall is at its best in winter. On the Back Table, the cottage built for the engineer of the dams is now the Mountain Club's hut."
+    }
+   ],
+   "picks": [
+    {
+     "place": "King's Blockhouse",
+     "why": "A national monument on a point of Devil's Peak. The quickest way up is from Rhodes Memorial."
+    },
+    {
+     "place": "Elephant's Eye Cave",
+     "why": "A big fern-roofed cave looking over Tokai and False Bay. The easier way up starts near the Silvermine dam."
+    },
+    {
+     "place": "Skeleton Waterfall",
+     "why": "On the 300 m contour path at Kirstenbosch, best in winter after rain."
+    }
+   ],
+   "how": [
+    {
+     "title": "Safety",
+     "text": "There have been muggings on the contour path near Woodstock Cave: go in a group and leave valuables behind."
+    },
+    {
+     "title": "Steep ground",
+     "text": "Above Skeleton Waterfall, the Smuts Track up Skeleton Gorge is very steep, with ladders. It is very slippery in winter and dangerous after heavy rain."
+    },
+    {
+     "title": "Dogs and crowds",
+     "text": "Elephant's Eye is busy at weekends, there is little shade on the way, and dogs need a SANParks activity permit."
+    }
+   ],
+   "sources": [
+    {
+     "title": "King's Blockhouse - South African History Online",
+     "url": "https://www.sahistory.org.za/place/kings-blockhouse-devils-peak-cape-town"
+    },
+    {
+     "title": "Noon Gun - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Noon_Gun"
+    },
+    {
+     "title": "Woodstock Cave - Cape Town Magazine",
+     "url": "https://www.capetownmagazine.com/woodstock-cave"
+    },
+    {
+     "title": "Elephant's Eye - Cape Town Magazine",
+     "url": "https://capetownmagazine.com/elephants-eye"
+    },
+    {
+     "title": "Yellowwood Trail - SANBI",
+     "url": "https://www.sanbi.org/kirstenbosch-nbg-yellowwood-trail/"
+    },
+    {
+     "title": "Smuts Track up Skeleton Gorge - SANBI",
+     "url": "https://www.sanbi.org/gardens/kirstenboch/safety-on-the-mountain/smuts-track-up-skeleton-gorge/"
+    },
+    {
+     "title": "Table Mountain Hut - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/access-properties/table-mountain-hut/"
+    }
+   ]
+  }
+ }
+}
