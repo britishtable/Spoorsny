@@ -124,12 +124,6 @@
    "ele": 253
   },
   {
-   "name": "Back 2 Basics Adventure Camp",
-   "kind": "camp",
-   "lon": 19.09442,
-   "lat": -34.19105
-  },
-  {
    "name": "Badsberg",
    "kind": "peak",
    "lon": 19.24668,
@@ -232,8 +226,8 @@
   {
    "name": "Berg River",
    "kind": "river",
-   "lon": 18.97398,
-   "lat": -33.71937
+   "lon": 18.97441,
+   "lat": -33.729
   },
   {
    "name": "Berg River Dam",
@@ -293,13 +287,6 @@
    "lat": -33.97952
   },
   {
-   "name": "Blousteenberg",
-   "kind": "peak",
-   "lon": 18.86476,
-   "lat": -34.26966,
-   "ele": 859.9
-  },
-  {
    "name": "Bobbejaankloof",
    "kind": "kloof",
    "lon": 19.10394,
@@ -317,6 +304,12 @@
    "kind": "river",
    "lon": 19.27324,
    "lat": -33.55937
+  },
+  {
+   "name": "Bobbejaanrivier",
+   "kind": "stream",
+   "lon": 19.29676,
+   "lat": -33.54693
   },
   {
    "name": "Bobbejaans River",
@@ -337,6 +330,12 @@
    "lat": -33.65327
   },
   {
+   "name": "Boegoekloof",
+   "kind": "kloof",
+   "lon": 19.25537,
+   "lat": -33.50447
+  },
+  {
    "name": "Boesmanskloof",
    "kind": "kloof",
    "lon": 19.09676,
@@ -345,8 +344,8 @@
   {
    "name": "Bonterivier",
    "kind": "river",
-   "lon": 18.80477,
-   "lat": -33.98839
+   "lon": 18.80562,
+   "lat": -33.98787
   },
   {
    "name": "Boontjiesrivier",
@@ -373,13 +372,6 @@
    "lat": -33.68
   },
   {
-   "name": "Boskloofpiek",
-   "kind": "peak",
-   "lon": 18.83959,
-   "lat": -34.20435,
-   "ele": 665
-  },
-  {
    "name": "Bosmannkloof Huts",
    "kind": "hut",
    "lon": 19.10853,
@@ -394,8 +386,8 @@
   {
    "name": "Bot River",
    "kind": "river",
-   "lon": 19.22402,
-   "lat": -34.18496
+   "lon": 19.23982,
+   "lat": -34.13304
   },
   {
    "name": "Bot River",
@@ -413,8 +405,8 @@
   {
    "name": "Breede River",
    "kind": "river",
-   "lon": 19.25219,
-   "lat": -33.58112
+   "lon": 19.24502,
+   "lat": -33.57666
   },
   {
    "name": "Bretagneklip",
@@ -460,8 +452,8 @@
   {
    "name": "Byneskranskloof",
    "kind": "kloof",
-   "lon": 19.29767,
-   "lat": -33.79588
+   "lon": 19.29342,
+   "lat": -33.792
   },
   {
    "name": "Bynespoort",
@@ -519,12 +511,6 @@
    "lat": -34.11144
   },
   {
-   "name": "Crack",
-   "kind": "cave",
-   "lon": 18.87965,
-   "lat": -34.22456
-  },
-  {
    "name": "Dalrivier",
    "kind": "river",
    "lon": 19.00895,
@@ -535,12 +521,6 @@
    "kind": "camp",
    "lon": 19.25348,
    "lat": -33.90428
-  },
-  {
-   "name": "Dappat Se Gat",
-   "kind": "cave",
-   "lon": 18.83958,
-   "lat": -34.22521
   },
   {
    "name": "Dasbosrivier",
@@ -831,12 +811,6 @@
    "lat": -33.92098
   },
   {
-   "name": "Dwars River",
-   "kind": "stream",
-   "lon": 18.91011,
-   "lat": -34.26168
-  },
-  {
    "name": "Dwarsberg",
    "kind": "peak",
    "lon": 19.02572,
@@ -863,10 +837,16 @@
    "ele": 1489
   },
   {
+   "name": "Eendjiesneskloof",
+   "kind": "kloof",
+   "lon": 19.27786,
+   "lat": -33.50008
+  },
+  {
    "name": "Eerste River",
    "kind": "river",
-   "lon": 18.83904,
-   "lat": -33.94971
+   "lon": 18.84922,
+   "lat": -33.9431
   },
   {
    "name": "Eikeboskloof",
@@ -1068,13 +1048,6 @@
    "ele": 1070
   },
   {
-   "name": "Graskop",
-   "kind": "peak",
-   "lon": 19.16883,
-   "lat": -34.18423,
-   "ele": 866
-  },
-  {
    "name": "Grassy Dome",
    "kind": "peak",
    "lon": 19.15931,
@@ -1093,13 +1066,6 @@
    "kind": "stream",
    "lon": 18.86306,
    "lat": -33.76342
-  },
-  {
-   "name": "Groenrug",
-   "kind": "peak",
-   "lon": 19.29131,
-   "lat": -34.23873,
-   "ele": 273
   },
   {
    "name": "Groot Waboomkop",
@@ -1210,6 +1176,12 @@
    "lat": -33.96507
   },
   {
+   "name": "Heuningneskloof",
+   "kind": "kloof",
+   "lon": 19.29864,
+   "lat": -33.86831
+  },
+  {
    "name": "Hoekskloof",
    "kind": "kloof",
    "lon": 19.16372,
@@ -1236,8 +1208,8 @@
   {
    "name": "Holsloot river",
    "kind": "stream",
-   "lon": 19.28102,
-   "lat": -33.81717
+   "lon": 19.27934,
+   "lat": -33.82283
   },
   {
    "name": "Horlosiekloof",
@@ -1278,28 +1250,8 @@
   {
    "name": "Houtkloof",
    "kind": "kloof",
-   "lon": 19.29589,
-   "lat": -33.92101
-  },
-  {
-   "name": "Houwhoek Pass",
-   "kind": "pass",
-   "lon": 19.17273,
-   "lat": -34.21727,
-   "ele": 340
-  },
-  {
-   "name": "Houwhoek Peak",
-   "kind": "peak",
-   "lon": 19.18135,
-   "lat": -34.19281,
-   "ele": 896.5
-  },
-  {
-   "name": "Houwhoek River",
-   "kind": "stream",
-   "lon": 19.19608,
-   "lat": -34.21416
+   "lon": 19.29395,
+   "lat": -33.91961
   },
   {
    "name": "Hugenootkop",
@@ -1339,12 +1291,6 @@
    "lon": 18.99469,
    "lat": -33.91443,
    "ele": 1324.1
-  },
-  {
-   "name": "Jakkals River",
-   "kind": "stream",
-   "lon": 19.15908,
-   "lat": -34.20661
   },
   {
    "name": "Jakkalsvlei",
@@ -1390,6 +1336,12 @@
    "lat": -33.86167
   },
   {
+   "name": "Kalbaskraalrivier",
+   "kind": "stream",
+   "lon": 18.7856,
+   "lat": -33.60437
+  },
+  {
    "name": "Kamerboskloof",
    "kind": "kloof",
    "lon": 19.20618,
@@ -1398,8 +1350,8 @@
   {
    "name": "Kampsrivier",
    "kind": "river",
-   "lon": 19.21705,
-   "lat": -33.5163
+   "lon": 19.21473,
+   "lat": -33.51807
   },
   {
    "name": "Kanonkop",
@@ -1473,8 +1425,8 @@
   {
    "name": "Klapmutsrivier",
    "kind": "river",
-   "lon": 18.82977,
-   "lat": -33.72669
+   "lon": 18.83313,
+   "lat": -33.72922
   },
   {
    "name": "Klein Waterfall",
@@ -1495,12 +1447,6 @@
    "lon": 19.03838,
    "lat": -33.77768,
    "ele": 1047
-  },
-  {
-   "name": "Klein-Palmietrivier",
-   "kind": "river",
-   "lon": 18.97425,
-   "lat": -34.24596
   },
   {
    "name": "Klein-Sneeukop",
@@ -1573,26 +1519,6 @@
    "lat": -33.67342
   },
   {
-   "name": "Koeëlberg",
-   "kind": "peak",
-   "lon": 18.88649,
-   "lat": -34.25383,
-   "ele": 722
-  },
-  {
-   "name": "Kogel Bay Resort",
-   "kind": "camp",
-   "lon": 18.85178,
-   "lat": -34.23645
-  },
-  {
-   "name": "Kogelberg",
-   "kind": "peak",
-   "lon": 18.88737,
-   "lat": -34.23268,
-   "ele": 1261
-  },
-  {
    "name": "Kommissiekraalrivier",
    "kind": "stream",
    "lon": 19.27905,
@@ -1601,14 +1527,20 @@
   {
    "name": "Kompagniesrivier",
    "kind": "river",
-   "lon": 19.01049,
-   "lat": -33.51478
+   "lon": 19.01834,
+   "lat": -33.5179
   },
   {
    "name": "Kompanjiesrivier",
    "kind": "river",
-   "lon": 19.04137,
-   "lat": -33.50424
+   "lon": 19.02744,
+   "lat": -33.50703
+  },
+  {
+   "name": "Kompanjiesrivier",
+   "kind": "river",
+   "lon": 19.10827,
+   "lat": -33.5019
   },
   {
    "name": "Kort-Elandskloof",
@@ -1749,12 +1681,6 @@
    "kind": "stream",
    "lon": 19.17928,
    "lat": -33.63943
-  },
-  {
-   "name": "Langhoogte",
-   "kind": "pass",
-   "lon": 19.27278,
-   "lat": -34.22917
   },
   {
    "name": "Langklippiek",
@@ -1967,8 +1893,8 @@
   {
    "name": "Moddergatstroom",
    "kind": "stream",
-   "lon": 18.78438,
-   "lat": -34.04774
+   "lon": 18.78417,
+   "lat": -34.04569
   },
   {
    "name": "Moddergatstroom",
@@ -2012,8 +1938,8 @@
   {
    "name": "Mosselbank River",
    "kind": "stream",
-   "lon": 18.78499,
-   "lat": -33.81683
+   "lon": 18.79152,
+   "lat": -33.819
   },
   {
    "name": "Mount Lebanon",
@@ -2031,8 +1957,8 @@
   {
    "name": "Muishondkloof",
    "kind": "kloof",
-   "lon": 19.28238,
-   "lat": -33.50691
+   "lon": 19.28162,
+   "lat": -33.50678
   },
   {
    "name": "Muishondkloof",
@@ -2064,12 +1990,6 @@
    "kind": "kloof",
    "lon": 19.12325,
    "lat": -33.5117
-  },
-  {
-   "name": "Oak Valley Wine Farm Mountain Bike Parking",
-   "kind": "trailhead",
-   "lon": 19.04646,
-   "lat": -34.15567
   },
   {
    "name": "Obiekwaberg",
@@ -2163,14 +2083,8 @@
   {
    "name": "Palmiet River",
    "kind": "river",
-   "lon": 19.02565,
-   "lat": -34.15417
-  },
-  {
-   "name": "Palmiet River",
-   "kind": "river",
-   "lon": 19.0331,
-   "lat": -34.24664
+   "lon": 19.03737,
+   "lat": -34.14176
   },
   {
    "name": "Papegaaiberg",
@@ -2208,12 +2122,6 @@
    "kind": "kloof",
    "lon": 19.08872,
    "lat": -33.56629
-  },
-  {
-   "name": "Paul Cluver MTB & Amphitheatre Parking",
-   "kind": "trailhead",
-   "lon": 19.09229,
-   "lat": -34.1671
   },
   {
    "name": "Peaklet",
@@ -2258,8 +2166,8 @@
   {
    "name": "Perdestal",
    "kind": "stream",
-   "lon": 19.29538,
-   "lat": -33.90893
+   "lon": 19.2911,
+   "lat": -33.91198
   },
   {
    "name": "Pic-sans-nom",
@@ -2291,12 +2199,6 @@
    "kind": "kloof",
    "lon": 19.20755,
    "lat": -33.80561
-  },
-  {
-   "name": "Pippins Country Guest House",
-   "kind": "camp",
-   "lon": 19.03022,
-   "lat": -34.20319
   },
   {
    "name": "Pisgah",
@@ -2344,22 +2246,10 @@
    "lat": -34.01825
   },
   {
-   "name": "Pollock Park Pergola",
-   "kind": "shelter",
-   "lon": 18.87915,
-   "lat": -34.15555
-  },
-  {
    "name": "Pontakkloof",
    "kind": "kloof",
    "lon": 18.9114,
    "lat": -33.93958
-  },
-  {
-   "name": "Pool Room Restaurant Parking Oak Valley Estate",
-   "kind": "trailhead",
-   "lon": 19.05244,
-   "lat": -34.15775
   },
   {
    "name": "Poortskloof",
@@ -2411,17 +2301,10 @@
    "lat": -33.92234
   },
   {
-   "name": "Sanctuary Peak",
-   "kind": "peak",
-   "lon": 18.8783,
-   "lat": -34.2617,
-   "ele": 1051
-  },
-  {
    "name": "Sanddrif River",
    "kind": "stream",
-   "lon": 18.78422,
-   "lat": -33.94913
+   "lon": 18.79171,
+   "lat": -33.95154
   },
   {
    "name": "Sandhoek",
@@ -2477,8 +2360,8 @@
   {
    "name": "Sir Lowry's Pass River",
    "kind": "river",
-   "lon": 18.89869,
-   "lat": -34.12193
+   "lon": 18.90422,
+   "lat": -34.11981
   },
   {
    "name": "Sir Lowry's Pass River",
@@ -2549,8 +2432,8 @@
   {
    "name": "Smalblaarrivier",
    "kind": "river",
-   "lon": 19.29393,
-   "lat": -33.69964
+   "lon": 19.28876,
+   "lat": -33.70428
   },
   {
    "name": "Sneeukopkloof",
@@ -2575,8 +2458,8 @@
   {
    "name": "Sonderend River",
    "kind": "river",
-   "lon": 19.21879,
-   "lat": -34.03362
+   "lon": 19.15817,
+   "lat": -34.03992
   },
   {
    "name": "Sonderend River",
@@ -2593,8 +2476,8 @@
   {
    "name": "Spitskloof",
    "kind": "kloof",
-   "lon": 19.29915,
-   "lat": -33.50184
+   "lon": 19.29433,
+   "lat": -33.50279
   },
   {
    "name": "Spitskop",
@@ -2631,6 +2514,12 @@
    "lat": -34.05639
   },
   {
+   "name": "Spreeudrifspruit",
+   "kind": "river",
+   "lon": 19.29234,
+   "lat": -34.01405
+  },
+  {
    "name": "Springstiebeuelkloof",
    "kind": "kloof",
    "lon": 19.18149,
@@ -2650,23 +2539,10 @@
    "lat": -33.54168
   },
   {
-   "name": "Steenbras peak",
-   "kind": "peak",
-   "lon": 18.84673,
-   "lat": -34.20153,
-   "ele": 770.7
-  },
-  {
-   "name": "Steenbras River",
-   "kind": "river",
-   "lon": 18.83606,
-   "lat": -34.19199
-  },
-  {
    "name": "Steenbras River",
    "kind": "stream",
-   "lon": 18.96029,
-   "lat": -34.1432
+   "lon": 18.96096,
+   "lat": -34.14292
   },
   {
    "name": "Stellenboschberg",
@@ -2715,12 +2591,6 @@
    "ele": 1252
   },
   {
-   "name": "Suikerbossie",
-   "kind": "viewpoint",
-   "lon": 18.85008,
-   "lat": -34.16892
-  },
-  {
    "name": "Sunset Viewpoint",
    "kind": "viewpoint",
    "lon": 19.09855,
@@ -2751,18 +2621,6 @@
    "kind": "kloof",
    "lon": 18.96275,
    "lat": -34.00022
-  },
-  {
-   "name": "Swartrivier",
-   "kind": "river",
-   "lon": 19.22482,
-   "lat": -34.25962
-  },
-  {
-   "name": "Swartrivier",
-   "kind": "river",
-   "lon": 19.29668,
-   "lat": -34.25606
   },
   {
    "name": "The Cossacks",
@@ -2955,8 +2813,8 @@
   {
    "name": "Varingsfontein",
    "kind": "stream",
-   "lon": 19.29788,
-   "lat": -33.50413
+   "lon": 19.29353,
+   "lat": -33.50384
   },
   {
    "name": "Varkblaardrif",
@@ -3021,6 +2879,12 @@
    "lat": -34.12439
   },
   {
+   "name": "Waaikloof",
+   "kind": "kloof",
+   "lon": 19.29693,
+   "lat": -33.54968
+  },
+  {
    "name": "Waboomsrivier",
    "kind": "river",
    "lon": 19.23697,
@@ -3065,8 +2929,8 @@
   {
    "name": "Waterkloof",
    "kind": "kloof",
-   "lon": 19.27646,
-   "lat": -33.76106
+   "lon": 19.27075,
+   "lat": -33.76688
   },
   {
    "name": "Watervalkloof",
@@ -3083,8 +2947,8 @@
   {
    "name": "Watervalkloof",
    "kind": "kloof",
-   "lon": 19.28628,
-   "lat": -33.50137
+   "lon": 19.28299,
+   "lat": -33.50173
   },
   {
    "name": "Weirdarivier",

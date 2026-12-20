@@ -6,7 +6,7 @@ import { test, expect, type Page } from '@playwright/test';
 const REGIONS = {
   'cape-town': { west: 18.27, south: -34.37, east: 18.51, north: -33.89 },
   'hex-river': { west: 19.15, south: -33.75, east: 20.1, north: -33.1 },
-  'cape-winelands': { west: 18.78, south: -34.27, east: 19.3, north: -33.5 },
+  'cape-winelands': { west: 18.78, south: -34.15, east: 19.3, north: -33.5 },
   cederberg: { west: 18.93, south: -32.72, east: 19.45, north: -32.1 },
   overberg: { west: 18.78, south: -34.62, east: 19.7, north: -34.15 }
 } as const;

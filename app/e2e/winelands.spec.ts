@@ -44,13 +44,15 @@ test("a neighbouring region's wash is not drawn where two maps overlap", async (
   expect(drawn).toBe(0);
 });
 
-test('the Steenbras routes are on the Winelands map too, outside its areas', async ({ page }) => {
+test('the Winelands map ends where the Overberg begins: the Steenbras routes are only on the Overberg', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'cape-winelands'));
   await page.goto('');
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
-  // Most of the Overberg coast's routes are on its own map, so here they are listed without their area.
+  await expect(page.getByTestId('route-link').filter({ hasText: 'Gantouwpas' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Overberg coast, \d+ routes/ })).toHaveCount(0);
-  await expect(page.getByTestId('route-link').filter({ hasText: 'Crystal Pools at Steenbras' })).toBeVisible();
+  for (const gone of ['Crystal Pools at Steenbras', 'Wildekrans']) {
+    await expect(page.getByTestId('route-link').filter({ hasText: gone })).toHaveCount(0);
+  }
 });
 
 test('the Overberg has its own map: the coast area, a footpath beyond it, and its peaks in search', async ({ page }) => {
@@ -58,6 +60,7 @@ test('the Overberg has its own map: the coast area, a footpath beyond it, and it
   await page.goto('');
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
   await expect(page.getByTestId('route-link').filter({ hasText: 'Haarkapper Hiking Trail' })).toBeVisible();
+  await expect(page.getByTestId('route-link').filter({ hasText: 'Wildekrans Tokoloshe Climb' })).toBeVisible();
   await page.getByRole('button', { name: 'Search' }).click();
   await page.getByRole('combobox', { name: 'Search' }).fill('platberg');
   await expect(page.getByRole('option', { name: /Platberg.*peak/i }).first()).toBeVisible();

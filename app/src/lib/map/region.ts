@@ -43,12 +43,13 @@ export const REGIONS: Region[] = [
     // About 25 deg W, as the emergency sheet tells hikers with a baseplate compass.
     declination: -25
   },
-  // The Stellenbosch, Franschhoek and Du Toits Kloof mountains: Steenbras and Jonkershoek to Bainskloof.
+  // The Stellenbosch, Franschhoek and Du Toits Kloof mountains: Sir Lowry's Pass to Bainskloof. It ends
+  // where the Overberg's map begins, so no route is on both.
   {
     id: 'cape-winelands', label: 'Cape Winelands',
-    bbox: { west: 18.78, south: -34.27, east: 19.3, north: -33.5 },
-    // Every hiking area's wash, Steenbras to Bainskloof, without the empty farmland at the edges.
-    focus: { west: 18.8, south: -34.24, east: 19.26, north: -33.55 },
+    bbox: { west: 18.78, south: -34.15, east: 19.3, north: -33.5 },
+    // Every hiking area's wash, Helderberg to Bainskloof, without the empty farmland at the edges.
+    focus: { west: 18.8, south: -34.13, east: 19.26, north: -33.55 },
     // About 25 deg W, as for Cape Town 40 km to the west.
     declination: -25
   },

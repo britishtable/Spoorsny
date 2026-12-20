@@ -71,6 +71,36 @@
      "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/kogelberg-trail"
     }
    ]
+  },
+  {
+   "name": "Houwhoek Pass",
+   "kind": "pass",
+   "lon": 19.17273,
+   "lat": -34.21727,
+   "text": "The N2 pass between Grabouw and Botrivier, a dual carriageway with its summit at 340 m. Olof Bergh in 1682 and Isaq Schrijver in 1689 already came this way into the interior. Charles Michell began a road here while he was building Sir Lowry's Pass, and Andrew Geddes Bain repaired and rebuilt it in 1846. When the railway was built over the mountain in 1904 the road was moved down beside the Jakkals River, where the gravel road of the old pass can still be found; the present line over the mountain dates from after the Second World War and was rebuilt as a four-lane road in 1976.",
+   "sources": [
+    {
+     "title": "Houwhoek Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Houwhoek_Pass"
+    },
+    {
+     "title": "Houhoekpas - Afrikaans Wikipedia",
+     "url": "https://af.wikipedia.org/wiki/Houhoekpas"
+    }
+   ]
+  },
+  {
+   "name": "Kogelberg",
+   "kind": "peak",
+   "lon": 18.88737,
+   "lat": -34.23268,
+   "text": "The highest mountain of the Kogelberg range, also written Koeëlberg ('Bullet Mountain'), rising above Kogel Bay; Wikipedia gives its height as 1,289 m, higher than the figure on this map. The range of Table Mountain Sandstone runs along the False Bay coast and has the steepest and highest drop straight into the sea of any stretch of the southern African coast.",
+   "sources": [
+    {
+     "title": "Kogelberg - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Kogelberg"
+    }
+   ]
   }
  ]
 }
