@@ -3,7 +3,7 @@
    * Report a person or a review. A modal dialog: focus starts on the first reason, Escape closes it,
    * and whoever opened it puts focus back. The person reported is never told who reported them.
    */
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { blockPerson, FriendsError, REPORT_REASONS, reportContent, type ReportReason, type ReportTarget } from '$lib/friends/friends';
 
   const NOTE_MAX = 1000;
@@ -61,6 +61,9 @@
     }
     sent = true;
     sending = false;
+    // The Send button is gone: keep focus inside the dialog, on the way out.
+    await tick();
+    dialog?.querySelector<HTMLElement>('.acts button')?.focus();
     onsent?.({ blocked });
   }
 
@@ -75,7 +78,7 @@
 <dialog bind:this={dialog} class="report" aria-labelledby="report-title" {onkeydown} oncancel={(e) => { e.preventDefault(); onclose(); }}>
   <h2 id="report-title">Report {target.label}</h2>
   {#if sent}
-    <p class="thanks">Thanks. We'll look at this. They won't be told who reported it.</p>
+    <p class="thanks" role="status">Thanks. We'll look at this. They won't be told who reported it.</p>
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     <div class="acts"><button type="button" class="ks-btn ks-btn-primary" onclick={onclose}>Done</button></div>
   {:else}

@@ -115,6 +115,15 @@ describe('ReportDialog', () => {
 		expect((await screen.findByRole('alert')).textContent).toBe('We couldn\u2019t find that person.');
 	});
 
+	it('afterSendingFocusMovesToDoneAndTheThanksIsAStatus', async () => {
+		render(ReportDialog, { props: { target, onclose: () => {} } });
+		await fireEvent.click(screen.getByRole('radio', { name: 'Spam' }));
+		await fireEvent.click(send());
+		const thanks = await screen.findByRole('status');
+		expect(thanks.textContent).toBe("Thanks. We'll look at this. They won't be told who reported it.");
+		await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Done' })));
+	});
+
 	it('Escape closes it, and Done closes it after sending', async () => {
 		const onclose = vi.fn();
 		render(ReportDialog, { props: { target, onclose } });
