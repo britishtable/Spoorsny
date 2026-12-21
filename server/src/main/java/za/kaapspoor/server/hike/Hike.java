@@ -106,14 +106,23 @@ public class Hike {
 
     public boolean isTombstone() { return deletedAt != null; }
 
-    /** Overwrites every client-settable field; the caller has already validated and clamped. */
+    /**
+     * Overwrites every client-settable field; the caller has already validated and clamped.
+     * A build from before titles and tracks sends none of title, description and hideEnds (newer
+     * builds always send title and hideEnds): its write keeps the stored title, description,
+     * hideEnds and trackId rather than wiping them.
+     */
     void apply(HikeDtos.HikeWrite w, Instant effectiveUpdatedAt, long revision, Instant now) {
+        boolean oldClient = w.title() == null && w.description() == null && w.hideEnds() == null;
+        boolean keepNewFields = oldClient && this.title != null;
         this.routeId = w.routeId();
         this.hikedOn = w.date();
         this.visibility = w.visibility();
         this.notesVisibility = Visibility.PRIVATE;
-        this.hideEnds = w.hideEnds() != null && w.hideEnds();
-        this.trackId = w.trackId();
+        if (!keepNewFields) {
+            this.hideEnds = w.hideEnds() != null && w.hideEnds();
+            this.trackId = w.trackId();
+        }
         this.startedAt = w.startedAt();
         this.finishedAt = w.finishedAt();
         this.clientUpdatedAt = effectiveUpdatedAt;
@@ -133,8 +142,10 @@ public class Hike {
             this.review = null;
         } else {
             this.notes = w.notes();
-            this.title = w.title() == null ? "" : w.title();
-            this.description = w.description() == null ? "" : w.description();
+            if (!keepNewFields) {
+                this.title = w.title() == null ? "" : w.title();
+                this.description = w.description() == null ? "" : w.description();
+            }
             this.plan = w.plan();
             HikeDtos.Review r = w.review();
             this.review = r == null ? null : new HikeReview(r.difficulty(), r.enjoyment(), r.safety(),

@@ -446,4 +446,39 @@ class HikeApiTest {
         assertEquals("", h.get("title").asText());
         assertEquals("", h.get("description").asText());
     }
+
+    @Test
+    void oldClientEditKeepsTitleDescriptionHideEndsAndTrack() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        UUID track = UUID.randomUUID();
+        ObjectNode b = body("n", at(0));
+        b.put("title", "Sunday loop");
+        b.put("description", "Misty");
+        b.put("hideEnds", true);
+        b.put("trackId", track.toString());
+        putOk(t, id, b);
+        JsonNode h = putOk(t, id, body("edited by an old build", at(5)));
+        assertEquals("edited by an old build", h.get("notes").asText());
+        assertEquals("Sunday loop", h.get("title").asText());
+        assertEquals("Misty", h.get("description").asText());
+        assertEquals(true, h.get("hideEnds").asBoolean());
+        assertEquals(track.toString(), h.get("trackId").asText());
+    }
+
+    @Test
+    void newClientNullTrackIdUnlinks() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        ObjectNode b = body("n", at(0));
+        b.put("title", "Sunday loop");
+        b.put("hideEnds", false);
+        b.put("trackId", UUID.randomUUID().toString());
+        putOk(t, id, b);
+        ObjectNode e = body("n", at(5));
+        e.put("title", "Sunday loop");
+        e.put("hideEnds", false);
+        e.putNull("trackId");
+        assertEquals(true, putOk(t, id, e).get("trackId").isNull());
+    }
 }
