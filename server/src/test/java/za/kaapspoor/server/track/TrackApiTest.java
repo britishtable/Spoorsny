@@ -128,6 +128,11 @@ class TrackApiTest {
         return clock.instant().plusSeconds(secondsFromNow);
     }
 
+    private org.springframework.test.web.servlet.ResultActions upload(String token, UUID id, long bytes) throws Exception {
+        return mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"bytes\":" + bytes + "}"));
+    }
+
     private void plant(String email, UUID id, long bytes) {
         store.put(key(email, id), bytes, clock.instant());
     }
@@ -238,10 +243,46 @@ class TrackApiTest {
     void uploadUrlSignsTheOwnersKey() throws Exception {
         String t = register("a@example.com");
         UUID id = UUID.randomUUID();
-        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + t))
+        upload(t, id, 1000)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://media.test/put/" + key("a@example.com", id)))
                 .andExpect(jsonPath("$.headers['Content-Type']").value("application/gzip"));
+    }
+
+    @Test
+    void uploadUrlSignsTheDeclaredSizeSoNothingLargerGoesUp() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        upload(t, id, 123_456).andExpect(status().isOk());
+        assertEquals(123_456L, store.signedBytes.get(key("a@example.com", id)));
+    }
+
+    @Test
+    void uploadUrlWithoutASizeOrOverFiveMegabytesIs400() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + t))
+                .andExpect(status().isBadRequest());
+        upload(t, id, 0).andExpect(status().isBadRequest());
+        upload(t, id, 5_000_001).andExpect(status().isBadRequest());
+        upload(t, id, 5_000_000).andExpect(status().isOk());
+    }
+
+    @Test
+    void anAccountsTracksHaveATotalStorageCap() throws Exception {
+        String t = register("a@example.com");
+        UUID owner = jdbc.queryForObject("select id from app_user where email = 'a@example.com'", UUID.class);
+        UUID first = UUID.randomUUID();
+        plant("a@example.com", first, 100);
+        putOk(t, first, body("Walk", at(0)));
+        // As if the account already kept nearly its whole allowance in tracks.
+        jdbc.update("update track set file_bytes = ? where id = ?", 200_000_000L - 1_000, first);
+        upload(t, UUID.randomUUID(), 1_000).andExpect(status().isOk());
+        upload(t, UUID.randomUUID(), 1_001).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("200 MB")));
+        // A deleted track no longer counts.
+        assertEquals(1, jdbc.update("update track set file_bytes = 0 where user_id = ?", owner));
+        upload(t, UUID.randomUUID(), 1_001).andExpect(status().isOk());
     }
 
     @Test
@@ -251,7 +292,7 @@ class TrackApiTest {
         UUID id = UUID.randomUUID();
         plant("a@example.com", id, 100);
         putOk(a, id, body("Walk", at(0)));
-        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + b))
+        upload(b, id, 1000)
                 .andExpect(status().isConflict());
         putRaw(b, id, body("Mine", at(0))).andExpect(status().isConflict());
     }
@@ -265,7 +306,7 @@ class TrackApiTest {
         ObjectNode del = body("Walk", at(0));
         del.put("deleted", true);
         putOk(t, id, del);
-        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + t))
+        upload(t, id, 1000)
                 .andExpect(status().isConflict());
     }
 

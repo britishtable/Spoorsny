@@ -19,6 +19,8 @@ public class InMemoryMediaStoreConfig {
     public static class InMemoryMediaStore implements MediaStore {
         private final Map<String, StoredObject> objects = new TreeMap<>();
         public boolean failing;
+        /** The Content-Length each upload URL was signed for, by key. */
+        public final Map<String, Long> signedBytes = new java.util.concurrent.ConcurrentHashMap<>();
 
         public void put(String key, long bytes, Instant lastModified) {
             objects.put(key, new StoredObject(key, bytes, lastModified));
@@ -29,7 +31,8 @@ public class InMemoryMediaStoreConfig {
         }
 
         @Override
-        public Signed signPut(String key, String contentType, Duration ttl) {
+        public Signed signPut(String key, String contentType, long contentLength, Duration ttl) {
+            signedBytes.put(key, contentLength);
             return new Signed("https://media.test/put/" + key, Map.of("Content-Type", contentType), Instant.now().plus(ttl));
         }
 

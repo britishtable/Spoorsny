@@ -127,7 +127,10 @@ async function refuse(sent: SavedTrack, detail: string): Promise<void> {
 
 /** Puts the track's file in storage. False when it didn't get there (and the track waits). */
 async function upload(client: Client, me: string, sent: SavedTrack): Promise<boolean> {
-	const res = await request(() => client.POST('/api/v1/tracks/{id}/upload', { params: { path: { id: sent.id } } }));
+	// The file is made first: the signed URL accepts exactly its size and nothing larger.
+	const body = await encodeTrackFile(sent);
+	const res = await request(() =>
+		client.POST('/api/v1/tracks/{id}/upload', { params: { path: { id: sent.id } }, body: { bytes: body.size } }));
 	stillSignedInAs(me);
 	const status = res.response.status;
 	if (!res.data?.url) {
@@ -137,7 +140,6 @@ async function upload(client: Client, me: string, sent: SavedTrack): Promise<boo
 		return false;
 	}
 	const signed = res.data;
-	const body = await encodeTrackFile(sent);
 	const put = await request(() => fetch(signed.url!, { method: 'PUT', headers: signed.headers ?? {}, body }));
 	if (!put.ok) {
 		await backOff(sent.id);

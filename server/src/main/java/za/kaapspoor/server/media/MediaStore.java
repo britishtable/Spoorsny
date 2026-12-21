@@ -12,7 +12,11 @@ public interface MediaStore {
 
     record StoredObject(String key, long bytes, Instant lastModified) {}
 
-    Signed signPut(String key, String contentType, Duration ttl);
+    /**
+     * A PUT that only accepts a body of exactly {@code contentLength} bytes: the length is signed, so storage
+     * refuses any other. (Browsers set Content-Length from the body themselves, so it is not in the headers.)
+     */
+    Signed signPut(String key, String contentType, long contentLength, Duration ttl);
 
     Signed signGet(String key, Duration ttl);
 

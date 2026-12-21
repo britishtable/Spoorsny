@@ -1131,6 +1131,10 @@ export interface components {
             friendsIntroSeen?: boolean;
             searchable?: boolean;
         };
+        UploadRequest: {
+            /** Format: int64 */
+            bytes: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -2109,7 +2113,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UploadRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

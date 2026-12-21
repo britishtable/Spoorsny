@@ -40,6 +40,8 @@ public class TrackService {
     static final int MAX_MOVING_S = 30 * 24 * 60 * 60;
     static final int MAX_POINTS = 2000;
     static final long MAX_FILE_BYTES = 5_000_000;
+    /** All of one account's track files together (about a thousand typical tracks). */
+    static final long MAX_ACCOUNT_BYTES = 200_000_000;
     static final int MAX_PAGE = 500;
     static final Duration UPLOAD_TTL = Duration.ofMinutes(15);
     static final Duration DOWNLOAD_TTL = Duration.ofHours(1);
@@ -65,7 +67,7 @@ public class TrackService {
     }
 
     @Transactional(readOnly = true)
-    public Signed uploadUrl(UUID userId, UUID id) {
+    public Signed uploadUrl(UUID userId, UUID id, Long bytes) {
         if (!isActive(userId)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
@@ -76,7 +78,19 @@ public class TrackService {
         if (found.isPresent() && (!found.get().getUserId().equals(userId) || found.get().isTombstone())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This track id is already in use.");
         }
-        return media.signPut(key(userId, id), CONTENT_TYPE, UPLOAD_TTL);
+        if (bytes == null || bytes < 1 || bytes > MAX_FILE_BYTES) {
+            throw new BadRequestException("Say how big the track file is: at most 5 MB.");
+        }
+        // Every live track's file counts, plus this one: an account cannot fill the bucket. (An upload that is
+        // never recorded is not counted here; the per-account limit on upload URLs bounds those, and the daily
+        // sweep removes them.)
+        Long stored = jdbc.queryForObject("select coalesce(sum(file_bytes), 0) from track where user_id = ? and id <> ?",
+                Long.class, userId, id);
+        if (stored != null && stored + bytes > MAX_ACCOUNT_BYTES) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Your tracks fill the " + MAX_ACCOUNT_BYTES / 1_000_000 + " MB an account can keep. Delete some to add more.");
+        }
+        return media.signPut(key(userId, id), CONTENT_TYPE, bytes, UPLOAD_TTL);
     }
 
     @Transactional(readOnly = true)

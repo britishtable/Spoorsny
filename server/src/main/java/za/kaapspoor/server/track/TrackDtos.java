@@ -14,6 +14,10 @@ public final class TrackDtos {
     public enum Source { IMPORTED, RECORDED }
 
     /** Everything the client may set. Required fields are checked by the service (a missing one is a 400). */
+    /** The size of the gzipped file about to be uploaded: the signed URL accepts exactly this many bytes. */
+    public record UploadRequest(@io.swagger.v3.oas.annotations.media.Schema(requiredMode =
+            io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) Long bytes) {}
+
     public record TrackWrite(
             @Schema(requiredMode = REQUIRED) String name,
             @Schema(requiredMode = REQUIRED) Source source,

@@ -78,9 +78,10 @@ public class R2MediaStore implements MediaStore, AutoCloseable {
     }
 
     @Override
-    public Signed signPut(String key, String contentType, Duration ttl) {
+    public Signed signPut(String key, String contentType, long contentLength, Duration ttl) {
         requireConfigured();
-        var put = PutObjectRequest.builder().bucket(properties.bucket()).key(key).contentType(contentType).build();
+        var put = PutObjectRequest.builder().bucket(properties.bucket()).key(key).contentType(contentType)
+                .contentLength(contentLength).build();
         var signed = presigner.presignPutObject(
                 PutObjectPresignRequest.builder().signatureDuration(ttl).putObjectRequest(put).build());
         return new Signed(signed.url().toString(), Map.of("Content-Type", contentType), signed.expiration());

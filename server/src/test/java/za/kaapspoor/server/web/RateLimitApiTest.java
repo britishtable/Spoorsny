@@ -125,4 +125,21 @@ class RateLimitApiTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"abc\"}"))
                 .andReturn().getResponse().getStatus()).isEqualTo(429);
     }
+
+    @Test
+    void uploadUrlsAreLimitedPerAccount() throws Exception {
+        register("192.0.2.55", "sam@example.com");
+        jdbc.update("update app_user set email_verified = true");
+        String access = json.readTree(mvc.perform(post("/api/v1/auth/login").header("Fly-Client-IP", "192.0.2.55")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("email", "sam@example.com", "password", "correct-horse"))))
+                .andReturn().getResponse().getContentAsString()).get("accessToken").asText();
+        for (int i = 0; i <= RateLimits.Limit.UPLOAD_URL_ACCOUNT.max(); i++) {
+            int status = mvc.perform(post("/api/v1/tracks/" + UUID.randomUUID() + "/upload")
+                            .header("Authorization", "Bearer " + access)
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"bytes\":1000}"))
+                    .andReturn().getResponse().getStatus();
+            assertThat(status).as("upload URL %d", i).isEqualTo(i < RateLimits.Limit.UPLOAD_URL_ACCOUNT.max() ? 200 : 429);
+        }
+    }
 }

@@ -14,9 +14,11 @@ class R2MediaStoreTest {
 
     @Test
     void signsAnUploadPathStyleWithTheContentType() {
-        MediaStore.Signed signed = store.signPut("tracks/u/t.json.gz", "application/gzip", Duration.ofMinutes(15));
+        MediaStore.Signed signed = store.signPut("tracks/u/t.json.gz", "application/gzip", 4321, Duration.ofMinutes(15));
 
         URI uri = URI.create(signed.url());
+        // The size is part of the signature: storage refuses a body of any other length.
+        assertThat(uri.getQuery()).containsPattern("X-Amz-SignedHeaders=[^&]*content-length");
         assertThat(uri.getHost()).isEqualTo("acct123.r2.cloudflarestorage.com");
         assertThat(uri.getPath()).endsWith("/spoorsny-media/tracks/u/t.json.gz");
         assertThat(uri.getQuery()).contains("X-Amz-Expires=900");
@@ -36,7 +38,7 @@ class R2MediaStoreTest {
     void anUnconfiguredStoreStartsButRefusesEveryCall() {
         R2MediaStore unset = new R2MediaStore(new MediaProperties(null, null, null, null));
 
-        assertThatThrownBy(() -> unset.signPut("k", "text/plain", Duration.ofMinutes(1)))
+        assertThatThrownBy(() -> unset.signPut("k", "text/plain", 1, Duration.ofMinutes(1)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("media storage is not configured");
         assertThatThrownBy(() -> unset.list("")).isInstanceOf(IllegalStateException.class);

@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import za.kaapspoor.server.media.MediaStore.Signed;
+import za.kaapspoor.server.web.RateLimits;
+import za.kaapspoor.server.web.RateLimits.Limit;
 import za.kaapspoor.server.track.TrackDtos.Track;
 import za.kaapspoor.server.track.TrackDtos.TrackChanges;
 import za.kaapspoor.server.track.TrackDtos.TrackWrite;
@@ -22,15 +24,20 @@ import za.kaapspoor.server.track.TrackDtos.TrackWrite;
 public class TrackController {
 
     private final TrackService service;
+    private final RateLimits limits;
 
-    TrackController(TrackService service) {
+    TrackController(TrackService service, RateLimits limits) {
         this.service = service;
+        this.limits = limits;
     }
 
-    /** A signed PUT for the track's gzipped file. */
+    /** A signed PUT for the track's gzipped file, of exactly the declared size. */
     @PostMapping("/{id}/upload")
-    public Signed upload(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return service.uploadUrl(UUID.fromString(jwt.getSubject()), id);
+    public Signed upload(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestBody(required = false) TrackDtos.UploadRequest body) {
+        UUID me = UUID.fromString(jwt.getSubject());
+        limits.hit(Limit.UPLOAD_URL_ACCOUNT, me.toString());
+        return service.uploadUrl(me, id, body == null ? null : body.bytes());
     }
 
     /** Always 200 with the server's current track, whether or not this write won. */

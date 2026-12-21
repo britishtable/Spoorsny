@@ -1772,6 +1772,18 @@
           }
         },
         "type" : "object"
+      },
+      "UploadRequest" : {
+        "properties" : {
+          "bytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "bytes"
+        ],
+        "type" : "object"
       }
     }
   },
@@ -3037,6 +3049,15 @@
             }
           }
         ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UploadRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "content" : {

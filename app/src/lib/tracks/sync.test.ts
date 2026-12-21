@@ -35,6 +35,8 @@ function fakeServer() {
 	const log: string[] = [];
 	const net = { down: false, r2Down: false, r2Put: 200, r2Get: 200, failTrackPut: new Set<string>(), garbleTrackPut: new Set<string>() };
 	const trackPuts: TrackWrite[] = [];
+	/** The size each upload URL was signed for: storage refuses a body of any other length, as R2 does. */
+	const signed = new Map<string, number>();
 	const key = (owner: string, id: string) => `tracks/${owner}/${id}.json.gz`;
 
 	function store(owner: string, id: string, w: TrackWrite, fileBytes: number): ServerTrack {
@@ -60,7 +62,9 @@ function fakeServer() {
 				log.push(`r2put:${id}`);
 				if (net.r2Put !== 200) return new Response('no', { status: net.r2Put });
 				expect(req.headers.get('content-type')).toBe('application/gzip');
-				objects.set(k, await req.blob());
+				const blob = await req.blob();
+				if (blob.size !== signed.get(k)) return new Response('SignatureDoesNotMatch', { status: 403 });
+				objects.set(k, blob);
 				return new Response(null, { status: 200 });
 			}
 			log.push(`r2get:${id}`);
@@ -82,6 +86,9 @@ function fakeServer() {
 			log.push(`upload:${m[1]}`);
 			const row = rows.get(m[1]);
 			if (row && (row.owner !== user.id || row.track.deleted)) return problem(409, 'This track id is already in use.');
+			const bytes = (await req.json().catch(() => null))?.bytes;
+			if (typeof bytes !== 'number' || bytes < 1) return problem(400, 'Say how big the track file is: at most 5 MB.');
+			signed.set(key(user.id, m[1]), bytes);
 			return json({ url: `${R2}/${encodeURIComponent(key(user.id, m[1]))}`, headers: { 'Content-Type': 'application/gzip' }, expiresAt: new Date().toISOString() });
 		}
 		m = p.match(/^\/api\/v1\/tracks\/([^/]+)\/file$/);
