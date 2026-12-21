@@ -418,7 +418,7 @@
   .danger { color: var(--ks-error); }
   .danger-fill { background: var(--ks-danger-fill); color: #fff; font-weight: 600; }
   .disclosure { width: 100%; }
-  button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  button:focus-visible, .btn:focus-visible, input:focus-visible, textarea:focus-visible {
     outline: 3px solid var(--ks-focus); outline-offset: 2px;
   }
   .since { margin: 0; font-weight: 600; }
