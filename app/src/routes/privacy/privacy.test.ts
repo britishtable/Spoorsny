@@ -40,5 +40,9 @@ describe('privacy policy', () => {
 		expect(text).toMatch(/Your friends can see your display name/);
 		expect(text).toMatch(/Deleting your account also removes your friendships, requests, blocks and invite links/);
 		expect(text).toMatch(/kept on your phone or browser/);
+		expect(text).toMatch(/No email addresses are included\./);
+		expect(text).toMatch(/keeps the link for up to an hour/);
+		expect(text).toMatch(/are no longer linked to you/);
+		expect(text).toMatch(/Reports are the exception/);
 	});
 });

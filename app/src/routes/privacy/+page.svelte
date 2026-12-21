@@ -23,6 +23,8 @@
   <ul>
     <li>Your hike log, route notes, imported and recorded tracks and settings are kept on your
       device only. On Android they are left out of the phone's cloud backup.</li>
+    <li>If you open a friend's invite link before signing in, your browser or phone keeps the link
+      for up to an hour, so it can finish once you've signed in. It isn't sent to us until then.</li>
     <li>Your position is used on the device to show where you are and to record a track. It is not
       sent to us.</li>
     <li>There are no adverts, no analytics and no tracking.</li>
@@ -47,7 +49,7 @@
     <li><strong>Reviews and reports you choose to post.</strong> See the next section.</li>
     <li><strong>Friends and blocks.</strong> Your friends, the friend requests you've sent and
       received, the people you've blocked, your invite links (stored in a form we can't read back),
-      and any reports you make about other people's content. Your current invite link is also kept on
+      and any reports you make about other people or their reviews. Your current invite link is also kept on
       your phone or browser, so the QR code can be shown again.</li>
   </ul>
   <p>We keep this because you asked us to, by creating the account, and for no other purpose. We do
@@ -75,14 +77,16 @@
   <h2>Blocking and reporting</h2>
   <p>If you block someone, you stop being friends, neither of you can find or see the other on
     Spoorsny, and they aren't told. You can undo a block in Settings. If you report a person or a
-    review, we receive what you reported, your reason, your note and your display name, by email and
-    in an admin list, so we can act. The person you report isn't told who reported them. We may hide
+    review, we receive what you reported, your reason, your note, your display name and the display
+    name of the person you reported. It reaches us by email and in an admin list, so we can act. No
+    email addresses are included. The person you report isn't told who reported them. We may hide
     content or an account that breaks the rules.</p>
 
   <h2>Where it is kept</h2>
   <p>Account data is stored in Frankfurt, Germany: the server runs on Fly.io and the database is
     with Neon. Both act on our instructions. If you ask for a
-    password reset link, Resend delivers that email for us and so handles your email address. Data there is covered by the European Union's data protection
+    password reset link, Resend delivers that email for us and so handles your email address.
+    Resend also delivers report emails to us. Those carry display names, but no email addresses. Data there is covered by the European Union's data protection
     law (the GDPR). By creating an account you agree to your data being kept there. Connections are
     encrypted, and the Android app keeps your sign-in in the phone's secure key store.</p>
 
@@ -100,7 +104,8 @@
 
   <h2>How long we keep it</h2>
   <p>Until you delete your account. Deleting takes effect at once. Copies in the database's backups
-    are gone within 30 days.</p>
+    are gone within 30 days. Reports are the exception: they are kept after that, so we can still act
+    on them.</p>
 
   <h2>Seeing, correcting and deleting your data</h2>
   <ul>
@@ -113,7 +118,9 @@
       you leave them, they stay for other hikers under the name "Former member", with nothing
       linking them to you except what you wrote in them. Hikes on your device are not touched.
       Deleting your account also removes your friendships, requests, blocks and invite links.
-      Reports others made about you are kept, without your name.</li>
+      Reports you made about other people are kept, but are no longer linked to you. Reports others
+      made about you are kept too. Our admin list no longer shows your name, though report emails we
+      had already received still do.</li>
   </ul>
 
   <h2>Children</h2>
