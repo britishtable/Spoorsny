@@ -1,5 +1,8 @@
 <script lang="ts">
-  /** What an invite link opens: becomes friends at once when signed in, else keeps the invite through sign-in. */
+  /**
+   * What an invite link opens. Signed in, it asks first and makes friends only on "Become friends".
+   * Signed out, it keeps the invite through sign-in, and the layout completes it once signed in.
+   */
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
   import { session } from '$lib/account/session';
@@ -10,7 +13,7 @@
   let token = $state<string | null>(null);
   let person = $state<Person | null>(null);
   let problem = $state<string | null>(null);
-  let started = false;
+  let busy = $state(false);
 
   // A link arriving while the page is open (the app opened from a second link, or one pasted into
   // this tab) is a hash change on the same page, which does not mount it again.
@@ -22,7 +25,7 @@
     // Each new link starts over, replacing whatever the last one showed.
     person = null;
     problem = null;
-    started = false;
+    busy = false;
     token = found;
     // The token does not stay in the address bar or the history.
     history.replaceState(history.state, '', location.pathname + location.search);
@@ -35,17 +38,17 @@
     return () => window.removeEventListener('hashchange', again);
   });
 
-  // Signed in with a link in hand: become friends, once.
-  $effect(() => {
-    if (!read || !token || !$session || started) return;
-    started = true;
+  // Only on the tap: a link opened by accident, or sent by someone unwelcome, makes no friendship.
+  function agree(): void {
+    if (!token || busy) return;
+    busy = true;
     const mine = token;
     // An answer for a link that has since been replaced is not shown.
     redeemInvite(mine).then(
       (p) => { if (token === mine) person = p; },
-      (e) => { if (token === mine) problem = e instanceof FriendsError ? e.message : 'Something went wrong. Try again.'; }
+      (e) => { if (token === mine) { busy = false; problem = e instanceof FriendsError ? e.message : 'Something went wrong. Try again.'; } }
     );
-  });
+  }
 </script>
 
 <svelte:head><title>Invite · Spoorsny</title></svelte:head>
@@ -64,8 +67,12 @@
   {:else if !$session}
     <p>Sign in or create an account to become friends.</p>
     <a class="ks-btn ks-btn-wide ks-btn-primary" href="{base}/account" onclick={() => holdInvite(token!)}>Sign in or create an account</a>
-  {:else}
+  {:else if busy}
     <p class="ks-muted" role="status">Becoming friends…</p>
+  {:else}
+    <p>Someone invited you to be friends on Spoorsny.</p>
+    <button type="button" class="ks-btn ks-btn-wide ks-btn-primary" onclick={agree}>Become friends</button>
+    <a class="ks-btn ks-btn-wide ks-btn-quiet" href="{base}/">Not now</a>
   {/if}
 </div>
 

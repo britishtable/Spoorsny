@@ -70,7 +70,7 @@
   <p>Nobody can find you by name unless you switch that on. It starts off, and you can change it in
     Settings. If it's on, a signed-in hiker who searches for your name sees your display name and how
     many friends you have in common, and can ask to be your friend. You choose whether to accept.
-    Declining is silent. An invite link makes anyone who opens it your friend, so give it only to
+    Declining is silent. An invite link makes anyone who opens it and agrees your friend at once, so give it only to
     people you know; it stops working after 7 days or when you reset it. You can remove a friend at
     any time, and they aren't told.</p>
 

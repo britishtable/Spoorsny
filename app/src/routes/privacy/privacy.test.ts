@@ -51,4 +51,9 @@ describe('privacy policy', () => {
 		expect(text).toMatch(/neither of you can find the other, and you stop seeing their reviews/);
 		expect(text).not.toMatch(/find or see the other/);
 	});
+	it('says an invite link makes friends only when the person who opens it agrees', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toMatch(/An invite link makes anyone who opens it and agrees your friend at once/);
+	});
 });
