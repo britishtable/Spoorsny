@@ -128,7 +128,7 @@ function isReview(x: unknown): boolean {
 function v3Fields(h: Record<string, unknown>, version: 2 | 3): Pick<Hike, 'routeId' | 'title' | 'description' | 'hideEnds' | 'trackId'> | null {
   if (version === 2) {
     if (typeof h.routeId !== 'string') return null;
-    return { routeId: h.routeId, title: '', description: '', hideEnds: false, trackId: null };
+    return { routeId: h.routeId, title: '', description: '', hideEnds: true, trackId: null };
   }
   if (
     !isStrOrNull(h.routeId) || typeof h.title !== 'string' || typeof h.description !== 'string' ||

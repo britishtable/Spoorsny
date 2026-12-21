@@ -52,7 +52,7 @@ export function convertJournal(
 
     if (e.done) {
       const hike: Hike = {
-        id: newId(), routeId, title: '', description: '', hideEnds: false, trackId: null,
+        id: newId(), routeId, title: '', description: '', hideEnds: true, trackId: null,
         date, notes: '',
         // Old hikes stay private: only hikes made from now on take the account's default.
         visibility: 'PRIVATE', notesVisibility: 'PRIVATE',

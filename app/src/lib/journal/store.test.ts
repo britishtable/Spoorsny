@@ -50,7 +50,8 @@ describe('hike store', () => {
     expect(h.pending).toBe(true);
     expect(h.updatedAt).toBe('2026-05-05T10:00:00.000Z');
     expect(h.visibility).toBe('FRIENDS');
-    expect(h).toMatchObject({ title: '', description: '', hideEnds: false, trackId: null });
+    // Hide the ends is on unless the hiker turns it off (M4).
+    expect(h).toMatchObject({ title: '', description: '', hideEnds: true, trackId: null });
     expect(get(hikes).get(h.id)).toEqual(h);
     expect(await getAllHikes()).toEqual([h]);
   });
@@ -67,7 +68,9 @@ describe('hike store', () => {
 
   it('startHike also uses the default', async () => {
     newHikeVisibility.set('PUBLIC');
-    expect((await startHike('r1')).visibility).toBe('PUBLIC');
+    const started = await startHike('r1');
+    expect(started.visibility).toBe('PUBLIC');
+    expect(started.hideEnds).toBe(true);
   });
 
   it('logHike keeps a hike with no route, its title, description, hidden ends and track', async () => {

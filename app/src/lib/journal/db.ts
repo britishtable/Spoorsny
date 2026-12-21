@@ -102,7 +102,7 @@ async function migrate(
       await hikes.put({
         ...h,
         title: h.title ?? '', description: h.description ?? '',
-        hideEnds: h.hideEnds ?? false, trackId: h.trackId ?? null
+        hideEnds: h.hideEnds ?? true, trackId: h.trackId ?? null
       });
     }
   }

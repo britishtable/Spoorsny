@@ -45,7 +45,7 @@ describe('serialize / parse', () => {
     const [imported] = parse(JSON.stringify({ version: 2, exportedAt: '', hikes: [old], routeNotes: [] })).hikes;
     expect(imported).toEqual({
       ...old, visibility: 'PUBLIC', notesVisibility: 'PRIVATE',
-      title: '', description: '', hideEnds: false, trackId: null, owner: null, pending: true
+      title: '', description: '', hideEnds: true, trackId: null, owner: null, pending: true
     });
   });
 

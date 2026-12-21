@@ -128,7 +128,8 @@ public class Hike {
         this.visibility = w.visibility();
         this.notesVisibility = Visibility.PRIVATE;
         if (!keepNewFields) {
-            this.hideEnds = w.hideEnds() != null && w.hideEnds();
+            // On unless the hiker turned it off (M4): a line must not start at someone's door by default.
+            this.hideEnds = w.hideEnds() == null || w.hideEnds();
             this.trackId = w.trackId();
         }
         this.startedAt = w.startedAt();

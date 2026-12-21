@@ -146,13 +146,13 @@ describe('hikes db', () => {
     raw.close();
   });
 
-  it("db upgrade keeps old hikes' visibility and route and adds title '', description '', hideEnds false, trackId null", async () => {
+  it("db upgrade keeps old hikes' visibility and route and adds title '', description '', hideEnds true, trackId null", async () => {
     await seedV4();
     await resetDbForTests();
     const byId = new Map((await getAllHikes()).map((h) => [h.id, h]));
     for (const [id, visibility] of [['p', 'PRIVATE'], ['f', 'FRIENDS'], ['e', 'PUBLIC']] as const) {
       expect(byId.get(id)).toEqual({
-        ...oldHike(id, visibility), title: '', description: '', hideEnds: false, trackId: null
+        ...oldHike(id, visibility), title: '', description: '', hideEnds: true, trackId: null
       });
     }
   });

@@ -255,7 +255,8 @@ export async function logHike(input: {
   const hike: Hike = {
     id: crypto.randomUUID(), routeId: input.routeId,
     title: input.title ?? '', description: input.description ?? '',
-    hideEnds: input.hideEnds ?? false, trackId: input.trackId ?? null,
+    // On unless the hiker turns it off: a shared line must not start at someone's door by default.
+    hideEnds: input.hideEnds ?? true, trackId: input.trackId ?? null,
     date: input.date, notes: input.notes,
     visibility: input.visibility ?? get(newHikeVisibility), notesVisibility: 'PRIVATE',
     startedAt: input.startedAt ?? null, finishedAt: input.finishedAt ?? null, updatedAt: now(),
@@ -320,7 +321,7 @@ export async function startHike(
   if (open && !opts?.endOpen) throw new ActiveHikeError();
   if (open) await finishHike(open.id);
   const hike: Hike = {
-    id: crypto.randomUUID(), routeId, title: opts?.title ?? '', description: '', hideEnds: false, trackId: null,
+    id: crypto.randomUUID(), routeId, title: opts?.title ?? '', description: '', hideEnds: true, trackId: null,
     date: localDate(), notes: '',
     // A planned hike is never shown to others: the server only shows finished ones.
     visibility: get(newHikeVisibility), notesVisibility: 'PRIVATE',
