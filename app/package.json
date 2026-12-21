@@ -67,6 +67,7 @@
     "@mapbox/vector-tile": "3.0.0",
     "@sentry/capacitor": "4.6.0",
     "@sentry/svelte": "10.76.2",
+    "exifr": "7.1.3",
     "maplibre-gl": "^6.0.0",
     "openapi-fetch": "0.17.0",
     "pbf": "5.1.2",
