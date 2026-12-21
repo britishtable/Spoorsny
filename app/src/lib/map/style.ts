@@ -61,6 +61,66 @@ export function pathNameFilter(names: string[]): FilterSpecification {
 
 const NO_PATHS = pathNameFilter([]);
 
+/** The tier under it: every other named path, so a trail the guides never name is still named. */
+export const ALL_NAMED_PATH_LAYER = 'paths-named-all';
+
+/** Every named path the quiet tier does not already label: the two never name one line twice. */
+export function otherPathNamesFilter(names: string[]): FilterSpecification {
+  return ['all', ['has', 'name'], ['!', ['in', ['get', 'name'], ['literal', names]]]];
+}
+
+/** The layers that draw places on the map, for the Layers sheet. The own-places ones come from the app's own places. */
+export const PLACE_LAYERS = ['parks-label', 'parks-outline', 'own-places-label', 'own-places-outline'];
+
+/** Who a path is for, from its OSM tags: walkers only, walkers and bikes, or bikes only. */
+export type BikeState = 'foot' | 'shared' | 'bike';
+
+const FOOT_ALLOWED = ['yes', 'designated', 'permissive'];
+const BICYCLE_ALLOWED = ['designated', 'yes', 'permissive'];
+
+/**
+ * A path is the bikes' when walkers are told no, or it is a cycleway that does not say they are
+ * welcome. It is shared when it is a cycleway walkers may use, bikes are allowed on it, or it carries
+ * an MTB grade. Everything else is a footpath, drawn as one. BIKE_STATE is the same rule for the
+ * style; a test holds them together.
+ */
+export function bikeState(p: Record<string, unknown>): BikeState {
+  const foot = String(p.foot ?? '');
+  if (foot === 'no' || (p.highway === 'cycleway' && !FOOT_ALLOWED.includes(foot))) return 'bike';
+  if (p.highway === 'cycleway' || BICYCLE_ALLOWED.includes(String(p.bicycle ?? '')) || p['mtb:scale'] !== undefined) return 'shared';
+  return 'foot';
+}
+
+export const BIKE_STATE: ExpressionSpecification = [
+  'case',
+  [
+    'any',
+    ['==', ['get', 'foot'], 'no'],
+    ['all', ['==', ['get', 'highway'], 'cycleway'], ['!', ['in', ['coalesce', ['get', 'foot'], ''], ['literal', FOOT_ALLOWED]]]]
+  ],
+  'bike',
+  [
+    'any',
+    ['==', ['get', 'highway'], 'cycleway'],
+    ['in', ['coalesce', ['get', 'bicycle'], ''], ['literal', BICYCLE_ALLOWED]],
+    ['has', 'mtb:scale']
+  ],
+  'shared',
+  'foot'
+];
+
+const BIKE_COLOUR = '#6b4f8a';
+
+/** A place's colour by its kind: the protected land darkest, a town park lightest. */
+const PARK_COLOUR: ExpressionSpecification = [
+  'match',
+  ['get', 'kind'],
+  ['national_park', 'reserve'], '#2f5d4e',
+  'forest', '#3f6b3a',
+  'garden', '#4f7d5a',
+  '#6a7f5a'
+];
+
 
 const TRIP_COLOUR = '#f28c28';
 
@@ -321,6 +381,24 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         paint: { 'fill-color': '#a8c8e0' }
       },
       {
+        // Parks, reserves, forests and gardens: barely a tint, so the landcover under them still
+        // says what the ground is. The dashed edge is what shows where the place begins.
+        id: 'parks-fill',
+        type: 'fill',
+        source: 'trails',
+        'source-layer': 'parks',
+        minzoom: 9,
+        paint: { 'fill-color': PARK_COLOUR, 'fill-opacity': 0.06 }
+      },
+      {
+        id: 'parks-outline',
+        type: 'line',
+        source: 'trails',
+        'source-layer': 'parks',
+        minzoom: 9,
+        paint: { 'line-color': PARK_COLOUR, 'line-width': 1, 'line-dasharray': [4, 2], 'line-opacity': 0.6 }
+      },
+      {
         // Rivers and streams: in kloofs they are both landmarks and water. A
         // seasonal one (intermittent=yes) is dashed, so dry is not a surprise.
         id: 'waterways',
@@ -430,10 +508,44 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         source: 'trails',
         'source-layer': 'paths',
         minzoom: 12,
+        // A bike-only line is not a footpath: paths-bike-only draws it, in its own colour.
+        filter: ['!=', BIKE_STATE, 'bike'],
         paint: {
           'line-color': '#8a5a3b',
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.8],
           'line-dasharray': [3, 2]
+        }
+      },
+      {
+        // Cycleways and paths closed to walkers, solid, so a hiker sees at once which lines are
+        // not theirs. An archive from before the bike tags has no cycleways; its foot=no paths still draw here.
+        id: 'paths-bike-only',
+        type: 'line',
+        source: 'trails',
+        'source-layer': 'paths',
+        minzoom: 12,
+        filter: ['==', BIKE_STATE, 'bike'],
+        paint: {
+          'line-color': BIKE_COLOUR,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.6]
+        }
+      },
+      {
+        // A path walkers share with bikes stays a footpath, with a small bike along it close in:
+        // expect riders. Below the names, so a name wins the spot.
+        id: 'paths-bike-shared',
+        type: 'symbol',
+        source: 'trails',
+        'source-layer': 'paths',
+        minzoom: 14,
+        filter: ['==', BIKE_STATE, 'shared'],
+        layout: {
+          'icon-image': iconId('bike'),
+          // At 0.6 the glyph was a purple dot at z15; 0.75 reads as a bike.
+          'icon-size': 0.75,
+          'symbol-placement': 'line',
+          'symbol-spacing': 300,
+          'icon-rotation-alignment': 'viewport'
         }
       },
       {
@@ -553,6 +665,32 @@ function selfHosted(base: string, region: Region): StyleSpecification {
           'text-max-angle': 40
         },
         paint: { 'text-color': '#2f6f9f', 'text-halo-color': '#fff', 'text-halo-width': 1.3 }
+      },
+      {
+        // Every other named path, a zoom after the quiet tier and in a lighter brown: the trails
+        // no guide names are still named on the ground, so the map says so too. Below the quiet
+        // tier in the stack, so a referenced name is placed first and wins a crowded line.
+        // Its filter leaves out the quiet tier's names (otherPathNamesFilter), set at runtime with it.
+        id: ALL_NAMED_PATH_LAYER,
+        type: 'symbol',
+        source: 'trails',
+        'source-layer': 'paths',
+        minzoom: 14,
+        filter: otherPathNamesFilter([]),
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['Open Sans Regular'],
+          'symbol-placement': 'line',
+          'text-size': ['interpolate', ['linear'], ['zoom'], 14, 10, 16, 11.5],
+          'symbol-spacing': 400,
+          'text-max-angle': 30,
+          'symbol-sort-key': 2
+        },
+        paint: {
+          'text-color': '#8f7a68',
+          'text-halo-color': '#f4f1ea',
+          'text-halo-width': 1.4
+        }
       },
       {
         // The quiet tier: every path the guides name somewhere, labelled once
@@ -733,6 +871,29 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         paint: { 'text-color': '#fff' }
       },
       ...POI_KINDS.flatMap(([kind, colour, minzoom]) => poiLayers(kind, colour, minzoom)),
+      {
+        // The names of parks, reserves, forests and gardens, each from the zoom the archive gives it
+        // (`lz`, larger places sooner), at a point inside the place. Above the landmark names in the
+        // stack, so it is placed first: Kirstenbosch's point sits among its drinking fountains, and
+        // under them it was never named. Across 108 views of the peninsula at z10-15, on a phone and a
+        // desktop, this cost no peak its label (peaks sit apart from a place's middle) and named half
+        // as many places again. The route pins, added above the style, still win. Larger places first.
+        id: 'parks-label',
+        type: 'symbol',
+        source: 'trails',
+        'source-layer': 'parks_label',
+        minzoom: 9,
+        filter: ['>=', ['zoom'], ['get', 'lz']],
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['Open Sans Regular'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 9, 11, 15, 14],
+          'text-letter-spacing': 0.05,
+          'text-max-width': 8,
+          'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'ha'], 0]]
+        },
+        paint: { 'text-color': PARK_COLOUR, 'text-halo-color': '#fff', 'text-halo-width': 1.4 }
+      },
       {
         // 14 features in this region against suburb's 231 — the density that
         // makes an overview readable. This is what orients the map; peak labels

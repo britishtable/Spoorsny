@@ -18,11 +18,14 @@ import { REGION_FROM_ZOOM } from './backdrop';
 export type Detail = number;
 export const MAX_LEAD = 3;
 
-/** The layers Sooner moves: every landmark icon and name, the paths and their names, and peaks. */
+/** The layers Sooner moves: every landmark icon and name, the paths (bike lines too) and their names, and peaks. */
 export const SOONER_LAYERS: string[] = [
   ...POI_KINDS.flatMap(([kind]) => [`pois-${kind}-dot`, `pois-${kind}`]),
   'paths',
+  'paths-bike-only',
+  'paths-bike-shared',
   'paths-named',
+  'paths-named-all',
   'peaks-dot-small',
   'peaks-dot',
   'peaks-major',

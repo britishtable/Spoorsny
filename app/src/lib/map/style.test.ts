@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildStyle, ATTRIBUTION_OSM, SHIPPED_BASEMAP,
-  pathNameFilter, NAMED_PATH_LAYER, terrainSource, POI_KINDS
+  pathNameFilter, NAMED_PATH_LAYER, terrainSource, POI_KINDS,
+  bikeState, BIKE_STATE, PLACE_LAYERS
 } from './style';
+import { createExpression, featureFilter, latest, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { SHIPPED_REGION, REGIONS, regionById } from './region';
 
 describe('route lines and named paths', () => {
@@ -765,5 +767,97 @@ describe('landmark names find room', () => {
     expect(label('hut').layout['symbol-sort-key']).toBe(0);
     expect(label('history').layout['symbol-sort-key']).toBe(1);
     expect(label('cave').layout['symbol-sort-key']).toBe(2);
+  });
+});
+
+describe('places, every trail name and bike trails', () => {
+  const style = buildStyle('selfhosted', '');
+  const ids = style.layers.map((l) => l.id);
+  const layer = (id: string) => style.layers.find((l) => l.id === id) as Record<string, any>;
+  const cases: [Record<string, string>, 'foot' | 'shared' | 'bike'][] = [
+    [{ highway: 'path', foot: 'no' }, 'bike'],
+    [{ highway: 'path', 'mtb:scale': '2' }, 'shared'],
+    [{ highway: 'cycleway', foot: 'yes' }, 'shared'],
+    [{ highway: 'footway' }, 'foot'],
+    [{ highway: 'cycleway' }, 'bike'],
+    [{ highway: 'track', bicycle: 'designated' }, 'shared']
+  ];
+
+  it.each(cases)('says who a path is for: %o is %s', (p, want) => {
+    expect(bikeState(p)).toBe(want);
+  });
+
+  it.each(cases)("the style's expression agrees: %o is %s", (p, want) => {
+    const e = createExpression(BIKE_STATE, 'BIKE_STATE');
+    if (e.result !== 'success') throw new Error(JSON.stringify(e.value));
+    expect(e.value.evaluate({ zoom: 14 }, { type: 2, properties: p } as never)).toBe(want);
+  });
+
+  it('has the six new layers, in their source-layers', () => {
+    for (const id of ['parks-fill', 'parks-outline', 'parks-label', 'paths-bike-shared', 'paths-bike-only', 'paths-named-all']) {
+      expect(ids).toContain(id);
+    }
+    expect(layer('parks-fill')['source-layer']).toBe('parks');
+    expect(layer('parks-outline')['source-layer']).toBe('parks');
+    expect(layer('parks-label')['source-layer']).toBe('parks_label');
+    for (const id of ['paths-bike-shared', 'paths-bike-only', 'paths-named-all']) expect(layer(id)['source-layer']).toBe('paths');
+  });
+
+  it('names the place layers the Layers sheet will own', () => {
+    expect(PLACE_LAYERS).toEqual(['parks-label', 'parks-outline', 'own-places-label', 'own-places-outline']);
+  });
+
+  it('labels every named trail a zoom after the referenced ones, and lets the referenced ones win', () => {
+    expect(layer('paths-named-all').minzoom).toBe(14);
+    expect(layer('paths-named').minzoom).toBe(13);
+    expect(layer('paths-named-all').layout['symbol-sort-key']).toBeGreaterThan(layer('paths-named').layout['symbol-sort-key']);
+    // Across layers it is the stack that decides a collision: the upper layer is placed first.
+    expect(ids.indexOf('paths-named')).toBeGreaterThan(ids.indexOf('paths-named-all'));
+  });
+
+  it('leaves a bike-only line to its own layer, and marks shared ones over the ordinary path', () => {
+    const paths = featureFilter(layer('paths').filter, 'layers.paths.filter');
+    expect(paths.filter({ zoom: 14 }, { type: 2, properties: { highway: 'cycleway' } } as never)).toBe(false);
+    expect(paths.filter({ zoom: 14 }, { type: 2, properties: { highway: 'path', 'mtb:scale': '1' } } as never)).toBe(true);
+    expect(layer('paths-bike-only').paint['line-color']).toBe('#6b4f8a');
+    expect(layer('paths-bike-only').paint['line-dasharray']).toBeUndefined();
+    expect(layer('paths-bike-shared').minzoom).toBe(14);
+    expect(layer('paths-bike-shared').layout['symbol-placement']).toBe('line');
+    expect(layer('paths-bike-shared').layout['symbol-spacing']).toBe(300);
+    expect(ids.indexOf('paths-bike-shared')).toBeGreaterThan(ids.indexOf('paths'));
+  });
+
+  it('draws places faintly from z9, named by the zoom the archive gives each', () => {
+    expect(layer('parks-fill').minzoom).toBe(9);
+    expect(layer('parks-fill').paint['fill-opacity']).toBe(0.06);
+    expect(layer('parks-outline').paint['line-dasharray']).toEqual([4, 2]);
+    expect(layer('parks-label').minzoom).toBe(9);
+    expect(layer('parks-label').filter).toEqual(['>=', ['zoom'], ['get', 'lz']]);
+    expect(layer('parks-label').layout['text-font']).toEqual(['Open Sans Regular']);
+  });
+
+  it("places a place's name before the landmark names around it, and after the towns", () => {
+    // Kirstenbosch's label point sits among its drinking fountains: below them it was never named.
+    for (const [kind] of POI_KINDS) expect(ids.indexOf('parks-label')).toBeGreaterThan(ids.indexOf(`pois-${kind}`));
+    expect(ids.indexOf('parks-label')).toBeLessThan(ids.indexOf('places-settlement'));
+  });
+
+  it("evaluates every new layer's filter and paint on an old archive's path, which has none of the new attributes", () => {
+    // An archive built before the places work (tiles-cape-town-v2) has no parks layers and no
+    // bike tags: nothing may throw, and an ordinary path must still draw as a path.
+    const bare = { type: 2, properties: { highway: 'path', name: 'Pipe Track' } } as never;
+    for (const id of ['paths', 'parks-fill', 'parks-outline', 'parks-label', 'paths-bike-shared', 'paths-bike-only', 'paths-named-all']) {
+      const l = layer(id);
+      if (l.filter) expect(() => featureFilter(l.filter, `layers.${id}.filter`).filter({ zoom: 14 }, bare)).not.toThrow();
+      for (const [k, v] of Object.entries(l.paint ?? {})) {
+        if (!Array.isArray(v) || typeof v[0] !== 'string') continue; // a constant, such as a dash pattern
+        const spec = (latest as unknown as Record<string, Record<string, never>>)[`paint_${l.type}`][k];
+        const c = createExpression(v, `layers.${id}.paint.${k}`, spec);
+        expect(c.result, `${id}: ${k}`).toBe('success');
+        if (c.result === 'success') expect(() => c.value.evaluateWithoutErrorHandling({ zoom: 14 }, bare)).not.toThrow();
+      }
+    }
+    expect(featureFilter(layer('paths').filter, 'layers.paths.filter').filter({ zoom: 14 }, bare)).toBe(true);
+    expect(validateStyleMin(style as never).map((e) => e.message)).toEqual([]);
   });
 });

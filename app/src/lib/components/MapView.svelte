@@ -614,7 +614,7 @@
         const owned = ['trip-line', 'my-tracks-line', ...POINTER_OWNERS, ...TRAIL_LAYERS].filter((id) => map!.getLayer(id));
         if (map!.queryRenderedFeatures(e.point, { layers: owned }).length) return;
         const box = [[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]] as [[number, number], [number, number]];
-        const plain = ['paths', 'waterways', 'cliffs', 'cliffs-teeth'].filter((id) => map!.getLayer(id));
+        const plain = ['paths', 'paths-bike-only', 'waterways', 'cliffs', 'cliffs-teeth'].filter((id) => map!.getLayer(id));
         const f = map!.queryRenderedFeatures(box, { layers: plain })[0];
         if (f) cards.showInfo(featureInfo(f.sourceLayer ?? '', f.properties ?? {}), e.lngLat);
       });

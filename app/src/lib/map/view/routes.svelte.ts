@@ -11,7 +11,7 @@ import { pinsPaint, uncertaintyBounds } from '$lib/map/pins';
 import { currentRegion } from '$lib/map/region';
 import { activeSegmentFilter, ARROW_IMAGE, arrowImage, lineBounds, routeLineFilter, ROUTE_LINE_SOURCE } from '$lib/map/route-lines';
 import { selection } from '$lib/map/selection';
-import { NAMED_PATH_LAYER, pathNameFilter } from '$lib/map/style';
+import { ALL_NAMED_PATH_LAYER, NAMED_PATH_LAYER, otherPathNamesFilter, pathNameFilter } from '$lib/map/style';
 import type { MapHost } from './host';
 
 /** MapView's route props, read live: see MapView for what each one means. */
@@ -66,6 +66,8 @@ export function routesOn(host: MapHost, view: RouteProps) {
     const names = view.pathVocabulary;
     if (!host.map || !host.loaded) return;
     host.map.setFilter(NAMED_PATH_LAYER, pathNameFilter(names));
+    // The tier under it names the rest, never the same line twice.
+    host.map.setFilter(ALL_NAMED_PATH_LAYER, otherPathNamesFilter(names));
   });
 
   // Paint done state from the journal.

@@ -203,6 +203,8 @@
       // named after the trail they use, so the name is how the author finds
       // the right line to click.
       map.setFilter('paths-named', ['has', 'name']);
+      // That names them all, so the public map's lighter tier for the rest would name each twice.
+      map.setLayoutProperty('paths-named-all', 'visibility', 'none');
       // Darker than the public map's quiet tier: here the names are the thing
       // being read, not a background fact.
       map.setPaintProperty('paths-named', 'text-color', '#3f2d1d');

@@ -1,6 +1,8 @@
 /**
  * What a tapped path, river or cliff is, in plain words from its OpenStreetMap tags.
  */
+import { bikeState } from './style';
+
 const HIGHWAY: Record<string, string> = {
   path: 'Footpath', footway: 'Footpath', steps: 'Steps', bridleway: 'Bridleway', track: 'Track (jeep or farm track)'
 };
@@ -21,8 +23,14 @@ export function featureInfo(sourceLayer: string, p: Record<string, unknown>): { 
   const lines: string[] = [];
   let kind = 'Feature';
   if (sourceLayer === 'paths') {
-    kind = HIGHWAY[String(p.highway)] ?? 'Path';
+    // Who it is for, as the map draws it (bikeState): a track walkers share with bikes stays a track.
+    const bikes = bikeState(p);
+    kind =
+      bikes === 'bike' ? 'Bike trail'
+      : bikes === 'shared' && p.highway !== 'track' ? 'Shared path (walkers and bikes)'
+      : HIGHWAY[String(p.highway)] ?? 'Path';
     lines.push(kind);
+    if (bikes === 'shared' && p.highway === 'track') lines.push('Shared with bikes');
     if (p.sac_scale) lines.push(`Difficulty: ${SAC[String(p.sac_scale)] ?? String(p.sac_scale).replace(/_/g, ' ')}`);
     if (p.trail_visibility) lines.push(`Trail visibility: ${VISIBILITY[String(p.trail_visibility)] ?? p.trail_visibility}`);
     if (p.access && p.access !== 'yes') lines.push(`Access: ${p.access}`);

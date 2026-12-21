@@ -29,6 +29,8 @@ describe('show details sooner', () => {
       expect(SOONER_LAYERS).toContain(`pois-${kind}`);
     }
     expect(SOONER_LAYERS).toEqual(expect.arrayContaining(['paths', 'paths-named', 'peaks-major', 'peaks-minor', 'peaks-dot']));
+    // The bike lines and every trail's name come in with the paths they belong to.
+    expect(SOONER_LAYERS).toEqual(expect.arrayContaining(['paths-bike-only', 'paths-bike-shared', 'paths-named-all']));
     // The headline peaks already show from z8; contours and shading are not "details".
     expect(SOONER_LAYERS).not.toContain('peaks-headline');
     expect(SOONER_LAYERS).not.toContain('contours-index');

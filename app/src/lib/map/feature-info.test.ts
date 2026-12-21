@@ -25,4 +25,17 @@ describe('featureInfo', () => {
   it('says access is restricted when OSM says so', () => {
     expect(featureInfo('paths', { highway: 'path', access: 'private' }).lines).toContain('Access: private');
   });
+  it('calls a cycleway or a path closed to walkers a bike trail, not a path', () => {
+    expect(featureInfo('paths', { highway: 'cycleway' }).title).toBe('Bike trail');
+    expect(featureInfo('paths', { highway: 'path', foot: 'no', name: 'Vasbyt' }).lines[0]).toBe('Bike trail');
+  });
+  it('says a path walkers share with bikes is shared', () => {
+    expect(featureInfo('paths', { highway: 'path', 'mtb:scale': '2' }).title).toBe('Shared path (walkers and bikes)');
+    expect(featureInfo('paths', { highway: 'cycleway', foot: 'designated' }).title).toBe('Shared path (walkers and bikes)');
+  });
+  it('keeps a shared track a track, and says bikes use it', () => {
+    expect(featureInfo('paths', { highway: 'track', bicycle: 'yes' })).toEqual({
+      title: 'Track', lines: ['Track (jeep or farm track)', 'Shared with bikes']
+    });
+  });
 });
