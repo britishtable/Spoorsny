@@ -57,7 +57,7 @@ if [ "$REGION" = backdrop ]; then
 fi
 
 if [ "$target" = all ] || [ "$target" = trails ]; then
-  check "$TILES/trails-$REGION.pmtiles" paths roads water peaks landcover places pois waterways
+  check "$TILES/trails-$REGION.pmtiles" paths roads water peaks landcover places pois waterways parks parks_label
   # The landmarks are joined in by build-pois.sh: a join that lost them, or a classifier
   # that kept nothing, would still pass the layer-name check, so look for two kinds by value.
   for want in hut trailhead; do

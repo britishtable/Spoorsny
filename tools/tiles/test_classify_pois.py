@@ -308,3 +308,13 @@ def test_a_cluster_of_ruins_shows_once_but_named_sites_all_stay(tmp_path):
     # Simon's Town: two named sites 20 m apart both stay.
     feats += [point(0.5, 0.5, historic="building", name="Martello Tower"), point(0.5002, 0.5, historic="building", name="Gun magazine")]
     assert kinds(tmp_path, feats) == [("history", "Gun magazine"), ("history", "Martello Tower"), ("history", "WWII Forward Observation Post")]
+
+
+def test_toilets_in_a_botanical_garden_in_town_are_kept(tmp_path):
+    # 0.00045 deg of latitude is about 50 m in from the garden's edge.
+    garden = [[0.002, 0.002], [0.006, 0.002], [0.006, 0.006], [0.002, 0.006], [0.002, 0.002]]
+    feats = scene(
+        poly(garden, leisure="garden", name="Botanical Garden"),
+        point(0.004, 0.00245, amenity="toilets", name="garden loo"),
+    )
+    assert kinds(tmp_path, feats) == [("toilets", "garden loo")]
