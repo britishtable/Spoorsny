@@ -208,7 +208,7 @@ public class HikeService {
 
     private static HikeDtos.Hike toDto(Hike h) {
         return new HikeDtos.Hike(h.getId(), h.getRouteId(), h.getHikedOn(), h.getNotes(), h.getVisibility(),
-                h.getNotesVisibility(), h.getTitle(), h.getDescription(), h.isHideEnds(), h.getTrackId(), h.getPlan(), h.getStartedAt(), h.getFinishedAt(), h.getClientUpdatedAt(),
-                h.isTombstone(), h.getRevision(), toReviewDto(h.getReview()));
+                h.getNotesVisibility(), h.getTitle(), h.getDescription(), h.isHideEnds(), h.getTrackId(), h.getPlan(), h.getStartedAt(), h.getFinishedAt(),
+                h.getClientUpdatedAt(), h.isTombstone(), h.getRevision(), toReviewDto(h.getReview()));
     }
 }

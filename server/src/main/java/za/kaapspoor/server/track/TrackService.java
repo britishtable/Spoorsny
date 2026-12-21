@@ -115,7 +115,11 @@ public class TrackService {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Upload the track file first."));
             fileBytes = object.bytes();
             if (fileBytes > MAX_FILE_BYTES) {
-                media.delete(objectKey);
+                try {
+                    media.delete(objectKey);
+                } catch (RuntimeException e) {
+                    log.warn("Could not delete oversized track object {}; the sweep will retry", objectKey, e);
+                }
                 throw new BadRequestException("A track file can be at most 5 MB.");
             }
         }

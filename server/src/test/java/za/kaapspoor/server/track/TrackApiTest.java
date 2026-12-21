@@ -171,7 +171,8 @@ class TrackApiTest {
         String t = register("a@example.com");
         UUID id = UUID.randomUUID();
         plant("a@example.com", id, 5_000_001);
-        putRaw(t, id, body("Walk", at(0))).andExpect(status().isBadRequest());
+        putRaw(t, id, body("Walk", at(0))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A track file can be at most 5 MB."));
         assertFalse(store.keys().contains(key("a@example.com", id)));
         assertEquals(0, jdbc.queryForObject("select count(*) from track", Integer.class));
     }
@@ -182,11 +183,9 @@ class TrackApiTest {
         UUID id = UUID.randomUUID();
         plant("a@example.com", id, 10);
         ObjectNode b = body("Walk", at(0));
-        ArrayNode seg = ((ArrayNode) b.get("line")).get(0).deepCopy();
         ArrayNode big = json.createArrayNode();
         for (int i = 0; i < 2001; i++) big.addArray().add(18.0 + i * 1e-5).add(-33.9);
         b.putArray("line").add(big);
-        assertTrue(seg.size() > 0);
         putRaw(t, id, b).andExpect(status().isBadRequest());
     }
 
