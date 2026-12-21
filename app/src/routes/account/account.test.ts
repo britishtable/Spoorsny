@@ -79,7 +79,7 @@ describe('account page', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 		expect(await screen.findByText('Signed in as Thandi')).toBeTruthy();
 		expect(screen.getByText('Your hikes stay on this device.')).toBeTruthy();
-		expect(screen.getByRole('status').textContent).toBe('All hikes synced');
+		expect(screen.getByRole('status').textContent).toBe('All synced');
 		expect(screen.queryByText(/Last synced/)).toBeNull();
 	});
 
@@ -93,7 +93,7 @@ describe('account page', () => {
 		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('2 hikes waiting to sync'));
 	});
 
-	it("status line counts hikes the server refused, and only then is not 'All hikes synced'", async () => {
+	it("status line counts hikes the server refused, and only then is not 'All synced'", async () => {
 		setup();
 		const refused = (id: string): Hike => ({ ...pending(id), pending: false, syncError: 'That route does not exist.' });
 		await replaceAll({ hikes: [refused('h1')], routeNotes: [] });
@@ -105,7 +105,7 @@ describe('account page', () => {
 		await waitFor(() => expect(screen.getByRole('status').textContent)
 			.toBe("2 hikes couldn't sync. 1 hike waiting to sync"));
 		await replaceAll({ hikes: [], routeNotes: [] });
-		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All hikes synced'));
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All synced'));
 	});
 
 	it('status line counts tracks waiting to sync beside the hikes', async () => {
@@ -120,7 +120,7 @@ describe('account page', () => {
 		await deleteTrack(saved[1].id);
 		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 track waiting to sync'));
 		await deleteTrack(saved[0].id);
-		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All hikes synced'));
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All synced'));
 	});
 
 	it('status line shows when it last synced', async () => {

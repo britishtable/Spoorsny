@@ -9,7 +9,8 @@ vi.mock('$lib/native/export', () => ({ shareFile: h.shareFile }));
 vi.mock('$app/navigation', () => ({ goto: h.goto }));
 
 import Page from './+page.svelte';
-import { addTracks, deleteTrack, savedTracks, loadTracks } from '$lib/tracks/store';
+import { addTracks, applyServerTrack, savedTracks, loadTracks, trackRecords } from '$lib/tracks/store';
+import { viewer } from '$lib/journal/store';
 import { trackRequest } from '$lib/tracks/request';
 import { guidance } from '$lib/map/guidance';
 import { openedTrack } from '$lib/tracks/opened';
@@ -38,7 +39,8 @@ beforeEach(async () => {
   trackRequest.set(null);
   guidance.set(null);
   await loadTracks();
-  for (const t of get(savedTracks)) await deleteTrack(t.id);
+  viewer.set(null);
+  for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);
   history.replaceState(null, '', '/tracks');
 });
 
@@ -186,6 +188,16 @@ describe('My tracks', () => {
       await fireEvent.click(screen.getByRole('button', { name: 'Tap again to delete' }));
       await waitFor(() => expect(get(savedTracks)).toEqual([]));
       expect(screen.getByLabelText('Import GPX file')).toBeTruthy();
+    });
+
+    it('saved to an account, signed out: shown, followed and exported, but not renamed or deleted', async () => {
+      const t = await open();
+      await applyServerTrack(t.id, (c) => c && { ...c, owner: 'u1', uploaded: true, pending: false });
+      await waitFor(() => expect(screen.getByText('Sign in to change tracks saved to your account.')).toBeTruthy());
+      expect((screen.getByLabelText('Track name') as HTMLInputElement).readOnly).toBe(true);
+      expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Follow' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Export GPX' })).toBeTruthy();
     });
 
     it('exports as a GPX download on the website', async () => {

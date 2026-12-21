@@ -84,10 +84,27 @@ const db = () =>
 /** Every record on the device: other accounts' tracks and tombstones too. For sync. */
 const list = writable<SavedTrack[]>([]);
 export const trackRecords: Readable<SavedTrack[]> = { subscribe: list.subscribe };
-/** The tracks to show: live, and mine or on no account. */
+/**
+ * The tracks to show: live, and on no account, the viewer's, or (signed out) any account's.
+ * Signed out, an account's tracks stay in use but read-only (trackLocked); only while another
+ * account is signed in are they hidden.
+ */
 export const savedTracks: Readable<SavedTrack[]> = derived([list, viewer], ([$l, $v]) =>
-  $l.filter((t) => !t.deleted && (t.owner === null || t.owner === $v))
+  $l.filter((t) => !t.deleted && (t.owner === null || $v === null || t.owner === $v))
 );
+
+/** Changing or deleting a track saved to an account other than the viewer's (signed out: any account). */
+export class LockedTrackError extends Error {
+  constructor() {
+    super('Sign in to change tracks saved to your account.');
+    this.name = 'LockedTrackError';
+  }
+}
+
+/** A track saved to an account can be changed only by that account: anyone may hold the phone. */
+export function trackLocked(t: SavedTrack, viewer: string | null): boolean {
+  return t.owner !== null && t.owner !== viewer;
+}
 
 const listeners = new Set<() => void>();
 /** Called after every change made on this device that should sync. */
@@ -233,6 +250,7 @@ async function change(id: string, patch: Partial<SavedTrack>): Promise<void> {
 async function edit(id: string, fn: (t: SavedTrack) => SavedTrack | null | undefined): Promise<void> {
   const out = await mutate(id, (t) => {
     if (!t || t.deleted) return undefined;
+    if (trackLocked(t, get(viewer))) throw new LockedTrackError();
     const next = fn(t);
     if (!next) return next;
     const stamped: SavedTrack = { ...next, owner: next.owner ?? get(viewer), updatedAt: now(), pending: true };
@@ -253,6 +271,8 @@ export const applyServerTrack = mutate;
 export async function giveHeights(id: string, read: TileReader): Promise<void> {
   const t = await (await db()).get('tracks', id);
   if (!t || t.ascentM !== null || t.deleted || t.needsFile || t.segments.length === 0) return;
+  // Read-only here: don't read the terrain for a change that would be refused.
+  if (trackLocked(upgraded(t), get(viewer))) throw new LockedTrackError();
   const filled = await withMapHeights(t, read);
   if (!filled) return;
   // Only onto the points the heights were read for; the file goes up again with them.

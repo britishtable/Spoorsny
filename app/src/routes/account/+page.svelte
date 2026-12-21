@@ -77,7 +77,7 @@
     if (pendingCount > 0) parts.push(`${hikesN(pendingCount)} waiting to sync`);
     if (trackErrorCount > 0) parts.push(`${tracksN(trackErrorCount)} couldn't sync`);
     if (trackPendingCount > 0) parts.push(`${tracksN(trackPendingCount)} waiting to sync`);
-    return parts.length ? parts.join('. ') : 'All hikes synced';
+    return parts.length ? parts.join('. ') : 'All synced';
   });
 
   async function leave() {

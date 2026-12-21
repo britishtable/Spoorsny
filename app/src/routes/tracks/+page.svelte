@@ -10,8 +10,10 @@
   import RouteProfile from '$lib/components/RouteProfile.svelte';
   import { GpxError, parseGpx } from '$lib/tracks/gpx';
   import {
-    addTracks, deleteTrack, giveHeights, loadTracks, renameTrack, savedTracks, segmentCoords, setTrackVisible, trackGpx, trackLine
+    addTracks, deleteTrack, giveHeights, loadTracks, renameTrack, savedTracks, segmentCoords, setTrackVisible, trackGpx, trackLine,
+    trackLocked
   } from '$lib/tracks/store';
+  import { viewer } from '$lib/journal/store';
   import { trackRequest } from '$lib/tracks/request';
   import { trackOnMap, trackRegion } from '$lib/tracks/layer';
   import { guidance } from '$lib/map/guidance';
@@ -26,6 +28,8 @@
   let confirming = $state(false);
 
   let open = $derived($savedTracks.find((t) => t.id === openId) ?? null);
+  // Saved to an account and signed out: shown and used, but not changed.
+  let locked = $derived(open ? trackLocked(open, $viewer) : false);
   // One line for the profile: the segments end to end. A gap shows as a step, not a climb.
   let coords = $derived(open ? open.segments.flatMap(segmentCoords) : []);
   let hasHeights = $derived(open?.ascentM != null);
@@ -50,7 +54,7 @@
   let reading = $state<string | null>(null);
   $effect(() => {
     const id = open?.id;
-    if (!id || open?.ascentM != null) return;
+    if (!id || open?.ascentM != null || locked) return;
     reading = id;
     void heights(id).catch(() => {}).finally(() => { if (reading === id) reading = null; });
   });
@@ -154,7 +158,8 @@
 <div class="ks-page">
   {#if open}
     <button type="button" class="ks-btn ks-btn-small ks-btn-quiet all" onclick={() => show(null)}>‹ All tracks</button>
-    <input class="name" aria-label="Track name" value={open.name} onchange={(e) => void renameTrack(open!.id, e.currentTarget.value)} />
+    <input class="name" aria-label="Track name" value={open.name} readonly={locked}
+      onchange={(e) => void renameTrack(open!.id, e.currentTarget.value).catch(() => {})} />
     <p class="line">{trackLine(open)}</p>
     {#if hasHeights}
       <div class="profile"><RouteProfile {coords} /></div>
@@ -176,9 +181,10 @@
       </div>
       <div class="pair">
         <button type="button" class="ks-btn ks-btn-quiet" onclick={() => void exportGpx()}>Export GPX</button>
-        <button type="button" class="ks-btn ks-btn-quiet ks-btn-danger" class:sure={confirming} onclick={() => void remove()}>{confirming ? 'Tap again to delete' : 'Delete'}</button>
+        {#if !locked}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger" class:sure={confirming} onclick={() => void remove()}>{confirming ? 'Tap again to delete' : 'Delete'}</button>{/if}
       </div>
     </div>
+    {#if locked}<p class="note">Sign in to change tracks saved to your account.</p>{/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   {:else}
     <div class="top">

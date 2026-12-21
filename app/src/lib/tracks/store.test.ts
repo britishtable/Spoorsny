@@ -214,6 +214,27 @@ describe('the saved tracks and the account', () => {
     expect(get(mod.savedTracks).map((t) => t.id).sort()).toEqual([other.id, loose.id].sort());
   });
 
+  it('signed out, keeps my account’s tracks on show and in use, but read-only', async () => {
+    const [t] = await mod.addTracks([climb], 'imported');
+    await mod.applyServerTrack(t.id, (c) => c && { ...c, owner: 'u1', uploaded: true, pending: false });
+    const { viewer } = await journal();
+    viewer.set(null);
+    expect(get(mod.savedTracks).map((x) => x.id)).toEqual([t.id]);
+    expect(mod.trackLocked(get(mod.savedTracks)[0], null)).toBe(true);
+    await expect(mod.renameTrack(t.id, 'Mine now')).rejects.toThrow(mod.LockedTrackError);
+    await expect(mod.deleteTrack(t.id)).rejects.toThrow('Sign in to change tracks saved to your account.');
+    // Showing it on the map is this phone’s choice, not a change to the track.
+    await mod.setTrackVisible(t.id, false);
+    expect(get(mod.savedTracks)[0]).toMatchObject({ name: 'Climb', visible: false, deleted: false, pending: false });
+    // Its owner may change it again; another account does not see it.
+    viewer.set('u1');
+    expect(mod.trackLocked(get(mod.savedTracks)[0], 'u1')).toBe(false);
+    await mod.renameTrack(t.id, 'Day one');
+    expect(get(mod.savedTracks)[0].name).toBe('Day one');
+    viewer.set('u2');
+    expect(get(mod.savedTracks)).toEqual([]);
+  });
+
   it('upgrades the tracks saved before accounts without losing one, all waiting for a first sync', async () => {
     const old = { ...climb, id: 'old-1', source: 'recorded', addedAt: Date.parse('2026-12-01T08:00:00Z'), seq: 0,
       distanceM: 333.6, ascentM: 110, startedAt: 1_000, endedAt: 260_000, bbox: [19.3, -33.411, 19.31, -33.4], visible: false };

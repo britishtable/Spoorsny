@@ -6,7 +6,7 @@ import { configureSession, signIn, signOut, type StoredSession, type TokenStorag
 import { hikes, logHike, replaceAll, setClockForTests } from '$lib/journal/store';
 import { resetDbForTests, setMeta } from '$lib/journal/db';
 import { hydrateOutbox } from '$lib/reports/outbox';
-import { requeueRefused, syncNow } from '$lib/sync/sync';
+import { requeueRefused, syncNow, syncState } from '$lib/sync/sync';
 import * as tracks from './store';
 import { decodeTrackFile, encodeTrackFile } from './file';
 import type { ParsedTrack } from './gpx';
@@ -33,7 +33,8 @@ function fakeServer() {
 	let revision = 0;
 	/** Every call that matters, in order: "upload:<id>", "r2put:<id>", "track:<id>", "file:<id>", "r2get:<id>", "hike:<id>". */
 	const log: string[] = [];
-	const net = { down: false, r2Put: 200, r2Get: 200 };
+	const net = { down: false, r2Down: false, r2Put: 200, r2Get: 200 };
+	const trackPuts: TrackWrite[] = [];
 	const key = (owner: string, id: string) => `tracks/${owner}/${id}.json.gz`;
 
 	function store(owner: string, id: string, w: TrackWrite, fileBytes: number): ServerTrack {
@@ -52,6 +53,7 @@ function fakeServer() {
 		const url = new URL(req.url);
 		const p = url.pathname;
 		if (url.origin === R2) {
+			if (net.r2Down) throw new TypeError('Failed to fetch');
 			const k = decodeURIComponent(p.slice(1));
 			const id = k.split('/')[2].replace('.json.gz', '');
 			if (req.method === 'PUT') {
@@ -94,6 +96,7 @@ function fakeServer() {
 			const id = m[1];
 			const w = (await req.json()) as TrackWrite;
 			log.push(`track:${id}`);
+			trackPuts.push(w);
 			if (w.name.length > 120) return problem(400, 'A track name can be at most 120 characters.');
 			if ((w.line ?? []).reduce((n, s) => n + s.length, 0) > 2000) return problem(400, 'A line can have at most 2000 points.');
 			const row = rows.get(id);
@@ -130,7 +133,7 @@ function fakeServer() {
 		return json({ detail: 'Not found' }, 404);
 	}) as typeof fetch;
 
-	return { f, rows, objects, hikeRows, log, net, store, key };
+	return { f, rows, objects, hikeRows, log, net, store, key, trackPuts };
 }
 
 function memoryStorage(): TokenStorage {
@@ -371,6 +374,42 @@ describe('tracks sync', () => {
 		expect(server.rows.get(t.id)!.track.name).toBe('Mine');
 	});
 
+	it('a pull does not undo a change to the points still waiting to go up', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		await syncNow();
+		// Heights changed here (the file must go up again), and the upload fails.
+		const changed = climb.segments.map((s) => s.map(([lon, lat, , at]) => [lon, lat, 500, at] as [number, number, number, number | null]));
+		await tracks.applyServerTrack(t.id, (c) => c && { ...c, segments: changed, ascentM: 999, pending: true, uploaded: false });
+		server.net.r2Put = 503;
+		// Meanwhile another phone renamed it.
+		const row = server.rows.get(t.id)!.track;
+		server.store('user-a', t.id, { ...row, name: 'Renamed elsewhere', updatedAt: '2026-12-21T13:00:00.000Z' } as TrackWrite, row.fileBytes);
+		await syncNow();
+		expect(record(t.id)).toMatchObject({
+			name: 'Renamed elsewhere', segments: changed, ascentM: 999, pending: true, uploaded: false, updatedAt: '2026-12-21T13:00:00.000Z'
+		});
+
+		server.net.r2Put = 200;
+		offset += 31_000;
+		await syncNow();
+		expect(record(t.id)).toMatchObject({ pending: false, uploaded: true, ascentM: 999, segments: changed, name: 'Renamed elsewhere' });
+		expect(server.rows.get(t.id)!.track).toMatchObject({ ascentM: 999, name: 'Renamed elsewhere' });
+		expect((await decodeTrackFile(server.objects.get(server.key('user-a', t.id))!)).segments).toEqual(changed);
+	});
+
+	it('a file download with no signal ends the run offline', async () => {
+		const id = crypto.randomUUID();
+		server.store('user-a', id, { name: 'Climb', source: 'RECORDED', addedAt: '2026-12-01T08:00:00Z', distanceM: 1,
+			updatedAt: '2026-12-01T09:00:00Z', deleted: false }, 100);
+		server.net.r2Down = true;
+		await signInAs('a');
+		await syncNow();
+		expect(get(syncState).status).toBe('offline');
+		expect(record(id)).toMatchObject({ needsFile: true });
+		server.net.r2Down = false;
+	});
+
 	it('a pulled tombstone removes the local track', async () => {
 		await signInAs('a');
 		const [t] = await tracks.addTracks([climb], 'recorded');
@@ -388,6 +427,11 @@ describe('tracks sync', () => {
 		await tracks.deleteTrack(t.id);
 		expect(record(t.id)).toMatchObject({ deleted: true, pending: true });
 		await syncNow();
+		// A body the server takes even when it never held the track: a create as a tombstone.
+		expect(server.trackPuts.at(-1)).toEqual({
+			name: 'Climb', source: 'RECORDED', addedAt: new Date(t.addedAt).toISOString(), startedAt: null, endedAt: null,
+			distanceM: 0, ascentM: null, movingS: null, bbox: null, line: null, updatedAt: record(t.id)?.updatedAt ?? expect.any(String), deleted: true
+		});
 		expect(record(t.id)).toBeUndefined();
 		expect(server.rows.get(t.id)!.track.deleted).toBe(true);
 		expect(server.objects.size).toBe(0);

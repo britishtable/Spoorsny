@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import type { components } from '$lib/api/schema';
 import { session, type api } from '$lib/account/session';
 import { getMeta, setMeta } from '$lib/journal/db';
-import { problemDetail, request, stillSignedInAs } from '$lib/sync/errors';
+import { Offline, problemDetail, request, stillSignedInAs } from '$lib/sync/errors';
 import { decodeTrackFile, encodeTrackFile } from './file';
 import { simplify } from './simplify';
 import { applyServerTrack, loadTracks, measure, trackRecords, type SavedTrack } from './store';
@@ -33,20 +33,28 @@ const time = (s: string) => Date.parse(s);
 const record = (id: string) => get(trackRecords).find((t) => t.id === id);
 
 function toWrite(t: SavedTrack): TrackWrite {
-	const line = t.deleted ? [] : simplify(t.segments);
-	return {
+	const base = {
 		name: t.name.slice(0, MAX_NAME),
 		source: t.source === 'recorded' ? 'RECORDED' : 'IMPORTED',
 		addedAt: Number.isFinite(t.addedAt) ? iso(t.addedAt) : t.updatedAt,
+		updatedAt: t.updatedAt,
+		deleted: t.deleted
+	} as const;
+	// A tombstone may be the server's first sight of the track (a create as a tombstone), so it
+	// still passes the server's checks: a name, source and time, and no figures to refuse.
+	if (t.deleted) {
+		return { ...base, startedAt: null, endedAt: null, distanceM: 0, ascentM: null, movingS: null, bbox: null, line: null };
+	}
+	const line = simplify(t.segments);
+	return {
+		...base,
 		startedAt: t.startedAt === null ? null : iso(t.startedAt),
 		endedAt: t.endedAt === null ? null : iso(t.endedAt),
 		distanceM: t.distanceM,
 		ascentM: t.ascentM,
 		movingS: t.movingS,
-		bbox: t.deleted || !t.bbox.every(Number.isFinite) ? null : [...t.bbox],
-		line: line.length ? line : null,
-		updatedAt: t.updatedAt,
-		deleted: t.deleted
+		bbox: t.bbox.every(Number.isFinite) ? [...t.bbox] : null,
+		line: line.length ? line : null
 	};
 }
 
@@ -65,6 +73,17 @@ function settled(t: SavedTrack): SavedTrack {
  */
 function fromServer(s: ServerTrack, me: string, local: SavedTrack | undefined): SavedTrack {
 	const keep = local && !local.deleted ? local : undefined;
+	// The points changed here and their file has not gone up yet: a newer record from elsewhere
+	// takes over the name and the clock, never the points or the figures measured from them.
+	if (keep && keep.pending && !keep.uploaded && keep.segments.length > 0) {
+		const later = time(s.updatedAt) > time(keep.updatedAt);
+		return {
+			...keep,
+			owner: me,
+			name: later ? s.name : keep.name,
+			updatedAt: later ? new Date(s.updatedAt).toISOString() : keep.updatedAt
+		};
+	}
 	const segments = keep?.segments ?? [];
 	const bbox = s.bbox?.length === 4 ? (s.bbox as SavedTrack['bbox']) : (keep?.bbox ?? measure({ segments }).bbox);
 	return settled({
@@ -186,6 +205,7 @@ export async function pushTracks(client: Client, me: string): Promise<void> {
  * Fetches a track's file and gives the track its points. Only fills a track of `me` that has
  * none: points already on the phone are never replaced. True when the track has its points
  * afterwards (saved now, or already there); false when it could not get them, to try again.
+ * Throws Offline when there is no signal.
  */
 export async function downloadTrackFile(client: Client, me: string, id: string): Promise<boolean> {
 	const empty = (t: SavedTrack | undefined): t is SavedTrack =>
@@ -195,9 +215,10 @@ export async function downloadTrackFile(client: Client, me: string, id: string):
 	if (!before || before.deleted || before.owner !== me) return false;
 	if (!empty(before)) return true;
 	try {
-		const res = await client.GET('/api/v1/tracks/{id}/file', { params: { path: { id } } });
+		const res = await request(() => client.GET('/api/v1/tracks/{id}/file', { params: { path: { id } } }));
 		if (!res.data?.url) return false;
-		const got = await fetch(res.data.url, { headers: res.data.headers ?? {} });
+		const signed = res.data;
+		const got = await request(() => fetch(signed.url!, { headers: signed.headers ?? {} }));
 		if (!got.ok) return false;
 		const file = await decodeTrackFile(await got.blob());
 		if (get(session)?.id !== me || file.segments.length === 0) return false;
@@ -207,7 +228,8 @@ export async function downloadTrackFile(client: Client, me: string, id: string):
 			return { ...c, segments: file.segments, marks: file.marks, needsFile: false, bbox };
 		});
 		return !!saved;
-	} catch {
+	} catch (e) {
+		if (e instanceof Offline) throw e;
 		return false;
 	}
 }
