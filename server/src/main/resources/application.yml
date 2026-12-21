@@ -14,11 +14,11 @@ kaapspoor:
   # The key is deployment config (KAAPSPOOR_MAIL_RESEND_API_KEY). Unset, no email can be sent.
   mail:
     from: Spoorsny <no-reply@spoorsny.app>
-  # R2 via the S3 API. endpoint, access-key-id and secret-access-key are deployment config
-  # (KAAPSPOOR_MEDIA_ENDPOINT, KAAPSPOOR_MEDIA_ACCESS_KEY_ID, KAAPSPOOR_MEDIA_SECRET_ACCESS_KEY). Unset, no call can be made.
   # Where reports of people and reviews are emailed.
   moderation:
     report-to: developer@studenttrove.co.za
+  # R2 via the S3 API. endpoint, access-key-id and secret-access-key are deployment config
+  # (KAAPSPOOR_MEDIA_ENDPOINT, KAAPSPOOR_MEDIA_ACCESS_KEY_ID, KAAPSPOOR_MEDIA_SECRET_ACCESS_KEY). Unset, no call can be made.
   media:
     bucket: spoorsny-media
   cors:
