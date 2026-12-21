@@ -4,7 +4,8 @@
   import qrcode from 'qrcode-generator';
   import { session } from '$lib/account/session';
   import { NATIVE } from '$lib/native/flag';
-  import { currentInvite, inviteUrl, resetInvite } from '$lib/friends/invite';
+  import { FriendsError, NETWORK_MESSAGE } from '$lib/friends/friends';
+  import { currentInvite, inviteUrl, OldInviteDropped, resetInvite } from '$lib/friends/invite';
 
   const QUIET = 4;
   const SIZE = 224;
@@ -20,11 +21,14 @@
 
   async function load(make: () => ReturnType<typeof currentInvite>) {
     busy = true;
+    problem = null;
     try {
       link = inviteUrl((await make()).token);
       problem = null;
-    } catch {
-      problem = NO_SIGNAL;
+    } catch (e) {
+      // The old link still works unless the server had already dropped it.
+      if (e instanceof OldInviteDropped || link === null) link = null;
+      problem = !(e instanceof FriendsError) || e.message === NETWORK_MESSAGE || e instanceof OldInviteDropped ? NO_SIGNAL : e.message;
     } finally {
       busy = false;
     }
@@ -64,16 +68,22 @@
     return { d, size: n + 2 * QUIET };
   });
 
+  // The phone's share sheet, loaded in the app only. Kept out of any try block: the bundler leaves
+  // code inside one alone, and the website's bundle would then carry the phone's code.
+  async function openSheet(text: string): Promise<void> {
+    if (NATIVE) {
+      const { shareText } = await import('$lib/native/share-link');
+      await shareText(text, 'Invite a friend');
+    } else {
+      await navigator.share({ text });
+    }
+  }
+
   async function share() {
     if (!link) return;
-    const text = `Add me on Spoorsny: ${link}`;
+    problem = null;
     try {
-      if (NATIVE) {
-        const { Share } = await import('@capacitor/share');
-        await Share.share({ text, dialogTitle: 'Invite a friend' });
-      } else {
-        await navigator.share({ text });
-      }
+      await openSheet(`Add me on Spoorsny: ${link}`);
     } catch (e) {
       // Closing the share sheet is not a failure.
       const message = e instanceof Error ? `${e.name} ${e.message}` : String(e);
@@ -84,6 +94,7 @@
 
   async function copy() {
     if (!link) return;
+    problem = null;
     try {
       await navigator.clipboard.writeText(link);
       copied = true;
@@ -127,12 +138,10 @@
           </div>
         </div>
       {/if}
-    {:else if problem === NO_SIGNAL}
-      <p class="ks-muted" role="status">{NO_SIGNAL}</p>
-    {:else}
-      <p class="ks-muted" role="status">Making your linkâ€¦</p>
+    {:else if !problem}
+      <p class="ks-muted" role="status">Making your link…</p>
     {/if}
-    {#if problem && problem !== NO_SIGNAL}<p class="error" role="alert">{problem}</p>{/if}
+    {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   </div>
 </section>
 

@@ -10,6 +10,7 @@
   import { apiBaseUrl } from '$lib/api/config';
   import { refreshFriends } from '$lib/friends/friends';
   import { redeemHeldInvite } from '$lib/friends/invite';
+  import { followSessionForFriends } from '$lib/friends/follow-session';
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
   import { NATIVE } from '$lib/native/flag';
@@ -44,16 +45,12 @@
     }
     // A person who came by an invite link and had to make an account is made friends on sign-in, then
     // shown their friends. Everyone else just gets the refresh (once: it is limited to once a minute).
-    let signedInAs: string | null = null;
-    const stopWatching = session.subscribe((u) => {
-      const id = u?.id ?? null;
-      if (id === signedInAs) return;
-      signedInAs = id;
-      if (!id) return;
-      void redeemHeldInvite().then((person) => {
-        if (id !== signedInAs) return;
-        if (person) { friendsAt = Date.now(); void goto(`${base}/friends`); } else refreshFriendsSoon();
-      });
+    const stopWatching = followSessionForFriends({
+      session,
+      redeemHeld: redeemHeldInvite,
+      refresh: async () => refreshFriendsSoon(),
+      redeemed: () => { friendsAt = Date.now(); },
+      goToFriends: () => goto(`${base}/friends`)
     });
     void signedIn.then(refreshFriendsSoon);
     window.addEventListener('focus', refreshFriendsSoon);

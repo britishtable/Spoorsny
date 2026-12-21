@@ -6,7 +6,7 @@ export interface Person { id: string; displayName: string; initials: string; mut
 export interface FriendRequest { id: string; person: Person; sentAt: string }
 export interface Overview { friends: Person[]; incoming: FriendRequest[]; outgoing: FriendRequest[] }
 
-const NETWORK_MESSAGE = "Can't reach Spoorsny right now. Check your signal and try again.";
+export const NETWORK_MESSAGE = "Can't reach Spoorsny right now. Check your signal and try again.";
 const FALLBACK_MESSAGE = 'Something went wrong. Try again.';
 
 /** An error whose message is ready to show. */

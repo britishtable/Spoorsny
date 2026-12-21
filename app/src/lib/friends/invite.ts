@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import { session } from '$lib/account/session';
-import { ask, refreshFriends, type Person } from './friends';
+import { ask, FriendsError, refreshFriends, type Person } from './friends';
 
 /** Invite links always point at the website, also from the phone: the app's own origin is no use to a friend. */
 export const INVITE_ORIGIN = 'https://spoorsny.app';
@@ -65,7 +65,21 @@ export async function currentInvite(): Promise<Invite> {
 export async function resetInvite(): Promise<Invite> {
 	const id = get(session)?.id ?? '';
 	await ask((c) => c.DELETE('/api/v1/friends/invites'));
-	return make(id);
+	// The server has dropped the old links: none may be shown or handed out again.
+	remove(KEPT_KEY(id));
+	try {
+		return await make(id);
+	} catch (e) {
+		throw new OldInviteDropped(e instanceof FriendsError ? e.message : 'Something went wrong. Try again.');
+	}
+}
+
+/** The old links are dead and no new one could be made. */
+export class OldInviteDropped extends FriendsError {
+	constructor(message: string) {
+		super(message);
+		this.name = 'OldInviteDropped';
+	}
 }
 
 /** Becomes friends with whoever made the link. Throws a FriendsError with the server's sentence. */

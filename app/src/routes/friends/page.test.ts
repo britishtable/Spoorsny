@@ -35,6 +35,7 @@ function signIn() {
 			if (req.method === 'PATCH') server.me = { ...server.me, ...(await req.json()) };
 			return json({ ...user, role: 'USER', defaultHikeVisibility: 'FRIENDS', ...server.me });
 		}
+		if (p === '/api/v1/friends/invites' && req.method === 'POST') return json({ token: 'T'.repeat(43), expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() });
 		if (p === '/api/v1/friends') return json(server.overview);
 		if (p === '/api/v1/people/search') { server.searches.push(url.searchParams.get('q') ?? ''); return json(server.search); }
 		const accept = p.match(/^\/api\/v1\/friends\/requests\/([^/]+)\/accept$/);

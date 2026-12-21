@@ -7,11 +7,15 @@ const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 let minted: number;
 let online: boolean;
+let deleteAnswer: () => Response;
+let failPost: boolean;
 
 beforeEach(() => {
 	localStorage.clear();
 	minted = 0;
 	online = true;
+	failPost = false;
+	deleteAnswer = () => new Response(null, { status: 204 });
 	const saved: StoredSession = {
 		accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
 		user: { id: 'u1', displayName: 'Thandi', initials: 'T' }
@@ -20,6 +24,8 @@ beforeEach(() => {
 	const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
 		const req = input instanceof Request ? input : new Request(input, init);
 		if (!online) throw new TypeError('offline');
+		if (req.method === 'DELETE') return deleteAnswer();
+		if (failPost) throw new TypeError('offline');
 		if (req.method === 'POST') { minted++; return json({ token: `tok${minted}`.padEnd(43, 'x'), expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() }); }
 		return new Response(null, { status: 204 });
 	}) as typeof fetch;
@@ -86,5 +92,26 @@ describe('InviteCard', () => {
 		render(InviteCard);
 		expect(await screen.findByText('Your invite link needs signal.')).toBeTruthy();
 		expect(screen.queryByRole('img')).toBeNull();
+	});
+
+	it('resetOfflineBeforeDeleteKeepsTheOldLinkAndSaysSo', async () => {
+		render(InviteCard);
+		const before = (await screen.findByRole('img', { name: 'QR code for your invite link' })).innerHTML;
+		deleteAnswer = () => { throw new TypeError('offline'); };
+		await fireEvent.click(screen.getByRole('button', { name: 'Reset link' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+		expect((await screen.findByRole('alert')).textContent).toBe('Your invite link needs signal.');
+		expect(screen.getByRole('img', { name: 'QR code for your invite link' }).innerHTML).toBe(before);
+	});
+
+	it('resetThatDeletesButCannotMakeANewLinkShowsNoDeadQr', async () => {
+		render(InviteCard);
+		await screen.findByRole('img', { name: 'QR code for your invite link' });
+		failPost = true;
+		await fireEvent.click(screen.getByRole('button', { name: 'Reset link' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+		expect((await screen.findByRole('alert')).textContent).toBe('Your invite link needs signal.');
+		expect(screen.queryByRole('img')).toBeNull();
+		expect(localStorage.getItem('spoorsny.myInvite:u1')).toBeNull();
 	});
 });

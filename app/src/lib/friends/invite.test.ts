@@ -10,6 +10,7 @@ const HOUR = 3_600_000;
 let calls: string[];
 let minted: number;
 let redeemAnswer: () => Response;
+let failPost: boolean;
 
 function signInAs(id: string) {
 	const saved: StoredSession = {
@@ -22,6 +23,7 @@ function signInAs(id: string) {
 		const p = new URL(req.url).pathname;
 		calls.push(`${req.method} ${p}`);
 		if (p === '/api/v1/friends/invites' && req.method === 'POST') {
+			if (failPost) throw new TypeError('offline');
 			minted++;
 			return json({ token: `tok${minted}`.padEnd(43, 'x'), expiresAt: new Date(Date.now() + 7 * 24 * HOUR).toISOString() });
 		}
@@ -38,6 +40,7 @@ beforeEach(() => {
 	localStorage.clear();
 	calls = [];
 	minted = 0;
+	failPost = false;
 	redeemAnswer = () => json({ id: 'p1', displayName: 'Sam', initials: 'S', mutualFriends: 0, relation: 'FRIEND' });
 	signInAs('u1');
 });
@@ -122,6 +125,25 @@ describe('invite links', () => {
 		expect(b).toBe(a);
 		await redeemHeldInvite();
 		expect(calls.filter((c) => c.endsWith('/redeem'))).toHaveLength(1);
+	});
+
+	it('resetRemovesTheKeptInviteOnceTheServerHasDroppedIt', async () => {
+		await currentInvite();
+		failPost = true;
+		await expect(resetInvite()).rejects.toThrow();
+		expect(localStorage.getItem('spoorsny.myInvite:u1')).toBeNull();
+		failPost = false;
+		const fresh = await currentInvite();
+		expect(fresh.token).toBe('tok2'.padEnd(43, 'x'));
+	});
+
+	it('heldInviteIsNotRedeemedForAnAccountThatSignsInADayLater', async () => {
+		vi.useFakeTimers();
+		holdInvite(TOKEN);
+		vi.advanceTimersByTime(24 * HOUR);
+		expect(await redeemHeldInvite()).toBeNull();
+		expect(calls).toEqual([]);
+		expect(localStorage.getItem('spoorsny.invite')).toBeNull();
 	});
 
 	it('survives storage that throws, keeping the invite in memory', async () => {
