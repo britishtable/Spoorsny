@@ -45,6 +45,10 @@
       last 200 metres if you choose. The files are stored with Cloudflare and deleted when you delete
       them or your account.</li>
     <li><strong>Reviews and reports you choose to post.</strong> See the next section.</li>
+    <li><strong>Friends and blocks.</strong> Your friends, the friend requests you've sent and
+      received, the people you've blocked, your invite links (stored in a form we can't read back),
+      and any reports you make about other people's content. Your current invite link is also kept on
+      your phone or browser, so the QR code can be shown again.</li>
   </ul>
   <p>We keep this because you asked us to, by creating the account, and for no other purpose. We do
     not sell it or share it for anyone's marketing.</p>
@@ -55,8 +59,25 @@
       the hike, your answers and anything you wrote.</li>
     <li><strong>A report</strong> (a fallen tree, a closure, a fire) appears on the route with your
       display name, the category, your note, the time, and a place on the map if you chose to add one.</li>
+    <li><strong>Your friends</strong> can see your display name. From a later update they'll also see
+      the hikes you share with Friends; this page will say so before that happens.</li>
   </ul>
   <p>Your email address and your notes are never shown to anyone.</p>
+
+  <h2>Friends, search and invite links</h2>
+  <p>Nobody can find you by name unless you switch that on. It starts off, and you can change it in
+    Settings. If it's on, a signed-in hiker who searches for your name sees your display name and how
+    many friends you have in common, and can ask to be your friend. You choose whether to accept.
+    Declining is silent. An invite link makes anyone who opens it your friend, so give it only to
+    people you know; it stops working after 7 days or when you reset it. You can remove a friend at
+    any time, and they aren't told.</p>
+
+  <h2>Blocking and reporting</h2>
+  <p>If you block someone, you stop being friends, neither of you can find or see the other on
+    Spoorsny, and they aren't told. You can undo a block in Settings. If you report a person or a
+    review, we receive what you reported, your reason, your note and your display name, by email and
+    in an admin list, so we can act. The person you report isn't told who reported them. We may hide
+    content or an account that breaks the rules.</p>
 
   <h2>Where it is kept</h2>
   <p>Account data is stored in Frankfurt, Germany: the server runs on Fly.io and the database is
@@ -90,7 +111,9 @@
       "Delete account". This works on the website as well as in the app. Your account and every
       hike saved to it are removed. You choose whether your reviews and reports are removed too; if
       you leave them, they stay for other hikers under the name "Former member", with nothing
-      linking them to you except what you wrote in them. Hikes on your device are not touched.</li>
+      linking them to you except what you wrote in them. Hikes on your device are not touched.
+      Deleting your account also removes your friendships, requests, blocks and invite links.
+      Reports others made about you are kept, without your name.</li>
   </ul>
 
   <h2>Children</h2>

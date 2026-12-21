@@ -28,4 +28,17 @@ describe('privacy policy', () => {
 		expect(text).not.toMatch(/These are private to you/);
 		expect(text).not.toMatch(/your hike log and your private notes are never shown/);
 	});
+	it('covers friends, name search, invite links, blocking and reporting', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(screen.getByRole('heading', { level: 2, name: 'Friends, search and invite links' })).toBeTruthy();
+		expect(screen.getByRole('heading', { level: 2, name: 'Blocking and reporting' })).toBeTruthy();
+		expect(text).toMatch(/It starts off/);
+		expect(text).toMatch(/Declining is silent/);
+		expect(text).toMatch(/stops working after 7 days or when you reset it/);
+		expect(text).toMatch(/The person you report isn't told who reported them/);
+		expect(text).toMatch(/Your friends can see your display name/);
+		expect(text).toMatch(/Deleting your account also removes your friendships, requests, blocks and invite links/);
+		expect(text).toMatch(/kept on your phone or browser/);
+	});
 });
