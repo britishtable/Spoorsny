@@ -383,15 +383,28 @@
     </ul>
   {/if}
 
-  <h2>Planning notes</h2>
-  <label class="sr" for="hl-plan">Planning notes</label>
-  <textarea id="hl-plan" rows="3" value={planningNotes} onchange={saveNotes}></textarea>
-  <p class="hint">Only on this device for now.</p>
+  <!-- Folded until there are notes: it sits under Start hike now, above the map. -->
+  <details class="plan-notes" open={!!planningNotes}>
+    <summary>Planning notes</summary>
+    <label class="sr" for="hl-plan">Planning notes</label>
+    <textarea id="hl-plan" rows="3" value={planningNotes} onchange={saveNotes}></textarea>
+    <p class="hint">Only on this device for now.</p>
+  </details>
 </section>
 
 <style>
   .hikelog { margin-top: 1.5rem; display: grid; gap: 0.6rem; }
-  h2 { margin: 1rem 0 0; }
+  h2 { margin: 1rem 0 0; font-size: 1.2rem; }
+  .plan-notes { display: grid; gap: 0.6rem; }
+  .plan-notes > summary {
+    display: flex; align-items: center; gap: 0.6rem; min-height: 48px; font-weight: 600; list-style: none;
+  }
+  .plan-notes > summary::-webkit-details-marker { display: none; }
+  .plan-notes > summary::after {
+    content: ''; width: 0.45rem; height: 0.45rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: translateY(-25%) rotate(45deg);
+  }
+  .plan-notes[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
   button, .btn {
     min-height: 48px; padding: 0 1rem; font: inherit; cursor: pointer; box-sizing: border-box;
     border: 0; border-radius: 999px;
@@ -401,7 +414,7 @@
   .wide { width: 100%; }
   .primary { background: var(--ks-accent-fill); color: #fff; font-weight: 600; }
   .danger { border-color: var(--ks-error); color: var(--ks-error); }
-  .disclosure { justify-content: flex-start; width: 100%; }
+  .disclosure { width: 100%; }
   button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
     outline: 3px solid var(--ks-focus); outline-offset: 2px;
   }

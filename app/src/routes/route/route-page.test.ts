@@ -107,6 +107,20 @@ describe('route page', () => {
     render(Page, { data: { route } });
     expect(screen.getByText(/CC BY-SA 2.5 ZA/)).toBeTruthy();
   });
+  it('puts Start hike straight under the figures, before the map and the folded write-up', () => {
+    const located = { ...route, coords: { lat: -33.97, lon: 18.39, zoom: 16 } };
+    render(Page, { data: { route: located } });
+    const start = screen.getByRole('button', { name: 'Start hike' });
+    const map = screen.getByTestId('locator-map');
+    const prose = screen.getByText('A scramble.');
+    expect(start.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(start.compareDocumentPosition(prose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The guide's write-up is a tap away, not an essay to scroll past at the trailhead.
+    const guide = prose.closest('details');
+    expect(guide).toBeTruthy();
+    expect(guide!.open).toBe(false);
+    expect(guide!.querySelector('summary')?.textContent).toContain('Read the full guide');
+  });
   it("does not show the guide's photo count, a note for the team, to hikers", () => {
     render(Page, { data: { route } }); // photoCount: 2
     expect(screen.queryByText(/photos on the source page/)).toBeNull();
