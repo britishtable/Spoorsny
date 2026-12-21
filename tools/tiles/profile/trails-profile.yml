@@ -15,7 +15,7 @@ layers:
         geometry: line
         min_zoom: 9  # the "Show details" slider can draw paths from z9 (app detail.ts)
         include_when:
-          highway: [path, footway, track, steps, bridleway]
+          highway: [path, footway, track, steps, bridleway, cycleway]
         attributes:
           - key: highway
           - key: name
@@ -23,6 +23,8 @@ layers:
           - key: trail_visibility
           - key: access
           - key: foot
+          - key: bicycle
+          - key: mtb:scale
   - id: roads
     features:
       - source: osm

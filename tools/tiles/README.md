@@ -166,6 +166,7 @@ own attribution belongs in the style's attribution string too.
 | 2026-08-02 | cape-town | 5,774,061 B (~5.5 MB) | 1,114,448 B (~1.1 MB) | 2,121,908 B (~2.0 MB) | 8.6 MB | release asset `tiles-cape-town-v1` |
 | 2026-12-14 | cape-town | 5,953,492 B (~5.7 MB) | 1,114,448 B (~1.1 MB) | 2,121,908 B (~2.0 MB) | 8.8 MB (+ terrain 0.9 MB) | release asset `tiles-cape-town-v2` |
 | 2026-12-14 | hex-river | 8,271,140 B (~7.9 MB) | 16,284,920 B (~15.5 MB) | 20,537,570 B (~19.6 MB) | 43.0 MB (+ terrain 10.1 MB) | release asset `tiles-hex-river-v2` |
+| 2026-12-21 | cape-town (cut to its box; places and bike tags) | 3,687,772 B (~3.5 MB; 3,575,678 B before) | 1,130,596 B (~1.1 MB, not rebuilt) | 2,160,400 B (~2.1 MB, not rebuilt) | 6.7 MB | not published yet |
 
 Publishing a rebuilt map, in this order:
 
