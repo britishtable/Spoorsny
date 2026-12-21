@@ -239,6 +239,112 @@ class AccountDeletionApiTest {
         assertThat(store.keys()).isEmpty();
     }
 
+    private String invite(Member m) throws Exception {
+        String body = mvc.perform(post("/api/v1/friends/invites").header("Authorization", "Bearer " + m.access()))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(body).get("token").asText();
+    }
+
+    private void redeem(Member who, String token) throws Exception {
+        mvc.perform(post("/api/v1/friends/invites/redeem").header("Authorization", "Bearer " + who.access())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("token", token))))
+                .andExpect(status().is2xxSuccessful());
+    }
+
+    private void request(UUID from, UUID to, boolean declined) {
+        jdbc.update("insert into friend_request (id, from_user, to_user, created_at, declined_at)"
+                + " values (?, ?, ?, now(), " + (declined ? "now()" : "null") + ")", UUID.randomUUID(), from, to);
+    }
+
+    private void block(UUID blocker, UUID blocked) {
+        jdbc.update("insert into user_block (blocker, blocked, created_at) values (?, ?, now())", blocker, blocked);
+    }
+
+    private void contentReport(UUID reporter, UUID targetUser) {
+        jdbc.update("insert into content_report (id, reporter_id, target_type, target_id, target_user_id, reason,"
+                + " created_at) values (?, ?, 'USER', ?, ?, 'SPAM', now())",
+                UUID.randomUUID(), reporter, targetUser, targetUser);
+    }
+
+    private JsonNode overview(Member who) throws Exception {
+        return json.readTree(mvc.perform(get("/api/v1/friends").header("Authorization", "Bearer " + who.access()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    @Test
+    void deletionRemovesFriendshipsRequestsBlocksAndInvites() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        Member friend = register("thandi@example.com", "Thandi");
+        Member asked = register("asked@example.com", "Asked");
+        Member asker = register("asker@example.com", "Asker");
+        Member decliner = register("decliner@example.com", "Decliner");
+        Member blockedByMe = register("b1@example.com", "Blocked One");
+        Member blockingMe = register("b2@example.com", "Blocker Two");
+        jdbc.update("update app_user set searchable = true where id = ?", m.id());
+        redeem(friend, invite(m));
+        invite(m);
+        request(m.id(), asked.id(), false);
+        request(asker.id(), m.id(), false);
+        request(decliner.id(), m.id(), true);
+        request(m.id(), decliner.id(), true);
+        block(m.id(), blockedByMe.id());
+        block(blockingMe.id(), m.id());
+        assertThat(overview(friend).get("friends")).hasSize(1);
+        assertThat(overview(asked).get("incoming")).hasSize(1);
+        assertThat(overview(asker).get("outgoing")).hasSize(1);
+
+        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+
+        assertThat(count("select count(*) from friendship where user_a = ? or user_b = ?", m.id(), m.id())).isZero();
+        assertThat(count("select count(*) from friend_request where from_user = ? or to_user = ?", m.id(), m.id()))
+                .isZero();
+        assertThat(count("select count(*) from user_block where blocker = ? or blocked = ?", m.id(), m.id()))
+                .isZero();
+        assertThat(count("select count(*) from friend_invite where user_id = ?", m.id())).isZero();
+        assertThat(jdbc.queryForObject("select searchable from app_user where id = ?", Boolean.class, m.id()))
+                .isFalse();
+        for (Member other : new Member[] {friend, asked, asker, decliner, blockedByMe, blockingMe}) {
+            JsonNode o = overview(other);
+            assertThat(o.get("friends")).isEmpty();
+            assertThat(o.get("incoming")).isEmpty();
+            assertThat(o.get("outgoing")).isEmpty();
+        }
+    }
+
+    @Test
+    void deletionKeepsReportsAboutThemAndUnnamesReportsByThem() throws Exception {
+        for (boolean remove : new boolean[] {false, true}) {
+            jdbc.update("delete from content_report");
+            Member m = register("sam" + remove + "@example.com", "Sam van Wyk");
+            Member other = register("thandi" + remove + "@example.com", "Thandi");
+            contentReport(m.id(), other.id());
+            contentReport(other.id(), m.id());
+
+            assertThat(delete(m, "correct-horse", remove)).isEqualTo(204);
+
+            assertThat(count("select count(*) from content_report")).isEqualTo(2);
+            assertThat(count("select count(*) from content_report where target_user_id = ? and reporter_id = ?",
+                    m.id(), other.id())).isEqualTo(1);
+            assertThat(count("select count(*) from content_report where target_user_id = ? and reporter_id is null",
+                    other.id())).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void deletedPersonsInviteLinkIs404() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        Member other = register("thandi@example.com", "Thandi");
+        String token = invite(m);
+        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+
+        mvc.perform(post("/api/v1/friends/invites/redeem").header("Authorization", "Bearer " + other.access())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("token", token))))
+                .andExpect(status().isNotFound());
+    }
+
     @Test
     void keptReviewedHikesLoseTheirTrackLink() throws Exception {
         Member m = register("sam@example.com", "Sam van Wyk");

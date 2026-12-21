@@ -83,8 +83,16 @@ public class AccountDeletionService {
                     + " started_at = null, finished_at = null, track_id = null where user_id = ?", userId);
         }
 
+        // Who they knew goes whatever is decided about the rest. Reports they filed lose their name but stay;
+        // reports about them stay as they are (the row holds ids, no name), so a moderator's record survives.
+        jdbc.update("delete from friendship where user_a = ? or user_b = ?", userId, userId);
+        jdbc.update("delete from friend_request where from_user = ? or to_user = ?", userId, userId);
+        jdbc.update("delete from user_block where blocker = ? or blocked = ?", userId, userId);
+        jdbc.update("delete from friend_invite where user_id = ?", userId);
+        jdbc.update("update content_report set reporter_id = null where reporter_id = ?", userId);
+
         jdbc.update("update app_user set email = null, email_verified = false, password_hash = null,"
-                        + " display_name = ?, deleted_at = ? where id = ?",
+                        + " searchable = false, display_name = ?, deleted_at = ? where id = ?",
                 FORMER_MEMBER, Timestamp.from(clock.instant()), userId);
     }
 
