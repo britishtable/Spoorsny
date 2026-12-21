@@ -84,6 +84,16 @@ class AccountDeletionApiTest {
         return id;
     }
 
+    private UUID photo(UUID user, UUID hikeId) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into photo (id, user_id, hike_id, description, width, height, full_bytes, thumb_bytes,"
+                + " client_updated_at, revision, received_at) values (?, ?, ?, 'view', 1600, 1200, 400000, 40000,"
+                + " now(), 1, now())", id, user, hikeId);
+        store.put("photos/" + user + "/" + id + "/full", 400_000, java.time.Instant.now());
+        store.put("photos/" + user + "/" + id + "/thumb", 40_000, java.time.Instant.now());
+        return id;
+    }
+
     private UUID report(UUID user, UUID hikeId) {
         UUID id = UUID.randomUUID();
         jdbc.update("insert into report (id, user_id, route_id, hike_id, category, note, observed_at, received_at)"
@@ -237,6 +247,44 @@ class AccountDeletionApiTest {
         store.failing = false;
         store.put(key, 10, java.time.Instant.now().minus(java.time.Duration.ofHours(30)));
         assertThat(sweep.sweep()).isEqualTo(1);
+        assertThat(store.keys()).isEmpty();
+    }
+
+    @Test
+    void accountDeletionRemovesPhotosAndTheirFiles() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        Member other = register("thandi@example.com", "Thandi");
+        // A reviewed hike stays when contributions stay; its photos go all the same.
+        UUID reviewed = hike(m.id(), true);
+        UUID plain = hike(m.id(), false);
+        photo(m.id(), reviewed);
+        photo(m.id(), plain);
+        UUID theirHike = hike(other.id(), false);
+        UUID theirs = photo(other.id(), theirHike);
+
+        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+
+        assertThat(count("select count(*) from photo where user_id = ?", m.id())).isZero();
+        assertThat(count("select count(*) from hike where id = ?", reviewed)).isEqualTo(1);
+        assertThat(store.keys()).containsExactlyInAnyOrder(
+                "photos/" + other.id() + "/" + theirs + "/full", "photos/" + other.id() + "/" + theirs + "/thumb");
+    }
+
+    @Test
+    void photoDeletionSurvivesStorageBeingDownAndTheSweepFinishesTheJob() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        UUID p = photo(m.id(), hike(m.id(), false));
+        store.failing = true;
+
+        assertThat(delete(m, "correct-horse", true)).isEqualTo(204);
+
+        assertThat(count("select count(*) from photo where user_id = ?", m.id())).isZero();
+        assertThat(store.keys()).hasSize(2);
+        store.failing = false;
+        java.time.Instant old = java.time.Instant.now().minus(java.time.Duration.ofHours(30));
+        store.put("photos/" + m.id() + "/" + p + "/full", 10, old);
+        store.put("photos/" + m.id() + "/" + p + "/thumb", 10, old);
+        assertThat(sweep.sweep()).isEqualTo(2);
         assertThat(store.keys()).isEmpty();
     }
 

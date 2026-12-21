@@ -42,6 +42,8 @@ class MediaSweepTest {
     @AfterEach
     void wipe() {
         store.failing = false;
+        jdbc.update("delete from photo");
+        jdbc.update("delete from hike where user_id in (select id from app_user where email = 'sweep@example.com')");
         jdbc.update("delete from track");
         jdbc.update("delete from app_user where email = 'sweep@example.com'");
         store.keys().forEach(store::delete);
@@ -58,6 +60,65 @@ class MediaSweepTest {
                 + " values (?, ?, 'Walk', 'RECORDED', now(), 100, 10, now(), ?, 1, now())",
                 id, user, tombstone ? java.sql.Timestamp.from(Instant.now()) : null);
         return id;
+    }
+
+    private String photoKey(UUID id, String size) {
+        return "photos/" + user + "/" + id + "/" + size;
+    }
+
+    private UUID photo(boolean tombstone) {
+        UUID hike = UUID.randomUUID();
+        jdbc.update("insert into hike (id, user_id, title, notes, visibility, notes_visibility, client_updated_at,"
+                + " revision, received_at) values (?, ?, 'Walk', '', 'FRIENDS', 'PRIVATE', now(), 1, now())", hike, user);
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into photo (id, user_id, hike_id, width, height, full_bytes, thumb_bytes,"
+                + " client_updated_at, deleted_at, revision, received_at)"
+                + " values (?, ?, ?, 1600, 1200, 10, 10, now(), ?, 1, now())",
+                id, user, hike, tombstone ? java.sql.Timestamp.from(Instant.now()) : null);
+        return id;
+    }
+
+    private void photoFiles(UUID id, Instant at) {
+        store.put(photoKey(id, "full"), 10, at);
+        store.put(photoKey(id, "thumb"), 10, at);
+    }
+
+    @Test
+    void sweepKeepsLivePhotoFilesAndFreshOrphans() {
+        UUID live = photo(false);
+        photoFiles(live, ago(Duration.ofDays(30)));
+        UUID fresh = UUID.randomUUID();
+        photoFiles(fresh, ago(Duration.ofHours(2)));
+
+        assertThat(sweep.sweep()).isZero();
+        assertThat(store.keys()).hasSize(4);
+    }
+
+    @Test
+    void sweepRemovesOrphanPhotoFiles() {
+        UUID live = photo(false);
+        photoFiles(live, ago(Duration.ofDays(30)));
+        UUID orphan = UUID.randomUUID();
+        photoFiles(orphan, ago(Duration.ofHours(25)));
+        UUID dead = photo(true);
+        photoFiles(dead, ago(Duration.ofHours(25)));
+
+        assertThat(sweep.sweep()).isEqualTo(4);
+        assertThat(store.keys()).containsExactlyInAnyOrder(photoKey(live, "full"), photoKey(live, "thumb"));
+
+        store.put("photos/garbage", 10, ago(Duration.ofHours(25)));
+        store.put(photoKey(live, "other"), 10, ago(Duration.ofHours(25)));
+        assertThat(sweep.sweep()).isEqualTo(2);
+        assertThat(store.keys()).containsExactlyInAnyOrder(photoKey(live, "full"), photoKey(live, "thumb"));
+    }
+
+    @Test
+    void aPhotoSavedAfterTheLiveSetWasReadKeepsItsFiles() {
+        UUID late = photo(false);
+        photoFiles(late, ago(Duration.ofDays(2)));
+
+        assertThat(sweep.sweep(java.util.Set.of())).isZero();
+        assertThat(store.keys()).hasSize(2);
     }
 
     private Instant ago(Duration d) {

@@ -500,6 +500,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["changes_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/photos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/photos/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["file_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/photos/{id}/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/mine": {
         parameters: {
             query?: never;
@@ -893,6 +957,16 @@ export interface components {
             /** Format: uuid */
             id: string;
             initials: string;
+            /**
+             * Format: int64
+             * @description Bytes of this account's live photos, both sizes
+             */
+            photoBytes: number;
+            /**
+             * Format: int32
+             * @description How many photos this account may add to one hike
+             */
+            photosPerHike: number;
             /** @enum {string} */
             role: "USER" | "ADMIN";
             searchable: boolean;
@@ -957,6 +1031,59 @@ export interface components {
             mutualFriends: number;
             /** @enum {string} */
             relation: "NONE" | "FRIEND" | "REQUEST_SENT" | "REQUEST_RECEIVED";
+        };
+        Photo: {
+            deleted: boolean;
+            description: string;
+            /** Format: int64 */
+            fullBytes: number;
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            hikeId: string;
+            /** Format: uuid */
+            id: string;
+            pin: number[] | null;
+            /** Format: double */
+            pinAlongM: number | null;
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            takenAt: string | null;
+            /** Format: int64 */
+            thumbBytes: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            width: number;
+        };
+        PhotoChanges: {
+            hasMore: boolean;
+            /** Format: int64 */
+            next: number;
+            photos: components["schemas"]["Photo"][];
+        };
+        PhotoUpload: {
+            full: components["schemas"]["Signed"];
+            thumb: components["schemas"]["Signed"];
+        };
+        PhotoWrite: {
+            deleted: boolean;
+            /** @description Up to 500 characters; defaults to empty */
+            description?: string;
+            /** Format: int32 */
+            height?: number | null;
+            /** Format: uuid */
+            hikeId: string;
+            pin?: number[] | null;
+            /** Format: double */
+            pinAlongM?: number | null;
+            /** Format: date-time */
+            takenAt?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            width?: number | null;
         };
         Position: {
             /** Format: double */
@@ -1928,6 +2055,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Person"][];
+                };
+            };
+        };
+    };
+    changes_1: {
+        parameters: {
+            query?: {
+                since?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoChanges"];
+                };
+            };
+        };
+    };
+    put_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+        };
+    };
+    file_1: {
+        parameters: {
+            query?: {
+                size?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signed"];
+                };
+            };
+        };
+    };
+    upload_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoUpload"];
                 };
             };
         };

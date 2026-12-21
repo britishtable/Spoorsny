@@ -742,6 +742,16 @@
           "initials" : {
             "type" : "string"
           },
+          "photoBytes" : {
+            "description" : "Bytes of this account's live photos, both sizes",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "photosPerHike" : {
+            "description" : "How many photos this account may add to one hike",
+            "format" : "int32",
+            "type" : "integer"
+          },
           "role" : {
             "enum" : [
               "USER",
@@ -763,6 +773,8 @@
           "friendsIntroSeen",
           "id",
           "initials",
+          "photoBytes",
+          "photosPerHike",
           "role",
           "searchable",
           "verified"
@@ -962,6 +974,197 @@
           "initials",
           "mutualFriends",
           "relation"
+        ],
+        "type" : "object"
+      },
+      "Photo" : {
+        "properties" : {
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "fullBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hikeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "pin" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "pinAlongM" : {
+            "format" : "double",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "takenAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "thumbBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "deleted",
+          "description",
+          "fullBytes",
+          "height",
+          "hikeId",
+          "id",
+          "pin",
+          "pinAlongM",
+          "revision",
+          "takenAt",
+          "thumbBytes",
+          "updatedAt",
+          "width"
+        ],
+        "type" : "object"
+      },
+      "PhotoChanges" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "next" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "photos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Photo"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "hasMore",
+          "next",
+          "photos"
+        ],
+        "type" : "object"
+      },
+      "PhotoUpload" : {
+        "properties" : {
+          "full" : {
+            "$ref" : "#/components/schemas/Signed"
+          },
+          "thumb" : {
+            "$ref" : "#/components/schemas/Signed"
+          }
+        },
+        "required" : [
+          "full",
+          "thumb"
+        ],
+        "type" : "object"
+      },
+      "PhotoWrite" : {
+        "properties" : {
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "description" : "Up to 500 characters; defaults to empty",
+            "type" : "string"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "hikeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "pin" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "pinAlongM" : {
+            "format" : "double",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "takenAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "deleted",
+          "hikeId",
+          "updatedAt"
         ],
         "type" : "object"
       },
@@ -2721,6 +2924,160 @@
         },
         "tags" : [
           "people-controller"
+        ]
+      }
+    },
+    "/api/v1/photos" : {
+      "get" : {
+        "operationId" : "changes_1",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "since",
+            "required" : false,
+            "schema" : {
+              "default" : 0,
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "default" : 500,
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoChanges"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "photo-controller"
+        ]
+      }
+    },
+    "/api/v1/photos/{id}" : {
+      "put" : {
+        "operationId" : "put_2",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhotoWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Photo"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "photo-controller"
+        ]
+      }
+    },
+    "/api/v1/photos/{id}/file" : {
+      "get" : {
+        "operationId" : "file_1",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "size",
+            "required" : false,
+            "schema" : {
+              "default" : "thumb",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Signed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "photo-controller"
+        ]
+      }
+    },
+    "/api/v1/photos/{id}/upload" : {
+      "post" : {
+        "operationId" : "upload_1",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoUpload"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "photo-controller"
         ]
       }
     },

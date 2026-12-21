@@ -69,6 +69,8 @@ public class AccountDeletionService {
         removeTracks(userId);
         // Route notes are private planning notes, like tracks: they go whatever is decided about the rest.
         jdbc.update("delete from route_note where user_id = ?", userId);
+        // Photos are private too (for now), and must go before any hike row they point at.
+        removePhotos(userId);
 
         if (removeContributions) {
             removeHikesAndReports(userId);
@@ -105,6 +107,19 @@ public class AccountDeletionService {
     }
 
     /**
+     * Deletes every photo of the user, tombstones included (their rows point at hikes), with both files
+     * of each once the transaction commits. Must run before the user's hikes are deleted.
+     */
+    void removePhotos(UUID userId) {
+        List<String> keys = jdbc.query("delete from photo where user_id = ? returning id",
+                (rs, n) -> rs.getObject(1).toString(), userId).stream()
+                .flatMap(id -> java.util.stream.Stream.of(
+                        "photos/" + userId + "/" + id + "/full", "photos/" + userId + "/" + id + "/thumb"))
+                .toList();
+        deleteObjectsAfterCommit(keys);
+    }
+
+    /**
      * Deletes every hike (and with it its review) and every report of the user, with the answers to those
      * reports and the user's own answers. Also used when a never-verified account is claimed.
      */
@@ -123,7 +138,7 @@ public class AccountDeletionService {
                     try {
                         media.delete(key);
                     } catch (RuntimeException e) {
-                        log.warn("Could not delete track object {}; the sweep will retry", key, e);
+                        log.warn("Could not delete object {}; the sweep will retry", key, e);
                     }
                 }
             }
