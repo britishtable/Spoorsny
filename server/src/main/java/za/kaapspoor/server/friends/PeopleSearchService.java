@@ -15,7 +15,8 @@ import za.kaapspoor.server.web.BadRequestException;
 /**
  * Finds people who have allowed it, by the start of any word in their name, accents ignored. There is no
  * index: a full scan of app_user is fine for the closed test. Past a few thousand accounts the next step is
- * pg_trgm with a trigram index on unaccent(lower(display_name)).
+ * pg_trgm with a trigram index on lower(unaccent(display_name)).
+ * Unaccent comes first: under a C collation lower() leaves "É" as it is, but unaccent makes it a plain "E".
  */
 @Service
 public class PeopleSearchService {
@@ -66,8 +67,8 @@ public class PeopleSearchService {
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         return jdbc.query(SELECT + """
                   and u.searchable
-                  and (unaccent(lower(u.display_name)) like unaccent(cast(:q as text)) || '%' escape '\\'
-                    or unaccent(lower(u.display_name)) like '% ' || unaccent(cast(:q as text)) || '%' escape '\\')
+                  and (lower(unaccent(u.display_name)) like lower(unaccent(cast(:q as text))) || '%' escape '\\'
+                    or lower(unaccent(u.display_name)) like '% ' || lower(unaccent(cast(:q as text))) || '%' escape '\\')
                 order by mutual desc, u.display_name, u.id
                 limit\s""" + MAX_RESULTS,
                 new MapSqlParameterSource("me", me).addValue("q", escaped),

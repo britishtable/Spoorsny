@@ -148,6 +148,16 @@ class PeopleSearchApiTest {
     }
 
     @Test
+    void capitalAccentedLettersAreFound() throws Exception {
+        User me = user("Me Myself");
+        user("ÉMILE Dube");
+        user("Anna ÖSTER");
+        assertEquals(List.of("ÉMILE Dube"), names(me, "emile"));
+        assertEquals(List.of("ÉMILE Dube"), names(me, "Émi"));
+        assertEquals(List.of("Anna ÖSTER"), names(me, "oste"));
+    }
+
+    @Test
     void wildcardsAreLiteral() throws Exception {
         User me = user("Me Myself");
         user("Sam Jones");
