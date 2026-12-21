@@ -257,7 +257,7 @@ describe('HikeLog', () => {
   it('the hike form says reviews are public and a Public hike shows its month', async () => {
     render(HikeLog, { routeId: 'r1' });
     await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
-    expect(screen.getByText("Only you can see your hikes. Reviews are public; a Public hike's month shows on its review.")).toBeTruthy();
+    expect(screen.getByText("Your notes are always private. The hike is shared as you choose above. Reviews are public; a Public hike's month shows on its review.")).toBeTruthy();
     expect(screen.queryByText(/For now only you/)).toBeNull();
   });
 

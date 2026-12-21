@@ -217,10 +217,10 @@ export async function updateHike(
   await localWriteHike(next);
 }
 
-/** Final and scrubbed, as on the server: only the route and visibility stay. */
+/** Final and scrubbed, as on the server: only the route, track and visibility stay. */
 export async function deleteHike(id: string): Promise<void> {
   const next: Hike = {
-    ...requireEditable(id), deleted: true, notes: '', date: null, startedAt: null, finishedAt: null
+    ...requireEditable(id), deleted: true, notes: '', title: '', description: '', date: null, startedAt: null, finishedAt: null
   };
   delete next.plan;
   delete next.review;

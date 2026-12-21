@@ -93,12 +93,15 @@ describe('hike store', () => {
   it('deleteHike hides it and scrubs notes, plan and when it was hiked', async () => {
     const h = await startHike('r1', { reversed: true });
     await updateHike(h.id, { notes: 'secret' });
+    hikes.update((m) => new Map(m).set(h.id, { ...m.get(h.id)!, title: 'My walk', description: 'Where I went' }));
     await finishHike(h.id);
     await deleteHike(h.id);
     expect(get(visibleHikes)).toHaveLength(0);
     expect(get(doneRouteIds).size).toBe(0);
     const t = get(hikes).get(h.id)!;
-    expect(t).toMatchObject({ deleted: true, notes: '', date: null, startedAt: null, finishedAt: null, routeId: 'r1' });
+    expect(t).toMatchObject({
+      deleted: true, notes: '', title: '', description: '', date: null, startedAt: null, finishedAt: null, routeId: 'r1'
+    });
     expect(t.plan).toBeUndefined();
     expect(t.pending).toBe(true);
   });

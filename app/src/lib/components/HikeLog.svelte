@@ -268,7 +268,7 @@
         <option value="PRIVATE">Private</option><option value="FRIENDS">Friends</option><option value="PUBLIC">Public</option>
       </select>
     </div>
-    <p class="hint">Only you can see your hikes. Reviews are public; a Public hike's month shows on its review.</p>
+    <p class="hint">Your notes are always private. The hike is shared as you choose above. Reviews are public; a Public hike's month shows on its review.</p>
     <div class="row">
       <button type="submit" class="primary">Save hike</button>
       <button type="button" onclick={closeForm}>Cancel</button>
