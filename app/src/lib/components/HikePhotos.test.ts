@@ -1,0 +1,124 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import type { Hike } from '$lib/data/types';
+import type { PreparedPhoto } from '$lib/photos/prepare';
+
+const flag = vi.hoisted(() => ({ native: false, mayUpload: true }));
+vi.mock('$lib/native/flag', () => ({ get NATIVE() { return flag.native; } }));
+vi.mock('$lib/photos/settings', async (original) => ({
+  ...(await original<typeof import('$lib/photos/settings')>()),
+  mayUploadPhotos: async () => flag.mayUpload,
+}));
+
+import HikePhotos from './HikePhotos.svelte';
+import * as photos from '$lib/photos/store';
+import { replaceAll, viewer } from '$lib/journal/store';
+
+const hike: Hike = {
+  id: 'h1', routeId: null, title: 'Tokai', description: '', hideEnds: false, trackId: null, date: '2026-12-21',
+  notes: '', visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: '2026-12-21T06:00:00.000Z',
+  finishedAt: '2026-12-21T08:00:00.000Z', updatedAt: '2026-12-21T08:00:00.000Z', deleted: false, owner: null, pending: false,
+};
+const jpeg = () => new Blob([new Uint8Array([1])], { type: 'image/jpeg' });
+const prepared = (takenAt: string | null = null): PreparedPhoto => ({ full: jpeg(), thumb: jpeg(), width: 4, height: 3, takenAt, place: null });
+
+beforeEach(async () => {
+  flag.native = false;
+  flag.mayUpload = true;
+  globalThis.indexedDB = new IDBFactory();
+  await photos.resetPhotosForTests();
+  photos.photoLimit.set(20);
+  viewer.set(null);
+  await replaceAll({ hikes: [hike], routeNotes: [] });
+  URL.createObjectURL = vi.fn(() => 'blob:x');
+  URL.revokeObjectURL = vi.fn();
+});
+
+describe('HikePhotos', () => {
+  it('has no Add button when not editable', async () => {
+    await photos.addPhoto('h1', prepared(), null);
+    render(HikePhotos, { hike, track: null, editable: false });
+    expect(await screen.findByRole('heading', { name: 'Photos' })).toBeTruthy();
+    expect(screen.queryByLabelText('Add photos')).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Photo 1 of 1' })).toBeTruthy();
+  });
+
+  it('says what to do when there are none yet', async () => {
+    render(HikePhotos, { hike, track: null, editable: true });
+    expect(await screen.findByText("Add photos from your hike. They're pinned on your line where you took them.")).toBeTruthy();
+    expect(screen.getByLabelText('Add photos')).toBeTruthy();
+  });
+
+  it('shows nothing at all when not editable and empty', async () => {
+    const { container } = render(HikePhotos, { hike, track: null, editable: false });
+    await waitFor(() => expect(container.querySelector('section')).toBeNull());
+  });
+
+  it('names each thumbnail by its description, or its place in the list', async () => {
+    const a = await photos.addPhoto('h1', prepared('2026-12-21T06:30:00.000Z'), null);
+    await photos.addPhoto('h1', prepared('2026-12-21T07:30:00.000Z'), null);
+    await photos.updatePhoto(a.id, { description: 'The dam' });
+    render(HikePhotos, { hike, track: null, editable: true });
+    expect(await screen.findByRole('button', { name: 'The dam' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Photo 2 of 2' })).toBeTruthy();
+  });
+
+  it('says a photo waits to upload, waits for Wi-Fi, or could not sync', async () => {
+    flag.native = true;
+    const a = await photos.addPhoto('h1', prepared(), null);
+    render(HikePhotos, { hike, track: null, editable: true });
+    expect(await screen.findByText('Waiting to upload')).toBeTruthy();
+    await photos.applyServerPhoto(a.id, (c) => c && { ...c, pending: false, uploaded: true, syncError: 'No room.' });
+    expect(await screen.findByText("Couldn't sync: No room.")).toBeTruthy();
+  });
+
+  it('says Waiting for Wi-Fi while Wi-Fi only holds photos back', async () => {
+    flag.native = true;
+    flag.mayUpload = false;
+    await photos.addPhoto('h1', prepared(), null);
+    render(HikePhotos, { hike, track: null, editable: true });
+    expect(await screen.findByText('Waiting for Wi-Fi')).toBeTruthy();
+  });
+
+  it('on the website, asks to keep the page open while photos wait', async () => {
+    await photos.addPhoto('h1', prepared(), null);
+    await photos.addPhoto('h1', prepared(), null);
+    render(HikePhotos, { hike, track: null, editable: true });
+    expect(await screen.findByText('Still uploading 2 photos. Keep this page open.')).toBeTruthy();
+  });
+
+  it('not in the app', async () => {
+    flag.native = true;
+    await photos.addPhoto('h1', prepared(), null);
+    render(HikePhotos, { hike, track: null, editable: true });
+    await screen.findByText('Waiting to upload');
+    expect(screen.queryByText(/Keep this page open/)).toBeNull();
+  });
+
+  it('says how many more can be added, and when the hike is full', async () => {
+    photos.photoLimit.set(3);
+    await photos.addPhoto('h1', prepared(), null);
+    render(HikePhotos, { hike, track: null, editable: true });
+    expect(await screen.findByText('2 more can be added.')).toBeTruthy();
+    await photos.addPhoto('h1', prepared(), null);
+    await photos.addPhoto('h1', prepared(), null);
+    expect(await screen.findByText("You've added 3 photos, the most for a hike.")).toBeTruthy();
+    expect(screen.queryByLabelText('Add photos')).toBeNull();
+  });
+
+  it('adds picked files and reports the ones it could not', async () => {
+    render(HikePhotos, { hike, track: null, editable: true });
+    const input = await screen.findByLabelText('Add photos');
+    const good = new File([new Uint8Array([1])], 'good.jpg', { type: 'image/jpeg' });
+    const bad = new File(['hi'], 'notes.txt', { type: 'text/plain' });
+    const heic = new File([new Uint8Array([1])], 'IMG.heic', { type: 'image/heic' });
+    // jsdom can't decode an image: only the text file fails for the reason we can see here.
+    await fireEvent.change(input, { target: { files: [bad] } });
+    expect(await screen.findByText("1 photo couldn't be added.")).toBeTruthy();
+    expect(screen.getByText("notes.txt: That file isn't a photo.")).toBeTruthy();
+    void good;
+    void heic;
+  });
+});

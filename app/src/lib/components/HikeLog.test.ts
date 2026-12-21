@@ -792,3 +792,29 @@ describe('the readiness check in the start sheet', () => {
     expect(screen.queryByText('Map needs a connection on the website')).toBeNull();
   });
 });
+
+describe('HikeLog: description and photos', () => {
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it('the Description field saves through updateHike', async () => {
+    await replaceAll({ hikes: [stored('h1')], routeNotes: [] });
+    render(HikeLog, { routeId: 'r1' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const box = screen.getByLabelText('Description') as HTMLTextAreaElement;
+    expect(box.maxLength).toBe(5000);
+    expect(screen.getByText('What friends will read. Your notes stay private.')).toBeTruthy();
+    await fireEvent.input(box, { target: { value: 'A windy one.' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(get(visibleHikes).find((h) => h.id === 'h1')!.description).toBe('A windy one.'));
+  });
+
+  it('a finished hike shows Photos and a planned one does not', async () => {
+    await replaceAll({ hikes: [stored('past'), stored('ahead', { date: '2099-01-01' })], routeNotes: [] });
+    render(HikeLog, { routeId: 'r1' });
+    const sections = await screen.findAllByRole('heading', { name: 'Photos' });
+    expect(sections).toHaveLength(1);
+  });
+});

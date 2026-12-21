@@ -32,6 +32,9 @@
   import { isRole } from '../data/segments';
   import { assemble, resolvePlan, type PlanSegment } from '../data/plan';
   import type { RouteEntry, RouteIndexEntry } from '../data/types';
+  import { HIKE_DESCRIPTION_MAX } from '../journal/store';
+  import { savedTracks } from '../tracks/store';
+  import HikePhotos from './HikePhotos.svelte';
 
   let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [], ready }: {
     routeId: string; plan?: JournalPlan; graded?: boolean; gradeLevel?: string | null;
@@ -196,16 +199,17 @@
   let fDate = $state('');
   let fUnknown = $state(false);
   let fNotes = $state('');
+  let fDescription = $state('');
   let fVis = $state<Visibility>('PRIVATE');
 
   function openNew(): void {
     maxDate = tomorrow();
-    fDate = ''; fUnknown = false; fNotes = ''; fVis = $defaultHikeVisibility;
+    fDate = ''; fUnknown = false; fNotes = ''; fDescription = ''; fVis = $defaultHikeVisibility;
     formFor = 'new';
   }
   function openEdit(h: Hike): void {
     maxDate = tomorrow();
-    fDate = h.date ?? ''; fUnknown = h.date === null; fNotes = h.notes;
+    fDate = h.date ?? ''; fUnknown = h.date === null; fNotes = h.notes; fDescription = h.description;
     fVis = h.visibility;
     formFor = h.id;
   }
@@ -248,10 +252,10 @@
     const date = fUnknown || !fDate ? null : fDate;
     try {
       if (formFor === 'new') {
-        await logHike({ routeId, date, notes: fNotes, visibility: fVis, plan });
+        await logHike({ routeId, date, notes: fNotes, description: fDescription, visibility: fVis, plan });
         if (recent(date)) void askStillThere();
       } else if (formFor) {
-        await updateHike(formFor, { date, notes: fNotes, visibility: fVis });
+        await updateHike(formFor, { date, notes: fNotes, description: fDescription, visibility: fVis });
       }
       closeForm();
     } catch (e) {
@@ -346,6 +350,11 @@
         <span>I don't remember the date</span>
         <input type="checkbox" role="switch" class="ks-switch" bind:checked={fUnknown} onchange={() => { if (fUnknown) fDate = ''; }} />
       </label>
+    </div>
+    <div class="field">
+      <label for="hl-description">Description</label>
+      <textarea id="hl-description" class="ks-input" rows="3" maxlength={HIKE_DESCRIPTION_MAX} bind:value={fDescription}></textarea>
+      <p class="hint">What friends will read. Your notes stay private.</p>
     </div>
     <div class="field">
       <label for="hl-notes">Private notes</label>
@@ -486,6 +495,9 @@
                 {/if}
                 <button type="button" class="danger" onclick={() => (confirming = h.id)}>Delete</button>
               </div>
+            {/if}
+            {#if canReview(h, today)}
+              <HikePhotos hike={h} track={$savedTracks.find((t) => t.id === h.trackId) ?? null} editable={!isLocked(h, $viewer)} />
             {/if}
           {/if}
         </li>

@@ -478,3 +478,39 @@ describe('My tracks', () => {
     });
   });
 });
+
+describe('photos on a track\'s hike', () => {
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it('a track with a hike shows Photos; one without a hike does not', async () => {
+    const [t] = await addTracks([climb], 'recorded');
+    const [lone] = await addTracks([plan], 'imported');
+    await logHike({ routeId: null, date: '2026-12-17', notes: '', title: 'Hex day 2', trackId: t.id });
+    history.replaceState(null, '', `/tracks?id=${t.id}`);
+    const { unmount } = render(Page);
+    expect(await screen.findByRole('heading', { name: 'Photos' })).toBeTruthy();
+    expect(screen.getByLabelText('Add photos')).toBeTruthy();
+    unmount();
+    history.replaceState(null, '', `/tracks?id=${lone.id}`);
+    render(Page);
+    await waitFor(() => expect((screen.getByLabelText('Track name') as HTMLInputElement).value).toBe('Plan'));
+    expect(screen.queryByRole('heading', { name: 'Photos' })).toBeNull();
+  });
+
+  it('?photo=<id> opens the viewer on that photo', async () => {
+    const photos = await import('$lib/photos/store');
+    const [t] = await addTracks([climb], 'recorded');
+    const hike = await logHike({ routeId: null, date: '2026-12-17', notes: '', title: 'Hex day 2', trackId: t.id });
+    const jpeg = new Blob([new Uint8Array([1])], { type: 'image/jpeg' });
+    const ready = { full: jpeg, thumb: jpeg, width: 4, height: 3, place: null };
+    await photos.addPhoto(hike.id, { ...ready, takenAt: '2026-12-17T06:00:00.000Z' }, null);
+    const second = await photos.addPhoto(hike.id, { ...ready, takenAt: '2026-12-17T07:00:00.000Z' }, null);
+    history.replaceState(null, '', `/tracks?id=${t.id}&photo=${second.id}`);
+    render(Page);
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(screen.getByText('Photo 2 of 2')).toBeTruthy();
+  });
+});

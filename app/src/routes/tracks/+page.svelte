@@ -27,9 +27,12 @@
   import { guidance } from '$lib/map/guidance';
   import { openedTrack } from '$lib/tracks/opened';
   import { terrainReader } from '$lib/tracks/terrain-reader';
+  import HikePhotos from '$lib/components/HikePhotos.svelte';
 
   let ready = $state(false);
   let openId = $state<string | null>(null);
+  // A link from a photo's pin on the map: opens its viewer.
+  let photoId = $state<string | null>(null);
   let problem = $state<string | null>(null);
   let note = $state<string | null>(null);
   let busy = $state(false);
@@ -131,7 +134,9 @@
 
   onMount(async () => {
     await loadTracks().catch(() => {});
-    openId = new URLSearchParams(location.search).get('id');
+    const q = new URLSearchParams(location.search);
+    openId = q.get('id');
+    photoId = q.get('photo');
     ready = true;
   });
 
@@ -290,6 +295,9 @@
       {:else if trackOf(openHike, [open])}
         <button type="button" class="ks-btn ks-btn-small summary" disabled={summarising} onclick={() => void summarise()}>{summarising ? 'Making…' : 'Make a summary'}</button>
       {/if}
+    {/if}
+    {#if openHike}
+      {#key openHike.id}<HikePhotos hike={openHike} track={open} editable={hikeEditable} openId={photoId} />{/key}
     {/if}
     {#if waiting}
       <!-- No points yet: no profile to draw. -->
