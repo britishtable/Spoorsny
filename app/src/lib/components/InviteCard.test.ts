@@ -35,6 +35,12 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); configureSession({ baseUrl: null }); });
 
 describe('InviteCard', () => {
+	it('says it is making the link while it waits', async () => {
+		render(InviteCard);
+		expect(screen.getByRole('status').textContent).toBe('Making your link\u2026');
+		await screen.findByRole('img', { name: 'QR code for your invite link' });
+	});
+
 	it('shows the QR code as an image named for the link, and the fixed words', async () => {
 		render(InviteCard);
 		const img = await screen.findByRole('img', { name: 'QR code for your invite link' });

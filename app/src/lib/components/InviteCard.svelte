@@ -139,7 +139,7 @@
         </div>
       {/if}
     {:else if !problem}
-      <p class="ks-muted" role="status">Making your link…</p>
+      <p class="ks-muted" role="status">Making your linkâ€¦</p>
     {/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   </div>
