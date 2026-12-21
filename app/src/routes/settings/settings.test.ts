@@ -17,7 +17,7 @@ const json = (body: unknown, status = 200) =>
 function signedIn(answer: (vis: string) => Response | Promise<Response>) {
   const s: StoredSession = {
     accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
-    user: { id: 'u1', displayName: 'Thandi', initials: 'T' }
+    user: { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' }
   };
   const patches: unknown[] = [];
   const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -246,5 +246,125 @@ describe('settings', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Not now.');
     expect(select.value).toBe('FRIENDS');
     expect(get(defaultHikeVisibility)).toBe('FRIENDS');
+  });
+});
+
+describe('settings: friends and privacy', () => {
+  interface Server { searchable: boolean; blocked: { id: string; displayName: string; initials: string }[]; patchAnswer: (() => Response) | null; calls: string[]; patches: unknown[]; online: boolean }
+  let server: Server;
+
+  function signIn() {
+    const s: StoredSession = {
+      accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
+      user: { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' }
+    };
+    const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(input, init);
+      if (!server.online) throw new TypeError('offline');
+      const p = new URL(req.url).pathname;
+      server.calls.push(`${req.method} ${p}`);
+      if (p === '/api/v1/me') {
+        const me = () => ({ id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER', defaultHikeVisibility: 'FRIENDS', searchable: server.searchable, friendsIntroSeen: true });
+        if (req.method === 'PATCH') {
+          const body = await req.json();
+          server.patches.push(body);
+          if (server.patchAnswer) return server.patchAnswer();
+          server.searchable = body.searchable ?? server.searchable;
+        }
+        return json(me());
+      }
+      if (p === '/api/v1/blocks') return json(server.blocked);
+      const one = p.match(/^\/api\/v1\/blocks\/([^/]+)$/);
+      if (one && req.method === 'DELETE') {
+        server.blocked = server.blocked.filter((b) => b.id !== one[1]);
+        return new Response(null, { status: 204 });
+      }
+      return new Response(null, { status: 404 });
+    }) as typeof fetch;
+    configureSession({ storage: { load: () => s, save: () => {}, clear: () => {} }, fetch: f, baseUrl: 'http://srv' });
+    restoreSession();
+  }
+
+  beforeEach(() => {
+    server = { searchable: false, blocked: [], patchAnswer: null, calls: [], patches: [], online: true };
+  });
+
+  it('is not there when signed out', () => {
+    render(Page);
+    expect(screen.queryByRole('heading', { name: 'Friends and privacy' })).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+
+  it('comes directly after the setting for who sees new hikes', async () => {
+    signIn();
+    render(Page);
+    const heading = await screen.findByRole('heading', { name: 'Friends and privacy' });
+    const share = screen.getByLabelText('Share new hikes with').closest('section')!;
+    expect(share.nextElementSibling).toBe(heading.closest('section'));
+  });
+
+  it('the switch shows what the server says, and saves a change', async () => {
+    server.searchable = true;
+    signIn();
+    render(Page);
+    const sw = (await screen.findByRole('switch', { name: 'Let people find me by name' })) as HTMLInputElement;
+    await waitFor(() => expect(sw.checked).toBe(true));
+    expect(screen.getByText('Off: only people with your invite link can add you.')).toBeTruthy();
+    await fireEvent.click(sw);
+    await waitFor(() => expect(server.patches).toEqual([{ searchable: false }]));
+    expect(sw.checked).toBe(false);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a failed save puts the switch back and says why', async () => {
+    signIn();
+    render(Page);
+    const sw = (await screen.findByRole('switch', { name: 'Let people find me by name' })) as HTMLInputElement;
+    await waitFor(() => expect(server.calls).toContain('GET /api/v1/me'));
+    server.patchAnswer = () => json({ detail: 'Not now.' }, 500);
+    await fireEvent.click(sw);
+    expect((await screen.findByRole('alert')).textContent).toBe('Not now.');
+    expect(sw.checked).toBe(false);
+  });
+
+  it('with no signal, a failed save says so and leaves the switch as it was', async () => {
+    signIn();
+    render(Page);
+    const sw = (await screen.findByRole('switch', { name: 'Let people find me by name' })) as HTMLInputElement;
+    await waitFor(() => expect(server.calls).toContain('GET /api/v1/blocks'));
+    server.online = false;
+    await fireEvent.click(sw);
+    expect((await screen.findByRole('alert')).textContent).toBe("Can't reach Spoorsny right now. Check your signal and try again.");
+    expect(sw.checked).toBe(false);
+  });
+
+  it('says when nobody is blocked', async () => {
+    signIn();
+    render(Page);
+    expect(await screen.findByText("You haven't blocked anyone.")).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Blocked people' })).toBeTruthy();
+  });
+
+  it('lists blocked people, and Unblock removes the row', async () => {
+    server.blocked = [{ id: 'p1', displayName: 'Sam', initials: 'S' }, { id: 'p2', displayName: 'Zola', initials: 'Z' }];
+    signIn();
+    render(Page);
+    const sam = (await screen.findByText('Sam')).closest('li') as HTMLElement;
+    await fireEvent.click(screen.getByRole('button', { name: 'Unblock Sam' }));
+    await waitFor(() => expect(screen.queryByText('Sam')).toBeNull());
+    expect(server.calls).toContain('DELETE /api/v1/blocks/p1');
+    expect(sam.isConnected).toBe(false);
+    expect(screen.getByText('Zola')).toBeTruthy();
+  });
+
+  it('a failed Unblock keeps the row and says why', async () => {
+    server.blocked = [{ id: 'p1', displayName: 'Sam', initials: 'S' }];
+    signIn();
+    render(Page);
+    await screen.findByText('Sam');
+    server.online = false;
+    await fireEvent.click(screen.getByRole('button', { name: 'Unblock Sam' }));
+    expect((await screen.findByRole('alert')).textContent).toBe("Can't reach Spoorsny right now. Check your signal and try again.");
+    expect(screen.getByText('Sam')).toBeTruthy();
   });
 });

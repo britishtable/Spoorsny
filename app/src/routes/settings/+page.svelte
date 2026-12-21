@@ -5,9 +5,13 @@
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import { downloadTrackFile } from '$lib/tracks/sync';
   import { NATIVE } from '$lib/native/flag';
-  import { api, session, defaultHikeVisibility, setDefaultHikeVisibility, SessionError } from '$lib/account/session';
+  import {
+    api, session, defaultHikeVisibility, setDefaultHikeVisibility, loadAccountSettings, searchable, setSearchable, SessionError
+  } from '$lib/account/session';
+  import { loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
   import type { Visibility } from '$lib/data/types';
   import DownloadedMaps from '$lib/components/DownloadedMaps.svelte';
+  import PersonRow from '$lib/components/PersonRow.svelte';
 
   let mode = $state<'merge' | 'replace'>('merge');
   let pending = $state<string | null>(null);
@@ -103,6 +107,52 @@
     }
   }
 
+  // Friends and privacy: whether people can find this account by name, and who is blocked.
+  let searchError = $state<string | null>(null);
+  let savingSearch = $state(false);
+  async function changeSearchable(e: Event) {
+    const box = e.currentTarget as HTMLInputElement;
+    searchError = null;
+    savingSearch = true;
+    try {
+      await setSearchable(box.checked);
+    } catch (err) {
+      searchError = err instanceof SessionError ? err.message : "Couldn't save that. Try again.";
+      box.checked = get(searchable);
+    } finally {
+      savingSearch = false;
+    }
+  }
+
+  let blocked = $state<BlockedPerson[] | null>(null);
+  let blockedNote = $state<string | null>(null);
+  let unblockError = $state<string | null>(null);
+  let unblocking = $state(false);
+  $effect(() => {
+    if (!$session) { blocked = null; return; }
+    let abandoned = false;
+    void loadAccountSettings();
+    loadBlocked().then((list) => {
+      if (!abandoned) { blocked = list; blockedNote = null; }
+    }, (e: unknown) => {
+      if (!abandoned) blockedNote = e instanceof Error && e.message ? e.message : "Couldn't load your blocked people.";
+    });
+    return () => { abandoned = true; };
+  });
+  async function unblock(p: BlockedPerson) {
+    if (unblocking) return;
+    unblocking = true;
+    unblockError = null;
+    try {
+      await unblockPerson(p.id);
+      blocked = (blocked ?? []).filter((b) => b.id !== p.id);
+    } catch (e) {
+      unblockError = e instanceof Error && e.message ? e.message : "Couldn't unblock them. Try again.";
+    } finally {
+      unblocking = false;
+    }
+  }
+
   async function onFile(e: Event) {
     error = null;
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
@@ -141,6 +191,32 @@
           <option value="PUBLIC">Everyone</option>
         </select>
         {#if shareError}<p class="error" role="alert">{shareError}</p>{/if}
+      </section>
+      <section>
+        <h3 class="ks-row-title">Friends and privacy</h3>
+        <label class="switch">
+          <span>Let people find me by name</span>
+          <input type="checkbox" role="switch" class="ks-switch" checked={$searchable} disabled={savingSearch} onchange={changeSearchable} />
+        </label>
+        <p class="ks-row-about">Off: only people with your invite link can add you.</p>
+        {#if searchError}<p class="error" role="alert">{searchError}</p>{/if}
+        <h3 class="ks-row-title">Blocked people</h3>
+        {#if blocked && blocked.length}
+          <ul class="blocked">
+            {#each blocked as p (p.id)}
+              <li>
+                <PersonRow person={{ ...p, mutualFriends: 0, relation: 'NONE' }}>
+                  <button type="button" class="ks-btn ks-btn-small" aria-label="Unblock {p.displayName}" disabled={unblocking} onclick={() => void unblock(p)}>Unblock</button>
+                </PersonRow>
+              </li>
+            {/each}
+          </ul>
+        {:else if blocked}
+          <p class="ks-row-about">You haven't blocked anyone.</p>
+        {:else if blockedNote}
+          <p class="ks-muted" role="status">{blockedNote}</p>
+        {/if}
+        {#if unblockError}<p class="error" role="alert">{unblockError}</p>{/if}
       </section>
     {/if}
     <section>
@@ -186,6 +262,9 @@
   section .ks-row-about { margin: -0.35rem 0 0.15rem; }
   section .ks-row-about.first { margin-top: 0; }
   /* The browser's file control is unseen over the app's own button: it still takes the tap. */
+  h3.ks-row-title { font-size: inherit; }
+  .switch { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .blocked { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
   .file { position: relative; display: flex; align-items: center; gap: 0.75rem; max-width: 100%; }
   .file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .file:focus-within .ks-btn { outline: 2px solid var(--ks-focus); outline-offset: 2px; }
