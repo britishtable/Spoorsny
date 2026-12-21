@@ -84,7 +84,7 @@ export function regionDataOn(host: MapHost) {
     if (places.id === id) return;
     try {
       const res = await fetch(`${base}/data/places-${id}.json`);
-      places = { id, list: res.ok ? (await res.json()).places : [] };
+      places = { id, list: res.ok ? ((await res.json()).places ?? []) : [] };
     } catch {
       /* a tapped place still says its name and kind */
     }

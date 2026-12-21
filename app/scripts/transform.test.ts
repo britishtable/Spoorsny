@@ -691,7 +691,15 @@ describe('places', () => {
   it('passes on the real Cape Town file', () => {
     const file = readPlaces(join(process.cwd(), '../data'), 'cape-town');
     const ids = new Set<string>(realPlaces().features.map((f: { properties: { id: string } }) => f.properties.id));
-    const routes = new Set<string>(file.places.flatMap((p) => p.routes ?? []));
-    expect(validatePlaces('cape-town', file, ids, routes)).toEqual([]);
+    // Routes are checked against the built index (npm run build:data); on a clone not yet built,
+    // only everything else is checked, as the build itself checks routes.
+    const indexPath = join(process.cwd(), 'static/data/routes-index.json');
+    if (existsSync(indexPath)) {
+      const routes = new Set<string>((JSON.parse(readFileSync(indexPath, 'utf-8')) as { id: string }[]).map((e) => e.id));
+      expect(validatePlaces('cape-town', file, ids, routes)).toEqual([]);
+    } else {
+      const unrouted = { ...file, places: file.places.map((p) => ({ ...p, routes: [] })) };
+      expect(validatePlaces('cape-town', unrouted, ids, new Set())).toEqual([]);
+    }
   });
 });

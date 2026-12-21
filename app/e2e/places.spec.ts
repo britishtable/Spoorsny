@@ -42,9 +42,11 @@ const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-
 /**
  * A page point for a tap: `kind` 'path' finds a stretch of a path named like `name` inside the
  * place named `inside`, with nothing else tappable near it; 'label' finds a place's name; 'ground'
- * finds open ground inside `inside` with nothing tappable within 20 px.
+ * finds open ground inside `inside` with nothing tappable within 20 px; 'path-by-place' finds a plain
+ * path (no route drawn on it) inside a place and within the tap's 8 px of that place's own outline or
+ * name, so the place could answer the tap too.
  */
-async function spot(page: Page, kind: 'path' | 'label' | 'ground', name: string, inside = '') {
+async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label' | 'ground', name: string, inside = '') {
   return page.evaluate(
     ({ kind, name, inside, tappable }) => {
       const el = document.querySelector('[data-testid="map"]') as MapEl;
@@ -95,6 +97,28 @@ async function spot(page: Page, kind: 'path' | 'label' | 'ground', name: string,
         }
         return null;
       }
+      if (kind === 'path-by-place') {
+        const placeIds = ['parks-label', 'parks-outline', 'own-places-label', 'own-places-outline'].filter((id) => map.getLayer(id));
+        for (const f of map.queryRenderedFeatures(undefined, { layers: ['paths'] })) {
+          const g = f.geometry as GeoJSON.LineString | GeoJSON.MultiLineString;
+          const lines = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
+          for (const line of lines) {
+            for (let i = 1; i < line.length; i++) {
+              const a = map.project(line[i - 1] as [number, number]);
+              const b = map.project(line[i] as [number, number]);
+              for (const t of [0.25, 0.5, 0.75]) {
+                const [x, y] = [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t];
+                if (!ok(x, y) || !inPlace(x, y)) continue;
+                if (!map.queryRenderedFeatures([[x - 2, y - 2], [x + 2, y + 2]], { layers: ['paths'] }).length) continue;
+                const places = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: placeIds });
+                if (!places.length || tappableNear(x, y, 12, /^(paths|parks-|own-places-)/)) continue;
+                return { x: r.left + x, y: r.top + y, name: String(places[0].properties?.name), osmId: '' };
+              }
+            }
+          }
+        }
+        return null;
+      }
       for (let y = 140; y < r.height - 80; y += 23) {
         for (let x = 60; x < r.width - 60; x += 23) {
           if (inPlace(x, y) && !tappableNear(x, y, 20, null)) return { x: r.left + x, y: r.top + y, name: '', osmId: '' };
@@ -117,6 +141,23 @@ test('a path inside a garden answers for itself, not the garden', async ({ page 
   await expect(page.getByLabel('Route preview')).toContainText(/Skeleton|Smuts|Yellowwood/);
   await expect(page.getByText('Botanical garden')).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: /Kirstenbosch/ })).toHaveCount(0);
+});
+
+test('a plain path beside a place\'s outline or name answers before the place', async ({ page }) => {
+  // Kirstenbosch, Newlands Forest and Tokai, until one has a plain path at its edge or under its name.
+  let at: Awaited<ReturnType<typeof spot>> = null;
+  for (const [centre, z] of [[KIRSTENBOSCH, 15], [[18.445, -33.968], 15], [[18.43, -34.045], 15], [KIRSTENBOSCH, 14]] as const) {
+    await openAt(page, centre, z);
+    at = await spot(page, 'path-by-place', '', '.');
+    if (at) break;
+  }
+  expect(at, 'a plain path inside a place, within a tap of its outline or name').not.toBeNull();
+  await page.mouse.click(at!.x, at!.y);
+  const card = page.getByRole('dialog');
+  await expect(card).toBeVisible();
+  // The path's card (featureInfo): never the place's, whose sub says what kind of place it is.
+  await expect(card).not.toHaveAttribute('aria-label', at!.name);
+  await expect(card).not.toContainText(/Botanical garden|Forest|Nature reserve|National park|^Park$/);
 });
 
 test("a place's name opens its card, with the write-up when it has one", async ({ page }) => {
@@ -178,7 +219,11 @@ test('a tap on open ground inside the national park opens nothing, and puts a ca
 const OLD_ARCHIVE = new URL('./old-archives/trails-cape-town.1141c49b.pmtiles', import.meta.url);
 
 test('a Cape Town map from before places still draws its paths, with no error', async ({ page }) => {
-  test.skip(!existsSync(OLD_ARCHIVE), `no ${OLD_ARCHIVE.pathname}: fetch it from tiles.spoorsny.app`);
+  test.skip(
+    !existsSync(OLD_ARCHIVE),
+    'No old archive. Fetch it once: curl -o app/e2e/old-archives/trails-cape-town.1141c49b.pmtiles --create-dirs ' +
+      'https://tiles.spoorsny.app/trails-cape-town.1141c49b.pmtiles (run from the repo root)'
+  );
   const bytes = readFileSync(OLD_ARCHIVE);
   // Served as a static host serves it: the byte ranges PMTiles asks for.
   let served = 0;
