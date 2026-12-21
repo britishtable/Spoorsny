@@ -25,6 +25,21 @@ bind; the table uses the underscore form.
 The issuer and JWKS URLs for Google and Apple have defaults in `application.yml` and do not normally
 need changing.
 
+### Moderation
+
+When someone reports a person or a review, the server emails it to the address in
+`kaapspoor.moderation.report-to` (environment variable `KAAPSPOOR_MODERATION_REPORT_TO`, default
+`developer@studenttrove.co.za`). Sending uses the same Resend settings as password reset.
+
+Reports are also listed on the website at `/admin`, where an admin can hide or dismiss them. To make
+someone an admin, run this against the database:
+
+```sql
+update app_user set role = 'ADMIN' where email = '<their email>';
+```
+
+They then sign out and in again, so their new token carries the role.
+
 ### Database role
 
 Flyway runs the migrations at startup. `V1__postgis.sql` runs `CREATE EXTENSION IF NOT EXISTS postgis`,
