@@ -105,4 +105,14 @@ class MediaSweepTest {
 
         assertThat(sweep.sweep()).isEqualTo(1);
     }
+
+    @Test
+    void aTrackSavedAfterTheLiveSetWasReadKeepsItsFile() {
+        // The record lands between reading the live set and deleting: the sweep looks again first.
+        UUID late = track(false);
+        store.put(key(late), 10, ago(Duration.ofDays(2)));
+
+        assertThat(sweep.sweep(java.util.Set.of())).isZero();
+        assertThat(store.keys()).containsExactly(key(late));
+    }
 }
