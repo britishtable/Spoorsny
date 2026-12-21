@@ -1,6 +1,115 @@
 {
   "components" : {
     "schemas" : {
+      "AdminReport" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "excerpt" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [
+              "SPAM",
+              "ABUSE",
+              "PHOTO",
+              "LOCATION",
+              "OTHER"
+            ],
+            "type" : "string"
+          },
+          "reporterName" : {
+            "type" : "string"
+          },
+          "reportsOnTarget" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "resolution" : {
+            "enum" : [
+              "HIDDEN",
+              "DISMISSED"
+            ],
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "resolvedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "targetId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targetType" : {
+            "enum" : [
+              "USER",
+              "HIKE",
+              "VISIT",
+              "PHOTO",
+              "COMMENT"
+            ],
+            "type" : "string"
+          },
+          "targetUserId" : {
+            "format" : "uuid",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "targetUserName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "createdAt",
+          "excerpt",
+          "id",
+          "note",
+          "reason",
+          "reporterName",
+          "reportsOnTarget",
+          "targetId",
+          "targetType",
+          "targetUserName"
+        ],
+        "type" : "object"
+      },
+      "BlockedPerson" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "initials" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "displayName",
+          "id",
+          "initials"
+        ],
+        "type" : "object"
+      },
       "ConfirmationWrite" : {
         "properties" : {
           "answer" : {
@@ -14,6 +123,48 @@
         },
         "required" : [
           "answer"
+        ],
+        "type" : "object"
+      },
+      "ContentReportWrite" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "reason" : {
+            "enum" : [
+              "SPAM",
+              "ABUSE",
+              "PHOTO",
+              "LOCATION",
+              "OTHER"
+            ],
+            "type" : "string"
+          },
+          "targetId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targetType" : {
+            "enum" : [
+              "USER",
+              "HIKE",
+              "VISIT",
+              "PHOTO",
+              "COMMENT"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "reason",
+          "targetId",
+          "targetType"
         ],
         "type" : "object"
       },
@@ -49,6 +200,55 @@
         },
         "required" : [
           "removeContributions"
+        ],
+        "type" : "object"
+      },
+      "FriendRequest" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/Person"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "id",
+          "person",
+          "sentAt"
+        ],
+        "type" : "object"
+      },
+      "FriendsOverview" : {
+        "properties" : {
+          "friends" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            },
+            "type" : "array"
+          },
+          "incoming" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FriendRequest"
+            },
+            "type" : "array"
+          },
+          "outgoing" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FriendRequest"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "friends",
+          "incoming",
+          "outgoing"
         ],
         "type" : "object"
       },
@@ -319,6 +519,22 @@
         ],
         "type" : "object"
       },
+      "Invite" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "expiresAt",
+          "token"
+        ],
+        "type" : "object"
+      },
       "Login" : {
         "properties" : {
           "email" : {
@@ -353,6 +569,9 @@
           "email" : {
             "type" : "string"
           },
+          "friendsIntroSeen" : {
+            "type" : "boolean"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -366,14 +585,19 @@
               "ADMIN"
             ],
             "type" : "string"
+          },
+          "searchable" : {
+            "type" : "boolean"
           }
         },
         "required" : [
           "defaultHikeVisibility",
           "displayName",
+          "friendsIntroSeen",
           "id",
           "initials",
-          "role"
+          "role",
+          "searchable"
         ],
         "type" : "object"
       },
@@ -520,6 +744,41 @@
         ],
         "type" : "object"
       },
+      "Person" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "initials" : {
+            "type" : "string"
+          },
+          "mutualFriends" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "relation" : {
+            "enum" : [
+              "NONE",
+              "FRIEND",
+              "REQUEST_SENT",
+              "REQUEST_RECEIVED"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "displayName",
+          "id",
+          "initials",
+          "mutualFriends",
+          "relation"
+        ],
+        "type" : "object"
+      },
       "Position" : {
         "properties" : {
           "lat" : {
@@ -656,6 +915,11 @@
           "note" : {
             "type" : "string"
           },
+          "reviewId" : {
+            "description" : "The hike's id: what a report of this review names",
+            "format" : "uuid",
+            "type" : "string"
+          },
           "safety" : {
             "enum" : [
               "YES",
@@ -679,7 +943,19 @@
         "required" : [
           "dateRecorded",
           "displayName",
-          "month"
+          "month",
+          "reviewId"
+        ],
+        "type" : "object"
+      },
+      "RedeemRequest" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "token"
         ],
         "type" : "object"
       },
@@ -924,6 +1200,18 @@
           "people",
           "reviews",
           "summary"
+        ],
+        "type" : "object"
+      },
+      "SendRequest" : {
+        "properties" : {
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "userId"
         ],
         "type" : "object"
       },
@@ -1221,6 +1509,12 @@
           },
           "displayName" : {
             "type" : "string"
+          },
+          "friendsIntroSeen" : {
+            "type" : "boolean"
+          },
+          "searchable" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
@@ -1229,6 +1523,111 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/admin/content-reports" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "open",
+            "required" : false,
+            "schema" : {
+              "type" : "boolean"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminReport"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "admin-content-report-controller"
+        ]
+      }
+    },
+    "/api/v1/admin/content-reports/{id}/dismiss" : {
+      "post" : {
+        "operationId" : "dismiss",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "admin-content-report-controller"
+        ]
+      }
+    },
+    "/api/v1/admin/content-reports/{id}/hide" : {
+      "post" : {
+        "operationId" : "hide",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "admin-content-report-controller"
+        ]
+      }
+    },
+    "/api/v1/admin/content-reports/{id}/unhide" : {
+      "post" : {
+        "operationId" : "unhide",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "admin-content-report-controller"
+        ]
+      }
+    },
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -1428,6 +1827,304 @@
         ]
       }
     },
+    "/api/v1/blocks" : {
+      "get" : {
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BlockedPerson"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "block-controller"
+        ]
+      }
+    },
+    "/api/v1/blocks/{userId}" : {
+      "delete" : {
+        "operationId" : "unblock",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "userId",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "block-controller"
+        ]
+      },
+      "put" : {
+        "operationId" : "block",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "userId",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "block-controller"
+        ]
+      }
+    },
+    "/api/v1/content-reports" : {
+      "post" : {
+        "operationId" : "report",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContentReportWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "content-report-controller"
+        ]
+      }
+    },
+    "/api/v1/friends" : {
+      "get" : {
+        "operationId" : "overview",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FriendsOverview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "friend-controller"
+        ]
+      }
+    },
+    "/api/v1/friends/invites" : {
+      "delete" : {
+        "operationId" : "reset",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "invite-controller"
+        ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Invite"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "invite-controller"
+        ]
+      }
+    },
+    "/api/v1/friends/invites/redeem" : {
+      "post" : {
+        "operationId" : "redeem",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RedeemRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Person"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "invite-controller"
+        ]
+      }
+    },
+    "/api/v1/friends/requests" : {
+      "post" : {
+        "operationId" : "send",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Person"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "friend-controller"
+        ]
+      }
+    },
+    "/api/v1/friends/requests/{id}" : {
+      "delete" : {
+        "operationId" : "cancel",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "friend-controller"
+        ]
+      }
+    },
+    "/api/v1/friends/requests/{id}/accept" : {
+      "post" : {
+        "operationId" : "accept",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "friend-controller"
+        ]
+      }
+    },
+    "/api/v1/friends/requests/{id}/decline" : {
+      "post" : {
+        "operationId" : "decline",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "friend-controller"
+        ]
+      }
+    },
+    "/api/v1/friends/{userId}" : {
+      "delete" : {
+        "operationId" : "remove",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "userId",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "friend-controller"
+        ]
+      }
+    },
     "/api/v1/hikes" : {
       "get" : {
         "operationId" : "changes_1",
@@ -1579,6 +2276,40 @@
         },
         "tags" : [
           "me-controller"
+        ]
+      }
+    },
+    "/api/v1/people/search" : {
+      "get" : {
+        "operationId" : "search",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "q",
+            "required" : false,
+            "schema" : {
+              "default" : "",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Person"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "people-controller"
         ]
       }
     },

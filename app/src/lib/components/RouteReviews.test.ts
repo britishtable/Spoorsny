@@ -9,7 +9,7 @@ afterEach(() => configureSession());
 const ok = (body: unknown) =>
   configureSession({ baseUrl: 'https://api.test', fetch: (async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch });
 const rev = (i: number, over: Partial<PublicReview> = {}): PublicReview =>
-  ({ displayName: `Walker ${i}`, month: '2026-03', dateRecorded: true, enjoyment: 4, ...over });
+  ({ reviewId: `review-${i}`, displayName: `Walker ${i}`, month: '2026-03', dateRecorded: true, enjoyment: 4, ...over });
 const empty = { difficulty: null, enjoyment: null, safety: null, navigation: null, water: null };
 
 describe('RouteReviews', () => {
