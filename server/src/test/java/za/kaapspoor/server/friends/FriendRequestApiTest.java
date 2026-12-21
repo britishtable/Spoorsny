@@ -323,6 +323,68 @@ class FriendRequestApiTest {
         assertEquals(1, count("friend_request"));
     }
 
+    private void blockByApi(User blocker, User blocked) throws Exception {
+        mvc.perform(put("/api/v1/blocks/" + blocked.id()).header("Authorization", "Bearer " + blocker.token()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void afterBlockingSomeoneWhoDeclinedAskingAgainIs404() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        sendOk(a, b, "REQUEST_SENT");
+        act("POST", b, "/requests/" + requestId(b, "incoming", a) + "/decline").andExpect(status().isNoContent());
+        blockByApi(a, b);
+        expectNotFound(send(a, b));
+        assertEquals(0, overview(a).get("outgoing").size());
+    }
+
+    @Test
+    void afterBlockingSomeoneWhoNeverAnsweredAskingAgainIs404() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        sendOk(a, b, "REQUEST_SENT");
+        blockByApi(a, b);
+        expectNotFound(send(a, b));
+        assertEquals(0, overview(a).get("outgoing").size());
+    }
+
+    @Test
+    void aCancelledDeclineDoesNotGetPastTheOtherPersonsBlockOrSearchOff() throws Exception {
+        for (String change : List.of("block", "search off", "hidden")) {
+            TestData.wipe(jdbc);
+            User a = user("Alice Caller");
+            User b = user("Bob Target");
+            User c = user("Carol Never");
+            declineThenCancel(a, b);
+            // Carol never answered, and Alice cancelled: no row is left.
+            sendOk(a, c, "REQUEST_SENT");
+            act("DELETE", a, "/requests/" + requestId(a, "outgoing", c)).andExpect(status().isNoContent());
+            for (User other : new User[] {b, c}) {
+                switch (change) {
+                    case "block" -> blockByApi(other, a);
+                    case "search off" -> jdbc.update("update app_user set searchable = false where id = ?", other.id());
+                    default -> jdbc.update("update app_user set hidden_at = now() where id = ?", other.id());
+                }
+            }
+            // Bob, who declined, and Carol, who did not, must answer alike.
+            expectNotFound(send(a, b));
+            expectNotFound(send(a, c));
+            assertEquals(0, overview(a).get("outgoing").size(), change);
+        }
+    }
+
+    @Test
+    void addFriendOnSomeoneWhoAskedMakesFriendsEvenAfterMyCancelledDecline() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        declineThenCancel(a, b);
+        sendOk(b, a, "REQUEST_SENT");
+        sendOk(a, b, "FRIEND");
+        assertEquals(1, count("friendship"));
+        assertEquals(0, count("friend_request"));
+    }
+
     @Test
     void removingOrBlockingDoesNotClearADecline() throws Exception {
         User a = user("Alice Caller");

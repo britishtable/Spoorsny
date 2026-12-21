@@ -90,8 +90,8 @@ public class FriendService {
         if (asked.isEmpty()) {
             throw notFound();
         }
-        // A repeat is answered first, before the block, hidden and searchable checks: a person who blocked
-        // or declined me must look the same, and going unsearchable later gives nothing away.
+        // A waiting repeat is answered first, before the block, hidden and searchable checks: a person who
+        // blocked or declined me must look the same, and going unsearchable later gives nothing away.
         Instant now = clock.instant();
         record Mine(boolean cancelled, OffsetDateTime declinedAt) {}
         Optional<Mine> mine = jdbc.query(
@@ -101,17 +101,15 @@ public class FriendService {
         if (mine.isPresent() && !mine.get().cancelled()) {
             return asked.get();
         }
-        // Only a declined request is ever kept after a cancel; an undeclined one is deleted.
+        // A cancelled request (only a declined one is ever kept) never answers early: asking again takes the
+        // fresh path in full, so a decline answers exactly as no answer would. Only at the very end does a
+        // recent decline come back quietly in place of a new request; an older one is forgotten now.
+        boolean revive = false;
         if (mine.isPresent()) {
-            if (mine.get().declinedAt().toInstant().isAfter(now.minus(DECLINE_MEMORY))) {
-                // Asking again soon after a cancelled decline brings the same quiet request back: the other
-                // person sees nothing new, and the sender sees what a fresh request would show.
-                checkWaitingCap(me);
-                jdbc.update("update friend_request set cancelled_at = null, created_at = ? where from_user = ? and to_user = ?",
-                        at(now), me, target);
-                return asked.get();
+            revive = mine.get().declinedAt().toInstant().isAfter(now.minus(DECLINE_MEMORY));
+            if (!revive) {
+                jdbc.update("delete from friend_request where from_user = ? and to_user = ?", me, target);
             }
-            jdbc.update("delete from friend_request where from_user = ? and to_user = ?", me, target);
         }
         if (relations.blockedEitherWay(me, target) || people.person(me, target).isEmpty()) {
             throw notFound();
@@ -130,12 +128,19 @@ public class FriendService {
             return sent(person(me, target));
         }
         if (theyAskedMe) {
+            // befriend deletes every request between the pair, the cancelled one included.
             relations.befriend(me, target);
             return person(me, target);
         }
         checkWaitingCap(me);
-        jdbc.update("insert into friend_request (id, from_user, to_user, created_at) values (?, ?, ?, ?)",
-                UUID.randomUUID(), me, target, at(now));
+        if (revive) {
+            // The other person declined this lately: it comes back as it was, declined, and they see nothing new.
+            jdbc.update("update friend_request set cancelled_at = null, created_at = ? where from_user = ? and to_user = ?",
+                    at(now), me, target);
+        } else {
+            jdbc.update("insert into friend_request (id, from_user, to_user, created_at) values (?, ?, ?, ?)",
+                    UUID.randomUUID(), me, target, at(now));
+        }
         return sent(person(me, target));
     }
 
