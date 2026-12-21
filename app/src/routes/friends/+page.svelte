@@ -7,12 +7,14 @@
   import { base } from '$app/paths';
   import { friendsIntroSeen, loadAccountSettings, session } from '$lib/account/session';
   import {
-    acceptRequest, cancelRequest, declineRequest, friendsOffline, FriendsError, overview, refreshFriends, removeFriend, searchPeople, sendRequest,
+    acceptRequest, blockPerson, cancelRequest, declineRequest, friendsOffline, FriendsError, overview, refreshFriends, removeFriend, searchPeople, sendRequest,
     type Person, type Relation
   } from '$lib/friends/friends';
   import InviteCard from '$lib/components/InviteCard.svelte';
   import FriendsIntro from '$lib/components/FriendsIntro.svelte';
+  import PersonMenu from '$lib/components/PersonMenu.svelte';
   import PersonRow from '$lib/components/PersonRow.svelte';
+  import ReportDialog from '$lib/components/ReportDialog.svelte';
 
   const SEARCH_DELAY_MS = 300;
   const SEARCH_MIN = 3;
@@ -79,40 +81,51 @@
 
   let friends = $derived([...($overview?.friends ?? [])].sort((a, b) => a.displayName.localeCompare(b.displayName)));
 
-  // The "…" menu on a friend, and the question asked before one is removed.
-  let menuFor = $state<string | null>(null);
-  let confirming = $state<Person | null>(null);
-  async function toggleMenu(p: Person, e: MouseEvent) {
-    if (menuFor === p.id) { menuFor = null; return; }
-    menuFor = p.id;
-    confirming = null;
-    const wrap = (e.currentTarget as HTMLElement).closest('.menu-wrap');
+  // The question asked before a friend is removed or someone is blocked. `where` is the list it was asked in.
+  let confirming = $state<{ kind: 'remove' | 'block'; person: Person; where: string } | null>(null);
+  const asking = (kind: 'remove' | 'block', person: Person, where: string) => () => {
+    confirming = { kind, person, where };
+  };
+
+  // The report dialog; when it closes, focus goes back to the "…" button that opened it.
+  let reporting = $state<{ person: Person; opener: HTMLElement } | null>(null);
+  async function closeReport() {
+    const opener = reporting?.opener;
+    reporting = null;
     await tick();
-    wrap?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    if (opener?.isConnected) opener.focus();
   }
-  function closeMenu(refocus: boolean) {
-    const trigger = document.querySelector<HTMLElement>(`[data-menu-for="${menuFor}"]`);
-    menuFor = null;
-    if (refocus) trigger?.focus();
-  }
-  function menuKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') { e.stopPropagation(); closeMenu(true); return; }
-    const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="menuitem"]')];
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    if (e.key === 'ArrowDown') { e.preventDefault(); items[(at + 1) % items.length]?.focus(); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); items[(at - 1 + items.length) % items.length]?.focus(); }
-  }
-  function outside(e: MouseEvent) {
-    if (menuFor && !(e.target as HTMLElement).closest('.menu-wrap')) menuFor = null;
-  }
-  function askRemove(p: Person) {
-    menuFor = null;
-    confirming = p;
+  /** A blocked person is on no list on this page. */
+  function forget(p: Person) {
+    if (results) results = results.filter((x) => x.id !== p.id);
   }
 </script>
 
 <svelte:head><title>Friends · Spoorsny</title></svelte:head>
-<svelte:window onclick={outside} />
+
+{#snippet menu(p: Person, where: string, removable: boolean)}
+  <PersonMenu person={p} onremove={removable ? asking('remove', p, where) : undefined} onblock={asking('block', p, where)}
+    onreport={(opener) => (reporting = { person: p, opener })} />
+{/snippet}
+
+{#snippet confirm(p: Person, where: string)}
+  {#if confirming?.person.id === p.id && confirming.where === where}
+    {@const block = confirming.kind === 'block'}
+    <div class="confirm" role="group" aria-label="{block ? 'Block' : 'Remove'} {p.displayName}">
+      <p>{block
+        ? `Block ${p.displayName}? You'll stop being friends, and neither of you will see the other on Spoorsny. They won't be told.`
+        : `Remove ${p.displayName} from your friends? They won't be told.`}</p>
+      <div class="pair">
+        <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (confirming = null)}>Cancel</button>
+        <button type="button" class="ks-btn ks-btn-small ks-btn-danger" disabled={busy}
+          onclick={() => void act(async () => {
+            if (block) { await blockPerson(p.id); forget(p); } else await removeFriend(p.id);
+            confirming = null;
+          })}>{block ? 'Block' : 'Remove'}</button>
+      </div>
+    </div>
+  {/if}
+{/snippet}
 
 <div class="ks-page">
   <h1>Friends</h1>
@@ -135,7 +148,9 @@
               <PersonRow person={r.person}>
                 <button type="button" class="ks-btn ks-btn-small ks-btn-primary" disabled={busy} onclick={() => void act(() => acceptRequest(r.id))}>Accept</button>
                 <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" disabled={busy} onclick={() => void act(() => declineRequest(r.id))}>Decline</button>
+                {@render menu(r.person, 'requests', false)}
               </PersonRow>
+              {@render confirm(r.person, 'requests')}
             </li>
           {/each}
         </ul>
@@ -164,7 +179,9 @@
                 {:else}
                   <span class="ks-muted">Friends</span>
                 {/if}
+                {@render menu(p, 'results', false)}
               </PersonRow>
+              {@render confirm(p, 'results')}
             </li>
           {/each}
         </ul>
@@ -181,27 +198,9 @@
             {#each friends as p (p.id)}
               <li>
                 <PersonRow person={p}>
-                  <div class="menu-wrap">
-                    <button type="button" class="ks-btn ks-btn-small ks-btn-quiet more" data-menu-for={p.id} aria-label="More about {p.displayName}"
-                      aria-haspopup="menu" aria-expanded={menuFor === p.id} onclick={(e) => void toggleMenu(p, e)}>…</button>
-                    {#if menuFor === p.id}
-                      <!-- Task 10 adds Block and Report here. -->
-                      <div class="menu" role="menu" tabindex="-1" aria-label="About {p.displayName}" onkeydown={menuKey}>
-                        <button type="button" role="menuitem" onclick={() => askRemove(p)}>Remove friend</button>
-                      </div>
-                    {/if}
-                  </div>
+                  {@render menu(p, 'friends', true)}
                 </PersonRow>
-                {#if confirming?.id === p.id}
-                  <div class="confirm" role="group" aria-label="Remove {p.displayName}">
-                    <p>Remove {p.displayName} from your friends? They won't be told.</p>
-                    <div class="pair">
-                      <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (confirming = null)}>Cancel</button>
-                      <button type="button" class="ks-btn ks-btn-small ks-btn-danger" disabled={busy}
-                        onclick={() => void act(async () => { await removeFriend(p.id); confirming = null; })}>Remove</button>
-                    </div>
-                  </div>
-                {/if}
+                {@render confirm(p, 'friends')}
               </li>
             {/each}
           </ul>
@@ -228,6 +227,11 @@
   {/if}
 </div>
 
+{#if reporting}
+  <ReportDialog target={{ type: 'USER', id: reporting.person.id, label: reporting.person.displayName }} blockUserId={reporting.person.id}
+    onclose={() => void closeReport()} onsent={({ blocked }) => { if (blocked && reporting) forget(reporting.person); }} />
+{/if}
+
 <style>
   ul { margin: 0; }
   .signin { margin: 0.5rem 0; }
@@ -236,18 +240,6 @@
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
   .results { margin-top: 0.75rem; }
   li { position: relative; }
-  .menu-wrap { position: relative; }
-  .more { min-width: 44px; font-size: 1.1rem; font-weight: 700; }
-  .menu {
-    position: absolute; top: 100%; right: 0; z-index: 2; min-width: 11rem; margin-top: 0.25rem; padding: 0.35rem;
-    display: flex; flex-direction: column; background: var(--ks-surface); color: var(--ks-ink);
-    border-radius: var(--ks-radius-pop); box-shadow: var(--ks-shadow-pop);
-  }
-  .menu button {
-    min-height: 44px; padding: 0 0.8rem; border: 0; border-radius: var(--ks-radius-row); background: none;
-    color: inherit; font: inherit; font-size: 0.92rem; text-align: left;
-  }
-  .menu button:hover, .menu button:focus-visible { background: var(--ks-chip); }
   .confirm { margin-top: 0.6rem; }
   .confirm p { margin: 0 0 0.6rem; line-height: 1.4; }
   .pair { display: flex; gap: 0.6rem; justify-content: flex-end; }

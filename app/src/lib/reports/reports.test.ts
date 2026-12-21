@@ -26,7 +26,7 @@ function storageWith(s: StoredSession | null): TokenStorage {
 }
 const signedIn = (token = 'tok-a'): StoredSession => ({
 	accessToken: token, accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r-a',
-	user: { id: 'user-a', displayName: 'Anele', initials: 'A' }
+	user: { id: 'user-a', displayName: 'Anele', initials: 'A', role: 'USER' as const }
 });
 
 const pub = (id: string, over: Partial<PublicReport> = {}): PublicReport => ({

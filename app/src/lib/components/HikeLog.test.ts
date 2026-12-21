@@ -163,7 +163,7 @@ describe('HikeLog', () => {
   });
 
   it('signed in: a pending hike shows Not synced yet', async () => {
-    const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
+    const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
     const s = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user };
     configureSession({ storage: { load: () => s, save: () => {}, clear: () => {} }, baseUrl: 'http://srv' });
     restoreSession();
@@ -331,7 +331,7 @@ describe('HikeLog', () => {
   });
 
   it('a pending review shares the hike pending line (signed in: Not synced yet)', async () => {
-    const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
+    const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
     const sess = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user };
     configureSession({ storage: { load: () => sess, save: () => {}, clear: () => {} }, baseUrl: 'http://srv' });
     restoreSession();
@@ -360,7 +360,7 @@ describe('HikeLog', () => {
 
   describe('reporting', () => {
     const signIn = () => {
-      const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
+      const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
       const sess = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user };
       configureSession({ storage: { load: () => sess, save: () => {}, clear: () => {} }, baseUrl: 'http://srv' });
       restoreSession();
@@ -403,7 +403,7 @@ describe('HikeLog', () => {
 });
 
 describe('HikeLog: Still there?', () => {
-  const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
+  const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
   const pub = (id: string, over: Partial<PublicReport> = {}): PublicReport => ({
     id, category: 'OBSTRUCTION', note: 'tree across the path', observedAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
     lastConfirmedAt: null, expiresAt: null, clearedAt: null, position: null, displayName: 'Bongi', unverified: false, ...over

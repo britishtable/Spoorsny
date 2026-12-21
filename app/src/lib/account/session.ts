@@ -5,7 +5,8 @@ import { viewer, newHikeVisibility } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import type { Visibility } from '$lib/data/types';
 
-export interface SessionUser { id: string; displayName: string; initials: string }
+/** `role` only chooses what to show: the server decides what an admin may do. */
+export interface SessionUser { id: string; displayName: string; initials: string; role: 'USER' | 'ADMIN' }
 export interface StoredSession {
 	accessToken: string;
 	accessExpiresAt: string;
@@ -146,8 +147,15 @@ export function keepSessionIn(s: TokenStorage): void {
 	storage = s;
 }
 
+const roleOf = (r: unknown): 'USER' | 'ADMIN' => (r === 'ADMIN' ? 'ADMIN' : 'USER');
+
+/** A session stored before roles existed has none: it is a USER. */
+function withRole(s: StoredSession | null): StoredSession | null {
+	return s ? { ...s, user: { ...s.user, role: roleOf(s.user.role) } } : null;
+}
+
 export function restoreSession(): void {
-	setCurrent(guard(() => storage.load()));
+	setCurrent(withRole(guard(() => storage.load())));
 }
 
 /** Client for the public auth endpoints (never sends Authorization). */
@@ -177,7 +185,7 @@ async function establish(
 			accessToken: tokens.data.accessToken,
 			accessExpiresAt: tokens.data.accessExpiresAt,
 			refreshToken: tokens.data.refreshToken,
-			user: { id: me.data.id, displayName: me.data.displayName, initials: me.data.initials }
+			user: { id: me.data.id, displayName: me.data.displayName, initials: me.data.initials, role: roleOf(me.data.role) }
 		});
 		learnVisibility(me.data.id, me.data.defaultHikeVisibility);
 		learnFriendsSettings(me.data.id, me.data);
@@ -255,6 +263,8 @@ export async function loadAccountSettings(): Promise<void> {
 	try {
 		const res = await c.GET('/api/v1/me');
 		if (res.data && current?.user.id === id) {
+			const role = roleOf(res.data.role);
+			if (current.user.role !== role) adopt({ ...current, user: { ...current.user, role } });
 			learnVisibility(id, res.data.defaultHikeVisibility);
 			learnFriendsSettings(id, res.data);
 		}
@@ -322,7 +332,7 @@ async function refreshOnce(adoptedAlready: boolean): Promise<void> {
 	// Another tab may have rotated the token a moment ago; the server answers a reused token with a bare 401.
 	const stored = guard(() => storage.load());
 	if (!adoptedAlready && stored && stored.refreshToken !== s.refreshToken) {
-		setCurrent(stored);
+		setCurrent(withRole(stored));
 		if (nearExpiry(stored)) await refreshOnce(true);
 		return;
 	}

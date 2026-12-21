@@ -4,7 +4,7 @@ import type { StoredSession, TokenStorage } from './session';
 
 const one: StoredSession = {
 	accessToken: 'a1', accessExpiresAt: '2030-01-01T00:00:00Z', refreshToken: 'r1',
-	user: { id: 'u1', displayName: 'Thandi', initials: 'T' }
+	user: { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const }
 };
 const two: StoredSession = { ...one, accessToken: 'a2', refreshToken: 'r2' };
 

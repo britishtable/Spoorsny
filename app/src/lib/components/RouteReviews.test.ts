@@ -1,7 +1,9 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { describe, it, expect, afterEach } from 'vitest';
 import RouteReviews from './RouteReviews.svelte';
-import { configureSession } from '../account/session';
+import { configureSession, restoreSession } from '../account/session';
+import 'fake-indexeddb/auto';
+import { replaceAll } from '../journal/store';
 import type { PublicReview } from '../reviews/reviews';
 
 afterEach(() => configureSession());
@@ -68,5 +70,55 @@ describe('RouteReviews', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }));
     expect(screen.getByText('Walker 7')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Show/ })).toBeNull();
+  });
+
+  describe('Report', () => {
+    const empty2 = { difficulty: null, enjoyment: null, safety: null, navigation: null, water: null };
+    let posted: unknown[];
+    function signedIn(reviews: PublicReview[]) {
+      posted = [];
+      const saved = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user: { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const } };
+      const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const req = input instanceof Request ? input : new Request(input, init);
+        if (req.method === 'POST') { posted.push(await req.json()); return new Response(null, { status: 204 }); }
+        return new Response(JSON.stringify({ graded: false, people: reviews.length, summary: empty2, reviews }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }) as typeof fetch;
+      configureSession({ baseUrl: 'https://api.test', storage: { load: () => saved, save: () => {}, clear: () => {} }, fetch: f });
+      restoreSession();
+    }
+    const own = { id: 'review-2', routeId: 'r1', owner: 'u1', title: '', description: '', hideEnds: false, trackId: null, date: null, notes: '', visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null, updatedAt: '2026-01-01T00:00:00.000Z', deleted: false, pending: false } as const;
+
+    it('is not offered when signed out', async () => {
+      ok({ graded: false, people: 1, summary: empty2, reviews: [rev(1)] });
+      render(RouteReviews, { routeId: 'r1' });
+      await screen.findByText('Walker 1');
+      expect(screen.queryByRole('button', { name: /^Report/ })).toBeNull();
+    });
+
+    it('is offered on other people\'s reviews but not on your own', async () => {
+      await replaceAll({ hikes: [own], routeNotes: [] });
+      signedIn([rev(1), rev(2)]);
+      render(RouteReviews, { routeId: 'r1' });
+      await screen.findByText('Walker 1');
+      expect(screen.getByRole('button', { name: "Report Walker 1's review" })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: "Report Walker 2's review" })).toBeNull();
+      await replaceAll({ hikes: [], routeNotes: [] });
+    });
+
+    it('reporting a review sends it as a hike, with no block option, and the review leaves the list at once', async () => {
+      await replaceAll({ hikes: [], routeNotes: [] });
+      signedIn([rev(1), rev(2)]);
+      render(RouteReviews, { routeId: 'r1' });
+      await screen.findByText('Walker 1');
+      await fireEvent.click(screen.getByRole('button', { name: "Report Walker 1's review" }));
+      expect(screen.getByRole('heading', { name: "Report Walker 1's review" })).toBeTruthy();
+      expect(screen.queryByRole('checkbox')).toBeNull();
+      await fireEvent.click(screen.getByRole('radio', { name: 'Spam' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+      await waitFor(() => expect(screen.queryByText('Walker 1')).toBeNull());
+      expect(posted).toEqual([{ targetType: 'HIKE', targetId: 'review-1', reason: 'SPAM' }]);
+      expect(screen.getByText('Walker 2')).toBeTruthy();
+      expect(within(screen.getByRole('dialog')).getByText(/Thanks/)).toBeTruthy();
+    });
   });
 });

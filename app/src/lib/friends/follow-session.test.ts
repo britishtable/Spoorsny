@@ -4,7 +4,7 @@ import type { SessionUser } from '$lib/account/session';
 import type { Person } from './friends';
 import { followSessionForFriends } from './follow-session';
 
-const user = (id: string): SessionUser => ({ id, displayName: id, initials: id[0] });
+const user = (id: string): SessionUser => ({ id, displayName: id, initials: id[0], role: 'USER' });
 const sam: Person = { id: 'p1', displayName: 'Sam', initials: 'S', mutualFriends: 0, relation: 'FRIEND' };
 
 function setup(start: SessionUser | null, held: Person | null = null) {

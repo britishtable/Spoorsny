@@ -3,12 +3,12 @@ import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import { configureSession, restoreSession, signOut, type StoredSession, type TokenStorage } from '$lib/account/session';
 import {
-	overview, incomingCount, friendsOffline, refreshFriends, searchPeople, sendRequest, acceptRequest, declineRequest, cancelRequest, removeFriend,
+	overview, incomingCount, friendsOffline, refreshFriends, searchPeople, sendRequest, acceptRequest, declineRequest, cancelRequest, removeFriend, blockPerson, unblockPerson, loadBlocked, reportContent,
 	FriendsError, type Overview, type Person
 } from './friends';
 
 const BASE = 'http://srv';
-const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
+const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
 const stored = (u = user): StoredSession => ({ accessToken: 'a1', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r1', user: u });
 const storage = (initial: StoredSession | null): TokenStorage => {
 	let v = initial;
@@ -139,5 +139,51 @@ describe('friends', () => {
 		answer = empty;
 		await refreshFriends();
 		expect(get(incomingCount)).toBe(0);
+	});
+});
+
+describe('blocks and reports', () => {
+	it('blockPerson PUTs the block and brings the overview up to date', async () => {
+		let answer: Overview = { friends: [sam], incoming: [], outgoing: [] };
+		const { line } = signedIn((req) => {
+			const p = new URL(req.url).pathname;
+			if (p === '/api/v1/blocks/p1') { answer = empty; return new Response(null, { status: 204 }); }
+			return json(answer);
+		});
+		await refreshFriends();
+		await blockPerson('p1');
+		expect(line()).toContain('PUT /api/v1/blocks/p1');
+		expect(get(overview)).toEqual(empty);
+	});
+
+	it('unblockPerson DELETEs the block', async () => {
+		const { line } = signedIn(() => new Response(null, { status: 204 }));
+		await unblockPerson('p1');
+		expect(line()).toEqual(['DELETE /api/v1/blocks/p1']);
+	});
+
+	it('loadBlocked lists who is blocked', async () => {
+		signedIn(() => json([{ id: 'p1', displayName: 'Sam', initials: 'S' }]));
+		expect(await loadBlocked()).toEqual([{ id: 'p1', displayName: 'Sam', initials: 'S' }]);
+	});
+
+	it('reportContent sends the target, reason and note', async () => {
+		const { calls } = signedIn(() => new Response(null, { status: 204 }));
+		await reportContent({ type: 'HIKE', id: 'h1', label: "Sam's review" }, 'SPAM', 'buy now');
+		expect(new URL(calls[0].url).pathname).toBe('/api/v1/content-reports');
+		expect(await calls[0].json()).toEqual({ targetType: 'HIKE', targetId: 'h1', reason: 'SPAM', note: 'buy now' });
+	});
+
+	it('reportContent leaves out an empty note', async () => {
+		const { calls } = signedIn(() => new Response(null, { status: 204 }));
+		await reportContent({ type: 'USER', id: 'p1', label: 'Sam' }, 'ABUSE', '  ');
+		expect(await calls[0].json()).toEqual({ targetType: 'USER', targetId: 'p1', reason: 'ABUSE' });
+	});
+
+	it('a refusal comes back as the server sentence, and no signal as the no-signal sentence', async () => {
+		signedIn(() => json({ detail: "You've sent a lot of reports today. Try again tomorrow." }, 429));
+		await expect(reportContent({ type: 'USER', id: 'p1', label: 'Sam' }, 'SPAM', '')).rejects.toThrow("You've sent a lot of reports today. Try again tomorrow.");
+		signedIn(() => { throw new TypeError('offline'); });
+		await expect(blockPerson('p1')).rejects.toThrow("Can't reach Spoorsny right now. Check your signal and try again.");
 	});
 });

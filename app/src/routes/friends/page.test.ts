@@ -6,7 +6,7 @@ import type { Overview, Person } from '$lib/friends/friends';
 
 import Page from './+page.svelte';
 
-const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
+const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const person = (id: string, displayName: string, relation: Person['relation'], mutualFriends = 0): Person =>
@@ -19,6 +19,7 @@ interface Server {
 	online: boolean;
 	searches: string[];
 	calls: string[];
+	posted: unknown[];
 }
 let server: Server;
 
@@ -38,6 +39,14 @@ function signIn() {
 		if (p === '/api/v1/friends/invites' && req.method === 'POST') return json({ token: 'T'.repeat(43), expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() });
 		if (p === '/api/v1/friends') return json(server.overview);
 		if (p === '/api/v1/people/search') { server.searches.push(url.searchParams.get('q') ?? ''); return json(server.search); }
+		const block = p.match(/^\/api\/v1\/blocks\/([^/]+)$/);
+		if (block && req.method === 'PUT') {
+			const gone = (x: Person) => x.id !== block[1];
+			server.overview = { friends: server.overview.friends.filter(gone), incoming: server.overview.incoming.filter((x) => gone(x.person)), outgoing: server.overview.outgoing.filter((x) => gone(x.person)) };
+			server.search = server.search.filter(gone);
+			return new Response(null, { status: 204 });
+		}
+		if (p === '/api/v1/content-reports') { server.posted.push(await req.json()); return new Response(null, { status: 204 }); }
 		const accept = p.match(/^\/api\/v1\/friends\/requests\/([^/]+)\/accept$/);
 		if (accept) {
 			const r = server.overview.incoming.find((x) => x.id === accept[1])!;
@@ -72,7 +81,7 @@ beforeEach(() => {
 	server = {
 		overview: { friends: [], incoming: [], outgoing: [] },
 		me: { searchable: false, friendsIntroSeen: true },
-		search: [], online: true, searches: [], calls: []
+		search: [], online: true, searches: [], calls: [], posted: []
 	};
 });
 afterEach(() => { vi.useRealTimers(); configureSession({ baseUrl: null }); });
@@ -259,5 +268,129 @@ describe('Friends page', () => {
 		server.online = true;
 		await refreshFriends();
 		await waitFor(() => expect(screen.queryByText('Showing what we last knew. Friends need signal.')).toBeNull());
+	});
+});
+
+describe('Friends page: block and report', () => {
+	const blockQuestion = "Block Sam? You'll stop being friends, and neither of you will see the other on Spoorsny. They won't be told.";
+
+	async function openMenu(name: string, item: string) {
+		await fireEvent.click(await screen.findByRole('button', { name: `More about ${name}` }));
+		await fireEvent.click(screen.getByRole('menuitem', { name: item }));
+	}
+
+	it('every kind of person row has Block and Report in its menu', async () => {
+		signIn();
+		server.overview = {
+			friends: [person('p1', 'Sam', 'FRIEND')],
+			incoming: [request('r1', person('p3', 'Zola', 'REQUEST_RECEIVED'))],
+			outgoing: []
+		};
+		server.search = [person('p5', 'Pat None', 'NONE')];
+		render(Page);
+		await screen.findByRole('searchbox');
+		await typeSearch('pat');
+		for (const name of ['Sam', 'Zola', 'Pat None']) {
+			await fireEvent.click(await screen.findByRole('button', { name: `More about ${name}` }));
+			expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(name === 'Sam' ? ['Remove friend', 'Block', 'Report'] : ['Block', 'Report']);
+			await fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+		}
+	});
+
+	it('Block asks first, and then the person is gone from every list', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		await openMenu('Sam', 'Block');
+		const ask = screen.getByRole('group', { name: 'Block Sam' });
+		expect(within(ask).getByText(blockQuestion)).toBeTruthy();
+		expect(server.calls.filter((c) => c.startsWith('PUT'))).toEqual([]);
+		await fireEvent.click(within(ask).getByRole('button', { name: 'Block' }));
+		await waitFor(() => expect(screen.getByText('No friends yet.')).toBeTruthy());
+		expect(server.calls).toContain('PUT /api/v1/blocks/p1');
+		expect(screen.queryByText('Sam')).toBeNull();
+	});
+
+	it('Cancel leaves the person as they were', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		await openMenu('Sam', 'Block');
+		await fireEvent.click(within(screen.getByRole('group', { name: 'Block Sam' })).getByRole('button', { name: 'Cancel' }));
+		expect(screen.queryByRole('group', { name: 'Block Sam' })).toBeNull();
+		expect(screen.getByText('Sam')).toBeTruthy();
+		expect(server.calls.filter((c) => c.startsWith('PUT'))).toEqual([]);
+	});
+
+	it('blocking someone who asked to be your friend removes the request', async () => {
+		signIn();
+		server.overview = { friends: [], incoming: [request('r1', person('p3', 'Sam', 'REQUEST_RECEIVED'))], outgoing: [] };
+		render(Page);
+		await openMenu('Sam', 'Block');
+		await fireEvent.click(within(screen.getByRole('group', { name: 'Block Sam' })).getByRole('button', { name: 'Block' }));
+		await waitFor(() => expect(screen.queryByRole('heading', { name: 'Requests' })).toBeNull());
+		expect(screen.queryByText('Sam')).toBeNull();
+	});
+
+	it('blocking a search result takes them out of the results', async () => {
+		signIn();
+		server.search = [person('p1', 'Sam', 'NONE'), person('p2', 'Samira', 'NONE')];
+		render(Page);
+		await screen.findByRole('searchbox');
+		await typeSearch('sam');
+		await openMenu('Sam', 'Block');
+		await fireEvent.click(within(screen.getByRole('group', { name: 'Block Sam' })).getByRole('button', { name: 'Block' }));
+		await waitFor(() => expect(screen.queryByText('Sam')).toBeNull());
+		expect(screen.getByText('Samira')).toBeTruthy();
+	});
+
+	it('a refused block says why and leaves the person where they were', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		await openMenu('Sam', 'Block');
+		server.online = false;
+		await fireEvent.click(within(screen.getByRole('group', { name: 'Block Sam' })).getByRole('button', { name: 'Block' }));
+		expect((await screen.findByRole('alert')).textContent).toBe("Can't reach Spoorsny right now. Check your signal and try again.");
+		expect(screen.getByText('Sam')).toBeTruthy();
+	});
+
+	it('Report opens the dialog with the person\u2019s name, offering to block them too', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		await openMenu('Sam', 'Report');
+		expect(await screen.findByRole('heading', { name: 'Report Sam' })).toBeTruthy();
+		expect(screen.getByRole('checkbox', { name: 'Also block this person' })).toBeTruthy();
+		await fireEvent.click(screen.getByRole('radio', { name: 'Abuse or harassment' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+		await screen.findByText("Thanks. We'll look at this. They won't be told who reported it.");
+		expect(server.posted).toEqual([{ targetType: 'USER', targetId: 'p1', reason: 'ABUSE' }]);
+		expect(screen.getByText('Sam')).toBeTruthy();
+	});
+
+	it('reporting and blocking together takes them off the page', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		await openMenu('Sam', 'Report');
+		await fireEvent.click(await screen.findByRole('checkbox', { name: 'Also block this person' }));
+		await fireEvent.click(screen.getByRole('radio', { name: 'Spam' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+		await screen.findByText(/Thanks/);
+		await waitFor(() => expect(server.calls).toContain('PUT /api/v1/blocks/p1'));
+		await fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+		await waitFor(() => expect(screen.queryByText('Sam')).toBeNull());
+	});
+
+	it('closing the dialog puts focus back on the control that opened it', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		await openMenu('Sam', 'Report');
+		await screen.findByRole('heading', { name: 'Report Sam' });
+		await fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'More about Sam' }));
 	});
 });

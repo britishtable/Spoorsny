@@ -12,7 +12,7 @@ let redeemed: string[];
 function signIn() {
 	const saved: StoredSession = {
 		accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
-		user: { id: 'u1', displayName: 'Thandi', initials: 'T' }
+		user: { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const }
 	};
 	const storage: TokenStorage = { load: () => saved, save: () => {}, clear: () => {} };
 	const f = (async (input: RequestInfo | URL, init?: RequestInit) => {

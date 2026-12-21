@@ -201,7 +201,7 @@ describe('MapToolbar friends row', () => {
   async function load(body: unknown) {
     const { configureSession, restoreSession } = await import('$lib/account/session');
     const { refreshFriends } = await import('$lib/friends/friends');
-    const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
+    const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
     const saved = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user };
     configureSession({ storage: { load: () => saved, save: () => {}, clear: () => {} }, baseUrl: 'http://srv',
       fetch: (async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch });

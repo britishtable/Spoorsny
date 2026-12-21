@@ -9,7 +9,7 @@ import { viewer, hikes, replaceAll, logHike } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 
 const BASE = 'http://srv';
-const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
+const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
 const later = (ms: number) => new Date(Date.now() + ms).toISOString();
 
 function memoryStorage(initial: StoredSession | null = null): TokenStorage & { value: StoredSession | null } {
@@ -374,7 +374,7 @@ describe('who new hikes are shared with', () => {
 		configureSession({ storage: memoryStorage(stored()), fetch: (async () => { throw new TypeError('x'); }) as typeof fetch, baseUrl: BASE });
 		restoreSession();
 		await vi.waitFor(() => expect(get(defaultHikeVisibility)).toBe('PRIVATE'));
-		const other = { id: 'u2', displayName: 'Bongi', initials: 'B' };
+		const other = { id: 'u2', displayName: 'Bongi', initials: 'B', role: 'USER' as const };
 		configureSession({ storage: memoryStorage(stored({ user: other })), fetch: (async () => { throw new TypeError('x'); }) as typeof fetch, baseUrl: BASE });
 		restoreSession();
 		await new Promise((r) => setTimeout(r, 20));
@@ -448,5 +448,35 @@ describe('friends settings', () => {
 		restoreSession();
 		await expect(markFriendsIntroSeen()).rejects.toThrow(/Can't reach Spoorsny/);
 		expect(get(friendsIntroSeen)).toBeNull();
+	});
+});
+
+describe('role', () => {
+	const me = (role: string) => json({ ...user, role, defaultHikeVisibility: 'FRIENDS', searchable: false, friendsIntroSeen: true });
+
+	it('a stored session with no role is a USER', () => {
+		const { role: _unused, ...noRole } = user;
+		void _unused;
+		configureSession({ storage: memoryStorage(stored({ user: noRole as unknown as StoredSession['user'] })), baseUrl: BASE });
+		restoreSession();
+		expect(get(session)?.role).toBe('USER');
+	});
+
+	it('signing in takes the role from /me', async () => {
+		const { f } = fakeFetch((r) => new URL(r.url).pathname === '/api/v1/auth/login' ? json(pair(1)) : me('ADMIN'));
+		configureSession({ storage: memoryStorage(), fetch: f, baseUrl: BASE });
+		await signIn('t@example.com', 'secret-password');
+		expect(get(session)?.role).toBe('ADMIN');
+	});
+
+	it('loading the account settings refreshes the role, and keeps it for next time', async () => {
+		const st = memoryStorage(stored());
+		const { f } = fakeFetch(() => me('ADMIN'));
+		configureSession({ storage: st, fetch: f, baseUrl: BASE });
+		restoreSession();
+		expect(get(session)?.role).toBe('USER');
+		await loadAccountSettings();
+		expect(get(session)?.role).toBe('ADMIN');
+		expect(st.value?.user.role).toBe('ADMIN');
 	});
 });

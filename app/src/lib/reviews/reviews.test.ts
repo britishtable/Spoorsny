@@ -59,7 +59,7 @@ describe('fetchRouteReviews', () => {
     }) as typeof fetch;
     let stored: import('../account/session').StoredSession | null = {
       accessToken: 'expired', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
-      user: { id: 'u', displayName: 'U', initials: 'U' }
+      user: { id: 'u', displayName: 'U', initials: 'U', role: 'USER' as const }
     };
     configureSession({
       baseUrl: 'https://api.test', fetch: f,

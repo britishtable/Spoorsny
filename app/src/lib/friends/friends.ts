@@ -11,8 +11,11 @@ const FALLBACK_MESSAGE = 'Something went wrong. Try again.';
 
 /** An error whose message is ready to show. */
 export class FriendsError extends Error {
-	constructor(message: string) {
+	/** The HTTP status, when the server answered. */
+	status?: number;
+	constructor(message: string, status?: number) {
 		super(message);
+		this.status = status;
 		this.name = 'FriendsError';
 	}
 }
@@ -68,7 +71,7 @@ export async function ask(call: (c: NonNullable<ReturnType<typeof api>>) => Prom
 	} catch {
 		throw new FriendsError(NETWORK_MESSAGE);
 	}
-	if (!res.response.ok) throw new FriendsError(detailOf(res.error));
+	if (!res.response.ok) throw new FriendsError(detailOf(res.error), res.response.status);
 	return res.data;
 }
 
@@ -104,4 +107,39 @@ export async function cancelRequest(id: string): Promise<void> {
 
 export async function removeFriend(userId: string): Promise<void> {
 	await write((c) => c.DELETE('/api/v1/friends/{userId}', { params: { path: { userId } } }));
+}
+
+export type ReportReason = 'SPAM' | 'ABUSE' | 'PHOTO' | 'LOCATION' | 'OTHER';
+/** What is being reported: a person, or one hike's review. `label` is how the dialog names it. */
+export interface ReportTarget { type: 'USER' | 'HIKE'; id: string; label: string }
+export interface BlockedPerson { id: string; displayName: string; initials: string }
+
+/** The reasons, in the words the report dialog and the admin page both use. */
+export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
+	{ value: 'SPAM', label: 'Spam' },
+	{ value: 'ABUSE', label: 'Abuse or harassment' },
+	{ value: 'PHOTO', label: 'Inappropriate photo' },
+	{ value: 'LOCATION', label: "Reveals someone's location" },
+	{ value: 'OTHER', label: 'Something else' }
+];
+
+/** Blocks someone: they stop being a friend, and neither sees the other. The overview is brought up to date. */
+export async function blockPerson(userId: string): Promise<void> {
+	await write((c) => c.PUT('/api/v1/blocks/{userId}', { params: { path: { userId } } }));
+}
+
+export async function unblockPerson(userId: string): Promise<void> {
+	await ask((c) => c.DELETE('/api/v1/blocks/{userId}', { params: { path: { userId } } }));
+}
+
+export async function loadBlocked(): Promise<BlockedPerson[]> {
+	return (await ask((c) => c.GET('/api/v1/blocks'))) as BlockedPerson[];
+}
+
+/** Tells the admins about a person or a review. The person reported is not told who reported them. */
+export async function reportContent(target: ReportTarget, reason: ReportReason, note: string): Promise<void> {
+	const text = note.trim();
+	await ask((c) => c.POST('/api/v1/content-reports', {
+		body: { targetType: target.type, targetId: target.id, reason, ...(text ? { note: text } : {}) }
+	}));
 }
