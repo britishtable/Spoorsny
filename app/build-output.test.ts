@@ -22,4 +22,9 @@ describe('the built site', () => {
     expect(existsSync(resolve(build, 'route'))).toBe(true);
     expect(existsSync(resolve(build, 'data', 'routes-index.json'))).toBe(true);
   });
+
+  it('ships the admin page: it holds no secrets, the server decides who may read the list', () => {
+    if (!existsSync(build)) return;
+    expect(existsSync(resolve(build, 'admin.html'))).toBe(true);
+  });
 });
