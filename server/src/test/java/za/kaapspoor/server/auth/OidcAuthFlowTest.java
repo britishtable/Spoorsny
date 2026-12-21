@@ -295,4 +295,41 @@ class OidcAuthFlowTest {
         assertThat(r.getResponse().getStatus()).isEqualTo(201);
         return me(r).get("id").asText();
     }
+
+    @Test
+    void claimingANeverVerifiedAccountDropsItsFriendsRequestsBlocksAndInviteLinks() throws Exception {
+        java.util.UUID sam = java.util.UUID.fromString(registerSam());
+        java.util.UUID mallory = java.util.UUID.randomUUID();
+        jdbc.update("insert into app_user (id, email, email_verified, display_name, created_at) values (?, 'm@example.com', true, 'M', now())",
+                mallory);
+        jdbc.update("update app_user set searchable = true where id = ?", sam);
+        jdbc.update("insert into friendship (user_a, user_b, created_at) values (least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now())",
+                sam, mallory, sam, mallory);
+        jdbc.update("insert into friend_request (id, from_user, to_user, created_at) values (?, ?, ?, now())",
+                java.util.UUID.randomUUID(), mallory, sam);
+        jdbc.update("insert into user_block (blocker, blocked, created_at) values (?, ?, now())", sam, mallory);
+        jdbc.update("insert into friend_invite (id, user_id, token_hash, expires_at, created_at)"
+                + " values (?, ?, ?, now() + interval '7 days', now())", java.util.UUID.randomUUID(), sam, new byte[] {1});
+
+        assertThat(oidc("GOOGLE", google("g-sam", "sam@example.com", true, "Sam G"), null).getResponse().getStatus())
+                .isEqualTo(200);
+
+        for (String sql : List.of(
+                "select count(*) from friendship where ? in (user_a, user_b)",
+                "select count(*) from friend_request where ? in (from_user, to_user)",
+                "select count(*) from user_block where blocker = ?",
+                "select count(*) from friend_invite where user_id = ?")) {
+            assertThat(jdbc.queryForObject(sql, Integer.class, sam)).as(sql).isZero();
+        }
+        assertThat(jdbc.queryForObject("select searchable from app_user where id = ?", Boolean.class, sam)).isFalse();
+    }
+
+    @Test
+    void providerAccountsCountAsVerified() throws Exception {
+        assertThat(me(oidc("GOOGLE", google("g-1", "thandi@example.com", true, "Thandi"), null)).get("verified").asBoolean())
+                .isTrue();
+        // Even one whose provider gave no proven email: the provider account itself is the proof.
+        assertThat(me(oidc("GOOGLE", google("g-2", "x@example.com", false, "X"), null)).get("verified").asBoolean())
+                .isTrue();
+    }
 }

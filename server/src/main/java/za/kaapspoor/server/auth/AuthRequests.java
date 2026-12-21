@@ -81,6 +81,14 @@ public final class AuthRequests {
         }
     }
 
+    public record EmailVerificationConfirm(@Schema(requiredMode = REQUIRED) @NotBlank String token) {
+
+        @Override
+        public String toString() {
+            return "EmailVerificationConfirm[<redacted>]";
+        }
+    }
+
     public record RefreshToken(@Schema(requiredMode = REQUIRED) @NotBlank String refreshToken) {
 
         @Override

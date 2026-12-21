@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,6 +61,7 @@ class PasswordResetApiTest {
     private JsonNode register(String email) throws Exception {
         MvcResult r = call("register", Map.of("email", email, "password", "the-old-password", "displayName", "Sam"));
         assertThat(r.getResponse().getStatus()).isEqualTo(201);
+        mailer.sent.clear(); // the verification email; these tests count reset emails
         return json.readTree(r.getResponse().getContentAsString());
     }
 
@@ -180,5 +182,71 @@ class PasswordResetApiTest {
         String token = mailedToken();
         String row = jdbc.queryForObject("select encode(token_hash, 'escape') from password_reset", String.class);
         assertThat(row).doesNotContain(token);
+    }
+
+    private UUID idOf(String email) {
+        return jdbc.queryForObject("select id from app_user where email = ?", UUID.class, email);
+    }
+
+    /** Someone else's verified account, and everything a pre-registering attacker would build around sam's. */
+    private UUID buildFriendsAround(UUID sam) {
+        UUID mallory = UUID.randomUUID();
+        UUID carol = UUID.randomUUID();
+        for (UUID id : new UUID[] {mallory, carol}) {
+            jdbc.update("insert into app_user (id, email, email_verified, display_name, created_at) values (?, ?, true, 'X', now())",
+                    id, id + "@example.com");
+        }
+        jdbc.update("update app_user set searchable = true where id = ?", sam);
+        jdbc.update("insert into friendship (user_a, user_b, created_at) values (least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now())",
+                sam, mallory, sam, mallory);
+        jdbc.update("insert into friend_request (id, from_user, to_user, created_at) values (?, ?, ?, now())",
+                UUID.randomUUID(), sam, carol);
+        jdbc.update("insert into friend_request (id, from_user, to_user, created_at) values (?, ?, ?, now())",
+                UUID.randomUUID(), carol, sam);
+        jdbc.update("insert into user_block (blocker, blocked, created_at) values (?, ?, now())", sam, carol);
+        jdbc.update("insert into friend_invite (id, user_id, token_hash, expires_at, created_at)"
+                + " values (?, ?, ?, now() + interval '7 days', now())", UUID.randomUUID(), sam, new byte[] {1, 2, 3});
+        // Carol's own invite link is hers, and stays.
+        jdbc.update("insert into friend_invite (id, user_id, token_hash, expires_at, created_at)"
+                + " values (?, ?, ?, now() + interval '7 days', now())", UUID.randomUUID(), carol, new byte[] {4, 5, 6});
+        return mallory;
+    }
+
+    private int count(String sql, UUID user) {
+        return jdbc.queryForObject(sql, Integer.class, user);
+    }
+
+    @Test
+    void resettingANeverVerifiedAccountDropsEverythingItsRegistrantBuilt() throws Exception {
+        register("sam@example.com");
+        UUID sam = idOf("sam@example.com");
+        buildFriendsAround(sam);
+
+        status("password-reset", Map.of("email", "sam@example.com"));
+        assertThat(status("password-reset/confirm", Map.of("token", mailedToken(), "password", "a-brand-new-password")))
+                .isEqualTo(204);
+
+        assertThat(count("select count(*) from friendship where ? in (user_a, user_b)", sam)).isZero();
+        assertThat(count("select count(*) from friend_request where ? in (from_user, to_user)", sam)).isZero();
+        assertThat(count("select count(*) from user_block where blocker = ?", sam)).isZero();
+        assertThat(count("select count(*) from friend_invite where user_id = ?", sam)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from friend_invite", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select searchable from app_user where id = ?", Boolean.class, sam)).isFalse();
+    }
+
+    @Test
+    void resettingAVerifiedAccountKeepsItsFriendsButEndsItsInviteLinks() throws Exception {
+        register("sam@example.com");
+        UUID sam = idOf("sam@example.com");
+        jdbc.update("update app_user set email_verified = true where id = ?", sam);
+        buildFriendsAround(sam);
+
+        status("password-reset", Map.of("email", "sam@example.com"));
+        status("password-reset/confirm", Map.of("token", mailedToken(), "password", "a-brand-new-password"));
+
+        assertThat(count("select count(*) from friendship where ? in (user_a, user_b)", sam)).isEqualTo(1);
+        assertThat(count("select count(*) from user_block where blocker = ?", sam)).isEqualTo(1);
+        assertThat(count("select count(*) from friend_invite where user_id = ?", sam)).isZero();
+        assertThat(jdbc.queryForObject("select searchable from app_user where id = ?", Boolean.class, sam)).isTrue();
     }
 }

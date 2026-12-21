@@ -16,6 +16,8 @@ import Page from './+page.svelte';
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
+let meExtra: Record<string, unknown> = {};
+
 function setup() {
 	let saved: StoredSession | null = null;
 	const storage: TokenStorage = { load: () => saved, save: (s) => { saved = s; }, clear: () => { saved = null; } };
@@ -40,13 +42,15 @@ function setup() {
 			return body.password === 'a-long-password' ? new Response(null, { status: 204 })
 				: json({ detail: "That password isn't right." }, 403);
 		}
-		return json({ id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' });
+		if (p === '/api/v1/me/email-verification') return new Response(null, { status: 204 });
+		return json({ id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER', ...meExtra });
 	}) as typeof fetch;
 	configureSession({ storage, fetch: f, baseUrl: 'http://srv' });
 	return { paths, deletions, resets };
 }
 
 beforeEach(async () => {
+	meExtra = {};
 	configMock.url = 'http://srv';
 	setClockForTests(null);
 	await replaceAll({ hikes: [], routeNotes: [] });
@@ -82,6 +86,25 @@ describe('account page', () => {
 		expect(screen.getByText('Your hikes stay on this device.')).toBeTruthy();
 		expect(screen.getByRole('status').textContent).toBe('All synced');
 		expect(screen.queryByText(/Last synced/)).toBeNull();
+	});
+
+	it('an unverified account is told what waits for the emailed link, and can ask for it again', async () => {
+		meExtra = { verified: false };
+		const { paths } = setup();
+		render(Page);
+		await signInOnPage();
+		expect((await screen.findByText(/confirm your email address/i)).textContent).toMatch(/friends, reviews and reports/i);
+		await fireEvent.click(screen.getByRole('button', { name: 'Send the link again' }));
+		await waitFor(() => expect(paths).toContain('/api/v1/me/email-verification'));
+		expect(await screen.findByText(/sent a new link/i)).toBeTruthy();
+	});
+
+	it('a verified account sees no verification note', async () => {
+		meExtra = { verified: true };
+		setup();
+		render(Page);
+		await signInOnPage();
+		expect(screen.queryByText(/confirm your email address/i)).toBeNull();
 	});
 
 	it('status line counts waiting hikes with correct plurals', async () => {

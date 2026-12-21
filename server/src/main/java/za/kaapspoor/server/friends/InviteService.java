@@ -18,6 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.friends.FriendDtos.Invite;
 import za.kaapspoor.server.friends.FriendDtos.Person;
 import za.kaapspoor.server.web.BadRequestException;
@@ -39,9 +40,12 @@ public class InviteService {
     private final Relations relations;
     private final PeopleSearchService people;
     private final Clock clock;
+    private final Verification verification;
     private final SecureRandom random = new SecureRandom();
 
-    InviteService(JdbcTemplate jdbc, Relations relations, PeopleSearchService people, Clock clock) {
+    InviteService(JdbcTemplate jdbc, Relations relations, PeopleSearchService people, Clock clock,
+            Verification verification) {
+        this.verification = verification;
         this.jdbc = jdbc;
         this.relations = relations;
         this.people = people;
@@ -50,6 +54,7 @@ public class InviteService {
 
     @Transactional
     public Invite create(UUID me) {
+        verification.require(me);
         relations.lockPair(me, me); // serialises one person's invites so the cap of five holds
         Instant now = clock.instant();
         jdbc.update("delete from friend_invite where user_id = ? and expires_at <= ?", me, at(now));
@@ -72,6 +77,7 @@ public class InviteService {
 
     @Transactional
     public Person redeem(UUID me, String token) {
+        verification.require(me);
         if (token == null || !SHAPE.matcher(token).matches()) {
             throw gone();
         }
@@ -94,10 +100,14 @@ public class InviteService {
                 FriendDtos.Relation.FRIEND);
     }
 
-    /** The owner of a live link whose account is neither deleted nor hidden, or null. */
+    /**
+     * The owner of a live link whose account is neither deleted nor hidden, and is verified (a link made before
+     * verification was required stops working until its owner verifies), or null.
+     */
     private UUID owner(String token) {
         List<UUID> owners = jdbc.queryForList("select i.user_id from friend_invite i join app_user u on u.id = i.user_id"
-                + " where i.token_hash = ? and i.expires_at > ? and u.deleted_at is null and u.hidden_at is null",
+                + " where i.token_hash = ? and i.expires_at > ? and u.deleted_at is null and u.hidden_at is null"
+                + " and " + Verification.sql("u"),
                 UUID.class, hash(token), at(clock.instant()));
         return owners.isEmpty() ? null : owners.get(0);
     }

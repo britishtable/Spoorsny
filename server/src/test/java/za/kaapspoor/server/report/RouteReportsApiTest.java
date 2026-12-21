@@ -57,6 +57,12 @@ class RouteReportsApiTest {
     }
 
     private String register(String name) throws Exception {
+        String token = registerUnverified(name);
+        jdbc.update("update app_user set email_verified = true where email = ?", "u" + users + "@example.com");
+        return token;
+    }
+
+    private String registerUnverified(String name) throws Exception {
         String body = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("email", "u" + (++users) + "@example.com",
@@ -171,6 +177,16 @@ class RouteReportsApiTest {
         assertEquals(2, l.size(), "no count or other field leaks");
         assertFalse(raw.contains("Alice Hiker"));
         assertFalse(raw.contains(id.toString()));
+    }
+
+    @Test
+    void anUnverifiedAccountsReportIsHeldUntilItIsVerified() throws Exception {
+        String eve = registerUnverified("Eve Hiker");
+        UUID id = file(eve, "OBSTRUCTION");
+        assertEquals(0, list().get("active").size());
+        assertTrue(mine(eve, "r").get(0).get("held").asBoolean());
+        jdbc.update("update app_user set email_verified = true where display_name = 'Eve Hiker'");
+        assertEquals(id.toString(), list().get("active").get(0).get("id").asText());
     }
 
     @Test

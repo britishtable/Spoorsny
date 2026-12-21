@@ -1,7 +1,7 @@
 <script lang="ts">
   import { apiBaseUrl } from '$lib/api/config';
   import { base } from '$app/paths';
-  import { session, signIn, register, signOut, deleteAccount, requestPasswordReset, SessionError } from '$lib/account/session';
+  import { session, verified, signIn, register, signOut, deleteAccount, requestPasswordReset, resendVerification, SessionError } from '$lib/account/session';
   import { syncState } from '$lib/sync/sync';
   import { now } from '$lib/journal/store';
 
@@ -80,6 +80,19 @@
     return parts.length ? parts.join('. ') : 'All synced';
   });
 
+  // Until the address is confirmed, the account keeps its own hikes but cannot reach other people.
+  let resent = $state(false);
+  let resendError = $state<string | null>(null);
+  async function resend() {
+    resendError = null;
+    try {
+      await resendVerification();
+      resent = true;
+    } catch (err) {
+      resendError = err instanceof SessionError ? err.message : 'Something went wrong. Try again.';
+    }
+  }
+
   async function leave() {
     error = null;
     mode = 'signin';
@@ -139,6 +152,14 @@
         <p class="ks-row-about">Your hikes stay on this device.</p>
       </div>
     </div>
+    {#if $verified === false}
+      <div class="verify">
+        <p class="note">Confirm your email address with the link we emailed you. Until then your hikes sync as usual, but friends, reviews and reports wait.</p>
+        {#if resent}<p class="hint" role="status">We've sent a new link. Check your spam folder if it doesn't arrive.</p>{/if}
+        {#if resendError}<p class="err" role="alert">{resendError}</p>{/if}
+        <button class="ks-btn ks-btn-wide" type="button" onclick={resend}>Send the link again</button>
+      </div>
+    {/if}
     {#if deleting}
       <form class="gone" onsubmit={confirmDelete} novalidate>
         <h2>Delete your account?</h2>
@@ -219,6 +240,7 @@
   .note { line-height: 1.45; }
   .out { margin-top: 1rem; }
   .gone { margin-top: 1.25rem; }
+  .verify { display: grid; gap: 0.6rem; margin-top: 1rem; padding: 0.8rem 1rem; border-radius: var(--ks-radius-card); background: var(--ks-page-raised); }
   .pick { display: flex; gap: 0.7rem; align-items: flex-start; font-weight: 600; }
   .pick input { width: 1.25rem; height: 1.25rem; margin: 0.15rem 0 0; flex: none; accent-color: var(--ks-accent-fill); }
   .pick .ks-row-about { display: block; font-weight: 400; }

@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import za.kaapspoor.server.account.DisplayNames;
+import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.friends.FriendDtos.Person;
 import za.kaapspoor.server.friends.FriendDtos.Relation;
 import za.kaapspoor.server.web.BadRequestException;
@@ -51,13 +52,16 @@ public class PeopleSearchService {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final SearchLimiter limiter;
+    private final Verification verification;
 
-    PeopleSearchService(NamedParameterJdbcTemplate jdbc, SearchLimiter limiter) {
+    PeopleSearchService(NamedParameterJdbcTemplate jdbc, SearchLimiter limiter, Verification verification) {
+        this.verification = verification;
         this.jdbc = jdbc;
         this.limiter = limiter;
     }
 
     public List<Person> search(UUID me, String raw) {
+        verification.require(me);
         String query = String.join(" ", raw.trim().split("\\s+"));
         if (query.codePoints().filter(c -> !Character.isWhitespace(c)).count() < MIN_CHARS) {
             throw new BadRequestException("Type at least 3 characters.");
@@ -65,8 +69,9 @@ public class PeopleSearchService {
         limiter.check(me);
         String escaped = query.toLowerCase(Locale.ROOT)
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return jdbc.query(SELECT + """
-                  and u.searchable
+        // An unverified account is never found: it may not belong to its address's owner yet.
+        return jdbc.query(SELECT + " and u.searchable and " + Verification.sql("u") + """
+
                   and (lower(unaccent(u.display_name)) like lower(unaccent(cast(:q as text))) || '%' escape '\\'
                     or lower(unaccent(u.display_name)) like '% ' || lower(unaccent(cast(:q as text))) || '%' escape '\\')
                 order by mutual desc, u.display_name, u.id

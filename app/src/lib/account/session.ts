@@ -71,6 +71,12 @@ export const searchable: Readable<boolean> = { subscribe: searchableStore.subscr
 /** Whether the Friends page has explained name search to this account: null until the server says. */
 const introStore = writable<boolean | null>(null);
 export const friendsIntroSeen: Readable<boolean | null> = { subscribe: introStore.subscribe };
+/**
+ * Whether the account has proven its email address (or signs in with Google or Apple): null until the
+ * server says. Until it has, friends, name search, public reviews and reports, and uploads wait.
+ */
+const verifiedStore = writable<boolean | null>(null);
+export const verified: Readable<boolean | null> = { subscribe: verifiedStore.subscribe };
 const visibilityKey = (userId: string) => `defaultHikeVisibility:${userId}`;
 /** The user the value is for; `learned` moves on whenever a fresher value arrives. */
 let visibilityUser: string | null = null;
@@ -84,6 +90,7 @@ function followUser(id: string | null) {
 	newHikeVisibility.set('FRIENDS');
 	searchableStore.set(false);
 	introStore.set(null);
+	verifiedStore.set(null);
 	if (id === null) return;
 	getMeta<unknown>(visibilityKey(id)).then((v) => {
 		if (at === learned && isVisibility(v)) newHikeVisibility.set(v);
@@ -101,10 +108,11 @@ function learnVisibility(id: string, v: unknown) {
 }
 
 /** Keeps the friends settings the server sent, when they are for the user on screen. */
-function learnFriendsSettings(id: string, me: { searchable?: unknown; friendsIntroSeen?: unknown } | undefined) {
+function learnFriendsSettings(id: string, me: { searchable?: unknown; friendsIntroSeen?: unknown; verified?: unknown } | undefined) {
 	if (id !== visibilityUser || !me) return;
 	if (typeof me.searchable === 'boolean') searchableStore.set(me.searchable);
 	if (typeof me.friendsIntroSeen === 'boolean') introStore.set(me.friendsIntroSeen);
+	if (typeof me.verified === 'boolean') verifiedStore.set(me.verified);
 }
 
 function baseUrl(): string | null {
@@ -233,6 +241,24 @@ export function requestPasswordReset(email: string): Promise<void> {
 /** Sets a new password with the token from an emailed link. Every device is signed out by the server. */
 export function resetPassword(token: string, password: string): Promise<void> {
 	return ask((c) => c.POST('/api/v1/auth/password-reset/confirm', { body: { token, password } }));
+}
+
+/** Confirms the account's email address with the token from an emailed link. */
+export function verifyEmail(token: string): Promise<void> {
+	return ask((c) => c.POST('/api/v1/auth/email-verification/confirm', { body: { token } }));
+}
+
+/** Asks for the verification link to be emailed again (the server sends at most one a minute). */
+export async function resendVerification(): Promise<void> {
+	const c = api();
+	if (!c || !current) throw new SessionError("You're not signed in.");
+	let res;
+	try {
+		res = await c.POST('/api/v1/me/email-verification');
+	} catch {
+		throw new SessionError(NETWORK_MESSAGE);
+	}
+	if (!res.response.ok) throw new SessionError(problemDetail(res.error));
 }
 
 /**

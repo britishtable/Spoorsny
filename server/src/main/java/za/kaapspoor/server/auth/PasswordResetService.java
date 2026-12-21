@@ -18,6 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import za.kaapspoor.server.account.ClaimedAccount;
 import za.kaapspoor.server.account.Emails;
 import za.kaapspoor.server.mail.Mailer;
 import za.kaapspoor.server.web.BadRequestException;
@@ -44,8 +45,11 @@ public class PasswordResetService {
     private final SecureRandom random = new SecureRandom();
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
+    private final ClaimedAccount claimed;
+
     PasswordResetService(JdbcTemplate jdbc, Mailer mailer, TokenService tokens, Clock clock,
-            @Value("${kaapspoor.web-base-url}") String webBaseUrl) {
+            @Value("${kaapspoor.web-base-url}") String webBaseUrl, ClaimedAccount claimed) {
+        this.claimed = claimed;
         this.jdbc = jdbc;
         this.mailer = mailer;
         this.tokens = tokens;
@@ -99,11 +103,20 @@ public class PasswordResetService {
                 (rs, n) -> rs.getObject(1, UUID.class), hash(token), Timestamp.from(clock.instant()));
         if (found.isEmpty()) throw new BadRequestException(SPENT);
         UUID userId = found.get(0);
+        boolean wasVerified = Boolean.TRUE.equals(
+                jdbc.queryForObject("select email_verified from app_user where id = ?", Boolean.class, userId));
         // Whoever opened the link has shown the address is theirs.
         jdbc.update("update app_user set password_hash = ?, email_verified = true where id = ?",
                 encoder.encode(newPassword), userId);
         jdbc.update("delete from password_reset where user_id = ?", userId);
         tokens.revokeAllForUser(userId);
+        if (!wasVerified) {
+            // Whoever registered the address never proved it, and may have built friendships to inherit.
+            claimed.dropWhatOthersCanReach(userId);
+        } else {
+            // A reset may follow a stolen password: links the thief made stop working with their sessions.
+            jdbc.update("delete from friend_invite where user_id = ?", userId);
+        }
     }
 
     private static byte[] hash(String token) {

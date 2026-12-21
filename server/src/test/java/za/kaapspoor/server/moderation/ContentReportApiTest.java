@@ -77,7 +77,8 @@ class ContentReportApiTest {
                                 Map.of("email", email, "password", "correct-horse", "displayName", name))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         UUID id = jdbc.queryForObject("select id from app_user where email = ?", UUID.class, email);
-        jdbc.update("update app_user set searchable = true where id = ?", id);
+        jdbc.update("update app_user set email_verified = true, searchable = true where id = ?", id);
+        mailer.sent.removeIf(m -> m.to().equals(email)); // the verification email; these tests count report emails
         return new User(id, email, json.readTree(body).get("accessToken").asText());
     }
 

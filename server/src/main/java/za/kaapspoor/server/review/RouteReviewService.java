@@ -18,6 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.hike.ReviewAnswers.Difficulty;
 import za.kaapspoor.server.hike.ReviewAnswers.Navigation;
 import za.kaapspoor.server.hike.ReviewAnswers.Safety;
@@ -40,14 +41,14 @@ public class RouteReviewService {
     /** Each person's latest review of the route: their most recent hike by date, ties by update time. */
     private static final String LATEST_PER_PERSON = """
             select distinct on (h.user_id) h.*, u.display_name, u.deleted_at as user_deleted_at,
-              u.hidden_at as user_hidden_at
+              u.hidden_at as user_hidden_at, (%s or u.deleted_at is not null) as user_verified
             from hike h join app_user u on u.id = h.user_id
             where h.route_id = ? and h.deleted_at is null
               and (h.review_difficulty is not null or h.review_enjoyment is not null
                    or h.review_safety is not null or h.review_navigation is not null
                    or h.review_water is not null or h.review_note is not null)
             order by h.user_id, h.hiked_on desc nulls last, h.client_updated_at desc
-            """;
+            """.formatted(Verification.sql("u"));
 
     private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
@@ -96,7 +97,9 @@ public class RouteReviewService {
                     water == null ? null : Water.valueOf(water),
                     rs.getString("review_note"));
             return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), review, rs.getTimestamp("client_updated_at").toInstant(),
-                    rs.getTimestamp("hidden_at") != null || rs.getTimestamp("user_hidden_at") != null);
+                    // An unverified account's review waits, uncounted, until the address is proven.
+                    rs.getTimestamp("hidden_at") != null || rs.getTimestamp("user_hidden_at") != null
+                            || !rs.getBoolean("user_verified"));
         }, routeId).stream()
                 // Decided on each person's latest review: a fresh edit hides them until tomorrow
                 // rather than falling back to an older review.

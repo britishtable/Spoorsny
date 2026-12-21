@@ -63,6 +63,7 @@ class ReportFilingApiTest {
                                 "password", "correct-horse", "displayName", name))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
+        jdbc.update("update app_user set email_verified = true where email = ?", "u" + users + "@example.com");
         return json.readTree(body).get("accessToken").asText();
     }
 

@@ -72,6 +72,7 @@ class TrackApiTest {
                                 Map.of("email", email, "password", "correct-horse", "displayName", "Sam"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
+        jdbc.update("update app_user set email_verified = true where email = ?", email);
         return json.readTree(body).get("accessToken").asText();
     }
 

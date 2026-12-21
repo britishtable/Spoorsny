@@ -1,5 +1,6 @@
 package za.kaapspoor.server.report;
 
+import za.kaapspoor.server.account.Verification;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -119,7 +120,8 @@ public class ReportService {
     /**
      * The one definition of hold/release and expiry. A report is held (author-only) until its hike is
      * finished, or 12 hours after the later of when it was observed and when it was received (so a
-     * back-dated or late-uploaded report is not public on arrival); a report with no hike is never held.
+     * back-dated or late-uploaded report is not public on arrival); a report with no hike is not held for that.
+     * Any report is held while its author's account is unverified.
      */
     @Transactional(readOnly = true)
     public MyReport view(Report r, Instant now) {
@@ -135,6 +137,12 @@ public class ReportService {
     }
 
     boolean isHeld(Report r, Instant now) {
+        // An unverified account's report waits for the address to be proven (a deleted author's stays as it was).
+        Boolean authorVerified = jdbc.queryForObject("select " + Verification.sql("u") + " or u.deleted_at is not null"
+                + " from app_user u where u.id = ?", Boolean.class, r.getUserId());
+        if (!Boolean.TRUE.equals(authorVerified)) {
+            return true;
+        }
         if (r.getHikeId() == null) {
             return false;
         }

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.account.DisplayNames;
+import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.friends.FriendDtos.FriendRequest;
 import za.kaapspoor.server.friends.FriendDtos.FriendsOverview;
 import za.kaapspoor.server.friends.FriendDtos.Person;
@@ -39,8 +40,11 @@ public class FriendService {
     private final Relations relations;
     private final PeopleSearchService people;
     private final Clock clock;
+    private final Verification verification;
 
-    FriendService(JdbcTemplate jdbc, Relations relations, PeopleSearchService people, Clock clock) {
+    FriendService(JdbcTemplate jdbc, Relations relations, PeopleSearchService people, Clock clock,
+            Verification verification) {
+        this.verification = verification;
         this.jdbc = jdbc;
         this.relations = relations;
         this.people = people;
@@ -78,6 +82,7 @@ public class FriendService {
 
     @Transactional
     public Person send(UUID me, UUID target) {
+        verification.require(me);
         if (me.equals(target)) {
             throw notFound();
         }
@@ -120,7 +125,9 @@ public class FriendService {
         // Even a request I declined counts: from their side it was still waiting. One they cancelled does not.
         boolean theyAskedMe = exists("select exists (select 1 from friend_request where from_user = ? and to_user = ?"
                 + " and cancelled_at is null)", target, me);
-        if (!theyAskedMe && !exists("select searchable from app_user where id = ?", target)) {
+        // An unverified account cannot be found, so it cannot be asked either (it may not be its owner's yet).
+        if (!theyAskedMe && !exists("select u.searchable and " + Verification.sql("u") + " from app_user u where u.id = ?",
+                target)) {
             throw notFound();
         }
         boolean hiddenSender = exists("select hidden_at is not null from app_user where id = ?", me);
@@ -160,6 +167,7 @@ public class FriendService {
     /** Quiet by design: anything but a waiting request addressed to me does nothing, and looks the same. */
     @Transactional
     public void accept(UUID me, UUID requestId) {
+        verification.require(me);
         UUID from = waitingSender(me, requestId);
         if (from == null) {
             return;

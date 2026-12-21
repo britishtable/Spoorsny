@@ -66,7 +66,7 @@
   <p>An account lets your hikes sync between devices and lets you post reviews and reports. We keep:</p>
   <ul>
     <li><strong>Your email address and display name.</strong> The email is how you sign in, and
-      where we send a link if you forget your password. We do not send marketing email.</li>
+      where we send a link to confirm it is yours, and one if you forget your password. We do not send marketing email.</li>
     <li><strong>Your password,</strong> stored only as a one-way hash that we cannot read back.</li>
     <li><strong>Sign-in tokens,</strong> so you stay signed in. They are stored hashed and stop
       working after 60 days without use.</li>
@@ -116,8 +116,8 @@
 
   <h2>Where it is kept</h2>
   <p>Account data is stored in Frankfurt, Germany: the server runs on Fly.io and the database is
-    with Neon. Both act on our instructions. If you ask for a
-    password reset link, Resend delivers that email for us and so handles your email address.
+    with Neon. Both act on our instructions. When we send you a
+    link to confirm your email or reset your password, Resend delivers that email for us and so handles your email address.
     Resend also delivers report emails to us. Those carry display names, but no email addresses. Data there is covered by the European Union's data protection
     law (the GDPR). By creating an account you agree to your data being kept there. Connections are
     encrypted, and the Android app keeps your sign-in in the phone's secure key store.</p>

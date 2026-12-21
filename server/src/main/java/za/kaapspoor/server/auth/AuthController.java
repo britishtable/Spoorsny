@@ -21,9 +21,11 @@ public class AuthController {
     private final OidcAuthService oidcAuth;
     private final TokenService tokens;
     private final PasswordResetService passwordReset;
+    private final EmailVerificationService emailVerification;
 
     AuthController(PasswordAuthService passwordAuth, OidcAuthService oidcAuth, TokenService tokens,
-            PasswordResetService passwordReset) {
+            PasswordResetService passwordReset, EmailVerificationService emailVerification) {
+        this.emailVerification = emailVerification;
         this.passwordReset = passwordReset;
         this.passwordAuth = passwordAuth;
         this.oidcAuth = oidcAuth;
@@ -77,5 +79,12 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void confirmPasswordReset(@Valid @RequestBody AuthRequests.PasswordResetConfirm request) {
         passwordReset.confirm(request.token(), request.password());
+    }
+
+    /** Confirms the email address from an emailed link. */
+    @PostMapping("/email-verification/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmEmail(@Valid @RequestBody AuthRequests.EmailVerificationConfirm request) {
+        emailVerification.confirm(request.token());
     }
 }

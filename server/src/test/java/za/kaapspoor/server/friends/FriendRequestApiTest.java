@@ -68,7 +68,7 @@ class FriendRequestApiTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         UUID id = jdbc.queryForObject("select id from app_user where email = ?", UUID.class, email);
-        jdbc.update("update app_user set searchable = ? where id = ?", searchable, id);
+        jdbc.update("update app_user set email_verified = true, searchable = ? where id = ?", searchable, id);
         return new User(id, json.readTree(body).get("accessToken").asText());
     }
 

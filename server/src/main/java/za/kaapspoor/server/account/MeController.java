@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.auth.EmailVerificationService;
 import za.kaapspoor.server.hike.Visibility;
 
 @RestController
@@ -32,7 +33,10 @@ public class MeController {
             @Schema(requiredMode = REQUIRED) Role role,
             @Schema(requiredMode = REQUIRED) Visibility defaultHikeVisibility,
             @Schema(requiredMode = REQUIRED) boolean searchable,
-            @Schema(requiredMode = REQUIRED) boolean friendsIntroSeen) {}
+            @Schema(requiredMode = REQUIRED) boolean friendsIntroSeen,
+            @Schema(requiredMode = REQUIRED, description = "The email address is proven, or the account signs in with"
+                    + " Google or Apple. Until then friends, search, public reviews and reports, and uploads are closed.")
+                    boolean verified) {}
 
     /**
      * Each field is optional; a present displayName is validated by {@link DisplayNames#validate}.
@@ -49,15 +53,27 @@ public class MeController {
 
     private final AppUserRepository users;
     private final AccountDeletionService deletion;
+    private final Verification verification;
+    private final EmailVerificationService emailVerification;
 
-    MeController(AppUserRepository users, AccountDeletionService deletion) {
+    MeController(AppUserRepository users, AccountDeletionService deletion, Verification verification,
+            EmailVerificationService emailVerification) {
         this.users = users;
         this.deletion = deletion;
+        this.verification = verification;
+        this.emailVerification = emailVerification;
     }
 
     @GetMapping
     public MeResponse get(@AuthenticationPrincipal Jwt jwt) {
         return toResponse(current(jwt));
+    }
+
+    /** Emails a new verification link, unless the address is already verified or one went out in the last minute. */
+    @PostMapping("/email-verification")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void sendVerification(@AuthenticationPrincipal Jwt jwt) {
+        emailVerification.send(current(jwt).getId());
     }
 
     @PatchMapping
@@ -92,9 +108,10 @@ public class MeController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 
-    private static MeResponse toResponse(AppUser u) {
+    private MeResponse toResponse(AppUser u) {
         return new MeResponse(
                 u.getId(), u.getDisplayName(), DisplayNames.initials(u.getDisplayName()), u.getEmail(), u.getRole(),
-                u.getDefaultHikeVisibility(), u.isSearchable(), u.isFriendsIntroSeen());
+                u.getDefaultHikeVisibility(), u.isSearchable(), u.isFriendsIntroSeen(),
+                u.isEmailVerified() || verification.isVerified(u.getId()));
     }
 }

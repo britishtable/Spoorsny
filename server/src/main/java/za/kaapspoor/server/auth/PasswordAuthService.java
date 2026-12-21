@@ -26,10 +26,14 @@ public class PasswordAuthService {
     /** Checked against when the email is unknown, so unknown and wrong-password take similar time. */
     private final String dummyHash = encoder.encode("not-a-real-password");
 
-    PasswordAuthService(AppUserRepository users, TokenService tokens, Clock clock) {
+    private final EmailVerificationService verification;
+
+    PasswordAuthService(AppUserRepository users, TokenService tokens, Clock clock,
+            EmailVerificationService verification) {
         this.users = users;
         this.tokens = tokens;
         this.clock = clock;
+        this.verification = verification;
     }
 
     /** A duplicate email surfaces as DataIntegrityViolationException (mapped to 409) from the unique index. */
@@ -41,7 +45,9 @@ public class PasswordAuthService {
                 encoder.encode(request.password()),
                 displayName,
                 clock.instant()));
-        return tokens.issue(user);
+        TokenPair pair = tokens.issue(user);
+        verification.send(user.getId());
+        return pair;
     }
 
     public TokenPair login(AuthRequests.Login request) {

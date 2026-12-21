@@ -8,6 +8,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import za.kaapspoor.server.account.AppUser;
 import za.kaapspoor.server.account.AppUserRepository;
+import za.kaapspoor.server.account.ClaimedAccount;
 import za.kaapspoor.server.account.DisplayNames;
 import za.kaapspoor.server.account.Emails;
 import za.kaapspoor.server.web.BadRequestException;
@@ -27,9 +28,11 @@ public class OidcAuthService {
     private final TokenService tokens;
     private final Clock clock;
     private final TransactionTemplate tx;
+    private final ClaimedAccount claimed;
 
     OidcAuthService(IdTokenVerifier verifier, AppUserRepository users, IdentityRepository identities,
-            TokenService tokens, Clock clock, PlatformTransactionManager transactionManager) {
+            TokenService tokens, Clock clock, PlatformTransactionManager transactionManager, ClaimedAccount claimed) {
+        this.claimed = claimed;
         this.verifier = verifier;
         this.users = users;
         this.identities = identities;
@@ -66,7 +69,9 @@ public class OidcAuthService {
                     // Whoever registered this email never proved it; they may not be the person now
                     // proving it. Lock their credentials out before handing the account over.
                     user.claimEmailByVerifiedOwner();
+                    users.saveAndFlush(user);
                     tokens.revokeAllForUser(user.getId());
+                    claimed.dropWhatOthersCanReach(user.getId());
                 }
                 link(identity, user);
                 return new SignIn(tokens.issue(user), false);

@@ -67,7 +67,7 @@ class BlockApiTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         UUID id = jdbc.queryForObject("select id from app_user where email = ?", UUID.class, email);
-        jdbc.update("update app_user set searchable = true where id = ?", id);
+        jdbc.update("update app_user set email_verified = true, searchable = true where id = ?", id);
         return new User(id, json.readTree(body).get("accessToken").asText());
     }
 

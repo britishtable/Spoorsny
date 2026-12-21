@@ -58,6 +58,12 @@ class RouteReviewApiTest {
     }
 
     private String register(String name) throws Exception {
+        String token = registerUnverified(name);
+        jdbc.update("update app_user set email_verified = true where email = ?", "u" + users + "@example.com");
+        return token;
+    }
+
+    private String registerUnverified(String name) throws Exception {
         String body = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("email", "u" + (++users) + "@example.com",
@@ -331,6 +337,18 @@ class RouteReviewApiTest {
         JsonNode next = readNow("g");
         assertEquals(1, next.get("people").asInt());
         assertEquals(List.of("A"), names(next));
+    }
+
+    @Test
+    void anUnverifiedAccountsReviewCountsNowhereUntilItIsVerified() throws Exception {
+        String a = register("A"), eve = registerUnverified("Eve");
+        hike(a, "g", "2026-01-01", "PUBLIC", difficulty("EASIER"));
+        hike(eve, "g", "2026-01-01", "PUBLIC", difficulty("HARDER"));
+        JsonNode r = read("g");
+        assertEquals(1, r.get("people").asInt());
+        assertEquals(List.of("A"), names(r));
+        jdbc.update("update app_user set email_verified = true where display_name = 'Eve'");
+        assertEquals(List.of("A", "Eve"), names(read("g")));
     }
 
     @Test

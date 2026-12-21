@@ -59,6 +59,7 @@ class AccountDeletionApiTest {
                 .andReturn().getResponse().getContentAsString();
         JsonNode n = json.readTree(body);
         UUID id = jdbc.queryForObject("select id from app_user where email = ?", UUID.class, email);
+        jdbc.update("update app_user set email_verified = true where id = ?", id);
         return new Member(id, n.get("accessToken").asText(), n.get("refreshToken").asText());
     }
 

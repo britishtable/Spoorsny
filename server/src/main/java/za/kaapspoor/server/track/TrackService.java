@@ -1,5 +1,6 @@
 package za.kaapspoor.server.track;
 
+import za.kaapspoor.server.account.Verification;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -49,7 +50,10 @@ public class TrackService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
-    TrackService(TrackRepository tracks, MediaStore media, JdbcTemplate jdbc, Clock clock) {
+    private final Verification verification;
+
+    TrackService(TrackRepository tracks, MediaStore media, JdbcTemplate jdbc, Clock clock, Verification verification) {
+        this.verification = verification;
         this.tracks = tracks;
         this.media = media;
         this.jdbc = jdbc;
@@ -65,6 +69,9 @@ public class TrackService {
         if (!isActive(userId)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
+        // Storage costs money: only an account that has proven itself may put files in it. The app keeps
+        // the track and tries again later, so it goes up once the address is verified.
+        verification.require(userId);
         Optional<Track> found = tracks.findById(id);
         if (found.isPresent() && (!found.get().getUserId().equals(userId) || found.get().isTombstone())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This track id is already in use.");
