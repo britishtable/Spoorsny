@@ -18,7 +18,7 @@
     <a href="mailto:{MAIL}">{MAIL}</a> about anything here.</p>
 
   <h2>Without an account</h2>
-  <p>You can use everything except syncing, reviews and reports without an account, and then nothing
+  <p>You can use everything except syncing, friends, reviews and reports without an account, and then nothing
     about you is sent to us.</p>
   <ul>
     <li>Your hike log, route notes, imported and recorded tracks and settings are kept on your

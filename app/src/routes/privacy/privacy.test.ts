@@ -51,6 +51,11 @@ describe('privacy policy', () => {
 		expect(text).toMatch(/neither of you can find the other, and you stop seeing their reviews/);
 		expect(text).not.toMatch(/find or see the other/);
 	});
+	it('lists friends among what needs an account', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toMatch(/You can use everything except syncing, friends, reviews and reports without an account/);
+	});
 	it('says an invite link makes friends only when the person who opens it agrees', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
