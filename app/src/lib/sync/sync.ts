@@ -10,6 +10,9 @@ import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/out
 import { applyServerTrack, loadTracks, onTrackWrite, trackRecords } from '$lib/tracks/store';
 import { pullTracks, pushTracks } from '$lib/tracks/sync';
 import { pullNotes, pushNotes } from './notes';
+import { applyServerPhoto, loadPhotos, onPhotoWrite, photoRecords } from '$lib/photos/store';
+import { pullPhotos, pushPhotos } from '$lib/photos/sync';
+import { mayUploadPhotos, photosWifiOnly } from '$lib/photos/settings';
 import { Offline, Stop, problemDetail as detailOr, request, stillSignedInAs } from './errors';
 
 type ServerHike = components['schemas']['Hike'];
@@ -23,7 +26,8 @@ export type SyncStatus = 'off' | 'idle' | 'syncing' | 'offline' | 'error';
  */
 export interface SyncState {
 	status: SyncStatus; pendingCount: number; errorCount: number;
-	trackPendingCount: number; trackErrorCount: number; lastSyncedAt: string | null;
+	trackPendingCount: number; trackErrorCount: number;
+	photoPendingCount: number; photoErrorCount: number; lastSyncedAt: string | null;
 }
 
 const DEBOUNCE_MS = 2000;
@@ -33,17 +37,20 @@ const engine = writable<{ user: string | null; status: Exclude<SyncStatus, 'off'
 	user: null, status: 'idle', lastSyncedAt: null
 });
 
-export const syncState: Readable<SyncState> = derived([engine, session, visibleHikes, trackRecords], ([$e, $s, $v, $t]): SyncState => {
+export const syncState: Readable<SyncState> = derived([engine, session, visibleHikes, trackRecords, photoRecords], ([$e, $s, $v, $t, $p]): SyncState => {
 	const me = $s?.id ?? null;
 	const ours = $e.user !== null && $e.user === me;
 	const mine = $v.filter((h) => h.owner === null || h.owner === me);
 	const myTracks = $t.filter((t) => !t.deleted && (t.owner === null || t.owner === me));
+	const myPhotos = $p.filter((p) => !p.deleted && (p.owner === null || p.owner === me));
 	return {
 		status: me === null || api() === null ? 'off' : ours ? $e.status : 'idle',
 		pendingCount: mine.filter((h) => h.pending && !h.syncError).length,
 		errorCount: mine.filter((h) => h.syncError).length,
 		trackPendingCount: myTracks.filter((t) => t.pending && !t.syncError).length,
 		trackErrorCount: myTracks.filter((t) => t.syncError).length,
+		photoPendingCount: myPhotos.filter((p) => p.pending && !p.syncError).length,
+		photoErrorCount: myPhotos.filter((p) => p.syncError).length,
 		lastSyncedAt: ours ? $e.lastSyncedAt : null
 	};
 });
@@ -170,15 +177,29 @@ async function runOnce(): Promise<void> {
 		}
 		stillSignedInAs(me);
 		await push(client, me);
+		// After the hikes: a photo waits for its hike on the server. A failure here, as in the
+		// tracks, never holds back the rest.
+		let photosFailed = false;
+		const photoPhase = async (fn: () => Promise<void>) => {
+			try {
+				await fn();
+			} catch (e) {
+				if (e instanceof Offline || e instanceof Stop) throw e;
+				photosFailed = true;
+			}
+		};
+		await photoPhase(() => pushPhotos(client, me, { mayUpload: () => mayUploadPhotos() }));
+		stillSignedInAs(me);
 		// After the hikes: a report may name a hike the server must already hold.
 		await flushOutbox(client, me);
 		stillSignedInAs(me);
 		await pull(client, me);
 		await pullTracks(client, me);
+		await photoPhase(() => pullPhotos(client, me));
 		// Route notes last: private planning notes, never in the way of the hikes and reports.
 		await pushNotes(client, me);
 		await pullNotes(client, me);
-		if (tracksFailed) {
+		if (tracksFailed || photosFailed) {
 			setStatus(me, 'error');
 			return;
 		}
@@ -191,7 +212,7 @@ async function runOnce(): Promise<void> {
 }
 
 /**
- * Gives every hike and track the server refused one more try, so a fix on the server heals it
+ * Gives every hike, track and photo the server refused one more try, so a fix on the server heals it
  * without an edit. Its syncError stays until the server answers again. The hikes' store updates
  * before this returns (only the disk write is awaited); the tracks are written when it resolves.
  */
@@ -204,7 +225,10 @@ export function requeueRefused(me: string): Promise<void> {
 	const tracksDone = loadTracks().then(() => Promise.all(get(trackRecords)
 		.filter((t) => t.syncError && !t.pending && (t.owner === null || t.owner === me))
 		.map((t) => applyServerTrack(t.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
-	return Promise.all([hikesDone, tracksDone]).then(() => undefined);
+	const photosDone = loadPhotos().then(() => Promise.all(get(photoRecords)
+		.filter((p) => p.syncError && !p.pending && (p.owner === null || p.owner === me))
+		.map((p) => applyServerPhoto(p.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
+	return Promise.all([hikesDone, tracksDone, photosDone]).then(() => undefined);
 }
 
 /** The latest sign-in's requeue: a run sends tracks only once it has landed. */
@@ -248,6 +272,13 @@ export function startSync(): () => void {
 	};
 	const offWrite = onLocalWrite(debounced);
 	const offTrackWrite = onTrackWrite(debounced);
+	const offPhotoWrite = onPhotoWrite(debounced);
+	// Wi-Fi only turned off: the photos it held back may go now.
+	let wifiOnly = get(photosWifiOnly);
+	const offWifiOnly = photosWifiOnly.subscribe((on) => {
+		if (wifiOnly && !on) trigger();
+		wifiOnly = on;
+	});
 	// A report or answer is one deliberate act, not typing: send it at once.
 	const offOutbox = onOutboxWrite(trigger);
 	const onVisible = () => { if (document.visibilityState === 'visible') trigger(); };
@@ -258,6 +289,8 @@ export function startSync(): () => void {
 		offSession();
 		offWrite();
 		offTrackWrite();
+		offPhotoWrite();
+		offWifiOnly();
 		offOutbox();
 		if (timer) clearTimeout(timer);
 		window.removeEventListener('online', trigger);

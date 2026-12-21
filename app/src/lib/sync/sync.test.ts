@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/svelte';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
-import { syncNow, startSync as realStartSync, syncState } from './sync';
+import { requeueRefused, syncNow, startSync as realStartSync, syncState } from './sync';
+import * as photos from '$lib/photos/store';
 import { configureSession, signIn, signOut, type TokenStorage, type StoredSession } from '$lib/account/session';
 import { hikes, visibleHikes, replaceAll, logHike, updateHike, setReview, setSummary, setClockForTests } from '$lib/journal/store';
 import { getMeta, setMeta, getOutboxFor, resetDbForTests } from '$lib/journal/db';
@@ -39,7 +40,7 @@ function fakeServer() {
 	/** Hike ids the server refuses with a 400, as if their content were invalid. */
 	const refuse = new Set<string>();
 	const gets: { user: string; since: number }[] = [];
-	const net = { down: false };
+	const net = { down: false, photosBroken: false, logPhotoPulls: false };
 	let gate: Promise<void> | null = null;
 	const held = { count: 0 };
 	let pageSize = 50;
@@ -128,6 +129,17 @@ function fakeServer() {
 		// No tracks on this server: the tracks' own tests (tracks/sync.test.ts) cover them.
 		if (p === '/api/v1/tracks' && req.method === 'GET') {
 			return json({ tracks: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
+		}
+		// Photos only as far as the order of a run: their own tests (photos/sync.test.ts) cover the rest.
+		const ph = p.match(/^\/api\/v1\/photos\/([^/]+)\/upload$/);
+		if (ph && req.method === 'POST') {
+			log.push(`photo-upload:${ph[1]}`);
+			return json({ detail: 'Storage is down' }, 503);
+		}
+		if (p === '/api/v1/photos' && req.method === 'GET') {
+			if (net.logPhotoPulls) log.push('photos:get');
+			if (net.photosBroken) return json({});
+			return json({ photos: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
 		}
 		return json({ detail: 'Not found' }, 404);
 	}) as typeof fetch;
@@ -621,6 +633,52 @@ describe('sync engine', () => {
 		stop();
 	});
 
+});
+
+describe('photos in a run', () => {
+	beforeEach(async () => {
+		await photos.resetPhotosForTests();
+		await new Promise<void>((resolve, reject) => {
+			const req = indexedDB.deleteDatabase('spoorsny-photos');
+			req.onsuccess = () => resolve();
+			req.onerror = () => reject(req.error);
+		});
+	});
+
+	it('runOnce order puts photos after hikes', async () => {
+		await signInAs('a');
+		await syncNow();
+		const h = await logHike({ routeId: 'r1', date: '2026-07-21', notes: '' });
+		const jpeg = new Blob([new Uint8Array([1])], { type: 'image/jpeg' });
+		const p = await photos.addPhoto(h.id, { full: jpeg, thumb: jpeg, width: 1, height: 1, takenAt: null, place: null }, null);
+		server.log.length = 0;
+		server.net.logPhotoPulls = true;
+		await syncNow();
+		expect(server.log.indexOf(`hike:${h.id}`)).toBeLessThan(server.log.indexOf(`photo-upload:${p.id}`));
+		expect(server.log.indexOf(`photo-upload:${p.id}`)).toBeLessThan(server.log.indexOf('photos:get'));
+		expect(get(syncState)).toMatchObject({ photoPendingCount: 1, photoErrorCount: 0 });
+	});
+
+	it('photo failure still lets hikes sync and ends in error', async () => {
+		await signInAs('a');
+		server.net.photosBroken = true;
+		const h = await logHike({ routeId: 'r1', date: '2026-07-21', notes: '' });
+		await syncNow();
+		expect(server.log).toContain(`hike:${h.id}`);
+		expect(get(hikes).get(h.id)).toMatchObject({ pending: false });
+		expect(get(syncState).status).toBe('error');
+	});
+
+	it('a refused photo is tried once more on sign-in', async () => {
+		await signInAs('a');
+		const h = await logHike({ routeId: 'r1', date: '2026-07-21', notes: '' });
+		const jpeg = new Blob([new Uint8Array([1])], { type: 'image/jpeg' });
+		const p = await photos.addPhoto(h.id, { full: jpeg, thumb: jpeg, width: 1, height: 1, takenAt: null, place: null }, null);
+		await photos.applyServerPhoto(p.id, (c) => c && { ...c, pending: false, syncError: 'No.' });
+		expect(get(syncState).photoErrorCount).toBe(1);
+		await requeueRefused('user-a');
+		expect(get(photos.photoRecords)[0]).toMatchObject({ pending: true, syncError: 'No.' });
+	});
 });
 
 describe('report outbox', () => {
