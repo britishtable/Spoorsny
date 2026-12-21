@@ -13,6 +13,10 @@
     photoBytes
   } from '$lib/account/session';
   import { photosWifiOnly } from '$lib/photos/settings';
+  import { loadPhotos, photoRecords } from '$lib/photos/store';
+  import { collectPhotos } from '$lib/photos/export';
+  import { fullPhoto } from '$lib/photos/sync';
+  import { saDate } from '$lib/tracks/save-recording';
   import { loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
   import type { Visibility } from '$lib/data/types';
   import DownloadedMaps from '$lib/components/DownloadedMaps.svelte';
@@ -158,6 +162,40 @@
     }
   }
 
+  // Photos: a zip of the full photos and what each is, downloaded on the web, shared in the app.
+  void loadPhotos().catch(() => {});
+  let photosHere = $derived($photoRecords.some((p) => !p.deleted && (p.owner === null || p.owner === $viewer)));
+  let exportingPhotos = $state(false);
+  let photosError = $state(false);
+  let photosLeftOut = $state(0);
+  async function exportPhotos() {
+    if (exportingPhotos) return;
+    exportingPhotos = true;
+    photosError = false;
+    photosLeftOut = 0;
+    try {
+      const me = get(session)?.id ?? null;
+      const client = api();
+      const ensure = me && client ? (id: string) => fullPhoto(client, me, id) : null;
+      const { zip, leftOut } = await collectPhotos(get(viewer), ensure);
+      photosLeftOut = leftOut;
+      const name = `spoorsny-photos-${saDate(Date.now())}.zip`;
+      if (NATIVE) {
+        const { shareBlob } = await import('$lib/native/export');
+        await shareBlob(name, zip, 'Spoorsny photos');
+      } else {
+        const url = URL.createObjectURL(zip);
+        const a = document.createElement('a');
+        a.href = url; a.download = name; a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      photosError = true;
+    } finally {
+      exportingPhotos = false;
+    }
+  }
+
   /** "12.4 MB", in the words of the Photos group. */
   function photoSpace(bytes: number): string {
     if (bytes <= 0) return "You haven't added any photos yet.";
@@ -254,6 +292,16 @@
         ? "1 track wasn't on this device and couldn't be downloaded, so it's not in this file."
         : `${leftOut} tracks weren't on this device and couldn't be downloaded, so they're not in this file.`}</p>{/if}
       {#if exportError}<p class="error" role="alert">Couldn't export your data. Try again.</p>{/if}
+    </section>
+    <section>
+      <p class="ks-row-title">Export photos</p>
+      <p class="ks-row-about">A zip of your hikes' photos at full size, with a list of what each one is.</p>
+      <button class="ks-btn ks-btn-small" onclick={exportPhotos} disabled={exportingPhotos || !photosHere}>Export photos</button>
+      {#if !photosHere}<p class="ks-muted">No photos to export yet.</p>{/if}
+      {#if photosLeftOut > 0}<p class="ks-muted" role="status">{photosLeftOut === 1
+        ? "1 photo wasn't on this device and couldn't be downloaded. Try again with signal."
+        : `${photosLeftOut} photos weren't on this device and couldn't be downloaded. Try again with signal.`}</p>{/if}
+      {#if photosError}<p class="error" role="alert">Couldn't export your photos. Try again.</p>{/if}
     </section>
     <section>
       <p class="ks-row-title">Import</p>

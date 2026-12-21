@@ -77,4 +77,12 @@ describe('privacy policy', () => {
 		expect(text).toMatch(/Usage & diagnostics/);
 		expect(text).not.toMatch(/then nothing about you is sent to us/);
 	});
+
+	it('says how photos are kept, and who sees them for now', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toMatch(/only that copy is uploaded/);
+		expect(text).toMatch(/For now only you can see them\./);
+		expect(text.indexOf('Your photos.')).toBeGreaterThan(text.indexOf('Your tracks.'));
+	});
 });

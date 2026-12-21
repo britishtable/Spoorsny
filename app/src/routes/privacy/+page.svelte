@@ -78,6 +78,14 @@
       My tracks. A hike's line is shown to the people you share that hike with, without its first and
       last 200 metres if you choose. The files are stored with Cloudflare and deleted when you delete
       them or your account.</li>
+    <li><strong>Your photos.</strong> When you add a photo to a hike, the app makes a smaller copy of it
+      on your phone or in your browser, without the location and camera details the original carries,
+      and only that copy is uploaded. The original stays where it was. The photo is pinned on your
+      hike's line where you were when you took it, worked out on your device from the time (or, failing
+      that, the place) it was taken. Photos are kept where your tracks are kept, and deleted when you
+      delete them, their hike or your account. For now only you can see them. When friends can see the
+      hikes you share with them, they'll see those hikes' photos too, and this page will say so before
+      that happens.</li>
     <li><strong>Reviews and reports you choose to post.</strong> See the next section.</li>
     <li><strong>Friends and blocks.</strong> Your friends, the friend requests you've sent and
       received, the people you've blocked, your invite links (stored in a form we can't read back),

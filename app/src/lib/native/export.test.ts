@@ -51,3 +51,15 @@ it('shares any named file, such as a GPX track', async () => {
 	expect(fs.writeFile).toHaveBeenCalledWith(expect.objectContaining({ path: 'track.gpx', data: '<gpx/>' }));
 	expect(share.share).toHaveBeenCalledWith({ title: 'Spoorsny track', files: ['file:///cache/track.gpx'] });
 });
+
+it('shareBlob writes the bytes as base64 to the cache and shares that file', async () => {
+	const { shareBlob } = await import('./export');
+	fs.writeFile.mockResolvedValue({ uri: 'file:///cache/spoorsny-photos-2026-12-21.zip' });
+	await shareBlob('spoorsny-photos-2026-12-21.zip', new Blob([new Uint8Array([0, 1, 2, 250])]), 'Spoorsny photos');
+	expect(fs.writeFile).toHaveBeenCalledWith({
+		path: 'spoorsny-photos-2026-12-21.zip',
+		data: 'AAEC+g==',
+		directory: 'CACHE'
+	});
+	expect(share.share).toHaveBeenCalledWith({ title: 'Spoorsny photos', files: ['file:///cache/spoorsny-photos-2026-12-21.zip'] });
+});
