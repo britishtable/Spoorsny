@@ -21,4 +21,50 @@ class DisplayNamesTest {
     void usableNameIsTrimmed() {
         assertThat(DisplayNames.validate("  Sam  ")).isEqualTo("Sam");
     }
+
+    @Test
+    void realNamesInAnyLanguageStayAsTyped() {
+        for (String name : new String[] {
+            "Thandi Mokoena", "Zoë van der Merwe", "Nguyễn Thị Minh", "Ngũgĩ wa Thiong'o", "O'Brien-Smith",
+            "محمد علی", "דוד כהן", "張偉", "Сергей", "Ὀδυσσεύς", "ดวงใจ", "Δημήτρης", "Jean-Luc Picard",
+            "مهرزاد‌نیا", // a Persian name joined by a zero-width non-joiner, as Persian is written
+            "क्षत्रिय", "Kgosi 👨‍👩‍👧", // an emoji family is joined with zero-width joiners
+        }) {
+            assertThat(DisplayNames.validate(name)).as(name).isEqualTo(java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC));
+        }
+    }
+
+    @Test
+    void decomposedLettersAreComposedSoOneNameHasOneSpelling() {
+        assertThat(DisplayNames.validate("Zoe\u0308")).isEqualTo("Zoë");
+    }
+
+    @Test
+    void runsOfSpaceBecomeOneSpace() {
+        assertThat(DisplayNames.validate("Sam\u00a0\u00a0 van\tWyk")).isEqualTo("Sam van Wyk");
+    }
+
+    @Test
+    void invisibleAndDirectionCharactersAreRefused() {
+        for (String name : new String[] {
+            "Sam\u202eknaB", // right-to-left override: shows as "SamBank" reversed
+            "Sam\u2066x\u2069", "Sam\u200bson", "\u200dSam", "Sam\u200d", "Sa\u200d\u200dm", "Sam\ufeff",
+            "Sam\u0000", "Sam\u0007", "Sam\u2028Line", "Sam\ue000", "Sam\u00ad",
+            "Za\u0336\u0336\u0336\u0336\u0336lgo", // a flood of combining marks
+        }) {
+            assertThatThrownBy(() -> DisplayNames.validate(name)).as(name).isInstanceOf(BadRequestException.class);
+        }
+    }
+
+    @Test
+    void namesThatPassForSpoorsnyItselfAreRefused() {
+        for (String name : new String[] {
+            "Spoorsny", "Spoorsny Team", "spoorsny-support", "ＳＰＯＯＲＳＮＹ", "KaapSpoor", "Admin", "ADMINISTRATOR",
+            "Moderator", "Former member",
+        }) {
+            assertThatThrownBy(() -> DisplayNames.validate(name)).as(name)
+                    .isInstanceOf(BadRequestException.class).hasMessageContaining("Choose another name");
+        }
+        assertThat(DisplayNames.validate("Adminah Dlamini")).isEqualTo("Adminah Dlamini");
+    }
 }

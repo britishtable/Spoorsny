@@ -83,7 +83,7 @@ class ContentReportApiTest {
     }
 
     private User admin() throws Exception {
-        User u = user("Admin");
+        User u = user("Ada Moderates");
         jdbc.update("update app_user set role = 'ADMIN' where id = ?", u.id());
         String body = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("email", u.email(), "password", "correct-horse"))))
