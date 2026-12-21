@@ -380,6 +380,16 @@ export function api(): ReturnType<typeof createApiClient> | null {
 }
 
 /**
+ * Client for a public read that the sign-in only shapes (a reviews list without the people you
+ * blocked). It sends the access token but never refreshes on a 401 and never signs out: the caller
+ * repeats the read with publicApi() instead. Null when signed out or with no API base.
+ */
+export function viewerApi(): ReturnType<typeof createApiClient> | null {
+	const url = baseUrl();
+	return url && current ? createApiClient(url, getAccessToken, fetchImpl) : null;
+}
+
+/**
  * Client for public reads that never sends Authorization. An expired token sent to a public
  * endpoint is refused with a 401, so a read that needs no account must not carry one.
  */

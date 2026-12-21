@@ -1,4 +1,4 @@
-import { publicApi } from '../account/session';
+import { publicApi, viewerApi } from '../account/session';
 import type { components } from '../api/schema';
 import { DIFFICULTY_GRADED, DIFFICULTY_UNGRADED, SAFETY_ANSWERS, NAVIGATION_ANSWERS, WATER_ANSWERS } from '../data/types';
 
@@ -78,11 +78,16 @@ export function answerWords(r: PublicReview): string[] {
 
 /** 'unavailable': no API in this build, or the server says no (404, 5xx). 'offline': no network. */
 export async function fetchRouteReviews(routeId: string): Promise<RouteReviews | 'offline' | 'unavailable'> {
-  // A public read: no token, so an expired one can't turn it into a 401.
-  const client = publicApi();
-  if (!client) return 'unavailable';
+  const read = (client: NonNullable<ReturnType<typeof publicApi>>) =>
+    client.GET('/api/v1/routes/{routeId}/reviews', { params: { path: { routeId } } });
+  // Signed in, the read carries the sign-in so the people you blocked and the reviews you reported
+  // are left out. A stale token answers 401: read again without it rather than sign anyone out.
+  const viewer = viewerApi();
+  const plain = publicApi();
+  if (!plain) return 'unavailable';
   try {
-    const res = await client.GET('/api/v1/routes/{routeId}/reviews', { params: { path: { routeId } } });
+    let res = viewer ? await read(viewer) : await read(plain);
+    if (viewer && res.response.status === 401) res = await read(plain);
     return res.data ?? 'unavailable';
   } catch {
     return 'offline';

@@ -20,7 +20,7 @@ public class RouteReviewController {
         this.service = service;
     }
 
-    /** Public: no sign-in needed. A signed-in caller does not see reviews by people blocked either way. */
+    /** Public: no sign-in needed. A signed-in caller does not see reviews by people they blocked. */
     @GetMapping("/{routeId}/reviews")
     public RouteReviews reviews(@PathVariable String routeId, @AuthenticationPrincipal Jwt jwt) {
         return service.reviews(routeId, jwt == null ? null : UUID.fromString(jwt.getSubject()));

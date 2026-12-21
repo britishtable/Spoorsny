@@ -106,9 +106,10 @@ public class RouteReviewService {
                 .filter(r -> hasContent(r.review())).toList();
 
         // Only the list is filtered: the summary and the people count are anonymous totals and stay as they are.
+        // One way only: the blocker stops seeing the blocked person. Filtering the other way would show the
+        // blocked person fewer reviews than the count says, and so tell them of the block.
         Set<UUID> blocked = viewerOrNull == null ? Set.of() : new HashSet<>(jdbc.queryForList(
-                "select blocked from user_block where blocker = ? union select blocker from user_block where blocked = ?",
-                UUID.class, viewerOrNull, viewerOrNull));
+                "select blocked from user_block where blocker = ?", UUID.class, viewerOrNull));
 
         // What the viewer reported is left out of the list only, as with blocks.
         Set<UUID> reported = viewerOrNull == null ? Set.of() : new HashSet<>(jdbc.queryForList(

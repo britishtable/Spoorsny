@@ -391,7 +391,7 @@ class RouteReviewApiTest {
     }
 
     @Test
-    void blockedReviewerIsLeftOutForTheBlockerAndTheBlocked() throws Exception {
+    void blockedReviewerIsLeftOutForTheBlockerOnly() throws Exception {
         String a = register("A");
         String b = register("B");
         String c = register("C");
@@ -402,13 +402,23 @@ class RouteReviewApiTest {
         JsonNode forA = readAs(a, "g");
         JsonNode forB = readAs(b, "g");
         JsonNode forC = readAs(c, "g");
+        JsonNode signedOut = read("g");
         assertEquals(List.of("A", "C"), names(forA));
-        assertEquals(List.of("B", "C"), names(forB));
+        // The blocked person still sees the blocker's review: a gap under the same count would give the block away.
+        assertEquals(List.of("A", "B", "C"), names(forB));
         assertEquals(List.of("A", "B", "C"), names(forC));
-        // The counts are anonymous totals and do not move.
+        // The counts are anonymous totals and do not move, for anyone.
         assertEquals(3, forA.get("people").asInt());
         assertEquals(3, forB.get("people").asInt());
+        assertEquals(3, signedOut.get("people").asInt());
         assertEquals(3, forA.get("summary").get("difficulty").get("answered").asInt());
+    }
+
+    @Test
+    void aBadTokenOnThePublicReadIs401() throws Exception {
+        // The app reads with the sign-in when it has one and falls back to a plain read on this 401.
+        mvc.perform(get("/api/v1/routes/g/reviews").header("Authorization", "Bearer not-a-token"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

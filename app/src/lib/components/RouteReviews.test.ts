@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { describe, it, expect, afterEach } from 'vitest';
 import RouteReviews from './RouteReviews.svelte';
-import { configureSession, restoreSession } from '../account/session';
+import { configureSession, restoreSession, signOut } from '../account/session';
 import 'fake-indexeddb/auto';
 import { replaceAll } from '../journal/store';
 import type { PublicReview } from '../reviews/reviews';
@@ -70,6 +70,29 @@ describe('RouteReviews', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }));
     expect(screen.getByText('Walker 7')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Show/ })).toBeNull();
+  });
+
+  it('signing in or out reads the reviews again, as the new reader', async () => {
+    const sent: (string | null)[] = [];
+    const saved = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user: { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const } };
+    let stored: typeof saved | null = saved;
+    configureSession({
+      baseUrl: 'https://api.test',
+      storage: { load: () => stored, save: () => {}, clear: () => { stored = null; } },
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const req = input instanceof Request ? input : new Request(input, init);
+        if (new URL(req.url).pathname.startsWith('/api/v1/auth/')) return new Response(null, { status: 204 });
+        sent.push(req.headers.get('Authorization'));
+        return new Response(JSON.stringify({ graded: false, people: 1, summary: empty, reviews: [rev(1)] }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }) as typeof fetch
+    });
+    render(RouteReviews, { routeId: 'r1' });
+    await screen.findByText('Walker 1');
+    expect(sent).toEqual([null]);
+    restoreSession();
+    await waitFor(() => expect(sent).toEqual([null, 'Bearer a']));
+    await signOut();
+    await waitFor(() => expect(sent).toEqual([null, 'Bearer a', null]));
   });
 
   describe('Report', () => {

@@ -24,9 +24,13 @@
   let reporting = $state<{ review: PublicReview; opener: HTMLElement } | null>(null);
   let heading = $state<HTMLElement>();
 
+  /** Who is reading: the list leaves out the people they blocked, so signing in or out reads it again. */
+  let reader = $derived($session?.id ?? null);
+
   // Client-side only: route pages are prerendered, and GitHub Pages has no API.
   $effect(() => {
     const id = routeId;
+    void reader;
     result = null;
     all = false;
     reported = new Set();

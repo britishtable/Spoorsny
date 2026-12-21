@@ -75,8 +75,8 @@
     any time, and they aren't told.</p>
 
   <h2>Blocking and reporting</h2>
-  <p>If you block someone, you stop being friends, neither of you can find or see the other on
-    Spoorsny, and they aren't told. You can undo a block in Settings. If you report a person or a
+  <p>If you block someone, you stop being friends, neither of you can find the other, and you stop
+    seeing their reviews, and they aren't told. You can undo a block in Settings. If you report a person or a
     review, we receive what you reported, your reason, your note, your display name and the display
     name of the person you reported. It reaches us by email and in an admin list, so we can act. No
     email addresses are included. The person you report isn't told who reported them. We may hide

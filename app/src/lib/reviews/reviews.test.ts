@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { phrase, formatMonth, fetchRouteReviews } from './reviews';
-import { configureSession, restoreSession } from '../account/session';
+import { get } from 'svelte/store';
+import { configureSession, restoreSession, session } from '../account/session';
 
 afterEach(() => configureSession());
 
@@ -45,20 +46,20 @@ describe('fetchRouteReviews', () => {
     }
   });
 
-  it('a stale token never breaks the public read', async () => {
+  const EMPTY = { graded: false, people: 0, reviews: [] };
+
+  /** Signs in with `token` and records the Authorization header of every reviews read. */
+  function signedIn(token: string, answer: (auth: string | null) => Response) {
     const sent: (string | null)[] = [];
     const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = input instanceof Request ? input : new Request(input, init);
       const path = new URL(req.url).pathname;
       if (path === '/api/v1/auth/refresh') return new Response('{}', { status: 503 }); // keeps the session
       sent.push(req.headers.get('Authorization'));
-      if (req.headers.get('Authorization')) {
-        return new Response('{}', { status: 401, headers: { 'WWW-Authenticate': 'Bearer error="invalid_token"' } });
-      }
-      return new Response(JSON.stringify({ graded: false, people: 0, reviews: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+      return answer(req.headers.get('Authorization'));
     }) as typeof fetch;
     let stored: import('../account/session').StoredSession | null = {
-      accessToken: 'expired', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
+      accessToken: token, accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
       user: { id: 'u', displayName: 'U', initials: 'U', role: 'USER' as const }
     };
     configureSession({
@@ -66,7 +67,36 @@ describe('fetchRouteReviews', () => {
       storage: { load: () => stored, save: (s) => { stored = s; }, clear: () => { stored = null; } }
     });
     restoreSession();
-    expect(await fetchRouteReviews('r1')).toEqual({ graded: false, people: 0, reviews: [] });
+    return sent;
+  }
+  const ok = () => new Response(JSON.stringify(EMPTY), { status: 200, headers: { 'content-type': 'application/json' } });
+
+  it('signed in, the read carries the sign-in so the blocks and reports apply', async () => {
+    const sent = signedIn('good', ok);
+    expect(await fetchRouteReviews('r1')).toEqual(EMPTY);
+    expect(sent).toEqual(['Bearer good']);
+  });
+
+  it('a stale token never breaks the public read', async () => {
+    const sent = signedIn('expired', (auth) => auth
+      ? new Response('{}', { status: 401, headers: { 'WWW-Authenticate': 'Bearer error="invalid_token"' } })
+      : ok());
+    expect(await fetchRouteReviews('r1')).toEqual(EMPTY);
+    expect(sent).toEqual(['Bearer expired', null]);
+    expect(get(session)).not.toBeNull();
+  });
+
+  it('signed out, the read carries no sign-in', async () => {
+    const sent: (string | null)[] = [];
+    configureSession({
+      baseUrl: 'https://api.test',
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const req = input instanceof Request ? input : new Request(input, init);
+        sent.push(req.headers.get('Authorization'));
+        return ok();
+      }) as typeof fetch
+    });
+    expect(await fetchRouteReviews('r1')).toEqual(EMPTY);
     expect(sent).toEqual([null]);
   });
 });

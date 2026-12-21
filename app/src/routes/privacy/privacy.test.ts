@@ -45,4 +45,10 @@ describe('privacy policy', () => {
 		expect(text).toMatch(/are no longer linked to you/);
 		expect(text).toMatch(/Reports are the exception/);
 	});
+	it('says a block hides their reviews from you, not that it hides you from them', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toMatch(/neither of you can find the other, and you stop seeing their reviews/);
+		expect(text).not.toMatch(/find or see the other/);
+	});
 });
