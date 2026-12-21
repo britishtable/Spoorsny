@@ -3,18 +3,23 @@
  * and regions, in every region. Pure: the caller gathers the lists (search-sources.ts) and
  * acts on a pick. See docs/superpowers/specs/2026-12-15-search-design.md.
  */
+import type { PlaceEntry } from '$lib/map/places';
 
 export type SearchResult =
   | { kind: 'area'; id: string; name: string; regionId: string; detail: string }
   | { kind: 'route'; id: string; name: string; regionId: string; detail: string }
-  | { kind: 'place'; name: string; regionId: string; detail: string; lon: number; lat: number; placeKind: string; ele?: number }
+  | { kind: 'place'; name: string; regionId: string; detail: string; lon: number; lat: number; placeKind: string; ele?: number; park?: PlaceEntry }
   | { kind: 'region'; id: string; name: string; regionId: string; detail: string };
 
 export interface SearchSources {
   routes: { id: string; title: string; aliases?: string[]; regionId: string; detail: string }[];
   areas: { id: string; name: string; regionId: string; detail: string }[];
-  /** Described landmarks and the names on the map; `ele` is a height in metres where the map has one. */
-  places: { name: string; kind: string; kindLabel: string; lon: number; lat: number; regionId: string; ele?: number }[];
+  /**
+   * Described landmarks, the names on the map, and the parks, forests and gardens (`park`: its
+   * write-up, which the map opens instead of a landmark's card); `ele` is a height in metres where
+   * the map has one.
+   */
+  places: { name: string; kind: string; kindLabel: string; lon: number; lat: number; regionId: string; ele?: number; park?: PlaceEntry }[];
   regions: { id: string; label: string }[];
 }
 
@@ -77,7 +82,8 @@ export function search(query: string, sources: SearchSources, openRegionId: stri
       result: {
         kind: 'place', name: p.name, regionId: p.regionId, lon: p.lon, lat: p.lat, placeKind: p.kind,
         detail: elsewhere(p.ele ? `${p.kindLabel.toLowerCase()} · ${Math.round(p.ele).toLocaleString('en-US')} m` : p.kindLabel.toLowerCase(), p.regionId),
-        ...(p.ele ? { ele: p.ele } : {})
+        ...(p.ele ? { ele: p.ele } : {}),
+        ...(p.park ? { park: p.park } : {})
       }
     }));
   const regions: Hit[] = sources.regions

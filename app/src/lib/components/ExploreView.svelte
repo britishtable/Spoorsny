@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * Explore: the kinds to turn off, then the written-up places grouped by kind, history first,
-   * nearest the centre first within a kind. A row goes to the place and opens its card.
+   * nearest the centre first within a kind; the parks, forests and gardens first of all, whatever
+   * kinds are off. A row goes to the place and opens its card.
    */
   import type { PurposeViewProps } from './purpose-views';
   import { purposeDef, purposePlaces } from '../data/purposes';
@@ -10,12 +11,12 @@
   import PlaceRow from './PlaceRow.svelte';
   import PurposeList from './PurposeList.svelte';
 
-  let { purpose, places, centre, area, regionName, onchange, onback, onclear, onplace }: PurposeViewProps = $props();
+  let { purpose, places, parks = [], centre, area, regionName, onchange, onback, onclear, onplace }: PurposeViewProps = $props();
 
   let hidden = $derived(purpose.hidden ?? []);
   // Each place once: a place marked twice on the map with the same words is one row (listedOnce).
   let shown = $derived(listedOnce(purposePlaces(places ?? [], purpose)));
-  let groups = $derived(exploreGroups(shown, centre));
+  let groups = $derived(exploreGroups(shown, centre, parks));
   // The kinds there are here, and any turned off, so a kind can always be turned back on.
   let kinds = $derived.by(() => {
     const all = [...new Set([...(places ?? []).map((p) => p.kind), ...hidden])];
@@ -31,7 +32,7 @@
   {#if kinds.length}
     <KindChips {kinds} {hidden} onchange={(h) => onchange({ ...purpose, hidden: h })} />
   {/if}
-  <PurposeList label="Explore" count={shown.length} empty={purposeDef('explore')!.empty(where, purpose)} {area} {regionName} {onback} {onclear}>
+  <PurposeList label="Explore" count={shown.length + parks.length} empty={purposeDef('explore')!.empty(where, purpose)} {area} {regionName} {onback} {onclear}>
     {#each groups as group (group.kind)}
       <h3 class="kind-head">{group.label}</h3>
       {#each group.places as place (`${place.name}@${place.lon},${place.lat}`)}

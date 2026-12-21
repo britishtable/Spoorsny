@@ -352,6 +352,31 @@ export function readPlaces(dataDir: string, regionId: string): PlacesFile {
     : { region: regionId, places: [] };
 }
 
+/**
+ * The region's write-ups with where each of our own outlines is: its name's point, label zoom and
+ * bounds, from the outline, so they are never typed into the write-up. OSM places are left as written.
+ */
+export function locatePlaces(file: PlacesFile, shapes: PlaceShapes): PlacesFile {
+  const labels = new Map(placeLabels(shapes).features.map((f) => [f.properties.id, f]));
+  const outlines = new Map(shapes.features.map((f) => [f.properties.id, f.geometry.coordinates[0]]));
+  return {
+    ...file,
+    places: file.places.map((e) => {
+      const label = e.id === undefined ? undefined : labels.get(e.id);
+      if (!label) return e;
+      const ring = outlines.get(e.id!)!;
+      const xs = ring.map((c) => c[0]);
+      const ys = ring.map((c) => c[1]);
+      return {
+        ...e,
+        centre: label.geometry.coordinates as [number, number],
+        lz: label.properties.lz,
+        bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+      };
+    })
+  };
+}
+
 /** Sources a write-up may not be taken from (the write-up source rules). */
 const BARRED_SOURCES = /(^|\.)(darklife\.co\.za|alltrails\.com)$/;
 
@@ -379,6 +404,9 @@ export function validatePlaces(regionId: string, file: PlacesFile, outlineIds: S
     const join = e.id !== undefined ? `id ${e.id}` : `osm ${e.osmId}`;
     if (joins.has(join)) problems.push(`${at}: ${join} has two entries`);
     joins.add(join);
+    // The search and Explore fly there: an OSM place's entry says where (locatePlaces does ours).
+    if (!e.centre) problems.push(`${at}: no centre`);
+    if (typeof e.lz !== 'number') problems.push(`${at}: no lz`);
     for (const r of e.routes ?? []) if (!routeIds.has(r)) problems.push(`${at}: no route ${r}`);
   });
   return problems;
@@ -488,14 +516,15 @@ async function main() {
   for (const c of content) await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
   // Every region gets a network file, empty or not, so the map's source never 404s.
   const routeIds = new Set(index.map((e) => e.id));
-  const outlineIds = new Set(places.features.map((f) => f.properties.id));
+  const outlines = places;
+  const outlineIds = new Set(outlines.features.map((f) => f.properties.id));
   for (const id of regionIds) {
     const { overviews } = readOverviews(dataDir, id);
     const places = new Set((readLandmarks(dataDir, id).landmarks as { name: string }[]).map((l) => l.name));
     const wrong = validateOverviews(id, overviews, routeIds, places);
     if (wrong.length) throw new Error(`Overviews are inconsistent:\n${wrong.join('\n')}`);
     await writeFile(resolve(out, `overviews-${id}.json`), JSON.stringify({ overviews }));
-    const placesFile = readPlaces(dataDir, id);
+    const placesFile = locatePlaces(readPlaces(dataDir, id), outlines);
     const wrongPlaces = validatePlaces(id, placesFile, outlineIds, routeIds);
     if (wrongPlaces.length) throw new Error(`Place write-ups are inconsistent:\n${wrongPlaces.join('\n')}`);
     await writeFile(resolve(out, `places-${id}.json`), JSON.stringify(placesFile));

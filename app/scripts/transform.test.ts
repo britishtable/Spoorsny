@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces,
+  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces,
   type RawDataset, type RouteLines
 } from './transform';
 import type { AreasFile } from '../src/lib/data/area-map';
@@ -656,7 +656,7 @@ describe('placeLabels', () => {
 describe('places', () => {
   const good = {
     id: 'newlands-forest', name: 'Newlands Forest', kind: 'forest', about: 'A forest.',
-    sources: [{ title: 'SANParks', url: 'https://www.sanparks.org/' }], checked: '2026-12-21', routes: ['a']
+    sources: [{ title: 'SANParks', url: 'https://www.sanparks.org/' }], checked: '2026-12-21', routes: ['a'], centre: [18.44, -33.97], lz: 11
   };
   const check = (...places: unknown[]) =>
     validatePlaces('cape-town', { region: 'cape-town', places } as never, new Set(['newlands-forest']), new Set(['a'])).join('\n');
@@ -675,6 +675,24 @@ describe('places', () => {
     expect(check({ ...good, sources: [] })).toMatch(/Newlands Forest: no sources/);
     expect(check({ ...good, checked: undefined })).toMatch(/Newlands Forest: no checked date/);
     expect(check({ ...good, checked: '21 Dec' })).toMatch(/Newlands Forest: no checked date/);
+  });
+  it('reports an entry with nowhere to fly to', () => {
+    expect(check({ ...good, centre: undefined })).toMatch(/Newlands Forest: no centre/);
+    expect(check({ ...good, lz: undefined })).toMatch(/Newlands Forest: no lz/);
+  });
+  it('takes the centre, label zoom and bounds of our own outline from the outline', () => {
+    const shapes = {
+      type: 'FeatureCollection' as const,
+      features: [{
+        type: 'Feature' as const,
+        properties: { id: 'newlands-forest', name: 'Newlands Forest', kind: 'forest', ha: 239, lz: 11 },
+        geometry: { type: 'Polygon' as const, coordinates: [[[18, -34], [19, -34], [19, -33], [18, -33], [18, -34]]] }
+      }]
+    };
+    const osm = { ...good, id: undefined, osmId: 'w1' };
+    const got = locatePlaces({ region: 'cape-town', places: [{ ...good, centre: undefined, lz: undefined }, osm] } as never, shapes);
+    expect(got.places[0]).toMatchObject({ centre: [18.5, -33.5], lz: 11, bounds: [18, -34, 19, -33] });
+    expect(got.places[1]).toEqual(osm);
   });
   it('reports both or neither of id and osmId', () => {
     expect(check({ ...good, osmId: 'w1' })).toMatch(/Newlands Forest: exactly one of id or osmId/);

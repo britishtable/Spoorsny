@@ -1,3 +1,4 @@
+import { placeCamera } from './places';
 import { describe, it, expect } from 'vitest';
 import { pickPlace, placeCard, placeHit, checkedText, type PlaceEntry } from './places';
 
@@ -70,4 +71,13 @@ describe('checkedText', () => {
     expect(checkedText('2026-12-21')).toBe('Checked 21 Dec 2026');
     expect(checkedText('2027-01-05')).toBe('Checked 5 Jan 2027');
   });
+});
+
+describe('placeCamera', () => {
+  it('frames our own outline by its bounds', () =>
+    expect(placeCamera({ centre: [18.44, -33.97], lz: 11, bounds: [18.43, -33.98, 18.46, -33.96] }))
+      .toEqual({ bounds: [18.43, -33.98, 18.46, -33.96] }));
+  it("goes to any other place's centre, a level and a half past where its name first draws", () =>
+    expect(placeCamera({ centre: [18.432, -33.988], lz: 12 })).toEqual({ center: [18.432, -33.988], zoom: 13.5 }));
+  it('is nowhere for an entry with no centre', () => expect(placeCamera({})).toBeNull());
 });

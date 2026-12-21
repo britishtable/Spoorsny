@@ -5,6 +5,7 @@
  */
 import { inRing } from '$lib/map/area-at';
 import type { Landmark } from '$lib/map/landmarks';
+import type { PlaceEntry } from '$lib/map/places';
 
 /**
  * The kinds in list order: history first (the design), then the places people go out of their way
@@ -39,10 +40,22 @@ function metres(a: [number, number], b: { lon: number; lat: number }): number {
   return Math.hypot(x, (b.lat - a[1]) * k) * 6371008.8;
 }
 
+/** A row of Explore's list: a write-up, or a park, forest or garden standing as one (`park`). */
+export type ListedPlace = Landmark & { park?: PlaceEntry };
+
 export interface PlaceGroup {
   kind: string;
   label: string;
-  places: Landmark[];
+  places: ListedPlace[];
+}
+
+/** The parks, forests and gardens as list rows, by name; one with nowhere to go to is left out. */
+export function parkRows(entries: PlaceEntry[]): ListedPlace[] {
+  return entries
+    .flatMap((e): ListedPlace[] =>
+      e.centre ? [{ name: e.name, kind: e.kind, lon: e.centre[0], lat: e.centre[1], text: e.about, sources: e.sources, park: e }] : []
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
@@ -59,11 +72,14 @@ export function listedOnce(places: Landmark[]): Landmark[] {
   });
 }
 
-/** The places by kind, in EXPLORE_KIND_ORDER, nearest `centre` first within a kind, then by name; each place once. */
-export function exploreGroups(places: Landmark[], centre: [number, number]): PlaceGroup[] {
+/**
+ * The parks, forests and gardens first, as given (parkRows), under "Places"; then the places by
+ * kind, in EXPLORE_KIND_ORDER, nearest `centre` first within a kind, then by name; each place once.
+ */
+export function exploreGroups(places: Landmark[], centre: [number, number], parks: ListedPlace[] = []): PlaceGroup[] {
   const byKind = new Map<string, Landmark[]>();
   for (const p of listedOnce(places)) byKind.set(p.kind, [...(byKind.get(p.kind) ?? []), p]);
-  return [...byKind.entries()]
+  const byPlace = [...byKind.entries()]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
     .map(([kind, list]) => ({
       kind,
@@ -73,6 +89,8 @@ export function exploreGroups(places: Landmark[], centre: [number, number]): Pla
         .sort((a, b) => a.d - b.d || a.p.name.localeCompare(b.p.name))
         .map((x) => x.p)
     }));
+  // Not a landmark kind, so its key cannot meet one ('place' is the named places').
+  return parks.length ? [{ kind: 'parks', label: 'Places', places: parks }, ...byPlace] : byPlace;
 }
 
 /** The places inside any of the rings: what an entered area holds, when its things are not filed under it. */
@@ -135,13 +153,13 @@ export function firstSentence(text: string): string {
   return t;
 }
 
-/** Every region's write-ups, read from the files the app ships; one that cannot be read is an empty list. */
-export async function loadWriteUps(fetchFn: typeof fetch, base: string, regionIds: string[]): Promise<Record<string, Landmark[]>> {
+/** One list out of each region's file; one that cannot be read is an empty list. */
+async function perRegion<T>(fetchFn: typeof fetch, base: string, regionIds: string[], file: string, key: string): Promise<Record<string, T[]>> {
   const lists = await Promise.all(
     regionIds.map(async (id) => {
       try {
-        const res = await fetchFn(`${base}/data/landmarks-${id}.json`);
-        return res.ok ? (((await res.json()).landmarks ?? []) as Landmark[]) : [];
+        const res = await fetchFn(`${base}/data/${file}-${id}.json`);
+        return res.ok ? (((await res.json())[key] ?? []) as T[]) : [];
       } catch {
         return [];
       }
@@ -149,3 +167,11 @@ export async function loadWriteUps(fetchFn: typeof fetch, base: string, regionId
   );
   return Object.fromEntries(regionIds.map((id, i) => [id, lists[i]]));
 }
+
+/** Every region's write-ups, read from the files the app ships. */
+export const loadWriteUps = (fetchFn: typeof fetch, base: string, regionIds: string[]) =>
+  perRegion<Landmark>(fetchFn, base, regionIds, 'landmarks', 'landmarks');
+
+/** Every region's parks, forests and gardens (places-<region>.json). */
+export const loadParks = (fetchFn: typeof fetch, base: string, regionIds: string[]) =>
+  perRegion<PlaceEntry>(fetchFn, base, regionIds, 'places', 'places');

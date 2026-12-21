@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadPlaces, routeAndAreaSources } from './search-sources';
+import { search } from './search';
+import { placeCard, type PlaceEntry } from '$lib/map/places';
 import type { RouteIndexEntry } from './types';
 import type { AreaDef } from './area-map';
 
@@ -63,8 +65,31 @@ describe('loadPlaces', () => {
     await loadPlaces((async (url: string) => { asked.push(url); return file('x'); }) as unknown as typeof fetch, '/KaapSpoor');
     expect(asked.sort()).toEqual([
       '/KaapSpoor/data/landmarks-cape-town.json', '/KaapSpoor/data/landmarks-cape-winelands.json', '/KaapSpoor/data/landmarks-cederberg.json', '/KaapSpoor/data/landmarks-hex-river.json', '/KaapSpoor/data/landmarks-overberg.json',
-      '/KaapSpoor/data/map-names-cape-town.json', '/KaapSpoor/data/map-names-cape-winelands.json', '/KaapSpoor/data/map-names-cederberg.json', '/KaapSpoor/data/map-names-hex-river.json', '/KaapSpoor/data/map-names-overberg.json'
+      '/KaapSpoor/data/map-names-cape-town.json', '/KaapSpoor/data/map-names-cape-winelands.json', '/KaapSpoor/data/map-names-cederberg.json', '/KaapSpoor/data/map-names-hex-river.json', '/KaapSpoor/data/map-names-overberg.json',
+      '/KaapSpoor/data/places-cape-town.json', '/KaapSpoor/data/places-cape-winelands.json', '/KaapSpoor/data/places-cederberg.json', '/KaapSpoor/data/places-hex-river.json', '/KaapSpoor/data/places-overberg.json'
     ]);
+  });
+
+  describe('with the parks, forests and gardens', () => {
+    const garden: PlaceEntry = {
+      osmId: 'r2034100', name: 'Kirstenbosch National Botanical Garden', kind: 'garden', about: 'A garden.',
+      centre: [18.432, -33.988], lz: 12, sources: [{ title: 'SANBI', url: 'https://www.sanbi.org/' }], checked: '2026-12-21'
+    };
+    const from = (places: unknown[]) =>
+      (async (url: string) =>
+        url.endsWith('/places-cape-town.json') ? { ok: true, json: async () => ({ places }) } : { ok: false, status: 404 }) as unknown as typeof fetch;
+    const sources = async (list: unknown[]) => ({ routes: [], areas: [], regions: [], places: await loadPlaces(from(list), '') });
+
+    it('finds a place by its name, says what kind it is, and opens its card', async () => {
+      const [group] = search('kirsten', await sources([garden]), 'cape-town');
+      const hit = group.results[0];
+      expect(hit).toMatchObject({ kind: 'place', name: garden.name, detail: 'botanical garden', lon: 18.432, lat: -33.988, regionId: 'cape-town', park: garden });
+      const entry = hit.kind === 'place' ? hit.park! : undefined;
+      expect(placeCard(entry!, [entry!])).toMatchObject({ title: garden.name, sub: 'Botanical garden', text: 'A garden.' });
+    });
+    it('finds nothing new in an empty list', async () => expect(search('kirsten', await sources([]), 'cape-town')).toEqual([]));
+    it('leaves out an entry with nowhere to go to', async () =>
+      expect((await sources([{ ...garden, centre: undefined }])).places).toEqual([]));
   });
 
   describe('with the names on the map', () => {

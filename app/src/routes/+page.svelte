@@ -31,9 +31,10 @@
     FULL_RANGE, PURPOSES, homeHref, purposeCount, purposeDef as defOf, purposeElsewhere, purposeFromUrl, purposePlaces, purposeRows, stepUp,
     type PurposeId, type PurposeState
   } from '$lib/data/purposes';
-  import { areaPlaces, listedOnce, loadWriteUps, readAreaShapes, shapeCentre } from '$lib/data/explore';
+  import { areaPlaces, listedOnce, loadParks, loadWriteUps, parkRows, placesInShape, readAreaShapes, shapeCentre, type ListedPlace } from '$lib/data/explore';
   import type { Landmark } from '$lib/map/landmarks';
   import { placeRequest } from '$lib/map/place-request';
+  import type { PlaceEntry } from '$lib/map/places';
   import { drawnByDay, hikeDays, openHike } from '$lib/map/multi-day-state';
   import PurposeControl from '$lib/components/PurposeControl.svelte';
   import PurposeCards from '$lib/components/PurposeCards.svelte';
@@ -289,11 +290,17 @@
   onMount(() => {
     void loadWriteUps(fetch, base, REGIONS.map((r) => r.id)).then((w) => (writeUps = w));
   });
+  // Every region's parks, forests and gardens (places-<region>.json): Explore's first group.
+  let parks = $state.raw<Record<string, PlaceEntry[]>>({});
+  onMount(() => {
+    void loadParks(fetch, base, REGIONS.map((r) => r.id)).then((p) => (parks = p));
+  });
+  let parksHere = $derived(parkRows(parks[$currentRegion.id] ?? []));
   let placesHere = $derived(writeUps ? (writeUps[$currentRegion.id] ?? []) : null);
 
   let counts = $derived(
     Object.fromEntries(
-      PURPOSES.flatMap((p) => (p.listsPlaces && placesHere === null ? [] : [[p.id, purposeCount(regional, p.id, placesHere ?? [])]]))
+      PURPOSES.flatMap((p) => (p.listsPlaces && placesHere === null ? [] : [[p.id, purposeCount(regional, p.id, placesHere ?? []) + (p.listsPlaces ? parksHere.length : 0)]]))
     ) as Partial<Record<PurposeId, number>>
   );
   // For a purpose with none here: the other region with the most.
@@ -337,8 +344,12 @@
   // What the map draws for a purpose of places: the region's, its own choice applied. Null otherwise,
   // which leaves the base map's landmarks as the reader has them.
   let mapPlaces = $derived(purposeDef?.listsPlaces ? purposePlaces(placesHere ?? [], purpose) : null);
+  // The parks, forests and gardens it lists with them; in an area, those whose centre is inside it.
+  let purposeParks = $derived(!purposeDef?.listsPlaces ? [] : listArea && areaRings ? placesInShape(parksHere, areaRings) : parksHere);
   // How many the panel lists: the sheet's bar says it.
-  let listedCount = $derived(purposeList.length + (purposePlaceList ? listedOnce(purposePlaces(purposePlaceList, purpose)).length : 0));
+  let listedCount = $derived(
+    purposeList.length + purposeParks.length + (purposePlaceList ? listedOnce(purposePlaces(purposePlaceList, purpose)).length : 0)
+  );
 
   // Where "nearest" is measured from: fixed when the list is formed (a purpose chosen, the region
   // changed, an area entered or left), never as the map moves, so the list does not shift under a
@@ -356,8 +367,8 @@
   });
 
   /** A place chosen in a purpose's list: there, with its card in the panel, as a search pick does. Back returns to the list, where it was. */
-  function goToPlace(l: Landmark) {
-    placeRequest.set({ name: l.name, kind: l.kind, lon: l.lon, lat: l.lat, regionId: $currentRegion.id });
+  function goToPlace(l: ListedPlace) {
+    placeRequest.set({ name: l.name, kind: l.kind, lon: l.lon, lat: l.lat, regionId: $currentRegion.id, ...(l.park ? { park: l.park } : {}) });
   }
 
   // What each purpose is like in the open region and how to go about it, above the purpose's list.
@@ -596,6 +607,7 @@
           {purpose}
           routes={purposeList}
           places={purposePlaceList}
+          parks={purposeParks}
           centre={listCentre}
           area={listArea}
           regionName={$currentRegion.label}

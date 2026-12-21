@@ -5,6 +5,7 @@
 import { writable } from 'svelte/store';
 import { REGIONS, entriesInRegion } from '$lib/map/region';
 import { kindLabel } from '$lib/map/landmarks';
+import { placeKindLabel, type PlaceEntry } from '$lib/map/places';
 import { areaIdOf, routesInArea, routesLabel, type AreaDef } from './area-map';
 import { summariseGrade } from './grade';
 import { closureLabel } from './multi-day';
@@ -62,11 +63,12 @@ const apart = (a: Place, b: Place) =>
 
 /**
  * Every region's places: the described landmarks, then the names on its map (peaks, kloofs,
- * streams, crags and landmarks with nothing written about them). A file that cannot be read
+ * streams, crags and landmarks with nothing written about them), then the parks, forests and
+ * gardens written up (places-<region>.json). A file that cannot be read
  * is skipped: the rest still search.
  */
 export async function loadPlaces(fetchFn: typeof fetch, base: string): Promise<SearchSources['places']> {
-  const read = async (url: string, key: 'landmarks' | 'names'): Promise<{ name: string; kind: string; lon: number; lat: number; ele?: number }[]> => {
+  const read = async <T = { name: string; kind: string; lon: number; lat: number; ele?: number }>(url: string, key: 'landmarks' | 'names' | 'places'): Promise<T[]> => {
     try {
       const res = await fetchFn(url);
       return res.ok ? ((await res.json())[key] ?? []) : [];
@@ -76,10 +78,16 @@ export async function loadPlaces(fetchFn: typeof fetch, base: string): Promise<S
   };
   const perRegion = await Promise.all(
     REGIONS.map(async (region) => {
-      const [described, named] = await Promise.all([
+      const [described, named, entries] = await Promise.all([
         read(`${base}/data/landmarks-${region.id}.json`, 'landmarks'),
-        read(`${base}/data/map-names-${region.id}.json`, 'names')
+        read(`${base}/data/map-names-${region.id}.json`, 'names'),
+        read<PlaceEntry>(`${base}/data/places-${region.id}.json`, 'places')
       ]);
+      const parks = entries.flatMap((e): Place[] =>
+        e.centre
+          ? [{ name: e.name, kind: e.kind, kindLabel: placeKindLabel(e.kind), lon: e.centre[0], lat: e.centre[1], regionId: region.id, park: e }]
+          : []
+      );
       const place = (l: { name: string; kind: string; lon: number; lat: number; ele?: number }): Place => ({
         name: l.name, kind: l.kind, kindLabel: kindLabel(l.kind), lon: l.lon, lat: l.lat, regionId: region.id
       });
@@ -93,7 +101,7 @@ export async function loadPlaces(fetchFn: typeof fetch, base: string): Promise<S
               return (sameName(w.name, n.name) && d <= SAME_PLACE_M) || (w.kind === n.kind && d <= SAME_SPOT_M);
             })
         );
-      return [...written, ...onMap];
+      return [...written, ...onMap, ...parks];
     })
   );
   return perRegion.flat();

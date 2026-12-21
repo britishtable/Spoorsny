@@ -39,6 +39,15 @@ describe('ExploreView', () => {
     expect(rows.map((r) => r.querySelector('[id$="-name"]')?.textContent)).toEqual(['Old Fort', 'Near Cave', 'Far Cave', 'Big Peak']);
   });
 
+  it('lists the parks, forests and gardens first, counted with the rest, and hands one to onplace', async () => {
+    const park = { ...place('Cecilia Forest', 'forest', 0.3), park: { name: 'Cecilia Forest' } };
+    const { onplace } = mount({ parks: [park] });
+    expect(screen.getByRole('heading', { name: 'Explore in Cape Town · 5' })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Places', 'History', 'Caves', 'Peaks']);
+    await fireEvent.click(screen.getByRole('button', { name: 'Cecilia Forest' }));
+    expect(onplace).toHaveBeenCalledWith(park);
+  });
+
   it('a row hands its place to onplace', async () => {
     const { onplace } = mount();
     await fireEvent.click(screen.getByRole('button', { name: 'Near Cave' }));

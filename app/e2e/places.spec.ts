@@ -253,3 +253,38 @@ test('a Cape Town map from before places still draws its paths, with no error', 
   expect(drawn.parks).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test('a garden found by search, or listed first in Explore, is flown to and opens its card', async ({ page }) => {
+  await page.route('**/data/places-cape-town.json', (route) =>
+    route.fulfill({
+      json: {
+        region: 'cape-town',
+        places: [{
+          osmId: 'r2034100', name: 'Kirstenbosch National Botanical Garden', kind: 'garden', about: 'A test write-up.',
+          centre: KIRSTENBOSCH, lz: 12, sources: [{ title: 'SANBI', url: 'https://www.sanbi.org/' }], checked: '2026-12-21'
+        }]
+      }
+    })
+  );
+  const view = () =>
+    page.evaluate(() => {
+      const map = (document.querySelector('[data-testid="map"]') as MapEl).__maplibreMap!;
+      const c = map.getCenter();
+      return `${c.lng.toFixed(2)},${c.lat.toFixed(2)} z${map.getZoom()}`;
+    });
+  const card = page.getByRole('dialog', { name: 'Kirstenbosch National Botanical Garden' });
+
+  await openAt(page, [18.41, -33.95], 11);
+  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('combobox', { name: 'Search' }).fill('kirsten');
+  await page.getByRole('option', { name: /Kirstenbosch National Botanical Garden.*botanical garden/ }).click();
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('A test write-up.');
+  await expect.poll(view).toBe('18.43,-33.99 z13.5');
+
+  await page.goto('?for=explore', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { level: 3 }).first()).toHaveText('Places');
+  await page.getByRole('button', { name: 'Kirstenbosch National Botanical Garden' }).click();
+  await expect(card).toBeVisible();
+  await expect.poll(view).toBe('18.43,-33.99 z13.5');
+});

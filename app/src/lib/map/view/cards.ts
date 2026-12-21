@@ -5,7 +5,7 @@ import { climb, dayDistance } from '$lib/data/multi-day';
 import { lineEnd, lineStart } from '$lib/map/guidance';
 import { closeCard, showCard, type Card } from '$lib/map/info-card';
 import { landmarkFor, landmarkPopup } from '$lib/map/landmarks';
-import { placeCard, type PlaceHit } from '$lib/map/places';
+import { placeCard, type PlaceEntry, type PlaceHit } from '$lib/map/places';
 import { alsoOn, legNear, networkSummary, tripSummary } from '$lib/map/network';
 import { profilePoints, type Point3 } from '$lib/map/profile';
 import { deleteWaypoint, noteWaypoint, type Waypoint } from '$lib/track/recorder';
@@ -210,8 +210,12 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
    * else its name and kind. Unlike a landmark it offers no Navigate here: a place has no one point
    * to go to, and its write-up says how to get in.
    */
-  function showPlace(hit: PlaceHit, at: [number, number]): void {
-    const list = data.places.id === host.region.id ? data.places.list : [];
+  function showPlace(
+    hit: Omit<PlaceHit, 'ha'>,
+    at: [number, number],
+    // The search and Explore bring the entry with them, which may be in before the region's list is.
+    list: PlaceEntry[] = data.places.id === host.region.id ? data.places.list : []
+  ): void {
     void open({ ...placeCard(hit, list, routeTitle), at });
   }
 

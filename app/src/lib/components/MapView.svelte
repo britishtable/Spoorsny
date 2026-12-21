@@ -42,7 +42,7 @@
   import { defaultHikeVisibility } from '$lib/account/session';
   import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayLayers, overviewLayers } from '$lib/map/multi-day-layer';
   import { featureInfo } from '$lib/map/feature-info';
-  import { pickPlace, placeHit } from '$lib/map/places';
+  import { pickPlace, placeCamera, placeHit } from '$lib/map/places';
   import GuideStrip from './GuideStrip.svelte';
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
@@ -546,8 +546,16 @@
       placeRequest.set(null);
       // Going to the place is the whole action: the next GPS fix must not take the map back.
       locate.letGo();
-      map!.jumpTo({ center: [req.lon, req.lat], zoom: Math.max(map!.getZoom(), 15) });
-      cards.showSearchPlace(req);
+      const camera = req.park && placeCamera(req.park);
+      if (!req.park || !camera) {
+        map!.jumpTo({ center: [req.lon, req.lat], zoom: Math.max(map!.getZoom(), 15) });
+        cards.showSearchPlace(req);
+        return;
+      }
+      // A park is shown whole, so the map may zoom out to it.
+      if ('bounds' in camera) map!.fitBounds(camera.bounds, { padding: 48, animate: false });
+      else map!.jumpTo(camera);
+      cards.showPlace(req.park, [req.lon, req.lat], [req.park]);
     });
   });
 

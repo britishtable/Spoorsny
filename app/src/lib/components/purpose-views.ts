@@ -9,6 +9,7 @@ import type { GradeRange } from '$lib/data/grade';
 import type { Elsewhere, PurposeId, PurposeState } from '$lib/data/purposes';
 import type { RouteIndexEntry } from '$lib/data/types';
 import type { Landmark } from '$lib/map/landmarks';
+import type { ListedPlace } from '$lib/data/explore';
 import ScramblesView from './ScramblesView.svelte';
 import ExploreView from './ExploreView.svelte';
 import MultiDayView from './MultiDayView.svelte';
@@ -19,6 +20,8 @@ export interface PurposeViewProps {
   routes: RouteIndexEntry[];
   /** The write-ups of the region, or of the area entered, before the purpose's own choice; null while loading. */
   places: Landmark[] | null;
+  /** The parks, forests and gardens of the region, or of the area entered, as rows (Explore's). */
+  parks?: ListedPlace[];
   /** Where "nearest" is measured from, fixed when the list was formed. */
   centre: [number, number];
   area: AreaDef | null;

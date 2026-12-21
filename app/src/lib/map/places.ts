@@ -27,6 +27,15 @@ export interface PlaceEntry {
   sources: { title: string; url: string }[];
   /** The date its pages were read, YYYY-MM-DD. */
   checked: string;
+  /**
+   * Where the search and Explore fly to. Written into an OSM place's entry (its name's point and the
+   * zoom the name first draws at, `lz`); for our own outlines the build takes both, and `bounds`,
+   * from data/places.geojson (scripts/transform.ts, locatePlaces).
+   */
+  centre?: [number, number];
+  lz?: number;
+  /** west, south, east, north. */
+  bounds?: [number, number, number, number];
 }
 
 export interface PlacesFile {
@@ -46,6 +55,17 @@ export interface PlaceHit {
 const KIND: Record<PlaceKind, string> = {
   garden: 'Botanical garden', forest: 'Forest', reserve: 'Nature reserve', national_park: 'National park', park: 'Park'
 };
+
+/** 'Botanical garden', 'Forest'. */
+export const placeKindLabel = (kind: PlaceKind): string => KIND[kind] ?? 'Place';
+
+/** How the map shows a whole place: its bounds where known, else its centre, close enough to see its name. */
+export function placeCamera(
+  e: Pick<PlaceEntry, 'centre' | 'lz' | 'bounds'>
+): { bounds: [number, number, number, number] } | { center: [number, number]; zoom: number } | null {
+  if (e.bounds) return { bounds: e.bounds };
+  return e.centre && e.lz !== undefined ? { center: e.centre, zoom: e.lz + 1.5 } : null;
+}
 
 /** A rendered place feature's properties as a hit; null for one with no name or an unknown kind. */
 export function placeHit(p: Record<string, unknown>): PlaceHit | null {
@@ -79,7 +99,7 @@ export function placeCard(
   titleOf: (routeId: string) => string | undefined = () => undefined
 ): Card {
   const e = entries.find((x) => (hit.osmId ? x.osmId === hit.osmId : hit.id !== undefined && x.id === hit.id)) ?? null;
-  const kind = KIND[e?.kind ?? hit.kind] ?? 'Place';
+  const kind = placeKindLabel(e?.kind ?? hit.kind);
   if (!e) return { title: hit.name, sub: kind };
   const sections: { heading: string; text: string }[] = [];
   const add = (heading: string, text: string | undefined) => { if (text) sections.push({ heading, text }); };

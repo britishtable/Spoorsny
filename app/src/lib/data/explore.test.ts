@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Landmark } from '$lib/map/landmarks';
-import { areaPlaces, exploreGroups, firstSentence, kindPlural, listedOnce, loadWriteUps, placesInShape, readAreaShapes, toggleKind, shapeCentre } from './explore';
+import { areaPlaces, exploreGroups, firstSentence, kindPlural, listedOnce, loadWriteUps, placesInShape, readAreaShapes, toggleKind, shapeCentre, parkRows, loadParks } from './explore';
+import type { PlaceEntry } from '$lib/map/places';
 
 const place = (name: string, kind: string, lon = 0, lat = 0, text = `${name} is here.`): Landmark => ({
   name, kind, lon, lat, text, sources: [{ title: 't', url: 'https://x.test/' }]
@@ -143,5 +144,33 @@ describe('a place written up twice', () => {
     expect(listedOnce([a, b, c])).toEqual([a, c]);
     const groups = exploreGroups([a, b], [18.48, -34.35]);
     expect(groups.flatMap((g) => g.places)).toEqual([a]);
+  });
+});
+
+describe("Explore's Places group", () => {
+  const entry = (name: string, over: Partial<PlaceEntry> = {}): PlaceEntry => ({
+    id: name, name, kind: 'forest', about: `${name} is a forest.`, centre: [18.4, -34], lz: 11,
+    sources: [{ title: 's', url: 'https://x.test/' }], checked: '2026-12-21', ...over
+  });
+
+  it('comes first and holds every entry, sorted by name', () => {
+    const parks = parkRows([entry('Tokai Forest'), entry('Cecilia Forest'), entry('Newlands Forest')]);
+    const groups = exploreGroups([place('H', 'history'), place('N', 'place')], [0, 0], parks);
+    expect(groups.map((g) => g.label)).toEqual(['Places', 'History', 'Named places']);
+    expect(groups[0].places.map((p) => p.name)).toEqual(['Cecilia Forest', 'Newlands Forest', 'Tokai Forest']);
+  });
+  it('is not there with no entries', () =>
+    expect(exploreGroups([place('H', 'history')], [0, 0], parkRows([])).map((g) => g.label)).toEqual(['History']));
+  it('a row stands at the centre, says what is written, and keeps its entry', () => {
+    const e = entry('Cecilia Forest');
+    expect(parkRows([e])).toEqual([{ name: e.name, kind: 'forest', lon: 18.4, lat: -34, text: e.about, sources: e.sources, park: e }]);
+  });
+  it("reads every region's entries; a file that cannot be read is an empty list", async () => {
+    const got = await loadParks(
+      (async (url: string) => (url === '/b/data/places-a.json' ? { ok: true, json: async () => ({ places: [entry('A')] }) } : { ok: false })) as unknown as typeof fetch,
+      '/b', ['a', 'z']
+    );
+    expect(got.a.map((p) => p.name)).toEqual(['A']);
+    expect(got.z).toEqual([]);
   });
 });
