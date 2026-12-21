@@ -23,5 +23,5 @@
   }
   p { margin: 0; font-size: 0.95rem; font-weight: 600; line-height: 1.35; }
   .more { margin-top: 0.4rem; font-size: 0.85rem; font-weight: 400; color: var(--ks-muted, #5d6862); }
-  a { color: var(--ks-link, #2f6f9f); display: inline-block; padding: 0.5rem 0; }
+  a { color: var(--ks-link); display: inline-block; padding: 0.5rem 0; }
 </style>

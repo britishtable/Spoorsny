@@ -30,7 +30,24 @@
   --ks-accent-fill-strong: #254a3e;
   /* The painted footprint that marks a path on the mountain: the one bright thing, used small. */
   --ks-mark: #f2c230;
-  --ks-link: #2f6f9f;
+  /* A link on the light chrome: the accent, never the browser's blue. On the pages, links take
+     --ks-accent-text, which follows the scheme. */
+  --ks-link: var(--ks-accent-fill);
+  /* Danger, on the light chrome in either scheme: the emergency sheet, SOS, a warning. The fill
+     carries white text (6.5:1); the tint and its ink are the call rows (7.9:1). */
+  --ks-danger-fill: #b3261e;
+  --ks-danger-tint: #fdecea;
+  --ks-danger-ink: #8c1d18;
+  /* Recording: the red dot and the record and stop buttons. White on it is 5.6:1. */
+  --ks-record: #c62828;
+  /* A question asked in the chrome ("Use online imagery?"): the waymark, faintly. */
+  --ks-ask: color-mix(in srgb, var(--ks-mark) 16%, var(--ks-surface));
+  /* One type scale for the app: a label, small print, body, a heading on a page, a page title. */
+  --ks-text-xs: 0.78rem;
+  --ks-text-sm: 0.88rem;
+  --ks-text-md: 1rem;
+  --ks-text-lg: 1.2rem;
+  --ks-text-xl: 1.75rem;
   /* The panel beside the map and the pages follow the scheme: muted text and a hairline that
      keep their contrast on either canvas. */
   --ks-page-muted: #5d6862;
@@ -165,8 +182,12 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
   --ks-page-tonal-strong: color-mix(in srgb, var(--ks-page-ink) 16%, transparent);
 }
 .ks-page { padding: 0.5rem 1rem 3rem; max-width: 30rem; margin: 0 auto; }
-.ks-page h1 { margin: 0.25rem 0 1.25rem; font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.015em; }
+.ks-page h1 { margin: 0.25rem 0 1.25rem; font-size: var(--ks-text-xl); line-height: 1.15; letter-spacing: -0.015em; }
 .ks-muted { color: var(--ks-page-muted); }
+/* A link in a page's text: the accent, the same before and after a visit, never the browser's
+   blue and purple. :where() keeps this at an element's weight, so a link drawn as a button keeps
+   its own colour. */
+:where(.ks-page, .page) a:where(:not(.ks-btn, .btn)) { color: var(--ks-accent-text); text-underline-offset: 2px; }
 
 /* A button on a page. Tonal by default; one .ks-btn-primary a screen. */
 .ks-btn {
@@ -184,7 +205,7 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
 .ks-btn-primary:active:not(:disabled) { background: var(--ks-accent-fill-strong); }
 .ks-btn-quiet { background: transparent; }
 .ks-btn-danger { color: var(--ks-error); }
-.ks-btn-small { min-height: 40px; padding: 0 1rem; font-size: 0.9rem; }
+.ks-btn-small { min-height: 40px; padding: 0 1rem; font-size: var(--ks-text-sm); }
 .ks-btn-wide { width: 100%; }
 
 /* Rows that belong together (a group of settings, a list of tracks) on one lifted surface. */
@@ -192,9 +213,9 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
 .ks-group > * { padding: 0.9rem 1rem; }
 .ks-group > * + * { border-top: 1px solid var(--ks-page-line); }
 /* What a group is, said above it. */
-.ks-group-title { margin: 1.75rem 0 0.5rem; padding: 0 0.25rem; font-size: 0.95rem; font-weight: 600; color: var(--ks-page-muted); }
+.ks-group-title { margin: 1.75rem 0 0.5rem; padding: 0 0.25rem; font-size: var(--ks-text-md); font-weight: 600; color: var(--ks-page-muted); }
 .ks-row-title { margin: 0; font-weight: 600; }
-.ks-row-about { margin: 0.15rem 0 0; font-size: 0.88rem; line-height: 1.4; color: var(--ks-page-muted); }
+.ks-row-about { margin: 0.15rem 0 0; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); }
 
 /* A text field. */
 .ks-input {
@@ -219,7 +240,7 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
 
 /* One of a few choices, side by side: radio buttons drawn as one control. */
 .ks-choice { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--ks-page-tonal); }
-.ks-choice label { position: relative; display: flex; align-items: center; min-height: 38px; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; font-size: 0.92rem; }
+.ks-choice label { position: relative; display: flex; align-items: center; min-height: 38px; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; font-size: var(--ks-text-sm); }
 .ks-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .ks-choice label:has(input:checked) { background: var(--ks-page); box-shadow: 0 1px 3px rgb(12 20 16 / 0.2); }
 .ks-choice label:has(input:focus-visible) { outline: 2px solid var(--ks-focus); outline-offset: 2px; }

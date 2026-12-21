@@ -104,7 +104,7 @@
   .name { font-size: 0.95rem; font-weight: 600; }
   .state, .help { font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
   .help, .err, .ask p { margin: 0; line-height: 1.35; }
-  .err { font-size: 0.8rem; color: var(--ks-error, #b3261e); }
+  .err { font-size: 0.8rem; color: var(--ks-error); }
   progress { width: 100%; height: 6px; accent-color: var(--ks-ink, #1b2420); }
   .acts { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
   /* An outline, not a block of ink: four of these stack in Settings, and none is the page's
@@ -117,9 +117,9 @@
   .get::after { content: ''; position: absolute; inset: -5px 0; }
   .get:active { background: var(--ks-page-tonal-strong); }
   .link {
-    min-height: 44px; padding: 0 0.2rem; border: 0; background: none; color: var(--ks-link, #2f6f9f);
+    min-height: 44px; padding: 0 0.2rem; border: 0; background: none; color: var(--ks-link);
     font: inherit; font-size: 0.85rem; text-decoration: underline;
   }
-  .ask { background: #fff6e5; color: #1b2420; border-radius: var(--ks-radius-row, 0.5rem); padding: 0.55rem 0.7rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; }
+  .ask { background: var(--ks-ask); color: #1b2420; border-radius: var(--ks-radius-row, 0.5rem); padding: 0.55rem 0.7rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; }
   .ask p { flex: 1 0 100%; font-size: 0.85rem; }
 </style>

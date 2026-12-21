@@ -188,9 +188,9 @@
     align-self: flex-start; margin-top: 0.3rem; min-height: 40px; padding: 0 0.95rem; border: 0;
     border-radius: 999px; background: var(--ks-ink, #1b2420); color: #fff; font: inherit; font-size: 0.82rem; font-weight: 600;
   }
-  .link { align-self: flex-start; border: 0; background: none; padding: 0.3rem 0; min-height: 40px; color: var(--ks-link, #2f6f9f); font: inherit; font-size: 0.78rem; text-decoration: underline; }
-  .err { color: #b3261e; }
-  .ask { background: #fff6e5; border-radius: var(--ks-radius-row); padding: 0.5rem 0.6rem; margin: 0.2rem 0 0.4rem; }
+  .link { align-self: flex-start; border: 0; background: none; padding: 0.3rem 0; min-height: 40px; color: var(--ks-link); font: inherit; font-size: 0.78rem; text-decoration: underline; }
+  .err { color: var(--ks-danger-fill); }
+  .ask { background: var(--ks-ask); border-radius: var(--ks-radius-row); padding: 0.5rem 0.6rem; margin: 0.2rem 0 0.4rem; }
   .ask p { margin: 0 0 0.3rem; font-size: 0.8rem; }
   .ask .link { margin-left: 0.6rem; }
   .done {

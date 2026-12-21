@@ -423,7 +423,9 @@
       // initialized (e.g. no GPU context, as under jsdom in unit tests), the
       // map has no painter/transform to project onto and this throws — the
       // same root cause map.remove() guards against below.
-      new Marker({ color: '#c1663f' }).setLngLat([coords.lon, coords.lat]).addTo(map);
+      // The app's accent, not the old terracotta: the one pin on this map is the route's own.
+      const pin = getComputedStyle(document.documentElement).getPropertyValue('--ks-accent-fill').trim() || '#2f5d4e';
+      new Marker({ color: pin }).setLngLat([coords.lon, coords.lat]).addTo(map);
     } catch (err) {
       // jsdom has no WebGL2, so projecting a marker throws there. Log it:
       // in a real browser this would mean a genuine failure worth seeing.

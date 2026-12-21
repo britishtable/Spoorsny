@@ -139,7 +139,7 @@
     min-height: 40px; padding: 0 0.95rem; border: 0; border-radius: 999px; font: inherit; font-size: 0.85rem;
     font-weight: 600; background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; cursor: pointer;
   }
-  .act.primary { background: var(--ks-page-ink); color: var(--ks-page); }
+  .act.primary { background: var(--ks-accent-fill); color: #fff; }
   .act.danger { color: var(--ks-error); }
   .go {
     display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px;
