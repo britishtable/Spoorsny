@@ -98,7 +98,7 @@
   .card { display: flex; flex-direction: column; padding: 0 var(--ks-inset, 0.5rem) 0.5rem; }
   .card.stretch { margin-bottom: 1rem; padding: 0.6rem 0.8rem 0.8rem; border-radius: var(--ks-radius-pop); background: var(--ks-page-raised); }
   .close {
-    flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-left: auto;
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto;
     border: none; border-radius: 50%; background: color-mix(in srgb, currentColor 8%, transparent);
     color: inherit; cursor: pointer;
   }
@@ -136,13 +136,13 @@
   }
   .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
   .act {
-    min-height: 40px; padding: 0 0.95rem; border: 0; border-radius: 999px; font: inherit; font-size: 0.85rem;
+    min-height: 44px; padding: 0 0.95rem; border: 0; border-radius: 999px; font: inherit; font-size: var(--ks-text-sm);
     font-weight: 600; background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; cursor: pointer;
   }
   .act.primary { background: var(--ks-accent-fill); color: #fff; }
   .act.danger { color: var(--ks-error); }
   .go {
-    display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px;
+    display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px;
     /* The accent a shade deeper: white on --ks-accent itself is 4:1, under AA for text this size. */
     padding: 0 0.9rem; border-radius: 999px; background: var(--ks-accent-fill, #2f5d4e); color: #fff;
     text-decoration: none; font-size: 0.85rem; font-weight: 600;

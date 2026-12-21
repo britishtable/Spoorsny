@@ -85,7 +85,7 @@
   .mono { font-variant-numeric: tabular-nums; }
   .muted { color: var(--ks-muted, #5d6862); }
   .small { font-size: var(--ks-text-xs); }
-  .close { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--ks-chip, #e9ece6); display: grid; place-items: center; }
+  .close { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ks-chip, #e9ece6); display: grid; place-items: center; }
   .sms, .call {
     display: flex; align-items: center; gap: 0.7rem; min-height: 48px; margin-top: 0.5rem; padding: 0 1rem;
     border-radius: 12px; text-decoration: none; font-weight: 650;

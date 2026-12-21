@@ -167,6 +167,8 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
   box-shadow: var(--ks-shadow-control);
 }
 .maplibregl-map .maplibregl-ctrl-attrib a { color: inherit; }
+/* The attribution's "i" is 24 px to look at; it takes 44 to hit. */
+.maplibregl-map .maplibregl-ctrl-attrib-button::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
 /* A thumb-sized compass on a phone. */
 @media (pointer: coarse) {
   .maplibregl-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
@@ -205,7 +207,7 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
 .ks-btn-primary:active:not(:disabled) { background: var(--ks-accent-fill-strong); }
 .ks-btn-quiet { background: transparent; }
 .ks-btn-danger { color: var(--ks-error); }
-.ks-btn-small { min-height: 40px; padding: 0 1rem; font-size: var(--ks-text-sm); }
+.ks-btn-small { min-height: 44px; padding: 0 1rem; font-size: var(--ks-text-sm); }
 .ks-btn-wide { width: 100%; }
 
 /* Rows that belong together (a group of settings, a list of tracks) on one lifted surface. */
@@ -247,7 +249,7 @@ select.ks-input {
 /* One of a few choices, side by side: radio buttons drawn as one control. */
 .ks-choice { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--ks-page-tonal); }
 .ks-choice label { position: relative; display: flex; align-items: center; min-height: 38px; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; font-size: var(--ks-text-sm); }
-.ks-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.ks-choice input { position: absolute; inset: -3px 0; margin: 0; opacity: 0; cursor: pointer; }
 .ks-choice label:has(input:checked) { background: var(--ks-page); box-shadow: 0 1px 3px rgb(12 20 16 / 0.2); }
 .ks-choice label:has(input:focus-visible) { outline: 2px solid var(--ks-focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .ks-btn, .ks-switch, .ks-switch::before { transition: none; } }

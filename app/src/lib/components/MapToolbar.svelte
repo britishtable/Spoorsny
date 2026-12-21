@@ -281,7 +281,7 @@
   .fc tbody th { font-weight: 650; }
   .fc .info { padding: 0.35rem 0 0; }
   .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: 0.85rem; border-bottom: 1px solid var(--ks-line); }
-  .pop .upd { min-height: 40px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+  .pop .upd { min-height: 44px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: 0.82rem; font-weight: 600; }
   .pop .upd:hover:not(:disabled), .pop .upd:active:not(:disabled) { background: var(--ks-chip-strong); }
   .pop .upd:disabled { color: var(--ks-muted, #5d6862); }
   .info { margin: 0; padding: 0.35rem 0.8rem; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
