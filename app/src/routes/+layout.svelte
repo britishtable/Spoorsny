@@ -3,12 +3,13 @@
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import { afterNavigate } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import { hydrate } from '$lib/journal/store';
   import { get } from 'svelte/store';
   import { loadAccountSettings, restoreSession, session } from '$lib/account/session';
   import { apiBaseUrl } from '$lib/api/config';
   import { refreshFriends } from '$lib/friends/friends';
+  import { redeemHeldInvite } from '$lib/friends/invite';
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
   import { NATIVE } from '$lib/native/flag';
@@ -41,13 +42,26 @@
       friendsAt = Date.now();
       void refreshFriends();
     }
+    // A person who came by an invite link and had to make an account is made friends on sign-in, then
+    // shown their friends. Everyone else just gets the refresh (once: it is limited to once a minute).
+    let signedInAs: string | null = null;
+    const stopWatching = session.subscribe((u) => {
+      const id = u?.id ?? null;
+      if (id === signedInAs) return;
+      signedInAs = id;
+      if (!id) return;
+      void redeemHeldInvite().then((person) => {
+        if (id !== signedInAs) return;
+        if (person) { friendsAt = Date.now(); void goto(`${base}/friends`); } else refreshFriendsSoon();
+      });
+    });
     void signedIn.then(refreshFriendsSoon);
     window.addEventListener('focus', refreshFriendsSoon);
     // Sync only once the sign-in, the local hikes and the queued reports are loaded, so the first run sees them.
     let stop: (() => void) | null = null;
     let gone = false;
     Promise.allSettled([signedIn, hydrate(), hydrateOutbox()]).then(() => { if (!gone) stop = startSync(); });
-    return () => { gone = true; stop?.(); window.removeEventListener('focus', refreshFriendsSoon); };
+    return () => { gone = true; stop?.(); stopWatching(); window.removeEventListener('focus', refreshFriendsSoon); };
   });
 </script>
 

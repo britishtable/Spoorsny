@@ -59,7 +59,7 @@ function detailOf(error: unknown): string {
 }
 
 /** Makes a signed-in call and returns its body; a server `detail`, or no signal, becomes a FriendsError. */
-async function ask(call: (c: NonNullable<ReturnType<typeof api>>) => Promise<Answer>): Promise<unknown> {
+export async function ask(call: (c: NonNullable<ReturnType<typeof api>>) => Promise<Answer>): Promise<unknown> {
 	const c = api();
 	if (!c || !get(session)) throw new FriendsError("You're not signed in.");
 	let res: Answer;

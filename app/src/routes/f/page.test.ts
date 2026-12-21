@@ -1,0 +1,77 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { configureSession, restoreSession, type StoredSession, type TokenStorage } from '$lib/account/session';
+import Page from './+page.svelte';
+
+const json = (body: unknown, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const TOKEN = 'B'.repeat(43);
+let redeemAnswer: () => Response;
+let redeemed: string[];
+
+function signIn() {
+	const saved: StoredSession = {
+		accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
+		user: { id: 'u1', displayName: 'Thandi', initials: 'T' }
+	};
+	const storage: TokenStorage = { load: () => saved, save: () => {}, clear: () => {} };
+	const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+		const req = input instanceof Request ? input : new Request(input, init);
+		const p = new URL(req.url).pathname;
+		if (p === '/api/v1/friends/invites/redeem') { redeemed.push((await req.json()).token); return redeemAnswer(); }
+		if (p === '/api/v1/friends') return json({ friends: [], incoming: [], outgoing: [] });
+		return new Response(null, { status: 404 });
+	}) as typeof fetch;
+	configureSession({ storage, fetch: f, baseUrl: 'http://srv' });
+	restoreSession();
+}
+
+// The same warning the reset page's test gets: SvelteKit objects to replaceState, which is how the token leaves the address bar.
+beforeEach(() => {
+	vi.spyOn(console, 'warn').mockImplementation(() => {});
+	localStorage.clear();
+	redeemed = [];
+	redeemAnswer = () => json({ id: 'p1', displayName: 'Sam', initials: 'S', mutualFriends: 0, relation: 'FRIEND' });
+	configureSession({ baseUrl: 'http://srv', fetch: (async () => new Response(null, { status: 404 })) as typeof fetch });
+	location.hash = `#t=${TOKEN}`;
+});
+afterEach(() => { vi.restoreAllMocks(); configureSession({ baseUrl: null }); location.hash = ''; });
+
+describe('invite page', () => {
+	it('says the link is incomplete when it has no token', async () => {
+		location.hash = '';
+		render(Page);
+		expect(await screen.findByText("This invite link isn't complete. Ask your friend to send it again.")).toBeTruthy();
+	});
+
+	it('signed out: offers to sign in, holding the token, and takes it out of the address bar', async () => {
+		render(Page);
+		expect(await screen.findByText('Sign in or create an account to become friends.')).toBeTruthy();
+		expect(location.hash).toBe('');
+		const link = screen.getByRole('link', { name: 'Sign in or create an account' });
+		// A real click would navigate, which the test browser does not do.
+		link.addEventListener('click', (e) => e.preventDefault());
+		await fireEvent.click(link);
+		expect(JSON.parse(localStorage.getItem('spoorsny.invite')!).token).toBe(TOKEN);
+		expect(link.getAttribute('href')).toMatch(/\/account$/);
+	});
+
+	it('signed in: becomes friends at once and links to the friends', async () => {
+		signIn();
+		render(Page);
+		expect(await screen.findByText('You and Sam are now friends.')).toBeTruthy();
+		expect(redeemed).toEqual([TOKEN]);
+		expect(screen.getByRole('link', { name: 'See your friends' }).getAttribute('href')).toMatch(/\/friends$/);
+		expect(location.hash).toBe('');
+	});
+
+	it('signed in: shows the server sentence when it fails', async () => {
+		redeemAnswer = () => json({ detail: "That's your own invite link." }, 400);
+		signIn();
+		render(Page);
+		expect((await screen.findByRole('alert')).textContent).toBe("That's your own invite link.");
+		expect(document.body.textContent).not.toContain(TOKEN);
+		expect(location.hash).toBe('');
+	});
+
+});

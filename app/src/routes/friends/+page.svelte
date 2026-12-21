@@ -10,6 +10,7 @@
     acceptRequest, cancelRequest, declineRequest, friendsOffline, FriendsError, overview, refreshFriends, removeFriend, searchPeople, sendRequest,
     type Person, type Relation
   } from '$lib/friends/friends';
+  import InviteCard from '$lib/components/InviteCard.svelte';
   import FriendsIntro from '$lib/components/FriendsIntro.svelte';
   import PersonRow from '$lib/components/PersonRow.svelte';
 
@@ -140,6 +141,8 @@
         </ul>
       </section>
     {/if}
+
+    <InviteCard />
 
     <section>
       <h2 class="ks-group-title">Find people</h2>

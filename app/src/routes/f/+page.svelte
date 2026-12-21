@@ -1,0 +1,59 @@
+<script lang="ts">
+  /** What an invite link opens: becomes friends at once when signed in, else keeps the invite through sign-in. */
+  import { onMount } from 'svelte';
+  import { base } from '$app/paths';
+  import { session } from '$lib/account/session';
+  import { FriendsError, type Person } from '$lib/friends/friends';
+  import { holdInvite, readInviteToken, redeemInvite } from '$lib/friends/invite';
+
+  let read = $state(false);
+  let token = $state<string | null>(null);
+  let person = $state<Person | null>(null);
+  let problem = $state<string | null>(null);
+  let started = false;
+
+  onMount(() => {
+    token = readInviteToken(location.hash);
+    read = true;
+    // The token does not stay in the address bar or the history.
+    history.replaceState(history.state, '', location.pathname + location.search);
+  });
+
+  // Signed in with a link in hand: become friends, once.
+  $effect(() => {
+    if (!read || !token || !$session || started) return;
+    started = true;
+    redeemInvite(token).then(
+      (p) => { person = p; },
+      (e) => { problem = e instanceof FriendsError ? e.message : 'Something went wrong. Try again.'; }
+    );
+  });
+</script>
+
+<svelte:head><title>Invite · Spoorsny</title></svelte:head>
+
+<div class="ks-page">
+  <h1>Friend invite</h1>
+  {#if !read}
+    <p class="ks-muted" role="status">Reading your invite…</p>
+  {:else if !token}
+    <p>This invite link isn't complete. Ask your friend to send it again.</p>
+  {:else if person}
+    <p class="done" role="status">You and {person.displayName} are now friends.</p>
+    <a class="ks-btn ks-btn-wide ks-btn-primary" href="{base}/friends">See your friends</a>
+  {:else if problem}
+    <p class="error" role="alert">{problem}</p>
+  {:else if !$session}
+    <p>Sign in or create an account to become friends.</p>
+    <a class="ks-btn ks-btn-wide ks-btn-primary" href="{base}/account" onclick={() => holdInvite(token!)}>Sign in or create an account</a>
+  {:else}
+    <p class="ks-muted" role="status">Becoming friends…</p>
+  {/if}
+</div>
+
+<style>
+  p { line-height: 1.45; }
+  .error { color: var(--ks-error); }
+  .done { padding: 0.8rem 1rem; border-radius: var(--ks-radius-card); background: var(--ks-page-raised); }
+  a.ks-btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+</style>

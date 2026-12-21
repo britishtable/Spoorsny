@@ -64,6 +64,7 @@
     "@capacitor/share": "^8.0.3",
     "maplibre-gl": "^6.0.0",
     "openapi-fetch": "0.17.0",
-    "pmtiles": "^4.4.1"
+    "pmtiles": "^4.4.1",
+    "qrcode-generator": "2.0.4"
   }
 }
