@@ -49,6 +49,8 @@
   let openHike = $derived(open ? hikeOf(open, $visibleHikes) : null);
   // A hike is added or changed only where both it and its track may be changed.
   let hikeEditable = $derived(!locked && (openHike === null || !isLocked(openHike, $viewer)));
+  // Deleting a hike's track changes the hike too: only where both may be changed.
+  let deletable = $derived(hikeEditable);
 
   // The hike form: editing the track's hike, or adding one filled in from the track.
   let editing = $state(false);
@@ -209,9 +211,10 @@
     const hk = openHike;
     show(null);
     try {
-      await deleteTrack(t.id);
-      // The hike keeps everything else; one with no route or title takes the track's name.
+      // The hike first: if it cannot let go of the line, nothing is deleted. It keeps everything
+      // else; one with no route or title takes the track's name.
       if (hk) await updateHike(hk.id, { trackId: null, ...(hk.routeId === null && !hk.title.trim() ? { title: t.name } : {}) });
+      await deleteTrack(t.id);
     } catch {
       problem = "Couldn't delete the track. Try again.";
     }
@@ -268,9 +271,9 @@
       </div>
       <div class="pair">
         <button type="button" class="ks-btn ks-btn-quiet" disabled={waiting} onclick={() => void exportGpx()}>Export GPX</button>
-        {#if !locked && !(confirming && openHike)}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger" class:sure={confirming} onclick={() => void remove()}>{confirming ? 'Tap again to delete' : 'Delete'}</button>{/if}
+        {#if deletable && !(confirming && openHike)}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger" class:sure={confirming} onclick={() => void remove()}>{confirming ? 'Tap again to delete' : 'Delete'}</button>{/if}
       </div>
-      {#if confirming && openHike && !locked}
+      {#if confirming && openHike && deletable}
         <div class="ks-group confirm" role="alertdialog" aria-labelledby="del-q">
           <p id="del-q">This also removes the line from your hike. Delete the track?</p>
           <div class="pair">
@@ -280,7 +283,7 @@
         </div>
       {/if}
     </div>
-    {#if locked}<p class="note">Sign in to change tracks saved to your account.</p>{/if}
+    {#if !deletable}<p class="note">Sign in to change tracks saved to your account.</p>{/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   {:else}
     <div class="top">
@@ -293,7 +296,7 @@
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     {#if note}<p class="note" role="status">{note}</p>{/if}
     {#if ready && $savedTracks.length === 0}
-      <div class="ks-group"><p class="empty">Import a GPX file from a watch or another app to see it on the map and follow it. Tracks you record and save are kept here too. They stay on this device.</p></div>
+      <div class="ks-group"><p class="empty">Import a GPX file from a watch or another app to see it on the map and follow it. Tracks you record and save are kept here too. Signed in, they're kept with your account too.</p></div>
     {/if}
     {#if $savedTracks.length}
       <ul class="ks-group">

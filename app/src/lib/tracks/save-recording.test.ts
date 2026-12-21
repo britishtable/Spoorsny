@@ -64,6 +64,25 @@ describe('saving a recording into My tracks', () => {
     expect(get(rec.trackState).points).toEqual([]);
   });
 
+  it('with a hike in progress, gives that hike the track and finishes it, making no other', async () => {
+    const started = await journal.startHike('r1');
+    const out = await save.saveRecording(input('Morning loop', { asHike: true, routeId: 'r1', activeHikeId: started.id, visibility: 'PUBLIC', hideEnds: true }));
+    const [t] = get(store.savedTracks);
+    expect(out).toEqual({ trackId: t.id, hikeId: started.id });
+    expect([...get(journal.hikes).values()]).toHaveLength(1);
+    const h = get(journal.hikes).get(started.id)!;
+    expect(h).toMatchObject({ routeId: 'r1', trackId: t.id, visibility: 'PUBLIC', hideEnds: true, title: '' });
+    expect(h.finishedAt).not.toBeNull();
+    expect(get(journal.activeHike)).toBeNull();
+  });
+
+  it('with a hike in progress on no route and untitled, names it after the track', async () => {
+    const started = await journal.startHike('r1');
+    await journal.applyServerHike({ ...get(journal.hikes).get(started.id)!, routeId: null });
+    await save.saveRecording(input('Morning loop', { asHike: true, activeHikeId: started.id }));
+    expect(get(journal.hikes).get(started.id)).toMatchObject({ title: 'Morning loop', finishedAt: expect.any(String) });
+  });
+
   it('shares the hike as asked', async () => {
     const out = await save.saveRecording(input('x', { asHike: true, visibility: 'PRIVATE' }));
     expect(get(journal.hikes).get(out.hikeId!)!.visibility).toBe('PRIVATE');

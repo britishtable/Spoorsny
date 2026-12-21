@@ -40,6 +40,15 @@
   let saveFailed = $state(false);
   /** The track was filed but its hike was not: said outside the form, which has gone. */
   let hikeFailed = $state<string | null>(null);
+  // The points it was said over: a new recording, or any change to them, takes the note away.
+  let failedOver: TrackPoint[] | null = null;
+  $effect(() => {
+    if (points !== failedOver) hikeFailed = null;
+  });
+  function start() {
+    hikeFailed = null;
+    onstart();
+  }
   function startSave() {
     name = defaultTrackName(points);
     asHike = true;
@@ -60,6 +69,7 @@
     } catch (err) {
       if (err instanceof HikeNotSavedError) {
         naming = false;
+        failedOver = points;
         hikeFailed = err.message;
       } else saveFailed = true;
     } finally {
@@ -114,7 +124,7 @@
       <span class="dot" aria-hidden="true"></span><span>{summary}</span>
     </button>
   {:else}
-    <button type="button" class="rec ks-control" aria-label="Record track" title="Record track" onclick={onstart}>
+    <button type="button" class="rec ks-control" aria-label="Record track" title="Record track" onclick={start}>
       <span class="dot" aria-hidden="true"></span>{#if points.length > 1}<span>{summary}</span>{/if}
     </button>
   {/if}

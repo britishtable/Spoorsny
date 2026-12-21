@@ -216,7 +216,7 @@ export async function logHike(input: {
 
 export async function updateHike(
   id: string,
-  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'trackId'>>
+  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'trackId' | 'finishedAt'>>
 ): Promise<void> {
   const next = { ...requireEditable(id), ...patch };
   // Never drop a review silently: refuse the edit that would make the server refuse it.

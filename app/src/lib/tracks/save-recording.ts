@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { clearTrack, flushTrack, trackState, waypoints } from '$lib/track/recorder';
 import type { TrackPoint } from '$lib/track/track';
-import { logHike } from '$lib/journal/store';
+import { hikes, isLocked, logHike, updateHike, viewer } from '$lib/journal/store';
 import type { Visibility } from '$lib/data/types';
 import * as store from './store';
 
@@ -33,11 +33,13 @@ export interface SaveRecordingInput {
   routeId: string | null;
   visibility: Visibility;
   hideEnds: boolean;
+  /** The hike in progress (Start hike), if any: the track is that hike's, and finishes it. */
+  activeHikeId?: string | null;
 }
 
 /**
  * Files the finished recording in My tracks, with the spots marked while it ran, and, asked to,
- * logs a hike walked on it: titled with the track's name, dated by its first point, timed by its
+ * logs a hike walked on it (or, with a hike in progress, gives it the track and finishes it): titled with the track's name, dated by its first point, timed by its
  * points. The recorder is emptied once the track is filed; if filing fails it is left as it was.
  */
 export async function saveRecording(input: SaveRecordingInput): Promise<{ trackId: string; hikeId: string | null }> {
@@ -53,6 +55,16 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ trackI
   await clearTrack();
   if (!input.asHike) return { trackId: track.id, hikeId: null };
   try {
+    const active = input.activeHikeId ? get(hikes).get(input.activeHikeId) : undefined;
+    if (active && !active.deleted && active.finishedAt === null && !isLocked(active, get(viewer))) {
+      // Never finished before it began: the recording may have started first.
+      const end = Math.max(to, active.startedAt === null ? to : Date.parse(active.startedAt));
+      await updateHike(active.id, {
+        finishedAt: new Date(end).toISOString(), trackId: track.id, visibility: input.visibility, hideEnds: input.hideEnds,
+        ...(active.routeId === null && !active.title.trim() ? { title: name } : {})
+      });
+      return { trackId: track.id, hikeId: active.id };
+    }
     const hike = await logHike({
       routeId: input.routeId, title: name, trackId: track.id, notes: '',
       date: saDate(from), startedAt: new Date(from).toISOString(), finishedAt: new Date(to).toISOString(),

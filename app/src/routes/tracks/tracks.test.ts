@@ -49,6 +49,8 @@ describe('My tracks', () => {
   it('says what the page is for when there are no tracks', async () => {
     render(Page);
     await waitFor(() => expect(screen.getByText(/Import a GPX file from a watch or another app/)).toBeTruthy());
+    expect(screen.getByText(/Signed in, they're kept with your account too\./)).toBeTruthy();
+    expect(screen.queryByText(/They stay on this device/)).toBeNull();
     expect(screen.getByLabelText('Import GPX file')).toBeTruthy();
   });
 
@@ -319,6 +321,34 @@ describe('My tracks', () => {
       await fireEvent.click(screen.getByRole('button', { name: '‹ All tracks' }));
       await fireEvent.click(await screen.findByRole('button', { name: /^Plan/ }));
       expect(screen.queryByRole('button', { name: 'Add as a hike' })).toBeNull();
+    });
+
+    it('on this device but used by a hike saved to an account, signed out: no Delete, and both stay', async () => {
+      const [t] = await addTracks([climb], 'recorded');
+      await logHike({ routeId: 'r1', date: null, notes: '', title: '', trackId: t.id });
+      const [hk] = [...get(hikes).values()];
+      hikes.set(new Map([[hk.id, { ...hk, owner: 'u1' }]]));
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: /^Hex day 2/ }));
+      expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+      expect(screen.getByText('Sign in to change tracks saved to your account.')).toBeTruthy();
+      expect(get(savedTracks)).toHaveLength(1);
+      expect(get(hikes).get(hk.id)!.trackId).toBe(t.id);
+    });
+
+    it('used by a hike that cannot be changed, deletes nothing', async () => {
+      const [t] = await addTracks([climb], 'recorded');
+      const hike = await logHike({ routeId: 'r1', date: null, notes: '', title: '', trackId: t.id });
+      const journal = await import('$lib/journal/store');
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: /^Hex day 2/ }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      const boom = vi.spyOn(journal, 'updateHike').mockRejectedValue(new Error('disk full'));
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete the track' }));
+      expect(await screen.findByText("Couldn't delete the track. Try again.")).toBeTruthy();
+      expect(get(savedTracks)).toHaveLength(1);
+      expect(get(hikes).get(hike.id)!.trackId).toBe(t.id);
+      boom.mockRestore();
     });
   });
 });

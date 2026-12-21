@@ -868,7 +868,7 @@
         onclear={() => void clearTrack()}
         defaultVisibility={$defaultHikeVisibility}
         known={knownPoints}
-        onsave={(choice) => saveRecording({ ...choice, routeId: $activeHike?.routeId ?? null })} />
+        onsave={(choice) => saveRecording({ ...choice, routeId: $activeHike?.routeId ?? null, activeHikeId: $activeHike?.id ?? null })} />
     {/if}
     <LocateButton
       on={$livePosition.on}

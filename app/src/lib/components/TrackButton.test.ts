@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import TrackButton from './TrackButton.svelte';
+import { HikeNotSavedError } from '$lib/tracks/save-recording';
 
 const pt = (lat: number, at: number) => ({ lon: 19.32, lat, at, accuracy: 5 });
 const base = { problem: null, onstart: vi.fn(), onstop: vi.fn(), onexport: vi.fn(), onclear: vi.fn() };
@@ -98,5 +99,25 @@ describe('TrackButton', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
     expect(await screen.findByText("Couldn't save the track. Try again.")).toBeTruthy();
     expect(screen.getByLabelText('Track name')).toBeTruthy();
+  });
+
+  it('says when the hike was not saved, until a new recording starts or the points change', async () => {
+    const onsave = vi.fn(async () => { throw new HikeNotSavedError('t1', new Error('disk full')); });
+    const onstart = vi.fn();
+    const points = [pt(-33.48, 0), pt(-33.48018, 1000)];
+    const view = render(TrackButton, { ...base, onsave, onstart, recording: false, points });
+    const sayIt = async () => {
+      await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
+      return screen.findByText("The track is in My tracks, but the hike couldn't be saved. Add it from there.");
+    };
+    await sayIt();
+    expect(screen.queryByLabelText('Track name')).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Record track' }));
+    expect(onstart).toHaveBeenCalled();
+    expect(screen.queryByText(/hike couldn't be saved/)).toBeNull();
+    await sayIt();
+    await view.rerender({ points: [...points, pt(-33.4803, 2000)] });
+    expect(screen.queryByText(/hike couldn't be saved/)).toBeNull();
   });
 });
