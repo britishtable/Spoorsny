@@ -34,8 +34,8 @@ public class TrackService {
     private static final Logger log = LoggerFactory.getLogger(TrackService.class);
 
     static final int MAX_NAME = 120;
-    static final double MAX_DISTANCE_M = 1_000_000;
-    static final int MAX_ASCENT_M = 20_000;
+    static final double MAX_DISTANCE_M = 5_000_000;
+    static final int MAX_ASCENT_M = 100_000;
     static final int MAX_MOVING_S = 30 * 24 * 60 * 60;
     static final int MAX_POINTS = 2000;
     static final long MAX_FILE_BYTES = 5_000_000;
@@ -201,10 +201,10 @@ public class TrackService {
         }
         double d = w.distanceM();
         if (!(d >= 0 && d <= MAX_DISTANCE_M)) {
-            throw new BadRequestException("Distance must be between 0 and 1,000,000 m.");
+            throw new BadRequestException("Distance must be between 0 and 5,000,000 m.");
         }
         if (w.ascentM() != null && (w.ascentM() < 0 || w.ascentM() > MAX_ASCENT_M)) {
-            throw new BadRequestException("Ascent must be between 0 and 20,000 m.");
+            throw new BadRequestException("Ascent must be between 0 and 100,000 m.");
         }
         if (w.movingS() != null && (w.movingS() < 0 || w.movingS() > MAX_MOVING_S)) {
             throw new BadRequestException("Moving time must be between 0 and 30 days.");

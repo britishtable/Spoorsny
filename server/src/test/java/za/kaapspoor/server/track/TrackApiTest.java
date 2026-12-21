@@ -190,6 +190,28 @@ class TrackApiTest {
     }
 
     @Test
+    void longTrailsFitDistanceAndAscentCaps() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 10);
+        ObjectNode b = body("Walk", at(0));
+        b.put("distanceM", 5_000_000);
+        b.put("ascentM", 100_000);
+        JsonNode r = putOk(t, id, b);
+        assertEquals(5_000_000, r.get("distanceM").asDouble());
+        assertEquals(100_000, r.get("ascentM").asInt());
+
+        b.put("updatedAt", at(1).toString());
+        b.put("distanceM", 5_000_000.5);
+        putRaw(t, id, b).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Distance must be between 0 and 5,000,000 m."));
+        b.put("distanceM", 4200.5);
+        b.put("ascentM", 100_001);
+        putRaw(t, id, b).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Ascent must be between 0 and 100,000 m."));
+    }
+
+    @Test
     void segmentOfOnePointIs400() throws Exception {
         String t = register("a@example.com");
         UUID id = UUID.randomUUID();
