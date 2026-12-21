@@ -293,7 +293,7 @@ test.describe('map', () => {
     expect(before).toBeGreaterThan(1);
 
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
-    await page.getByLabel('Done status').selectOption('done');
+    await page.getByLabel('Status', { exact: true }).selectOption('done');
     await expect(page.getByRole('button', { name: 'Filter: Done' })).toBeVisible();
     await expect.poll(pinCount).toBe(0);
     await page.getByRole('button', { name: 'Clear filter' }).click();

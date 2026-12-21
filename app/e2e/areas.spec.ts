@@ -598,7 +598,7 @@ test.describe('filters at the opening level', () => {
     expect(await drawn(page)).toEqual({ pins: [], clusters: 0 });
 
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
-    await page.getByLabel('Done status').selectOption('done');
+    await page.getByLabel('Status', { exact: true }).selectOption('done');
     // Closed or open, the control says what is filtered.
     await expect(page.getByRole('button', { name: 'Filter: Done' })).toBeVisible();
     await expect.poll(() => drawn(page), { timeout: 30_000 }).toEqual({ pins: [KASTEELSPOORT_ID], clusters: 0 });
@@ -606,12 +606,12 @@ test.describe('filters at the opening level', () => {
     expect(await tmRow.getAttribute('aria-label')).toBe(before);
 
     // And "To do" pins the rest: something draws, and not the done route.
-    await page.getByLabel('Done status').selectOption('todo');
+    await page.getByLabel('Status', { exact: true }).selectOption('todo');
     await expect.poll(async () => { const d = await drawn(page); return d.pins.length + d.clusters; }, { timeout: 30_000 }).toBeGreaterThan(0);
     expect((await drawn(page)).pins).not.toContain(KASTEELSPOORT_ID);
 
     // Back to "All": the opening map is washes again, with no pins.
-    await page.getByLabel('Done status').selectOption('all');
+    await page.getByLabel('Status', { exact: true }).selectOption('all');
     await expect.poll(() => drawn(page), { timeout: 30_000 }).toEqual({ pins: [], clusters: 0 });
   });
 

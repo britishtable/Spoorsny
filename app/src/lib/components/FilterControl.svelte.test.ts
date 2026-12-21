@@ -20,7 +20,10 @@ describe('FilterControl', () => {
   it('opens to the two choices, and closes again', async () => {
     mount({ status: 'all', located: 'all' });
     await fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
-    expect(screen.getByLabelText('Done status')).toBeTruthy();
+    // Each choice says what it is in words on screen, not only to a screen reader.
+    expect(screen.getByText('Status').tagName).toBe('LABEL');
+    expect(screen.getByText('Location').tagName).toBe('LABEL');
+    expect(screen.getByLabelText('Status')).toBeTruthy();
     expect(screen.getByLabelText('Location')).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
     expect(screen.queryByRole('combobox')).toBeNull();
@@ -48,7 +51,7 @@ describe('FilterControl', () => {
   it('a choice made in the dropdown reaches the page', async () => {
     const props = mount({ status: 'all', located: 'all' });
     await fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
-    await fireEvent.change(screen.getByLabelText('Done status'), { target: { value: 'done' } });
+    await fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'done' } });
     expect(props.value.status).toBe('done');
   });
 });
