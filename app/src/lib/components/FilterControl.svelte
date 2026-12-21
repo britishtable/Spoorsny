@@ -68,11 +68,7 @@
   .choices { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; margin: 0 0 0.75rem; padding-inline: var(--ks-inset, 0.5rem); box-sizing: border-box; }
   .choice { display: grid; gap: 0.3rem; }
   .choice label { font-size: var(--ks-text-sm); font-weight: 600; color: var(--ks-page-muted); }
-  /* The page's field, with its own chevron in place of the browser's. */
-  select {
-    appearance: none; min-height: 44px; padding-right: 2.2rem;
-    background: var(--ks-page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%235d6862' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 0.95rem;
-  }
+  select { min-height: 44px; }
   @media (max-width: 48rem) {
     :global(aside.sheet) .filter .line { min-height: 48px; }
   }

@@ -224,6 +224,12 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
   background: var(--ks-page); color: inherit; font: inherit;
 }
 
+/* A choice from a list, as a text field with the page's own chevron in place of the browser's. */
+select.ks-input {
+  appearance: none; padding-right: 2.2rem;
+  background: var(--ks-page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%235d6862' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 0.95rem;
+}
+
 /* A switch: a checkbox with role="switch", drawn as one. 44 px to hit. */
 .ks-switch {
   appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 8px 0;
