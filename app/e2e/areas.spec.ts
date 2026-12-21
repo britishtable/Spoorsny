@@ -337,11 +337,11 @@ test.describe('going in', () => {
     await ready(page, `?area=${ATLANTIC}`);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.getByRole('combobox', { name: 'Search' }).fill('Skeleton');
-    // OSM's own Skeleton Gorge route matches too, a different route; the guide's is the one wanted.
-    const hit = page.getByRole('option', { name: /Nursery Ravine and Skeleton Gorge/ });
+    // A longer OSM route and the gorge itself match too; the guide's graded route is the one wanted.
+    const hit = page.getByRole('option', { name: /^Skeleton Gorge .*· grade 1$/ });
     await expect(hit).toHaveCount(1);
     await hit.click();
-    await expect(page.locator('.preview').getByRole('heading', { name: 'Nursery Ravine and Skeleton Gorge' })).toBeVisible();
+    await expect(page.locator('.preview').getByRole('heading', { name: 'Skeleton Gorge', exact: true })).toBeVisible();
     // Its line draws, though it is in another area.
     await expect.poll(() => renderedCount(page, 'route-line'), { timeout: 30_000 }).toBeGreaterThan(0);
   });
