@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import {
-	session, configureSession, restoreSession, keepSessionIn, deleteAccount, requestPasswordReset, resetPassword, signIn, register, signOut, getAccessToken, api,
+	session, configureSession, restoreSession, defaultHikeVisibility, setDefaultHikeVisibility, loadAccountSettings, keepSessionIn, deleteAccount, requestPasswordReset, resetPassword, signIn, register, signOut, getAccessToken, api,
 	SessionError, type StoredSession, type TokenStorage
 } from './session';
 import { viewer, hikes, replaceAll, logHike } from '$lib/journal/store';
+import { getMeta, setMeta } from '$lib/journal/db';
 
 const BASE = 'http://srv';
 const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
@@ -334,5 +335,75 @@ describe('a forgotten password', () => {
 		configureSession({ storage: memoryStorage(), fetch: (async () => { throw new TypeError('fail'); }) as typeof fetch, baseUrl: BASE });
 		await expect(requestPasswordReset('t@example.com')).rejects.toThrow(/Can't reach Spoorsny/);
 		await expect(resetPassword('tok', 'a-new-password')).rejects.toThrow(/Can't reach Spoorsny/);
+	});
+});
+
+describe('who new hikes are shared with', () => {
+	const me = (vis: string) => json({ ...user, role: 'USER', defaultHikeVisibility: vis });
+
+	it('is FRIENDS signed out, and the account default once signed in, which logHike then uses', async () => {
+		expect(get(defaultHikeVisibility)).toBe('FRIENDS');
+		const { f } = fakeFetch((r) => new URL(r.url).pathname === '/api/v1/auth/login' ? json(pair(1)) : me('PUBLIC'));
+		configureSession({ storage: memoryStorage(), fetch: f, baseUrl: BASE });
+		await signIn('t@example.com', 'secret-password');
+		expect(get(defaultHikeVisibility)).toBe('PUBLIC');
+		expect((await logHike({ routeId: 'r1', date: null, notes: '' })).visibility).toBe('PUBLIC');
+		await vi.waitFor(async () => expect(await getMeta('defaultHikeVisibility:u1')).toBe('PUBLIC'));
+		await signOut();
+		expect(get(defaultHikeVisibility)).toBe('FRIENDS');
+	});
+
+	it('restored offline, the last known value is used; loading /me updates it', async () => {
+		await setMeta('defaultHikeVisibility:u1', 'PRIVATE');
+		let online = false;
+		const { f, paths } = fakeFetch(() => { if (!online) throw new TypeError('offline'); return me('PUBLIC'); });
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		await vi.waitFor(() => expect(get(defaultHikeVisibility)).toBe('PRIVATE'));
+		await loadAccountSettings(); // no signal: nothing changes
+		expect(get(defaultHikeVisibility)).toBe('PRIVATE');
+		online = true;
+		await loadAccountSettings();
+		expect(paths().at(-1)).toBe('/api/v1/me');
+		expect(get(defaultHikeVisibility)).toBe('PUBLIC');
+		expect(await getMeta('defaultHikeVisibility:u1')).toBe('PUBLIC');
+	});
+
+	it('another account on the phone starts from its own value, not the last one', async () => {
+		await setMeta('defaultHikeVisibility:u1', 'PRIVATE');
+		configureSession({ storage: memoryStorage(stored()), fetch: (async () => { throw new TypeError('x'); }) as typeof fetch, baseUrl: BASE });
+		restoreSession();
+		await vi.waitFor(() => expect(get(defaultHikeVisibility)).toBe('PRIVATE'));
+		const other = { id: 'u2', displayName: 'Bongi', initials: 'B' };
+		configureSession({ storage: memoryStorage(stored({ user: other })), fetch: (async () => { throw new TypeError('x'); }) as typeof fetch, baseUrl: BASE });
+		restoreSession();
+		await new Promise((r) => setTimeout(r, 20));
+		expect(get(defaultHikeVisibility)).toBe('FRIENDS');
+	});
+
+	it('setDefaultHikeVisibility PATCHes /me and keeps the answer', async () => {
+		const { f, calls } = fakeFetch(() => me('PRIVATE'));
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		await setDefaultHikeVisibility('PRIVATE');
+		expect(calls[0].method).toBe('PATCH');
+		expect(new URL(calls[0].url).pathname).toBe('/api/v1/me');
+		expect(await calls[0].json()).toEqual({ defaultHikeVisibility: 'PRIVATE' });
+		expect(get(defaultHikeVisibility)).toBe('PRIVATE');
+		expect(await getMeta('defaultHikeVisibility:u1')).toBe('PRIVATE');
+	});
+
+	it('a refused or unsent change throws and keeps the previous value', async () => {
+		const { f } = fakeFetch(() => json({ detail: 'Not allowed.' }, 400));
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		await expect(setDefaultHikeVisibility('PUBLIC')).rejects.toThrow('Not allowed.');
+		expect(get(defaultHikeVisibility)).toBe('FRIENDS');
+		configureSession({ storage: memoryStorage(stored()), fetch: (async () => { throw new TypeError('x'); }) as typeof fetch, baseUrl: BASE });
+		restoreSession();
+		await expect(setDefaultHikeVisibility('PUBLIC')).rejects.toThrow(/Can't reach Spoorsny/);
+		expect(get(defaultHikeVisibility)).toBe('FRIENDS');
+		configureSession({ storage: memoryStorage(), baseUrl: BASE });
+		await expect(setDefaultHikeVisibility('PUBLIC')).rejects.toThrow("You're not signed in.");
 	});
 });

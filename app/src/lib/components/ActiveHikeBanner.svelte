@@ -1,12 +1,16 @@
 <script lang="ts">
   import { base } from '$app/paths';
-  import { activeHike } from '../journal/store';
+  import { activeHike, ownTitle } from '../journal/store';
 </script>
 
 {#if $activeHike}
   <div class="banner" role="status">
-    <span>Hike in progress</span>
-    <a href="{base}/route/{$activeHike.routeId}">Open</a>
+    {#if $activeHike.routeId === null}
+      <span>Hike in progress: {ownTitle($activeHike)}</span>
+    {:else}
+      <span>Hike in progress</span>
+      <a href="{base}/route/{$activeHike.routeId}">Open</a>
+    {/if}
   </div>
 {/if}
 

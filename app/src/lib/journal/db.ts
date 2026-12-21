@@ -26,7 +26,7 @@ let converter: typeof convertJournal = convertJournal;
 function db(): Promise<IDBPDatabase<KaapSpoorDB>> {
   if (!dbPromise) {
     const convert = converter;
-    const opening = openDB<KaapSpoorDB>(DB_NAME, 4, {
+    const opening = openDB<KaapSpoorDB>(DB_NAME, 5, {
       // Everything runs in the one versionchange transaction, so a throw
       // aborts it and leaves the old database untouched.
       async upgrade(database, oldVersion, _newVersion, tx) {
@@ -93,6 +93,18 @@ async function migrate(
   }
   if (oldVersion < 4) {
     database.createObjectStore('outbox', { keyPath: 'id' }).createIndex('byOwner', 'owner');
+  }
+  if (oldVersion < 5) {
+    // Hikes gain a title, a description, hidden ends and a track. Everything else, the
+    // visibility above all, stays as it was: only hikes made from now on take the new default.
+    const hikes = tx.objectStore('hikes');
+    for (const h of await hikes.getAll()) {
+      await hikes.put({
+        ...h,
+        title: h.title ?? '', description: h.description ?? '',
+        hideEnds: h.hideEnds ?? false, trackId: h.trackId ?? null
+      });
+    }
   }
 }
 

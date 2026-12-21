@@ -51,7 +51,9 @@ export function convertJournal(
 
     if (e.done) {
       const hike: Hike = {
-        id: newId(), routeId, date, notes: '',
+        id: newId(), routeId, title: '', description: '', hideEnds: false, trackId: null,
+        date, notes: '',
+        // Old hikes stay private: only hikes made from now on take the account's default.
         visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
         startedAt: null, finishedAt: null, updatedAt: now,
         deleted: false, owner: null, pending: true

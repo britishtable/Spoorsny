@@ -38,11 +38,15 @@ function setStatus(me: string, status: Exclude<SyncStatus, 'off'>): void {
 	engine.update((e) => (e.user === me ? { ...e, status } : { user: me, status, lastSyncedAt: null }));
 }
 
-/** The server body, field by field: owner, pending and syncError never leave the device. */
+/**
+ * The server body, field by field: owner, pending and syncError never leave the device.
+ * Notes are never shared, whatever an old export says.
+ */
 function toWrite(h: Hike): HikeWrite {
 	return {
-		routeId: h.routeId, date: h.date, notes: h.notes, visibility: h.visibility,
-		notesVisibility: h.notesVisibility, plan: h.plan ?? null, review: h.review ?? null, startedAt: h.startedAt,
+		routeId: h.routeId, title: h.title, description: h.description, hideEnds: h.hideEnds, trackId: h.trackId,
+		date: h.date, notes: h.notes, visibility: h.visibility,
+		notesVisibility: 'PRIVATE', plan: h.plan ?? null, review: h.review ?? null, startedAt: h.startedAt,
 		finishedAt: h.finishedAt, updatedAt: h.updatedAt, deleted: h.deleted
 	};
 }
@@ -52,8 +56,9 @@ const canonical = (iso: string) => new Date(iso).toISOString();
 
 function fromServer(s: ServerHike, owner: string): Hike {
 	const h: Hike = {
-		id: s.id, routeId: s.routeId, date: s.date, notes: s.notes, visibility: s.visibility,
-		notesVisibility: s.notesVisibility,
+		id: s.id, routeId: s.routeId, title: s.title, description: s.description, hideEnds: s.hideEnds,
+		trackId: s.trackId, date: s.date, notes: s.notes, visibility: s.visibility,
+		notesVisibility: 'PRIVATE',
 		startedAt: s.startedAt === null ? null : canonical(s.startedAt),
 		finishedAt: s.finishedAt === null ? null : canonical(s.finishedAt),
 		updatedAt: canonical(s.updatedAt), deleted: s.deleted, owner, pending: false

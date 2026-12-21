@@ -20,14 +20,14 @@ vi.mock('$lib/api/config', () => ({ apiBaseUrl: () => cfg.url }));
 import HikeLog from './HikeLog.svelte';
 import { configureSession, restoreSession } from '../account/session';
 import {
-  activeHike, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer
+  activeHike, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer, newHikeVisibility
 } from '../journal/store';
 import type { Hike } from '../data/types';
 import { livePosition, setSource, startLive, stopLive } from '../position/live';
 import { webSource } from '../position/source';
 
 const stored = (id: string, over: Partial<Hike> = {}): Hike => ({
-  id, routeId: 'r1', date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+  id, routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null, date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
   startedAt: null, finishedAt: null, updatedAt: '2026-11-18T10:00:00.000Z', deleted: false,
   owner: null, pending: false, ...over
 });
@@ -62,6 +62,17 @@ describe('HikeLog', () => {
     expect(screen.queryByRole('button', { name: 'Start hike' })).toBeNull();
   });
 
+  it('an active hike with no route is named, with no route to go to', async () => {
+    await replaceAll({
+      hikes: [stored('h1', { routeId: null, title: 'Kloof walk', startedAt: '2026-07-21T08:00:00.000Z', pending: true })],
+      routeNotes: []
+    });
+    render(HikeLog, { routeId: 'r1' });
+    expect(screen.getByText("You're on another hike: Kloof walk.")).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Go to it' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start hike' })).toBeNull();
+  });
+
   it('log a past hike with unknown date lists Date not recorded', async () => {
     render(HikeLog, { routeId: 'r1' });
     expect(screen.getByText('No hikes logged here yet.')).toBeTruthy();
@@ -80,13 +91,29 @@ describe('HikeLog', () => {
     await logHike({ routeId: 'r1', date: '2026-07-21', notes: 'existing' });
     render(HikeLog, { routeId: 'r1' });
     await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
-    await fireEvent.input(screen.getByLabelText('Notes'), { target: { value: 'my draft' } });
+    await fireEvent.input(screen.getByLabelText('Private notes'), { target: { value: 'my draft' } });
     expect((screen.getByRole('button', { name: 'Edit' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'Log a past hike' }) as HTMLButtonElement).disabled).toBe(true);
     // Real clicks never reach a disabled button; the draft is simply still there.
-    expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).value).toBe('my draft');
+    expect((screen.getByLabelText('Private notes') as HTMLTextAreaElement).value).toBe('my draft');
     await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect((screen.getByRole('button', { name: 'Edit' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('notes are private: the form has no choice for them, and a new hike starts at the default visibility', async () => {
+    newHikeVisibility.set('PUBLIC');
+    try {
+      render(HikeLog, { routeId: 'r1' });
+      await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
+      expect(screen.getByLabelText('Private notes')).toBeTruthy();
+      expect(screen.queryByLabelText('Who can see the notes')).toBeNull();
+      expect((screen.getByLabelText('Who can see this hike') as HTMLSelectElement).value).toBe('PUBLIC');
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+      await waitFor(() => expect(get(visibleHikes)).toHaveLength(1));
+      expect(get(visibleHikes)[0]).toMatchObject({ visibility: 'PUBLIC', notesVisibility: 'PRIVATE' });
+    } finally {
+      newHikeVisibility.set('FRIENDS');
+    }
   });
 
   it('shows a known date as D MMM YYYY without a timezone shift', async () => {
@@ -99,7 +126,7 @@ describe('HikeLog', () => {
     await logHike({ routeId: 'r1', date: '2026-07-21', notes: 'old' });
     render(HikeLog, { routeId: 'r1' });
     await fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    const notes = screen.getByLabelText('Notes') as HTMLTextAreaElement;
+    const notes = screen.getByLabelText('Private notes') as HTMLTextAreaElement;
     expect(notes.value).toBe('old');
     await fireEvent.input(notes, { target: { value: 'new notes' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
@@ -124,7 +151,7 @@ describe('HikeLog', () => {
   it('shows the sync error and no pending copy', async () => {
     await replaceAll({
       hikes: [{
-        id: 'h1', routeId: 'r1', date: '2026-07-21', notes: '', visibility: 'PRIVATE',
+        id: 'h1', routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null, date: '2026-07-21', notes: '', visibility: 'PRIVATE',
         notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null, updatedAt: 'x',
         deleted: false, owner: null, pending: true, syncError: 'Too long'
       }],
@@ -204,7 +231,7 @@ describe('HikeLog', () => {
     const p = (n: number) => String(n).padStart(2, '0');
     expect(date.min).toBe('1950-01-01');
     expect(date.max).toBe(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);
-    expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).maxLength).toBe(5000);
+    expect((screen.getByLabelText('Private notes') as HTMLTextAreaElement).maxLength).toBe(5000);
   });
 
   it('a date not written as YYYY-MM-DD is shown as written, not thrown on', async () => {
@@ -254,10 +281,10 @@ describe('HikeLog', () => {
     const p2 = (n: number) => String(n).padStart(2, '0');
     const tomorrow = `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`;
     await fireEvent.input(screen.getByLabelText('Date'), { target: { value: tomorrow } });
-    await fireEvent.input(screen.getByLabelText('Notes'), { target: { value: 'my typing' } });
+    await fireEvent.input(screen.getByLabelText('Private notes'), { target: { value: 'my typing' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await screen.findByText("This hike has a review, so its date can't be in the future. Pick another date or remove the review.");
-    expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).value).toBe('my typing');
+    expect((screen.getByLabelText('Private notes') as HTMLTextAreaElement).value).toBe('my typing');
     expect(screen.queryByText(/Couldn't save that on this device/)).toBeNull();
   });
 

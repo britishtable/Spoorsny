@@ -8,8 +8,9 @@ import {
 import { get } from 'svelte/store';
 import type { Hike } from '../data/types';
 
-const hike = (id: string, routeId = 'r1'): Hike => ({
-  id, routeId, date: '2026-07-21', notes: 'n', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+const hike = (id: string, routeId: string | null = 'r1'): Hike => ({
+  id, routeId, title: '', description: '', hideEnds: false, trackId: null,
+  date: '2026-07-21', notes: 'n', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
   startedAt: null, finishedAt: null, updatedAt: '2026-07-21T08:00:00.000Z',
   deleted: false, owner: null, pending: true
 });
@@ -38,6 +39,28 @@ async function seedV3() {
   raw.close();
 }
 
+/** A hike as builds before version 5 stored it: no title, description, hideEnds or trackId. */
+const oldHike = (id: string, visibility: 'PRIVATE' | 'FRIENDS' | 'PUBLIC') => ({
+  id, routeId: 'r1', date: '2026-07-21', notes: 'n', visibility, notesVisibility: 'PRIVATE',
+  startedAt: null, finishedAt: null, updatedAt: '2026-07-21T08:00:00.000Z',
+  deleted: false, owner: 'u', pending: false
+});
+
+async function seedV4() {
+  const raw = await openDB('kaapspoor', 4, {
+    upgrade(d) {
+      d.createObjectStore('hikes', { keyPath: 'id' }).createIndex('byRoute', 'routeId');
+      d.createObjectStore('routeNotes', { keyPath: 'routeId' });
+      d.createObjectStore('meta');
+      d.createObjectStore('outbox', { keyPath: 'id' }).createIndex('byOwner', 'owner');
+    }
+  });
+  await raw.put('hikes', oldHike('p', 'PRIVATE'));
+  await raw.put('hikes', oldHike('f', 'FRIENDS'));
+  await raw.put('hikes', oldHike('e', 'PUBLIC'));
+  raw.close();
+}
+
 const STORES = ['hikes', 'meta', 'outbox', 'routeNotes'];
 
 beforeEach(async () => {
@@ -62,7 +85,7 @@ describe('hikes db', () => {
     expect(notes.map((n) => n.routeId).sort()).toEqual(['a', 'b']);
     await resetDbForTests();
     const raw = await openDB('kaapspoor');
-    expect(raw.version).toBe(4);
+    expect(raw.version).toBe(5);
     expect([...raw.objectStoreNames]).not.toContain('journal');
     raw.close();
   });
@@ -117,17 +140,33 @@ describe('hikes db', () => {
     expect((await getOutboxFor('u')).map((i) => i.id)).toEqual(['o1']);
     await resetDbForTests();
     const raw = await openDB('kaapspoor');
-    expect(raw.version).toBe(4);
+    expect(raw.version).toBe(5);
     expect([...raw.objectStoreNames].sort()).toEqual(STORES);
     expect([...raw.transaction('outbox').store.indexNames]).toEqual(['byOwner']);
     raw.close();
+  });
+
+  it("db upgrade keeps old hikes' visibility and route and adds title '', description '', hideEnds false, trackId null", async () => {
+    await seedV4();
+    await resetDbForTests();
+    const byId = new Map((await getAllHikes()).map((h) => [h.id, h]));
+    for (const [id, visibility] of [['p', 'PRIVATE'], ['f', 'FRIENDS'], ['e', 'PUBLIC']] as const) {
+      expect(byId.get(id)).toEqual({
+        ...oldHike(id, visibility), title: '', description: '', hideEnds: false, trackId: null
+      });
+    }
+  });
+
+  it('a hike with no route is stored and read back', async () => {
+    await putHike({ ...hike('h1', null), title: 'Kloof walk' });
+    expect(await getAllHikes()).toEqual([{ ...hike('h1', null), title: 'Kloof walk' }]);
   });
 
   it('a fresh install creates every store', async () => {
     expect(await getAllHikes()).toEqual([]);
     await resetDbForTests();
     const raw = await openDB('kaapspoor');
-    expect(raw.version).toBe(4);
+    expect(raw.version).toBe(5);
     expect([...raw.objectStoreNames].sort()).toEqual(STORES);
     expect([...raw.transaction('hikes').store.indexNames]).toEqual(['byRoute']);
     raw.close();
@@ -156,19 +195,19 @@ describe('hikes db', () => {
     expect(get(upgradeBlocked)).toBe(false);
   });
 
-  // This tab holds a v4 connection; v5 opening in another tab fires versionchange here, and the
+  // This tab holds a v5 connection; v6 opening in another tab fires versionchange here, and the
   // blocking handler closes it so that open is not left hanging. (A tab still running the v3
   // build has no such handler; this fix helps from v4 on.)
-  it('an open v4 connection is closed when another tab opens v5, so that upgrade completes', async () => {
+  it('an open v5 connection is closed when another tab opens v6, so that upgrade completes', async () => {
     await getAllHikes(); // this tab's connection is open
     let blocked = false;
-    const newer = openDB('kaapspoor', 5, { blocked() { blocked = true; } });
+    const newer = openDB('kaapspoor', 6, { blocked() { blocked = true; } });
     const raw = await Promise.race([
       newer,
       new Promise<null>((r) => setTimeout(() => r(null), 1000))
     ]);
     expect(raw).not.toBeNull();
-    expect(raw!.version).toBe(5);
+    expect(raw!.version).toBe(6);
     expect(blocked).toBe(false);
     raw!.close();
     // This tab's build is now too old: its next call fails cleanly instead of hanging.

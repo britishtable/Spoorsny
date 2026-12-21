@@ -9,6 +9,11 @@ export const hikes = writable<Map<string, Hike>>(new Map());
 export const routeNotes = writable<Map<string, RouteNotes>>(new Map());
 /** The signed-in user id. Set by the account flow; null when signed out. */
 export const viewer = writable<string | null>(null);
+/**
+ * Who a new hike is shared with: the account's default, FRIENDS when signed out or not yet
+ * known. Set by the account flow (see defaultHikeVisibility in session.ts).
+ */
+export const newHikeVisibility = writable<Visibility>('FRIENDS');
 
 export class ActiveHikeError extends Error {
   constructor() {
@@ -71,6 +76,11 @@ export function localDate(d: Date = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** The name a hike with no route goes by: its own title, else "Untitled hike". */
+export function ownTitle(h: Hike): string {
+  return h.title.trim() || 'Untitled hike';
+}
+
 /** May this hike be reviewed: live, not in progress, not dated after `today` (YYYY-MM-DD). */
 export function canReview(h: Hike, today: string): boolean {
   if (h.deleted) return false;
@@ -101,7 +111,7 @@ export const visibleHikes: Readable<Hike[]> = derived([hikes, viewer], ([$h, $v]
 );
 
 export const doneRouteIds: Readable<Set<string>> = derived(
-  visibleHikes, ($v) => new Set($v.map((h) => h.routeId))
+  visibleHikes, ($v) => new Set($v.flatMap((h) => (h.routeId === null ? [] : [h.routeId])))
 );
 
 export const activeHike: Readable<Hike | null> = derived(
@@ -180,12 +190,16 @@ function requireEditable(id: string): Hike {
 // ---- actions ----
 
 export async function logHike(input: {
-  routeId: string; date: string | null; notes: string;
-  visibility?: Visibility; notesVisibility?: Visibility; plan?: JournalPlan;
+  routeId: string | null; date: string | null; notes: string;
+  title?: string; description?: string; hideEnds?: boolean; trackId?: string | null;
+  visibility?: Visibility; plan?: JournalPlan;
 }): Promise<Hike> {
   const hike: Hike = {
-    id: crypto.randomUUID(), routeId: input.routeId, date: input.date, notes: input.notes,
-    visibility: input.visibility ?? 'PRIVATE', notesVisibility: input.notesVisibility ?? 'PRIVATE',
+    id: crypto.randomUUID(), routeId: input.routeId,
+    title: input.title ?? '', description: input.description ?? '',
+    hideEnds: input.hideEnds ?? false, trackId: input.trackId ?? null,
+    date: input.date, notes: input.notes,
+    visibility: input.visibility ?? get(newHikeVisibility), notesVisibility: 'PRIVATE',
     startedAt: null, finishedAt: null, updatedAt: now(),
     deleted: false, owner: get(viewer), pending: true
   };
@@ -195,7 +209,7 @@ export async function logHike(input: {
 
 export async function updateHike(
   id: string,
-  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'notesVisibility' | 'plan'>>
+  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan'>>
 ): Promise<void> {
   const next = { ...requireEditable(id), ...patch };
   // Never drop a review silently: refuse the edit that would make the server refuse it.
@@ -230,8 +244,10 @@ export async function setReview(hikeId: string, review: Review | null): Promise<
 export async function startHike(routeId: string, plan?: JournalPlan): Promise<Hike> {
   if (get(activeHike)) throw new ActiveHikeError();
   const hike: Hike = {
-    id: crypto.randomUUID(), routeId, date: localDate(), notes: '',
-    visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+    id: crypto.randomUUID(), routeId, title: '', description: '', hideEnds: false, trackId: null,
+    date: localDate(), notes: '',
+    // A planned hike is never shown to others: the server only shows finished ones.
+    visibility: get(newHikeVisibility), notesVisibility: 'PRIVATE',
     startedAt: now(), finishedAt: null, updatedAt: now(),
     deleted: false, owner: get(viewer), pending: true
   };

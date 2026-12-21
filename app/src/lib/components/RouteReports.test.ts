@@ -235,7 +235,7 @@ describe('RouteReports', () => {
 
   it('the waiting line follows the hike: once the hike is sent, it says it will send', async () => {
     const hike: Hike = {
-      id: 'h1', routeId: 'r1', date: '2026-11-23', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+      id: 'h1', routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null, date: '2026-11-23', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
       startedAt: null, finishedAt: null, updatedAt: ago(0), deleted: false, owner: null, pending: true
     };
     hikes.set(new Map([[hike.id, hike]]));

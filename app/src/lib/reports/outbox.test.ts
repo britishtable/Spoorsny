@@ -137,7 +137,7 @@ describe('outbox', () => {
 	});
 	it('waitsOnHike: a report waits on a local hike that is pending or refused, not on a synced one', async () => {
 		const hike = (id: string, over: object) => ({
-			id, routeId: 'r1', date: null, notes: '', visibility: 'PRIVATE' as const, notesVisibility: 'PRIVATE' as const,
+			id, routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null, date: null, notes: '', visibility: 'PRIVATE' as const, notesVisibility: 'PRIVATE' as const,
 			startedAt: null, finishedAt: null, updatedAt: 'x', deleted: false, owner: 'user-a', pending: false, ...over
 		});
 		await replaceAll({ hikes: [hike('queued', { pending: true }), hike('refused', { syncError: 'no' }), hike('synced', {})], routeNotes: [] });

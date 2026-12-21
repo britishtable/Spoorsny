@@ -3,6 +3,8 @@
   import { hikes, routeNotes, viewer, replaceAll } from '$lib/journal/store';
   import { serialize, parse, merge, exportableHikes } from '$lib/journal/io';
   import { NATIVE } from '$lib/native/flag';
+  import { session, defaultHikeVisibility, setDefaultHikeVisibility, SessionError } from '$lib/account/session';
+  import type { Visibility } from '$lib/data/types';
   import DownloadedMaps from '$lib/components/DownloadedMaps.svelte';
 
   let mode = $state<'merge' | 'replace'>('merge');
@@ -58,6 +60,23 @@
     }
   }
 
+  // Who sees the hikes logged from now on. A failed save says why and shows the old choice again.
+  let shareError = $state<string | null>(null);
+  let sharing = $state(false);
+  async function changeShare(e: Event) {
+    const select = e.currentTarget as HTMLSelectElement;
+    shareError = null;
+    sharing = true;
+    try {
+      await setDefaultHikeVisibility(select.value as Visibility);
+    } catch (err) {
+      shareError = err instanceof SessionError ? err.message : "Couldn't save that. Try again.";
+      select.value = get(defaultHikeVisibility);
+    } finally {
+      sharing = false;
+    }
+  }
+
   async function onFile(e: Event) {
     error = null;
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
@@ -84,6 +103,18 @@
 
   <h2 class="ks-group-title">Your hikes and notes</h2>
   <div class="ks-group">
+    {#if $session}
+      <section>
+        <label class="ks-row-title" for="share-new">Share new hikes with</label>
+        <p class="ks-row-about">Who sees the hikes you log from now on. Hikes already logged keep their setting, and your notes are only ever yours.</p>
+        <select id="share-new" value={$defaultHikeVisibility} onchange={changeShare} disabled={sharing}>
+          <option value="PRIVATE">Just me</option>
+          <option value="FRIENDS">Friends</option>
+          <option value="PUBLIC">Everyone</option>
+        </select>
+        {#if shareError}<p class="error" role="alert">{shareError}</p>{/if}
+      </section>
+    {/if}
     <section>
       <p class="ks-row-title">Export</p>
       <p class="ks-row-about">A file of your hikes and route notes, to keep or to move to another phone.</p>

@@ -5,7 +5,7 @@
   import { page } from '$app/state';
   import { afterNavigate } from '$app/navigation';
   import { hydrate } from '$lib/journal/store';
-  import { restoreSession } from '$lib/account/session';
+  import { loadAccountSettings, restoreSession } from '$lib/account/session';
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
   import { NATIVE } from '$lib/native/flag';
@@ -28,6 +28,8 @@
     const signedIn = NATIVE
       ? import('$lib/native/session').then((m) => m.restoreNativeSession()).catch(() => restoreSession())
       : Promise.resolve(restoreSession());
+    // The account's settings may have changed on another device; the last known ones serve meanwhile.
+    void signedIn.then(() => loadAccountSettings());
     // Sync only once the sign-in, the local hikes and the queued reports are loaded, so the first run sees them.
     let stop: (() => void) | null = null;
     let gone = false;

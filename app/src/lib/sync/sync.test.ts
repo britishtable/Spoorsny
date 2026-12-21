@@ -49,8 +49,10 @@ function fakeServer() {
 
 	function store(owner: string, id: string, w: HikeWrite): ServerHike {
 		const hike: ServerHike = {
-			id, routeId: w.routeId, date: w.date ?? null, notes: w.notes, visibility: w.visibility,
-			notesVisibility: w.notesVisibility, plan: jacksonPlan(w.plan), startedAt: w.startedAt ?? null,
+			id, routeId: w.routeId ?? null, title: w.title ?? '', description: w.description ?? '',
+			hideEnds: w.hideEnds ?? false, trackId: w.trackId ?? null,
+			date: w.date ?? null, notes: w.notes, visibility: w.visibility,
+			notesVisibility: 'PRIVATE', plan: jacksonPlan(w.plan), startedAt: w.startedAt ?? null,
 			finishedAt: w.finishedAt ?? null, updatedAt: instant(w.updatedAt), deleted: w.deleted,
 			revision: ++revision, review: w.review ?? null
 		};
@@ -135,14 +137,16 @@ function memoryStorage(): TokenStorage {
 
 function local(id: string, over: Partial<Hike> = {}): Hike {
 	return {
-		id, routeId: 'r1', date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+		id, routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null,
+		date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
 		startedAt: null, finishedAt: null, updatedAt: '2026-11-18T10:00:00.000Z', deleted: false,
 		owner: null, pending: true, ...over
 	};
 }
 function write(h: Partial<HikeWrite> = {}): HikeWrite {
 	return {
-		routeId: 'r1', date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+		routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null,
+		date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
 		startedAt: null, finishedAt: null, updatedAt: '2026-11-18T10:00:00.000Z', deleted: false, plan: null, review: null, ...h
 	};
 }
@@ -204,6 +208,27 @@ describe('sync engine', () => {
 		expect(h).not.toHaveProperty('syncError');
 		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0 });
 		expect(get(syncState).lastSyncedAt).not.toBeNull();
+	});
+
+	it('sync round-trips a hike with no route and a trackId', async () => {
+		await signInAs('a');
+		const fields = { routeId: null, title: 'Kloof walk', description: 'Up the stream', hideEnds: true, trackId: 't-1' };
+		await replaceAll({ hikes: [local('h1', fields)], routeNotes: [] });
+		await syncNow();
+		expect(server.puts[0].body).toEqual(write(fields));
+		expect(get(hikes).get('h1')).toMatchObject({ ...fields, pending: false, owner: 'user-a' });
+		// And back from the server onto a phone that never had it.
+		server.store('user-a', 'h2', write({ ...fields, title: 'Second', updatedAt: '2026-11-18T11:00:00.000Z' }));
+		await syncNow();
+		expect(get(hikes).get('h2')).toMatchObject({ ...fields, title: 'Second', pending: false });
+	});
+
+	it('notesVisibility is always sent as PRIVATE', async () => {
+		await signInAs('a');
+		// An old export may still carry a shared-notes choice.
+		await replaceAll({ hikes: [local('h1', { notesVisibility: 'PUBLIC' })], routeNotes: [] });
+		await syncNow();
+		expect(server.puts[0].body.notesVisibility).toBe('PRIVATE');
 	});
 
 	it('offline: logging a hike keeps it, status offline, uploads on online event', async () => {

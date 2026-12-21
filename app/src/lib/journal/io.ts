@@ -22,7 +22,7 @@ export function serialize(d: Data): string {
     return rest;
   });
   return JSON.stringify(
-    { version: 2, exportedAt: new Date().toISOString(), hikes, routeNotes: d.routeNotes }, null, 2
+    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes: d.routeNotes }, null, 2
   );
 }
 
@@ -47,11 +47,30 @@ function isReview(x: unknown): boolean {
   return Object.entries(REVIEW_CHECKS).every(([k, ok]) => ok(r[k]));
 }
 
-function toHike(x: unknown): Hike | null {
+/** Version 2 hikes always had a route and none of the fields after it. */
+function v3Fields(h: Record<string, unknown>, version: 2 | 3): Pick<Hike, 'routeId' | 'title' | 'description' | 'hideEnds' | 'trackId'> | null {
+  if (version === 2) {
+    if (typeof h.routeId !== 'string') return null;
+    return { routeId: h.routeId, title: '', description: '', hideEnds: false, trackId: null };
+  }
+  if (
+    !isStrOrNull(h.routeId) || typeof h.title !== 'string' || typeof h.description !== 'string' ||
+    typeof h.hideEnds !== 'boolean' || !isStrOrNull(h.trackId)
+  ) return null;
+  // What the server asks of a hike: a route, a title or a track.
+  if (h.routeId === null && h.title.trim() === '' && h.trackId === null) return null;
+  return {
+    routeId: h.routeId as string | null, title: h.title, description: h.description,
+    hideEnds: h.hideEnds, trackId: h.trackId as string | null
+  };
+}
+
+function toHike(x: unknown, version: 2 | 3): Hike | null {
   if (typeof x !== 'object' || x === null) return null;
   const h = x as Record<string, unknown>;
+  const fields = v3Fields(h, version);
   if (
-    typeof h.id !== 'string' || typeof h.routeId !== 'string' ||
+    fields === null || typeof h.id !== 'string' ||
     !isDateOrNull(h.date) || typeof h.notes !== 'string' ||
     !isVis(h.visibility) || !isVis(h.notesVisibility) ||
     !isStrOrNull(h.startedAt) || !isStrOrNull(h.finishedAt) ||
@@ -60,8 +79,9 @@ function toHike(x: unknown): Hike | null {
     (h.review !== undefined && h.review !== null && !isReview(h.review))
   ) return null;
   const hike: Hike = {
-    id: h.id, routeId: h.routeId, date: h.date as string | null, notes: h.notes,
-    visibility: h.visibility, notesVisibility: h.notesVisibility,
+    id: h.id, ...fields, date: h.date as string | null, notes: h.notes,
+    // Notes are never shared now, whatever the file says.
+    visibility: h.visibility, notesVisibility: 'PRIVATE',
     startedAt: h.startedAt as string | null, finishedAt: h.finishedAt as string | null,
     updatedAt: h.updatedAt, deleted: h.deleted, owner: null, pending: true
   };
@@ -101,8 +121,9 @@ export function parse(json: string): Data {
   if (obj.version === 1 && Array.isArray(obj.entries)) {
     return convertJournal(obj.entries, now(), () => crypto.randomUUID());
   }
-  if (obj.version === 2 && Array.isArray(obj.hikes) && Array.isArray(obj.routeNotes)) {
-    const hikes = obj.hikes.map(toHike);
+  if ((obj.version === 2 || obj.version === 3) && Array.isArray(obj.hikes) && Array.isArray(obj.routeNotes)) {
+    const version = obj.version;
+    const hikes = obj.hikes.map((x) => toHike(x, version));
     const notes = obj.routeNotes.map(toNotes);
     if (hikes.some((h) => h === null) || notes.some((n) => n === null)) {
       throw new Error('The file contains a malformed hike.');

@@ -194,11 +194,15 @@ export type Visibility = 'PRIVATE' | 'FRIENDS' | 'PUBLIC';
 /** One walk of a route. Many per route; the journal's unit from v3 on. */
 export interface Hike {
   id: string; // crypto.randomUUID()
-  routeId: string;
+  routeId: string | null; // null: a hike off the written routes (it then has a title or a track)
+  title: string; // '' when the route names it
+  description: string;
+  hideEnds: boolean; // hide the track's start and end from others
+  trackId: string | null; // the account track this hike was walked on
   date: string | null; // YYYY-MM-DD; null = date not recorded
   notes: string;
   visibility: Visibility;
-  notesVisibility: Visibility;
+  notesVisibility: Visibility; // always PRIVATE: notes are never shared; kept for old exports
   plan?: JournalPlan;
   review?: Review;
   startedAt: string | null; // ISO instant

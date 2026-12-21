@@ -4,7 +4,7 @@ import 'fake-indexeddb/auto';
 import {
   hikes, visibleHikes, doneRouteIds, activeHike, hikesForRoute, viewer,
   logHike, updateHike, deleteHike, startHike, finishHike, setRouteNotes,
-  setReview, canReview, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate
+  setReview, canReview, newHikeVisibility, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate
 } from './store';
 import { getAllHikes } from './db';
 import type { Hike } from '../data/types';
@@ -16,7 +16,8 @@ vi.mock('./db', async (importOriginal) => {
 });
 
 const hike = (id: string, over: Partial<Hike> = {}): Hike => ({
-  id, routeId: 'r1', date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+  id, routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null,
+  date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
   startedAt: null, finishedAt: null, updatedAt: '2026-01-01T00:00:00.000Z',
   deleted: false, owner: null, pending: false, ...over
 });
@@ -24,6 +25,7 @@ const hike = (id: string, over: Partial<Hike> = {}): Hike => ({
 beforeEach(async () => {
   setClockForTests(null);
   viewer.set(null);
+  newHikeVisibility.set('FRIENDS');
   await replaceAll({ hikes: [], routeNotes: [] });
 });
 
@@ -45,9 +47,40 @@ describe('hike store', () => {
     expect(fn).toHaveBeenCalledTimes(1);
     expect(h.pending).toBe(true);
     expect(h.updatedAt).toBe('2026-05-05T10:00:00.000Z');
-    expect(h.visibility).toBe('PRIVATE');
+    expect(h.visibility).toBe('FRIENDS');
+    expect(h).toMatchObject({ title: '', description: '', hideEnds: false, trackId: null });
     expect(get(hikes).get(h.id)).toEqual(h);
     expect(await getAllHikes()).toEqual([h]);
+  });
+
+  it("logHike defaults to FRIENDS, or to the account's default once known", async () => {
+    expect((await logHike({ routeId: 'r1', date: null, notes: '' })).visibility).toBe('FRIENDS');
+    newHikeVisibility.set('PUBLIC');
+    expect((await logHike({ routeId: 'r1', date: null, notes: '' })).visibility).toBe('PUBLIC');
+    newHikeVisibility.set('PRIVATE');
+    expect((await logHike({ routeId: 'r1', date: null, notes: '' })).visibility).toBe('PRIVATE');
+    // A visibility given outright wins.
+    expect((await logHike({ routeId: 'r1', date: null, notes: '', visibility: 'FRIENDS' })).visibility).toBe('FRIENDS');
+  });
+
+  it('startHike also uses the default', async () => {
+    newHikeVisibility.set('PUBLIC');
+    expect((await startHike('r1')).visibility).toBe('PUBLIC');
+  });
+
+  it('logHike keeps a hike with no route, its title, description, hidden ends and track', async () => {
+    const h = await logHike({
+      routeId: null, date: '2026-05-05', notes: '', title: 'Kloof walk', description: 'Up the stream',
+      hideEnds: true, trackId: 't1'
+    });
+    expect(get(hikes).get(h.id)).toMatchObject({
+      routeId: null, title: 'Kloof walk', description: 'Up the stream', hideEnds: true, trackId: 't1'
+    });
+  });
+
+  it('doneRouteIds ignores hikes with no route', async () => {
+    await replaceAll({ hikes: [hike('a', { routeId: null, title: 'Walk' }), hike('b')], routeNotes: [] });
+    expect([...get(doneRouteIds)]).toEqual(['r1']);
   });
 
   it('two hikes on one route both count, route is done', async () => {

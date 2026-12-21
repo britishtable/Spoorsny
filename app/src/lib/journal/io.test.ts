@@ -3,19 +3,20 @@ import { serialize, parse, merge, exportableHikes } from './io';
 import type { Hike } from '../data/types';
 
 const h = (id: string, over: Partial<Hike> = {}): Hike => ({
-  id, routeId: 'a--b--c', date: '2026-07-02', notes: 'n',
+  id, routeId: 'a--b--c', title: '', description: '', hideEnds: false, trackId: null,
+  date: '2026-07-02', notes: 'n',
   visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
   startedAt: null, finishedAt: null, updatedAt: '2026-07-02T10:00:00.000Z',
   deleted: false, owner: 'u1', pending: false, ...over
 });
 
-describe('v2 serialize / parse', () => {
+describe('serialize / parse', () => {
   it('round-trip strips owner/pending/syncError and tombstones', () => {
     const live = h('1', { syncError: 'x', plan: { main: 'a--b--c/main/main', reversed: true } });
     const dead = h('2', { deleted: true });
     const json = serialize({ hikes: [live, dead], routeNotes: [{ routeId: 'r', notes: 'p', updatedAt: 't' }] });
     const raw = JSON.parse(json);
-    expect(raw.version).toBe(2);
+    expect(raw.version).toBe(3);
     expect(raw.hikes).toHaveLength(1);
     expect(raw.hikes[0]).not.toHaveProperty('owner');
     expect(raw.hikes[0]).not.toHaveProperty('pending');
@@ -24,6 +25,34 @@ describe('v2 serialize / parse', () => {
     const { syncError: _s, ...expected } = live;
     expect(out.hikes).toEqual([{ ...expected, owner: null, pending: true }]);
     expect(out.routeNotes).toEqual([{ routeId: 'r', notes: 'p', updatedAt: 't' }]);
+  });
+
+  it('export version 3 includes the new fields; import of version 2 still works', () => {
+    const fields = { routeId: null, title: 'Kloof walk', description: 'Up the stream', hideEnds: true, trackId: 't1' };
+    const json = serialize({ hikes: [h('1', fields)], routeNotes: [] });
+    const raw = JSON.parse(json);
+    expect(raw.version).toBe(3);
+    expect(raw.hikes[0]).toMatchObject(fields);
+    expect(parse(json).hikes[0]).toMatchObject({ ...fields, owner: null, pending: true });
+
+    // A version 2 file, as builds before this one wrote it: no new fields, maybe shared notes.
+    const { title: _t, description: _d, hideEnds: _e, trackId: _k, owner: _o, pending: _p, ...old } =
+      h('2', { visibility: 'PUBLIC', notesVisibility: 'FRIENDS' });
+    const [imported] = parse(JSON.stringify({ version: 2, exportedAt: '', hikes: [old], routeNotes: [] })).hikes;
+    expect(imported).toEqual({
+      ...old, visibility: 'PUBLIC', notesVisibility: 'PRIVATE',
+      title: '', description: '', hideEnds: false, trackId: null, owner: null, pending: true
+    });
+  });
+
+  it('a version 2 hike without a route is malformed; a version 3 one needs a route, a title or a track', () => {
+    const { title: _t, description: _d, hideEnds: _e, trackId: _k, owner: _o, pending: _p, ...old } = h('2');
+    const v2 = JSON.stringify({ version: 2, exportedAt: '', hikes: [{ ...old, routeId: null }], routeNotes: [] });
+    expect(() => parse(v2)).toThrow('The file contains a malformed hike.');
+    const bare = serialize({ hikes: [h('1', { routeId: null })], routeNotes: [] });
+    expect(() => parse(bare)).toThrow('The file contains a malformed hike.');
+    const tracked = serialize({ hikes: [h('1', { routeId: null, trackId: 't1' })], routeNotes: [] });
+    expect(parse(tracked).hikes[0].trackId).toBe('t1');
   });
 
   it('v1 file converts', () => {

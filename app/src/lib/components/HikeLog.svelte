@@ -3,13 +3,13 @@
   import { apiBaseUrl } from '$lib/api/config';
   import {
     activeHike, hikesForRoute, routeNotes, setRouteNotes, startHike, finishHike,
-    logHike, updateHike, deleteHike, ActiveHikeError, viewer, isLocked,
+    logHike, updateHike, deleteHike, ActiveHikeError, viewer, isLocked, ownTitle,
     setReview, canReview, localDate, ReviewNotAllowedError, InvalidReviewError, LockedHikeError
   } from '../journal/store';
   import { DIFFICULTY_WORDS } from '../reviews/reviews';
   import ReviewForm from './ReviewForm.svelte';
   import { syncState } from '../sync/sync';
-  import { session } from '../account/session';
+  import { session, defaultHikeVisibility } from '../account/session';
   import { DIFFICULTY_GRADED, DIFFICULTY_UNGRADED } from '../data/types';
   import type { Hike, JournalPlan, Review, Visibility } from '../data/types';
   import { loadRouteReports } from '../reports/reports';
@@ -114,17 +114,16 @@
   let fUnknown = $state(false);
   let fNotes = $state('');
   let fVis = $state<Visibility>('PRIVATE');
-  let fNotesVis = $state<Visibility>('PRIVATE');
 
   function openNew(): void {
     maxDate = tomorrow();
-    fDate = ''; fUnknown = false; fNotes = ''; fVis = 'PRIVATE'; fNotesVis = 'PRIVATE';
+    fDate = ''; fUnknown = false; fNotes = ''; fVis = $defaultHikeVisibility;
     formFor = 'new';
   }
   function openEdit(h: Hike): void {
     maxDate = tomorrow();
     fDate = h.date ?? ''; fUnknown = h.date === null; fNotes = h.notes;
-    fVis = h.visibility; fNotesVis = h.notesVisibility;
+    fVis = h.visibility;
     formFor = h.id;
   }
   // Closing a form also drops its stale error. Only one form is open at a time:
@@ -166,10 +165,10 @@
     const date = fUnknown || !fDate ? null : fDate;
     try {
       if (formFor === 'new') {
-        await logHike({ routeId, date, notes: fNotes, visibility: fVis, notesVisibility: fNotesVis, plan });
+        await logHike({ routeId, date, notes: fNotes, visibility: fVis, plan });
         if (recent(date)) void askStillThere();
       } else if (formFor) {
-        await updateHike(formFor, { date, notes: fNotes, visibility: fVis, notesVisibility: fNotesVis });
+        await updateHike(formFor, { date, notes: fNotes, visibility: fVis });
       }
       closeForm();
     } catch (e) {
@@ -260,18 +259,12 @@
       </label>
     </div>
     <div class="field">
-      <label for="hl-notes">Notes</label>
+      <label for="hl-notes">Private notes</label>
       <textarea id="hl-notes" rows="3" maxlength="5000" bind:value={fNotes}></textarea>
     </div>
     <div class="field">
       <label for="hl-vis">Who can see this hike</label>
       <select id="hl-vis" bind:value={fVis}>
-        <option value="PRIVATE">Private</option><option value="FRIENDS">Friends</option><option value="PUBLIC">Public</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="hl-nvis">Who can see the notes</label>
-      <select id="hl-nvis" bind:value={fNotesVis}>
         <option value="PRIVATE">Private</option><option value="FRIENDS">Friends</option><option value="PUBLIC">Public</option>
       </select>
     </div>
@@ -292,6 +285,8 @@
     {:else if apiBaseUrl()}
       <a class="btn wide" href="{base}/account">Sign in to report what you see.</a>
     {/if}
+  {:else if activeElsewhere && active?.routeId === null}
+    <p class="since">You're on another hike: {ownTitle(active)}.</p>
   {:else if activeElsewhere && active}
     <p class="since">You're on a hike on another route.</p>
     <a class="btn wide" href="{base}/route/{active.routeId}">Go to it</a>

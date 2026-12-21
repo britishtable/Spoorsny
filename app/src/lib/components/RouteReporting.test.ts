@@ -110,7 +110,7 @@ describe('RouteReporting', () => {
 
   it('a hike in progress on another route still holds the report: its id is sent and the finish line shows', async () => {
     const elsewhere: Hike = {
-      id: 'h-other', routeId: 'r9', date: '2026-11-23', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+      id: 'h-other', routeId: 'r9', title: '', description: '', hideEnds: false, trackId: null, date: '2026-11-23', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
       startedAt: new Date().toISOString(), finishedAt: null, updatedAt: new Date().toISOString(), deleted: false,
       owner: null, pending: false
     };

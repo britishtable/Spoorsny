@@ -8,12 +8,35 @@ vi.mock('$lib/native/export', () => ({ shareExport: native.shareExport }));
 vi.mock('$lib/native/track-health', () => ({ shareRecordingLog: native.shareLog }));
 import Page from './+page.svelte';
 import { hikes, viewer, replaceAll, logHike } from '$lib/journal/store';
+import { configureSession, restoreSession, defaultHikeVisibility, type StoredSession } from '$lib/account/session';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+/** Signed in as u1; the server answers a PATCH of /me with `answer`. */
+function signedIn(answer: (vis: string) => Response | Promise<Response>) {
+  const s: StoredSession = {
+    accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
+    user: { id: 'u1', displayName: 'Thandi', initials: 'T' }
+  };
+  const patches: unknown[] = [];
+  const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = input instanceof Request ? input : new Request(input, init);
+    const body = await req.json();
+    patches.push(body);
+    return answer(body.defaultHikeVisibility);
+  }) as typeof fetch;
+  configureSession({ storage: { load: () => s, save: () => {}, clear: () => {} }, fetch: f, baseUrl: 'http://srv' });
+  restoreSession();
+  return patches;
+}
 
 beforeEach(async () => {
   native.on = false;
   native.shareExport.mockReset().mockResolvedValue(undefined);
   native.shareLog.mockReset().mockResolvedValue(undefined);
   await replaceAll({ hikes: [], routeNotes: [] });
+  configureSession({ baseUrl: 'http://srv' });
 });
 
 describe('settings', () => {
@@ -34,7 +57,7 @@ describe('settings', () => {
     expect(h).toMatchObject({ routeId: 'r1', date: '2026-07-01', pending: true, owner: null });
   });
 
-  it('exports version 2 under spoorsny-data.json', async () => {
+  it('exports version 3 under spoorsny-data.json', async () => {
     await logHike({ routeId: 'r1', date: '2026-07-01', notes: 'n' });
     let blob: Blob | undefined;
     URL.createObjectURL = vi.fn((b: Blob) => { blob = b; return 'blob:x'; });
@@ -52,12 +75,13 @@ describe('settings', () => {
       r.readAsText(blob!);
     });
     const out = JSON.parse(text);
-    expect(out.version).toBe(2);
+    expect(out.version).toBe(3);
     expect(out.hikes).toHaveLength(1);
   });
 
   it("exports only the viewer's hikes, not another account's", async () => {
     const base = {
+      title: '', description: '', hideEnds: false, trackId: null,
       date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE', startedAt: null,
       finishedAt: null, updatedAt: '2026-01-01T00:00:00.000Z', deleted: false, pending: false
     } as const;
@@ -83,6 +107,7 @@ describe('settings', () => {
 
   it("signed out, exports only unowned hikes: an account's hikes stay locked", async () => {
     const base = {
+      title: '', description: '', hideEnds: false, trackId: null,
       date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE', startedAt: null,
       finishedAt: null, updatedAt: '2026-01-01T00:00:00.000Z', deleted: false, pending: false
     } as const;
@@ -133,7 +158,7 @@ describe('settings', () => {
       await fireEvent.click(screen.getByRole('button', { name: /export my data/i }));
       await waitFor(() => expect(native.shareExport).toHaveBeenCalledOnce());
       const out = JSON.parse(native.shareExport.mock.calls[0][0]);
-      expect(out.version).toBe(2);
+      expect(out.version).toBe(3);
       expect(out.hikes).toHaveLength(1);
       expect(click).not.toHaveBeenCalled();
       click.mockRestore();
@@ -174,5 +199,34 @@ describe('settings', () => {
     expect(headings[0]).toBe(maps);
     expect(screen.getByRole('button', { name: 'Download (29 MB)' })).toBeTruthy();
     view.unmount();
+  });
+
+  it('signed out, there is no choice of who sees new hikes', () => {
+    render(Page);
+    expect(screen.queryByLabelText('Share new hikes with')).toBeNull();
+  });
+
+  it('signed in, "Share new hikes with" shows the default and saves a change', async () => {
+    const patches = signedIn((vis) => json({ id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER', defaultHikeVisibility: vis }));
+    render(Page);
+    const select = screen.getByLabelText('Share new hikes with') as HTMLSelectElement;
+    expect([...select.options].map((o) => [o.value, o.text])).toEqual([
+      ['PRIVATE', 'Just me'], ['FRIENDS', 'Friends'], ['PUBLIC', 'Everyone']
+    ]);
+    expect(select.value).toBe('FRIENDS');
+    await fireEvent.change(select, { target: { value: 'PUBLIC' } });
+    await waitFor(() => expect(get(defaultHikeVisibility)).toBe('PUBLIC'));
+    expect(patches).toEqual([{ defaultHikeVisibility: 'PUBLIC' }]);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a change the server refuses says so and goes back to the previous value', async () => {
+    signedIn(() => json({ detail: 'Not now.' }, 500));
+    render(Page);
+    const select = screen.getByLabelText('Share new hikes with') as HTMLSelectElement;
+    await fireEvent.change(select, { target: { value: 'PRIVATE' } });
+    expect((await screen.findByRole('alert')).textContent).toBe('Not now.');
+    expect(select.value).toBe('FRIENDS');
+    expect(get(defaultHikeVisibility)).toBe('FRIENDS');
   });
 });

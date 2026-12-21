@@ -50,7 +50,7 @@ beforeEach(async () => {
 });
 
 const pending = (id: string): Hike => ({
-	id, routeId: 'r1', date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+	id, routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null, date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
 	startedAt: null, finishedAt: null, updatedAt: '2026-11-18T10:00:00.000Z', deleted: false, owner: null, pending: true
 });
 

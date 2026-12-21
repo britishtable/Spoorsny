@@ -1,7 +1,9 @@
 import { writable, type Readable } from 'svelte/store';
 import { createApiClient } from '$lib/api/client';
 import { apiBaseUrl } from '$lib/api/config';
-import { viewer } from '$lib/journal/store';
+import { viewer, newHikeVisibility } from '$lib/journal/store';
+import { getMeta, setMeta } from '$lib/journal/db';
+import type { Visibility } from '$lib/data/types';
 
 export interface SessionUser { id: string; displayName: string; initials: string }
 export interface StoredSession {
@@ -57,6 +59,37 @@ let inflight: Promise<void> | null = null;
 const store = writable<SessionUser | null>(null);
 export const session: Readable<SessionUser | null> = { subscribe: store.subscribe };
 
+/** Who the account shares new hikes with: FRIENDS when signed out or not yet known. */
+export const defaultHikeVisibility: Readable<Visibility> = { subscribe: newHikeVisibility.subscribe };
+const VISIBILITIES: readonly unknown[] = ['PRIVATE', 'FRIENDS', 'PUBLIC'];
+const isVisibility = (v: unknown): v is Visibility => VISIBILITIES.includes(v);
+const visibilityKey = (userId: string) => `defaultHikeVisibility:${userId}`;
+/** The user the value is for; `learned` moves on whenever a fresher value arrives. */
+let visibilityUser: string | null = null;
+let learned = 0;
+
+/** A new user starts from the last value this phone knew for them (it works offline), else FRIENDS. */
+function followUser(id: string | null) {
+	if (id === visibilityUser) return;
+	visibilityUser = id;
+	const at = ++learned;
+	newHikeVisibility.set('FRIENDS');
+	if (id === null) return;
+	getMeta<unknown>(visibilityKey(id)).then((v) => {
+		if (at === learned && isVisibility(v)) newHikeVisibility.set(v);
+	}, () => { /* no database: FRIENDS until the server says */ });
+}
+
+/** Keeps what the server said about this user, and remembers it for the next time offline. */
+function learnVisibility(id: string, v: unknown) {
+	if (!isVisibility(v)) return;
+	if (id === visibilityUser) {
+		learned++;
+		newHikeVisibility.set(v);
+	}
+	setMeta(visibilityKey(id), v).catch(() => { /* kept for this run only */ });
+}
+
 function baseUrl(): string | null {
 	return baseUrlOverride === undefined ? apiBaseUrl() : baseUrlOverride;
 }
@@ -65,6 +98,7 @@ function setCurrent(s: StoredSession | null) {
 	current = s;
 	store.set(s ? s.user : null);
 	viewer.set(s ? s.user.id : null);
+	followUser(s ? s.user.id : null);
 }
 
 function guard<T>(fn: () => T): T | null {
@@ -130,6 +164,7 @@ async function establish(
 			refreshToken: tokens.data.refreshToken,
 			user: { id: me.data.id, displayName: me.data.displayName, initials: me.data.initials }
 		});
+		learnVisibility(me.data.id, me.data.defaultHikeVisibility);
 	} catch (e) {
 		if (e instanceof SessionError) throw e;
 		throw new SessionError(NETWORK_MESSAGE);
@@ -191,6 +226,35 @@ export async function deleteAccount(password: string, removeContributions: boole
 	}
 	if (!res.response.ok) throw new SessionError(problemDetail(res.error));
 	dropSession();
+}
+
+/**
+ * Asks the server for the account's settings (today, who new hikes are shared with). Call once
+ * after a restored sign-in; signing in already does it. No signal or no answer changes nothing.
+ */
+export async function loadAccountSettings(): Promise<void> {
+	const c = api();
+	const id = current?.user.id;
+	if (!c || !id) return;
+	try {
+		const res = await c.GET('/api/v1/me');
+		if (res.data && current?.user.id === id) learnVisibility(id, res.data.defaultHikeVisibility);
+	} catch { /* offline: keep the last known value */ }
+}
+
+/** Changes who new hikes are shared with. Throws a SessionError saying why, and keeps the old value, when it fails. */
+export async function setDefaultHikeVisibility(v: Visibility): Promise<void> {
+	const c = api();
+	const id = current?.user.id;
+	if (!c || !id) throw new SessionError("You're not signed in.");
+	let res;
+	try {
+		res = await c.PATCH('/api/v1/me', { body: { defaultHikeVisibility: v } });
+	} catch {
+		throw new SessionError(NETWORK_MESSAGE);
+	}
+	if (!res.response.ok) throw new SessionError(problemDetail(res.error));
+	learnVisibility(id, res.data?.defaultHikeVisibility ?? v);
 }
 
 function nearExpiry(s: StoredSession): boolean {
