@@ -22,6 +22,11 @@
     if (first) read = true;
     // A change that carries no token (the page taking its own out of the address bar) does nothing.
     if (!found) return;
+    // The same link again (opened twice) keeps what is on screen, unless that is a problem to try again.
+    if (found === token && !problem) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+      return;
+    }
     // Each new link starts over, replacing whatever the last one showed.
     person = null;
     problem = null;

@@ -121,6 +121,31 @@ describe('invite page', () => {
 		expect(location.hash).toBe('');
 	});
 
+	it('theSameLinkAgainAfterSuccessLeavesTheResultAndCallsNothing', async () => {
+		signIn();
+		render(Page);
+		await agree();
+		expect(await screen.findByText('You and Sam are now friends.')).toBeTruthy();
+		location.hash = `#t=${TOKEN}`;
+		window.dispatchEvent(new HashChangeEvent('hashchange'));
+		await new Promise((r) => setTimeout(r, 20));
+		expect(screen.getByText('You and Sam are now friends.')).toBeTruthy();
+		expect(redeemed).toEqual([TOKEN]);
+		expect(location.hash).toBe('');
+	});
+
+	it('theSameLinkAgainAfterAProblemStartsAgain', async () => {
+		redeemAnswer = () => json({ detail: 'Something broke.' }, 500);
+		signIn();
+		render(Page);
+		await agree();
+		expect(await screen.findByRole('alert')).toBeTruthy();
+		location.hash = `#t=${TOKEN}`;
+		window.dispatchEvent(new HashChangeEvent('hashchange'));
+		expect(await screen.findByText('Someone invited you to be friends on Spoorsny.')).toBeTruthy();
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
 	it('strippingTheTokenDoesNotRestartThePage', async () => {
 		signIn();
 		render(Page);
