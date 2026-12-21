@@ -20,6 +20,7 @@ import type { FeatureCollection, Polygon } from 'geojson';
 import type { Point3 } from '../src/lib/map/profile';
 import { isRole } from '../src/lib/data/segments';
 import { withTrails, type TrailLine } from './trails';
+import { applySplits, type RouteSplits } from './route-splits';
 import { withMultiDay, type DayCollection, type MultiDayFile } from './multi-day';
 import type { TrailNote } from '../src/lib/map/trail-notes';
 import type { RegionOverviews } from '../src/lib/data/overviews';
@@ -320,7 +321,12 @@ export function validateAreas(
 
 async function main() {
   const here = dirname(fileURLToPath(import.meta.url));
-  const raw = JSON.parse(readFileSync(resolve(here, '../../data/routes.json'), 'utf-8')) as RawDataset;
+  const scraped = JSON.parse(readFileSync(resolve(here, '../../data/routes.json'), 'utf-8')) as RawDataset;
+  // Pages that describe two routes become two records first (scripts/route-splits.ts).
+  const splitsPath = resolve(here, '../../data/route-splits.json');
+  const raw = existsSync(splitsPath)
+    ? applySplits(scraped, JSON.parse(readFileSync(splitsPath, 'utf-8')) as RouteSplits)
+    : scraped;
   // Absent on a fresh clone that has not run tools/geocode yet; every route
   // then falls back to its crawl coordinate, which is the pre-Phase-3 behaviour.
   const locationsPath = resolve(here, '../../data/route-locations.json');

@@ -65254,10 +65254,10 @@
     ]
    },
    "properties": {
-    "routeId": "table-mountain--newlands-east--skeleton-gorge",
+    "routeId": "table-mountain--newlands-east--nursery-ravine",
     "drawn": "2026-11-28",
     "role": "main",
-    "segmentId": "table-mountain--newlands-east--skeleton-gorge/main/nursery-ravine",
+    "segmentId": "table-mountain--newlands-east--nursery-ravine/main/nursery-ravine",
     "note": "From the Rycroft Gate to the Contour Path, then Nursery Ravine to the Back Table.",
     "name": "Nursery Ravine"
    }

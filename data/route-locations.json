@@ -1409,6 +1409,14 @@
       },
       "source": "crawl"
     },
+    "table-mountain--newlands-east--nursery-ravine": {
+      "coords": {
+        "lat": -33.9922915,
+        "lon": 18.4309384,
+        "zoom": 16
+      },
+      "source": "crawl"
+    },
     "table-mountain--newlands-east--skeleton-gorge": {
       "coords": {
         "lat": -33.9866,

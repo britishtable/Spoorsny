@@ -1,0 +1,10 @@
+{
+  "comment": "One guide page that describes two routes. Each part keeps the page's url and only the named sections; the first part keeps the original slug so logged hikes and links still resolve.",
+  "splits": [{
+    "from": "skeleton-gorge",
+    "into": [
+      { "slug": "skeleton-gorge", "title": "Skeleton Gorge", "sections": ["Location", "Overview", "Skeleton Gorge and Smuts Track", "Route Description"] },
+      { "slug": "nursery-ravine", "title": "Nursery Ravine", "sections": ["Location", "Overview", "Nursery Ravine", "Route Description"] }
+    ]
+  }]
+}
