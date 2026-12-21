@@ -13,7 +13,13 @@
     addTracks, deleteTrack, giveHeights, loadTracks, renameTrack, savedTracks, segmentCoords, setTrackVisible, trackGpx, trackLine,
     trackLocked
   } from '$lib/tracks/store';
-  import { viewer } from '$lib/journal/store';
+  import {
+    HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, logHike, SHARE_WITH, updateHike, viewer, visibleHikes
+  } from '$lib/journal/store';
+  import { defaultHikeVisibility } from '$lib/account/session';
+  import { saDate } from '$lib/tracks/save-recording';
+  import type { Hike, Visibility } from '$lib/data/types';
+  import type { SavedTrack } from '$lib/tracks/store';
   import { trackRequest } from '$lib/tracks/request';
   import { trackOnMap, trackRegion } from '$lib/tracks/layer';
   import { guidance } from '$lib/map/guidance';
@@ -35,6 +41,56 @@
   let hasHeights = $derived(open?.ascentM != null);
   // Anywhere on the country map, in a region or not.
   let mapped = $derived(open ? trackOnMap(open) : false);
+  // Came from the account without its points: nothing that needs them until they arrive.
+  let waiting = $derived(open?.needsFile === true);
+
+  /** The hike walked on a track, if any. */
+  const hikeOf = (t: SavedTrack, all: Hike[]): Hike | null => all.find((x) => x.trackId === t.id) ?? null;
+  let openHike = $derived(open ? hikeOf(open, $visibleHikes) : null);
+  // A hike is added or changed only where both it and its track may be changed.
+  let hikeEditable = $derived(!locked && (openHike === null || !isLocked(openHike, $viewer)));
+
+  // The hike form: editing the track's hike, or adding one filled in from the track.
+  let editing = $state(false);
+  let fTitle = $state('');
+  let fDescription = $state('');
+  let fVisibility = $state<Visibility>('FRIENDS');
+  let fHideEnds = $state(true);
+  let savingHike = $state(false);
+  function openHikeForm() {
+    if (!open) return;
+    const hk = openHike;
+    fTitle = hk ? hk.title : open.name;
+    fDescription = hk?.description ?? '';
+    fVisibility = hk?.visibility ?? $defaultHikeVisibility;
+    // Nothing on this page to measure the ends against: hidden, the safer way.
+    fHideEnds = hk?.hideEnds ?? true;
+    problem = null;
+    editing = true;
+  }
+  async function saveHike(e: SubmitEvent) {
+    e.preventDefault();
+    if (!open || savingHike) return;
+    savingHike = true;
+    problem = null;
+    const fields = { title: fTitle.trim(), description: fDescription, visibility: fVisibility, hideEnds: fHideEnds };
+    try {
+      if (openHike) await updateHike(openHike.id, fields);
+      else {
+        const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
+        await logHike({
+          ...fields, routeId: null, trackId: open.id, notes: '',
+          date: open.startedAt === null ? null : saDate(open.startedAt),
+          startedAt: iso(open.startedAt), finishedAt: iso(open.endedAt)
+        });
+      }
+      editing = false;
+    } catch {
+      problem = "Couldn't save the hike. Try again.";
+    } finally {
+      savingHike = false;
+    }
+  }
 
   onMount(async () => {
     await loadTracks().catch(() => {});
@@ -92,6 +148,7 @@
   function show(id: string | null) {
     openId = id;
     confirming = false;
+    editing = false;
     problem = null;
   }
 
@@ -144,12 +201,20 @@
     if (!open) return;
     if (!confirming) {
       confirming = true;
-      setTimeout(() => (confirming = false), 4000);
+      // A hike's track asks in words, and waits for the answer.
+      if (!openHike) setTimeout(() => (confirming = false), 4000);
       return;
     }
-    const id = open.id;
+    const t = open;
+    const hk = openHike;
     show(null);
-    await deleteTrack(id);
+    try {
+      await deleteTrack(t.id);
+      // The hike keeps everything else; one with no route or title takes the track's name.
+      if (hk) await updateHike(hk.id, { trackId: null, ...(hk.routeId === null && !hk.title.trim() ? { title: t.name } : {}) });
+    } catch {
+      problem = "Couldn't delete the track. Try again.";
+    }
   }
 </script>
 
@@ -160,8 +225,30 @@
     <button type="button" class="ks-btn ks-btn-small ks-btn-quiet all" onclick={() => show(null)}>‹ All tracks</button>
     <input class="name" aria-label="Track name" value={open.name} readonly={locked}
       onchange={(e) => void renameTrack(open!.id, e.currentTarget.value).catch(() => {})} />
-    <p class="line">{trackLine(open)}</p>
-    {#if hasHeights}
+    <p class="line">{waiting ? 'Downloading…' : trackLine(open)}</p>
+    {#if openHike}<p class="hike">Hike · {SHARE_WITH[openHike.visibility]}</p>{/if}
+    {#if editing}
+      <form class="ks-group hike-form" onsubmit={saveHike}>
+        <label class="field"><span>Title</span>
+          <input class="ks-input" bind:value={fTitle} maxlength={HIKE_TITLE_MAX} /></label>
+        <label class="field"><span>Description</span>
+          <textarea class="ks-input" bind:value={fDescription} maxlength={HIKE_DESCRIPTION_MAX} rows="4"></textarea></label>
+        <label class="field"><span>Share with</span>
+          <select class="ks-input" bind:value={fVisibility}>
+            {#each Object.entries(SHARE_WITH) as [v, label] (v)}<option value={v}>{label}</option>{/each}
+          </select></label>
+        <label class="check"><span>Hide where it starts and ends</span><input type="checkbox" role="switch" class="ks-switch" bind:checked={fHideEnds} /></label>
+        <div class="pair">
+          <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (editing = false)}>Cancel</button>
+          <button type="submit" class="ks-btn ks-btn-primary" disabled={savingHike}>{savingHike ? 'Saving…' : 'Save hike'}</button>
+        </div>
+      </form>
+    {:else if hikeEditable}
+      <button type="button" class="ks-btn ks-btn-small" onclick={openHikeForm}>{openHike ? 'Edit hike' : 'Add as a hike'}</button>
+    {/if}
+    {#if waiting}
+      <!-- No points yet: no profile to draw. -->
+    {:else if hasHeights}
       <div class="profile"><RouteProfile {coords} /></div>
       {#if open.heightsFrom === 'map'}<p class="note">Heights read from the map: the file had none.</p>{/if}
     {:else if reading === open.id}
@@ -174,15 +261,24 @@
       <p class="note">This track is outside the country Spoorsny maps, so the map can't show it. It is kept here, and can still be followed and exported.</p>
     {/if}
     <div class="actions">
-      {#if mapped}<button type="button" class="ks-btn ks-btn-primary ks-btn-wide" onclick={() => void showOnMap()}>Show on map</button>{/if}
+      {#if mapped}<button type="button" class="ks-btn ks-btn-primary ks-btn-wide" disabled={waiting} onclick={() => void showOnMap()}>Show on map</button>{/if}
       <div class="pair">
-        <button type="button" class="ks-btn" onclick={() => void follow(false)}>Follow</button>
-        <button type="button" class="ks-btn" onclick={() => void follow(true)}>Follow in reverse</button>
+        <button type="button" class="ks-btn" disabled={waiting} onclick={() => void follow(false)}>Follow</button>
+        <button type="button" class="ks-btn" disabled={waiting} onclick={() => void follow(true)}>Follow in reverse</button>
       </div>
       <div class="pair">
-        <button type="button" class="ks-btn ks-btn-quiet" onclick={() => void exportGpx()}>Export GPX</button>
-        {#if !locked}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger" class:sure={confirming} onclick={() => void remove()}>{confirming ? 'Tap again to delete' : 'Delete'}</button>{/if}
+        <button type="button" class="ks-btn ks-btn-quiet" disabled={waiting} onclick={() => void exportGpx()}>Export GPX</button>
+        {#if !locked && !(confirming && openHike)}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger" class:sure={confirming} onclick={() => void remove()}>{confirming ? 'Tap again to delete' : 'Delete'}</button>{/if}
       </div>
+      {#if confirming && openHike && !locked}
+        <div class="ks-group confirm" role="alertdialog" aria-labelledby="del-q">
+          <p id="del-q">This also removes the line from your hike. Delete the track?</p>
+          <div class="pair">
+            <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (confirming = false)}>Cancel</button>
+            <button type="button" class="ks-btn ks-btn-danger sure" onclick={() => void remove()}>Delete the track</button>
+          </div>
+        </div>
+      {/if}
     </div>
     {#if locked}<p class="note">Sign in to change tracks saved to your account.</p>{/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
@@ -202,10 +298,12 @@
     {#if $savedTracks.length}
       <ul class="ks-group">
         {#each $savedTracks as t (t.id)}
+          {@const hk = hikeOf(t, $visibleHikes)}
           <li>
             <button type="button" class="row" onclick={() => show(t.id)}>
               <span class="tname">{t.name}</span>
-              <span class="tline">{trackLine(t)}</span>
+              <span class="tline">{t.needsFile ? 'Downloading…' : trackLine(t)}</span>
+              {#if hk}<span class="tline">Hike · {SHARE_WITH[hk.visibility]}</span>{/if}
             </button>
             <input type="checkbox" role="switch" class="ks-switch" aria-label="Show {t.name} on the map" checked={t.visible}
               onchange={(e) => void setTrackVisible(t.id, e.currentTarget.checked)} />
@@ -247,5 +345,12 @@
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .sure { background: color-mix(in srgb, var(--ks-error) 14%, transparent); }
   .empty { margin: 0; line-height: 1.45; }
+  .hike { margin: 0 0 0.6rem; font-weight: 600; }
+  .hike-form { display: grid; gap: 0.75rem; margin: 0.5rem 0 1rem; }
+  .field { display: grid; gap: 0.3rem; font-weight: 600; }
+  .field textarea { resize: vertical; line-height: 1.4; padding-top: 0.6rem; }
+  .check { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-weight: 600; }
+  .confirm { margin-top: 0.2rem; }
+  .confirm p { margin: 0 0 0.6rem; line-height: 1.4; }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
 </style>

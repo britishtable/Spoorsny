@@ -37,6 +37,8 @@
   import { MY_TRACKS_SOURCE, myTrackLayers, trackOnMap, trackRegion, tracksGeoJson } from '$lib/tracks/layer';
   import { trackRequest } from '$lib/tracks/request';
   import { saveRecording } from '$lib/tracks/save-recording';
+  import { activeHike } from '$lib/journal/store';
+  import { defaultHikeVisibility } from '$lib/account/session';
   import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayLayers, overviewLayers } from '$lib/map/multi-day-layer';
   import { featureInfo } from '$lib/map/feature-info';
   import GuideStrip from './GuideStrip.svelte';
@@ -549,6 +551,12 @@
     ...landmarksForSheet(),
     ...(data.exits.id === $currentRegion.id ? data.exits.shelters : [])
   ]);
+  // What a saved recording's ends are measured against for hiding: the routes this map has and
+  // the written places of the region it has loaded. Nothing is fetched for it.
+  let knownPoints = $derived<[number, number][]>([
+    ...(openingEntries ?? entries).flatMap((e): [number, number][] => (e.coords ? [[e.coords.lon, e.coords.lat]] : [])),
+    ...data.landmarks.list.map((l): [number, number] => [l.lon, l.lat])
+  ]);
   function landmarksForSheet() {
     return data.landmarks.list.filter((l) => l.kind === 'hut').map((l) => ({ name: l.name, lon: l.lon, lat: l.lat }));
   }
@@ -858,7 +866,9 @@
         onstop={() => void stopTrack()}
         onexport={() => void rec.exportTrack().catch((e) => console.warn('track export failed', e))}
         onclear={() => void clearTrack()}
-        onsave={saveRecording} />
+        defaultVisibility={$defaultHikeVisibility}
+        known={knownPoints}
+        onsave={(choice) => saveRecording({ ...choice, routeId: $activeHike?.routeId ?? null })} />
     {/if}
     <LocateButton
       on={$livePosition.on}

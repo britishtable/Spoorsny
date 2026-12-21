@@ -76,6 +76,11 @@ export function localDate(d: Date = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** Who a hike is shared with, as the forms say it. */
+export const SHARE_WITH: Record<Visibility, string> = { PRIVATE: 'Just me', FRIENDS: 'Friends', PUBLIC: 'Everyone' };
+export const HIKE_TITLE_MAX = 120;
+export const HIKE_DESCRIPTION_MAX = 5000;
+
 /** The name a hike with no route goes by: its own title, else "Untitled hike". */
 export function ownTitle(h: Hike): string {
   return h.title.trim() || 'Untitled hike';
@@ -193,6 +198,8 @@ export async function logHike(input: {
   routeId: string | null; date: string | null; notes: string;
   title?: string; description?: string; hideEnds?: boolean; trackId?: string | null;
   visibility?: Visibility; plan?: JournalPlan;
+  /** ISO instants, for a hike made from a recording: when its first and last points were taken. */
+  startedAt?: string | null; finishedAt?: string | null;
 }): Promise<Hike> {
   const hike: Hike = {
     id: crypto.randomUUID(), routeId: input.routeId,
@@ -200,7 +207,7 @@ export async function logHike(input: {
     hideEnds: input.hideEnds ?? false, trackId: input.trackId ?? null,
     date: input.date, notes: input.notes,
     visibility: input.visibility ?? get(newHikeVisibility), notesVisibility: 'PRIVATE',
-    startedAt: null, finishedAt: null, updatedAt: now(),
+    startedAt: input.startedAt ?? null, finishedAt: input.finishedAt ?? null, updatedAt: now(),
     deleted: false, owner: get(viewer), pending: true
   };
   if (input.plan) hike.plan = input.plan;
@@ -209,7 +216,7 @@ export async function logHike(input: {
 
 export async function updateHike(
   id: string,
-  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan'>>
+  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'trackId'>>
 ): Promise<void> {
   const next = { ...requireEditable(id), ...patch };
   // Never drop a review silently: refuse the edit that would make the server refuse it.

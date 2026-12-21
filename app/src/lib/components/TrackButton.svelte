@@ -1,9 +1,17 @@
 <script lang="ts">
   /** The breadcrumb track's controls. MapView owns the recorder; this only shows and asks. */
   import { trackSummary, type TrackPoint } from '$lib/track/track';
-  import { defaultTrackName } from '$lib/tracks/save-recording';
+  import { defaultTrackName, HikeNotSavedError, type SaveRecordingInput } from '$lib/tracks/save-recording';
+  import { hideEndsDefault } from '$lib/tracks/hide-ends';
+  import { SHARE_WITH } from '$lib/journal/store';
+  import type { Visibility } from '$lib/data/types';
 
-  let { recording, points, problem, onstart, onstop, onexport, onclear, onsave }: {
+  /** What the hiker chose; the map adds the route being followed. */
+  type SaveChoice = Omit<SaveRecordingInput, 'routeId'>;
+
+  let {
+    recording, points, problem, onstart, onstop, onexport, onclear, onsave, defaultVisibility = 'FRIENDS', known = []
+  }: {
     recording: boolean;
     points: TrackPoint[];
     problem: string | null;
@@ -11,8 +19,12 @@
     onstop: () => void;
     onexport: () => void;
     onclear: () => void;
-    /** Files the stopped track in My tracks under this name, and empties the recorder. */
-    onsave?: (name: string) => Promise<void>;
+    /** Files the stopped track in My tracks, as a hike too if asked, and empties the recorder. */
+    onsave?: (choice: SaveChoice) => Promise<unknown>;
+    /** Who a new hike is shared with unless the hiker says otherwise. */
+    defaultVisibility?: Visibility;
+    /** Route starts and written places, [lon, lat]: ends near one of them need no hiding. */
+    known?: [number, number][];
   } = $props();
 
   let confirming = $state(false);
@@ -21,11 +33,20 @@
   // Saving: a name first, filled in with the day, then the track goes to My tracks.
   let naming = $state(false);
   let name = $state('');
+  let asHike = $state(true);
+  let visibility = $state<Visibility>('FRIENDS');
+  let hideEnds = $state(true);
   let saving = $state(false);
   let saveFailed = $state(false);
+  /** The track was filed but its hike was not: said outside the form, which has gone. */
+  let hikeFailed = $state<string | null>(null);
   function startSave() {
     name = defaultTrackName(points);
+    asHike = true;
+    visibility = defaultVisibility;
+    hideEnds = hideEndsDefault([points.map((p) => [p.lon, p.lat, null, null])], known);
     saveFailed = false;
+    hikeFailed = null;
     naming = true;
   }
   async function save(e: SubmitEvent) {
@@ -34,10 +55,13 @@
     saving = true;
     saveFailed = false;
     try {
-      await onsave(name);
+      await onsave({ name, asHike, visibility, hideEnds });
       naming = false;
-    } catch {
-      saveFailed = true;
+    } catch (err) {
+      if (err instanceof HikeNotSavedError) {
+        naming = false;
+        hikeFailed = err.message;
+      } else saveFailed = true;
     } finally {
       saving = false;
     }
@@ -56,9 +80,20 @@
 
 <div class="track">
   {#if problem && recording}<p class="problem" role="status">{problem}</p>{/if}
+  {#if hikeFailed && !recording}<p class="problem" role="alert">{hikeFailed}</p>{/if}
   {#if naming && points.length > 1 && !recording}
     <form class="save ks-control" onsubmit={save}>
       <input aria-label="Track name" bind:value={name} maxlength="80" />
+      <label class="check"><input type="checkbox" bind:checked={asHike} /> Save as a hike</label>
+      {#if asHike}
+        <label class="field">
+          <span>Share with</span>
+          <select bind:value={visibility}>
+            {#each Object.entries(SHARE_WITH) as [v, label] (v)}<option value={v}>{label}</option>{/each}
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" bind:checked={hideEnds} /> Hide where it starts and ends</label>
+      {/if}
       {#if saveFailed}<p class="problem" role="alert">Couldn't save the track. Try again.</p>{/if}
       <div class="row">
         <button type="button" class="small" onclick={() => (naming = false)}>Cancel</button>
@@ -93,6 +128,13 @@
     font: inherit; padding: 0.5rem 0.6rem; min-height: 44px; box-sizing: border-box; width: 100%;
     border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: transparent; color: inherit;
   }
+  .save select {
+    font: inherit; padding: 0.4rem 0.5rem; min-height: 44px; box-sizing: border-box; width: 100%;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: transparent; color: inherit;
+  }
+  .save .field { display: grid; gap: 4px; font-size: 0.85rem; }
+  .save .check { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; min-height: 32px; }
+  .save .check input { width: 20px; height: 20px; min-height: 0; margin: 0; }
   .save .small { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: transparent; color: inherit; }
   .save .go { background: #c62828; border-color: #c62828; color: #fff; font-weight: 600; }
   .rec {

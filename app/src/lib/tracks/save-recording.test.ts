@@ -7,8 +7,11 @@ import type { TrackPoint } from '$lib/track/track';
 let rec: typeof import('$lib/track/recorder');
 let store: typeof import('./store');
 let save: typeof import('./save-recording');
+let journal: typeof import('$lib/journal/store');
 let emit: (f: TrackPoint) => void;
 const p = (lat: number, at: number): TrackPoint => ({ lon: 19.32, lat, at, accuracy: 5, alt: 800 });
+const input = (name: string, more: Partial<Parameters<typeof save.saveRecording>[0]> = {}) =>
+  ({ name, asHike: false, routeId: null, visibility: 'FRIENDS' as const, hideEnds: false, ...more });
 
 beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory();
@@ -16,6 +19,7 @@ beforeEach(async () => {
   rec = await import('$lib/track/recorder');
   store = await import('./store');
   save = await import('./save-recording');
+  journal = await import('$lib/journal/store');
   await rec.initTrack({ async start(onFix) { emit = onFix; return async () => {}; } });
   await rec.startTrack();
   emit(p(-33.48, 1_000));
@@ -31,24 +35,58 @@ describe('saving a recording into My tracks', () => {
   });
 
   it('files the track with the spots marked during it, then empties the recorder', async () => {
-    await save.saveRecording('Morning loop');
+    const out = await save.saveRecording(input('Morning loop'));
     const [t] = get(store.savedTracks);
     expect(t).toMatchObject({ name: 'Morning loop', source: 'recorded', startedAt: 1_000, endedAt: 60_000 });
     expect(t.segments[0]).toEqual([[19.32, -33.48, 800, 1_000], [19.32, -33.481, 800, 60_000]]);
     expect(t.marks).toEqual([{ lon: 19.32, lat: -33.4805, name: 'Spring' }]);
     expect(get(rec.trackState).points).toEqual([]);
+    expect(out).toEqual({ trackId: t.id, hikeId: null });
+    expect(get(journal.hikes).size).toBe(0);
+  });
+
+  it('as a hike, makes the track and a hike pointing at it, dated by the first point in SA time', async () => {
+    await rec.clearTrack();
+    await rec.startTrack();
+    // 23:30 UTC on 16 Dec is 01:30 on 17 Dec in South Africa.
+    const start = Date.UTC(2026, 11, 16, 23, 30);
+    emit(p(-33.48, start));
+    emit(p(-33.481, start + 3_600_000));
+    await rec.stopTrack();
+    const out = await save.saveRecording(input('Morning loop', { asHike: true, routeId: 'r1', hideEnds: true }));
+    const [t] = get(store.savedTracks);
+    expect(out).toEqual({ trackId: t.id, hikeId: expect.any(String) });
+    expect(get(journal.hikes).get(out.hikeId!)).toMatchObject({
+      routeId: 'r1', title: 'Morning loop', trackId: t.id, visibility: 'FRIENDS', hideEnds: true,
+      date: '2026-12-17', startedAt: new Date(start).toISOString(), finishedAt: new Date(start + 3_600_000).toISOString(),
+      notes: '', deleted: false
+    });
+    expect(get(rec.trackState).points).toEqual([]);
+  });
+
+  it('shares the hike as asked', async () => {
+    const out = await save.saveRecording(input('x', { asHike: true, visibility: 'PRIVATE' }));
+    expect(get(journal.hikes).get(out.hikeId!)!.visibility).toBe('PRIVATE');
+  });
+
+  it('keeps the track and says so when the hike could not be saved', async () => {
+    const boom = vi.spyOn(journal, 'logHike').mockRejectedValue(new Error('disk full'));
+    await expect(save.saveRecording(input('x', { asHike: true }))).rejects.toBeInstanceOf(save.HikeNotSavedError);
+    expect(get(store.savedTracks)).toHaveLength(1);
+    expect(get(rec.trackState).points).toEqual([]);
+    boom.mockRestore();
   });
 
   it('empties nothing when the track could not be filed', async () => {
     const boom = vi.spyOn(store, 'addTracks').mockRejectedValue(new Error('disk full'));
-    await expect(save.saveRecording('x')).rejects.toThrow();
+    await expect(save.saveRecording(input('x'))).rejects.toThrow();
     expect(get(rec.trackState).points).toHaveLength(2);
     boom.mockRestore();
   });
 
   it('saves nothing from a recording of fewer than two points', async () => {
     await rec.clearTrack();
-    await expect(save.saveRecording('x')).rejects.toThrow();
+    await expect(save.saveRecording(input('x'))).rejects.toThrow();
     expect(get(store.savedTracks)).toEqual([]);
   });
 });

@@ -10,7 +10,7 @@ vi.mock('$app/navigation', () => ({ goto: h.goto }));
 
 import Page from './+page.svelte';
 import { addTracks, applyServerTrack, savedTracks, loadTracks, trackRecords } from '$lib/tracks/store';
-import { viewer } from '$lib/journal/store';
+import { hikes, logHike, viewer } from '$lib/journal/store';
 import { trackRequest } from '$lib/tracks/request';
 import { guidance } from '$lib/map/guidance';
 import { openedTrack } from '$lib/tracks/opened';
@@ -40,6 +40,7 @@ beforeEach(async () => {
   guidance.set(null);
   await loadTracks();
   viewer.set(null);
+  hikes.set(new Map());
   for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);
   history.replaceState(null, '', '/tracks');
 });
@@ -224,6 +225,100 @@ describe('My tracks', () => {
       history.replaceState(null, '', `/tracks?id=${t.id}`);
       render(Page);
       await waitFor(() => expect((screen.getByLabelText('Track name') as HTMLInputElement).value).toBe('Plan'));
+    });
+
+    it('used by a hike, says who sees the hike and edits it', async () => {
+      const [t] = await addTracks([climb], 'recorded');
+      const hike = await logHike({ routeId: null, date: '2026-12-17', notes: '', title: 'Hex day 2', trackId: t.id, visibility: 'FRIENDS', hideEnds: true });
+      render(Page);
+      expect(await screen.findByText('Hike · Friends')).toBeTruthy();
+      await fireEvent.click(screen.getByRole('button', { name: /^Hex day 2/ }));
+      expect(screen.getByText('Hike · Friends')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Add as a hike' })).toBeNull();
+      await fireEvent.click(screen.getByRole('button', { name: 'Edit hike' }));
+      expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Hex day 2');
+      expect((screen.getByLabelText('Description') as HTMLTextAreaElement).maxLength).toBe(5000);
+      expect((screen.getByLabelText('Hide where it starts and ends') as HTMLInputElement).checked).toBe(true);
+      await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Up the kloof' } });
+      await fireEvent.input(screen.getByLabelText('Description'), { target: { value: 'Hot day.' } });
+      await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'PUBLIC' } });
+      await fireEvent.click(screen.getByLabelText('Hide where it starts and ends'));
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+      await waitFor(() => expect(get(hikes).get(hike.id)).toMatchObject({
+        title: 'Up the kloof', description: 'Hot day.', visibility: 'PUBLIC', hideEnds: false, trackId: t.id
+      }));
+      expect(await screen.findByText('Hike · Everyone')).toBeTruthy();
+      await waitFor(() => expect(screen.queryByLabelText('Title')).toBeNull());
+    });
+
+    it('with no hike, is added as one from a form filled in from the track', async () => {
+      const t = await open();
+      await fireEvent.click(screen.getByRole('button', { name: 'Add as a hike' }));
+      expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Hex day 2');
+      expect((screen.getByLabelText('Share with') as HTMLSelectElement).value).toBe('FRIENDS');
+      expect([...(screen.getByLabelText('Share with') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Just me', 'Friends', 'Everyone']);
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+      await waitFor(() => expect([...get(hikes).values()]).toHaveLength(1));
+      expect([...get(hikes).values()][0]).toMatchObject({
+        routeId: null, title: 'Hex day 2', trackId: t.id, visibility: 'FRIENDS', hideEnds: true,
+        date: '1970-01-01', startedAt: new Date(1_000).toISOString(), finishedAt: new Date(3_601_000).toISOString()
+      });
+      expect(await screen.findByText('Hike · Friends')).toBeTruthy();
+    });
+
+    it('used by a hike, asks before deleting, and the hike keeps everything but the line', async () => {
+      const [t] = await addTracks([climb], 'recorded');
+      const hike = await logHike({ routeId: 'r1', date: '2026-12-17', notes: 'n', title: '', trackId: t.id, visibility: 'FRIENDS' });
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: /^Hex day 2/ }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(screen.getByText('This also removes the line from your hike. Delete the track?')).toBeTruthy();
+      await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.queryByText('This also removes the line from your hike. Delete the track?')).toBeNull();
+      expect(get(savedTracks)).toHaveLength(1);
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete the track' }));
+      await waitFor(() => expect(get(savedTracks)).toEqual([]));
+      expect(get(hikes).get(hike.id)).toMatchObject({ routeId: 'r1', notes: 'n', date: '2026-12-17', trackId: null, deleted: false });
+    });
+
+    it('used by a hike with nothing else to name it, gives the hike its name when deleted', async () => {
+      const [t] = await addTracks([climb], 'recorded');
+      const hike = await logHike({ routeId: null, date: null, notes: '', title: '', trackId: t.id });
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: /^Hex day 2/ }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete the track' }));
+      await waitFor(() => expect(get(hikes).get(hike.id)).toMatchObject({ title: 'Hex day 2', trackId: null }));
+    });
+
+    it('still waiting for its points, says so and offers nothing that needs them', async () => {
+      const [t] = await addTracks([climb], 'imported');
+      await applyServerTrack(t.id, (c) => c && { ...c, segments: [], needsFile: true });
+      render(Page);
+      expect(await screen.findByText('Downloading…')).toBeTruthy();
+      await fireEvent.click(screen.getByRole('button', { name: /^Hex day 2/ }));
+      expect(screen.getByText('Downloading…')).toBeTruthy();
+      expect(screen.queryByText(/Imported ·/)).toBeNull();
+      for (const name of ['Show on map', 'Follow', 'Follow in reverse', 'Export GPX']) {
+        expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+      }
+    });
+
+    it('saved to an account, signed out: no hike to add or edit', async () => {
+      const [t] = await addTracks([climb], 'recorded');
+      const [u] = await addTracks([plan], 'recorded');
+      await logHike({ routeId: null, date: null, notes: '', title: 'x', trackId: t.id });
+      for (const id of [t.id, u.id]) await applyServerTrack(id, (c) => c && { ...c, owner: 'u1', uploaded: true, pending: false });
+      const [hk] = [...get(hikes).values()];
+      hikes.set(new Map([[hk.id, { ...hk, owner: 'u1' }]]));
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: /^Hex day 2/ }));
+      expect(screen.getByText('Hike · Friends')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Edit hike' })).toBeNull();
+      await fireEvent.click(screen.getByRole('button', { name: '‹ All tracks' }));
+      await fireEvent.click(await screen.findByRole('button', { name: /^Plan/ }));
+      expect(screen.queryByRole('button', { name: 'Add as a hike' })).toBeNull();
     });
   });
 });

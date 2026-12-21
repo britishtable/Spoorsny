@@ -44,7 +44,38 @@ describe('TrackButton', () => {
     expect(name.value).toBe('Track 17 Dec 2026');
     await fireEvent.input(name, { target: { value: 'Morning loop' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
-    expect(onsave).toHaveBeenCalledWith('Morning loop');
+    expect(onsave).toHaveBeenCalledWith({ name: 'Morning loop', asHike: true, visibility: 'FRIENDS', hideEnds: true });
+  });
+
+  it('shows share-with and hide-ends only while "Save as a hike" is checked', async () => {
+    const onsave = vi.fn(async () => {});
+    render(TrackButton, { ...base, onsave, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const asHike = screen.getByLabelText('Save as a hike') as HTMLInputElement;
+    expect(asHike.checked).toBe(true);
+    expect(screen.getByLabelText('Share with')).toBeTruthy();
+    expect(screen.getByLabelText('Hide where it starts and ends')).toBeTruthy();
+    await fireEvent.click(asHike);
+    expect(screen.queryByLabelText('Share with')).toBeNull();
+    expect(screen.queryByLabelText('Hide where it starts and ends')).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
+    expect(onsave).toHaveBeenCalledWith(expect.objectContaining({ asHike: false }));
+  });
+
+  it('shares with the account default, and hides the ends only away from known places', async () => {
+    const onsave = vi.fn(async () => {});
+    const points = [pt(-33.48, 0), pt(-33.48018, 1000)];
+    const view = render(TrackButton, { ...base, onsave, recording: false, points, defaultVisibility: 'PUBLIC', known: [[19.32, -33.4801]] });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect((screen.getByLabelText('Share with') as HTMLSelectElement).value).toBe('PUBLIC');
+    expect([...(screen.getByLabelText('Share with') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Just me', 'Friends', 'Everyone']);
+    const hide = screen.getByLabelText('Hide where it starts and ends') as HTMLInputElement;
+    expect(hide.checked).toBe(false);
+    await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'PRIVATE' } });
+    await fireEvent.click(hide);
+    await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
+    expect(onsave).toHaveBeenCalledWith({ name: 'Track 1 Jan 1970', asHike: true, visibility: 'PRIVATE', hideEnds: true });
+    view.unmount();
   });
 
   it('can back out of saving, and offers no Save while recording or with nothing to save', async () => {
