@@ -67,15 +67,21 @@
     onsent?.({ blocked });
   }
 
+  // While a report is on its way the dialog stays: closing it then would lose what happens next
+  // (the thanks, the block, the review leaving the list).
+  function close() {
+    if (!sending) onclose();
+  }
+
   function onkeydown(e: KeyboardEvent) {
     if (e.key !== 'Escape') return;
     e.preventDefault();
     e.stopPropagation();
-    onclose();
+    close();
   }
 </script>
 
-<dialog bind:this={dialog} class="report" aria-labelledby="report-title" {onkeydown} oncancel={(e) => { e.preventDefault(); onclose(); }}>
+<dialog bind:this={dialog} class="report" aria-labelledby="report-title" {onkeydown} oncancel={(e) => { e.preventDefault(); close(); }}>
   <h2 id="report-title">Report {target.label}</h2>
   {#if sent}
     <p class="thanks" role="status">Thanks. We'll look at this. They won't be told who reported it.</p>
@@ -98,7 +104,7 @@
     {/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     <div class="acts">
-      <button type="button" class="ks-btn ks-btn-quiet" onclick={onclose}>Cancel</button>
+      <button type="button" class="ks-btn ks-btn-quiet" disabled={sending} onclick={close}>Cancel</button>
       <button type="button" class="ks-btn ks-btn-primary" disabled={!reason || sending} onclick={() => void send()}>Send report</button>
     </div>
   {/if}

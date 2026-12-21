@@ -143,5 +143,29 @@ describe('RouteReviews', () => {
       expect(screen.getByText('Walker 2')).toBeTruthy();
       expect(within(screen.getByRole('dialog')).getByText(/Thanks/)).toBeTruthy();
     });
+
+    it('Escape while the report is sending keeps the dialog, and the review still leaves the list', async () => {
+      await replaceAll({ hikes: [], routeNotes: [] });
+      let release: () => void = () => {};
+      const held = new Promise<void>((r) => { release = r; });
+      const saved = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user: { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const } };
+      const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const req = input instanceof Request ? input : new Request(input, init);
+        if (req.method === 'POST') { await held; return new Response(null, { status: 204 }); }
+        return new Response(JSON.stringify({ graded: false, people: 2, summary: empty2, reviews: [rev(1), rev(2)] }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }) as typeof fetch;
+      configureSession({ baseUrl: 'https://api.test', storage: { load: () => saved, save: () => {}, clear: () => {} }, fetch: f });
+      restoreSession();
+      render(RouteReviews, { routeId: 'r1' });
+      await screen.findByText('Walker 1');
+      await fireEvent.click(screen.getByRole('button', { name: "Report Walker 1's review" }));
+      await fireEvent.click(screen.getByRole('radio', { name: 'Spam' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+      await fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      release();
+      await waitFor(() => expect(screen.queryByText('Walker 1')).toBeNull());
+      expect(screen.getByText('Walker 2')).toBeTruthy();
+    });
   });
 });

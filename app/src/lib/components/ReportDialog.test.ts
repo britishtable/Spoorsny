@@ -135,4 +135,19 @@ describe('ReportDialog', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Done' }));
 		expect(onclose).toHaveBeenCalledTimes(2);
 	});
+
+	it('while a report is sending, Escape and Cancel keep the dialog open', async () => {
+		let finish: () => void = () => {};
+		mocks.reportContent.mockReturnValue(new Promise<void>((r) => { finish = r; }));
+		const onclose = vi.fn();
+		render(ReportDialog, { props: { target, onclose } });
+		await fireEvent.click(screen.getByRole('radio', { name: 'Spam' }));
+		await fireEvent.click(send());
+		await fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+		await fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(onclose).not.toHaveBeenCalled();
+		finish();
+		expect(await screen.findByRole('status')).toBeTruthy();
+	});
 });
