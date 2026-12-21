@@ -634,3 +634,18 @@ describe('LocatorMap live position', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('LocatorMap position row', () => {
+  it('offers to open the position in a maps app and to copy it, beside the coordinates', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    render(LocatorMap, { coords: { lat: -33.9691, lon: 18.392, zoom: 15 }, title: 'Test Route', routeId: 'a--b--c' });
+    expect(screen.getByText('-33.9691, 18.3920')).toBeTruthy();
+    const open = screen.getByRole('link', { name: 'Open in Maps' });
+    expect(open.getAttribute('href')).toContain('-33.9691,18.392');
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy position' }));
+    expect(writeText).toHaveBeenCalledWith('-33.9691, 18.3920');
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+});

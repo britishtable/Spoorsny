@@ -444,6 +444,22 @@
     }
     removeProtocol('pmtiles');
   });
+
+  let positionText = $derived(
+    accuracyM ? `${coords.lat.toFixed(2)}, ${coords.lon.toFixed(2)}` : `${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}`
+  );
+  // A universal maps link: the phone hands it to its maps app, a computer opens it in the browser.
+  let mapsHref = $derived(`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lon}`);
+  let copied = $state(false);
+  async function copyPosition(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(positionText);
+      copied = true;
+      setTimeout(() => (copied = false), 2000);
+    } catch {
+      /* no clipboard here: the position is still on screen to read */
+    }
+  }
 </script>
 
 <figure class="locator-figure">
@@ -457,12 +473,13 @@
        an area centroid good to kilometres is the most precise-looking thing on
        the page. An approximate position gets 2 places (~1 km) and its radius
        stated outright. -->
+  <!-- And something to do with them: open the spot in the phone's maps app, or copy it. -->
   <figcaption>
-    {#if accuracyM}
-      {coords.lat.toFixed(2)}, {coords.lon.toFixed(2)} · ±{(accuracyM / 1000).toFixed(1)} km
-    {:else}
-      {coords.lat.toFixed(4)}, {coords.lon.toFixed(4)}
-    {/if}
+    <span class="pos">{positionText}</span>{#if accuracyM}<span>{' '}· ±{(accuracyM / 1000).toFixed(1)} km</span>{/if}
+    <span class="pos-acts">
+      <a class="ks-btn ks-btn-small" href={mapsHref} target="_blank" rel="noopener noreferrer">Open in Maps</a>
+      <button type="button" class="ks-btn ks-btn-small" onclick={copyPosition}>{copied ? 'Copied' : 'Copy position'}</button>
+    </span>
   </figcaption>
 </figure>
 
@@ -476,9 +493,12 @@
     overflow: hidden;
   }
   figcaption {
-    font-size: 0.8em;
-    opacity: 0.7;
-    padding-top: 0.35rem;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
+    padding-top: 0.5rem;
+    font-size: var(--ks-text-sm);
+    color: var(--ks-page-muted);
     font-variant-numeric: tabular-nums;
   }
+  .pos-acts { display: flex; gap: 0.5rem; }
+  .pos-acts .ks-btn { color: var(--ks-page-ink); }
 </style>
