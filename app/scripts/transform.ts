@@ -406,6 +406,12 @@ export function validatePlaces(regionId: string, file: PlacesFile, outlineIds: S
     joins.add(join);
     // The search and Explore fly there: an OSM place's entry says where (locatePlaces does ours).
     if (!e.centre) problems.push(`${at}: no centre`);
+    // Two finite numbers, longitude first: South Africa's lon and lat ranges do not overlap, so
+    // a centre written [lat, lon] lands outside them.
+    else if (
+      !Array.isArray(e.centre) || e.centre.length !== 2 || !e.centre.every((n) => typeof n === 'number' && Number.isFinite(n)) ||
+      e.centre[0] < 16 || e.centre[0] > 33 || e.centre[1] < -35 || e.centre[1] > -22
+    ) problems.push(`${at}: centre ${e.centre} is not [lon, lat] in South Africa`);
     if (typeof e.lz !== 'number') problems.push(`${at}: no lz`);
     for (const r of e.routes ?? []) if (!routeIds.has(r)) problems.push(`${at}: no route ${r}`);
   });

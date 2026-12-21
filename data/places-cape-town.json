@@ -1,1 +1,633 @@
-{ "region": "cape-town", "places": [] }
+{
+  "region": "cape-town",
+  "places": [
+    {
+      "osmId": "r2034100",
+      "name": "Kirstenbosch National Botanical Garden",
+      "kind": "garden",
+      "centre": [
+        18.43013,
+        -33.98563
+      ],
+      "lz": 11,
+      "managedBy": "SANBI (South African National Biodiversity Institute)",
+      "about": "A national botanical garden on the eastern slopes of Table Mountain, about 13 km from the city centre. Walkers come for the garden, the Tree Canopy Walkway (the 'Boomslang'), short forest trails, and the climbs up Skeleton Gorge and Nursery Ravine. SANBI says these two are the only safe routes up and down the mountain behind the garden.",
+      "gettingIn": "Three gates: Gate 1 (Visitors' Centre), Gate 2 (Centre for Home Gardening) and Gate 3 (Rycroft Gate, the only gate for dogs). Parking is free at all three. Buy tickets online; SANBI says 'Cash payments are no longer accepted.' Day entry 2026-2027: South African and SADC residents 18+ R110, African nationals 18+ R150, international adults R270, students R60, children 6-17 R40, under 6 free. South Africans over 60 enter free on Tuesdays, except public holidays. Open daily 08h00-19h00 from September to March and 08h00-18h00 from April to August.",
+      "rules": "Dogs only through Rycroft Gate (Gate 3), on a leash, along the path through the Seed Orchard up to the 300 m contour path. They are not allowed in the garden itself. No bicycles, skateboards or roller skates. No fires or braais, no swimming, no ball games or kites, no radios or music. It is a 'No Bins Garden': take your rubbish home. Do not pick plants, feed wildlife or walk in the beds.",
+      "facilities": "Visitors' Centre at Gate 1 with a Vida-e cafe nearby. Kirstenbosch Tea Room and Moyo restaurant, both with takeaways. Conservatory, open 09h00-17h00 daily. Garden centre at Gate 2. Drinking fountains on the Braille and Yellowwood trails. Information Office: 021 799 8783.",
+      "safety": "SANBI says muggings and attacks have increased: do not walk alone, go in groups of five or more and carry no valuables. Cloud can cover the top without warning. Do not set out in cloud, mist or strong wind, and turn back if it closes in. Carry 2 litres of water each, a windbreaker, a map and a charged phone, and be down before dark. Skeleton Gorge is 'very slippery in winter and dangerous after heavy rain'. In 2023 search and rescue warned of a false turn on Skeleton Gorge: at the gabion wall the real path goes right, not left. Kirstenbosch Security: 021 799 8618. Table Mountain National Park emergency: 086 110 6417.",
+      "trails": [
+        "Braille Trail",
+        "Boekenhout Trail",
+        "Stinkwood Trail",
+        "Yellowwood Trail",
+        "Silvertree Trail",
+        "Smuts Track up Skeleton Gorge",
+        "Nursery Ravine",
+        "Tree Canopy Walkway ('Boomslang')"
+      ],
+      "routes": [
+        "table-mountain--newlands-east--skeleton-gorge",
+        "table-mountain--newlands-east--nursery-ravine",
+        "table-mountain--newlands-east--nursery-buttress",
+        "osm-way-26358072",
+        "osm-way-71310539"
+      ],
+      "sources": [
+        {
+          "title": "SANBI Kirstenbosch: Visitor information (fees 2026-2027)",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/visitor-information/information/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Garden rules",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/visitor-information/garden-rules/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Safety on the mountain",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/visitor-information/safety-on-the-mountain/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Beyond the Garden",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/natural-vegetation/beyond-the-garden/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Smuts Track up Skeleton Gorge",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/safety-on-the-mountain/smuts-track-up-skeleton-gorge/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Nursery Ravine",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/safety-on-the-mountain/nursery-ravine/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Silvertree Trail",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/safety-on-the-mountain/nursery-ravine/silvertree-trail/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Yellowwood Trail",
+          "url": "https://www.sanbi.org/kirstenbosch-nbg-yellowwood-trail/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Stinkwood Trail",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/natural-vegetation/stinkwood-trail/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Boekenhout Trail",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/natural-vegetation/boekenhout-trail/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Braille Trail",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/wildlife-and-biodiversity/braille-trail/"
+        },
+        {
+          "title": "Cape Times: Skeleton Gorge safety alert after tourists follow false trail (17 August 2023)",
+          "url": "https://independentonsaturday.co.za/capetimes/news/2023-08-17-skeleton-gorge-safety-alert-after-tourists-follow-false-trail"
+        }
+      ],
+      "checked": "2026-12-21"
+    },
+    {
+      "id": "cecilia-forest",
+      "name": "Cecilia Forest",
+      "kind": "forest",
+      "managedBy": "SANParks (Table Mountain National Park)",
+      "about": "A section of the national park on the lower eastern slopes, between Kirstenbosch and Constantia Nek. It was a pine and gum plantation that has been returned to fynbos and forest since 2007. Walkers come for the old plantation road that loops the length of the forest, the waterfall in Cecilia Ravine, and the contour paths to Kirstenbosch and Newlands Forest.",
+      "gettingIn": "The main car park is on Rhodes Drive, opposite the Hohenort Avenue turn-off, next to the Kirstenbosch boundary. Cape Town Magazine (January 2022) says the walk from here is free. You can also walk in from Kirstenbosch along the contour path (Kirstenbosch entry fee applies) or from Constantia Nek. Cape Town Magazine gives the waterfall as about 4.3 km and 2 hours return from the car park.",
+      "rules": "Dogs on a leash can reach the 300 m contour path from here, but may not cross into Kirstenbosch (SANBI). Time Out (August 2026) says regular dog walkers in the national park need a SANParks Level 1 Activity Permit, and a Wild Card does not cover it.",
+      "safety": "Paths are slippery after rain. Walk in daylight. Forks on the loop can mislead: SA-Venues says a fork that drops back down to the left usually means you have gone the wrong way. Cecilia Ravine above the waterfall is not a formal path and is heavily overgrown. Table Mountain National Park emergency: 086 110 6417.",
+      "trails": [
+        "Cecilia Forest loop (old plantation road)",
+        "Cecilia Waterfall",
+        "Contour path to Kirstenbosch and Newlands Forest",
+        "Silvertree Trail (Kirstenbosch) on the 300 m contour path"
+      ],
+      "routes": [
+        "table-mountain--newlands-east--cecelia-ridge",
+        "table-mountain--newlands-east--spilhaus-buttress",
+        "table-mountain--newlands-east--cecilia-ravine",
+        "table-mountain--newlands-east--constantia-nek-bridle-path"
+      ],
+      "sources": [
+        {
+          "title": "Wikipedia: Cecilia, Table Mountain",
+          "url": "https://en.wikipedia.org/wiki/Cecilia,_Table_Mountain"
+        },
+        {
+          "title": "Cape Town Magazine: Cecilia Waterfall hike (updated 25 January 2022)",
+          "url": "https://www.capetownmagazine.com/waterfall-hike"
+        },
+        {
+          "title": "SA-Venues: Cecilia Forest",
+          "url": "https://www.sa-venues.com/attractionswc/cecilia-forest.php"
+        },
+        {
+          "title": "Mountain Meanders wiki: Cecilia Ravine",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/newlands-east/cecilia-ravine"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Beyond the Garden",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/natural-vegetation/beyond-the-garden/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Silvertree Trail",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/safety-on-the-mountain/nursery-ravine/silvertree-trail/"
+        },
+        {
+          "title": "SANBI Kirstenbosch: Safety on the mountain",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/visitor-information/safety-on-the-mountain/"
+        },
+        {
+          "title": "Time Out Cape Town: Best dog walks (26 August 2026)",
+          "url": "https://www.timeout.com/cape-town/things-to-do/best-dog-walks-beaches-cape-town"
+        }
+      ],
+      "checked": "2026-12-21"
+    },
+    {
+      "id": "newlands-forest",
+      "name": "Newlands Forest",
+      "kind": "forest",
+      "managedBy": "SANParks (Table Mountain National Park)",
+      "about": "Pine and gum plantation, with patches of indigenous forest higher up, on the eastern slopes of Table Mountain above Newlands. Walkers come for shaded jeep tracks, stream crossings, the Paradise ruins and the climb to the Contour Path. It is busy with dog walkers and mountain bikers. Paradise is the ruin of a Dutch East India Company woodcutter's post.",
+      "gettingIn": "Turn off the M3 at the Newlands Forest turn-off. There are two dirt car parks: a small one straight ahead and a larger one to the right past the stone entry posts. On busy days people park along the M3, well inside the yellow line. From across the road a pedestrian subway comes out at the far end of the larger car park. No fee, gate or opening hours were found. Dog walking (Level 1) and mountain biking (Level 3) need a SANParks Activity Permit.",
+      "rules": "Dogs need an Activity Permit and must be on a lead at the entrance and up the road from the car park. The dirt tracks are shared with mountain bikers. Take all litter out.",
+      "facilities": "Coffee vendors at the car parks. The Newlands fire base, with a helipad, is beside the tar road up from the car park. A raised picnic deck and boardwalks beside the Contour Path.",
+      "safety": "Muggings and car break-ins happen here. SANParks advises: hike with others, 'four or more people is safer, or join a hiking club', tell someone when you will be back, stay on marked trails and leave valuables at home. Finish well before dark. Some paths have steep drops, and the stepping-stone crossing in Donkerkloof can be awkward. Storms in 2023 cut deep ruts into some jeep tracks. Table Mountain National Park emergency: 086 110 6417, or 112.",
+      "trails": [
+        "Contour Path",
+        "Fernwood Track",
+        "Skelmkoppad (tar road from the car park)",
+        "Woodcutter's path",
+        "Newlands Ravine",
+        "Paradise ruins"
+      ],
+      "routes": [
+        "table-mountain--newlands-east--newlands-forest",
+        "table-mountain--newlands-east--newlands-ravine",
+        "table-mountain--newlands-east--els-buttress",
+        "table-mountain--newlands-east--erica-buttress",
+        "table-mountain--newlands-east--hidinng-ascenscion",
+        "osm-way-29267088",
+        "osm-way-572431319"
+      ],
+      "sources": [
+        {
+          "title": "Cape Town Magazine: Contour Path",
+          "url": "https://www.capetownmagazine.com/contour-path"
+        },
+        {
+          "title": "VoiceMap: Newlands Forest southern loop",
+          "url": "https://voicemap.me/tour/cape-town/newlands-forest-collection-southern-loop-self-guided-hiking-tour"
+        },
+        {
+          "title": "Wikipedia: Newlands Forest",
+          "url": "https://en.wikipedia.org/wiki/Newlands_Forest"
+        },
+        {
+          "title": "Mountain Meanders wiki: Newlands Forest",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/newlands-east/newlands-forest"
+        },
+        {
+          "title": "Cape Town ETC: Stay safe while in Newlands Forest (20 June 2019)",
+          "url": "https://www.capetownetc.com/news/stay-safe-while-in-newlands-forest/"
+        },
+        {
+          "title": "TimesLIVE: Suspect held after hiker attacked, robbed in Table Mountain park (4 September 2025)",
+          "url": "https://www.timeslive.co.za/news/south-africa/2025-09-04-suspect-held-after-hiker-attacked-robbed-in-table-mountain-park/"
+        },
+        {
+          "title": "Cape Town Magazine: My Activity Permit",
+          "url": "https://www.capetownmagazine.com/news/My-Activity-Permit/10_22_18386"
+        }
+      ],
+      "checked": "2026-12-21"
+    },
+    {
+      "id": "upper-tokai",
+      "name": "Upper Tokai",
+      "kind": "forest",
+      "managedBy": "SANParks (Table Mountain National Park). TokaiMTB, a non-profit, maintains the bike trails with SANParks.",
+      "about": "The upper part of Tokai Park on the lower slopes of the Constantiaberg. Old pine plantation, felled and burnt ground and recovering fynbos, crossed by jeep tracks known as Levels 1 to 5. Mountain bikers come for the trail network; walkers come for the climb to Elephant's Eye and the link to Silvermine. In June 2026 the environment department told SANParks to remove the remaining pines (GroundUp), so expect felling work. At the bottom is the Tokai Arboretum, a tree collection planted from 1886 by Joseph Storr Lister to test which timber trees would grow at the Cape. It was declared a National Monument in 1985.",
+      "gettingIn": "Main entrance off Tokai Road, past the picnic and braai area. Gates (SANParks): September to April 07:00-18:00, May to August 08:00-17:00. SANParks' daily conservation fee applies to the Tokai Picnic & Braai Area, 1 November 2026 to 31 October 2027: South Africans R46 adult, R23 child; SADC R97 and R48; international R230 and R115. Walkers heading up to Elephant's Eye and the Constantiaberg were not being charged in December 2026, while the parking area at the top was being rebuilt; this may change (a Spoorsny walker's visit, 21 December 2026). A Wild Card or My Green Card covers entry but not cycling or horse riding, which need a Level 3 Activity Permit. Sales office on Tokai Road: Monday to Friday 08:00-15:45, closed 12:30-13:00, cards only; 021 712 7471.",
+      "rules": "Cycling only on designated parts of the plantation and on tar roads, with a Level 3 permit. TokaiMTB: 'no helmet, no ride'. Horse riding in designated areas with a Level 3 permit. SANParks names only the lower part of the plantation as a dog-walking area. No alcohol, dogs or music in the picnic area. Fires only in braai areas. Closure, SANParks, 29 August 2025 (may have changed): 'The Donkey Trail from Silvermine to Upper Tokai and the Level 1 and 2 Jeep tracks for horseback riders will remain closed until further notice', and part of the road from the Silvermine boom gate to the Level 4/5 junction 'will remain inaccessible to cyclists'.",
+      "facilities": "A large picnic and braai site under pines at the bottom of the forest. Day bike permits at the trailhead. The Arboretum has shaded paths with labelled trees and picnic spots; there is no fee at its gate, only a donation box (Cape Town Magazine, January 2026). Hikers sign in at the thatched gate.",
+      "safety": "SANParks emergency: 086 110 6417. TokaiMTB emergency: 0870 590 000. Go in groups of four or more, carry no valuables and tell someone your route. Baboons sometimes enter the picnic site: avoid them and do not feed them. The area is fire-prone: the April 2025 fire burnt about 2,800 hectares of Tokai and Silvermine. SANParks says many Arboretum trees 'have died or are a process of dying'.",
+      "trails": [
+        "Elephant's Eye trail (from the Arboretum)",
+        "Donkey Trail to Silvermine",
+        "Level 1 to Level 5 jeep tracks",
+        "TokaiMTB trail network"
+      ],
+      "routes": [
+        "osm-way-75481531"
+      ],
+      "sources": [
+        {
+          "title": "SANParks: Table Mountain entrance gates",
+          "url": "https://www.sanparks.org/parks/table-mountain/travel/entrance-gates"
+        },
+        {
+          "title": "SANParks: Table Mountain rates and entry fees",
+          "url": "https://www.sanparks.org/parks/table-mountain/rates-entry-fees"
+        },
+        {
+          "title": "SANParks: Access cards, activity permits and Wild Cards",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits"
+        },
+        {
+          "title": "SANParks: Activity Permit",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/activity-permit"
+        },
+        {
+          "title": "SANParks: My Green Card",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/my-green-card"
+        },
+        {
+          "title": "SANParks: Cycling and mountain biking",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/mountain-biking"
+        },
+        {
+          "title": "SANParks: Horse riding",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/horse-riding"
+        },
+        {
+          "title": "SANParks: Dog walking",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/dog-walking"
+        },
+        {
+          "title": "SANParks: Picnic and braai sites",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/facilities/picnic-sites"
+        },
+        {
+          "title": "SANParks: Hikes, walks and trails",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "SANParks news: Reopening of Silvermine Gate 1 and Silvermine trails (29 August 2025)",
+          "url": "https://www.sanparks.org/news/sanparks-announces-reopening-of-silvermine-gate-1-and-silvermine-trails"
+        },
+        {
+          "title": "SANParks news: Update on closed Tokai and Silvermine trails (8 June 2025)",
+          "url": "https://www.sanparks.org/news/sanparks-provides-update-on-closed-tokai-and-silvermine-trails"
+        },
+        {
+          "title": "SANParks news: Upper Tokai update (13 March 2017)",
+          "url": "https://www.sanparks.org/news/upper-tokai-update"
+        },
+        {
+          "title": "SANParks: Tokai Arboretum",
+          "url": "https://www.sanparks.org/parks/table-mountain/explore/heritage/tokai-arboretum"
+        },
+        {
+          "title": "TokaiMTB",
+          "url": "https://tokaimtb.com/"
+        },
+        {
+          "title": "TokaiMTB: Trails and skill grades",
+          "url": "https://tokaimtb.com/trails-and-skill-grades/"
+        },
+        {
+          "title": "GroundUp: New battle looms over future of Tokai and Cecilia pine plantations (24 July 2026)",
+          "url": "https://groundup.news/article/battle-looms-over-future-of-tokai-and-cecilia-pine-plantations/"
+        },
+        {
+          "title": "Cape Town Magazine: Tokai Arboretum (updated 14 January 2026)",
+          "url": "https://www.capetownmagazine.com/tokai-arboretum"
+        },
+        {
+          "title": "Cape Town Magazine: Elephant's Eye (updated 11 February 2026)",
+          "url": "https://www.capetownmagazine.com/elephants-eye"
+        }
+      ],
+      "checked": "2026-12-21"
+    },
+    {
+      "osmId": "w466197109",
+      "name": "Lower Tokai (Tokai Forest)",
+      "kind": "park",
+      "centre": [
+        18.43496,
+        -34.05427
+      ],
+      "lz": 12,
+      "managedBy": "SANParks (Table Mountain National Park), helped by volunteers including Friends of Tokai Park",
+      "about": "The flat lower part of Tokai Park. Locals call it Tokai Forest, both the classic pine trees and the fynbos section. Most of the pines have been felled and Critically Endangered Cape Flats Sand Fynbos is being restored. SANParks calls it the only place left that links lowland fynbos to mountain fynbos. Locals come to walk dogs, run, ride horses and cycle on the official paths. Dennedal, the last pine block here, has stood since a 2016 court interdict (GroundUp, July 2026).",
+      "gettingIn": "Signs at the entrance show all the official paths. Dog walkers need a SANParks Level 1 Activity Permit; horse riders and cyclists need Level 3. A Wild Card or My Green Card does not cover these. Permits are sold online or at the Tokai sales office on Tokai Road (Monday to Friday 08:00-15:45, closed 12:30-13:00; 021 712 7471).",
+      "rules": "Keep dogs under control at all times. Dog training is not allowed. Keep to official paths. SANParks, 4 September 2024 (may have changed): paths 'brushcut open in error' are closed, some 'now closed again permanently for restoration'. Respect 'the no-use zones, closed paths and wild areas', including a people- and dog-free area. All official paths, and the water pools across the donga, stay open.",
+      "safety": "SANParks emergency: 086 110 6417. Report problems to the Tokai Senior Section Ranger: 021 741 2339.",
+      "trails": [
+        "Perimeter shade route (walkers, dogs, bikes and horses)"
+      ],
+      "sources": [
+        {
+          "title": "SANParks news: Closure of illegal footpaths in Lower Tokai (4 September 2024)",
+          "url": "https://www.sanparks.org/news/closure-of-illegal-footpaths-in-lower-tokai"
+        },
+        {
+          "title": "SANParks: Dog walking",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/dog-walking"
+        },
+        {
+          "title": "SANParks: Activity Permit",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/activity-permit"
+        },
+        {
+          "title": "SANParks: Access cards, activity permits and Wild Cards",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits"
+        },
+        {
+          "title": "SANParks: Horse riding",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/horse-riding"
+        },
+        {
+          "title": "SANParks news: Commercial pine harvesting in Tokai Plantation (23 August 2013)",
+          "url": "https://www.sanparks.org/news/media-release-commercial-pine-harvesting-in-tokai-plantation-tmnp-2"
+        },
+        {
+          "title": "SANParks: Hikes, walks and trails",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "GroundUp: New battle looms over future of Tokai and Cecilia pine plantations (24 July 2026)",
+          "url": "https://groundup.news/article/battle-looms-over-future-of-tokai-and-cecilia-pine-plantations/"
+        }
+      ],
+      "checked": "2026-12-21"
+    },
+    {
+      "osmId": "r338191",
+      "name": "Table Mountain National Park",
+      "kind": "national_park",
+      "centre": [
+        18.40437,
+        -34.24498
+      ],
+      "lz": 9,
+      "managedBy": "SANParks",
+      "about": "The national park that covers the mountains of the Cape Peninsula. Most of it is open ground you can walk into without a gate or fee. A few sections charge a conservation fee, among them the Tokai picnic site, Silvermine and Cape of Good Hope. Orange Kloof is closed except by permit.",
+      "gettingIn": "Dog walking needs a Level 1 Activity Permit. Cycling and horse riding need Level 3, and only on designated routes. A Wild Card or My Green Card covers entry to paid sections but not these activities. Permits are sold online or at the Tokai sales office on Tokai Road (Monday to Friday 08:00-15:45, closed 12:30-13:00, cards only; 021 712 7471). The City of Cape Town says of Orange Kloof: 'Orange Kloof requires a permit. Contact Table Mountain National Park to organise your permit.'",
+      "rules": "Keep dogs under your control; dogs may not be on the mountain unaccompanied, and dog training is not allowed. Fires only in designated braai areas. Keep to marked paths.",
+      "safety": "SANParks advises: hike with others, 'four or more people is safer, or join a hiking club', learn the route, tell someone when you will be back, stay on marked trails and leave valuables at home. The City of Cape Town adds: never hike in the dark, and do not hike in or just after bad weather. Emergency: 086 110 6417, or 112 from a mobile phone.",
+      "sources": [
+        {
+          "title": "SANParks: Activity Permit",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/activity-permit"
+        },
+        {
+          "title": "SANParks: Access cards, activity permits and Wild Cards",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits"
+        },
+        {
+          "title": "SANParks: Cycling and mountain biking",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/mountain-biking"
+        },
+        {
+          "title": "SANParks: Horse riding",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/horse-riding"
+        },
+        {
+          "title": "SANParks: Dog walking",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/dog-walking"
+        },
+        {
+          "title": "SANParks: Hikes, walks and trails",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "SANParks: Table Mountain rates and entry fees",
+          "url": "https://www.sanparks.org/parks/table-mountain/rates-entry-fees"
+        },
+        {
+          "title": "TimesLIVE: Suspect held after hiker attacked, robbed in Table Mountain park (4 September 2025)",
+          "url": "https://www.timeslive.co.za/news/south-africa/2025-09-04-suspect-held-after-hiker-attacked-robbed-in-table-mountain-park/"
+        },
+        {
+          "title": "City of Cape Town: Explore our mountains, fynbos and forests",
+          "url": "https://www.capetown.gov.za/Explore%20and%20enjoy/nature-and-outdoors/our-precious-biodiversity/explore-our-mountains-fynbos-and-forests"
+        },
+        {
+          "title": "Cape Town Magazine: Silvermine",
+          "url": "https://www.capetownmagazine.com/silvermine"
+        },
+        {
+          "title": "Cape Point: Visitor's info",
+          "url": "https://capepoint.co.za/visitus/"
+        }
+      ],
+      "checked": "2026-12-21"
+    },
+    {
+      "id": "silvermine-west",
+      "name": "Silvermine West",
+      "kind": "reserve",
+      "managedBy": "SANParks (Table Mountain National Park)",
+      "about": "The part of the national park's Silvermine section west of Ou Kaapse Weg, around the Silvermine reservoir. Walkers come to circle the reservoir, swim and picnic, follow the River Walk, and climb to Elephant's Eye and Noordhoek Peak. Mountain bikers ride a loop of about 7.5 km.",
+      "gettingIn": "Gate 1, on the west side of Ou Kaapse Weg, has the ticket office and parking, with more parking at the reservoir. A conservation fee is charged; check the current amount at the gate. Wild Card holders do not pay it, and a My Green Card gives a discount. Hours, from an undated Cape Town Magazine page (may have changed): October to March 7am-6pm, exit by 7pm; April to September 8am-5pm, exit by 6pm.",
+      "rules": "Dog walking and mountain biking need an Activity Permit. Cape Town Magazine says dogs may go only on the far side of the reservoir, and bikes only on this west side. Swimming in the reservoir is allowed (Time Out, September 2025). Built-in braais round the reservoir are for the colder months, when fire risk is low. Closure, SANParks, 29 August 2025 (may have changed): 'The Donkey Trail from Silvermine to Upper Tokai and the Level 1 and 2 Jeep tracks for horseback riders will remain closed until further notice'. Part of the road from the Silvermine boom gate to the Level 4/5 junction was also still closed to cyclists.",
+      "facilities": "Picnic spots with braais round the reservoir. A toilet at the mountain bike trailhead parking. In September 2025 there were temporary toilets at the entrance gate and west of the dam while burnt ones were rebuilt (may have changed). Trail maps at the entrance and on the north side of the reservoir. Silvermine office: 021 780 9002.",
+      "safety": "Elephant's Eye has little shade: take a hat and plenty of water. The reservoir is cold in winter. The April 2025 fire burnt about 2,800 hectares of Tokai and Silvermine; SANParks asked visitors to 'stick to designated paths at all times'. SANParks advises: hike with others, 'four or more people is safer, or join a hiking club', tell someone when you will be back, stay on marked trails and leave valuables at home. Table Mountain National Park emergency: 086 110 6417, or 112 from a mobile phone.",
+      "trails": [
+        "Circle the Reservoir (boardwalk)",
+        "Elephant's Eye (from Gate 1, about 2 hours return)",
+        "Silvermine River Walk (2-3 hours return)",
+        "Noordhoek Peak circuit (about 3 hours return)",
+        "Silvermine mountain bike loop",
+        "Traverse from Noordhoek Beach over Chapman's Peak (ends at the dam, about 6 hours one way)"
+      ],
+      "routes": [
+        "osm-way-75671950",
+        "osm-way-645303279"
+      ],
+      "sources": [
+        {
+          "title": "SANParks news: Reopening of Silvermine Gate 1 and Silvermine trails (29 August 2025)",
+          "url": "https://www.sanparks.org/news/sanparks-announces-reopening-of-silvermine-gate-1-and-silvermine-trails"
+        },
+        {
+          "title": "SANParks news: Update on closed Tokai and Silvermine trails (8 June 2025)",
+          "url": "https://www.sanparks.org/news/sanparks-provides-update-on-closed-tokai-and-silvermine-trails"
+        },
+        {
+          "title": "SANParks: Activity Permit",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/activity-permit"
+        },
+        {
+          "title": "SANParks: Access cards, activity permits and Wild Cards",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits"
+        },
+        {
+          "title": "SANParks: Hikes, walks and trails",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "Cape Town Magazine: Silvermine (undated)",
+          "url": "https://www.capetownmagazine.com/silvermine"
+        },
+        {
+          "title": "SAnews: SANParks reopens hiking trail on Table Mountain (1 September 2025)",
+          "url": "https://www.sanews.gov.za/index.php/node/76918"
+        },
+        {
+          "title": "Time Out: Silvermine is open again (1 September 2025)",
+          "url": "https://www.timeout.com/cape-town/news/spring-has-sprung-and-silvermine-is-open-again-090125"
+        },
+        {
+          "title": "Time Out: Best day hikes in Cape Town (5 September 2025)",
+          "url": "https://timeout.com/cape-town/things-to-do/best-day-hikes-cape-town"
+        },
+        {
+          "title": "Cape Town Magazine: Elephant's Eye (updated 11 February 2026)",
+          "url": "https://www.capetownmagazine.com/elephants-eye"
+        },
+        {
+          "title": "Cape Town Magazine: Chapman's Peak hike",
+          "url": "https://www.capetownmagazine.com/chapmans-peak-hike"
+        },
+        {
+          "title": "City of Cape Town: Explore our mountains, fynbos and forests",
+          "url": "https://www.capetown.gov.za/Explore%20and%20enjoy/nature-and-outdoors/our-precious-biodiversity/explore-our-mountains-fynbos-and-forests"
+        }
+      ],
+      "checked": "2026-12-21"
+    },
+    {
+      "id": "silvermine-east",
+      "name": "Silvermine East",
+      "kind": "reserve",
+      "managedBy": "SANParks (Table Mountain National Park)",
+      "about": "The mountains of the Silvermine section east of Ou Kaapse Weg, from Steenberg Peak across Muizenberg and Kalk Bay to the Fish Hoek side. Walkers come for the steep paths up from Boyes Drive, Echo Valley, the views over False Bay and the sandstone caves above Kalk Bay.",
+      "gettingIn": "From the top: Gate 2, on the Kalk Bay side of Ou Kaapse Weg (reopened 1 July 2025, may have changed), where the Silvermine conservation fee applies; check the current amount at the gate. Steenberg Peak walks start on this side of the road. From below: paths climb from Boyes Drive, including Echo Valley (follow the signs) and Bailey's Kloof. No gate or fee was found on the Boyes Drive side. Gate hours, from an undated Cape Town Magazine page (may have changed): October to March 7am-6pm, exit by 7pm; April to September 8am-5pm, exit by 6pm.",
+      "rules": "Cape Town Magazine allows mountain biking only on the west side of Silvermine, and places permitted dog walking on the far side of the reservoir, also in the west. No page read gives dog rules for the paths from Boyes Drive. Keep to paths and follow signs, closures and rangers.",
+      "facilities": "No toilets, water or food found on the mountain. Carry what you need.",
+      "safety": "Echo Valley has several steep sections. The caves need a torch or headlamp, and Boomslang and Clovelly caves have tight tunnels where you crawl. Do not go into the caves alone. Bats roost in Boomslang Cave's main hall: move quietly. Visibility can drop fast in a cold south-easter. SANParks advises: hike with others, 'four or more people is safer, or join a hiking club', tell someone when you will be back, stay on marked trails and leave valuables at home. Table Mountain National Park emergency: 086 110 6417, or 112 from a mobile phone.",
+      "trails": [
+        "Steenberg Peak",
+        "Echo Valley (from Boyes Drive)",
+        "Boomslang Cave",
+        "Muizenberg Cave (from Bailey's Kloof)",
+        "Kalk Bay Kam (to Kalk Bay Peak)",
+        "Muizenberg Buttress"
+      ],
+      "routes": [
+        "peninsula--silvermine--blockhuiskop",
+        "peninsula--silvermine--kalk-bay-kam",
+        "peninsula--silvermine--kleintuinkop",
+        "peninsula--silvermine--muizenberg-buttress",
+        "peninsula--silvermine--st-james-buttress",
+        "peninsula--silvermine--trappies-surprise",
+        "peninsula--silvermine--wolfkop",
+        "osm-way-77428596",
+        "osm-way-77528104",
+        "osm-way-81127552",
+        "osm-way-1267706944",
+        "osm-way-1508173669"
+      ],
+      "sources": [
+        {
+          "title": "SANParks: Hikes, walks and trails",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "SANParks news: Reopening of Silvermine Gate 1 and Silvermine trails (29 August 2025)",
+          "url": "https://www.sanparks.org/news/sanparks-announces-reopening-of-silvermine-gate-1-and-silvermine-trails"
+        },
+        {
+          "title": "Cape Town Magazine: Silvermine (undated)",
+          "url": "https://www.capetownmagazine.com/silvermine"
+        },
+        {
+          "title": "Time Out: Silvermine is open again (1 September 2025)",
+          "url": "https://www.timeout.com/cape-town/news/spring-has-sprung-and-silvermine-is-open-again-090125"
+        },
+        {
+          "title": "MCSA Cape Town: Kalk Bay caves (3 April 2025)",
+          "url": "https://www.mcsacapetown.co.za/2025/04/kalk-bay-caves-3/"
+        },
+        {
+          "title": "Cape Town Magazine: Caves in Cape Town",
+          "url": "https://www.capetownmagazine.com/caves-cape-town"
+        },
+        {
+          "title": "LekkeSlaap: Hiking Echo Valley above Kalk Bay (2 October 2013)",
+          "url": "https://www.lekkeslaap.co.za/blog/hiking-beautiful-echo-valley-kalk-bay"
+        },
+        {
+          "title": "Mountain Meanders wiki: Kalk Bay Kam",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/kalk-bay-kam"
+        },
+        {
+          "title": "Mountain Meanders wiki: Peninsula index",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula"
+        }
+      ],
+      "checked": "2026-12-21"
+    },
+    {
+      "id": "cape-of-good-hope",
+      "name": "Cape of Good Hope",
+      "kind": "reserve",
+      "managedBy": "SANParks (Table Mountain National Park)",
+      "about": "The fenced southern tip of the Cape Peninsula, part of Table Mountain National Park. Walkers come for the shipwreck walks at Olifantsbos, the paths round Cape Point and the lighthouse, and the two-day Cape of Good Hope Trail. Eland, bontebok, Cape mountain zebra, ostrich and baboons live here.",
+      "gettingIn": "One entrance gate, on the road into the reserve. Cape Point Partners give the hours as 06:00-18:00 from October to March and 07:00-17:00 from April to September (undated, may have changed); vehicles leaving after closing are fined. Gate fees 1 November 2026 to 31 October 2027: South Africans R115 adult, R57 child (bring ID or a birth certificate); SADC R242 and R124; international R595 and R288. Child rates are for ages 2-12. Tickets are sold online too. The overnight trail must be booked: Buffelsfontein Visitor Centre, 021 780 9204.",
+      "rules": "Speed limit 60 km/h. Do not feed baboons, and pack food away when they are near. A 2019 SANParks notice (may have changed) says dog walking and cycling need an Activity Permit, and Wild Cards and My Green Cards do not cover cycling. No page read says where dogs may go in this section. No lifeguards: swim in the tidal pools or sea at your own risk. In the trail huts, keep doors and windows locked against baboons and put out all fires.",
+      "facilities": "At the Cape Point car park: the Flying Dutchman funicular (R125 adult return, R110 one way, 2026/27), Two Oceans Restaurant, a food shop and gift shops. Buffelsfontein Visitor Centre sells a trail map pamphlet. Tidal pools at Bordjiesrif and Buffels Bay. SANParks cottages at Eland, Duiker and Olifantsbos, and overnight trail huts at Rooikrans.",
+      "safety": "Baboons will take food: keep it out of sight, and do not carry any on the Olifantsbos shipwreck walks. The wind can be icy even in sunshine and the coast is exposed: take a warm top, hat, sunblock and plenty of water. Table Mountain National Park emergency: 086 110 6417, or 112 from a mobile phone.",
+      "trails": [
+        "Thomas T. Tucker Shipwreck Trail (Olifantsbos, about 3 km)",
+        "Shipwreck circuit past the Nolloth wreck (about 5 km)",
+        "Sirkelsvlei circuit (about 6.5 km)",
+        "Kleinkommetjie Ridge trail",
+        "Cape of Good Hope Trail (two days, 33.8 km)"
+      ],
+      "routes": [
+        "peninsula--cape-point",
+        "osm-way-25058295",
+        "osm-way-101818214",
+        "osm-way-261905057",
+        "osm-way-350361558"
+      ],
+      "sources": [
+        {
+          "title": "SANParks: Activity Permit",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/activity-permit"
+        },
+        {
+          "title": "SANParks: Access cards, activity permits and Wild Cards",
+          "url": "https://www.sanparks.org/parks/table-mountain/cards-permits"
+        },
+        {
+          "title": "Cape Point: Visitor's info",
+          "url": "https://capepoint.co.za/visitus/"
+        },
+        {
+          "title": "Cape Point: Long hiking trails and overnight walks",
+          "url": "https://capepoint.co.za/?p=5710"
+        },
+        {
+          "title": "Cape Point: Shipwreck Hiking Trail at Olifantsbos (2019)",
+          "url": "https://capepoint.co.za/shipwreck-hiking-trail-at-olifantsbos/"
+        },
+        {
+          "title": "Cape Town Magazine: Olifantsbos Shipwreck Trail",
+          "url": "https://www.capetownmagazine.com/olifantsbos"
+        },
+        {
+          "title": "Cape Town ETC: Cape of Good Hope overnight hiking trail (21 August 2021)",
+          "url": "https://www.capetownetc.com/things-to-do-cape-town/outdoors/everything-you-need-to-know-about-the-cape-of-good-hope-overnight-hiking-trail/"
+        },
+        {
+          "title": "Getaway: Visitors guide to Table Mountain National Park (11 December 2019)",
+          "url": "https://getaway.co.za/?p=15426514"
+        },
+        {
+          "title": "Mountain Meanders wiki: Cape Point",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/cape-point"
+        },
+        {
+          "title": "Chapman's Peak Drive: hiking trail, quoting park safety tips (2016)",
+          "url": "https://chapmanspeakdrive.co.za/blog/chapman-s-peak-hiking-trail.html"
+        }
+      ],
+      "checked": "2026-12-21"
+    }
+  ]
+}

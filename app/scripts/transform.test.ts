@@ -680,6 +680,14 @@ describe('places', () => {
     expect(check({ ...good, centre: undefined })).toMatch(/Newlands Forest: no centre/);
     expect(check({ ...good, lz: undefined })).toMatch(/Newlands Forest: no lz/);
   });
+  it('reports a centre that is not [lon, lat] in South Africa, such as one written [lat, lon]', () => {
+    expect(check({ ...good, centre: [-33.97, 18.44] })).toMatch(/Newlands Forest: centre -33.97,18.44 is not \[lon, lat\] in South Africa/);
+    expect(check({ ...good, centre: [18.44] })).toMatch(/Newlands Forest: centre/);
+    expect(check({ ...good, centre: [18.44, Number.NaN] })).toMatch(/Newlands Forest: centre/);
+    expect(check({ ...good, centre: ['18.44', '-33.97'] })).toMatch(/Newlands Forest: centre/);
+    expect(check({ ...good, centre: [16, -35] })).toBe('');
+    expect(check({ ...good, centre: [33, -22] })).toBe('');
+  });
   it('takes the centre, label zoom and bounds of our own outline from the outline', () => {
     const shapes = {
       type: 'FeatureCollection' as const,
@@ -707,7 +715,7 @@ describe('places', () => {
     expect(check({ ...good, kind: 'meadow' })).toMatch(/Newlands Forest: kind meadow/);
   });
   it('passes on the real Cape Town file', () => {
-    const file = readPlaces(join(process.cwd(), '../data'), 'cape-town');
+    const file = locatePlaces(readPlaces(join(process.cwd(), '../data'), 'cape-town'), realPlaces());
     const ids = new Set<string>(realPlaces().features.map((f: { properties: { id: string } }) => f.properties.id));
     // Routes are checked against the built index (npm run build:data); on a clone not yet built,
     // only everything else is checked, as the build itself checks routes.
