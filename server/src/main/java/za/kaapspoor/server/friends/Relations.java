@@ -46,9 +46,13 @@ public class Relations {
         };
     }
 
-    /** Locks both app_user rows FOR UPDATE, lower id first as Postgres orders them. Call first in any write that touches a pair. */
+    /**
+     * Locks both app_user rows, lower id first as Postgres orders them. Call first in any write that touches a pair.
+     * FOR NO KEY UPDATE is enough to make pair writes take turns, and unlike FOR UPDATE it does not hold up
+     * a row that only references the user (the foreign-key check takes KEY SHARE, which it leaves free).
+     */
     public void lockPair(UUID a, UUID b) {
-        jdbc.queryForList("select id from app_user where id in (?, ?) order by id for update", a, b);
+        jdbc.queryForList("select id from app_user where id in (?, ?) order by id for no key update", a, b);
     }
 
     /** Inserts the friendship if absent and deletes requests both ways. Caller holds lockPair. */

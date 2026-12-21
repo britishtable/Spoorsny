@@ -73,8 +73,9 @@ public class ContentReportService {
         if (targetUser == null || targetUser.equals(me)) {
             throw notFound();
         }
-        // One person's reports are written one at a time, so the daily cap and the repeat check hold.
-        jdbc.queryForList("select id from app_user where id = ? for update", me);
+        // One person's reports are written one at a time, so the daily cap and the repeat check hold. No key
+        // update is enough for that, and leaves rows that only reference the person (key share) free to go in.
+        jdbc.queryForList("select id from app_user where id = ? for no key update", me);
         boolean repeat = Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists (select 1 from content_report where reporter_id = ? and target_type = ? and target_id = ?)",
                 Boolean.class, me, w.targetType().name(), w.targetId()));
