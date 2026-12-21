@@ -48,15 +48,15 @@ given region, or hillshade will fail with a missing-file error rather than silen
 
 ### Landmarks (`pois`)
 
-Planetiler builds every layer but `pois`. `build-trails.sh` then calls `build-pois.sh`,
-which extracts the candidates with osmium, sorts them with `classify_pois.py` (tested by
+Planetiler builds every layer but `pois`, `parks` and `parks_label`. `build-trails.sh` then
+calls `build-pois.sh`, which extracts the candidates with osmium, sorts them with `classify_pois.py` (tested by
 `test_classify_pois.py`: `python -m pytest`), tiles them with tippecanoe and joins them into
 the archive. They are sorted outside Planetiler because the rules need areas:
 
 - A shelter is a hut only when its `shelter_type` says so. Bus and taxi shelters are dropped,
   and other shelters are kind `shelter`.
-- Toilets, taps, gates and trig beacons count only in or within 200 m of a land park or
-  reserve, or at least 1 km from built-up land. Most of Cape Town's suburbs are not mapped
+- Toilets, taps, gates and trig beacons count only in or within 200 m of a land park,
+  reserve, named forest or botanical garden, or at least 1 km from built-up land. Most of Cape Town's suburbs are not mapped
   as built-up land, so the park test does most of the work there.
 - History counts ruins (`historic=ruins`, `ruins=yes`, `building=ruins`), forts, cannons, wrecks,
   castles, archaeological sites, battlefields and bunkers anywhere. Heritage buildings, memorials,
@@ -68,6 +68,24 @@ the archive. They are sorted outside Planetiler because the rules need areas:
 Every old-rule hut or water point the rules no longer draw as one is listed in
 `$WORK/work/pois-<region>-drops.txt`. Read it after a rebuild: a real mountain hut in that
 list needs a rule.
+
+### Places (`parks`)
+
+`build-trails.sh` then calls `build-parks.sh`, which extracts the named areas with osmium,
+sorts them with `classify_parks.py` (tested by `test_classify_parks.py`) and joins two layers
+into the archive: `parks`, the outlines, and `parks_label`, one point per outline with `lz`,
+the zoom its name first draws at (9 from 2,000 ha, 11 from 200 ha, 12 from 20 ha, else 13).
+
+| Kind | From | At least |
+|---|---|---|
+| `national_park` | `boundary=national_park` | |
+| `reserve` | `leisure=nature_reserve`, or `boundary=protected_area` with `protect_class` 1-6 | 5 ha |
+| `garden` | `leisure=garden` that is botanical by type or name | |
+| `park` | `leisure=park` | 10 ha |
+| `forest` | `landuse=forest` | 10 ha |
+
+Left out: unnamed areas; `access=private` or `no`, and "Private" protection titles with no
+public access; the World Heritage outline; marine protected areas and their restricted zones.
 
 ### Names for the search
 
@@ -118,7 +136,7 @@ breaks the map:
 
 | Archive | Source layers |
 |---|---|
-| `trails-<region>.pmtiles` | `paths`, `roads`, `water`, `peaks`, `landcover`, `places`, `waterways`, `cliffs`, `terrain_names`, `pois` (`kind`, `name`, `ele`, `subtype`) |
+| `trails-<region>.pmtiles` | `paths`, `roads`, `water`, `peaks`, `landcover`, `places`, `waterways`, `cliffs`, `terrain_names`, `pois` (`kind`, `name`, `ele`, `subtype`), `parks` and `parks_label` (`name`, `kind`, `ha`, `osm_id`; labels also `lz`) |
 | `contours-<region>.pmtiles` | `contours` (with an `ele` attribute) |
 | `hillshade-<region>.pmtiles` | single-band greyscale raster, no alpha channel |
 

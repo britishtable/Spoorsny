@@ -40,7 +40,8 @@ osmium tags-filter --overwrite "$OUT/region.osm.pbf" \
   nwr/barrier=gate,stile,kissing_gate \
   wr/landuse=residential,commercial,retail,industrial \
   wr/boundary=national_park,protected_area \
-  wr/leisure=nature_reserve \
+  wr/leisure=nature_reserve,garden \
+  wr/landuse=forest \
   -o "$OUT/candidates.osm.pbf"
 # type and id ride along as @type/@id, for the drops report and to drop a closed way's
 # duplicate linestring.

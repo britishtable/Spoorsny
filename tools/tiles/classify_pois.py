@@ -7,9 +7,9 @@ landmark with properties kind, name, ele and subtype, and a tippecanoe minzoom.
 A bus shelter is not a hut: shelters count as huts only when their type says so, and
 public-transport shelters are dropped. Toilets, taps, gates and trig beacons also fill the
 suburbs, and Cape Town's suburbs are mostly not mapped as built-up land, so those count
-only in or near (200 m) a park or reserve, or a kilometre or more from built-up land. A car
-park is a trailhead only by a park or reserve, or far from town with a name that says so.
-Springs always count.
+only in or near (200 m) a park, reserve, forest or botanical garden, or a kilometre or more
+from built-up land. A car park is a trailhead only by one of those, or far from town with a
+name that says so. Springs always count.
 
     python3 classify_pois.py <features.geojson> <out.geojson> <drops.txt>
 """
@@ -146,7 +146,11 @@ class TownIndex:
 
 
 def is_wild(tags):
-    """A land park or reserve: not a marine protected area, a World Heritage outline or a city park."""
+    """A land park, reserve, forest or botanical garden: not a marine protected area, a World
+    Heritage outline or a city park."""
+    # Imported here: classify_parks takes its geometry helpers from this module.
+    from classify_parks import place_kind
+
     label = (tags.get("name") or "") + (tags.get("protection_title") or "")
     # The marine reserve and its no-take "Restricted Zones" lie in the sea off the suburbs; most
     # land reserves carry no protect_class, so the name is what tells them apart.
@@ -154,7 +158,9 @@ def is_wild(tags):
         return False
     if tags.get("protect_class") in ("22", "97", "98", "99"):
         return False
-    return tags.get("boundary") in ("national_park", "protected_area") or tags.get("leisure") == "nature_reserve"
+    if tags.get("boundary") in ("national_park", "protected_area") or tags.get("leisure") == "nature_reserve":
+        return True
+    return place_kind(tags) in ("garden", "forest", "reserve")
 
 
 def _within(index, lon, lat, metres):
