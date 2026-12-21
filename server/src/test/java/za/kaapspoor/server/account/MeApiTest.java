@@ -104,4 +104,25 @@ class MeApiTest {
         mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + t))
                 .andExpect(jsonPath("$.friendsIntroSeen").value(true));
     }
+
+    @Test
+    void photoBytesCountsLivePhotosOnly() throws Exception {
+        String t = register();
+        java.util.UUID me = jdbc.queryForObject("select id from app_user", java.util.UUID.class);
+        java.util.UUID hike = java.util.UUID.randomUUID();
+        jdbc.update("insert into hike (id, user_id, title, notes, visibility, notes_visibility, client_updated_at,"
+                + " revision, received_at) values (?, ?, 'Walk', '', 'FRIENDS', 'PRIVATE', now(), 1, now())", hike, me);
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + t))
+                .andExpect(jsonPath("$.photoBytes").value(0))
+                .andExpect(jsonPath("$.photosPerHike").value(20));
+        for (String deleted : new String[] {null, null, "now()"}) {
+            jdbc.update("insert into photo (id, user_id, hike_id, width, height, full_bytes, thumb_bytes,"
+                    + " client_updated_at, deleted_at, revision, received_at) values (?, ?, ?, 1600, 1200, 400000,"
+                    + " 40000, now(), " + (deleted == null ? "null" : deleted) + ", 1, now())",
+                    java.util.UUID.randomUUID(), me, hike);
+        }
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + t))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.photoBytes").value(880000));
+    }
 }

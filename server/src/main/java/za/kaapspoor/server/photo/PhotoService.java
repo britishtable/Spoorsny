@@ -49,13 +49,16 @@ public class PhotoService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final PhotoProperties properties;
+    private final PhotoAccess access;
 
-    PhotoService(PhotoRepository photos, MediaStore media, JdbcTemplate jdbc, Clock clock, PhotoProperties properties) {
+    PhotoService(PhotoRepository photos, MediaStore media, JdbcTemplate jdbc, Clock clock, PhotoProperties properties,
+            PhotoAccess access) {
         this.photos = photos;
         this.media = media;
         this.jdbc = jdbc;
         this.clock = clock;
         this.properties = properties;
+        this.access = access;
     }
 
     public static String key(UUID userId, UUID photoId, String size) {
@@ -79,6 +82,44 @@ public class PhotoService {
         return new PhotoUpload(
                 media.signPut(key(userId, id, FULL), CONTENT_TYPE, UPLOAD_TTL),
                 media.signPut(key(userId, id, THUMB), CONTENT_TYPE, UPLOAD_TTL));
+    }
+
+    /** A signed GET for one size of a photo; 404 for anyone who may not see it, and for any unknown id. */
+    @Transactional(readOnly = true)
+    public Signed fileUrl(UUID viewer, UUID id, String size) {
+        if (!FULL.equals(size) && !THUMB.equals(size)) {
+            throw new BadRequestException("size is full or thumb.");
+        }
+        if (!isActive(viewer) || !access.canView(viewer, id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return media.signGet(key(access.ownerOf(id), id, size), DOWNLOAD_TTL);
+    }
+
+    /**
+     * Turns every live photo of a hike into a tombstone, each with its own revision so a changes page can
+     * never split them. Called by the hike's own write, in its transaction, which holds the user-row lock.
+     */
+    @Transactional
+    public void tombstoneAllOf(UUID userId, UUID hikeId) {
+        List<UUID> ids = jdbc.queryForList(
+                "select id from photo where user_id = ? and hike_id = ? and deleted_at is null order by id",
+                UUID.class, userId, hikeId);
+        if (ids.isEmpty()) {
+            return;
+        }
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        long revision = nextRevision(userId, ids.size());
+        List<String> keys = new java.util.ArrayList<>();
+        for (UUID id : ids) {
+            jdbc.update("update photo set deleted_at = ?, description = '', taken_at = null, pin = null,"
+                            + " pin_along_m = null, full_bytes = 0, thumb_bytes = 0, revision = ?, received_at = ?"
+                            + " where id = ?",
+                    java.sql.Timestamp.from(now), revision++, java.sql.Timestamp.from(now), id);
+            keys.add(key(userId, id, FULL));
+            keys.add(key(userId, id, THUMB));
+        }
+        deleteObjectsAfterCommit(keys);
     }
 
     @Transactional

@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.hike.HikeDtos.HikeChanges;
 import za.kaapspoor.server.hike.HikeDtos.HikePlan;
 import za.kaapspoor.server.hike.HikeDtos.HikeWrite;
+import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.route.RouteRepository;
 import za.kaapspoor.server.track.TrackRepository;
 import za.kaapspoor.server.web.BadRequestException;
@@ -45,9 +46,11 @@ public class HikeService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
+    private final PhotoService photos;
 
     HikeService(HikeRepository hikes, RouteRepository routes, TrackRepository tracks, JdbcTemplate jdbc,
-            ObjectMapper json, Clock clock) {
+            ObjectMapper json, Clock clock, PhotoService photos) {
+        this.photos = photos;
         this.hikes = hikes;
         this.tracks = tracks;
         this.routes = routes;
@@ -86,7 +89,12 @@ public class HikeService {
                 Long.class, userId);
         Hike hike = found.orElseGet(() -> new Hike(id, userId));
         hike.apply(w, effective, revision, now);
-        return toDto(hikes.save(hike));
+        HikeDtos.Hike saved = toDto(hikes.save(hike));
+        if (w.deleted()) {
+            // The stored hike was live (a stored tombstone returned above): its photos go with it.
+            photos.tombstoneAllOf(userId, id);
+        }
+        return saved;
     }
 
     @Transactional(readOnly = true)

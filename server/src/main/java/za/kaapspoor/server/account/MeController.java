@@ -19,9 +19,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import za.kaapspoor.server.auth.AuthRequests;
 import za.kaapspoor.server.auth.EmailVerificationService;
 import za.kaapspoor.server.hike.Visibility;
+import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.web.RateLimits;
 import za.kaapspoor.server.web.RateLimits.Limit;
 
@@ -41,7 +43,11 @@ public class MeController {
             @Schema(requiredMode = REQUIRED) boolean friendsIntroSeen,
             @Schema(requiredMode = REQUIRED, description = "The email address is proven, or the account signs in with"
                     + " Google or Apple. Until then friends, search, public reviews and reports, and uploads are closed.")
-                    boolean verified) {}
+                    boolean verified,
+            @Schema(requiredMode = REQUIRED, description = "Bytes of this account's live photos, both sizes")
+                    long photoBytes,
+            @Schema(requiredMode = REQUIRED, description = "How many photos this account may add to one hike")
+                    int photosPerHike) {}
 
     /**
      * Each field is optional; a present displayName is validated by {@link DisplayNames#validate}.
@@ -60,16 +66,20 @@ public class MeController {
     private final AccountDeletionService deletion;
     private final Verification verification;
     private final EmailVerificationService emailVerification;
+    private final JdbcTemplate jdbc;
+    private final PhotoService photos;
 
     private final RateLimits limits;
 
     MeController(AppUserRepository users, AccountDeletionService deletion, Verification verification,
-            EmailVerificationService emailVerification, RateLimits limits) {
+            EmailVerificationService emailVerification, RateLimits limits, JdbcTemplate jdbc, PhotoService photos) {
         this.limits = limits;
         this.users = users;
         this.deletion = deletion;
         this.verification = verification;
         this.emailVerification = emailVerification;
+        this.jdbc = jdbc;
+        this.photos = photos;
     }
 
     @GetMapping
@@ -127,9 +137,12 @@ public class MeController {
     }
 
     private MeResponse toResponse(AppUser u) {
+        Long photoBytes = jdbc.queryForObject("select coalesce(sum(full_bytes + thumb_bytes), 0) from photo"
+                + " where user_id = ? and deleted_at is null", Long.class, u.getId());
         return new MeResponse(
                 u.getId(), u.getDisplayName(), DisplayNames.initials(u.getDisplayName()), u.getEmail(), u.getRole(),
                 u.getDefaultHikeVisibility(), u.isSearchable(), u.isFriendsIntroSeen(),
-                u.isEmailVerified() || verification.isVerified(u.getId()));
+                u.isEmailVerified() || verification.isVerified(u.getId()),
+                photoBytes == null ? 0 : photoBytes, photos.perHikeLimit(u.getId()));
     }
 }

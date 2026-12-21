@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import za.kaapspoor.server.media.MediaStore.Signed;
 import za.kaapspoor.server.photo.PhotoDtos.Photo;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoChanges;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoUpload;
@@ -45,5 +46,12 @@ public class PhotoController {
             @RequestParam(defaultValue = "0") long since,
             @RequestParam(defaultValue = "500") int limit) {
         return service.changes(UUID.fromString(jwt.getSubject()), since, limit);
+    }
+
+    /** A signed GET for one size of the photo, for anyone who may see its hike; 404 for everyone else. */
+    @GetMapping("/{id}/file")
+    public Signed file(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(defaultValue = "thumb") String size) {
+        return service.fileUrl(UUID.fromString(jwt.getSubject()), id, size);
     }
 }
