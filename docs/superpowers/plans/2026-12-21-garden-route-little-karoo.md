@@ -344,3 +344,9 @@ Gated by owner question 1. If the owner has not saved SANParks' pages into `mult
 1. **SANParks pages.** sanparks.org refuses fetches. Please save these pages into `multi day hikes/`: the Otter, Outeniqua and Harkerville Coast trail pages, any closure notices for them, and the Garden Route National Park tariff page. Without them those three hikes, and SANParks' fees on the place cards, wait (Task 12).
 2. **Donkey Trail.** The operator's page gives no status, and CapeNature says Gamkaskloof, which the trail enters, is closed. Should the trail go in with CapeNature's notice at the top and a line saying the operator's page gives no status? Or should it stay out until the operator is asked?
 3. **Forecast heights for the live regions.** These move to Cape Town 1,000 m, Overberg 900 m and Cape Winelands 1,500 m (from 1,700 m everywhere); Hex River and Cederberg stay at 1,700 m. Are those right?
+
+## Owner answers (2026-12-21)
+
+- Forecast heights: agreed — Cape Town 1,000 m, Overberg 900 m, Winelands 1,500 m, Hex River and Cederberg 1,700 m.
+- SANParks pages: the owner saved the Otter Trail, Garden Route "Hikes, Walks & Trails" and Harkerville Forest pages; their content is in `multi day hikes/sanparks-garden-route-2026-12-21.md` (git-ignored folder; read it there). Findings: Otter days 4.8/7.9/7.7/13.8/10.8 km = 45 km (the page's intro says 42 km); ages 12–65; medical certificate compulsory. Harkerville coast trail 24 km on one SANParks page, 26 km on another. Salt River via Keurpad is closed per SANParks ("recent floods in the Nature's Valley area"). No SANParks closure notice for Outeniqua or Harkerville on these pages, so the third-party closure reports stay out. The park's Rates & Entry Fees page is still not saved: SANParks fees wait.
+- Donkey Trail: no answer yet.
