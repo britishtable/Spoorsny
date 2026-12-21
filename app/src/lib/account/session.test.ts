@@ -291,6 +291,30 @@ describe('deleting the account', () => {
 		expect(st.value).toBeNull();
 	});
 
+	it('forgets the invite link this device kept for the account, and only that one', async () => {
+		const { f } = fakeFetch(() => new Response(null, { status: 204 }));
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		const mine = `spoorsny.myInvite:${user.id}`;
+		localStorage.setItem(mine, JSON.stringify({ token: 'T'.repeat(43), expiresAt: '2027-01-01T00:00:00Z' }));
+		localStorage.setItem('spoorsny.myInvite:someone-else', '{}');
+		await deleteAccount('pw', false);
+		expect(localStorage.getItem(mine)).toBeNull();
+		expect(localStorage.getItem('spoorsny.myInvite:someone-else')).toBe('{}');
+		localStorage.removeItem('spoorsny.myInvite:someone-else');
+	});
+
+	it('keeps the invite link when the deletion fails', async () => {
+		const { f } = fakeFetch(() => json({ detail: "That password isn't right." }, 403));
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		const mine = `spoorsny.myInvite:${user.id}`;
+		localStorage.setItem(mine, '{}');
+		await expect(deleteAccount('nope', false)).rejects.toThrow();
+		expect(localStorage.getItem(mine)).toBe('{}');
+		localStorage.removeItem(mine);
+	});
+
 	it('stays signed in and says why when the password is wrong', async () => {
 		const { f } = fakeFetch(() => json({ detail: "That password isn't right." }, 403));
 		const st = memoryStorage(stored());

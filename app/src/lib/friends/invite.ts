@@ -1,31 +1,17 @@
 import { get } from 'svelte/store';
 import { session } from '$lib/account/session';
 import { ask, FriendsError, refreshFriends, type Person } from './friends';
+import { HELD_KEY, KEPT_KEY, read, remove, write } from './invite-store';
 
 /** Invite links always point at the website, also from the phone: the app's own origin is no use to a friend. */
 export const INVITE_ORIGIN = 'https://spoorsny.app';
 
-const HELD_KEY = 'spoorsny.invite';
-const KEPT_KEY = (userId: string) => `spoorsny.myInvite:${userId}`;
 const HOUR_MS = 3_600_000;
 const HELD_MAX_AGE_MS = HOUR_MS;
 const REUSE_IF_LEFT_MS = 24 * HOUR_MS;
 const TOKEN = /^[A-Za-z0-9_-]{20,100}$/;
 
 export interface Invite { token: string; expiresAt: string }
-
-// localStorage when it works; when it does not (private mode), a copy in memory.
-const memory = new Map<string, string>();
-function read(key: string): string | null {
-	try { return localStorage.getItem(key); } catch { return memory.get(key) ?? null; }
-}
-function write(key: string, value: string): void {
-	try { localStorage.setItem(key, value); } catch { memory.set(key, value); }
-}
-function remove(key: string): void {
-	memory.delete(key);
-	try { localStorage.removeItem(key); } catch { /* nothing kept to remove */ }
-}
 
 export function inviteUrl(token: string): string {
 	return `${INVITE_ORIGIN}/f#t=${token}`;

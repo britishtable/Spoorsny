@@ -3,6 +3,7 @@ import { createApiClient } from '$lib/api/client';
 import { apiBaseUrl } from '$lib/api/config';
 import { viewer, newHikeVisibility } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
+import { forgetKeptInvite } from '$lib/friends/invite-store';
 import type { Visibility } from '$lib/data/types';
 
 /** `role` only chooses what to show: the server decides what an admin may do. */
@@ -242,6 +243,7 @@ export function resetPassword(token: string, password: string): Promise<void> {
 export async function deleteAccount(password: string, removeContributions: boolean): Promise<void> {
 	const c = api();
 	if (!c || !current) throw new SessionError("You're not signed in.");
+	const id = current.user.id;
 	let res;
 	try {
 		res = await c.POST('/api/v1/me/deletion', { body: { password, removeContributions } });
@@ -249,6 +251,8 @@ export async function deleteAccount(password: string, removeContributions: boole
 		throw new SessionError(NETWORK_MESSAGE);
 	}
 	if (!res.response.ok) throw new SessionError(problemDetail(res.error));
+	// The account's invite link is dead on the server: it is not kept here either.
+	forgetKeptInvite(id);
 	dropSession();
 }
 
