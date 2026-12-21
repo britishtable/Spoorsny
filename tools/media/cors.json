@@ -1,0 +1,10 @@
+[
+  {
+    "allowed": {
+      "origins": ["https://spoorsny.app", "https://www.spoorsny.app", "https://localhost", "capacitor://localhost", "http://localhost:5173"],
+      "methods": ["PUT", "GET", "HEAD"],
+      "headers": ["Content-Type"]
+    },
+    "maxAgeSeconds": 3600
+  }
+]
