@@ -12,20 +12,38 @@
   let problem = $state<string | null>(null);
   let started = false;
 
-  onMount(() => {
-    token = readInviteToken(location.hash);
-    read = true;
+  // A link arriving while the page is open (the app opened from a second link, or one pasted into
+  // this tab) is a hash change on the same page, which does not mount it again.
+  function take(first: boolean): void {
+    const found = readInviteToken(location.hash);
+    if (first) read = true;
+    // A change that carries no token (the page taking its own out of the address bar) does nothing.
+    if (!found) return;
+    // Each new link starts over, replacing whatever the last one showed.
+    person = null;
+    problem = null;
+    started = false;
+    token = found;
     // The token does not stay in the address bar or the history.
     history.replaceState(history.state, '', location.pathname + location.search);
+  }
+
+  onMount(() => {
+    take(true);
+    const again = () => take(false);
+    window.addEventListener('hashchange', again);
+    return () => window.removeEventListener('hashchange', again);
   });
 
   // Signed in with a link in hand: become friends, once.
   $effect(() => {
     if (!read || !token || !$session || started) return;
     started = true;
-    redeemInvite(token).then(
-      (p) => { person = p; },
-      (e) => { problem = e instanceof FriendsError ? e.message : 'Something went wrong. Try again.'; }
+    const mine = token;
+    // An answer for a link that has since been replaced is not shown.
+    redeemInvite(mine).then(
+      (p) => { if (token === mine) person = p; },
+      (e) => { if (token === mine) problem = e instanceof FriendsError ? e.message : 'Something went wrong. Try again.'; }
     );
   });
 </script>

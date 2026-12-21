@@ -202,3 +202,36 @@ it('any other address, at launch or while running, goes nowhere', async () => {
 	await new Promise((r) => setTimeout(r, 10));
 	expect(nav.goto).not.toHaveBeenCalled();
 });
+
+it('theSameLinkTappedAgainLaterIsFollowed', async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	try {
+		app.getLaunchUrl.mockResolvedValue({ url: LINK });
+		await startNative();
+		await vi.waitFor(() => expect(nav.goto).toHaveBeenCalledTimes(1));
+		// Capacitor never echoed it; the first later tap of the same link still counts.
+		vi.setSystemTime(Date.now() + 5000);
+		app.urlHandler!({ url: LINK });
+		expect(nav.goto).toHaveBeenCalledTimes(2);
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+it('aLaunchLinkEchoedAsAnEventNavigatesOnce', async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	try {
+		let release!: (v: { url: string }) => void;
+		app.getLaunchUrl.mockReturnValue(new Promise((r) => (release = r)));
+		await startNative();
+		await vi.waitFor(() => expect(app.urlHandler).not.toBeNull());
+		// The echo arrives before getLaunchUrl has answered.
+		app.urlHandler!({ url: LINK });
+		release({ url: LINK });
+		await vi.waitFor(() => expect(nav.goto).toHaveBeenCalledTimes(1));
+		await new Promise((r) => setTimeout(r, 10));
+		expect(nav.goto).toHaveBeenCalledTimes(1);
+	} finally {
+		vi.useRealTimers();
+	}
+});

@@ -65,6 +65,31 @@ describe('invite page', () => {
 		expect(location.hash).toBe('');
 	});
 
+	it('aSecondInviteArrivingOnTheOpenPageIsRedeemedToo', async () => {
+		const SECOND = 'C'.repeat(43);
+		redeemAnswer = () => json({ id: 'p1', displayName: 'A-name', initials: 'A', mutualFriends: 0, relation: 'FRIEND' });
+		signIn();
+		render(Page);
+		expect(await screen.findByText('You and A-name are now friends.')).toBeTruthy();
+		redeemAnswer = () => json({ id: 'p2', displayName: 'B-name', initials: 'B', mutualFriends: 0, relation: 'FRIEND' });
+		location.hash = `#t=${SECOND}`;
+		window.dispatchEvent(new HashChangeEvent('hashchange'));
+		expect(await screen.findByText('You and B-name are now friends.')).toBeTruthy();
+		expect(redeemed).toEqual([TOKEN, SECOND]);
+		expect(location.hash).toBe('');
+	});
+
+	it('strippingTheTokenDoesNotRestartThePage', async () => {
+		signIn();
+		render(Page);
+		expect(await screen.findByText('You and Sam are now friends.')).toBeTruthy();
+		// What the browser fires when the hash goes: nothing in it, so nothing happens.
+		window.dispatchEvent(new HashChangeEvent('hashchange'));
+		await new Promise((r) => setTimeout(r, 20));
+		expect(redeemed).toEqual([TOKEN]);
+		expect(screen.getByText('You and Sam are now friends.')).toBeTruthy();
+	});
+
 	it('signed in: shows the server sentence when it fails', async () => {
 		redeemAnswer = () => json({ detail: "That's your own invite link." }, 400);
 		signIn();

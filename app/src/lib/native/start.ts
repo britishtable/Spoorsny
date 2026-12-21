@@ -47,27 +47,36 @@ let linkListener: { remove: () => Promise<void> } | null = null;
 /**
  * An invite link tapped outside the app opens it here, either as the launch address (app was
  * closed) or as an appUrlOpen (app was running). Android can report a cold start's link both
- * ways, so the one the launch already handled is not followed a second time.
+ * ways, so an event that repeats the launch address within the first two seconds is that echo
+ * and is not followed a second time; after that, every link is followed.
  */
 async function followInviteLinks(): Promise<void> {
+	const started = Date.now();
 	let launched: string | null = null;
+	let ready = false;
+	const early: string[] = [];
 	const follow = (url: string) => {
 		const path = pathForLink(url);
 		if (path) void goto(`${base}${path}`);
 	};
-	await linkListener?.remove();
-	linkListener = await App.addListener('appUrlOpen', ({ url }) => {
+	const event = (url: string) => {
 		if (url === launched) {
 			launched = null;
-			return;
+			if (Date.now() - started < 2000) return;
 		}
 		follow(url);
-	});
+	};
+	await linkListener?.remove();
+	// Listening first loses no link; events that come before the launch address is known wait for it,
+	// so a cold start's one link cannot be followed as both.
+	linkListener = await App.addListener('appUrlOpen', ({ url }) => (ready ? event(url) : void early.push(url)));
 	const launch = await App.getLaunchUrl().catch(() => undefined);
 	if (launch?.url && pathForLink(launch.url)) {
 		launched = launch.url;
 		follow(launch.url);
 	}
+	ready = true;
+	for (const url of early) event(url);
 }
 
 /** What the Android app sets up as it starts. Loaded only there, so the website bundles none of it. */
