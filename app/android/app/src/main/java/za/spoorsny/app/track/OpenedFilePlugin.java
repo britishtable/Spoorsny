@@ -56,9 +56,23 @@ public class OpenedFilePlugin extends Plugin {
         return null;
     }
 
+    /**
+     * Only another app's content is read. A file:// path, or a content:// address of Spoorsny's own
+     * providers, would be read with Spoorsny's own permissions, so any app on the phone could make it open
+     * its private files (the sign-in, recorded tracks) and hand them to the page. Senders on any Android
+     * Spoorsny supports share content:// addresses, so nothing real is lost.
+     */
+    static boolean acceptable(String scheme, String authority, String ownPackage) {
+        if (scheme == null || !"content".equalsIgnoreCase(scheme)) return false;
+        if (authority == null || authority.isEmpty()) return false;
+        String a = authority.toLowerCase(java.util.Locale.ROOT);
+        String own = ownPackage.toLowerCase(java.util.Locale.ROOT);
+        return !a.equals(own) && !a.startsWith(own + ".");
+    }
+
     private void read(Intent intent) {
         final Uri uri = uriOf(intent);
-        if (uri == null || !"content".equals(uri.getScheme()) && !"file".equals(uri.getScheme())) return;
+        if (uri == null || !acceptable(uri.getScheme(), uri.getAuthority(), getContext().getPackageName())) return;
         // Taken once: the activity being rebuilt (a rotation) must not import the file again.
         intent.setAction(Intent.ACTION_MAIN);
         intent.setData(null);
