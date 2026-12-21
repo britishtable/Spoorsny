@@ -780,7 +780,12 @@ describe('places, every trail name and bike trails', () => {
     [{ highway: 'cycleway', foot: 'yes' }, 'shared'],
     [{ highway: 'footway' }, 'foot'],
     [{ highway: 'cycleway' }, 'bike'],
-    [{ highway: 'track', bicycle: 'designated' }, 'shared']
+    // Nor is bicycle=designated: Kirstenbosch's Silvertree and Yellowwood tracks carry it. This is an app for walkers.
+    [{ highway: 'track', bicycle: 'designated', foot: 'yes' }, 'foot'],
+    [{ highway: 'track', 'mtb:scale': '1' }, 'shared'],
+    // bicycle=yes is a permission mappers add loosely (Kirstenbosch's footpaths carry it; SANBI allows no bikes).
+    [{ highway: 'path', bicycle: 'yes' }, 'foot'],
+    [{ highway: 'path', bicycle: 'permissive' }, 'foot']
   ];
 
   it.each(cases)('says who a path is for: %o is %s', (p, want) => {

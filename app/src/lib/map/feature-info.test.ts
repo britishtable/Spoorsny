@@ -33,8 +33,12 @@ describe('featureInfo', () => {
     expect(featureInfo('paths', { highway: 'path', 'mtb:scale': '2' }).title).toBe('Shared path (walkers and bikes)');
     expect(featureInfo('paths', { highway: 'cycleway', foot: 'designated' }).title).toBe('Shared path (walkers and bikes)');
   });
+  it('does not call a footpath shared because bikes are merely allowed on it', () => {
+    expect(featureInfo('paths', { highway: 'path', bicycle: 'yes' }).title).toBe('Footpath');
+    expect(featureInfo('paths', { highway: 'path', bicycle: 'designated' }).title).toBe('Footpath');
+  });
   it('keeps a shared track a track, and says bikes use it', () => {
-    expect(featureInfo('paths', { highway: 'track', bicycle: 'yes' })).toEqual({
+    expect(featureInfo('paths', { highway: 'track', 'mtb:scale': '1' })).toEqual({
       title: 'Track', lines: ['Track (jeep or farm track)', 'Shared with bikes']
     });
   });

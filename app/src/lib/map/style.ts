@@ -76,18 +76,19 @@ export const PLACE_LAYERS = ['parks-label', 'parks-outline', 'own-places-label',
 export type BikeState = 'foot' | 'shared' | 'bike';
 
 const FOOT_ALLOWED = ['yes', 'designated', 'permissive'];
-const BICYCLE_ALLOWED = ['designated', 'yes', 'permissive'];
 
 /**
  * A path is the bikes' when walkers are told no, or it is a cycleway that does not say they are
- * welcome. It is shared when it is a cycleway walkers may use, bikes are allowed on it, or it carries
- * an MTB grade. Everything else is a footpath, drawn as one. BIKE_STATE is the same rule for the
+ * welcome. It is shared only when it is a cycleway walkers may use, or carries an MTB grade. A bicycle
+ * tag alone is not enough, yes or designated: mappers add them loosely (Kirstenbosch's footpaths carry
+ * bicycle=yes, its Silvertree and Yellowwood tracks bicycle=designated, and the garden allows no
+ * bikes). This is an app for walkers: everything else is a footpath, drawn as one. BIKE_STATE is the same rule for the
  * style; a test holds them together.
  */
 export function bikeState(p: Record<string, unknown>): BikeState {
   const foot = String(p.foot ?? '');
   if (foot === 'no' || (p.highway === 'cycleway' && !FOOT_ALLOWED.includes(foot))) return 'bike';
-  if (p.highway === 'cycleway' || BICYCLE_ALLOWED.includes(String(p.bicycle ?? '')) || p['mtb:scale'] !== undefined) return 'shared';
+  if (p.highway === 'cycleway' || p['mtb:scale'] !== undefined) return 'shared';
   return 'foot';
 }
 
@@ -99,12 +100,7 @@ export const BIKE_STATE: ExpressionSpecification = [
     ['all', ['==', ['get', 'highway'], 'cycleway'], ['!', ['in', ['coalesce', ['get', 'foot'], ''], ['literal', FOOT_ALLOWED]]]]
   ],
   'bike',
-  [
-    'any',
-    ['==', ['get', 'highway'], 'cycleway'],
-    ['in', ['coalesce', ['get', 'bicycle'], ''], ['literal', BICYCLE_ALLOWED]],
-    ['has', 'mtb:scale']
-  ],
+  ['any', ['==', ['get', 'highway'], 'cycleway'], ['has', 'mtb:scale']],
   'shared',
   'foot'
 ];
