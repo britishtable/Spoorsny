@@ -107,7 +107,10 @@ describe('HikeLog', () => {
       await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
       expect(screen.getByLabelText('Private notes')).toBeTruthy();
       expect(screen.queryByLabelText('Who can see the notes')).toBeNull();
-      expect((screen.getByLabelText('Who can see this hike') as HTMLSelectElement).value).toBe('PUBLIC');
+      // One of three, side by side (.ks-choice), not the browser's select.
+      expect(screen.getByRole('radiogroup', { name: 'Who can see this hike' })).toBeTruthy();
+      expect((screen.getByRole('radio', { name: 'Public' }) as HTMLInputElement).checked).toBe(true);
+      expect(screen.getByRole('switch', { name: "I don't remember the date" })).toBeTruthy();
       await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       await waitFor(() => expect(get(visibleHikes)).toHaveLength(1));
       expect(get(visibleHikes)[0]).toMatchObject({ visibility: 'PUBLIC', notesVisibility: 'PRIVATE' });

@@ -252,21 +252,23 @@
   <form class="form" onsubmit={save}>
     <div class="field">
       <label for="hl-date">Date</label>
-      <input id="hl-date" type="date" min={MIN_DATE} max={maxDate} bind:value={fDate} disabled={fUnknown} />
+      <input id="hl-date" class="ks-input" type="date" min={MIN_DATE} max={maxDate} bind:value={fDate} disabled={fUnknown} />
       <label class="check">
-        <input type="checkbox" bind:checked={fUnknown} onchange={() => { if (fUnknown) fDate = ''; }} />
-        I don't remember the date
+        <span>I don't remember the date</span>
+        <input type="checkbox" role="switch" class="ks-switch" bind:checked={fUnknown} onchange={() => { if (fUnknown) fDate = ''; }} />
       </label>
     </div>
     <div class="field">
       <label for="hl-notes">Private notes</label>
-      <textarea id="hl-notes" rows="3" maxlength="5000" bind:value={fNotes}></textarea>
+      <textarea id="hl-notes" class="ks-input" rows="3" maxlength="5000" bind:value={fNotes}></textarea>
     </div>
     <div class="field">
-      <label for="hl-vis">Who can see this hike</label>
-      <select id="hl-vis" bind:value={fVis}>
-        <option value="PRIVATE">Private</option><option value="FRIENDS">Friends</option><option value="PUBLIC">Public</option>
-      </select>
+      <span class="label" id="hl-vis">Who can see this hike</span>
+      <div class="ks-choice" role="radiogroup" aria-labelledby="hl-vis">
+        <label><input type="radio" name="hl-vis" value="PRIVATE" bind:group={fVis} />Private</label>
+        <label><input type="radio" name="hl-vis" value="FRIENDS" bind:group={fVis} />Friends</label>
+        <label><input type="radio" name="hl-vis" value="PUBLIC" bind:group={fVis} />Public</label>
+      </div>
     </div>
     <p class="hint">Your notes are always private. The hike is shared as you choose above. Reviews are public; a Public hike's month shows on its review.</p>
     <div class="row">
@@ -362,7 +364,7 @@
             {:else if confirming === h.id}
               <div class="row">
                 <span class="ask">Delete this hike?</span>
-                <button type="button" class="danger" onclick={() => remove(h.id)}>Delete</button>
+                <button type="button" class="danger-fill" onclick={() => remove(h.id)}>Delete</button>
                 <button type="button" onclick={() => (confirming = null)}>Keep</button>
               </div>
             {:else}
@@ -374,7 +376,7 @@
                     {h.review ? 'Edit review' : 'Add review'}
                   </button>
                 {/if}
-                <button type="button" onclick={() => (confirming = h.id)}>Delete</button>
+                <button type="button" class="danger" onclick={() => (confirming = h.id)}>Delete</button>
               </div>
             {/if}
           {/if}
@@ -387,7 +389,7 @@
   <details class="plan-notes" open={!!planningNotes}>
     <summary>Planning notes</summary>
     <label class="sr" for="hl-plan">Planning notes</label>
-    <textarea id="hl-plan" rows="3" value={planningNotes} onchange={saveNotes}></textarea>
+    <textarea id="hl-plan" class="ks-input" rows="3" value={planningNotes} onchange={saveNotes}></textarea>
     <p class="hint">Only on this device for now.</p>
   </details>
 </section>
@@ -413,7 +415,8 @@
   }
   .wide { width: 100%; }
   .primary { background: var(--ks-accent-fill); color: #fff; font-weight: 600; }
-  .danger { border-color: var(--ks-error); color: var(--ks-error); }
+  .danger { color: var(--ks-error); }
+  .danger-fill { background: var(--ks-danger-fill); color: #fff; font-weight: 600; }
   .disclosure { width: 100%; }
   button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
     outline: 3px solid var(--ks-focus); outline-offset: 2px;
@@ -423,15 +426,11 @@
   .hint, .empty { margin: 0; font-size: 0.85em; opacity: 0.75; }
   .form { display: grid; gap: 0.75rem; }
   .field { display: grid; gap: 0.3rem; }
-  .field label:not(.check) { font-weight: 600; }
-  input[type='date'], select, textarea {
-    font: inherit; min-height: 48px; padding: 0.4rem 0.6rem; box-sizing: border-box; width: 100%;
-    border: 1px solid var(--ks-page-outline); border-radius: 12px;
-    background: transparent; color: inherit;
-  }
-  textarea { min-height: 6rem; }
-  .check { display: flex; align-items: center; gap: 0.6rem; min-height: 48px; }
-  .check input { width: 1.25rem; height: 1.25rem; }
+  .field > label:not(.check), .field > .label { font-weight: 600; }
+  textarea { min-height: 6rem; resize: vertical; }
+  input[type='date']:disabled { opacity: 0.5; }
+  .check { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 48px; }
+  .ks-choice { justify-self: start; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
   .ask { font-weight: 600; }
   .hikes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
