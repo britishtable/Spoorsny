@@ -7,7 +7,7 @@
    */
   import { tick } from 'svelte';
   import { base } from '$app/paths';
-  import { search, type SearchResult, type SearchSources } from '$lib/data/search';
+  import { moreLabel, search, type SearchResult, type SearchSources } from '$lib/data/search';
   import { loadPlaces as loadPlaceFiles } from '$lib/data/search-sources';
 
   let {
@@ -197,7 +197,7 @@
                   onpointermove={() => (active = i)}
                 >
                   {#if 'moreOf' in row}
-                    + {row.count} more {HEADING[row.moreOf].toLowerCase()}
+                    {moreLabel(row.count, row.moreOf)}
                   {:else}
                     <span class="name">{row.result.name}</span>
                     {#if row.result.detail}<span class="detail">{row.result.detail}</span>{/if}
