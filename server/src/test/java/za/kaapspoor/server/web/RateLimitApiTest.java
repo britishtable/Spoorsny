@@ -1,0 +1,128 @@
+package za.kaapspoor.server.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import za.kaapspoor.server.MutableClock;
+import za.kaapspoor.server.TestClockConfig;
+import za.kaapspoor.server.TestData;
+import za.kaapspoor.server.TestcontainersConfig;
+import za.kaapspoor.server.mail.RecordingMailerConfig;
+
+/** M1: sign-in, registration, reset, refresh and invite redemption are limited per address and per account. */
+@SpringBootTest(properties = "kaapspoor.rate-limits.enabled=true")
+@AutoConfigureMockMvc
+@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class})
+@ActiveProfiles("test")
+class RateLimitApiTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired MutableClock clock;
+    @Autowired RateLimits limits;
+
+    @BeforeEach
+    void clean() {
+        clock.reset();
+        limits.forgetAll();
+        TestData.wipe(jdbc);
+    }
+
+    private int call(String ip, String path, Map<String, ?> body) throws Exception {
+        return mvc.perform(post("/api/v1/auth/" + path).header("Fly-Client-IP", ip)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andReturn().getResponse().getStatus();
+    }
+
+    private int register(String ip, String email) throws Exception {
+        return call(ip, "register", Map.of("email", email, "password", "correct-horse", "displayName", "Sam"));
+    }
+
+    @Test
+    void registrationIsLimitedPerAddressForAnHour() throws Exception {
+        for (int i = 0; i < RateLimits.Limit.REGISTER_IP.max(); i++) {
+            assertThat(register("203.0.113.1", "u" + i + "@example.com")).isEqualTo(201);
+        }
+        assertThat(register("203.0.113.1", "one-more@example.com")).isEqualTo(429);
+        assertThat(register("203.0.113.2", "elsewhere@example.com")).isEqualTo(201);
+        clock.advance(3601);
+        assertThat(register("203.0.113.1", "later@example.com")).isEqualTo(201);
+    }
+
+    @Test
+    void wrongPasswordsLockOneAccountForAWhileFromAnywhere() throws Exception {
+        register("203.0.113.9", "sam@example.com");
+        for (int i = 0; i < RateLimits.Limit.LOGIN_FAILURES_ACCOUNT.max(); i++) {
+            // Spread over many addresses: the per-account limit must still hold.
+            assertThat(call("198.51.100." + i, "login", Map.of("email", "sam@example.com", "password", "wrong-guess-" + i)))
+                    .isEqualTo(401);
+        }
+        assertThat(call("198.51.100.200", "login", Map.of("email", "sam@example.com", "password", "correct-horse")))
+                .isEqualTo(429);
+        clock.advance(15 * 60 + 1);
+        assertThat(call("198.51.100.200", "login", Map.of("email", "sam@example.com", "password", "correct-horse")))
+                .isEqualTo(200);
+    }
+
+    @Test
+    void oneAddressCannotSprayLoginsAcrossAccounts() throws Exception {
+        for (int i = 0; i < RateLimits.Limit.LOGIN_IP.max(); i++) {
+            assertThat(call("192.0.2.7", "login", Map.of("email", "x" + i + "@example.com", "password", "guess"))).isEqualTo(401);
+        }
+        assertThat(call("192.0.2.7", "login", Map.of("email", "y@example.com", "password", "guess"))).isEqualTo(429);
+    }
+
+    @Test
+    void resetRequestsAreLimitedPerAddressAndPerEmail() throws Exception {
+        for (int i = 0; i < RateLimits.Limit.RESET_ACCOUNT.max(); i++) {
+            assertThat(call("192.0.2." + i, "password-reset", Map.of("email", "victim@example.com"))).isEqualTo(204);
+        }
+        assertThat(call("192.0.2.100", "password-reset", Map.of("email", "victim@example.com"))).isEqualTo(429);
+        for (int i = 0; i < RateLimits.Limit.RESET_IP.max(); i++) {
+            call("192.0.2.150", "password-reset", Map.of("email", "p" + i + "@example.com"));
+        }
+        assertThat(call("192.0.2.150", "password-reset", Map.of("email", "other@example.com"))).isEqualTo(429);
+    }
+
+    @Test
+    void refreshIsLimitedPerAddress() throws Exception {
+        for (int i = 0; i < RateLimits.Limit.REFRESH_IP.max(); i++) {
+            assertThat(call("192.0.2.33", "refresh", Map.of("refreshToken", "made-up-" + i))).isEqualTo(401);
+        }
+        assertThat(call("192.0.2.33", "refresh", Map.of("refreshToken", "made-up"))).isEqualTo(429);
+    }
+
+    @Test
+    void inviteRedemptionIsLimitedPerAccount() throws Exception {
+        register("192.0.2.44", "sam@example.com");
+        jdbc.update("update app_user set email_verified = true");
+        String access = json.readTree(mvc.perform(post("/api/v1/auth/login").header("Fly-Client-IP", "192.0.2.44")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("email", "sam@example.com", "password", "correct-horse"))))
+                .andReturn().getResponse().getContentAsString()).get("accessToken").asText();
+        for (int i = 0; i < RateLimits.Limit.REDEEM_ACCOUNT.max(); i++) {
+            assertThat(mvc.perform(post("/api/v1/friends/invites/redeem").header("Authorization", "Bearer " + access)
+                            .header("Fly-Client-IP", "192.0.2." + (i % 200))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json.writeValueAsString(Map.of("token", UUID.randomUUID().toString().replace("-", "")))))
+                    .andReturn().getResponse().getStatus()).isEqualTo(404);
+        }
+        assertThat(mvc.perform(post("/api/v1/friends/invites/redeem").header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"abc\"}"))
+                .andReturn().getResponse().getStatus()).isEqualTo(429);
+    }
+}

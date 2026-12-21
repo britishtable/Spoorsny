@@ -4,6 +4,9 @@ springdoc:
   swagger-ui:
     enabled: true
 kaapspoor:
+  # Tests register many accounts from one address; RateLimitApiTest turns the limits back on.
+  rate-limits:
+    enabled: false
   # base64 of 34 bytes; test-only
   jwt-secret: a2Fhc3Bvb3ItdGVzdC1qd3Qtc2VjcmV0LTMyLWJ5dGVzIQ==
   media:

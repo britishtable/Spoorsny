@@ -1,5 +1,6 @@
 package za.kaapspoor.server.account;
 
+import jakarta.servlet.http.HttpServletRequest;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -19,6 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.auth.EmailVerificationService;
 import za.kaapspoor.server.hike.Visibility;
+import za.kaapspoor.server.web.RateLimits;
+import za.kaapspoor.server.web.RateLimits.Limit;
 
 @RestController
 @RequestMapping(path = "/api/v1/me", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -56,8 +59,11 @@ public class MeController {
     private final Verification verification;
     private final EmailVerificationService emailVerification;
 
+    private final RateLimits limits;
+
     MeController(AppUserRepository users, AccountDeletionService deletion, Verification verification,
-            EmailVerificationService emailVerification) {
+            EmailVerificationService emailVerification, RateLimits limits) {
+        this.limits = limits;
         this.users = users;
         this.deletion = deletion;
         this.verification = verification;
@@ -72,7 +78,8 @@ public class MeController {
     /** Emails a new verification link, unless the address is already verified or one went out in the last minute. */
     @PostMapping("/email-verification")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void sendVerification(@AuthenticationPrincipal Jwt jwt) {
+    public void sendVerification(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http) {
+        limits.hit(Limit.RESEND_VERIFICATION_IP, RateLimits.clientIp(http));
         emailVerification.send(current(jwt).getId());
     }
 

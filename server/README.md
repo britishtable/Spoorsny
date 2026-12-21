@@ -28,6 +28,13 @@ bind; the table uses the underscore form.
 The issuer and JWKS URLs for Google and Apple have defaults in `application.yml` and do not normally
 need changing.
 
+### Rate limits
+
+Sign-in, registration, password reset, refresh, emailed-link confirmation and invite redemption are
+limited per client address (Fly's `Fly-Client-IP`) and, where there is one, per account; the numbers are in
+`web/RateLimits.java`. They are counted in memory, which is right for the single Fly machine: a second
+machine would need the counts in a shared store. `kaapspoor.rate-limits.enabled=false` turns them off.
+
 ### Moderation
 
 When someone reports a person or a review, the server emails it to the address in
