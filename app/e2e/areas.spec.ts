@@ -187,8 +187,13 @@ test.describe('the opening map', () => {
     await page.evaluate(() => localStorage.setItem('kaapspoor.region', 'cederberg'));
     await ready(page, `?area=${ATLANTIC}`);
     await expect(page.getByRole('heading', { name: 'Atlantic (West)' })).toBeVisible();
-    await expect(page.getByTestId('area-summary')).not.toHaveText(/^0 routes/);
+    // The region switched, the list is the area's own, and the camera ended on the area, not on
+    // the region frame the switch drew first.
+    await expect(page.getByRole('button', { name: /^Region: Cape Town/ })).toBeVisible();
+    await expect(page.getByTestId('area-summary')).toHaveText(/^[1-9]\d* routes/);
     await expect(page.getByRole('region', { name: 'All routes' }).getByTestId('route-link').first()).toBeVisible();
+    await expect.poll(async () => (await framedOnArea(page, ATLANTIC)).dLat, { timeout: 30_000 }).toBeLessThan(0.002);
+    expectFramed(await framedOnArea(page, ATLANTIC));
     await expect(page).toHaveURL(new RegExp(`\\?area=${ATLANTIC}$`));
   });
 });
