@@ -174,4 +174,17 @@ describe('admin page', () => {
 		await waitFor(() => expect(calls).toContain('POST /api/v1/admin/content-reports/c/unhide'));
 		await waitFor(() => expect(screen.queryByText('Hidden')).toBeNull());
 	});
+
+	it('a first load that fails says why and offers Try again, with no endless Loading', async () => {
+		status = 503;
+		signIn();
+		render(Page);
+		expect(await screen.findByRole('alert')).toBeTruthy();
+		expect(screen.queryByText('Loading…')).toBeNull();
+		status = 200;
+		await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+		expect(await screen.findByText('Great route, buy my boots')).toBeTruthy();
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+	});
 });

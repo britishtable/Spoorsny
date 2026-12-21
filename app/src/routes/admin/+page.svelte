@@ -35,8 +35,21 @@
     else problem = e instanceof FriendsError ? e.message : 'Something went wrong. Try again.';
   }
 
+  /** True when the list has never loaded and the last try failed: then "Try again" stands in for "Loading…". */
+  let openFailed = $state(false);
   async function loadOpen() {
-    try { open = (await loadReports(true)).sort(newestFirst); } catch (e) { fail(e); }
+    try {
+      open = (await loadReports(true)).sort(newestFirst);
+      openFailed = false;
+    } catch (e) {
+      if (open === null) openFailed = true;
+      fail(e);
+    }
+  }
+  function retry() {
+    openFailed = false;
+    problem = null;
+    void loadOpen();
   }
   async function loadResolved() {
     try { resolved = (await loadReports(false)).sort(newestFirst); } catch (e) { fail(e); }
@@ -45,7 +58,7 @@
   let isAdmin = $derived($session?.role === 'ADMIN');
   $effect(() => {
     if (!isAdmin) return;
-    untrack(() => { denied = false; problem = null; void loadOpen(); });
+    untrack(() => { denied = false; problem = null; openFailed = false; void loadOpen(); });
   });
   $effect(() => {
     if (isAdmin && showResolved) untrack(() => void loadResolved());
@@ -104,7 +117,9 @@
   {:else}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     <label class="toggle"><input type="checkbox" bind:checked={showResolved} /> <span>Show resolved</span></label>
-    {#if open === null}
+    {#if open === null && openFailed}
+      <button type="button" class="ks-btn" onclick={retry}>Try again</button>
+    {:else if open === null}
       <p class="ks-muted" role="status">Loading…</p>
     {:else if open.length === 0}
       <p class="ks-muted">No open reports.</p>
