@@ -5,13 +5,22 @@ const setSource = vi.hoisted(() => vi.fn());
 vi.mock('../position/live', () => ({ setSource }));
 const app = vi.hoisted(() => ({
 	handler: null as null | ((e: { canGoBack: boolean }) => void),
+	urlHandler: null as null | ((e: { url: string }) => void),
 	addListener: vi.fn(),
 	minimizeApp: vi.fn(),
-	exitApp: vi.fn()
+	exitApp: vi.fn(),
+	getLaunchUrl: vi.fn()
 }));
 vi.mock('@capacitor/app', () => ({
-	App: { addListener: app.addListener, minimizeApp: app.minimizeApp, exitApp: app.exitApp }
+	App: {
+		addListener: app.addListener,
+		minimizeApp: app.minimizeApp,
+		exitApp: app.exitApp,
+		getLaunchUrl: app.getLaunchUrl
+	}
 }));
+const nav = vi.hoisted(() => ({ goto: vi.fn(async () => {}) }));
+vi.mock('$app/navigation', () => nav);
 
 const regionPacks = vi.hoisted(() => ({
 	configureRegionPacks: vi.fn(),
@@ -28,8 +37,12 @@ import { startNative } from './start';
 
 beforeEach(() => {
 	app.handler = null;
-	app.addListener.mockReset().mockImplementation(async (name: string, h: (e: { canGoBack: boolean }) => void) => {
-		if (name === 'backButton') app.handler = h;
+	app.urlHandler = null;
+	nav.goto.mockClear();
+	app.getLaunchUrl.mockReset().mockResolvedValue(undefined);
+	app.addListener.mockReset().mockImplementation(async (name: string, h: (e: never) => void) => {
+		if (name === 'backButton') app.handler = h as never;
+		if (name === 'appUrlOpen') app.urlHandler = h as never;
 		return { remove: async () => {} };
 	});
 	app.minimizeApp.mockReset();
@@ -161,4 +174,31 @@ it('startNative carries on when the built-in region list cannot be read', async 
 	await vi.waitFor(() => expect(regionPacks.configureRegionPacks).toHaveBeenCalled());
 	expect(regionPacks.configureRegionPacks.mock.calls[0][1]).toEqual({ regions: [] });
 	vi.unstubAllGlobals();
+});
+
+const LINK = 'https://spoorsny.app/f#t=abcDEF123_-abcDEF123_-abcDEF123_-';
+
+it('an invite link tapped while the app runs opens the invite page', async () => {
+	await startNative();
+	await vi.waitFor(() => expect(app.urlHandler).not.toBeNull());
+	app.urlHandler!({ url: LINK });
+	expect(nav.goto).toHaveBeenCalledTimes(1);
+	expect(nav.goto).toHaveBeenCalledWith('/f#t=abcDEF123_-abcDEF123_-abcDEF123_-');
+});
+
+it('the link that launched the app opens the invite page, once even if appUrlOpen repeats it', async () => {
+	app.getLaunchUrl.mockResolvedValue({ url: LINK });
+	await startNative();
+	await vi.waitFor(() => expect(nav.goto).toHaveBeenCalledTimes(1));
+	app.urlHandler!({ url: LINK });
+	expect(nav.goto).toHaveBeenCalledTimes(1);
+});
+
+it('any other address, at launch or while running, goes nowhere', async () => {
+	app.getLaunchUrl.mockResolvedValue({ url: 'https://evil.example/f#t=abcDEF123_-abcDEF123_-abcDEF123_-' });
+	await startNative();
+	await vi.waitFor(() => expect(app.urlHandler).not.toBeNull());
+	app.urlHandler!({ url: 'https://spoorsny.app/account' });
+	await new Promise((r) => setTimeout(r, 10));
+	expect(nav.goto).not.toHaveBeenCalled();
 });

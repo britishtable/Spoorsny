@@ -27,4 +27,15 @@ describe('the built site', () => {
     if (!existsSync(build)) return;
     expect(existsSync(resolve(build, 'admin.html'))).toBe(true);
   });
+
+  it('ships the friends pages, including the one an invite link opens', () => {
+    if (!existsSync(build)) return;
+    expect(existsSync(resolve(build, 'f.html'))).toBe(true);
+    expect(existsSync(resolve(build, 'friends.html'))).toBe(true);
+  });
+
+  it('ships assetlinks.json, which lets Android open invite links in the app', () => {
+    if (!existsSync(build)) return;
+    expect(existsSync(resolve(build, '.well-known', 'assetlinks.json'))).toBe(true);
+  });
 });

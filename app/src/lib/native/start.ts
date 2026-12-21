@@ -13,6 +13,7 @@ import { archivesFound } from '../map/tiles';
 import { goto } from '$app/navigation';
 import { watchOpenedFiles } from './opened-file';
 import { importOpened } from '../tracks/opened';
+import { pathForLink } from './links';
 
 let backListener: { remove: () => Promise<void> } | null = null;
 
@@ -41,6 +42,34 @@ async function findRegionMaps(): Promise<void> {
 	await findLeftoverPacks().catch(() => {});
 }
 
+let linkListener: { remove: () => Promise<void> } | null = null;
+
+/**
+ * An invite link tapped outside the app opens it here, either as the launch address (app was
+ * closed) or as an appUrlOpen (app was running). Android can report a cold start's link both
+ * ways, so the one the launch already handled is not followed a second time.
+ */
+async function followInviteLinks(): Promise<void> {
+	let launched: string | null = null;
+	const follow = (url: string) => {
+		const path = pathForLink(url);
+		if (path) void goto(`${base}${path}`);
+	};
+	await linkListener?.remove();
+	linkListener = await App.addListener('appUrlOpen', ({ url }) => {
+		if (url === launched) {
+			launched = null;
+			return;
+		}
+		follow(url);
+	});
+	const launch = await App.getLaunchUrl().catch(() => undefined);
+	if (launch?.url && pathForLink(launch.url)) {
+		launched = launch.url;
+		follow(launch.url);
+	}
+}
+
 /** What the Android app sets up as it starts. Loaded only there, so the website bundles none of it. */
 export async function startNative(): Promise<void> {
 	setSource(nativeSource);
@@ -54,6 +83,7 @@ export async function startNative(): Promise<void> {
 	void findRegionMaps();
 	// A GPX file opened or shared from another app becomes a track in My tracks.
 	void watchOpenedFiles((file) => void importOpened(file, goto)).catch(() => {});
+	void followInviteLinks().catch(() => {});
 	await backListener?.remove();
 	// The query counts: a purpose (?for=) and an entered area (?area=) are the home page's query,
 	// so by pathname alone Back would put the app away with either still on. The app always opens
