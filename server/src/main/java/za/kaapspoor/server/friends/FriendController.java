@@ -42,8 +42,9 @@ public class FriendController {
     }
 
     @PostMapping("/requests/{id}/accept")
-    public Person accept(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return service.accept(me(jwt), id);
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void accept(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        service.accept(me(jwt), id);
     }
 
     @PostMapping("/requests/{id}/decline")

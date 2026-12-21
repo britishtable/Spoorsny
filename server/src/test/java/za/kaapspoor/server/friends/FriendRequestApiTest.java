@@ -132,8 +132,7 @@ class FriendRequestApiTest {
         assertEquals(List.of(b.id().toString()), ids(overview(a).get("outgoing"), true));
         assertEquals(List.of(a.id().toString()), ids(overview(b).get("incoming"), true));
         String id = requestId(b, "incoming", a);
-        act("POST", b, "/requests/" + id + "/accept").andExpect(status().isOk())
-                .andExpect(jsonPath("$.relation").value("FRIEND")).andExpect(jsonPath("$.id").value(a.id().toString()));
+        act("POST", b, "/requests/" + id + "/accept").andExpect(status().isNoContent());
         for (User[] pair : new User[][] {{a, b}, {b, a}}) {
             JsonNode o = overview(pair[0]);
             assertEquals(List.of(pair[1].id().toString()), ids(o.get("friends"), false));
@@ -234,7 +233,7 @@ class FriendRequestApiTest {
         User a = user("Alice Caller");
         User b = user("Bob Target");
         sendOk(a, b, "REQUEST_SENT");
-        act("POST", b, "/requests/" + requestId(b, "incoming", a) + "/accept").andExpect(status().isOk());
+        act("POST", b, "/requests/" + requestId(b, "incoming", a) + "/accept").andExpect(status().isNoContent());
         sendOk(a, b, "FRIEND");
         sendOk(b, a, "FRIEND");
         assertEquals(1, count("friendship"));
@@ -287,12 +286,14 @@ class FriendRequestApiTest {
         sendOk(a, b, "REQUEST_SENT");
         String id = requestId(a, "outgoing", b);
         for (User who : new User[] {a, c}) {
-            act("POST", who, "/requests/" + id + "/accept").andExpect(status().isNotFound());
-            act("POST", who, "/requests/" + id + "/decline").andExpect(status().isNotFound());
+            act("POST", who, "/requests/" + id + "/accept").andExpect(status().isNoContent());
+            act("POST", who, "/requests/" + id + "/decline").andExpect(status().isNoContent());
         }
-        act("POST", b, "/requests/" + UUID.randomUUID() + "/accept").andExpect(status().isNotFound());
+        act("POST", b, "/requests/" + UUID.randomUUID() + "/accept").andExpect(status().isNoContent());
         assertEquals(0, count("friendship"));
         assertEquals(1, count("friend_request"));
+        assertEquals(0, count("friend_request where declined_at is not null"));
+        assertEquals(1, overview(b).get("incoming").size());
     }
 
     @Test
@@ -301,10 +302,44 @@ class FriendRequestApiTest {
         User b = user("Bob Target");
         sendOk(a, b, "REQUEST_SENT");
         String id = requestId(b, "incoming", a);
-        act("POST", b, "/requests/" + id + "/accept").andExpect(status().isOk());
-        act("POST", b, "/requests/" + id + "/accept").andExpect(status().isOk())
-                .andExpect(jsonPath("$.relation").value("FRIEND"));
+        act("POST", b, "/requests/" + id + "/accept").andExpect(status().isNoContent());
+        act("POST", b, "/requests/" + id + "/accept").andExpect(status().isNoContent());
         assertEquals(1, count("friendship"));
+        assertEquals(0, count("friend_request"));
+    }
+
+    @Test
+    void acceptOfDeclinedRequestDoesNothing() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        sendOk(a, b, "REQUEST_SENT");
+        String id = requestId(b, "incoming", a);
+        act("POST", b, "/requests/" + id + "/decline").andExpect(status().isNoContent());
+        act("POST", b, "/requests/" + id + "/accept").andExpect(status().isNoContent());
+        assertEquals(0, count("friendship"));
+        assertEquals(1, count("friend_request"));
+    }
+
+    @Test
+    void acceptFromBlockedSenderDoesNothing() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        sendOk(a, b, "REQUEST_SENT");
+        String id = requestId(b, "incoming", a);
+        block(b, a);
+        act("POST", b, "/requests/" + id + "/accept").andExpect(status().isNoContent());
+        assertEquals(0, count("friendship"));
+    }
+
+    @Test
+    void askingBackAfterDecliningMakesFriends() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target", false);
+        sendOk(b, a, "REQUEST_SENT");
+        act("POST", a, "/requests/" + requestId(a, "incoming", b) + "/decline").andExpect(status().isNoContent());
+        sendOk(a, b, "FRIEND");
+        assertEquals(1, count("friendship"));
+        assertEquals(0, count("friend_request"));
     }
 
     @Test
@@ -353,7 +388,7 @@ class FriendRequestApiTest {
         User m = user("Mia Middle");
         for (User o : new User[] {z, m}) {
             sendOk(a, o, "REQUEST_SENT");
-            act("POST", o, "/requests/" + requestId(o, "incoming", a) + "/accept").andExpect(status().isOk());
+            act("POST", o, "/requests/" + requestId(o, "incoming", a) + "/accept").andExpect(status().isNoContent());
         }
         assertEquals(List.of(m.id().toString(), z.id().toString()), ids(overview(a).get("friends"), false));
     }
@@ -363,7 +398,7 @@ class FriendRequestApiTest {
         User a = user("Alice Caller");
         User b = user("Bob Target");
         sendOk(a, b, "REQUEST_SENT");
-        act("POST", b, "/requests/" + requestId(b, "incoming", a) + "/accept").andExpect(status().isOk());
+        act("POST", b, "/requests/" + requestId(b, "incoming", a) + "/accept").andExpect(status().isNoContent());
         act("DELETE", a, "/" + b.id()).andExpect(status().isNoContent());
         assertEquals(0, overview(a).get("friends").size());
         assertEquals(0, overview(b).get("friends").size());
@@ -377,7 +412,7 @@ class FriendRequestApiTest {
         User a = user("Alice Caller");
         User b = user("Bob Target");
         sendOk(a, b, "REQUEST_SENT");
-        act("POST", b, "/requests/" + requestId(b, "incoming", a) + "/accept").andExpect(status().isOk());
+        act("POST", b, "/requests/" + requestId(b, "incoming", a) + "/accept").andExpect(status().isNoContent());
         act("DELETE", b, "/" + a.id()).andExpect(status().isNoContent());
         sendOk(a, b, "REQUEST_SENT");
         assertEquals(1, overview(b).get("incoming").size());

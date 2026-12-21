@@ -23,8 +23,8 @@ import za.kaapspoor.server.friends.FriendDtos.Relation;
  * person all look the same to the sender (one 404 text, and a declined request keeps looking sent).
  *
  * <p>Every write locks the pair first ({@link Relations#lockPair}), so two people asking each other at once
- * end as one friendship. An accepted request row is kept until either person removes the friend, so that
- * accepting twice can still find the person; every read ignores a request between two friends.
+ * end as one friendship. Accepting and declining answer the same whatever
+ * happened, so a double tap or a stranger's guess changes nothing and reveals nothing.
  */
 @Service
 public class FriendService {
@@ -32,9 +32,6 @@ public class FriendService {
     static final String NOT_FOUND = "We couldn't find that person.";
     static final int MAX_WAITING = 20;
     static final Duration DECLINE_MEMORY = Duration.ofDays(30);
-
-    private static final String NO_FRIENDSHIP = " and not exists (select 1 from friendship f"
-            + " where f.user_a = least(r.from_user, r.to_user) and f.user_b = greatest(r.from_user, r.to_user))";
 
     private final JdbcTemplate jdbc;
     private final Relations relations;
@@ -59,10 +56,10 @@ public class FriendService {
                 .toList();
         List<FriendRequest> incoming = requests(me,
                 "select r.id, r.from_user as other, r.created_at from friend_request r"
-                        + " where r.to_user = ? and r.declined_at is null" + NO_FRIENDSHIP + " order by r.created_at, r.id");
+                        + " where r.to_user = ? and r.declined_at is null order by r.created_at, r.id");
         List<FriendRequest> outgoing = requests(me,
                 "select r.id, r.to_user as other, r.created_at from friend_request r"
-                        + " where r.from_user = ?" + NO_FRIENDSHIP + " order by r.created_at, r.id");
+                        + " where r.from_user = ? order by r.created_at, r.id");
         return new FriendsOverview(friends, incoming, outgoing);
     }
 
@@ -91,8 +88,9 @@ public class FriendService {
         if (relations.areFriends(me, target)) {
             return person(me, target);
         }
-        boolean theyAskedMe = exists("select exists (select 1 from friend_request"
-                + " where from_user = ? and to_user = ? and declined_at is null)", target, me);
+        // Even a request I declined counts: from their side it was still waiting.
+        boolean theyAskedMe = exists("select exists (select 1 from friend_request where from_user = ? and to_user = ?)",
+                target, me);
         boolean alreadyAsked = exists("select exists (select 1 from friend_request where from_user = ? and to_user = ?)",
                 me, target);
         // A repeat is answered before the searchable check, so going unsearchable later gives nothing away.
@@ -112,7 +110,7 @@ public class FriendService {
         }
         Instant now = clock.instant();
         Integer waiting = jdbc.queryForObject("select count(*) from friend_request r where r.from_user = ?"
-                + " and (r.declined_at is null or r.declined_at > ?)" + NO_FRIENDSHIP, Integer.class,
+                + " and (r.declined_at is null or r.declined_at > ?)", Integer.class,
                 me, at(now.minus(DECLINE_MEMORY)));
         if (waiting != null && waiting >= MAX_WAITING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -123,27 +121,25 @@ public class FriendService {
         return sent(person(me, target));
     }
 
+    /** Quiet by design: anything but a waiting request addressed to me does nothing, and looks the same. */
     @Transactional
-    public Person accept(UUID me, UUID requestId) {
-        UUID from = senderOf(me, requestId);
-        relations.lockPair(me, from);
-        if (!relations.areFriends(me, from)) {
-            boolean waiting = exists("select exists (select 1 from friend_request"
-                    + " where id = ? and to_user = ? and declined_at is null)", requestId, me);
-            if (!waiting || relations.blockedEitherWay(me, from) || people.person(me, from).isEmpty()) {
-                throw notFound();
-            }
-            jdbc.update("insert into friendship (user_a, user_b, created_at)"
-                    + " select least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), ? on conflict do nothing",
-                    me, from, me, from, at(clock.instant()));
-            jdbc.update("delete from friend_request where from_user = ? and to_user = ?", me, from);
+    public void accept(UUID me, UUID requestId) {
+        UUID from = waitingSender(me, requestId);
+        if (from == null) {
+            return;
         }
-        return person(me, from);
+        relations.lockPair(me, from);
+        if (waitingSender(me, requestId) != null && people.person(me, from).isPresent()) {
+            relations.befriend(me, from);
+        }
     }
 
     @Transactional
     public void decline(UUID me, UUID requestId) {
-        UUID from = senderOf(me, requestId);
+        UUID from = waitingSender(me, requestId);
+        if (from == null) {
+            return;
+        }
         relations.lockPair(me, from);
         jdbc.update("update friend_request set declined_at = ? where id = ? and to_user = ? and declined_at is null",
                 at(clock.instant()), requestId, me);
@@ -169,10 +165,10 @@ public class FriendService {
                 me, other, other, me);
     }
 
-    /** The sender of a request addressed to me, or 404: anyone else, or an unknown id, gets the same answer. */
-    private UUID senderOf(UUID me, UUID requestId) {
-        return jdbc.queryForList("select from_user from friend_request where id = ? and to_user = ?",
-                UUID.class, requestId, me).stream().findFirst().orElseThrow(FriendService::notFound);
+    /** The sender of a waiting (not declined) request addressed to me, or null. */
+    private UUID waitingSender(UUID me, UUID requestId) {
+        return jdbc.queryForList("select from_user from friend_request where id = ? and to_user = ? and declined_at is null",
+                UUID.class, requestId, me).stream().findFirst().orElse(null);
     }
 
     /** The person as seen after a write; a person who just vanished from view is a 404. */
