@@ -78,7 +78,7 @@ public class RouteReportService {
 
     private static PublicReport toPublic(MyReport v, String displayName) {
         return new PublicReport(v.id(), v.category(), v.note(), displayName, v.observedAt(), v.lastConfirmedAt(),
-                v.expiresAt(), v.clearedAt(), v.unverified(), v.position());
+                v.expiresAt(), v.clearedAt(), v.unverified(), v.position(), v.stillThereVotes(), v.goneVotes(), v.votesNeeded());
     }
 
     /** Applies an answer (see {@link ReportService#confirm}) and returns the report as the public sees it. */

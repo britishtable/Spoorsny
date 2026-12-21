@@ -57,13 +57,17 @@ class ReportConfirmationApiTest {
     }
 
     private String register(String name) throws Exception {
+        return register(name, true);
+    }
+
+    private String register(String name, boolean verified) throws Exception {
         String body = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("email", "u" + (++users) + "@example.com",
                                 "password", "correct-horse", "displayName", name))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        jdbc.update("update app_user set email_verified = true where email = ?", "u" + users + "@example.com");
+        jdbc.update("update app_user set email_verified = ? where email = ?", verified, "u" + users + "@example.com");
         return json.readTree(body).get("accessToken").asText();
     }
 
@@ -194,12 +198,78 @@ class ReportConfirmationApiTest {
     }
 
     @Test
-    void safetyUnverifiedUntilSecondPerson() throws Exception {
+    void aSafetyKindIsVerifiedOnlyWhenThreeVerifiedOthersSayItIsThere() throws Exception {
+        for (String category : new String[] {"SAFETY", "FIRE", "CLOSURE"}) {
+            String a = register("A"), b = register("B"), c = register("C"), d = register("D");
+            String sock = register("Sock", false);
+            UUID id = file(a, category);
+            assertTrue(answer(a, id, "STILL_THERE").get("unverified").asBoolean(), category);
+            assertTrue(answer(b, id, "STILL_THERE").get("unverified").asBoolean(), category);
+            assertTrue(answer(sock, id, "STILL_THERE").get("unverified").asBoolean(), category);
+            JsonNode two = answer(c, id, "STILL_THERE");
+            assertTrue(two.get("unverified").asBoolean(), category);
+            assertEquals(2, two.get("stillThereVotes").asInt(), category);
+            assertEquals(3, two.get("votesNeeded").asInt(), category);
+            assertFalse(answer(d, id, "STILL_THERE").get("unverified").asBoolean(), category);
+        }
+    }
+
+    @Test
+    void aSafetyKindClearsOnlyWhenThreeVerifiedOthersSayGoneWithinTwoDays() throws Exception {
+        for (String category : new String[] {"SAFETY", "FIRE", "CLOSURE"}) {
+            String a = register("A"), b = register("B"), c = register("C"), d = register("D");
+            String sock = register("Sock", false);
+            UUID id = file(a, category);
+            answer(b, id, "GONE");
+            answer(sock, id, "GONE"); // an unverified account does not count
+            JsonNode two = answer(c, id, "GONE");
+            assertTrue(two.get("clearedAt").isNull(), category);
+            assertEquals(2, two.get("goneVotes").asInt(), category);
+            assertEquals(3, two.get("votesNeeded").asInt(), category);
+            // The public list says how far it has got.
+            JsonNode listed = list().get("active").get(0);
+            assertEquals(2, listed.get("goneVotes").asInt(), category);
+            assertEquals(3, listed.get("votesNeeded").asInt(), category);
+
+            // Two days on, those answers are stale: a third alone does not clear it.
+            clock.advance(48 * 3600 + 1);
+            JsonNode late = answer(d, id, "GONE");
+            assertTrue(late.get("clearedAt").isNull(), category);
+            assertEquals(1, late.get("goneVotes").asInt(), category);
+            answer(b, id, "GONE");
+            assertFalse(answer(c, id, "GONE").get("clearedAt").isNull(), category);
+            TestData.wipe(jdbc);
+        }
+    }
+
+    @Test
+    void otherKindsStillClearOnTwoButOnlyVerifiedAnswersCount() throws Exception {
+        String a = register("A"), b = register("B"), c = register("C");
+        String sock = register("Sock", false);
+        UUID id = file(a, "OBSTRUCTION");
+        answer(b, id, "GONE");
+        JsonNode r = answer(sock, id, "GONE");
+        assertTrue(r.get("clearedAt").isNull());
+        assertEquals(1, r.get("goneVotes").asInt());
+        assertEquals(2, r.get("votesNeeded").asInt());
+        assertFalse(answer(c, id, "GONE").get("clearedAt").isNull());
+    }
+
+    @Test
+    void anAdminCanClearAReportDirectly() throws Exception {
         String a = register("A");
-        String b = register("B");
-        UUID id = file(a, "SAFETY");
-        assertTrue(answer(a, id, "STILL_THERE").get("unverified").asBoolean());
-        assertFalse(answer(b, id, "STILL_THERE").get("unverified").asBoolean());
+        UUID id = file(a, "FIRE");
+        mvc.perform(post("/api/v1/admin/reports/" + id + "/clear").header("Authorization", "Bearer " + a))
+                .andExpect(status().isForbidden());
+        register("Ada Moderates");
+        jdbc.update("update app_user set role = 'ADMIN' where display_name = 'Ada Moderates'");
+        String admin = json.readTree(mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("email", "u" + users + "@example.com", "password", "correct-horse"))))
+                .andReturn().getResponse().getContentAsString()).get("accessToken").asText();
+        mvc.perform(post("/api/v1/admin/reports/" + id + "/clear").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isNoContent());
+        assertEquals(0, list().get("active").size());
+        assertEquals(1, list().get("history").size());
     }
 
     @Test

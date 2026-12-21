@@ -30,7 +30,7 @@ const north = (m: number) => ({ lon: 18.4, lat: -34 + m / 111_195 });
 const fix = (over = {}) => ({ ...HERE, accuracy: 10, at: 1000, ...over });
 const pub = (id: string, position: { lon: number; lat: number } | null, over: Partial<PublicReport> = {}): PublicReport => ({
   id, category: 'OBSTRUCTION', note: '', observedAt: '2026-11-23T07:00:00Z', lastConfirmedAt: null,
-  expiresAt: null, clearedAt: null, position, displayName: 'Bongi', unverified: false, ...over
+  expiresAt: null, clearedAt: null, position, displayName: 'Bongi', unverified: false, stillThereVotes: 0, goneVotes: 0, votesNeeded: 2, ...over
 });
 const queue = (id: string): OutboxItem =>
   ({ id: `${id}:u1`, owner: 'u1', createdAt: '2026-11-24T07:00:00Z', kind: 'confirmation', reportId: id, answer: 'GONE' });

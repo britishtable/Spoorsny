@@ -31,11 +31,11 @@ const signedIn = (token = 'tok-a'): StoredSession => ({
 
 const pub = (id: string, over: Partial<PublicReport> = {}): PublicReport => ({
 	id, category: 'OBSTRUCTION', note: '', observedAt: '2026-11-23T07:00:00Z', lastConfirmedAt: null,
-	expiresAt: null, clearedAt: null, position: null, displayName: 'Bongi', unverified: false, ...over
+	expiresAt: null, clearedAt: null, position: null, displayName: 'Bongi', unverified: false, stillThereVotes: 0, goneVotes: 0, votesNeeded: 2, ...over
 });
 const mine = (id: string): MyReport => ({
 	id, routeId: 'r1', category: 'FIRE', note: '', observedAt: '2026-11-23T08:00:00Z', lastConfirmedAt: null,
-	expiresAt: null, clearedAt: null, position: null, hikeId: 'h1', held: true, unverified: false
+	expiresAt: null, clearedAt: null, position: null, hikeId: 'h1', held: true, unverified: false, stillThereVotes: 0, goneVotes: 0, votesNeeded: 3
 });
 const reportItem = (id: string, owner: string, routeId = 'r1') => ({
 	id, owner, createdAt: '2026-11-23T09:00:00.000Z', kind: 'report' as const,

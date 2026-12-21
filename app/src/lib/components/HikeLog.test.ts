@@ -474,7 +474,7 @@ describe('HikeLog: Still there?', () => {
   const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
   const pub = (id: string, over: Partial<PublicReport> = {}): PublicReport => ({
     id, category: 'OBSTRUCTION', note: 'tree across the path', observedAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
-    lastConfirmedAt: null, expiresAt: null, clearedAt: null, position: null, displayName: 'Bongi', unverified: false, ...over
+    lastConfirmedAt: null, expiresAt: null, clearedAt: null, position: null, displayName: 'Bongi', unverified: false, stillThereVotes: 0, goneVotes: 0, votesNeeded: 2, ...over
   });
   const view = (over: Partial<RouteReportsView> = {}): RouteReportsView =>
     ({ active: [], history: [], mineHeld: [], minePending: [], mineIds: [], ...over });

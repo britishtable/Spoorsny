@@ -234,8 +234,11 @@
                 <p class="who">Reported by <strong>{r.displayName}</strong></p>
               {/if}
               {#if r.note}<p class="text">{r.note}</p>{/if}
-              {#if r.category === 'SAFETY' && r.unverified}
-                <p class="calm">Not yet confirmed by anyone else</p>
+              {#if r.unverified}
+                <p class="calm">Not yet confirmed: {r.stillThereVotes} of {r.votesNeeded} hikers say it’s there</p>
+              {/if}
+              {#if r.goneVotes > 0}
+                <p class="calm">{r.goneVotes} of {r.votesNeeded} hikers say it’s cleared</p>
               {/if}
               {#if $session}
                 {#if mine}

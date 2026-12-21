@@ -20,6 +20,19 @@ public enum ReportCategory {
         this.days = days;
     }
 
+    /**
+     * Fire, closure and safety: getting these wrong puts people at risk, so marking one verified or cleared
+     * takes more independent people (see {@link #votesNeeded}) than the other kinds.
+     */
+    public boolean safetyKind() {
+        return this == FIRE || this == CLOSURE || this == SAFETY;
+    }
+
+    /** How many verified hikers other than the author must agree before a report is verified or cleared. */
+    public int votesNeeded() {
+        return safetyKind() ? 3 : 2;
+    }
+
     /** Empty for a closure, which lasts until it is cleared. */
     public Optional<Duration> lifetime() {
         return days < 0 ? Optional.empty() : Optional.of(Duration.ofDays(days));

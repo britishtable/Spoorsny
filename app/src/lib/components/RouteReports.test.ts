@@ -39,11 +39,13 @@ const HOUR = 3600_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 const pub = (id: string, over: Partial<PublicReport> = {}): PublicReport => ({
   id, category: 'OBSTRUCTION', note: '', observedAt: ago(3 * HOUR), lastConfirmedAt: null,
-  expiresAt: null, clearedAt: null, position: { lon: 18.4, lat: -34 }, displayName: 'Bongi', unverified: false, ...over
+  expiresAt: null, clearedAt: null, position: { lon: 18.4, lat: -34 }, displayName: 'Bongi', unverified: false,
+  stillThereVotes: 0, goneVotes: 0, votesNeeded: 2, ...over
 });
 const held = (id: string, over: Partial<MyReport> = {}): MyReport => ({
   id, routeId: 'r1', category: 'FIRE', note: 'smoke on the ridge', observedAt: ago(HOUR), lastConfirmedAt: null,
-  expiresAt: null, clearedAt: null, position: null, hikeId: 'h1', held: true, unverified: false, ...over
+  expiresAt: null, clearedAt: null, position: null, hikeId: 'h1', held: true, unverified: false,
+  stillThereVotes: 0, goneVotes: 0, votesNeeded: 2, ...over
 });
 const queued = (id: string, over: Partial<ReportItem> = {}): ReportItem => ({
   id, owner: 'u1', createdAt: ago(0), kind: 'report',
@@ -122,14 +124,25 @@ describe('RouteReports', () => {
     await screen.findByText('Seen 3 hours ago · last confirmed 1 hour ago');
   });
 
-  it('unverified safety shows the calm line; a verified one does not', async () => {
+  it('an unverified fire, closure or safety report says how many hikers have confirmed it', async () => {
     h.load.mockResolvedValue(view({ active: [
-      pub('s1', { category: 'SAFETY', unverified: true }),
-      pub('s2', { category: 'SAFETY', unverified: false })
+      pub('s1', { category: 'FIRE', unverified: true, stillThereVotes: 1, votesNeeded: 3 }),
+      pub('s2', { category: 'SAFETY', unverified: false, stillThereVotes: 3, votesNeeded: 3 })
     ] }));
     render(RouteReports, { routeId: 'r1' });
     await screen.findAllByText('Safety incident');
-    expect(screen.getAllByText('Not yet confirmed by anyone else')).toHaveLength(1);
+    expect(screen.getAllByText(/Not yet confirmed/)).toHaveLength(1);
+    expect(screen.getByText('Not yet confirmed: 1 of 3 hikers say it’s there')).toBeTruthy();
+  });
+
+  it('says how many hikers say it’s cleared, until enough do', async () => {
+    h.load.mockResolvedValue(view({ active: [
+      pub('f', { category: 'FIRE', goneVotes: 2, votesNeeded: 3 }),
+      pub('o', { category: 'OBSTRUCTION', goneVotes: 0, votesNeeded: 2 })
+    ] }));
+    render(RouteReports, { routeId: 'r1' });
+    expect(await screen.findByText('2 of 3 hikers say it’s cleared')).toBeTruthy();
+    expect(screen.getAllByText(/say it’s cleared/)).toHaveLength(1);
   });
 
   it('others’ reports offer three answers that call answerReport', async () => {

@@ -798,6 +798,11 @@
               "null"
             ]
           },
+          "goneVotes" : {
+            "description" : "Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.",
+            "format" : "int32",
+            "type" : "integer"
+          },
           "held" : {
             "type" : "boolean"
           },
@@ -839,14 +844,25 @@
           "routeId" : {
             "type" : "string"
           },
+          "stillThereVotes" : {
+            "description" : "Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.",
+            "format" : "int32",
+            "type" : "integer"
+          },
           "unverified" : {
             "type" : "boolean"
+          },
+          "votesNeeded" : {
+            "description" : "Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.",
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "required" : [
           "category",
           "clearedAt",
           "expiresAt",
+          "goneVotes",
           "held",
           "hikeId",
           "id",
@@ -855,7 +871,9 @@
           "observedAt",
           "position",
           "routeId",
-          "unverified"
+          "stillThereVotes",
+          "unverified",
+          "votesNeeded"
         ],
         "type" : "object"
       },
@@ -996,6 +1014,11 @@
               "null"
             ]
           },
+          "goneVotes" : {
+            "description" : "Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.",
+            "format" : "int32",
+            "type" : "integer"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -1024,8 +1047,18 @@
               }
             ]
           },
+          "stillThereVotes" : {
+            "description" : "Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.",
+            "format" : "int32",
+            "type" : "integer"
+          },
           "unverified" : {
             "type" : "boolean"
+          },
+          "votesNeeded" : {
+            "description" : "Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.",
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "required" : [
@@ -1033,12 +1066,15 @@
           "clearedAt",
           "displayName",
           "expiresAt",
+          "goneVotes",
           "id",
           "lastConfirmedAt",
           "note",
           "observedAt",
           "position",
-          "unverified"
+          "stillThereVotes",
+          "unverified",
+          "votesNeeded"
         ],
         "type" : "object"
       },
@@ -1891,6 +1927,30 @@
         },
         "tags" : [
           "admin-content-report-controller"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/{id}/clear" : {
+      "post" : {
+        "operationId" : "clear",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "admin-report-controller"
         ]
       }
     },

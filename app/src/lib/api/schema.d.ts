@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reports/{id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/email-verification/confirm": {
         parameters: {
             query?: never;
@@ -890,6 +906,11 @@ export interface components {
             clearedAt: string | null;
             /** Format: date-time */
             expiresAt: string | null;
+            /**
+             * Format: int32
+             * @description Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.
+             */
+            goneVotes: number;
             held: boolean;
             /** Format: uuid */
             hikeId: string | null;
@@ -902,7 +923,17 @@ export interface components {
             observedAt: string;
             position: components["schemas"]["Position"] | null;
             routeId: string;
+            /**
+             * Format: int32
+             * @description Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.
+             */
+            stillThereVotes: number;
             unverified: boolean;
+            /**
+             * Format: int32
+             * @description Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.
+             */
+            votesNeeded: number;
         };
         Oidc: {
             displayName?: string;
@@ -941,6 +972,11 @@ export interface components {
             displayName: string;
             /** Format: date-time */
             expiresAt: string | null;
+            /**
+             * Format: int32
+             * @description Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.
+             */
+            goneVotes: number;
             /** Format: uuid */
             id: string;
             /** Format: date-time */
@@ -949,7 +985,17 @@ export interface components {
             /** Format: date-time */
             observedAt: string;
             position: components["schemas"]["Position"] | null;
+            /**
+             * Format: int32
+             * @description Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.
+             */
+            stillThereVotes: number;
             unverified: boolean;
+            /**
+             * Format: int32
+             * @description Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.
+             */
+            votesNeeded: number;
         };
         PublicReview: {
             dateRecorded: boolean;
@@ -1207,6 +1253,26 @@ export interface operations {
         };
     };
     unhide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    clear: {
         parameters: {
             query?: never;
             header?: never;

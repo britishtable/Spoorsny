@@ -30,6 +30,8 @@ public class ReportService {
      * when the server received it, even if the hike is never finished.
      */
     static final Duration HOLD_FALLBACK = Duration.ofHours(12);
+    /** How long a GONE answer on a fire, closure or safety report keeps counting. */
+    static final Duration VOTE_WINDOW = Duration.ofHours(48);
     static final double MIN_LON = 17.0, MAX_LON = 24.5, MIN_LAT = -35.0, MAX_LAT = -30.0;
 
     private final ReportRepository reports;
@@ -105,11 +107,8 @@ public class ReportService {
         if (answer == Answer.STILL_THERE) {
             jdbc.update("update report set last_confirmed_at = ? where id = ?", at, id);
         } else if (answer == Answer.GONE) {
-            Integer others = jdbc.queryForObject("select count(*) from report_confirmation where report_id = ?"
-                    + " and answer = 'GONE' and user_id <> ?", Integer.class, id, author);
-            Integer authorGone = jdbc.queryForObject("select count(*) from report_confirmation where report_id = ?"
-                    + " and answer = 'GONE' and user_id = ?", Integer.class, id, author);
-            if ((others != null && others >= 2) || (authorGone != null && authorGone > 0)) {
+            // The author can take their own report back; anyone else needs company (see votes).
+            if (userId.equals(author) || votes(r, Answer.GONE, now) >= r.getCategory().votesNeeded()) {
                 jdbc.update("update report set cleared_at = ? where id = ?", at, id);
             }
         }
@@ -126,9 +125,20 @@ public class ReportService {
     @Transactional(readOnly = true)
     public MyReport view(Report r, Instant now) {
         Instant expiresAt = expiresAt(r);
+        int stillThere = votes(r, Answer.STILL_THERE, now);
         return new MyReport(r.getId(), r.getRouteId(), r.getCategory(), r.getNote(), r.getObservedAt(),
                 positionOf(r.getId()), r.getHikeId(), isHeld(r, now), r.getLastConfirmedAt(), expiresAt,
-                r.getClearedAt(), isUnverified(r));
+                r.getClearedAt(), r.getCategory().safetyKind() && stillThere < r.getCategory().votesNeeded(),
+                stillThere, votes(r, Answer.GONE, now), r.getCategory().votesNeeded());
+    }
+
+    /** An admin's clear: no votes needed. 404 when there is no such report. */
+    @Transactional
+    public void clearByAdmin(UUID id) {
+        if (jdbc.update("update report set cleared_at = coalesce(cleared_at, ?) where id = ?",
+                java.sql.Timestamp.from(clock.instant()), id) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such report");
+        }
     }
 
     /** The one definition of active: not cleared, and either no expiry or one still ahead. */
@@ -160,15 +170,21 @@ public class ReportService {
         return r.getCategory().lifetime().map(from::plus).orElse(null);
     }
 
-    /** A safety report stays unverified until a non-author has answered STILL_THERE. */
-    private boolean isUnverified(Report r) {
-        if (r.getCategory() != ReportCategory.SAFETY) {
-            return false;
-        }
-        Integer n = jdbc.queryForObject(
-                "select count(*) from report_confirmation where report_id = ? and answer = 'STILL_THERE' and user_id <> ?",
-                Integer.class, r.getId(), r.getUserId());
-        return n == null || n == 0;
+    /**
+     * The answers that count (M2): one per person, from verified, undeleted accounts other than the author, so
+     * a pair of throwaway accounts can neither clear a fire nor vouch for a made-up one. For a safety kind a GONE
+     * counts for {@link #VOTE_WINDOW}: a fire said to be out two days ago may have flared again since.
+     * (Answers carry no position, so nearness to the spot cannot be asked for yet.)
+     */
+    private int votes(Report r, Answer answer, Instant now) {
+        boolean windowed = answer == Answer.GONE && r.getCategory().safetyKind();
+        Integer n = jdbc.queryForObject("select count(*) from report_confirmation c join app_user u on u.id = c.user_id"
+                        + " where c.report_id = ? and c.answer = ? and c.user_id <> ? and u.deleted_at is null and "
+                        + Verification.sql("u") + (windowed ? " and c.answered_at > ?" : ""),
+                Integer.class, windowed
+                        ? new Object[] {r.getId(), answer.name(), r.getUserId(), java.sql.Timestamp.from(now.minus(VOTE_WINDOW))}
+                        : new Object[] {r.getId(), answer.name(), r.getUserId()});
+        return n == null ? 0 : n;
     }
 
     private Position positionOf(UUID id) {
