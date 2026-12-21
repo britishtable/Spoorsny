@@ -199,7 +199,7 @@ class RouteReportsApiTest {
         UUID id = UUID.randomUUID();
         ObjectNode n = json.createObjectNode();
         n.put("routeId", "r");
-        n.put("category", "FIRE");
+        n.put("category", "CLOSURE");
         n.put("observedAt", clock.instant().truncatedTo(ChronoUnit.MILLIS).toString());
         n.putObject("position").put("lon", 18.4).put("lat", -33.95);
         mvc.perform(put("/api/v1/reports/" + id).header("Authorization", "Bearer " + a)
@@ -216,6 +216,35 @@ class RouteReportsApiTest {
         assertEquals(0, list().get("active").size());
         clock.advance(3);
         assertEquals(id.toString(), list().get("active").get(0).get("id").asText());
+    }
+
+    @Test
+    void aFireWithoutAHikeShowsAtOnceButWithoutItsReportersNameForTwoHours() throws Exception {
+        String a = register("Alice Hiker");
+        String b = register("Bob");
+        UUID id = UUID.randomUUID();
+        ObjectNode n = json.createObjectNode();
+        n.put("routeId", "r");
+        n.put("category", "FIRE");
+        n.put("observedAt", clock.instant().truncatedTo(ChronoUnit.MILLIS).toString());
+        n.putObject("position").put("lon", 18.4).put("lat", -33.95);
+        mvc.perform(put("/api/v1/reports/" + id).header("Authorization", "Bearer " + a)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(n))).andExpect(status().isOk());
+
+        String raw = rawList("r");
+        assertTrue(raw.contains(id.toString()));
+        assertFalse(raw.contains("Alice Hiker"));
+        assertEquals(ReportService.ANONYMOUS, list().get("active").get(0).get("displayName").asText());
+        assertFalse(mine(a, "r").get(0).get("held").asBoolean());
+        String answered = mvc.perform(put("/api/v1/reports/" + id + "/confirmation").header("Authorization", "Bearer " + b)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"STILL_THERE\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertFalse(answered.contains("Alice Hiker"));
+
+        clock.advance(2 * 3600 - 2);
+        assertEquals(ReportService.ANONYMOUS, list().get("active").get(0).get("displayName").asText());
+        clock.advance(3);
+        assertEquals("Alice Hiker", list().get("active").get(0).get("displayName").asText());
     }
 
     @Test

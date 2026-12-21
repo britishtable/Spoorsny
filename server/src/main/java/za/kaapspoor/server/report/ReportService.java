@@ -32,6 +32,9 @@ public class ReportService {
     static final Duration HOLD_FALLBACK = Duration.ofHours(12);
     /** A report filed without a hike is the author's alone for this long. */
     static final Duration NO_HIKE_HOLD = Duration.ofHours(2);
+
+    /** The name a fire without a hike carries until {@link #NO_HIKE_HOLD} has passed. */
+    public static final String ANONYMOUS = "A hiker";
     /** How long a GONE answer on a fire, closure or safety report keeps counting. */
     static final Duration VOTE_WINDOW = Duration.ofHours(48);
     static final double MIN_LON = 17.0, MAX_LON = 24.5, MIN_LAT = -35.0, MAX_LAT = -30.0;
@@ -149,6 +152,16 @@ public class ReportService {
         return v.clearedAt() == null && (v.expiresAt() == null || v.expiresAt().isAfter(now));
     }
 
+    /**
+     * A fire filed without a hike is shown at once, so others can get away from it, but under {@link #ANONYMOUS}
+     * rather than its reporter's name until {@link #NO_HIKE_HOLD} has passed: the public sees there is a fire,
+     * not who is standing next to it.
+     */
+    static boolean isAnonymous(Report r, Instant now) {
+        return r.getHikeId() == null && r.getCategory() == ReportCategory.FIRE
+                && r.getReceivedAt().plus(NO_HIKE_HOLD).isAfter(now);
+    }
+
     boolean isHeld(Report r, Instant now) {
         // An unverified account's report waits for the address to be proven (a deleted author's stays as it was).
         Boolean authorVerified = jdbc.queryForObject("select " + Verification.sql("u") + " or u.deleted_at is not null"
@@ -158,8 +171,9 @@ public class ReportService {
         }
         if (r.getHikeId() == null) {
             // L5: without a hike there is no finish to wait for, but publishing at once would show where the
-            // author is right now, by name. Every kind waits, fire included: nothing here is treated as urgent.
-            return r.getReceivedAt().plus(NO_HIKE_HOLD).isAfter(now);
+            // author is right now, by name. Every kind waits except fire, which shows at once without a name
+            // (see isAnonymous).
+            return r.getCategory() != ReportCategory.FIRE && r.getReceivedAt().plus(NO_HIKE_HOLD).isAfter(now);
         }
         Instant from = r.getObservedAt().isAfter(r.getReceivedAt()) ? r.getObservedAt() : r.getReceivedAt();
         if (!from.plus(HOLD_FALLBACK).isAfter(now)) {

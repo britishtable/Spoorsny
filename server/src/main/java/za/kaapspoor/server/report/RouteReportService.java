@@ -59,7 +59,8 @@ public class RouteReportService {
             if (v.held()) {
                 continue;
             }
-            PublicReport p = toPublic(v, names.computeIfAbsent(r.getUserId(), this::displayName));
+            PublicReport p = toPublic(v, ReportService.isAnonymous(r, now) ? ReportService.ANONYMOUS
+                    : names.computeIfAbsent(r.getUserId(), this::displayName));
             if (ReportService.isActive(v, now)) {
                 active.add(p);
             } else {
@@ -85,7 +86,9 @@ public class RouteReportService {
     @Transactional
     public PublicReport confirm(UUID userId, UUID id, ReportDtos.Answer answer) {
         MyReport v = reportService.confirm(userId, id, answer);
-        return toPublic(v, displayName(reports.findById(id).orElseThrow().getUserId()));
+        Report r = reports.findById(id).orElseThrow();
+        return toPublic(v, ReportService.isAnonymous(r, clock.instant()) ? ReportService.ANONYMOUS
+                : displayName(r.getUserId()));
     }
 
     /**
