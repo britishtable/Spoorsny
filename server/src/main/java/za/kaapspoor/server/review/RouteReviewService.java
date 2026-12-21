@@ -7,9 +7,11 @@ import java.time.ZoneId;
 import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.UUID;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -56,10 +58,10 @@ public class RouteReviewService {
         this.clock = clock;
     }
 
-    private record Row(UUID hikeId, PublicReview review, Instant updatedAt) {}
+    private record Row(UUID hikeId, UUID userId, PublicReview review, Instant updatedAt) {}
 
     @Transactional(readOnly = true)
-    public RouteReviews reviews(String routeId) {
+    public RouteReviews reviews(String routeId, UUID viewerOrNull) {
         List<Boolean> graded = jdbc.queryForList("select graded from route where id = ?", Boolean.class, routeId);
         if (graded.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such route");
@@ -92,12 +94,17 @@ public class RouteReviewService {
                     navigation == null ? null : Navigation.valueOf(navigation),
                     water == null ? null : Water.valueOf(water),
                     rs.getString("review_note"));
-            return new Row(rs.getObject("id", UUID.class), review, rs.getTimestamp("client_updated_at").toInstant());
+            return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), review, rs.getTimestamp("client_updated_at").toInstant());
         }, routeId).stream()
                 // Decided on each person's latest review: a fresh edit hides them until tomorrow
                 // rather than falling back to an older review.
                 .filter(r -> r.updatedAt().isBefore(startOfToday))
                 .filter(r -> hasContent(r.review())).toList();
+
+        // Only the list is filtered: the summary and the people count are anonymous totals and stay as they are.
+        Set<UUID> blocked = viewerOrNull == null ? Set.of() : new HashSet<>(jdbc.queryForList(
+                "select blocked from user_block where blocker = ? union select blocker from user_block where blocked = ?",
+                UUID.class, viewerOrNull, viewerOrNull));
 
         List<PublicReview> all = rows.stream().map(Row::review).toList();
         ReviewSummary summary = new ReviewSummary(
@@ -115,6 +122,7 @@ public class RouteReviewService {
                 .thenComparing(r -> r.review().displayName(), String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(Row::hikeId);
         List<PublicReview> listed = rows.stream()
+                .filter(r -> !blocked.contains(r.userId()))
                 .sorted(order)
                 .limit(MAX_REVIEWS)
                 .map(Row::review)

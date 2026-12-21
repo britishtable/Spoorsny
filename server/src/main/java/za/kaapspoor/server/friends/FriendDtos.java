@@ -31,6 +31,11 @@ public final class FriendDtos {
             @Schema(requiredMode = REQUIRED) List<FriendRequest> incoming,
             @Schema(requiredMode = REQUIRED) List<FriendRequest> outgoing) {}
 
+    public record BlockedPerson(
+            @Schema(requiredMode = REQUIRED) UUID id,
+            @Schema(requiredMode = REQUIRED) String displayName,
+            @Schema(requiredMode = REQUIRED) String initials) {}
+
     public record SendRequest(@Schema(requiredMode = REQUIRED) UUID userId) {}
 
     public record Invite(

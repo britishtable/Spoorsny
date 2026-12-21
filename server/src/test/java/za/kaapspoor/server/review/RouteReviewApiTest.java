@@ -372,8 +372,57 @@ class RouteReviewApiTest {
         assertEquals(0, readNow("g").get("people").asInt());
     }
 
+    private JsonNode readAs(String token, String route) throws Exception {
+        Instant saved = clock.instant();
+        clock.set(saved.atZone(SA).toLocalDate().plusDays(1).atStartOfDay(SA).toInstant().plusSeconds(1));
+        try {
+            return json.readTree(mvc.perform(get("/api/v1/routes/" + route + "/reviews")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        } finally {
+            clock.set(saved);
+        }
+    }
+
+    private void blockUser(String blockerToken, String blockedName) throws Exception {
+        UUID id = jdbc.queryForObject("select id from app_user where display_name = ?", UUID.class, blockedName);
+        mvc.perform(put("/api/v1/blocks/" + id).header("Authorization", "Bearer " + blockerToken))
+                .andExpect(status().isNoContent());
+    }
+
     @Test
-    void listIsOrderedByMonthThenNameNeverByWriteTime() throws Exception {
+    void blockedReviewerIsLeftOutForTheBlockerAndTheBlocked() throws Exception {
+        String a = register("A");
+        String b = register("B");
+        String c = register("C");
+        for (String t : new String[] {a, b, c}) {
+            hike(t, "g", "2026-01-01", "PUBLIC", difficulty("EASIER"));
+        }
+        blockUser(a, "B");
+        JsonNode forA = readAs(a, "g");
+        JsonNode forB = readAs(b, "g");
+        JsonNode forC = readAs(c, "g");
+        assertEquals(List.of("A", "C"), names(forA));
+        assertEquals(List.of("B", "C"), names(forB));
+        assertEquals(List.of("A", "B", "C"), names(forC));
+        // The counts are anonymous totals and do not move.
+        assertEquals(3, forA.get("people").asInt());
+        assertEquals(3, forB.get("people").asInt());
+        assertEquals(3, forA.get("summary").get("difficulty").get("answered").asInt());
+    }
+
+    @Test
+    void signedOutStillSeesEveryReview() throws Exception {
+        String a = register("A");
+        String b = register("B");
+        hike(a, "g", "2026-01-01", "PUBLIC", difficulty("EASIER"));
+        hike(b, "g", "2026-01-01", "PUBLIC", difficulty("EASIER"));
+        blockUser(a, "B");
+        assertEquals(List.of("A", "B"), names(read("g")));
+    }
+
+    @Test
+    void listIsOrderedByMonthThenNameNeverByWriteTime()throws Exception {
         // Written in the order Zed, old, mid, Bea, anon, with Zed first so recency would put it last.
         hike(register("Zed"), "g", "2026-05-02", "PUBLIC", difficulty("EASIER"));
         hike(register("mid"), "g", "2026-03-02", "PUBLIC", difficulty("EASIER"));
