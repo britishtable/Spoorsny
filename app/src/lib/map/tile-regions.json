@@ -2,13 +2,13 @@
  "regions": [
   {
    "id": "cape-town",
-   "bytes": 7848882,
-   "version": "b9bac53ebb33de8e",
+   "bytes": 7960976,
+   "version": "14b5072d62743619",
    "files": [
     {
      "name": "trails",
-     "bytes": 3575678,
-     "sha256": "1141c49ba589dc1c08f349c619e79fee088371fb4ea71bd1f717c1889e385f4c"
+     "bytes": 3687772,
+     "sha256": "f0f825ff434e63d8110d4989aa9fb1d46c3b50ceed0cdfe48da8b2d49af4aa8b"
     },
     {
      "name": "contours",
