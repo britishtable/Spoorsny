@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.account.DisplayNames;
 import za.kaapspoor.server.friends.FriendDtos.FriendRequest;
 import za.kaapspoor.server.friends.FriendDtos.FriendsOverview;
 import za.kaapspoor.server.friends.FriendDtos.Person;
@@ -51,23 +53,25 @@ public class FriendService {
                         "select case when user_a = ? then user_b else user_a end from friendship where ? in (user_a, user_b)",
                         UUID.class, me, me).stream()
                 .map(id -> people.person(me, id)).flatMap(Optional::stream)
-                .sorted(java.util.Comparator.comparing(Person::displayName, String.CASE_INSENSITIVE_ORDER)
+                .sorted(Comparator.comparing(Person::displayName, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(Person::id))
                 .toList();
         List<FriendRequest> incoming = requests(me,
                 "select r.id, r.from_user as other, r.created_at from friend_request r"
-                        + " where r.to_user = ? and r.declined_at is null order by r.created_at, r.id");
+                        + " where r.to_user = ? and r.declined_at is null order by r.created_at, r.id", false);
         List<FriendRequest> outgoing = requests(me,
                 "select r.id, r.to_user as other, r.created_at from friend_request r"
-                        + " where r.from_user = ? order by r.created_at, r.id");
+                        + " where r.from_user = ? order by r.created_at, r.id", true);
         return new FriendsOverview(friends, incoming, outgoing);
     }
 
-    private List<FriendRequest> requests(UUID me, String sql) {
+    /** Outgoing requests list everyone not deleted, so a block or a decline never changes what the sender sees. */
+    private List<FriendRequest> requests(UUID me, String sql, boolean outgoing) {
         record Row(UUID id, UUID other, Instant at) {}
         return jdbc.query(sql, (rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getObject("other", UUID.class),
                         rs.getObject("created_at", OffsetDateTime.class).toInstant()), me).stream()
-                .map(r -> people.person(me, r.other()).map(p -> new FriendRequest(r.id(), p, r.at())))
+                .map(r -> (outgoing ? asked(r.other()) : people.person(me, r.other()))
+                        .map(p -> new FriendRequest(r.id(), p, r.at())))
                 .flatMap(Optional::stream)
                 .toList();
     }
@@ -82,6 +86,15 @@ public class FriendService {
         if (users == null || users < 2) {
             throw notFound();
         }
+        Optional<Person> asked = asked(target);
+        if (asked.isEmpty()) {
+            throw notFound();
+        }
+        // A repeat is answered first, before the block, hidden and searchable checks: a person who blocked
+        // or declined me must look the same, and going unsearchable later gives nothing away.
+        if (exists("select exists (select 1 from friend_request where from_user = ? and to_user = ?)", me, target)) {
+            return asked.get();
+        }
         if (relations.blockedEitherWay(me, target) || people.person(me, target).isEmpty()) {
             throw notFound();
         }
@@ -91,10 +104,7 @@ public class FriendService {
         // Even a request I declined counts: from their side it was still waiting.
         boolean theyAskedMe = exists("select exists (select 1 from friend_request where from_user = ? and to_user = ?)",
                 target, me);
-        boolean alreadyAsked = exists("select exists (select 1 from friend_request where from_user = ? and to_user = ?)",
-                me, target);
-        // A repeat is answered before the searchable check, so going unsearchable later gives nothing away.
-        if (!alreadyAsked && !theyAskedMe && !exists("select searchable from app_user where id = ?", target)) {
+        if (!theyAskedMe && !exists("select searchable from app_user where id = ?", target)) {
             throw notFound();
         }
         boolean hiddenSender = exists("select hidden_at is not null from app_user where id = ?", me);
@@ -104,9 +114,6 @@ public class FriendService {
         if (theyAskedMe) {
             relations.befriend(me, target);
             return person(me, target);
-        }
-        if (alreadyAsked) {
-            return sent(person(me, target));
         }
         Instant now = clock.instant();
         Integer waiting = jdbc.queryForObject("select count(*) from friend_request r where r.from_user = ?"
@@ -174,6 +181,18 @@ public class FriendService {
     /** The person as seen after a write; a person who just vanished from view is a 404. */
     private Person person(UUID me, UUID other) {
         return people.person(me, other).orElseThrow(FriendService::notFound);
+    }
+
+    /**
+     * A person I have asked (or am asking), as REQUEST_SENT, if not deleted. Blocks and hiding are ignored and the
+     * mutual-friend count is always 0, because a block changes the real count and the sender must not see it move.
+     */
+    private Optional<Person> asked(UUID other) {
+        return jdbc.query("select id, display_name from app_user where id = ? and deleted_at is null",
+                (rs, i) -> {
+                    String name = rs.getString("display_name");
+                    return new Person(rs.getObject("id", UUID.class), name, DisplayNames.initials(name), 0, Relation.REQUEST_SENT);
+                }, other).stream().findFirst();
     }
 
     private static Person sent(Person p) {

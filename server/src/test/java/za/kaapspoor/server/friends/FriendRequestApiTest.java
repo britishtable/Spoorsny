@@ -382,6 +382,33 @@ class FriendRequestApiTest {
     }
 
     @Test
+    void outgoingSurvivesBlockOrHidingButNotDeletion() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        User c = user("Carol Other");
+        User d = user("Dave Gone");
+        for (User t : new User[] {b, c, d}) {
+            sendOk(a, t, "REQUEST_SENT");
+        }
+        block(b, a);
+        jdbc.update("update app_user set hidden_at = now() where id = ?", c.id());
+        jdbc.update("update app_user set deleted_at = now() where id = ?", d.id());
+        JsonNode out = overview(a).get("outgoing");
+        assertEquals(List.of(b.id().toString(), c.id().toString()), ids(out, true));
+        out.forEach(r -> assertEquals("REQUEST_SENT", r.get("person").get("relation").asText()));
+    }
+
+    @Test
+    void repeatRequestToSomeoneWhoBlockedMeStillSaysSent() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        sendOk(a, b, "REQUEST_SENT");
+        block(b, a);
+        sendOk(a, b, "REQUEST_SENT");
+        assertEquals(1, count("friend_request"));
+    }
+
+    @Test
     void friendsAreListedByName() throws Exception {
         User a = user("Alice Caller");
         User z = user("Zed Last");
