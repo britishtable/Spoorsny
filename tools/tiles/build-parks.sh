@@ -6,6 +6,9 @@
 #
 #   osmium: the candidate areas -> classify_parks.py -> tippecanoe -> tile-join
 #
+# Meant to be run from build-trails.sh: on its own it neither clips the archive to the
+# region's box nor copies it into the app.
+#
 # Usage: build-parks.sh <region-id>   (adds the layers to $WORK/work/trails-<region>.pmtiles)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -21,8 +24,9 @@ OUT="$WORK/work/parks-$REGION"
 mkdir -p "$OUT"
 
 # smart: an area crossing the bbox edge is kept whole, so it still assembles and its size
-# is its real size. clip-archive.sh cuts the finished tiles at the box.
-osmium extract --overwrite -s smart --bbox "$W,$S,$E,$N" "$WORK/downloads/region.osm.pbf" -o "$OUT/region.osm.pbf"
+# is its real size. By default smart completes only multipolygon relations; parks are often
+# type=boundary, so both are named. clip-archive.sh cuts the finished tiles at the box.
+osmium extract --overwrite -s smart -S types=multipolygon,boundary --bbox "$W,$S,$E,$N" "$WORK/downloads/region.osm.pbf" -o "$OUT/region.osm.pbf"
 osmium tags-filter --overwrite "$OUT/region.osm.pbf" \
   nwr/boundary=national_park,protected_area \
   wr/leisure=nature_reserve,garden,park \

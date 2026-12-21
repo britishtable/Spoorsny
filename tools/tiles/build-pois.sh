@@ -22,8 +22,9 @@ OUT="$WORK/work/pois-$REGION"
 mkdir -p "$OUT"
 
 # smart: a park's or suburb's boundary crossing the bbox edge is kept whole, so it still
-# assembles into an area (a plain bbox cut lost Table Mountain National Park).
-osmium extract --overwrite -s smart --bbox "$W,$S,$E,$N" "$WORK/downloads/region.osm.pbf" -o "$OUT/region.osm.pbf"
+# assembles into an area (a plain bbox cut lost Table Mountain National Park). smart completes
+# only multipolygon relations by default, so boundary relations are named too.
+osmium extract --overwrite -s smart -S types=multipolygon,boundary --bbox "$W,$S,$E,$N" "$WORK/downloads/region.osm.pbf" -o "$OUT/region.osm.pbf"
 osmium tags-filter --overwrite "$OUT/region.osm.pbf" \
   nwr/tourism=alpine_hut,wilderness_hut,viewpoint,camp_site,picnic_site,information \
   nwr/amenity=shelter,drinking_water,toilets,parking,cafe,restaurant,bbq \
