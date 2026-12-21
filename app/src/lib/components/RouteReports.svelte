@@ -176,7 +176,7 @@
     {#if loaded?.mineHeld.length || pending.length}
       <div class="yours">
         {#if loaded?.mineHeld.length}
-          <p class="lead">Only you can see these until you finish your hike.</p>
+          <p class="lead">Only you can see these for now. Others see them once your hike is finished, or two hours after you reported.</p>
           <ul class="list">
             {#each loaded.mineHeld as r (r.id)}
               <li style="--pin: {CATEGORY_COLOURS[r.category]}">

@@ -112,6 +112,8 @@ class RouteReportsApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(n)))
                 .andExpect(status().isOk());
+        // As if filed over two hours ago, past the hold on reports without a hike (L5).
+        if (hikeId == null) jdbc.update("update report set received_at = received_at - interval '2 hours 1 second' where id = ?", id);
         return id;
     }
 
@@ -126,6 +128,7 @@ class RouteReportsApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(n)))
                 .andExpect(status().isOk());
+        jdbc.update("update report set received_at = received_at - interval '2 hours 1 second' where id = ?", id);
         return id;
     }
 
@@ -186,6 +189,32 @@ class RouteReportsApiTest {
         assertEquals(0, list().get("active").size());
         assertTrue(mine(eve, "r").get(0).get("held").asBoolean());
         jdbc.update("update app_user set email_verified = true where display_name = 'Eve Hiker'");
+        assertEquals(id.toString(), list().get("active").get(0).get("id").asText());
+    }
+
+    @Test
+    void aReportWithoutAHikeStaysWithItsAuthorForTwoHours() throws Exception {
+        String a = register("Alice Hiker");
+        String b = register("Bob");
+        UUID id = UUID.randomUUID();
+        ObjectNode n = json.createObjectNode();
+        n.put("routeId", "r");
+        n.put("category", "FIRE");
+        n.put("observedAt", clock.instant().truncatedTo(ChronoUnit.MILLIS).toString());
+        n.putObject("position").put("lon", 18.4).put("lat", -33.95);
+        mvc.perform(put("/api/v1/reports/" + id).header("Authorization", "Bearer " + a)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(n))).andExpect(status().isOk());
+
+        String raw = rawList("r");
+        assertFalse(raw.contains(id.toString()));
+        assertFalse(raw.contains("Alice Hiker"));
+        assertTrue(mine(a, "r").get(0).get("held").asBoolean());
+        mvc.perform(put("/api/v1/reports/" + id + "/confirmation").header("Authorization", "Bearer " + b)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"GONE\"}")).andExpect(status().isNotFound());
+
+        clock.advance(2 * 3600 - 2);
+        assertEquals(0, list().get("active").size());
+        clock.advance(3);
         assertEquals(id.toString(), list().get("active").get(0).get("id").asText());
     }
 

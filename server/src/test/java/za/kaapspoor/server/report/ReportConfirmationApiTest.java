@@ -111,6 +111,8 @@ class ReportConfirmationApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(n)))
                 .andExpect(status().isOk());
+        // As if filed over two hours ago, past the hold on reports without a hike (L5).
+        if (hikeId == null) jdbc.update("update report set received_at = received_at - interval '2 hours 1 second' where id = ?", id);
         return id;
     }
 

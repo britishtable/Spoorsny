@@ -30,6 +30,8 @@ public class ReportService {
      * when the server received it, even if the hike is never finished.
      */
     static final Duration HOLD_FALLBACK = Duration.ofHours(12);
+    /** A report filed without a hike is the author's alone for this long. */
+    static final Duration NO_HIKE_HOLD = Duration.ofHours(2);
     /** How long a GONE answer on a fire, closure or safety report keeps counting. */
     static final Duration VOTE_WINDOW = Duration.ofHours(48);
     static final double MIN_LON = 17.0, MAX_LON = 24.5, MIN_LAT = -35.0, MAX_LAT = -30.0;
@@ -119,7 +121,8 @@ public class ReportService {
     /**
      * The one definition of hold/release and expiry. A report is held (author-only) until its hike is
      * finished, or 12 hours after the later of when it was observed and when it was received (so a
-     * back-dated or late-uploaded report is not public on arrival); a report with no hike is not held for that.
+     * back-dated or late-uploaded report is not public on arrival); a report with no hike is held for
+     * {@link #NO_HIKE_HOLD} after it was received.
      * Any report is held while its author's account is unverified.
      */
     @Transactional(readOnly = true)
@@ -154,7 +157,9 @@ public class ReportService {
             return true;
         }
         if (r.getHikeId() == null) {
-            return false;
+            // L5: without a hike there is no finish to wait for, but publishing at once would show where the
+            // author is right now, by name. Every kind waits, fire included: nothing here is treated as urgent.
+            return r.getReceivedAt().plus(NO_HIKE_HOLD).isAfter(now);
         }
         Instant from = r.getObservedAt().isAfter(r.getReceivedAt()) ? r.getObservedAt() : r.getReceivedAt();
         if (!from.plus(HOLD_FALLBACK).isAfter(now)) {

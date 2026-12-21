@@ -139,7 +139,8 @@ class ReportFilingApiTest {
         assertEquals(18.4, r.get("position").get("lon").asDouble(), 1e-6);
         assertEquals(-33.95, r.get("position").get("lat").asDouble(), 1e-6);
         assertTrue(r.get("hikeId").isNull());
-        assertFalse(r.get("held").asBoolean());
+        // Without a hike it is still held for two hours (L5), so nobody learns where someone is right now.
+        assertTrue(r.get("held").asBoolean());
         assertEquals(at.plus(Duration.ofDays(30)), Instant.parse(r.get("expiresAt").asText()));
         assertTrue(r.get("lastConfirmedAt").isNull());
         assertTrue(r.get("clearedAt").isNull());
