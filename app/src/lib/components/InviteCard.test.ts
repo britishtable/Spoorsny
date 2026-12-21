@@ -47,7 +47,7 @@ describe('InviteCard', () => {
 		expect(img.tagName.toLowerCase()).toBe('svg');
 		expect(img.querySelector('path')).not.toBeNull();
 		expect(screen.getByRole('heading', { name: 'Invite a friend' })).toBeTruthy();
-		expect(document.body.textContent).toContain('Anyone who opens this link becomes your friend, so only give it to people you know. It works for 7 days.');
+		expect(document.body.textContent).toContain('Anyone who opens this link can become your friend, so only give it to people you know. It works for 7 days.');
 	});
 
 	it('Reset asks first, then shows a different link', async () => {

@@ -133,7 +133,7 @@
     {@const block = confirming.kind === 'block'}
     <div class="confirm" role="group" aria-label="{block ? 'Block' : 'Remove'} {p.displayName}">
       <p>{block
-        ? `Block ${p.displayName}? You'll stop being friends, and neither of you will see the other on Spoorsny. They won't be told.`
+        ? `Block ${p.displayName}? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. They won't be told.`
         : `Remove ${p.displayName} from your friends? They won't be told.`}</p>
       <div class="pair">
         <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (confirming = null)}>Cancel</button>

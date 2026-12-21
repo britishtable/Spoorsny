@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** The person's invite link and QR code: whoever opens it becomes their friend. */
+  /** The person's invite link and QR code: whoever opens it and agrees becomes their friend. */
   import { onMount } from 'svelte';
   import qrcode from 'qrcode-generator';
   import { session } from '$lib/account/session';
@@ -113,7 +113,7 @@
 <section aria-labelledby="invite-title">
   <h2 class="ks-group-title" id="invite-title">Invite a friend</h2>
   <div class="ks-group card">
-    <p class="words">Anyone who opens this link becomes your friend, so only give it to people you know. It works for 7 days.</p>
+    <p class="words">Anyone who opens this link can become your friend, so only give it to people you know. It works for 7 days.</p>
     {#if svg}
       <div class="qr">
         <svg role="img" aria-label="QR code for your invite link" viewBox="0 0 {svg.size} {svg.size}" width={SIZE} height={SIZE} shape-rendering="crispEdges">
