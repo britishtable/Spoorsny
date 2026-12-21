@@ -1,0 +1,437 @@
+package za.kaapspoor.server.moderation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import za.kaapspoor.server.MutableClock;
+import za.kaapspoor.server.TestClockConfig;
+import za.kaapspoor.server.TestData;
+import za.kaapspoor.server.TestcontainersConfig;
+import za.kaapspoor.server.mail.RecordingMailerConfig;
+import za.kaapspoor.server.mail.RecordingMailerConfig.RecordingMailer;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class})
+@ActiveProfiles("test")
+class ContentReportApiTest {
+
+    private static final String NOT_FOUND = "We couldn't find that.";
+    private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired MutableClock clock;
+    @Autowired RecordingMailer mailer;
+
+    private final AtomicInteger counter = new AtomicInteger();
+
+    @BeforeEach
+    void clean() {
+        clock.reset();
+        mailer.sent.clear();
+        mailer.failing = false;
+        TestData.wipe(jdbc);
+        jdbc.update("delete from route where id = 'g'");
+        jdbc.update("insert into route (id, title, area, graded, updated_at)"
+                + " values ('g', 'Graded', '{Cape Town}', true, now())");
+    }
+
+    private record User(UUID id, String email, String token) {}
+
+    private User user(String name) throws Exception {
+        String email = "u" + counter.incrementAndGet() + "@example.com";
+        String body = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(
+                                Map.of("email", email, "password", "correct-horse", "displayName", name))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        UUID id = jdbc.queryForObject("select id from app_user where email = ?", UUID.class, email);
+        jdbc.update("update app_user set searchable = true where id = ?", id);
+        return new User(id, email, json.readTree(body).get("accessToken").asText());
+    }
+
+    private User admin() throws Exception {
+        User u = user("Admin");
+        jdbc.update("update app_user set role = 'ADMIN' where id = ?", u.id());
+        String body = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("email", u.email(), "password", "correct-horse"))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return new User(u.id(), u.email(), json.readTree(body).get("accessToken").asText());
+    }
+
+    private static String auth(User u) {
+        return "Bearer " + u.token();
+    }
+
+    /** A public hike with a review note, written now. Returns the hike id. */
+    private UUID review(User owner, String note) throws Exception {
+        UUID id = UUID.randomUUID();
+        ObjectNode n = json.createObjectNode();
+        n.put("routeId", "g");
+        n.put("date", "2026-01-01");
+        n.put("notes", "n");
+        n.put("visibility", "PUBLIC");
+        n.put("notesVisibility", "PRIVATE");
+        n.putNull("plan");
+        n.putNull("startedAt");
+        n.putNull("finishedAt");
+        n.put("updatedAt", clock.instant().toString());
+        n.put("deleted", false);
+        n.set("review", json.createObjectNode().put("note", note));
+        mvc.perform(put("/api/v1/hikes/" + id).header("Authorization", auth(owner))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(n)))
+                .andExpect(status().isOk());
+        clock.advance(1);
+        return id;
+    }
+
+    private UUID plainHike(User owner) throws Exception {
+        UUID id = UUID.randomUUID();
+        ObjectNode n = json.createObjectNode();
+        n.put("routeId", "g");
+        n.put("date", "2026-01-01");
+        n.put("notes", "n");
+        n.put("visibility", "PUBLIC");
+        n.put("notesVisibility", "PRIVATE");
+        n.putNull("plan");
+        n.putNull("startedAt");
+        n.putNull("finishedAt");
+        n.put("updatedAt", clock.instant().toString());
+        n.put("deleted", false);
+        n.putNull("review");
+        mvc.perform(put("/api/v1/hikes/" + id).header("Authorization", auth(owner))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(n)))
+                .andExpect(status().isOk());
+        return id;
+    }
+
+    private ResultActions report(User who, String type, UUID target, String reason, String note) throws Exception {
+        ObjectNode n = json.createObjectNode();
+        n.put("targetType", type);
+        n.put("targetId", target.toString());
+        n.put("reason", reason);
+        if (note != null) n.put("note", note);
+        return mvc.perform(post("/api/v1/content-reports").header("Authorization", auth(who))
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(n)));
+    }
+
+    /** The reviews as seen on the next South African day, so nothing is held back for being fresh. */
+    private JsonNode reviews(User viewerOrNull) throws Exception {
+        Instant saved = clock.instant();
+        clock.set(saved.atZone(SA).toLocalDate().plusDays(1).atStartOfDay(SA).toInstant().plusSeconds(1));
+        try {
+            var req = get("/api/v1/routes/g/reviews");
+            if (viewerOrNull != null) req = req.header("Authorization", auth(viewerOrNull));
+            return json.readTree(mvc.perform(req).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        } finally {
+            clock.set(saved);
+        }
+    }
+
+    private List<String> notes(JsonNode r) {
+        List<String> out = new ArrayList<>();
+        r.get("reviews").forEach(n -> out.add(n.get("note").asText()));
+        return out;
+    }
+
+    private JsonNode adminList(User admin, String query) throws Exception {
+        return json.readTree(mvc.perform(get("/api/v1/admin/content-reports" + query).header("Authorization", auth(admin)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    private String reportIdAbout(UUID target, User reporter) {
+        return jdbc.queryForObject("select id from content_report where target_id = ? and reporter_id = ?",
+                String.class, target, reporter.id());
+    }
+
+    private ResultActions adminPost(User admin, String id, String action) throws Exception {
+        return mvc.perform(post("/api/v1/admin/content-reports/" + id + "/" + action).header("Authorization", auth(admin)));
+    }
+
+    private int count(String table) {
+        return jdbc.queryForObject("select count(*) from " + table, Integer.class);
+    }
+
+    @Test
+    void reportAPersonStoresAndEmails() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        report(a, "USER", b.id(), "ABUSE", "Rude to me on the trail").andExpect(status().isNoContent());
+        assertEquals(1, count("content_report"));
+        assertEquals(1, mailer.sent.size());
+        var mail = mailer.sent.get(0);
+        assertEquals("developer@studenttrove.co.za", mail.to());
+        assertEquals("Spoorsny report: ABUSE (USER)", mail.subject());
+        assertTrue(mail.text().contains("Rude to me on the trail"));
+        assertTrue(mail.text().contains("Bobby") && mail.text().contains(b.id().toString()));
+        assertTrue(mail.text().contains("Annie"));
+        assertFalse(mail.text().contains(a.email()) || mail.text().contains(b.email()));
+        assertEquals(b.id(), jdbc.queryForObject("select target_user_id from content_report", UUID.class));
+    }
+
+    @Test
+    void reportAReviewHidesItFromTheReporterOnly() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User c = user("Cathy");
+        UUID hike = review(b, "Bobby's view");
+        review(c, "Cathy's view");
+        assertEquals(2, reviews(a).get("reviews").size());
+        assertTrue(reviews(null).get("reviews").get(0).has("reviewId"));
+
+        report(a, "HIKE", hike, "SPAM", null).andExpect(status().isNoContent());
+        assertEquals(List.of("Cathy's view"), notes(reviews(a)));
+        assertEquals(2, reviews(a).get("people").asInt());
+        assertEquals(2, reviews(c).get("reviews").size());
+        assertEquals(2, reviews(null).get("reviews").size());
+        assertEquals(b.id(), jdbc.queryForObject("select target_user_id from content_report", UUID.class));
+        assertEquals("Spoorsny report: SPAM (HIKE)", mailer.sent.get(0).subject());
+    }
+
+    @Test
+    void repeatReportIsOneRowAndOneEmail() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        report(a, "USER", b.id(), "ABUSE", "x").andExpect(status().isNoContent());
+        report(a, "USER", b.id(), "SPAM", "y").andExpect(status().isNoContent());
+        assertEquals(1, count("content_report"));
+        assertEquals(1, mailer.sent.size());
+    }
+
+    @Test
+    void ownContentAndMissingTargetsAre404() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        UUID mine = review(a, "mine");
+        report(a, "USER", a.id(), "ABUSE", null).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value(NOT_FOUND));
+        report(a, "HIKE", mine, "ABUSE", null).andExpect(status().isNotFound());
+        report(a, "USER", UUID.randomUUID(), "ABUSE", null).andExpect(status().isNotFound());
+        report(a, "HIKE", UUID.randomUUID(), "ABUSE", null).andExpect(status().isNotFound());
+        jdbc.update("update app_user set deleted_at = now() where id = ?", b.id());
+        report(a, "USER", b.id(), "ABUSE", null).andExpect(status().isNotFound());
+        User c = user("Cathy");
+        UUID gone = review(c, "gone");
+        jdbc.update("update hike set deleted_at = now() where id = ?", gone);
+        report(a, "HIKE", gone, "ABUSE", null).andExpect(status().isNotFound());
+        assertEquals(0, count("content_report"));
+        assertTrue(mailer.sent.isEmpty());
+    }
+
+    @Test
+    void hikeWithoutAReviewIs404() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        report(a, "HIKE", plainHike(b), "ABUSE", null).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void notYetReportableKindsAre400() throws Exception {
+        User a = user("Annie");
+        for (String kind : List.of("VISIT", "PHOTO", "COMMENT")) {
+            report(a, kind, UUID.randomUUID(), "ABUSE", null).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("That can't be reported yet."));
+        }
+    }
+
+    @Test
+    void noteOver1000Is400() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        report(a, "USER", b.id(), "ABUSE", "x".repeat(1001)).andExpect(status().isBadRequest());
+        report(a, "USER", b.id(), "ABUSE", "x".repeat(1000)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void twentyFirstReportInADayIs429() throws Exception {
+        User a = user("Annie");
+        for (int i = 0; i < 20; i++) {
+            report(a, "USER", user("P" + i).id(), "SPAM", null).andExpect(status().isNoContent());
+        }
+        User extra = user("Extra");
+        report(a, "USER", extra.id(), "SPAM", null).andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.detail").value("You've sent a lot of reports today. Try again tomorrow."));
+        // A repeat of an existing report is not new and does not count.
+        report(a, "USER", jdbc.queryForObject("select target_id from content_report limit 1", UUID.class),
+                "SPAM", null).andExpect(status().isNoContent());
+        clock.advance(24 * 3600 + 1);
+        report(a, "USER", extra.id(), "SPAM", null).andExpect(status().isNoContent());
+        assertEquals(21, count("content_report"));
+    }
+
+    @Test
+    void mailFailureKeepsTheReport() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        mailer.failing = true;
+        report(a, "USER", b.id(), "OTHER", null).andExpect(status().isNoContent());
+        assertEquals(1, count("content_report"));
+    }
+
+    @Test
+    void adminEndpointsAre403ForAUser() throws Exception {
+        User a = user("Annie");
+        mvc.perform(get("/api/v1/admin/content-reports").header("Authorization", auth(a)))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.status").value(403));
+        adminPost(a, UUID.randomUUID().toString(), "hide").andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminEndpoints401SignedOut() throws Exception {
+        mvc.perform(get("/api/v1/admin/content-reports")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/admin/content-reports/" + UUID.randomUUID() + "/hide"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void hideAReviewTakesItOffTheRoutePageAndResolvesAllItsReports() throws Exception {
+        User a = user("Annie");
+        User c = user("Cathy");
+        User b = user("Bobby");
+        User admin = admin();
+        UUID hike = review(b, "Bobby's view");
+        review(c, "Cathy's view");
+        report(a, "HIKE", hike, "SPAM", "ad").andExpect(status().isNoContent());
+        clock.advance(1);
+        report(c, "HIKE", hike, "OTHER", null).andExpect(status().isNoContent());
+
+        JsonNode list = adminList(admin, "");
+        assertEquals(2, list.size());
+        JsonNode first = list.get(0);
+        assertEquals("HIKE", first.get("targetType").asText());
+        assertEquals(hike.toString(), first.get("targetId").asText());
+        assertEquals(b.id().toString(), first.get("targetUserId").asText());
+        assertEquals("Bobby", first.get("targetUserName").asText());
+        assertEquals("Bobby's view", first.get("excerpt").asText());
+        assertEquals(2, first.get("reportsOnTarget").asInt());
+        assertEquals("Cathy", first.get("reporterName").asText()); // newest first
+        assertTrue(first.get("resolvedAt").isNull());
+
+        adminPost(admin, reportIdAbout(hike, a), "hide").andExpect(status().isNoContent());
+        assertNotNull(jdbc.queryForObject("select hidden_at from hike where id = ?", Timestamp.class, hike));
+        assertEquals(2, jdbc.queryForObject(
+                "select count(*) from content_report where resolution = 'HIDDEN' and resolved_at is not null", Integer.class));
+        JsonNode pub = reviews(null);
+        assertEquals(List.of("Cathy's view"), notes(pub));
+        assertEquals(1, pub.get("people").asInt());
+        adminPost(admin, reportIdAbout(hike, a), "hide").andExpect(status().isNoContent());
+    }
+
+    @Test
+    void unhideBringsItBack() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User admin = admin();
+        UUID hike = review(b, "Bobby's view");
+        report(a, "HIKE", hike, "SPAM", null).andExpect(status().isNoContent());
+        String id = reportIdAbout(hike, a);
+        adminPost(admin, id, "hide").andExpect(status().isNoContent());
+        assertEquals(0, reviews(null).get("reviews").size());
+        adminPost(admin, id, "unhide").andExpect(status().isNoContent());
+        assertNull(jdbc.queryForObject("select hidden_at from hike where id = ?", Timestamp.class, hike));
+        assertEquals(List.of("Bobby's view"), notes(reviews(null)));
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from content_report where resolution = 'HIDDEN'", Integer.class));
+        adminPost(admin, UUID.randomUUID().toString(), "unhide").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void hideAPersonRemovesThemFromSearchInvitesRequestsAndReviews() throws Exception {
+        User a = user("Annie");
+        User h = user("Hidden Harry");
+        User other = user("Other Olive");
+        User admin = admin();
+        review(h, "Harry's view");
+        review(other, "Olive's view");
+        String invite = json.readTree(mvc.perform(post("/api/v1/friends/invites").header("Authorization", auth(h)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asText();
+        report(a, "USER", h.id(), "ABUSE", null).andExpect(status().isNoContent());
+        // A report about a person changes nothing for the reporter.
+        assertEquals(2, reviews(a).get("reviews").size());
+
+        adminPost(admin, reportIdAbout(h.id(), a), "hide").andExpect(status().isNoContent());
+        assertNotNull(jdbc.queryForObject("select hidden_at from app_user where id = ?", Timestamp.class, h.id()));
+
+        JsonNode found = json.readTree(mvc.perform(get("/api/v1/people/search").param("q", "Hidden")
+                        .header("Authorization", auth(other))).andExpect(status().isOk()).andReturn()
+                .getResponse().getContentAsString());
+        assertEquals(0, found.size());
+        mvc.perform(post("/api/v1/friends/invites/redeem").header("Authorization", auth(other))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("token", invite))))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/friends/requests").header("Authorization", auth(h))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("userId", other.id()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.relation").value("REQUEST_SENT"));
+        assertEquals(0, count("friend_request"));
+        JsonNode pub = reviews(null);
+        assertEquals(List.of("Olive's view"), notes(pub));
+        assertEquals(1, pub.get("people").asInt());
+    }
+
+    @Test
+    void dismissResolvesOnlyThatReport() throws Exception {
+        User a = user("Annie");
+        User c = user("Cathy");
+        User b = user("Bobby");
+        User admin = admin();
+        report(a, "USER", b.id(), "SPAM", null).andExpect(status().isNoContent());
+        report(c, "USER", b.id(), "SPAM", null).andExpect(status().isNoContent());
+        adminPost(admin, reportIdAbout(b.id(), a), "dismiss").andExpect(status().isNoContent());
+        adminPost(admin, reportIdAbout(b.id(), a), "dismiss").andExpect(status().isNoContent());
+        assertEquals("DISMISSED", jdbc.queryForObject(
+                "select resolution from content_report where reporter_id = ?", String.class, a.id()));
+        assertNull(jdbc.queryForObject("select resolution from content_report where reporter_id = ?", String.class, c.id()));
+        assertNull(jdbc.queryForObject("select hidden_at from app_user where id = ?", Timestamp.class, b.id()));
+        adminPost(admin, UUID.randomUUID().toString(), "dismiss").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void openFilterShowsOnlyUnresolved() throws Exception {
+        User a = user("Annie");
+        User c = user("Cathy");
+        User b = user("Bobby");
+        User admin = admin();
+        report(a, "USER", b.id(), "SPAM", null).andExpect(status().isNoContent());
+        report(c, "USER", b.id(), "SPAM", null).andExpect(status().isNoContent());
+        adminPost(admin, reportIdAbout(b.id(), a), "dismiss").andExpect(status().isNoContent());
+        assertEquals(1, adminList(admin, "?open=true").size());
+        assertEquals("Cathy", adminList(admin, "?open=true").get(0).get("reporterName").asText());
+        assertEquals(1, adminList(admin, "?open=false").size());
+        assertEquals("DISMISSED", adminList(admin, "?open=false").get(0).get("resolution").asText());
+        assertEquals(2, adminList(admin, "").size());
+        assertEquals("", adminList(admin, "").get(0).get("excerpt").asText());
+    }
+}

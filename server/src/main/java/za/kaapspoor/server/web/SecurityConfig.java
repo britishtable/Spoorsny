@@ -23,6 +23,7 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthen
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -56,8 +57,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/routes/*/reviews").permitAll()
                         // A route's released reports are public; held ones go through /reports/mine.
                         .requestMatchers(HttpMethod.GET, "/api/v1/routes/*/reports").permitAll()
+                        // Reported content is for the admin alone.
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
-                .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint))
+                .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(problemAccessDenied(json)))
                 .oauth2ResourceServer(rs -> rs
                         .authenticationEntryPoint(entryPoint)
                         .bearerTokenResolver(bearerTokenResolver)
@@ -101,6 +105,17 @@ public class SecurityConfig {
             ProblemDetail problem =
                     ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Authentication required");
             problem.setInstance(URI.create(request.getRequestURI()));
+            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+            json.writeValue(response.getOutputStream(), problem);
+        };
+    }
+
+    /** A 403 as ProblemDetail JSON, like every other error. */
+    private static AccessDeniedHandler problemAccessDenied(ObjectMapper json) {
+        return (request, response, denied) -> {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Not allowed");
+            problem.setInstance(URI.create(request.getRequestURI()));
+            response.setStatus(HttpStatus.FORBIDDEN.value());
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
             json.writeValue(response.getOutputStream(), problem);
         };

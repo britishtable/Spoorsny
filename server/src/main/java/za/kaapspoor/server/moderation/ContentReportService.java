@@ -1,0 +1,202 @@
+package za.kaapspoor.server.moderation;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.account.AccountDeletionService;
+import za.kaapspoor.server.mail.Mailer;
+import za.kaapspoor.server.moderation.ModerationDtos.AdminReport;
+import za.kaapspoor.server.moderation.ModerationDtos.ContentReportWrite;
+import za.kaapspoor.server.moderation.ModerationDtos.Reason;
+import za.kaapspoor.server.moderation.ModerationDtos.Resolution;
+import za.kaapspoor.server.moderation.ModerationDtos.TargetType;
+import za.kaapspoor.server.web.BadRequestException;
+
+/**
+ * People report a person or a review; each new report is emailed to the developer and listed for the admin,
+ * who can hide the reported thing. A report changes nothing for anyone else until the admin acts.
+ */
+@Service
+public class ContentReportService {
+
+    static final String NOT_FOUND = "We couldn't find that.";
+    static final String NOT_YET = "That can't be reported yet.";
+    static final String TOO_MANY = "You've sent a lot of reports today. Try again tomorrow.";
+    static final int MAX_PER_DAY = 20;
+    static final int MAX_LISTED = 200;
+
+    private static final Logger log = LoggerFactory.getLogger(ContentReportService.class);
+
+    /** A hike that carries any review answer: the same test the public review query makes. */
+    private static final String REVIEWED = "(h.review_difficulty is not null or h.review_enjoyment is not null"
+            + " or h.review_safety is not null or h.review_navigation is not null"
+            + " or h.review_water is not null or h.review_note is not null)";
+
+    private final JdbcTemplate jdbc;
+    private final Mailer mailer;
+    private final Clock clock;
+    private final String reportTo;
+
+    ContentReportService(JdbcTemplate jdbc, Mailer mailer, Clock clock,
+            @Value("${kaapspoor.moderation.report-to}") String reportTo) {
+        this.jdbc = jdbc;
+        this.mailer = mailer;
+        this.clock = clock;
+        this.reportTo = reportTo;
+    }
+
+    @Transactional
+    public void report(UUID me, ContentReportWrite w) {
+        if (w.targetType() != TargetType.USER && w.targetType() != TargetType.HIKE) {
+            throw new BadRequestException(NOT_YET);
+        }
+        UUID targetUser = switch (w.targetType()) {
+            case USER -> first("select id from app_user where id = ? and deleted_at is null", w.targetId());
+            default -> first("select h.user_id from hike h join app_user u on u.id = h.user_id"
+                    + " where h.id = ? and h.deleted_at is null and u.deleted_at is null and " + REVIEWED, w.targetId());
+        };
+        if (targetUser == null || targetUser.equals(me)) {
+            throw notFound();
+        }
+        // One person's reports are written one at a time, so the daily cap and the repeat check hold.
+        jdbc.queryForList("select id from app_user where id = ? for update", me);
+        boolean repeat = Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from content_report where reporter_id = ? and target_type = ? and target_id = ?)",
+                Boolean.class, me, w.targetType().name(), w.targetId()));
+        if (repeat) {
+            return;
+        }
+        Instant now = clock.instant();
+        Integer recent = jdbc.queryForObject("select count(*) from content_report where reporter_id = ? and created_at > ?",
+                Integer.class, me, at(now.minus(Duration.ofDays(1))));
+        if (recent != null && recent >= MAX_PER_DAY) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, TOO_MANY);
+        }
+        String note = w.note() == null ? "" : w.note();
+        jdbc.update("insert into content_report (id, reporter_id, target_type, target_id, target_user_id, reason, note,"
+                        + " created_at) values (?, ?, ?, ?, ?, ?, ?, ?)",
+                UUID.randomUUID(), me, w.targetType().name(), w.targetId(), targetUser, w.reason().name(), note, at(now));
+        String reporterName = name(me);
+        String subject = "Spoorsny report: " + w.reason() + " (" + w.targetType() + ")";
+        String body = "Reason: " + w.reason() + "\n"
+                + "Target: " + w.targetType() + " " + w.targetId() + "\n"
+                + "Reported person: " + name(targetUser) + " (" + targetUser + ")\n"
+                + "Reported by: " + reporterName + " (" + me + ")\n"
+                + "Note: " + note + "\n"
+                + "Time: " + now + "\n";
+        sendAfterCommit(subject, body);
+    }
+
+    private void sendAfterCommit(String subject, String body) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    mailer.send(reportTo, subject, body);
+                } catch (RuntimeException e) {
+                    log.warn("Could not email a content report; it is kept in the admin list", e);
+                }
+            }
+        });
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminReport> list(Boolean open) {
+        String filter = open == null ? "" : open ? " where r.resolved_at is null" : " where r.resolved_at is not null";
+        return jdbc.query("""
+                select r.id, r.target_type, r.target_id, r.target_user_id, tu.display_name as target_name,
+                  tu.deleted_at as target_deleted, rep.display_name as reporter_name, rep.deleted_at as reporter_deleted,
+                  r.reason, r.note, r.created_at, r.resolved_at, r.resolution,
+                  (select count(*) from content_report x
+                    where x.target_type = r.target_type and x.target_id = r.target_id) as on_target,
+                  h.review_note
+                from content_report r
+                left join app_user tu on tu.id = r.target_user_id
+                left join app_user rep on rep.id = r.reporter_id
+                left join hike h on r.target_type = 'HIKE' and h.id = r.target_id
+                """ + filter + " order by r.created_at desc, r.id limit " + MAX_LISTED, (rs, i) -> {
+            String resolution = rs.getString("resolution");
+            OffsetDateTime resolved = rs.getObject("resolved_at", OffsetDateTime.class);
+            String reporter = rs.getString("reporter_name") == null || rs.getTimestamp("reporter_deleted") != null
+                    ? AccountDeletionService.FORMER_MEMBER : rs.getString("reporter_name");
+            String target = rs.getString("target_name") == null || rs.getTimestamp("target_deleted") != null
+                    ? AccountDeletionService.FORMER_MEMBER : rs.getString("target_name");
+            String excerpt = rs.getString("review_note");
+            return new AdminReport(rs.getObject("id", UUID.class), TargetType.valueOf(rs.getString("target_type")),
+                    rs.getObject("target_id", UUID.class), rs.getObject("target_user_id", UUID.class), target, reporter,
+                    Reason.valueOf(rs.getString("reason")), rs.getString("note"),
+                    rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                    resolved == null ? null : resolved.toInstant(),
+                    resolution == null ? null : Resolution.valueOf(resolution),
+                    rs.getInt("on_target"), excerpt == null ? "" : excerpt);
+        });
+    }
+
+    @Transactional
+    public void hide(UUID reportId) {
+        Target t = target(reportId);
+        jdbc.update("update " + t.table() + " set hidden_at = coalesce(hidden_at, ?) where id = ?",
+                at(clock.instant()), t.id());
+        jdbc.update("update content_report set resolved_at = ?, resolution = 'HIDDEN'"
+                        + " where target_type = ? and target_id = ? and resolved_at is null",
+                at(clock.instant()), t.type(), t.id());
+    }
+
+    @Transactional
+    public void unhide(UUID reportId) {
+        Target t = target(reportId);
+        jdbc.update("update " + t.table() + " set hidden_at = null where id = ?", t.id());
+    }
+
+    @Transactional
+    public void dismiss(UUID reportId) {
+        target(reportId);
+        jdbc.update("update content_report set resolved_at = ?, resolution = 'DISMISSED' where id = ? and resolved_at is null",
+                at(clock.instant()), reportId);
+    }
+
+    private record Target(String type, UUID id) {
+        String table() {
+            return "USER".equals(type) ? "app_user" : "hike";
+        }
+    }
+
+    private Target target(UUID reportId) {
+        List<Target> found = jdbc.query("select target_type, target_id from content_report where id = ?",
+                (rs, i) -> new Target(rs.getString("target_type"), rs.getObject("target_id", UUID.class)), reportId);
+        if (found.isEmpty() || !List.of("USER", "HIKE").contains(found.get(0).type())) {
+            throw notFound();
+        }
+        return found.get(0);
+    }
+
+    private UUID first(String sql, Object... args) {
+        return jdbc.queryForList(sql, UUID.class, args).stream().findFirst().orElse(null);
+    }
+
+    private String name(UUID userId) {
+        return jdbc.queryForObject("select display_name from app_user where id = ?", String.class, userId);
+    }
+
+    private static OffsetDateTime at(Instant t) {
+        return t.atOffset(ZoneOffset.UTC);
+    }
+
+    private static ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, NOT_FOUND);
+    }
+}

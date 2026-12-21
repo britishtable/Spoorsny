@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import za.kaapspoor.server.hike.ReviewAnswers.Difficulty;
 import za.kaapspoor.server.hike.ReviewAnswers.Navigation;
 import za.kaapspoor.server.hike.ReviewAnswers.Safety;
@@ -34,6 +35,8 @@ public final class RouteReviewDtos {
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record PublicReview(
+            @Schema(requiredMode = REQUIRED, description = "The hike's id: what a report of this review names")
+            UUID reviewId,
             @Schema(requiredMode = REQUIRED) String displayName,
             @JsonInclude(JsonInclude.Include.ALWAYS)
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, description = "yyyy-MM") String month,

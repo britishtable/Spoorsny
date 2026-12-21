@@ -39,7 +39,8 @@ public class RouteReviewService {
 
     /** Each person's latest review of the route: their most recent hike by date, ties by update time. */
     private static final String LATEST_PER_PERSON = """
-            select distinct on (h.user_id) h.*, u.display_name, u.deleted_at as user_deleted_at
+            select distinct on (h.user_id) h.*, u.display_name, u.deleted_at as user_deleted_at,
+              u.hidden_at as user_hidden_at
             from hike h join app_user u on u.id = h.user_id
             where h.route_id = ? and h.deleted_at is null
               and (h.review_difficulty is not null or h.review_enjoyment is not null
@@ -58,7 +59,7 @@ public class RouteReviewService {
         this.clock = clock;
     }
 
-    private record Row(UUID hikeId, UUID userId, PublicReview review, Instant updatedAt) {}
+    private record Row(UUID hikeId, UUID userId, PublicReview review, Instant updatedAt, boolean hidden) {}
 
     @Transactional(readOnly = true)
     public RouteReviews reviews(String routeId, UUID viewerOrNull) {
@@ -88,23 +89,31 @@ public class RouteReviewService {
             String safety = rs.getString("review_safety");
             String navigation = rs.getString("review_navigation");
             String water = rs.getString("review_water");
-            PublicReview review = new PublicReview(name, month, dateRecorded, difficulty, enjoymentOrNull,
+            PublicReview review = new PublicReview(rs.getObject("id", UUID.class), name, month, dateRecorded, difficulty, enjoymentOrNull,
                     safety == null ? null : Safety.valueOf(safety),
                     rs.getString("review_safety_note"),
                     navigation == null ? null : Navigation.valueOf(navigation),
                     water == null ? null : Water.valueOf(water),
                     rs.getString("review_note"));
-            return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), review, rs.getTimestamp("client_updated_at").toInstant());
+            return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), review, rs.getTimestamp("client_updated_at").toInstant(),
+                    rs.getTimestamp("hidden_at") != null || rs.getTimestamp("user_hidden_at") != null);
         }, routeId).stream()
                 // Decided on each person's latest review: a fresh edit hides them until tomorrow
                 // rather than falling back to an older review.
                 .filter(r -> r.updatedAt().isBefore(startOfToday))
+                // An admin hide is not a secret: a hidden hike or person leaves the totals too.
+                .filter(r -> !r.hidden())
                 .filter(r -> hasContent(r.review())).toList();
 
         // Only the list is filtered: the summary and the people count are anonymous totals and stay as they are.
         Set<UUID> blocked = viewerOrNull == null ? Set.of() : new HashSet<>(jdbc.queryForList(
                 "select blocked from user_block where blocker = ? union select blocker from user_block where blocked = ?",
                 UUID.class, viewerOrNull, viewerOrNull));
+
+        // What the viewer reported is left out of the list only, as with blocks.
+        Set<UUID> reported = viewerOrNull == null ? Set.of() : new HashSet<>(jdbc.queryForList(
+                "select target_id from content_report where reporter_id = ? and target_type = 'HIKE'",
+                UUID.class, viewerOrNull));
 
         List<PublicReview> all = rows.stream().map(Row::review).toList();
         ReviewSummary summary = new ReviewSummary(
@@ -122,7 +131,7 @@ public class RouteReviewService {
                 .thenComparing(r -> r.review().displayName(), String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(Row::hikeId);
         List<PublicReview> listed = rows.stream()
-                .filter(r -> !blocked.contains(r.userId()))
+                .filter(r -> !blocked.contains(r.userId()) && !reported.contains(r.hikeId()))
                 .sorted(order)
                 .limit(MAX_REVIEWS)
                 .map(Row::review)
