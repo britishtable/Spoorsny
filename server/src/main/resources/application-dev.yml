@@ -1,0 +1,7 @@
+# Local development: run with SPRING_PROFILES_ACTIVE=dev to get Swagger UI at /swagger-ui.html and the
+# OpenAPI document at /v3/api-docs. Production runs with no profile, where both are off.
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

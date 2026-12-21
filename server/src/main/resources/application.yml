@@ -3,6 +3,13 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+# The endpoint map (Swagger UI and /v3/api-docs) is off in production, which runs with no profile:
+# it lists every path, the admin ones too. The dev and test profiles turn it back on.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 management:
   endpoints:
     web:

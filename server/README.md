@@ -1,7 +1,8 @@
 # Spoorsny server
 
-Spring Boot 3.5 / Java 21 API backed by PostgreSQL with PostGIS. It serves `/api/v1/**`, with the
-OpenAPI spec at `/v3/api-docs` and its committed snapshot in `openapi.json`.
+Spring Boot 3.5 / Java 21 API backed by PostgreSQL with PostGIS. It serves `/api/v1/**`. The OpenAPI
+spec's committed snapshot is `openapi.json`; the live spec at `/v3/api-docs` and Swagger UI are served only
+with the `dev` profile (`SPRING_PROFILES_ACTIVE=dev`), never in production.
 
 ## Configuration
 
