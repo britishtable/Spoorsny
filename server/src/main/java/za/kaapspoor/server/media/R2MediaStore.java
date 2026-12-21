@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Optional;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -29,7 +31,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
  * Cloudflare R2 through the S3 API: region {@code auto}, path-style. When the endpoint or keys are
  * unset the bean still starts and every call fails with "media storage is not configured".
  */
-public class R2MediaStore implements MediaStore {
+public class R2MediaStore implements MediaStore, AutoCloseable {
 
     private static final Region REGION = Region.of("auto");
 
@@ -55,12 +57,20 @@ public class R2MediaStore implements MediaStore {
                     .endpointOverride(endpoint)
                     .credentialsProvider(credentials)
                     .serviceConfiguration(pathStyle)
+                    .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+                    .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
                     .httpClientBuilder(UrlConnectionHttpClient.builder())
                     .build();
         } else {
             this.presigner = null;
             this.client = null;
         }
+    }
+
+    @Override
+    public void close() {
+        if (presigner != null) presigner.close();
+        if (client != null) client.close();
     }
 
     private void requireConfigured() {
