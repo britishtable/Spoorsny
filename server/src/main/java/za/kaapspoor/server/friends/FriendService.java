@@ -160,7 +160,9 @@ public class FriendService {
             return;
         }
         relations.lockPair(me, from);
-        if (waitingSender(me, requestId) != null && people.person(me, from).isPresent()) {
+        // A hidden account makes no friends, as its requests go nowhere; the answer is the same.
+        boolean hiddenMe = exists("select hidden_at is not null from app_user where id = ?", me);
+        if (!hiddenMe && waitingSender(me, requestId) != null && people.person(me, from).isPresent()) {
             relations.befriend(me, from);
         }
     }

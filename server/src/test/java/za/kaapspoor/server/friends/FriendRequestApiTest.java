@@ -385,6 +385,18 @@ class FriendRequestApiTest {
     }
 
     @Test
+    void acceptByAHiddenAccountDoesNothing() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        sendOk(a, b, "REQUEST_SENT");
+        String id = requestId(b, "incoming", a);
+        jdbc.update("update app_user set hidden_at = now() where id = ?", b.id());
+        act("POST", b, "/requests/" + id + "/accept").andExpect(status().isNoContent());
+        assertEquals(0, count("friendship"));
+        assertEquals(1, count("friend_request"));
+    }
+
+    @Test
     void acceptFromBlockedSenderDoesNothing() throws Exception {
         User a = user("Alice Caller");
         User b = user("Bob Target");
