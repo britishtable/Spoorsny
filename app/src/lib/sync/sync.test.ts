@@ -120,6 +120,10 @@ function fakeServer() {
 			const next = page.length ? page[page.length - 1].revision : since;
 			return json({ hikes: page, next, hasMore: mine.length > page.length });
 		}
+		// No tracks on this server: the tracks' own tests (tracks/sync.test.ts) cover them.
+		if (p === '/api/v1/tracks' && req.method === 'GET') {
+			return json({ tracks: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
+		}
 		return json({ detail: 'Not found' }, 404);
 	}) as typeof fetch;
 
@@ -410,7 +414,7 @@ describe('sync engine', () => {
 		await replaceAll({ hikes: [local('h1', { notes: 'first' })], routeNotes: [] });
 		const open = server.hold();
 		const run = syncNow();
-		await vi.waitFor(() => expect(get(syncState).status).toBe('syncing'));
+		await vi.waitFor(() => expect(server.held.count).toBe(1)); // the PUT is in flight
 		await updateHike('h1', { notes: 'second' });
 		open();
 		await run;

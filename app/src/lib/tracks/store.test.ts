@@ -144,3 +144,102 @@ describe('the saved tracks', () => {
     expect(mod.trackLine(b)).toBe('Recorded · 923 m');
   });
 });
+
+describe('the saved tracks and the account', () => {
+  const journal = () => import('$lib/journal/store');
+
+  it('works out the moving time: steps of at least 0.3 m/s, gaps of at most 5 minutes', async () => {
+    // climb: 111.2 m a minute in both segments, so every step moves: 120 s + 60 s.
+    const [t] = await mod.addTracks([climb], 'imported');
+    expect(t.movingS).toBe(180);
+    const [none] = await mod.addTracks([flat], 'imported');
+    expect(none.movingS).toBeNull();
+    // A 10-minute gap and a 10-minute stand (1 m in 600 s) do not count; the one minute walking does.
+    const [stops] = await mod.addTracks([{
+      name: 'Stops',
+      segments: [[[19.3, -33.4, null, 0], [19.3, -33.401, null, 60_000], [19.3, -33.402, null, 660_000], [19.3, -33.40201, null, 1_260_000]]],
+      marks: []
+    }], 'imported');
+    expect(stops.movingS).toBe(60);
+  });
+
+  it('starts a new track waiting to sync, and a rename waits again; showing it on the map does not', async () => {
+    const [t] = await mod.addTracks([climb], 'imported');
+    expect(t).toMatchObject({ pending: true, uploaded: false, deleted: false, owner: null });
+    expect(Date.parse(t.updatedAt)).toBeGreaterThan(0);
+    const writes = vi.fn();
+    mod.onTrackWrite(writes);
+    await mod.applyServerTrack(t.id, (c) => c && { ...c, pending: false });
+    await mod.setTrackVisible(t.id, false);
+    expect(get(mod.savedTracks)[0].pending).toBe(false);
+    expect(writes).not.toHaveBeenCalled();
+    await mod.renameTrack(t.id, 'Day one');
+    expect(get(mod.savedTracks)[0]).toMatchObject({ pending: true, name: 'Day one' });
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives a track made while signed in to that account', async () => {
+    (await journal()).viewer.set('u1');
+    const [t] = await mod.addTracks([climb], 'recorded');
+    expect(t.owner).toBe('u1');
+  });
+
+  it('deletes a track that never left the phone outright, and keeps an uploaded one as a tombstone until the server says', async () => {
+    const [a, b] = await mod.addTracks([climb, flat], 'imported');
+    await mod.deleteTrack(a.id);
+    expect(get(mod.trackRecords).map((t) => t.id)).toEqual([b.id]);
+
+    await mod.applyServerTrack(b.id, (c) => c && { ...c, uploaded: true, owner: 'u1', pending: false });
+    (await journal()).viewer.set('u1');
+    await mod.deleteTrack(b.id);
+    expect(get(mod.savedTracks)).toEqual([]);
+    const [gone] = get(mod.trackRecords);
+    expect(gone).toMatchObject({ id: b.id, deleted: true, pending: true, segments: [], marks: [] });
+    // It survives a restart until the server confirms.
+    vi.resetModules();
+    const again = await import('./store');
+    await again.loadTracks();
+    expect(get(again.trackRecords)).toHaveLength(1);
+    expect(get(again.savedTracks)).toEqual([]);
+  });
+
+  it('shows only my tracks and the ones not on any account', async () => {
+    const [mine, other, loose] = await mod.addTracks([climb, flat, { ...flat, name: 'Loose' }], 'imported');
+    await mod.applyServerTrack(mine.id, (c) => c && { ...c, owner: 'u1' });
+    await mod.applyServerTrack(other.id, (c) => c && { ...c, owner: 'u2' });
+    const { viewer } = await journal();
+    viewer.set('u1');
+    expect(get(mod.savedTracks).map((t) => t.id).sort()).toEqual([mine.id, loose.id].sort());
+    viewer.set('u2');
+    expect(get(mod.savedTracks).map((t) => t.id).sort()).toEqual([other.id, loose.id].sort());
+  });
+
+  it('upgrades the tracks saved before accounts without losing one, all waiting for a first sync', async () => {
+    const old = { ...climb, id: 'old-1', source: 'recorded', addedAt: Date.parse('2026-12-01T08:00:00Z'), seq: 0,
+      distanceM: 333.6, ascentM: 110, startedAt: 1_000, endedAt: 260_000, bbox: [19.3, -33.411, 19.31, -33.4], visible: false };
+    const plain = { ...flat, id: 'old-2', source: 'imported', addedAt: Date.parse('2026-12-02T08:00:00Z'), seq: 0,
+      distanceM: 923, ascentM: null, startedAt: null, endedAt: null, bbox: [18.4, -33.9, 18.41, -33.9], visible: true };
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open('spoorsny-tracks', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('tracks', { keyPath: 'id' });
+      req.onsuccess = () => {
+        const tx = req.result.transaction('tracks', 'readwrite');
+        tx.objectStore('tracks').put(old);
+        tx.objectStore('tracks').put(plain);
+        tx.oncomplete = () => { req.result.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+      req.onerror = () => reject(req.error);
+    });
+    await mod.loadTracks();
+    const all = get(mod.trackRecords);
+    expect(all.map((t) => t.id).sort()).toEqual(['old-1', 'old-2']);
+    const a = all.find((t) => t.id === 'old-1')!;
+    expect(a).toMatchObject({
+      segments: climb.segments, marks: climb.marks, visible: false, name: 'Climb',
+      updatedAt: '2026-12-01T08:00:00.000Z', deleted: false, owner: null, pending: true, uploaded: false, movingS: 180
+    });
+    expect(all.find((t) => t.id === 'old-2')).toMatchObject({ segments: flat.segments, pending: true, movingS: null });
+  });
+});
+

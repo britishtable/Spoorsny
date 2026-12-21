@@ -1,6 +1,8 @@
-import { writable, type Readable } from 'svelte/store';
+import { derived, get, writable, type Readable } from 'svelte/store';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { formatDistance, totalAscentM, totalDistanceM, type Point3 } from '$lib/map/profile';
+import { haversineM } from '$lib/map/snap';
+import { now, viewer } from '$lib/journal/store';
 import type { TrackPoint } from '$lib/track/track';
 import type { ParsedTrack, TrackPt } from './gpx';
 import { withMapHeights, type TileReader } from './heights';
@@ -8,7 +10,8 @@ import { withMapHeights, type TileReader } from './heights';
 /**
  * My tracks: the tracks kept on this device, imported from GPX files or saved from a
  * recording. One kind of thing whichever way it came: shown on the map, followed, exported,
- * deleted. Nothing here leaves the device.
+ * deleted. Signed in, they back up to the account (tracks/sync.ts): the record with its figures
+ * and a simplified line, and the full points as a file.
  */
 export interface SavedTrack extends ParsedTrack {
   id: string;
@@ -27,22 +30,72 @@ export interface SavedTrack extends ParsedTrack {
   visible: boolean;
   /** Set when the track came without heights and they were read from the map's terrain. */
   heightsFrom?: 'map';
+  /** Seconds spent walking: see movingSeconds. Null when the track has no times. */
+  movingS: number | null;
+  /** The last local change (or the server's, once synced); last write wins. ISO. */
+  updatedAt: string;
+  /** A tombstone: its points are gone, and it waits for the server to confirm. */
+  deleted: boolean;
+  /** The account it was saved to; null while it has never been on one. */
+  owner: string | null;
+  /** Waiting to sync. */
+  pending: boolean;
+  /** Whether the account holds the file with its points. */
+  uploaded: boolean;
+  /** Came from the account without its points; they download on the next sync. */
+  needsFile?: boolean;
+  /** Why the server refused it. */
+  syncError?: string;
+  /** No upload before this time (ms), after a failed one. */
+  nextTryAt?: number;
+  /** Failed uploads in a row, for the backoff. */
+  attempts?: number;
 }
 
 interface TracksDB extends DBSchema {
   tracks: { key: string; value: SavedTrack };
 }
 
+/**
+ * A track saved before accounts, as v2 wants it: every field kept, waiting for a first sync.
+ * Also read on load, so a record the upgrade did not reach is still whole in memory.
+ */
+function upgraded(t: SavedTrack): SavedTrack {
+  if (typeof t.updatedAt === 'string') return t;
+  let movingS: number | null = null;
+  try { movingS = movingSeconds(t.segments ?? []); } catch { /* a figure, not the track: leave it unknown */ }
+  const at = new Date(Number.isFinite(t.addedAt) ? t.addedAt : Date.now());
+  return { ...t, updatedAt: at.toISOString(), deleted: false, owner: null, pending: true, uploaded: false, movingS };
+}
+
 let dbp: Promise<IDBPDatabase<TracksDB>> | null = null;
 const db = () =>
-  (dbp ??= openDB<TracksDB>('spoorsny-tracks', 1, {
-    upgrade(d) {
-      d.createObjectStore('tracks', { keyPath: 'id' });
+  (dbp ??= openDB<TracksDB>('spoorsny-tracks', 2, {
+    async upgrade(d, oldVersion, _newVersion, tx) {
+      if (oldVersion < 1) d.createObjectStore('tracks', { keyPath: 'id' });
+      if (oldVersion < 2) {
+        // Put back, never delete: each record is rewritten whole with the new fields added.
+        const store = tx.objectStore('tracks');
+        for (const t of await store.getAll()) await store.put(upgraded(t));
+      }
     }
   }));
 
+/** Every record on the device: other accounts' tracks and tombstones too. For sync. */
 const list = writable<SavedTrack[]>([]);
-export const savedTracks: Readable<SavedTrack[]> = { subscribe: list.subscribe };
+export const trackRecords: Readable<SavedTrack[]> = { subscribe: list.subscribe };
+/** The tracks to show: live, and mine or on no account. */
+export const savedTracks: Readable<SavedTrack[]> = derived([list, viewer], ([$l, $v]) =>
+  $l.filter((t) => !t.deleted && (t.owner === null || t.owner === $v))
+);
+
+const listeners = new Set<() => void>();
+/** Called after every change made on this device that should sync. */
+export function onTrackWrite(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => { listeners.delete(fn); };
+}
+const notify = () => { for (const fn of [...listeners]) fn(); };
 const loadedFlag = writable(false);
 /** Whether the device has been read: until then an absent track is not known to be gone. */
 export const tracksLoaded: Readable<boolean> = { subscribe: loadedFlag.subscribe };
@@ -59,12 +112,40 @@ let loading: Promise<void> | null = null;
 /** Reads the saved tracks from the device. Safe to call from every page that shows them. */
 export function loadTracks(): Promise<void> {
   return (loading ??= (async () => {
-    list.set((await (await db()).getAll('tracks')).sort(order));
+    list.set((await (await db()).getAll('tracks')).map(upgraded).sort(order));
     loadedFlag.set(true);
   })());
 }
 
-function measure(t: ParsedTrack): Pick<SavedTrack, 'distanceM' | 'ascentM' | 'startedAt' | 'endedAt' | 'bbox'> {
+const MAX_GAP_MS = 5 * 60_000;
+const MIN_SPEED = 0.3;
+
+/**
+ * Seconds spent walking: the steps between timed points of one segment, at most 5 minutes
+ * apart and at least 0.3 m/s. A stand or a gap in the signal is not walking. Null when the
+ * track has no times.
+ */
+function movingSeconds(segments: TrackPt[][]): number | null {
+  let timed = false;
+  let ms = 0;
+  for (const segment of segments) {
+    for (let i = 0; i < segment.length; i++) {
+      const b = segment[i];
+      if (b[3] !== null) timed = true;
+      if (i === 0) continue;
+      const a = segment[i - 1];
+      if (a[3] === null || b[3] === null) continue;
+      const dt = b[3] - a[3];
+      if (dt <= 0 || dt > MAX_GAP_MS) continue;
+      if (haversineM([a[0], a[1]], [b[0], b[1]]) / (dt / 1000) >= MIN_SPEED) ms += dt;
+    }
+  }
+  return timed ? Math.round(ms / 1000) : null;
+}
+
+export function measure(
+  t: Pick<ParsedTrack, 'segments'>
+): Pick<SavedTrack, 'distanceM' | 'ascentM' | 'startedAt' | 'endedAt' | 'bbox' | 'movingS'> {
   let distanceM = 0;
   let ascentM: number | null = null;
   let startedAt: number | null = null;
@@ -86,37 +167,83 @@ function measure(t: ParsedTrack): Pick<SavedTrack, 'distanceM' | 'ascentM' | 'st
       }
     }
   }
-  return { distanceM, ascentM: ascentM === null ? null : Math.round(ascentM), startedAt, endedAt, bbox };
+  return {
+    distanceM, ascentM: ascentM === null ? null : Math.round(ascentM), startedAt, endedAt, bbox,
+    movingS: movingSeconds(t.segments)
+  };
 }
 
 /** Saves tracks read from one file, or one made from a recording. */
 export async function addTracks(parsed: ParsedTrack[], source: SavedTrack['source']): Promise<SavedTrack[]> {
   await loadTracks();
   const addedAt = Date.now();
-  const saved = parsed.map((t, seq) => ({
+  const updatedAt = now();
+  const owner = get(viewer);
+  const saved = parsed.map((t, seq): SavedTrack & { seq: number } => ({
     ...t,
     id: crypto.randomUUID(),
     source,
     addedAt,
     seq,
     ...measure(t),
-    visible: true
+    visible: true,
+    updatedAt,
+    deleted: false,
+    owner,
+    pending: true,
+    uploaded: false
   }));
   const d = await db();
   const tx = d.transaction('tracks', 'readwrite');
   await Promise.all([...saved.map((t) => tx.store.put(t)), tx.done]);
   list.update((all) => [...all, ...saved].sort(order));
+  notify();
   return saved;
 }
 
-async function change(id: string, patch: Partial<SavedTrack>): Promise<void> {
-  const d = await db();
-  const t = await d.get('tracks', id);
-  if (!t) return;
-  const next = { ...t, ...patch };
-  await d.put('tracks', next);
-  list.update((all) => all.map((x) => (x.id === id ? next : x)));
+/**
+ * Reads a track and writes what `fn` makes of it, in one transaction, so a sync write and a
+ * local edit can never overwrite each other with a stale copy. `fn` returns the new record,
+ * null to remove it, or undefined to leave it as it is.
+ */
+async function mutate(
+  id: string,
+  fn: (current: SavedTrack | undefined) => SavedTrack | null | undefined
+): Promise<SavedTrack | null | undefined> {
+  await loadTracks();
+  const tx = (await db()).transaction('tracks', 'readwrite');
+  const current = await tx.store.get(id);
+  const next = fn(current === undefined ? undefined : upgraded(current));
+  if (next === null) await tx.store.delete(id);
+  else if (next !== undefined) await tx.store.put(next);
+  await tx.done;
+  if (next === null) list.update((all) => all.filter((x) => x.id !== id));
+  else if (next !== undefined) {
+    list.update((all) => (all.some((x) => x.id === id) ? all.map((x) => (x.id === id ? next : x)) : [...all, next].sort(order)));
+  }
+  return next;
 }
+
+/** A change that stays on this device: whether it is drawn, say. */
+async function change(id: string, patch: Partial<SavedTrack>): Promise<void> {
+  await mutate(id, (t) => t && { ...t, ...patch });
+}
+
+/** A change to sync: stamped, waiting, and the viewer's if it was on no account. */
+async function edit(id: string, fn: (t: SavedTrack) => SavedTrack | null | undefined): Promise<void> {
+  const out = await mutate(id, (t) => {
+    if (!t || t.deleted) return undefined;
+    const next = fn(t);
+    if (!next) return next;
+    const stamped: SavedTrack = { ...next, owner: next.owner ?? get(viewer), updatedAt: now(), pending: true };
+    delete stamped.syncError;
+    return stamped;
+  });
+  if (out !== undefined) notify();
+}
+
+/** Writes a sync result as `fn` makes it of the current record: no stamp, no listeners. */
+export const applyServerTrack = mutate;
 
 /**
  * Gives a track that came without heights the map's, so it has a climb and a profile. Does
@@ -125,21 +252,32 @@ async function change(id: string, patch: Partial<SavedTrack>): Promise<void> {
  */
 export async function giveHeights(id: string, read: TileReader): Promise<void> {
   const t = await (await db()).get('tracks', id);
-  if (!t || t.ascentM !== null) return;
+  if (!t || t.ascentM !== null || t.deleted || t.needsFile || t.segments.length === 0) return;
   const filled = await withMapHeights(t, read);
-  if (filled) await change(id, { segments: filled.segments, ...measure(filled), heightsFrom: 'map' });
+  if (!filled) return;
+  // Only onto the points the heights were read for; the file goes up again with them.
+  await edit(id, (c) =>
+    c.ascentM === null && c.segments.length === t.segments.length
+      ? { ...c, segments: filled.segments, ...measure(filled), heightsFrom: 'map', uploaded: false }
+      : undefined);
 }
 
 export async function renameTrack(id: string, name: string): Promise<void> {
   const clean = name.trim();
-  if (clean) await change(id, { name: clean });
+  if (clean) await edit(id, (t) => ({ ...t, name: clean }));
 }
 
 export const setTrackVisible = (id: string, visible: boolean): Promise<void> => change(id, { visible });
 
+/**
+ * A track that never reached an account goes at once. One that did becomes a tombstone, its
+ * points dropped, until the server confirms; only then is the record removed.
+ */
 export async function deleteTrack(id: string): Promise<void> {
-  await (await db()).delete('tracks', id);
-  list.update((all) => all.filter((x) => x.id !== id));
+  await edit(id, (t) =>
+    t.owner === null && !t.uploaded
+      ? null
+      : { ...t, deleted: true, segments: [], marks: [], needsFile: false, uploaded: false });
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -191,4 +329,16 @@ export function trackLine(t: SavedTrack): string {
   if (t.ascentM !== null) parts.push(`${t.ascentM.toLocaleString('en-US')} m up`);
   if (t.startedAt !== null && t.endedAt !== null && t.endedAt > t.startedAt) parts.push(duration(t.endedAt - t.startedAt));
   return parts.join(' · ');
+}
+
+/** Closes the database and forgets what was read, as an app restart would. */
+export async function resetTracksForTests(): Promise<void> {
+  const p = dbp;
+  dbp = null;
+  loading = null;
+  list.set([]);
+  loadedFlag.set(false);
+  if (p) {
+    try { (await p).close(); } catch { /* the open had failed */ }
+  }
 }

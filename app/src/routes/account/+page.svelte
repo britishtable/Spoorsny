@@ -69,11 +69,14 @@
     return relFmt.format(Math.round(hours / 24), 'day');
   }
   const hikesN = (n: number) => `${n} ${n === 1 ? 'hike' : 'hikes'}`;
+  const tracksN = (n: number) => `${n} ${n === 1 ? 'track' : 'tracks'}`;
   let statusLine = $derived.by(() => {
-    const { pendingCount, errorCount } = $syncState;
+    const { pendingCount, errorCount, trackPendingCount, trackErrorCount } = $syncState;
     const parts: string[] = [];
     if (errorCount > 0) parts.push(`${hikesN(errorCount)} couldn't sync`);
     if (pendingCount > 0) parts.push(`${hikesN(pendingCount)} waiting to sync`);
+    if (trackErrorCount > 0) parts.push(`${tracksN(trackErrorCount)} couldn't sync`);
+    if (trackPendingCount > 0) parts.push(`${tracksN(trackPendingCount)} waiting to sync`);
     return parts.length ? parts.join('. ') : 'All hikes synced';
   });
 

@@ -6,7 +6,8 @@ import { GUIDE_COLOUR } from '$lib/map/guidance';
 
 const track = (over: Partial<SavedTrack>): SavedTrack => ({
   id: 'a', name: 'A', source: 'imported', addedAt: 1, distanceM: 0, ascentM: null, startedAt: null, endedAt: null,
-  bbox: [18.4, -34, 18.41, -33.99], visible: true,
+  bbox: [18.4, -34, 18.41, -33.99], visible: true, movingS: null, updatedAt: '2026-12-21T00:00:00.000Z',
+  deleted: false, owner: null, pending: false, uploaded: true,
   segments: [[[18.4, -34, null, null], [18.41, -33.99, 10, 5]]], marks: [], ...over
 });
 

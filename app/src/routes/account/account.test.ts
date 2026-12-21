@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto';
 import { configureSession } from '$lib/account/session';
 import { replaceAll, setClockForTests } from '$lib/journal/store';
 import { syncNow } from '$lib/sync/sync';
+import { addTracks, deleteTrack } from '$lib/tracks/store';
 import type { Hike } from '$lib/data/types';
 import type { StoredSession, TokenStorage } from '$lib/account/session';
 
@@ -31,6 +32,7 @@ function setup() {
 				: json({ accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600000).toISOString(), refreshToken: 'r' });
 		}
 		if (p === '/api/v1/hikes') return json({ hikes: [], next: 0, hasMore: false });
+		if (p === '/api/v1/tracks') return json({ tracks: [], next: 0, hasMore: false });
 		if (p === '/api/v1/me/deletion') {
 			const body = await req.json();
 			deletions.push(body);
@@ -103,6 +105,21 @@ describe('account page', () => {
 		await waitFor(() => expect(screen.getByRole('status').textContent)
 			.toBe("2 hikes couldn't sync. 1 hike waiting to sync"));
 		await replaceAll({ hikes: [], routeNotes: [] });
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All hikes synced'));
+	});
+
+	it('status line counts tracks waiting to sync beside the hikes', async () => {
+		setup();
+		const flat = { name: 'Plan', segments: [[[18.4, -33.9, null, null], [18.41, -33.9, null, null]]], marks: [] } as Parameters<typeof addTracks>[0][0];
+		const saved = await addTracks([flat, flat], 'imported');
+		await replaceAll({ hikes: [pending('h1')], routeNotes: [] });
+		render(Page);
+		await signInOnPage();
+		expect(screen.getByRole('status').textContent).toBe('1 hike waiting to sync. 2 tracks waiting to sync');
+		await replaceAll({ hikes: [], routeNotes: [] });
+		await deleteTrack(saved[1].id);
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 track waiting to sync'));
+		await deleteTrack(saved[0].id);
 		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All hikes synced'));
 	});
 

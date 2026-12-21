@@ -6,14 +6,23 @@ import { hikes, visibleHikes, applyServerHike, onLocalWrite, now } from '$lib/jo
 import { getMeta, setMeta } from '$lib/journal/db';
 import { cleanPlan, cleanReview } from '$lib/journal/convert';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
+import { applyServerTrack, loadTracks, onTrackWrite, trackRecords } from '$lib/tracks/store';
+import { pullTracks, pushTracks } from '$lib/tracks/sync';
+import { Offline, Stop, problemDetail as detailOr, request, stillSignedInAs } from './errors';
 
 type ServerHike = components['schemas']['Hike'];
 type HikeWrite = components['schemas']['HikeWrite'];
 type Client = NonNullable<ReturnType<typeof api>>;
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'offline' | 'error';
-/** pendingCount: waiting to upload. errorCount: the server refused them (each carries syncError). */
-export interface SyncState { status: SyncStatus; pendingCount: number; errorCount: number; lastSyncedAt: string | null }
+/**
+ * pendingCount: hikes waiting to upload. errorCount: hikes the server refused (each carries
+ * syncError). The track counts say the same of tracks.
+ */
+export interface SyncState {
+	status: SyncStatus; pendingCount: number; errorCount: number;
+	trackPendingCount: number; trackErrorCount: number; lastSyncedAt: string | null;
+}
 
 const DEBOUNCE_MS = 2000;
 
@@ -22,14 +31,17 @@ const engine = writable<{ user: string | null; status: Exclude<SyncStatus, 'off'
 	user: null, status: 'idle', lastSyncedAt: null
 });
 
-export const syncState: Readable<SyncState> = derived([engine, session, visibleHikes], ([$e, $s, $v]): SyncState => {
+export const syncState: Readable<SyncState> = derived([engine, session, visibleHikes, trackRecords], ([$e, $s, $v, $t]): SyncState => {
 	const me = $s?.id ?? null;
 	const ours = $e.user !== null && $e.user === me;
 	const mine = $v.filter((h) => h.owner === null || h.owner === me);
+	const myTracks = $t.filter((t) => !t.deleted && (t.owner === null || t.owner === me));
 	return {
 		status: me === null || api() === null ? 'off' : ours ? $e.status : 'idle',
 		pendingCount: mine.filter((h) => h.pending && !h.syncError).length,
 		errorCount: mine.filter((h) => h.syncError).length,
+		trackPendingCount: myTracks.filter((t) => t.pending && !t.syncError).length,
+		trackErrorCount: myTracks.filter((t) => t.syncError).length,
 		lastSyncedAt: ours ? $e.lastSyncedAt : null
 	};
 });
@@ -69,30 +81,10 @@ function fromServer(s: ServerHike, owner: string): Hike {
 	return h;
 }
 
-function problemDetail(error: unknown): string {
-	const d = (error as { detail?: unknown } | undefined)?.detail;
-	return typeof d === 'string' && d ? d : "The server didn't accept this hike.";
-}
+const problemDetail = (error: unknown) => detailOr(error, "The server didn't accept this hike.");
 
 /** Instants compare as times: the server may drop zero millis ("…:00Z" vs "…:00.000Z"). */
 const time = (iso: string) => Date.parse(iso);
-
-class Offline extends Error {}
-class Stop extends Error {}
-
-/** One request; a rejected fetch means no signal. */
-async function request<T>(fn: () => Promise<T>): Promise<T> {
-	try {
-		return await fn();
-	} catch {
-		throw new Offline();
-	}
-}
-
-/** A sign-out or user switch ends the run: no further requests or pulled writes for the old user. */
-function stillSignedInAs(me: string): void {
-	if (get(session)?.id !== me) throw new Stop();
-}
 
 async function push(client: Client, me: string): Promise<void> {
 	const queue = [...get(hikes).values()].filter((h) => h.pending && (h.owner === null || h.owner === me));
@@ -151,11 +143,16 @@ async function runOnce(): Promise<void> {
 	}
 	setStatus(me, 'syncing');
 	try {
+		// Tracks first: a hike may name one (the server takes a hike whose track is still on its way).
+		await requeued;
+		await pushTracks(client, me);
+		stillSignedInAs(me);
 		await push(client, me);
 		// After the hikes: a report may name a hike the server must already hold.
 		await flushOutbox(client, me);
 		stillSignedInAs(me);
 		await pull(client, me);
+		await pullTracks(client, me);
 		engine.set({ user: me, status: 'idle', lastSyncedAt: now() });
 	} catch (e) {
 		if (e instanceof Offline || e instanceof OutboxOfflineError) setStatus(me, 'offline');
@@ -165,17 +162,24 @@ async function runOnce(): Promise<void> {
 }
 
 /**
- * Gives every hike the server refused one more try, so a fix on the server heals it without
- * an edit. Its syncError stays until the server answers again. The store updates before this
- * returns (only the disk write is awaited), so a sync started right after already sees them.
+ * Gives every hike and track the server refused one more try, so a fix on the server heals it
+ * without an edit. Its syncError stays until the server answers again. The hikes' store updates
+ * before this returns (only the disk write is awaited); the tracks are written when it resolves.
  */
 export function requeueRefused(me: string): Promise<void> {
 	const refused = [...get(hikes).values()].filter(
 		(h) => h.syncError && !h.pending && (h.owner === null || h.owner === me)
 	);
-	return Promise.all(refused.map((h) => applyServerHike({ ...h, pending: true }))).then(() => undefined);
+	const hikesDone = Promise.all(refused.map((h) => applyServerHike({ ...h, pending: true })));
+	// At app start the tracks may not be read yet.
+	const tracksDone = loadTracks().then(() => Promise.all(get(trackRecords)
+		.filter((t) => t.syncError && !t.pending && (t.owner === null || t.owner === me))
+		.map((t) => applyServerTrack(t.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
+	return Promise.all([hikesDone, tracksDone]).then(() => undefined);
 }
 
+/** The latest sign-in's requeue: a run sends tracks only once it has landed. */
+let requeued: Promise<void> = Promise.resolve();
 let running: Promise<void> | null = null;
 let followUp: Promise<void> | null = null;
 
@@ -202,15 +206,19 @@ export function startSync(): () => void {
 		const id = s?.id ?? null;
 		// Sign-in, or the session restored at app start: retry refused hikes once, then sync.
 		if (id !== null && id !== user) {
-			void requeueRefused(id).catch(() => undefined); // a failed disk write rolls back; the retry waits for next time
+			// A failed disk write rolls back; the retry waits for next time. The run waits for the
+			// refused tracks to be queued again (the hikes already are when this returns).
+			requeued = requeueRefused(id).catch(() => undefined);
 			trigger();
 		}
 		user = id;
 	});
-	const offWrite = onLocalWrite(() => {
+	const debounced = () => {
 		if (timer) clearTimeout(timer);
 		timer = setTimeout(() => { timer = null; trigger(); }, DEBOUNCE_MS);
-	});
+	};
+	const offWrite = onLocalWrite(debounced);
+	const offTrackWrite = onTrackWrite(debounced);
 	// A report or answer is one deliberate act, not typing: send it at once.
 	const offOutbox = onOutboxWrite(trigger);
 	const onVisible = () => { if (document.visibilityState === 'visible') trigger(); };
@@ -220,6 +228,7 @@ export function startSync(): () => void {
 	return () => {
 		offSession();
 		offWrite();
+		offTrackWrite();
 		offOutbox();
 		if (timer) clearTimeout(timer);
 		window.removeEventListener('online', trigger);

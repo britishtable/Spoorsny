@@ -1,0 +1,426 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { get } from 'svelte/store';
+import type { components } from '$lib/api/schema';
+import { configureSession, signIn, signOut, type StoredSession, type TokenStorage } from '$lib/account/session';
+import { hikes, logHike, replaceAll, setClockForTests } from '$lib/journal/store';
+import { resetDbForTests, setMeta } from '$lib/journal/db';
+import { hydrateOutbox } from '$lib/reports/outbox';
+import { requeueRefused, syncNow } from '$lib/sync/sync';
+import * as tracks from './store';
+import { decodeTrackFile, encodeTrackFile } from './file';
+import type { ParsedTrack } from './gpx';
+
+type ServerTrack = components['schemas']['Track'];
+type TrackWrite = components['schemas']['TrackWrite'];
+type HikeWrite = components['schemas']['HikeWrite'];
+
+const BASE = 'http://srv';
+const R2 = 'http://r2';
+const USERS: Record<string, { id: string; displayName: string; initials: string }> = {
+	a: { id: 'user-a', displayName: 'Anele', initials: 'A' },
+	b: { id: 'user-b', displayName: 'Bongi', initials: 'B' }
+};
+const json = (body: unknown, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const problem = (status: number, detail: string) => json({ status, detail }, status);
+
+/** The server of Task 5 (tracks) and Task 3 (hikes), and the bucket beside it. */
+function fakeServer() {
+	const rows = new Map<string, { owner: string; track: ServerTrack }>();
+	const objects = new Map<string, Blob>();
+	const hikeRows = new Map<string, { owner: string; body: HikeWrite; revision: number }>();
+	let revision = 0;
+	/** Every call that matters, in order: "upload:<id>", "r2put:<id>", "track:<id>", "file:<id>", "r2get:<id>", "hike:<id>". */
+	const log: string[] = [];
+	const net = { down: false, r2Put: 200, r2Get: 200 };
+	const key = (owner: string, id: string) => `tracks/${owner}/${id}.json.gz`;
+
+	function store(owner: string, id: string, w: TrackWrite, fileBytes: number): ServerTrack {
+		const track: ServerTrack = {
+			id, name: w.name, source: w.source, addedAt: w.addedAt, startedAt: w.startedAt ?? null, endedAt: w.endedAt ?? null,
+			distanceM: w.distanceM, ascentM: w.ascentM ?? null, movingS: w.movingS ?? null, bbox: w.bbox ?? null,
+			line: w.deleted ? null : (w.line ?? null), updatedAt: w.updatedAt, deleted: w.deleted, fileBytes, revision: ++revision
+		};
+		rows.set(id, { owner, track });
+		return track;
+	}
+
+	const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+		const req = input instanceof Request ? input : new Request(input, init);
+		if (net.down) throw new TypeError('Failed to fetch');
+		const url = new URL(req.url);
+		const p = url.pathname;
+		if (url.origin === R2) {
+			const k = decodeURIComponent(p.slice(1));
+			const id = k.split('/')[2].replace('.json.gz', '');
+			if (req.method === 'PUT') {
+				log.push(`r2put:${id}`);
+				if (net.r2Put !== 200) return new Response('no', { status: net.r2Put });
+				expect(req.headers.get('content-type')).toBe('application/gzip');
+				objects.set(k, await req.blob());
+				return new Response(null, { status: 200 });
+			}
+			log.push(`r2get:${id}`);
+			if (net.r2Get !== 200 || !objects.has(k)) return new Response('no', { status: net.r2Get === 200 ? 404 : net.r2Get });
+			return new Response(objects.get(k));
+		}
+		if (p === '/api/v1/auth/login') {
+			const { email } = await req.json();
+			const k = String(email)[0];
+			return json({ accessToken: `tok-${k}`, accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: `r-${k}` });
+		}
+		if (p === '/api/v1/auth/logout') return new Response(null, { status: 204 });
+		const user = USERS[(req.headers.get('Authorization') ?? '').replace('Bearer tok-', '')];
+		if (!user) return json({ detail: 'Sign in again.' }, 401);
+		if (p === '/api/v1/me') return json({ ...user, role: 'USER' });
+
+		let m = p.match(/^\/api\/v1\/tracks\/([^/]+)\/upload$/);
+		if (m && req.method === 'POST') {
+			log.push(`upload:${m[1]}`);
+			const row = rows.get(m[1]);
+			if (row && (row.owner !== user.id || row.track.deleted)) return problem(409, 'This track id is already in use.');
+			return json({ url: `${R2}/${encodeURIComponent(key(user.id, m[1]))}`, headers: { 'Content-Type': 'application/gzip' }, expiresAt: new Date().toISOString() });
+		}
+		m = p.match(/^\/api\/v1\/tracks\/([^/]+)\/file$/);
+		if (m && req.method === 'GET') {
+			log.push(`file:${m[1]}`);
+			const row = rows.get(m[1]);
+			if (!row || row.owner !== user.id || row.track.deleted) return problem(404, 'Not found');
+			return json({ url: `${R2}/${encodeURIComponent(key(user.id, m[1]))}`, headers: {}, expiresAt: new Date().toISOString() });
+		}
+		m = p.match(/^\/api\/v1\/tracks\/([^/]+)$/);
+		if (m && req.method === 'PUT') {
+			const id = m[1];
+			const w = (await req.json()) as TrackWrite;
+			log.push(`track:${id}`);
+			if (w.name.length > 120) return problem(400, 'A track name can be at most 120 characters.');
+			if ((w.line ?? []).reduce((n, s) => n + s.length, 0) > 2000) return problem(400, 'A line can have at most 2000 points.');
+			const row = rows.get(id);
+			if (row && row.owner !== user.id) return problem(409, 'This track id is already in use.');
+			if (row && (row.track.deleted || (!w.deleted && Date.parse(row.track.updatedAt) > Date.parse(w.updatedAt)))) {
+				return json(row.track);
+			}
+			const k = key(user.id, id);
+			if (!w.deleted && !objects.has(k)) return problem(409, 'Upload the track file first.');
+			const bytes = objects.get(k)?.size ?? 0;
+			if (w.deleted) objects.delete(k);
+			return json(store(user.id, id, w, bytes));
+		}
+		if (p === '/api/v1/tracks' && req.method === 'GET') {
+			const since = Number(url.searchParams.get('since') ?? 0);
+			const mine = [...rows.values()]
+				.filter((r) => r.owner === user.id && r.track.revision > since)
+				.map((r) => r.track)
+				.sort((x, y) => x.revision - y.revision);
+			return json({ tracks: mine, next: mine.length ? mine[mine.length - 1].revision : since, hasMore: false });
+		}
+		m = p.match(/^\/api\/v1\/hikes\/(.+)$/);
+		if (m && req.method === 'PUT') {
+			// Task 3: a hike may name a track the server does not hold yet.
+			const body = (await req.json()) as HikeWrite;
+			log.push(`hike:${m[1]}`);
+			const r = { owner: user.id, body, revision: ++revision };
+			hikeRows.set(m[1], r);
+			return json({ id: m[1], ...body, plan: null, review: null, revision: r.revision });
+		}
+		if (p === '/api/v1/hikes' && req.method === 'GET') {
+			return json({ hikes: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
+		}
+		return json({ detail: 'Not found' }, 404);
+	}) as typeof fetch;
+
+	return { f, rows, objects, hikeRows, log, net, store, key };
+}
+
+function memoryStorage(): TokenStorage {
+	let v: StoredSession | null = null;
+	return { load: () => v, save: (s) => { v = s; }, clear: () => { v = null; } };
+}
+
+// 0.001 deg of latitude is 111.2 m.
+const climb: ParsedTrack = {
+	name: 'Climb',
+	segments: [
+		[[19.3, -33.4, 100, 1_000], [19.3, -33.401, 150, 61_000], [19.3, -33.402, 140, 121_000]],
+		[[19.31, -33.41, 140, 200_000], [19.31, -33.411, 200, 260_000]]
+	],
+	marks: [{ lon: 19.3, lat: -33.4005, name: 'Spring' }]
+};
+
+let server: ReturnType<typeof fakeServer>;
+let tick = 0;
+let offset = 0;
+const realNow = Date.now.bind(Date);
+
+const signInAs = (k: 'a' | 'b') => signIn(`${k}@example.com`, 'a-long-password');
+const wipe = (name: string) => new Promise<void>((resolve, reject) => {
+	const req = indexedDB.deleteDatabase(name);
+	req.onsuccess = () => resolve();
+	req.onerror = () => reject(req.error);
+});
+const record = (id: string) => get(tracks.trackRecords).find((t) => t.id === id);
+const trackLog = () => server.log.filter((l) => !l.startsWith('hike:'));
+
+beforeEach(async () => {
+	tick = 0;
+	offset = 0;
+	// Time stands still unless a test moves it.
+	const base = realNow();
+	vi.spyOn(Date, 'now').mockImplementation(() => base + offset);
+	setClockForTests(() => new Date(Date.parse('2026-12-21T12:00:00.000Z') + 1000 * tick++).toISOString());
+	await resetDbForTests();
+	await wipe('kaapspoor');
+	await tracks.resetTracksForTests();
+	await wipe('spoorsny-tracks');
+	await hydrateOutbox();
+	await replaceAll({ hikes: [], routeNotes: [] });
+	await setMeta('syncCursor:user-a', 0);
+	await setMeta('syncCursor:user-b', 0);
+	server = fakeServer();
+	vi.stubGlobal('fetch', server.f);
+	configureSession({ storage: memoryStorage(), fetch: server.f, baseUrl: BASE });
+});
+
+afterEach(async () => {
+	await syncNow();
+	await signOut();
+	setClockForTests(null);
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
+
+describe('tracks sync', () => {
+	it('push uploads the file before the record, then marks it synced', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		await syncNow();
+		expect(trackLog()).toEqual([`upload:${t.id}`, `r2put:${t.id}`, `track:${t.id}`]);
+		expect(record(t.id)).toMatchObject({ pending: false, uploaded: true, owner: 'user-a', segments: climb.segments });
+		expect(record(t.id)).not.toHaveProperty('syncError');
+		const row = server.rows.get(t.id)!;
+		expect(row).toMatchObject({ owner: 'user-a', track: { name: 'Climb', source: 'RECORDED', movingS: 180, ascentM: 110 } });
+		expect(row.track.line).toEqual([[[19.3, -33.4], [19.3, -33.402]], [[19.31, -33.41], [19.31, -33.411]]]);
+		expect(await decodeTrackFile(server.objects.get(server.key('user-a', t.id))!))
+			.toEqual({ segments: climb.segments, marks: climb.marks });
+		// Nothing left to send.
+		await syncNow();
+		expect(trackLog().filter((l) => !l.startsWith('file:'))).toHaveLength(3);
+	});
+
+	it('a track whose upload failed retries after its backoff, not before', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		server.net.r2Put = 503;
+		await syncNow();
+		expect(record(t.id)).toMatchObject({ pending: true, uploaded: false, attempts: 1 });
+		expect(record(t.id)!.nextTryAt).toBe(Date.now() + 30_000);
+		expect(server.rows.has(t.id)).toBe(false);
+
+		server.net.r2Put = 200;
+		offset += 20_000;
+		await syncNow();
+		expect(trackLog().filter((l) => l.startsWith('r2put'))).toHaveLength(1);
+
+		// A second failure waits twice as long.
+		server.net.r2Put = 503;
+		offset += 11_000;
+		await syncNow();
+		expect(record(t.id)).toMatchObject({ attempts: 2 });
+		expect(record(t.id)!.nextTryAt).toBe(Date.now() + 60_000);
+
+		server.net.r2Put = 200;
+		offset += 61_000;
+		await syncNow();
+		expect(record(t.id)).toMatchObject({ pending: false, uploaded: true });
+		expect(record(t.id)!.attempts ?? 0).toBe(0);
+		expect(record(t.id)!.nextTryAt).toBeUndefined();
+	});
+
+	it('the backoff survives a restart', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		server.net.r2Put = 503;
+		await syncNow();
+		server.net.r2Put = 200;
+		await tracks.resetTracksForTests();
+		await syncNow();
+		expect(trackLog().filter((l) => l.startsWith('r2put'))).toHaveLength(1);
+		expect(record(t.id)).toMatchObject({ pending: true, attempts: 1 });
+	});
+
+	it('409 file-missing sets uploaded false and the next run uploads again', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		await syncNow();
+		// The bucket lost the file; the phone thinks it is there and renames the track.
+		server.objects.clear();
+		await tracks.renameTrack(t.id, 'Day one');
+		server.log.length = 0;
+		await syncNow();
+		expect(trackLog()).toEqual([`track:${t.id}`]);
+		expect(record(t.id)).toMatchObject({ pending: true, uploaded: false, name: 'Day one', segments: climb.segments });
+		expect(record(t.id)).not.toHaveProperty('syncError');
+
+		await syncNow();
+		expect(trackLog()).toEqual([`track:${t.id}`, `upload:${t.id}`, `r2put:${t.id}`, `track:${t.id}`]);
+		expect(record(t.id)).toMatchObject({ pending: false, uploaded: true });
+		expect(server.rows.get(t.id)!.track.name).toBe('Day one');
+	});
+
+	it('first sign-in uploads tracks from before the update once; a second sign-in sends nothing', async () => {
+		// A phone with a track saved before accounts: database version 1.
+		await tracks.resetTracksForTests();
+		const old = { ...climb, id: crypto.randomUUID(), source: 'recorded', addedAt: Date.parse('2026-12-01T08:00:00Z'),
+			distanceM: 333.6, ascentM: 110, startedAt: 1_000, endedAt: 260_000, bbox: [19.3, -33.411, 19.31, -33.4], visible: true };
+		await new Promise<void>((resolve, reject) => {
+			const req = indexedDB.open('spoorsny-tracks', 1);
+			req.onupgradeneeded = () => req.result.createObjectStore('tracks', { keyPath: 'id' });
+			req.onsuccess = () => {
+				const tx = req.result.transaction('tracks', 'readwrite');
+				tx.objectStore('tracks').put(old);
+				tx.oncomplete = () => { req.result.close(); resolve(); };
+				tx.onerror = () => reject(tx.error);
+			};
+			req.onerror = () => reject(req.error);
+		});
+		await signInAs('a');
+		await syncNow();
+		expect(trackLog()).toEqual([`upload:${old.id}`, `r2put:${old.id}`, `track:${old.id}`]);
+		expect(server.rows.get(old.id)!.track).toMatchObject({ addedAt: '2026-12-01T08:00:00.000Z', name: 'Climb' });
+		expect(record(old.id)).toMatchObject({ owner: 'user-a', pending: false });
+
+		await signOut();
+		await signInAs('a');
+		server.log.length = 0;
+		await syncNow();
+		expect(trackLog().filter((l) => !l.startsWith('file:') && !l.startsWith('r2get:'))).toEqual([]);
+	});
+
+	it("another account's tracks are hidden and not pushed while I'm signed in", async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		await syncNow();
+		// Renamed with no signal: waiting to sync, for Anele.
+		server.net.down = true;
+		await tracks.renameTrack(t.id, 'Mine');
+		await syncNow();
+		server.net.down = false;
+		await signOut();
+
+		await signInAs('b');
+		expect(get(tracks.savedTracks)).toEqual([]);
+		server.log.length = 0;
+		await syncNow();
+		expect(trackLog()).toEqual([]);
+		expect(record(t.id)).toMatchObject({ owner: 'user-a', pending: true, name: 'Mine', segments: climb.segments });
+		// Back as Anele, it shows again.
+		await signOut();
+		await signInAs('a');
+		expect(get(tracks.savedTracks).map((x) => x.id)).toEqual([t.id]);
+	});
+
+	it('pull on a new phone stores the record, then downloads the file', async () => {
+		// Saved from another phone.
+		const id = crypto.randomUUID();
+		const other = { ...climb, id, source: 'recorded', addedAt: 0, distanceM: 333.6, ascentM: 110, startedAt: 1_000,
+			endedAt: 260_000, bbox: [19.3, -33.411, 19.31, -33.4], visible: true, movingS: 180, updatedAt: '', deleted: false,
+			owner: 'user-a', pending: false, uploaded: true } as tracks.SavedTrack;
+		server.objects.set(server.key('user-a', id), await encodeTrackFile(other));
+		server.store('user-a', id, {
+			name: 'Climb', source: 'RECORDED', addedAt: '2026-12-01T08:00:00Z', startedAt: '1970-01-01T00:00:01Z',
+			endedAt: '1970-01-01T00:04:20Z', distanceM: 333.6, ascentM: 110, movingS: 180, bbox: [19.3, -33.411, 19.31, -33.4],
+			line: [[[19.3, -33.4], [19.3, -33.402]]], updatedAt: '2026-12-01T09:00:00Z', deleted: false
+		}, 100);
+
+		// The first try at the file fails: the record waits for it.
+		server.net.r2Get = 500;
+		await signInAs('a');
+		await syncNow();
+		expect(record(id)).toMatchObject({
+			name: 'Climb', source: 'recorded', owner: 'user-a', pending: false, uploaded: true, needsFile: true, segments: [],
+			addedAt: Date.parse('2026-12-01T08:00:00Z'), startedAt: 1_000, endedAt: 260_000, movingS: 180, visible: true,
+			updatedAt: '2026-12-01T09:00:00.000Z'
+		});
+
+		server.net.r2Get = 200;
+		await syncNow();
+		expect(record(id)).toMatchObject({ needsFile: false, segments: climb.segments, marks: climb.marks, pending: false });
+		// It came from the account: nothing goes back up.
+		expect(trackLog().filter((l) => l.startsWith('upload') || l.startsWith('track'))).toEqual([]);
+	});
+
+	it('pull keeps the points the phone has and a newer local edit', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		await syncNow();
+		// Renamed on another phone.
+		const row = server.rows.get(t.id)!.track;
+		server.store('user-a', t.id, { ...row, name: 'From the other phone', updatedAt: '2026-12-21T13:00:00.000Z' } as TrackWrite, row.fileBytes);
+		await syncNow();
+		expect(record(t.id)).toMatchObject({ name: 'From the other phone', segments: climb.segments, marks: climb.marks, needsFile: false });
+
+		// Renamed here later, with no signal; the other phone's older rename does not win.
+		server.net.down = true;
+		setClockForTests(() => '2026-12-21T15:00:00.000Z');
+		await tracks.renameTrack(t.id, 'Mine');
+		server.net.down = false;
+		server.store('user-a', t.id, { ...row, name: 'Older', updatedAt: '2026-12-21T14:00:00.000Z' } as TrackWrite, row.fileBytes);
+		await syncNow();
+		expect(record(t.id)).toMatchObject({ name: 'Mine', pending: false });
+		expect(server.rows.get(t.id)!.track.name).toBe('Mine');
+	});
+
+	it('a pulled tombstone removes the local track', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		await syncNow();
+		const row = server.rows.get(t.id)!.track;
+		server.store('user-a', t.id, { ...row, deleted: true, updatedAt: '2026-12-21T13:00:00.000Z' } as TrackWrite, 0);
+		await syncNow();
+		expect(record(t.id)).toBeUndefined();
+	});
+
+	it('deleting a synced track sends the tombstone, and the record goes when the server has it', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		await syncNow();
+		await tracks.deleteTrack(t.id);
+		expect(record(t.id)).toMatchObject({ deleted: true, pending: true });
+		await syncNow();
+		expect(record(t.id)).toBeUndefined();
+		expect(server.rows.get(t.id)!.track.deleted).toBe(true);
+		expect(server.objects.size).toBe(0);
+	});
+
+	it('a refused track keeps its points, shows why, and is tried again on the next sign-in', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([{ ...climb, name: 'x'.repeat(130) }], 'recorded');
+		// The track's name goes up cut to the server's limit, so this one is accepted.
+		await syncNow();
+		expect(record(t.id)).toMatchObject({ pending: false });
+
+		// The id is someone else's.
+		const [u] = await tracks.addTracks([climb], 'recorded');
+		server.store('user-b', u.id, { name: 'B', source: 'RECORDED', addedAt: '2026-12-01T08:00:00Z', distanceM: 1,
+			updatedAt: '2026-12-01T08:00:00Z', deleted: false }, 1);
+		await syncNow();
+		expect(record(u.id)).toMatchObject({ pending: false, syncError: 'This track id is already in use.', segments: climb.segments });
+		await requeueRefused('user-a');
+		expect(record(u.id)).toMatchObject({ pending: true });
+	});
+
+	it('a hike pointing at a track still uploading syncs without error', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		server.net.r2Put = 503;
+		const h = await logHike({ routeId: null, date: '2026-12-21', notes: '', title: 'Walk', trackId: t.id });
+		await syncNow();
+		expect(get(hikes).get(h.id)).toMatchObject({ pending: false, trackId: t.id });
+		expect(get(hikes).get(h.id)).not.toHaveProperty('syncError');
+		expect(server.hikeRows.get(h.id)!.body.trackId).toBe(t.id);
+		expect(record(t.id)).toMatchObject({ pending: true, uploaded: false });
+		// Tracks go first: their push ran (and failed) before the hike's.
+		expect(server.log.indexOf(`r2put:${t.id}`)).toBeLessThan(server.log.indexOf(`hike:${h.id}`));
+	});
+});
