@@ -67,6 +67,8 @@ jobs:
       # So the one thing left to prove is that this very build draws its maps from there.
       - run: npm run test:published
       - run: node scripts/check-size.mjs build
+      # Before moving this to v4: v4 leaves out dot-folders unless given include-hidden-files: true,
+      # which would silently drop .well-known/assetlinks.json, and invite links would stop opening the Android app.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/build
