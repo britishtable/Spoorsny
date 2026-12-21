@@ -33,7 +33,7 @@ function fakeServer() {
 	let revision = 0;
 	/** Every call that matters, in order: "upload:<id>", "r2put:<id>", "track:<id>", "file:<id>", "r2get:<id>", "hike:<id>". */
 	const log: string[] = [];
-	const net = { down: false, r2Down: false, r2Put: 200, r2Get: 200 };
+	const net = { down: false, r2Down: false, r2Put: 200, r2Get: 200, failTrackPut: new Set<string>(), garbleTrackPut: new Set<string>() };
 	const trackPuts: TrackWrite[] = [];
 	const key = (owner: string, id: string) => `tracks/${owner}/${id}.json.gz`;
 
@@ -97,6 +97,9 @@ function fakeServer() {
 			const w = (await req.json()) as TrackWrite;
 			log.push(`track:${id}`);
 			trackPuts.push(w);
+			if (net.failTrackPut.has(id)) return problem(500, 'Internal Server Error');
+			// A 200 the phone can't read: a failure nobody planned for.
+			if (net.garbleTrackPut.has(id)) return json({});
 			if (w.name.length > 120) return problem(400, 'A track name can be at most 120 characters.');
 			if ((w.line ?? []).reduce((n, s) => n + s.length, 0) > 2000) return problem(400, 'A line can have at most 2000 points.');
 			const row = rows.get(id);
@@ -466,5 +469,30 @@ describe('tracks sync', () => {
 		expect(record(t.id)).toMatchObject({ pending: true, uploaded: false });
 		// Tracks go first: their push ran (and failed) before the hike's.
 		expect(server.log.indexOf(`r2put:${t.id}`)).toBeLessThan(server.log.indexOf(`hike:${h.id}`));
+	});
+	it('a track the server answers 500 backs off; the other tracks and the hikes still go up', async () => {
+		await signInAs('a');
+		const [bad, good] = await tracks.addTracks([climb, { ...climb, name: 'Other' }], 'recorded');
+		server.net.failTrackPut.add(bad.id);
+		const h = await logHike({ routeId: 'r-1', date: '2026-12-21', notes: '' });
+		await syncNow();
+		expect(server.log).toContain(`hike:${h.id}`);
+		expect(get(hikes).get(h.id)).toMatchObject({ pending: false });
+		expect(record(bad.id)).toMatchObject({ pending: true, attempts: 1 });
+		expect(record(bad.id)!.nextTryAt).toBe(Date.now() + 30_000);
+		expect(record(good.id)).toMatchObject({ pending: false, uploaded: true });
+		expect(get(syncState).status).toBe('idle');
+	});
+
+	it('an unexpected failure in the track phase still pushes the hikes, then reports an error', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		server.net.garbleTrackPut.add(t.id);
+		const h = await logHike({ routeId: 'r-1', date: '2026-12-21', notes: '' });
+		await syncNow();
+		server.net.garbleTrackPut.delete(t.id);
+		expect(server.log).toContain(`hike:${h.id}`);
+		expect(get(hikes).get(h.id)).toMatchObject({ pending: false });
+		expect(get(syncState).status).toBe('error');
 	});
 });

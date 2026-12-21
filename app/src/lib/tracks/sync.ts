@@ -195,8 +195,11 @@ export async function pushTracks(client: Client, me: string): Promise<void> {
 			await applyServerTrack(sent.id, (c) => c && { ...c, uploaded: false });
 		} else if (status === 400 || status === 409) {
 			await refuse(sent, detail);
+		} else if (status === 401) {
+			throw new Error(`PUT ${status}`); // the session has already decided
 		} else {
-			throw new Error(`PUT ${status}`);
+			// The server failed this one: it waits its turn, and the next track goes on.
+			await backOff(sent.id);
 		}
 	}
 }

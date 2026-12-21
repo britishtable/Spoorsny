@@ -145,7 +145,15 @@ async function runOnce(): Promise<void> {
 	try {
 		// Tracks first: a hike may name one (the server takes a hike whose track is still on its way).
 		await requeued;
-		await pushTracks(client, me);
+		// A failure in the tracks never holds back the hikes and reports: only no signal or a
+		// sign-out ends the run here; anything else shows as an error once the rest has run.
+		let tracksFailed = false;
+		try {
+			await pushTracks(client, me);
+		} catch (e) {
+			if (e instanceof Offline || e instanceof Stop) throw e;
+			tracksFailed = true;
+		}
 		stillSignedInAs(me);
 		await push(client, me);
 		// After the hikes: a report may name a hike the server must already hold.
@@ -153,6 +161,10 @@ async function runOnce(): Promise<void> {
 		stillSignedInAs(me);
 		await pull(client, me);
 		await pullTracks(client, me);
+		if (tracksFailed) {
+			setStatus(me, 'error');
+			return;
+		}
 		engine.set({ user: me, status: 'idle', lastSyncedAt: now() });
 	} catch (e) {
 		if (e instanceof Offline || e instanceof OutboxOfflineError) setStatus(me, 'offline');
