@@ -389,6 +389,7 @@ class FriendRequestApiTest {
         User d = user("Dave Gone");
         for (User t : new User[] {b, c, d}) {
             sendOk(a, t, "REQUEST_SENT");
+            clock.advance(1); // distinct send times, so the list order (oldest first) is the order sent
         }
         block(b, a);
         jdbc.update("update app_user set hidden_at = now() where id = ?", c.id());
