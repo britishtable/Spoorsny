@@ -152,11 +152,15 @@ export function entriesInRegion(
 }
 
 /**
- * The region an area's routes are in, or null when none is. A shared `?area=` link names the
+ * The region an area's routes are in (`prefer` when it has any), or null when none is. A shared `?area=` link names the
  * area alone, and it must open on the area's own map, not on whichever region was last browsed.
  */
-export function regionOfArea(entries: RouteIndexEntry[], areaId: string): Region | null {
-  return REGIONS.find((r) => routesInArea(entriesInRegion(entries, r), areaId).length > 0) ?? null;
+export function regionOfArea(entries: RouteIndexEntry[], areaId: string, prefer?: Region): Region | null {
+  const has = (r: Region) => routesInArea(entriesInRegion(entries, r), areaId).length > 0;
+  // An area on a region border has routes in both: the region on screen keeps it, so tapping it
+  // never moves the hiker to the other map.
+  if (prefer && has(prefer)) return prefer;
+  return REGIONS.find(has) ?? null;
 }
 
 /** The region a coordinate falls in, or null outside every region. */

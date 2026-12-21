@@ -193,6 +193,14 @@ test.describe('the opening map', () => {
   });
 });
 
+test('an area in two regions keeps the region on screen: Du Toit\'s Kloof from Cape Winelands', async ({ page }) => {
+  await page.goto('');
+  await page.evaluate(() => localStorage.setItem('kaapspoor.region', 'cape-winelands'));
+  await ready(page, '?area=cape-country--winelands--du-toits-kloof-klein-drakenstein');
+  await expect(page.getByTestId('area-summary')).toHaveText(/^[1-9]\d* routes?/);
+  await expect(page.getByRole('button', { name: /^Region: Cape Winelands/ })).toBeVisible();
+});
+
 test.describe('going in', () => {
   test('Table Mountain shows six sides; Atlantic (West) sets ?area=, fits the area and draws its trails', { tag: '@core' }, async ({ page }) => {
     await ready(page);

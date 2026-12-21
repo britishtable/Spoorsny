@@ -87,6 +87,14 @@ describe('entriesInRegion', () => {
       expect(regionOfArea([cederberg, tableMountain], 'table-mountain--atlantic-west')?.id).toBe('cape-town');
       expect(regionOfArea([tableMountain, cederberg], 'cape-country--cederberg')?.id).toBe('cederberg');
     });
+    it('keeps the preferred region when it has some of an area that spans two', () => {
+      // Du Toit's Kloof has routes in both the Hex River and the Cape Winelands maps.
+      const hex = entry('dtk-hex', ['cape-country', 'Winelands', 'du-toits-kloof'], { lat: -33.7, lon: 19.2 });
+      const winelands = entry('dtk-wl', ['cape-country', 'Winelands', 'du-toits-kloof'], { lat: -33.72, lon: 19.05 });
+      const id = 'cape-country--winelands--du-toits-kloof';
+      expect(regionOfArea([hex, winelands], id, regionById('cape-winelands'))?.id).toBe('cape-winelands');
+      expect(regionOfArea([hex, winelands], id, regionById('hex-river'))?.id).toBe('hex-river');
+    });
     it('is null for an area with no route in any region', () => {
       expect(regionOfArea([tableMountain, capeCountry], 'cape-country--cape-karoo')).toBeNull();
       expect(regionOfArea([tableMountain], 'nowhere')).toBeNull();

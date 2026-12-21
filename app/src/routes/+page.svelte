@@ -88,8 +88,9 @@
     if (id !== get(areaState).areaId) {
       // A shared area link opens on the area's own map, whichever region was browsed last. Noted
       // as the region already, so the region-change effect below does not leave the area again.
-      const region = id === null ? null : regionOfArea(data.entries, id);
-      if (region && region.id !== get(currentRegion).id) {
+      const here = get(currentRegion);
+      const region = id === null ? null : regionOfArea(data.entries, id, here);
+      if (region && region.id !== here.id) {
         regionWas = region.id;
         currentRegion.set(region);
       }
