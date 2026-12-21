@@ -1,0 +1,63 @@
+package za.kaapspoor.server.media;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+
+/** Replaces the application's media store with one that keeps objects in memory. */
+@TestConfiguration
+public class InMemoryMediaStoreConfig {
+
+    public static class InMemoryMediaStore implements MediaStore {
+        private final Map<String, StoredObject> objects = new TreeMap<>();
+        public boolean failing;
+
+        public void put(String key, long bytes, Instant lastModified) {
+            objects.put(key, new StoredObject(key, bytes, lastModified));
+        }
+
+        public Set<String> keys() {
+            return Set.copyOf(objects.keySet());
+        }
+
+        @Override
+        public Signed signPut(String key, String contentType, Duration ttl) {
+            return new Signed("https://media.test/put/" + key, Map.of("Content-Type", contentType), Instant.now().plus(ttl));
+        }
+
+        @Override
+        public Signed signGet(String key, Duration ttl) {
+            return new Signed("https://media.test/get/" + key, Map.of(), Instant.now().plus(ttl));
+        }
+
+        @Override
+        public Optional<StoredObject> head(String key) {
+            return Optional.ofNullable(objects.get(key));
+        }
+
+        @Override
+        public void delete(String key) {
+            if (failing) throw new IllegalStateException("media storage is down");
+            objects.remove(key);
+        }
+
+        @Override
+        public List<StoredObject> list(String prefix) {
+            return new ArrayList<>(objects.values().stream().filter(o -> o.key().startsWith(prefix)).toList());
+        }
+    }
+
+    @Bean
+    @Primary
+    public InMemoryMediaStore inMemoryMediaStore() {
+        return new InMemoryMediaStore();
+    }
+}

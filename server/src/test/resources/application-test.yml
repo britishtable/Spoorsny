@@ -1,6 +1,10 @@
 kaapspoor:
   # base64 of 34 bytes; test-only
   jwt-secret: a2Fhc3Bvb3ItdGVzdC1qd3Qtc2VjcmV0LTMyLWJ5dGVzIQ==
+  media:
+    endpoint: https://test.r2.cloudflarestorage.com
+    access-key-id: test-key
+    secret-access-key: test-secret
   oidc:
     google:
       audiences: test-google-client

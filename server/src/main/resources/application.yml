@@ -14,6 +14,10 @@ kaapspoor:
   # The key is deployment config (KAAPSPOOR_MAIL_RESEND_API_KEY). Unset, no email can be sent.
   mail:
     from: Spoorsny <no-reply@spoorsny.app>
+  # R2 via the S3 API. endpoint, access-key-id and secret-access-key are deployment config
+  # (KAAPSPOOR_MEDIA_ENDPOINT, KAAPSPOOR_MEDIA_ACCESS_KEY_ID, KAAPSPOOR_MEDIA_SECRET_ACCESS_KEY). Unset, no call can be made.
+  media:
+    bucket: spoorsny-media
   cors:
     allowed-origins: http://localhost:5173,https://spoorsny.app,https://www.spoorsny.app,https://britishtable.github.io,https://localhost,capacitor://localhost
   # Audiences (client ids) are deployment config, e.g. KAAPSPOOR_OIDC_GOOGLE_AUDIENCES. Unset rejects every token.
