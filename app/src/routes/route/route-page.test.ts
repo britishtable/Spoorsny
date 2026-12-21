@@ -107,6 +107,10 @@ describe('route page', () => {
     render(Page, { data: { route } });
     expect(screen.getByText(/CC BY-SA 2.5 ZA/)).toBeTruthy();
   });
+  it("does not show the guide's photo count, a note for the team, to hikers", () => {
+    render(Page, { data: { route } }); // photoCount: 2
+    expect(screen.queryByText(/photos on the source page/)).toBeNull();
+  });
   it('shows the title, prose-grade caveat, and unmapped note', () => {
     render(Page, { data: { route } });
     expect(screen.getByRole('heading', { name: 'Blind Gully' })).toBeTruthy();
