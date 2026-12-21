@@ -68,7 +68,7 @@ describe('settings', () => {
     });
     render(Page);
     await fireEvent.click(screen.getByRole('button', { name: /export my data/i }));
-    expect(names).toEqual(['spoorsny-data.json']);
+    await waitFor(() => expect(names).toEqual(['spoorsny-data.json']));
     const text = await new Promise<string>((resolve) => {
       const r = new FileReader();
       r.onload = () => resolve(r.result as string);
@@ -96,6 +96,7 @@ describe('settings', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     render(Page);
     await fireEvent.click(screen.getByRole('button', { name: /export my data/i }));
+    await waitFor(() => expect(blob).toBeDefined());
     const text = await new Promise<string>((resolve) => {
       const r = new FileReader();
       r.onload = () => resolve(r.result as string);
@@ -122,6 +123,7 @@ describe('settings', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     render(Page);
     await fireEvent.click(screen.getByRole('button', { name: /export my data/i }));
+    await waitFor(() => expect(blob).toBeDefined());
     const text = await new Promise<string>((resolve) => {
       const r = new FileReader();
       r.onload = () => resolve(r.result as string);
@@ -178,7 +180,7 @@ describe('settings', () => {
       const b = screen.getByRole('button', { name: /export my data/i });
       await fireEvent.click(b);
       await fireEvent.click(b);
-      expect(native.shareExport).toHaveBeenCalledOnce();
+      await waitFor(() => expect(native.shareExport).toHaveBeenCalledOnce());
       release();
       await waitFor(() => expect((b as HTMLButtonElement).disabled).toBe(false));
     });

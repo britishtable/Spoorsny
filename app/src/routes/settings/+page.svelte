@@ -1,9 +1,11 @@
 <script lang="ts">
   import { get } from 'svelte/store';
   import { hikes, routeNotes, viewer, replaceAll } from '$lib/journal/store';
-  import { serialize, parse, merge, exportableHikes } from '$lib/journal/io';
+  import { serialize, parse, merge, exportableHikes, collectTracks } from '$lib/journal/io';
+  import { loadTracks, trackRecords } from '$lib/tracks/store';
+  import { downloadTrackFile } from '$lib/tracks/sync';
   import { NATIVE } from '$lib/native/flag';
-  import { session, defaultHikeVisibility, setDefaultHikeVisibility, SessionError } from '$lib/account/session';
+  import { api, session, defaultHikeVisibility, setDefaultHikeVisibility, SessionError } from '$lib/account/session';
   import type { Visibility } from '$lib/data/types';
   import DownloadedMaps from '$lib/components/DownloadedMaps.svelte';
 
@@ -13,21 +15,44 @@
   let error = $state<string | null>(null);
   let exportError = $state(false);
   let exporting = $state(false);
+  let leftOut = $state(0);
 
   function current() {
     return { hikes: [...get(hikes).values()], routeNotes: [...get(routeNotes).values()] };
   }
 
-  function exportJson(): string {
-    return serialize({ hikes: exportableHikes([...get(hikes).values()], get(viewer)), routeNotes: [...get(routeNotes).values()] });
+  async function exportJson(): Promise<string> {
+    await loadTracks();
+    const me = get(session)?.id ?? null;
+    const client = api();
+    const ensure = me && client
+      ? async (id: string) => {
+          await downloadTrackFile(client, me, id);
+          return get(trackRecords).find((t) => t.id === id);
+        }
+      : null;
+    const found = await collectTracks(get(trackRecords), get(viewer), ensure);
+    leftOut = found.leftOut;
+    return serialize({
+      hikes: exportableHikes([...get(hikes).values()], get(viewer)),
+      routeNotes: [...get(routeNotes).values()], tracks: found.tracks
+    });
   }
 
   async function exportData() {
     if (exporting) return;
     exportError = false;
-    const json = exportJson();
+    leftOut = 0;
+    exporting = true;
+    let json: string;
+    try {
+      json = await exportJson();
+    } catch {
+      exportError = true;
+      exporting = false;
+      return;
+    }
     if (NATIVE) {
-      exporting = true;
       try {
         const { shareExport } = await import('$lib/native/export');
         await shareExport(json);
@@ -38,6 +63,7 @@
       }
       return;
     }
+    exporting = false;
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -117,8 +143,11 @@
     {/if}
     <section>
       <p class="ks-row-title">Export</p>
-      <p class="ks-row-about">A file of your hikes and route notes, to keep or to move to another phone.</p>
+      <p class="ks-row-about">A file of your hikes, route notes and tracks, to keep or to move to another phone.</p>
       <button class="ks-btn ks-btn-small" onclick={exportData} disabled={exporting}>Export my data</button>
+      {#if leftOut > 0}<p class="ks-muted" role="status">{leftOut === 1
+        ? "1 track wasn't on this device and couldn't be downloaded, so it's not in this file."
+        : `${leftOut} tracks weren't on this device and couldn't be downloaded, so they're not in this file.`}</p>{/if}
       {#if exportError}<p class="error" role="alert">Couldn't export your data. Try again.</p>{/if}
     </section>
     <section>

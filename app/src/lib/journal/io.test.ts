@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { serialize, parse, merge, exportableHikes } from './io';
+import { serialize, parse, merge, exportableHikes, collectTracks } from './io';
+import type { SavedTrack } from '../tracks/store';
 import type { Hike } from '../data/types';
 
 const h = (id: string, over: Partial<Hike> = {}): Hike => ({
@@ -137,6 +138,44 @@ describe('serialize / parse', () => {
     expect(() => parse('not json')).toThrow('Not valid JSON.');
     expect(() => parse('null')).toThrow('Not a Spoorsny export.');
     expect(() => parse('{"nope":1}')).toThrow('Not a Spoorsny export.');
+  });
+});
+
+const tk = (id: string, over: Partial<SavedTrack> = {}): SavedTrack => ({
+  id, name: `Track ${id}`, source: 'imported', addedAt: 5, segments: [[[18.4, -33.9, 10, null], [18.5, -33.95, 20, null]]],
+  marks: [], distanceM: 1, ascentM: null, startedAt: null, endedAt: null, bbox: [0, 0, 0, 0], visible: true,
+  movingS: null, updatedAt: '2026-07-02T10:00:00.000Z', deleted: false, owner: 'u1', pending: false,
+  uploaded: true, ...over
+} as SavedTrack);
+
+describe('export of tracks', () => {
+  it("export includes my tracks as GPX, not another account's", async () => {
+    const all = [tk('mine'), tk('theirs', { owner: 'u2' }), tk('free', { owner: null }), tk('gone', { deleted: true })];
+    const { tracks, leftOut } = await collectTracks(all, 'u1', null);
+    expect(leftOut).toBe(0);
+    expect(tracks.map((t) => t.id)).toEqual(['mine', 'free']);
+    expect(tracks[0]).toMatchObject({ name: 'Track mine', source: 'imported', addedAt: 5 });
+    expect(tracks[0].gpx).toContain('<trkpt lat="-33.9" lon="18.4">');
+    const raw = JSON.parse(serialize({ hikes: [], routeNotes: [], tracks }));
+    expect(raw.version).toBe(3);
+    expect(raw.tracks).toHaveLength(2);
+    expect(parse(JSON.stringify(raw)).hikes).toEqual([]);
+    expect(JSON.parse(serialize({ hikes: [], routeNotes: [] })).tracks).toEqual([]);
+  });
+
+  it('export of a track not on the phone downloads it or counts it as left out', async () => {
+    const bare = (id: string) => tk(id, { segments: [], needsFile: true });
+    const all = [bare('got'), bare('offline'), bare('failed'), tk('here')];
+    const ensure = async (id: string): Promise<SavedTrack | undefined> => {
+      if (id === 'got') return tk('got');
+      if (id === 'offline') throw new Error('Offline');
+      return undefined;
+    };
+    const { tracks, leftOut } = await collectTracks(all, 'u1', ensure);
+    expect(tracks.map((t) => t.id)).toEqual(['got', 'here']);
+    expect(tracks[0].gpx).toContain('<trkpt');
+    expect(leftOut).toBe(2);
+    expect((await collectTracks([bare('a'), bare('b')], 'u1', null)).leftOut).toBe(2);
   });
 });
 

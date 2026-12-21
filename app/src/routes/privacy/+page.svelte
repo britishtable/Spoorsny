@@ -38,6 +38,11 @@
       working after 60 days without use.</li>
     <li><strong>The hikes you log:</strong> the route, the date, your notes, your plan and the start
       and finish times. These are private to you.</li>
+    <li><strong>Your tracks.</strong> When you're signed in, the tracks in My tracks and the tracks of
+      your hikes are kept with your account, so a new phone gets them back. Only you can see a track in
+      My tracks. A hike's line is shown to the people you share that hike with, without its first and
+      last 200 metres if you choose. The files are stored with Cloudflare and deleted when you delete
+      them or your account.</li>
     <li><strong>Reviews and reports you choose to post.</strong> See the next section.</li>
   </ul>
   <p>We keep this because you asked us to, by creating the account, and for no other purpose. We do

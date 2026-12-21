@@ -4,9 +4,40 @@ import {
   type Hike, type JournalPlan, type Review, type RouteNotes, type Visibility
 } from '../data/types';
 import { cleanPlan, cleanReview, convertJournal, isPlan } from './convert';
+import { trackGpx, type SavedTrack } from '../tracks/store';
 import { canReview, localDate, now, reviewProblem } from './store';
 
 export interface Data { hikes: Hike[]; routeNotes: RouteNotes[] }
+
+/** A track in an export file. Import ignores these: the account restores them. */
+export interface ExportedTrack { id: string; name: string; source: SavedTrack['source']; addedAt: number; gpx: string }
+
+/**
+ * The viewer's and unowned tracks as GPX (the same lock as exportableHikes). A track whose
+ * points are not on the phone is fetched with `ensure`, which resolves to the filled track,
+ * or undefined or throws when it cannot; those are counted in `leftOut`. No `ensure` (signed
+ * out): all of them are.
+ */
+export async function collectTracks(
+  all: SavedTrack[], viewer: string | null,
+  ensure: ((id: string) => Promise<SavedTrack | undefined>) | null
+): Promise<{ tracks: ExportedTrack[]; leftOut: number }> {
+  const tracks: ExportedTrack[] = [];
+  let leftOut = 0;
+  for (const t of all.filter((x) => !x.deleted && (x.owner === null || x.owner === viewer))) {
+    let full: SavedTrack | undefined = t;
+    if (t.needsFile || t.segments.length === 0) {
+      try {
+        full = ensure ? await ensure(t.id) : undefined;
+      } catch {
+        full = undefined;
+      }
+      if (!full || full.needsFile || full.segments.length === 0) { leftOut++; continue; }
+    }
+    tracks.push({ id: full.id, name: full.name, source: full.source, addedAt: full.addedAt, gpx: trackGpx(full) });
+  }
+  return { tracks, leftOut };
+}
 
 /**
  * The hikes an export may contain: the viewer's and unowned ones. Signed out, that is
@@ -16,13 +47,13 @@ export function exportableHikes(all: Hike[], viewer: string | null): Hike[] {
   return all.filter((h) => !h.deleted && (h.owner === null || h.owner === viewer));
 }
 
-export function serialize(d: Data): string {
+export function serialize(d: Data & { tracks?: ExportedTrack[] }): string {
   const hikes = d.hikes.filter((h) => !h.deleted).map((h) => {
     const { owner: _o, pending: _p, syncError: _s, ...rest } = h;
     return rest;
   });
   return JSON.stringify(
-    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes: d.routeNotes }, null, 2
+    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes: d.routeNotes, tracks: d.tracks ?? [] }, null, 2
   );
 }
 
