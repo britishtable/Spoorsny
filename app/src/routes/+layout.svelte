@@ -37,9 +37,13 @@
     // The account's settings may have changed on another device; the last known ones serve meanwhile.
     void signedIn.then(() => loadAccountSettings());
     // Friends and their requests: now, and each time the window comes back, at most once a minute.
+    // The once-a-minute limit is per person: someone else signing in has their requests dot read at once.
     let friendsAt = 0;
+    let friendsFor: string | null = null;
     function refreshFriendsSoon() {
-      if (!get(session) || apiBaseUrl() === null || Date.now() - friendsAt < FRIENDS_REFRESH_MS) return;
+      const id = get(session)?.id ?? null;
+      if (id !== friendsFor) { friendsFor = id; friendsAt = 0; }
+      if (!id || apiBaseUrl() === null || Date.now() - friendsAt < FRIENDS_REFRESH_MS) return;
       friendsAt = Date.now();
       void refreshFriends();
     }
@@ -49,7 +53,7 @@
       session,
       redeemHeld: redeemHeldInvite,
       refresh: async () => refreshFriendsSoon(),
-      redeemed: () => { friendsAt = Date.now(); },
+      redeemed: () => { friendsFor = get(session)?.id ?? null; friendsAt = Date.now(); },
       goToFriends: () => goto(`${base}/friends`)
     });
     void signedIn.then(refreshFriendsSoon);
