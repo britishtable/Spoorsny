@@ -16,7 +16,7 @@ import type {
 } from '../src/lib/data/types';
 import { areaIdOf, routesInArea, type AreasFile } from '../src/lib/data/area-map';
 import { entriesInRegion, REGIONS } from '../src/lib/map/region';
-import type { FeatureCollection, Polygon } from 'geojson';
+import type { FeatureCollection, Point, Polygon } from 'geojson';
 import type { Point3 } from '../src/lib/map/profile';
 import { isRole } from '../src/lib/data/segments';
 import { withTrails, type TrailLine } from './trails';
@@ -319,6 +319,66 @@ export function validateAreas(
   return problems;
 }
 
+/** The kinds of place the map has a colour for (tools/tiles/classify_parks.py). */
+const PLACE_KINDS = ['national_park', 'reserve', 'garden', 'park', 'forest'];
+
+type PlaceShapes = FeatureCollection<Polygon, { id: string; name: string; kind: string; ha: number; lz: number }>;
+
+/** Our own place outlines (data/places.geojson): what is wrong with them, empty when good. */
+export function validatePlaceShapes(shapes: PlaceShapes): string[] {
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  shapes.features.forEach(({ geometry, properties: p }, i) => {
+    const at = `places ${p.id || `feature ${i}`}`;
+    if (!p.id) problems.push(`${at}: no id`);
+    else if (seen.has(p.id)) problems.push(`${at}: id used twice`);
+    seen.add(p.id);
+    if (!p.name) problems.push(`${at}: no name`);
+    if (!PLACE_KINDS.includes(p.kind)) problems.push(`${at}: kind ${p.kind} is not one of ${PLACE_KINDS.join(', ')}`);
+    // Without lz the label's zoom filter never passes, so the place would go unnamed.
+    if (typeof p.lz !== 'number') problems.push(`${at}: no lz`);
+    if (typeof p.ha !== 'number') problems.push(`${at}: no ha`);
+    if (geometry.type !== 'Polygon') problems.push(`${at}: not a polygon`);
+  });
+  return problems;
+}
+
+/**
+ * A point inside the outline for its name: the middle of the widest stretch of it along the line of
+ * latitude through its middle, as classify_parks.py places the OSM places' names. A centroid can fall
+ * outside a concave outline.
+ */
+function insidePoint(rings: number[][][]): [number, number] {
+  const lats = rings[0].map((c) => c[1]);
+  const y = (Math.min(...lats) + Math.max(...lats)) / 2;
+  const crossings: number[] = [];
+  for (const ring of rings) {
+    for (let i = 1; i < ring.length; i++) {
+      const [ax, ay] = ring[i - 1];
+      const [bx, by] = ring[i];
+      if (ay > y !== by > y) crossings.push(ax + ((y - ay) / (by - ay)) * (bx - ax));
+    }
+  }
+  crossings.sort((a, b) => a - b);
+  let best: [number, number] = [crossings[0], crossings[1]];
+  for (let i = 2; i + 1 < crossings.length; i += 2) {
+    if (crossings[i + 1] - crossings[i] > best[1] - best[0]) best = [crossings[i], crossings[i + 1]];
+  }
+  return [(best[0] + best[1]) / 2, y];
+}
+
+/** One label point per outline, carrying its properties. */
+export function placeLabels(shapes: PlaceShapes): FeatureCollection<Point, PlaceShapes['features'][number]['properties']> {
+  return {
+    type: 'FeatureCollection',
+    features: shapes.features.map((f) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: insidePoint(f.geometry.coordinates) },
+      properties: f.properties
+    }))
+  };
+}
+
 async function main() {
   const here = dirname(fileURLToPath(import.meta.url));
   const scraped = JSON.parse(readFileSync(resolve(here, '../../data/routes.json'), 'utf-8')) as RawDataset;
@@ -369,6 +429,9 @@ async function main() {
   const allLines = { ...trails.allLines, features: multiDay.lines };
   const areaProblems = validateAreas(index, areasFile, areaShapes);
   if (areaProblems.length) throw new Error(`Area data is inconsistent:\n${areaProblems.join('\n')}`);
+  const places = JSON.parse(readFileSync(resolve(dataDir, 'places.geojson'), 'utf-8')) as PlaceShapes;
+  const placeProblems = validatePlaceShapes(places);
+  if (placeProblems.length) throw new Error(`Place outlines are inconsistent:\n${placeProblems.join('\n')}`);
   const out = resolve(here, '../static/data');
   await mkdir(resolve(out, 'routes'), { recursive: true });
   await writeFile(resolve(out, 'routes-index.json'), JSON.stringify(index));
@@ -377,6 +440,8 @@ async function main() {
   await writeFile(resolve(out, 'route-lines.geojson'), JSON.stringify(allLines));
   await writeFile(resolve(out, 'areas.json'), JSON.stringify(areasFile));
   await writeFile(resolve(out, 'areas.geojson'), JSON.stringify(areaShapes));
+  await writeFile(resolve(out, 'places.geojson'), JSON.stringify(places));
+  await writeFile(resolve(out, 'places-labels.geojson'), JSON.stringify(placeLabels(places)));
   const sharesPath = resolve(dataDir, 'route-shares-path.json');
   if (existsSync(sharesPath)) withSharedPaths(content, JSON.parse(readFileSync(sharesPath, 'utf-8')).pairs);
   for (const c of content) await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));

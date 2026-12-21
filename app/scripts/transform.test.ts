@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes,
+  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels,
   type RawDataset, type RouteLines
 } from './transform';
 import type { AreasFile } from '../src/lib/data/area-map';
@@ -596,5 +596,59 @@ describe('validateAreas', () => {
       opt('../../data/route-lines.geojson') ?? { features: [] }
     );
     expect(validateAreas(index, rd('../../data/areas.json'), rd('../../data/areas.geojson'))).toEqual([]);
+  });
+});
+
+describe('validatePlaceShapes', () => {
+  const ring = [[18, -34], [18.1, -34], [18.1, -34.1], [18, -34]];
+  const place = (p: Record<string, unknown>) => ({
+    type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] },
+    properties: { id: 'a', name: 'A', kind: 'forest', ha: 30, lz: 12, ...p }
+  });
+  const check = (...features: unknown[]) => validatePlaceShapes({ type: 'FeatureCollection', features } as never).join('\n');
+
+  it('reports a missing id, name or a kind the map has no colour for', () => {
+    expect(check(place({ id: undefined }))).toMatch(/no id/);
+    expect(check(place({ name: '' }))).toMatch(/a: no name/);
+    expect(check(place({ kind: 'meadow' }))).toMatch(/a: kind/);
+    expect(check(place({ kind: undefined }))).toMatch(/a: kind/);
+  });
+  it('reports a label zoom or area that is not a number, and a shape that is not a polygon', () => {
+    expect(check(place({ lz: undefined }))).toMatch(/a: no lz/);
+    expect(check(place({ ha: '30' }))).toMatch(/a: no ha/);
+    expect(check({ ...place({}), geometry: { type: 'Point', coordinates: [18, -34] } })).toMatch(/a: not a polygon/);
+  });
+  it('reports a duplicate id', () => {
+    expect(check(place({}), place({ name: 'B' }))).toMatch(/a: id used twice/);
+  });
+  it('passes on the real file', () => {
+    expect(validatePlaceShapes(realPlaces())).toEqual([]);
+  });
+});
+
+const realPlaces = (p = '../../data/places.geojson') => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf-8'));
+
+describe('placeLabels', () => {
+  const inside = (ring: number[][], [x, y]: number[]) => {
+    let hit = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[j];
+      if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) hit = !hit;
+    }
+    return hit;
+  };
+  it('puts the name inside a concave outline, where the centroid is not', () => {
+    // A U: its middle is the gap between the arms.
+    const u = [[0, 0], [10, 0], [10, 10], [7, 10], [7, 2], [3, 2], [3, 10], [0, 10], [0, 0]];
+    const [f] = placeLabels({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [u] }, properties: { id: 'u' } }] } as never).features;
+    expect(f.geometry.type).toBe('Point');
+    expect(inside(u, f.geometry.coordinates)).toBe(true);
+    expect(f.properties).toEqual({ id: 'u' });
+  });
+  it('gives every real outline one point inside it, with its properties', () => {
+    const real = realPlaces();
+    const labels = placeLabels(real).features;
+    expect(labels.map((f) => f.properties)).toEqual(real.features.map((f: { properties: unknown }) => f.properties));
+    labels.forEach((l, i) => expect(inside(real.features[i].geometry.coordinates[0], l.geometry.coordinates)).toBe(true));
   });
 });

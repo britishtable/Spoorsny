@@ -14,6 +14,7 @@
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { buildStyle, POI_KINDS, SHIPPED_BASEMAP, type Basemap } from '$lib/map/style';
   import { AREA_WASH_MAX_ZOOM, TRAIL_LAYERS } from '$lib/map/area-style';
+  import { addOwnPlaces } from '$lib/map/own-places';
   import { addAreaLayers, oncePerTap, ownersAt, POINTER_OWNERS, type TapEvent, tapTaker, wireAreaEvents } from '$lib/map/area-layers';
   import type { FeatureCollection } from 'geojson';
   import { boundsOf } from '$lib/map/geojson';
@@ -349,6 +350,8 @@
   function addRuntimeLayers(): void {
       if (!map) return;
       routes.putLinesBack();
+      // The outlines OSM lacks, each over its twin from the tiles.
+      addOwnPlaces(map, base);
       addPinLayers(map, entries, dotColor);
 
       addAreaLayers(map, {

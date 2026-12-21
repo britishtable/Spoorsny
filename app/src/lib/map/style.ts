@@ -117,6 +117,56 @@ const PARK_COLOUR: ExpressionSpecification = [
   '#6a7f5a'
 ];
 
+/** Where a set of places is read from: a source, and its layer in it when the source is tiles. */
+type PlaceSource = { source: string; 'source-layer'?: string };
+
+/**
+ * The three layers that draw places, from their outlines and their label points. The tiles' places
+ * (`parks-*`) and the app's own outlines (`own-places-*`, own-places.ts) both come from here, so the
+ * two cannot look different.
+ */
+export function placeLayers(prefix: 'parks' | 'own-places', outlines: PlaceSource, points: PlaceSource) {
+  const fill: LayerSpecification = {
+    // Parks, reserves, forests and gardens: barely a tint, so the landcover under them still
+    // says what the ground is. The dashed edge is what shows where the place begins.
+    id: `${prefix}-fill`,
+    type: 'fill',
+    ...outlines,
+    minzoom: 9,
+    paint: { 'fill-color': PARK_COLOUR, 'fill-opacity': 0.06 }
+  };
+  const outline: LayerSpecification = {
+    id: `${prefix}-outline`,
+    type: 'line',
+    ...outlines,
+    minzoom: 9,
+    paint: { 'line-color': PARK_COLOUR, 'line-width': 1, 'line-dasharray': [4, 2], 'line-opacity': 0.6 }
+  };
+  const label: LayerSpecification = {
+    // The names of parks, reserves, forests and gardens, each from the zoom its data gives it
+    // (`lz`, larger places sooner), at a point inside the place. Above the landmark names in the
+    // stack, so it is placed first: Kirstenbosch's point sits among its drinking fountains, and
+    // under them it was never named. Across 108 views of the peninsula at z10-15, on a phone and a
+    // desktop, this cost no peak its label (peaks sit apart from a place's middle) and named half
+    // as many places again. The route pins, added above the style, still win. Larger places first.
+    id: `${prefix}-label`,
+    type: 'symbol',
+    ...points,
+    minzoom: 9,
+    filter: ['>=', ['zoom'], ['get', 'lz']],
+    layout: {
+      'text-field': ['get', 'name'],
+      'text-font': ['Open Sans Regular'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 9, 11, 15, 14],
+      'text-letter-spacing': 0.05,
+      'text-max-width': 8,
+      'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'ha'], 0]]
+    },
+    paint: { 'text-color': PARK_COLOUR, 'text-halo-color': '#fff', 'text-halo-width': 1.4 }
+  };
+  return { fill, outline, label };
+}
+
 
 const TRIP_COLOUR = '#f28c28';
 
@@ -244,6 +294,11 @@ function selfHosted(base: string, region: Region): StyleSpecification {
   const floor = regionFloor(region);
   const outlines = regionOutlines();
   const country = backdropLayers();
+  const parks = placeLayers(
+    'parks',
+    { source: 'trails', 'source-layer': 'parks' },
+    { source: 'trails', 'source-layer': 'parks_label' }
+  );
   return {
     version: 8,
     glyphs: glyphs(base),
@@ -376,24 +431,8 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         'source-layer': 'water',
         paint: { 'fill-color': '#a8c8e0' }
       },
-      {
-        // Parks, reserves, forests and gardens: barely a tint, so the landcover under them still
-        // says what the ground is. The dashed edge is what shows where the place begins.
-        id: 'parks-fill',
-        type: 'fill',
-        source: 'trails',
-        'source-layer': 'parks',
-        minzoom: 9,
-        paint: { 'fill-color': PARK_COLOUR, 'fill-opacity': 0.06 }
-      },
-      {
-        id: 'parks-outline',
-        type: 'line',
-        source: 'trails',
-        'source-layer': 'parks',
-        minzoom: 9,
-        paint: { 'line-color': PARK_COLOUR, 'line-width': 1, 'line-dasharray': [4, 2], 'line-opacity': 0.6 }
-      },
+      parks.fill,
+      parks.outline,
       {
         // Rivers and streams: in kloofs they are both landmarks and water. A
         // seasonal one (intermittent=yes) is dashed, so dry is not a surprise.
@@ -867,29 +906,7 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         paint: { 'text-color': '#fff' }
       },
       ...POI_KINDS.flatMap(([kind, colour, minzoom]) => poiLayers(kind, colour, minzoom)),
-      {
-        // The names of parks, reserves, forests and gardens, each from the zoom the archive gives it
-        // (`lz`, larger places sooner), at a point inside the place. Above the landmark names in the
-        // stack, so it is placed first: Kirstenbosch's point sits among its drinking fountains, and
-        // under them it was never named. Across 108 views of the peninsula at z10-15, on a phone and a
-        // desktop, this cost no peak its label (peaks sit apart from a place's middle) and named half
-        // as many places again. The route pins, added above the style, still win. Larger places first.
-        id: 'parks-label',
-        type: 'symbol',
-        source: 'trails',
-        'source-layer': 'parks_label',
-        minzoom: 9,
-        filter: ['>=', ['zoom'], ['get', 'lz']],
-        layout: {
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Regular'],
-          'text-size': ['interpolate', ['linear'], ['zoom'], 9, 11, 15, 14],
-          'text-letter-spacing': 0.05,
-          'text-max-width': 8,
-          'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'ha'], 0]]
-        },
-        paint: { 'text-color': PARK_COLOUR, 'text-halo-color': '#fff', 'text-halo-width': 1.4 }
-      },
+      parks.label,
       {
         // 14 features in this region against suburb's 231 — the density that
         // makes an overview readable. This is what orients the map; peak labels
