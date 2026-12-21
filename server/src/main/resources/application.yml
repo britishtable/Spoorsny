@@ -28,6 +28,10 @@ kaapspoor:
   # (KAAPSPOOR_MEDIA_ENDPOINT, KAAPSPOOR_MEDIA_ACCESS_KEY_ID, KAAPSPOOR_MEDIA_SECRET_ACCESS_KEY). Unset, no call can be made.
   media:
     bucket: spoorsny-media
+  # Photos one person may add to one hike. Every account has the free number until premium exists.
+  photos:
+    per-hike-free: 20
+    per-hike-premium: 100
   cors:
     allowed-origins: http://localhost:5173,https://spoorsny.app,https://www.spoorsny.app,https://britishtable.github.io,https://localhost,capacitor://localhost
   # Audiences (client ids) are deployment config, e.g. KAAPSPOOR_OIDC_GOOGLE_AUDIENCES. Unset rejects every token.
