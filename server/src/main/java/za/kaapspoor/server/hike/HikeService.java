@@ -19,12 +19,15 @@ import za.kaapspoor.server.hike.HikeDtos.HikeChanges;
 import za.kaapspoor.server.hike.HikeDtos.HikePlan;
 import za.kaapspoor.server.hike.HikeDtos.HikeWrite;
 import za.kaapspoor.server.route.RouteRepository;
+import za.kaapspoor.server.track.TrackRepository;
 import za.kaapspoor.server.web.BadRequestException;
 
 @Service
 public class HikeService {
 
     static final int MAX_NOTES = 5000;
+    static final int MAX_TITLE = 120;
+    static final int MAX_DESCRIPTION = 5000;
     static final int MAX_REVIEW_NOTE = 2000;
     static final int MAX_SAFETY_NOTE = 1000;
     static final int MAX_PLAN_ID = 200;
@@ -34,11 +37,14 @@ public class HikeService {
 
     private final HikeRepository hikes;
     private final RouteRepository routes;
+    private final TrackRepository tracks;
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
-    HikeService(HikeRepository hikes, RouteRepository routes, JdbcTemplate jdbc, Clock clock) {
+    HikeService(HikeRepository hikes, RouteRepository routes, TrackRepository tracks, JdbcTemplate jdbc,
+            Clock clock) {
         this.hikes = hikes;
+        this.tracks = tracks;
         this.routes = routes;
         this.jdbc = jdbc;
         this.clock = clock;
@@ -51,7 +57,7 @@ public class HikeService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        validate(w, now);
+        validate(userId, w, now);
 
         Optional<Hike> found = hikes.findById(id);
         if (found.isPresent() && !found.get().getUserId().equals(userId)) {
@@ -115,14 +121,26 @@ public class HikeService {
         }
     }
 
-    private void validate(HikeWrite w, Instant now) {
-        if (w.routeId() == null || w.notes() == null || w.visibility() == null
-                || w.notesVisibility() == null || w.updatedAt() == null) {
-            throw new BadRequestException(
-                    "routeId, notes, visibility, notesVisibility and updatedAt are required.");
+    private void validate(UUID userId, HikeWrite w, Instant now) {
+        if (w.notes() == null || w.visibility() == null || w.updatedAt() == null) {
+            throw new BadRequestException("notes, visibility and updatedAt are required.");
         }
-        if (!routes.existsById(w.routeId())) {
+        if (w.routeId() != null && !routes.existsById(w.routeId())) {
             throw new BadRequestException("That route does not exist.");
+        }
+        if (w.routeId() == null && !w.deleted() && (w.title() == null || w.title().isBlank())
+                && w.trackId() == null) {
+            throw new BadRequestException("A hike needs a route, a title or a track.");
+        }
+        if (w.title() != null && w.title().length() > MAX_TITLE) {
+            throw new BadRequestException("A title can be at most " + MAX_TITLE + " characters.");
+        }
+        if (w.description() != null && w.description().length() > MAX_DESCRIPTION) {
+            throw new BadRequestException("A description can be at most " + MAX_DESCRIPTION + " characters.");
+        }
+        if (w.trackId() != null && tracks.findById(w.trackId())
+                .filter(t -> !t.getUserId().equals(userId)).isPresent()) {
+            throw new BadRequestException("That track is not yours.");
         }
         if (w.notes().length() > MAX_NOTES) {
             throw new BadRequestException("Notes can be at most " + MAX_NOTES + " characters.");
@@ -190,7 +208,7 @@ public class HikeService {
 
     private static HikeDtos.Hike toDto(Hike h) {
         return new HikeDtos.Hike(h.getId(), h.getRouteId(), h.getHikedOn(), h.getNotes(), h.getVisibility(),
-                h.getNotesVisibility(), h.getPlan(), h.getStartedAt(), h.getFinishedAt(), h.getClientUpdatedAt(),
+                h.getNotesVisibility(), h.getTitle(), h.getDescription(), h.isHideEnds(), h.getTrackId(), h.getPlan(), h.getStartedAt(), h.getFinishedAt(), h.getClientUpdatedAt(),
                 h.isTombstone(), h.getRevision(), toReviewDto(h.getReview()));
     }
 }

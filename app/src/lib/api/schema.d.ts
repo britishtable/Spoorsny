@@ -348,20 +348,28 @@ export interface components {
             /** Format: date */
             date: string | null;
             deleted: boolean;
+            description: string;
             /** Format: date-time */
             finishedAt: string | null;
+            hideEnds: boolean;
             /** Format: uuid */
             id: string;
             notes: string;
-            /** @enum {string} */
+            /**
+             * @description Always PRIVATE
+             * @enum {string}
+             */
             notesVisibility: "PRIVATE" | "FRIENDS" | "PUBLIC";
             plan: components["schemas"]["HikePlan"] | null;
             review: components["schemas"]["Review"] | null;
             /** Format: int64 */
             revision: number;
-            routeId: string;
+            routeId: string | null;
             /** Format: date-time */
             startedAt: string | null;
+            title: string;
+            /** Format: uuid */
+            trackId: string | null;
             /** Format: date-time */
             updatedAt: string;
             /** @enum {string} */
@@ -383,16 +391,23 @@ export interface components {
             /** Format: date */
             date?: string | null;
             deleted: boolean;
+            /** @description Up to 5,000 characters; defaults to empty */
+            description?: string;
             /** Format: date-time */
             finishedAt?: string | null;
+            hideEnds?: boolean;
             notes: string;
             /** @enum {string} */
-            notesVisibility: "PRIVATE" | "FRIENDS" | "PUBLIC";
+            notesVisibility?: "PRIVATE" | "FRIENDS" | "PUBLIC";
             plan?: components["schemas"]["HikePlan"] | null;
             review?: components["schemas"]["Review"] | null;
-            routeId: string;
+            routeId?: string | null;
             /** Format: date-time */
             startedAt?: string | null;
+            /** @description Up to 120 characters; defaults to empty */
+            title?: string;
+            /** Format: uuid */
+            trackId?: string | null;
             /** Format: date-time */
             updatedAt: string;
             /** @enum {string} */
@@ -403,6 +418,8 @@ export interface components {
             password: string;
         };
         MeResponse: {
+            /** @enum {string} */
+            defaultHikeVisibility: "PRIVATE" | "FRIENDS" | "PUBLIC";
             displayName: string;
             email?: string;
             /** Format: uuid */
@@ -609,7 +626,9 @@ export interface components {
             updatedAt: string;
         };
         UpdateMeRequest: {
-            displayName: string;
+            /** @enum {string} */
+            defaultHikeVisibility?: "PRIVATE" | "FRIENDS" | "PUBLIC";
+            displayName?: string;
         };
     };
     responses: never;

@@ -34,11 +34,15 @@ public final class HikeDtos {
 
     /** Everything the client may set. Required fields are checked by the service (a missing one is a 400). */
     public record HikeWrite(
-            @Schema(requiredMode = REQUIRED) String routeId,
+            @Schema(types = {"string", "null"}) String routeId,
             @Schema(types = {"string", "null"}, format = "date") LocalDate date,
             @Schema(requiredMode = REQUIRED) String notes,
             @Schema(requiredMode = REQUIRED) Visibility visibility,
-            @Schema(requiredMode = REQUIRED) Visibility notesVisibility,
+            Visibility notesVisibility,
+            @Schema(description = "Up to 120 characters; defaults to empty") String title,
+            @Schema(description = "Up to 5,000 characters; defaults to empty") String description,
+            Boolean hideEnds,
+            @Schema(types = {"string", "null"}, format = "uuid") UUID trackId,
             HikePlan plan,
             @Schema(types = {"string", "null"}, format = "date-time") Instant startedAt,
             @Schema(types = {"string", "null"}, format = "date-time") Instant finishedAt,
@@ -49,11 +53,15 @@ public final class HikeDtos {
     /** The server's current state of one hike. Always carries every field; the nullable ones are null, not absent. */
     public record Hike(
             @Schema(requiredMode = REQUIRED) UUID id,
-            @Schema(requiredMode = REQUIRED) String routeId,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String routeId,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date") LocalDate date,
             @Schema(requiredMode = REQUIRED) String notes,
             @Schema(requiredMode = REQUIRED) Visibility visibility,
-            @Schema(requiredMode = REQUIRED) Visibility notesVisibility,
+            @Schema(requiredMode = REQUIRED, description = "Always PRIVATE") Visibility notesVisibility,
+            @Schema(requiredMode = REQUIRED) String title,
+            @Schema(requiredMode = REQUIRED) String description,
+            @Schema(requiredMode = REQUIRED) boolean hideEnds,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "uuid") UUID trackId,
             @Schema(requiredMode = REQUIRED) HikePlan plan,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date-time") Instant startedAt,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date-time") Instant finishedAt,

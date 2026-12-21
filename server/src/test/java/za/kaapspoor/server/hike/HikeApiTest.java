@@ -49,6 +49,7 @@ class HikeApiTest {
         jdbc.update("delete from report_confirmation");
         jdbc.update("delete from report");
         jdbc.update("delete from hike");
+        jdbc.update("delete from track");
         jdbc.update("delete from identity");
         jdbc.update("delete from refresh_token");
         jdbc.update("delete from app_user");
@@ -365,5 +366,84 @@ class HikeApiTest {
                         .content(json.writeValueAsString(body("n", at(0)))))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/hikes")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void hikeWithoutRouteNeedsATitleOrTrack() throws Exception {
+        String t = register("a@example.com");
+        ObjectNode b = body("n", at(0));
+        b.putNull("routeId");
+        putRaw(t, UUID.randomUUID(), b).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A hike needs a route, a title or a track."));
+        b.put("title", "   ");
+        putRaw(t, UUID.randomUUID(), b).andExpect(status().isBadRequest());
+        b.put("title", "Sunday loop");
+        b.put("description", "Misty");
+        b.put("hideEnds", true);
+        JsonNode h = putOk(t, UUID.randomUUID(), b);
+        assertEquals(true, h.get("routeId").isNull());
+        assertEquals("Sunday loop", h.get("title").asText());
+        assertEquals("Misty", h.get("description").asText());
+        assertEquals(true, h.get("hideEnds").asBoolean());
+        assertEquals(true, h.get("trackId").isNull());
+    }
+
+    @Test
+    void trackIdOfSomeoneElsesTrackIs400() throws Exception {
+        String a = register("a@example.com");
+        register("b@example.com");
+        UUID other = jdbc.queryForObject("select id from app_user where email = 'b@example.com'", UUID.class);
+        UUID track = UUID.randomUUID();
+        jdbc.update("insert into track (id, user_id, name, source, added_at, distance_m, file_bytes,"
+                + " client_updated_at, revision, received_at) values (?, ?, 'T', 'IMPORTED', now(), 1, 1, now(), 1, now())",
+                track, other);
+        ObjectNode b = body("n", at(0));
+        b.put("trackId", track.toString());
+        putRaw(a, UUID.randomUUID(), b).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("That track is not yours."));
+    }
+
+    @Test
+    void trackIdNotYetOnServerIsAccepted() throws Exception {
+        String t = register("a@example.com");
+        UUID track = UUID.randomUUID();
+        ObjectNode b = body("n", at(0));
+        b.putNull("routeId");
+        b.put("trackId", track.toString());
+        assertEquals(track.toString(), putOk(t, UUID.randomUUID(), b).get("trackId").asText());
+    }
+
+    @Test
+    void notesVisibilityIsAlwaysPrivate() throws Exception {
+        String t = register("a@example.com");
+        ObjectNode b = body("n", at(0));
+        b.put("notesVisibility", "PUBLIC");
+        assertEquals("PRIVATE", putOk(t, UUID.randomUUID(), b).get("notesVisibility").asText());
+        b.remove("notesVisibility");
+        assertEquals("PRIVATE", putOk(t, UUID.randomUUID(), b).get("notesVisibility").asText());
+    }
+
+    @Test
+    void oldClientBodyStillAccepted() throws Exception {
+        String t = register("a@example.com");
+        JsonNode h = putOk(t, UUID.randomUUID(), body("n", at(0)));
+        assertEquals("", h.get("title").asText());
+        assertEquals("", h.get("description").asText());
+        assertEquals(false, h.get("hideEnds").asBoolean());
+    }
+
+    @Test
+    void deletingAHikeClearsTitleAndDescription() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        ObjectNode b = body("n", at(0));
+        b.put("title", "Secret");
+        b.put("description", "Secret too");
+        putOk(t, id, b);
+        ObjectNode d = body("n", at(5));
+        d.put("deleted", true);
+        JsonNode h = putOk(t, id, d);
+        assertEquals("", h.get("title").asText());
+        assertEquals("", h.get("description").asText());
     }
 }

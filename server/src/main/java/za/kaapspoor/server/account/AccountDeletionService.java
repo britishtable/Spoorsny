@@ -64,7 +64,7 @@ public class AccountDeletionService {
             jdbc.update("update report set hike_id = null where user_id = ?", userId);
             jdbc.update("delete from hike where user_id = ? and (deleted_at is not null or not (" + REVIEWED + "))",
                     userId);
-            jdbc.update("update hike set notes = '', plan = null, started_at = null, finished_at = null"
+            jdbc.update("update hike set notes = '', title = '', description = '', plan = null, started_at = null, finished_at = null"
                     + " where user_id = ?", userId);
         }
 

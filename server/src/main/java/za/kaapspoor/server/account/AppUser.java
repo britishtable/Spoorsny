@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import za.kaapspoor.server.hike.Visibility;
 
 @Entity
 @Table(name = "app_user")
@@ -34,6 +35,10 @@ public class AppUser {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role = Role.USER;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "default_hike_visibility", nullable = false)
+    private Visibility defaultHikeVisibility = Visibility.FRIENDS;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -62,6 +67,10 @@ public class AppUser {
         this.emailVerified = true;
         this.passwordHash = null;
     }
+
+    public void setDefaultHikeVisibility(Visibility v) { this.defaultHikeVisibility = v; }
+
+    public Visibility getDefaultHikeVisibility() { return defaultHikeVisibility; }
 
     public UUID getId() { return id; }
     public String getEmail() { return email; }

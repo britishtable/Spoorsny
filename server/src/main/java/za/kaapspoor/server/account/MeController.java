@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.hike.Visibility;
 
 @RestController
 @RequestMapping(path = "/api/v1/me", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -28,10 +29,11 @@ public class MeController {
             @Schema(requiredMode = REQUIRED) String displayName,
             @Schema(requiredMode = REQUIRED) String initials,
             String email,
-            @Schema(requiredMode = REQUIRED) Role role) {}
+            @Schema(requiredMode = REQUIRED) Role role,
+            @Schema(requiredMode = REQUIRED) Visibility defaultHikeVisibility) {}
 
-    /** displayName is validated by {@link DisplayNames#validate}, which rejects a missing one. */
-    public record UpdateMeRequest(@Schema(requiredMode = REQUIRED) String displayName) {}
+    /** Each field is optional; a present displayName is validated by {@link DisplayNames#validate}. */
+    public record UpdateMeRequest(String displayName, Visibility defaultHikeVisibility) {}
 
     /** password may be omitted by an account that has none (provider sign-in). */
     public record DeleteMeRequest(
@@ -56,7 +58,12 @@ public class MeController {
     @Transactional
     public MeResponse update(@AuthenticationPrincipal Jwt jwt, @RequestBody UpdateMeRequest request) {
         AppUser user = current(jwt);
-        user.rename(DisplayNames.validate(request.displayName()));
+        if (request.displayName() != null) {
+            user.rename(DisplayNames.validate(request.displayName()));
+        }
+        if (request.defaultHikeVisibility() != null) {
+            user.setDefaultHikeVisibility(request.defaultHikeVisibility());
+        }
         return toResponse(user);
     }
 
@@ -75,6 +82,7 @@ public class MeController {
 
     private static MeResponse toResponse(AppUser u) {
         return new MeResponse(
-                u.getId(), u.getDisplayName(), DisplayNames.initials(u.getDisplayName()), u.getEmail(), u.getRole());
+                u.getId(), u.getDisplayName(), DisplayNames.initials(u.getDisplayName()), u.getEmail(), u.getRole(),
+                u.getDefaultHikeVisibility());
     }
 }

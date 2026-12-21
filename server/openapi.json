@@ -64,12 +64,18 @@
           "deleted" : {
             "type" : "boolean"
           },
+          "description" : {
+            "type" : "string"
+          },
           "finishedAt" : {
             "format" : "date-time",
             "type" : [
               "string",
               "null"
             ]
+          },
+          "hideEnds" : {
+            "type" : "boolean"
           },
           "id" : {
             "format" : "uuid",
@@ -79,6 +85,7 @@
             "type" : "string"
           },
           "notesVisibility" : {
+            "description" : "Always PRIVATE",
             "enum" : [
               "PRIVATE",
               "FRIENDS",
@@ -111,10 +118,23 @@
             "type" : "integer"
           },
           "routeId" : {
-            "type" : "string"
+            "type" : [
+              "string",
+              "null"
+            ]
           },
           "startedAt" : {
             "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "trackId" : {
+            "format" : "uuid",
             "type" : [
               "string",
               "null"
@@ -136,7 +156,9 @@
         "required" : [
           "date",
           "deleted",
+          "description",
           "finishedAt",
+          "hideEnds",
           "id",
           "notes",
           "notesVisibility",
@@ -145,6 +167,8 @@
           "revision",
           "routeId",
           "startedAt",
+          "title",
+          "trackId",
           "updatedAt",
           "visibility"
         ],
@@ -205,12 +229,19 @@
           "deleted" : {
             "type" : "boolean"
           },
+          "description" : {
+            "description" : "Up to 5,000 characters; defaults to empty",
+            "type" : "string"
+          },
           "finishedAt" : {
             "format" : "date-time",
             "type" : [
               "string",
               "null"
             ]
+          },
+          "hideEnds" : {
+            "type" : "boolean"
           },
           "notes" : {
             "type" : "string"
@@ -244,10 +275,24 @@
             ]
           },
           "routeId" : {
-            "type" : "string"
+            "type" : [
+              "string",
+              "null"
+            ]
           },
           "startedAt" : {
             "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "title" : {
+            "description" : "Up to 120 characters; defaults to empty",
+            "type" : "string"
+          },
+          "trackId" : {
+            "format" : "uuid",
             "type" : [
               "string",
               "null"
@@ -269,8 +314,6 @@
         "required" : [
           "deleted",
           "notes",
-          "notesVisibility",
-          "routeId",
           "updatedAt",
           "visibility"
         ],
@@ -296,6 +339,14 @@
       },
       "MeResponse" : {
         "properties" : {
+          "defaultHikeVisibility" : {
+            "enum" : [
+              "PRIVATE",
+              "FRIENDS",
+              "PUBLIC"
+            ],
+            "type" : "string"
+          },
           "displayName" : {
             "type" : "string"
           },
@@ -318,6 +369,7 @@
           }
         },
         "required" : [
+          "defaultHikeVisibility",
           "displayName",
           "id",
           "initials",
@@ -1159,13 +1211,18 @@
       },
       "UpdateMeRequest" : {
         "properties" : {
+          "defaultHikeVisibility" : {
+            "enum" : [
+              "PRIVATE",
+              "FRIENDS",
+              "PUBLIC"
+            ],
+            "type" : "string"
+          },
           "displayName" : {
             "type" : "string"
           }
         },
-        "required" : [
-          "displayName"
-        ],
         "type" : "object"
       }
     }

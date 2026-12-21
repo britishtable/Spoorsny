@@ -24,8 +24,20 @@ public class Hike {
     @Column(name = "user_id", nullable = false, updatable = false)
     private UUID userId;
 
-    @Column(name = "route_id", nullable = false)
+    @Column(name = "route_id")
     private String routeId;
+
+    @Column(nullable = false)
+    private String title;
+
+    @Column(nullable = false)
+    private String description;
+
+    @Column(name = "hide_ends", nullable = false)
+    private boolean hideEnds;
+
+    @Column(name = "track_id")
+    private UUID trackId;
 
     @Column(name = "hiked_on")
     private LocalDate hikedOn;
@@ -76,6 +88,10 @@ public class Hike {
     public UUID getId() { return id; }
     public UUID getUserId() { return userId; }
     public String getRouteId() { return routeId; }
+    public String getTitle() { return title; }
+    public String getDescription() { return description; }
+    public boolean isHideEnds() { return hideEnds; }
+    public UUID getTrackId() { return trackId; }
     public LocalDate getHikedOn() { return hikedOn; }
     public String getNotes() { return notes; }
     public Visibility getVisibility() { return visibility; }
@@ -95,24 +111,30 @@ public class Hike {
         this.routeId = w.routeId();
         this.hikedOn = w.date();
         this.visibility = w.visibility();
-        this.notesVisibility = w.notesVisibility();
+        this.notesVisibility = Visibility.PRIVATE;
+        this.hideEnds = w.hideEnds() != null && w.hideEnds();
+        this.trackId = w.trackId();
         this.startedAt = w.startedAt();
         this.finishedAt = w.finishedAt();
         this.clientUpdatedAt = effectiveUpdatedAt;
         this.revision = revision;
         this.receivedAt = now;
         if (w.deleted()) {
-            // Final and scrubbed: only the route (a NOT NULL FK) and visibility stay; what was
+            // Final and scrubbed: only the route, the track link and visibility stay; what was
             // written and when it was hiked go.
             this.deletedAt = now;
             this.hikedOn = null;
             this.startedAt = null;
             this.finishedAt = null;
             this.notes = "";
+            this.title = "";
+            this.description = "";
             this.plan = null;
             this.review = null;
         } else {
             this.notes = w.notes();
+            this.title = w.title() == null ? "" : w.title();
+            this.description = w.description() == null ? "" : w.description();
             this.plan = w.plan();
             HikeDtos.Review r = w.review();
             this.review = r == null ? null : new HikeReview(r.difficulty(), r.enjoyment(), r.safety(),
