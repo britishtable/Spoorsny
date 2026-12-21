@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import {
-	session, configureSession, restoreSession, defaultHikeVisibility, setDefaultHikeVisibility, loadAccountSettings, keepSessionIn, deleteAccount, requestPasswordReset, resetPassword, signIn, register, signOut, getAccessToken, api,
+	session, configureSession, restoreSession, defaultHikeVisibility, searchable, friendsIntroSeen, setSearchable, markFriendsIntroSeen, setDefaultHikeVisibility, loadAccountSettings, keepSessionIn, deleteAccount, requestPasswordReset, resetPassword, signIn, register, signOut, getAccessToken, api,
 	SessionError, type StoredSession, type TokenStorage
 } from './session';
 import { viewer, hikes, replaceAll, logHike } from '$lib/journal/store';
@@ -405,5 +405,48 @@ describe('who new hikes are shared with', () => {
 		expect(get(defaultHikeVisibility)).toBe('FRIENDS');
 		configureSession({ storage: memoryStorage(), baseUrl: BASE });
 		await expect(setDefaultHikeVisibility('PUBLIC')).rejects.toThrow("You're not signed in.");
+	});
+});
+
+describe('friends settings', () => {
+	const me = (extra: object) => json({ ...user, role: 'USER', defaultHikeVisibility: 'FRIENDS', searchable: false, friendsIntroSeen: false, ...extra });
+
+	it('are off and unknown until the server says; loading /me fills them, and sign-out forgets them', async () => {
+		expect(get(searchable)).toBe(false);
+		expect(get(friendsIntroSeen)).toBeNull();
+		const { f } = fakeFetch(() => me({ searchable: true, friendsIntroSeen: true }));
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		await loadAccountSettings();
+		expect(get(searchable)).toBe(true);
+		expect(get(friendsIntroSeen)).toBe(true);
+		await signOut();
+		expect(get(searchable)).toBe(false);
+		expect(get(friendsIntroSeen)).toBeNull();
+	});
+
+	it('setSearchable and markFriendsIntroSeen PATCH /me and keep the answer', async () => {
+		let state = {};
+		const { f, calls } = fakeFetch(async (r) => { if (r.method === 'PATCH') state = { ...state, ...(await r.clone().json()) }; return me(state); });
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		await setSearchable(true);
+		expect(await calls[0].json()).toEqual({ searchable: true });
+		expect(get(searchable)).toBe(true);
+		await markFriendsIntroSeen();
+		expect(await calls[1].json()).toEqual({ friendsIntroSeen: true });
+		expect(get(friendsIntroSeen)).toBe(true);
+	});
+
+	it('a refused or unsent change throws and keeps the previous value', async () => {
+		const { f } = fakeFetch(() => json({ detail: 'Not allowed.' }, 400));
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		await expect(setSearchable(true)).rejects.toThrow('Not allowed.');
+		expect(get(searchable)).toBe(false);
+		configureSession({ storage: memoryStorage(stored()), fetch: (async () => { throw new TypeError('x'); }) as typeof fetch, baseUrl: BASE });
+		restoreSession();
+		await expect(markFriendsIntroSeen()).rejects.toThrow(/Can't reach Spoorsny/);
+		expect(get(friendsIntroSeen)).toBeNull();
 	});
 });

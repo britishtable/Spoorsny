@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MapToolbar from './MapToolbar.svelte';
 import { currentRegion, regionById } from '$lib/map/region';
 import { emergencyOpen } from '$lib/map/emergency';
@@ -190,5 +190,44 @@ describe('MapToolbar search picks', () => {
       clearSelection();
       searchCatalog.set({ entries: [], areas: [] });
     }
+  });
+});
+
+describe('MapToolbar friends row', () => {
+  afterEach(async () => (await import('$lib/account/session')).configureSession({ baseUrl: null }));
+  const request = (n: number) => ({ id: `r${n}`, sentAt: '2026-12-21T10:00:00Z',
+    person: { id: `p${n}`, displayName: `P${n}`, initials: 'P', mutualFriends: 0, relation: 'REQUEST_RECEIVED' as const } });
+  // The overview as the server gives it, through the real friends store.
+  async function load(body: unknown) {
+    const { configureSession, restoreSession } = await import('$lib/account/session');
+    const { refreshFriends } = await import('$lib/friends/friends');
+    const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
+    const saved = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user };
+    configureSession({ storage: { load: () => saved, save: () => {}, clear: () => {} }, baseUrl: 'http://srv',
+      fetch: (async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch });
+    restoreSession();
+    await refreshFriends();
+  }
+  const rows = (incoming: ReturnType<typeof request>[]) => ({ friends: [], incoming, outgoing: [] });
+
+  it('has a Friends row above My tracks, with no dot when nothing is waiting', async () => {
+    await load(rows([]));
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const items = screen.getAllByRole('menuitem');
+    const friends = screen.getByRole('menuitem', { name: 'Friends' });
+    expect(friends.getAttribute('href')).toMatch(/\/friends$/);
+    expect(items.indexOf(friends)).toBe(items.indexOf(screen.getByRole('menuitem', { name: 'My tracks' })) - 1);
+    expect(friends.querySelector('.dot')).toBeNull();
+  });
+
+  it('shows a dot, and says how many new requests, when some are waiting', async () => {
+    await load(rows([request(1), request(2)]));
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const friends = screen.getByRole('menuitem', { name: 'Friends, 2 new requests' });
+    expect(friends.querySelector('.dot')).not.toBeNull();
+    await load(rows([request(1)]));
+    expect(await screen.findByRole('menuitem', { name: 'Friends, 1 new request' })).toBeTruthy();
   });
 });

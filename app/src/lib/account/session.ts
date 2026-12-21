@@ -63,6 +63,12 @@ export const session: Readable<SessionUser | null> = { subscribe: store.subscrib
 export const defaultHikeVisibility: Readable<Visibility> = { subscribe: newHikeVisibility.subscribe };
 const VISIBILITIES: readonly unknown[] = ['PRIVATE', 'FRIENDS', 'PUBLIC'];
 const isVisibility = (v: unknown): v is Visibility => VISIBILITIES.includes(v);
+/** Whether other hikers may find this account by name; false until the server says. */
+const searchableStore = writable(false);
+export const searchable: Readable<boolean> = { subscribe: searchableStore.subscribe };
+/** Whether the Friends page has explained name search to this account: null until the server says. */
+const introStore = writable<boolean | null>(null);
+export const friendsIntroSeen: Readable<boolean | null> = { subscribe: introStore.subscribe };
 const visibilityKey = (userId: string) => `defaultHikeVisibility:${userId}`;
 /** The user the value is for; `learned` moves on whenever a fresher value arrives. */
 let visibilityUser: string | null = null;
@@ -74,6 +80,8 @@ function followUser(id: string | null) {
 	visibilityUser = id;
 	const at = ++learned;
 	newHikeVisibility.set('FRIENDS');
+	searchableStore.set(false);
+	introStore.set(null);
 	if (id === null) return;
 	getMeta<unknown>(visibilityKey(id)).then((v) => {
 		if (at === learned && isVisibility(v)) newHikeVisibility.set(v);
@@ -88,6 +96,13 @@ function learnVisibility(id: string, v: unknown) {
 		newHikeVisibility.set(v);
 	}
 	setMeta(visibilityKey(id), v).catch(() => { /* kept for this run only */ });
+}
+
+/** Keeps the friends settings the server sent, when they are for the user on screen. */
+function learnFriendsSettings(id: string, me: { searchable?: unknown; friendsIntroSeen?: unknown } | undefined) {
+	if (id !== visibilityUser || !me) return;
+	if (typeof me.searchable === 'boolean') searchableStore.set(me.searchable);
+	if (typeof me.friendsIntroSeen === 'boolean') introStore.set(me.friendsIntroSeen);
 }
 
 function baseUrl(): string | null {
@@ -165,6 +180,7 @@ async function establish(
 			user: { id: me.data.id, displayName: me.data.displayName, initials: me.data.initials }
 		});
 		learnVisibility(me.data.id, me.data.defaultHikeVisibility);
+		learnFriendsSettings(me.data.id, me.data);
 	} catch (e) {
 		if (e instanceof SessionError) throw e;
 		throw new SessionError(NETWORK_MESSAGE);
@@ -238,7 +254,10 @@ export async function loadAccountSettings(): Promise<void> {
 	if (!c || !id) return;
 	try {
 		const res = await c.GET('/api/v1/me');
-		if (res.data && current?.user.id === id) learnVisibility(id, res.data.defaultHikeVisibility);
+		if (res.data && current?.user.id === id) {
+			learnVisibility(id, res.data.defaultHikeVisibility);
+			learnFriendsSettings(id, res.data);
+		}
 	} catch { /* offline: keep the last known value */ }
 }
 
@@ -255,6 +274,31 @@ export async function setDefaultHikeVisibility(v: Visibility): Promise<void> {
 	}
 	if (!res.response.ok) throw new SessionError(problemDetail(res.error));
 	learnVisibility(id, res.data?.defaultHikeVisibility ?? v);
+}
+
+/** Saves a change to the account's friends settings. Throws a SessionError saying why, and keeps the old value, when it fails. */
+async function patchFriendsSettings(body: { searchable?: boolean; friendsIntroSeen?: boolean }): Promise<void> {
+	const c = api();
+	const id = current?.user.id;
+	if (!c || !id) throw new SessionError("You're not signed in.");
+	let res;
+	try {
+		res = await c.PATCH('/api/v1/me', { body });
+	} catch {
+		throw new SessionError(NETWORK_MESSAGE);
+	}
+	if (!res.response.ok) throw new SessionError(problemDetail(res.error));
+	learnFriendsSettings(id, { ...body, ...res.data });
+}
+
+/** Lets people find this account by name, or stops them. */
+export function setSearchable(v: boolean): Promise<void> {
+	return patchFriendsSettings({ searchable: v });
+}
+
+/** Records that the Friends page has explained name search; it is never shown again. */
+export function markFriendsIntroSeen(): Promise<void> {
+	return patchFriendsSettings({ friendsIntroSeen: true });
 }
 
 function nearExpiry(s: StoredSession): boolean {

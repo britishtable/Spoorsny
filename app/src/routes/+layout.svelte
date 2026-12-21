@@ -5,7 +5,10 @@
   import { page } from '$app/state';
   import { afterNavigate } from '$app/navigation';
   import { hydrate } from '$lib/journal/store';
-  import { loadAccountSettings, restoreSession } from '$lib/account/session';
+  import { get } from 'svelte/store';
+  import { loadAccountSettings, restoreSession, session } from '$lib/account/session';
+  import { apiBaseUrl } from '$lib/api/config';
+  import { refreshFriends } from '$lib/friends/friends';
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
   import { NATIVE } from '$lib/native/flag';
@@ -13,6 +16,7 @@
   import UpgradeBanner from '$lib/components/UpgradeBanner.svelte';
   import type { LayoutProps } from './$types';
   let { children }: LayoutProps = $props();
+  const FRIENDS_REFRESH_MS = 60_000;
   // Back to the map as it was left (its area, its open route), when the map is where this page
   // was reached from; a page opened on its own goes to the map afresh.
   let fromApp = false;
@@ -30,11 +34,20 @@
       : Promise.resolve(restoreSession());
     // The account's settings may have changed on another device; the last known ones serve meanwhile.
     void signedIn.then(() => loadAccountSettings());
+    // Friends and their requests: now, and each time the window comes back, at most once a minute.
+    let friendsAt = 0;
+    function refreshFriendsSoon() {
+      if (!get(session) || apiBaseUrl() === null || Date.now() - friendsAt < FRIENDS_REFRESH_MS) return;
+      friendsAt = Date.now();
+      void refreshFriends();
+    }
+    void signedIn.then(refreshFriendsSoon);
+    window.addEventListener('focus', refreshFriendsSoon);
     // Sync only once the sign-in, the local hikes and the queued reports are loaded, so the first run sees them.
     let stop: (() => void) | null = null;
     let gone = false;
     Promise.allSettled([signedIn, hydrate(), hydrateOutbox()]).then(() => { if (!gone) stop = startSync(); });
-    return () => { gone = true; stop?.(); };
+    return () => { gone = true; stop?.(); window.removeEventListener('focus', refreshFriendsSoon); };
   });
 </script>
 

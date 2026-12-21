@@ -23,6 +23,7 @@
   import { sunset, hhmm } from '$lib/map/sun';
   import { livePosition } from '$lib/position/live';
   import { trackState } from '$lib/track/recorder';
+  import { incomingCount } from '$lib/friends/friends';
   import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming } from '$lib/map/forecast';
 
   // The saved forecast for the region on screen; refreshed by itself only on Wi-Fi when stale.
@@ -186,6 +187,10 @@
           <button type="button" class="ks-row" role="menuitemcheckbox" aria-checked={$batterySaver} onclick={() => batterySaver.update((v) => !v)}>
             Battery saver <span class="tog" class:on={$batterySaver} aria-hidden="true"></span>
           </button>
+          <a class="ks-row" role="menuitem" href="{base}/friends"
+            aria-label={$incomingCount > 0 ? `Friends, ${$incomingCount} new ${$incomingCount === 1 ? 'request' : 'requests'}` : undefined}>
+            Friends{#if $incomingCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
+          </a>
           <a class="ks-row" role="menuitem" href="{base}/tracks">My tracks</a>
           <a class="ks-row" role="menuitem" href="{base}/settings">Settings</a>
           <a class="ks-row" role="menuitem" href="{base}/account">Account</a>
@@ -285,5 +290,7 @@
   @media (prefers-reduced-motion: reduce) { .tog::after { transition: none; } }
   .tog.on { background: #2f7d4f; }
   .tog.on::after { left: 14px; }
+  /* A friend request is waiting: the waymark yellow, as on the trail. */
+  .dot { width: 10px; height: 10px; margin-left: auto; border-radius: 50%; background: var(--ks-mark); flex: none; }
   .pop [aria-checked='true'] { font-weight: 650; background: var(--ks-chip, #e9ece6); }
 </style>

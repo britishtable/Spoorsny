@@ -1,0 +1,262 @@
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import 'fake-indexeddb/auto';
+import { configureSession, restoreSession, type StoredSession, type TokenStorage } from '$lib/account/session';
+import type { Overview, Person } from '$lib/friends/friends';
+
+import Page from './+page.svelte';
+
+const user = { id: 'u1', displayName: 'Thandi', initials: 'T' };
+const json = (body: unknown, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const person = (id: string, displayName: string, relation: Person['relation'], mutualFriends = 0): Person =>
+	({ id, displayName, initials: displayName.slice(0, 1), mutualFriends, relation });
+
+interface Server {
+	overview: Overview;
+	me: { searchable: boolean; friendsIntroSeen: boolean };
+	search: Person[];
+	online: boolean;
+	searches: string[];
+	calls: string[];
+}
+let server: Server;
+
+function signIn() {
+	const saved: StoredSession = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user };
+	const storage: TokenStorage = { load: () => saved, save: () => {}, clear: () => {} };
+	const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+		const req = input instanceof Request ? input : new Request(input, init);
+		if (!server.online) throw new TypeError('offline');
+		const url = new URL(req.url);
+		const p = url.pathname;
+		server.calls.push(`${req.method} ${p}`);
+		if (p === '/api/v1/me') {
+			if (req.method === 'PATCH') server.me = { ...server.me, ...(await req.json()) };
+			return json({ ...user, role: 'USER', defaultHikeVisibility: 'FRIENDS', ...server.me });
+		}
+		if (p === '/api/v1/friends') return json(server.overview);
+		if (p === '/api/v1/people/search') { server.searches.push(url.searchParams.get('q') ?? ''); return json(server.search); }
+		const accept = p.match(/^\/api\/v1\/friends\/requests\/([^/]+)\/accept$/);
+		if (accept) {
+			const r = server.overview.incoming.find((x) => x.id === accept[1])!;
+			server.overview = { ...server.overview, incoming: server.overview.incoming.filter((x) => x !== r), friends: [...server.overview.friends, { ...r.person, relation: 'FRIEND' }] };
+			return new Response(null, { status: 204 });
+		}
+		if (p === '/api/v1/friends/requests' && req.method === 'POST') {
+			const body = await req.json();
+			const sent = { ...(server.search.find((x) => x.id === body.userId) as Person), relation: 'REQUEST_SENT' as const };
+			server.overview = { ...server.overview, outgoing: [...server.overview.outgoing, { id: 'o1', person: { ...sent, mutualFriends: 0 }, sentAt: '2026-12-21T10:00:00Z' }] };
+			return json(sent);
+		}
+		const cancel = p.match(/^\/api\/v1\/friends\/requests\/([^/]+)$/);
+		if (cancel && req.method === 'DELETE') {
+			server.overview = { ...server.overview, outgoing: server.overview.outgoing.filter((x) => x.id !== cancel[1]) };
+			return new Response(null, { status: 204 });
+		}
+		const remove = p.match(/^\/api\/v1\/friends\/([^/]+)$/);
+		if (remove && req.method === 'DELETE') {
+			server.overview = { ...server.overview, friends: server.overview.friends.filter((x) => x.id !== remove[1]) };
+			return new Response(null, { status: 204 });
+		}
+		return new Response(null, { status: 404 });
+	}) as typeof fetch;
+	configureSession({ storage, fetch: f, baseUrl: 'http://srv' });
+	restoreSession();
+}
+
+const request = (id: string, p: Person) => ({ id, person: p, sentAt: '2026-12-21T10:00:00Z' });
+
+beforeEach(() => {
+	server = {
+		overview: { friends: [], incoming: [], outgoing: [] },
+		me: { searchable: false, friendsIntroSeen: true },
+		search: [], online: true, searches: [], calls: []
+	};
+});
+afterEach(() => { vi.useRealTimers(); configureSession({ baseUrl: null }); });
+
+async function typeSearch(value: string) {
+	await fireEvent.input(screen.getByRole('searchbox', { name: 'Search by name' }), { target: { value } });
+}
+
+describe('Friends page', () => {
+	it('asks signed-out visitors to sign in', () => {
+		configureSession({ baseUrl: 'http://srv' });
+		render(Page);
+		const link = screen.getByRole('link', { name: 'Sign in to find your friends on Spoorsny.' });
+		expect(link.getAttribute('href')).toMatch(/\/account$/);
+		expect(screen.queryByRole('searchbox')).toBeNull();
+	});
+
+	it('shows the intro only to someone who has not seen it, and then the page itself', async () => {
+		server.me.friendsIntroSeen = false;
+		signIn();
+		render(Page);
+		expect(await screen.findByRole('heading', { name: 'Can people find you by name?' })).toBeTruthy();
+		expect(screen.queryByRole('searchbox')).toBeNull();
+		await fireEvent.click(screen.getByRole('switch', { name: 'Let people find me by name' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+		expect(await screen.findByRole('searchbox', { name: 'Search by name' })).toBeTruthy();
+		expect(screen.queryByRole('heading', { name: 'Can people find you by name?' })).toBeNull();
+		expect(server.me).toEqual({ searchable: true, friendsIntroSeen: true });
+	});
+
+	it('does not show the intro to someone who has seen it', async () => {
+		signIn();
+		render(Page);
+		expect(await screen.findByRole('searchbox', { name: 'Search by name' })).toBeTruthy();
+		expect(screen.queryByRole('heading', { name: 'Can people find you by name?' })).toBeNull();
+	});
+
+	it('searches once, 300 ms after the last keystroke, and not under 3 characters', async () => {
+		signIn();
+		server.search = [person('p1', 'Sam Dlamini', 'NONE')];
+		render(Page);
+		await screen.findByRole('searchbox');
+		vi.useFakeTimers();
+		await typeSearch('sa');
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(server.searches).toEqual([]);
+		await typeSearch('sam');
+		await vi.advanceTimersByTimeAsync(200);
+		await typeSearch('sam ');
+		await vi.advanceTimersByTimeAsync(299);
+		expect(server.searches).toEqual([]);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(server.searches).toEqual(['sam']);
+		vi.useRealTimers();
+		expect(await screen.findByText('Sam Dlamini')).toBeTruthy();
+	});
+
+	it('clears the results when the query goes back under 3 characters', async () => {
+		signIn();
+		server.search = [person('p1', 'Sam Dlamini', 'NONE')];
+		render(Page);
+		await screen.findByRole('searchbox');
+		await typeSearch('sam');
+		await screen.findByText('Sam Dlamini');
+		await typeSearch('sa');
+		await waitFor(() => expect(screen.queryByText('Sam Dlamini')).toBeNull());
+	});
+
+	it('shows each relation its own button', async () => {
+		signIn();
+		server.overview = { friends: [], incoming: [request('r1', person('p3', 'Zola Nkosi', 'REQUEST_RECEIVED'))], outgoing: [] };
+		server.search = [person('p1', 'Sam None', 'NONE', 3), person('p2', 'Pat Sent', 'REQUEST_SENT'), person('p3', 'Zola Nkosi', 'REQUEST_RECEIVED')];
+		render(Page);
+		await screen.findByRole('searchbox');
+		await typeSearch('abc');
+		const found = await screen.findByRole('list', { name: 'Search results' });
+		const row = (name: string) => within(found).getByText(name).closest('li') as HTMLElement;
+		expect(within(row('Sam None')).getByRole('button', { name: 'Add friend' })).toBeTruthy();
+		expect(within(row('Sam None')).getByText('3 friends in common')).toBeTruthy();
+		expect((within(row('Pat Sent')).getByRole('button', { name: 'Request sent' }) as HTMLButtonElement).disabled).toBe(true);
+		expect(within(row('Zola Nkosi')).getByRole('button', { name: 'Accept' })).toBeTruthy();
+	});
+
+	it('Add friend sends the request and the row says so', async () => {
+		signIn();
+		server.search = [person('p1', 'Sam None', 'NONE')];
+		render(Page);
+		await screen.findByRole('searchbox');
+		await typeSearch('sam');
+		await fireEvent.click(await screen.findByRole('button', { name: 'Add friend' }));
+		await waitFor(() => expect((screen.getAllByRole('button', { name: 'Request sent' })[0] as HTMLButtonElement).disabled).toBe(true));
+		expect(screen.getByRole('heading', { name: 'Waiting for an answer' })).toBeTruthy();
+	});
+
+	it('says what to do when nobody is found', async () => {
+		signIn();
+		render(Page);
+		await screen.findByRole('searchbox');
+		await typeSearch('nobody');
+		expect(await screen.findByText('Nobody by that name. They may not have switched search on: send them your invite link instead.')).toBeTruthy();
+	});
+
+	it('Accept moves a person from Requests to Your friends', async () => {
+		signIn();
+		server.overview = { friends: [], incoming: [request('r1', person('p3', 'Zola Nkosi', 'REQUEST_RECEIVED'))], outgoing: [] };
+		render(Page);
+		const requests = (await screen.findByRole('heading', { name: 'Requests' })).parentElement as HTMLElement;
+		expect(within(requests).getByText('Zola Nkosi')).toBeTruthy();
+		expect(screen.getByText('No friends yet.')).toBeTruthy();
+		expect(within(requests).getByRole('button', { name: 'Decline' })).toBeTruthy();
+		await fireEvent.click(within(requests).getByRole('button', { name: 'Accept' }));
+		await waitFor(() => expect(screen.queryByRole('heading', { name: 'Requests' })).toBeNull());
+		const friends = screen.getByRole('heading', { name: 'Your friends' }).parentElement as HTMLElement;
+		expect(within(friends).getByText('Zola Nkosi')).toBeTruthy();
+		expect(screen.queryByText('No friends yet.')).toBeNull();
+	});
+
+	it('hides Requests when there are none, and lists friends by name', async () => {
+		signIn();
+		server.overview = { friends: [person('p2', 'Zed', 'FRIEND'), person('p1', 'Abe', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		await screen.findByText('Abe');
+		expect(screen.queryByRole('heading', { name: 'Requests' })).toBeNull();
+		const names = screen.getAllByRole('listitem').map((li) => li.querySelector('.name')?.textContent);
+		expect(names).toEqual(['Abe', 'Zed']);
+	});
+
+	it('Cancel takes back a request that is waiting', async () => {
+		signIn();
+		server.overview = { friends: [], incoming: [], outgoing: [request('o1', person('p9', 'Pat Sent', 'REQUEST_SENT'))] };
+		render(Page);
+		await fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+		await waitFor(() => expect(screen.queryByRole('heading', { name: 'Waiting for an answer' })).toBeNull());
+	});
+
+	it('removes a friend from the "…" menu, after asking', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		await fireEvent.click(await screen.findByRole('button', { name: 'More about Sam' }));
+		await fireEvent.click(screen.getByRole('menuitem', { name: 'Remove friend' }));
+		expect(screen.getByText("Remove Sam from your friends? They won't be told.")).toBeTruthy();
+		expect(server.calls.filter((c) => c.startsWith('DELETE'))).toEqual([]);
+		await fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+		await waitFor(() => expect(screen.getByText('No friends yet.')).toBeTruthy());
+		expect(server.calls).toContain('DELETE /api/v1/friends/p1');
+	});
+
+	it('the menu closes on Escape and keeps the friend', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		const more = await screen.findByRole('button', { name: 'More about Sam' });
+		await fireEvent.click(more);
+		expect(more.getAttribute('aria-expanded')).toBe('true');
+		await fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+		expect(screen.queryByRole('menu')).toBeNull();
+		expect(more.getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('shows what a refused write says', async () => {
+		signIn();
+		server.search = [person('p1', 'Sam None', 'NONE')];
+		render(Page);
+		await screen.findByRole('searchbox');
+		await typeSearch('sam');
+		const add = await screen.findByRole('button', { name: 'Add friend' });
+		server.online = false;
+		await fireEvent.click(add);
+		expect((await screen.findByRole('alert')).textContent).toBe("Can't reach Spoorsny right now. Check your signal and try again.");
+	});
+
+	it('with no signal, shows what it last knew, and says so', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		const { refreshFriends } = await import('$lib/friends/friends');
+		render(Page);
+		await screen.findByText('Sam');
+		expect(screen.queryByText('Showing what we last knew. Friends need signal.')).toBeNull();
+		server.online = false;
+		await refreshFriends();
+		expect(await screen.findByText('Showing what we last knew. Friends need signal.')).toBeTruthy();
+		expect(screen.getByText('Sam')).toBeTruthy();
+		server.online = true;
+		await refreshFriends();
+		await waitFor(() => expect(screen.queryByText('Showing what we last knew. Friends need signal.')).toBeNull());
+	});
+});
