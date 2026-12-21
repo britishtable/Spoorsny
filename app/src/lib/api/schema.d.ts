@@ -123,7 +123,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["changes"];
+        get: operations["changes_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -140,7 +140,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put_1"];
+        put: operations["put_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -204,7 +204,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put"];
+        put: operations["put_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -254,6 +254,70 @@ export interface paths {
         get: operations["reviews"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -474,11 +538,75 @@ export interface components {
             reviews: components["schemas"]["PublicReview"][];
             summary: components["schemas"]["ReviewSummary"];
         };
+        Signed: {
+            /** Format: date-time */
+            expiresAt?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            url?: string;
+        };
         TokenPair: {
             /** Format: date-time */
             accessExpiresAt: string;
             accessToken: string;
             refreshToken: string;
+        };
+        Track: {
+            /** Format: date-time */
+            addedAt: string;
+            /** Format: int32 */
+            ascentM: number | null;
+            bbox: number[] | null;
+            deleted: boolean;
+            /** Format: double */
+            distanceM: number;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** Format: int64 */
+            fileBytes: number;
+            /** Format: uuid */
+            id: string;
+            line: number[][][] | null;
+            /** Format: int32 */
+            movingS: number | null;
+            name: string;
+            /** Format: int64 */
+            revision: number;
+            /** @enum {string} */
+            source: "IMPORTED" | "RECORDED";
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TrackChanges: {
+            hasMore: boolean;
+            /** Format: int64 */
+            next: number;
+            tracks: components["schemas"]["Track"][];
+        };
+        TrackWrite: {
+            /** Format: date-time */
+            addedAt: string;
+            /** Format: int32 */
+            ascentM?: number | null;
+            bbox?: number[] | null;
+            deleted: boolean;
+            /** Format: double */
+            distanceM: number;
+            /** Format: date-time */
+            endedAt?: string | null;
+            line?: number[][][] | null;
+            /** Format: int32 */
+            movingS?: number | null;
+            name: string;
+            /** @enum {string} */
+            source: "IMPORTED" | "RECORDED";
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
         };
         UpdateMeRequest: {
             displayName: string;
@@ -663,7 +791,7 @@ export interface operations {
             };
         };
     };
-    changes: {
+    changes_1: {
         parameters: {
             query?: {
                 since?: number;
@@ -686,7 +814,7 @@ export interface operations {
             };
         };
     };
-    put_1: {
+    put_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -800,7 +928,7 @@ export interface operations {
             };
         };
     };
-    put: {
+    put_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -892,6 +1020,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RouteReviews"];
+                };
+            };
+        };
+    };
+    changes: {
+        parameters: {
+            query?: {
+                since?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackChanges"];
+                };
+            };
+        };
+    };
+    put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Track"];
+                };
+            };
+        };
+    };
+    file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signed"];
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signed"];
                 };
             };
         };

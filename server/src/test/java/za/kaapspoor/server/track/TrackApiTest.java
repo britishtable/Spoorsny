@@ -1,0 +1,351 @@
+package za.kaapspoor.server.track;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import za.kaapspoor.server.MutableClock;
+import za.kaapspoor.server.TestClockConfig;
+import za.kaapspoor.server.TestcontainersConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import({TestcontainersConfig.class, TestClockConfig.class, InMemoryMediaStoreConfig.class})
+@ActiveProfiles("test")
+class TrackApiTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired MutableClock clock;
+    @Autowired InMemoryMediaStore store;
+
+    @BeforeEach
+    void clean() {
+        clock.reset();
+        wipe();
+    }
+
+    @AfterEach
+    void tidy() {
+        wipe();
+    }
+
+    private void wipe() {
+        store.failing = false;
+        jdbc.update("delete from track");
+        jdbc.update("delete from report_confirmation");
+        jdbc.update("delete from report");
+        jdbc.update("delete from hike");
+        jdbc.update("delete from identity");
+        jdbc.update("delete from refresh_token");
+        jdbc.update("delete from app_user");
+        store.keys().forEach(store::delete);
+    }
+
+    private String register(String email) throws Exception {
+        String body = mvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(
+                                Map.of("email", email, "password", "correct-horse", "displayName", "Sam"))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(body).get("accessToken").asText();
+    }
+
+    private UUID userId(String email) {
+        return jdbc.queryForObject("select id from app_user where email = ?", UUID.class, email);
+    }
+
+    private String key(String email, UUID id) {
+        return "tracks/" + userId(email) + "/" + id + ".json.gz";
+    }
+
+    private ObjectNode body(String name, Instant updatedAt) {
+        ObjectNode n = json.createObjectNode();
+        n.put("name", name);
+        n.put("source", "RECORDED");
+        n.put("addedAt", updatedAt.toString());
+        n.put("startedAt", updatedAt.minusSeconds(3600).toString());
+        n.put("endedAt", updatedAt.toString());
+        n.put("distanceM", 4200.5);
+        n.put("ascentM", 310);
+        n.put("movingS", 3000);
+        n.putArray("bbox").add(18.4).add(-34.0).add(18.5).add(-33.9);
+        ArrayNode segments = n.putArray("line");
+        ArrayNode seg = segments.addArray();
+        seg.addArray().add(18.4).add(-33.9);
+        seg.addArray().add(18.45).add(-33.95);
+        seg.addArray().add(18.5).add(-34.0);
+        n.put("updatedAt", updatedAt.toString());
+        n.put("deleted", false);
+        return n;
+    }
+
+    private ResultActions putRaw(String token, UUID id, ObjectNode body) throws Exception {
+        return mvc.perform(put("/api/v1/tracks/" + id)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body)));
+    }
+
+    private JsonNode putOk(String token, UUID id, ObjectNode body) throws Exception {
+        String s = putRaw(token, id, body).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return json.readTree(s);
+    }
+
+    private JsonNode feed(String token, String query) throws Exception {
+        String s = mvc.perform(get("/api/v1/tracks" + query).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(s);
+    }
+
+    private Instant at(long secondsFromNow) {
+        return clock.instant().plusSeconds(secondsFromNow);
+    }
+
+    private void plant(String email, UUID id, long bytes) {
+        store.put(key(email, id), bytes, clock.instant());
+    }
+
+    @Test
+    void putWithoutFileIs409() throws Exception {
+        String t = register("a@example.com");
+        putRaw(t, UUID.randomUUID(), body("Walk", at(0)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Upload the track file first."));
+    }
+
+    @Test
+    void putAfterUploadStoresRecordAndBytes() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 120_000);
+        JsonNode r = putOk(t, id, body("Walk", at(0)));
+        assertEquals(120_000, r.get("fileBytes").asLong());
+        assertEquals(1, r.get("revision").asLong());
+        assertEquals("Walk", r.get("name").asText());
+        assertEquals(4, r.get("bbox").size());
+        JsonNode seg = r.get("line").get(0);
+        assertEquals(3, seg.size());
+        assertEquals(18.45, seg.get(1).get(0).asDouble(), 1e-9);
+        assertEquals(-33.95, seg.get(1).get(1).asDouble(), 1e-9);
+        // The same line comes back through the feed, read from the database.
+        JsonNode f = feed(t, "?since=0").get("tracks").get(0);
+        assertEquals(18.5, f.get("line").get(0).get(2).get(0).asDouble(), 1e-9);
+        assertArrayEquals(new double[] {18.4, -34.0, 18.5, -33.9},
+                new double[] {f.get("bbox").get(0).asDouble(), f.get("bbox").get(1).asDouble(),
+                        f.get("bbox").get(2).asDouble(), f.get("bbox").get(3).asDouble()}, 1e-9);
+    }
+
+    @Test
+    void fileOverFiveMbIsRefusedAndRemoved() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 5_000_001);
+        putRaw(t, id, body("Walk", at(0))).andExpect(status().isBadRequest());
+        assertFalse(store.keys().contains(key("a@example.com", id)));
+        assertEquals(0, jdbc.queryForObject("select count(*) from track", Integer.class));
+    }
+
+    @Test
+    void lineOver2000PointsIs400() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 10);
+        ObjectNode b = body("Walk", at(0));
+        ArrayNode seg = ((ArrayNode) b.get("line")).get(0).deepCopy();
+        ArrayNode big = json.createArrayNode();
+        for (int i = 0; i < 2001; i++) big.addArray().add(18.0 + i * 1e-5).add(-33.9);
+        b.putArray("line").add(big);
+        assertTrue(seg.size() > 0);
+        putRaw(t, id, b).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void segmentOfOnePointIs400() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 10);
+        ObjectNode b = body("Walk", at(0));
+        b.putArray("line").addArray().addArray().add(18.4).add(-33.9);
+        putRaw(t, id, b).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void lonLatOutOfRangeIs400() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 10);
+        ObjectNode b = body("Walk", at(0));
+        ArrayNode seg = b.putArray("line").addArray();
+        seg.addArray().add(18.4).add(-33.9);
+        seg.addArray().add(181).add(-33.9);
+        putRaw(t, id, b).andExpect(status().isBadRequest());
+        ObjectNode c = body("Walk", at(0));
+        ArrayNode seg2 = c.putArray("line").addArray();
+        seg2.addArray().add(18.4).add(-33.9);
+        seg2.addArray().add(18.4).add(91);
+        putRaw(t, id, c).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void uploadUrlSignsTheOwnersKey() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + t))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value("https://media.test/put/" + key("a@example.com", id)))
+                .andExpect(jsonPath("$.headers['Content-Type']").value("application/gzip"));
+    }
+
+    @Test
+    void uploadUrlForSomeoneElsesIdIs409() throws Exception {
+        String a = register("a@example.com");
+        String b = register("b@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        putOk(a, id, body("Walk", at(0)));
+        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + b))
+                .andExpect(status().isConflict());
+        putRaw(b, id, body("Mine", at(0))).andExpect(status().isConflict());
+    }
+
+    @Test
+    void uploadUrlForTombstoneIs409() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        putOk(t, id, body("Walk", at(0)));
+        ObjectNode del = body("Walk", at(0));
+        del.put("deleted", true);
+        putOk(t, id, del);
+        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + t))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void fileUrlIsOwnerOnly() throws Exception {
+        String a = register("a@example.com");
+        String b = register("b@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        putOk(a, id, body("Walk", at(0)));
+        mvc.perform(get("/api/v1/tracks/" + id + "/file").header("Authorization", "Bearer " + a))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value("https://media.test/get/" + key("a@example.com", id)));
+        mvc.perform(get("/api/v1/tracks/" + id + "/file").header("Authorization", "Bearer " + b))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/tracks/" + UUID.randomUUID() + "/file").header("Authorization", "Bearer " + a))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void changesPageBySinceLikeHikes() throws Exception {
+        String t = register("a@example.com");
+        for (int i = 0; i < 3; i++) {
+            UUID id = UUID.randomUUID();
+            plant("a@example.com", id, 100);
+            putOk(t, id, body("Walk " + i, at(0)));
+        }
+        JsonNode f = feed(t, "?since=1&limit=1");
+        assertEquals(1, f.get("tracks").size());
+        assertEquals(2, f.get("tracks").get(0).get("revision").asLong());
+        assertEquals(2, f.get("next").asLong());
+        assertTrue(f.get("hasMore").asBoolean());
+    }
+
+    @Test
+    void olderWriteLoses() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        putOk(t, id, body("newer", at(0)));
+        JsonNode r = putOk(t, id, body("older", at(-60)));
+        assertEquals("newer", r.get("name").asText());
+        assertEquals(1, r.get("revision").asLong());
+        assertEquals(1, feed(t, "").get("next").asLong());
+    }
+
+    @Test
+    void tombstoneIsFinal() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        putOk(t, id, body("Walk", at(0)));
+        clock.advance(1);
+        ObjectNode del = body("Walk", at(0));
+        del.put("deleted", true);
+        putOk(t, id, del);
+        clock.advance(1);
+        JsonNode again = putOk(t, id, body("Back", at(0)));
+        assertTrue(again.get("deleted").asBoolean());
+        assertEquals("", again.get("name").asText());
+        assertEquals(2, again.get("revision").asLong());
+    }
+
+    @Test
+    void tombstoneScrubsAndDeletesObject() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        putOk(t, id, body("Walk", at(0)));
+        clock.advance(1);
+        ObjectNode del = body("Walk", at(0));
+        del.put("deleted", true);
+        JsonNode tomb = putOk(t, id, del);
+        assertTrue(tomb.get("deleted").asBoolean());
+        assertEquals("", tomb.get("name").asText());
+        assertTrue(tomb.get("line").isNull());
+        assertTrue(tomb.get("bbox").isNull());
+        assertTrue(tomb.get("ascentM").isNull());
+        assertTrue(tomb.get("movingS").isNull());
+        assertTrue(tomb.get("startedAt").isNull());
+        assertEquals(0, tomb.get("fileBytes").asLong());
+        assertFalse(store.keys().contains(key("a@example.com", id)));
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from track where line is null and name = ''", Integer.class));
+    }
+
+    @Test
+    void tombstoneSurvivesAFailedObjectDelete() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        putOk(t, id, body("Walk", at(0)));
+        clock.advance(1);
+        store.failing = true;
+        ObjectNode del = body("Walk", at(0));
+        del.put("deleted", true);
+        assertTrue(putOk(t, id, del).get("deleted").asBoolean());
+        assertTrue(store.keys().contains(key("a@example.com", id)));
+    }
+}

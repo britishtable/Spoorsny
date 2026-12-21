@@ -875,6 +875,24 @@
         ],
         "type" : "object"
       },
+      "Signed" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "headers" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "TokenPair" : {
         "properties" : {
           "accessExpiresAt" : {
@@ -892,6 +910,250 @@
           "accessExpiresAt",
           "accessToken",
           "refreshToken"
+        ],
+        "type" : "object"
+      },
+      "Track" : {
+        "properties" : {
+          "addedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ascentM" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "bbox" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "distanceM" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "fileBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "line" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "items" : {
+                    "items" : {
+                      "format" : "double",
+                      "type" : "number"
+                    },
+                    "type" : "array"
+                  },
+                  "type" : "array"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "movingS" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "source" : {
+            "enum" : [
+              "IMPORTED",
+              "RECORDED"
+            ],
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "addedAt",
+          "ascentM",
+          "bbox",
+          "deleted",
+          "distanceM",
+          "endedAt",
+          "fileBytes",
+          "id",
+          "line",
+          "movingS",
+          "name",
+          "revision",
+          "source",
+          "startedAt",
+          "updatedAt"
+        ],
+        "type" : "object"
+      },
+      "TrackChanges" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "next" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tracks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Track"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "hasMore",
+          "next",
+          "tracks"
+        ],
+        "type" : "object"
+      },
+      "TrackWrite" : {
+        "properties" : {
+          "addedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ascentM" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "bbox" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "distanceM" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "line" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "items" : {
+                    "items" : {
+                      "format" : "double",
+                      "type" : "number"
+                    },
+                    "type" : "array"
+                  },
+                  "type" : "array"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "movingS" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "source" : {
+            "enum" : [
+              "IMPORTED",
+              "RECORDED"
+            ],
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "addedAt",
+          "deleted",
+          "distanceM",
+          "name",
+          "source",
+          "updatedAt"
         ],
         "type" : "object"
       },
@@ -1111,7 +1373,7 @@
     },
     "/api/v1/hikes" : {
       "get" : {
-        "operationId" : "changes",
+        "operationId" : "changes_1",
         "parameters" : [
           {
             "in" : "query",
@@ -1153,7 +1415,7 @@
     },
     "/api/v1/hikes/{id}" : {
       "put" : {
-        "operationId" : "put_1",
+        "operationId" : "put_2",
         "parameters" : [
           {
             "in" : "path",
@@ -1298,7 +1560,7 @@
     },
     "/api/v1/reports/{id}" : {
       "put" : {
-        "operationId" : "put",
+        "operationId" : "put_1",
         "parameters" : [
           {
             "in" : "path",
@@ -1435,6 +1697,151 @@
         },
         "tags" : [
           "route-review-controller"
+        ]
+      }
+    },
+    "/api/v1/tracks" : {
+      "get" : {
+        "operationId" : "changes",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "since",
+            "required" : false,
+            "schema" : {
+              "default" : 0,
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "default" : 500,
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TrackChanges"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "track-controller"
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}" : {
+      "put" : {
+        "operationId" : "put",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TrackWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Track"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "track-controller"
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/file" : {
+      "get" : {
+        "operationId" : "file",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Signed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "track-controller"
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/upload" : {
+      "post" : {
+        "operationId" : "upload",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Signed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "track-controller"
         ]
       }
     }
