@@ -17,6 +17,8 @@ interface Server {
 	me: { searchable: boolean; friendsIntroSeen: boolean };
 	search: Person[];
 	online: boolean;
+	/** When set, every call is answered with this status and no body. */
+	down?: number;
 	searches: string[];
 	calls: string[];
 	posted: unknown[];
@@ -32,6 +34,7 @@ function signIn() {
 		const url = new URL(req.url);
 		const p = url.pathname;
 		server.calls.push(`${req.method} ${p}`);
+		if (server.down) return new Response(null, { status: server.down });
 		if (p === '/api/v1/me') {
 			if (req.method === 'PATCH') server.me = { ...server.me, ...(await req.json()) };
 			return json({ ...user, role: 'USER', defaultHikeVisibility: 'FRIENDS', ...server.me });
@@ -152,7 +155,7 @@ describe('Friends page', () => {
 
 	it('shows each relation its own button', async () => {
 		signIn();
-		server.overview = { friends: [], incoming: [request('r1', person('p3', 'Zola Nkosi', 'REQUEST_RECEIVED'))], outgoing: [] };
+		server.overview = { friends: [], incoming: [request('r1', person('p3', 'Zola Nkosi', 'REQUEST_RECEIVED'))], outgoing: [request('o2', person('p2', 'Pat Sent', 'REQUEST_SENT'))] };
 		server.search = [person('p1', 'Sam None', 'NONE', 3), person('p2', 'Pat Sent', 'REQUEST_SENT'), person('p3', 'Zola Nkosi', 'REQUEST_RECEIVED')];
 		render(Page);
 		await screen.findByRole('searchbox');
@@ -269,6 +272,40 @@ describe('Friends page', () => {
 		await refreshFriends();
 		await waitFor(() => expect(screen.queryByText('Showing what we last knew. Friends need signal.')).toBeNull());
 	});
+
+	it('a server that answers with errors leaves no endless Loading, and says friends need signal', async () => {
+		server.down = 503;
+		signIn();
+		render(Page);
+		expect(await screen.findByText('Friends need signal.')).toBeTruthy();
+		await waitFor(() => expect(server.calls).toEqual(expect.arrayContaining(['GET /api/v1/me', 'GET /api/v1/friends'])));
+		expect(screen.queryByText('Loading…')).toBeNull();
+	});
+
+	it('a search result asked before, then cancelled, offers Add friend again', async () => {
+		signIn();
+		server.overview = { friends: [], incoming: [], outgoing: [request('o1', person('p1', 'Sam Sent', 'REQUEST_SENT'))] };
+		server.search = [person('p1', 'Sam Sent', 'REQUEST_SENT')];
+		render(Page);
+		await screen.findByRole('heading', { name: 'Waiting for an answer' });
+		await typeSearch('sam');
+		const found = await screen.findByRole('list', { name: 'Search results' });
+		expect(within(found).getByRole('button', { name: 'Request sent' })).toBeTruthy();
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		await waitFor(() => expect(screen.queryByRole('heading', { name: 'Waiting for an answer' })).toBeNull());
+		expect(within(found).getByRole('button', { name: 'Add friend' })).toBeTruthy();
+	});
+
+	it('after Remove, focus goes to the heading of the list it was in', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		await fireEvent.click(await screen.findByRole('button', { name: 'More about Sam' }));
+		await fireEvent.click(screen.getByRole('menuitem', { name: 'Remove friend' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+		await waitFor(() => expect(screen.getByText('No friends yet.')).toBeTruthy());
+		await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Your friends' })));
+	});
 });
 
 describe('Friends page: block and report', () => {
@@ -381,6 +418,29 @@ describe('Friends page: block and report', () => {
 		await waitFor(() => expect(server.calls).toContain('PUT /api/v1/blocks/p1'));
 		await fireEvent.click(screen.getByRole('button', { name: 'Done' }));
 		await waitFor(() => expect(screen.queryByText('Sam')).toBeNull());
+	});
+
+	it('after Block, focus goes to the heading of the list the person was in', async () => {
+		signIn();
+		server.search = [person('p1', 'Sam', 'NONE'), person('p2', 'Samira', 'NONE')];
+		render(Page);
+		await screen.findByRole('searchbox');
+		await typeSearch('sam');
+		await openMenu('Sam', 'Block');
+		await fireEvent.click(within(screen.getByRole('group', { name: 'Block Sam' })).getByRole('button', { name: 'Block' }));
+		await waitFor(() => expect(screen.queryByText('Sam')).toBeNull());
+		await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Find people' })));
+	});
+
+	it('opening a report puts away a question that was waiting', async () => {
+		signIn();
+		server.overview = { friends: [person('p1', 'Sam', 'FRIEND')], incoming: [], outgoing: [] };
+		render(Page);
+		await openMenu('Sam', 'Block');
+		expect(screen.getByRole('group', { name: 'Block Sam' })).toBeTruthy();
+		await openMenu('Sam', 'Report');
+		await screen.findByRole('heading', { name: 'Report Sam' });
+		expect(screen.queryByRole('group', { name: 'Block Sam' })).toBeNull();
 	});
 
 	it('closing the dialog puts focus back on the control that opened it', async () => {

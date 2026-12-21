@@ -69,13 +69,18 @@
   }
   onDestroy(() => clearTimeout(timer));
 
-  /** A search result as it stands now: what the overview knows wins over what the search saw a moment ago. */
+  /**
+   * A search result as it stands now: what the overview knows wins over what the search saw a moment ago.
+   * Every relation is one the overview lists, so once it is loaded, someone on none of its lists is NONE
+   * (a request cancelled, or a friend removed, since the search).
+   */
   function relationOf(p: Person): Relation {
     const o = $overview;
-    if (o?.friends.some((f) => f.id === p.id)) return 'FRIEND';
-    if (o?.outgoing.some((r) => r.person.id === p.id)) return 'REQUEST_SENT';
-    if (o?.incoming.some((r) => r.person.id === p.id)) return 'REQUEST_RECEIVED';
-    return p.relation;
+    if (!o) return p.relation;
+    if (o.friends.some((f) => f.id === p.id)) return 'FRIEND';
+    if (o.outgoing.some((r) => r.person.id === p.id)) return 'REQUEST_SENT';
+    if (o.incoming.some((r) => r.person.id === p.id)) return 'REQUEST_RECEIVED';
+    return 'NONE';
   }
   const requestFrom = (p: Person) => $overview?.incoming.find((r) => r.person.id === p.id);
 
@@ -87,8 +92,23 @@
     confirming = { kind, person, where };
   };
 
+  /** The section headings, by the list name a question was asked in: focus lands there once its person has gone. */
+  let headings = $state<Record<string, HTMLElement | undefined>>({});
+  let pageHeading = $state<HTMLElement>();
+  async function settle(where: string) {
+    confirming = null;
+    await tick();
+    // The Requests section goes when its last request does: then the page's own heading.
+    const h = headings[where];
+    (h?.isConnected ? h : pageHeading)?.focus();
+  }
+
   // The report dialog; when it closes, focus goes back to the "…" button that opened it.
   let reporting = $state<{ person: Person; opener: HTMLElement } | null>(null);
+  function report(p: Person, opener: HTMLElement) {
+    confirming = null; // one question at a time
+    reporting = { person: p, opener };
+  }
   async function closeReport() {
     const opener = reporting?.opener;
     reporting = null;
@@ -105,7 +125,7 @@
 
 {#snippet menu(p: Person, where: string, removable: boolean)}
   <PersonMenu person={p} onremove={removable ? asking('remove', p, where) : undefined} onblock={asking('block', p, where)}
-    onreport={(opener) => (reporting = { person: p, opener })} />
+    onreport={(opener) => report(p, opener)} />
 {/snippet}
 
 {#snippet confirm(p: Person, where: string)}
@@ -120,7 +140,7 @@
         <button type="button" class="ks-btn ks-btn-small ks-btn-danger" disabled={busy}
           onclick={() => void act(async () => {
             if (block) { await blockPerson(p.id); forget(p); } else await removeFriend(p.id);
-            confirming = null;
+            await settle(where);
           })}>{block ? 'Block' : 'Remove'}</button>
       </div>
     </div>
@@ -128,7 +148,7 @@
 {/snippet}
 
 <div class="ks-page">
-  <h1>Friends</h1>
+  <h1 tabindex="-1" bind:this={pageHeading}>Friends</h1>
   {#if !$session}
     <p class="signin"><a href="{base}/account">Sign in to find your friends on Spoorsny.</a></p>
   {:else if $friendsIntroSeen === null && !$overview && !$friendsOffline}
@@ -136,12 +156,12 @@
   {:else if $friendsIntroSeen === false}
     <FriendsIntro />
   {:else}
-    {#if $friendsOffline && $overview}<p class="ks-muted offline" role="status">Showing what we last knew. Friends need signal.</p>{/if}
+    {#if $friendsOffline}<p class="ks-muted offline" role="status">{$overview ? 'Showing what we last knew. Friends need signal.' : 'Friends need signal.'}</p>{/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
 
     {#if $overview?.incoming.length}
       <section>
-        <h2 class="ks-group-title">Requests</h2>
+        <h2 class="ks-group-title" tabindex="-1" bind:this={headings.requests}>Requests</h2>
         <ul class="ks-group">
           {#each $overview.incoming as r (r.id)}
             <li>
@@ -160,7 +180,7 @@
     <InviteCard />
 
     <section>
-      <h2 class="ks-group-title">Find people</h2>
+      <h2 class="ks-group-title" tabindex="-1" bind:this={headings.results}>Find people</h2>
       <input type="search" class="ks-input" aria-label="Search by name" placeholder="Search by name" autocomplete="off"
         bind:value={query} oninput={onSearchInput} />
       {#if results && results.length}
@@ -192,7 +212,7 @@
 
     {#if $overview}
       <section>
-        <h2 class="ks-group-title">Your friends</h2>
+        <h2 class="ks-group-title" tabindex="-1" bind:this={headings.friends}>Your friends</h2>
         {#if friends.length}
           <ul class="ks-group">
             {#each friends as p (p.id)}

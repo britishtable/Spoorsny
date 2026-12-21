@@ -39,19 +39,30 @@ session.subscribe((u) => {
 	offlineStore.set(false);
 });
 
-/** Loads the overview. Quiet on failure: the last one stays, and `friendsOffline` says when it is out of date. */
+/** Counts refreshes, so that an answer overtaken by a later refresh is dropped. */
+let latest = 0;
+
+/**
+ * Loads the overview. Quiet on failure: the last one stays, and `friendsOffline` says when it is out of
+ * date. A server that answers with an error is as out of reach as no signal.
+ */
 export async function refreshFriends(): Promise<void> {
 	const c = api();
 	const id = get(session)?.id;
 	if (!c || !id) return;
+	const mine = ++latest;
+	let ok = false;
+	let data: Overview | undefined;
 	try {
 		const res = await c.GET('/api/v1/friends');
-		if (id !== owner) return;
-		offlineStore.set(false);
-		if (res.data) overviewStore.set(res.data);
+		ok = res.response.ok && !!res.data;
+		data = res.data;
 	} catch {
-		if (id === owner) offlineStore.set(true);
+		ok = false;
 	}
+	if (mine !== latest || id !== owner) return;
+	offlineStore.set(!ok);
+	if (ok && data) overviewStore.set(data);
 }
 
 type Answer = { data?: unknown; error?: unknown; response: Response };

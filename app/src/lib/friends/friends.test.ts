@@ -53,6 +53,32 @@ describe('friends', () => {
 		expect(get(friendsOffline)).toBe(false);
 	});
 
+	it('a server that answers with an error counts as out of reach, and keeps what was known', async () => {
+		let status = 200;
+		signedIn(() => status === 200 ? json(withRequest) : json({ detail: 'x' }, status));
+		await refreshFriends();
+		for (const s of [503, 404]) {
+			status = s;
+			await refreshFriends();
+			expect(get(friendsOffline)).toBe(true);
+			expect(get(overview)).toEqual(withRequest);
+		}
+	});
+
+	it('only the latest refresh is kept, whatever order the answers come in', async () => {
+		const answers: ((r: Response) => void)[] = [];
+		signedIn(() => new Promise<Response>((resolve) => answers.push(resolve)));
+		const first = refreshFriends();
+		const second = refreshFriends();
+		await new Promise((r) => setTimeout(r, 0));
+		expect(answers).toHaveLength(2);
+		answers[1](json(withRequest));
+		await second;
+		answers[0](json(empty));
+		await first;
+		expect(get(overview)).toEqual(withRequest);
+	});
+
 	it('writeRefreshesOverview', async () => {
 		let answer: Overview = withRequest;
 		const { line } = signedIn((req) => new URL(req.url).pathname === '/api/v1/friends' ? json(answer) : new Response(null, { status: 204 }));
