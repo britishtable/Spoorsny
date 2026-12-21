@@ -170,7 +170,7 @@ test('the picker greys Multi-day hikes in a region with none and offers the Hex 
   await ready(page, '?for=scrambles', 'cape-town');
   await control(page).click();
   await expect(page.getByText('Multi-day hikes - none in Cape Town yet')).toBeVisible();
-  await page.getByRole('button', { name: 'See the 2 in Hex River' }).click();
+  await page.getByRole('button', { name: '2 in Hex River' }).click();
   await expect(listHeading(page)).toHaveText('Multi-day hikes in Hex River · 2', { timeout: 30_000 });
 });
 

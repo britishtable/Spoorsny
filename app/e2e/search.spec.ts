@@ -219,7 +219,7 @@ test.describe('a pick lands wherever it is made from', () => {
   test('a route the filter hides still gets its line and the camera', async ({ page }) => {
     await ready(page);
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
-    await page.getByLabel('Done status').selectOption('done');
+    await page.getByLabel('Status', { exact: true }).selectOption('done');
     const before = await centre(page);
     await searchFor(page, 'kasteelspoort path');
     await option(page, /Kasteelspoort path \(KP\)/).click();
