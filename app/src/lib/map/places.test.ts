@@ -1,0 +1,73 @@
+import { describe, it, expect } from 'vitest';
+import { pickPlace, placeCard, placeHit, checkedText, type PlaceEntry } from './places';
+
+const entry = (p: Partial<PlaceEntry>): PlaceEntry => ({
+  name: 'Kirstenbosch National Botanical Garden', kind: 'garden', about: 'A garden.',
+  sources: [{ title: 'SANBI', url: 'https://www.sanbi.org/gardens/kirstenbosch/' }], checked: '2026-12-21', ...p
+});
+
+describe('pickPlace', () => {
+  it('takes the smallest of nested places', () => {
+    const hit = pickPlace([{ ha: 22000, name: 'Table Mountain National Park' }, { ha: 528, name: 'Kirstenbosch Botanical Gardens' }]);
+    expect(hit?.name).toBe('Kirstenbosch Botanical Gardens');
+  });
+  it('is null for no hits', () => {
+    expect(pickPlace([])).toBeNull();
+  });
+});
+
+describe('placeHit', () => {
+  it('reads an OSM place from the tiles and one of ours from places.geojson', () => {
+    expect(placeHit({ name: 'Kirstenbosch', kind: 'garden', ha: 528, osm_id: 'r2034100' }))
+      .toEqual({ name: 'Kirstenbosch', kind: 'garden', ha: 528, osmId: 'r2034100' });
+    expect(placeHit({ name: 'Newlands Forest', kind: 'forest', ha: 400, id: 'newlands-forest' }))
+      .toEqual({ name: 'Newlands Forest', kind: 'forest', ha: 400, id: 'newlands-forest' });
+  });
+  it('drops a feature with no name or a kind the map has no colour for', () => {
+    expect(placeHit({ kind: 'garden', ha: 1, osm_id: 'w1' })).toBeNull();
+    expect(placeHit({ name: 'X', kind: 'meadow', ha: 1, osm_id: 'w1' })).toBeNull();
+  });
+});
+
+describe('placeCard', () => {
+  it('fills the card from the entry with the same OSM id, its sections in order', () => {
+    const e = entry({
+      osmId: 'r2034100', managedBy: 'SANBI', gettingIn: 'Gate fee.', rules: 'No dogs.', safety: 'Walk in groups.',
+      routes: ['table-mountain--skeleton-gorge']
+    });
+    const c = placeCard({ name: 'Kirstenbosch', kind: 'garden', osmId: 'r2034100' }, [entry({ osmId: 'w1', about: 'Not this one.' }), e],
+      (id) => (id === 'table-mountain--skeleton-gorge' ? 'Skeleton Gorge' : undefined));
+    expect(c.title).toBe('Kirstenbosch National Botanical Garden');
+    expect(c.sub).toBe('Botanical garden · SANBI');
+    expect(c.text).toBe('A garden.');
+    expect(c.sections?.map((s) => s.heading)).toEqual(['Getting in', 'Rules', 'Safety']);
+    expect(c.checked).toBe('2026-12-21');
+    expect(c.routes).toEqual([{ id: 'table-mountain--skeleton-gorge', title: 'Skeleton Gorge' }]);
+    expect(c.sources).toEqual([{ title: 'SANBI', host: 'sanbi.org', url: 'https://www.sanbi.org/gardens/kirstenbosch/' }]);
+  });
+  it('joins one of our own outlines by its id, and lists its trails', () => {
+    const e = entry({ id: 'newlands-forest', name: 'Newlands Forest', kind: 'forest', facilities: 'Toilets.', trails: ['Contour Path', 'Woodcutters'] });
+    const c = placeCard({ name: 'Newlands Forest', kind: 'forest', id: 'newlands-forest' }, [e]);
+    expect(c.sub).toBe('Forest');
+    expect(c.sections).toEqual([{ heading: 'Facilities', text: 'Toilets.' }, { heading: 'Trails', text: 'Contour Path, Woodcutters' }]);
+  });
+  it('says only the name and kind of a place with no entry', () => {
+    const c = placeCard({ name: 'Wynberg Park', kind: 'park', osmId: 'w9' }, [entry({ osmId: 'r2034100' })]);
+    expect(c.title).toBe('Wynberg Park');
+    expect(c.sub).toBe('Park');
+    expect(c.text).toBeUndefined();
+    expect(c.sections).toBeUndefined();
+    expect(c.checked).toBeUndefined();
+  });
+  it('does not join an OSM hit to an own entry that happens to share the id text', () => {
+    const c = placeCard({ name: 'X', kind: 'forest', osmId: 'upper-tokai' }, [entry({ id: 'upper-tokai' })]);
+    expect(c.text).toBeUndefined();
+  });
+});
+
+describe('checkedText', () => {
+  it('says the date the way a reader does', () => {
+    expect(checkedText('2026-12-21')).toBe('Checked 21 Dec 2026');
+    expect(checkedText('2027-01-05')).toBe('Checked 5 Jan 2027');
+  });
+});

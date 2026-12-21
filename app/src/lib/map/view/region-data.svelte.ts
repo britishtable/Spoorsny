@@ -1,13 +1,14 @@
 import { base } from '$app/paths';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { Landmark } from '$lib/map/landmarks';
+import type { PlaceEntry } from '$lib/map/places';
 import { tripLabelPoints } from '$lib/map/network';
 import type { TrailNote } from '$lib/map/trail-notes';
 import { trailNet, type TrailNet } from '$lib/map/trail-route';
 import type { TripData } from './guide.svelte';
 import type { MapHost } from './host';
 
-/** The files that come with a region's map: its network, trip, notes, landmarks and ways out. */
+/** The files that come with a region's map: its network, trip, notes, landmarks, places and ways out. */
 export function regionDataOn(host: MapHost) {
   // The current region's whole network, so a tapped line is measured end to end.
   let network: { id: string; data: { features: never[] } } | null = null;
@@ -77,6 +78,18 @@ export function regionDataOn(host: MapHost) {
     }
   }
 
+  // What each park, forest, garden and reserve is, from places-<region>.json (once per region).
+  let places = $state.raw<{ id: string; list: PlaceEntry[] }>({ id: '', list: [] });
+  async function loadPlaces(id: string): Promise<void> {
+    if (places.id === id) return;
+    try {
+      const res = await fetch(`${base}/data/places-${id}.json`);
+      places = { id, list: res.ok ? (await res.json()).places : [] };
+    } catch {
+      /* a tapped place still says its name and kind */
+    }
+  }
+
   // Ways out and extra shelters for the emergency sheet, per region.
   let exits = $state.raw<{ id: string; exits: { name: string; lon: number; lat: number; note?: string }[]; shelters: { name: string; lon: number; lat: number }[] }>(
     { id: '', exits: [], shelters: [] });
@@ -96,12 +109,14 @@ export function regionDataOn(host: MapHost) {
     get trailNotes() { return trailNotes; },
     get landmarks() { return landmarks; },
     get exits() { return exits; },
+    get places() { return places; },
     load(id: string): void {
       void loadNetwork(id);
       void loadTrailNotes(id);
       void loadTrip(id);
       void loadLandmarks(id);
       void loadExits(id);
+      void loadPlaces(id);
     }
   };
 }

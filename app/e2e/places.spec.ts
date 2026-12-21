@@ -1,0 +1,210 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Parks, forests, gardens and reserves: a tap on a place's name or outline opens its card, a path
+ * inside it answers before it does, and open ground inside the national park opens nothing.
+ */
+
+type MapEl = HTMLElement & { __maplibreMap?: import('maplibre-gl').Map };
+
+// Kirstenbosch's lawns, below the Yellowwood Trail.
+const KIRSTENBOSCH = [18.4305, -33.9875] as const;
+
+/** Opens Cape Town at [lon, lat], zoom z, and waits until its tiles are drawn. */
+async function openAt(page: Page, [lon, lat]: readonly [number, number], z: number) {
+  await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'cape-town'));
+  await page.goto('', { waitUntil: 'networkidle' });
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ({ lon, lat, z }) => {
+            const map = (document.querySelector('[data-testid="map"]') as MapEl)?.__maplibreMap;
+            if (!map || !map.isStyleLoaded()) return false;
+            const c = map.getCenter();
+            if (Math.abs(c.lng - lon) > 1e-6 || Math.abs(c.lat - lat) > 1e-6 || map.getZoom() !== z) {
+              map.jumpTo({ center: [lon, lat], zoom: z });
+              return false;
+            }
+            return !map.isMoving() && map.areTilesLoaded() && map.loaded();
+          },
+          { lon, lat, z }
+        ),
+      { timeout: 30_000 }
+    )
+    .toBe(true);
+}
+
+// Layers a tap can answer to: a spot found for one kind of tap must be clear of the others.
+const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-label|own-places-outline|area-trails|route-line|landmark|explore|peaks|pois|pin|trip|hike|my-tracks|waypoints)/;
+
+/**
+ * A page point for a tap: `kind` 'path' finds a stretch of a path named like `name` inside the
+ * place named `inside`, with nothing else tappable near it; 'label' finds a place's name; 'ground'
+ * finds open ground inside `inside` with nothing tappable within 20 px.
+ */
+async function spot(page: Page, kind: 'path' | 'label' | 'ground', name: string, inside = '') {
+  return page.evaluate(
+    ({ kind, name, inside, tappable }) => {
+      const el = document.querySelector('[data-testid="map"]') as MapEl;
+      const map = el.__maplibreMap!;
+      const re = new RegExp(name, 'i');
+      const within = new RegExp(inside, 'i');
+      const r = el.getBoundingClientRect();
+      const tap = new RegExp(tappable);
+      const tappableNear = (x: number, y: number, d: number, except: RegExp | null) =>
+        map.queryRenderedFeatures([[x - d, y - d], [x + d, y + d]])
+          .filter((f) => tap.test(f.layer.id) && !(except && except.test(f.layer.id))).length > 0;
+      const inPlace = (x: number, y: number) =>
+        map.queryRenderedFeatures([x, y], { layers: ['parks-fill', 'own-places-fill'].filter((id) => map.getLayer(id)) })
+          .some((f) => within.test(String(f.properties?.name)));
+      const ok = (x: number, y: number) => x > 40 && y > 120 && x < r.width - 40 && y < r.height - 60;
+      if (kind === 'label') {
+        // Somewhere on the name's letters that no path, line or landmark crosses.
+        for (const f of map.queryRenderedFeatures(undefined, { layers: ['parks-label'] })) {
+          if (!re.test(String(f.properties?.name))) continue;
+          const p = map.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+          for (let dy = -6; dy <= 6; dy += 3) {
+            for (let dx = -60; dx <= 60; dx += 4) {
+              const [x, y] = [p.x + dx, p.y + dy];
+              const onName = map.queryRenderedFeatures([x, y], { layers: ['parks-label'] }).some((g) => re.test(String(g.properties?.name)));
+              if (ok(x, y) && onName && !tappableNear(x, y, 9, /^(parks|own-places)-/)) {
+                return { x: r.left + x, y: r.top + y, name: String(f.properties?.name), osmId: String(f.properties?.osm_id) };
+              }
+            }
+          }
+        }
+        return null;
+      }
+      if (kind === 'path') {
+        for (const f of map.queryRenderedFeatures(undefined, { layers: ['paths'] })) {
+          if (!re.test(String(f.properties?.name))) continue;
+          const g = f.geometry as GeoJSON.LineString | GeoJSON.MultiLineString;
+          const lines = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
+          for (const line of lines) {
+            for (let i = 1; i < line.length; i++) {
+              const a = map.project(line[i - 1] as [number, number]);
+              const b = map.project(line[i] as [number, number]);
+              const [x, y] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+              // The path's own layers (its line, its name, the guide route drawn on it) may be under the finger;
+              // nothing else tappable may be.
+              if (ok(x, y) && inPlace(x, y) && !tappableNear(x, y, 12, /^(paths|area-trails|route-line)/)) return { x: r.left + x, y: r.top + y, name: String(f.properties?.name), osmId: '' };
+            }
+          }
+        }
+        return null;
+      }
+      for (let y = 140; y < r.height - 80; y += 23) {
+        for (let x = 60; x < r.width - 60; x += 23) {
+          if (inPlace(x, y) && !tappableNear(x, y, 20, null)) return { x: r.left + x, y: r.top + y, name: '', osmId: '' };
+        }
+      }
+      return null;
+    },
+    { kind, name, inside, tappable: TAPPABLE.source }
+  );
+}
+
+test('a path inside a garden answers for itself, not the garden', async ({ page }) => {
+  await openAt(page, KIRSTENBOSCH, 16);
+  const at = await spot(page, 'path', 'Yellowwood', 'Kirstenbosch');
+  expect(at, 'a stretch of the Yellowwood Trail inside Kirstenbosch, clear of anything else').not.toBeNull();
+  await page.mouse.click(at!.x, at!.y);
+  // Every stretch of it is also a guide route's line (Skeleton Gorge's way up), which answers: the
+  // route opens, as a tap on any route does. What matters here is that the garden does not.
+  await expect(page.getByLabel('Route preview')).toBeVisible();
+  await expect(page.getByLabel('Route preview')).toContainText(/Skeleton|Smuts|Yellowwood/);
+  await expect(page.getByText('Botanical garden')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: /Kirstenbosch/ })).toHaveCount(0);
+});
+
+test("a place's name opens its card, with the write-up when it has one", async ({ page }) => {
+  // The map is opened twice: once to read the garden's OSM id off it, once to read the write-up.
+  test.setTimeout(90_000);
+  // One write-up for the garden, served in place of the region's file: the real ones arrive with the research.
+  let osmId = '';
+  await page.route('**/data/places-cape-town.json', (route) =>
+    route.fulfill({
+      json: {
+        region: 'cape-town',
+        places: osmId ? [{
+          osmId, name: 'Kirstenbosch National Botanical Garden', kind: 'garden', managedBy: 'SANBI',
+          about: 'A test write-up.', gettingIn: 'Through Gate 1.', rules: 'No dogs.', safety: 'Stay on the paths.',
+          sources: [{ title: 'SANBI', url: 'https://www.sanbi.org/gardens/kirstenbosch/' }], checked: '2026-12-21'
+        }] : []
+      }
+    })
+  );
+  // The garden's OSM id, read from the map itself, then the page again so the file is read with it.
+  await openAt(page, KIRSTENBOSCH, 14);
+  const first = await spot(page, 'label', 'Kirstenbosch');
+  expect(first, "Kirstenbosch's name on the map").not.toBeNull();
+  // A tap on the name with no write-up: its name and kind, nothing else.
+  await page.mouse.click(first!.x, first!.y);
+  let card = page.getByRole('dialog', { name: first!.name });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Botanical garden');
+  await expect(card.getByRole('heading', { name: 'Getting in' })).toHaveCount(0);
+
+  osmId = first!.osmId;
+  await page.reload({ waitUntil: 'networkidle' });
+  await openAt(page, KIRSTENBOSCH, 14);
+  const at = await spot(page, 'label', 'Kirstenbosch');
+  await page.mouse.click(at!.x, at!.y);
+  card = page.getByRole('dialog', { name: 'Kirstenbosch National Botanical Garden' });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Botanical garden · SANBI');
+  await expect(card).toContainText('A test write-up.');
+  await expect(card.getByRole('heading')).toHaveText(['Kirstenbosch National Botanical Garden', 'Getting in', 'Rules', 'Safety']);
+  await expect(card).toContainText('Checked 21 Dec 2026');
+  await expect(card.getByRole('link', { name: 'sanbi.org' })).toBeVisible();
+});
+
+test('a tap on open ground inside the national park opens nothing, and puts a card away', async ({ page }) => {
+  await openAt(page, KIRSTENBOSCH, 14);
+  const label = await spot(page, 'label', 'Kirstenbosch');
+  await page.mouse.click(label!.x, label!.y);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const at = await spot(page, 'ground', '', 'Table Mountain National Park');
+  expect(at, 'open ground inside Table Mountain National Park').not.toBeNull();
+  await page.mouse.click(at!.x, at!.y);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+// The Cape Town map as published before places (tiles-cape-town v2), as a phone that downloaded it
+// still has it. Copied into e2e/old-archives (git-ignored) from the main checkout's static/tiles,
+// or fetched once from https://tiles.spoorsny.app/trails-cape-town.1141c49b.pmtiles.
+const OLD_ARCHIVE = new URL('./old-archives/trails-cape-town.1141c49b.pmtiles', import.meta.url);
+
+test('a Cape Town map from before places still draws its paths, with no error', async ({ page }) => {
+  test.skip(!existsSync(OLD_ARCHIVE), `no ${OLD_ARCHIVE.pathname}: fetch it from tiles.spoorsny.app`);
+  const bytes = readFileSync(OLD_ARCHIVE);
+  // Served as a static host serves it: the byte ranges PMTiles asks for.
+  let served = 0;
+  await page.route('**/tiles/trails-cape-town.pmtiles', (route) => {
+    served++;
+    const m = /bytes=(\d+)-(\d*)/.exec(route.request().headers()['range'] ?? '');
+    if (!m) return route.fulfill({ status: 200, body: bytes, headers: { 'content-type': 'application/octet-stream' } });
+    const from = Number(m[1]);
+    const to = Math.min(m[2] ? Number(m[2]) : bytes.length - 1, bytes.length - 1);
+    return route.fulfill({
+      status: 206, body: bytes.subarray(from, to + 1),
+      headers: { 'content-type': 'application/octet-stream', 'content-range': `bytes ${from}-${to}/${bytes.length}`, 'accept-ranges': 'bytes' }
+    });
+  });
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openAt(page, KIRSTENBOSCH, 15);
+  const drawn = await page.evaluate(() => {
+    const map = (document.querySelector('[data-testid="map"]') as MapEl).__maplibreMap!;
+    const count = (id: string) => (map.getLayer(id) ? map.queryRenderedFeatures(undefined, { layers: [id] }).length : -1);
+    return { paths: count('paths'), parks: count('parks-label') + count('parks-outline') };
+  });
+  expect(served, 'the old archive was the one read').toBeGreaterThan(0);
+  expect(drawn.paths).toBeGreaterThan(0);
+  // The old map has no places layer: the style keeps its layers, and they draw nothing.
+  expect(drawn.parks).toBe(0);
+  expect(errors).toEqual([]);
+});

@@ -12,7 +12,7 @@
   } from 'maplibre-gl';
   import { createTileProtocol, releaseRegion } from '$lib/map/tiles';
   import 'maplibre-gl/dist/maplibre-gl.css';
-  import { buildStyle, POI_KINDS, SHIPPED_BASEMAP, type Basemap } from '$lib/map/style';
+  import { buildStyle, PLACE_LAYERS, POI_KINDS, SHIPPED_BASEMAP, type Basemap } from '$lib/map/style';
   import { AREA_WASH_MAX_ZOOM, TRAIL_LAYERS } from '$lib/map/area-style';
   import { addOwnPlaces } from '$lib/map/own-places';
   import { addAreaLayers, oncePerTap, ownersAt, POINTER_OWNERS, type TapEvent, tapTaker, wireAreaEvents } from '$lib/map/area-layers';
@@ -42,6 +42,7 @@
   import { defaultHikeVisibility } from '$lib/account/session';
   import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayLayers, overviewLayers } from '$lib/map/multi-day-layer';
   import { featureInfo } from '$lib/map/feature-info';
+  import { pickPlace, placeHit } from '$lib/map/places';
   import GuideStrip from './GuideStrip.svelte';
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
@@ -546,7 +547,7 @@
       // Going to the place is the whole action: the next GPS fix must not take the map back.
       locate.letGo();
       map!.jumpTo({ center: [req.lon, req.lat], zoom: Math.max(map!.getZoom(), 15) });
-      cards.showPlace(req);
+      cards.showSearchPlace(req);
     });
   });
 
@@ -619,7 +620,13 @@
         const box = [[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]] as [[number, number], [number, number]];
         const plain = ['paths', 'paths-bike-only', 'waterways', 'cliffs', 'cliffs-teeth'].filter((id) => map!.getLayer(id));
         const f = map!.queryRenderedFeatures(box, { layers: plain })[0];
-        if (f) cards.showInfo(featureInfo(f.sourceLayer ?? '', f.properties ?? {}), e.lngLat);
+        if (f) return cards.showInfo(featureInfo(f.sourceLayer ?? '', f.properties ?? {}), e.lngLat);
+        // A park, forest, garden or reserve answers to its name or its outline, never its fill: a
+        // tap on open ground inside the national park still puts the card away. Nested, the smallest.
+        const placeIds = PLACE_LAYERS.filter((id) => map!.getLayer(id));
+        const hits = placeIds.length ? map!.queryRenderedFeatures(box, { layers: placeIds }) : [];
+        const place = pickPlace(hits.flatMap((h) => placeHit(h.properties ?? {}) ?? []));
+        if (place) cards.showPlace(place, [e.lngLat.lng, e.lngLat.lat]);
       });
       // A day of the trip says its distance, climb and what to know.
       map.on('click', 'trip-line', (e) => {
@@ -785,7 +792,10 @@
   });
 
   const guide = guideOn(host, data);
-  const cards = cardsOn(host, { data, guide, openDays });
+  const cards = cardsOn(host, {
+    data, guide, openDays,
+    routeTitle: (id) => (openingEntries?.find((e) => e.id === id) ?? entries.find((e) => e.id === id))?.title
+  });
   let mapBearing = $state(0);
 
   const routes = routesOn(host, {

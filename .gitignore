@@ -38,3 +38,6 @@ tools/network/*-trip.json
 /*.gpx
 server/routes-index.json
 .neon
+
+# Older published map archives the e2e loads to check an old download still draws (app/e2e/places.spec.ts)
+app/e2e/old-archives/

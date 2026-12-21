@@ -10,7 +10,13 @@ export interface Card {
   sub?: string;
   text?: string | null;
   lines?: { text: string; tone?: 'water' | 'muted' | 'warn' }[];
+  /** Headed paragraphs under the text: a place's Getting in, Rules, Facilities, Safety, Trails. */
+  sections?: { heading: string; text: string }[];
+  /** Routes to open from here (a place's), each a link to its page. */
+  routes?: { id: string; title: string }[];
   sources?: { title: string; host: string; url: string }[];
+  /** The date the sources were read (YYYY-MM-DD), said under them. */
+  checked?: string;
   link?: { href: string; label: string };
   /** A height profile (a trip day's), with where the hiker is along it when following. */
   profile?: { points: { distanceM: number; elevationM: number }[]; markerM?: number | null };

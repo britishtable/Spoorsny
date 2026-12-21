@@ -23,6 +23,7 @@ import { withTrails, type TrailLine } from './trails';
 import { applySplits, type RouteSplits } from './route-splits';
 import { withMultiDay, type DayCollection, type MultiDayFile } from './multi-day';
 import type { TrailNote } from '../src/lib/map/trail-notes';
+import type { PlacesFile } from '../src/lib/map/places';
 import type { RegionOverviews } from '../src/lib/data/overviews';
 import { PURPOSES } from '../src/lib/data/purposes';
 import {
@@ -343,6 +344,46 @@ export function validatePlaceShapes(shapes: PlaceShapes): string[] {
   return problems;
 }
 
+/** A region's place write-ups (data/places-<region>.json), none when it has no file. */
+export function readPlaces(dataDir: string, regionId: string): PlacesFile {
+  const path = resolve(dataDir, `places-${regionId}.json`);
+  return existsSync(path)
+    ? { region: regionId, places: JSON.parse(readFileSync(path, 'utf-8')).places ?? [] }
+    : { region: regionId, places: [] };
+}
+
+/** Sources a write-up may not be taken from (the write-up source rules). */
+const BARRED_SOURCES = /(^|\.)(darklife\.co\.za|alltrails\.com)$/;
+
+/**
+ * A region's place write-ups: what is wrong with them, empty when good. `outlineIds` are the ids in
+ * data/places.geojson, `routeIds` the route index's.
+ */
+export function validatePlaces(regionId: string, file: PlacesFile, outlineIds: Set<string>, routeIds: Set<string>): string[] {
+  const problems: string[] = [];
+  const joins = new Set<string>();
+  file.places.forEach((e, i) => {
+    const at = `places-${regionId} ${e.name || `entry ${i}`}`;
+    if (!e.name) problems.push(`${at}: no name`);
+    if (!PLACE_KINDS.includes(e.kind)) problems.push(`${at}: kind ${e.kind} is not one of ${PLACE_KINDS.join(', ')}`);
+    if (!e.about) problems.push(`${at}: no about`);
+    if (!e.sources?.length) problems.push(`${at}: no sources`);
+    for (const s of e.sources ?? []) {
+      let host = '';
+      try { host = new URL(s.url).hostname; } catch { problems.push(`${at}: source ${s.url} is not a URL`); }
+      if (BARRED_SOURCES.test(host)) problems.push(`${at}: source ${host} is not allowed`);
+    }
+    if (typeof e.checked !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.checked)) problems.push(`${at}: no checked date (YYYY-MM-DD)`);
+    if ((e.id === undefined) === (e.osmId === undefined)) problems.push(`${at}: exactly one of id or osmId`);
+    if (e.id !== undefined && !outlineIds.has(e.id)) problems.push(`${at}: no outline ${e.id} in places.geojson`);
+    const join = e.id !== undefined ? `id ${e.id}` : `osm ${e.osmId}`;
+    if (joins.has(join)) problems.push(`${at}: ${join} has two entries`);
+    joins.add(join);
+    for (const r of e.routes ?? []) if (!routeIds.has(r)) problems.push(`${at}: no route ${r}`);
+  });
+  return problems;
+}
+
 /**
  * A point inside the outline for its name: the middle of the widest stretch of it along the line of
  * latitude through its middle, as classify_parks.py places the OSM places' names. A centroid can fall
@@ -447,12 +488,17 @@ async function main() {
   for (const c of content) await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
   // Every region gets a network file, empty or not, so the map's source never 404s.
   const routeIds = new Set(index.map((e) => e.id));
+  const outlineIds = new Set(places.features.map((f) => f.properties.id));
   for (const id of regionIds) {
     const { overviews } = readOverviews(dataDir, id);
     const places = new Set((readLandmarks(dataDir, id).landmarks as { name: string }[]).map((l) => l.name));
     const wrong = validateOverviews(id, overviews, routeIds, places);
     if (wrong.length) throw new Error(`Overviews are inconsistent:\n${wrong.join('\n')}`);
     await writeFile(resolve(out, `overviews-${id}.json`), JSON.stringify({ overviews }));
+    const placesFile = readPlaces(dataDir, id);
+    const wrongPlaces = validatePlaces(id, placesFile, outlineIds, routeIds);
+    if (wrongPlaces.length) throw new Error(`Place write-ups are inconsistent:\n${wrongPlaces.join('\n')}`);
+    await writeFile(resolve(out, `places-${id}.json`), JSON.stringify(placesFile));
     await writeFile(resolve(out, `landmarks-${id}.json`), JSON.stringify(readLandmarks(resolve(here, '../../data'), id)));
     await writeFile(resolve(out, `map-names-${id}.json`), JSON.stringify(readMapNames(resolve(here, '../../data'), id)));
     await writeFile(resolve(out, `trail-notes-${id}.json`), JSON.stringify(readTrailNotes(resolve(here, '../../data'), id)));

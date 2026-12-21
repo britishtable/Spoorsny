@@ -1,0 +1,113 @@
+/**
+ * What a tapped place is (a park, forest, garden or reserve), from data/places-<region>.json:
+ * text written only from the pages in its sources, read on its `checked` date. A place with no
+ * entry still says its name and kind. An entry joins its outline by OSM id (the tiles' `parks`
+ * layer) or by our own outline's id (data/places.geojson), never both.
+ */
+import type { Card } from './info-card';
+
+export type PlaceKind = 'national_park' | 'reserve' | 'garden' | 'park' | 'forest';
+
+export interface PlaceEntry {
+  /** One of our own outlines in data/places.geojson. */
+  id?: string;
+  /** The OSM element the tiles' outline came from: 'r2034100', 'w466197109'. */
+  osmId?: string;
+  name: string;
+  kind: PlaceKind;
+  managedBy?: string;
+  about: string;
+  gettingIn?: string;
+  rules?: string;
+  facilities?: string;
+  safety?: string;
+  trails?: string[];
+  /** Route ids that start in or pass through the place. */
+  routes?: string[];
+  sources: { title: string; url: string }[];
+  /** The date its pages were read, YYYY-MM-DD. */
+  checked: string;
+}
+
+export interface PlacesFile {
+  region: string;
+  places: PlaceEntry[];
+}
+
+/** A place under the finger: from the tiles (osmId) or from our own outlines (id). */
+export interface PlaceHit {
+  name: string;
+  kind: PlaceKind;
+  ha: number;
+  osmId?: string;
+  id?: string;
+}
+
+const KIND: Record<PlaceKind, string> = {
+  garden: 'Botanical garden', forest: 'Forest', reserve: 'Nature reserve', national_park: 'National park', park: 'Park'
+};
+
+/** A rendered place feature's properties as a hit; null for one with no name or an unknown kind. */
+export function placeHit(p: Record<string, unknown>): PlaceHit | null {
+  const name = typeof p.name === 'string' ? p.name : '';
+  const kind = String(p.kind ?? '') as PlaceKind;
+  if (!name || !(kind in KIND)) return null;
+  const ha = Number(p.ha);
+  const hit: PlaceHit = { name, kind, ha: Number.isFinite(ha) ? ha : Infinity };
+  if (typeof p.osm_id === 'string' && p.osm_id) hit.osmId = p.osm_id;
+  else if (typeof p.id === 'string' && p.id) hit.id = p.id;
+  return hit;
+}
+
+/** Of the places under a tap, the smallest: Kirstenbosch, not the national park around it. */
+export function pickPlace<T extends { ha: number }>(hits: T[]): T | null {
+  let best: T | null = null;
+  for (const h of hits) if (!best || h.ha < best.ha) best = h;
+  return best;
+}
+
+/** Where an entry's source is, said short: 'sanbi.org'. */
+const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+
+/**
+ * A place's card. `titleOf` names a route id; a route it cannot name (not in the list the map has)
+ * is left off rather than shown as an id.
+ */
+export function placeCard(
+  hit: { name: string; kind: PlaceKind; osmId?: string; id?: string },
+  entries: PlaceEntry[],
+  titleOf: (routeId: string) => string | undefined = () => undefined
+): Card {
+  const e = entries.find((x) => (hit.osmId ? x.osmId === hit.osmId : hit.id !== undefined && x.id === hit.id)) ?? null;
+  const kind = KIND[e?.kind ?? hit.kind] ?? 'Place';
+  if (!e) return { title: hit.name, sub: kind };
+  const sections: { heading: string; text: string }[] = [];
+  const add = (heading: string, text: string | undefined) => { if (text) sections.push({ heading, text }); };
+  add('Getting in', e.gettingIn);
+  add('Rules', e.rules);
+  add('Facilities', e.facilities);
+  add('Safety', e.safety);
+  add('Trails', e.trails?.length ? e.trails.join(', ') : undefined);
+  const routes = (e.routes ?? []).flatMap((id) => {
+    const title = titleOf(id);
+    return title ? [{ id, title }] : [];
+  });
+  return {
+    title: e.name,
+    sub: e.managedBy ? `${kind} · ${e.managedBy}` : kind,
+    text: e.about,
+    sections: sections.length ? sections : undefined,
+    routes: routes.length ? routes : undefined,
+    sources: e.sources.map((s) => ({ ...s, host: hostOf(s.url) })),
+    checked: e.checked
+  };
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** '2026-12-21' as 'Checked 21 Dec 2026'. */
+export function checkedText(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return `Checked ${iso}`;
+  return `Checked ${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+}

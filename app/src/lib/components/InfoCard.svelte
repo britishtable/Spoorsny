@@ -6,6 +6,8 @@
    */
   import { infoCard, closeCard } from '$lib/map/info-card';
   import { miniProfile } from '$lib/map/mini-profile';
+  import { checkedText } from '$lib/map/places';
+  import { base } from '$app/paths';
 
   let {
     back = null,
@@ -74,6 +76,12 @@
       {#each c.lines ?? [] as l, i (i)}
         <p class="line {l.tone ?? ''}">{l.text}</p>
       {/each}
+      {#each c.sections ?? [] as sec (sec.heading)}
+        <section class="sec">
+          <h3 class="ks-group-title">{sec.heading}</h3>
+          <p class="text">{sec.text}</p>
+        </section>
+      {/each}
       {#if c.sources?.length}
         <p class="src">From
           {#each c.sources as s, i (s.url)}
@@ -81,9 +89,13 @@
           {/each}
         </p>
       {/if}
-      {#if c.link || c.actions?.length}
+      {#if c.checked}<p class="checked">{checkedText(c.checked)}</p>{/if}
+      {#if c.link || c.routes?.length || c.actions?.length}
         <div class="acts">
           {#if c.link}<a class="go" href={c.link.href}>{c.link.label} <span aria-hidden="true">→</span></a>{/if}
+          {#each c.routes ?? [] as r (r.id)}
+            <a class="go" href="{base}/route/{r.id}">{r.title} <span aria-hidden="true">→</span></a>
+          {/each}
           {#each c.actions ?? [] as a (a.label)}
             <button type="button" class="act {a.tone ?? ''}" onclick={a.run}>{a.label}</button>
           {/each}
@@ -127,6 +139,10 @@
   .line.water { color: var(--ks-water); }
   .line.muted { color: var(--ks-page-muted); }
   .line.warn { color: var(--ks-caveat); }
+  /* A place's Getting in, Rules, Safety: headed as the pages head a group, tighter for the card. */
+  .sec .ks-group-title { margin: 0.9rem 0 0; padding: 0; font-size: 0.85rem; }
+  .sec .text { margin-top: 0.15rem; }
+  .checked { margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--ks-page-muted); }
   .src { margin: 0.55rem 0 0; font-size: 0.78rem; color: var(--ks-page-muted); }
   .src a { color: inherit; }
   .edit { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; align-items: flex-start; }

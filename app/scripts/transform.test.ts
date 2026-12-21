@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels,
+  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces,
   type RawDataset, type RouteLines
 } from './transform';
 import type { AreasFile } from '../src/lib/data/area-map';
@@ -650,5 +650,48 @@ describe('placeLabels', () => {
     const labels = placeLabels(real).features;
     expect(labels.map((f) => f.properties)).toEqual(real.features.map((f: { properties: unknown }) => f.properties));
     labels.forEach((l, i) => expect(inside(real.features[i].geometry.coordinates[0], l.geometry.coordinates)).toBe(true));
+  });
+});
+
+describe('places', () => {
+  const good = {
+    id: 'newlands-forest', name: 'Newlands Forest', kind: 'forest', about: 'A forest.',
+    sources: [{ title: 'SANParks', url: 'https://www.sanparks.org/' }], checked: '2026-12-21', routes: ['a']
+  };
+  const check = (...places: unknown[]) =>
+    validatePlaces('cape-town', { region: 'cape-town', places } as never, new Set(['newlands-forest']), new Set(['a'])).join('\n');
+
+  it("reads a region's places, none when it has no file", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ks-pl-'));
+    writeFileSync(join(dir, 'places-cape-town.json'), JSON.stringify({ region: 'cape-town', places: [good] }));
+    expect(readPlaces(dir, 'cape-town').places).toHaveLength(1);
+    expect(readPlaces(dir, 'overberg')).toEqual({ region: 'overberg', places: [] });
+  });
+  it('passes a good entry, joined by id or by OSM id', () => {
+    expect(check(good)).toBe('');
+    expect(check({ ...good, id: undefined, osmId: 'r2034100' })).toBe('');
+  });
+  it('reports an entry with no sources or no checked date', () => {
+    expect(check({ ...good, sources: [] })).toMatch(/Newlands Forest: no sources/);
+    expect(check({ ...good, checked: undefined })).toMatch(/Newlands Forest: no checked date/);
+    expect(check({ ...good, checked: '21 Dec' })).toMatch(/Newlands Forest: no checked date/);
+  });
+  it('reports both or neither of id and osmId', () => {
+    expect(check({ ...good, osmId: 'w1' })).toMatch(/Newlands Forest: exactly one of id or osmId/);
+    expect(check({ ...good, id: undefined })).toMatch(/Newlands Forest: exactly one of id or osmId/);
+  });
+  it('reports an id with no outline in places.geojson, and a route the index does not have', () => {
+    expect(check({ ...good, id: 'orange-kloof' })).toMatch(/Newlands Forest: no outline orange-kloof in places.geojson/);
+    expect(check({ ...good, routes: ['a', 'nope'] })).toMatch(/Newlands Forest: no route nope/);
+  });
+  it('reports no about text and a kind the map has no colour for', () => {
+    expect(check({ ...good, about: '' })).toMatch(/Newlands Forest: no about/);
+    expect(check({ ...good, kind: 'meadow' })).toMatch(/Newlands Forest: kind meadow/);
+  });
+  it('passes on the real Cape Town file', () => {
+    const file = readPlaces(join(process.cwd(), '../data'), 'cape-town');
+    const ids = new Set<string>(realPlaces().features.map((f: { properties: { id: string } }) => f.properties.id));
+    const routes = new Set<string>(file.places.flatMap((p) => p.routes ?? []));
+    expect(validatePlaces('cape-town', file, ids, routes)).toEqual([]);
   });
 });

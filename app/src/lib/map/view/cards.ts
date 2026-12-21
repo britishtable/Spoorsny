@@ -5,6 +5,7 @@ import { climb, dayDistance } from '$lib/data/multi-day';
 import { lineEnd, lineStart } from '$lib/map/guidance';
 import { closeCard, showCard, type Card } from '$lib/map/info-card';
 import { landmarkFor, landmarkPopup } from '$lib/map/landmarks';
+import { placeCard, type PlaceHit } from '$lib/map/places';
 import { alsoOn, legNear, networkSummary, tripSummary } from '$lib/map/network';
 import { profilePoints, type Point3 } from '$lib/map/profile';
 import { deleteWaypoint, noteWaypoint, type Waypoint } from '$lib/track/recorder';
@@ -18,12 +19,14 @@ export type Leg = { properties: Record<string, unknown> | null; geometry: { type
 
 type Parts = {
   data: ReturnType<typeof regionDataOn>;
+  /** A route's title by its id, for a place's route links; undefined for a route the map has not got. */
+  routeTitle: (id: string) => string | undefined;
   guide: ReturnType<typeof guideOn>;
   openDays: ReturnType<typeof hikesOn>;
 };
 
 /** The card each thing on the map opens when it is tapped: what it is, and what can be done with it. */
-export function cardsOn(host: MapHost, { data, guide, openDays }: Parts) {
+export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Parts) {
   /**
    * Opens the card in the panel, and moves the map only if the tapped spot is then out of sight:
    * on a phone the panel opens for the card, which makes the map shorter.
@@ -202,8 +205,18 @@ export function cardsOn(host: MapHost, { data, guide, openDays }: Parts) {
     });
   }
 
+  /**
+   * A park, forest, garden or reserve tapped by its name or outline: its write-up, if it has one,
+   * else its name and kind. Unlike a landmark it offers no Navigate here: a place has no one point
+   * to go to, and its write-up says how to get in.
+   */
+  function showPlace(hit: PlaceHit, at: [number, number]): void {
+    const list = data.places.id === host.region.id ? data.places.list : [];
+    void open({ ...placeCard(hit, list, routeTitle), at });
+  }
+
   /** A place picked in the search, as a tap on it would open it. */
-  function showPlace(req: { name: string; kind: string; ele?: number; lon: number; lat: number }): void {
+  function showSearchPlace(req: { name: string; kind: string; ele?: number; lon: number; lat: number }): void {
     const pop = landmarkPopup(landmarkFor(data.landmarks.list, req), { name: req.name, kind: req.kind, ele: req.ele });
     void open({
       title: pop.title, sub: pop.sub, text: pop.text, lines: pop.text ? [] : [NOTHING_PUBLISHED], sources: pop.sources, at: [req.lon, req.lat],
@@ -211,5 +224,5 @@ export function cardsOn(host: MapHost, { data, guide, openDays }: Parts) {
     });
   }
 
-  return { open, openLegCard, showLandmark, openTrackCard, showInfo, showWaypoint, openDayCard, openHikeMark, tripDay, showPlace };
+  return { open, openLegCard, showLandmark, openTrackCard, showInfo, showWaypoint, openDayCard, openHikeMark, tripDay, showPlace, showSearchPlace };
 }
