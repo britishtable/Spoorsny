@@ -10,15 +10,22 @@ import org.springframework.stereotype.Component;
  * else, preparing it in advance: so everything that reaches other people is dropped, as the friends design
  * requires that nobody becomes a friend without saying yes. Friendships, requests either way, blocks the
  * account made and its invite links go, and name search is switched off again. Blocks others made of this
- * account are theirs and stay. The caller also ends every session ({@code TokenService.revokeAllForUser}).
+ * account are theirs and stay. Its hikes (with their reviews), tracks (with their stored files) and reports,
+ * all made before the claim, go too: otherwise the registrant's content would carry the owner's name. These
+ * use the account deletion's own paths. The caller also ends every session ({@code TokenService.revokeAllForUser}).
+ *
+ * <p>A real owner who never verified and then resets their password loses the server copy of their hikes
+ * and tracks as well; their phone keeps its own copies.
  */
 @Component
 public class ClaimedAccount {
 
     private final JdbcTemplate jdbc;
+    private final AccountDeletionService deletion;
 
-    public ClaimedAccount(JdbcTemplate jdbc) {
+    public ClaimedAccount(JdbcTemplate jdbc, AccountDeletionService deletion) {
         this.jdbc = jdbc;
+        this.deletion = deletion;
     }
 
     public void dropWhatOthersCanReach(UUID userId) {
@@ -29,5 +36,7 @@ public class ClaimedAccount {
         jdbc.update("delete from friend_request where ? in (from_user, to_user)", userId);
         jdbc.update("delete from user_block where blocker = ?", userId);
         jdbc.update("update app_user set searchable = false where id = ?", userId);
+        deletion.removeTracks(userId);
+        deletion.removeHikesAndReports(userId);
     }
 }

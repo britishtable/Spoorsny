@@ -65,19 +65,13 @@ public class AccountDeletionService {
         jdbc.update("delete from email_verification where user_id = ?", userId);
         jdbc.update("delete from identity where user_id = ?", userId);
 
-        // Tracks are private, so they go whatever is decided about the rest. Their files follow once the
-        // rows are gone; if storage is down the daily sweep finds them.
-        List<String> trackKeys = jdbc.query("delete from track where user_id = ? returning id",
-                (rs, n) -> "tracks/" + userId + "/" + rs.getObject(1) + ".json.gz", userId);
-        deleteObjectsAfterCommit(trackKeys);
+        // Tracks are private, so they go whatever is decided about the rest.
+        removeTracks(userId);
         // Route notes are private planning notes, like tracks: they go whatever is decided about the rest.
         jdbc.update("delete from route_note where user_id = ?", userId);
 
         if (removeContributions) {
-            jdbc.update("delete from report_confirmation where user_id = ?"
-                    + " or report_id in (select id from report where user_id = ?)", userId, userId);
-            jdbc.update("delete from report where user_id = ?", userId);
-            jdbc.update("delete from hike where user_id = ?", userId);
+            removeHikesAndReports(userId);
         } else {
             jdbc.update("update report set hike_id = null where user_id = ?", userId);
             jdbc.update("delete from hike where user_id = ? and (deleted_at is not null or not (" + REVIEWED + "))",
@@ -98,6 +92,27 @@ public class AccountDeletionService {
         jdbc.update("update app_user set email = null, email_verified = false, password_hash = null,"
                         + " searchable = false, display_name = ?, deleted_at = ? where id = ?",
                 FORMER_MEMBER, Timestamp.from(clock.instant()), userId);
+    }
+
+    /**
+     * Deletes every track of the user. Their files follow once the transaction commits; if storage is down
+     * the daily sweep finds them. Also used when a never-verified account is claimed ({@link ClaimedAccount}).
+     */
+    void removeTracks(UUID userId) {
+        List<String> trackKeys = jdbc.query("delete from track where user_id = ? returning id",
+                (rs, n) -> "tracks/" + userId + "/" + rs.getObject(1) + ".json.gz", userId);
+        deleteObjectsAfterCommit(trackKeys);
+    }
+
+    /**
+     * Deletes every hike (and with it its review) and every report of the user, with the answers to those
+     * reports and the user's own answers. Also used when a never-verified account is claimed.
+     */
+    void removeHikesAndReports(UUID userId) {
+        jdbc.update("delete from report_confirmation where user_id = ?"
+                + " or report_id in (select id from report where user_id = ?)", userId, userId);
+        jdbc.update("delete from report where user_id = ?", userId);
+        jdbc.update("delete from hike where user_id = ?", userId);
     }
 
     private void deleteObjectsAfterCommit(List<String> keys) {

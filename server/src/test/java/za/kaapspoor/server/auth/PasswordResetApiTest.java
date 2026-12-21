@@ -25,11 +25,13 @@ import za.kaapspoor.server.TestClockConfig;
 import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.mail.RecordingMailerConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 import za.kaapspoor.server.mail.RecordingMailerConfig.RecordingMailer;
 
 @SpringBootTest(properties = "kaapspoor.web-base-url=https://site.test")
 @AutoConfigureMockMvc
-@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class})
+@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class, InMemoryMediaStoreConfig.class})
 @ActiveProfiles("test")
 class PasswordResetApiTest {
 
@@ -38,6 +40,7 @@ class PasswordResetApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired MutableClock clock;
     @Autowired RecordingMailer mailer;
+    @Autowired InMemoryMediaStore store;
 
     @BeforeEach
     void clean() {
@@ -212,6 +215,24 @@ class PasswordResetApiTest {
         return mallory;
     }
 
+    /** A hike with a review, a track with its stored file, a report and an answer, as the registrant might leave them. */
+    private String plantHikeTrackAndReport(UUID user) {
+        jdbc.update("insert into route (id, title, area, graded, updated_at) values ('claim-r', 'R', '{Cape Town}', true, now())"
+                + " on conflict (id) do nothing");
+        UUID hike = UUID.randomUUID(), track = UUID.randomUUID(), report = UUID.randomUUID();
+        jdbc.update("insert into hike (id, user_id, route_id, visibility, notes_visibility, client_updated_at, revision,"
+                + " received_at, review_note) values (?, ?, 'claim-r', 'PUBLIC', 'PRIVATE', now(), 1, now(), 'lovely')", hike, user);
+        jdbc.update("insert into track (id, user_id, name, source, added_at, distance_m, file_bytes, client_updated_at,"
+                + " revision, received_at) values (?, ?, 'T', 'RECORDED', now(), 1000, 100, now(), 1, now())", track, user);
+        jdbc.update("insert into report (id, user_id, route_id, hike_id, category, observed_at, received_at)"
+                + " values (?, ?, 'claim-r', ?, 'FIRE', now(), now())", report, user, hike);
+        jdbc.update("insert into report_confirmation (report_id, user_id, answer, answered_at) values (?, ?, 'GONE', now())",
+                report, user);
+        String key = "tracks/" + user + "/" + track + ".json.gz";
+        store.put(key, 100, clock.instant());
+        return key;
+    }
+
     private int count(String sql, UUID user) {
         return jdbc.queryForObject(sql, Integer.class, user);
     }
@@ -221,10 +242,18 @@ class PasswordResetApiTest {
         register("sam@example.com");
         UUID sam = idOf("sam@example.com");
         buildFriendsAround(sam);
+        String trackFile = plantHikeTrackAndReport(sam);
 
         status("password-reset", Map.of("email", "sam@example.com"));
         assertThat(status("password-reset/confirm", Map.of("token", mailedToken(), "password", "a-brand-new-password")))
                 .isEqualTo(204);
+
+        // Hikes, tracks and their files, and reports made before the address was proven go too.
+        assertThat(count("select count(*) from hike where user_id = ?", sam)).isZero();
+        assertThat(count("select count(*) from track where user_id = ?", sam)).isZero();
+        assertThat(count("select count(*) from report where user_id = ?", sam)).isZero();
+        assertThat(count("select count(*) from report_confirmation where user_id = ?", sam)).isZero();
+        assertThat(store.keys()).doesNotContain(trackFile);
 
         assertThat(count("select count(*) from friendship where ? in (user_a, user_b)", sam)).isZero();
         assertThat(count("select count(*) from friend_request where ? in (from_user, to_user)", sam)).isZero();
@@ -240,6 +269,7 @@ class PasswordResetApiTest {
         UUID sam = idOf("sam@example.com");
         jdbc.update("update app_user set email_verified = true where id = ?", sam);
         buildFriendsAround(sam);
+        String trackFile = plantHikeTrackAndReport(sam);
 
         status("password-reset", Map.of("email", "sam@example.com"));
         status("password-reset/confirm", Map.of("token", mailedToken(), "password", "a-brand-new-password"));
@@ -248,5 +278,8 @@ class PasswordResetApiTest {
         assertThat(count("select count(*) from user_block where blocker = ?", sam)).isEqualTo(1);
         assertThat(count("select count(*) from friend_invite where user_id = ?", sam)).isZero();
         assertThat(jdbc.queryForObject("select searchable from app_user where id = ?", Boolean.class, sam)).isTrue();
+        assertThat(count("select count(*) from hike where user_id = ?", sam)).isEqualTo(1);
+        assertThat(count("select count(*) from track where user_id = ?", sam)).isEqualTo(1);
+        assertThat(store.keys()).contains(trackFile);
     }
 }

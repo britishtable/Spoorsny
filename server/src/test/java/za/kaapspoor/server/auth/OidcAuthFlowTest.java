@@ -310,6 +310,8 @@ class OidcAuthFlowTest {
         jdbc.update("insert into user_block (blocker, blocked, created_at) values (?, ?, now())", sam, mallory);
         jdbc.update("insert into friend_invite (id, user_id, token_hash, expires_at, created_at)"
                 + " values (?, ?, ?, now() + interval '7 days', now())", java.util.UUID.randomUUID(), sam, new byte[] {1});
+        jdbc.update("insert into hike (id, user_id, visibility, notes_visibility, client_updated_at, revision, received_at, title)"
+                + " values (?, ?, 'FRIENDS', 'PRIVATE', now(), 1, now(), 'Planted')", java.util.UUID.randomUUID(), sam);
 
         assertThat(oidc("GOOGLE", google("g-sam", "sam@example.com", true, "Sam G"), null).getResponse().getStatus())
                 .isEqualTo(200);
@@ -318,7 +320,8 @@ class OidcAuthFlowTest {
                 "select count(*) from friendship where ? in (user_a, user_b)",
                 "select count(*) from friend_request where ? in (from_user, to_user)",
                 "select count(*) from user_block where blocker = ?",
-                "select count(*) from friend_invite where user_id = ?")) {
+                "select count(*) from friend_invite where user_id = ?",
+                "select count(*) from hike where user_id = ?")) {
             assertThat(jdbc.queryForObject(sql, Integer.class, sam)).as(sql).isZero();
         }
         assertThat(jdbc.queryForObject("select searchable from app_user where id = ?", Boolean.class, sam)).isFalse();
