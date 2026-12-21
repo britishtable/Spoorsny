@@ -1,5 +1,8 @@
 package za.kaapspoor.server.auth;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.util.Base64;
 import javax.crypto.SecretKey;
@@ -25,10 +28,13 @@ public class JwtConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(@Value("${kaapspoor.jwt-secret}") String base64Secret) {
-        return NimbusJwtDecoder.withSecretKey(secretKey(base64Secret))
+    JwtDecoder jwtDecoder(@Value("${kaapspoor.jwt-secret}") String base64Secret, JdbcTemplate jdbc) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(base64Secret))
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
+        // The defaults (expiry) and then: is the account still there, and the session not ended since?
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(), new LiveSessionValidator(jdbc)));
+        return decoder;
     }
 
     private static SecretKey secretKey(String base64Secret) {

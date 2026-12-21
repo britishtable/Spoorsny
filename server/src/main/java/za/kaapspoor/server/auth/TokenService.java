@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -37,7 +38,10 @@ public class TokenService {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    TokenService(JwtEncoder jwtEncoder, RefreshTokenRepository refreshTokens, Clock clock) {
+    private final JdbcTemplate jdbc;
+
+    TokenService(JwtEncoder jwtEncoder, RefreshTokenRepository refreshTokens, Clock clock, JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.jwtEncoder = jwtEncoder;
         this.refreshTokens = refreshTokens;
         this.clock = clock;
@@ -95,7 +99,11 @@ public class TokenService {
      */
     @Transactional
     public void revokeAllForUser(UUID userId) {
-        refreshTokens.revokeAllForUser(userId, clock.instant());
+        Instant now = clock.instant();
+        refreshTokens.revokeAllForUser(userId, now);
+        // Access tokens issued before now stop working too (LiveSessionValidator); token times are whole seconds.
+        jdbc.update("update app_user set sessions_revoked_at = ? where id = ?",
+                java.sql.Timestamp.from(now.truncatedTo(ChronoUnit.SECONDS)), userId);
     }
 
     private TokenPair issueInFamily(AppUser user, UUID familyId, Instant now) {
