@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   // Every claim on this page was checked against the code on the date below. When what the app
   // keeps or sends changes, this page changes with it and the date moves.
-  const UPDATED = '19 December 2026';
+  const UPDATED = '21 December 2026';
   const MAIL = 'developer@studenttrove.co.za';
 </script>
 
@@ -37,7 +37,8 @@
     <li><strong>Sign-in tokens,</strong> so you stay signed in. They are stored hashed and stop
       working after 60 days without use.</li>
     <li><strong>The hikes you log:</strong> the route, the date, your notes, your plan and the start
-      and finish times. These are private to you.</li>
+      and finish times. Each hike is shared as you choose: "Just me", "Friends" (the default for new
+      hikes) or "Everyone". That choice is a setting kept with the hike. Your notes are always private.</li>
     <li><strong>Your tracks.</strong> When you're signed in, the tracks in My tracks and the tracks of
       your hikes are kept with your account, so a new phone gets them back. Only you can see a track in
       My tracks. A hike's line is shown to the people you share that hike with, without its first and
@@ -55,7 +56,7 @@
     <li><strong>A report</strong> (a fallen tree, a closure, a fire) appears on the route with your
       display name, the category, your note, the time, and a place on the map if you chose to add one.</li>
   </ul>
-  <p>Your email address, your hike log and your private notes are never shown to anyone.</p>
+  <p>Your email address and your notes are never shown to anyone.</p>
 
   <h2>Where it is kept</h2>
   <p>Account data is stored in Frankfurt, Germany: the server runs on Fly.io and the database is

@@ -20,4 +20,12 @@ describe('privacy policy', () => {
 		expect(text).toMatch(/Information Regulator/);
 		expect(screen.getByRole('link', { name: /account page/i }).getAttribute('href')).toMatch(/\/account$/);
 	});
+	it('says each hike is shared as you choose, Friends by default, and your notes stay private', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toMatch(/Each hike is shared as you choose: "Just me", "Friends" \(the default for new hikes\) or "Everyone"/);
+		expect(text).toMatch(/Your notes are always private/);
+		expect(text).not.toMatch(/These are private to you/);
+		expect(text).not.toMatch(/your hike log and your private notes are never shown/);
+	});
 });
