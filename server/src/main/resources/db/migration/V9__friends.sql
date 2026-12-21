@@ -10,7 +10,8 @@ create index friendship_b_idx on friendship (user_b);
 create table friend_request (
     id uuid primary key, from_user uuid not null references app_user (id),
     to_user uuid not null references app_user (id), created_at timestamptz not null,
-    declined_at timestamptz, unique (from_user, to_user), check (from_user <> to_user));
+    declined_at timestamptz, cancelled_at timestamptz,
+    unique (from_user, to_user), check (from_user <> to_user));
 create index friend_request_to_idx on friend_request (to_user);
 create table user_block (
     blocker uuid not null references app_user (id), blocked uuid not null references app_user (id),

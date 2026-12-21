@@ -61,7 +61,7 @@ public class FriendService {
                         + " where r.to_user = ? and r.declined_at is null order by r.created_at, r.id", false);
         List<FriendRequest> outgoing = requests(me,
                 "select r.id, r.to_user as other, r.created_at from friend_request r"
-                        + " where r.from_user = ? order by r.created_at, r.id", true);
+                        + " where r.from_user = ? and r.cancelled_at is null order by r.created_at, r.id", true);
         return new FriendsOverview(friends, incoming, outgoing);
     }
 
@@ -92,8 +92,26 @@ public class FriendService {
         }
         // A repeat is answered first, before the block, hidden and searchable checks: a person who blocked
         // or declined me must look the same, and going unsearchable later gives nothing away.
-        if (exists("select exists (select 1 from friend_request where from_user = ? and to_user = ?)", me, target)) {
+        Instant now = clock.instant();
+        record Mine(boolean cancelled, OffsetDateTime declinedAt) {}
+        Optional<Mine> mine = jdbc.query(
+                "select cancelled_at is not null as cancelled, declined_at from friend_request where from_user = ? and to_user = ?",
+                (rs, i) -> new Mine(rs.getBoolean("cancelled"), rs.getObject("declined_at", OffsetDateTime.class)),
+                me, target).stream().findFirst();
+        if (mine.isPresent() && !mine.get().cancelled()) {
             return asked.get();
+        }
+        // Only a declined request is ever kept after a cancel; an undeclined one is deleted.
+        if (mine.isPresent()) {
+            if (mine.get().declinedAt().toInstant().isAfter(now.minus(DECLINE_MEMORY))) {
+                // Asking again soon after a cancelled decline brings the same quiet request back: the other
+                // person sees nothing new, and the sender sees what a fresh request would show.
+                checkWaitingCap(me);
+                jdbc.update("update friend_request set cancelled_at = null, created_at = ? where from_user = ? and to_user = ?",
+                        at(now), me, target);
+                return asked.get();
+            }
+            jdbc.update("delete from friend_request where from_user = ? and to_user = ?", me, target);
         }
         if (relations.blockedEitherWay(me, target) || people.person(me, target).isEmpty()) {
             throw notFound();
@@ -101,9 +119,9 @@ public class FriendService {
         if (relations.areFriends(me, target)) {
             return person(me, target);
         }
-        // Even a request I declined counts: from their side it was still waiting.
-        boolean theyAskedMe = exists("select exists (select 1 from friend_request where from_user = ? and to_user = ?)",
-                target, me);
+        // Even a request I declined counts: from their side it was still waiting. One they cancelled does not.
+        boolean theyAskedMe = exists("select exists (select 1 from friend_request where from_user = ? and to_user = ?"
+                + " and cancelled_at is null)", target, me);
         if (!theyAskedMe && !exists("select searchable from app_user where id = ?", target)) {
             throw notFound();
         }
@@ -115,17 +133,23 @@ public class FriendService {
             relations.befriend(me, target);
             return person(me, target);
         }
-        Instant now = clock.instant();
-        Integer waiting = jdbc.queryForObject("select count(*) from friend_request r where r.from_user = ?"
-                + " and (r.declined_at is null or r.declined_at > ?)", Integer.class,
-                me, at(now.minus(DECLINE_MEMORY)));
+        checkWaitingCap(me);
+        jdbc.update("insert into friend_request (id, from_user, to_user, created_at) values (?, ?, ?, ?)",
+                UUID.randomUUID(), me, target, at(now));
+        return sent(person(me, target));
+    }
+
+    /**
+     * Every request the sender has not cancelled counts, declined or not, however old: from the sender's side a
+     * declined request is still waiting, so the cap must not move when one is declined.
+     */
+    private void checkWaitingCap(UUID me) {
+        Integer waiting = jdbc.queryForObject(
+                "select count(*) from friend_request where from_user = ? and cancelled_at is null", Integer.class, me);
         if (waiting != null && waiting >= MAX_WAITING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "You have " + MAX_WAITING + " requests waiting. Cancel one, or wait for an answer.");
         }
-        jdbc.update("insert into friend_request (id, from_user, to_user, created_at) values (?, ?, ?, ?)",
-                UUID.randomUUID(), me, target, at(now));
-        return sent(person(me, target));
     }
 
     /** Quiet by design: anything but a waiting request addressed to me does nothing, and looks the same. */
@@ -160,7 +184,11 @@ public class FriendService {
             return;
         }
         relations.lockPair(me, to.get(0));
-        jdbc.update("delete from friend_request where id = ? and from_user = ?", requestId, me);
+        // A declined request is kept, marked cancelled, so that cancelling and asking again cannot get past a
+        // decline, and so the cap cannot tell which requests were declined. Any other is simply deleted.
+        jdbc.update("update friend_request set cancelled_at = ? where id = ? and from_user = ?"
+                + " and declined_at is not null and cancelled_at is null", at(clock.instant()), requestId, me);
+        jdbc.update("delete from friend_request where id = ? and from_user = ? and declined_at is null", requestId, me);
     }
 
     @Transactional
@@ -168,8 +196,9 @@ public class FriendService {
         relations.lockPair(me, other);
         jdbc.update("delete from friendship where user_a = least(?::uuid, ?::uuid) and user_b = greatest(?::uuid, ?::uuid)",
                 me, other, me, other);
-        jdbc.update("delete from friend_request where (from_user = ? and to_user = ?) or (from_user = ? and to_user = ?)",
-                me, other, other, me);
+        // A declined request stays: removing someone who isn't a friend must not wipe their decline.
+        jdbc.update("delete from friend_request where ((from_user = ? and to_user = ?) or (from_user = ? and to_user = ?))"
+                + " and declined_at is null", me, other, other, me);
     }
 
     /** The sender of a waiting (not declined) request addressed to me, or null. */

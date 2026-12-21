@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -261,7 +262,7 @@ class FriendRequestApiTest {
     }
 
     @Test
-    void declinedStopsCountingAfterThirtyDays() throws Exception {
+    void aDeclinedRequestCountsUntilItIsCancelled() throws Exception {
         User a = user("Alice Caller");
         User first = null;
         for (int i = 0; i < 20; i++) {
@@ -272,10 +273,73 @@ class FriendRequestApiTest {
         act("POST", first, "/requests/" + requestId(first, "incoming", a) + "/decline").andExpect(status().isNoContent());
         User next = user("Target 21");
         send(a, next).andExpect(status().isConflict());
-        clock.advance(29L * 86400);
+        // A decline looks like waiting, however old: the cap must not tell the sender it was declined.
+        clock.advance(31L * 86400);
         send(a, next).andExpect(status().isConflict());
-        clock.advance(2L * 86400);
+        act("DELETE", a, "/requests/" + requestId(a, "outgoing", first)).andExpect(status().isNoContent());
         sendOk(a, next, "REQUEST_SENT");
+    }
+
+    private void declineThenCancel(User a, User b) throws Exception {
+        sendOk(a, b, "REQUEST_SENT");
+        act("POST", b, "/requests/" + requestId(b, "incoming", a) + "/decline").andExpect(status().isNoContent());
+        act("DELETE", a, "/requests/" + requestId(a, "outgoing", b)).andExpect(status().isNoContent());
+        assertEquals(0, overview(a).get("outgoing").size());
+    }
+
+    @Test
+    void declineThenCancelThenAskAgainStaysSilent() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        declineThenCancel(a, b);
+        sendOk(a, b, "REQUEST_SENT");
+        assertEquals(0, overview(b).get("incoming").size());
+        assertEquals(List.of(b.id().toString()), ids(overview(a).get("outgoing"), true));
+        assertEquals(1, count("friend_request"));
+        // And again: the same answer every time, and still nothing for Bob.
+        act("DELETE", a, "/requests/" + requestId(a, "outgoing", b)).andExpect(status().isNoContent());
+        sendOk(a, b, "REQUEST_SENT");
+        assertEquals(0, overview(b).get("incoming").size());
+    }
+
+    @Test
+    void afterACancelTheOtherAskingMakesAPlainRequest() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        declineThenCancel(a, b);
+        sendOk(b, a, "REQUEST_SENT");
+        assertEquals(0, count("friendship"));
+        assertEquals(List.of(b.id().toString()), ids(overview(a).get("incoming"), true));
+    }
+
+    @Test
+    void aCancelledDeclineOlderThanThirtyDaysCanBeAskedAfresh() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        declineThenCancel(a, b);
+        clock.advance(31L * 86400);
+        sendOk(a, b, "REQUEST_SENT");
+        assertEquals(List.of(a.id().toString()), ids(overview(b).get("incoming"), true));
+        assertEquals(1, count("friend_request"));
+    }
+
+    @Test
+    void removingOrBlockingDoesNotClearADecline() throws Exception {
+        User a = user("Alice Caller");
+        User b = user("Bob Target");
+        sendOk(a, b, "REQUEST_SENT");
+        act("POST", b, "/requests/" + requestId(b, "incoming", a) + "/decline").andExpect(status().isNoContent());
+        // "Remove friend" on someone who is not a friend must not wipe their decline.
+        act("DELETE", a, "/" + b.id()).andExpect(status().isNoContent());
+        sendOk(a, b, "REQUEST_SENT");
+        assertEquals(0, overview(b).get("incoming").size());
+        // Nor may blocking and unblocking them.
+        mvc.perform(put("/api/v1/blocks/" + b.id()).header("Authorization", "Bearer " + a.token()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/blocks/" + b.id()).header("Authorization", "Bearer " + a.token()))
+                .andExpect(status().isNoContent());
+        sendOk(a, b, "REQUEST_SENT");
+        assertEquals(0, overview(b).get("incoming").size());
     }
 
     @Test

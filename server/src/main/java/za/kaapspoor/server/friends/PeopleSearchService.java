@@ -35,7 +35,8 @@ public class PeopleSearchService {
               case
                 when exists (select 1 from friendship f where f.user_a = least(:me, u.id) and f.user_b = greatest(:me, u.id))
                   then 'FRIEND'
-                when exists (select 1 from friend_request r where r.from_user = :me and r.to_user = u.id)
+                when exists (select 1 from friend_request r
+                             where r.from_user = :me and r.to_user = u.id and r.cancelled_at is null)
                   then 'REQUEST_SENT'
                 when exists (select 1 from friend_request r
                              where r.from_user = u.id and r.to_user = :me and r.declined_at is null)

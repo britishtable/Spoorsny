@@ -60,7 +60,11 @@ public class BlockService {
                 me, target, now);
         jdbc.update("delete from friendship where user_a = least(?::uuid, ?::uuid) and user_b = greatest(?::uuid, ?::uuid)",
                 me, target, me, target);
-        jdbc.update("delete from friend_request where from_user = ? and to_user = ?", me, target);
+        // Mine goes, as a cancel would take it: one they declined is kept, cancelled, so a block and an unblock
+        // cannot get past their decline.
+        jdbc.update("update friend_request set cancelled_at = ? where from_user = ? and to_user = ?"
+                + " and declined_at is not null and cancelled_at is null", now, me, target);
+        jdbc.update("delete from friend_request where from_user = ? and to_user = ? and declined_at is null", me, target);
         // Theirs stays, marked declined, so it still looks waiting to them. An earlier decline keeps its time.
         jdbc.update("update friend_request set declined_at = ? where from_user = ? and to_user = ? and declined_at is null",
                 now, target, me);
