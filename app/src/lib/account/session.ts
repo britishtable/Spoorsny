@@ -4,6 +4,7 @@ import { apiBaseUrl } from '$lib/api/config';
 import { viewer, newHikeVisibility } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { forgetKeptInvite } from '$lib/friends/invite-store';
+import { FREE_PHOTOS_PER_HIKE, photoLimit } from '$lib/photos/store';
 import type { Visibility } from '$lib/data/types';
 
 /** `role` only chooses what to show: the server decides what an admin may do. */
@@ -77,6 +78,9 @@ export const friendsIntroSeen: Readable<boolean | null> = { subscribe: introStor
  */
 const verifiedStore = writable<boolean | null>(null);
 export const verified: Readable<boolean | null> = { subscribe: verifiedStore.subscribe };
+/** Bytes this account's photos use (both sizes): null until the server says. */
+const photoBytesStore = writable<number | null>(null);
+export const photoBytes: Readable<number | null> = { subscribe: photoBytesStore.subscribe };
 const visibilityKey = (userId: string) => `defaultHikeVisibility:${userId}`;
 /** The user the value is for; `learned` moves on whenever a fresher value arrives. */
 let visibilityUser: string | null = null;
@@ -91,6 +95,8 @@ function followUser(id: string | null) {
 	searchableStore.set(false);
 	introStore.set(null);
 	verifiedStore.set(null);
+	photoBytesStore.set(null);
+	photoLimit.set(FREE_PHOTOS_PER_HIKE);
 	if (id === null) return;
 	getMeta<unknown>(visibilityKey(id)).then((v) => {
 		if (at === learned && isVisibility(v)) newHikeVisibility.set(v);
@@ -113,6 +119,13 @@ function learnFriendsSettings(id: string, me: { searchable?: unknown; friendsInt
 	if (typeof me.searchable === 'boolean') searchableStore.set(me.searchable);
 	if (typeof me.friendsIntroSeen === 'boolean') introStore.set(me.friendsIntroSeen);
 	if (typeof me.verified === 'boolean') verifiedStore.set(me.verified);
+}
+
+/** How much space the account's photos use, and how many it may add to one hike. */
+function learnPhotoSettings(id: string, me: { photoBytes?: unknown; photosPerHike?: unknown } | undefined) {
+	if (id !== visibilityUser || !me) return;
+	if (typeof me.photoBytes === 'number' && Number.isFinite(me.photoBytes)) photoBytesStore.set(me.photoBytes);
+	if (typeof me.photosPerHike === 'number' && me.photosPerHike > 0) photoLimit.set(me.photosPerHike);
 }
 
 function baseUrl(): string | null {
@@ -308,6 +321,7 @@ export async function loadAccountSettings(): Promise<void> {
 			if (current.user.role !== role) adopt({ ...current, user: { ...current.user, role } });
 			learnVisibility(id, res.data.defaultHikeVisibility);
 			learnFriendsSettings(id, res.data);
+			learnPhotoSettings(id, res.data);
 		}
 	} catch { /* offline: keep the last known value */ }
 }

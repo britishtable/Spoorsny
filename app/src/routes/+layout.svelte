@@ -17,6 +17,7 @@
   import { NATIVE } from '$lib/native/flag';
   import { followTextScale } from '$lib/text-scale';
   import { initErrorReports } from '$lib/errors/report';
+  import { guardPhotoUploads } from '$lib/photos/unload';
   import ActiveHikeBanner from '$lib/components/ActiveHikeBanner.svelte';
   import UpgradeBanner from '$lib/components/UpgradeBanner.svelte';
   import PageEmergency from '$lib/components/PageEmergency.svelte';
@@ -94,8 +95,10 @@
     let stop: (() => void) | null = null;
     let gone = false;
     Promise.allSettled([signedIn, hydrate(), hydrateOutbox()]).then(() => { if (!gone) stop = startSync(); });
+    // The website uploads photos only while it's open: it warns before closing while any wait.
+    const unguard = guardPhotoUploads();
     return () => {
-      gone = true; stop?.(); stopWatching(); stopTextScale(); window.removeEventListener('focus', refreshFriendsSoon);
+      gone = true; stop?.(); stopWatching(); stopTextScale(); unguard(); window.removeEventListener('focus', refreshFriendsSoon);
       document.removeEventListener('visibilitychange', onVisibleNotices);
     };
   });

@@ -9,8 +9,10 @@
   import { pocketAlerts } from '$lib/hike/pocket';
   import { errorReports } from '$lib/errors/report';
   import {
-    api, session, defaultHikeVisibility, setDefaultHikeVisibility, loadAccountSettings, searchable, setSearchable, SessionError
+    api, session, defaultHikeVisibility, setDefaultHikeVisibility, loadAccountSettings, searchable, setSearchable, SessionError,
+    photoBytes
   } from '$lib/account/session';
+  import { photosWifiOnly } from '$lib/photos/settings';
   import { loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
   import type { Visibility } from '$lib/data/types';
   import DownloadedMaps from '$lib/components/DownloadedMaps.svelte';
@@ -154,6 +156,13 @@
     } finally {
       unblocking = false;
     }
+  }
+
+  /** "12.4 MB", in the words of the Photos group. */
+  function photoSpace(bytes: number): string {
+    if (bytes <= 0) return "You haven't added any photos yet.";
+    if (bytes < 1_000_000) return 'Your photos use less than 1 MB of your account.';
+    return `Your photos use ${(bytes / 1_000_000).toFixed(1)} MB of your account.`;
   }
 
   async function onFile(e: Event) {
@@ -301,6 +310,25 @@
       <p class="ks-row-about">Sends what went wrong, with no position, track or account details.</p>
     </section>
   </div>
+  {#if NATIVE || ($session && $photoBytes !== null)}
+    <h2 class="ks-group-title">Photos</h2>
+    <div class="ks-group">
+      {#if NATIVE}
+        <section>
+          <label class="switch">
+            <span>Upload photos on Wi-Fi only</span>
+            <input type="checkbox" role="switch" class="ks-switch" bind:checked={$photosWifiOnly} />
+          </label>
+          <p class="ks-row-about">Photos wait on your phone until you're on Wi-Fi. Hikes and tracks still go up on mobile data.</p>
+        </section>
+      {/if}
+      {#if $session && $photoBytes !== null}
+        <section>
+          <p class="ks-row-about first">{photoSpace($photoBytes)}</p>
+        </section>
+      {/if}
+    </div>
+  {/if}
 
   {#if NATIVE}
     <h2 class="ks-group-title">Track recording</h2>

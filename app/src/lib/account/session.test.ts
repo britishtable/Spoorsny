@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import {
-	session, configureSession, restoreSession, defaultHikeVisibility, searchable, friendsIntroSeen, setSearchable, markFriendsIntroSeen, setDefaultHikeVisibility, loadAccountSettings, keepSessionIn, deleteAccount, requestPasswordReset, resetPassword, signIn, register, signOut, getAccessToken, api,
+	session, configureSession, restoreSession, defaultHikeVisibility, searchable, photoBytes, friendsIntroSeen, setSearchable, markFriendsIntroSeen, setDefaultHikeVisibility, loadAccountSettings, keepSessionIn, deleteAccount, requestPasswordReset, resetPassword, signIn, register, signOut, getAccessToken, api,
 	SessionError, type StoredSession, type TokenStorage
 } from './session';
 import { viewer, hikes, replaceAll, logHike } from '$lib/journal/store';
@@ -429,6 +429,25 @@ describe('who new hikes are shared with', () => {
 		expect(get(defaultHikeVisibility)).toBe('FRIENDS');
 		configureSession({ storage: memoryStorage(), baseUrl: BASE });
 		await expect(setDefaultHikeVisibility('PUBLIC')).rejects.toThrow("You're not signed in.");
+	});
+});
+
+describe('photo settings from /me', () => {
+	const me = (extra: object) => json({ ...user, role: 'USER', defaultHikeVisibility: 'FRIENDS', searchable: false, friendsIntroSeen: false, ...extra });
+
+	it('photoBytes and the per-hike limit are unknown (and free) until the server says; sign-out forgets them', async () => {
+		const { photoLimit } = await import('$lib/photos/store');
+		expect(get(photoBytes)).toBeNull();
+		expect(get(photoLimit)).toBe(20);
+		const { f } = fakeFetch(() => me({ photoBytes: 12_400_000, photosPerHike: 100 }));
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		await loadAccountSettings();
+		expect(get(photoBytes)).toBe(12_400_000);
+		expect(get(photoLimit)).toBe(100);
+		await signOut();
+		expect(get(photoBytes)).toBeNull();
+		expect(get(photoLimit)).toBe(20);
 	});
 });
 

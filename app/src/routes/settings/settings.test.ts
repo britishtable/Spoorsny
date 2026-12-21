@@ -2,9 +2,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
-const native = vi.hoisted(() => ({ on: false, shareExport: vi.fn(), shareLog: vi.fn() }));
+const native = vi.hoisted(() => ({ on: false, shareExport: vi.fn(), shareBlob: vi.fn(), shareLog: vi.fn() }));
 vi.mock('$lib/native/flag', () => ({ get NATIVE() { return native.on; } }));
-vi.mock('$lib/native/export', () => ({ shareExport: native.shareExport }));
+vi.mock('$lib/native/export', () => ({ shareExport: native.shareExport, shareBlob: native.shareBlob }));
 vi.mock('$lib/native/track-health', () => ({ shareRecordingLog: native.shareLog }));
 import Page from './+page.svelte';
 import { hikes, viewer, replaceAll, logHike } from '$lib/journal/store';
@@ -34,6 +34,7 @@ function signedIn(answer: (vis: string) => Response | Promise<Response>) {
 beforeEach(async () => {
   native.on = false;
   native.shareExport.mockReset().mockResolvedValue(undefined);
+  native.shareBlob.mockReset().mockResolvedValue(undefined);
   native.shareLog.mockReset().mockResolvedValue(undefined);
   await replaceAll({ hikes: [], routeNotes: [] });
   configureSession({ baseUrl: 'http://srv' });
@@ -473,5 +474,106 @@ describe('settings: alerts in your pocket', () => {
     expect(localStorage.getItem('ks-pocket-alerts')).toBe('1');
     pocketAlerts.set(false);
     localStorage.removeItem('ks-pocket-alerts');
+  });
+});
+
+describe('settings: photos', () => {
+  /** Signed in as u1; GET /me answers with these photo bytes. */
+  function signedInWith(photoBytes: number) {
+    const s: StoredSession = {
+      accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
+      user: { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' }
+    };
+    const f = (async () => json({
+      id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER', defaultHikeVisibility: 'FRIENDS',
+      searchable: false, friendsIntroSeen: true, photoBytes, photosPerHike: 20
+    })) as typeof fetch;
+    configureSession({ storage: { load: () => s, save: () => {}, clear: () => {} }, fetch: f, baseUrl: 'http://srv' });
+    restoreSession();
+  }
+
+  beforeEach(() => localStorage.removeItem('spoorsny.photosWifiOnly'));
+
+  it('the Wi-Fi only switch shows only in the app, and is kept', async () => {
+    const { photosWifiOnly } = await import('$lib/photos/settings');
+    photosWifiOnly.set(false);
+    const web = render(Page);
+    expect(screen.queryByRole('switch', { name: 'Upload photos on Wi-Fi only' })).toBeNull();
+    web.unmount();
+    native.on = true;
+    render(Page);
+    const sw = screen.getByRole('switch', { name: 'Upload photos on Wi-Fi only' }) as HTMLInputElement;
+    expect(sw.checked).toBe(false);
+    expect(screen.getByText("Photos wait on your phone until you're on Wi-Fi. Hikes and tracks still go up on mobile data.")).toBeTruthy();
+    await fireEvent.click(sw);
+    expect(localStorage.getItem('spoorsny.photosWifiOnly')).toBe('true');
+    expect(get(photosWifiOnly)).toBe(true);
+    photosWifiOnly.set(false);
+  });
+
+  it('says how much space the photos use', async () => {
+    signedInWith(12_400_000);
+    render(Page);
+    expect(await screen.findByText('Your photos use 12.4 MB of your account.')).toBeTruthy();
+  });
+
+  it('says less than 1 MB', async () => {
+    signedInWith(440_000);
+    render(Page);
+    expect(await screen.findByText('Your photos use less than 1 MB of your account.')).toBeTruthy();
+  });
+
+  it('says when there are none yet', async () => {
+    signedInWith(0);
+    render(Page);
+    expect(await screen.findByText("You haven't added any photos yet.")).toBeTruthy();
+  });
+});
+
+describe('settings: export photos', () => {
+  const jpeg = () => new Blob([new Uint8Array([1, 2])], { type: 'image/jpeg' });
+  const ready = { full: jpeg(), thumb: jpeg(), width: 2, height: 1, takenAt: null, place: null };
+
+  beforeEach(async () => {
+    const photos = await import('$lib/photos/store');
+    await photos.loadPhotos();
+    for (const p of get(photos.photoRecords)) await photos.applyServerPhoto(p.id, () => null);
+    viewer.set(null);
+  });
+
+  it('is disabled with no photos', async () => {
+    render(Page);
+    const button = await screen.findByRole('button', { name: 'Export photos' });
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(true));
+    expect(screen.getByText('No photos to export yet.')).toBeTruthy();
+  });
+
+  it('in the app, opens the share sheet on a dated zip', async () => {
+    const photos = await import('$lib/photos/store');
+    await photos.addPhoto('h1', ready, null);
+    native.on = true;
+    render(Page);
+    const button = screen.getByRole('button', { name: 'Export photos' }) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    await fireEvent.click(button);
+    await waitFor(() => expect(native.shareBlob).toHaveBeenCalledTimes(1));
+    const [name, blob, title] = native.shareBlob.mock.calls[0];
+    expect(name).toMatch(/^spoorsny-photos-\d{4}-\d{2}-\d{2}\.zip$/);
+    expect((blob as Blob).type).toBe('application/zip');
+    expect(title).toBe('Spoorsny photos');
+  });
+
+  it('says how many were left out', async () => {
+    const photos = await import('$lib/photos/store');
+    for (let i = 0; i < 3; i++) {
+      const p = await photos.addPhoto('h1', ready, null);
+      await photos.applyServerPhoto(p.id, (c) => c && { ...c, hasFull: false });
+    }
+    native.on = true;
+    render(Page);
+    const button = screen.getByRole('button', { name: 'Export photos' }) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    await fireEvent.click(button);
+    expect(await screen.findByText("3 photos weren't on this device and couldn't be downloaded. Try again with signal.")).toBeTruthy();
   });
 });
