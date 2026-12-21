@@ -66,8 +66,9 @@ public class ContentReportService {
         }
         UUID targetUser = switch (w.targetType()) {
             case USER -> first("select id from app_user where id = ? and deleted_at is null", w.targetId());
-            default -> first("select h.user_id from hike h join app_user u on u.id = h.user_id"
-                    + " where h.id = ? and h.deleted_at is null and u.deleted_at is null and " + REVIEWED, w.targetId());
+            // A review kept after its author deleted the account still shows, as "Former member", so it can be reported.
+            default -> first("select h.user_id from hike h"
+                    + " where h.id = ? and h.deleted_at is null and " + REVIEWED, w.targetId());
         };
         if (targetUser == null || targetUser.equals(me)) {
             throw notFound();

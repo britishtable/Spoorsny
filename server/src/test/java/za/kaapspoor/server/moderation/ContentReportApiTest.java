@@ -349,6 +349,30 @@ class ContentReportApiTest {
     }
 
     @Test
+    void aReviewByADeletedAccountCanBeReportedAndHidden() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User admin = admin();
+        UUID hike = review(b, "Bobby's view");
+        // Bobby deletes the account and keeps the reviews: they stay on the route as "Former member".
+        mvc.perform(post("/api/v1/me/deletion").header("Authorization", auth(b)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("password", "correct-horse", "removeContributions", false))))
+                .andExpect(status().is2xxSuccessful());
+        assertEquals(List.of("Bobby's view"), notes(reviews(null)));
+
+        report(a, "HIKE", hike, "ABUSE", null).andExpect(status().isNoContent());
+        JsonNode list = adminList(admin, "");
+        assertEquals(1, list.size());
+        assertEquals("Former member", list.get(0).get("targetUserName").asText());
+        assertEquals("Bobby's view", list.get(0).get("excerpt").asText());
+
+        adminPost(admin, reportIdAbout(hike, a), "hide").andExpect(status().isNoContent());
+        assertTrue(notes(reviews(null)).isEmpty());
+        // A deleted account itself still cannot be reported as a person.
+        report(a, "USER", b.id(), "ABUSE", null).andExpect(status().isNotFound());
+    }
+
+    @Test
     void unhideBringsItBack() throws Exception {
         User a = user("Annie");
         User b = user("Bobby");
