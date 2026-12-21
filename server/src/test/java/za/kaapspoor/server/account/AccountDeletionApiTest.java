@@ -21,19 +21,27 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import za.kaapspoor.server.TestcontainersConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
+import za.kaapspoor.server.media.MediaSweep;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfig.class)
+@Import({TestcontainersConfig.class, InMemoryMediaStoreConfig.class})
 @ActiveProfiles("test")
 class AccountDeletionApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
+    @Autowired InMemoryMediaStore store;
+    @Autowired MediaSweep sweep;
 
     @BeforeEach
     void clean() {
+        store.failing = false;
+        store.keys().forEach(store::delete);
+        jdbc.update("delete from track");
         jdbc.update("delete from report_confirmation");
         jdbc.update("delete from report");
         jdbc.update("delete from hike");
@@ -68,6 +76,15 @@ class AccountDeletionApiTest {
                         + " '{\"reversed\":false}'::jsonb, now() - interval '5 hours', now() - interval '1 hour',"
                         + " now() - interval '2 days', 1, now() - interval '2 days', ?, ?)",
                 id, user, reviewed ? 4 : null, reviewed ? "lovely ridge" : null);
+        return id;
+    }
+
+    private UUID track(UUID user, String key) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into track (id, user_id, name, source, added_at, distance_m, file_bytes,"
+                + " client_updated_at, revision, received_at)"
+                + " values (?, ?, 'Walk', 'RECORDED', now(), 100, 10, now(), 1, now())", id, user);
+        store.put(key == null ? "tracks/" + user + "/" + id + ".json.gz" : key, 10, java.time.Instant.now());
         return id;
     }
 
@@ -192,5 +209,50 @@ class AccountDeletionApiTest {
         assertThat(count("select count(*) from report_confirmation")).isZero();
         assertThat(count("select count(*) from report where id = ?", theirs)).isEqualTo(1);
         assertThat(count("select count(*) from hike where id = ?", theirHike)).isEqualTo(1);
+    }
+
+    @Test
+    void accountDeletionRemovesTracksAndTheirFiles() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        Member other = register("thandi@example.com", "Thandi");
+        track(m.id(), null);
+        track(m.id(), null);
+        UUID theirs = track(other.id(), null);
+
+        // Tracks are private, so they go even when contributions stay.
+        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+
+        assertThat(count("select count(*) from track where user_id = ?", m.id())).isZero();
+        assertThat(count("select count(*) from track where user_id = ?", other.id())).isEqualTo(1);
+        assertThat(store.keys()).containsExactly("tracks/" + other.id() + "/" + theirs + ".json.gz");
+    }
+
+    @Test
+    void deletionSurvivesStorageBeingDownAndTheSweepFinishesTheJob() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        UUID t = track(m.id(), null);
+        String key = "tracks/" + m.id() + "/" + t + ".json.gz";
+        store.failing = true;
+
+        assertThat(delete(m, "correct-horse", true)).isEqualTo(204);
+
+        assertThat(count("select count(*) from track where user_id = ?", m.id())).isZero();
+        assertThat(store.keys()).containsExactly(key);
+        store.failing = false;
+        store.put(key, 10, java.time.Instant.now().minus(java.time.Duration.ofHours(30)));
+        assertThat(sweep.sweep()).isEqualTo(1);
+        assertThat(store.keys()).isEmpty();
+    }
+
+    @Test
+    void keptReviewedHikesLoseTheirTrackLink() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        UUID reviewed = hike(m.id(), true);
+        UUID t = track(m.id(), null);
+        jdbc.update("update hike set track_id = ? where id = ?", t, reviewed);
+
+        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+
+        assertThat(jdbc.queryForObject("select track_id from hike where id = ?", UUID.class, reviewed)).isNull();
     }
 }

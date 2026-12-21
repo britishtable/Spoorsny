@@ -4,12 +4,17 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.media.MediaStore;
 
 /**
  * Deletes an account at its owner's request.
@@ -23,12 +28,16 @@ public class AccountDeletionService {
 
     public static final String FORMER_MEMBER = "Former member";
 
+    private static final Logger log = LoggerFactory.getLogger(AccountDeletionService.class);
+
     private final JdbcTemplate jdbc;
+    private final MediaStore media;
     private final Clock clock;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    AccountDeletionService(JdbcTemplate jdbc, Clock clock) {
+    AccountDeletionService(JdbcTemplate jdbc, MediaStore media, Clock clock) {
         this.jdbc = jdbc;
+        this.media = media;
         this.clock = clock;
     }
 
@@ -55,6 +64,12 @@ public class AccountDeletionService {
         jdbc.update("delete from password_reset where user_id = ?", userId);
         jdbc.update("delete from identity where user_id = ?", userId);
 
+        // Tracks are private, so they go whatever is decided about the rest. Their files follow once the
+        // rows are gone; if storage is down the daily sweep finds them.
+        List<String> trackKeys = jdbc.query("delete from track where user_id = ? returning id",
+                (rs, n) -> "tracks/" + userId + "/" + rs.getObject(1) + ".json.gz", userId);
+        deleteObjectsAfterCommit(trackKeys);
+
         if (removeContributions) {
             jdbc.update("delete from report_confirmation where user_id = ?"
                     + " or report_id in (select id from report where user_id = ?)", userId, userId);
@@ -65,12 +80,27 @@ public class AccountDeletionService {
             jdbc.update("delete from hike where user_id = ? and (deleted_at is not null or not (" + REVIEWED + "))",
                     userId);
             jdbc.update("update hike set notes = '', title = '', description = '', plan = null,"
-                    + " started_at = null, finished_at = null where user_id = ?", userId);
+                    + " started_at = null, finished_at = null, track_id = null where user_id = ?", userId);
         }
 
         jdbc.update("update app_user set email = null, email_verified = false, password_hash = null,"
                         + " display_name = ?, deleted_at = ? where id = ?",
                 FORMER_MEMBER, Timestamp.from(clock.instant()), userId);
+    }
+
+    private void deleteObjectsAfterCommit(List<String> keys) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                for (String key : keys) {
+                    try {
+                        media.delete(key);
+                    } catch (RuntimeException e) {
+                        log.warn("Could not delete track object {}; the sweep will retry", key, e);
+                    }
+                }
+            }
+        });
     }
 
     /** A hike that carries any review answer: the same test the public review query makes. */
