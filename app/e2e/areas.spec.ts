@@ -181,6 +181,16 @@ test.describe('the opening map', () => {
     await expect(page.locator('.areas .name')).toHaveCount(5);
     expect((await washesDrawn(page)).length).toBe(5);
   });
+
+  test("an area link opens that area's region, whichever region was last browsed", async ({ page }) => {
+    await page.goto('');
+    await page.evaluate(() => localStorage.setItem('kaapspoor.region', 'cederberg'));
+    await ready(page, `?area=${ATLANTIC}`);
+    await expect(page.getByRole('heading', { name: 'Atlantic (West)' })).toBeVisible();
+    await expect(page.getByTestId('area-summary')).not.toHaveText(/^0 routes/);
+    await expect(page.getByRole('region', { name: 'All routes' }).getByTestId('route-link').first()).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`\\?area=${ATLANTIC}$`));
+  });
 });
 
 test.describe('going in', () => {

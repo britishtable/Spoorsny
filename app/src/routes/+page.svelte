@@ -42,7 +42,7 @@
   import PurposeChip from '$lib/components/PurposeChip.svelte';
   import { PURPOSE_VIEWS } from '$lib/components/purpose-views';
   import { areaFitMaxZoom, washMaxZoom } from '$lib/map/area-style';
-  import { entriesInRegion, currentRegion, REGIONS, regionById } from '$lib/map/region';
+  import { entriesInRegion, currentRegion, REGIONS, regionById, regionOfArea } from '$lib/map/region';
   import { cardPlacement } from '$lib/map/card-placement';
   import MapToolbar from '$lib/components/MapToolbar.svelte';
   import type { PageData } from './$types';
@@ -85,7 +85,16 @@
   $effect(() => {
     if (!browser) return;
     const id = areaFromUrl(page.url, known);
-    if (id !== get(areaState).areaId) enterArea(id);
+    if (id !== get(areaState).areaId) {
+      // A shared area link opens on the area's own map, whichever region was browsed last. Noted
+      // as the region already, so the region-change effect below does not leave the area again.
+      const region = id === null ? null : regionOfArea(data.entries, id);
+      if (region && region.id !== get(currentRegion).id) {
+        regionWas = region.id;
+        currentRegion.set(region);
+      }
+      enterArea(id);
+    }
     setPurposeState(purposeFromUrl(page.url));
   });
   // The store outlives this page; the purpose must not. Leaving home (a route's page, say) and

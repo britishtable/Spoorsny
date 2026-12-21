@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SHIPPED_REGION, REGIONS, regionById, isInRegion, readStoredRegion, entriesInRegion, regionForView, viewMayChangeRegion, lookingAtRegion, regionTapped } from './region';
+import { SHIPPED_REGION, REGIONS, regionById, isInRegion, readStoredRegion, entriesInRegion, regionForView, viewMayChangeRegion, lookingAtRegion, regionTapped, regionOfArea } from './region';
 import type { RouteIndexEntry } from '$lib/data/types';
 import regions from '../../../../tools/tiles/regions.json';
 
@@ -78,6 +78,19 @@ describe('entriesInRegion', () => {
     const unlocated = entry('swartberg', ['cape-country', 'cape-karoo'], null);
     const kept = entriesInRegion([tableMountain, capeCountry, unlocated]).map((e) => e.id);
     expect(kept).not.toContain('swartberg');
+  });
+
+  describe('regionOfArea', () => {
+    // A shared ?area= link names an area, not a region: the area's own routes say where it is.
+    const cederberg = entry('wolfberg', ['cape-country', 'cederberg'], { lat: -32.45, lon: 19.25 });
+    it("finds the region an area's routes are in", () => {
+      expect(regionOfArea([cederberg, tableMountain], 'table-mountain--atlantic-west')?.id).toBe('cape-town');
+      expect(regionOfArea([tableMountain, cederberg], 'cape-country--cederberg')?.id).toBe('cederberg');
+    });
+    it('is null for an area with no route in any region', () => {
+      expect(regionOfArea([tableMountain, capeCountry], 'cape-country--cape-karoo')).toBeNull();
+      expect(regionOfArea([tableMountain], 'nowhere')).toBeNull();
+    });
   });
 
   it('is derived from the region, not from a hard-coded list of area names', () => {
