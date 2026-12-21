@@ -18,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 
 @SpringBootTest
@@ -32,13 +33,7 @@ class MeApiTest {
 
     @BeforeEach
     void clean() {
-        jdbc.update("delete from report_confirmation");
-        jdbc.update("delete from report");
-        jdbc.update("delete from hike");
-        jdbc.update("delete from track");
-        jdbc.update("delete from identity");
-        jdbc.update("delete from refresh_token");
-        jdbc.update("delete from app_user");
+        TestData.wipe(jdbc);
     }
 
     private String register() throws Exception {
@@ -71,5 +66,42 @@ class MeApiTest {
                 .andExpect(jsonPath("$.defaultHikeVisibility").value("PRIVATE"));
         mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + t))
                 .andExpect(jsonPath("$.defaultHikeVisibility").value("PRIVATE"));
+    }
+
+    @Test
+    void searchableStartsOffAndCanChange() throws Exception {
+        String t = register();
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + t))
+                .andExpect(jsonPath("$.searchable").value(false))
+                .andExpect(jsonPath("$.friendsIntroSeen").value(false));
+        mvc.perform(patch("/api/v1/me").header("Authorization", "Bearer " + t)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"searchable\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.searchable").value(true));
+        mvc.perform(patch("/api/v1/me").header("Authorization", "Bearer " + t)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"Kim\"}"))
+                .andExpect(jsonPath("$.searchable").value(true));
+        mvc.perform(patch("/api/v1/me").header("Authorization", "Bearer " + t)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"searchable\":false}"))
+                .andExpect(jsonPath("$.searchable").value(false));
+    }
+
+    @Test
+    void introSeenCannotBeUnset() throws Exception {
+        String t = register();
+        mvc.perform(patch("/api/v1/me").header("Authorization", "Bearer " + t)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"friendsIntroSeen\":true}"))
+                .andExpect(jsonPath("$.friendsIntroSeen").value(true));
+        mvc.perform(patch("/api/v1/me").header("Authorization", "Bearer " + t)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"friendsIntroSeen\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.friendsIntroSeen").value(true));
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + t))
+                .andExpect(jsonPath("$.friendsIntroSeen").value(true));
     }
 }

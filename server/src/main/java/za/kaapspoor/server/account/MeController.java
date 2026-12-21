@@ -30,10 +30,16 @@ public class MeController {
             @Schema(requiredMode = REQUIRED) String initials,
             String email,
             @Schema(requiredMode = REQUIRED) Role role,
-            @Schema(requiredMode = REQUIRED) Visibility defaultHikeVisibility) {}
+            @Schema(requiredMode = REQUIRED) Visibility defaultHikeVisibility,
+            @Schema(requiredMode = REQUIRED) boolean searchable,
+            @Schema(requiredMode = REQUIRED) boolean friendsIntroSeen) {}
 
-    /** Each field is optional; a present displayName is validated by {@link DisplayNames#validate}. */
-    public record UpdateMeRequest(String displayName, Visibility defaultHikeVisibility) {}
+    /**
+     * Each field is optional; a present displayName is validated by {@link DisplayNames#validate}.
+     * friendsIntroSeen can be set true, never back to false.
+     */
+    public record UpdateMeRequest(
+            String displayName, Visibility defaultHikeVisibility, Boolean searchable, Boolean friendsIntroSeen) {}
 
     /** password may be omitted by an account that has none (provider sign-in). */
     public record DeleteMeRequest(
@@ -64,6 +70,12 @@ public class MeController {
         if (request.defaultHikeVisibility() != null) {
             user.setDefaultHikeVisibility(request.defaultHikeVisibility());
         }
+        if (request.searchable() != null) {
+            user.setSearchable(request.searchable());
+        }
+        if (Boolean.TRUE.equals(request.friendsIntroSeen())) {
+            user.markFriendsIntroSeen();
+        }
         return toResponse(user);
     }
 
@@ -83,6 +95,6 @@ public class MeController {
     private static MeResponse toResponse(AppUser u) {
         return new MeResponse(
                 u.getId(), u.getDisplayName(), DisplayNames.initials(u.getDisplayName()), u.getEmail(), u.getRole(),
-                u.getDefaultHikeVisibility());
+                u.getDefaultHikeVisibility(), u.isSearchable(), u.isFriendsIntroSeen());
     }
 }

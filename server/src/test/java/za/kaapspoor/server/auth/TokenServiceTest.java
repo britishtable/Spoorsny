@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
+import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.account.AppUser;
 import za.kaapspoor.server.account.AppUserRepository;
@@ -39,11 +40,7 @@ class TokenServiceTest {
 
     @BeforeEach
     void setUp() {
-        jdbc.update("delete from refresh_token");
-        jdbc.update("delete from report_confirmation");
-        jdbc.update("delete from report");
-        jdbc.update("delete from hike");
-        jdbc.update("delete from app_user");
+        TestData.wipe(jdbc);
         // Whole seconds, because JWT timestamps are whole seconds.
         clock.set(Instant.now().truncatedTo(ChronoUnit.SECONDS));
         user = users.save(new AppUser("sam@example.com", false, null, "Sam", clock.instant()));

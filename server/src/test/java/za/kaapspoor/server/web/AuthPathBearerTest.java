@@ -26,6 +26,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 
 /** A stale or garbage Bearer header must not block the public auth endpoints, but still blocks the rest. */
@@ -42,12 +43,7 @@ class AuthPathBearerTest {
 
     @BeforeEach
     void clean() {
-        jdbc.update("delete from identity");
-        jdbc.update("delete from refresh_token");
-        jdbc.update("delete from report_confirmation");
-        jdbc.update("delete from report");
-        jdbc.update("delete from hike");
-        jdbc.update("delete from app_user");
+        TestData.wipe(jdbc);
     }
 
     private String register() throws Exception {

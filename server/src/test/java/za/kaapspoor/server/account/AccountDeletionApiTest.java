@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
@@ -41,13 +42,7 @@ class AccountDeletionApiTest {
     void clean() {
         store.failing = false;
         store.keys().forEach(store::delete);
-        jdbc.update("delete from track");
-        jdbc.update("delete from report_confirmation");
-        jdbc.update("delete from report");
-        jdbc.update("delete from hike");
-        jdbc.update("delete from identity");
-        jdbc.update("delete from refresh_token");
-        jdbc.update("delete from app_user");
+        TestData.wipe(jdbc);
         jdbc.update("delete from route where id = 'd'");
         jdbc.update("insert into route (id, title, area, graded, updated_at)"
                 + " values ('d', 'Deletion', '{Cape Town}', true, now())");

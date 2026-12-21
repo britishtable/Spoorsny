@@ -28,6 +28,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import za.kaapspoor.server.MutableClock;
 import za.kaapspoor.server.TestClockConfig;
+import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 
 @SpringBootTest
@@ -47,12 +48,7 @@ class RouteReportsApiTest {
     void clean() {
         clock.reset();
         users = 0;
-        jdbc.update("delete from report_confirmation");
-        jdbc.update("delete from report");
-        jdbc.update("delete from hike");
-        jdbc.update("delete from identity");
-        jdbc.update("delete from refresh_token");
-        jdbc.update("delete from app_user");
+        TestData.wipe(jdbc);
         jdbc.update("delete from route where id in ('r', 's')");
         jdbc.update("insert into route (id, title, area, graded, updated_at)"
                 + " values ('r', 'R', '{Cape Town}', true, now())");

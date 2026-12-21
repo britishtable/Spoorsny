@@ -1,0 +1,72 @@
+package za.kaapspoor.server.friends;
+
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+import za.kaapspoor.server.hike.Visibility;
+
+/**
+ * The one rule for who may see what between two people. Pairs are ordered in SQL ({@code least} and
+ * {@code greatest}), never in Java, because {@link UUID#compareTo} and Postgres order uuids differently.
+ */
+@Component
+public class Relations {
+
+    private final JdbcTemplate jdbc;
+
+    public Relations(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public boolean areFriends(UUID a, UUID b) {
+        return exists("select exists (select 1 from friendship"
+                + " where user_a = least(?::uuid, ?::uuid) and user_b = greatest(?::uuid, ?::uuid))", a, b, a, b);
+    }
+
+    public boolean blockedEitherWay(UUID a, UUID b) {
+        return exists("select exists (select 1 from user_block"
+                + " where (blocker = ? and blocked = ?) or (blocker = ? and blocked = ?))", a, b, b, a);
+    }
+
+    /** viewer may be null (signed out). The one rule from the spec. */
+    public boolean canSee(UUID viewer, UUID owner, Visibility visibility, boolean finished) {
+        if (viewer != null && viewer.equals(owner)) {
+            return true;
+        }
+        if (!finished) {
+            return false;
+        }
+        if (viewer != null && blockedEitherWay(viewer, owner)) {
+            return false;
+        }
+        return switch (visibility) {
+            case PUBLIC -> true;
+            case FRIENDS -> viewer != null && areFriends(viewer, owner);
+            case PRIVATE -> false;
+        };
+    }
+
+    /** Locks both app_user rows FOR UPDATE, lower id first as Postgres orders them. Call first in any write that touches a pair. */
+    public void lockPair(UUID a, UUID b) {
+        jdbc.queryForList("select id from app_user where id in (?, ?) order by id for update", a, b);
+    }
+
+    /** Inserts the friendship if absent and deletes requests both ways. Caller holds lockPair. */
+    public void befriend(UUID a, UUID b) {
+        jdbc.update("insert into friendship (user_a, user_b, created_at)"
+                + " select least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now() on conflict do nothing",
+                a, b, a, b);
+        jdbc.update("delete from friend_request where (from_user = ? and to_user = ?) or (from_user = ? and to_user = ?)",
+                a, b, b, a);
+    }
+
+    /** SQL fragment: true when the row's user column is blocked by, or has blocked, the bound viewer. */
+    public static String blockedSql(String userColumn) {
+        return "exists (select 1 from user_block b where (b.blocker = :me and b.blocked = " + userColumn
+                + ") or (b.blocker = " + userColumn + " and b.blocked = :me))";
+    }
+
+    private boolean exists(String sql, Object... args) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(sql, Boolean.class, args));
+    }
+}

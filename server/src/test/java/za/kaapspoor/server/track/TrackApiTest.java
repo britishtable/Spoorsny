@@ -31,6 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import za.kaapspoor.server.MutableClock;
 import za.kaapspoor.server.TestClockConfig;
+import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
@@ -60,13 +61,7 @@ class TrackApiTest {
 
     private void wipe() {
         store.failing = false;
-        jdbc.update("delete from track");
-        jdbc.update("delete from report_confirmation");
-        jdbc.update("delete from report");
-        jdbc.update("delete from hike");
-        jdbc.update("delete from identity");
-        jdbc.update("delete from refresh_token");
-        jdbc.update("delete from app_user");
+        TestData.wipe(jdbc);
         store.keys().forEach(store::delete);
     }
 

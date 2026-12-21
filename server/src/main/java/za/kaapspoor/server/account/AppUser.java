@@ -40,6 +40,12 @@ public class AppUser {
     @Column(name = "default_hike_visibility", nullable = false)
     private Visibility defaultHikeVisibility = Visibility.FRIENDS;
 
+    @Column(nullable = false)
+    private boolean searchable;
+
+    @Column(name = "friends_intro_seen", nullable = false)
+    private boolean friendsIntroSeen;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -69,6 +75,14 @@ public class AppUser {
     }
 
     public void setDefaultHikeVisibility(Visibility v) { this.defaultHikeVisibility = v; }
+
+    public void setSearchable(boolean searchable) { this.searchable = searchable; }
+
+    /** One way only: once seen, never unseen. */
+    public void markFriendsIntroSeen() { this.friendsIntroSeen = true; }
+
+    public boolean isSearchable() { return searchable; }
+    public boolean isFriendsIntroSeen() { return friendsIntroSeen; }
 
     public Visibility getDefaultHikeVisibility() { return defaultHikeVisibility; }
 

@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.account.AppUser;
 import za.kaapspoor.server.account.AppUserRepository;
@@ -33,12 +34,7 @@ class IdentityPersistenceTest {
 
     @BeforeEach
     void clean() {
-        jdbc.update("delete from refresh_token");
-        jdbc.update("delete from identity");
-        jdbc.update("delete from report_confirmation");
-        jdbc.update("delete from report");
-        jdbc.update("delete from hike");
-        jdbc.update("delete from app_user");
+        TestData.wipe(jdbc);
     }
 
     private UUID newUser(String name) {

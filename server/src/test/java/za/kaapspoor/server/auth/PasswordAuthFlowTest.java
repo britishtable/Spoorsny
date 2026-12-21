@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 
 @SpringBootTest
@@ -35,12 +36,7 @@ class PasswordAuthFlowTest {
 
     @BeforeEach
     void clean() {
-        jdbc.update("delete from identity");
-        jdbc.update("delete from refresh_token");
-        jdbc.update("delete from report_confirmation");
-        jdbc.update("delete from report");
-        jdbc.update("delete from hike");
-        jdbc.update("delete from app_user");
+        TestData.wipe(jdbc);
     }
 
     private MvcResult register(String email, String password, String name) throws Exception {

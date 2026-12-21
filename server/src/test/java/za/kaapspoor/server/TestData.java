@@ -1,0 +1,20 @@
+package za.kaapspoor.server;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** Shared test fixtures. */
+public final class TestData {
+
+    private TestData() {}
+
+    /** Deletes every row that references app_user, then the users, in foreign-key order. */
+    public static void wipe(JdbcTemplate jdbc) {
+        for (String table : new String[] {
+            "content_report", "friend_invite", "user_block", "friend_request", "friendship",
+            "report_confirmation", "report", "hike", "track", "password_reset", "identity", "refresh_token",
+            "app_user"
+        }) {
+            jdbc.update("delete from " + table);
+        }
+    }
+}
