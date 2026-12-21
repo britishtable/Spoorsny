@@ -51,7 +51,8 @@
         <h3>Call for help</h3>
         {#each RESCUE as r (r.number)}
           <a class="call" href="tel:{r.number.replace(/\s/g, '')}">
-            <span class="num">{r.number}</span><span class="who">{r.name}</span>
+            <!-- The number on a line of its own, never broken: it is read aloud and dialled by hand. -->
+            <span class="num">{r.number}</span>{' '}<span class="who">{r.name}</span>
           </a>
         {/each}
         <p class="muted small">Wilderness rescue in the Western Cape is free.</p>
@@ -90,7 +91,7 @@
     border-radius: 12px; text-decoration: none; font-weight: 650;
   }
   .sms { background: var(--ks-ink, #1b2420); color: #fff; justify-content: center; }
-  .call { background: #fdecea; color: #8c1d18; }
-  .num { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-  .who { font-size: 0.8rem; font-weight: 500; }
+  .call { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.1rem; padding: 0.55rem 1rem; background: #fdecea; color: #8c1d18; }
+  .num { font-size: 1.3rem; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .who { font-size: 0.85rem; font-weight: 500; }
 </style>
