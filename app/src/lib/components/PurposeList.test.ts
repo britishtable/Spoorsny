@@ -29,7 +29,7 @@ describe('PurposeList', () => {
       expect.stringContaining('Gamma')
     ]);
     expect(links[0].firstElementChild).toBe(screen.getAllByTestId('row-grade')[0]);
-    expect(screen.getAllByTestId('row-grade').map((c) => c.textContent)).toEqual(['1 *, one star', '2 **, two stars', '3']);
+    expect(screen.getAllByTestId('row-grade').map((c) => c.textContent)).toEqual(['1 ★, one star', '2 ★★, two stars', '3']);
     expect(screen.queryByRole('button', { name: /All of/ })).toBeNull();
   });
 

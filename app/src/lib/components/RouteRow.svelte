@@ -2,6 +2,7 @@
   import { base } from '$app/paths';
   import type { RouteIndexEntry } from '../data/types';
   import { summariseGrade } from '../data/grade';
+  import GradeStars from './GradeStars.svelte';
   import { closureLabel } from '../data/multi-day';
   import { selection, setHovered, setSelected } from '../map/selection';
   // `lead: 'grade'` puts the grade first, in a fixed-width cell, for a list sorted by grade.
@@ -11,12 +12,6 @@
   // a closed or restricted trail must never look open, whichever list it is met in.
   let caveat = $derived(route.multiDay?.closure ? closureLabel(route.multiDay.closure) : null);
   let leading = $derived(summariseGrade(route.grade));
-  // Read aloud as words: "3 ***" is "3, three stars", not three asterisks.
-  const STAR_WORDS = ['one', 'two', 'three', 'four', 'five'];
-  let starsSpoken = $derived.by(() => {
-    const n = leading.stars?.length ?? 0;
-    return n === 0 ? '' : `${STAR_WORDS[n - 1] ?? n} ${n === 1 ? 'star' : 'stars'}`;
-  });
   // Hover and selection mean different things and look different: hover is a
   // transient "you are pointing at this", selection is a persistent "this is the
   // current route". Only the selection is aria-current — that attribute marks a
@@ -52,7 +47,7 @@
   onclick={onclick}
 >
   {#if lead === 'grade'}
-    <span class="lead" data-testid="row-grade">{leading.level ?? ''}{#if leading.stars}{' '}<span aria-hidden="true">{leading.stars}</span><span class="visually-hidden">, {starsSpoken}</span>{/if}</span>
+    <span class="lead" data-testid="row-grade">{leading.level ?? ''}{#if leading.stars}{' '}<GradeStars stars={leading.stars} />{/if}</span>
   {/if}
   {#if detail || caveat}
     <span class="title">{route.title}{#if detail}<span class="detail">{detail}</span>{/if}{#if caveat}<span class="caveat">{caveat}</span>{/if}</span>
@@ -61,7 +56,7 @@
   {/if}
   <!-- The grade at the end, unless it already leads the row. -->
   {#if lead !== 'grade'}
-    {#if route.grade}<span class="grade">{route.grade.split(' ')[0]}</span>
+    {#if route.grade}<span class="grade">{leading.level ?? route.grade.split(' ')[0]}</span>
     {:else if route.difficulty}<span class="grade" title={route.difficulty}>{route.difficulty.match(/T\d/)?.[0] ?? route.difficulty}</span>{/if}
   {/if}
   <!-- Three distinct states. Approximate is not absent: the route has a
@@ -98,10 +93,6 @@
   .lead {
     position: relative; flex: none; width: 3.8rem; white-space: nowrap; font-variant-numeric: tabular-nums;
     font-size: 0.9em; font-weight: 600; color: color-mix(in srgb, currentColor 85%, transparent);
-  }
-  .visually-hidden {
-    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-    clip-path: inset(50%); white-space: nowrap;
   }
   .grade { font-variant-numeric: tabular-nums; opacity: 0.7; font-size: 0.85em; }
   .glyph { opacity: 0.75; }
