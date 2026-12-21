@@ -32,4 +32,10 @@ public final class FriendDtos {
             @Schema(requiredMode = REQUIRED) List<FriendRequest> outgoing) {}
 
     public record SendRequest(@Schema(requiredMode = REQUIRED) UUID userId) {}
+
+    public record Invite(
+            @Schema(requiredMode = REQUIRED) String token,
+            @Schema(requiredMode = REQUIRED) Instant expiresAt) {}
+
+    public record RedeemRequest(@Schema(requiredMode = REQUIRED) String token) {}
 }
