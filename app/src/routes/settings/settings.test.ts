@@ -57,6 +57,22 @@ describe('settings', () => {
     expect(h).toMatchObject({ routeId: 'r1', date: '2026-07-01', pending: true, owner: null });
   });
 
+  it('importing a version 3 file puts back its tracks', async () => {
+    const { trackGpx, trackRecords, loadTracks } = await import('$lib/tracks/store');
+    render(Page);
+    const id = crypto.randomUUID();
+    const gpx = trackGpx({ name: 'Back', segments: [[[18.4, -33.9, 10, null], [18.41, -33.91, 20, null]]], marks: [] });
+    const json = JSON.stringify({ version: 3, exportedAt: '', hikes: [], routeNotes: [], tracks: [{ id, name: 'Back', source: 'imported', addedAt: 5, gpx }] });
+    const file = new File([json], 'spoorsny-data.json', { type: 'application/json' });
+    vi.spyOn(file, 'text').mockResolvedValue(json);
+    const input = screen.getByLabelText(/import file/i) as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [file] });
+    await fireEvent.change(input);
+    await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+    await loadTracks();
+    await waitFor(() => expect(get(trackRecords).find((t) => t.id === id)).toMatchObject({ name: 'Back', pending: true, owner: null }));
+  });
+
   it('exports version 3 under spoorsny-data.json', async () => {
     await logHike({ routeId: 'r1', date: '2026-07-01', notes: 'n' });
     let blob: Blob | undefined;

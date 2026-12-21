@@ -219,6 +219,31 @@ export async function addTracks(parsed: ParsedTrack[], source: SavedTrack['sourc
 }
 
 /**
+ * Puts back a track from an export file under its own id, on no account and waiting to sync
+ * like any new track. False, and nothing written, when the phone already has a record with
+ * that id (a tombstone or another account's track included).
+ */
+export async function restoreTrack(
+  id: string, parsed: ParsedTrack, source: SavedTrack['source'], addedAt: number
+): Promise<boolean> {
+  const out = await mutate(id, (current) => current !== undefined ? undefined : {
+    ...parsed,
+    id,
+    source,
+    addedAt,
+    ...measure(parsed),
+    visible: true,
+    updatedAt: now(),
+    deleted: false,
+    owner: null,
+    pending: true,
+    uploaded: false
+  });
+  if (out) notify();
+  return !!out;
+}
+
+/**
  * Reads a track and writes what `fn` makes of it, in one transaction, so a sync write and a
  * local edit can never overwrite each other with a stale copy. `fn` returns the new record,
  * null to remove it, or undefined to leave it as it is.

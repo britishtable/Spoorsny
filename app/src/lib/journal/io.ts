@@ -4,12 +4,13 @@ import {
   type Hike, type JournalPlan, type Review, type RouteNotes, type Visibility
 } from '../data/types';
 import { cleanPlan, cleanReview, convertJournal, isPlan } from './convert';
-import { trackGpx, type SavedTrack } from '../tracks/store';
+import { restoreTrack, trackGpx, type SavedTrack } from '../tracks/store';
+import { parseGpx } from '../tracks/gpx';
 import { canReview, localDate, now, reviewProblem } from './store';
 
 export interface Data { hikes: Hike[]; routeNotes: RouteNotes[] }
 
-/** A track in an export file. Import ignores these: the account restores them. */
+/** A track in an export file. Import puts back the ones the phone doesn't have (importTracks). */
 export interface ExportedTrack { id: string; name: string; source: SavedTrack['source']; addedAt: number; gpx: string }
 
 /**
@@ -37,6 +38,42 @@ export async function collectTracks(
     tracks.push({ id: full.id, name: full.name, source: full.source, addedAt: full.addedAt, gpx: trackGpx(full) });
   }
   return { tracks, leftOut };
+}
+
+/**
+ * Puts back the tracks of a version 3 export that the phone doesn't have, under their own ids,
+ * on no account and waiting to sync. A track the phone already has (by id) is left as it is.
+ * An entry that is malformed or whose GPX doesn't read is skipped and counted.
+ */
+export async function importTracks(json: string): Promise<{ restored: number; skipped: number }> {
+  let data: unknown;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    return { restored: 0, skipped: 0 };
+  }
+  const list = (data as { tracks?: unknown } | null)?.tracks;
+  if (!Array.isArray(list)) return { restored: 0, skipped: 0 };
+  let restored = 0;
+  let skipped = 0;
+  for (const x of list) {
+    const t = x as Partial<ExportedTrack> | null;
+    if (
+      !t || typeof t.id !== 'string' || !t.id || typeof t.name !== 'string' || typeof t.gpx !== 'string' ||
+      (t.source !== 'imported' && t.source !== 'recorded') || typeof t.addedAt !== 'number' || !Number.isFinite(t.addedAt)
+    ) { skipped++; continue; }
+    let parsed;
+    try {
+      parsed = parseGpx(t.gpx, t.name);
+    } catch {
+      skipped++;
+      continue;
+    }
+    // An export holds one track per entry; its segments and marks stay together.
+    const track = { name: t.name.trim() || parsed[0].name, segments: parsed.flatMap((p) => p.segments), marks: parsed.flatMap((p) => p.marks) };
+    if (await restoreTrack(t.id, track, t.source, t.addedAt)) restored++;
+  }
+  return { restored, skipped };
 }
 
 /**

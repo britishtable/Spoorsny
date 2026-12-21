@@ -1,7 +1,7 @@
 <script lang="ts">
   import { get } from 'svelte/store';
   import { hikes, routeNotes, viewer, replaceAll } from '$lib/journal/store';
-  import { serialize, parse, merge, exportableHikes, collectTracks } from '$lib/journal/io';
+  import { serialize, parse, merge, exportableHikes, collectTracks, importTracks } from '$lib/journal/io';
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import { downloadTrackFile } from '$lib/tracks/sync';
   import { NATIVE } from '$lib/native/flag';
@@ -115,6 +115,8 @@
     try {
       const incoming = parse(pending);
       await replaceAll(merge(current(), incoming, mode, get(viewer)));
+      // Tracks are only ever added: one the phone already has stays as it is.
+      await importTracks(pending);
       pending = null;
     } catch (err) {
       error = (err as Error).message;

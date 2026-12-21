@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import 'fake-indexeddb/auto';
+import { describe, it, expect, vi } from 'vitest';
+import { get } from 'svelte/store';
 import { serialize, parse, merge, exportableHikes, collectTracks } from './io';
 import type { SavedTrack } from '../tracks/store';
 import type { Hike } from '../data/types';
@@ -244,5 +246,62 @@ describe('merge', () => {
     const inc = { hikes: [h('d', { updatedAt: '2030-01-01T00:00:00.000Z' })], routeNotes: [] };
     expect(merge(c, inc, 'merge').hikes[0].deleted).toBe(true);
     expect(merge(c, inc, 'replace').hikes[0].deleted).toBe(true);
+  });
+});
+
+describe('import of tracks', () => {
+  const load = async () => {
+    const { IDBFactory } = await import('fake-indexeddb');
+    globalThis.indexedDB = new IDBFactory();
+    vi.resetModules();
+    const store = await import('../tracks/store');
+    const io = await import('./io');
+    return { store, io };
+  };
+  const walk = {
+    name: 'Walk',
+    segments: [[[18.4, -33.9, 10, 1_000], [18.41, -33.91, 20, 61_000]], [[18.42, -33.92, 15, 90_000], [18.43, -33.93, 30, 150_000]]] as SavedTrack['segments'],
+    marks: [{ lon: 18.405, lat: -33.905, name: 'Spring' }]
+  };
+
+  it('export then import on an empty phone restores the track with its id and points, unowned and waiting to sync', async () => {
+    const { store, io } = await load();
+    const [t] = await store.addTracks([walk], 'recorded');
+    const { tracks } = await io.collectTracks(get(store.trackRecords), null, null);
+    const file = io.serialize({ hikes: [], routeNotes: [], tracks });
+
+    const { store: store2, io: io2 } = await load();
+    await store2.loadTracks();
+    expect(get(store2.trackRecords)).toEqual([]);
+    const result = await io2.importTracks(file);
+    expect(result).toEqual({ restored: 1, skipped: 0 });
+    const [back] = get(store2.trackRecords);
+    expect(back).toMatchObject({
+      id: t.id, name: 'Walk', source: 'recorded', addedAt: t.addedAt, segments: walk.segments, marks: walk.marks,
+      distanceM: t.distanceM, ascentM: t.ascentM, movingS: t.movingS, startedAt: t.startedAt, endedAt: t.endedAt,
+      bbox: t.bbox, owner: null, pending: true, uploaded: false, deleted: false, visible: true
+    });
+  });
+
+  it('a track already on the phone is left as it is; a track that does not parse is skipped', async () => {
+    const { store, io } = await load();
+    const [t] = await store.addTracks([walk], 'imported');
+    await store.renameTrack(t.id, 'Renamed here');
+    const before = get(store.trackRecords)[0];
+    const file = io.serialize({
+      hikes: [], routeNotes: [],
+      tracks: [
+        { id: t.id, name: 'From the file', source: 'imported', addedAt: 1, gpx: store.trackGpx({ ...walk, segments: [walk.segments[0]] }) },
+        { id: 'broken', name: 'Broken', source: 'imported', addedAt: 1, gpx: 'not gpx' }
+      ]
+    });
+    expect(await io.importTracks(file)).toEqual({ restored: 0, skipped: 1 });
+    expect(get(store.trackRecords)).toEqual([before]);
+  });
+
+  it('a file without tracks restores none', async () => {
+    const { io } = await load();
+    expect(await io.importTracks(io.serialize({ hikes: [], routeNotes: [] }))).toEqual({ restored: 0, skipped: 0 });
+    expect(await io.importTracks(JSON.stringify({ version: 1, entries: [] }))).toEqual({ restored: 0, skipped: 0 });
   });
 });
