@@ -3,6 +3,8 @@ package za.kaapspoor.server.friends;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public final class FriendDtos {
@@ -18,4 +20,16 @@ public final class FriendDtos {
             @Schema(requiredMode = REQUIRED) String initials,
             @Schema(requiredMode = REQUIRED) int mutualFriends,
             @Schema(requiredMode = REQUIRED) Relation relation) {}
+
+    public record FriendRequest(
+            @Schema(requiredMode = REQUIRED) UUID id,
+            @Schema(requiredMode = REQUIRED) Person person,
+            @Schema(requiredMode = REQUIRED) Instant sentAt) {}
+
+    public record FriendsOverview(
+            @Schema(requiredMode = REQUIRED) List<Person> friends,
+            @Schema(requiredMode = REQUIRED) List<FriendRequest> incoming,
+            @Schema(requiredMode = REQUIRED) List<FriendRequest> outgoing) {}
+
+    public record SendRequest(@Schema(requiredMode = REQUIRED) UUID userId) {}
 }
