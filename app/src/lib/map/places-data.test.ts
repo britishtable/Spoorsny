@@ -71,3 +71,14 @@ describe('Kirstenbosch', () => {
     expect(String(k.gettingIn ?? '')).not.toContain('R110');
   });
 });
+
+describe('Newlands Forest', () => {
+  const n = places.find((e) => e.name === 'Newlands Forest')!;
+  // Its dog and bike permits are only on an undated Cape Town Magazine page: no chip, and no
+  // prose either until a managing-body page says them (the rule Silvermine's chips went by).
+  it('has no Dogs or Bikes chip and no permit words from the undated page', () => {
+    expect(n.dogs).toBeUndefined();
+    expect(n.bikes).toBeUndefined();
+    for (const [, text] of prose(n)) expect(text).not.toMatch(/permit/i);
+  });
+});
