@@ -41,7 +41,7 @@
   .kind { font-weight: 700; }
   .closed .kind, .restricted .kind { color: var(--ks-error); }
   .guide .kind, .report .kind { color: var(--ks-caveat); }
-  .when { font-size: 0.9em; }
-  .src { font-size: 0.85em; opacity: 0.8; }
+  .when { font-size: var(--ks-text-md); }
+  .src { font-size: var(--ks-text-sm); opacity: 0.8; }
   a { color: inherit; }
 </style>
