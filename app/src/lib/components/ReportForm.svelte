@@ -231,7 +231,7 @@
 
 <style>
   .report { display: grid; gap: 1rem; }
-  .title { margin: 0; font-size: 1.1rem; }
+  .title { margin: 0; font-size: var(--ks-text-lg); }
   .title:focus { outline: none; }
   .q { display: grid; gap: 0.4rem; }
   .qh { margin: 0; font-weight: 600; }
@@ -260,7 +260,7 @@
   }
   textarea { min-height: 5rem; }
   .status { margin: 0; font-weight: 600; min-height: 1.2em; }
-  .hint { margin: 0; font-size: 0.9rem; opacity: 0.8; }
+  .hint { margin: 0; font-size: var(--ks-text-md); opacity: 0.8; }
   .err { margin: 0; color: var(--ks-error); }
   .done { margin: 0; font-weight: 600; }
   .row { display: flex; gap: 0.5rem; }

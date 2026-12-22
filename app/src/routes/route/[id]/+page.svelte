@@ -288,9 +288,9 @@
 <style>
   .closure-line { margin: 0 0 0.5rem; font-weight: 700; color: var(--ks-error); }
   .page { padding: 0.5rem 1rem 3rem; max-width: 60rem; margin: 0 auto; }
-  .crumb { margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--ks-page-muted); }
-  h1 { margin: 0.2rem 0 0.9rem; font-size: clamp(1.55rem, 1.25rem + 1.4vw, 2rem); line-height: 1.15; letter-spacing: -0.01em; }
-  h2 { margin: 1.75rem 0 0.4rem; font-size: 1.2rem; line-height: 1.25; }
+  .crumb { margin: 0.25rem 0 0; font-size: var(--ks-text-md); color: var(--ks-page-muted); }
+  h1 { margin: 0.2rem 0 0.9rem; font-size: var(--ks-text-xl); line-height: 1.15; letter-spacing: -0.01em; }
+  h2 { margin: 1.75rem 0 0.4rem; font-size: var(--ks-text-lg); line-height: 1.25; }
   /* Prose keeps a reading measure: the page is as wide as its map and profile, but a line of
      text that wide ran to 150 characters. */
   .read > p, .read > ul, .guide { max-width: 68ch; }
@@ -311,11 +311,11 @@
   @media (hover: hover) { .guide > summary:hover { background: var(--ks-page-tonal-strong); } }
   .read > ul, .related ul { line-height: 1.6; padding-left: 1.2rem; }
   .related { margin: 1.75rem 0 0; max-width: 68ch; }
-  .related summary { min-height: 44px; display: flex; align-items: center; font-size: 1.2rem; font-weight: 700; }
-  .related summary::after { content: '▾'; margin-left: 0.5rem; font-size: 0.9rem; color: var(--ks-page-muted); }
+  .related summary { min-height: 44px; display: flex; align-items: center; font-size: var(--ks-text-lg); font-weight: 700; }
+  .related summary::after { content: '▾'; margin-left: 0.5rem; font-size: var(--ks-text-md); color: var(--ks-page-muted); }
   .related[open] summary::after { content: '▴'; }
   .related summary::-webkit-details-marker { display: none; }
-  .src { margin-top: 2rem; font-size: 0.85em; opacity: 0.7; }
+  .src { margin-top: 2rem; font-size: var(--ks-text-sm); opacity: 0.7; }
   /* A wide screen: the map leads, taller, with the plan and the profile under it, and the words
      run beside them in their reading measure. The markup keeps the phone's order (map, plan,
      profile, then the words), so the side column is placed second by the grid, not by the source. */

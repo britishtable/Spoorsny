@@ -328,17 +328,17 @@
     border: 0; background: transparent; color: inherit; font: inherit; min-height: 56px;
   }
   .tname { font-weight: 600; overflow-wrap: anywhere; }
-  .tline, .note, .line { font-size: 0.9rem; color: var(--ks-page-muted); }
+  .tline, .note, .line { font-size: var(--ks-text-md); color: var(--ks-page-muted); }
   .line { margin: 0.2rem 0 0.9rem; }
   .note { margin: 0.5rem 0; line-height: 1.4; }
-  .key { padding: 0 0.25rem; font-size: 0.85rem; }
+  .key { padding: 0 0.25rem; font-size: var(--ks-text-sm); }
   .import { display: inline-block; position: relative; flex: none; }
   .import input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   .import:focus-within span { outline: 2px solid var(--ks-focus); outline-offset: 2px; }
   .import.busy span { opacity: 0.55; }
   .all { margin: 0 0 0.5rem -0.75rem; }
   .name {
-    width: 100%; box-sizing: border-box; font: inherit; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; color: inherit;
+    width: 100%; box-sizing: border-box; font: inherit; font-size: var(--ks-text-xl); font-weight: 700; letter-spacing: -0.01em; color: inherit;
     padding: 0.35rem 0.6rem; margin-left: -0.6rem; background: transparent;
     border: 1px solid transparent; border-radius: 12px;
   }

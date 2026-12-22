@@ -269,6 +269,6 @@
   .file { position: relative; display: flex; align-items: center; gap: 0.75rem; max-width: 100%; }
   .file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .file:focus-within .ks-btn { outline: 2px solid var(--ks-focus); outline-offset: 2px; }
-  .chosen { min-width: 0; font-size: 0.88rem; color: var(--ks-page-muted); overflow-wrap: anywhere; }
-  .error { margin: 0; color: var(--ks-error); font-size: 0.9rem; }
+  .chosen { min-width: 0; font-size: var(--ks-text-sm); color: var(--ks-page-muted); overflow-wrap: anywhere; }
+  .error { margin: 0; color: var(--ks-error); font-size: var(--ks-text-md); }
 </style>

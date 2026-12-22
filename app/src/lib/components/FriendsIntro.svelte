@@ -34,8 +34,8 @@
 
 <style>
   .intro { display: grid; gap: 0.9rem; padding: 1.1rem 1rem; background: var(--ks-page-raised); border-radius: var(--ks-radius-card); }
-  h2 { margin: 0; font-size: 1.2rem; line-height: 1.25; }
+  h2 { margin: 0; font-size: var(--ks-text-lg); line-height: 1.25; }
   .ks-row-about { margin: 0; }
   .choice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 600; }
-  .error { margin: 0; color: var(--ks-error); font-size: 0.9rem; }
+  .error { margin: 0; color: var(--ks-error); font-size: var(--ks-text-md); }
 </style>

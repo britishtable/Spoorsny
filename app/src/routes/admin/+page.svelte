@@ -145,7 +145,7 @@
   .reason { font-weight: 600; }
   .note, .excerpt { white-space: pre-wrap; max-width: 65ch; }
   .excerpt { padding-left: 0.6rem; border-left: 3px solid var(--ks-chip); }
-  .count { font-size: 0.9rem; }
+  .count { font-size: var(--ks-text-md); }
   .acts { display: flex; gap: 0.6rem; margin-top: 0.3rem; }
   .error { color: var(--ks-error); }
 </style>

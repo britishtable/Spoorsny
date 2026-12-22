@@ -141,7 +141,7 @@
 
 <style>
   .policy { max-width: 42rem; line-height: 1.55; }
-  .policy h2 { margin: 1.75rem 0 0.4rem; font-size: 1.15rem; }
+  .policy h2 { margin: 1.75rem 0 0.4rem; font-size: var(--ks-text-lg); }
   .policy p { margin: 0 0 0.75rem; }
   .policy ul { margin: 0 0 0.75rem; padding-left: 1.2rem; display: grid; gap: 0.45rem; }
   .policy a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

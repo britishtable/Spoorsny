@@ -910,7 +910,7 @@
   .no-detail {
     position: absolute; left: 50%; top: 5.25rem; transform: translateX(-50%); z-index: 1;
     margin: 0; padding: 0.35rem 0.8rem; border-radius: 999px; pointer-events: none; white-space: nowrap;
-    font-size: 0.8rem; line-height: 1.3;
+    font-size: var(--ks-text-sm); line-height: 1.3;
     background: var(--ks-surface, #fafaf7); color: var(--ks-muted, #5d6862);
     box-shadow: var(--ks-shadow-control, 0 1px 4px rgb(0 0 0 / 0.2));
   }

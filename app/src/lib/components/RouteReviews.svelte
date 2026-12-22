@@ -125,7 +125,7 @@
     background: var(--ks-page-tonal); color: inherit;
   }
   button.report {
-    width: auto; min-height: 44px; padding: 0 0.5rem; justify-self: start; background: none; font-size: 0.85rem;
+    width: auto; min-height: 44px; padding: 0 0.5rem; justify-self: start; background: none; font-size: var(--ks-text-sm);
     text-decoration: underline; opacity: 0.8;
   }
   button:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }

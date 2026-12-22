@@ -86,7 +86,7 @@
   .back {
     display: inline-flex; align-items: center; gap: 0.15rem; min-height: 44px; padding: 0 0.95rem 0 0.55rem;
     border-radius: 999px; background: var(--ks-page-tonal); color: var(--ks-page-ink);
-    font-weight: 600; font-size: 0.95rem; text-decoration: none;
+    font-weight: 600; font-size: var(--ks-text-md); text-decoration: none;
   }
   .back:hover, .back:active { background: var(--ks-page-tonal-strong); }
   /* body now has a definite height (see app.css), so main's flex-basis

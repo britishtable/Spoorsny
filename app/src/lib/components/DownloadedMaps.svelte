@@ -69,15 +69,15 @@
 <style>
   .maps { display: grid; gap: 0.4rem; --ks-link: var(--ks-accent-text); }
   h2 { margin-bottom: 0.1rem; }
-  .lead, .used { margin: 0; padding: 0 0.25rem; font-size: 0.9rem; line-height: 1.4; }
+  .lead, .used { margin: 0; padding: 0 0.25rem; font-size: var(--ks-text-md); line-height: 1.4; }
   .used { color: var(--ks-page-muted); margin-bottom: 0.4rem; }
   li { padding-top: 0.45rem; padding-bottom: 0.45rem; }
-  .sat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.8rem; padding: 0; font-size: 0.85rem; }
+  .sat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.8rem; padding: 0; font-size: var(--ks-text-sm); }
   .sat .name { font-weight: 600; }
-  .state { color: var(--ks-muted, #5d6862); font-size: 0.8rem; }
+  .state { color: var(--ks-muted, #5d6862); font-size: var(--ks-text-sm); }
   .err { color: var(--ks-error); }
   .link {
     min-height: 44px; padding: 0; border: 0; background: none; color: var(--ks-link);
-    font: inherit; font-size: 0.85rem; text-decoration: underline;
+    font: inherit; font-size: var(--ks-text-sm); text-decoration: underline;
   }
 </style>

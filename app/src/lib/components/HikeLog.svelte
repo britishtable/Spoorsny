@@ -402,7 +402,7 @@
 
 <style>
   .hikelog { margin-top: 1.5rem; display: grid; gap: 0.6rem; }
-  h2 { margin: 1rem 0 0; font-size: 1.2rem; }
+  h2 { margin: 1rem 0 0; font-size: var(--ks-text-lg); }
   .plan-notes { display: grid; gap: 0.6rem; }
   .plan-notes > summary {
     display: flex; align-items: center; gap: 0.6rem; min-height: 48px; font-weight: 600; list-style: none;
@@ -428,8 +428,8 @@
     outline: 3px solid var(--ks-focus); outline-offset: 2px;
   }
   .since { margin: 0; font-weight: 600; }
-  .err { margin: 0; color: var(--ks-error); font-size: 0.9em; }
-  .hint, .empty { margin: 0; font-size: 0.85em; opacity: 0.75; }
+  .err { margin: 0; color: var(--ks-error); font-size: var(--ks-text-md); }
+  .hint, .empty { margin: 0; font-size: var(--ks-text-sm); opacity: 0.75; }
   .form { display: grid; gap: 0.75rem; }
   .field { display: grid; gap: 0.3rem; }
   .field > label:not(.check), .field > .label { font-weight: 600; }
@@ -448,7 +448,7 @@
   .hikes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
   .hikes li { padding: 0.25rem 0.6rem; border-left: 3px solid var(--ks-accent-fill); display: grid; gap: 0.3rem; }
   .head { display: flex; gap: 0.6rem; align-items: baseline; }
-  .tag { font-size: 0.8em; padding: 0 0.4rem; border: 1px solid var(--ks-accent-text); border-radius: 0.3rem; color: var(--ks-accent-text); }
+  .tag { font-size: var(--ks-text-sm); padding: 0 0.4rem; border: 1px solid var(--ks-accent-text); border-radius: 0.3rem; color: var(--ks-accent-text); }
   .notes { margin: 0; }
   .review-line { margin: 0; font-weight: 600; }
   .still { display: grid; gap: 0.6rem; padding: 0.75rem; border-radius: 12px;

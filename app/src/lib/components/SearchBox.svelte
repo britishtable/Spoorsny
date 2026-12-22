@@ -227,7 +227,7 @@
   .field svg { flex: none; }
   input {
     flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: inherit;
-    font: inherit; font-size: 1rem; outline: none;
+    font: inherit; font-size: var(--ks-text-md); outline: none;
   }
   /* The field is the thing in focus: its ring is the whole pill's, in the ink, not the input's own. */
   .field:focus-within { box-shadow: var(--ks-shadow-control), 0 0 0 2px var(--ks-ink, #1b2420); }
@@ -246,7 +246,7 @@
     box-shadow: var(--ks-shadow-pop);
   }
   .head {
-    margin: 0.45rem 0.7rem 0.15rem; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;
+    margin: 0.45rem 0.7rem 0.15rem; font-size: var(--ks-text-xs); text-transform: uppercase; letter-spacing: 0.08em;
     color: var(--ks-muted, #5d6862);
   }
   [role='option'] {
@@ -255,9 +255,9 @@
   }
   [role='option'].active { background: var(--ks-chip, #e9ece6); }
   [role='option']:active { background: var(--ks-chip-strong); }
-  .name { font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; }
-  .detail { font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
-  [role='option'].more { min-height: 44px; color: var(--ks-muted, #5d6862); font-size: 0.85rem; }
+  .name { font-size: var(--ks-text-md); font-weight: 600; overflow-wrap: anywhere; }
+  .detail { font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
+  [role='option'].more { min-height: 44px; color: var(--ks-muted, #5d6862); font-size: var(--ks-text-sm); }
   [role='option'].more:hover, [role='option'].more.active { color: var(--ks-ink, #1b2420); }
-  .none { margin: 0.6rem 0.7rem; font-size: 0.9rem; color: var(--ks-muted, #5d6862); }
+  .none { margin: 0.6rem 0.7rem; font-size: var(--ks-text-md); color: var(--ks-muted, #5d6862); }
 </style>

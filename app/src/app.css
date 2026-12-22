@@ -44,11 +44,13 @@
      waymark-yellow bar at its edge, never a yellow wash (which comes out cream). */
   --ks-ask: color-mix(in srgb, var(--ks-ink) 6%, var(--ks-surface));
   /* One type scale for the app: a label, small print, body, a heading on a page, a page title. */
-  --ks-text-xs: 0.78rem;
-  --ks-text-sm: 0.88rem;
-  --ks-text-md: 1rem;
-  --ks-text-lg: 1.2rem;
-  --ks-text-xl: 1.75rem;
+  --ks-text-xs: calc(0.78rem * var(--ks-text-scale, 1));
+  --ks-text-sm: calc(0.88rem * var(--ks-text-scale, 1));
+  --ks-text-md: calc(1rem * var(--ks-text-scale, 1));
+  --ks-text-lg: calc(1.2rem * var(--ks-text-scale, 1));
+  --ks-text-xl: calc(1.75rem * var(--ks-text-scale, 1));
+  /* The figure on the guide strip, which a hiker reads at arm's length. */
+  --ks-text-strip: calc(1.6rem * var(--ks-text-scale, 1) * var(--ks-strip-boost, 1));
   /* The panel beside the map and the pages follow the scheme: muted text and a hairline that
      keep their contrast on either canvas. */
   --ks-page-muted: #5d6862;

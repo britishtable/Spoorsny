@@ -81,7 +81,7 @@
   h2 { margin: 0; font-size: var(--ks-text-lg); color: var(--ks-danger-fill); }
   h3 { margin: 0.9rem 0 0.3rem; font-size: var(--ks-text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ks-muted, #5d6862); }
   p { margin: 0.2rem 0; font-size: var(--ks-text-sm); line-height: 1.4; }
-  .big { font-size: 1.3rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .big { font-size: var(--ks-text-xl); font-weight: 650; font-variant-numeric: tabular-nums; }
   .mono { font-variant-numeric: tabular-nums; }
   .muted { color: var(--ks-muted, #5d6862); }
   .small { font-size: var(--ks-text-xs); }
@@ -92,6 +92,6 @@
   }
   .sms { background: var(--ks-ink, #1b2420); color: #fff; justify-content: center; }
   .call { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.1rem; padding: 0.55rem 1rem; background: var(--ks-danger-tint); color: var(--ks-danger-ink); }
-  .num { font-size: 1.3rem; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .num { font-size: var(--ks-text-xl); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .who { font-size: var(--ks-text-sm); font-weight: 500; }
 </style>

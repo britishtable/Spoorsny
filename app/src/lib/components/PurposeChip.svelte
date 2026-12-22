@@ -15,12 +15,12 @@
     display: inline-flex; align-items: center; gap: 2px; height: 36px; box-sizing: border-box;
     padding: 0 2px 0 14px; border-radius: 999px;
     background: var(--ks-ink); color: var(--ks-surface); box-shadow: var(--ks-shadow-control);
-    font-size: 0.88rem; font-weight: 600; white-space: nowrap;
+    font-size: var(--ks-text-sm); font-weight: 600; white-space: nowrap;
   }
   .clear {
     position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
     border: 0; border-radius: 50%; background: transparent; color: inherit;
-    font: inherit; font-size: 1.15rem; font-weight: 400; line-height: 1;
+    font: inherit; font-size: var(--ks-text-lg); font-weight: 400; line-height: 1;
     transition: background-color 120ms ease;
   }
   @media (hover: hover) { .clear:hover { background: color-mix(in srgb, var(--ks-surface) 16%, transparent); } }

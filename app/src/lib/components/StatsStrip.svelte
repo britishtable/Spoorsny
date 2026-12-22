@@ -67,10 +67,10 @@
      ("2 hrs up, 2 down depending on fitness"), so each gets the row's whole width. */
   .stats { display: grid; margin: 0; border-top: 1px solid var(--ks-page-line); }
   .stats > div { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: 0.75rem; align-items: baseline; padding: 0.5rem 0; border-bottom: 1px solid var(--ks-page-line); }
-  dt { font-size: 0.85rem; color: var(--ks-page-muted); }
+  dt { font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
   dd { margin: 0; line-height: 1.35; font-variant-numeric: tabular-nums; }
   .brief { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin: 0; }
-  .brief dt { font-size: 0.8rem; }
+  .brief dt { font-size: var(--ks-text-sm); }
   .brief dd { font-weight: 600; }
   /* A sentence from the guide: its own row, one line of it. */
   .brief .long { flex: 1 0 100%; min-width: 0; }

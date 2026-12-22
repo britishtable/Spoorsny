@@ -759,7 +759,7 @@
   .list-head {
     margin: 0.75rem 0 0.25rem;
     padding-inline: var(--ks-inset, 0.5rem);
-    font-size: 0.7rem;
+    font-size: var(--ks-text-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;

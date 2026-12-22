@@ -73,7 +73,7 @@
      the whole of what the reader asked for. */
   .list-head {
     margin: 6px 0 4px; padding-inline: var(--ks-inset, 0.5rem);
-    font-size: 0.95rem; font-weight: 700; line-height: 1.3;
+    font-size: var(--ks-text-md); font-weight: 700; line-height: 1.3;
   }
   .n { font-weight: 400; color: var(--ks-page-muted); font-variant-numeric: tabular-nums; }
   /* In the phone's sheet the bar above is this title already: kept for a screen reader, unseen. */

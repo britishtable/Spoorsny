@@ -240,7 +240,7 @@
   .round[aria-expanded='true'], .chip[aria-expanded='true'] { background: var(--ks-ink, #1b2420); color: #fff; }
   .chip {
     display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 0.8rem 0 0.75rem;
-    border-radius: 999px; font-size: 0.88rem; font-weight: 600; max-width: 100%;
+    border-radius: 999px; font-size: var(--ks-text-sm); font-weight: 600; max-width: 100%;
   }
   .chip svg { flex: none; }
   .rn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -253,7 +253,7 @@
   @media (max-width: 23rem) {
     .bar { left: 6px; right: 6px; }
     .bar, .left, .right { gap: 4px; }
-    .chip { padding: 0 0.5rem; gap: 0.2rem; font-size: 0.82rem; }
+    .chip { padding: 0 0.5rem; gap: 0.2rem; font-size: var(--ks-text-sm); }
   }
   .pop {
     position: absolute; top: 48px; left: 0; min-width: 11rem; max-width: calc(100vw - 16px); width: max-content; padding: 0.35rem;
@@ -265,26 +265,26 @@
   }
   .pop a, .pop button {
     display: flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border: 0; border-radius: var(--ks-radius-row);
-    background: none; color: var(--ks-ink, #1b2420); font: inherit; font-size: 0.92rem; text-align: left; text-decoration: none;
+    background: none; color: var(--ks-ink, #1b2420); font: inherit; font-size: var(--ks-text-md); text-align: left; text-decoration: none;
   }
   .pop.menu { width: min(21rem, calc(100vw - 16px)); box-sizing: border-box; padding: 0.6rem; }
   .pop .sos { justify-content: center; min-height: 48px; border-radius: 999px; background: var(--ks-danger-fill); color: #fff; font-weight: 700; cursor: pointer; }
   .pop .sos:hover, .pop .sos:active { background: var(--ks-danger-ink); }
   .fc { margin: 0.6rem 0 0.2rem; padding: 0.75rem 0.8rem 0.8rem; border-radius: var(--ks-radius-row); background: var(--ks-chip, #e9ece6); }
-  .fch { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
-  .fcat { margin: 0.1rem 0 0.4rem; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
-  .fc table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .fch { margin: 0; font-size: var(--ks-text-md); font-weight: 700; line-height: 1.25; }
+  .fcat { margin: 0.1rem 0 0.4rem; font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
+  .fc table { width: 100%; border-collapse: collapse; font-size: var(--ks-text-sm); font-variant-numeric: tabular-nums; }
   .fc th, .fc td { padding: 0.3rem 0 0.3rem 0.4rem; text-align: right; white-space: nowrap; }
   .fc tr > :first-child { padding-left: 0; text-align: left; }
-  .fc thead th { padding-top: 0; font-size: 0.75rem; font-weight: 500; color: var(--ks-muted, #5d6862); }
+  .fc thead th { padding-top: 0; font-size: var(--ks-text-xs); font-weight: 500; color: var(--ks-muted, #5d6862); }
   .fc tbody tr { border-top: 1px solid color-mix(in srgb, var(--ks-ink) 12%, transparent); }
   .fc tbody th { font-weight: 650; }
   .fc .info { padding: 0.35rem 0 0; }
-  .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: 0.85rem; border-bottom: 1px solid var(--ks-line); }
-  .pop .upd { min-height: 44px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+  .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--ks-text-sm); border-bottom: 1px solid var(--ks-line); }
+  .pop .upd { min-height: 44px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: var(--ks-text-sm); font-weight: 600; }
   .pop .upd:hover:not(:disabled), .pop .upd:active:not(:disabled) { background: var(--ks-chip-strong); }
   .pop .upd:disabled { color: var(--ks-muted, #5d6862); }
-  .info { margin: 0; padding: 0.35rem 0.8rem; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
+  .info { margin: 0; padding: 0.35rem 0.8rem; font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
   .tog { width: 30px; height: 18px; border-radius: 999px; background: #d3d9d1; position: relative; margin-left: auto; flex: none; }
   .tog::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 150ms; }
   @media (prefers-reduced-motion: reduce) { .tog::after { transition: none; } }

@@ -47,7 +47,7 @@
   /* As the panel's other list headings: small capitals under the list's own title. */
   .kind-head {
     margin: 0.75rem 0 0.25rem; padding-inline: var(--ks-inset, 0.5rem);
-    font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em;
+    font-size: var(--ks-text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em;
     color: var(--ks-page-muted);
   }
 </style>

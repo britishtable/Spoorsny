@@ -52,9 +52,9 @@
 
 <style>
   .overview { padding: 0.25rem var(--ks-inset, 0.5rem) 0.5rem; }
-  p { margin: 0; line-height: 1.5; font-size: 0.95rem; }
-  .intro { font-size: 1.05rem; }
-  h2 { margin: 1.1rem 0 0.25rem; font-size: 1rem; font-weight: 700; line-height: 1.3; }
+  p { margin: 0; line-height: 1.5; font-size: var(--ks-text-md); }
+  .intro { font-size: var(--ks-text-lg); }
+  h2 { margin: 1.1rem 0 0.25rem; font-size: var(--ks-text-md); font-weight: 700; line-height: 1.3; }
   .all { margin: 1.25rem 0 0.5rem; padding-inline: var(--ks-inset, 0.5rem); }
   /* Beside the map the list has this heading itself; in the phone's sheet the bar says it. */
   @media (min-width: 48.01rem) { .all { display: none; } }
@@ -67,16 +67,16 @@
   }
   .picks button:hover, .picks button:active { background: color-mix(in srgb, currentColor 14%, var(--ks-page)); }
   .name { font-weight: 650; }
-  .why { font-size: 0.88rem; color: var(--ks-page-muted); }
+  .why { font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
   details { border-top: 1px solid var(--ks-page-line); }
-  summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; cursor: pointer; font-weight: 600; font-size: 0.95rem; list-style: none; }
+  summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; cursor: pointer; font-weight: 600; font-size: var(--ks-text-md); list-style: none; }
   summary::-webkit-details-marker { display: none; }
-  summary::after { content: '+'; flex: none; font-size: 1.25rem; font-weight: 400; color: var(--ks-page-muted); }
+  summary::after { content: '+'; flex: none; font-size: var(--ks-text-xl); font-weight: 400; color: var(--ks-page-muted); }
   details[open] > summary::after { content: '–'; }
   details > p { padding-bottom: 0.8rem; }
   .src { border-bottom: 1px solid var(--ks-page-line); }
-  .src summary { font-weight: 400; font-size: 0.85rem; color: var(--ks-page-muted); }
-  .src li { padding: 0.3rem 0; font-size: 0.85rem; }
+  .src summary { font-weight: 400; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
+  .src li { padding: 0.3rem 0; font-size: var(--ks-text-sm); }
   .src ul { padding-bottom: 0.6rem; }
   .src a { color: inherit; }
 </style>

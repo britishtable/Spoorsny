@@ -208,11 +208,11 @@
 </div>
 
 <style>
-  h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+  h2 { margin: 0 0 0.25rem; font-size: var(--ks-text-lg); }
   form { display: grid; gap: 0.9rem; }
   .field { display: grid; gap: 0.35rem; }
-  .field label { font-weight: 600; font-size: 0.92rem; }
-  .who { margin: 0; font-weight: 700; font-size: 1.15rem; }
+  .field label { font-weight: 600; font-size: var(--ks-text-md); }
+  .who { margin: 0; font-weight: 700; font-size: var(--ks-text-lg); }
   .status, .note { margin: 0; }
   .note { line-height: 1.45; }
   .out { margin-top: 1rem; }
@@ -225,6 +225,6 @@
   .foot { margin-top: 1rem; text-align: center; }
   .done { margin: 0 0 1rem; padding: 0.8rem 1rem; border-radius: var(--ks-radius-card); background: var(--ks-page-raised); line-height: 1.45; }
   .hint a, .foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-  .err { margin: 0; color: var(--ks-error); font-size: 0.9rem; }
-  .hint { margin: 0; font-size: 0.85rem; line-height: 1.4; color: var(--ks-page-muted); }
+  .err { margin: 0; color: var(--ks-error); font-size: var(--ks-text-md); }
+  .hint { margin: 0; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); }
 </style>

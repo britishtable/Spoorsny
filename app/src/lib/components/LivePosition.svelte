@@ -72,11 +72,11 @@
   button:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
   p { margin: 0; font-variant-numeric: tabular-nums; }
   /* Read at arm's length, walking, in sun: the one large line on the page after its title. */
-  .status { margin-top: 0.4rem; font-size: 1.4rem; line-height: 1.25; font-weight: 700; }
+  .status { margin-top: 0.4rem; font-size: var(--ks-text-xl); line-height: 1.25; font-weight: 700; }
   .status.off { color: var(--ks-accent-text); }
-  .status.quiet { font-size: 1.1rem; font-weight: 600; }
-  .distances { font-size: 1.1rem; }
+  .status.quiet { font-size: var(--ks-text-lg); font-weight: 600; }
+  .distances { font-size: var(--ks-text-lg); }
   .distances.stale { color: color-mix(in srgb, currentColor 72%, transparent); }
-  .age { font-size: 0.9em; }
+  .age { font-size: var(--ks-text-md); }
   .problem { margin-top: 0.4rem; }
 </style>

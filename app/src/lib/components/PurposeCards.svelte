@@ -43,8 +43,8 @@
     font: inherit; line-height: 1.25; text-align: left; cursor: pointer;
   }
   button:hover, button:active { background: var(--ks-accent-fill-strong); }
-  .label { margin-top: 0.35rem; font-size: 0.95rem; font-weight: 700; }
-  .n { font-size: 0.8rem; white-space: nowrap; }
+  .label { margin-top: 0.35rem; font-size: var(--ks-text-md); font-weight: 700; }
+  .n { font-size: var(--ks-text-sm); white-space: nowrap; }
   /* Nothing here: quieter, still a way to the region that has some. */
   .none { background: var(--ks-page-raised); color: inherit; }
   .none:hover, .none:active { background: color-mix(in srgb, currentColor 14%, var(--ks-page)); }

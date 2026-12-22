@@ -142,15 +142,15 @@
     font: inherit; padding: 0.4rem 0.5rem; min-height: 44px; box-sizing: border-box; width: 100%;
     border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: transparent; color: inherit;
   }
-  .save .field { display: grid; gap: 4px; font-size: 0.85rem; }
-  .save .check { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; min-height: 32px; }
+  .save .field { display: grid; gap: 4px; font-size: var(--ks-text-sm); }
+  .save .check { display: flex; align-items: center; gap: 8px; font-size: var(--ks-text-sm); min-height: 32px; }
   .save .check input { width: 20px; height: 20px; min-height: 0; margin: 0; }
   .save .small { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: transparent; color: inherit; }
   .save .go { background: var(--ks-record); border-color: var(--ks-record); color: #fff; font-weight: 600; }
   .rec {
     min-width: 48px; height: 48px; border-radius: 24px; padding: 0 14px;
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    font-size: 0.85rem; font-variant-numeric: tabular-nums;
+    font-size: var(--ks-text-sm); font-variant-numeric: tabular-nums;
   }
   .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--ks-record); flex: none; }
   .rec.on .dot { border-radius: 3px; animation: pulse 1.6s ease-in-out infinite; }
@@ -158,12 +158,12 @@
   @keyframes pulse { 50% { opacity: 0.45; } }
   @media (prefers-reduced-motion: reduce) { .rec.on .dot { animation: none; } }
   .small {
-    font-size: 0.8rem; font-weight: 600; padding: 0 0.9rem; min-height: 44px;
+    font-size: var(--ks-text-sm); font-weight: 600; padding: 0 0.9rem; min-height: 44px;
     border-radius: 999px;
   }
   .small.danger, .small.danger:hover, .small.danger:active { background: var(--ks-record); color: #fff; }
   .problem {
-    margin: 0; max-width: 16rem; font-size: 0.8rem; line-height: 1.35; padding: 0.5rem 0.7rem;
+    margin: 0; max-width: 16rem; font-size: var(--ks-text-sm); line-height: 1.35; padding: 0.5rem 0.7rem;
     /* Its own ink: the note stays light in a dark scheme, where inherited text is white. */
     background: var(--ks-surface, #fafaf7); color: var(--ks-ink, #1b2420);
     border-radius: var(--ks-radius-row); box-shadow: var(--ks-shadow-control);

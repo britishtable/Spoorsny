@@ -114,7 +114,7 @@
     background: color-mix(in srgb, var(--pin) 12%, transparent);
   }
   p { margin: 0; }
-  .question { font-size: 1.1rem; font-weight: 700; }
+  .question { font-size: var(--ks-text-lg); font-weight: 700; }
   .note { overflow-wrap: anywhere; white-space: pre-wrap; }
   .answers { display: flex; gap: 0.4rem; }
   .answers button { flex: 1 1 0; padding: 0 0.5rem; }
@@ -126,5 +126,5 @@
   button:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
   .later { border-color: transparent; text-decoration: underline; }
   .err { color: var(--ks-error); }
-  .hint { margin: 0 0 1rem; font-size: 0.9em; }
+  .hint { margin: 0 0 1rem; font-size: var(--ks-text-md); }
 </style>

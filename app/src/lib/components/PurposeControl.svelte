@@ -127,7 +127,7 @@
     min-height: 32px; margin: 2px 0; padding: 0 0.75rem;
     border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ks-page-outline);
     background: transparent; color: var(--ks-page-ink);
-    font: inherit; font-size: 0.85rem; font-weight: 600; white-space: nowrap;
+    font: inherit; font-size: var(--ks-text-sm); font-weight: 600; white-space: nowrap;
     transition: background-color 120ms ease, color 120ms ease;
   }
   .toggle.on { background: var(--ks-page-ink); color: var(--ks-page); box-shadow: none; }
@@ -143,28 +143,28 @@
     margin: 0.25rem 0 0.6rem; padding: 4px;
     border: 1px solid var(--ks-page-line); border-radius: var(--ks-radius-row);
   }
-  .head { margin: 6px 8px 4px; font-size: 0.8rem; font-weight: 600; color: var(--ks-page-muted); }
+  .head { margin: 6px 8px 4px; font-size: var(--ks-text-sm); font-weight: 600; color: var(--ks-page-muted); }
   .item {
     display: flex; gap: 0.4rem; align-items: center; width: 100%; box-sizing: border-box; min-height: 48px;
     padding: 6px 8px; border: 0; border-radius: calc(var(--ks-radius-row) - 4px); background: transparent;
-    color: inherit; font: inherit; font-size: 0.92rem; text-align: left;
+    color: inherit; font: inherit; font-size: var(--ks-text-md); text-align: left;
   }
   @media (hover: hover) { button.item:hover { background: color-mix(in srgb, currentColor 8%, transparent); } }
   button.item:active { background: color-mix(in srgb, currentColor 14%, transparent); }
   button.item:focus-visible { outline-offset: -2px; }
   .item[aria-checked='true'] { background: color-mix(in srgb, currentColor 8%, transparent); }
-  .ck { flex: none; width: 1rem; font-size: 0.85rem; }
+  .ck { flex: none; width: 1rem; font-size: var(--ks-text-sm); }
   .tx { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .label { font-weight: 600; }
-  .blurb { font-size: 0.8rem; color: var(--ks-page-muted); }
-  .count { flex: none; font-variant-numeric: tabular-nums; font-size: 0.85rem; color: var(--ks-page-muted); }
+  .blurb { font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
+  .count { flex: none; font-variant-numeric: tabular-nums; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
   /* Disabled: exempt from the contrast minimum, and dimmed so it reads as not a choice. */
   .disabled { opacity: 0.62; cursor: default; }
   /* Where there is some: the line under the greyed row, on its text's left edge. */
   .region {
     display: inline-flex; align-items: center; min-height: 36px;
     margin: -6px 0 4px calc(8px + 1rem + 0.4rem); padding: 0;
-    border: 0; background: none; font: inherit; font-size: 0.9rem; font-weight: 600;
+    border: 0; background: none; font: inherit; font-size: var(--ks-text-md); font-weight: 600;
     color: var(--ks-accent-text); text-decoration: underline; text-underline-offset: 0.15em;
   }
   @media (hover: hover) { .region:hover { text-decoration-thickness: 2px; } }

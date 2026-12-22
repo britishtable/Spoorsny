@@ -106,7 +106,7 @@
       border-radius: 2px; background: color-mix(in srgb, currentColor 28%, transparent);
     }
     /* The sheet's title: one line while folded, the whole name once open. */
-    .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.2rem; font-weight: 700; line-height: 1.25; }
+    .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ks-text-lg); font-weight: 700; line-height: 1.25; }
     .sheet:not(.collapsed) .what { white-space: normal; overflow-wrap: anywhere; }
     /* Room for that close button, which is there only while the sheet is open. */
     .sheet:not(.collapsed):has(:global(.preview), :global(.card:not(.stretch))) .bar { padding-right: calc(0.75rem + 44px + 0.5rem); }

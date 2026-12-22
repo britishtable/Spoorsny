@@ -64,7 +64,7 @@
   }
   .toggle[aria-expanded='true'] { background: var(--ks-page-tonal-strong); }
   @media (hover: hover) { .toggle:hover, .clear:hover { background: var(--ks-page-tonal-strong); } }
-  .clear { min-width: 36px; padding: 0; font-size: 1.15rem; line-height: 1; background: transparent; }
+  .clear { min-width: 36px; padding: 0; font-size: var(--ks-text-lg); line-height: 1; background: transparent; }
   .choices { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; margin: 0 0 0.75rem; padding-inline: var(--ks-inset, 0.5rem); box-sizing: border-box; }
   .choice { display: grid; gap: 0.3rem; }
   .choice label { font-size: var(--ks-text-sm); font-weight: 600; color: var(--ks-page-muted); }

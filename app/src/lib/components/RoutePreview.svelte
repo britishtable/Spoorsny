@@ -106,7 +106,7 @@
      desktop, the bottom sheet on mobile) rather than pushing it open. */
   .preview { display: flex; flex-direction: column; min-height: 0; height: 100%; }
   header { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.25rem 0 0.25rem var(--ks-inset, 0.5rem); }
-  h2 { flex: 1; margin: 0; padding-top: 0.45rem; font-size: 1.2rem; line-height: 1.25; }
+  h2 { flex: 1; margin: 0; padding-top: 0.45rem; font-size: var(--ks-text-lg); line-height: 1.25; }
   /* A round button the size of the landmark card's, not a bare glyph: 44 px to hit. */
   header button {
     flex: none; display: grid; place-items: center; width: 44px; height: 44px;
@@ -124,7 +124,7 @@
     :global(aside.sheet) header button { position: absolute; top: 8px; right: 0.75rem; z-index: 1; width: 44px; height: 44px; }
   }
   .body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 0 var(--ks-inset, 0.5rem) 0.75rem; }
-  .crumb { margin: 0 0 0.75rem; font-size: 0.85em; opacity: 0.7; }
+  .crumb { margin: 0 0 0.75rem; font-size: var(--ks-text-sm); opacity: 0.7; }
   .provenance { margin: 0.75rem 0; }
   /* Four lines of it: enough to know the route, short enough to leave the map in view. */
   .prose { margin: 0.75rem 0 0; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

@@ -13,7 +13,7 @@
   .tool {
     height: 40px; min-width: 40px; padding: 0 0.7rem; border-radius: 999px;
     display: inline-flex; align-items: center; gap: 0.3rem;
-    font-size: 0.8rem; font-weight: 650;
+    font-size: var(--ks-text-sm); font-weight: 650;
   }
   .tool[aria-pressed='true'] { background: var(--ks-ink, #1b2420); color: #fff; }
 </style>

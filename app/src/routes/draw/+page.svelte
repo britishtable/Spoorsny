@@ -373,8 +373,8 @@
   aside { padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
   fieldset { display: grid; gap: 0.3rem; border: 1px solid #ddd; }
   fieldset.active { border-color: var(--ks-accent-fill); }
-  .hint, .message { font-size: 0.85rem; }
+  .hint, .message { font-size: var(--ks-text-sm); }
   .message { color: #b45309; }
-  .gaps { font-size: 0.85rem; color: #b45309; }
+  .gaps { font-size: var(--ks-text-sm); color: #b45309; }
   .gaps ul { margin: 0.2rem 0 0; padding-left: 1rem; }
 </style>

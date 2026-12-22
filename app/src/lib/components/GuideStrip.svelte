@@ -69,10 +69,10 @@
   .arrow.idle { opacity: 0.35; }
   @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }
   .txt { flex: 1; min-width: 0; }
-  .name { font-size: 0.75rem; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .big { font-size: 1.15rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-  .brg { font-size: 0.85rem; font-weight: 500; opacity: 0.8; margin-left: 0.3rem; }
-  .sub { font-size: 0.78rem; opacity: 0.85; }
-  .stale { font-size: 0.75rem; color: #ffcf8a; }
+  .name { font-size: var(--ks-text-xs); opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .big { font-size: var(--ks-text-lg); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .brg { font-size: var(--ks-text-sm); font-weight: 500; opacity: 0.8; margin-left: 0.3rem; }
+  .sub { font-size: var(--ks-text-xs); opacity: 0.85; }
+  .stale { font-size: var(--ks-text-xs); color: #ffcf8a; }
   .x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: #fff; display: grid; place-items: center; }
 </style>

@@ -105,7 +105,7 @@
   .total { font-weight: 600; font-variant-numeric: tabular-nums; }
   /* The page's own controls (as the hike log's), not the browser's stock ones. */
   button, select {
-    min-height: 40px; box-sizing: border-box; font: inherit; font-size: 0.9rem; color: inherit;
+    min-height: 40px; box-sizing: border-box; font: inherit; font-size: var(--ks-text-md); color: inherit;
     border: 0; border-radius: 999px;
   }
   button { padding: 0 0.8rem; background: var(--ks-page-tonal); }
@@ -122,10 +122,10 @@
     display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: center;
     padding: 0.25rem 0.6rem; border-left: 3px solid var(--ks-accent-fill);
   }
-  .role { font-size: 0.8em; opacity: 0.7;  }
+  .role { font-size: var(--ks-text-sm); opacity: 0.7;  }
   .name { font-weight: 600; }
-  .figures { font-size: 0.85em; opacity: 0.8; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .note { grid-column: 2 / -1; font-size: 0.85em; line-height: 1.4; opacity: 0.75; }
+  .figures { font-size: var(--ks-text-sm); opacity: 0.8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .note { grid-column: 2 / -1; font-size: var(--ks-text-sm); line-height: 1.4; opacity: 0.75; }
   /* On a phone the figures take their own line, so the choice keeps its full name. */
   @media (max-width: 34rem) {
     li { grid-template-columns: 4.5rem minmax(0, 1fr); }

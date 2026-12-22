@@ -83,10 +83,10 @@
   .back:hover, .back:focus-visible { background: color-mix(in srgb, currentColor 8%, transparent); }
   .back:active { background: color-mix(in srgb, currentColor 14%, transparent); }
   h2, .summary, .overview, h3 { padding-inline: var(--ks-inset, 0.5rem); }
-  h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.2rem; font-size: 1.2rem; line-height: 1.25; }
+  h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.2rem; font-size: var(--ks-text-lg); line-height: 1.25; }
   .swatch { width: 0.9rem; height: 0.9rem; border-radius: 4px; background: var(--area); flex: none; }
-  .summary { margin: 0 0 0.5rem; font-size: 0.85rem; opacity: 0.75; font-variant-numeric: tabular-nums; }
-  .overview { margin: 0 0 0.75rem; line-height: 1.45; font-size: 0.92rem; }
+  .summary { margin: 0 0 0.5rem; font-size: var(--ks-text-sm); opacity: 0.75; font-variant-numeric: tabular-nums; }
+  .overview { margin: 0 0 0.75rem; line-height: 1.45; font-size: var(--ks-text-md); }
   /* In the phone's sheet the bar above is the title: the heading stays for a screen reader,
      unseen, and the area's colour moves to the line under it. */
   @media (max-width: 48rem) {
@@ -98,10 +98,10 @@
   }
   h3 {
     margin: 0.75rem 0 0.25rem;
-    font-size: 0.7rem;
+    font-size: var(--ks-text-xs);
     text-transform: uppercase;
     letter-spacing: 0.1em;
     opacity: 0.7;
   }
-  .empty { margin: 0.25rem var(--ks-inset, 0.5rem); font-size: 0.92rem; opacity: 0.75; }
+  .empty { margin: 0.25rem var(--ks-inset, 0.5rem); font-size: var(--ks-text-md); opacity: 0.75; }
 </style>

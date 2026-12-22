@@ -88,13 +88,13 @@
      the way to its routes on a phone, so its rows must be easy to hit. */
   @media (pointer: coarse) { .row { min-height: 48px; } }
   .title { flex: 1; }
-  .detail { display: block; font-size: 0.85em; color: var(--ks-page-muted); font-variant-numeric: tabular-nums; }
-  .caveat { display: block; font-size: 0.85em; font-weight: 600; color: var(--ks-error); }
+  .detail { display: block; font-size: var(--ks-text-sm); color: var(--ks-page-muted); font-variant-numeric: tabular-nums; }
+  .caveat { display: block; font-size: var(--ks-text-sm); font-weight: 600; color: var(--ks-error); }
   .lead {
     position: relative; flex: none; width: 3.8rem; white-space: nowrap; font-variant-numeric: tabular-nums;
-    font-size: 0.9em; font-weight: 600; color: color-mix(in srgb, currentColor 85%, transparent);
+    font-size: var(--ks-text-md); font-weight: 600; color: color-mix(in srgb, currentColor 85%, transparent);
   }
-  .grade { font-variant-numeric: tabular-nums; opacity: 0.7; font-size: 0.85em; }
+  .grade { font-variant-numeric: tabular-nums; opacity: 0.7; font-size: var(--ks-text-sm); }
   .glyph { opacity: 0.75; }
   /* Matches ProvenanceNote's caveat treatment, so "approximate" looks the same
      wherever the app says it. */

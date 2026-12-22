@@ -296,12 +296,12 @@
   .cat { font-weight: 600; display: flex; align-items: center; gap: 0.45rem; }
   .dot { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--pin);
     box-shadow: 0 0 0 2px var(--ks-page), 0 0 0 3px var(--ks-page-outline); }
-  .age { font-size: 0.9em; opacity: 0.8; font-variant-numeric: tabular-nums; }
+  .age { font-size: var(--ks-text-md); opacity: 0.8; font-variant-numeric: tabular-nums; }
   .who { overflow-wrap: anywhere; }
   .text { overflow-wrap: anywhere; white-space: pre-wrap; max-width: 65ch; }
   .calm { font-style: italic; opacity: 0.8; }
-  .hint { font-size: 0.85em; opacity: 0.75; }
-  .err { color: var(--ks-error); font-size: 0.9em; overflow-wrap: anywhere; }
+  .hint { font-size: var(--ks-text-sm); opacity: 0.75; }
+  .err { color: var(--ks-error); font-size: var(--ks-text-md); overflow-wrap: anywhere; }
   .refused { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
   .answers { display: flex; gap: 0.4rem; margin-top: 0.2rem; }
   .answers button { flex: 1 1 0; }
