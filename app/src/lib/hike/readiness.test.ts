@@ -40,6 +40,18 @@ describe('readyLines', () => {
     expect(line('map', { pack: { status: 'unknown', progress: 0 } })).toBeUndefined();
   });
 
+  it('a map with a newer one to be had is not ready, and offers Download', async () => {
+    const l = line('map', { pack: { status: 'ready', progress: 1, version: 'a', updateTo: 'b' } })!;
+    expect([l.ok, l.text, l.fix?.label]).toEqual([false, 'Map update available (48 MB)', 'Download']);
+    fixes.download.mockClear();
+    await l.fix!.run();
+    expect(fixes.download).toHaveBeenCalledOnce();
+  });
+
+  it('location not asked for yet is no problem, and has no button', () => {
+    expect(line('location', { position: 'prompt' })).toEqual({ id: 'location', ok: true, text: 'Start hike will ask for location' });
+  });
+
   it('no forecast offers Update, and none where it cannot be asked for', () => {
     const l = line('forecast', { forecast: null })!;
     expect([l.ok, l.text, l.fix?.label]).toEqual([false, 'No forecast saved', 'Update']);

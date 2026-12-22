@@ -90,6 +90,14 @@ describe('ReadyCheck', () => {
     expect(h.allow).toHaveBeenCalledOnce();
   });
 
+  it.each(['prompt', 'prompt-with-rationale'])('location never answered (%s) is not called refused', async (state) => {
+    h.permissions.mockResolvedValueOnce({ location: state, coarseLocation: state });
+    render(ReadyCheck, { native: true, coords, line });
+    await screen.findByText('Start hike will ask for location');
+    expect(screen.queryByText('Location is not allowed')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
+  });
+
   it('on the web, the map line only until location is known', () => {
     render(ReadyCheck, { native: false, coords, line });
     expect(texts()).toEqual(['Map needs a connection on the website']);

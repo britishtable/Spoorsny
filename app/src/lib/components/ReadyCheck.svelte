@@ -26,7 +26,7 @@
 
   let now = $state(Date.now());
   let forecast = $state<Forecast | null>(null);
-  let permission = $state<PositionProblem | null | undefined>(undefined);
+  let permission = $state<PositionProblem | 'prompt' | null | undefined>(undefined);
   let health = $state<RecordingHealth | null>(null);
   let battery = $state<number | null>(null);
 
@@ -37,7 +37,7 @@
   $effect(readForecast);
 
   /** Whether location is allowed, without asking for it or starting the GPS. */
-  async function location(): Promise<PositionProblem | null | undefined> {
+  async function location(): Promise<PositionProblem | 'prompt' | null | undefined> {
     try {
       if (!native) {
         // A browser can say it refused; whether a fix would be precise it cannot say.
@@ -47,7 +47,9 @@
       const { Geolocation } = await import('@capacitor/geolocation');
       const s = await Geolocation.checkPermissions();
       if (s.location === 'granted') return null;
-      return s.coarseLocation === 'granted' ? 'approximate' : 'denied';
+      if (s.coarseLocation === 'granted') return 'approximate';
+      // 'prompt' or 'prompt-with-rationale': nothing has been refused.
+      return s.location === 'denied' ? 'denied' : 'prompt';
     } catch (e) {
       const code = (e as { code?: string } | null)?.code;
       return code === 'OS-PLUG-GLOC-0007' || code === 'OS-PLUG-GLOC-0009' ? 'off' : undefined;

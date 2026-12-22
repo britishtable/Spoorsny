@@ -26,8 +26,8 @@ export interface ReadyInput {
   routeSaved: boolean;
   forecast: Forecast | null;
   now: number;
-  /** null: on and precise. Left undefined: not known, so nothing is said. */
-  position: PositionProblem | null | undefined;
+  /** null: on and precise. 'prompt': not asked for yet. Left undefined: not known, so nothing is said. */
+  position: PositionProblem | 'prompt' | null | undefined;
   health: RecordingHealth | null;
   battery: number | null;
   /** What the buttons do. A line with no function for its fix has no button. */
@@ -49,16 +49,21 @@ const fix = (label: string, run: Run | undefined) => (run ? { fix: { label, run 
 function mapLine({ native, pack, packBytes, fixes }: ReadyInput): ReadyLine | null {
   if (!native) return { id: 'map', ok: false, text: 'Map needs a connection on the website' };
   if (!pack || pack.status === 'unknown') return null;
-  if (pack.status === 'ready') return { id: 'map', ok: true, text: 'Map downloaded' };
+  const size = packBytes ? ` (${Math.round(packBytes / 1_000_000)} MB)` : '';
+  const download = fix('Download', fixes?.download);
+  if (pack.status === 'ready')
+    return pack.updateTo
+      ? { id: 'map', ok: false, text: `Map update available${size}`, ...download }
+      : { id: 'map', ok: true, text: 'Map downloaded' };
   if (pack.status === 'downloading')
     return { id: 'map', ok: false, text: `Map downloading, ${Math.round(pack.progress * 100)}%` };
-  const size = packBytes ? ` (${Math.round(packBytes / 1_000_000)} MB)` : '';
-  return { id: 'map', ok: false, text: `Map not downloaded${size}`, ...fix('Download', fixes?.download) };
+  return { id: 'map', ok: false, text: `Map not downloaded${size}`, ...download };
 }
 
 function locationLine({ native, position, fixes }: ReadyInput): ReadyLine | null {
   if (position === undefined) return null;
   if (position === null) return { id: 'location', ok: true, text: 'Location on and precise' };
+  if (position === 'prompt') return { id: 'location', ok: true, text: 'Start hike will ask for location' };
   // Spoorsny's page in the phone's settings holds its permission, not the phone's location switch.
   const inSettings = native && (position === 'approximate' || position === 'denied');
   return { id: 'location', ok: false, text: LOCATION[position], ...fix('Settings', inSettings ? fixes?.settings : undefined) };
