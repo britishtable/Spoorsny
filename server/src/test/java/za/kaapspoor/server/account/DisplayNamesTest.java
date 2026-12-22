@@ -40,6 +40,16 @@ class DisplayNamesTest {
     }
 
     @Test
+    void blankLookingLettersAreRefused() {
+        // m3: Hangul fillers and the braille blank are letters or symbols to Unicode but show as nothing.
+        for (String name : new String[] {"\u3164\u3164", "Sam\u3164", "\u115f", "\u1160x", "Sam\uffa0", "\u2800\u2800",
+                "Spoor\u3164sny"}) {
+            assertThatThrownBy(() -> DisplayNames.validate(name)).as(name).isInstanceOf(BadRequestException.class);
+        }
+        assertThat(DisplayNames.validate("김민준")).isEqualTo("김민준");
+    }
+
+    @Test
     void runsOfSpaceBecomeOneSpace() {
         assertThat(DisplayNames.validate("Sam\u00a0\u00a0 van\tWyk")).isEqualTo("Sam van Wyk");
     }

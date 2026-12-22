@@ -77,6 +77,7 @@ public final class DisplayNames {
                 }
                 continue;
             }
+            if (BLANK_LOOKING.contains(c)) throw unusable();
             switch (type) {
                 case Character.CONTROL, Character.FORMAT, Character.PRIVATE_USE, Character.SURROGATE,
                         Character.UNASSIGNED, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR -> throw unusable();
@@ -104,6 +105,9 @@ public final class DisplayNames {
             throw new BadRequestException(RESERVED);
         }
     }
+
+    /** Hangul fillers and the braille blank: a letter or symbol to Unicode, nothing to the eye. */
+    private static final java.util.Set<Integer> BLANK_LOOKING = java.util.Set.of(0x115F, 0x1160, 0x3164, 0xFFA0, 0x2800);
 
     private static BadRequestException unusable() {
         return new BadRequestException("Display name can't use invisible, control or direction-changing characters");
