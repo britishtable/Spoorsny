@@ -39,6 +39,7 @@
   import { drawnByDay, hikeDays, openHike } from '$lib/map/multi-day-state';
   import PurposeControl from '$lib/components/PurposeControl.svelte';
   import PurposeCards from '$lib/components/PurposeCards.svelte';
+  import { purposeOpen } from '$lib/components/purpose-cards';
   import PurposeOverview from '$lib/components/PurposeOverview.svelte';
   import { loadOverviews, type OverviewPick, type RegionOverviews } from '$lib/data/overviews';
   import PurposeChip from '$lib/components/PurposeChip.svelte';
@@ -396,6 +397,20 @@
   let overview = $derived(
     purposeDef && !listArea && overviews?.regionId === $currentRegion.id ? (overviews.of[purposeDef.id] ?? null) : null
   );
+  // Which purposes the open region has an overview of; empty until its overviews are read.
+  let overviewsHere = $derived<Partial<Record<PurposeId, boolean>>>(
+    overviews?.regionId === $currentRegion.id
+      ? Object.fromEntries(PURPOSES.map((p) => [p.id, !!overviews!.of[p.id]]))
+      : {}
+  );
+  // A purpose on with nothing to show in the region it is now in (moved there, or a link to it) is
+  // cleared, as choosing it again would: its card is closed, and it would open an empty page. Only
+  // once both its count and the region's overviews are known.
+  $effect(() => {
+    const id = purpose.id;
+    if (id === null || overviews?.regionId !== $currentRegion.id) return;
+    if (purposeOpen(counts[id], !!overviewsHere[id]) === false) untrack(() => choosePurpose(null));
+  });
   function openPick(pick: OverviewPick) {
     if (pick.route !== undefined) return setSelected(pick.route);
     const place = placesHere?.find((l) => l.name === pick.place);
@@ -571,7 +586,7 @@
   </div>
   <!-- A region with no routes at all gives the whole screen to the map, until something on it is tapped. -->
   {#if regional.length || $infoCard || $whatsHere}
-  {#snippet choices()}<PurposeCards {counts} onchoose={chooseCard} />{/snippet}
+  {#snippet choices()}<PurposeCards {counts} overviews={overviewsHere} regionName={$currentRegion.label} onchoose={chooseCard} />{/snippet}
   <BottomSheet bind:this={sheet} bind:collapsed={sheetFolded} label={sheetLabel} peek={showCards ? choices : undefined}>
     <InfoCard back={$whatsHere ? "What's here?" : panelLabel} over={stretch && selectedId ? titleOf(selectedId) : null} />
     <!-- Hidden under a card, not taken down: a list keeps its choices, a hike its chosen day. -->
