@@ -1,6 +1,6 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { get } from 'svelte/store';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import GuideStrip from './GuideStrip.svelte';
 import { bearingDeg, guidance } from '$lib/map/guidance';
 
@@ -72,5 +72,22 @@ describe('GuideStrip', () => {
     const aim = { lon: 19.41, lat: -33.49 };
     render(GuideStrip, { fix, mapBearing: 20, facing: 90, info: { headline: 'h', detail: 'd', aim } });
     expect(screen.getByTestId('guide-arrow').getAttribute('style')).toContain(`rotate(${bearingDeg(fix, aim) - 90}deg)`);
+  });
+
+  const text = () => screen.getByRole('status').textContent!.replace(/\s+/g, ' ');
+
+  it('has a Hiking mode button when the guidance can become a hike, with or without a fix', async () => {
+    guidance.set({ kind: 'day', id: 'd2', label: 'Day 2' });
+    const hike = vi.fn(async () => "You're already on a hike.");
+    render(GuideStrip, { fix: null, mapBearing: 0, info: { hike } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Hiking mode' }));
+    expect(hike).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(text()).toContain("You're already on a hike."));
+  });
+
+  it('has no Hiking mode button for Navigate here', () => {
+    guidance.set({ kind: 'point', name: 'X', lon: 19.4, lat: -33.4 });
+    render(GuideStrip, { fix: null, mapBearing: 0 });
+    expect(screen.queryByRole('button', { name: 'Hiking mode' })).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { haversineM } from '../map/snap';
 import { totalDistanceM, type Point3 } from '../map/profile';
-import { JOIN_M, TOP_LINK_M, joinableRoutes, joinLines, planFor } from './plan';
+import { JOIN_M, TOP_LINK_M, joinableRoutes, joinLines, planFor, planForLine } from './plan';
 import ravines from './fixtures/newlands-ravines.json';
 
 // Every fifth point of the two drawn lines in data/route-lines.geojson. Both go UP from the Rycroft Gate.
@@ -185,5 +185,19 @@ describe('planFor', () => {
     const plan = upAndDown(() => [across]);
     expect(plan.coords[skeleton.length]).toEqual(across);
     expect(plan.coords).toHaveLength(skeleton.length + 1 + nursery.length);
+  });
+});
+
+describe('planForLine', () => {
+  it('walks a day one way, even one that comes back', () => {
+    const line: Point3[] = [skeleton[0], skeleton[5], skeleton[0]];
+    expect(planForLine('day', 'Day 1', line, 'cape-town')).toEqual(
+      { source: 'day', routeIds: [], label: 'Day 1', shape: 'one-way', coords: line, regionId: 'cape-town' }
+    );
+  });
+
+  it('makes a track a loop only when it closes', () => {
+    expect(planForLine('track', 'a', [skeleton[0], skeleton[30], skeleton[0]], 'cape-town').shape).toBe('loop');
+    expect(planForLine('track', 'b', skeleton, 'cape-town').shape).toBe('one-way');
   });
 });

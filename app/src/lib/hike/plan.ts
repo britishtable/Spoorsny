@@ -109,6 +109,17 @@ export function joinLines(
   return [...line, ...(metres(line[line.length - 1], down[0]) === 0 ? down.slice(1) : down)];
 }
 
+/** A followed track or trip day as a hike. A day ends where its line ends, even one that comes back. */
+export function planForLine(
+  source: 'track' | 'day',
+  label: string,
+  coords: Point3[],
+  regionId: string
+): HikePlan {
+  const shape = source === 'track' && inferShape(coords) === 'loop' ? 'loop' : 'one-way';
+  return { source, routeIds: [], label, shape, coords, regionId };
+}
+
 export function planFor(
   route: { id: string; title: string; shape?: RouteShape },
   coords: Point3[],

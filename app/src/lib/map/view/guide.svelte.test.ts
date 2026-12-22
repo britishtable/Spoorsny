@@ -1,0 +1,119 @@
+import { flushSync } from 'svelte';
+import { get } from 'svelte/store';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { guidance } from '$lib/map/guidance';
+import type { Point3 } from '$lib/map/profile';
+import { guideOn, type GuideData } from './guide.svelte';
+import type { MapHost } from './host';
+
+const h = vi.hoisted(() => ({ begin: vi.fn(), goto: vi.fn(), candidates: vi.fn(), tracks: [] as unknown[] }));
+vi.mock('$app/navigation', () => ({ goto: h.goto }));
+vi.mock('$app/paths', () => ({ base: '' }));
+vi.mock('$lib/hike/session.svelte', () => ({ beginHike: h.begin }));
+vi.mock('$lib/hike/notables', () => ({ hikeCandidates: h.candidates, archiveTileFetch: () => async () => null }));
+vi.mock('$lib/tracks/store', async (original) => {
+  const { writable } = await import('svelte/store');
+  return { ...(await original<object>()), savedTracks: writable(h.tracks), tracksLoaded: writable(true) };
+});
+
+const day: Point3[] = [[18.41, -33.98, 100], [18.42, -33.98, 300], [18.43, -33.98, 500]];
+h.tracks.push({ id: 't1', name: 'Sunday walk', segments: [[[18.41, -33.97, 10], [18.42, -33.97, 20]], [[18.43, -33.97, 30], [18.44, -33.97, 40]]] });
+
+const data: GuideData = {
+  trip: { features: [{ properties: { id: 'd2' }, geometry: { coordinates: day } }] },
+  trailNetwork: null
+};
+const own = [{ name: 'Hut', kind: 'hut', lon: 18.42, lat: -33.98 }];
+
+let stop = () => {};
+function start() {
+  let guide!: ReturnType<typeof guideOn>;
+  stop = $effect.root(() => { guide = guideOn({ map: undefined, loaded: false } as unknown as MapHost, data); });
+  flushSync();
+  return guide;
+}
+
+beforeEach(() => {
+  guidance.set(null);
+  h.begin.mockReset().mockResolvedValue('hike-1');
+  h.goto.mockReset();
+  h.candidates.mockReset().mockResolvedValue(['found']);
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ landmarks: own }))));
+});
+afterEach(() => { stop(); vi.unstubAllGlobals(); });
+
+describe('guidance and hiking mode', () => {
+  it('following a day or a track sets guidance and starts no hike', () => {
+    const guide = start();
+    guide.followDay('d2', 'Day 2');
+    expect(get(guidance)).toEqual({ kind: 'day', id: 'd2', label: 'Day 2' });
+    guide.followTrack(h.tracks[0] as never, true);
+    expect(get(guidance)).toEqual({ kind: 'track', id: 't1', label: 'Sunday walk', reverse: true });
+    expect(h.begin).not.toHaveBeenCalled();
+  });
+
+  it('offers no hiking mode for Navigate here', () => {
+    const guide = start();
+    guide.navigateTo('Peak', 18.4, -33.9);
+    flushSync();
+    expect(guide.info?.hike).toBeUndefined();
+  });
+
+  it('begins a hike from a followed day, without recording, and clears the guidance', async () => {
+    const guide = start();
+    guide.followDay('d2', 'Day 2');
+    flushSync();
+    expect(await guide.info!.hike!()).toBeNull();
+    const [plan, opts] = h.begin.mock.calls[0];
+    expect(plan).toEqual({ source: 'day', routeIds: [], label: 'Day 2', shape: 'one-way', coords: day, regionId: 'cape-town' });
+    expect(opts).toEqual({ routeId: null, record: false, candidates: ['found'] });
+    expect(h.candidates.mock.calls[0].slice(2)).toEqual([own, []]);
+    expect(get(guidance)).toBeNull();
+    expect(h.goto).toHaveBeenCalledWith('/?hike=hike-1');
+  });
+
+  it('begins a hike from a reversed track with the reversed line', async () => {
+    const guide = start();
+    guide.followTrack(h.tracks[0] as never, true);
+    flushSync();
+    await guide.info!.hike!();
+    const [plan] = h.begin.mock.calls[0];
+    expect(plan.source).toBe('track');
+    expect(plan.label).toBe('Sunday walk');
+    expect(plan.shape).toBe('one-way');
+    expect(plan.coords.map((c: Point3) => c[0])).toEqual([18.44, 18.43, 18.42, 18.41]);
+  });
+
+  it('goes on with its own landmarks when the map cannot be read', async () => {
+    h.candidates.mockRejectedValueOnce(new Error('no tiles')).mockResolvedValueOnce(['own only']);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const guide = start();
+    guide.followDay('d2', 'Day 2');
+    flushSync();
+    await guide.info!.hike!();
+    expect(h.begin.mock.calls[0][1].candidates).toEqual(['own only']);
+    expect(await (h.candidates.mock.calls[1][1] as () => Promise<unknown>)()).toBeNull();
+  });
+
+  it('starts nothing if guiding was stopped while the map was being read', async () => {
+    const guide = start();
+    guide.followDay('d2', 'Day 2');
+    flushSync();
+    const hike = guide.info!.hike!;
+    const going = hike();
+    guidance.set(null);
+    await going;
+    expect(h.begin).not.toHaveBeenCalled();
+  });
+
+  it('says why when the hike cannot start, and keeps guiding', async () => {
+    const { ActiveHikeError } = await import('$lib/journal/store');
+    h.begin.mockRejectedValue(new ActiveHikeError());
+    const guide = start();
+    guide.followDay('d2', 'Day 2');
+    flushSync();
+    expect(await guide.info!.hike!()).toBe("You're already on a hike.");
+    expect(get(guidance)).not.toBeNull();
+    expect(h.goto).not.toHaveBeenCalled();
+  });
+});
