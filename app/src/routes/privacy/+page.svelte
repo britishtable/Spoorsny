@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   // Every claim on this page was checked against the code on the date below. When what the app
   // keeps or sends changes, this page changes with it and the date moves.
-  const UPDATED = '21 December 2026';
+  const UPDATED = '22 December 2026';
   const MAIL = 'developer@studenttrove.co.za';
 </script>
 
@@ -18,8 +18,9 @@
     <a href="mailto:{MAIL}">{MAIL}</a> about anything here.</p>
 
   <h2>Without an account</h2>
-  <p>You can use everything except syncing, friends, reviews and reports without an account, and then nothing
-    about you is sent to us.</p>
+  <p>You can use everything except syncing, friends, reviews and reports without an account, and then the only thing
+    sent to us about your use of it is a <a href="#crash-reports">crash report</a> if something goes
+    wrong.</p>
   <ul>
     <li>Your hike log, route notes, imported and recorded tracks and settings are kept on your
       device only. On Android they are left out of the phone's cloud backup.</li>
@@ -29,6 +30,34 @@
       sent to us.</li>
     <li>There are no adverts, no analytics and no tracking.</li>
   </ul>
+
+  <h2 id="crash-reports">Crash reports</h2>
+  <p>When the app or website hits an error, it sends us a report so we can fix it, with or without
+    an account. This is on unless you turn it off.</p>
+  <ul>
+    <li><strong>An error in the app or on the website</strong> sends the error and where in the code
+      it happened, the kind of screen you were on (such as /route/[id], never the full address), the
+      app version, your browser or phone model and its system version, and a short trail of what the
+      app did just before, such as screens opened and buttons tapped.</li>
+    <li><strong>Positions are never sent</strong> in these reports, and nor are your tracks, notes,
+      email address, name, account or IP address. They are removed before sending, and a report that
+      can't be made safe is not sent.</li>
+    <li><strong>A crash or freeze of the Android app itself</strong> is sent directly by Sentry's
+      Android software. It carries what failed, the phone model, the Android version, the memory and
+      battery state, and a random number made for this installation that isn't linked to your
+      account. It has no position, email address, account or IP address. On Android, a report of an
+      error in the app can carry these phone details and that number too.</li>
+    <li>We don't record your screen, time how the app performs, or report when or how long you use
+      it.</li>
+  </ul>
+  <p>Reports go to Sentry, which stores them for us in the European Union and keeps them for 30 days.
+    Like any server, Sentry sees the internet address a report comes from.</p>
+  <p>To stop them, go to Settings and switch off "Send crash reports". Sending stops at once; on the phone,
+    the part that reports crashes of the Android app itself stays off from the next time the app
+    starts.</p>
+  <p>If you installed the app from Google Play, Google also counts its crashes and freezes and shows
+    us the figures (Android vitals). Our switch doesn't control that. Your phone's own Google setting,
+    "Usage &amp; diagnostics", does.</p>
 
   <h2>With an account</h2>
   <p>An account lets your hikes sync between devices and lets you post reviews and reports. We keep:</p>
