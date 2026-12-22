@@ -36,7 +36,10 @@ if [ ! -f "$PLANETILER_JAR" ]; then
     https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
 fi
 
-if [ ! -f "$WORK/downloads/region.osm.pbf" ]; then
+# A region whose extract is not plain South Africa (the Drakensberg's za+ls) names it in
+# regions.json; osm-extract.sh prints the file. OSM_ZA picks another South Africa file.
+OSM_PBF=$("$REPO_TILES_DIR/osm-extract.sh" "$REGION")
+if [ ! -f "$OSM_PBF" ] && [ "$OSM_PBF" = "$WORK/downloads/region.osm.pbf" ]; then
   echo "Downloading the South Africa extract (~200 MB, once)..."
   curl -L --fail -o "$WORK/downloads/region.osm.pbf" \
     https://download.geofabrik.de/africa/south-africa-latest.osm.pbf
@@ -47,12 +50,13 @@ fi
 # flag at all); anything else falls through to the bundled OpenMapTiles
 # profile, silently ignoring an explicit "--schema=..." flag. So the schema
 # path must be the first, bare argument.
-java -Xmx4g -jar "$PLANETILER_JAR" \
+# JAVA_XMX caps the heap, so two or three regions can build side by side.
+java -Xmx"${JAVA_XMX:-4g}" -jar "$PLANETILER_JAR" \
   "$REPO_TILES_DIR/profile/trails-profile.yml" \
   --bounds="$W,$S,$E,$N" \
-  --osm_path="$WORK/downloads/region.osm.pbf" \
+  --osm_path="$OSM_PBF" \
   --download=false \
-  --tmpdir="$WORK/work/tmp" \
+  --tmpdir="$WORK/work/tmp-$REGION" \
   --output="$WORK/work/trails-planetiler-$REGION.pmtiles" \
   --force
 

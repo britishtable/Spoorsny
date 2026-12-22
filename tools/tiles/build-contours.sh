@@ -94,11 +94,11 @@ fi
 echo "DEM: ${GOT} tiles covering the bbox."
 
 # Merge the tiles into one virtual raster, then clip to the bbox. The vrt stays
-# unregioned — it mosaics every downloaded cell regardless of region, and this
+# per region (two regions can build side by side) but mosaics every downloaded cell regardless of region, and this
 # warp is what actually clips to the region's bbox.
-gdalbuildvrt "$WORK/work/dem.vrt" "$WORK"/downloads/Copernicus_DSM_COG_10_*.tif
+gdalbuildvrt -overwrite "$WORK/work/dem-$REGION.vrt" "$WORK"/downloads/Copernicus_DSM_COG_10_*.tif
 gdalwarp -te "$W" "$S" "$E" "$N" -r bilinear -overwrite \
-  "$WORK/work/dem.vrt" "$WORK/work/dem-$REGION.tif"
+  "$WORK/work/dem-$REGION.vrt" "$WORK/work/dem-$REGION.tif"
 
 rm -f "$WORK/work/contours-$REGION.gpkg"
 gdal_contour -a ele -i 20 "$WORK/work/dem-$REGION.tif" "$WORK/work/contours-$REGION.gpkg"

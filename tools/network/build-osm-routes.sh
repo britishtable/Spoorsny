@@ -21,7 +21,7 @@ set -- $BBOX
 W=$1 S=$2 E=$3 N=$4
 echo "$BBOX" > "$OUT/bbox.txt"
 
-osmium extract --overwrite -s smart -b "$W,$S,$E,$N" "$WORK/downloads/region.osm.pbf" -o "$OUT/region.osm.pbf"
+osmium extract --overwrite -s smart -b "$W,$S,$E,$N" "$(WORK=$WORK "$HERE/../tiles/osm-extract.sh" "$REGION")" -o "$OUT/region.osm.pbf"
 # The route relations with their member ways and nodes (osmium adds referenced objects).
 osmium tags-filter --overwrite "$OUT/region.osm.pbf" r/route=hiking,foot,walking -o "$OUT/rels.osm.pbf"
 osmium cat --overwrite -f opl "$OUT/rels.osm.pbf" -o "$OUT/rels.opl"
