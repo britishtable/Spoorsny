@@ -80,7 +80,9 @@
               {/each}
             </select>
           {:else}
-            <span class="name">{row.chosen?.name ?? labels[row.role]}</span>
+            <!-- A name that is only the role ("Main" beside "Main") is said once, by the label. -->
+            {@const name = row.chosen?.name ?? null}
+            <span class="name">{name && name.toLowerCase() !== labels[row.role].toLowerCase() ? name : ''}</span>
           {/if}
           {#if row.chosen}
             {@const s = statsFor(row.chosen)}

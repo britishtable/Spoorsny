@@ -31,15 +31,15 @@ describe('LayersSheet', () => {
 
   it('is closed until its button is tapped', async () => {
     render(LayersSheet);
-    expect(screen.queryByRole('checkbox', { name: 'Peaks' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Peaks' })).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
-    expect(screen.getByRole('checkbox', { name: 'Peaks' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Peaks' })).toBeTruthy();
   });
 
   it('turns a group off', async () => {
     render(LayersSheet);
     await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
-    await fireEvent.click(screen.getByRole('checkbox', { name: 'Huts' }));
+    await fireEvent.click(screen.getByRole('switch', { name: 'Huts' }));
     expect(get(layerVisibility).huts).toBe(false);
     expect(get(layerVisibility).peaks).toBe(true);
   });
@@ -55,7 +55,7 @@ describe('LayersSheet', () => {
   it("shows a landmark kind by the icon it has on the map", async () => {
     const { container } = render(LayersSheet);
     await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
-    const label = screen.getByRole('checkbox', { name: 'Huts' }).closest('label')!;
+    const label = screen.getByRole('switch', { name: 'Huts' }).closest('label')!;
     const svg = label.querySelector('svg.sw');
     expect(svg).toBeTruthy();
     expect(svg!.querySelector('circle')!.getAttribute('fill')).toBe('#b5442c');
@@ -68,7 +68,7 @@ describe('LayersSheet', () => {
     render(LayersSheet);
     await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
     const more = screen.getByRole('heading', { name: 'More landmarks' }).closest('section')!;
-    const picnic = within(more).getByRole('checkbox', { name: 'Picnic spots' }) as HTMLInputElement;
+    const picnic = within(more).getByRole('switch', { name: 'Picnic spots' }) as HTMLInputElement;
     expect(picnic.checked).toBe(false);
     await fireEvent.click(picnic);
     expect(get(layerVisibility).picnic).toBe(true);
@@ -79,14 +79,14 @@ describe('LayersSheet', () => {
     render(LayersSheet);
     await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
     const main = screen.getByRole('heading', { name: 'Landmarks' }).closest('section')!;
-    expect((within(main).getByRole('checkbox', { name: 'History' }) as HTMLInputElement).checked).toBe(true);
+    expect((within(main).getByRole('switch', { name: 'History' }) as HTMLInputElement).checked).toBe(true);
   });
 
   it('closes with Done', async () => {
     render(LayersSheet);
     await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(screen.queryByRole('checkbox', { name: /Peaks/ })).toBeNull();
+    expect(screen.queryByRole('switch', { name: /Peaks/ })).toBeNull();
   });
 
   it('starts on the drawn map', async () => {
@@ -119,5 +119,17 @@ describe('LayersSheet', () => {
     expect(await screen.findByRole('button', { name: 'Download (57 MB)' })).toBeTruthy();
     expect(screen.getByText('Not downloaded')).toBeTruthy();
     view.unmount();
+  });
+  it('says where to get offline satellite while it cannot be chosen', async () => {
+    const { configurePacks } = await import('$lib/map/packs');
+    configurePacks({} as never);
+    try {
+      render(LayersSheet);
+      await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
+      expect((screen.getByRole('radio', { name: 'Satellite (offline)' }) as HTMLInputElement).disabled).toBe(true);
+      expect(screen.getByText('Satellite offline: download it below first.')).toBeTruthy();
+    } finally {
+      configurePacks(null as never);
+    }
   });
 });

@@ -268,8 +268,8 @@
     background: none; color: var(--ks-ink, #1b2420); font: inherit; font-size: 0.92rem; text-align: left; text-decoration: none;
   }
   .pop.menu { width: min(21rem, calc(100vw - 16px)); box-sizing: border-box; padding: 0.6rem; }
-  .pop .sos { justify-content: center; min-height: 48px; border-radius: 999px; background: #b3261e; color: #fff; font-weight: 700; cursor: pointer; }
-  .pop .sos:hover, .pop .sos:active { background: #8f1d17; }
+  .pop .sos { justify-content: center; min-height: 48px; border-radius: 999px; background: var(--ks-danger-fill); color: #fff; font-weight: 700; cursor: pointer; }
+  .pop .sos:hover, .pop .sos:active { background: var(--ks-danger-ink); }
   .fc { margin: 0.6rem 0 0.2rem; padding: 0.75rem 0.8rem 0.8rem; border-radius: var(--ks-radius-row); background: var(--ks-chip, #e9ece6); }
   .fch { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
   .fcat { margin: 0.1rem 0 0.4rem; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
@@ -281,7 +281,7 @@
   .fc tbody th { font-weight: 650; }
   .fc .info { padding: 0.35rem 0 0; }
   .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: 0.85rem; border-bottom: 1px solid var(--ks-line); }
-  .pop .upd { min-height: 40px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+  .pop .upd { min-height: 44px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: 0.82rem; font-weight: 600; }
   .pop .upd:hover:not(:disabled), .pop .upd:active:not(:disabled) { background: var(--ks-chip-strong); }
   .pop .upd:disabled { color: var(--ks-muted, #5d6862); }
   .info { margin: 0; padding: 0.35rem 0.8rem; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }

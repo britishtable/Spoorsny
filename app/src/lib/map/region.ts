@@ -25,6 +25,7 @@ export interface Region {
 import { writable } from 'svelte/store';
 import type { RouteIndexEntry } from '$lib/data/types';
 import { REGION_FROM_ZOOM } from './backdrop';
+import { routesInArea } from '$lib/data/area-map';
 
 /**
  * Every region the app ships, each with its own archives. Must equal the entries in
@@ -148,6 +149,18 @@ export function entriesInRegion(
   const covered = new Set(entries.filter(inside).map(areaKey));
   // A located route is where it is; an unlocated one goes with its area.
   return entries.filter((e) => (e.coords ? inside(e) : covered.has(areaKey(e))));
+}
+
+/**
+ * The region an area's routes are in (`prefer` when it has any), or null when none is. A shared `?area=` link names the
+ * area alone, and it must open on the area's own map, not on whichever region was last browsed.
+ */
+export function regionOfArea(entries: RouteIndexEntry[], areaId: string, prefer?: Region): Region | null {
+  const has = (r: Region) => routesInArea(entriesInRegion(entries, r), areaId).length > 0;
+  // An area on a region border has routes in both: the region on screen keeps it, so tapping it
+  // never moves the hiker to the other map.
+  if (prefer && has(prefer)) return prefer;
+  return REGIONS.find(has) ?? null;
 }
 
 /** The region a coordinate falls in, or null outside every region. */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { summariseGrade, scrambleRange } from './grade';
+import { summariseGrade, scrambleRange, gradeProse } from './grade';
 
 describe('summariseGrade', () => {
   it('splits a numeral from its quality stars', () => {
@@ -61,4 +61,15 @@ describe('scrambleRange', () => {
   );
 
   it('orders a range written high to low', () => expect(scrambleRange('4/3')).toEqual({ lo: 3, hi: 4 }));
+});
+
+describe('gradeProse', () => {
+  it("is the guide's sentence after the level and stars", () => {
+    expect(gradeProse('1 **** official SAN parks path')).toBe('official SAN parks path');
+    expect(gradeProse('5****: 3x D grade pitches')).toBe('3x D grade pitches');
+  });
+  it('is null when there is no sentence, or no grade to take off its front', () => {
+    expect(gradeProse('3 ***')).toBeNull();
+    expect(gradeProse(null)).toBeNull();
+  });
 });

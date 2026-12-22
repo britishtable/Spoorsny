@@ -84,7 +84,7 @@
   /* The pages' bar: one round control, the map's own kind, that goes back to the map. */
   header { padding: 0.6rem 0.75rem 0.25rem; }
   .back {
-    display: inline-flex; align-items: center; gap: 0.15rem; min-height: 40px; padding: 0 0.95rem 0 0.55rem;
+    display: inline-flex; align-items: center; gap: 0.15rem; min-height: 44px; padding: 0 0.95rem 0 0.55rem;
     border-radius: 999px; background: var(--ks-page-tonal); color: var(--ks-page-ink);
     font-weight: 600; font-size: 0.95rem; text-decoration: none;
   }

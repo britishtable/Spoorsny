@@ -156,7 +156,7 @@ test.describe('map', () => {
     const ready = page.locator('[data-testid="map"][data-map-ready="true"]');
     await expect(ready).toBeAttached({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Layers' }).click();
-    await page.getByRole('checkbox', { name: 'Peaks' }).uncheck();
+    await page.getByRole('switch', { name: 'Peaks' }).uncheck();
     await page.getByRole('button', { name: /Region: / }).click();
     await page.getByRole('menuitemradio', { name: 'Hex River' }).click();
     await expect(ready).toBeAttached({ timeout: 15_000 });
@@ -293,7 +293,7 @@ test.describe('map', () => {
     expect(before).toBeGreaterThan(1);
 
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
-    await page.getByLabel('Done status').selectOption('done');
+    await page.getByLabel('Status', { exact: true }).selectOption('done');
     await expect(page.getByRole('button', { name: 'Filter: Done' })).toBeVisible();
     await expect.poll(pinCount).toBe(0);
     await page.getByRole('button', { name: 'Clear filter' }).click();
