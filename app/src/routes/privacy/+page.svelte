@@ -36,19 +36,22 @@
     an account. This is on unless you turn it off.</p>
   <ul>
     <li><strong>An error in the app or on the website</strong> sends the error and where in the code
-      it happened, the kind of screen you were on (such as /route/[id], never the full address), the
-      app version, your browser or phone model and its system version, and a short trail of what the
-      app did just before, such as screens opened and buttons tapped.</li>
-    <li><strong>Positions are never sent</strong> in these reports, and nor are your tracks, notes,
-      email address, name, account or IP address. They are removed before sending, and a report that
-      can't be made safe is not sent.</li>
+      it happened, the kind of screen you were on (such as /route/[id], never the full address), your
+      browser or phone model and its system version, the app version if it came from the app, and a
+      short trail of what was done just before, such as screens opened and buttons tapped.</li>
+    <li>From those reports we strip out positions, tracks, notes, email addresses, names, account
+      details and IP addresses before sending, and a report that can't be made safe is not sent.</li>
     <li><strong>A crash or freeze of the Android app itself</strong> is sent directly by Sentry's
-      Android software. It carries what failed, the phone model, the Android version, the memory and
-      battery state, and a random number made for this installation that isn't linked to your
-      account. It has no position, email address, account or IP address. On Android, a report of an
-      error in the app can carry these phone details and that number too.</li>
-    <li>We don't record your screen, time how the app performs, or report when or how long you use
-      it.</li>
+      Android software, without that stripping. It carries what failed; details of the phone such as
+      its model, Android version, memory, storage and battery state, screen size, language and time
+      zone; a trail of recent app and phone events, such as screens opened, the app going to the
+      background, and the connection or battery changing; and a random number made for this
+      installation that isn't linked to your account. We don't add your position, email address,
+      account or IP address to it.</li>
+    <li>On Android, a report of an error in the app can carry those phone details, phone events and
+      random number too.</li>
+    <li>We don't record your screen, time how the app performs, or send anything just because you
+      open or use the app.</li>
   </ul>
   <p>Reports go to Sentry, which stores them for us in the European Union and keeps them for 30 days.
     Like any server, Sentry sees the internet address a report comes from.</p>
