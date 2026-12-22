@@ -19,6 +19,7 @@ import { entriesInRegion, REGIONS } from '../src/lib/map/region';
 import type { FeatureCollection, Point, Polygon } from 'geojson';
 import type { Point3 } from '../src/lib/map/profile';
 import { isRole } from '../src/lib/data/segments';
+import { ROUTE_SHAPES, type RouteShape } from '../src/lib/hike/shape';
 import { withTrails, type TrailLine } from './trails';
 import { applySplits, type RouteSplits } from './route-splits';
 import { cleanBody, cleanSections, cleanTitle } from './cleanup';
@@ -238,6 +239,19 @@ export function transform(
     });
   }
   return { index, content };
+}
+
+/** Puts data/route-shapes.json's shapes on the routes; a route not listed gets no `shape` at all. */
+export function withShapes(index: RouteIndexEntry[], content: RouteContent[], shapes: Record<string, string>): void {
+  const ids = new Set(index.map((e) => e.id));
+  const problems = Object.entries(shapes).flatMap(([id, shape]) => [
+    ...(ids.has(id) ? [] : [`no such route: ${id}`]),
+    ...(ROUTE_SHAPES.includes(shape as RouteShape) ? [] : [`${id}: no such shape: ${shape}`])
+  ]);
+  if (problems.length) throw new Error(`Route shapes are inconsistent:\n${problems.join('\n')}`);
+  for (const e of [...index, ...content]) {
+    if (Object.hasOwn(shapes, e.id)) e.shape = shapes[e.id] as RouteShape;
+  }
 }
 
 /** A region's route network from data/, or an empty collection when it has none. */
@@ -557,6 +571,7 @@ async function main() {
     regions: regionIds.map((id) => ({ regionId: id, ...readMultiDay(dataDir, id) }))
   });
   const { index, content } = multiDay;
+  withShapes(index, content, JSON.parse(readFileSync(resolve(dataDir, 'route-shapes.json'), 'utf-8')).shapes);
   // Which routes any source gives a time for: only the others show Naismith's estimate.
   withPublishedTime(content, regionIds.flatMap((id) => readTrailNotes(dataDir, id).trails as TrailNote[]));
   const allLines = { ...trails.allLines, features: multiDay.lines };

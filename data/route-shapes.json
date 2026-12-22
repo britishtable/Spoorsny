@@ -1,0 +1,6 @@
+{
+  "comment": "A route's shape, where its write-up says it: loop, out-and-back or one-way. A route not listed has its shape read from its line (app/src/lib/hike/shape.ts), which never says one-way, so list a route here when its write-up says it ends somewhere other than the start. swartkops-traverse: 'Cars have to be parked at both ends unless a taxi is arranged to ferry there or back.'",
+  "shapes": {
+    "peninsula--simonstown--swartkops-traverse": "one-way"
+  }
+}

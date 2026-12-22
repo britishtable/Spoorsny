@@ -91,8 +91,14 @@ describe('routeChips', () => {
   const none: Parameters<typeof routeChips>[0] = { grade: null, time: null, heightGain: null };
   const stats = { distanceM: 2440, ascentM: 519.6 };
 
+  it('says a shape in words', () => {
+    const none = { grade: null, time: null, heightGain: null };
+    expect(routeChips({ ...none, shape: 'out-and-back' })).toEqual([{ label: 'Shape', value: 'Out and back' }]);
+    expect(routeChips({ ...none, shape: 'one-way' })).toEqual([{ label: 'Shape', value: 'One way' }]);
+  });
+
   it('says distance, climb, time, grade and shape, in that order', () => {
-    expect(routeChips({ grade: '3 *** on the edge', time: '5 hours', heightGain: '700 m', shape: 'Loop' }, stats)).toEqual([
+    expect(routeChips({ grade: '3 *** on the edge', time: '5 hours', heightGain: '700 m', shape: 'loop' }, stats)).toEqual([
       { label: 'Distance', value: '2.4 km' },
       { label: 'Climb', value: '700 m' },
       { label: 'Time', value: '5 hours' },

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks,
+  transform, withShapes, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks,
   type RawDataset, type RouteLines
 } from './transform';
 import type { AreasFile } from '../src/lib/data/area-map';
@@ -772,5 +772,28 @@ describe('places', () => {
       const unrouted = { ...file, places: file.places.map((p) => ({ ...p, routes: [] })) };
       expect(validatePlaces('cape-town', unrouted, ids, new Set())).toEqual([]);
     }
+  });
+});
+
+describe('withShapes', () => {
+  const built = () => transform(dataset([{ slug: 'x' }, { slug: 'y' }]));
+
+  it('refuses a shape for a route that does not exist, naming it', () => {
+    const { index, content } = built();
+    expect(() => withShapes(index, content, { 'no-such-route': 'loop' })).toThrow(/no-such-route/);
+  });
+
+  it('refuses a value that is not a shape, naming the route', () => {
+    const { index, content } = built();
+    expect(() => withShapes(index, content, { [index[0].id]: 'circle' })).toThrow(index[0].id);
+  });
+
+  it('writes the listed shape on the index and the content, and nothing on the rest', () => {
+    const { index, content } = built();
+    withShapes(index, content, { [index[0].id]: 'one-way' });
+    expect(index[0].shape).toBe('one-way');
+    expect(content[0].shape).toBe('one-way');
+    expect('shape' in index[1]).toBe(false);
+    expect('shape' in content[1]).toBe(false);
   });
 });
