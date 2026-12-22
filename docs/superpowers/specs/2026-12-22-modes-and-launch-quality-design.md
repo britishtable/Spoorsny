@@ -1,7 +1,8 @@
 # Two modes, one way to tap, one shape of card, and the launch-quality list
 
-Date: 2026-12-22. Status: the parts marked **Decided** were agreed by the owner on 2026-12-22. The
-rest are proposals for the owner to check, and calls left to the builder. Nothing is built from
+Date: 2026-12-22. Status: the parts marked **Decided** were agreed by the owner on 2026-12-22,
+including the answers in section 7. Calls marked **Claude's call** were made by Claude for the
+owner to check; the rest is left to the builder (section 8). Nothing is built from
 this document directly: each workstream below gets its own plan.
 
 Builds on `2026-12-21-launch-design.md` (the launch plan and its quality bar) and
@@ -56,7 +57,8 @@ knowledge, and safety first**. Each feature here has to make the app calmer to u
   next. `sun.ts` computes sunset offline; nothing uses it on a hike.
 - **The forecast.** `forecast.ts` fetches Open-Meteo **daily** values for the **region's centre at
   1,700 m**: temperatures, rain, wind and gusts. No wind direction, no cloud or mist, nothing per
-  route. It is shown in the toolbar menu as a table.
+  route. It is shown in the toolbar menu as a table. **These Open-Meteo calls are to be migrated**
+  to MET Norway through our server (section 5.D2).
 
 ### Bugs already being fixed elsewhere (not designed here)
 
@@ -97,7 +99,8 @@ knowledge, and safety first**. Each feature here has to make the app calmer to u
 - **Text walls.** No card or route-page section opens as more than three lines before a fold.
 - **Chatty alerts.** Nothing vibrates or notifies unless the hiker turned it on, and then only
   for landmarks and leaving the route.
-- **Safety facts behind a paywall** (closures, fire notices, being off route). See owner question 1.
+- **Safety facts behind a paywall** (closures, fire notices, being off route, turnaround time,
+  conditions before you go). Decided: all free (section 7, answer 7).
 - **Guesses dressed as facts.** A fire danger the app estimates says it is an estimate; a fee
   says when it was checked.
 - **The cream-and-terracotta look.** Everything here uses the fynbos palette in `app.css`: green on
@@ -194,6 +197,18 @@ Explore, the toolbar.
 **Hiking mode** starts when the hiker taps **Start hike** and takes the whole screen until they
 tap **Finish**.
 
+**Which walks get it — Decided**: every walk with a line. A written route; **two routes the hiker
+joins** on the Start sheet into one line (up Skeleton Gorge, down Nursery Ravine); a followed
+track from My tracks; a multi-day hike's day (its existing "Follow this day" guidance and
+`dayProgress` merge into hiking mode rather than living beside it). A hike with no line (a
+free walk) still gets hiking mode, but shows **distance done only**, with no "left", no ahead list
+and no off-route warning.
+
+**Starting away from the trail — Claude's call**: if the hiker starts away from the line (in the
+car park), the strip says "**Head to the start**" with the distance and direction, until they
+first come on to the line. Joining partway works: the figures count from where they joined, and
+the part before is shown as not walked.
+
 What is on the map:
 - **Your route**, bold, with its direction arrows (already drawn), the part done drawn quieter
   than the part to go (`GUIDE_COLOUR` already marks the way to go for guidance).
@@ -205,7 +220,9 @@ What is on the map:
 Hidden: other routes' pins and lines, area washes, place fills (place names may stay faint), Explore
 pins, saved tracks, the purpose chip, the search, the sheet. A **"Whole map"** button in the bottom
 bar shows planning's map for a look round without ending the hike; the top strip stays, and the map
-returns to hiking after 30 s without a touch or on a tap of "Back to hike".
+returns to hiking after 30 s without a touch or on a tap of "Back to hike". **Claude's call**:
+during the peek, taps work as in planning mode, and opening a card pauses the return until the
+card is closed.
 
 **The top strip** (always visible, large type, read at arm's length in sun — `LivePosition`'s
 "one large line" rule):
@@ -215,10 +232,16 @@ returns to hiking after 30 s without a touch or on a tap of "Back to hike".
    - **Out-and-back:** done and "to the turnaround" until the hiker reaches it, then done and
      "to the start". Total = twice the line.
    - **One-way** (ends somewhere else): done and "to the end".
-   - The shape comes from a new route field `shape: 'loop' | 'out-and-back' | 'one-way'`, inferred
-     where unset (end within 200 m of the start: loop; otherwise out-and-back), and the hiker can
-     change it on the Start hike sheet ("Back the same way" / "Finish somewhere else"), because
-     Skeleton Gorge is walked both as an out-and-back and up Skeleton, down Nursery.
+   - **Decided: the shape comes from the plan the hiker chose** on the Start hike sheet: one
+     route "back the same way" is an out-and-back; two routes joined (up one, down the other) or a
+     route whose line ends within 200 m of its start is a loop; one route "finish somewhere else"
+     is one-way. A route's default choice comes from a new route field
+     `shape: 'loop' | 'out-and-back' | 'one-way'`, inferred where unset (end within 200 m of the
+     start: loop; otherwise out-and-back). Skeleton Gorge is walked both ways, which is why the
+     hiker chooses.
+   - Joining two routes: the second route must start within about 100 m of where the first one
+     ends (or of any point on it, for a junction partway); the Start sheet offers only routes that
+     join, nearest first. The joined line is assembled like the route page's plan (`assemble`).
    - Reaching the turnaround: within 50 m of the line's far end, or the hiker's position along the
      line falling steadily for 150 m after their furthest point (they turned back early). Either
      switches to "to the start", and the strip says "Heading back" once.
@@ -233,6 +256,12 @@ side of the line the landmark lies on, relative to the direction of travel. When
 becomes "Passed Breakfast Rock · Read about it" for 30 s, then goes. One notice at a time; the
 nearer wins.
 
+**What can raise a notice — Decided**: our own written landmarks, plus OSM's notable kinds from the
+base map: viewpoints, waterfalls, caves, peaks, water (springs, taps, streams crossed) and **named
+junctions** (where a named path leaves the route). **At most one notice per 500 m** walked: when
+several fall in one 500 m stretch, our written landmarks win, then the order above. The "ahead"
+list in the strip is not thinned; only the notices are.
+
 **Off route**: from `routeStatus` (40 m with hysteresis, as now), shown as a strip-wide warning
 "Off route by 60 m · the route is to your right" with a line on the map to the nearest point of the
 route. It clears itself when back on.
@@ -243,22 +272,24 @@ always one tap away.
 **Pocket alerts** (vibration and a lock-screen notification) for "close to" landmarks and for going
 off route are an **option in Settings, off by default**. The default is on-screen only. When on,
 they are raised by the native recorder service (section 3), not by the page, and the recorder's
-existing notification permission check (`RecordCheck`, `health()`) covers the permission. On the
-web, pocket alerts are not offered.
+existing notification permission check (`RecordCheck`, `health()`) covers the permission.
+
+**On the web — Claude's call**: hiking mode works on the web (the strip, notices, off route,
+turnaround) without recording and without pocket alerts, and says so on the Start sheet.
 
 **What feeds it** (new, pure, in `lib/hike/`):
 - `progress.ts`: along-route position for each shape, building on `routeStatus` and
   `locateOnLine` (which already keeps continuity with `prevAlong`, so an out-and-back's way down
   doesn't snap to the way up).
-- `ahead.ts`: the route's landmarks projected onto its line (`locateOnLine` per landmark; kept if
+- `ahead.ts`: the route's landmarks and OSM's notable features (above) projected onto its line (`locateOnLine` per landmark; kept if
   within about 60 m of the line), sorted by distance along; for an out-and-back, the list reverses
   after the turnaround. Side (left/right) from the cross product of the line's direction and the
   landmark's offset.
 - `turnaround.ts`: section 5.D1.
 
 **Start hike** moves the hiker from the route page to the map in hiking mode, after the offline
-check (5.D5). Whether it also starts recording is owner question 3 (recommended: yes, with
-"Don't record" on the Start sheet). `ActiveHikeBanner` becomes "Back to your hike" wherever the
+check (5.D5). **Decided: Start hike also starts recording** (the native recorder, as the
+record button does now), with a **"Don't record"** option on the Start sheet. Finish stops both. `ActiveHikeBanner` becomes "Back to your hike" wherever the
 hiker wanders in planning or the pages.
 
 ### B. Tapping — **Decided**
@@ -322,6 +353,9 @@ What it takes:
   `gates`, `hours`, `dogs`, `bikes`, `permit`, each short, sourced like the rest. The prose fields
   are rewritten so that what became a chip isn't repeated. Claude does this from the entries'
   existing sources; anything not in a source stays out.
+- **Decided: Cape Town's data is written first**, the other regions after. Until a card has its
+  facts, it shows its plain text as now (summary from the first sentences, the rest folded under
+  its existing headings), so the new shape never waits on the data.
 - `InfoCard.svelte` draws the shape once for all kinds. "Navigate here" uses the green primary
   (audit S3).
 - The route page: figures and chips first, then the action row (Start hike, Log a past hike), then
@@ -337,8 +371,8 @@ What it takes:
 - **What's left of the return**: for an out-and-back before the turnaround, the way back is the
   way done, so the time back is `naismithS(doneM, climb on the way back) × pace`; for a loop or
   one-way, the distance and climb still to go (`dayProgress`'s method).
-- **A margin** before sunset: proposed 30 min ("be down before dark", in SANBI's words for
-  Kirstenbosch). Owner question 6.
+- **A margin** before sunset: **Decided: 30 min** ("be down before dark", in SANBI's words for
+  Kirstenbosch).
 
 `turnBackBy = sunset − margin − timeBack`. Before the turnaround the strip shows "Turn back by
 14:40"; within 30 min of it, the line takes the warn tone; past it, "Turn back now to be down
@@ -346,14 +380,17 @@ before dark". After the turnaround it becomes "Back at the start about 16:10 · 
 On a loop it reads "Finish about 16:10 · sunset 19:58" and warns the same way when the finish would
 be after sunset minus the margin.
 
-The launch plan lists "whether you'll finish before sunset at your own pace" as premium. This is
-the same thing, framed as safety: owner question 1.
+**Decided: free**, as safety. This changes the launch plan, which listed "Sun and shade on the
+route, and whether you'll finish before sunset at your own pace" and "Personal time estimates, from
+your own pace" as premium: the turn-back time and the finish time on a hike are now free; sun and
+shade along the route, and pace analysis in stats, stay premium. `2026-12-21-launch-design.md`
+should be updated to match when this is planned.
 
 #### D2. Conditions before you go
 
 On the route page (and the route preview, one line), **per route, in plain words**, from the
 mountain forecast:
-- "**Strong south-easter, gusts to 70 km/h at the top: exposed on the contour path.**"
+- "**Strong south-easter, 45 km/h at the top: exposed on the contour path.**"
 - "**Mist likely above 800 m in the morning.**"
 - "**Hot: 33 °C by noon on the way up, little shade.**"
 - "**Fire danger high.**" (see below)
@@ -361,25 +398,73 @@ mountain forecast:
 
 Each line names the day (today or the hike's planned day) and the forecast's age.
 
+**The source — Decided: MET Norway, not a paid plan.** The owner wants no paid weather plan.
+MET Norway's **Locationforecast 2.0** (`api.met.no`) is free, commercial use included, under
+**CC BY 4.0**, which needs credit, a link to the licence, and a note of changes. Its terms
+(docs.api.met.no/doc/TermsOfService, /doc/FAQ, read 2026-12-22) also require:
+
+- **An identifying User-Agent** with the app's name and a contact (a company email or website);
+  without one, requests may be blocked without warning. The contact is a **project address, never
+  the owner's personal email**, kept as a server config value (e.g. `MET_USER_AGENT`) **for the
+  owner to set**.
+- **Caching**: never ask again before the `Expires` time of the last answer; send
+  `If-Modified-Since` with the last `Last-Modified`; no HEAD-then-GET.
+- **Coordinates truncated to at most 4 decimals** (5 or more is refused with 403).
+- Under 20 requests a second for the whole app, spread out; a mobile app must not fetch while not
+  in use. On HTTP 429, back off at once.
+- Don't present the service as if MET, Yr or NRK made it, and no Yr logo.
+
+A browser or WebView can't set its own User-Agent, so **the call goes through our Spring Boot
+server on Fly** (no extra cost): a small endpoint, e.g. `GET /api/forecast?lat=&lon=&alt=`, that
+rounds the position (to 2 decimals, about 1 km, which also makes neighbouring routes share a
+cache entry), keeps each answer until its `Expires` time with `Last-Modified` for revalidation,
+and returns the trimmed hours the app needs. The app keeps the last answer on the phone for
+offline, as `forecast.ts` does now, with its age. The app credits **"Weather data: MET Norway"**,
+linked to the licence, wherever a forecast is shown.
+
+**What Locationforecast gives** (data model page, read 2026-12-22), globally: air temperature,
+**wind speed and wind direction** (`wind_from_direction`, so a south-easter is a wind from roughly
+100–170°), cloud cover in total and **low**, medium and high, relative humidity and dew point,
+pressure, **fog fraction** (short range only), UV (short range only), precipitation amount per hour
+(short range) and per 6 hours, 6-hour min and max temperature, and a weather symbol. Hourly in the
+short range, then 6-hourly, to 10 days. It takes an `altitude` parameter, so temperatures can be
+asked for at the route's top height (as the current call's `elevation` does).
+
+**What the current Open-Meteo code uses that MET lacks outside the Nordic area**:
+- **Wind gusts** (`wind_speed_of_gust` is Nordic-only). The words speak of mean wind instead, with
+  lower thresholds; the region table loses its gust column.
+- **Chance of rain** (`probability_of_precipitation` is Nordic-only). The table shows the amount
+  only; "rain likely" is judged from the amount and the symbol.
+- Ready-made daily max and min, rain total and max wind: computed by the server from the hours.
+- Wind arrives in m/s, not km/h: converted.
+- The fog fraction's availability over South Africa should be checked on a real answer; if absent,
+  mist is judged from low cloud and humidity at the top height.
+
+**Migration**: the existing Open-Meteo calls in `forecast.ts` (`forecastUrl`, `parseForecast`, the
+region table in `MapToolbar.svelte`) are **to be migrated** to the server endpoint, so the app has
+one weather source.
+
 What it takes:
-- `forecast.ts` fetches, per route when its page opens (and saves for offline), **hourly** values
-  at the route's **top height and position**: temperature, wind speed, gusts and **direction**,
-  low cloud cover and visibility (for mist), rain. Open-Meteo has all of these without a key. The
-  region forecast in the menu stays as it is.
+- The server endpoint above, and `forecast.ts` asking it, per route when its page opens (and
+  saving for offline), for **hourly** values at the route's **top height and position**:
+  temperature, wind speed and **direction**, low cloud and fog (for mist), rain. The region
+  forecast in the menu moves to the same endpoint, at the region's centre.
 - **South-easter exposure**: a new optional route field `exposure` (e.g. `{ se: true, nw: false,
   note }`) authored by Claude from the write-ups and the line's height and aspect, reviewed like
   other data; where unset, the words speak of the wind at the top height only, without
   "exposed".
 - Thresholds turn numbers into words (`lib/conditions/words.ts`, pure, tested). Starting numbers
-  for the builder: gusts over 50 km/h "strong", over 70 "dangerous on exposed ridges"; low cloud
-  over 70% at the top's height "mist likely"; over 30 °C "hot".
-- **Fire danger**: the forecast has no fire index. Either compute an estimate from temperature,
-  humidity, wind and days since rain (labelled "estimated from the forecast"), or show only
-  official warnings (SA Weather Service, the managing body's fire notices, with their dates).
-  Owner question 2.
+  for the builder (mean wind, since gusts are missing): over 35 km/h "strong", over 50 "dangerous
+  on exposed ridges"; low cloud or fog over 70% at the top's height "mist likely"; over 30 °C
+  "hot".
+- **Fire danger — Decided: official warnings only**, no estimate of our own. Shown in the issuer's
+  words with the date: SA Weather Service fire danger warnings and the managing body's fire
+  notices (as closures are). Where none is in force, nothing is said about fire. The builder finds
+  how to read SAWS warnings reliably (and whether that also goes through the server).
 
-Whether this is free or premium: owner question 1 (the launch plan lists "weather along the route"
-as premium; the plain-words summary is recommended free).
+**Decided: free**, as safety. This changes the launch plan, which listed "Weather along the route"
+as premium: the plain-words conditions per route are free; the hour-by-hour weather at points and
+heights along the route stays premium.
 
 #### D3. Trailhead card
 
@@ -439,7 +524,12 @@ After Finish, a summary page for the hike (and reachable from the hike in My tra
   with the route name, date, distance, climb, time and the track's shape, shared through
   `@capacitor/share` or the web share sheet. If the hike's `hideEnds` is set, the image's track
   hides its ends too.
-- Saved to the hike, so a friend's finished hike (plan 2) shows the same summary.
+- **Stored with the hike — Decided**: the summary is part of the hike record and syncs with it
+  to the account (plan 1's hikes on the account), so a friend's finished hike (plan 2) shows the
+  same summary. Signed out, it stays on the phone only.
+- **Hide the ends — Decided**: when the hike's `hideEnds` is set, the summary and the share image
+  hide the track's ends **and also the times of landmarks passed near the ends**, so the times
+  can't give away where the hike began or ended.
 
 #### D7. First-run walkthrough and empty states
 
@@ -454,9 +544,16 @@ After Finish, a summary page for the hike (and reachable from the hike in My tra
 with nothing in this region (audit S5, S6), search with no results, a filter that hides everything
 (say it is the filter, audit F8), hiking history empty, no map downloaded, no forecast saved.
 
-#### D8. Crash and error reporting — **the pick is the owner's** (question 4)
+#### D8. Crash and error reporting
 
-The options, each to be opt-in or clearly disclosed in the privacy policy, with identifiers and
+**Decided: Google Play's Android vitals plus Sentry's free tier, with personal data scrubbed.**
+Vitals counts native crashes and ANRs (and the 99.5% bar); Sentry catches JavaScript errors in the
+WebView and on the web, and native crashes. Scrubbing, before anything is sent: no positions (in
+breadcrumbs, URLs, messages or extras), no email, account id or IP (`sendDefaultPii: false`), no
+track or note text; URLs reduced to their route pattern. Disclosed in the privacy policy, with an
+off switch in Settings. The builder checks the free tier's event limit and sets sampling to fit.
+
+The options weighed, each to be opt-in or clearly disclosed in the privacy policy, with identifiers and
 positions scrubbed before sending:
 
 | Option | What it catches | Trade-offs |
@@ -467,8 +564,7 @@ positions scrubbed before sending:
 | Our own endpoint on the Spring Boot server | JS errors the app sends itself | Fully under our control and minimal data. We build grouping and alerting ourselves; native crashes still only in Play vitals. |
 | Firebase Crashlytics | Native crashes, Android | Free and good for native. Google SDK in the app; nothing for the web; weak for WebView JS. |
 
-Recommended shortlist for the owner: Play vitals (always) plus either GlitchTip (own server) or
-Sentry (less work).
+
 
 #### D9. Speed and battery, measured on the owner's phone
 
@@ -481,7 +577,8 @@ Not a feature, a measurement, done once hiking mode is built and before the clos
 - The results written to the repo (as the GPS spike's were), with fixes for anything over budget.
 - The launch bar's "map opens in under 3 s on a cheap phone" checked on a cheap Android phone
   separately.
-- Battery budget: owner question 5.
+- **Battery budget — Decided: at most 8% per hour** of hiking mode with recording, screen mostly
+  off. Anything over it is fixed before the closed test.
 
 #### D10. (not in this list: the owner's item 10 was Afrikaans / isiXhosa, out of scope)
 
@@ -519,11 +616,11 @@ audit), then `photos` when it lands. Every workstream branches from main after t
 | W2 | **Card shape** (C) | `info-card.ts`, `InfoCard.svelte`, `lib/map/places.ts`, `landmarks.ts`, `cards.ts`, `data/places-*.json` (structured facts), route page layout | places merged |
 | W3 | **Hiking mode** (A, D1) | new `lib/hike/{progress,ahead,turnaround}.ts`, new `HikeStrip/HikeBar/HikeNotice.svelte`, new `lib/map/view/hiking-layers.ts`, `MapView.svelte` (one prop, one call), `routes/+page.svelte` (mode state), `HikeLog.svelte` (`start()` hand-off), `ActiveHikeBanner.svelte`, route data `shape` | W1's `MapView` change merged first |
 | W4 | **Pocket alerts** (A, option) | `TrackRecorderService.java`, `TrackRecorderPlugin.java`, `track-recorder-plugin.ts`, `routes/settings/+page.svelte` | W3's `ahead.ts` data shape |
-| W5 | **Before you go** (D2, D3, D5) | `forecast.ts` (+ new hourly per-route fetch), new `lib/conditions/*`, `data/trailheads-*.json`, new `Trailhead`/`Conditions`/`ReadyCheck.svelte`, route page `+page.svelte` | W2's card shape for the trailhead card |
+| W5 | **Before you go** (D2, D3, D5) | server: new MET Norway forecast endpoint with its cache and `MET_USER_AGENT` config; `forecast.ts` and `MapToolbar.svelte` moved off Open-Meteo, new `lib/conditions/*`, `data/trailheads-*.json`, new `Trailhead`/`Conditions`/`ReadyCheck.svelte`, route page `+page.svelte` | W2's card shape for the trailhead card |
 | W6 | **Hike summary** (D6) | new summary page under `routes/`, share-image renderer, `HikeLog.svelte` (`finish()`), tracks page link | photos merged for its photo part; W3 for landmarks passed |
 | W7 | **First run and empty states** (D7) | new `FirstRun.svelte`, `routes/+layout.svelte`, empty states across `routes/tracks`, `routes/friends`, purpose views, `SearchBox.svelte`, `FilterControl.svelte` | none |
 | W8 | **Large text** (D12) | `app.css` (type tokens), `style.ts` (label factor), settings page, components' font sizes | type tokens before the switch; after W1's `style.ts` change |
-| W9 | **Error reporting** (D8) | `hooks.client.ts` or `+layout.svelte`, native init, privacy page, maybe a server endpoint | the owner's pick |
+| W9 | **Error reporting** (D8) | Sentry SDK in `hooks.client.ts` or `+layout.svelte` with the scrubber, native init, settings switch, privacy page | none |
 | W10 | **Speed and battery** (D9) | recorder log marks; then whatever the measurement finds | W3 built and on the phone |
 
 **Overlap risks** (where two branches edit the same file):
@@ -548,25 +645,38 @@ audit), then `photos` when it lands. Every workstream branches from main after t
   files; route fields `shape` (W3) and `exposure` (W5) both add to the route data: add both through
   the importer's override files, not by hand, so a re-crawl keeps them.
 
-**Suggested waves**: wave 1 in parallel: W1, W2, W7, W8 (tokens step), W9 (once picked). Wave 2:
+**Suggested waves**: wave 1 in parallel: W1, W2, W7, W8 (tokens step), W9. Wave 2:
 W3 (after W1), W5 (after W2). Wave 3: W4, W6. Then W10 on the owner's phone.
 
 ---
 
-## 7. Questions only the owner can answer
+## 7. The owner's answers (2026-12-22)
 
-1. **Free or premium?** The launch plan lists "finish before sunset at your own pace", "personal
-   time estimates" and "weather along the route" as premium. Turnaround time (D1) and the
-   plain-words conditions (D2) are the same things framed as safety. Recommended: both free, with
-   the hour-by-hour detail staying premium.
-2. **Fire danger**: our own estimate from the forecast (labelled as an estimate), or official
-   warnings only?
-3. **Does Start hike also start recording?** Recommended yes, with "Don't record" on the Start
-   sheet.
-4. **Error reporting**: which option in D8.
-5. **Battery budget**: how much per hour of hiking mode with recording is acceptable (a starting
-   proposal: no more than 8% per hour, screen mostly off).
-6. **Turn-back margin** before sunset: 30 minutes, or more?
+All decided; each is written into its section above.
+
+1. **Two routes joined**: hiking mode can join two routes the hiker chooses (up Skeleton, down
+   Nursery) into one line; the shape comes from the chosen plan (5.A).
+2. **Every walk with a line** gets hiking mode: written routes, followed tracks, multi-day days
+   (their guidance merges in). A hike with no line shows distance done only (5.A).
+3. **"Close to" notices** from our landmarks plus OSM's notable kinds (viewpoints, waterfalls,
+   caves, peaks, water, named junctions), at most one notice per 500 m (5.A).
+4. **Start hike also starts recording**, with a "Don't record" option (5.A).
+5. **Turn back 30 min before sunset** (5.D1).
+6. **Battery budget 8% per hour** (5.D9).
+7. **Turnaround time and conditions are free**, as safety. This changes the launch plan's premium
+   list (5.D1, 5.D2); the hour-by-hour weather along the route and sun-and-shade stay premium.
+8. **Fire danger from official warnings only**, no estimate of our own (5.D2).
+9. **No paid weather plan: MET Norway's Locationforecast 2.0** through our server, credited
+   "Weather data: MET Norway"; Open-Meteo is migrated out (5.D2). **Still for the owner to set**:
+   the project contact address in the server's `MET_USER_AGENT` (never a personal email).
+10. **Hike summaries** stored with the hike and synced; on the phone only when signed out; hide the
+    ends also hides landmark times near the ends (5.D6).
+11. **Data**: Cape Town first, other regions after; cards without facts show plain text (5.C).
+12. **Crash reporting**: Google Play vitals plus Sentry's free tier, personal data scrubbed (5.D8).
+
+**Claude's calls**, for the owner to check: starting away from the trail shows "Head to the start"
+until on the line, and joining partway works; during a "Whole map" peek taps work normally and an
+open card pauses the return; the web gets hiking mode without recording or pocket alerts.
 
 ## 8. Left to the builder
 
