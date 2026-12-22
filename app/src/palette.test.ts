@@ -32,4 +32,10 @@ describe('the palette', () => {
       .flatMap(({ p, text }) => OFF_TOKEN.filter((c) => text.toLowerCase().includes(c)).map((c) => `${p}: ${c}`));
     expect(found).toEqual([]);
   });
+  it('draws the chrome\'s question box on the stone, not a yellow (cream) wash', () => {
+    const css = readFileSync(join(root, 'app.css'), 'utf-8');
+    const ask = css.match(/--ks-ask:([^;]+);/)?.[1] ?? '';
+    expect(ask).not.toBe('');
+    expect(ask).not.toMatch(/--ks-mark|#f2c230/);
+  });
 });

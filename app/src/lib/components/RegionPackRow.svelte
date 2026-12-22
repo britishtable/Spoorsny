@@ -120,6 +120,6 @@
     min-height: 44px; padding: 0 0.2rem; border: 0; background: none; color: var(--ks-link);
     font: inherit; font-size: 0.85rem; text-decoration: underline;
   }
-  .ask { background: var(--ks-ask); color: #1b2420; border-radius: var(--ks-radius-row, 0.5rem); padding: 0.55rem 0.7rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; }
+  .ask { background: var(--ks-ask); border-left: 3px solid var(--ks-mark); color: #1b2420; border-radius: var(--ks-radius-row, 0.5rem); padding: 0.55rem 0.7rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; }
   .ask p { flex: 1 0 100%; font-size: 0.85rem; }
 </style>

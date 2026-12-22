@@ -40,8 +40,9 @@
   --ks-danger-ink: #8c1d18;
   /* Recording: the red dot and the record and stop buttons. White on it is 5.6:1. */
   --ks-record: #c62828;
-  /* A question asked in the chrome ("Use online imagery?"): the waymark, faintly. */
-  --ks-ask: color-mix(in srgb, var(--ks-mark) 16%, var(--ks-surface));
+  /* A question asked in the chrome ("Use online imagery?"): a tonal box on the stone, marked by a
+     waymark-yellow bar at its edge, never a yellow wash (which comes out cream). */
+  --ks-ask: color-mix(in srgb, var(--ks-ink) 6%, var(--ks-surface));
   /* One type scale for the app: a label, small print, body, a heading on a page, a page title. */
   --ks-text-xs: 0.78rem;
   --ks-text-sm: 0.88rem;

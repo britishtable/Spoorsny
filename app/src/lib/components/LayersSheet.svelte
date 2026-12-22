@@ -222,7 +222,7 @@
   }
   .link { align-self: flex-start; border: 0; background: none; padding: 0.3rem 0; min-height: 44px; color: var(--ks-link); font: inherit; font-size: var(--ks-text-xs); text-decoration: underline; }
   .err { color: var(--ks-danger-fill); }
-  .ask { background: var(--ks-ask); border-radius: var(--ks-radius-row); padding: 0.5rem 0.6rem; margin: 0.5rem 0 0.4rem; }
+  .ask { background: var(--ks-ask); border-left: 3px solid var(--ks-mark); border-radius: var(--ks-radius-row); padding: 0.5rem 0.6rem; margin: 0.5rem 0 0.4rem; }
   .ask p { margin: 0 0 0.3rem; font-size: var(--ks-text-xs); }
   .ask .link { margin-left: 0.6rem; }
   .done { margin-top: 0.9rem; }
