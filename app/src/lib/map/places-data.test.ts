@@ -52,7 +52,7 @@ describe.each(places.map((e) => [e.name, e] as const))('%s', (_name, e) => {
   });
 
   it('has a summary of at most about three lines, and rules and facilities as lists', () => {
-    expect(splitSummary(e.about).summary.length).toBeLessThanOrEqual(240);
+    expect(splitSummary(e.about).summary.length).toBeLessThanOrEqual(140);
     if (e.rules !== undefined) expect(Array.isArray(e.rules)).toBe(true);
     if (e.facilities !== undefined) expect(Array.isArray(e.facilities)).toBe(true);
   });

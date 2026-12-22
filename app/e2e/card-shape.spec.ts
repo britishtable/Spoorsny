@@ -126,5 +126,26 @@ test('an Overberg place with prose only: a summary and no chip row', async ({ pa
   await expect(card.locator('ul.chips')).toHaveCount(0);
   await expect(card.locator('details').first()).toBeAttached();
   await expect(card.locator('details[open]')).toHaveCount(0);
-  await expectThreeLines(card.locator('p.summary'), 'Overberg card summary');
+});
+
+// The height check is Cape Town's: its write-ups are the ones written to fit.
+test('every Cape Town place card: a summary of at most three lines', async ({ page }) => {
+  const { places } = JSON.parse(readFileSync(new URL('../../data/places-cape-town.json', import.meta.url), 'utf-8')) as {
+    places: { name: string; kind: string }[];
+  };
+  // What an option in the search says after the place's name.
+  const kinds: Record<string, string> = {
+    garden: 'botanical garden', forest: 'forest', reserve: 'nature reserve', national_park: 'national park', park: 'park'
+  };
+  test.setTimeout(90_000);
+  await openAt(page, 'cape-town', [18.41, -33.95], 11);
+  for (const { name, kind } of places) {
+    // Anchored at the start: a route or a gate can carry a place's name.
+    const option = new RegExp(`^${name.replace(/[()]/g, '\\$&')}.*${kinds[kind]}$`, 'i');
+    await openFromSearch(page, name, option);
+    const card = page.getByRole('dialog', { name });
+    await expectThreeLines(card.locator('p.summary'), name);
+    await card.getByRole('button', { name: /^Back/ }).click();
+    await expect(card).toHaveCount(0);
+  }
 });

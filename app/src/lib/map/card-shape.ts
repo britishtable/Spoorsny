@@ -5,8 +5,8 @@ import { summariseGrade } from '../data/grade';
 import type { PlanStats } from '../data/plan';
 import type { RouteEntry } from '../data/types';
 
-/** About three lines of the panel. */
-const SUMMARY_CHARS = 240;
+/** Three lines of the panel at 390 px wide, about 50 characters a line. */
+const SUMMARY_CHARS = 140;
 
 /** A full stop after one of these does not end a sentence: 'St. James'. */
 const ABBREVIATION = /(?<![\p{L}.])(St|Mt|c|e\.g|i\.e|No)\.$/u;

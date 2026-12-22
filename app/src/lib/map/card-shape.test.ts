@@ -17,10 +17,15 @@ describe('splitSummary', () => {
     expect(splitSummary('Why go? The view! It is far.'))
       .toEqual({ summary: 'Why go? The view!', rest: ['It is far.'] });
   });
-  it('stops at one sentence when the second would pass 240 characters, and never cuts a sentence', () => {
+  it('stops at one sentence when the second would pass 140 characters, and never cuts a sentence', () => {
     const long = `${'Very '.repeat(50)}long.`;
     expect(splitSummary(`Short. ${long}`)).toEqual({ summary: 'Short.', rest: [long] });
     expect(splitSummary(long)).toEqual({ summary: long, rest: [] });
+  });
+  it('takes a second sentence up to 140 characters in all, and no further', () => {
+    const first = `${'a'.repeat(68)}.`;
+    expect(splitSummary(`${first} B${'b'.repeat(68)}.`).rest).toEqual([]);
+    expect(splitSummary(`${first} B${'b'.repeat(69)}.`).summary).toBe(first);
   });
   it('keeps paragraphs apart, the summary from the first only', () => {
     expect(splitSummary('One.\n\nTwo. Three.')).toEqual({ summary: 'One.', rest: ['Two. Three.'] });

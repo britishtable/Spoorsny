@@ -5,6 +5,8 @@ Every outline is the national park polygon (r338191), cut by real lines and minu
 
 Note: OSM already has `natural=wood` polygons named **Newlands Forest (w751347533, 364 ha)** and **Cecilia Forest (w751347532, 96 ha)**. The places pipeline probably skipped them because they are `natural=wood` rather than park or forest landuse. They are used here as evidence. The Newlands one also covers the slopes above the contour path and Kirstenbosch's upper slopes, and spills outside the park.
 
+Write-ups: each `about` opens with a summary of at most 140 characters (three lines on a phone); only Upper Tokai's first sentence was split for it (wording only, no facts changed, `checked` unchanged).
+
 ## Newlands Forest (239 ha, lz 11)
 - East/lower edge: the TMNP boundary, which follows the M3 (Union Avenue) from the Newlands Avenue junction to just below Princess Anne Avenue. **Evidence.**
 - Upper edge: the Contour Path (there is a ~60 m gap in OSM near Newlands Ravine, closed straight). **Evidence.**
