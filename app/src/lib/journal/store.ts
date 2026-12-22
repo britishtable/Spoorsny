@@ -142,6 +142,11 @@ export function isForgotten(h: Hike, nowIso: string, stillOnAt: string | null): 
   return Date.parse(nowIso) - since > FORGOTTEN_AFTER_MS;
 }
 
+/** The route notes the viewer may see: this phone's own, and their account's, never another account's. */
+export const visibleRouteNotes: Readable<Map<string, RouteNotes>> = derived([routeNotes, viewer], ([$n, $v]) =>
+  new Map([...$n].filter(([, n]) => n.owner == null || n.owner === $v))
+);
+
 export const activeHike: Readable<Hike | null> = derived(
   visibleHikes, ($v) => $v.find((h) => h.startedAt !== null && h.finishedAt === null) ?? null
 );
@@ -311,7 +316,8 @@ export async function finishHike(id: string, at?: string): Promise<void> {
 
 export async function setRouteNotes(routeId: string, notes: string, plan?: JournalPlan): Promise<void> {
   const previous = get(routeNotes).get(routeId);
-  const next: RouteNotes = { routeId, notes, updatedAt: now() };
+  // Written while signed in, the notes are the viewer's, and go to their account.
+  const next: RouteNotes = { routeId, notes, updatedAt: now(), owner: get(viewer), pending: true };
   if (plan) next.plan = plan;
   updateMap(routeNotes, (m) => m.set(routeId, next));
   try {
@@ -325,6 +331,12 @@ export async function setRouteNotes(routeId: string, notes: string, plan?: Journ
     throw err;
   }
   notifyLocalWrite();
+}
+
+/** Writes server-sourced (or sync-marked) route notes as given: no listeners. */
+export async function applyServerRouteNotes(n: RouteNotes): Promise<void> {
+  updateMap(routeNotes, (m) => m.set(n.routeId, n));
+  await putRouteNotes(n);
 }
 
 /** Writes a server-sourced hike as given: no updatedAt or pending change, no listeners. */

@@ -8,6 +8,7 @@ import { cleanPlan, cleanReview } from '$lib/journal/convert';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
 import { applyServerTrack, loadTracks, onTrackWrite, trackRecords } from '$lib/tracks/store';
 import { pullTracks, pushTracks } from '$lib/tracks/sync';
+import { pullNotes, pushNotes } from './notes';
 import { Offline, Stop, problemDetail as detailOr, request, stillSignedInAs } from './errors';
 
 type ServerHike = components['schemas']['Hike'];
@@ -161,6 +162,9 @@ async function runOnce(): Promise<void> {
 		stillSignedInAs(me);
 		await pull(client, me);
 		await pullTracks(client, me);
+		// Route notes last: private planning notes, never in the way of the hikes and reports.
+		await pushNotes(client, me);
+		await pullNotes(client, me);
 		if (tracksFailed) {
 			setStatus(me, 'error');
 			return;

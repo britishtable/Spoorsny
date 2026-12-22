@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   import { apiBaseUrl } from '$lib/api/config';
   import {
-    activeHike, hikesForRoute, routeNotes, setRouteNotes, startHike, finishHike,
+    activeHike, hikesForRoute, visibleRouteNotes, setRouteNotes, startHike, finishHike,
     logHike, updateHike, deleteHike, ActiveHikeError, viewer, isLocked, ownTitle,
     setReview, canReview, localDate, ReviewNotAllowedError, InvalidReviewError, LockedHikeError
   } from '../journal/store';
@@ -189,7 +189,7 @@
     }
   }
 
-  let planningNotes = $derived($routeNotes.get(routeId)?.notes ?? '');
+  let planningNotes = $derived($visibleRouteNotes.get(routeId)?.notes ?? '');
   async function saveNotes(e: Event & { currentTarget: HTMLTextAreaElement }): Promise<void> {
     try {
       await setRouteNotes(routeId, e.currentTarget.value, plan);

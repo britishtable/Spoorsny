@@ -221,4 +221,10 @@ export interface RouteNotes {
   notes: string;
   plan?: JournalPlan;
   updatedAt: string;
+  /** The account the notes belong to once synced or written signed in; null or absent: this phone's. */
+  owner?: string | null;
+  /** Written here and not yet on the account. */
+  pending?: boolean;
+  /** The server's reason for refusing them; kept, and not sent again until edited. */
+  syncError?: string;
 }
