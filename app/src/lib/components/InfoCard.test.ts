@@ -59,6 +59,13 @@ describe('InfoCard', () => {
     expect(run).toHaveBeenCalled();
   });
 
+  it('draws Navigate here in the green primary, and leaves the others quiet', async () => {
+    render(InfoCard);
+    showCard({ title: 'Perry Refuge', actions: [{ label: 'Navigate here', tone: 'primary', run: () => {} }, { label: 'Delete', tone: 'danger', run: () => {} }] });
+    expect((await screen.findByRole('button', { name: 'Navigate here' })).classList).toContain('ks-btn-primary');
+    expect(screen.getByRole('button', { name: 'Delete' }).classList).not.toContain('ks-btn-primary');
+  });
+
   it('edits a note and saves it', async () => {
     const save = vi.fn();
     render(InfoCard);
@@ -84,7 +91,7 @@ describe('InfoCard', () => {
       { heading: 'Prices', body: { type: 'table', head: ['Who', 'Price'], rows: [['Adults', 'R110']] } }
     ] });
     const card = await screen.findByRole('dialog');
-    expect([...card.querySelectorAll('.sec p')].map((p) => p.textContent)).toEqual(['Walk in groups.', 'Take water.']);
+    expect([...card.querySelectorAll('details p')].map((p) => p.textContent)).toEqual(['Walk in groups.', 'Take water.']);
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['No bikes', 'No fires']);
     expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Who', 'Price']);
     expect(screen.getAllByRole('cell').map((c) => c.textContent)).toEqual(['Adults', 'R110']);
