@@ -5,7 +5,8 @@
  * layer) or by our own outline's id (data/places.geojson), never both, and may also join other OSM
  * outlines by `alsoOsmIds`.
  */
-import type { Card } from './info-card';
+import { placeChips, splitSummary, textSection } from './card-shape';
+import type { Card, CardSection, SectionBody } from './info-card';
 
 export type PlaceKind = 'national_park' | 'reserve' | 'garden' | 'park' | 'forest';
 
@@ -39,12 +40,22 @@ export interface PlaceEntry {
   kind: PlaceKind;
   managedBy?: string;
   about: string;
-  gettingIn?: string;
-  rules?: string;
-  facilities?: string;
-  safety?: string;
+  /** Prose, or a list; what a chip says is not said again here. */
+  gettingIn?: string | string[];
+  rules?: string | string[];
+  facilities?: string | string[];
+  safety?: string | string[];
   trails?: string[];
   gates?: PlaceGate[];
+  /** The facts said as chips, each short and from `sources`. `chip`: 'R110 adults', 'Free'. */
+  fee?: { chip: string; prices?: { who: string; price: string }[]; note?: string };
+  /** Opening hours by month, 1 to 12, both ends included; [9, 3] wraps the year. */
+  hours?: { months: [number, number]; open: string; close: string }[];
+  dogs?: string;
+  bikes?: string;
+  permit?: string;
+  /** Closures and warnings in the managing body's words, each with its date, YYYY-MM-DD. */
+  alerts?: { text: string; date: string }[];
   /** Route ids that start in or pass through the place. */
   routes?: string[];
   sources: { title: string; url: string }[];
@@ -140,6 +151,54 @@ export function plainTap(query: TapQuery, plain: string[]): { place: PlaceHit } 
 /** Where an entry's source is, said short: 'sanbi.org'. */
 const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 
+/** An alert older than this may no longer hold. */
+const ALERT_DAYS = 180;
+
+const linesOf = (text: string | string[] | undefined) => textSection('', text)?.body;
+
+/** A section of several blocks under one heading; null with none. */
+function section(heading: string, blocks: (SectionBody | undefined)[]): CardSection | null {
+  const [body, ...more] = blocks.filter((b) => b !== undefined);
+  return body ? { heading, body, ...(more.length && { more }) } : null;
+}
+
+/** [9, 3] as 'Sep–Mar'; [5, 5] as 'May'. */
+const monthsText = ([from, to]: [number, number]) =>
+  from === to ? MONTHS[from - 1] : `${MONTHS[from - 1]}–${MONTHS[to - 1]}`;
+
+/** Gates as rows, the hours by season and ticket prices as tables, the prices' note, then the rest. */
+function gettingInSection(e: PlaceEntry): CardSection | null {
+  const prices = e.fee?.prices ?? [];
+  const hours = e.hours ?? [];
+  return section('Getting in', [
+    linesOf(e.gates?.map((g) => g.name)),
+    hours.length ? { type: 'table', rows: hours.map((h) => [monthsText(h.months), `${h.open}–${h.close}`]) } : undefined,
+    prices.length ? { type: 'table', rows: prices.map((p) => [p.who, p.price]) } : undefined,
+    linesOf(e.fee?.note),
+    linesOf(e.gettingIn)
+  ]);
+}
+
+/**
+ * The alerts, newest first, then the safety words. A current alert is the section's first line,
+ * seen under its heading while the section stays shut; an old one is inside and says it may have
+ * changed.
+ */
+function safetySection(e: PlaceEntry, now: Date): CardSection | null {
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const alerts = [...(e.alerts ?? [])]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((a) => {
+      const current = (today - Date.parse(a.date)) / 86_400_000 <= ALERT_DAYS;
+      return { current, text: `${a.text} (from ${dayText(a.date)}${current ? '' : '; may have changed'})` };
+    });
+  const first = alerts[0]?.current ? alerts[0].text : undefined;
+  const others = alerts.slice(first ? 1 : 0).map((a) => a.text);
+  const blocks = [linesOf(others), linesOf(e.safety)];
+  if (!first) return section('Safety', blocks);
+  return { ...(section('Safety', blocks) ?? { heading: 'Safety', body: { type: 'text', paragraphs: [] } }), firstLine: first };
+}
+
 /**
  * A place's card. `titleOf` names a route id; a route it cannot name (not in the list the map has)
  * is left off rather than shown as an id.
@@ -147,21 +206,24 @@ const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 export function placeCard(
   hit: { name: string; kind: PlaceKind; osmId?: string; id?: string },
   entries: PlaceEntry[],
-  titleOf: (routeId: string) => string | undefined = () => undefined
+  titleOf: (routeId: string) => string | undefined = () => undefined,
+  now = new Date()
 ): Card {
   const e = entries.find((x) =>
     hit.osmId ? x.osmId === hit.osmId || (x.alsoOsmIds ?? []).includes(hit.osmId) : hit.id !== undefined && x.id === hit.id
   ) ?? null;
   const kind = placeKindLabel(e?.kind ?? hit.kind);
   if (!e) return { title: hit.name, sub: kind };
-  const sections: { heading: string; text: string }[] = [];
-  const add = (heading: string, text: string | undefined) => { if (text) sections.push({ heading, text }); };
-  add('Getting in', e.gettingIn);
-  add('Gates', e.gates?.length ? e.gates.map((g) => g.name).join(' · ') : undefined);
-  add('Rules', e.rules);
-  add('Facilities', e.facilities);
-  add('Safety', e.safety);
-  add('Trails', e.trails?.length ? e.trails.join(', ') : undefined);
+  const { summary, rest } = splitSummary(e.about);
+  const chips = placeChips(e, now);
+  const sections = [
+    textSection('More', rest.join('\n')),
+    gettingInSection(e),
+    textSection('Rules', e.rules),
+    textSection('Facilities', e.facilities),
+    safetySection(e, now),
+    textSection('Trails', e.trails)
+  ].filter((s) => s !== null);
   const routes = (e.routes ?? []).flatMap((id) => {
     const title = titleOf(id);
     return title ? [{ id, title }] : [];
@@ -169,7 +231,8 @@ export function placeCard(
   return {
     title: e.name,
     sub: e.managedBy ? `${kind} · ${e.managedBy}` : kind,
-    text: e.about,
+    summary,
+    chips: chips.length ? chips : undefined,
     sections: sections.length ? sections : undefined,
     routes: routes.length ? routes : undefined,
     sources: e.sources.map((s) => ({ ...s, host: hostOf(s.url) })),
@@ -179,9 +242,13 @@ export function placeCard(
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** '2026-12-21' as '21 Dec 2026'; anything else as it is written. */
+function dayText(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : iso;
+}
+
 /** '2026-12-21' as 'Checked 21 Dec 2026'. */
 export function checkedText(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return `Checked ${iso}`;
-  return `Checked ${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+  return `Checked ${dayText(iso)}`;
 }

@@ -42,7 +42,7 @@
   // Rounded here, not just left to totalAscentM: the DEM sample is a float,
   // and an unrounded value ("≈ 380.59999999999997 m") both looks broken and
   // breaks the honesty constraint that ascent is never shown to more
-  // precision than a whole metre (see StatsStrip, which rounds at build time
+  // precision than a whole metre (the route's line stats are rounded at build time
   // from the same source).
   let climb = $derived.by(() => {
     const raw = totalAscentM(coords);

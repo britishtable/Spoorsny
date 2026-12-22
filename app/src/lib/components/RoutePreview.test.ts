@@ -112,6 +112,36 @@ describe('RoutePreview', () => {
     expect(screen.queryByRole('heading', { name: 'Route Description' })).toBeNull();
   });
 
+  it("says a closure from the published notices first, as a warning chip", async () => {
+    // The bundled notices.json closes Lion's Head's 360 route (SANParks, from 2026-04-20).
+    const id = 'table-mountain--lions-head--lions-head-360-route';
+    const { container } = render(RoutePreview, { routeId: id });
+    (await requestFor(id)).ok(content(id, "Lion's Head 360"));
+    await waitFor(() => expect(container.querySelector('ul.chips li[data-tone="warn"]')).toBeTruthy());
+    const first = container.querySelector('ul.chips li')!;
+    expect(first.getAttribute('data-tone')).toBe('warn');
+    expect(first.textContent!.replace(/\s+/g, ' ')).toMatch(/^\s*Closed Closure notice of /);
+  });
+
+  it('estimates a time where no source gives one, and says so', async () => {
+    const { container } = render(RoutePreview, { routeId: 'a' });
+    (await requestFor('a')).ok(content('a', 'Blind Gully', { time: null, publishedTime: false, hasLine: true, lineStats: { distanceM: 5000, ascentM: 600 } }));
+    await waitFor(() => expect(container.querySelector('ul.chips')).toBeTruthy());
+    expect(container.querySelector('ul.chips')!.textContent!.replace(/\s+/g, ' ')).toContain('Time ≈ 2 h (estimate)');
+  });
+
+  it('says the figures as chips, the grade with stars rather than asterisks', async () => {
+    const { container } = render(RoutePreview, { routeId: 'a' });
+    (await requestFor('a')).ok(content('a', 'Blind Gully', { hasLine: true, lineStats: { distanceM: 2400, ascentM: 520 } }));
+    await waitFor(() => expect(container.querySelector('ul.chips')).toBeTruthy());
+    const chips = container.querySelector('ul.chips')!.textContent!.replace(/\s+/g, ' ');
+    expect(chips).toContain('Distance 2.4 km');
+    expect(chips).toContain('Climb 700 m');
+    expect(chips).not.toContain('≈');
+    expect(chips).toContain('Grade 3 ★★★');
+    expect(chips).not.toContain('*');
+  });
+
   it('says so when the fetch fails, rather than rendering an empty panel', async () => {
     render(RoutePreview, { routeId: 'a' });
     (await requestFor('a')).fail();

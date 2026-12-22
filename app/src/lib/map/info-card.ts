@@ -1,5 +1,27 @@
 import { writable } from 'svelte/store';
 
+/** A key fact, said short: 'Fee', 'R110 adults'. */
+export interface Chip {
+  label: string;
+  value: string;
+  tone?: 'warn' | 'muted';
+  /** A guide's run of '*' for quality, drawn after the value as stars and read aloud as words. */
+  stars?: string;
+  /** What the value's mark means, said on hover: the '~' of a grade read from prose. */
+  title?: string;
+}
+
+export type SectionBody =
+  | { type: 'text'; paragraphs: string[] }
+  | { type: 'list'; items: string[] }
+  | { type: 'table'; head?: [string, string]; rows: [string, string][] };
+
+/**
+ * Folded under its heading unless `open`; `firstLine` is what an open warning shows first. `more`
+ * follows `body` under the same heading: gates, then prices, then words.
+ */
+export interface CardSection { heading: string; body: SectionBody; more?: SectionBody[]; open?: boolean; firstLine?: string }
+
 /**
  * What a tap on the map opened, shown in the panel beside the map (the phone's bottom sheet) in
  * place of what the panel held, which is there again once the card closes. Never a second panel
@@ -8,10 +30,11 @@ import { writable } from 'svelte/store';
 export interface Card {
   title: string;
   sub?: string;
-  text?: string | null;
-  lines?: { text: string; tone?: 'water' | 'muted' | 'warn' }[];
-  /** Headed paragraphs under the text: a place's Getting in, Rules, Facilities, Safety, Trails. */
-  sections?: { heading: string; text: string }[];
+  /** Two or three lines: what it is and why you'd go. */
+  summary?: string;
+  chips?: Chip[];
+  /** The rest, under headings: a place's Getting in, Rules, Facilities, Safety, Trails. */
+  sections?: CardSection[];
   /** Routes to open from here (a place's), each a link to its page. */
   routes?: { id: string; title: string }[];
   sources?: { title: string; host: string; url: string }[];
@@ -22,7 +45,7 @@ export interface Card {
   profile?: { points: { distanceM: number; elevationM: number }[]; markerM?: number | null };
   /** A note to edit in place (a marked spot's). */
   edit?: { value: string; placeholder: string; save: (v: string) => void };
-  /** Buttons under the text: Navigate here, Follow this day, Delete. */
+  /** Buttons under the words: Navigate here, Follow this day, Delete. */
   actions?: { label: string; run: () => void; tone?: 'primary' | 'danger' }[];
   /** The route this card is a stretch of. While that route is open, the card sits on top of it. */
   routeId?: string;

@@ -298,7 +298,8 @@ test.describe('names on the map', () => {
     await option(page, /^Blinkwater Peak/).click();
     const card = page.getByRole('dialog', { name: /Blinkwater Peak/ });
     await expect(card).toBeVisible({ timeout: 30_000 });
-    await expect(card).toContainText('Peak · 989 m');
+    await expect(card.locator('.sub')).toHaveText('Peak');
+    await expect(card.locator('.chips li', { hasText: 'Height' })).toContainText('989 m');
     await expect(card).toContainText('Nothing published about this place');
     const c = await centre(page);
     expect(Math.max(Math.abs(c.lng - 18.40313), Math.abs(c.lat - -33.96723))).toBeLessThan(0.01);

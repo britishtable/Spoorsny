@@ -1,7 +1,9 @@
 <script lang="ts">
   import { base } from '$app/paths';
   import { humanizeArea } from '$lib/data/areas';
-  import StatsStrip from '$lib/components/StatsStrip.svelte';
+  import CardBody from '$lib/components/CardBody.svelte';
+  import { routeChips, textSection } from '$lib/map/card-shape';
+  import type { CardSection } from '$lib/map/info-card';
   import RouteReviews from '$lib/components/RouteReviews.svelte';
   import RouteReports from '$lib/components/RouteReports.svelte';
   import HikeLog from '$lib/components/HikeLog.svelte';
@@ -21,13 +23,13 @@
   import { loadRouteLines } from '$lib/map/route-lines-data';
   import { isPoint3 } from '$lib/map/profile';
   import { isRole } from '$lib/data/segments';
-  import { resolvePlan, assemble, type PlanChoice, type PlanSegment } from '$lib/data/plan';
+  import { resolvePlan, assemble, planStats, type PlanChoice, type PlanSegment } from '$lib/data/plan';
   import { encodePlan, decodePlan } from '$lib/data/plan-params';
   import { livePosition, startLive, stopLive } from '$lib/position/live';
   import { createTracker } from '$lib/position/tracker';
   import type { RouteStatus } from '$lib/position/route-status';
   import { setPlanSegments } from '$lib/map/selection';
-  import { summariseGrade } from '$lib/data/grade';
+  import { summariseGrade, gradeProse } from '$lib/data/grade';
   import type { PublicReport } from '$lib/reports/types';
   import type { PageData } from './$types';
   let { data }: { data: PageData } = $props();
@@ -42,6 +44,32 @@
   // resolvePlan is the one place that decides what a legal plan is.
   let plan = $derived(resolvePlan(segments, wanted));
   let lineCoords = $derived(assemble(plan.chosen, plan.choice.reversed));
+
+  // The figures, as chips. Distance and climb are the chosen plan's, so they agree with the plan's
+  // own header after a pick. A multi-day hike's are its days' (below), not the whole line's.
+  let chips = $derived(
+    routeChips(r, r.multiDay ? null : plan.choice.main ? planStats(lineCoords) : r.lineStats, { estimate: !plan.choice.main })
+  );
+  // Under the name: the guide's sentence about the grade, where its warnings are, or a grade too
+  // long for a chip.
+  let top = $derived({
+    title: r.title,
+    summary: gradeProse(r.grade) ?? (chips.some((c) => c.label === 'Grade') ? undefined : (r.grade ?? undefined)),
+    chips
+  });
+  // The write-up, folded under its headings. First, the guide's time and height gain in full
+  // where a chip says only part of one, or none of it.
+  let writeUp = $derived.by(() => {
+    const said = routeChips(r).map((c) => c.value);
+    const full = [['Time', r.time], ['Height gain', r.heightGain]]
+      .filter(([, text]) => text && !said.includes(text))
+      .map(([label, text]) => `${label}: ${text}`);
+    const sections = [
+      textSection('Time and height in full', full),
+      ...Object.entries(r.sections).map(([heading, text]) => textSection(heading || 'About', text))
+    ].filter((s): s is CardSection => s !== null);
+    return { title: r.title, sections };
+  });
 
   // Publish the plan's segments to the map's shared selection store, so the
   // main map lights exactly the segments this plan is made of.
@@ -100,13 +128,6 @@
     return () => {
       abandoned = true;
     };
-  });
-
-  // Open by default only where the write-up has a column of its own beside the map.
-  let guideOpen = $state(false);
-  $effect(() => {
-    r.id;
-    guideOpen = typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 64rem)').matches;
   });
 
   // ---- reporting ----
@@ -170,7 +191,7 @@
   {:else if routeClosure($noticeState.file.notices, r.id)}<p class="closure-line" data-testid="route-closure">{routeClosure($noticeState.file.notices, r.id)}</p>{/if}
   <!-- Closures and notices published on the site (notices.json), so they arrive without an app release. -->
   <RouteNotices routeId={r.id} />
-  <StatsStrip route={r} hasPlan={!!plan.choice.main} />
+  <div class="top"><CardBody card={top} short quality /></div>
 
   <!-- The on-trail actions straight under the figures: at a trailhead, Start hike is the reason
        the page is open, and it must not sit below the whole write-up. -->
@@ -185,6 +206,7 @@
         }
       : undefined} />
   </div>
+  <!-- "Before you go" goes here: after the actions, before the map. -->
 
   <!-- Two groups in reading order: what is looked at (map, plan, profile) and what is read.
        On a wide screen they stand side by side; a route with no map keeps the one column. -->
@@ -228,22 +250,12 @@
   <div class="read">
   <ProvenanceNote route={r} />
   {#if r.multiDay}{#key r.id}<MultiDayHike hike={r.multiDay} routeId={r.id} />{/key}{/if}
-  <!-- The guide's write-up, folded on a phone: a tap away, not an essay to scroll past. A wide
-       screen has the room beside the map, so it opens there. -->
   <!-- Unfolded: where the line comes from and how approximate it is must be on screen beside
        Start hike, not behind a tap. -->
   {#if r.trail}<TrailFacts trail={r.trail} source={r.source} />{/if}
-
   {#if noWriteUp(r)}<p class="no-writeup" data-testid="no-writeup">The guide's page for this route has no write-up.</p>{/if}
-  {#if Object.keys(r.sections).length}
-    <details class="guide" bind:open={guideOpen}>
-      <summary>Read the full guide</summary>
-      {#each Object.entries(r.sections) as [heading, body]}
-        {#if heading}<h2>{heading}</h2>{/if}
-        <p>{body}</p>
-      {/each}
-    </details>
-  {/if}
+  <!-- The write-up, folded under its headings: a tap away, not an essay to scroll past. -->
+  <div class="guide"><CardBody card={writeUp} /></div>
 
   {#if r.sharesPath?.length}
     <h2>Shares its path with</h2>
@@ -293,26 +305,15 @@
   .closure-line { margin: 0 0 0.5rem; font-weight: 700; color: var(--ks-error); }
   .page { padding: 0.5rem 1rem 3rem; max-width: 60rem; margin: 0 auto; }
   .crumb { margin: 0.25rem 0 0; font-size: var(--ks-text-md); color: var(--ks-page-muted); }
-  h1 { margin: 0.2rem 0 0.9rem; font-size: var(--ks-text-xl); line-height: 1.15; letter-spacing: -0.01em; }
+  h1 { margin: 0.2rem 0 0; font-size: var(--ks-text-xl); line-height: 1.15; letter-spacing: -0.01em; }
   h2 { margin: 1.75rem 0 0.4rem; font-size: var(--ks-text-lg); line-height: 1.25; }
   /* Prose keeps a reading measure: the page is as wide as its map and profile, but a line of
      text that wide ran to 150 characters. */
-  .read > p, .read > ul, .guide { max-width: 68ch; }
-  .read > p, .guide p { margin: 0.6rem 0; line-height: 1.55; }
+  .read > p, .read > ul, .guide, .top { max-width: 68ch; }
+  .read > p { margin: 0.6rem 0; line-height: 1.55; }
   .act { max-width: 30rem; }
   .act :global(.hikelog) { margin-top: 1rem; }
   .guide { margin: 1.25rem 0 0; }
-  .guide > summary {
-    display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 1.1rem;
-    border-radius: 999px; background: var(--ks-page-tonal); font-weight: 600; list-style: none;
-  }
-  .guide > summary::-webkit-details-marker { display: none; }
-  .guide > summary::after {
-    content: ''; width: 0.5rem; height: 0.5rem; margin-left: 0.75rem; flex: none;
-    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-25%) rotate(45deg);
-  }
-  .guide[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
-  @media (hover: hover) { .guide > summary:hover { background: var(--ks-page-tonal-strong); } }
   .read > ul, .related ul { line-height: 1.6; padding-left: 1.2rem; }
   .related { margin: 1.75rem 0 0; max-width: 68ch; }
   .related summary { min-height: 44px; display: flex; align-items: center; font-size: var(--ks-text-lg); font-weight: 700; }

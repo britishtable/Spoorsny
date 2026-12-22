@@ -848,8 +848,8 @@ test.describe('a tapped pin', () => {
     // The panel's preview answers; no card repeats it over the map.
     const preview = page.getByLabel('Route preview');
     await expect(preview.getByRole('link', { name: 'Open full route' })).toBeVisible();
-    await expect(preview.locator('dl.brief')).toContainText('Grade5');
-    await expect(preview.locator('dl.brief')).not.toContainText('bundu-bashing');
+    await expect(preview.locator('ul.chips')).toContainText('Grade 5');
+    await expect(preview.locator('ul.chips')).not.toContainText('bundu-bashing');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });

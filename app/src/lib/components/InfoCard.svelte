@@ -6,7 +6,7 @@
    */
   import { infoCard, closeCard } from '$lib/map/info-card';
   import { miniProfile } from '$lib/map/mini-profile';
-  import { checkedText } from '$lib/map/places';
+  import CardBody from './CardBody.svelte';
   import { base } from '$app/paths';
 
   let {
@@ -64,32 +64,15 @@
         </svg>
         <p class="range">{mp.bottom.toLocaleString('en-US')}–{mp.top.toLocaleString('en-US')} m</p>
       {/if}
-      {#if c.text}<p class="text">{c.text}</p>{/if}
+      <CardBody card={c} />
       {#if c.edit}
         {@const ed = c.edit}
         <form class="edit" onsubmit={(e) => { e.preventDefault(); ed.save(draft ?? ed.value); }}>
           <textarea aria-label="Note" rows="2" placeholder={ed.placeholder} value={ed.value}
             oninput={(e) => (draft = (e.currentTarget as HTMLTextAreaElement).value)}></textarea>
-          <button type="submit" class="act primary">Save note</button>
+          <button type="submit" class="act ks-btn-primary">Save note</button>
         </form>
       {/if}
-      {#each c.lines ?? [] as l, i (i)}
-        <p class="line {l.tone ?? ''}">{l.text}</p>
-      {/each}
-      {#each c.sections ?? [] as sec (sec.heading)}
-        <section class="sec">
-          <h3 class="ks-group-title">{sec.heading}</h3>
-          <p class="text">{sec.text}</p>
-        </section>
-      {/each}
-      {#if c.sources?.length}
-        <p class="src">From
-          {#each c.sources as s, i (s.url)}
-            <a href={s.url} target="_blank" rel="noopener" title={s.title}>{s.host}</a>{i < c.sources.length - 1 ? ', ' : ''}
-          {/each}
-        </p>
-      {/if}
-      {#if c.checked}<p class="checked">{checkedText(c.checked)}</p>{/if}
       {#if c.link || c.routes?.length || c.actions?.length}
         <div class="acts">
           {#if c.link}<a class="go" href={c.link.href}>{c.link.label} <span aria-hidden="true">→</span></a>{/if}
@@ -97,7 +80,7 @@
             <a class="go" href="{base}/route/{r.id}">{r.title} <span aria-hidden="true">→</span></a>
           {/each}
           {#each c.actions ?? [] as a (a.label)}
-            <button type="button" class="act {a.tone ?? ''}" onclick={a.run}>{a.label}</button>
+            <button type="button" class="act {a.tone === 'primary' ? 'ks-btn-primary' : (a.tone ?? '')}" onclick={a.run}>{a.label}</button>
           {/each}
         </div>
       {/if}
@@ -130,21 +113,10 @@
   @media (max-width: 48rem) {
     :global(aside.sheet) .card:not(.stretch) h2 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
-  .act:not(.primary):hover, .act:not(.primary):active { background: color-mix(in srgb, currentColor 16%, transparent); }
+  .act:not(.ks-btn-primary):hover, .act:not(.ks-btn-primary):active { background: color-mix(in srgb, currentColor 16%, transparent); }
   .body { padding: 0.2rem 0 0.4rem; }
   .prof { display: block; width: 100%; height: 56px; margin-top: 0.4rem; }
   .range { margin: 0.1rem 0 0; font-size: var(--ks-text-xs); color: var(--ks-page-muted); text-align: right; }
-  .text { margin: 0.35rem 0 0; font-size: var(--ks-text-md); line-height: 1.45; }
-  .line { margin: 0.4rem 0 0; font-size: var(--ks-text-sm); line-height: 1.4; }
-  .line.water { color: var(--ks-water); }
-  .line.muted { color: var(--ks-page-muted); }
-  .line.warn { color: var(--ks-caveat); }
-  /* A place's Getting in, Rules, Safety: headed as the pages head a group, tighter for the card. */
-  .sec .ks-group-title { margin: 0.9rem 0 0; padding: 0; font-size: var(--ks-text-sm); }
-  .sec .text { margin-top: 0.15rem; }
-  .checked { margin: 0.2rem 0 0; font-size: var(--ks-text-xs); color: var(--ks-page-muted); }
-  .src { margin: 0.55rem 0 0; font-size: var(--ks-text-xs); color: var(--ks-page-muted); }
-  .src a { color: inherit; }
   .edit { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; align-items: flex-start; }
   .edit textarea {
     width: 100%; box-sizing: border-box; font: inherit; font-size: var(--ks-text-md); padding: 0.5rem 0.6rem;
@@ -153,10 +125,11 @@
   .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
   .act {
     min-height: 44px; padding: 0 0.95rem; border: 0; border-radius: 999px; font: inherit; font-size: var(--ks-text-sm);
-    font-weight: 600; background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; cursor: pointer;
+    font-weight: 600; cursor: pointer;
   }
-  .act.primary { background: var(--ks-accent-fill); color: #fff; }
-  .act.danger { color: var(--ks-error); }
+  /* The primary's green is app.css's .ks-btn-primary, which these quiet colours must not cover. */
+  .act:not(.ks-btn-primary) { background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; }
+  .act.danger:not(.ks-btn-primary) { color: var(--ks-error); }
   .go {
     display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px;
     /* The accent a shade deeper: white on --ks-accent itself is 4:1, under AA for text this size. */

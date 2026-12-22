@@ -2,7 +2,9 @@
   import { base } from '$app/paths';
   import { humanizeArea } from '../data/areas';
   import type { RouteContent } from '../data/types';
-  import StatsStrip from './StatsStrip.svelte';
+  import CardBody from './CardBody.svelte';
+  import { noticeChips, routeChips, splitSummary } from '../map/card-shape';
+  import { noticeState } from '../data/notices';
   import ProvenanceNote from './ProvenanceNote.svelte';
   import MentionedPaths from './MentionedPaths.svelte';
   import { routeSummary } from '../data/summary';
@@ -22,7 +24,15 @@
     | { status: 'failed' };
 
   let view = $state<View>({ status: 'loading' });
-  const summary = (r: RouteContent) => routeSummary(r.sections);
+  // What the route is, in a few lines, and its figures. The whole write-up is the route page's:
+  // printed here it buried the way on to that page under several screens of text.
+  // A multi-day hike's figures are its days' (MultiDayHike), so its line's are not said.
+  // A closure published on the site (notices.json) comes first, as a warning.
+  const card = (r: RouteContent) => ({
+    title: r.title,
+    summary: splitSummary(routeSummary(r.sections) ?? '').summary,
+    chips: [...noticeChips($noticeState.file.notices, r.id), ...routeChips(r, r.multiDay ? null : r.lineStats)]
+  });
 
   $effect(() => {
     const id = routeId;
@@ -76,22 +86,16 @@
     {@const r = view.route}
     <div class="body" data-testid="preview-body">
       <p class="crumb">{r.area.map(humanizeArea).join(' / ')}</p>
-      <StatsStrip route={r} compact />
-      <!-- Wrapped for separation: StatsStrip's values and the note both carry
-           zero margin, so unwrapped the note butts straight onto the last
-           figure and reads as part of that field rather than as a statement
-           about the position. Found by looking at it, not by a test. -->
+      <CardBody card={card(r)} short />
+      <!-- Wrapped for separation, so the note reads as a statement about the position and not as
+           part of the last figure. -->
       <div class="provenance"><ProvenanceNote route={r} /></div>
 
       {#if r.multiDay}
         <MultiDayHike hike={r.multiDay} routeId={r.id} chosen={$openHike?.routeId === r.id ? $openHike.day : null} onday={chooseDay} {onplace} />
       {/if}
       <MentionedPaths names={r.mentionedPaths} />
-      <!-- What the route is, in a few lines. The whole write-up is the route page's: printed
-           here it buried the way on to that page under several screens of text. -->
-      {#if summary(r)}
-        <p class="prose">{summary(r)}</p>
-      {:else if r.trail}
+      {#if !routeSummary(r.sections) && r.trail}
         <!-- A trail from the path network has no write-up: its facts are all there is to say. -->
         <TrailFacts trail={r.trail} source={r.source} />
       {/if}
@@ -124,10 +128,8 @@
     :global(aside.sheet) header button { position: absolute; top: 8px; right: 0.75rem; z-index: 1; width: 44px; height: 44px; }
   }
   .body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 0 var(--ks-inset, 0.5rem) 0.75rem; }
-  .crumb { margin: 0 0 0.75rem; font-size: var(--ks-text-sm); opacity: 0.7; }
+  .crumb { margin: 0; font-size: var(--ks-text-sm); opacity: 0.7; }
   .provenance { margin: 0.75rem 0; }
-  /* Four lines of it: enough to know the route, short enough to leave the map in view. */
-  .prose { margin: 0.75rem 0 0; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .muted { padding: 0 0.5rem; color: var(--ks-page-muted); }
   .failed { padding: 0 0.5rem; color: var(--ks-error); }
   .on { flex: none; padding: 0.6rem var(--ks-inset, 0.5rem) 0.75rem; border-top: 1px solid var(--ks-page-line); }

@@ -195,10 +195,10 @@ test('a plain path beside a place\'s outline answers before the place', async ({
   const card = page.getByRole('dialog');
   await expect(card).toBeVisible();
   // The path's card (featureInfo): it says what kind of path it is, in its title when the path has
-  // no name, else in its first line. A place's card has a kind line (sub) instead, and a path's has none.
+  // no name, else in its summary. A place's card has a kind line (sub) instead, and a path's has none.
   await expect(card).not.toHaveAttribute('aria-label', at!.name);
   await expect(card.locator('.sub')).toHaveCount(0);
-  const kindLine = await card.evaluate((el) => [el.querySelector('h2')?.textContent ?? '', el.querySelector('p.line')?.textContent ?? ''].map((t) => t.trim()));
+  const kindLine = await card.evaluate((el) => [el.querySelector('h2')?.textContent ?? '', el.querySelector('p.summary')?.textContent ?? ''].map((t) => t.trim()));
   expect(kindLine.some((t) => /^(Footpath|Path|Steps|Bridleway|Track|Bike trail|Shared path)( \(.+\))?$/.test(t)), kindLine.join(' | ')).toBe(true);
 });
 
@@ -335,7 +335,7 @@ test.describe('the real Cape Town cards', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   // The option says the place's kind: a route can share a place's name (Cape of Good Hope).
   for (const [query, name, kind, file, text, checked] of [
-    ['kirsten', 'Kirstenbosch National Botanical Garden', 'botanical garden', 'card-kirstenbosch', 'Skeleton Gorge', '21 Dec 2026'],
+    ['kirsten', 'Kirstenbosch National Botanical Garden', 'botanical garden', 'card-kirstenbosch', 'Skeleton Gorge', '22 Dec 2026'],
     ['upper tokai', 'Upper Tokai', 'forest', 'card-upper-tokai', "Elephant's Eye Trail", '22 Dec 2026'],
     ['good hope', 'Cape of Good Hope', 'nature reserve', 'card-cape-of-good-hope', 'Shipwreck Trail', '22 Dec 2026']
   ] as const) {

@@ -180,7 +180,9 @@ describe('landmarkFor, by kind', () => {
 describe('landmarkPopup', () => {
   it('names an unnamed new kind by what it is', () => {
     expect(landmarkPopup(null, { kind: 'trailhead' })).toMatchObject({ title: 'Trailhead', sub: 'Trailhead' });
-    expect(landmarkPopup(null, { kind: 'beacon', ele: '1085' }).sub).toBe('Trig beacon · 1,085 m');
+    const beacon = landmarkPopup(null, { kind: 'beacon', ele: '1085' });
+    expect(beacon.sub).toBe('Trig beacon');
+    expect(beacon.chips).toEqual([{ label: 'Height', value: '1,085 m' }]);
     expect(landmarkPopup(null, { kind: 'shelter' }).title).toBe('Shelter');
   });
   it('says which kind of history a site is', () => {
@@ -196,13 +198,35 @@ describe('landmarkPopup', () => {
   it('shows the description and where it comes from', () => {
     const l: Landmark = { name: 'Perry Refuge', kind: 'hut', lon: 0, lat: 0, text: 'A small emergency shelter.', sources: [{ title: 'Perry Refuge - MCSA', url: 'https://www.mcsacapetown.co.za/perry-refuge/' }] };
     expect(landmarkPopup(l, { name: 'Perry Refuge', ele: null })).toEqual({
-      title: 'Perry Refuge', sub: 'Hut', text: 'A small emergency shelter.',
+      title: 'Perry Refuge', sub: 'Hut', summary: 'A small emergency shelter.', chips: [], sections: [],
       sources: [{ title: 'Perry Refuge - MCSA', host: 'mcsacapetown.co.za', url: 'https://www.mcsacapetown.co.za/perry-refuge/' }]
     });
   });
   it('says so when nothing published was found, and still gives the height', () => {
     expect(landmarkPopup(null, { name: 'Conical Peak', ele: '2045', kind: 'peak' })).toEqual({
-      title: 'Conical Peak', sub: 'Peak · 2,045 m', text: null, sources: []
+      title: 'Conical Peak', sub: 'Peak', summary: null, chips: [{ label: 'Height', value: '2,045 m' }], sections: [], sources: []
     });
+  });
+
+  const written = (text: string): Landmark => ({ name: 'K', kind: 'peak', lon: 0, lat: 0, text, sources: [] });
+  it('gives a long write-up a short summary and folds the rest', () => {
+    const rest = 'The third sentence says more about the old mine and the people who worked it. '.repeat(4).trim();
+    const pop = landmarkPopup(written(`A peak above the city. It is popular at full moon. ${rest}`), {});
+    expect(pop.summary).toBe('A peak above the city. It is popular at full moon.');
+    expect(pop.summary!.length).toBeLessThanOrEqual(240);
+    expect(pop.sections).toEqual([{ heading: 'More', body: { type: 'text', paragraphs: [rest] } }]);
+  });
+  it('never folds a warning out of sight: the first is said under the heading, the rest inside', () => {
+    const pop = landmarkPopup(written('A peak. It is high. Views are wide. There have been muggings on the contour path: go in a group. The site has been closed to visitors since 2021.'), {});
+    expect(pop.sections[0].firstLine).toBe('There have been muggings on the contour path: go in a group.');
+    expect(pop.sections[0].body).toEqual({ type: 'text', paragraphs: ['Views are wide. There have been muggings on the contour path: go in a group. The site has been closed to visitors since 2021.'] });
+  });
+  it('does not cut a warning at an abbreviation', () => {
+    const pop = landmarkPopup(written('A peak. It is high. There have been muggings near St. James Peak.'), {});
+    expect(pop.sections[0].firstLine).toBe('There have been muggings near St. James Peak.');
+  });
+  it('does not take an old closing for a warning', () => {
+    const pop = landmarkPopup(written('A zoo. It was free. It closed sometime between 1975 and 1985.'), {});
+    expect(pop.sections[0].firstLine).toBeUndefined();
   });
 });

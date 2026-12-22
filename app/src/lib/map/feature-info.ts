@@ -1,6 +1,7 @@
 /**
  * What a tapped path, river or cliff is, in plain words from its OpenStreetMap tags.
  */
+import type { Chip } from './info-card';
 import { bikeState } from './style';
 
 const HIGHWAY: Record<string, string> = {
@@ -19,31 +20,45 @@ const VISIBILITY: Record<string, string> = {
   bad: 'bad: often hard to see', horrible: 'horrible: mostly not visible', no: 'none: no visible path'
 };
 
-export function featureInfo(sourceLayer: string, p: Record<string, unknown>): { title: string; lines: string[] } {
-  const lines: string[] = [];
+/** A chip in the warn tone for a way that is closed to the walker or needs someone's leave. */
+const restricted = (label: string, value: string): Chip => ({ label, value, ...(/^(no|private)$/.test(value) && { tone: 'warn' as const }) });
+
+/** What the bike tags say, for a walker; undefined for a way with none. */
+function bikesOn(p: Record<string, unknown>): string | undefined {
+  const state = bikeState(p);
+  if (state === 'bike') return 'Bikes only';
+  if (state === 'shared') return 'Shared with walkers';
+  if (p.bicycle === 'no') return 'No bikes';
+  return p.bicycle === 'yes' || p.bicycle === 'designated' ? 'Allowed' : undefined;
+}
+
+export function featureInfo(sourceLayer: string, p: Record<string, unknown>): { title: string; summary?: string; chips: Chip[] } {
+  const chips: Chip[] = [];
   let kind = 'Feature';
+  let title = kind;
+  let summary = kind;
   if (sourceLayer === 'paths') {
     // Who it is for, as the map draws it (bikeState): a track walkers share with bikes stays a track.
-    const bikes = bikeState(p);
+    const state = bikeState(p);
     kind =
-      bikes === 'bike' ? 'Bike trail'
-      : bikes === 'shared' && p.highway !== 'track' ? 'Shared path (walkers and bikes)'
+      state === 'bike' ? 'Bike trail'
+      : state === 'shared' && p.highway !== 'track' ? 'Shared path (walkers and bikes)'
       : HIGHWAY[String(p.highway)] ?? 'Path';
-    lines.push(kind);
-    if (bikes === 'shared' && p.highway === 'track') lines.push('Shared with bikes');
-    if (p.sac_scale) lines.push(`Difficulty: ${SAC[String(p.sac_scale)] ?? String(p.sac_scale).replace(/_/g, ' ')}`);
-    if (p.trail_visibility) lines.push(`Trail visibility: ${VISIBILITY[String(p.trail_visibility)] ?? p.trail_visibility}`);
-    if (p.access && p.access !== 'yes') lines.push(`Access: ${p.access}`);
-    if (p.foot && p.foot !== 'yes' && p.foot !== 'designated') lines.push(`On foot: ${p.foot}`);
-    if (kind === 'Track (jeep or farm track)') kind = 'Track';
+    summary = kind;
+    title = kind === 'Track (jeep or farm track)' ? 'Track' : kind;
+    const bikes = bikesOn(p);
+    if (bikes) chips.push({ label: 'Bikes', value: bikes });
+    if (p.sac_scale) chips.push({ label: 'Difficulty', value: SAC[String(p.sac_scale)] ?? String(p.sac_scale).replace(/_/g, ' ') });
+    if (p.trail_visibility) chips.push({ label: 'Visibility', value: VISIBILITY[String(p.trail_visibility)] ?? String(p.trail_visibility) });
+    if (p.access && p.access !== 'yes') chips.push(restricted('Access', String(p.access)));
+    if (p.foot && p.foot !== 'yes' && p.foot !== 'designated') chips.push(restricted('On foot', String(p.foot)));
   } else if (sourceLayer === 'waterways') {
-    kind = p.waterway === 'river' ? 'River' : 'Stream';
-    lines.push(kind);
-    if (p.intermittent === 'yes') lines.push('Seasonal: may be dry');
+    title = summary = p.waterway === 'river' ? 'River' : 'Stream';
+    if (p.intermittent === 'yes') chips.push({ label: 'Water', value: 'Seasonal: may be dry' });
   } else if (sourceLayer === 'cliffs') {
-    kind = 'Cliff';
-    lines.push('Cliff: the teeth point downhill');
+    title = 'Cliff';
+    summary = 'Cliff: the teeth point downhill';
   }
-  const title = p.name ? String(p.name) : kind;
-  return { title, lines: lines[0] === title ? lines.slice(1) : lines };
+  if (p.name) title = String(p.name);
+  return { title, ...(summary !== title && { summary }), chips };
 }

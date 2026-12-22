@@ -5,6 +5,8 @@ Every outline is the national park polygon (r338191), cut by real lines and minu
 
 Note: OSM already has `natural=wood` polygons named **Newlands Forest (w751347533, 364 ha)** and **Cecilia Forest (w751347532, 96 ha)**. The places pipeline probably skipped them because they are `natural=wood` rather than park or forest landuse. They are used here as evidence. The Newlands one also covers the slopes above the contour path and Kirstenbosch's upper slopes, and spills outside the park.
 
+Write-ups: each `about` opens with a summary of at most 140 characters (three lines on a phone); its two sentences say what the place is and why you'd go, and the openings were reworded for that (wording only, no facts added, `checked` unchanged).
+
 ## Newlands Forest (239 ha, lz 11)
 - East/lower edge: the TMNP boundary, which follows the M3 (Union Avenue) from the Newlands Avenue junction to just below Princess Anne Avenue. **Evidence.**
 - Upper edge: the Contour Path (there is a ~60 m gap in OSM near Newlands Ravine, closed straight). **Evidence.**
@@ -37,3 +39,37 @@ Note: OSM already has `natural=wood` polygons named **Newlands Forest (w75134753
 - North edge: OSM's "Cape of Good Hope Boundary Fence" (w268735707 + w332603610 + w148310782). It runs from the west coast near Scarborough, along the M65 (Plateau Road) to the paid entrance gate, then down to the coast at Smitswinkel Bay. Each end is extended straight to the coast. **Evidence.**
 - Coast: the TMNP boundary. **Evidence.**
 - Simplified at 20 m (311 vertices); small coves are smoothed.
+
+# Cape Town place entries: facts as fields (2026-12-22)
+
+Fees, gates, hours, dogs, bikes and permits moved out of the prose into `fee`, `gates`, `hours`, `dogs`, `bikes` and `permit`; rules, facilities and safety became lists; dated closures became `alerts` in SANParks' words. Nothing was added that was not in a source.
+
+## Pages re-read
+- **Kirstenbosch, Cecilia Forest, Newlands Forest**: every source re-read in full on 2026-12-22; `checked` moved to 2026-12-22.
+- **Upper Tokai, Lower Tokai, Table Mountain National Park, Silvermine West, Silvermine East, Cape of Good Hope**: every sanparks.org page answered 403 to the fetcher on 2026-12-22. Without the managing body's pages these entries were only restructured from their own prose (written from those sources on 2026-12-21), and `checked` stays 2026-12-21.
+
+## Left out, and why
+- **Kirstenbosch**: the walkway's nickname 'Boomslang' is on none of the SANBI pages as they read now; dropped. "About 13 km from the city centre" is on no page re-read; dropped. (The Tea Room and Moyo restaurant stay: SANBI's Garden rules page says 'Picnic hampers and/or takeaways are available from the Kirstenbosch Tea Room and Moyo restaurant.')
+- **Cecilia Forest**: the fee chip says "Free (2022, may have changed)": the only source for it is Cape Town Magazine's January 2022 "Cost: Free". SA-Venues' detail about a fork "dropping back down to the left" was not on the page as re-read; only its "watch out for the forks" is kept.
+- **Newlands Forest**: "take all litter out" is on no page re-read; dropped. Paradise is "a group of buildings constructed by the Dutch East India Company as a garrison" (VoiceMap), not a woodcutter's post; corrected. "Busy with mountain bikers" became the dirt tracks VoiceMap says are shared with them. The car-park layout (small one straight ahead, larger past stone posts) was not on the page as re-read; kept as "two dirt car parks".
+- **Silvermine West and East, Cape of Good Hope**: their gate hours are from undated pages (Cape Town Magazine; Cape Point Partners), so they stay in the prose with "may have changed" and are not an Hours chip, which cannot carry that caveat.
+- **Cape of Good Hope**: no Dogs or Bikes chip. The only dog and cycling words are a 2019 SANParks notice (may have changed), and no page read says where dogs may go here. Cape Town Magazine's undated "My Activity Permit" (a Newlands source) says dogs are "not allowed at all" in the Cape Point section; it is not one of this entry's sources and was not used.
+- **Kirstenbosch's Skeleton Gorge false turn** (2023) is from Wilderness Search and Rescue, not SANBI, so it stays a safety line, not an alert.
+
+## Gates
+No gate was added: none of the entries' sources name a gate that is not already mapped. Silvermine Gate 2 still has no SANParks page naming it (see its note).
+
+## New wording checked against its source (2026-12-22, final review)
+Each fact the rewrite put into new words was re-read on its entry's own source; each is kept, with the line it rests on.
+- **Cecilia Forest**, Cecilia Ravine "easy to get lost in": Mountain Meanders wiki, Cecilia Ravine: "It has become very overgrown and it is easy to lose the track (it's NOT a path) and get bushed up."
+- **Cecilia Forest**, the waterfall "about 4.3 km and 2 hours return from the car park" (restored): Cape Town Magazine, Cecilia Waterfall hike: "This hike is about 4.3 kilometres", "takes about 2 hours to complete", and "The route starts at the Cecilia Plantation car park along Rhodes Drive".
+- **Newlands Forest**, the security guard: Cape Town Magazine, Contour Path: "Take the Newlands Forest turn off from the M3, there's a parking area with a security guard." (VoiceMap also has "a security guard hut at one end" of the pedestrian subway.) Now said as Cape Town Magazine's, at the parking, not at each car park.
+- **Newlands Forest**, "Crime on the mountain is always a possibility": VoiceMap, Newlands Forest southern loop, word for word: "Crime on the mountain is always a possibility." and "do not hike alone".
+- **Newlands Forest**, Wilderness Search and Rescue 021 937 0300: VoiceMap: "Make sure to program the number of Wilderness Search and Rescue into your phone: (021) 937-0300."
+- **Newlands Forest**, dogs and bikes (2026-12-22, owner's ruling): the Level 1 dog and Level 3 bike permits, and the dog leash rule, were only on Cape Town Magazine's undated "My Activity Permit" page. As with Silvermine, no chip and no prose until a SANParks page says them; that page is dropped from the sources. VoiceMap's tracks shared with mountain bikers stays a rule line.
+- **Kirstenbosch**, trail lengths: SANBI's own trail pages: Braille "0.45 km long", Boekenhout "0.65 km long", Stinkwood "1.5 km long", Yellowwood "3 km long", Silvertree "7.75 km long".
+- **Kirstenbosch**, wheelchair bays: SANBI, Visitor information: "Parking bays for wheelchair users and stop-and-drop zones are provided at Gates 1 and 2." and "There is a stop-and-drop zone at Gate 3".
+- **Kirstenbosch**, "Cloud can cover the top without warning" (restored): SANBI, Safety on the mountain: "clouds can descend on the top of Table Mountain blanketing it in mist with no warning."
+
+## Chips taken back to prose
+- **Silvermine West** Dogs chip and **Silvermine East** Bikes chip: their only source is an undated Cape Town Magazine page, and a chip cannot say "may have changed". The facts stay in Rules, attributed, with "may have changed".

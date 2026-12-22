@@ -94,7 +94,11 @@ test("tapping King's Blockhouse shows its sourced description", { tag: '@core' }
     return { x: r.left + p.x, y: r.top + p.y };
   });
   await page.mouse.click(at.x, at.y);
-  await expect(page.getByText('signal station between Table Bay and False Bay')).toBeVisible({ timeout: 10_000 });
+  // The card's shape: the first sentences show, the rest is a tap away under its heading.
+  const card = page.getByRole('dialog', { name: "King's Blockhouse" });
+  await expect(card.locator('p.summary')).toBeVisible({ timeout: 10_000 });
+  await card.getByRole('heading', { name: 'More' }).click();
+  await expect(card.getByText('signal station between Table Bay and False Bay')).toBeVisible();
   await expect(page.getByText('sahistory.org.za').first()).toBeVisible();
 });
 

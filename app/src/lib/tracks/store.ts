@@ -403,12 +403,20 @@ function duration(ms: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 }
 
+/** A track's figures, each said short: climb and time only where the file has them. */
+export function trackFacts(t: SavedTrack): { source: string; distance: string; climb: string | null; time: string | null } {
+  return {
+    source: t.source === 'imported' ? 'Imported' : 'Recorded',
+    distance: formatDistance(t.distanceM),
+    climb: t.ascentM === null ? null : `${t.ascentM.toLocaleString('en-US')} m up`,
+    time: t.startedAt !== null && t.endedAt !== null && t.endedAt > t.startedAt ? duration(t.endedAt - t.startedAt) : null
+  };
+}
+
 /** "Imported · 14.2 km · 1,120 m up · 5 h 10": what a track is, in one line. */
 export function trackLine(t: SavedTrack): string {
-  const parts = [t.source === 'imported' ? 'Imported' : 'Recorded', formatDistance(t.distanceM)];
-  if (t.ascentM !== null) parts.push(`${t.ascentM.toLocaleString('en-US')} m up`);
-  if (t.startedAt !== null && t.endedAt !== null && t.endedAt > t.startedAt) parts.push(duration(t.endedAt - t.startedAt));
-  return parts.join(' · ');
+  const f = trackFacts(t);
+  return [f.source, f.distance, f.climb, f.time].filter(Boolean).join(' · ');
 }
 
 /** Closes the database and forgets what was read, as an app restart would. */

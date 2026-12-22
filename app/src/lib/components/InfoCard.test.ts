@@ -12,18 +12,18 @@ describe('InfoCard', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('shows a title, a sub-line, text, extra lines, sources and a link', async () => {
+  it('shows a title, a sub-line, a summary, chips, sources and a link', async () => {
     render(InfoCard);
     showCard({
-      title: 'Perry Refuge', sub: 'Hut', text: 'A small shelter.',
-      lines: [{ text: 'Water: perennial', tone: 'water' }],
+      title: 'Perry Refuge', sub: 'Hut', summary: 'A small shelter.',
+      chips: [{ label: 'Water', value: 'perennial' }],
       sources: [{ title: 'Perry Refuge - MCSA', host: 'mcsacapetown.co.za', url: 'https://www.mcsacapetown.co.za/perry-refuge/' }],
       link: { href: '/route/x', label: 'Open route' }
     });
     await Promise.resolve();
     const card = await screen.findByRole('dialog', { name: 'Perry Refuge' });
     expect(card.textContent).toContain('A small shelter.');
-    expect(card.textContent).toContain('Water: perennial');
+    expect(card.textContent).toContain('Water perennial');
     expect(screen.getByRole('link', { name: 'mcsacapetown.co.za' }).getAttribute('href')).toBe('https://www.mcsacapetown.co.za/perry-refuge/');
     expect(screen.getByRole('link', { name: 'Open route' })).toBeTruthy();
   });
@@ -59,6 +59,13 @@ describe('InfoCard', () => {
     expect(run).toHaveBeenCalled();
   });
 
+  it('draws Navigate here in the green primary, and leaves the others quiet', async () => {
+    render(InfoCard);
+    showCard({ title: 'Perry Refuge', actions: [{ label: 'Navigate here', tone: 'primary', run: () => {} }, { label: 'Delete', tone: 'danger', run: () => {} }] });
+    expect((await screen.findByRole('button', { name: 'Navigate here' })).classList).toContain('ks-btn-primary');
+    expect(screen.getByRole('button', { name: 'Delete' }).classList).not.toContain('ks-btn-primary');
+  });
+
   it('edits a note and saves it', async () => {
     const save = vi.fn();
     render(InfoCard);
@@ -74,5 +81,19 @@ describe('InfoCard', () => {
     showCard({ title: 'Day 2', profile: { points: [{ distanceM: 0, elevationM: 1300 }, { distanceM: 6000, elevationM: 1600 }] } });
     const fig = await screen.findByRole('img', { name: /Height profile: 1,300 to 1,600 m/ });
     expect(fig.querySelector('path')).toBeTruthy();
+  });
+
+  it('draws each section body: paragraphs, a list, a table', async () => {
+    render(InfoCard);
+    showCard({ title: 'Kirstenbosch', sections: [
+      { heading: 'Safety', body: { type: 'text', paragraphs: ['Walk in groups.', 'Take water.'] } },
+      { heading: 'Rules', body: { type: 'list', items: ['No bikes', 'No fires'] } },
+      { heading: 'Prices', body: { type: 'table', head: ['Who', 'Price'], rows: [['Adults', 'R110']] } }
+    ] });
+    const card = await screen.findByRole('dialog');
+    expect([...card.querySelectorAll('details p')].map((p) => p.textContent)).toEqual(['Walk in groups.', 'Take water.']);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['No bikes', 'No fires']);
+    expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Who', 'Price']);
+    expect(screen.getAllByRole('cell').map((c) => c.textContent)).toEqual(['Adults', 'R110']);
   });
 });

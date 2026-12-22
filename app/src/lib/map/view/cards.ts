@@ -1,21 +1,31 @@
 import { tick } from 'svelte';
+import { get } from 'svelte/store';
+import { noticeState } from '$lib/data/notices';
+import { noticeChips } from '$lib/map/card-shape';
 import type { MapGeoJSONFeature } from 'maplibre-gl';
 import { base } from '$app/paths';
 import { climb, dayDistance } from '$lib/data/multi-day';
 import { lineEnd, lineStart } from '$lib/map/guidance';
-import { closeCard, showCard, type Card } from '$lib/map/info-card';
-import { landmarkFor, landmarkPopup } from '$lib/map/landmarks';
+import { closeCard, showCard, type Card, type Chip } from '$lib/map/info-card';
+import { landmarkFor, landmarkPopup, type LandmarkPopup } from '$lib/map/landmarks';
 import { placeCard, type PlaceEntry, type PlaceHit } from '$lib/map/places';
 import { alsoOn, legNear, networkSummary, tripSummary } from '$lib/map/network';
 import { profilePoints, type Point3 } from '$lib/map/profile';
 import { deleteWaypoint, noteWaypoint, type Waypoint } from '$lib/track/recorder';
-import { profileCoords, setTrackVisible, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
+import { profileCoords, setTrackVisible, trackFacts, type SavedTrack } from '$lib/tracks/store';
 import type { guideOn } from './guide.svelte';
 import type { hikesOn } from './hikes.svelte';
 import type { MapHost } from './host';
 import type { regionDataOn } from './region-data.svelte';
 
 export type Leg = { properties: Record<string, unknown> | null; geometry: { type: string; coordinates: number[][] } };
+
+/** The summary of a place with no write-up: said, so an empty card is not read as a fault. */
+const NOTHING_PUBLISHED = 'Nothing published about this place was found when the map was made.';
+
+/** A key fact as a chip; nothing for a fact there is not. */
+const fact = (label: string, value: string | null | undefined, tone?: Chip['tone']): Chip[] =>
+  value ? [{ label, value, ...(tone && { tone }) }] : [];
 
 type Parts = {
   data: ReturnType<typeof regionDataOn>;
@@ -55,21 +65,27 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
     const f = legNear(legs, routeId, at);
     if (!f) return;
     const s = networkSummary(f as never);
-    const lines: NonNullable<Card['lines']> = [];
-    if (s.difficulty) lines.push({ text: s.difficulty });
-    lines.push({ text: s.basis, tone: 'muted' });
-    if (s.note) lines.push({ text: s.note });
     // Named routes often share a path: say which others this stretch is part of.
     const here = under.map((id) => legNear(legs, id, at)).map((x) => String(x?.properties?.name ?? ''));
     const others = alsoOn(here.filter(Boolean), s.title);
-    if (others.length) lines.push({ text: `Also part of: ${others.join(', ')}` });
     const geom = f.geometry;
     const [a, b] = [lineStart(geom), lineEnd(geom)];
     const props = (f.properties ?? {}) as Record<string, string>;
     const coords = geom.type === 'LineString' ? (geom.coordinates as Point3[]) : [];
     void open({
       routeId,
-      title: s.title, sub: s.climb ? `${s.distance} · ${s.climb}` : s.distance, lines, at,
+      title: s.title, at,
+      // A note may be a warning: it is the summary, in sight, never folded.
+      summary: s.note ?? undefined,
+      chips: [
+        // A closure published on the site (notices.json) comes first, as a warning.
+        ...noticeChips(get(noticeState).file.notices, routeId),
+        ...fact('Distance', s.distance),
+        ...fact('Climb', s.climb),
+        ...fact('Difficulty', s.difficulty),
+        ...fact('Also part of', others.join(', ')),
+        ...fact('Line', s.basis, 'muted')
+      ],
       profile: coords.length > 1 && coords.every((c) => c.length > 2) ? { points: profilePoints(coords) } : undefined,
       sources: s.links.length ? s.links : undefined,
       actions: [
@@ -79,28 +95,34 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
     });
   }
 
-  /** The card's line for a place with no write-up: said, so an empty card is not read as a fault. */
-  const NOTHING_PUBLISHED = { text: 'Nothing published about this place was found when the map was made.', tone: 'muted' } as const;
+  /** A landmark's card: its write-up in the shape, and Navigate here. */
+  function landmarkCard(pop: LandmarkPopup, [lon, lat]: [number, number], sub = pop.sub): Card {
+    return {
+      title: pop.title, sub,
+      summary: pop.summary ?? NOTHING_PUBLISHED,
+      chips: pop.chips.length ? pop.chips : undefined,
+      sections: pop.sections.length ? pop.sections : undefined,
+      sources: pop.sources, at: [lon, lat],
+      actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, lon, lat) }]
+    };
+  }
 
   function showLandmark(f: MapGeoJSONFeature): void {
     const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
     const props = f.properties ?? {};
     const kind = props.kind ?? (f.layer.id.startsWith('peaks') ? 'peak' : null);
     const entry = data.landmarks.id === host.region.id ? landmarkFor(data.landmarks.list, { name: props.name, lon, lat, kind }) : null;
-    const pop = landmarkPopup(entry, { name: props.name, ele: props.ele, kind, subtype: props.subtype });
-    void open({
-      title: pop.title, sub: pop.sub, text: pop.text,
-      lines: pop.text ? [] : [NOTHING_PUBLISHED],
-      sources: pop.sources, at: [lon, lat],
-      actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, lon, lat) }]
-    });
+    void open(landmarkCard(landmarkPopup(entry, { name: props.name, ele: props.ele, kind, subtype: props.subtype }), [lon, lat]));
   }
 
   /** A saved track's card: what it is, its height profile, and what can be done with it. */
   function openTrackCard(t: SavedTrack, at?: [number, number]): void {
     const coords = profileCoords(t);
+    const figures = trackFacts(t);
+    const date = t.startedAt === null ? null : new Date(t.startedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     void open({
-      title: t.name, sub: savedTrackLine(t), at,
+      title: t.name, sub: figures.source, at,
+      chips: [...fact('Distance', figures.distance), ...fact('Climb', figures.climb), ...fact('Time', figures.time), ...fact('Date', date)],
       profile: t.ascentM !== null ? { points: profilePoints(coords), markerM: guide.along('track', t.id) } : undefined,
       link: { href: `${base}/tracks?id=${t.id}`, label: 'Details' },
       actions: [
@@ -110,8 +132,9 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
     });
   }
 
-  function showInfo(info: { title: string; lines: string[] }, at: { lng: number; lat: number }): void {
-    void open({ title: info.title, lines: info.lines.map((text) => ({ text })), at: [at.lng, at.lat] });
+  /** A path, river or cliff, as featureInfo says it. */
+  function showInfo(info: { title: string; summary?: string; chips: Chip[] }, at: { lng: number; lat: number }): void {
+    void open({ ...info, at: [at.lng, at.lat] });
   }
 
   function tripDayEnd(id: string): number[] | null {
@@ -123,8 +146,8 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
     const t = new Date(w.at);
     const when = `${t.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
     void open({
-      title: w.note || 'Marked spot', sub: `Marked ${when}`, at: [w.lon, w.lat],
-      lines: where ? [{ text: `Marked ${where}.`, tone: 'muted' }] : undefined,
+      title: w.note || 'Marked spot', at: [w.lon, w.lat],
+      chips: [...fact('Marked', when), ...fact('Where', where, 'muted')],
       edit: { value: w.note, placeholder: 'Add a note: water, cairns, a good bivvy…', save: (v) => { void noteWaypoint(w.id, v.trim()); closeCard(); } },
       actions: [
         { label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(w.note || 'Marked spot', w.lon, w.lat) },
@@ -144,11 +167,12 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
     const dist = dayDistance(d);
     void open({
       title: `Day ${n}: ${d.from} to ${d.to}`,
-      sub: `${dist.text} · ${climb(d.ascentM, d.published !== null)}`,
-      lines: [
-        ...(dist.published ? [{ text: `Distance as published by ${dist.published.title}.`, tone: 'muted' as const }] : []),
-        ...(d.basis === 'approximate' ? [{ text: 'Approximate line: a guess at the way, not a mapped path.', tone: 'warn' as const }] : []),
-        ...(d.sleep ? [{ text: `Sleep: ${d.sleep.name}` }] : [])
+      chips: [
+        ...fact('Distance', dist.text),
+        ...fact('Climb', climb(d.ascentM, d.published !== null)),
+        ...fact('Approximate line', d.basis === 'approximate' ? 'a guess at the way, not a mapped path' : null, 'warn'),
+        ...fact('Sleep', d.sleep?.name),
+        ...fact('Distance published by', dist.published?.title, 'muted')
       ],
       profile: c.every((p) => p.length > 2) ? { points: profilePoints(c as Point3[]) } : undefined,
       at,
@@ -167,17 +191,14 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
       const name = String(p.name ?? '').replace(/^Night \d+ · /, '');
       const entry = data.landmarks.id === host.region.id ? landmarkFor(data.landmarks.list, { name, lon, lat, kind: 'hut' }) : null;
       const pop = landmarkPopup(entry, { name, kind: entry?.kind ?? 'hut' });
-      void open({
-        title: pop.title, sub: String(p.name ?? ''), text: pop.text, lines: pop.text ? [] : [NOTHING_PUBLISHED], sources: pop.sources, at: [lon, lat],
-        actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, lon, lat) }]
-      });
+      void open(landmarkCard(pop, [lon, lat], String(p.name ?? '')));
       return;
     }
     const name = String(p.name ?? 'Waypoint');
     void open({
       title: name,
       sub: kind === 'warning' ? "Warning, in the walker's words" : "Waypoint, in the walker's words",
-      lines: kind === 'warning' ? [{ text: 'Marked as a warning by the walker who recorded this hike.', tone: 'warn' }] : [],
+      chips: kind === 'warning' ? fact('Warning', 'Marked as a warning by the walker who recorded this hike.', 'warn') : undefined,
       at: [lon, lat],
       actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(name, lon, lat) }]
     });
@@ -186,17 +207,21 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
   /** A day of the trip: its distance, climb and what to know. */
   function tripDay(f: MapGeoJSONFeature, at: [number, number]): void {
     const t = tripSummary(f as never);
-    const lines: NonNullable<Card['lines']> = [];
-    if (t.note) lines.push({ text: t.note });
-    if (t.water) lines.push({ text: `Water: ${t.water}`, tone: 'water' });
-    if (t.streams) lines.push({ text: t.streams, tone: 'water' });
-    if (t.source) lines.push({ text: t.source, tone: 'muted' });
     const dayId = String(f.properties?.id);
     const end = tripDayEnd(dayId) ?? lineEnd(f.geometry as never);
     const whole = data.trip?.features.find((x) => x.properties?.id === dayId && x.geometry.coordinates.length > 1);
     const along = guide.along('day', dayId);
     void open({
-      title: t.title, sub: t.stats, lines, at,
+      title: t.title, at,
+      // The note may be a warning: it is the summary, in sight, never folded.
+      summary: t.note ?? undefined,
+      chips: [
+        ...fact('Distance', t.distance),
+        ...fact('Climb', t.climb),
+        ...fact('Water', t.water, 'muted'),
+        ...fact('Streams', t.streams, 'muted'),
+        ...fact('Line from', t.source, 'muted')
+      ],
       profile: whole ? { points: profilePoints(whole.geometry.coordinates as Point3[]), markerM: along } : undefined,
       actions: [
         { label: 'Follow this day', tone: 'primary', run: () => guide.followDay(String(f.properties?.id), t.title) },
@@ -222,10 +247,7 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
   /** A place picked in the search, as a tap on it would open it. */
   function showSearchPlace(req: { name: string; kind: string; ele?: number; lon: number; lat: number }): void {
     const pop = landmarkPopup(landmarkFor(data.landmarks.list, req), { name: req.name, kind: req.kind, ele: req.ele });
-    void open({
-      title: pop.title, sub: pop.sub, text: pop.text, lines: pop.text ? [] : [NOTHING_PUBLISHED], sources: pop.sources, at: [req.lon, req.lat],
-      actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, req.lon, req.lat) }]
-    });
+    void open(landmarkCard(pop, [req.lon, req.lat]));
   }
 
   return { open, openLegCard, showLandmark, openTrackCard, showInfo, showWaypoint, openDayCard, openHikeMark, tripDay, showPlace, showSearchPlace };
