@@ -34,7 +34,8 @@ import za.kaapspoor.server.friends.Relations;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 
-@SpringBootTest
+/** The rule friends will get with plan 5, behind its setting: off by default (PhotoSettingsApiTest). */
+@SpringBootTest(properties = "kaapspoor.photos.shared=true")
 @AutoConfigureMockMvc
 @Import({TestcontainersConfig.class, TestClockConfig.class, InMemoryMediaStoreConfig.class})
 @ActiveProfiles("test")

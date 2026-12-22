@@ -12,4 +12,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record PhotoProperties(
         @DefaultValue("20") int perHikeFree,
         @DefaultValue("100") int perHikePremium,
-        @DefaultValue("500000000") long accountBytes) {}
+        @DefaultValue("500000000") long accountBytes,
+        /**
+         * Whether people who may see a hike also get its photos. Off until plan 5 (friends see hikes), which
+         * also has to keep photos inside a hike's hidden ends to its owner. The privacy page says owner-only.
+         */
+        @DefaultValue("false") boolean shared) {}

@@ -23,7 +23,7 @@ import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 
-/** The photo limits are server settings: set small here, they hold at the numbers set. */
+/** The photo settings: the limits, set small here, hold at the numbers set; sharing is off by default. */
 @SpringBootTest(properties = {"kaapspoor.photos.per-hike-free=3", "kaapspoor.photos.account-bytes=1000"})
 @AutoConfigureMockMvc
 @Import({TestcontainersConfig.class, TestClockConfig.class, InMemoryMediaStoreConfig.class})
@@ -37,6 +37,7 @@ class PhotoSettingsApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired MutableClock clock;
     @Autowired InMemoryMediaStore store;
+    @Autowired za.kaapspoor.server.friends.Relations relations;
 
     PhotoFixtures f;
 
@@ -99,5 +100,24 @@ class PhotoSettingsApiTest {
         UUID fits = UUID.randomUUID();
         f.plant(f.userId(A), fits, 50, 50, now());
         f.putPhoto(t, fits, f.photoBody(second, now())).andExpect(status().isOk());
+    }
+
+    @Test
+    void untilFriendsCanSeeHikesOnlyTheOwnerGetsAPhoto() throws Exception {
+        String a = f.register(A);
+        String b = f.register("b@example.com");
+        relations.befriend(f.userId(A), f.userId("b@example.com"));
+        for (String visibility : new String[] {"FRIENDS", "PUBLIC"}) {
+            UUID hike = f.hike(a, visibility, now());
+            UUID id = f.photo(a, A, hike, now(), 10, 10);
+            for (String size : new String[] {"thumb", "full"}) {
+                mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                                .get("/api/v1/photos/" + id + "/file?size=" + size).header("Authorization", "Bearer " + b))
+                        .andExpect(status().isNotFound());
+                mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                                .get("/api/v1/photos/" + id + "/file?size=" + size).header("Authorization", "Bearer " + a))
+                        .andExpect(status().isOk());
+            }
+        }
     }
 }

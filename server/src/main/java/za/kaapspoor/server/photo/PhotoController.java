@@ -56,7 +56,7 @@ public class PhotoController {
         return service.changes(UUID.fromString(jwt.getSubject()), since, limit);
     }
 
-    /** A signed GET for one size of the photo, for anyone who may see its hike; 404 for everyone else. */
+    /** A signed GET for one size of the photo, for its owner (and with plan 5, who may see its hike); 404 otherwise. */
     @GetMapping("/{id}/file")
     public Signed file(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
             @RequestParam(defaultValue = "thumb") String size) {

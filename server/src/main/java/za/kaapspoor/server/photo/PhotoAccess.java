@@ -8,18 +8,21 @@ import za.kaapspoor.server.friends.Relations;
 import za.kaapspoor.server.hike.Visibility;
 
 /**
- * Who may see a photo: its owner; otherwise whoever may see its hike, while neither the photo nor the
- * hike is deleted and the hike (or its owner's account) isn't hidden.
+ * Who may see a photo: its owner, while neither the photo nor its hike is deleted. With
+ * {@code kaapspoor.photos.shared} on (plan 5), also whoever may see its hike, while the hike (or its
+ * owner's account) isn't hidden.
  */
 @Component
 public class PhotoAccess {
 
     private final JdbcTemplate jdbc;
     private final Relations relations;
+    private final PhotoProperties properties;
 
-    PhotoAccess(JdbcTemplate jdbc, Relations relations) {
+    PhotoAccess(JdbcTemplate jdbc, Relations relations, PhotoProperties properties) {
         this.jdbc = jdbc;
         this.relations = relations;
+        this.properties = properties;
     }
 
     private record Row(UUID owner, Visibility visibility, boolean finished, boolean gone, boolean hidden) {}
@@ -43,7 +46,7 @@ public class PhotoAccess {
         if (viewer != null && viewer.equals(r.owner())) {
             return true;
         }
-        return !r.hidden() && relations.canSee(viewer, r.owner(), r.visibility(), r.finished());
+        return properties.shared() && !r.hidden() && relations.canSee(viewer, r.owner(), r.visibility(), r.finished());
     }
 
     /** The photo's owner, for building its key. Only call once {@link #canView} said yes. */
