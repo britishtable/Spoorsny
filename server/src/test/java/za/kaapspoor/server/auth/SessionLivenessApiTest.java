@@ -88,6 +88,21 @@ class SessionLivenessApiTest {
     }
 
     @Test
+    void aReusedRefreshTokenEndsTheAccessTokensToo() throws Exception {
+        // m5: reuse means the token was stolen; the thief's access token must not live out its 15 minutes.
+        MvcResult r = call("register", Map.of("email", "sam@example.com", "password", "the-old-password", "displayName", "Sam"));
+        String first = json.readTree(r.getResponse().getContentAsString()).get("refreshToken").asText();
+        clock.advance(2);
+        String access = json.readTree(call("refresh", Map.of("refreshToken", first)).getResponse().getContentAsString())
+                .get("accessToken").asText();
+        assertThat(me(access)).isEqualTo(200);
+
+        clock.advance(TokenService.REUSE_GRACE.toSeconds() + 1);
+        assertThat(call("refresh", Map.of("refreshToken", first)).getResponse().getStatus()).isEqualTo(401);
+        assertThat(me(access)).isEqualTo(401);
+    }
+
+    @Test
     void aDeletedAccountsAccessTokenStopsWorking() throws Exception {
         String access = register();
         assertThat(mvc.perform(post("/api/v1/me/deletion").header("Authorization", "Bearer " + access)

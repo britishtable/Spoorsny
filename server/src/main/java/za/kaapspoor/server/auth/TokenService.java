@@ -71,7 +71,8 @@ public class TokenService {
         }
         if (token.getUsedAt() != null) {
             if (Duration.between(token.getUsedAt(), now).compareTo(REUSE_GRACE) > 0) {
-                refreshTokens.revokeFamily(token.getFamilyId(), now);
+                // A spent token used again was copied: every session ends, access tokens included (m5).
+                revokeAllForUser(token.getUser().getId());
             }
             throw new InvalidTokenException();
         }
