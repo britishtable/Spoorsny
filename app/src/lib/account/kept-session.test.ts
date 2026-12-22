@@ -147,4 +147,31 @@ describe('a sign-in kept in the phone\'s secure store', () => {
 		await next.ready();
 		expect(next.storage.load()).toBeNull();
 	});
+
+	describe('on Android, where the web view\'s storage is in the phone\'s backup', () => {
+		it('a save the store refuses is never kept the old way: signed in for this run only', async () => {
+			const { keeper } = fakeKeeper({}, { set: true });
+			const old = fakeOld();
+			const kept = keptTokenStorage(keeper, old, { fallback: false });
+			await kept.ready();
+			kept.storage.save(one);
+			await kept.settled();
+			expect(kept.storage.load()).toEqual(one);
+			expect(old.now()).toBeNull();
+		});
+
+		it('an old copy the store will not take is still cleared from the web view', async () => {
+			const { keeper } = fakeKeeper({}, { set: true });
+			const old = fakeOld(one);
+			const kept = keptTokenStorage(keeper, old, { fallback: false });
+			await kept.ready();
+			expect(kept.storage.load()).toEqual(one);
+			expect(old.now()).toBeNull();
+		});
+
+		it('nativeSessionOptions turns the fallback off', async () => {
+			const { NATIVE_KEEP_OPTIONS } = await import('./kept-session');
+			expect(NATIVE_KEEP_OPTIONS).toEqual({ fallback: false });
+		});
+	});
 });

@@ -15,8 +15,11 @@ const GPX = `<?xml version="1.0"?>
 test.describe('My tracks', () => {
   test('a GPX file is imported, listed, drawn on the map, followed and deleted', { tag: '@core' }, async ({ page }) => {
     await page.goto('tracks');
-    await expect(page.getByText(/Import a GPX file from a watch or another app/)).toBeVisible();
-    await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
+    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
+    // The empty screen's one action opens the file picker.
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Import GPX', exact: true }).click();
+    await (await chooser).setFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
 
     // It opens the new track: its name, its figures, its profile.
     await expect(page.getByLabel('Track name')).toHaveValue('Platteklip test walk');
@@ -44,7 +47,7 @@ test.describe('My tracks', () => {
     await page.getByRole('button', { name: /^Platteklip test walk/ }).click();
     await page.getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('button', { name: 'Tap again to delete' }).click();
-    await expect(page.getByText(/Import a GPX file from a watch or another app/)).toBeVisible();
+    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
   });
 
   test('showing a track from another region switches the map to that region', async ({ page }) => {
@@ -109,6 +112,7 @@ test.describe('My tracks', () => {
 
   test('a file that is not GPX is refused in a sentence', async ({ page }) => {
     await page.goto('tracks');
+    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'notes.gpx', mimeType: 'text/plain', buffer: Buffer.from('hello') });
     await expect(page.getByRole('alert')).toHaveText("This isn't a GPX file.");
   });

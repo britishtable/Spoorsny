@@ -1,5 +1,5 @@
 import { SecureStorage } from '@aparajita/capacitor-secure-storage';
-import { keptTokenStorage, type Keeper } from '$lib/account/kept-session';
+import { keptTokenStorage, NATIVE_KEEP_OPTIONS, type Keeper } from '$lib/account/kept-session';
 import { keepSessionIn, localTokenStorage, restoreSession } from '$lib/account/session';
 
 /** The phone's secure store: Android's Keystore, the iPhone's Keychain. */
@@ -17,7 +17,8 @@ const keeper: Keeper = {
  * build is moved across. Resolves when the session is known; never rejects.
  */
 export async function restoreNativeSession(): Promise<void> {
-	const kept = keptTokenStorage(keeper, localTokenStorage);
+	// Never the web view's storage as a fallback: Android backs it up (backup_rules.xml).
+	const kept = keptTokenStorage(keeper, localTokenStorage, NATIVE_KEEP_OPTIONS);
 	keepSessionIn(kept.storage);
 	await kept.ready();
 	restoreSession();

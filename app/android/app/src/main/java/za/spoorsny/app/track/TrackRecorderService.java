@@ -56,13 +56,7 @@ public class TrackRecorderService extends Service {
     static final String EXTRA_STEP = "stepM";
     private static final String CHANNEL = "track";
     private static final int NOTIFICATION_ID = 7310;
-    /**
-     * A fix every 2 s. With the app out of view they may arrive up to 20 s late in a batch, so
-     * the phone can sleep between; with it in view they come as they are made, so the line on
-     * the map keeps up with the walker.
-     */
-    private static final long INTERVAL_MS = 2000;
-    private static final long MAX_DELAY_MS = 20000;
+    // How often the GPS is asked for a fix follows the step: see GpsPlan.
 
     private static volatile Listener listener;
     private static volatile TrackRecorderService running;
@@ -150,6 +144,8 @@ public class TrackRecorderService extends Service {
         if (ACTION_STEP.equals(action)) {
             stepM = intent.getDoubleExtra(EXTRA_STEP, stepM);
             log.event("step", "stepM=" + stepM);
+            // Battery saver turned on or off mid-walk: ask the GPS again at the new rate.
+            if (watching) request();
             return START_STICKY;
         }
         if (ACTION_START.equals(action)) {
@@ -189,7 +185,11 @@ public class TrackRecorderService extends Service {
             stopSelf();
             return;
         }
-        if (watching) return;
+        if (watching) {
+            // Started again with perhaps another step: ask at that step's rate.
+            request();
+            return;
+        }
         thread = new HandlerThread("track-recorder");
         thread.start();
         if (!request()) return;
@@ -201,16 +201,19 @@ public class TrackRecorderService extends Service {
     /** Asks for fixes, or asks again with the other delivery: the same callback replaces the old ask. */
     private synchronized boolean request() {
         boolean inView = live;
-        LocationRequest request = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, INTERVAL_MS)
-                .setMinUpdateIntervalMillis(INTERVAL_MS / 2)
-                .setMaxUpdateDelayMillis(inView ? 0 : MAX_DELAY_MS)
+        GpsPlan plan = GpsPlan.forStep(stepM);
+        LocationRequest request = new LocationRequest.Builder(
+                plan.highAccuracy ? Priority.PRIORITY_HIGH_ACCURACY : Priority.PRIORITY_BALANCED_POWER_ACCURACY, plan.intervalMs)
+                .setMinUpdateIntervalMillis(plan.minIntervalMs)
+                .setMinUpdateDistanceMeters(plan.minDistanceM)
+                .setMaxUpdateDelayMillis(inView ? 0 : plan.maxDelayMs)
                 // Never an old position the phone happens to remember: it would start the track
                 // with a straight line from wherever that was.
                 .setMaxUpdateAgeMillis(0)
                 .build();
         try {
             client.requestLocationUpdates(request, callback, thread.getLooper());
-            log.event("delivery", inView ? "as-made (app in view)" : "batched (app out of view)");
+            log.event("delivery", (inView ? "as-made (app in view)" : "batched (app out of view)") + " " + plan);
             return true;
         } catch (SecurityException e) {
             log.event("refused", "location permission: " + e.getMessage());

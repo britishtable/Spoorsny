@@ -17,3 +17,8 @@ export function routeSummary(sections: Record<string, string>): string | null {
     null
   );
 }
+
+/** A guide route whose page in the guide has no text at all: its page says so, rather than look broken. */
+export function noWriteUp(route: { source: string; sections: Record<string, string> }): boolean {
+  return route.source === 'mountain-meanders' && Object.values(route.sections).every((t) => t.trim() === '');
+}

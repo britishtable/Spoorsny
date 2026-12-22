@@ -46,12 +46,38 @@ beforeEach(async () => {
 });
 
 describe('My tracks', () => {
-  it('says what the page is for when there are no tracks', async () => {
-    render(Page);
-    await waitFor(() => expect(screen.getByText(/Import a GPX file from a watch or another app/)).toBeTruthy());
-    expect(screen.getByText(/Signed in, they're kept with your account too\./)).toBeTruthy();
-    expect(screen.queryByText(/They stay on this device/)).toBeNull();
+  const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+  const primaries = () => [...document.querySelectorAll('.ks-btn-primary')].filter((b) => !b.closest('[hidden]'));
+
+  it('with no tracks, says what to do next with one action: Import GPX on the website', async () => {
+    const { container } = render(Page);
+    await waitFor(() => expect(container.querySelector('.empty p')).toBeTruthy());
+    expect(norm(container.querySelector('.empty p')!.textContent)).toBe('No tracks yet. Record a hike or import a GPX file.');
+    expect(primaries().map((b) => norm(b.textContent))).toEqual(['Import GPX']);
+    // The action opens the file picker; the file input stays there to take the file.
+    const input = screen.getByLabelText('Import GPX file') as HTMLInputElement;
+    const click = vi.spyOn(input, 'click').mockImplementation(() => {});
+    await fireEvent.click(screen.getByRole('button', { name: 'Import GPX' }));
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it('with no tracks in the app, the one action is Record, on the map', async () => {
+    h.native = true;
+    const { container } = render(Page);
+    await waitFor(() => expect(container.querySelector('.empty p')).toBeTruthy());
+    expect(norm(container.querySelector('.empty p')!.textContent)).toBe('No tracks yet. Record a hike or import a GPX file.');
+    expect(primaries().map((b) => norm(b.textContent))).toEqual(['Record']);
+    expect(screen.getByRole('link', { name: 'Record' }).getAttribute('href')).toBe('/');
+    // Import is still there, as a plain button.
     expect(screen.getByLabelText('Import GPX file')).toBeTruthy();
+  });
+
+  it('with tracks there is no empty line, and Import GPX is the header action', async () => {
+    await addTracks([climb], 'imported');
+    const { container } = render(Page);
+    await waitFor(() => expect(screen.getByText('Hex day 2')).toBeTruthy());
+    expect(container.querySelector('.empty')).toBeNull();
+    expect(primaries().map((b) => norm(b.textContent))).toEqual(['Import GPX']);
   });
 
   it('lists tracks with what each is, and a switch for the map', async () => {

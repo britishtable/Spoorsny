@@ -1155,6 +1155,92 @@
         ],
         "type" : "object"
       },
+      "RouteNote" : {
+        "properties" : {
+          "notes" : {
+            "type" : "string"
+          },
+          "plan" : {
+            "oneOf" : [
+              {
+                "$ref" : "#/components/schemas/HikePlan"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "routeId" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "notes",
+          "plan",
+          "revision",
+          "routeId",
+          "updatedAt"
+        ],
+        "type" : "object"
+      },
+      "RouteNoteChanges" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "next" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "notes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RouteNote"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "hasMore",
+          "next",
+          "notes"
+        ],
+        "type" : "object"
+      },
+      "RouteNoteWrite" : {
+        "properties" : {
+          "notes" : {
+            "description" : "Up to 5,000 characters",
+            "type" : "string"
+          },
+          "plan" : {
+            "oneOf" : [
+              {
+                "$ref" : "#/components/schemas/HikePlan"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "notes",
+          "updatedAt"
+        ],
+        "type" : "object"
+      },
       "RouteReports" : {
         "properties" : {
           "active" : {
@@ -2127,7 +2213,7 @@
     },
     "/api/v1/hikes" : {
       "get" : {
-        "operationId" : "changes_1",
+        "operationId" : "changes_2",
         "parameters" : [
           {
             "in" : "query",
@@ -2169,7 +2255,7 @@
     },
     "/api/v1/hikes/{id}" : {
       "put" : {
-        "operationId" : "put_2",
+        "operationId" : "put_3",
         "parameters" : [
           {
             "in" : "path",
@@ -2348,7 +2434,7 @@
     },
     "/api/v1/reports/{id}" : {
       "put" : {
-        "operationId" : "put_1",
+        "operationId" : "put_2",
         "parameters" : [
           {
             "in" : "path",
@@ -2425,6 +2511,88 @@
         },
         "tags" : [
           "report-controller"
+        ]
+      }
+    },
+    "/api/v1/route-notes" : {
+      "get" : {
+        "operationId" : "changes_1",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "since",
+            "required" : false,
+            "schema" : {
+              "default" : 0,
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "default" : 500,
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RouteNoteChanges"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "route-note-controller"
+        ]
+      }
+    },
+    "/api/v1/route-notes/{routeId}" : {
+      "put" : {
+        "operationId" : "put_1",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "routeId",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RouteNoteWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RouteNote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "route-note-controller"
         ]
       }
     },

@@ -82,6 +82,17 @@ describe('RouteReports', () => {
     expect(screen.queryByText('Nothing reported recently.')).toBeNull();
   });
 
+  it('offline with an earlier read: the reports show, with when they were read', async () => {
+    const asOf = new Date(Date.now() - 2 * HOUR);
+    h.load.mockResolvedValue(view({ active: [pub('fire', { category: 'FIRE' })], asOf: asOf.toISOString() }));
+    render(RouteReports, { routeId: 'r1' });
+    const hh = String(asOf.getHours()).padStart(2, '0');
+    const mm = String(asOf.getMinutes()).padStart(2, '0');
+    await screen.findByText(new RegExp(`No signal: reports as of ${hh}:${mm}`));
+    expect(screen.getByText('Fire or fire damage')).toBeTruthy();
+    expect(screen.queryByText('Reports need a connection.')).toBeNull();
+  });
+
   it('offline line', async () => {
     h.load.mockResolvedValue('offline');
     render(RouteReports, { routeId: 'r1' });

@@ -4,6 +4,7 @@ import { get } from 'svelte/store';
 import RouteRow from './RouteRow.svelte';
 import type { RouteIndexEntry } from '../data/types';
 import { selection, clearSelection } from '../map/selection';
+import { refreshNotices } from '../data/notices';
 
 const located: RouteIndexEntry = { id: 'a', title: 'Blind Gully', area: ['x'],
   coords: { lat: 0, lon: 0, zoom: 1 }, coordsSource: 'crawl', coordsAccuracyM: null, coordsOsm: null,
@@ -165,7 +166,23 @@ describe('RouteRow click behaviour with a preview panel', () => {
     const multiDay = { hike: 'c', days: 5, distanceM: 71124, ascentM: 3165, sleeps: 4, basis: 'osm' as const, walked: null,
       publishedDistancesM: null, sleepKind: null, closure };
     render(RouteRow, { route: { ...located, multiDay }, done: false });
-    expect(screen.getByTestId('route-link').querySelector('.caveat')?.textContent).toBe('Closure notice of 27 May 2026');
+    expect(screen.getByTestId('route-link').querySelector('.caveat')?.textContent).toBe('Closure notice of 27 May 2026 (may have changed)');
+  });
+  it("says a route's own closure from the published notices on its row, and nothing for an update or a guide's note", async () => {
+    const n = { text: "'CLOSED'", source: 'CapeNature', date: '2025', from: '2025-01-01', until: null, checked: '2026-12-22' };
+    const file = { version: 1, updatedAt: '2099-01-01T00:00:00Z', notices: [
+      { ...n, id: 'c', kind: 'closed', routeIds: ['a'] },
+      { ...n, id: 'g', kind: 'guide', routeIds: ['b'] },
+      { ...n, id: 'u', kind: 'advice', routeIds: ['b'] }
+    ] };
+    localStorage.clear();
+    await refreshNotices((async () => new Response(JSON.stringify(file), { status: 200 })) as typeof fetch);
+    render(RouteRow, { route: located, done: false });
+    expect(screen.getByTestId('route-link').querySelector('.caveat')?.textContent).toBe('Closure notice of 2025 (may have changed)');
+    render(RouteRow, { route: { ...located, id: 'b' }, done: false });
+    expect(screen.getAllByText(/Closure notice/)).toHaveLength(1);
+    localStorage.clear();
+    await refreshNotices((async () => { throw new TypeError('offline'); }) as typeof fetch);
   });
   it('says no closure on a route without one', () => {
     render(RouteRow, { route: located, done: false });

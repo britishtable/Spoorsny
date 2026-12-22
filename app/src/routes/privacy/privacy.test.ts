@@ -61,4 +61,20 @@ describe('privacy policy', () => {
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(text).toMatch(/An invite link makes anyone who opens it and agrees your friend at once/);
 	});
+	it('says what crash reports carry, where they go and how to turn them off', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(screen.getByRole('heading', { level: 2, name: 'Crash reports' })).toBeTruthy();
+		expect(text).toMatch(/Sentry/);
+		expect(text).toMatch(/Google Play/);
+		expect(text).toMatch(/Settings.{0,40}"Send crash reports"/);
+		expect(text).toMatch(/we strip out positions, tracks, notes, .{0,80}before sending/);
+		expect(text).toMatch(/the app version if it came from the app/);
+		expect(text).toMatch(/details of the phone such as .{0,120}storage.{0,80}time zone/);
+		expect(text).toMatch(/a trail of recent app and phone events/);
+		expect(text).toMatch(/send anything just because you open or use the app/);
+		expect(text).toMatch(/keeps them for 30 days/);
+		expect(text).toMatch(/Usage & diagnostics/);
+		expect(text).not.toMatch(/then nothing about you is sent to us/);
+	});
 });

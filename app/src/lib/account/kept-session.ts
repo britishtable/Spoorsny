@@ -31,7 +31,15 @@ function parse(raw: string | null): StoredSession | null {
  * @param keeper the secure store
  * @param old where a sign-in was kept before (the web view's storage): taken over once, then cleared
  */
-export function keptTokenStorage(keeper: Keeper, old: TokenStorage): {
+/**
+ * `fallback`: whether a sign-in the store refuses is kept the old way (the web view's storage) so
+ * the next start still has it. Off on Android, where the web view's storage is in the phone's
+ * backup and a token must never travel: a refused sign-in lasts this run only.
+ */
+export interface KeepOptions { fallback: boolean }
+export const NATIVE_KEEP_OPTIONS: KeepOptions = { fallback: false };
+
+export function keptTokenStorage(keeper: Keeper, old: TokenStorage, opts: KeepOptions = { fallback: true }): {
 	storage: TokenStorage;
 	/** Resolves once the kept sign-in has been read. Never rejects. */
 	ready(): Promise<void>;
@@ -60,7 +68,10 @@ export function keptTokenStorage(keeper: Keeper, old: TokenStorage): {
 		try {
 			await keeper.set(KEY, JSON.stringify(before));
 			dropOld();
-		} catch { /* the old copy stays, so the sign-in is not lost */ }
+		} catch {
+			// The old copy stays, so the sign-in is not lost, unless it may not stay where backup reaches.
+			if (!opts.fallback) dropOld();
+		}
 	}
 	let reading: Promise<void> | null = null;
 
@@ -71,7 +82,10 @@ export function keptTokenStorage(keeper: Keeper, old: TokenStorage): {
 				held = s;
 				// A store that refuses the save must not cost the sign-in at the next start: it is
 				// kept the old way until the store takes one.
-				write(() => keeper.set(KEY, JSON.stringify(s)).then(dropOld, () => { try { old.save(s); } catch { /* this run only */ } }));
+				write(() => keeper.set(KEY, JSON.stringify(s)).then(dropOld, () => {
+					if (!opts.fallback) return dropOld(); // this run only
+					try { old.save(s); } catch { /* this run only */ }
+				}));
 			},
 			clear() {
 				held = null;

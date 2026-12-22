@@ -1,0 +1,41 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:4173",
+      "localStorage": [
+        {
+          "name": "ks-first-run-done",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "origin": "http://localhost:4174",
+      "localStorage": [
+        {
+          "name": "ks-first-run-done",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "origin": "http://localhost:4175",
+      "localStorage": [
+        {
+          "name": "ks-first-run-done",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "origin": "http://localhost:4317",
+      "localStorage": [
+        {
+          "name": "ks-first-run-done",
+          "value": "1"
+        }
+      ]
+    }
+  ]
+}

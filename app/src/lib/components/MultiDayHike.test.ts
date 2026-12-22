@@ -157,7 +157,7 @@ describe('MultiDayHike: a closure and what a page says of a day', () => {
 
   it("says a closure first, in the managing body's words, with its notice's date and source", () => {
     mount({ ...traverse, closure }, 'hex-river--hex-traverse');
-    const box = screen.getByRole('note', { name: 'Closure notice of 27 May 2026' });
+    const box = screen.getByRole('note', { name: 'Closure notice of 27 May 2026 (may have changed)' });
     expect(box.textContent).toContain("Area B, 'Closed for day and overnight hiking until December 2026.'");
     expect(box.querySelector('a')?.getAttribute('href')).toBe(notice.url);
     // Before the summary and the days: nothing about the hike is read before it.

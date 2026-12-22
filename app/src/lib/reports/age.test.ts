@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatAge } from './age';
+import { formatAge, formatAsOf } from './age';
 
 const NOW = new Date('2026-11-23T12:00:00Z');
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
@@ -38,5 +38,18 @@ describe('formatAge', () => {
   });
   it('an unreadable time says so rather than NaN', () => {
     expect(formatAge('not a date', NOW)).toBe('at an unknown time');
+  });
+});
+
+describe('formatAsOf', () => {
+  // Local times, as the phone shows them.
+  const now = new Date(2026, 11, 22, 15, 0);
+  it('today, yesterday, or the date with its time', () => {
+    expect(formatAsOf(new Date(2026, 11, 22, 7, 40).toISOString(), now)).toBe('as of 07:40 today');
+    expect(formatAsOf(new Date(2026, 11, 21, 19, 5).toISOString(), now)).toBe('as of 19:05 yesterday');
+    expect(formatAsOf(new Date(2026, 11, 3, 9, 0).toISOString(), now)).toBe('as of 3 Dec, 09:00');
+  });
+  it('an unreadable time says so', () => {
+    expect(formatAsOf('nope', now)).toBe('as of an unknown time');
   });
 });

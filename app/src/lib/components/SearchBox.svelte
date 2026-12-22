@@ -9,6 +9,7 @@
   import { base } from '$app/paths';
   import { moreLabel, search, type SearchResult, type SearchSources } from '$lib/data/search';
   import { loadPlaces as loadPlaceFiles } from '$lib/data/search-sources';
+  import EmptyState from './EmptyState.svelte';
 
   let {
     sources,
@@ -75,6 +76,14 @@
     if (!refocus) return;
     await tick();
     opener?.focus();
+  }
+
+  /** Empties the field and puts the keyboard back in it, the search still open. */
+  function clearText() {
+    text = '';
+    expanded = {};
+    active = -1;
+    field?.focus();
   }
 
   function pick(result: SearchResult) {
@@ -207,7 +216,10 @@
             {/each}
           </div>
         {:else}
-          <p class="none" role="status">Nothing found for '{text.trim()}'</p>
+          <!-- Search already looks in every region: the one way on is a fresh start. -->
+          <div class="none" role="status">
+            <EmptyState text={`Nothing called "${text.trim()}" in any region.`} action={{ label: 'Clear search', run: clearText }} />
+          </div>
         {/if}
       </div>
     {/if}
@@ -259,5 +271,7 @@
   .detail { font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
   [role='option'].more { min-height: 44px; color: var(--ks-muted, #5d6862); font-size: var(--ks-text-sm); }
   [role='option'].more:hover, [role='option'].more.active { color: var(--ks-ink, #1b2420); }
-  .none { margin: 0.6rem 0.7rem; font-size: var(--ks-text-md); color: var(--ks-muted, #5d6862); }
+  .none { margin: 0.6rem 0.7rem; }
+  /* The list keeps its own light ink in a dark scheme: the sentence follows it, not the page's. */
+  .none :global(p) { font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
 </style>

@@ -130,7 +130,10 @@ test('picking a region switches to it', async ({ page }) => {
 test('nothing found says so; Escape closes', async ({ page }) => {
   await ready(page);
   await searchFor(page, 'zzzz');
-  await expect(page.getByText("Nothing found for 'zzzz'")).toBeVisible();
+  await expect(page.getByText('Nothing called "zzzz" in any region.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page.getByRole('combobox', { name: 'Search' })).toHaveValue('');
+  await expect(page.getByText(/^Nothing called/)).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('combobox', { name: 'Search' })).toHaveCount(0);
   await expect(chip(page, 'Cape Town')).toBeVisible();

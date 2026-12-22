@@ -1,3 +1,12 @@
+<script module lang="ts">
+  import { writable } from 'svelte/store';
+  const clears = writable(0);
+  /** Clears the panel's filter from the list it emptied, which does not hold it (audit F8). */
+  export function clearFilter(): void {
+    clears.update((n) => n + 1);
+  }
+</script>
+
 <script lang="ts">
   /**
    * The panel's two filters behind one word, so the panel is not a row of controls nobody is
@@ -16,6 +25,14 @@
     value.status = 'all';
     value.located = 'all';
   }
+  // Asked from outside: only asks made after this control was put up.
+  $effect(() => {
+    let seen: number | null = null;
+    return clears.subscribe((n) => {
+      if (seen !== null && n !== seen) clear();
+      seen = n;
+    });
+  });
 </script>
 
 <div class="filter" class:open>

@@ -26,6 +26,8 @@ export interface RouteReportsView {
 	minePending: ReportItem[];
 	/** Every report of the reader's on this route the server knows, held or public. */
 	mineIds: string[];
+	/** Set when the server couldn't be reached: the time these lists were last read on this phone. */
+	asOf?: string;
 }
 
 /** Reports carry a name, so filing or answering needs an account. */

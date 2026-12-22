@@ -1,4 +1,9 @@
 import { defineConfig } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+// First run marked done, so its overlay covers no test but its own (e2e/first-run.spec.ts clears it).
+// The file names every origin the configs serve on: local storage is kept per origin.
+const FIRST_RUN_DONE = fileURLToPath(new URL('./e2e/first-run-done.json', import.meta.url));
 
 // Runs the e2e/ tests tagged @subpath against a build served under a path, BASE_PATH=/KaapSpoor,
 // which is what production was before it had its own address (spoorsny.app, at the root),
@@ -30,5 +35,5 @@ export default defineConfig({
     timeout: 120_000,
     env: { BASE_PATH }
   },
-  use: { baseURL: `http://localhost:${PORT}${BASE_PATH}/` }
+  use: { baseURL: `http://localhost:${PORT}${BASE_PATH}/`, storageState: FIRST_RUN_DONE }
 });
