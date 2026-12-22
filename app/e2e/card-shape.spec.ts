@@ -137,6 +137,7 @@ test('every Cape Town place card: a summary of at most three lines', async ({ pa
   const kinds: Record<string, string> = {
     garden: 'botanical garden', forest: 'forest', reserve: 'nature reserve', national_park: 'national park', park: 'park'
   };
+  expect(places.length).toBeGreaterThan(0);
   test.setTimeout(90_000);
   await openAt(page, 'cape-town', [18.41, -33.95], 11);
   for (const { name, kind } of places) {

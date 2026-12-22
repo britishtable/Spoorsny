@@ -11,7 +11,7 @@
       ],
       "lz": 11,
       "managedBy": "SANBI (South African National Biodiversity Institute)",
-      "about": "A national botanical garden on the slopes of Table Mountain, run by SANBI. Walkers come for the garden, the Tree Canopy Walkway, short forest trails and the climbs up Skeleton Gorge and Nursery Ravine. SANBI says these two are the only safe routes up and down the mountain behind the garden.",
+      "about": "SANBI's national botanical garden on Table Mountain. Come for the garden, the Tree Canopy Walkway and the climb up Skeleton Gorge. It is on the mountain's slopes, and has short forest trails. The climbs up Skeleton Gorge and Nursery Ravine start here; SANBI says these two are the only safe routes up and down the mountain behind the garden.",
       "fee": {
         "chip": "R110 SA adults",
         "prices": [
@@ -199,7 +199,7 @@
       "name": "Cecilia Forest",
       "kind": "forest",
       "managedBy": "SANParks (Table Mountain National Park)",
-      "about": "A section of the national park on the lower eastern slopes, between Kirstenbosch and Constantia Nek. Walkers come for the old plantation road that loops its length, the waterfall in Cecilia Ravine and the Contour Path. It was a pine and gum plantation; since 2007 SANParks has been returning it to a conservation area.",
+      "about": "National park slopes between Kirstenbosch and Constantia Nek. Come for the loop road, Cecilia Ravine's waterfall and the Contour Path. This section of the park is on the lower eastern slopes, and the old plantation road loops its length. It was a pine and gum plantation; since 2007 SANParks has been returning it to a conservation area.",
       "fee": {
         "chip": "Free (2022, may have changed)"
       },
@@ -273,7 +273,7 @@
       "name": "Newlands Forest",
       "kind": "forest",
       "managedBy": "SANParks (Table Mountain National Park)",
-      "about": "Pine and gum plantation above Newlands, on Table Mountain's eastern slopes, with indigenous forest higher up. Walkers, joggers and dog walkers come for shaded jeep tracks, stream crossings, the Paradise ruins and the Contour Path. Paradise is a group of buildings put up by the Dutch East India Company.",
+      "about": "Plantation and indigenous forest above Newlands. Walk, jog or take the dog: shaded tracks, streams and the Paradise ruins. The pine and gum plantation is on Table Mountain's eastern slopes, with indigenous forest higher up. The shaded jeep tracks have stream crossings, and the Contour Path is here too. Paradise is a group of buildings put up by the Dutch East India Company.",
       "dogs": "Permit; on a leash at the entrance",
       "bikes": "On the dirt tracks shared with walkers",
       "gettingIn": [
@@ -351,7 +351,7 @@
       "name": "Upper Tokai",
       "kind": "forest",
       "managedBy": "SANParks (Table Mountain National Park). TokaiMTB, a non-profit, maintains the bike trails with SANParks.",
-      "about": "The upper part of Tokai Park, on the Constantiaberg's lower slopes. Old pine plantation and recovering fynbos, crossed by jeep tracks. The jeep tracks are Levels 1 to 5. Mountain bikers come for the trails; walkers for Elephant's Eye and the link to Silvermine. In June 2026 the environment department told SANParks to remove the remaining pines (GroundUp), so expect felling work. At the bottom is the Tokai Arboretum, a tree collection planted from 1886 by Joseph Storr Lister to test which timber trees would grow at the Cape. It was declared a National Monument in 1985.",
+      "about": "Tokai Park's upper slopes, below Constantiaberg. Come to mountain bike the trails or to walk to Elephant's Eye. Old pine plantation and recovering fynbos are crossed by jeep tracks, Levels 1 to 5. Walkers also come for the link to Silvermine. In June 2026 the environment department told SANParks to remove the remaining pines (GroundUp), so expect felling work. At the bottom is the Tokai Arboretum, a tree collection planted from 1886 by Joseph Storr Lister to test which timber trees would grow at the Cape. It was declared a National Monument in 1985.",
       "fee": {
         "chip": "R46 SA adults, picnic area",
         "prices": [
@@ -539,7 +539,7 @@
       ],
       "lz": 12,
       "managedBy": "SANParks (Table Mountain National Park), helped by volunteers including Friends of Tokai Park",
-      "about": "The flat lower part of Tokai Park, which locals call Tokai Forest, where Critically Endangered Cape Flats Sand Fynbos is being restored. Locals come to walk dogs, run, ride horses and cycle on the official paths. Most of the pines have been felled. SANParks calls it the only place left that links lowland fynbos to mountain fynbos. Dennedal, the last pine block here, has stood since a 2016 court interdict (GroundUp, July 2026).",
+      "about": "Tokai Park's flat lower part, where fynbos is being restored. Come to walk dogs, run, ride or cycle on the official paths. Locals call it Tokai Forest, and ride horses there. The fynbos is Critically Endangered Cape Flats Sand Fynbos. Most of the pines have been felled. SANParks calls it the only place left that links lowland fynbos to mountain fynbos. Dennedal, the last pine block here, has stood since a 2016 court interdict (GroundUp, July 2026).",
       "dogs": "Level 1 permit, under control",
       "bikes": "Level 3 permit, official paths",
       "gettingIn": [
@@ -686,7 +686,7 @@
       "name": "Silvermine West",
       "kind": "reserve",
       "managedBy": "SANParks (Table Mountain National Park)",
-      "about": "The part of the national park's Silvermine section west of Ou Kaapse Weg, around the Silvermine reservoir. Walkers come to circle the reservoir, swim and picnic, follow the River Walk, and climb to Elephant's Eye and Noordhoek Peak. Mountain bikers ride a loop of about 7.5 km.",
+      "about": "The national park around Silvermine reservoir. Come to swim, picnic, circle the water or climb to Elephant's Eye. This is the part of the Silvermine section west of Ou Kaapse Weg. Walkers also follow the River Walk and climb to Noordhoek Peak. Mountain bikers ride a loop of about 7.5 km.",
       "fee": {
         "chip": "Conservation fee",
         "note": "Check the current amount at the gate. Wild Card holders do not pay it, and a My Green Card gives a discount."
@@ -808,7 +808,7 @@
       "name": "Silvermine East",
       "kind": "reserve",
       "managedBy": "SANParks (Table Mountain National Park)",
-      "about": "The Silvermine section's mountains east of Ou Kaapse Weg, from Steenberg Peak across Muizenberg and Kalk Bay to the Fish Hoek side. Walkers come for the steep paths up from Boyes Drive, Echo Valley, False Bay views and the sandstone caves.",
+      "about": "Silvermine's mountains east of Ou Kaapse Weg. Come for steep paths, sandstone caves and views over False Bay. They run from Steenberg Peak across Muizenberg and Kalk Bay to the Fish Hoek side. The steep paths come up from Boyes Drive, and Echo Valley is here too.",
       "fee": {
         "chip": "Conservation fee at Gate 2",
         "note": "Check the current amount at the gate. No gate or fee was found on the Boyes Drive side."
@@ -913,7 +913,7 @@
       "name": "Cape of Good Hope",
       "kind": "reserve",
       "managedBy": "SANParks (Table Mountain National Park)",
-      "about": "The fenced southern tip of the Cape Peninsula, part of Table Mountain National Park. Walkers come for the shipwreck walks at Olifantsbos, the paths round Cape Point and the lighthouse, and the two-day Cape of Good Hope Trail. Eland, bontebok, Cape mountain zebra, ostrich and baboons live here.",
+      "about": "The fenced southern tip of the Cape Peninsula. Come for shipwreck walks, Cape Point's paths and a two-day trail. It is part of Table Mountain National Park. The shipwreck walks are at Olifantsbos, the paths go round Cape Point and the lighthouse, and the two-day walk is the Cape of Good Hope Trail. Eland, bontebok, Cape mountain zebra, ostrich and baboons live here.",
       "fee": {
         "chip": "R115 SA adults",
         "prices": [

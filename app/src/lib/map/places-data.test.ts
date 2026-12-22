@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { splitSummary } from './card-shape';
+import { sentencesOf, splitSummary } from './card-shape';
 import type { PlaceEntry, PlacesFile } from './places';
 
 const file = resolve('..', 'data', 'places-cape-town.json');
@@ -53,6 +53,8 @@ describe.each(places.map((e) => [e.name, e] as const))('%s', (_name, e) => {
 
   it('has a summary of at most about three lines, and rules and facilities as lists', () => {
     expect(splitSummary(e.about).summary.length).toBeLessThanOrEqual(140);
+    // What it is, and why you'd go.
+    expect(sentencesOf(splitSummary(e.about).summary)).toHaveLength(2);
     if (e.rules !== undefined) expect(Array.isArray(e.rules)).toBe(true);
     if (e.facilities !== undefined) expect(Array.isArray(e.facilities)).toBe(true);
   });
