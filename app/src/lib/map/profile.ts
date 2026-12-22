@@ -56,8 +56,99 @@ export function totalDistanceM(coords: Point3[]): number {
   return cumulative.length ? cumulative[cumulative.length - 1] : 0;
 }
 
+/**
+ * Half the width of the narrowest dip a profile shows: 90 m in all, three
+ * 30 m DEM cells.
+ *
+ * A height on a line is the DEM's at that spot, and on a steep side slope or
+ * the lip of a cliff a few metres of line (or of the DEM's own registration)
+ * is tens of metres of height: Traverse of the Gods reads a 58 m hole where
+ * the path crosses the front face, the OSM Constantia Nek - Skeleton Gorge -
+ * Woodhead route a 39 m one on its way down. A phone's GPS height drops the
+ * same way. A dip narrower than a few cells is not something the DEM can
+ * resolve, so it is neither drawn nor climbed out of.
+ */
+export const GROUND_WINDOW_M = 45;
+
+/** The most ground between two heights read while filling dips. */
+const GROUND_STEP_M = 5;
+
+/**
+ * The line's heights with every dip narrower than the window filled: a
+ * morphological closing (the highest height within the window either side,
+ * then the lowest of those). Heights are read at every sampled point and at
+ * least every 5 m between them. A steady climb and every summit come through
+ * exactly; a dip is filled up to where it is a window wide, so a real one,
+ * wider than that, keeps its depth. Past either end there is no ground, so
+ * nothing there is higher and the ends are not raised to their neighbours.
+ * Points without a height keep none; a line that covers no ground (heights on
+ * their own) is left as it is.
+ */
+export function groundHeights(coords: Point3[]): Point3[] {
+  const cumulative = cumulativeDistanceM(coords);
+  const at: number[] = [];
+  const z: number[] = [];
+  coords.forEach((p, i) => {
+    if (isElevated(p)) {
+      at.push(cumulative[i]);
+      z.push(p[2]);
+    }
+  });
+  if (z.length < 3 || at[at.length - 1] - at[0] <= 0) return coords;
+
+  // Every sampled height, and the line between them every GROUND_STEP_M.
+  const pos: number[] = [];
+  const val: number[] = [];
+  const index: number[] = []; // where each sampled height sits in pos
+  for (let j = 0; j < at.length; j++) {
+    if (j > 0) {
+      const span = at[j] - at[j - 1];
+      const extra = Math.ceil(span / GROUND_STEP_M) - 1;
+      for (let k = 1; k <= extra; k++) {
+        const t = k / (extra + 1);
+        pos.push(at[j - 1] + t * span);
+        val.push(z[j - 1] + t * (z[j] - z[j - 1]));
+      }
+    }
+    index.push(pos.length);
+    pos.push(at[j]);
+    val.push(z[j]);
+  }
+  const n = pos.length;
+  const W = GROUND_WINDOW_M;
+  const high = new Float64Array(n);
+  for (let i = 0, lo = 0, hi = 0; i < n; i++) {
+    while (pos[lo] < pos[i] - W) lo++;
+    while (hi + 1 < n && pos[hi + 1] <= pos[i] + W) hi++;
+    let v = -Infinity;
+    for (let k = lo; k <= hi; k++) v = Math.max(v, val[k]);
+    high[i] = v;
+  }
+  // The highest height from the start to each point, and from each point to the end: what the
+  // window reads where it reaches past an end.
+  const fromStart = new Float64Array(n);
+  const toEnd = new Float64Array(n);
+  for (let i = 0; i < n; i++) fromStart[i] = Math.max(val[i], i ? fromStart[i - 1] : -Infinity);
+  for (let i = n - 1; i >= 0; i--) toEnd[i] = Math.max(val[i], i < n - 1 ? toEnd[i + 1] : -Infinity);
+  const closed = (i: number): number => {
+    let v = Infinity;
+    for (let k = i; k >= 0 && pos[k] >= pos[i] - W; k--) v = Math.min(v, high[k]);
+    for (let k = i + 1; k < n && pos[k] <= pos[i] + W; k++) v = Math.min(v, high[k]);
+    if (pos[i] - W < pos[0]) v = Math.min(v, fromStart[i]);
+    if (pos[i] + W > pos[n - 1]) v = Math.min(v, toEnd[i]);
+    return v;
+  };
+
+  let j = 0;
+  return coords.map((p) => {
+    if (!isElevated(p)) return p;
+    // Filling only ever raises a height.
+    return [p[0], p[1], Math.max(p[2], Math.round(closed(index[j++]) * 10) / 10)];
+  });
+}
+
 export function totalAscentM(coords: Point3[]): number | null {
-  const elevated = coords.filter(isElevated);
+  const elevated = groundHeights(coords).filter(isElevated);
   // A line that leaves the DEM's extent samples nothing for those points —
   // it's null only when NONE of them carry a height, not when some do.
   if (elevated.length === 0) return null;
@@ -103,7 +194,7 @@ export function totalDescentM(coords: Point3[]): number | null {
 export function profilePoints(coords: Point3[]): { distanceM: number; elevationM: number }[] {
   const cumulative = cumulativeDistanceM(coords);
   const out: { distanceM: number; elevationM: number }[] = [];
-  coords.forEach((point, i) => {
+  groundHeights(coords).forEach((point, i) => {
     if (isElevated(point)) out.push({ distanceM: cumulative[i], elevationM: point[2] });
   });
   return out;

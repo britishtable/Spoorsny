@@ -58,10 +58,11 @@ export async function heightsFor(points: [number, number][], read: TileReader): 
 
 /**
  * The track with the map's heights, or null when it is to be left as it is: it has heights of
- * its own (even some), or the map has none for it.
+ * its own (even some) and `replace` is not set, or the map has none for it. `replace` is for a
+ * phone's recording, whose GPS heights wander by tens of metres.
  */
-export async function withMapHeights(t: ParsedTrack, read: TileReader): Promise<ParsedTrack | null> {
-  if (t.segments.some((s) => s.some((p) => p[2] !== null))) return null;
+export async function withMapHeights(t: ParsedTrack, read: TileReader, replace = false): Promise<ParsedTrack | null> {
+  if (!replace && t.segments.some((s) => s.some((p) => p[2] !== null))) return null;
   let any = false;
   const segments: TrackPt[][] = [];
   for (const s of t.segments) {

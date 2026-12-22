@@ -10,7 +10,7 @@
   import RouteProfile from '$lib/components/RouteProfile.svelte';
   import { GpxError, parseGpx } from '$lib/tracks/gpx';
   import {
-    addTracks, deleteTrack, giveHeights, loadTracks, renameTrack, savedTracks, segmentCoords, setTrackVisible, trackGpx, trackLine,
+    addTracks, deleteTrack, giveHeights, wantsMapHeights, loadTracks, renameTrack, savedTracks, segmentCoords, setTrackVisible, trackGpx, trackLine,
     trackLocked
   } from '$lib/tracks/store';
   import {
@@ -100,19 +100,19 @@
     ready = true;
   });
 
-  // A track that came without heights (a planner's route) gets them from the map's terrain,
-  // where the map covers it. Tried when the track is opened; with no signal and no downloaded
+  // A track that came without heights (a planner's route), or a phone's recording (its GPS
+  // heights wander), gets them from the map's terrain, where the map covers it. Tried when the track is opened; with no signal and no downloaded
   // map it simply stays without, and is tried again next time.
   let { heights = heightsFromMap }: { heights?: (id: string) => Promise<void> } = $props();
   async function heightsFromMap(id: string): Promise<void> {
     const t = $savedTracks.find((x) => x.id === id);
     const region = t ? trackRegion(t) : null;
-    if (t && region && t.ascentM === null) await giveHeights(id, terrainReader(region));
+    if (t && region && wantsMapHeights(t)) await giveHeights(id, terrainReader(region));
   }
   let reading = $state<string | null>(null);
   $effect(() => {
     const id = open?.id;
-    if (!id || open?.ascentM != null || locked) return;
+    if (!id || !open || !wantsMapHeights(open) || locked) return;
     reading = id;
     void heights(id).catch(() => {}).finally(() => { if (reading === id) reading = null; });
   });
@@ -253,7 +253,7 @@
       <!-- No points yet: no profile to draw. -->
     {:else if hasHeights}
       <div class="profile"><RouteProfile {coords} /></div>
-      {#if open.heightsFrom === 'map'}<p class="note">Heights read from the map: the file had none.</p>{/if}
+      {#if open.heightsFrom === 'map'}<p class="note">Heights read from the map: {open.source === 'recorded' ? "a phone's GPS heights wander too far to draw" : 'the file had none'}.</p>{/if}
     {:else if reading === open.id}
       <p class="note">Reading heights from the map…</p>
     {:else}

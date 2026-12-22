@@ -28,7 +28,7 @@ export interface SavedTrack extends ParsedTrack {
   bbox: [number, number, number, number];
   /** Whether it is drawn on the map. */
   visible: boolean;
-  /** Set when the track came without heights and they were read from the map's terrain. */
+  /** Set when the heights were read from the map's terrain: the track had none, or was a phone's recording. */
   heightsFrom?: 'map';
   /** Seconds spent walking: see movingSeconds. Null when the track has no times. */
   movingS: number | null;
@@ -289,20 +289,29 @@ async function edit(id: string, fn: (t: SavedTrack) => SavedTrack | null | undef
 export const applyServerTrack = mutate;
 
 /**
- * Gives a track that came without heights the map's, so it has a climb and a profile. Does
- * nothing for a track with heights of its own, and nothing when the terrain cannot be read
- * (no signal and the region not downloaded): asking again later is harmless.
+ * Whether a track should take the map's heights: one that came without any, and a phone's
+ * recording, whose GPS heights wander by tens of metres and drop away in a gorge (the profile
+ * of a Skeleton Gorge walk showed holes the path never had). An imported file keeps its own.
+ */
+export function wantsMapHeights(t: SavedTrack): boolean {
+  return t.heightsFrom !== 'map' && (t.ascentM === null || t.source === 'recorded');
+}
+
+/**
+ * Gives a track that wantsMapHeights the map's, so it has a climb and a profile from the
+ * terrain. Does nothing for any other, and nothing when the terrain cannot be read (no signal
+ * and the region not downloaded): asking again later is harmless.
  */
 export async function giveHeights(id: string, read: TileReader): Promise<void> {
   const t = await (await db()).get('tracks', id);
-  if (!t || t.ascentM !== null || t.deleted || t.needsFile || t.segments.length === 0) return;
+  if (!t || !wantsMapHeights(t) || t.deleted || t.needsFile || t.segments.length === 0) return;
   // Read-only here: don't read the terrain for a change that would be refused.
   if (trackLocked(upgraded(t), get(viewer))) throw new LockedTrackError();
-  const filled = await withMapHeights(t, read);
+  const filled = await withMapHeights(t, read, t.source === 'recorded');
   if (!filled) return;
   // Only onto the points the heights were read for; the file goes up again with them.
   await edit(id, (c) =>
-    c.ascentM === null && c.segments.length === t.segments.length
+    wantsMapHeights(c) && c.segments.length === t.segments.length
       ? { ...c, segments: filled.segments, ...measure(filled), heightsFrom: 'map', uploaded: false }
       : undefined);
 }

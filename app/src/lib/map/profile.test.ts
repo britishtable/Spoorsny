@@ -159,8 +159,9 @@ describe('totalDescentM', () => {
     // 52 here, while walking the line backwards ascends 54. The reverse toggle
     // shows the reader THIS line walked the other way, so 54 is the honest
     // number and the mirrored loop would contradict the ascent shown after the
-    // flip. See the spec's "Derived numbers".
-    const coords = at([44, 22, 17, 22, 55, 52, 25]);
+    // flip. See the spec's "Derived numbers". Points ~9 km apart, so no dip is
+    // narrow enough for groundHeights to fill.
+    const coords = [44, 22, 17, 22, 55, 52, 25].map((h, i) => [18.4 + i * 0.1, -33.96, h] as Point3);
     expect(totalDescentM(coords)).toBe(totalAscentM(reverseCoords(coords)));
     expect(totalDescentM(coords)).toBe(54);
   });
@@ -432,5 +433,57 @@ describe('locateOnLine at a turnaround', () => {
       if (i >= 28 + 5) err = Math.max(err, Math.abs(hit.alongM - s));
     });
     expect(err).toBeLessThan(15);
+  });
+});
+
+describe('groundHeights: heights at the DEM resolution', () => {
+  // Due east at -34°: 0.0001° of longitude is ~9.2 m.
+  const STEP = 0.0001;
+  const line = (heights: number[]): Point3[] => heights.map((z, i) => [18.4 + i * STEP, -34.0, z]);
+  const maxDip = (pts: { distanceM: number; elevationM: number }[], within = 150) =>
+    Math.max(0, ...pts.map((p) => {
+      const before = pts.filter((q) => q.distanceM < p.distanceM && q.distanceM >= p.distanceM - within);
+      const after = pts.filter((q) => q.distanceM > p.distanceM && q.distanceM <= p.distanceM + within);
+      if (!before.length || !after.length) return 0;
+      return Math.min(Math.max(...before.map((q) => q.elevationM)), Math.max(...after.map((q) => q.elevationM))) - p.elevationM;
+    }));
+
+  // A steady climb of 1 m per point (~11%) with a cliff-edge reading: three points ~18 m
+  // across that sample the foot of a cliff 30 m below the path.
+  const climb = Array.from({ length: 60 }, (_, i) => 300 + i);
+  const dipped = climb.map((z, i) => (i >= 29 && i <= 31 ? z - 30 : z));
+
+  it('takes out a dip narrower than three DEM cells', () => {
+    expect(maxDip(profilePoints(line(dipped)))).toBeLessThan(3);
+  });
+
+  it('does not count the climb back out of a false dip', () => {
+    // Unfiltered, the 30 m back out of the dip counts as climb: ~80 m instead of ~50.
+    expect(Math.abs(totalAscentM(line(dipped))! - totalAscentM(line(climb))!)).toBeLessThanOrEqual(3);
+  });
+
+  it('leaves a steady climb as it is', () => {
+    const pts = profilePoints(line(climb));
+    pts.forEach((p, i) => expect(p.elevationM).toBeCloseTo(climb[i], 6));
+  });
+
+  it('keeps a real dip, one wider than the DEM can be wrong about', () => {
+    // 40 m down and back up over ~550 m: a ravine the path really crosses.
+    const ravine = Array.from({ length: 61 }, (_, i) => 500 - 40 * Math.sin((Math.PI * i) / 60));
+    expect(maxDip(profilePoints(line(ravine)), 400)).toBeGreaterThan(38);
+  });
+
+  it('leaves heights alone where the line covers no ground (heights alone, as the pace reads them)', () => {
+    const still: Point3[] = [[0, 0, 100], [0, 0, 130], [0, 0, 110], [0, 0, 150]];
+    expect(totalAscentM(still)).toBe(70);
+  });
+
+  it("smooths Skeleton Gorge's OSM route (Constantia Nek - Skeleton Gorge - Woodhead): its 39 m dip on the descent goes", async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const net = JSON.parse(readFileSync(resolve(process.cwd(), '../data/network-cape-town.geojson'), 'utf-8'));
+    const leg = net.features.find((f: { properties: { id: string } }) => f.properties.id === 'osm-19457630-2');
+    const coords = leg.geometry.coordinates as Point3[];
+    expect(maxDip(profilePoints(coords))).toBeLessThan(20);
   });
 });

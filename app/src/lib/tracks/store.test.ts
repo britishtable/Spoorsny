@@ -130,6 +130,32 @@ describe('the saved tracks', () => {
     expect(read.mock.calls.length).toBe(calls);
   });
 
+  it("gives a phone's recording the map's heights in place of its GPS ones, once", async () => {
+    // A phone's GPS height wanders by tens of metres, and in a gorge drops away: the
+    // Skeleton Gorge walk's profile showed holes the path never had.
+    const read = vi.fn(async () => {
+      const size = 2;
+      const data = new Uint8ClampedArray(size * size * 4);
+      [250, 400, 250, 400].forEach((m, i) => { const v = (m + 10000) * 10; data.set([(v >> 16) & 255, (v >> 8) & 255, v & 255, 255], i * 4); });
+      return { size, data };
+    });
+    const gps: ParsedTrack = { name: 'Walk', segments: [[[18.37, -33.95, 300, 1_000], [18.39, -33.95, 220, 2_000], [18.41, -33.95, 330, 3_000]]], marks: [] };
+    const [rec] = await mod.addTracks([gps], 'recorded');
+    expect(mod.wantsMapHeights(rec)).toBe(true);
+    await mod.giveHeights(rec.id, read);
+    const got = get(mod.savedTracks).find((t) => t.id === rec.id)!;
+    expect(got.heightsFrom).toBe('map');
+    expect(got.segments[0].map((p) => p[2])).not.toContain(220);
+    expect(got.segments[0].map((p) => p[3])).toEqual([1_000, 2_000, 3_000]);
+    expect(mod.wantsMapHeights(got)).toBe(false);
+    const calls = read.mock.calls.length;
+    await mod.giveHeights(rec.id, read);
+    expect(read.mock.calls.length).toBe(calls);
+    // An imported file's heights (a GPS unit's barometer, a planner's) are left as they are.
+    const [own] = await mod.addTracks([gps], 'imported');
+    expect(mod.wantsMapHeights(own)).toBe(false);
+  });
+
   it('leaves a track as it is when the terrain cannot be read', async () => {
     const [plain] = await mod.addTracks([flat], 'imported');
     await mod.giveHeights(plain.id, async () => { throw new Error('no signal'); });
