@@ -385,7 +385,8 @@ it. Each upload and push needs the owner's yes.
 
 ## More provinces (proposed)
 
-Added 2026-12-22, **not decided by the owner**. It extends the nine regions to the provinces that have
+Added 2026-12-22; the owner answered its questions the same day (see "Decided by the owner
+(2026-12-22)" below). It extends the nine regions to the provinces that have
 none: Free State, Limpopo, Northern Cape, North West beyond the Magaliesberg, KwaZulu-Natal beyond
 the Berg, and the Eastern Cape beyond Amathole. Nothing here changes the nine or their order; these
 come after them. Research is in
@@ -411,8 +412,11 @@ So the Mpumalanga box, already in the nine, has only about 150 km of foot paths.
 similar count is not weaker than one the owner has already accepted.
 
 sanparks.org refused every fetch (403) and kznwildlife.com was down. Their pages were read as
-Wayback Machine snapshots, each cited with its date. The older snapshots (Mountain Zebra and the
-Richtersveld from 2022, Camdeboo from 2024) are re-read before anything from them goes into `data/`.
+Wayback Machine snapshots, each cited with its date. The older snapshots (the Richtersveld from
+2022, Camdeboo from 2024) are re-read before anything from them goes into `data/`. Golden Gate,
+Mountain Zebra and Augrabies no longer rest on snapshots: the owner supplied SANParks' Golden Gate
+and Mountain Zebra hikes pages (last modified 2025-06-20 and 2025-04-01) and the Augrabies Dassie
+(2006) and Klipspringer (revised 2012) brochures, all checked 2026-12-22.
 
 ### Proposed regions
 
@@ -421,7 +425,7 @@ and Gqeberha use Cape Town's trails rate, because their OSM paths are dense and 
 
 | id | Province | bbox (W, S, E, N) | km² | OSM path + footway | Covers | Size |
 |---|---|---|---|---|---|---|
-| `golden-gate` | Free State | 28.20, -28.70, 28.78, -28.35 | ~2,200 | 162 km; Wodehouse relation | Golden Gate Highlands NP (SANParks: Ribbok overnight trail, 28 km; Wodehouse Peak; Brandwag; Cathedral Cave, guided), Clarens and its conservancy trails | **~17-20 MB** |
+| `golden-gate` | Free State | 28.20, -28.70, 28.78, -28.35 | ~2,200 | 162 km; Wodehouse relation | Golden Gate Highlands NP (SANParks: Ribbok trail, 28 km; Wodehouse Peak; Brandwag; Cathedral Cave, guided), Clarens and its conservancy trails | **~17-20 MB** |
 | `durban` | KwaZulu-Natal | 30.65, -29.95, 31.10, -29.65 | ~1,450 | 965 km, mostly urban | Krantzkloof (no bicycles; trail status on its online map), Shongweni, Giba Gorge, Palmiet, Kenneth Stainbank, Pigeon Valley, the beachfront | **~11-16 MB** |
 | `nelson-mandela-bay` | Eastern Cape | 25.20, -34.10, 25.75, -33.75 | ~1,950 (part sea) | 869 km; Sacramento Trail | Van Stadens, Maitland, Sardinia Bay and the Sacramento Trail, Baakens Valley, Cape Recife | **~12-16 MB** |
 | `magoebaskloof` | Limpopo | 29.75, -24.20, 30.25, -23.65 | ~3,100 | 143 km; Magoebaskloof Hiking Trail routes 1-4 | Magoebaskloof Hiking Trail (Dokolewa, Grootbosch), Haenertsburg, Debengeni, Woodbush, the Wolkberg Wilderness (LEDET permit) | **~24-28 MB** |
@@ -440,7 +444,8 @@ Notes on the boxes:
   is its own trip, with no shared escarpment.
 - **The Wild Coast** has the Drakensberg's shape: about 280 km of coast on a diagonal. One box would
   be mostly sea and empty corners. The two boxes share 31.75 S, so the Port St Johns to Coffee Bay
-  relation crosses between them. Whether they count as one for the free region is a question below.
+  relation crosses between them. They count as one
+  for the free-region limit.
   OSM is thin, and the safety text (river crossings, tides, community land) is written only in an
   official body's words or left out.
 - **`durban`** and **`nelson-mandela-bay`** were not in the brief's examples. They are each
@@ -466,16 +471,22 @@ have almost nothing in OSM.
 | iSimangaliso (St Lucia, Cape Vidal) | KwaZulu-Natal | Hippo and crocodile country; the Authority describes ranger-guided walks; 17 km of path |
 | Mtunzini (Umlalazi, Siyaya) | KwaZulu-Natal | 24 km of path; small; a place card is enough |
 | Addo (main, Zuurberg, Woody Cape) | Eastern Cape | Big five. SANParks lists set trails only: Zuurberg (Cycad 2 km, Doringnek 8 km), Woody Cape (Alexandria Trail 36 km over 2 or 3 nights, Tree Dassie, Cannon). Woody Cape is 80 km from Gqeberha, too far for its box. The Alexandria Trail waits for a region |
-| Mountain Zebra | Eastern Cape | Buffalo and lion. Two short self-walk trails; the Impofu is guided with armed guides, and may be closed (to confirm) |
+| Mountain Zebra | Eastern Cape | Big game. SANParks names two short trails (Imbila 1 km, Black Eagle 2.5 km); guided morning walks and the Salpeterkop hike. No closure notice on the page |
 | Camdeboo | Eastern Cape | Self-guided day walks (Crag Lizard, Eerstefontein 5/11/14 km), but 781 km² and 100 km from anything else. Could be a small region later |
-| Augrabies | Northern Cape | The Klipspringer and Dassie trails are in OSM. A third party relays a SANParks closure of all three trails "until further notice" (8 May 2026, high water). Could be a ~5 MB region once SANParks' own notice is read |
+| Augrabies | Northern Cape | Place card for now. Two self-guided trails (Dassie about 5 km; Klipspringer 3 days, 35.8 km, 1 April to 14 October, booked). Enough for a small region once current status is confirmed; see below |
 | \|Ai-\|Ais/Richtersveld | Northern Cape | No paths in OSM. The Vensterval Trail runs only 1 April to 30 September, and in 2022 SANParks said it was not open, except to groups with a qualified guide |
 | Namaqua NP, Goegap | Northern Cape | 70 km of path across 7,250 km²; short flower-season walks (Skilpad 5 km, Korhaan 3 km, Heaviside 6 km) |
 | Witsand | Northern Cape | 4 km of path |
 | Platberg, Mount Everest GR (Harrismith) | Free State | 1 km of path in OSM; private and municipal |
 
-So the **Northern Cape and the North West get no region** under this proposal, only place cards.
-The North West's walking is the Magaliesberg and Kgaswane, already in the nine.
+So the **Northern Cape and the North West get no region for now**, only place cards. The North
+West's walking is the Magaliesberg and Kgaswane, already in the nine.
+
+**Augrabies, revisited with the brochures.** It now has enough to be a small region (about 5 MB)
+rather than only a place card: two unguided trails, one of them a three-day hike with two huts, both
+in OSM, and no guide needed. It stays a place card until SANParks' own current word on the trails is
+read, because a third party relayed a closure "until further notice" on 8 May 2026 and the brochures
+(2006, 2012) predate it. If the trails are open, it can follow the ten.
 
 Not in the brief but worth a later look: the **Eastern Cape Highlands** (Rhodes, Ben Macdhui,
 Naude's Nek; 131 km of path, the Skyrun relation).
@@ -496,19 +507,17 @@ Naude's Nek; 131 km of path, the Skyrun relation).
 
 The ten come to about 170-220 MB on R2.
 
-### Questions for the owner
+### Decided by the owner (2026-12-22)
 
-1. Are **Durban** and **Nelson Mandela Bay** wanted? They were not in the brief, but they are where
-   most of each province's hikers live.
-2. Are the big-game parks (Pilanesberg, Mapungubwe, Marakele, Hluhluwe-iMfolozi, iSimangaliso, Addo,
-   Mountain Zebra, the Richtersveld) **place cards only**, with no region download?
-3. Is it acceptable that the **Northern Cape and North West** get no region, or should Augrabies be a
-   small one once SANParks' own word on its trails is read?
-4. Are the **two Wild Coast boxes** one group for the free region, as the Drakensberg is?
-5. Should the **Wolkberg** stay inside `magoebaskloof`? It is LEDET land with permits, and wilder than
-   the forest trails.
-6. Can the owner save SANParks' current pages (Augrabies, Mountain Zebra, Golden Gate) into
-   `multi day hikes/`? sanparks.org refuses fetches, and some Wayback copies are from 2022.
+1. **Durban and Nelson Mandela Bay are added.**
+2. **Big-game parks are place cards only**, with no region download.
+3. **The Northern Cape and the North West get no region for now.** Augrabies was revisited with the
+   Dassie and Klipspringer brochures (judgment above).
+4. **The two Wild Coast boxes count as one region** for the free-region limit.
+5. **The Wolkberg stays inside `magoebaskloof`.**
+
+Still wanted in `multi day hikes/`: the Golden Gate "Hiking Trail Guide" PDF linked from SANParks'
+page, and SANParks' current notice on the Augrabies trails.
 
 ## Approaches considered
 
@@ -565,6 +574,5 @@ The ten come to about 170-220 MB on R2.
 
 ## Open
 
-For the nine, none for the owner at this stage; the proposed provinces have their own questions
-(see "More provinces (proposed)"). The plan settles step 0's counts and the exact `focus` boxes,
+None for the owner at this stage. The plan settles step 0's counts and the exact `focus` boxes,
 declinations and forecast heights.
