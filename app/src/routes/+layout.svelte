@@ -16,6 +16,8 @@
   import { NATIVE } from '$lib/native/flag';
   import ActiveHikeBanner from '$lib/components/ActiveHikeBanner.svelte';
   import UpgradeBanner from '$lib/components/UpgradeBanner.svelte';
+  import FirstRun from '$lib/components/FirstRun.svelte';
+  import { FIRST_RUN_KEY, shouldShowFirstRun } from '$lib/first-run';
   import type { LayoutProps } from './$types';
   let { children }: LayoutProps = $props();
   const FRIENDS_REFRESH_MS = 60_000;
@@ -23,12 +25,26 @@
   // was reached from; a page opened on its own goes to the map afresh.
   let fromApp = false;
   afterNavigate(({ from }) => { if (from) fromApp = true; });
+  // First run: read once the page is in the browser (never in the prerendered page, which every
+  // visitor gets), and shown on the home page only. A shared link lands where it points.
+  let firstRunStored = $state<string | null>('unread');
+  let showFirstRun = $derived(
+    firstRunStored !== 'unread' && shouldShowFirstRun(page.url.pathname.slice(base.length) || '/', firstRunStored)
+  );
+  function readFirstRun(): string | null {
+    try {
+      return localStorage.getItem(FIRST_RUN_KEY);
+    } catch {
+      return '1';
+    }
+  }
   function back(e: MouseEvent) {
     if (!fromApp || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     history.back();
   }
   onMount(() => {
+    firstRunStored = readFirstRun();
     if (NATIVE) void import('$lib/native/start').then((m) => m.startNative());
     // The phone keeps its sign-in in its secure store, which answers later; the website reads its own at once.
     const signedIn = NATIVE
@@ -79,6 +95,7 @@
 <UpgradeBanner />
 <ActiveHikeBanner />
 <main>{@render children()}</main>
+{#if showFirstRun}<FirstRun onclose={() => (firstRunStored = '1')} />{/if}
 
 <style>
   /* The pages' bar: one round control, the map's own kind, that goes back to the map. */

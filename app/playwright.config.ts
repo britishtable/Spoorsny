@@ -1,4 +1,9 @@
 import { defineConfig } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+// First run marked done, so its overlay covers no test but its own (e2e/first-run.spec.ts clears it).
+// The file names every origin the configs serve on: local storage is kept per origin.
+const FIRST_RUN_DONE = fileURLToPath(new URL('./e2e/first-run-done.json', import.meta.url));
 
 export default defineConfig({
   testDir: './e2e',
@@ -18,5 +23,5 @@ export default defineConfig({
   // re-roots at the origin, which would silently drop a base path prefix;
   // consistent trailing-slash baseURLs plus leading-slash-free specs avoid
   // that regardless of which config is running.
-  use: { baseURL: 'http://localhost:4173/' }
+  use: { baseURL: 'http://localhost:4173/', storageState: FIRST_RUN_DONE }
 });
