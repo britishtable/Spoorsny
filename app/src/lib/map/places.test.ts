@@ -46,6 +46,15 @@ describe('placeCard', () => {
     expect(c.routes).toEqual([{ id: 'table-mountain--skeleton-gorge', title: 'Skeleton Gorge' }]);
     expect(c.sources).toEqual([{ title: 'SANBI', host: 'sanbi.org', url: 'https://www.sanbi.org/gardens/kirstenbosch/' }]);
   });
+  it('lists its gates by name after Getting in: what each is for is on its own card on the map', () => {
+    const gates = [
+      { name: "Gate 1 (Visitors' Centre)", note: 'Main.', osm: 'n1', lon: 18.43, lat: -33.98 },
+      { name: 'Gate 3 (Rycroft Gate)', note: 'Dogs.', osm: 'n2', lon: 18.43, lat: -33.99 }
+    ];
+    const c = placeCard({ name: 'Kirstenbosch', kind: 'garden', osmId: 'r2034100' }, [entry({ osmId: 'r2034100', gettingIn: 'Fee.', rules: 'No dogs.', gates })]);
+    expect(c.sections?.map((s) => s.heading)).toEqual(['Getting in', 'Gates', 'Rules']);
+    expect(c.sections?.[1].text).toBe("Gate 1 (Visitors' Centre) · Gate 3 (Rycroft Gate)");
+  });
   it('joins one of our own outlines by its id, and lists its trails', () => {
     const e = entry({ id: 'newlands-forest', name: 'Newlands Forest', kind: 'forest', facilities: 'Toilets.', trails: ['Contour Path', 'Woodcutters'] });
     const c = placeCard({ name: 'Newlands Forest', kind: 'forest', id: 'newlands-forest' }, [e]);

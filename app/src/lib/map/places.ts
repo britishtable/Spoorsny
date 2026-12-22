@@ -9,6 +9,23 @@ import type { Card } from './info-card';
 
 export type PlaceKind = 'national_park' | 'reserve' | 'garden' | 'park' | 'forest';
 
+/**
+ * A gate the place is entered by: an OpenStreetMap node (its point), named as the managing body
+ * names it. The build draws each on the map as a landmark whose card is the note
+ * (scripts/transform.ts, gateLandmarks).
+ */
+export interface PlaceGate {
+  name: string;
+  /** What the gate is for, from the place's own sources. */
+  note: string;
+  /** The titles of the place's sources the note is from; all of them when not given. */
+  sources?: string[];
+  /** The OSM node: 'n282876898'. */
+  osm: string;
+  lon: number;
+  lat: number;
+}
+
 export interface PlaceEntry {
   /** One of our own outlines in data/places.geojson. */
   id?: string;
@@ -25,6 +42,7 @@ export interface PlaceEntry {
   facilities?: string;
   safety?: string;
   trails?: string[];
+  gates?: PlaceGate[];
   /** Route ids that start in or pass through the place. */
   routes?: string[];
   sources: { title: string; url: string }[];
@@ -109,6 +127,7 @@ export function placeCard(
   const sections: { heading: string; text: string }[] = [];
   const add = (heading: string, text: string | undefined) => { if (text) sections.push({ heading, text }); };
   add('Getting in', e.gettingIn);
+  add('Gates', e.gates?.length ? e.gates.map((g) => g.name).join(' · ') : undefined);
   add('Rules', e.rules);
   add('Facilities', e.facilities);
   add('Safety', e.safety);

@@ -876,6 +876,29 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         paint: { 'text-color': '#5a5040', 'text-halo-color': '#fff', 'text-halo-width': 1.6 }
       },
       {
+        // The gates a place is entered by (Kirstenbosch's three, Silvermine's two), from the
+        // place write-ups by way of landmarks-<region>.json: on by default, unlike the farm gates
+        // of the tiles' pois layer, and named, so a walker can tell Gate 1 from Rycroft Gate.
+        id: 'landmark-gates',
+        type: 'symbol',
+        source: 'landmarks',
+        minzoom: 13,
+        filter: ['==', ['get', 'kind'], 'gate'],
+        layout: {
+          'icon-image': iconId('gate'),
+          'icon-size': iconSize(13),
+          'icon-allow-overlap': true,
+          'text-field': ['get', 'name'],
+          'text-font': ['Open Sans Regular'],
+          'text-size': 11,
+          'text-variable-anchor': ['top', 'bottom', 'right', 'left'],
+          'text-radial-offset': 1.1,
+          'text-max-width': 9,
+          'symbol-sort-key': 1
+        },
+        paint: { 'text-color': '#4a4a4a', 'text-halo-color': '#fff', 'text-halo-width': 1.4 }
+      },
+      {
         // A day's badge: a disc in the trip colour, its letter or number on it. The stats
         // are in the card a tap opens, so the map carries one short mark per day.
         id: 'trip-badge',

@@ -725,6 +725,18 @@ describe('landmark places', () => {
   });
 });
 
+describe('park gates', () => {
+  const style = buildStyle('selfhosted', '', regionById('cape-town'));
+  it("draws the places' gates (Kirstenbosch's, Silvermine's) from the landmarks file, named, with the gate icon", () => {
+    const l = style.layers.find((x) => x.id === 'landmark-gates') as Record<string, any>;
+    expect(l.source).toBe('landmarks');
+    expect(l.filter).toEqual(['==', ['get', 'kind'], 'gate']);
+    expect(l.layout['icon-image']).toBe('lm-gate');
+    expect(l.layout['text-field']).toEqual(['get', 'name']);
+    expect(l.minzoom).toBeLessThanOrEqual(13);
+  });
+});
+
 describe('ground detail', () => {
   const layers = buildStyle('selfhosted', '', regionById('hex-river')).layers;
   const L = (id: string) => layers.find((l) => l.id === id) as Record<string, any> | undefined;

@@ -13,6 +13,39 @@
       "managedBy": "SANBI (South African National Biodiversity Institute)",
       "about": "A national botanical garden on the eastern slopes of Table Mountain, about 13 km from the city centre. Walkers come for the garden, the Tree Canopy Walkway (the 'Boomslang'), short forest trails, and the climbs up Skeleton Gorge and Nursery Ravine. SANBI says these two are the only safe routes up and down the mountain behind the garden.",
       "gettingIn": "Three gates: Gate 1 (Visitors' Centre), Gate 2 (Centre for Home Gardening) and Gate 3 (Rycroft Gate, the only gate for dogs). Parking is free at all three. Buy tickets online; SANBI says 'Cash payments are no longer accepted.' Day entry 2026-2027: South African and SADC residents 18+ R110, African nationals 18+ R150, international adults R270, students R60, children 6-17 R40, under 6 free. South Africans over 60 enter free on Tuesdays, except public holidays. Open daily 08h00-19h00 from September to March and 08h00-18h00 from April to August.",
+      "gates": [
+        {
+          "name": "Gate 1 (Visitors' Centre)",
+          "note": "The main entrance, at the Visitors' Centre, with a Vida-e cafe nearby. Parking is free; buy tickets online.",
+          "sources": [
+            "SANBI Kirstenbosch: Visitor information (fees 2026-2027)"
+          ],
+          "osm": "n282876898",
+          "lon": 18.43384,
+          "lat": -33.98952
+        },
+        {
+          "name": "Gate 2 (Centre for Home Gardening)",
+          "note": "The entrance at the garden centre. Parking is free; buy tickets online.",
+          "sources": [
+            "SANBI Kirstenbosch: Visitor information (fees 2026-2027)"
+          ],
+          "osm": "n282876704",
+          "lon": 18.432,
+          "lat": -33.98648
+        },
+        {
+          "name": "Gate 3 (Rycroft Gate)",
+          "note": "The only gate for dogs: on a leash, along the path through the Seed Orchard up to the 300 m contour path. Parking is free; buy tickets online.",
+          "sources": [
+            "SANBI Kirstenbosch: Visitor information (fees 2026-2027)",
+            "SANBI Kirstenbosch: Garden rules"
+          ],
+          "osm": "n4511874991",
+          "lon": 18.43105,
+          "lat": -33.99237
+        }
+      ],
       "rules": "Dogs only through Rycroft Gate (Gate 3), on a leash, along the path through the Seed Orchard up to the 300 m contour path. They are not allowed in the garden itself. No bicycles, skateboards or roller skates. No fires or braais, no swimming, no ball games or kites, no radios or music. It is a 'No Bins Garden': take your rubbish home. Do not pick plants, feed wildlife or walk in the beds.",
       "facilities": "Visitors' Centre at Gate 1 with a Vida-e cafe nearby. Kirstenbosch Tea Room and Moyo restaurant, both with takeaways. Conservatory, open 09h00-17h00 daily. Garden centre at Gate 2. Drinking fountains on the Braille and Yellowwood trails. Information Office: 021 799 8783.",
       "safety": "SANBI says muggings and attacks have increased: do not walk alone, go in groups of five or more and carry no valuables. Cloud can cover the top without warning. Do not set out in cloud, mist or strong wind, and turn back if it closes in. Carry 2 litres of water each, a windbreaker, a map and a charged phone, and be down before dark. Skeleton Gorge is 'very slippery in winter and dangerous after heavy rain'. In 2023 search and rescue warned of a false turn on Skeleton Gorge: at the gabion wall the real path goes right, not left. Kirstenbosch Security: 021 799 8618. Table Mountain National Park emergency: 086 110 6417.",
@@ -425,6 +458,20 @@
       "managedBy": "SANParks (Table Mountain National Park)",
       "about": "The part of the national park's Silvermine section west of Ou Kaapse Weg, around the Silvermine reservoir. Walkers come to circle the reservoir, swim and picnic, follow the River Walk, and climb to Elephant's Eye and Noordhoek Peak. Mountain bikers ride a loop of about 7.5 km.",
       "gettingIn": "Gate 1, on the west side of Ou Kaapse Weg, has the ticket office and parking, with more parking at the reservoir. A conservation fee is charged; check the current amount at the gate. Wild Card holders do not pay it, and a My Green Card gives a discount. Hours, from an undated Cape Town Magazine page (may have changed): October to March 7am-6pm, exit by 7pm; April to September 8am-5pm, exit by 6pm.",
+      "gates": [
+        {
+          "name": "Silvermine Gate 1",
+          "note": "On the west side of Ou Kaapse Weg, with the ticket office and parking. A conservation fee is charged; Wild Card holders do not pay it.",
+          "sources": [
+            "Cape Town Magazine: Silvermine (undated)",
+            "Time Out: Silvermine is open again (1 September 2025)",
+            "SANParks: Access cards, activity permits and Wild Cards"
+          ],
+          "osm": "n281850881",
+          "lon": 18.42047,
+          "lat": -34.08706
+        }
+      ],
       "rules": "Dog walking and mountain biking need an Activity Permit. Cape Town Magazine says dogs may go only on the far side of the reservoir, and bikes only on this west side. Swimming in the reservoir is allowed (Time Out, September 2025). Built-in braais round the reservoir are for the colder months, when fire risk is low. Closure, SANParks, 29 August 2025 (may have changed): 'The Donkey Trail from Silvermine to Upper Tokai and the Level 1 and 2 Jeep tracks for horseback riders will remain closed until further notice'. Part of the road from the Silvermine boom gate to the Level 4/5 junction was also still closed to cyclists.",
       "facilities": "Picnic spots with braais round the reservoir. A toilet at the mountain bike trailhead parking. In September 2025 there were temporary toilets at the entrance gate and west of the dam while burnt ones were rebuilt (may have changed). Trail maps at the entrance and on the north side of the reservoir. Silvermine office: 021 780 9002.",
       "safety": "Elephant's Eye has little shade: take a hat and plenty of water. The reservoir is cold in winter. The April 2025 fire burnt about 2,800 hectares of Tokai and Silvermine; SANParks asked visitors to 'stick to designated paths at all times'. SANParks advises: hike with others, 'four or more people is safer, or join a hiking club', tell someone when you will be back, stay on marked trails and leave valuables at home. Table Mountain National Park emergency: 086 110 6417, or 112 from a mobile phone.",
@@ -499,6 +546,19 @@
       "managedBy": "SANParks (Table Mountain National Park)",
       "about": "The mountains of the Silvermine section east of Ou Kaapse Weg, from Steenberg Peak across Muizenberg and Kalk Bay to the Fish Hoek side. Walkers come for the steep paths up from Boyes Drive, Echo Valley, the views over False Bay and the sandstone caves above Kalk Bay.",
       "gettingIn": "From the top: Gate 2, on the Kalk Bay side of Ou Kaapse Weg (reopened 1 July 2025, may have changed), where the Silvermine conservation fee applies; check the current amount at the gate. Steenberg Peak walks start on this side of the road. From below: paths climb from Boyes Drive, including Echo Valley (follow the signs) and Bailey's Kloof. No gate or fee was found on the Boyes Drive side. Gate hours, from an undated Cape Town Magazine page (may have changed): October to March 7am-6pm, exit by 7pm; April to September 8am-5pm, exit by 6pm.",
+      "gates": [
+        {
+          "name": "Silvermine Gate 2",
+          "note": "On the Kalk Bay side of Ou Kaapse Weg, where the Steenberg Peak walks start. The Silvermine conservation fee applies.",
+          "sources": [
+            "Cape Town Magazine: Silvermine (undated)",
+            "Time Out: Silvermine is open again (1 September 2025)"
+          ],
+          "osm": "n8035807745",
+          "lon": 18.42321,
+          "lat": -34.09179
+        }
+      ],
       "rules": "Cape Town Magazine allows mountain biking only on the west side of Silvermine, and places permitted dog walking on the far side of the reservoir, also in the west. No page read gives dog rules for the paths from Boyes Drive. Keep to paths and follow signs, closures and rangers.",
       "facilities": "No toilets, water or food found on the mountain. Carry what you need.",
       "safety": "Echo Valley has several steep sections. The caves need a torch or headlamp, and Boomslang and Clovelly caves have tight tunnels where you crawl. Do not go into the caves alone. Bats roost in Boomslang Cave's main hall: move quietly. Visibility can drop fast in a cold south-easter. SANParks advises: hike with others, 'four or more people is safer, or join a hiking club', tell someone when you will be back, stay on marked trails and leave valuables at home. Table Mountain National Park emergency: 086 110 6417, or 112 from a mobile phone.",
@@ -571,6 +631,18 @@
       "managedBy": "SANParks (Table Mountain National Park)",
       "about": "The fenced southern tip of the Cape Peninsula, part of Table Mountain National Park. Walkers come for the shipwreck walks at Olifantsbos, the paths round Cape Point and the lighthouse, and the two-day Cape of Good Hope Trail. Eland, bontebok, Cape mountain zebra, ostrich and baboons live here.",
       "gettingIn": "One entrance gate, on the road into the reserve. Cape Point Partners give the hours as 06:00-18:00 from October to March and 07:00-17:00 from April to September (undated, may have changed); vehicles leaving after closing are fined. Gate fees 1 November 2026 to 31 October 2027: South Africans R115 adult, R57 child (bring ID or a birth certificate); SADC R242 and R124; international R595 and R288. Child rates are for ages 2-12. Tickets are sold online too. The overnight trail must be booked: Buffelsfontein Visitor Centre, 021 780 9204.",
+      "gates": [
+        {
+          "name": "Cape of Good Hope entrance gate",
+          "note": "The reserve's one entrance gate, on the road into the reserve. Gate fees and hours are on the Cape of Good Hope card; vehicles leaving after closing are fined.",
+          "sources": [
+            "Cape Point: Visitor's info"
+          ],
+          "osm": "n7656872182",
+          "lon": 18.45592,
+          "lat": -34.25809
+        }
+      ],
       "rules": "Speed limit 60 km/h. Do not feed baboons, and pack food away when they are near. A 2019 SANParks notice (may have changed) says dog walking and cycling need an Activity Permit, and Wild Cards and My Green Cards do not cover cycling. No page read says where dogs may go in this section. No lifeguards: swim in the tidal pools or sea at your own risk. In the trail huts, keep doors and windows locked against baboons and put out all fires.",
       "facilities": "At the Cape Point car park: the Flying Dutchman funicular (R125 adult return, R110 one way, 2026/27), Two Oceans Restaurant, a food shop and gift shops. Buffelsfontein Visitor Centre sells a trail map pamphlet. Tidal pools at Bordjiesrif and Buffels Bay. SANParks cottages at Eland, Duiker and Olifantsbos, and overnight trail huts at Rooikrans.",
       "safety": "Baboons will take food: keep it out of sight, and do not carry any on the Olifantsbos shipwreck walks. The wind can be icy even in sunshine and the coast is exposed: take a warm top, hat, sunblock and plenty of water. Table Mountain National Park emergency: 086 110 6417, or 112 from a mobile phone.",

@@ -1,7 +1,7 @@
 import { writable } from 'svelte/store';
 
 export type GroupId =
-  | 'peaks' | 'huts' | 'passes' | 'viewpoints' | 'water' | 'waterfalls' | 'caves' | 'camps' | 'gates'
+  | 'peaks' | 'huts' | 'passes' | 'viewpoints' | 'water' | 'waterfalls' | 'caves' | 'camps' | 'gates' | 'parkGates'
   | 'trailheads' | 'toilets' | 'beacons' | 'history' | 'picnic' | 'food' | 'info' | 'shelters'
   | 'places' | 'trip' | 'myTracks' | 'allRoutes' | 'rivers' | 'cliffs' | 'terrainNames' | 'contours' | 'hillshade';
 
@@ -18,6 +18,7 @@ export const LAYER_GROUPS: Record<GroupId, string[]> = {
   caves: poi('cave'),
   camps: poi('camp'),
   gates: poi('gate'),
+  parkGates: ['landmark-gates'],
   trailheads: poi('trailhead'),
   toilets: poi('toilets'),
   beacons: poi('beacon'),
@@ -57,6 +58,7 @@ export const GROUP_INFO: Record<GroupId, { label: string; section: Section; help
   trailheads: { label: 'Trailheads', section: 'Landmarks', help: 'Parking and trail starts outside town.', swatch: 'icon:trailhead' },
   toilets: { label: 'Toilets', section: 'Landmarks', help: 'Public toilets outside town.', swatch: 'icon:toilets' },
   beacons: { label: 'Trig beacons', section: 'Landmarks', help: 'Survey beacons, often on summits and ridges: good to check your position by.', swatch: 'icon:beacon' },
+  parkGates: { label: 'Park gates', section: 'Landmarks', help: 'The gates a garden, forest or reserve is entered by. Tap one for what it is for.', swatch: 'icon:gate' },
   gates: { label: 'Gates and stiles', section: 'More landmarks', help: 'Farm gates and stiles on paths and tracks, outside town.', swatch: 'icon:gate' },
   history: { label: 'History', section: 'Landmarks', help: 'Ruins, forts, bunkers, cannons, wrecks and old buildings worth finding.', swatch: 'icon:history' },
   picnic: { label: 'Picnic spots', section: 'More landmarks', help: 'Picnic sites, fire pits and braai places.', swatch: 'icon:picnic' },

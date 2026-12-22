@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces,
+  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks,
   type RawDataset, type RouteLines
 } from './transform';
 import type { AreasFile } from '../src/lib/data/area-map';
@@ -722,6 +722,38 @@ describe('places', () => {
   it('reports no about text and a kind the map has no colour for', () => {
     expect(check({ ...good, about: '' })).toMatch(/Newlands Forest: no about/);
     expect(check({ ...good, kind: 'meadow' })).toMatch(/Newlands Forest: kind meadow/);
+  });
+  const gate = { name: 'Gate 1', note: 'The main entrance.', osm: 'n282876898', lon: 18.43384, lat: -33.98952 };
+  it("passes a place's gates, each an OSM node with a name, a note and a point", () => {
+    expect(check({ ...good, gates: [gate] })).toBe('');
+    expect(check({ ...good, gates: [{ ...gate, osm: 'Gate 1' }] })).toMatch(/Newlands Forest: gate Gate 1: osm Gate 1 is not an OSM node/);
+    expect(check({ ...good, gates: [{ ...gate, note: '' }] })).toMatch(/gate Gate 1: no note/);
+    expect(check({ ...good, gates: [{ ...gate, lon: -33.98952, lat: 18.43384 }] })).toMatch(/gate Gate 1: not a point in South Africa/);
+    expect(check({ ...good, gates: [{ ...gate, sources: ['SANParks'] }] })).toBe('');
+    expect(check({ ...good, gates: [{ ...gate, sources: ['A blog'] }] })).toMatch(/gate Gate 1: source A blog is not one of the place's/);
+  });
+  it("cites only a gate's own sources from the place's, where it names them", () => {
+    const two = [...good.sources, { title: 'Other', url: 'https://example.org/' }];
+    const [lm] = gateLandmarks({ region: 'cape-town', places: [{ ...good, sources: two, gates: [{ ...gate, sources: ['Other'] }] }] } as never);
+    expect(lm.sources.map((s) => s.title)).toEqual(['OpenStreetMap node 282876898', 'Other']);
+  });
+  it("makes each place's gate a landmark on the map: its OSM node's point, the place's note and sources", () => {
+    const place = { ...good, gates: [gate] };
+    expect(gateLandmarks({ region: 'cape-town', places: [place, { ...good, id: 'other' }] } as never)).toEqual([{
+      name: 'Gate 1', kind: 'gate', lon: 18.43384, lat: -33.98952,
+      text: 'The main entrance. A gate into Newlands Forest.',
+      sources: [{ title: 'OpenStreetMap node 282876898', url: 'https://www.openstreetmap.org/node/282876898' }, ...good.sources],
+      position: 'https://www.openstreetmap.org/node/282876898',
+      checked: '2026-12-21'
+    }]);
+  });
+  it('lists the gates Kirstenbosch, Silvermine and Cape of Good Hope are entered by, on their cards', () => {
+    const file = readPlaces(join(process.cwd(), '../data'), 'cape-town');
+    const names = (n: string) => file.places.find((p) => p.name.startsWith(n))?.gates?.map((g) => g.name);
+    expect(names('Kirstenbosch')).toEqual(["Gate 1 (Visitors' Centre)", 'Gate 2 (Centre for Home Gardening)', 'Gate 3 (Rycroft Gate)']);
+    expect(names('Silvermine West')).toEqual(['Silvermine Gate 1']);
+    expect(names('Silvermine East')).toEqual(['Silvermine Gate 2']);
+    expect(names('Cape of Good Hope')).toEqual(['Cape of Good Hope entrance gate']);
   });
   it('passes on the real Cape Town file', () => {
     const file = locatePlaces(readPlaces(join(process.cwd(), '../data'), 'cape-town'), realPlaces());
