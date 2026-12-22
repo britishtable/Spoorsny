@@ -273,3 +273,9 @@ def test_every_cederberg_night_has_a_write_up_and_every_figure_a_source():
         assert all(d['note']['source']['url'] in urls for d in h['days'] if d.get('note'))
         assert all(p['url'] in urls for p in h['permits'])
         assert h['closure']['source']['url'] in urls
+
+
+def test_the_cederberg_file_is_dated_by_the_update_it_now_follows():
+    data = json.loads((pathlib.Path(__file__).parents[2] / 'data' / 'multi-day-cederberg.json').read_text(encoding='utf-8'))
+    # CapeNature's December 2026 update was read in full on this day; the file follows it.
+    assert data['checked'] == '2026-12-22'

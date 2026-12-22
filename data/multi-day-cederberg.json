@@ -1,6 +1,6 @@
 {
   "region": "cederberg",
-  "checked": "2026-12-17",
+  "checked": "2026-12-22",
   "comment": "Multi-day hikes in the region, hand-kept (docs/superpowers/specs/2026-12-16-purposes-and-multi-day-design.md). tools/multi-day/build.py cuts each line into days and writes multi-day-cederberg.geojson. Facts about a hike come only from its listed sources, read in full on the checked date; points the sources disagree on are left out. The lines are network features of the region: the Middelberg, Elselbank, Wide Crack, Bokveldskloof and Duiwelsgat paths already in it, and the legs added from tools/network/cederberg-multi-day-routes.json, whose source says which OpenStreetMap ways they follow.",
   "hikes": [
     {
