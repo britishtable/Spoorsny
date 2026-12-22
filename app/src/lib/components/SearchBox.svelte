@@ -216,11 +216,11 @@
 
 <style>
   .round {
-    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    flex: none; width: var(--ks-bar-h); height: var(--ks-bar-h); border-radius: 50%; display: grid; place-items: center;
   }
   .search { position: relative; flex: 1; min-width: 0; max-width: 30rem; }
   .field {
-    display: flex; align-items: center; gap: 0.5rem; height: 44px; padding: 0 0.25rem 0 0.8rem;
+    display: flex; align-items: center; gap: 0.5rem; height: var(--ks-bar-h); padding: 0 0.25rem 0 0.8rem;
     border-radius: 999px; background: var(--ks-surface, #fafaf7); color: var(--ks-ink, #1b2420);
     box-shadow: var(--ks-shadow-control);
   }
@@ -240,7 +240,7 @@
   /* 36 px to look at inside the 44 px field; 44 to hit. */
   .close::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
   .results {
-    position: absolute; top: 52px; left: 0; right: 0; max-height: min(60vh, 28rem); overflow-y: auto;
+    position: absolute; top: calc(var(--ks-bar-h) + 8px); left: 0; right: 0; max-height: min(60vh, 28rem); overflow-y: auto;
     /* Its own ink: the list stays light in a dark scheme, so inherited text would vanish on it. */
     padding: 0.35rem; background: var(--ks-surface, #fafaf7); color: var(--ks-ink, #1b2420); border-radius: var(--ks-radius-pop);
     box-shadow: var(--ks-shadow-pop);

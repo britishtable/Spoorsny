@@ -712,10 +712,10 @@
      takes the whole width, so it opens under the row and never pushes Filter off it. */
   .controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 0.5rem; }
 
-  /* Under the toolbar's row of 40 px buttons, at the left. Below the toolbar's menus (z 3). */
+  /* Under the toolbar's row of buttons, at the left. Below the toolbar's menus (z 3). */
   .purpose-chip {
     position: absolute;
-    top: calc(8px + env(safe-area-inset-top, 0px) + 40px + 8px + var(--below-guide, 0px));
+    top: calc(8px + env(safe-area-inset-top, 0px) + var(--ks-bar-h) + 8px + var(--below-guide, 0px));
     left: 8px;
     z-index: 2;
   }

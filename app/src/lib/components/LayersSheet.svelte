@@ -158,11 +158,11 @@
 <style>
   .layers { position: relative; }
   .open {
-    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    width: var(--ks-bar-h); height: var(--ks-bar-h); border-radius: 50%; display: grid; place-items: center;
   }
   .open[aria-expanded='true'] { background: var(--ks-ink); color: #fff; }
   .sheet {
-    position: absolute; right: 0; top: 52px;
+    position: absolute; right: 0; top: calc(var(--ks-bar-h) + 8px);
     width: min(22rem, calc(100vw - 20px));
     max-height: min(65vh, 34rem); overflow-y: auto; overscroll-behavior: contain;
     background: var(--ks-surface); color: var(--ks-ink); border-radius: var(--ks-radius-card);
@@ -182,7 +182,7 @@
   .name { font-size: var(--ks-text-sm); }
   .help { font-size: var(--ks-text-xs); color: var(--ks-muted); line-height: 1.35; }
   .style { display: flex; }
-  .style label { flex: 1; justify-content: center; min-height: 40px; }
+  .style label { flex: 1; justify-content: center; min-height: 44px; }
   .style label.off { opacity: 0.5; }
   .style-help { margin: 0.4rem 0.25rem 0; }
   .pack { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.75rem; padding: 0.5rem 0 0; }

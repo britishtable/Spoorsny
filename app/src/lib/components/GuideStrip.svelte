@@ -60,7 +60,7 @@
 
 <style>
   .strip {
-    position: absolute; top: calc(56px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; z-index: 3;
+    position: absolute; top: calc(8px + var(--ks-bar-h) + 8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; z-index: 3;
     max-width: 30rem; margin: 0 auto; display: flex; align-items: center; gap: 0.7rem;
     padding: 0.55rem 0.5rem 0.55rem 0.8rem; border-radius: 16px;
     background: var(--ks-ink, #1b2420); color: #fff; box-shadow: 0 6px 20px rgb(12 20 16 / 0.28);

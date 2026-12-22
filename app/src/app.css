@@ -44,6 +44,7 @@
      waymark-yellow bar at its edge, never a yellow wash (which comes out cream). */
   --ks-ask: color-mix(in srgb, var(--ks-ink) 6%, var(--ks-surface));
   /* One type scale for the app: a label, small print, body, a heading on a page, a page title. */
+  --ks-bar-h: 44px;
   --ks-text-xs: calc(0.78rem * var(--ks-text-scale, 1));
   --ks-text-sm: calc(0.88rem * var(--ks-text-scale, 1));
   --ks-text-md: calc(1rem * var(--ks-text-scale, 1));
@@ -139,7 +140,8 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
 }
 @media (hover: hover) { .ks-control:hover { background: var(--ks-chip); } }
 .ks-control:active { background: var(--ks-chip-strong); }
-/* 40 px to look at, 48 px to hit: the bar's buttons sit 8 px apart, so each takes half the gap. */
+/* The map toolbar's row: --ks-bar-h to look at, 8 px more to hit (the bar's buttons sit 8 px apart,
+   so each takes half the gap). What sits under the bar is placed from the same height. */
 .ks-hit::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; }
 /* A row inside a popover or a card on the chrome: the menu's, a region, a search result. */
 @media (hover: hover) { .ks-row:hover { background: var(--ks-chip); } }

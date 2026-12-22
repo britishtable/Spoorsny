@@ -9,18 +9,31 @@ test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 // The longest real route title (82 characters).
 const LONG_ROUTE = 'osm-19457630';
 const LONG_TITLE = 'Constantia Nek - Skeleton Gorge - Woodhead, Victoria and Alexandra Reservoir Trail';
+const LONG_ROW_TITLE = 'Separation Buttress S.W. Diagonal - Table Mountain Scrambling Guide';
+const REGIONS = [
+  ['cape-town', 'Cape Town'],
+  ['hex-river', 'Hex River'],
+  ['cape-winelands', 'Cape Winelands'],
+  ['cederberg', 'Cederberg'],
+  ['overberg', 'Overberg']
+] as const;
 
-async function largerText(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    localStorage.setItem('ks-larger-text', '1');
-    localStorage.setItem('kaapspoor.region', 'cape-town');
-  });
+async function largerText(page: Page, region = 'cape-town', on = true): Promise<void> {
+  await page.addInitScript(
+    ([r, larger]) => {
+      localStorage.setItem('ks-larger-text', larger ? '1' : '0');
+      localStorage.setItem('kaapspoor.region', r);
+    },
+    [region, on] as const
+  );
 }
 
 async function mapReady(page: Page): Promise<void> {
   await page.goto('');
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
-  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--ks-text-scale'))).toBe('1.25');
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--ks-text-scale')), { timeout: 15_000 })
+    .toBe('1.25');
 }
 
 async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
@@ -48,6 +61,12 @@ async function overflowing(page: Page, within = 'body'): Promise<string[]> {
         out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${(el.textContent ?? '').trim().slice(0, 40)}" ${el.scrollWidth}>${el.clientWidth}`);
       }
     }
+    // Any text cut with an ellipsis, whatever its tag or class: a name in a span (.rn, .what) included.
+    for (const el of root.querySelectorAll<HTMLElement>('*')) {
+      // An invisible control laid over another (the tracks page's file input) shows no text.
+      if (getComputedStyle(el).textOverflow !== 'ellipsis' || !el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true })) continue;
+      if (el.scrollWidth > el.clientWidth + 1) out.push(`ellipsis ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${(el.textContent ?? '').trim().slice(0, 40)}" ${el.scrollWidth}>${el.clientWidth}`);
+    }
     // And nothing pushes the page itself wider than the phone.
     if (document.documentElement.scrollWidth > window.innerWidth) out.push(`page ${document.documentElement.scrollWidth}>${window.innerWidth}`);
     return out;
@@ -71,7 +90,56 @@ async function short(page: Page, sel: string): Promise<string[]> {
   });
 }
 
+/**
+ * The character before each line break in the element's text, across nested spans: a break
+ * after a letter means a word was cut in two. Also how many lines it took.
+ */
+async function lineBreaks(page: Page, el: import('@playwright/test').Locator): Promise<{ lines: number; before: string[] }> {
+  return el.evaluate((root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const before: string[] = [];
+    let lastTop: number | null = null;
+    let prev = '';
+    let lines = 0;
+    for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+      for (let i = 0; i < n.length; i++) {
+        range.setStart(n, i);
+        range.setEnd(n, i + 1);
+        const rects = range.getClientRects();
+        if (!rects.length) { prev = n.data[i]; continue; }
+        const top = Math.round(rects[0].top);
+        if (lastTop === null || top > lastTop + 2) {
+          if (lastTop !== null) before.push(prev);
+          lines++;
+          lastTop = top;
+        }
+        prev = n.data[i];
+      }
+    }
+    return { lines, before };
+  });
+}
+const WORD_END = /[\s\-,)–]/;
+
 const TOOLBAR = '.bar:has([aria-label="Menu"])';
+
+/** Toolbar buttons that lie over one another. */
+async function overlaps(page: Page): Promise<string[]> {
+  return page.locator(TOOLBAR).evaluate((bar) => {
+    const bs = [...bar.querySelectorAll<HTMLElement>(':scope > div > button, :scope > div > .wrap > button, :scope > div > div > button, :scope button.round')]
+      .filter((b, i, all) => all.indexOf(b) === i && b.getBoundingClientRect().width > 0 && !b.closest('[role="menu"], .sheet, .results'));
+    const out: string[] = [];
+    for (let i = 0; i < bs.length; i++)
+      for (let j = i + 1; j < bs.length; j++) {
+        const a = bs[i].getBoundingClientRect();
+        const b = bs[j].getBoundingClientRect();
+        if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5)
+          out.push(`${bs[i].getAttribute('aria-label')} / ${bs[j].getAttribute('aria-label')}`);
+      }
+    return out;
+  });
+}
 const SHEET = 'aside.sheet';
 
 test('home: the toolbar, the folded sheet and the three choices hold', async ({ page }, testInfo) => {
@@ -105,7 +173,41 @@ test('home: Scrambles chip and its grade buttons hold', async ({ page }, testInf
   await shot(page, testInfo, 'home-scrambles');
   expect(await overflowing(page, TOOLBAR)).toEqual([]);
   expect(await overflowing(page, SHEET)).toEqual([]);
-  expect(await short(page, `${TOOLBAR}, ${SHEET}`)).toEqual([]);
+  expect(await overflowing(page, '.purpose-chip')).toEqual([]);
+  expect(await short(page, `${TOOLBAR}, ${SHEET}, .purpose-chip`)).toEqual([]);
+});
+
+test('a route row with a title of 60+ characters wraps whole words', async ({ page }, testInfo) => {
+  await largerText(page);
+  await mapReady(page);
+  await page.getByRole('group', { name: 'What are you here for?' }).getByRole('button', { name: /^Scrambles/ }).click();
+  await expect(page.getByRole('button', { name: 'Leave Scrambles, show everything' })).toBeVisible();
+  const show = page.locator(`${SHEET} > button.bar[aria-expanded="false"]`);
+  if (await show.isVisible()) await show.click();
+  // The longest title in the Scrambles list (67 characters).
+  const row = page.getByTestId('route-link').filter({ hasText: LONG_ROW_TITLE }).first();
+  await row.scrollIntoViewIfNeeded();
+  await expect(row).toBeVisible();
+  await shot(page, testInfo, 'route-row-long-title');
+  const title = row.locator('.title').first();
+  const { lines, before } = await lineBreaks(page, title);
+  expect(lines).toBeGreaterThanOrEqual(2);
+  for (const ch of before) expect(ch).toMatch(WORD_END);
+  expect(await title.evaluate((el) => getComputedStyle(el).textOverflow)).not.toBe('ellipsis');
+  expect(await overflowing(page, SHEET)).toEqual([]);
+});
+
+test('the Layers popover holds', async ({ page }, testInfo) => {
+  await largerText(page);
+  await mapReady(page);
+  await page.getByRole('button', { name: 'Layers' }).click();
+  await shot(page, testInfo, 'layers');
+  expect(await overflowing(page, TOOLBAR)).toEqual([]);
+  expect(await short(page, TOOLBAR)).toEqual([]);
+  // A choice of map style is a label round a radio, not a button: it is a finger's height too.
+  const labels = await page.locator(`${TOOLBAR} .style label`).evaluateAll((ls) => ls.map((l) => l.getBoundingClientRect().height));
+  expect(labels.length).toBeGreaterThan(0);
+  for (const h of labels) expect(h).toBeGreaterThanOrEqual(44);
 });
 
 test('home: the menu holds', async ({ page }, testInfo) => {
@@ -136,21 +238,7 @@ test('a route with a long title: it wraps whole words, and its chips and control
   expect(how.wrap).not.toBe('anywhere');
   expect(how.wordBreak).not.toBe('break-all');
   // Every line ends at a space or the title's end: no word cut in two.
-  const lineEnds = await h1.evaluate((el) => {
-    const text = el.firstChild as Text;
-    const range = document.createRange();
-    const tops: number[] = [];
-    const ends: string[] = [];
-    for (let i = 0; i < text.length; i++) {
-      range.setStart(text, i);
-      range.setEnd(text, i + 1);
-      const top = Math.round(range.getBoundingClientRect().top);
-      if (tops.length && top > tops[tops.length - 1] + 2) ends.push(text.data[i - 1]);
-      if (!tops.length || top > tops[tops.length - 1] + 2) tops.push(top);
-    }
-    return ends;
-  });
-  for (const ch of lineEnds) expect(ch).toMatch(/[\s\-,]/);
+  for (const ch of (await lineBreaks(page, h1)).before) expect(ch).toMatch(WORD_END);
   expect(await overflowing(page)).toEqual([]);
   expect(await short(page, 'main .act, header')).toEqual([]);
 });
@@ -204,6 +292,36 @@ test("the phone's own large font and Larger text together: the folded sheet and 
     Math.max(...[...bar.querySelectorAll('button')].map((b) => b.getBoundingClientRect().right))
   );
   expect(right).toBeLessThanOrEqual(360);
+  expect(await overlaps(page)).toEqual([]);
   const choices = page.getByRole('group', { name: 'What are you here for?' }).getByRole('button');
   for (const c of await choices.all()) await expect(c).toBeInViewport();
 });
+
+// Every region's name, whole, in the toolbar: at the usual size, with Larger text, and with the
+// phone's own large font as well. A long name takes two lines, broken between words.
+for (const [id, label] of REGIONS) {
+  for (const size of ['usual', 'larger', 'larger+130%'] as const) {
+    test(`the toolbar holds ${label} at the ${size} size`, async ({ page }, testInfo) => {
+      await largerText(page, id, size !== 'usual');
+      await page.goto('');
+      const chip = page.getByRole('button', { name: `Region: ${label}` });
+      await expect(chip).toBeVisible({ timeout: 30_000 });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--ks-text-scale')))
+        .toBe(size === 'usual' ? '1' : '1.25');
+      if (size === 'larger+130%') await page.addStyleTag({ content: 'html { font-size: 130%; }' });
+      await testInfo.attach(`toolbar-${id}-${size}`, { body: await page.locator(TOOLBAR).screenshot(), contentType: 'image/png' });
+      expect(await overflowing(page, TOOLBAR)).toEqual([]);
+      expect(await short(page, TOOLBAR)).toEqual([]);
+      for (const ch of (await lineBreaks(page, chip.locator('.rn'))).before) expect(ch).toMatch(WORD_END);
+      const right = await page.locator(TOOLBAR).evaluate((bar) =>
+        Math.max(...[...bar.querySelectorAll('button')].map((b) => b.getBoundingClientRect().right))
+      );
+      expect(right).toBeLessThanOrEqual(360);
+      expect(await overlaps(page)).toEqual([]);
+      // The round buttons keep their size: only the region's name gives way.
+      const widths = await page.locator(`${TOOLBAR} button.round`).evaluateAll((bs) => bs.filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.getBoundingClientRect().width));
+      for (const w of widths) expect(w).toBeGreaterThanOrEqual(44 - 0.5);
+    });
+  }
+}

@@ -228,23 +228,31 @@
   .bar {
     position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; z-index: 3;
     display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none;
+    /* Measured in its own text size, so the query below follows Larger text and the phone's font. */
+    container-type: inline-size; font-size: var(--ks-text-md);
   }
+  /* Too narrow for its text (a small phone with a large font and Larger text): 3D and Layers stack
+     at the right, and the row is left to the menu, the region's name and search. */
+  @container (max-width: 15em) { .right { flex-direction: column; } }
   .left, .right { display: flex; gap: 8px; align-items: flex-start; pointer-events: auto; }
   .left.searching { flex: 1; min-width: 0; }
   .left { min-width: 0; }
   .wrap { position: relative; min-width: 0; }
+  /* Only the region's name gives way when the row is short: the round buttons keep their size. */
+  .wrap:has(> .round) { flex: none; }
   .round { flex: none; }
   .right { flex: none; }
-  .round, .chip { height: 44px; }
-  .round { width: 44px; border-radius: 50%; display: grid; place-items: center; }
+  .round { height: var(--ks-bar-h); }
+  .round { width: var(--ks-bar-h); border-radius: 50%; display: grid; place-items: center; }
   .round[aria-expanded='true'], .chip[aria-expanded='true'] { background: var(--ks-ink, #1b2420); color: #fff; }
   .chip {
-    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 0.8rem 0 0.75rem;
-    border-radius: 999px; font-size: var(--ks-text-sm); font-weight: 600; max-width: 100%;
+    display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--ks-bar-h); padding: 0 0.8rem 0 0.75rem;
+    border-radius: calc(var(--ks-bar-h) / 2); text-align: left; font-size: var(--ks-text-sm); font-weight: 600; max-width: 100%;
   }
   .chip svg { flex: none; }
-  .rn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* A long region name on a phone keeps one line: the room comes from the mark and the gaps. */
+  /* The whole name, never cut: a long one, or a large text size, takes two lines. */
+  .rn { min-width: 0; line-height: 1.1; overflow-wrap: break-word; }
+  /* Room for the region's name on a phone: from the mark and the gaps. */
   @media (max-width: 26rem) {
     .bar, .left, .right { gap: 6px; }
     .chip { padding: 0 0.65rem; }
@@ -256,7 +264,7 @@
     .chip { padding: 0 0.5rem; gap: 0.2rem; font-size: var(--ks-text-sm); }
   }
   .pop {
-    position: absolute; top: 52px; left: 0; min-width: 11rem; max-width: calc(100vw - 16px); width: max-content; padding: 0.35rem;
+    position: absolute; top: calc(var(--ks-bar-h) + 8px); left: 0; min-width: 11rem; max-width: calc(100vw - 16px); width: max-content; padding: 0.35rem;
     max-height: calc(100dvh - 72px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto;
     /* Its own ink, always: the paper is light in either scheme, and text left to inherit the page's
        came out near-white on it on a phone in dark mode. */
