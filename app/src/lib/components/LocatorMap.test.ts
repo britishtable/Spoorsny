@@ -71,6 +71,9 @@ vi.mock('maplibre-gl', () => {
     remove() {}
   }
   class Marker {
+    constructor(opts?: { element?: HTMLElement; color?: string }) {
+      calls.push({ name: 'markerNew', args: [opts] });
+    }
     setLngLat(p: unknown) {
       calls.push({ name: 'markerAt', args: [p] });
       return this;
@@ -659,5 +662,17 @@ describe('LocatorMap position row, approximate and announced', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Copy position' }));
     expect((await screen.findByRole('status')).textContent).toBe('Position copied');
     vi.unstubAllGlobals();
+  });
+});
+
+describe('LocatorMap route pin', () => {
+  it('is waymark yellow with a dark outline, readable over forest and fynbos', () => {
+    render(LocatorMap, { coords: { lat: -33.97, lon: 18.39, zoom: 15 }, title: 'T', routeId: 'a--b--c' });
+    const made = calls.filter((c) => c.name === 'markerNew');
+    expect(made.length).toBeGreaterThan(0);
+    const opts = made[0].args[0] as { element?: HTMLElement };
+    const body = opts.element?.querySelector('path');
+    expect(body?.getAttribute('fill')).toBe('var(--ks-mark)');
+    expect(body?.getAttribute('stroke')).toBe('var(--ks-ink)');
   });
 });

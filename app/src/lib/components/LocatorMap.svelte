@@ -423,15 +423,28 @@
       // initialized (e.g. no GPU context, as under jsdom in unit tests), the
       // map has no painter/transform to project onto and this throws — the
       // same root cause map.remove() guards against below.
-      // The app's accent, not the old terracotta: the one pin on this map is the route's own.
-      const pin = getComputedStyle(document.documentElement).getPropertyValue('--ks-accent-fill').trim() || '#2f5d4e';
-      new Marker({ color: pin }).setLngLat([coords.lon, coords.lat]).addTo(map);
+      new Marker({ element: routePin(), anchor: 'bottom' }).setLngLat([coords.lon, coords.lat]).addTo(map);
     } catch (err) {
       // jsdom has no WebGL2, so projecting a marker throws there. Log it:
       // in a real browser this would mean a genuine failure worth seeing.
       console.warn('LocatorMap: could not add marker', err);
     }
   });
+
+  /**
+   * The route's one pin: waymark yellow with a dark outline. Green sank into the forest and fynbos
+   * fills; yellow edged in ink reads over every fill and over satellite.
+   */
+  function routePin(): HTMLElement {
+    const el = document.createElement('div');
+    el.className = 'route-pin';
+    el.innerHTML =
+      '<svg width="28" height="38" viewBox="0 0 28 38" aria-hidden="true">' +
+      '<path d="M14 1.5C7.1 1.5 1.5 7 1.5 13.8c0 9.2 12.5 22.4 12.5 22.4s12.5-13.2 12.5-22.4C26.5 7 20.9 1.5 14 1.5Z"' +
+      ' fill="var(--ks-mark)" stroke="var(--ks-ink)" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<circle cx="14" cy="13.8" r="4.2" fill="var(--ks-ink)"/></svg>';
+    return el;
+  }
 
   onDestroy(() => {
     // If WebGL2 never initialized (e.g. no GPU context, as under jsdom in unit
