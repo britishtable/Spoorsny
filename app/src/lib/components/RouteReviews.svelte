@@ -3,6 +3,7 @@
   import type { PublicReview, RouteReviews as Loaded, Question } from '../reviews/reviews';
   import { tick } from 'svelte';
   import { session } from '../account/session';
+  import { formatAsOf } from '../reports/age';
   import { hikes, isLocked, viewer } from '../journal/store';
   import ReportDialog from './ReportDialog.svelte';
 
@@ -17,7 +18,7 @@
     { q: 'water', title: () => 'Water' }
   ];
 
-  let result = $state<Loaded | 'offline' | 'unavailable' | null>(null);
+  let result = $state<(Loaded & { asOf?: string }) | 'offline' | 'unavailable' | null>(null);
   let all = $state(false);
   /** Reviews this reader has reported: gone from the list at once, whatever the server later says. */
   let reported = $state<Set<string>>(new Set());
@@ -59,6 +60,7 @@
 {:else if loaded}
   <section class="reviews">
     <h2 tabindex="-1" bind:this={heading}>Reviews</h2>
+    {#if loaded.asOf}<p class="muted" role="note">No signal: reviews {formatAsOf(loaded.asOf, new Date())}.</p>{/if}
     {#if reviews.length === 0}
       <p class="muted">No reviews yet.</p>
     {:else}

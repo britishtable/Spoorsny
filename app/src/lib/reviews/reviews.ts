@@ -1,4 +1,6 @@
-import { publicApi, viewerApi } from '../account/session';
+import { get } from 'svelte/store';
+import { publicApi, session, viewerApi } from '../account/session';
+import { keepRead, lastRead } from '../reports/read-cache';
 import type { components } from '../api/schema';
 import { DIFFICULTY_GRADED, DIFFICULTY_UNGRADED, SAFETY_ANSWERS, NAVIGATION_ANSWERS, WATER_ANSWERS } from '../data/types';
 
@@ -76,8 +78,13 @@ export function answerWords(r: PublicReview): string[] {
   return out;
 }
 
-/** 'unavailable': no API in this build, or the server says no (404, 5xx). 'offline': no network. */
-export async function fetchRouteReviews(routeId: string): Promise<RouteReviews | 'offline' | 'unavailable'> {
+/**
+ * 'unavailable': no API in this build, or the server says no (404, 5xx). 'offline': no network and
+ * nothing read before. With no network but an earlier read on this phone by the same reader (the
+ * list leaves out whom they blocked), that read comes back with `asOf`, the time it was made.
+ */
+export async function fetchRouteReviews(routeId: string): Promise<(RouteReviews & { asOf?: string }) | 'offline' | 'unavailable'> {
+  const key = `reviews:${routeId}:${get(session)?.id ?? ''}`;
   const read = (client: NonNullable<ReturnType<typeof publicApi>>) =>
     client.GET('/api/v1/routes/{routeId}/reviews', { params: { path: { routeId } } });
   // Signed in, the read carries the sign-in so the people you blocked and the reviews you reported
@@ -88,8 +95,10 @@ export async function fetchRouteReviews(routeId: string): Promise<RouteReviews |
   try {
     let res = viewer ? await read(viewer) : await read(plain);
     if (viewer && res.response.status === 401) res = await read(plain);
+    if (res.data) await keepRead<RouteReviews>(key, res.data);
     return res.data ?? 'unavailable';
   } catch {
-    return 'offline';
+    const c = await lastRead<RouteReviews>(key);
+    return c ? { ...c.value, asOf: c.fetchedAt } : 'offline';
   }
 }

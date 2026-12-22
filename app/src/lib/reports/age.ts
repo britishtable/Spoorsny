@@ -20,3 +20,24 @@ export function formatAge(fromIso: string, now: Date): string {
 	if (ms < 14 * DAY) return plural(Math.floor(ms / DAY), 'day');
 	return plural(Math.floor(ms / (7 * DAY)), 'week');
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const sameDay = (a: Date, b: Date) =>
+	a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+/**
+ * When something kept on the phone was read, in the phone's own time: "as of 07:40 today",
+ * "as of 19:05 yesterday" or "as of 3 Dec, 09:00". Offline lists show it, so an old read is
+ * never taken for a fresh one.
+ */
+export function formatAsOf(fromIso: string, now: Date): string {
+	const t = Date.parse(fromIso);
+	if (Number.isNaN(t)) return 'as of an unknown time';
+	const d = new Date(t);
+	const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+	if (sameDay(d, now)) return `as of ${hm} today`;
+	const y = new Date(now);
+	y.setDate(y.getDate() - 1);
+	if (sameDay(d, y)) return `as of ${hm} yesterday`;
+	return `as of ${d.getDate()} ${MONTHS[d.getMonth()]}, ${hm}`;
+}
