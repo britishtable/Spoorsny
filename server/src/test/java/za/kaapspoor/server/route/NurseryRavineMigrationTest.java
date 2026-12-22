@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,10 +31,12 @@ class NurseryRavineMigrationTest {
 
     @Autowired JdbcTemplate jdbc;
 
+    // Only this test's own routes: other tests' routes stay, and none of its rows outlive it.
     @BeforeEach
+    @AfterEach
     void clean() {
         TestData.wipe(jdbc);
-        jdbc.update("delete from route");
+        jdbc.update("delete from route where id in (?, ?)", OLD, NEW);
     }
 
     private void migrate() throws Exception {
@@ -115,13 +118,15 @@ class NurseryRavineMigrationTest {
         migrate();
 
         assertThat(count("select count(*) from route where id = '" + NEW + "'")).isZero();
-        assertThat(count("select count(*) from route")).isEqualTo(1);
+        assertThat(count("select count(*) from route where id = '" + OLD + "' and retired_at is not null")).isEqualTo(1);
     }
 
     @Test
     void changesNothingOnADatabaseWithoutTheOldRoute() throws Exception {
+        int before = count("select count(*) from route");
+
         migrate();
 
-        assertThat(count("select count(*) from route")).isZero();
+        assertThat(count("select count(*) from route")).isEqualTo(before);
     }
 }
