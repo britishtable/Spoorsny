@@ -82,8 +82,10 @@
       on your phone or in your browser, without the location and camera details the original carries,
       and only that copy is uploaded. The original stays where it was. The photo is pinned on your
       hike's line where you were when you took it, worked out on your device from the time (or, failing
-      that, the place) it was taken. Photos are kept where your tracks are kept, and deleted when you
-      delete them, their hike or your account. For now only you can see them. When friends can see the
+      that, the place) it was taken. With the photo we keep the time it was taken, its description, its pin
+      and its size. Photos are kept where your tracks are kept, and deleted when you delete them, their hike
+      or your account; copies on your phone or in your browser stay there until you delete them there. For
+      now only you can see them. When friends can see the
       hikes you share with them, they'll see those hikes' photos too, and this page will say so before
       that happens.</li>
     <li><strong>Reviews and reports you choose to post.</strong> See the next section.</li>

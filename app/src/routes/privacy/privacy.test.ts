@@ -83,6 +83,9 @@ describe('privacy policy', () => {
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(text).toMatch(/only that copy is uploaded/);
 		expect(text).toMatch(/For now only you can see them\./);
+		// What is kept with each photo, and that the device's copies are the device's.
+		expect(text).toMatch(/the time it was taken, its description, its pin/);
+		expect(text).toMatch(/copies on your phone or in your browser stay there until you delete them there/);
 		expect(text.indexOf('Your photos.')).toBeGreaterThan(text.indexOf('Your tracks.'));
 	});
 });
