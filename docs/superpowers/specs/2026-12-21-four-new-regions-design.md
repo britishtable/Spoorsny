@@ -425,7 +425,7 @@ and Gqeberha use Cape Town's trails rate, because their OSM paths are dense and 
 
 | id | Province | bbox (W, S, E, N) | km² | OSM path + footway | Covers | Size |
 |---|---|---|---|---|---|---|
-| `golden-gate` | Free State | 28.20, -28.70, 28.78, -28.35 | ~2,200 | 162 km; Wodehouse relation | Golden Gate Highlands NP (SANParks: Ribbok trail, 28 km; Wodehouse Peak; Brandwag; Cathedral Cave, guided), Clarens and its conservancy trails | **~17-20 MB** |
+| `golden-gate` | Free State | 28.20, -28.70, 28.78, -28.35 | ~2,200 | 162 km; Wodehouse relation | Golden Gate Highlands NP (SANParks: Ribbok two-day trail, 28 km, with an overnight hut; Wodehouse Peak; Brandwag; Cathedral Cave, guided), Clarens and its conservancy trails | **~17-20 MB** |
 | `durban` | KwaZulu-Natal | 30.65, -29.95, 31.10, -29.65 | ~1,450 | 965 km, mostly urban | Krantzkloof (no bicycles; trail status on its online map), Shongweni, Giba Gorge, Palmiet, Kenneth Stainbank, Pigeon Valley, the beachfront | **~11-16 MB** |
 | `nelson-mandela-bay` | Eastern Cape | 25.20, -34.10, 25.75, -33.75 | ~1,950 (part sea) | 869 km; Sacramento Trail | Van Stadens, Maitland, Sardinia Bay and the Sacramento Trail, Baakens Valley, Cape Recife | **~12-16 MB** |
 | `magoebaskloof` | Limpopo | 29.75, -24.20, 30.25, -23.65 | ~3,100 | 143 km; Magoebaskloof Hiking Trail routes 1-4 | Magoebaskloof Hiking Trail (Dokolewa, Grootbosch), Haenertsburg, Debengeni, Woodbush, the Wolkberg Wilderness (LEDET permit) | **~24-28 MB** |
@@ -516,8 +516,9 @@ The ten come to about 170-220 MB on R2.
 4. **The two Wild Coast boxes count as one region** for the free-region limit.
 5. **The Wolkberg stays inside `magoebaskloof`.**
 
-Still wanted in `multi day hikes/`: the Golden Gate "Hiking Trail Guide" PDF linked from SANParks'
-page, and SANParks' current notice on the Augrabies trails.
+The owner has since supplied SANParks' Golden Gate Hiking Trail Guide (uploaded January 2024): the
+Ribbok is two days and one night at Ribbok Hut, booked ahead, at most 18 people. Still wanted in
+`multi day hikes/`: SANParks' current notice on the Augrabies trails.
 
 ## Approaches considered
 
