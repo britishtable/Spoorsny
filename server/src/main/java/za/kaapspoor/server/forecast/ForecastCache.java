@@ -1,5 +1,6 @@
 package za.kaapspoor.server.forecast;
 
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,8 @@ public class ForecastCache {
     /** One position's answer. Lock the slot while refreshing it, so a position is asked for once at a time. */
     static final class Slot {
         MetAnswer answer;
+        /** After a failed call: the position is not asked for again before this. */
+        Instant retryAt = Instant.MIN;
     }
 
     private final Map<MetKey, Slot> slots = new LinkedHashMap<>(16, 0.75f, true) {

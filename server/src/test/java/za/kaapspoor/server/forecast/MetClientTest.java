@@ -178,6 +178,38 @@ class MetClientTest {
     }
 
     @Test
+    void afterA500ThePositionIsNotAskedAgainForAMinute() throws Exception {
+        expect(refusal(HttpStatus.INTERNAL_SERVER_ERROR, null));
+
+        assertThatThrownBy(() -> client.get(KEY)).isInstanceOf(MetUnavailableException.class);
+        clock.advance(20);
+        assertThatThrownBy(() -> client.get(KEY))
+                .isInstanceOfSatisfying(MetUnavailableException.class,
+                        e -> assertThat(e.retryAfter()).isEqualTo(Duration.ofSeconds(40)));
+        server.verify();
+
+        clock.advance(40);
+        server.reset();
+        expect(ok("back"));
+        assertThat(client.get(KEY).body()).isEqualTo("back");
+        server.verify();
+    }
+
+    @Test
+    void afterAFailedRevalidationTheStaleAnswerIsServedWithoutAsking() throws Exception {
+        expect(ok("first"));
+        MetAnswer first = client.get(KEY);
+        clock.advance(31 * 60);
+        server.reset();
+        expect(refusal(HttpStatus.FORBIDDEN, null));
+
+        assertThat(client.get(KEY)).isEqualTo(first);
+        clock.advance(59);
+        assertThat(client.get(KEY)).isEqualTo(first);
+        server.verify();
+    }
+
+    @Test
     void withoutAnAltitudeNoneIsSent() throws Exception {
         server.expect(once(), requestTo(BASE + "?lat=-33.99&lon=18.43")).andRespond(ok("flat"));
 

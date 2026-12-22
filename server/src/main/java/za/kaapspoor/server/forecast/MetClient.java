@@ -23,7 +23,7 @@ import org.springframework.web.client.RestClientException;
 /**
  * MET Norway Locationforecast 2.0, kept within its terms of service: nothing is asked again before the
  * last answer's {@code Expires}, then only with {@code If-Modified-Since}; a 429 or 503 stops every
- * call for a while; and the whole app makes at most {@value #PER_SECOND} calls a second.
+ * call for a while, any other failure the calls for that position; and the whole app makes at most {@value #PER_SECOND} calls a second.
  */
 @Component
 @EnableConfigurationProperties(MetProperties.class)
@@ -77,6 +77,9 @@ public class MetClient {
             if (now.isBefore(backOffUntil)) {
                 return stale(cached, "MET asked us to wait", Duration.between(now, backOffUntil), null);
             }
+            if (now.isBefore(slot.retryAt)) {
+                return stale(cached, "MET did not answer", Duration.between(now, slot.retryAt), null);
+            }
             if (!permit(now)) {
                 return stale(cached, "Too many calls to MET", SECOND, null);
             }
@@ -88,6 +91,8 @@ public class MetClient {
                 log.warn("MET answered {}: no calls for {}", e.status, e.wait);
                 return stale(cached, "MET asked us to wait", e.wait, null);
             } catch (RestClientException e) {
+                // Timed from the failure, so those queued on this slot during a slow call do not ask too.
+                slot.retryAt = clock.instant().plus(MIN_BACK_OFF);
                 log.warn("MET call failed for {}", key, e);
                 return stale(cached, "MET did not answer", MIN_BACK_OFF, e);
             }
