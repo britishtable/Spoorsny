@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, fireEvent } from '@testing-library/svelte';
+import { get } from 'svelte/store';
+import { emergencyOpen } from '../map/emergency';
 import { describe, it, expect, beforeEach } from 'vitest';
 import 'fake-indexeddb/auto';
 import ActiveHikeBanner from './ActiveHikeBanner.svelte';
@@ -28,9 +30,19 @@ describe('ActiveHikeBanner', () => {
     const { unmount } = render(ActiveHikeBanner);
     expect(screen.getByText('Hike in progress: Kloof walk')).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Emergency' })).toBeTruthy();
     unmount();
     await replaceAll({ hikes: [offRoute('  ')], routeNotes: [] });
     render(ActiveHikeBanner);
     expect(screen.getByText('Hike in progress: Untitled hike')).toBeTruthy();
+  });
+
+  it('opens the Emergency sheet from the banner', async () => {
+    emergencyOpen.set(false);
+    await startHike('r9');
+    render(ActiveHikeBanner);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Emergency' }));
+    expect(get(emergencyOpen)).toBe(true);
+    emergencyOpen.set(false);
   });
 });

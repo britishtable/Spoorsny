@@ -55,4 +55,26 @@ describe('EmergencySheet', () => {
     render(EmergencySheet, { fix, shelters, exits });
     expect(screen.getByRole('dialog').textContent).toMatch(/\d+° true/);
   });
+
+  it('reads the rescue lines and declination for the region the hiker is in', () => {
+    render(EmergencySheet, { fix: { lon: 19.1, lat: -32.4, accuracy: 9, at: Date.now() }, shelters: [], exits: [] });
+    const d = screen.getByRole('dialog');
+    expect(screen.getByRole('link', { name: /021 937 0300/ })).toBeTruthy();
+    expect(d.textContent).toContain('Wilderness rescue in the Western Cape is free.');
+  });
+
+  it('a region outside the Western Cape never shows the Western Cape number or note', () => {
+    render(EmergencySheet, { fix, regionId: 'somewhere-new', shelters, exits });
+    const d = screen.getByRole('dialog');
+    expect(screen.queryByRole('link', { name: /021 937 0300/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /112/ })).toBeTruthy();
+    expect(d.textContent).not.toContain('Western Cape');
+  });
+
+  it('is a modal dialog that Escape closes', async () => {
+    render(EmergencySheet, { fix, shelters, exits });
+    expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBe('true');
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(get(emergencyOpen)).toBe(false);
+  });
 });
