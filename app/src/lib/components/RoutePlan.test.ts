@@ -16,6 +16,18 @@ const SEGMENTS = [
 ];
 
 describe('RoutePlan', () => {
+  it("adds Naismith's estimate to the plan's figures when no source gives a time", () => {
+    render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true });
+    const t = screen.getByText(/\(estimate\)$/);
+    expect(t.textContent).toMatch(/^≈ \d/);
+    expect(t.getAttribute('title')).toMatch(/Naismith/);
+  });
+
+  it('adds no estimate when the route has a time of its own', () => {
+    render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn() });
+    expect(screen.queryByText(/estimate/)).toBeNull();
+  });
+
   it('shows the three rows in walking order', () => {
     const { container } = render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn() });
     // Row LABELS, not comboboxes: a role with one option renders as plain

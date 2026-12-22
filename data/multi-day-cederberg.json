@@ -1,6 +1,6 @@
 {
   "region": "cederberg",
-  "checked": "2026-12-17",
+  "checked": "2026-12-22",
   "comment": "Multi-day hikes in the region, hand-kept (docs/superpowers/specs/2026-12-16-purposes-and-multi-day-design.md). tools/multi-day/build.py cuts each line into days and writes multi-day-cederberg.geojson. Facts about a hike come only from its listed sources, read in full on the checked date; points the sources disagree on are left out. The lines are network features of the region: the Middelberg, Elselbank, Wide Crack, Bokveldskloof and Duiwelsgat paths already in it, and the legs added from tools/network/cederberg-multi-day-routes.json, whose source says which OpenStreetMap ways they follow.",
   "hikes": [
     {
@@ -9,12 +9,13 @@
       "basis": "osm",
       "route": "cederberg--central-cederberg-circuit",
       "closure": {
-        "text": "Area B and Area C: 'Closed for day and overnight hiking until December 2026.' Maltese Cross and Wolfberg Arch: 'Closed pending flood damage assessments. Planned re-opening 1 July'. Uitkyk Pass: 'CLOSED', 'Road collapse.' Niewoudtspas (Clanwilliam / Citrusdal / N7 to Algeria): 'RESTRICTED ACCESS', 'Access limited to residents only due to road damage and Uitkyk Pas closure'. Ou Kaapse Weg (Between Algeria Community and CapeNature Alger Office): 'CLOSED'. Algeria Campsite: 'Closed indefinitely pending infrastructure assessments and recovery.' The notice does not say which area this circuit crosses. Checked 17 December 2026: CapeNature's Cederberg page links no later notice than this one.",
+        "text": "Algeria Campsite: 'CLOSED', 'Algeria Campsite remains closed to overnight camping.' Hiking trails: 'PARTIALLY OPEN', 'Hiking trails in Areas A, B and C are open, except for the following closed trails: Van der Merwe, Skeurkrans, Die Gat'. Road access: 'The access road is managed by the local municipality. For the latest road conditions and accessibility information, please contact Grant Wentzel on gwentzel@wcdm.co.za'. Visitors should be prepared for 'Overgrown vegetation on certain sections', 'Uneven trail conditions' and 'Areas requiring further clearing and maintenance', and should 'check with the relevant Reception team upon arrival for the latest trail conditions and advice on which routes are ready for hiking.' The circuit's line does not follow the OpenStreetMap path named Die Gat. Checked 22 December 2026: this update replaces CapeNature's flood notice of 27 May 2026, and no longer lists the Maltese Cross or the Wolfberg Arch as closed.",
         "source": {
-          "title": "Cederberg post fire and flood updates, May 2026 - CapeNature",
-          "url": "https://www.capenature.co.za/uploads/files/Cederberg_Post-Flood-Access-Updates_May-2026.pdf"
+          "title": "Cederberg Visitor Update, December 2026 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf"
         },
-        "date": "2026-05-27"
+        "date": "2026-12",
+        "status": "Partially open"
       },
       "line": [
         {
@@ -241,7 +242,7 @@
           "name": "Wolfberg Arch",
           "lon": 19.25388,
           "lat": -32.44346,
-          "note": "CapeNature's flood notice of 27 May 2026: 'Closed pending flood damage assessments. Planned re-opening 1 July'. No Camping at Wolfberg Arch or Maltese Cross (CapeNature's hiking rules).",
+          "note": "No Camping at Wolfberg Arch or Maltese Cross (CapeNature's hiking rules).",
           "warning": true
         },
         {
@@ -258,11 +259,11 @@
           "name": "Maltese Cross",
           "lon": 19.1772,
           "lat": -32.51234,
-          "note": "CapeNature's flood notice of 27 May 2026: 'Closed pending flood damage assessments. Planned re-opening 1 July'. No Camping at Wolfberg Arch or Maltese Cross (CapeNature's hiking rules).",
+          "note": "No Camping at Wolfberg Arch or Maltese Cross (CapeNature's hiking rules).",
           "warning": true
         }
       ],
-      "text": "Hiking South Africa's suggested itinerary, not CapeNature's: \"The standard 5-day route is a 72km circuit and can be done as suggested here or in reverse.\" The article says \"You will have to be fully self-sufficient and carry tents for shelter\", and that \"It is essential to have the Slingsby Hike the Cederberg maps and be able to navigate with it. All trail references and distances shown here are taken from the maps.\" CapeNature's Cederberg page: \"A minimum of 3 adult hikers is required for any of the Cederberg Wilderness Trails (Day and Overnight). Fires (including gas cookers) are not permitted in the mountains.\" On this map the days are the article's, except that the third night is at the Sanddrif campsite, reached down the Wide Crack and through the Valley of the Red Gods. It is not a closed loop: the drawn line ends where the Duiwelsgat path meets the Uitkyk Pass road, and does not return to Algeria. Of Uitkyk Pass the article says \"Many hikers end here and fetch cars from Algeria\", and CapeNature's flood notice of 27 May 2026 lists Uitkyk Pass as \"CLOSED\", \"Road collapse.\"",
+      "text": "Hiking South Africa's suggested itinerary, not CapeNature's: \"The standard 5-day route is a 72km circuit and can be done as suggested here or in reverse.\" The article says \"You will have to be fully self-sufficient and carry tents for shelter\", and that \"It is essential to have the Slingsby Hike the Cederberg maps and be able to navigate with it. All trail references and distances shown here are taken from the maps.\" CapeNature's Cederberg page: \"A minimum of 3 adult hikers is required for any of the Cederberg Wilderness Trails (Day and Overnight). Fires (including gas cookers) are not permitted in the mountains.\" On this map the days are the article's, except that the third night is at the Sanddrif campsite, reached down the Wide Crack and through the Valley of the Red Gods. It is not a closed loop: the drawn line ends where the Duiwelsgat path meets the Uitkyk Pass road, and does not return to Algeria. Of Uitkyk Pass the article says \"Many hikers end here and fetch cars from Algeria\", and CapeNature's flood notice of 27 May 2026 listed Uitkyk Pass as \"CLOSED\", \"Road collapse.\"; its December 2026 update refers road questions to the local municipality and gives no road's state.",
       "variants": {
         "text": "\"It can take anything from 4 to 7 days, depending on how many of the side trips one undertakes\": Tafelberg and Spout Cave from Welbedacht Cave (7km round trip; +1 day), the Wolfberg Narrow Crack (+2 to 3 hours), and Sneeuberg Peak from Sneeuberg Hut (10.5km round trip; +1 day).",
         "source": {
@@ -274,6 +275,10 @@
         {
           "title": "Central Cederberg Circuit - Hiking South Africa (12 July 2018)",
           "url": "https://hikingsouthafrica.co.za/blogs/trails/central-cederberg-circuit"
+        },
+        {
+          "title": "Cederberg Visitor Update, December 2026 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf"
         },
         {
           "title": "Cederberg post fire and flood updates, May 2026 - CapeNature",
@@ -294,7 +299,7 @@
           "url": "https://www.capenature.co.za/uploads/files/Hiking-and-Overnight-In-the-Cederberg_2026-11-25-082127_vlux.pdf",
           "phone": "+27 87 087 8250",
           "email": "reservation.alert@capenature.co.za",
-          "note": "A permit is required (online or from reception). For hiking permits, contact the CapeNature call centre, or obtain them directly from the Algeria office; CapeNature's flood notice of 27 May 2026 lists the road to that office, Ou Kaapse Weg (Between Algeria Community and CapeNature Alger Office), as 'CLOSED'."
+          "note": "A permit is required (online or from reception). For hiking permits, contact the CapeNature call centre, or obtain them directly from the Algeria office; CapeNature's flood notice of 27 May 2026 listed the road to that office, Ou Kaapse Weg (Between Algeria Community and CapeNature Alger Office), as 'CLOSED'; its December 2026 update says 'The access road is managed by the local municipality' and gives no road's state."
         }
       ]
     }

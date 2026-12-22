@@ -230,3 +230,15 @@ describe('isLoneRoute', () => {
     expect(isLoneRoute(e(['peninsula']), 'cape-town', defined)).toBe(false);
   });
 });
+
+describe("the guide's Du Toits Kloof area, whose slug has a double dash", () => {
+  it('holds all its routes: each segment is slugified, so the dash collapses to the area id', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const raw = JSON.parse(readFileSync(resolve(__dirname, '../../../../data/routes.json'), 'utf-8')).routes as { area: string[] }[];
+    const guide = raw.filter((r) => r.area.includes('du-toits-kloof--klein-drakenstein')) as unknown as RouteIndexEntry[];
+    expect(guide.length).toBeGreaterThan(0);
+    for (const r of guide) expect(areaIdOf(r)).toBe('cape-country--winelands--du-toits-kloof-klein-drakenstein');
+    expect(routesInArea(guide, 'cape-country--winelands--du-toits-kloof-klein-drakenstein')).toHaveLength(guide.length);
+  });
+});

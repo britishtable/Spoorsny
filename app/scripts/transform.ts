@@ -21,6 +21,10 @@ import type { Point3 } from '../src/lib/map/profile';
 import { isRole } from '../src/lib/data/segments';
 import { withTrails, type TrailLine } from './trails';
 import { applySplits, type RouteSplits } from './route-splits';
+import { cleanBody, cleanSections, cleanTitle } from './cleanup';
+import { validateNotices } from './notices';
+import type { NoticesFile } from '../src/lib/data/notices';
+import { withPublishedTime } from './published-time';
 import { withMultiDay, type DayCollection, type MultiDayFile } from './multi-day';
 import type { TrailNote } from '../src/lib/map/trail-notes';
 import type { PlacesFile } from '../src/lib/map/places';
@@ -136,6 +140,17 @@ export function transform(
       }
     }
   }
+  // The scrape's leftovers (slideshow captions, page suffixes, words run together) go here, by
+  // generic rules (scripts/cleanup.ts), so data/routes.json stays as scraped.
+  // Paths are still found in the text as scraped: a slideshow's caption is often the one place a
+  // page names its own mapped path, and the map labels what a route mentions.
+  const scrapedText = new Map(raw.routes.map((r) => [`${r.area.join('/')}/${r.slug}`, Object.values(r.sections).join(' ')]));
+  raw = {
+    ...raw,
+    routes: raw.routes.map((r) => ({
+      ...r, title: cleanTitle(r.title), sections: cleanSections(r.sections, r.title), description: cleanBody(r.description, r.title)
+    }))
+  };
   const idFor = (r: RawRoute) => routeId(r.area, r.slug);
   // The source's `related` field is the full site nav (every page links to
   // every other), so it is useless as relations. Instead relate routes that
@@ -194,7 +209,7 @@ export function transform(
       // the index rather than the per-route content because the map needs the
       // union of all of them at load time to label the static tier, and
       // `npm test` runs before `build:data` has ever produced anything.
-      mentionedPaths: mentionedPaths(Object.values(r.sections).join(' '), pathNames),
+      mentionedPaths: mentionedPaths(scrapedText.get(`${r.area.join('/')}/${r.slug}`) ?? '', pathNames),
       // A flag rather than the geometry: the line itself is fetched once,
       // lazily, from a single static file the first time a selection needs it
       // — so 184 index entries do not each carry a few hundred coordinates.
@@ -542,7 +557,14 @@ async function main() {
     regions: regionIds.map((id) => ({ regionId: id, ...readMultiDay(dataDir, id) }))
   });
   const { index, content } = multiDay;
+  // Which routes any source gives a time for: only the others show Naismith's estimate.
+  withPublishedTime(content, regionIds.flatMap((id) => readTrailNotes(dataDir, id).trails as TrailNote[]));
   const allLines = { ...trails.allLines, features: multiDay.lines };
+  // The notices the site publishes and the app reads at start (app/static/notices.json): checked
+  // here so a notice the app would drop, or one on a route that no longer exists, fails the build.
+  const noticesFile = JSON.parse(readFileSync(resolve(here, '../static/notices.json'), 'utf-8')) as NoticesFile;
+  const noticeProblems = validateNotices(noticesFile, new Set(index.map((e) => e.id)));
+  if (noticeProblems.length) throw new Error(`Notices are inconsistent:\n${noticeProblems.join('\n')}`);
   const areaProblems = validateAreas(index, areasFile, areaShapes);
   if (areaProblems.length) throw new Error(`Area data is inconsistent:\n${areaProblems.join('\n')}`);
   const places = JSON.parse(readFileSync(resolve(dataDir, 'places.geojson'), 'utf-8')) as PlaceShapes;

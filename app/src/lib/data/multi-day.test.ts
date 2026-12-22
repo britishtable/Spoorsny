@@ -64,7 +64,16 @@ describe('a multi-day hike in words', () => {
 
   it('names a closure by the date of its notice, in words', () => {
     const source = { title: 'Notice - CapeNature', url: 'https://example.org/n.pdf' };
-    expect(closureLabel({ text: 'Closed.', date: '2026-05-27', source })).toBe('Closure notice of 27 May 2026');
-    expect(closureLabel({ text: 'Closed.', date: '2026-12-01', source })).toBe('Closure notice of 1 December 2026');
+    const today = new Date('2026-12-22T10:00:00Z');
+    expect(closureLabel({ text: 'Closed.', date: '2026-12-01', source }, today)).toBe('Closure notice of 1 December 2026');
+    expect(closureLabel({ text: 'Closed.', date: '2026-12', source }, today)).toBe('Closure notice of December 2026');
+    // More than three months old, it may have changed: the owner's rule for every closure shown.
+    expect(closureLabel({ text: 'Closed.', date: '2026-05-27', source }, today)).toBe('Closure notice of 27 May 2026 (may have changed)');
+  });
+  it("says a partly open hike is partly open, in the managing body's word, not closed", () => {
+    const source = { title: 'Notice - CapeNature', url: 'https://example.org/n.pdf' };
+    const today = new Date('2026-12-22T10:00:00Z');
+    expect(closureLabel({ text: "'PARTIALLY OPEN'", date: '2026-12', source, status: 'Partially open' }, today))
+      .toBe('Partially open · Notice of December 2026');
   });
 });

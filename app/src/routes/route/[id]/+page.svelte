@@ -15,6 +15,8 @@
   import TrailFacts from '$lib/components/TrailFacts.svelte';
   import MultiDayHike from '$lib/components/MultiDayHike.svelte';
   import { closureLabel } from '$lib/data/multi-day';
+  import { noticeState, routeClosure } from '$lib/data/notices';
+  import { noWriteUp } from '$lib/data/summary';
   import RouteNotices from '$lib/components/RouteNotices.svelte';
   import { loadRouteLines } from '$lib/map/route-lines-data';
   import { isPoint3 } from '$lib/map/profile';
@@ -164,7 +166,8 @@
   <h1>{r.title}</h1>
   <!-- A hike under a closure notice says so under its name, before its figures: the notice itself
        is the first thing in the hike's facts below. -->
-  {#if r.multiDay?.closure}<p class="closure-line" data-testid="route-closure">{closureLabel(r.multiDay.closure)}</p>{/if}
+  {#if r.multiDay?.closure}<p class="closure-line" data-testid="route-closure">{closureLabel(r.multiDay.closure)}</p>
+  {:else if routeClosure($noticeState.file.notices, r.id)}<p class="closure-line" data-testid="route-closure">{routeClosure($noticeState.file.notices, r.id)}</p>{/if}
   <!-- Closures and notices published on the site (notices.json), so they arrive without an app release. -->
   <RouteNotices routeId={r.id} />
   <StatsStrip route={r} hasPlan={!!plan.choice.main} />
@@ -216,7 +219,7 @@
   <!-- A multi-day hike's figures and profiles are its days' (below): the whole line's plan and
        profile would give one distance for a walk of several, and contradict a published one. -->
   {#if !r.multiDay}
-    <RoutePlan {plan} onchange={choose} />
+    <RoutePlan {plan} onchange={choose} estimate={r.publishedTime === false} />
     {#if r.hasLine}
       <RouteProfile coords={lineCoords} onscrub={(d) => (scrubDistanceM = d)} {positionM} />
     {/if}
@@ -230,6 +233,8 @@
   <!-- Unfolded: where the line comes from and how approximate it is must be on screen beside
        Start hike, not behind a tap. -->
   {#if r.trail}<TrailFacts trail={r.trail} source={r.source} />{/if}
+
+  {#if noWriteUp(r)}<p class="no-writeup" data-testid="no-writeup">The guide's page for this route has no write-up.</p>{/if}
   {#if Object.keys(r.sections).length}
     <details class="guide" bind:open={guideOpen}>
       <summary>Read the full guide</summary>
@@ -284,6 +289,7 @@
 </div>
 
 <style>
+  .no-writeup { color: var(--ks-page-muted); font-style: italic; }
   .closure-line { margin: 0 0 0.5rem; font-weight: 700; color: var(--ks-error); }
   .page { padding: 0.5rem 1rem 3rem; max-width: 60rem; margin: 0 auto; }
   .crumb { margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--ks-page-muted); }

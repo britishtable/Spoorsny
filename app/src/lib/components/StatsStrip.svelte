@@ -2,6 +2,7 @@
   import type { RouteContent } from '../data/types';
   import { summariseGrade, gradeProse } from '../data/grade';
   import GradeStars from './GradeStars.svelte';
+  import { ESTIMATE_NOTE, estimatedTime } from '../data/estimate';
   /**
    * `hasPlan` is true once the route page has resolved a real plan (a chosen
    * main). RoutePlan then owns the drawn-line figures — distance and ascent —
@@ -18,6 +19,10 @@
   let short = $derived(summariseGrade(route.grade));
   let prose = $derived(gradeProse(route.grade));
   let lineFigures = $derived(!!route.lineStats && !hasPlan && !route.multiDay);
+  // Only where no source gives a time (publishedTime, set by the data build), and only from the figures this strip shows: once there is a
+  // plan, RoutePlan estimates from the reader's pick.
+  let estimate = $derived(route.publishedTime === false && lineFigures && route.lineStats
+    ? estimatedTime(route.lineStats.distanceM, route.lineStats.ascentM) : null);
 </script>
 
 {#if compact}
@@ -36,7 +41,8 @@
     {#if route.heightGain && !(route.lineStats && lineFigures && route.lineStats.ascentM !== null)}
       <div class="long"><dt>Height gain</dt><dd>{route.heightGain}</dd></div>
     {/if}
-    {#if route.time}<div class="long"><dt>Time</dt><dd>{route.time}</dd></div>{/if}
+    {#if route.time}<div class="long"><dt>Time</dt><dd>{route.time}</dd></div>
+    {:else if estimate}<div><dt>Time</dt><dd title={ESTIMATE_NOTE}>{estimate}</dd></div>{/if}
   </dl>
 {:else}
 <dl class="stats">
@@ -45,7 +51,8 @@
     <!-- The level, the guide's stars drawn as stars and named as quality, then its sentence. -->
     <div><dt>Grade</dt><dd>{#if short.level && short.stars}{short.level}{' '}<GradeStars stars={short.stars} quality />{#if prose}<span class="prose">{prose}</span>{/if}{:else}{route.grade}{/if}{#if route.gradeSource === 'prose'}<span class="caveat" title="Inferred from prose, not a labelled field">~</span>{/if}</dd></div>
   {/if}
-  {#if route.time}<div><dt>Time</dt><dd>{route.time}</dd></div>{/if}
+  {#if route.time}<div><dt>Time</dt><dd>{route.time}</dd></div>
+  {:else if estimate}<div><dt>Time</dt><dd title={ESTIMATE_NOTE}>{estimate}</dd></div>{/if}
   {#if route.heightGain}<div><dt>Height gain</dt><dd>{route.heightGain}</dd></div>{/if}
   {#if route.lineStats && lineFigures}
     <div><dt>Distance</dt><dd>{(route.lineStats.distanceM / 1000).toFixed(1)} km</dd></div>
