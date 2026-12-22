@@ -120,4 +120,16 @@ describe('LayersSheet', () => {
     expect(screen.getByText('Not downloaded')).toBeTruthy();
     view.unmount();
   });
+  it('says where to get offline satellite while it cannot be chosen', async () => {
+    const { configurePacks } = await import('$lib/map/packs');
+    configurePacks({} as never);
+    try {
+      render(LayersSheet);
+      await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
+      expect((screen.getByRole('radio', { name: 'Satellite (offline)' }) as HTMLInputElement).disabled).toBe(true);
+      expect(screen.getByText('Satellite offline: download it below first.')).toBeTruthy();
+    } finally {
+      configurePacks(null as never);
+    }
+  });
 });

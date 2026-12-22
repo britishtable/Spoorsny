@@ -75,6 +75,10 @@
           {:else if $imagery === 'sat-online'}Sharp Esri imagery, streamed. Needs signal.
           {:else}The drawn map: paths, contours and shading.{/if}
         </p>
+        <!-- The greyed choice says why, and where its Download is. -->
+        {#if offlineOffered && packState?.state !== 'ready'}
+          <p class="help">Satellite offline: download it below first.</p>
+        {/if}
         {#if askOnline}
           <div class="ask" role="alert">
             <p>Online satellite uses mobile data for every part of the map you look at. Use it?</p>
