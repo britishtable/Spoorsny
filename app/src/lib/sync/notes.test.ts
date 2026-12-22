@@ -3,8 +3,8 @@ import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import { syncNow } from './sync';
 import { configureSession, signIn, signOut, type StoredSession, type TokenStorage } from '$lib/account/session';
-import { replaceAll, routeNotes, setRouteNotes, setClockForTests, visibleRouteNotes, viewer } from '$lib/journal/store';
-import { getAllRouteNotes, resetDbForTests, setMeta } from '$lib/journal/db';
+import { replaceAll, routeNotes, setRouteNotes, setClockForTests, visibleRouteNotes, viewer, hydrate } from '$lib/journal/store';
+import { getAllRouteNotes, putRouteNotes, resetDbForTests, setMeta } from '$lib/journal/db';
 import { hydrateOutbox } from '$lib/reports/outbox';
 import type { components } from '$lib/api/schema';
 
@@ -153,5 +153,39 @@ describe('route notes sync', () => {
 		const n = get(routeNotes).get('r1')!;
 		expect(n.pending).toBe(true);
 		expect(n.syncError).toBeUndefined();
+	});
+
+	it('notes written before this build upload, and a newer one is never overwritten by the account', async () => {
+		const server = fakeServer();
+		configureSession({ storage: memoryStorage(), fetch: server.f, baseUrl: BASE });
+		await signIn('a@example.com', 'a-long-password');
+		// The account already has a note on r1, written earlier on another phone.
+		await setRouteNotes('r1', 'from the other phone');
+		await syncNow();
+		expect(server.rows.size).toBe(1);
+		// This phone has notes from an older build: no owner, no pending flag. The one on r1 is newer.
+		await replaceAll({ hikes: [], routeNotes: [] });
+		await putRouteNotes({ routeId: 'r1', notes: 'legacy, newer', updatedAt: '2026-12-22T09:00:00.000Z' });
+		await putRouteNotes({ routeId: 'r2', notes: 'legacy only here', updatedAt: '2026-12-01T00:00:00.000Z' });
+		await setMeta('noteCursor:user-a', 0);
+		await hydrate();
+		await syncNow();
+		expect(get(routeNotes).get('r1')?.notes).toBe('legacy, newer');
+		expect(server.rows.get('user-a/r1')!.note.notes).toBe('legacy, newer');
+		expect(server.rows.get('user-a/r2')!.note.notes).toBe('legacy only here');
+	});
+
+	it('an older legacy note gives way to the newer one on the account', async () => {
+		const server = fakeServer();
+		configureSession({ storage: memoryStorage(), fetch: server.f, baseUrl: BASE });
+		await signIn('a@example.com', 'a-long-password');
+		await setRouteNotes('r1', 'newer on the account');
+		await syncNow();
+		await replaceAll({ hikes: [], routeNotes: [] });
+		await putRouteNotes({ routeId: 'r1', notes: 'legacy, older', updatedAt: '2026-01-01T00:00:00.000Z' });
+		await setMeta('noteCursor:user-a', 0);
+		await hydrate();
+		await syncNow();
+		expect(get(routeNotes).get('r1')?.notes).toBe('newer on the account');
 	});
 });

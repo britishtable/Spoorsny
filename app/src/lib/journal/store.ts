@@ -182,7 +182,9 @@ function notesByRoute(list: RouteNotes[]): Map<string, RouteNotes> {
 export async function hydrate(): Promise<void> {
   const [h, n] = await Promise.all([getAllHikes(), getAllRouteNotes()]);
   hikes.set(new Map(h.map((x) => [x.id, x])));
-  routeNotes.set(notesByRoute(n));
+  // Notes from a build before route-note sync carry no pending flag: they were never sent, so
+  // they wait to upload, and the newer of them and the account's copy wins (sync/notes.ts).
+  routeNotes.set(notesByRoute(n.map((x) => (x.pending === undefined ? { ...x, pending: true } : x))));
 }
 
 export async function replaceAll(d: { hikes: Hike[]; routeNotes: RouteNotes[] }): Promise<void> {
