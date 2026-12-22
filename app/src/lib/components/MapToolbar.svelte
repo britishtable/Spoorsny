@@ -7,6 +7,7 @@
   import { tick, untrack } from 'svelte';
   import { get } from 'svelte/store';
   import EmptyState from './EmptyState.svelte';
+  import WeatherCredit from './WeatherCredit.svelte';
   import { REGIONS, currentRegion, regionById } from '$lib/map/region';
   import { goto } from '$app/navigation';
   import { areaState } from '$lib/map/area-state';
@@ -178,7 +179,7 @@
                 </tbody>
               </table>
               <p class="info">Rain in mm, wind in km/h. Updated {ageText(shown.fetchedAt, Date.now())}</p>
-              <p class="info credit"><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Weather data: MET Norway</a>. Values are converted and summarised.</p>
+              <p class="info credit"><WeatherCredit /></p>
               {#if failed}<p class="info">No signal: showing the saved one.</p>{/if}
               <button type="button" class="upd" onclick={() => void refresh()} disabled={updating}>{updating ? 'Updating…' : 'Update forecast'}</button>
             {:else}
@@ -300,7 +301,7 @@
   .fc tbody tr { border-top: 1px solid color-mix(in srgb, var(--ks-ink) 12%, transparent); }
   .fc tbody th { font-weight: 650; }
   .fc .info { padding: 0.35rem 0 0; }
-  .pop .credit a { display: inline; min-height: 0; padding: 0; border-radius: 0; font-size: inherit; color: inherit; text-decoration: underline; }
+  .pop .credit :global(a) { display: inline; min-height: 0; padding: 0; border-radius: 0; font-size: inherit; color: inherit; text-decoration: underline; }
   .none { padding-top: 0.2rem; }
   /* The menu's paper is light in either scheme, so not the page's muted tone. */
   .none :global(.empty p) { font-size: var(--ks-text-sm); color: var(--ks-muted); }

@@ -2,6 +2,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import RoutePreview from './RoutePreview.svelte';
 import type { RouteContent } from '../data/types';
+import { forecastKey } from '../map/forecast';
+import { resetRouteLinesForTests } from '../map/route-lines-data';
 
 function content(id: string, title: string, over: Partial<RouteContent> = {}): RouteContent {
   return {
@@ -225,5 +227,29 @@ describe('RoutePreview', () => {
     await waitFor(() =>
       expect(screen.getByText('No mapped paths are named in this description.')).toBeTruthy()
     );
+  });
+});
+
+describe('RoutePreview conditions', () => {
+  afterEach(() => localStorage.clear());
+
+  it('says one line for the top of the route, credited', async () => {
+    resetRouteLinesForTests();
+    const key = forecastKey(-33.95, 18.41, 500);
+    const sast = new Date(Date.now() + 2 * 3600_000).toISOString().slice(0, 10);
+    // Noon today, windy and hot: two things to say, of which the preview says the first.
+    const hours = [{ time: `${sast}T10:00:00Z`, tempC: 33, windKmh: 45, windFromDeg: 135 }];
+    localStorage.setItem(`kaapspoor.forecast.${key}`, JSON.stringify({ key, fetchedAt: Date.now() - 2 * 3600_000, altitudeM: 500, hours, days: [] }));
+    render(RoutePreview, { routeId: 'peak' });
+    (await requestFor('peak')).ok(content('peak', 'Peak', { hasLine: true }));
+    (await requestFor('route-lines.geojson')).ok({
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', properties: { routeId: 'peak', segmentId: 'peak/main/main', role: 'main' },
+        geometry: { type: 'LineString', coordinates: [[18.4, -33.95, 100], [18.41, -33.95, 500]] } }]
+    } as unknown as RouteContent);
+    expect(await screen.findByText('Today: Strong south-easter, 45 km/h at the top.')).toBeTruthy();
+    expect(screen.getByText('from 2 h ago')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Weather data: MET Norway' })).toBeTruthy();
+    expect(screen.queryByText(/Hot:/)).toBeNull();
   });
 });

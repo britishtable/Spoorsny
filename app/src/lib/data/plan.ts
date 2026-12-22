@@ -6,8 +6,8 @@
  */
 
 import { haversineM, type Point } from '../map/snap';
-import { reverseCoords, totalDistanceM, totalAscentM, totalDescentM, type Point3 } from '../map/profile';
-import type { SegmentRole } from './segments';
+import { reverseCoords, totalDistanceM, totalAscentM, totalDescentM, isPoint3, type Point3 } from '../map/profile';
+import { isRole, type SegmentRole } from './segments';
 
 /** One drawn segment, with the geometry the stats need. */
 export interface PlanSegment {
@@ -16,6 +16,27 @@ export interface PlanSegment {
   name: string | null;
   note: string | null;
   coords: Point3[];
+}
+
+/** One route's segments: the drawn lines from route-lines.geojson, the names from the route. */
+export function planSegments(
+  collection: { features: { properties: { routeId: string; segmentId: string; role: string }; geometry: { coordinates: number[][] } }[] },
+  routeId: string,
+  meta: { segmentId: string; name?: string | null; note?: string | null }[]
+): PlanSegment[] {
+  const byId = new Map(meta.map((m) => [m.segmentId, m]));
+  return collection.features
+    .filter((f) => f.properties.routeId === routeId && isRole(f.properties.role))
+    .map((f) => {
+      const m = byId.get(f.properties.segmentId);
+      return {
+        segmentId: f.properties.segmentId,
+        role: f.properties.role as SegmentRole,
+        name: m?.name ?? null,
+        note: m?.note ?? null,
+        coords: f.geometry.coordinates.filter(isPoint3)
+      };
+    });
 }
 
 /**
