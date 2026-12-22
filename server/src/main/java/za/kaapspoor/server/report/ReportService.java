@@ -1,6 +1,13 @@
 package za.kaapspoor.server.report;
 
+import za.kaapspoor.server.account.Mailbox;
 import za.kaapspoor.server.account.Verification;
+import za.kaapspoor.server.mail.Mailer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -43,14 +50,21 @@ public class ReportService {
     private final RouteRepository routes;
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final Mailer mailer;
+    private final String reportTo;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
-    ReportService(ReportRepository reports, RouteRepository routes, JdbcTemplate jdbc, Clock clock) {
+    private static final Logger log = LoggerFactory.getLogger(ReportService.class);
+
+    ReportService(ReportRepository reports, RouteRepository routes, JdbcTemplate jdbc, Clock clock, Mailer mailer,
+            @Value("${kaapspoor.moderation.report-to}") String reportTo) {
         this.reports = reports;
         this.routes = routes;
         this.jdbc = jdbc;
         this.clock = clock;
+        this.mailer = mailer;
+        this.reportTo = reportTo;
     }
 
     @Transactional
@@ -113,8 +127,12 @@ public class ReportService {
             jdbc.update("update report set last_confirmed_at = ? where id = ?", at, id);
         } else if (answer == Answer.GONE) {
             // The author can take their own report back; anyone else needs company (see votes).
-            if (userId.equals(author) || votes(r, Answer.GONE, now) >= r.getCategory().votesNeeded()) {
+            if (userId.equals(author)) {
                 jdbc.update("update report set cleared_at = ? where id = ?", at, id);
+            } else if (votes(r, Answer.GONE, now) >= r.getCategory().votesNeeded()) {
+                jdbc.update("update report set cleared_at = ? where id = ?", at, id);
+                // I4: votes can still be bought with throwaway mailboxes; a person gets the chance to look.
+                if (r.getCategory().safetyKind()) tellTheAdminAfterCommit(r);
             }
         }
         entityManager.refresh(r); // the SQL updates above bypassed the entity
@@ -136,6 +154,30 @@ public class ReportService {
                 positionOf(r.getId()), r.getHikeId(), isHeld(r, now), r.getLastConfirmedAt(), expiresAt,
                 r.getClearedAt(), r.getCategory().safetyKind() && stillThere < r.getCategory().votesNeeded(),
                 stillThere, votes(r, Answer.GONE, now), r.getCategory().votesNeeded());
+    }
+
+    private void tellTheAdminAfterCommit(Report r) {
+        String subject = "Spoorsny: a " + r.getCategory().name().toLowerCase(java.util.Locale.ROOT)
+                + " report was cleared by hikers' votes";
+        String body = """
+                Hikers' votes have just cleared a %s report on route %s.
+
+                Report: %s
+                Note: %s
+                Observed: %s
+
+                If this looks wrong, check the votes in the database; the report can be filed again.
+                """.formatted(r.getCategory().name(), r.getRouteId(), r.getId(), r.getNote(), r.getObservedAt());
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    mailer.send(reportTo, subject, body);
+                } catch (RuntimeException e) {
+                    log.warn("Could not email the admin about a cleared report {}", r.getId(), e);
+                }
+            }
+        });
     }
 
     /** An admin's clear: no votes needed. 404 when there is no such report. */
@@ -190,19 +232,23 @@ public class ReportService {
     }
 
     /**
-     * The answers that count (M2): one per person, from verified, undeleted accounts other than the author, so
+     * The answers that count (M2): one per person (one per mailbox, see {@link Mailbox}), from verified, undeleted accounts other than the author, so
      * a pair of throwaway accounts can neither clear a fire nor vouch for a made-up one. For a safety kind a GONE
      * counts for {@link #VOTE_WINDOW}: a fire said to be out two days ago may have flared again since.
      * (Answers carry no position, so nearness to the spot cannot be asked for yet.)
      */
     private int votes(Report r, Answer answer, Instant now) {
         boolean windowed = answer == Answer.GONE && r.getCategory().safetyKind();
-        Integer n = jdbc.queryForObject("select count(*) from report_confirmation c join app_user u on u.id = c.user_id"
-                        + " where c.report_id = ? and c.answer = ? and c.user_id <> ? and u.deleted_at is null and "
-                        + Verification.sql("u") + (windowed ? " and c.answered_at > ?" : ""),
+        // One vote per mailbox (I4), and none from the author's own mailbox.
+        Integer n = jdbc.queryForObject("select count(distinct " + Mailbox.sql("u") + ")"
+                        + " from report_confirmation c join app_user u on u.id = c.user_id"
+                        + " join app_user au on au.id = ?"
+                        + " where c.report_id = ? and c.answer = ? and c.user_id <> au.id and u.deleted_at is null and "
+                        + Verification.sql("u") + " and " + Mailbox.sql("u") + " <> " + Mailbox.sql("au")
+                        + (windowed ? " and c.answered_at > ?" : ""),
                 Integer.class, windowed
-                        ? new Object[] {r.getId(), answer.name(), r.getUserId(), java.sql.Timestamp.from(now.minus(VOTE_WINDOW))}
-                        : new Object[] {r.getId(), answer.name(), r.getUserId()});
+                        ? new Object[] {r.getUserId(), r.getId(), answer.name(), java.sql.Timestamp.from(now.minus(VOTE_WINDOW))}
+                        : new Object[] {r.getUserId(), r.getId(), answer.name()});
         return n == null ? 0 : n;
     }
 

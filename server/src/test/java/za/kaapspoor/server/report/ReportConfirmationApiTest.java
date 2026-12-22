@@ -33,7 +33,7 @@ import za.kaapspoor.server.TestcontainersConfig;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfig.class, TestClockConfig.class})
+@Import({TestcontainersConfig.class, TestClockConfig.class, za.kaapspoor.server.mail.RecordingMailerConfig.class})
 @ActiveProfiles("test")
 class ReportConfirmationApiTest {
 
@@ -41,6 +41,7 @@ class ReportConfirmationApiTest {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
     @Autowired MutableClock clock;
+    @Autowired za.kaapspoor.server.mail.RecordingMailerConfig.RecordingMailer mailer;
 
     private int users;
 
@@ -48,6 +49,8 @@ class ReportConfirmationApiTest {
     void clean() {
         clock.reset();
         users = 0;
+        mailer.sent.clear();
+        mailer.failing = false;
         TestData.wipe(jdbc);
         jdbc.update("delete from route where id in ('r', 's')");
         jdbc.update("insert into route (id, title, area, graded, updated_at)"
@@ -61,13 +64,17 @@ class ReportConfirmationApiTest {
     }
 
     private String register(String name, boolean verified) throws Exception {
+        return registerAs(name, "u" + (++users) + "@example.com", verified);
+    }
+
+    private String registerAs(String name, String email, boolean verified) throws Exception {
         String body = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(Map.of("email", "u" + (++users) + "@example.com",
+                        .content(json.writeValueAsString(Map.of("email", email,
                                 "password", "correct-horse", "displayName", name))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        jdbc.update("update app_user set email_verified = ? where email = ?", verified, "u" + users + "@example.com");
+        jdbc.update("update app_user set email_verified = ? where email = ?", verified, email.toLowerCase());
         return json.readTree(body).get("accessToken").asText();
     }
 
@@ -242,6 +249,43 @@ class ReportConfirmationApiTest {
             assertFalse(answer(c, id, "GONE").get("clearedAt").isNull(), category);
             TestData.wipe(jdbc);
         }
+    }
+
+    @Test
+    void accountsOnOneMailboxCountAsOneVoter() throws Exception {
+        // I4: plus-addressing and Gmail's dots give one inbox endless verified accounts.
+        String a = register("A");
+        UUID id = file(a, "FIRE");
+        answer(registerAs("S1", "sock+1@gmail.com", true), id, "GONE");
+        answer(registerAs("S2", "s.ock+2@gmail.com", true), id, "GONE");
+        JsonNode three = answer(registerAs("S3", "SOCK@googlemail.com", true), id, "GONE");
+        assertEquals(1, three.get("goneVotes").asInt());
+        assertTrue(three.get("clearedAt").isNull());
+        answer(registerAs("B", "b+x@example.com", true), id, "GONE");
+        assertTrue(answer(registerAs("B2", "b@example.com", true), id, "GONE").get("clearedAt").isNull());
+        assertFalse(answer(register("C"), id, "GONE").get("clearedAt").isNull());
+    }
+
+    @Test
+    void theAdminIsEmailedWhenVotesClearAFireClosureOrSafetyReport() throws Exception {
+        String a = register("A"), b = register("B"), c = register("C"), d = register("D");
+        UUID fire = file(a, "FIRE", "smoke near the hut", null);
+        mailer.sent.clear(); // the verification emails sent on registering
+        answer(b, fire, "GONE");
+        answer(c, fire, "GONE");
+        assertTrue(mailer.sent.isEmpty());
+        answer(d, fire, "GONE");
+        assertEquals(1, mailer.sent.size());
+        assertTrue(mailer.sent.get(0).subject().contains("cleared"), mailer.sent.get(0).subject());
+        assertTrue(mailer.sent.get(0).text().contains(fire.toString()));
+
+        // The author taking their own report back, or another kind clearing, sends nothing.
+        mailer.sent.clear();
+        answer(a, file(a, "CLOSURE"), "GONE");
+        UUID water = file(a, "WATER");
+        answer(b, water, "GONE");
+        answer(c, water, "GONE");
+        assertTrue(mailer.sent.isEmpty());
     }
 
     @Test
