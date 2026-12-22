@@ -123,6 +123,11 @@ describe('decideTap', () => {
     expect(chosen([fill, h('path', 'path:a', false), h('landmark', 'lm:x', false)], 'mid')).toEqual(['lm:x', 'path:a']);
   });
 
+  it('in the out band a fill with something under the finger leads a list', () => {
+    const fill = h('place', 'place:k', true, { fillOnly: true });
+    expect(chosen([fill, h('route', 'route:a')], 'out')).toEqual(['place:k', 'route:a']);
+  });
+
   it('a fill and a name of one place count as the name', () => {
     const fill = h('place', 'place:k', true, { fillOnly: true });
     expect(decideTap([fill, h('place', 'place:k')], 'mid')).toMatchObject({ kind: 'open', hit: { key: 'place:k', fillOnly: false } });

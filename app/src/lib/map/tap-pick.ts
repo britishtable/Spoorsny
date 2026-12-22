@@ -106,7 +106,8 @@ const LIST_MAX = 5;
 
 /**
  * Opens the only thing in reach, or the only thing under the finger; otherwise offers a list. A
- * place's fill counts only in the out band, and even there never competes for being under the finger.
+ * place's fill counts only in the out band. It never blocks another hit from opening, but in the out
+ * band, where places rank first, it can lead a list.
  */
 export function decideTap(hits: TapHit[], band: ZoomBand): TapDecision {
   const inReach = dedupe(hits).filter((x) => band === 'out' || !x.fillOnly);
