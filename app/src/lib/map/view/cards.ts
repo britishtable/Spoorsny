@@ -10,7 +10,7 @@ import { landmarkFor, landmarkPopup } from '$lib/map/landmarks';
 import { placeCard, type PlaceEntry, type PlaceHit } from '$lib/map/places';
 import { alsoOn, legNear, networkSummary, tripSummary } from '$lib/map/network';
 import { profilePoints, type Point3 } from '$lib/map/profile';
-import type { TapHit } from '$lib/map/tap-pick';
+import { trailAnswers, type TapDecision, type TapHit } from '$lib/map/tap-pick';
 import { whatsHere } from '$lib/map/whats-here';
 import { deleteWaypoint, noteWaypoint, waypoints, type Waypoint } from '$lib/track/recorder';
 import { profileCoords, savedTracks, setTrackVisible, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
@@ -40,6 +40,9 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
    * on a phone the panel opens for the card, which makes the map shorter.
    */
   async function open(card: Card): Promise<void> {
+    // A card not picked from the list is about something else (a search pick, a marked spot, a
+    // track shown): the list goes, or closing the card would bring back an old one.
+    if (!picking) whatsHere.set(null);
     showCard(card);
     if (!host.map || !card.at) return;
     await tick();
@@ -242,11 +245,23 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
     return { ...hit, name: routeTitle((hit.data as { routeId: string }).routeId) ?? '' };
   }
 
+  /** True while a row of the list is being opened: its card keeps the list behind it. */
+  let picking = false;
+
   /** Opens what one hit is, as a tap on it alone would. By its kind, never its layer. */
   function openHit(hit: TapHit, at: [number, number]): void {
     // A list this hit is not from is an old one, which closing the card must not bring back.
     const list = get(whatsHere);
     if (list && !list.hits.includes(hit)) whatsHere.set(null);
+    picking = !!list && list.hits.includes(hit);
+    try {
+      openKind(hit, at);
+    } finally {
+      picking = false;
+    }
+  }
+
+  function openKind(hit: TapHit, at: [number, number]): void {
     const f = hit.data as MapGeoJSONFeature;
     switch (hit.kind) {
       case 'waypoint': {
@@ -295,5 +310,18 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
     whatsHere.set({ hits: hits.map(named), at, open: openHit });
   }
 
-  return { openHit, showWhatsHere, open, openLegCard, showLandmark, openTrackCard, showInfo, showWaypoint, openDayCard, openHikeMark, tripDay, showPlace, showSearchPlace };
+  /**
+   * Acts on a tap's one decision (tap-gather's decideAt): any old list goes first; then the one thing
+   * opens, several are listed, or nothing puts the card away. A route under the finger on a trail line
+   * is its line's own handler's to answer (the leg's card, MapView's onTrailClick), so here the card
+   * only goes, as it did before that handler opened the leg.
+   */
+  function answerTap(d: TapDecision, at: [number, number]): void {
+    whatsHere.set(null);
+    if (d.kind === 'choose') return showWhatsHere(d.hits, at);
+    if (d.kind === 'none' || trailAnswers(d)) return closeCard();
+    openHit(d.hit, at);
+  }
+
+  return { answerTap, openHit, showWhatsHere, open, openLegCard, showLandmark, openTrackCard, showInfo, showWaypoint, openDayCard, openHikeMark, tripDay, showPlace, showSearchPlace };
 }

@@ -109,34 +109,6 @@ export function pickPlace<T extends { ha: number }>(hits: T[]): T | null {
   return best;
 }
 
-/** A rendered feature, as a tap reads it. */
-export interface TapFeature {
-  sourceLayer?: string;
-  properties?: Record<string, unknown> | null;
-}
-
-/** The map's features in `layers`, at the exact tap point or within the tap's 8 px box. */
-export type TapQuery = (where: 'point' | 'box', layers: string[]) => TapFeature[];
-
-const PLACE_LABELS = ['parks-label', 'own-places-label'];
-const PLACE_OUTLINES = ['parks-outline', 'own-places-outline'];
-
-/**
- * What a tap that no line, pin or mark took answers to. A place's name under the exact tap point
- * first: its letters are what the reader aimed at. Then a plain path, stream or cliff (`plain`)
- * within the box, then a place's outline within the box, the smallest of nested ones. Null on open
- * ground, even inside a place: its fill never answers.
- */
-export function plainTap(query: TapQuery, plain: string[]): { place: PlaceHit } | { feature: TapFeature } | null {
-  const hits = (fs: TapFeature[]) => fs.flatMap((f) => placeHit(f.properties ?? {}) ?? []);
-  const named = pickPlace(hits(query('point', PLACE_LABELS)));
-  if (named) return { place: named };
-  const f = query('box', plain)[0];
-  if (f) return { feature: f };
-  const outlined = pickPlace(hits(query('box', PLACE_OUTLINES)));
-  return outlined ? { place: outlined } : null;
-}
-
 /** Where an entry's source is, said short: 'sanbi.org'. */
 const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 

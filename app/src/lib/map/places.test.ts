@@ -1,6 +1,6 @@
 import { placeCamera } from './places';
 import { describe, it, expect } from 'vitest';
-import { pickPlace, placeCard, placeHit, plainTap, checkedText, type PlaceEntry } from './places';
+import { pickPlace, placeCard, placeHit, checkedText, type PlaceEntry } from './places';
 
 const entry = (p: Partial<PlaceEntry>): PlaceEntry => ({
   name: 'Kirstenbosch National Botanical Garden', kind: 'garden', about: 'A garden.',
@@ -98,42 +98,3 @@ describe('placeCamera', () => {
   it('is nowhere for an entry with no centre', () => expect(placeCamera({})).toBeNull());
 });
 
-describe('plainTap', () => {
-  const garden = { name: 'Kirstenbosch', kind: 'garden', ha: 528, osm_id: 'r2034100' };
-  const park = { name: 'Table Mountain National Park', kind: 'national_park', ha: 22000, osm_id: 'r338191' };
-  const path = { sourceLayer: 'paths', properties: { kind: 'path', name: 'Yellowwood Trail' } };
-  // A fake map: what each layer has at the exact point and within the 8 px box.
-  const query = (atPoint: Record<string, object[]>, inBox: Record<string, object[]>) =>
-    (where: 'point' | 'box', layers: string[]) =>
-      layers.flatMap((id) => ((where === 'point' ? atPoint : inBox)[id] ?? []) as { sourceLayer?: string; properties?: Record<string, unknown> }[]);
-  const plain = ['paths', 'waterways'];
-
-  it("answers with a place's name at the exact tap point before any path in the box", () => {
-    const q = query({ 'parks-label': [{ properties: garden }] }, { paths: [path], 'parks-label': [{ properties: garden }] });
-    expect(plainTap(q, plain)).toEqual({ place: { name: 'Kirstenbosch', kind: 'garden', ha: 528, osmId: 'r2034100' } });
-  });
-
-  it("takes the name at the point over a smaller place's outline nearby", () => {
-    const q = query({ 'parks-label': [{ properties: park }] }, { 'parks-outline': [{ properties: garden }] });
-    expect(plainTap(q, plain)).toMatchObject({ place: { name: 'Table Mountain National Park' } });
-  });
-
-  it("answers with a plain path in the box before a place's outline", () => {
-    const q = query({}, { paths: [path], 'parks-outline': [{ properties: garden }] });
-    expect(plainTap(q, plain)).toEqual({ feature: path });
-  });
-
-  it("does not let a name merely near the tap beat a path", () => {
-    const q = query({}, { paths: [path], 'parks-label': [{ properties: garden }] });
-    expect(plainTap(q, plain)).toEqual({ feature: path });
-  });
-
-  it('answers with the smallest outline in the box when nothing else is there', () => {
-    const q = query({}, { 'parks-outline': [{ properties: park }], 'own-places-outline': [{ properties: { ...garden, osm_id: undefined, id: 'lower-tokai' } }] });
-    expect(plainTap(q, plain)).toMatchObject({ place: { name: 'Kirstenbosch', id: 'lower-tokai' } });
-  });
-
-  it('is null on open ground', () => {
-    expect(plainTap(query({}, {}), plain)).toBeNull();
-  });
-});

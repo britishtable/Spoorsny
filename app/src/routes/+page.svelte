@@ -25,6 +25,7 @@
   import { selection, clearSelection, setSelected } from '$lib/map/selection';
   import InfoCard from '$lib/components/InfoCard.svelte';
   import { closeCard, infoCard } from '$lib/map/info-card';
+  import { whatsHere } from '$lib/map/whats-here';
   import { areaState, enterArea, hoverArea, showCard, areaFromUrl } from '$lib/map/area-state';
   import { purposeState, resetPurposeState, setPurposeState } from '$lib/map/purpose-state';
   import {
@@ -469,14 +470,15 @@
   // What a tap on the map opened. It takes the panel's place, with a way back, except for a stretch of
   // the route that is open: that one sits on top of the route's own preview.
   let stretch = $derived($infoCard?.routeId !== undefined && $infoCard.routeId === selectedId);
-  let covered = $derived($infoCard !== null && !stretch);
+  // "What's here?" (a tap that reached several things) takes the panel's place as a card does.
+  let covered = $derived(($infoCard !== null && !stretch) || ($infoCard === null && $whatsHere !== null));
 
   // Opening a card opens the phone's sheet; closing it puts the panel back as it was, folded or
   // scrolled, unless the reader has gone somewhere else meanwhile.
   let sheet = $state<BottomSheet>();
   let before: { folded: boolean; top: number; selectedId: string | null; areaId: string | null; purposeId: PurposeId | null } | null = null;
   $effect.pre(() => {
-    const card = $infoCard;
+    const card = $infoCard ?? $whatsHere;
     untrack(() => {
       if (card) {
         before ??= { folded: sheetFolded, top: sheet?.scrolled() ?? 0, selectedId, areaId, purposeId: purpose.id };
@@ -510,7 +512,7 @@
     : level.kind === 'sides' ? 'Table Mountain'
     : topAreas.length ? 'Hiking areas' : 'Routes'
   );
-  let sheetLabel = $derived(covered && $infoCard ? $infoCard.title : panelLabel);
+  let sheetLabel = $derived(covered && $infoCard ? $infoCard.title : covered ? "What's here?" : panelLabel);
 
   let hoveredArea = $derived(canHover ? $areaState.hoveredAreaId : ($areaState.cardAreaId ?? $areaState.hoveredAreaId));
 </script>
@@ -568,10 +570,10 @@
     {/if}
   </div>
   <!-- A region with no routes at all gives the whole screen to the map, until something on it is tapped. -->
-  {#if regional.length || $infoCard}
+  {#if regional.length || $infoCard || $whatsHere}
   {#snippet choices()}<PurposeCards {counts} onchoose={chooseCard} />{/snippet}
   <BottomSheet bind:this={sheet} bind:collapsed={sheetFolded} label={sheetLabel} peek={showCards ? choices : undefined}>
-    <InfoCard back={panelLabel} over={stretch && selectedId ? titleOf(selectedId) : null} />
+    <InfoCard back={$whatsHere ? "What's here?" : panelLabel} over={stretch && selectedId ? titleOf(selectedId) : null} />
     <!-- Hidden under a card, not taken down: a list keeps its choices, a hike its chosen day. -->
     <div class="under" class:below={stretch} hidden={covered}>
     <!-- Selecting a route turns the panel into that route, filters and all:

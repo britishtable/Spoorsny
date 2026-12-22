@@ -4,7 +4,7 @@ import { EXPLORE_LAYER } from '$lib/map/explore-layer';
 import { featureInfo } from '$lib/map/feature-info';
 import { placeHit, placeKindLabel, type PlaceHit } from '$lib/map/places';
 import { POI_KINDS } from '$lib/map/style';
-import type { TapHit, TapKind } from '$lib/map/tap-pick';
+import { decideTap, yieldToOpenHike, zoomBand, type TapDecision, type TapHit, type TapKind } from '$lib/map/tap-pick';
 
 /**
  * Everything tappable within reach of a tap, read off the rendered map, for tap-pick's decideTap to
@@ -34,7 +34,8 @@ export const BASE_LANDMARK_LAYERS: readonly string[] = [
   ...POI_KINDS.flatMap(([k]) => [`pois-${k}`, `pois-${k}-dot`])
 ];
 
-const HIKE_MARK_LAYERS = ['hike-warning', 'hike-night', 'hike-waypoint'];
+/** The open multi-day hike's marks: its warnings, nights and waypoints. */
+export const HIKE_MARK_LAYERS = ['hike-warning', 'hike-night', 'hike-waypoint'];
 const PLACE_LABEL_LAYERS = ['parks-label', 'own-places-label'];
 /** What a place's name under the finger takes the tap from. */
 const UNDER_A_NAME: TapKind[] = ['path', 'waterway', 'cliff'];
@@ -213,4 +214,20 @@ export function gatherHits(
     name: h.name || (names.get(h.key) ?? ''),
     under: h.under && !(named && UNDER_A_NAME.includes(h.kind))
   }));
+}
+
+/**
+ * What a tap at `point` means: what is in reach, gathered, then decided in the zoom band the map is at.
+ * The open hike (`openHike`, its route id) keeps its own pin from taking a tap on its day lines and
+ * marks; an area's wash under the finger keeps a place's fill from answering, as the wash is the
+ * area's own way in (MapView's wireAreaEvents).
+ */
+export function decideAt(
+  map: Pick<MapLibreMap, 'getLayer' | 'queryRenderedFeatures' | 'getZoom'>,
+  point: { x: number; y: number },
+  openHike: string | null = null
+): TapDecision {
+  const washed = !!map.getLayer('area-fill') && map.queryRenderedFeatures([point.x, point.y], { layers: ['area-fill'] }).length > 0;
+  const hits = yieldToOpenHike(gatherHits(map, point), openHike).filter((h) => !(washed && h.fillOnly));
+  return decideTap(hits, zoomBand(map.getZoom()));
 }

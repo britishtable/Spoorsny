@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEAR_TARGETS, onDot, oncePerTap, ownersAt, POINTER_OWNERS, TAP_ORDER, tapTaker, wireAreaEvents } from './area-layers';
+import { onDot, oncePerTap, POINTER_OWNERS, TAP_ORDER, wireAreaEvents } from './area-layers';
 
 /** A map whose style has `layers`, and whose drawn features at any point are on `hit`. */
 const fakeMap = (layers: string[], hit: string[]) =>
@@ -27,92 +27,22 @@ describe('what owns the pointer over a trail', () => {
   });
 });
 
-describe('which one thing answers a tap', () => {
-  it("is an open hike's mark over its day line, over a pin, over a listed hike's line", () => {
-    expect(tapTaker(['pins', 'hike-night'])).toBe('hike-night');
-    expect(tapTaker(['hike-waypoint', 'pins'])).toBe('hike-waypoint');
-    expect(tapTaker(['pins', 'hike-warning', 'hike-day-line'])).toBe('hike-warning');
-    expect(tapTaker(['pins', 'hike-day-line'])).toBe('hike-day-line');
-    expect(tapTaker(['hike-all-line', 'pins'])).toBe('pins');
-    expect(tapTaker(['hike-all-line'])).toBe('hike-all-line');
-  });
-
-  it('is the mark drawn on top where two marks overlap: a night over a warning over a waypoint', () => {
-    expect(tapTaker(['hike-waypoint', 'hike-warning', 'hike-night'])).toBe('hike-night');
-    expect(tapTaker(['hike-waypoint', 'hike-warning'])).toBe('hike-warning');
-  });
-
-  it('is the pin under the finger, not a mark or landmark only beside it: no dead zone, no second answer', () => {
-    // Beside the Perry Refuge night: the pin under the finger, the hut's label in its 10 px box.
-    expect(tapTaker(['pins'], ['landmark'])).toBe('pins');
-    expect(tapTaker(['hike-day-line'], ['landmark', 'trip-waypoint'])).toBe('hike-day-line');
-  });
-
-  it('is a landmark or trip waypoint near the tap only where nothing else is under the finger', () => {
-    expect(tapTaker([], ['landmark'])).toBe('landmark');
-    expect(tapTaker([], ['landmark', 'trip-waypoint'])).toBe('trip-waypoint');
-  });
-
-  it('is an Explore place drawn under the finger before the day line and pins, and a hike mark before the place', () => {
-    expect(tapTaker(['explore-place', 'hike-day-line', 'pins'])).toBe('explore-place');
-    expect(tapTaker(['explore-place', 'hike-night'])).toBe('hike-night');
-    expect(tapTaker(['trip-waypoint', 'hike-night'])).toBe('trip-waypoint');
-  });
-
-  it('is the pin or cluster drawn over a base-map peak, place or POI label, not the label under it', () => {
-    expect(tapTaker(['landmark', 'pins'])).toBe('pins');
-    expect(tapTaker(['landmark', 'pins-cluster'])).toBe('pins-cluster');
-    expect(tapTaker(['landmark', 'hike-day-line'])).toBe('hike-day-line');
-    expect(tapTaker(['landmark', 'explore-place'])).toBe('explore-place');
-  });
-
-  it("is a base-map landmark before a listed hike's whole line under it", () => {
-    expect(tapTaker(['hike-all-line', 'landmark'])).toBe('landmark');
-  });
-
-  it('is an Explore place near the tap before a base-map landmark near it', () => {
-    expect(tapTaker([], ['landmark', 'explore-place'])).toBe('explore-place');
-  });
+describe('the tap order (tap-pick ranks kinds by it)', () => {
+  const at = (id: string) => TAP_ORDER.indexOf(id);
 
   it('follows the draw order: Explore place, day line, pin, cluster, base-map landmark, whole hike line', () => {
-    const at = (id: string) => TAP_ORDER.indexOf(id);
     const order = ['explore-place', 'hike-day-line', 'pins', 'pins-cluster', 'landmark', 'hike-all-line'];
     for (const id of order) expect(at(id), id).toBeGreaterThanOrEqual(0);
     expect(order.map(at)).toEqual([...order.map(at)].sort((a, b) => a - b));
   });
 
-  it('is nobody on nothing: a blank click', () => {
-    expect(tapTaker([])).toBeNull();
-    expect(tapTaker(['area-trails', 'paths'])).toBeNull();
+  it("puts a trip's marked spot first, then an open hike's marks (night over warning over waypoint), all over its day line", () => {
+    expect([at('trip-waypoint'), at('hike-night'), at('hike-warning'), at('hike-waypoint')]).toEqual([0, 1, 2, 3]);
+    expect(at('hike-waypoint')).toBeLessThan(at('hike-day-line'));
   });
 
-  it('ranks every pointer owner and near target, and nothing else', () => {
-    expect([...TAP_ORDER].sort()).toEqual([...POINTER_OWNERS, ...NEAR_TARGETS].sort());
-  });
-});
-
-describe('what is drawn under the finger', () => {
-  it('is asked of the tap point itself, never a box round it', () => {
-    // A pin under the finger and a night mark a few pixels off: the mark's layer is not hit at the
-    // point (its own click never fires), so it is not under the finger. A box would find it, and the
-    // pin would yield to a mark that never answers.
-    const asked: unknown[] = [];
-    const map = {
-      getLayer: () => ({}),
-      queryRenderedFeatures: (p: unknown, o: { layers: string[] }) => {
-        asked.push(p);
-        const isPoint = Array.isArray(p) && typeof p[0] === 'number';
-        const hit = isPoint ? ['pins'] : ['pins', 'hike-night'];
-        return o.layers.filter((id) => hit.includes(id)).map((id) => ({ layer: { id } }));
-      }
-    } as never;
-    expect(ownersAt(map, { x: 100, y: 200 })).toEqual(['pins']);
-    expect(asked).toEqual([[100, 200]]);
-  });
-
-  it('asks only about layers the style has', () => {
-    expect(ownersAt(fakeMap(['pins'], ['pins']), { x: 0, y: 0 })).toEqual(['pins']);
-    expect(ownersAt(fakeMap([], []), { x: 0, y: 0 })).toEqual([]);
+  it('ranks every pointer owner, a marked spot, an Explore place and a landmark, and nothing else', () => {
+    expect([...TAP_ORDER].sort()).toEqual([...POINTER_OWNERS, 'trip-waypoint', 'explore-place', 'landmark'].sort());
   });
 });
 
@@ -158,54 +88,57 @@ function wiredMap(layers: string[], hit: string[]) {
   return { map: map as never, click };
 }
 
-const callbacks = (yields: boolean) => {
+/** `trail`: the one trail layer the tap's decision leaves to its own handler, if any. `taken`: something answers the tap. */
+const callbacks = ({ trail = null as string | null, taken = false } = {}) => {
   const got = { trail: [] as string[], area: [] as string[] };
   const cb = {
     onAreaMove: () => {}, onAreaLeave: () => {}, onTrailMove: () => {}, onTrailLeave: () => {},
     onAreaClick: (id: string) => got.area.push(id),
     onTrailClick: (id: string) => got.trail.push(id),
     onBlankClick: () => {}, onZoom: () => {}, washMaxZoom: () => 12,
-    yields: () => yields
+    trailTakes: (_e: unknown, layer: string) => layer === trail,
+    taken: () => taken
   };
   return { cb, got };
 };
 
-describe('a trail or wash tapped where something else answers', () => {
+describe('a trail or wash tapped, as the tap decision says', () => {
   const layers = ['area-fill', 'area-trails', 'area-trails-approx', 'area-trails-faint', 'area-trails-faint-approx'];
 
-  it('a trail tapped on a landmark (or anything else that takes the tap) is not selected as well', () => {
+  it('a trail tapped where the decision is something else (a landmark, a list) is not selected', () => {
     const { map, click } = wiredMap(layers, ['area-trails']);
-    const { cb, got } = callbacks(true);
+    const { cb, got } = callbacks({ taken: true });
     wireAreaEvents(map, cb);
     click('area-trails', { routeId: 'r1' });
     expect(got.trail).toEqual([]);
   });
 
-  it('a plain trail tap still selects the trail', () => {
+  it('a trail whose route the decision opens selects it', () => {
     const { map, click } = wiredMap(layers, ['area-trails']);
-    const { cb, got } = callbacks(false);
+    const { cb, got } = callbacks({ trail: 'area-trails', taken: true });
     wireAreaEvents(map, cb);
     click('area-trails', { routeId: 'r1' });
     expect(got.trail).toEqual(['r1']);
   });
 
-  it('a wash tapped on a landmark is not entered as well', () => {
-    const { map, click } = wiredMap(layers, ['area-fill']);
-    const { cb, got } = callbacks(true);
+  it('only the trail layer the decision names answers, so one tap opens one leg', () => {
+    const { map, click } = wiredMap(layers, ['area-trails', 'area-trails-faint']);
+    const { cb, got } = callbacks({ trail: 'area-trails-faint', taken: true });
     wireAreaEvents(map, cb);
-    click('area-fill', { areaId: 'a1' });
-    expect(got.area).toEqual([]);
+    click('area-trails', { routeId: 'r1' });
+    click('area-trails-faint', { routeId: 'r2' });
+    expect(got.trail).toEqual(['r2']);
   });
 
-  it('a plain wash tap still enters the area, and a trail over the wash still keeps it out', () => {
+  it('a wash is entered only where nothing else answers the tap', () => {
     const plain = wiredMap(layers, ['area-fill']);
-    const a = callbacks(false);
+    const a = callbacks();
     wireAreaEvents(plain.map, a.cb);
     plain.click('area-fill', { areaId: 'a1' });
     expect(a.got.area).toEqual(['a1']);
 
     const onTrail = wiredMap(layers, ['area-fill', 'area-trails']);
-    const b = callbacks(false);
+    const b = callbacks({ trail: 'area-trails', taken: true });
     wireAreaEvents(onTrail.map, b.cb);
     onTrail.click('area-fill', { areaId: 'a1' });
     expect(b.got.area).toEqual([]);

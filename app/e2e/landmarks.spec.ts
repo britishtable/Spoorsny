@@ -207,12 +207,16 @@ async function pinOverLandmark(page: Page, at: [number, number], zoom: number) {
   return found!;
 }
 
-test("a route pin drawn over a peak's beacon opens the route, not the beacon's card", async ({ page }) => {
+test("a route pin drawn over a peak's beacon leads What's here?, and its row opens the route", async ({ page }) => {
   await open(page);
-  // The Constantiaberg north-west route's pin sits on the Constantiaberg beacon: the base style draws
-  // the beacon under the pin, so the pin is what the finger is on.
+  // The Constantiaberg north-west route's pin sits on the Constantiaberg beacon: two things drawn
+  // under the finger, so the tap asks (R16), the pin first as it is drawn over the beacon.
   const p = await pinOverLandmark(page, [18.38548, -34.05417], 15);
   await page.mouse.click(p.x, p.y);
+  const first = page.getByTestId('whats-here-row').first();
+  await expect(first).toHaveText(`Route · ${p.title}`, { timeout: 10_000 });
+  await expect(page.getByTestId('whats-here-row').filter({ hasText: /^Landmark · CONSTANTIABERG/ })).toHaveCount(1);
+  await first.click();
   await expect(page.getByLabel('Route preview').getByRole('heading', { level: 2 })).toHaveText(p.title, { timeout: 10_000 });
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

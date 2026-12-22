@@ -1,4 +1,5 @@
 import { TAP_ORDER } from './area-layers';
+import { TRAIL_LAYERS } from './area-style';
 
 /**
  * What one tap means, decided in one place: gather what is in reach, rank it, then open one thing,
@@ -117,8 +118,72 @@ export function decideTap(hits: TapHit[], band: ZoomBand): TapDecision {
   const ranked = rankHits(inReach, band);
   if (!ranked.length) return { kind: 'none' };
   const [top, ...rest] = ranked;
-  const clear = rest.length === 0 || (top.under && !rest.some((x) => x.under && !x.fillOnly));
-  return clear ? { kind: 'open', hit: top } : { kind: 'choose', hits: ranked.slice(0, LIST_MAX) };
+  const lead = strongestUnder(ranked);
+  if (lead.length === 1) return { kind: 'open', hit: lead[0] };
+  const clear = rest.length === 0 || (top.under && !rest.some((x) => x.under && !x.fillOnly)) || oneLeg(ranked);
+  if (clear) return { kind: 'open', hit: top };
+  // Point targets drawn over each other lead the list, as they are drawn (TAP_ORDER).
+  const led = [...[...lead].sort((a, b) => orderOf(a.kind) - orderOf(b.kind)), ...ranked.filter((x) => !lead.includes(x))];
+  return { kind: 'choose', hits: led.slice(0, LIST_MAX) };
+}
+
+/** Drawn at a point: a pin, cluster, marked spot, hike mark or landmark of any kind. */
+const POINT_KINDS: TapKind[] = ['waypoint', 'hike-mark', 'explore-place', 'landmark', 'gate', 'water', 'trailhead', 'cluster'];
+
+/**
+ * How strongly a hit under the finger holds it: 0 a point target (a route's hit stands for its pin
+ * only when the pin is what drew it), 1 the open hike's day line, 2 anything else, 3 a line that is
+ * under only through its 8 px reach (a path, stream or cliff) or a route's trail line.
+ */
+function tier(hit: TapHit): number {
+  if (POINT_KINDS.includes(hit.kind) || (hit.kind === 'route' && hit.layer === 'pins')) return 0;
+  if (hit.kind === 'hike-day') return 1;
+  return hit.kind === 'path' || hit.kind === 'waterway' || hit.kind === 'cliff' || onTrailLine(hit) ? 3 : 2;
+}
+
+/**
+ * The point targets under the finger, or else the open hike's day lines: the strongest tier present
+ * (R16). One alone opens over the lines beneath it: a pin on a path, a night mark where two days meet.
+ * Several still make a list, which they lead. Empty when neither is under the finger.
+ */
+function strongestUnder(ranked: TapHit[]): TapHit[] {
+  const under = ranked.filter((x) => x.under && !x.fillOnly);
+  for (const t of [0, 1]) {
+    const here = under.filter((x) => tier(x) === t);
+    if (here.length) return here;
+  }
+  return [];
+}
+
+const onTrailLine = (hit: TapHit): boolean => hit.kind === 'route' && (TRAIL_LAYERS as readonly string[]).includes(hit.layer);
+
+/**
+ * Several routes drawn on one shared path, and nothing else under the finger: that is one leg, not a
+ * choice. The first opens, and the trail line's own handler says which route the network names for
+ * that ground and lists the others on its card (MapView's onTrailClick).
+ */
+function oneLeg(ranked: TapHit[]): boolean {
+  const under = ranked.filter((x) => x.under && !x.fillOnly);
+  return under.length > 1 && under.every(onTrailLine);
+}
+
+/**
+ * The open multi-day hike's own route yields to its day lines and marks under the finger: they are
+ * drawn over its pin and line, and say more. Only the hike's layers draw while it is open, so any day
+ * line or mark is the open hike's.
+ */
+export function yieldToOpenHike(hits: TapHit[], openRouteId: string | null): TapHit[] {
+  if (!openRouteId || !hits.some((x) => x.under && (x.kind === 'hike-day' || x.kind === 'hike-mark'))) return hits;
+  return hits.filter((x) => x.key !== `route:${openRouteId}`);
+}
+
+/**
+ * A route opened from under the finger on a trail line is answered by that line's own click handler
+ * (its leg card), not by the map's: `layer` asks for one trail layer. A line only near the finger has
+ * no click of its own, so the map's handler opens it.
+ */
+export function trailAnswers(d: TapDecision, layer?: string): boolean {
+  return d.kind === 'open' && d.hit.under && onTrailLine(d.hit) && (layer === undefined || d.hit.layer === layer);
 }
 
 /** The word a list row shows for each kind. */

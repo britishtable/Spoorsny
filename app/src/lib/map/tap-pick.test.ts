@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BAND_KINDS, KIND_LABEL, decideTap, dedupe, rankHits, zoomBand,
+  BAND_KINDS, KIND_LABEL, decideTap, dedupe, rankHits, trailAnswers, yieldToOpenHike, zoomBand,
   type TapHit, type TapKind
 } from './tap-pick';
 
@@ -112,7 +112,7 @@ describe('decideTap', () => {
 
   it('several under the finger give a list of at most five, emphasised first', () => {
     const hits = [h('place', 'place:kirstenbosch'), h('path', 'path:smuts'), h('route', 'route:skeleton'),
-      h('landmark', 'lm:1'), h('landmark', 'lm:2'), h('path', 'path:contour')];
+      h('waterway', 'ww:1'), h('cliff', 'cliff:2'), h('path', 'path:contour')];
     const d = decideTap(hits, 'mid');
     expect(d.kind).toBe('choose');
     if (d.kind === 'choose') { expect(d.hits).toHaveLength(5); expect(d.hits[0].key).toBe('route:skeleton'); }
@@ -156,6 +156,97 @@ describe('decideTap', () => {
 
   it('nothing is nothing', () => {
     expect(decideTap([], 'close')).toEqual({ kind: 'none' });
+  });
+
+  it('several routes drawn on one shared path, and nothing else under, are one leg: the first opens', () => {
+    const line = (id: string, layer = 'area-trails') => h('route', `route:${id}`, true, { layer, data: { routeId: id } });
+    expect(decideTap([line('skeleton'), line('smuts', 'area-trails-faint'), h('landmark', 'lm:x', false)], 'mid'))
+      .toMatchObject({ kind: 'open', hit: { key: 'route:skeleton' } });
+    // A pin is not a line on the path: it is drawn over them, and opens (R16). A path under the
+    // finger is something else under it.
+    expect(decideTap([line('skeleton'), h('route', 'route:smuts', true, { layer: 'pins' })], 'mid')).toMatchObject({ kind: 'open', hit: { key: 'route:smuts' } });
+    expect(chosen([line('skeleton'), line('smuts'), h('path', 'path:contour')], 'mid')).toEqual(['route:skeleton', 'route:smuts', 'path:contour']);
+  });
+});
+
+describe('point targets before lines (R16)', () => {
+  const path = h('path', 'path:contour', true, { layer: 'paths' });
+  const stream = h('waterway', 'ww:x', true, { layer: 'waterways' });
+  const line = (id: string) => h('route', `route:${id}`, true, { layer: 'area-trails', data: { routeId: id } });
+
+  it.each([
+    ['a pin', h('route', 'route:a', true, { layer: 'pins' })],
+    ['a landmark', h('landmark', 'lm:x', true, { layer: 'peaks-dot' })],
+    ['a gate', h('gate', 'lm:gate', true, { layer: 'landmark-gates' })],
+    ['an Explore place', h('explore-place', 'lm:e', true, { layer: 'explore-places' })],
+    ['a marked spot', h('waypoint', 'wp:1', true, { layer: 'waypoints-dot' })],
+    ['a cluster', h('cluster', 'cluster:1', true, { layer: 'pins-cluster' })]
+  ] as const)('%s on a path, a stream and another route\'s line opens, in every band', (_, target) => {
+    for (const band of ['out', 'mid', 'close'] as const) {
+      expect(decideTap([path, line('b'), stream, target], band)).toMatchObject({ kind: 'open', hit: { key: target.key } });
+    }
+  });
+
+  it("an open hike's mark opens over its day lines meeting under it; a day line alone opens over lines", () => {
+    const mark = h('hike-mark', 'mark:night', true, { layer: 'hike-night' });
+    const day = (n: number) => h('hike-day', `day:${n}`, true, { layer: 'hike-day-line' });
+    expect(decideTap([day(1), day(2), mark, path, line('b')], 'mid')).toMatchObject({ kind: 'open', hit: { key: 'mark:night' } });
+    expect(decideTap([day(1), path, line('b'), stream], 'close')).toMatchObject({ kind: 'open', hit: { key: 'day:1' } });
+    expect(chosen([day(1), day(2), path], 'mid')).toEqual(['day:1', 'day:2', 'path:contour']);
+  });
+
+  it('two point targets drawn over each other still give a list, led by them in the tap order', () => {
+    expect(chosen([h('landmark', 'lm:x'), path, h('route', 'route:a', true, { layer: 'pins' })], 'close'))
+      .toEqual(['route:a', 'lm:x', 'path:contour']);
+    // An open hike's night mark at a hut where other routes' pins start: the mark leads, though the
+    // mid band ranks day lines and routes first.
+    const day = (n: number) => h('hike-day', `day:${n}`, true, { layer: 'hike-day-line' });
+    const pin = (id: string) => h('route', `route:${id}`, true, { layer: 'pins' });
+    expect(chosen([day(1), day(2), pin('a'), pin('b'), pin('c'), h('hike-mark', 'mark:night', true, { layer: 'hike-night' })], 'mid'))
+      .toEqual(['mark:night', 'route:a', 'route:b', 'route:c', 'day:1']);
+  });
+
+  it('lines alone still give a list: a route line across a path', () => {
+    expect(chosen([line('a'), path], 'mid')).toEqual(['route:a', 'path:contour']);
+  });
+
+  it('a point target only near does not take the tap from a line under the finger', () => {
+    expect(decideTap([path, h('landmark', 'lm:x', false)], 'close')).toMatchObject({ kind: 'open', hit: { key: 'path:contour' } });
+  });
+});
+
+describe('yieldToOpenHike', () => {
+  const pin = h('route', 'route:otter', true, { layer: 'pins', data: { routeId: 'otter' } });
+  const other = h('route', 'route:smuts', true, { layer: 'pins', data: { routeId: 'smuts' } });
+
+  it("drops the open hike's own route where its day line or a mark is under the finger", () => {
+    const day = h('hike-day', 'day:2', true, { layer: 'hike-day-line' });
+    expect(yieldToOpenHike([pin, day, other], 'otter').map((x) => x.key)).toEqual(['day:2', 'route:smuts']);
+    const mark = h('hike-mark', 'mark:night', true, { layer: 'hike-night' });
+    expect(decideTap(yieldToOpenHike([pin, mark], 'otter'), 'mid')).toMatchObject({ kind: 'open', hit: { key: 'mark:night' } });
+  });
+
+  it('keeps the pin where the day line is only near, or no hike is open', () => {
+    const near = h('hike-day', 'day:2', false, { layer: 'hike-day-line' });
+    expect(yieldToOpenHike([pin, near], 'otter')).toHaveLength(2);
+    expect(yieldToOpenHike([pin, h('hike-day', 'day:2')], null)).toHaveLength(2);
+  });
+});
+
+describe('trailAnswers', () => {
+  const route = (layer: string, under = true) => ({ kind: 'open' as const, hit: h('route', 'route:a', under, { layer }) });
+
+  it("is a route opened from under the finger on that trail layer: the trail's own handler opens its leg", () => {
+    expect(trailAnswers(route('area-trails'), 'area-trails')).toBe(true);
+    expect(trailAnswers(route('area-trails'))).toBe(true);
+    expect(trailAnswers(route('area-trails'), 'area-trails-faint')).toBe(false);
+  });
+
+  it('is not a pin, a line only near the finger (its handler never fires), a list or nothing', () => {
+    expect(trailAnswers(route('pins'))).toBe(false);
+    expect(trailAnswers(route('area-trails', false))).toBe(false);
+    expect(trailAnswers({ kind: 'choose', hits: [] })).toBe(false);
+    expect(trailAnswers({ kind: 'none' })).toBe(false);
   });
 });
 

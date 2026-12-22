@@ -151,3 +151,54 @@ describe("showWhatsHere", () => {
     expect(get(whatsHere)).toBeNull();
   });
 });
+
+describe('a card opened from elsewhere', () => {
+  it('puts the list away: a search pick, a marked spot, a track shown on the map', () => {
+    const c = cards();
+    c.showWhatsHere([hit('path', { ...line({}), sourceLayer: 'paths' }, 'Path')], AT);
+    c.showSearchPlace({ name: 'Perry Refuge', kind: 'hut', lon: 18.41, lat: -33.97 });
+    expect(title()).toBe('Perry Refuge');
+    expect(get(whatsHere)).toBeNull();
+  });
+});
+
+describe('answerTap', () => {
+  const path = hit('path', { ...line({ name: 'Smuts Track' }), sourceLayer: 'paths' }, 'Smuts Track');
+  const old = () => cards().showWhatsHere([path, hit('landmark', point({ name: 'Perry Refuge' }))], AT);
+
+  it('opens the one thing, and a new tap puts an old list away first', () => {
+    old();
+    cards().answerTap({ kind: 'open', hit: path }, AT);
+    expect(title()).toBe('Smuts Track');
+    expect(get(whatsHere)).toBeNull();
+  });
+
+  it('lists several, in place of any card', () => {
+    showCard({ title: 'Old' });
+    cards().answerTap({ kind: 'choose', hits: [path, hit('route', { routeId: 'a' }, '')] }, AT);
+    expect(get(infoCard)).toBeNull();
+    expect(get(whatsHere)?.hits.map((h) => h.name)).toEqual(['Smuts Track', 'Skeleton Gorge']);
+  });
+
+  it('puts the card and the list away on nothing', () => {
+    old();
+    showCard({ title: 'Old' });
+    cards().answerTap({ kind: 'none' }, AT);
+    expect(get(infoCard)).toBeNull();
+    expect(get(whatsHere)).toBeNull();
+  });
+
+  it("leaves a route under the finger on a trail line to the line's own handler (its leg card)", () => {
+    old();
+    showCard({ title: 'Old' });
+    cards().answerTap({ kind: 'open', hit: hit('route', { routeId: 'a' }, '', 'area-trails') }, AT);
+    expect(select).not.toHaveBeenCalled();
+    expect(get(infoCard)).toBeNull();
+    expect(get(whatsHere)).toBeNull();
+  });
+
+  it('selects a route from its pin, as the pin did', () => {
+    cards().answerTap({ kind: 'open', hit: hit('route', { routeId: 'a' }, '', 'pins') }, AT);
+    expect(select).toHaveBeenCalledWith('a');
+  });
+});

@@ -188,48 +188,17 @@ export function setWashThreshold(map: MapLibreMap, maxZoom: number): void {
 export const POINTER_OWNERS = ['pins', 'pins-cluster', 'hike-day-line', 'hike-warning', 'hike-night', 'hike-waypoint', 'hike-all-line'];
 
 /**
- * The small targets that also answer a tap near them, from a box round it (MapView's waypointAt, 12 px,
- * and landmarkAt, 10 px): a trip's marked spot, an Explore place and a base-map landmark (a peak, place
- * or POI label or dot), whose labels and dots are hard to hit. Near the tap, in this order.
- */
-export const NEAR_TARGETS = ['trip-waypoint', 'explore-place', 'landmark'] as const;
-
-/**
- * Who answers a tap where several things are drawn under it, top first, as they are drawn: a trip's
- * marked spot, an open hike's marks (night over warning over waypoint), an Explore place (drawn over
- * every route layer), the hike's day line, a pin or cluster, then a base-map landmark, which the base
- * style draws under every pin, and last a listed hike's whole line, which yields to anything on it. The
- * pointer owners are layer ids; the near targets stand for their layers.
+ * The order kinds rank in when nothing else tells them apart (tap-pick's rankHits), top first, as they
+ * are drawn: a trip's marked spot, an open hike's marks (night over warning over waypoint), an Explore
+ * place (drawn over every route layer), the hike's day line, a pin or cluster, then a base-map landmark,
+ * which the base style draws under every pin, and last a listed hike's whole line, which yields to
+ * anything on it. The pointer owners are layer ids; 'trip-waypoint', 'explore-place' and 'landmark'
+ * stand for their layers.
  */
 export const TAP_ORDER = [
   'trip-waypoint', 'hike-night', 'hike-warning', 'hike-waypoint', 'explore-place', 'hike-day-line', 'pins', 'pins-cluster',
   'landmark', 'hike-all-line'
 ];
-
-/**
- * The one thing that answers a tap, so that each tap gets exactly one answer: whatever is drawn under
- * the finger itself (`at`, each layer with its own hit radius), the highest in TAP_ORDER; failing that, a
- * near target found only in its box round the tap (`near`); failing that, nobody, and the tap is a blank
- * click (or goes to a trail or area under it, which answer for themselves). A near target never takes a
- * tap from something under the finger: the thing under the finger would yield to it, or both answer.
- */
-export function tapTaker(at: Iterable<string>, near: Iterable<string> = []): string | null {
-  const drawn = new Set(at);
-  const close = new Set(near);
-  return TAP_ORDER.find((id) => drawn.has(id)) ?? NEAR_TARGETS.find((id) => close.has(id)) ?? null;
-}
-
-/**
- * The pointer owners drawn at this point. Asked of the point itself, with each layer's own hit radius (a
- * circle's radius and stroke, a line's width), never a box round it: a box would find a mark beside the
- * finger whose own click never fires, and leave the pin under the finger yielding to it, so the tap would
- * get no answer at all.
- */
-export function ownersAt(map: MapLibreMap, point: { x: number; y: number }): string[] {
-  const layers = POINTER_OWNERS.filter((l) => map.getLayer(l));
-  if (!layers.length) return [];
-  return map.queryRenderedFeatures([point.x, point.y], { layers }).map((f) => f.layer.id);
-}
 
 /**
  * Makes a tap's decision once however many handlers ask: every click handler that fires for one tap
@@ -266,7 +235,7 @@ export interface AreaEventCallbacks {
   onAreaMove: (id: string, point: { x: number; y: number }) => void;
   /** The pointer left the washes, or a zoom took them away from under it. */
   onAreaLeave: () => void;
-  /** A wash clicked where no pin, cluster or trail is drawn over it. */
+  /** A wash clicked where nothing else answers the tap. */
   onAreaClick: (id: string) => void;
   /** The pointer is over this trail, and no dot sits over it there. */
   onTrailMove: (id: string) => void;
@@ -279,11 +248,13 @@ export interface AreaEventCallbacks {
   /** The current level's wash threshold, read when a zoom ends. */
   washMaxZoom: () => number;
   /**
-   * True when something else answers this tap (MapView's takerAt: a pin, an open hike's mark or line,
-   * a trip's marked spot, a landmark under or near the finger). A trail or wash under it then stays
-   * quiet, so the tap gets one answer. Asked on click only: hover keeps to the cheap onDot.
+   * True when the tap's decision (MapView's takerAt) opens a route drawn by this trail layer under the
+   * finger (tap-pick's trailAnswers): that layer's handler answers it, with the leg's card. Asked on
+   * click only: hover keeps to the cheap onDot.
    */
-  yields: (e: TapEvent) => boolean;
+  trailTakes: (e: TapEvent, layer: string) => boolean;
+  /** True when the tap's decision is anything but nothing: a wash under it then stays quiet. */
+  taken: (e: TapEvent) => boolean;
 }
 
 /** Wires the washes' and trails' pointer events. Call once, after addAreaLayers. */
@@ -308,8 +279,8 @@ export function wireAreaEvents(map: MapLibreMap, cb: AreaEventCallbacks): void {
         cb.onTrailLeave();
       });
       map.on('click', layer, (e) => {
-        // A dot or landmark over a trail owns its own click, or one tap answers twice.
-        if (cb.yields(e)) return;
+        // Only where the tap's one decision is this line's route: anything else is answered once, elsewhere.
+        if (!cb.trailTakes(e, layer)) return;
         const under = [...new Set((e.features ?? []).map((f) => f.properties?.routeId).filter((x): x is string => typeof x === 'string'))];
         if (under.length) cb.onTrailClick(under[0], [e.lngLat.lng, e.lngLat.lat], under);
       });
@@ -327,11 +298,9 @@ export function wireAreaEvents(map: MapLibreMap, cb: AreaEventCallbacks): void {
     cb.onAreaLeave();
   });
   map.on('click', 'area-fill', (e) => {
-    // A trail drawn over the wash, or a pin, cluster, mark or landmark that takes the tap,
-    // owns its own click; going into the area as well would answer one tap twice.
-    const trails = TRAIL_LAYERS.filter((l) => map.getLayer(l));
-    if (trails.length && map.queryRenderedFeatures(e.point, { layers: trails }).length > 0) return;
-    if (cb.yields(e)) return;
+    // A trail, pin, mark, landmark or name over the wash takes the tap (a place's fill does not:
+    // tap-gather's decideAt); going into the area as well would answer one tap twice.
+    if (cb.taken(e)) return;
     const id = e.features?.[0]?.properties?.areaId;
     if (typeof id === 'string') cb.onAreaClick(id);
   });

@@ -12,10 +12,12 @@
   } from 'maplibre-gl';
   import { createTileProtocol, releaseRegion } from '$lib/map/tiles';
   import 'maplibre-gl/dist/maplibre-gl.css';
-  import { buildStyle, POI_KINDS, SHIPPED_BASEMAP, type Basemap } from '$lib/map/style';
-  import { AREA_WASH_MAX_ZOOM, TRAIL_LAYERS } from '$lib/map/area-style';
+  import { buildStyle, SHIPPED_BASEMAP, type Basemap } from '$lib/map/style';
+  import { AREA_WASH_MAX_ZOOM } from '$lib/map/area-style';
   import { addOwnPlaces } from '$lib/map/own-places';
-  import { addAreaLayers, oncePerTap, ownersAt, POINTER_OWNERS, type TapEvent, tapTaker, wireAreaEvents } from '$lib/map/area-layers';
+  import { addAreaLayers, oncePerTap, wireAreaEvents } from '$lib/map/area-layers';
+  import { trailAnswers, type TapDecision } from '$lib/map/tap-pick';
+  import { decideAt, HIKE_MARK_LAYERS } from '$lib/map/view/tap-gather';
   import type { FeatureCollection } from 'geojson';
   import { boundsOf } from '$lib/map/geojson';
   import { selection, setHovered, setSelected, clearSelection } from '$lib/map/selection';
@@ -32,7 +34,7 @@
   import { webTrackSource } from '$lib/track/web-source';
   import { NATIVE } from '$lib/native/flag';
   import type { Landmark } from '$lib/map/landmarks';
-  import { EXPLORE_LAYER, EXPLORE_SOURCE, exploreFeatures, exploreLayer, quietLandmarks } from '$lib/map/explore-layer';
+  import { EXPLORE_SOURCE, exploreFeatures, exploreLayer, quietLandmarks } from '$lib/map/explore-layer';
   import { placeRequest, placeFate } from '$lib/map/place-request';
   import { savedTracks, loadTracks } from '$lib/tracks/store';
   import { MY_TRACKS_SOURCE, myTrackLayers, trackOnMap, trackRegion, tracksGeoJson } from '$lib/tracks/layer';
@@ -41,8 +43,7 @@
   import { activeHike } from '$lib/journal/store';
   import { defaultHikeVisibility } from '$lib/account/session';
   import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayLayers, overviewLayers } from '$lib/map/multi-day-layer';
-  import { featureInfo } from '$lib/map/feature-info';
-  import { placeCamera, plainTap } from '$lib/map/places';
+  import { placeCamera } from '$lib/map/places';
   import GuideStrip from './GuideStrip.svelte';
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
@@ -383,13 +384,13 @@
           const legs = (data.network?.id === shownRegion.id ? data.network.data.features : []) as Leg[];
           const picked = under.find((x) => legNear(legs, x, at)) ?? id;
           setSelected(picked);
-          // A marked spot or a landmark there answers for itself.
-          if (map && !waypointAt(map.project(at)) && !landmarkAt(map.project(at))) cards.openLegCard(picked, at, under);
+          cards.openLegCard(picked, at, under);
         },
         onBlankClick: () => onblankclick(),
         onZoom: (z) => onzoom(z),
         washMaxZoom: () => washMaxZoom,
-        yields: (e) => takerAt(e) !== null
+        trailTakes: (e, layer) => trailAnswers(takerAt(e), layer),
+        taken: (e) => takerAt(e).kind !== 'none'
       });
       }
 
@@ -433,67 +434,12 @@
   }
 
   /**
-   * The base map's landmarks, drawn by the base style under every pin, and Explore's places, drawn over
-   * every route layer: two places in the tap order (area-layers' TAP_ORDER), so a pin over a peak's
-   * label answers for itself and an Explore place over a pin answers for itself.
+   * What a tap means (tap-gather's decideAt: gathered, ranked, decided), reached once per tap however
+   * many click handlers ask (oncePerTap), so each tap gets one answer: the map's own handler gives it,
+   * but for a route on a trail line, whose own handler opens the leg, and a wash or region box, whose
+   * handlers go in only where nothing else answers.
    */
-  const BASE_LANDMARK_LAYERS = [
-    'peaks-dot-small', 'peaks-dot', 'peaks-headline', 'peaks-major', 'peaks-minor', 'landmark-places', 'landmark-gates',
-    ...POI_KINDS.flatMap(([k]) => [`pois-${k}`, `pois-${k}-dot`])
-  ];
-  const LANDMARK_LAYERS = [EXPLORE_LAYER, ...BASE_LANDMARK_LAYERS];
-
-  /** A marked spot under a tap: it answers before any line it sits on. */
-  function waypointAt(p: { x: number; y: number }) {
-    if (!map?.getLayer('waypoints-dot')) return null;
-    const f = map.queryRenderedFeatures([[p.x - 12, p.y - 12], [p.x + 12, p.y + 12]], { layers: ['waypoints-dot'] })[0];
-    return f ? ($waypoints.find((x) => x.id === Number(f.properties?.id)) ?? null) : null;
-  }
-
-  /**
-   * The landmark under a tap, if any: a 10 px box, because labels and dots are small targets. `kind`
-   * asks for an Explore place or a base-map landmark only; without it, either, the Explore place first.
-   */
-  function landmarkAt(p: { x: number; y: number }, kind?: 'explore-place' | 'landmark') {
-    if (!map) return null;
-    const wanted = kind === 'explore-place' ? [EXPLORE_LAYER] : kind === 'landmark' ? BASE_LANDMARK_LAYERS : LANDMARK_LAYERS;
-    const layers = wanted.filter((id) => map!.getLayer(id));
-    if (!layers.length) return null;
-    return map.queryRenderedFeatures([[p.x - 10, p.y - 10], [p.x + 10, p.y + 10]], { layers })[0] ?? null;
-  }
-
-  /**
-   * Who answers a tap (area-layers' tapTaker): what is drawn under the finger itself, or a marked spot
-   * or landmark near it where nothing is. Every click handler asks this and answers only for itself, so a
-   * tap gets one answer: none yields to a thing beside the finger whose own click never fires. Decided
-   * once per tap (oncePerTap), however many handlers ask.
-   */
-  const takerAt = oncePerTap(decideTaker);
-  function decideTaker(p: { x: number; y: number }): string | null {
-    if (!map) return null;
-    const at = (layers: string[]) => {
-      const drawn = layers.filter((id) => map!.getLayer(id));
-      return drawn.length > 0 && map!.queryRenderedFeatures([p.x, p.y], { layers: drawn }).length > 0;
-    };
-    const under = [
-      ...ownersAt(map, p),
-      ...(at(['waypoints-dot']) ? ['trip-waypoint'] : []),
-      ...(at([EXPLORE_LAYER]) ? ['explore-place'] : []),
-      ...(at(BASE_LANDMARK_LAYERS) ? ['landmark'] : [])
-    ];
-    const near = [
-      ...(waypointAt(p) ? ['trip-waypoint'] : []),
-      ...(landmarkAt(p, 'explore-place') ? ['explore-place'] : []),
-      ...(landmarkAt(p, 'landmark') ? ['landmark'] : [])
-    ];
-    return tapTaker(under, near);
-  }
-
-  /** A trip's marked spot or a landmark took the tap: the general click handler answers it. */
-  const nearTook = (e: TapEvent) => {
-    const t = takerAt(e);
-    return t === 'trip-waypoint' || t === 'explore-place' || t === 'landmark';
-  };
+  const takerAt = oncePerTap((p): TapDecision => (map ? decideAt(map, p, openDays.shown?.routeId ?? null) : { kind: 'none' }));
 
   // Explore's places, and the base map quieted under them, whenever they change; a new style
   // (a region switch) has them added again in addRuntimeLayers.
@@ -611,72 +557,9 @@
   // style swap and are registered once.
   function registerHandlers(): void {
       if (!map) return;
-      // A marked spot or landmark answers a tap on it before any line under it, and a tap near it
-      // where nothing else is under the finger (takerAt).
-      map.on('click', (e) => {
-        const taker = takerAt(e);
-        const w = taker === 'trip-waypoint' ? waypointAt(e.point) : null;
-        if (w) return cards.showWaypoint(w);
-        const lm = taker === 'explore-place' || taker === 'landmark' ? landmarkAt(e.point, taker) : null;
-        if (lm) return cards.showLandmark(lm);
-        // A tap on nothing in particular puts the card away; the handlers below reopen it.
-        closeCard();
-        // Route, trip and hike lines, pins and marks answer for themselves (their own handlers), where
-        // they are drawn under the finger; anything else drawn from the map data says what it is.
-        const owned = ['trip-line', 'my-tracks-line', ...POINTER_OWNERS, ...TRAIL_LAYERS].filter((id) => map!.getLayer(id));
-        if (map!.queryRenderedFeatures(e.point, { layers: owned }).length) return;
-        const box = [[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]] as [[number, number], [number, number]];
-        // A place's name at the tap point, then a plain path in the box, then a place's outline in
-        // it (plainTap). A place never answers to its fill: open ground inside the national park
-        // still puts the card away.
-        const plain = ['paths', 'paths-bike-only', 'waterways', 'cliffs', 'cliffs-teeth'];
-        const answer = plainTap((where, layers) => {
-          const ids = layers.filter((id) => map!.getLayer(id));
-          return ids.length ? map!.queryRenderedFeatures(where === 'point' ? e.point : box, { layers: ids }) : [];
-        }, plain);
-        if (answer && 'feature' in answer) {
-          const f = answer.feature;
-          return cards.showInfo(featureInfo(f.sourceLayer ?? '', f.properties ?? {}), e.lngLat);
-        }
-        if (answer) cards.showPlace(answer.place, [e.lngLat.lng, e.lngLat.lat]);
-      });
-      // A day of the trip says its distance, climb and what to know.
-      map.on('click', 'trip-line', (e) => {
-        if (nearTook(e)) return;
-        const f = e.features?.[0];
-        // A route line on top of the trip answers the tap instead.
-        const routeLayers = [...TRAIL_LAYERS].filter((id) => map!.getLayer(id));
-        if (!f || map!.queryRenderedFeatures(e.point, { layers: routeLayers }).length) return;
-        cards.tripDay(f, [e.lngLat.lng, e.lngLat.lat]);
-      });
-      // A saved track says what it is. A route or trip line on top of it answers instead.
-      map.on('click', 'my-tracks-line', (e) => {
-        if (nearTook(e)) return;
-        const above = ['trip-line', ...TRAIL_LAYERS].filter((id) => map!.getLayer(id));
-        if (map!.queryRenderedFeatures(e.point, { layers: above }).length) return;
-        const t = $savedTracks.find((x) => x.id === e.features?.[0]?.properties?.id);
-        if (t) cards.openTrackCard(t, [e.lngLat.lng, e.lngLat.lat]);
-      });
-      // A day of the open multi-day hike: its figures and profile, and the way to either end.
-      map.on('click', 'hike-day-line', (e) => {
-        if (takerAt(e) !== 'hike-day-line') return;
-        const n = Number(e.features?.[0]?.properties?.day);
-        if (Number.isFinite(n)) cards.openDayCard(n, [e.lngLat.lng, e.lngLat.lat]);
-      });
-      for (const id of HIKE_MARKS) {
-        map.on('click', id, (e) => {
-          if (takerAt(e) !== id) return;
-          const f = e.features?.[0];
-          if (f) cards.openHikeMark(f.properties ?? {}, (f.geometry as GeoJSON.Point).coordinates as [number, number]);
-        });
-      }
-      // A listed hike's whole line opens it, as its row does. A pin on it answers for itself.
-      map.on('click', 'hike-all-line', (e) => {
-        if (takerAt(e) !== 'hike-all-line') return;
-        const id = e.features?.[0]?.properties?.routeId;
-        if (typeof id === 'string') setSelected(id);
-      });
-      for (const id of ['hike-day-line', 'hike-all-line', ...HIKE_MARKS]) {
+      // Every tap's one answer: a card, "What's here?", or the card put away (cards.answerTap).
+      map.on('click', (e) => cards.answerTap(takerAt(e), [e.lngLat.lng, e.lngLat.lat]));
+      for (const id of ['hike-day-line', 'hike-all-line', ...HIKE_MARK_LAYERS]) {
         map.on('mouseenter', id, () => (map!.getCanvas().style.cursor = 'pointer'));
         map.on('mouseleave', id, () => (map!.getCanvas().style.cursor = ''));
       }
@@ -690,34 +573,11 @@
         if (!map) return;
         const region = regionTapped({ lon: e.lngLat.lng, lat: e.lngLat.lat }, map.getZoom(), $currentRegion, {
           enteredArea: enteredArea !== null,
-          taken: takerAt(e) !== null
+          taken: takerAt(e).kind !== 'none'
         });
         if (!region) return;
         if (region.id === $currentRegion.id) frameRegion(regionFrame(region));
         else currentRegion.set(region);
-      });
-
-      map.on('click', 'pins-cluster', (e) => {
-        // Use e.features rather than re-querying: a layer-scoped handler already
-        // carries the hit features, and indexing a possibly-empty query result
-        // would throw. tsconfig lacks noUncheckedIndexedAccess, so the type
-        // checker cannot catch that — the guard has to be explicit.
-        const f = e.features?.[0];
-        if (!f || takerAt(e) !== 'pins-cluster') return;
-        map!.easeTo({
-          center: (f.geometry as GeoJSON.Point).coordinates as [number, number],
-          zoom: map!.getZoom() + 2
-        });
-      });
-
-      map.on('click', 'pins', (e) => {
-        const f = e.features?.[0];
-        // An open hike's day lines and marks drawn under the finger answer for themselves: its own pin
-        // sits among them. A mark only beside the finger does not take the pin's tap (takerAt).
-        if (!f || takerAt(e) !== 'pins') return;
-        const id = String(f.properties?.id);
-        // The panel's preview of the route is the answer: a card here only said it twice.
-        setSelected(id);
       });
 
       map.on('mouseenter', 'pins', (e) => {
@@ -735,8 +595,6 @@
   }
 
   // ---- The open multi-day hike --------------------------------------------------
-
-  const HIKE_MARKS = ['hike-warning', 'hike-night', 'hike-waypoint'];
 
   const openDays = hikesOn(host, () => hikes);
 

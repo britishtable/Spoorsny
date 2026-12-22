@@ -104,7 +104,7 @@ export function otherPathNamesFilter(names: string[]): FilterSpecification {
   return ['all', ['has', 'name'], ['!', ['in', ['get', 'name'], ['literal', names]]]];
 }
 
-/** The layers a tap on a place answers to (plainTap, places.ts): its names and outlines, never its fill. The own-places ones are the app's own outlines. */
+/** The layers that draw a place's names and outlines (tap-gather.ts reads its fill as well). The own-places ones are the app's own outlines. */
 export const PLACE_LAYERS = ['parks-label', 'parks-outline', 'own-places-label', 'own-places-outline'];
 
 /** Who a path is for, from its OSM tags: walkers only, walkers and bikes, or bikes only. */

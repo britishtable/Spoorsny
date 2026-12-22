@@ -173,10 +173,13 @@ test('a path inside a garden answers for itself, not the garden', async ({ page 
   await openAt(page, KIRSTENBOSCH, 16);
   const at = await spotWhenIdle(page, 'a stretch of the Yellowwood Trail inside Kirstenbosch, clear of anything else', 'path', 'Yellowwood', 'Kirstenbosch');
   await page.mouse.click(at.x, at.y);
-  // Every stretch of it is also a guide route's line (Skeleton Gorge's way up), which answers: the
-  // route opens, as a tap on any route does. What matters here is that the garden does not.
-  await expect(page.getByLabel('Route preview')).toBeVisible();
-  await expect(page.getByLabel('Route preview')).toContainText(/Skeleton|Smuts|Yellowwood/);
+  // Every stretch of it is also a guide route's line (Skeleton Gorge's way up): a route line on a path
+  // is two lines under the finger, so "What's here?" offers both, the path first close in. What
+  // matters here is that the garden is not what answers.
+  const rows = page.getByTestId('whats-here-row');
+  await expect(rows.first()).toHaveText(/^Path · Yellowwood/);
+  await expect(rows.filter({ hasText: /^Route · / })).not.toHaveCount(0);
+  await expect(rows.filter({ hasText: /^Garden · / })).toHaveCount(0);
   await expect(page.getByText('Botanical garden')).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: /Kirstenbosch/ })).toHaveCount(0);
 });

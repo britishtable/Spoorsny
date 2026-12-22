@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { MapGeoJSONFeature } from 'maplibre-gl';
 import { decideTap } from '$lib/map/tap-pick';
-import { BASE_LANDMARK_LAYERS, gatherHits, TAP_RADIUS_PX, TAP_SOURCES } from './tap-gather';
+import { BASE_LANDMARK_LAYERS, decideAt, gatherHits, TAP_RADIUS_PX, TAP_SOURCES } from './tap-gather';
 
 const AT = { x: 100, y: 200 };
 
@@ -186,5 +186,44 @@ describe('gatherHits', () => {
   it('takes another workstream\'s source', () => {
     const own = { layers: ['extra'], hit: (f: MapGeoJSONFeature) => ({ kind: 'trailhead' as const, key: 'x', name: 'X', data: f }) };
     expect(gatherHits(stubMap([{ layer: 'extra', px: 30 }]).map, AT, [own], 40)).toMatchObject([{ layer: 'extra', under: false }]);
+  });
+});
+
+describe('decideAt', () => {
+  const at = (drawn: Drawn[], zoom: number, openHike: string | null = null) => {
+    const { map } = stubMap(drawn);
+    return decideAt({ ...(map as object), getZoom: () => zoom } as never, AT, openHike);
+  };
+  const tmnp = park('parks-fill', 0, { name: 'Table Mountain National Park', osm_id: 'r2', ha: 25000 });
+
+  it("out, a place's ground opens the place; closer in it opens nothing", () => {
+    expect(at([tmnp], 10)).toMatchObject({ kind: 'open', hit: { kind: 'place', name: 'Table Mountain National Park' } });
+    expect(at([tmnp], 12)).toEqual({ kind: 'none' });
+  });
+
+  it("an area's wash over a place's ground is the area's: the place's fill does not answer", () => {
+    expect(at([tmnp, { layer: 'area-fill', px: 0, properties: { areaId: 'table-mountain' } }], 10)).toEqual({ kind: 'none' });
+    // Its name still does.
+    expect(at([park('parks-label', 0), park('parks-fill', 0), { layer: 'area-fill', px: 0 }], 10))
+      .toMatchObject({ kind: 'open', hit: { kind: 'place', name: 'Kirstenbosch' } });
+  });
+
+  it("the open hike's own pin yields to its day line under the finger", () => {
+    const drawn: Drawn[] = [
+      { layer: 'pins', px: 0, properties: { id: 'otter', title: 'Otter Trail' } },
+      { layer: 'hike-day-line', px: 0, properties: { day: 2, from: 'Ngubu', to: 'Scott' } }
+    ];
+    expect(at(drawn, 12, 'otter')).toMatchObject({ kind: 'open', hit: { kind: 'hike-day' } });
+    // Another route's pin there is drawn over the day line, and opens.
+    expect(at(drawn, 12, null)).toMatchObject({ kind: 'open', hit: { kind: 'route' } });
+  });
+
+  it('decides in the zoom band the map is at', () => {
+    const drawn: Drawn[] = [
+      { layer: 'area-trails', px: 0, properties: { routeId: 'a' } },
+      path(0)
+    ];
+    expect(at(drawn, 12)).toMatchObject({ kind: 'choose', hits: [{ kind: 'route' }, { kind: 'path' }] });
+    expect(at(drawn, 15)).toMatchObject({ kind: 'choose', hits: [{ kind: 'path' }, { kind: 'route' }] });
   });
 });
