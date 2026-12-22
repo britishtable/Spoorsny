@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { haversineM } from '../map/snap';
 import { totalDistanceM, type Point3 } from '../map/profile';
-import { JOIN_M, joinableRoutes, joinLines, planFor } from './plan';
+import { JOIN_M, TOP_LINK_M, joinableRoutes, joinLines, planFor } from './plan';
 import ravines from './fixtures/newlands-ravines.json';
 
 // Every fifth point of the two drawn lines in data/route-lines.geojson. Both go UP from the Rycroft Gate.
@@ -9,9 +9,11 @@ const skeleton = ravines.skeletonGorge as Point3[];
 const nursery = ravines.nurseryRavine as Point3[];
 const skeletonTop = skeleton[skeleton.length - 1];
 
-// Not real ground: Nursery Ravine with one straight step added across the top to Skeleton's end.
-// The drawn lines stop 332 m apart up there, so nothing real exercises a join between them.
+// Not real ground: Nursery Ravine with one straight step added across the top to Skeleton's end,
+// for the case of a line that meets the first one.
 const nurseryConnected: Point3[] = [...nursery, skeletonTop];
+
+const metresBetween = (a: Point3, b: Point3) => haversineM([a[0], a[1]], [b[0], b[1]]);
 
 const SKELETON = { id: 'skeleton', title: 'Skeleton Gorge' };
 const NURSERY = { id: 'nursery', title: 'Nursery Ravine' };
@@ -31,8 +33,18 @@ describe('joinableRoutes', () => {
     expect(join.atM).toBeCloseTo(totalDistanceM(skeleton), 0);
   });
 
-  it('does not offer the real Nursery Ravine: its top is over 100 m away and a shared trailhead is no join', () => {
-    expect(joinableRoutes(skeleton, [{ id: 'nursery', coords: nursery }])).toEqual([]);
+  it('offers the real Nursery Ravine as the way down: same trailhead, tops under TOP_LINK_M apart', () => {
+    const [join] = joinableRoutes(skeleton, [{ id: 'nursery', coords: nursery }]);
+    expect(join.id).toBe('nursery');
+    expect(join.gapM).toBeGreaterThan(JOIN_M);
+    expect(join.gapM).toBeLessThan(TOP_LINK_M);
+    expect(join.atM).toBe(totalDistanceM(skeleton));
+  });
+
+  it('does not offer a line starting 300 m from the trailhead and nowhere near the first', () => {
+    const [lon, lat] = skeleton[0];
+    const elsewhere: Point3[] = [[lon, lat - 300 / 111_195], nursery[nursery.length - 1]];
+    expect(joinableRoutes(skeleton, [{ id: 'elsewhere', coords: elsewhere }])).toEqual([]);
   });
 
   it('does not offer a line 300 m away', () => {
@@ -65,6 +77,23 @@ describe('joinLines', () => {
     expect(joinLines(first, [...second].reverse(), atM)).toEqual([first[0], first[1], second[1], second[0]]);
   });
 
+  it('puts the connector between the two lines', () => {
+    const top: Point3 = [18.0005, -33.998, 210];
+    const seen: Point3[] = [];
+    const down: Point3[] = [[18, -34, 0], [18.001, -33.998, 190]];
+    const line = joinLines(first, down, totalDistanceM(first), (from, to) => {
+      seen.push(from, to);
+      return [top];
+    });
+    expect(seen).toEqual([first[2], down[1]]);
+    expect(line).toEqual([...first, top, down[1], down[0]]);
+  });
+
+  it('walks a route from the same trailhead back down even when its start is nearer the top', () => {
+    const short: Point3[] = [[18, -34, 0], [18.003, -33.998, 190]];
+    expect(joinLines(first, short, totalDistanceM(first))).toEqual([...first, short[1], short[0]]);
+  });
+
   it('cuts the first between two points, height included', () => {
     const line = joinLines(first, second, totalDistanceM(first) * 0.75);
     expect(line[2][1]).toBeCloseTo(-33.9985, 6);
@@ -94,18 +123,30 @@ describe('planFor', () => {
     expect(planFor(SKELETON, skeleton, 'finish-elsewhere', 'cape-town').shape).toBe('one-way');
   });
 
-  it('joins up one route and down another as a loop', () => {
-    const [join] = joinableRoutes(skeleton, [{ id: 'nursery', coords: nurseryConnected }]);
-    const plan = planFor(SKELETON, skeleton, { joinRouteId: 'nursery' }, 'cape-town', {
+  const upAndDown = (connect?: (from: Point3, to: Point3) => Point3[]) => {
+    const [join] = joinableRoutes(skeleton, [{ id: 'nursery', coords: nursery }]);
+    return planFor(SKELETON, skeleton, { joinRouteId: 'nursery' }, 'cape-town', {
       ...NURSERY,
-      coords: nurseryConnected,
-      atM: join.atM
+      coords: nursery,
+      atM: join.atM,
+      connect
     });
+  };
+
+  it('joins up one route and down another as a loop', () => {
+    const plan = upAndDown();
     expect(plan.source).toBe('joined');
     expect(plan.shape).toBe('loop');
     expect(plan.label).toBe('Up Skeleton Gorge, down Nursery Ravine');
     expect(plan.routeIds).toEqual(['skeleton', 'nursery']);
-    const end = plan.coords[plan.coords.length - 1];
-    expect(haversineM([end[0], end[1]], [skeleton[0][0], skeleton[0][1]])).toBeLessThan(1);
+    expect(plan.coords).toEqual([...skeleton, ...[...nursery].reverse()]);
+    expect(metresBetween(plan.coords[plan.coords.length - 1], skeleton[0])).toBeLessThan(JOIN_M);
+  });
+
+  it('passes the connector through to the line', () => {
+    const across: Point3 = [18.416, -33.981, 740];
+    const plan = upAndDown(() => [across]);
+    expect(plan.coords[skeleton.length]).toEqual(across);
+    expect(plan.coords).toHaveLength(skeleton.length + 1 + nursery.length);
   });
 });

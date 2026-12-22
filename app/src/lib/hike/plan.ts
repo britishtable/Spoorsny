@@ -1,6 +1,12 @@
 /** The one line a hike walks, whichever way it was chosen. */
 import { haversineM } from '../map/snap';
-import { locateOnLine, pointAtDistance, cumulativeDistanceM, type Point3 } from '../map/profile';
+import {
+  cumulativeDistanceM,
+  locateOnLine,
+  pointAtDistance,
+  totalDistanceM,
+  type Point3
+} from '../map/profile';
 import { inferShape, type RouteShape } from './shape';
 
 export type HikeSourceKind = 'route' | 'joined' | 'track' | 'day' | 'free';
@@ -21,26 +27,44 @@ export type StartChoice = 'back-same-way' | 'finish-elsewhere' | { joinRouteId: 
 
 /** Routes this close can be walked as one. */
 export const JOIN_M = 100;
+/** Two routes from one trailhead can be walked up and down when their far ends are this close. */
+export const TOP_LINK_M = 600;
+
+/** The points of the way from `from` to `to`, both left out. */
+type Connect = (from: Point3, to: Point3) => Point3[];
+
+const metres = (a: Point3, b: Point3) => haversineM([a[0], a[1]], [b[0], b[1]]);
 
 /**
- * The routes that can be walked down after walking `first` up: those with an end within JOIN_M of
- * it, nearest first. `atM` is how far along `first` they meet. Meeting within JOIN_M of its start
- * does not count: routes from one car park all do, and the joined line would be the second alone.
+ * The routes that can be walked down after walking `first` up, nearest first: `atM` is how far
+ * along `first` to turn onto one, `gapM` the ground between. Either an end of it is within JOIN_M
+ * of a point on `first`, or it starts where `first` starts and ends within TOP_LINK_M of where
+ * `first` ends. A meeting within JOIN_M of the start of `first` is not a place to turn: routes from
+ * one car park all have it, and the joined line would be the second alone.
  */
 export function joinableRoutes(
   first: Point3[],
   candidates: { id: string; coords: Point3[] }[]
 ): { id: string; gapM: number; atM: number }[] {
+  if (first.length < 2) return [];
+  const top = first[first.length - 1];
+  const lengthM = totalDistanceM(first);
   const out: { id: string; gapM: number; atM: number }[] = [];
   for (const { id, coords } of candidates) {
     if (coords === first || coords.length < 2) continue;
-    let best: { id: string; gapM: number; atM: number } | null = null;
-    for (const end of [coords[0], coords[coords.length - 1]]) {
-      const hit = locateOnLine(first, [end[0], end[1]]);
-      if (!hit || hit.offM > JOIN_M || hit.alongM <= JOIN_M) continue;
-      if (!best || hit.offM < best.gapM) best = { id, gapM: hit.offM, atM: hit.alongM };
+    const [start, end] = [coords[0], coords[coords.length - 1]];
+    const meetings: { gapM: number; atM: number }[] = [];
+    for (const p of [start, end]) {
+      const hit = locateOnLine(first, [p[0], p[1]]);
+      if (hit && hit.offM <= JOIN_M && hit.alongM > JOIN_M) {
+        meetings.push({ gapM: hit.offM, atM: hit.alongM });
+      }
     }
-    if (best) out.push(best);
+    if (metres(start, first[0]) <= JOIN_M && metres(end, top) <= TOP_LINK_M) {
+      meetings.push({ gapM: metres(end, top), atM: lengthM });
+    }
+    meetings.sort((a, b) => a.gapM - b.gapM);
+    if (meetings.length) out.push({ id, ...meetings[0] });
   }
   return out.sort((a, b) => a.gapM - b.gapM);
 }
@@ -61,16 +85,26 @@ function upTo(line: Point3[], atM: number): Point3[] {
   return [...line.slice(0, i), cut];
 }
 
-/** `first` up to `atM`, then `second` from whichever of its ends is nearer to there. */
-export function joinLines(first: Point3[], second: Point3[], atM: number): Point3[] {
+/**
+ * `first` up to `atM`, then `second` from whichever of its ends is nearer to there, with what
+ * `connect` returns between the two (nothing: a straight step). At the top of `first`, a second
+ * line starting at the same trailhead is always walked back down to it.
+ */
+export function joinLines(
+  first: Point3[],
+  second: Point3[],
+  atM: number,
+  connect?: Connect
+): Point3[] {
   const up = upTo(first, atM);
   if (!up.length || !second.length) return [...up, ...second];
   const from = up[up.length - 1];
-  const away = (p: Point3) => haversineM([from[0], from[1]], [p[0], p[1]]);
-  const down =
-    away(second[second.length - 1]) < away(second[0]) ? [...second].reverse() : [...second];
+  const backToTrailhead = atM >= totalDistanceM(first) && metres(second[0], first[0]) <= JOIN_M;
+  const reverse = backToTrailhead || metres(from, second[second.length - 1]) < metres(from, second[0]);
+  const down = reverse ? [...second].reverse() : [...second];
+  const line = [...up, ...(connect?.(from, down[0]) ?? [])];
   // The same point twice would put a zero-length step in the profile.
-  return [...up, ...(away(down[0]) === 0 ? down.slice(1) : down)];
+  return [...line, ...(metres(line[line.length - 1], down[0]) === 0 ? down.slice(1) : down)];
 }
 
 export function planFor(
@@ -78,7 +112,7 @@ export function planFor(
   coords: Point3[],
   choice: StartChoice,
   regionId: string,
-  joined?: { id: string; title: string; coords: Point3[]; atM: number }
+  joined?: { id: string; title: string; coords: Point3[]; atM: number; connect?: Connect }
 ): HikePlan {
   if (typeof choice === 'object' && joined) {
     return {
@@ -86,7 +120,7 @@ export function planFor(
       routeIds: [route.id, joined.id],
       label: `Up ${route.title}, down ${joined.title}`,
       shape: 'loop',
-      coords: joinLines(coords, joined.coords, joined.atM),
+      coords: joinLines(coords, joined.coords, joined.atM, joined.connect),
       regionId
     };
   }
