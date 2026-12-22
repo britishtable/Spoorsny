@@ -1,0 +1,116 @@
+import { writable } from 'svelte/store';
+import { NATIVE } from '$lib/native/flag';
+import { scrubBreadcrumb, scrubEvent } from './scrub';
+
+/**
+ * Crash and error reports, to Sentry: from the website, the app's web view and, on the phone, the
+ * app's native side. Everything is scrubbed before it leaves (scrub.ts). A build without
+ * PUBLIC_SENTRY_DSN (development, tests, forks) never loads Sentry and never sends anything.
+ */
+
+const KEY = 'ks-error-reports';
+
+export function readStoredErrorReports(stored: string | null): boolean {
+	return stored !== '0';
+}
+
+function initial(): boolean {
+	try {
+		return readStoredErrorReports(globalThis.localStorage?.getItem(KEY) ?? null);
+	} catch {
+		return true;
+	}
+}
+
+/** The switch in Settings: on unless the person turned it off. */
+export const errorReports = writable<boolean>(initial());
+errorReports.subscribe((on) => {
+	try {
+		globalThis.localStorage?.setItem(KEY, on ? '1' : '0');
+	} catch {
+		/* not remembered */
+	}
+});
+
+/**
+ * Every error is sent. Sentry's free Developer plan takes 5,000 errors a month and keeps them
+ * 30 days (sentry.io/pricing, read 2026-12-22); at launch the app sends far fewer than that.
+ */
+export const SAMPLE_RATE = 1.0;
+
+type Event = Parameters<typeof scrubEvent>[0];
+
+/** The phone's name is often its owner's ("Sam's phone"); its model is all a report needs. */
+function withoutDeviceName(e: Event): Event {
+	const device = e.contexts?.device;
+	if (!device || typeof device !== 'object' || !('name' in device)) return e;
+	const { name: _name, ...rest } = device as Record<string, unknown>;
+	return { ...e, contexts: { ...e.contexts, device: rest } };
+}
+
+export function sentryOptions(dsn: string, release: string): Record<string, unknown> {
+	return {
+		dsn,
+		release,
+		environment: import.meta.env.PROD ? 'production' : 'development',
+		// No IP, no cookies, no user: the account is never named in a report.
+		sendDefaultPii: false,
+		// Errors only: no performance tracing (spans are not scrubbed), and no replay or feedback,
+		// which are not among the default integrations.
+		tracesSampleRate: 0,
+		sampleRate: SAMPLE_RATE,
+		// Sessions would report each start of the app, not something that went wrong.
+		enableAutoSessionTracking: false,
+		beforeSend: (event: Event) => scrubEvent(withoutDeviceName(event)),
+		beforeBreadcrumb: (breadcrumb: Parameters<typeof scrubBreadcrumb>[0]) => scrubBreadcrumb(breadcrumb)
+	};
+}
+
+function sentryDsn(): string | null {
+	const dsn: unknown = import.meta.env.PUBLIC_SENTRY_DSN;
+	return typeof dsn === 'string' && dsn.trim() !== '' ? dsn.trim() : null;
+}
+
+/** On the phone, the same name the native side gives its crashes, so both land in one release. */
+async function release(): Promise<string> {
+	if (!NATIVE) return 'spoorsny-web';
+	const { App } = await import('@capacitor/app');
+	const info = await App.getInfo();
+	return `${info.id}@${info.version}+${info.build}`;
+}
+
+type Sentry = typeof import('@sentry/capacitor');
+let sentry: Sentry | null = null;
+let started = false;
+
+async function start(dsn: string): Promise<void> {
+	if (sentry) return;
+	const [capacitor, svelte] = await Promise.all([import('@sentry/capacitor'), import('@sentry/svelte')]);
+	capacitor.init(sentryOptions(dsn, await release()) as Parameters<Sentry['init']>[0], svelte.init);
+	sentry = capacitor;
+}
+
+async function stop(): Promise<void> {
+	const running = sentry;
+	if (!running) return;
+	sentry = null;
+	// Stops sending now; on the phone it also closes the native side, which then stays off,
+	// since start() is not called at the next start of the app.
+	await running.close();
+}
+
+/**
+ * Starts Sentry when there is a DSN and the switch is on, and follows the switch from then on.
+ * Called once, from the layout. Never throws: reporting must not break the app.
+ */
+export async function initErrorReports(): Promise<void> {
+	if (started) return;
+	started = true;
+	const dsn = sentryDsn();
+	if (!dsn) return;
+	let queue = Promise.resolve();
+	errorReports.subscribe((on) => {
+		queue = queue.then(() => (on ? start(dsn) : stop())).catch(() => {});
+	});
+	await queue;
+}

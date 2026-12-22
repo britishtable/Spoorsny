@@ -14,6 +14,7 @@
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
   import { NATIVE } from '$lib/native/flag';
+  import { initErrorReports } from '$lib/errors/report';
   import ActiveHikeBanner from '$lib/components/ActiveHikeBanner.svelte';
   import UpgradeBanner from '$lib/components/UpgradeBanner.svelte';
   import type { LayoutProps } from './$types';
@@ -29,6 +30,8 @@
     history.back();
   }
   onMount(() => {
+    // First, so that what goes wrong while the rest starts is reported.
+    void initErrorReports();
     if (NATIVE) void import('$lib/native/start').then((m) => m.startNative());
     // The phone keeps its sign-in in its secure store, which answers later; the website reads its own at once.
     const signedIn = NATIVE
