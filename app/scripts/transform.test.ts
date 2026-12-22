@@ -740,12 +740,16 @@ describe('places', () => {
   it("makes each place's gate a landmark on the map: its OSM node's point, the place's note and sources", () => {
     const place = { ...good, gates: [gate] };
     expect(gateLandmarks({ region: 'cape-town', places: [place, { ...good, id: 'other' }] } as never)).toEqual([{
-      name: 'Gate 1', kind: 'gate', lon: 18.43384, lat: -33.98952,
+      name: 'Gate 1', kind: 'park-gate', lon: 18.43384, lat: -33.98952,
       text: 'The main entrance. A gate into Newlands Forest.',
       sources: [{ title: 'OpenStreetMap node 282876898', url: 'https://www.openstreetmap.org/node/282876898' }, ...good.sources],
       position: 'https://www.openstreetmap.org/node/282876898',
       checked: '2026-12-21'
     }]);
+  });
+  it("carries the name OSM gives a park gate, so the tiles' own point for it is not drawn twice", () => {
+    const [lm] = gateLandmarks({ region: 'cape-town', places: [{ ...good, gates: [{ ...gate, osmName: 'Gate 1' }] }] } as never);
+    expect(lm.osmName).toBe('Gate 1');
   });
   it('lists the gates Kirstenbosch, Silvermine and Cape of Good Hope are entered by, on their cards', () => {
     const file = readPlaces(join(process.cwd(), '../data'), 'cape-town');

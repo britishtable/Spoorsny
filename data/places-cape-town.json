@@ -20,6 +20,7 @@
           "sources": [
             "SANBI Kirstenbosch: Visitor information (fees 2026-2027)"
           ],
+          "osmName": "Gate 1",
           "osm": "n282876898",
           "lon": 18.43384,
           "lat": -33.98952
@@ -30,6 +31,7 @@
           "sources": [
             "SANBI Kirstenbosch: Visitor information (fees 2026-2027)"
           ],
+          "osmName": "Gate 2",
           "osm": "n282876704",
           "lon": 18.432,
           "lat": -33.98648
@@ -41,6 +43,7 @@
             "SANBI Kirstenbosch: Visitor information (fees 2026-2027)",
             "SANBI Kirstenbosch: Garden rules"
           ],
+          "osmName": "Rycroft Entrance Gate 3",
           "osm": "n4511874991",
           "lon": 18.43105,
           "lat": -33.99237
@@ -463,6 +466,7 @@
           "name": "Silvermine Gate 1",
           "note": "On the west side of Ou Kaapse Weg, with the ticket office and parking. A conservation fee is charged; Wild Card holders do not pay it.",
           "sources": [
+            "SANParks news: Reopening of Silvermine Gate 1 and Silvermine trails (29 August 2025)",
             "Cape Town Magazine: Silvermine (undated)",
             "Time Out: Silvermine is open again (1 September 2025)",
             "SANParks: Access cards, activity permits and Wild Cards"
@@ -549,7 +553,7 @@
       "gates": [
         {
           "name": "Silvermine Gate 2",
-          "note": "On the Kalk Bay side of Ou Kaapse Weg, where the Steenberg Peak walks start. The Silvermine conservation fee applies.",
+          "note": "On the Kalk Bay side of Ou Kaapse Weg, where the Steenberg Peak walks start. The Silvermine conservation fee applies. Its name and side of the road are from press reports and a Spoorsny walker's visit: no SANParks page naming it was found.",
           "sources": [
             "Cape Town Magazine: Silvermine (undated)",
             "Time Out: Silvermine is open again (1 September 2025)"
@@ -634,7 +638,7 @@
       "gates": [
         {
           "name": "Cape of Good Hope entrance gate",
-          "note": "The reserve's one entrance gate, on the road into the reserve. Gate fees and hours are on the Cape of Good Hope card; vehicles leaving after closing are fined.",
+          "note": "The reserve's one entrance gate, on the road into the reserve. Gate fees and hours are on the Cape of Good Hope card; vehicles leaving after closing are fined. OpenStreetMap does not name it: it is placed where the road crosses the reserve's boundary fence.",
           "sources": [
             "Cape Point: Visitor's info"
           ],

@@ -197,6 +197,18 @@ export const POI_KINDS: [string, string, number][] = [
   ['info', '#2f6690', 15]
 ];
 
+/**
+ * The farm-gate layers' filter, leaving out the tiles' gates a park gate already draws (by their
+ * OSM names: Kirstenbosch's "Gate 1"), so "Gates and stiles" switched on does not draw them twice.
+ * Set by MapView once the region's landmarks are in.
+ */
+export function poiGateFilter(drawn: string[]): FilterSpecification {
+  const gate: FilterSpecification = ['==', ['get', 'kind'], 'gate'];
+  return drawn.length
+    ? ['all', gate, ['!', ['in', ['coalesce', ['get', 'name'], ''], ['literal', drawn]]]] as FilterSpecification
+    : gate;
+}
+
 function poiLayers(kind: string, colour: string, minzoom: number): LayerSpecification[] {
   const filter: FilterSpecification = ['==', ['get', 'kind'], kind];
   return [
@@ -883,7 +895,7 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         type: 'symbol',
         source: 'landmarks',
         minzoom: 13,
-        filter: ['==', ['get', 'kind'], 'gate'],
+        filter: ['==', ['get', 'kind'], 'park-gate'],
         layout: {
           'icon-image': iconId('gate'),
           'icon-size': iconSize(13),

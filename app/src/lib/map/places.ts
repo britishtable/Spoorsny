@@ -20,6 +20,8 @@ export interface PlaceGate {
   note: string;
   /** The titles of the place's sources the note is from; all of them when not given. */
   sources?: string[];
+  /** Its name in OSM, where it has one: 'Gate 1'. */
+  osmName?: string;
   /** The OSM node: 'n282876898'. */
   osm: string;
   lon: number;

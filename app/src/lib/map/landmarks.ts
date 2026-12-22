@@ -19,6 +19,8 @@ export interface Landmark {
   position?: string;
   /** The date its pages were read, when that is not the file's own 'checked' date. */
   checked?: string;
+  /** A park gate's name in OSM, where it has one: the tiles' own gate of that name is left undrawn. */
+  osmName?: string;
 }
 
 /** Matches a tapped feature to an entry within this distance. */
@@ -74,7 +76,7 @@ export function landmarkFor(
 const KIND: Record<string, string> = {
   peak: 'Peak', hut: 'Hut', pass: 'Pass', saddle: 'Saddle', cave: 'Cave', river: 'River',
   place: 'Place', cliff: 'Cliff', viewpoint: 'Viewpoint', water: 'Water', camp: 'Campsite', range: 'Mountain range',
-  waterfall: 'Waterfall', gate: 'Gate', trailhead: 'Trailhead', toilets: 'Toilets', beacon: 'Trig beacon',
+  waterfall: 'Waterfall', gate: 'Gate', 'park-gate': 'Gate', trailhead: 'Trailhead', toilets: 'Toilets', beacon: 'Trig beacon',
   history: 'Historic site', picnic: 'Picnic spot', food: 'Café or restaurant', info: 'Information board', shelter: 'Shelter',
   kloof: 'Kloof', ridge: 'Ridge', stream: 'Stream', rock: 'Rock formation'
 };

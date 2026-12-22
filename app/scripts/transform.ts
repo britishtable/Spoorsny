@@ -446,7 +446,8 @@ export function gateLandmarks(file: PlacesFile): Landmark[] {
     (e.gates ?? []).map((g) => {
       const url = `https://www.openstreetmap.org/node/${g.osm.slice(1)}`;
       return {
-        name: g.name, kind: 'gate', lon: g.lon, lat: g.lat,
+        name: g.name, kind: 'park-gate', lon: g.lon, lat: g.lat,
+        ...(g.osmName ? { osmName: g.osmName } : {}),
         text: `${g.note} A gate into ${e.name}.`,
         sources: [{ title: `OpenStreetMap node ${g.osm.slice(1)}`, url }, ...e.sources.filter((x) => !g.sources || g.sources.includes(x.title))],
         position: url,

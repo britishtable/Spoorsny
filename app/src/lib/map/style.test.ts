@@ -2,8 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildStyle, ATTRIBUTION_OSM, SHIPPED_BASEMAP,
   pathNameFilter, NAMED_PATH_LAYER, terrainSource, POI_KINDS,
-  bikeState, BIKE_STATE, PLACE_LAYERS
-} from './style';
+  bikeState, BIKE_STATE, PLACE_LAYERS, poiGateFilter } from './style';
 import { createExpression, featureFilter, latest, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { SHIPPED_REGION, REGIONS, regionById } from './region';
 
@@ -730,10 +729,18 @@ describe('park gates', () => {
   it("draws the places' gates (Kirstenbosch's, Silvermine's) from the landmarks file, named, with the gate icon", () => {
     const l = style.layers.find((x) => x.id === 'landmark-gates') as Record<string, any>;
     expect(l.source).toBe('landmarks');
-    expect(l.filter).toEqual(['==', ['get', 'kind'], 'gate']);
+    expect(l.filter).toEqual(['==', ['get', 'kind'], 'park-gate']);
     expect(l.layout['icon-image']).toBe('lm-gate');
     expect(l.layout['text-field']).toEqual(['get', 'name']);
     expect(l.minzoom).toBeLessThanOrEqual(13);
+  });
+});
+
+describe('farm gates under park gates', () => {
+  it("leaves out the tiles' gates a park gate draws, by their OSM names", () => {
+    const f = poiGateFilter(['Gate 1', 'Rycroft Entrance Gate 3']);
+    expect(f).toEqual(['all', ['==', ['get', 'kind'], 'gate'], ['!', ['in', ['coalesce', ['get', 'name'], ''], ['literal', ['Gate 1', 'Rycroft Entrance Gate 3']]]]]);
+    expect(poiGateFilter([])).toEqual(['==', ['get', 'kind'], 'gate']);
   });
 });
 
