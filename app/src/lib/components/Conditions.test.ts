@@ -47,7 +47,7 @@ describe('Conditions', () => {
     save([hour('2026-12-21', 10, { tempC: 35 }), hour('2026-12-22', 10, { windKmh: 45 })], 24);
     render(Conditions, { ...AT, exposure });
     expect(screen.getByText(WINDY)).toBeTruthy();
-    expect(screen.getByText('from 24 h ago')).toBeTruthy();
+    expect(screen.getByText('from 1 day ago')).toBeTruthy();
     expect(text()).not.toContain('Hot');
   });
 

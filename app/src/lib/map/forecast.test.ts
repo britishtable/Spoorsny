@@ -118,6 +118,20 @@ describe('routeForecast', () => {
   });
 });
 
+describe('a saved forecast', () => {
+  it('reaches a routeForecast already subscribed to its key, and no other', async () => {
+    vi.stubGlobal('fetch', down());
+    const same = routeForecast(-33.99, 18.43, 1050);
+    const other = routeForecast(-32, 19, 500);
+    const stops = [same.subscribe(() => {}), other.subscribe(() => {})];
+    vi.stubGlobal('fetch', ok());
+    await fetchForecast(-33.99, 18.43, 1050);
+    expect(get(same)?.fetchedAt).toBe(Date.parse(body.fetchedAt));
+    expect(get(other)).toBeNull();
+    stops.forEach((stop) => stop());
+  });
+});
+
 describe('region forecast', () => {
   it("asks for the region's centre at hut height, keeps it, and says whether it worked", async () => {
     const region = regionById('hex-river');
@@ -151,6 +165,9 @@ describe('region forecast', () => {
   it('says how old it is', () => {
     expect(ageText(0, 50 * 60_000)).toBe('50 min ago');
     expect(ageText(0, 5 * 3600_000)).toBe('5 h ago');
+    expect(ageText(0, 23 * 3600_000)).toBe('23 h ago');
+    expect(ageText(0, 24 * 3600_000)).toBe('1 day ago');
+    expect(ageText(0, 47 * 3600_000)).toBe('1 day ago');
     expect(ageText(0, 50 * 3600_000)).toBe('2 days ago');
   });
 

@@ -41,6 +41,15 @@ export function savedForecast(key: string): Forecast | null {
   }
 }
 
+// Whoever is showing a forecast, so that one fetched elsewhere reaches them too.
+const listeners = new Set<(f: Forecast) => void>();
+
+/** Calls back for each forecast saved; returns how to stop. */
+export function onForecastSaved(listener: (f: Forecast) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 const visible = () => typeof document !== 'undefined' && document.visibilityState === 'visible';
 
 /** Fetches and saves; null when there is no signal, no server, or the page is not on screen. */
@@ -70,6 +79,7 @@ async function request(lat: number, lon: number, altM: number): Promise<Forecast
     } catch {
       /* shown now, not kept */
     }
+    listeners.forEach((listener) => listener(f));
     return f;
   } catch {
     return null;
@@ -86,22 +96,29 @@ export async function fetchForecast(lat: number, lon: number, altM: number): Pro
 /** A route's forecast at its top: the saved one at once, then a new one when the page is on screen. */
 export const routeForecast = (lat: number, lon: number, topM: number): Readable<Forecast | null> =>
   readable<Forecast | null>(null, (set) => {
-    set(savedForecast(forecastKey(lat, lon, topM)));
+    const key = forecastKey(lat, lon, topM);
+    set(savedForecast(key));
+    const off = onForecastSaved((f) => {
+      if (f.key !== key) return;
+      done = true;
+      set(f);
+    });
     let busy = false;
     let done = false;
     const go = async () => {
       if (busy || done || !visible()) return;
       busy = true;
-      const f = await request(lat, lon, topM);
+      // A new one arrives through the listener above, as one fetched elsewhere does.
+      await request(lat, lon, topM);
       busy = false;
-      if (!f) return;
-      done = true;
-      set(f);
     };
     void go();
     // A page opened in the background, or a failed try: again when it comes to the front.
     globalThis.document?.addEventListener('visibilitychange', go);
-    return () => globalThis.document?.removeEventListener('visibilitychange', go);
+    return () => {
+      off();
+      globalThis.document?.removeEventListener('visibilitychange', go);
+    };
   });
 
 export function shouldAutoRefresh(fetchedAt: number | null, now: number, connection: string | undefined): boolean {
@@ -113,8 +130,9 @@ export function ageText(fetchedAt: number, now: number): string {
   const min = Math.round((now - fetchedAt) / 60_000);
   if (min < 60) return `${min} min ago`;
   const h = Math.round(min / 60);
-  if (h < 36) return `${h} h ago`;
-  return `${Math.round(h / 24)} days ago`;
+  if (h < 24) return `${h} h ago`;
+  const days = Math.floor(h / 24);
+  return days === 1 ? '1 day ago' : `${days} days ago`;
 }
 
 export const forecast = writable<Forecast | null>(null);

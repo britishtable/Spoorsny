@@ -29,7 +29,7 @@ vi.mock('$lib/native/track-recorder-plugin', () => ({ TrackRecorder: { battery: 
 vi.mock('@capacitor/geolocation', () => ({ Geolocation: { checkPermissions: h.permissions } }));
 
 import ReadyCheck from './ReadyCheck.svelte';
-import { forecastKey } from '$lib/map/forecast';
+import { forecastKey, routeForecast } from '$lib/map/forecast';
 
 const coords = { lat: -33.96, lon: 18.41 };
 const line: [number, number, number][] = [[18.4, -33.95, 100], [18.41, -33.96, 640]];
@@ -70,6 +70,19 @@ describe('ReadyCheck', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Update' }));
     expect(h.fetch).toHaveBeenCalledWith(-33.96, 18.41, 640);
     await screen.findByText('Forecast saved, from 2 h ago');
+  });
+
+  it("gives the new age when a forecast for the line's top is saved by something else", async () => {
+    render(ReadyCheck, { native: true, coords, line });
+    await screen.findByText('No forecast saved');
+    vi.stubEnv('VITE_API_BASE_URL', 'http://srv');
+    const body = { fetchedAt: new Date(Date.now() - 3 * 3600_000).toISOString(), hours: [], days: [] };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body))));
+    const stop = routeForecast(-33.96, 18.41, 640).subscribe(() => {});
+    await screen.findByText('Forecast saved, from 3 h ago');
+    stop();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('a phone that cannot be asked leaves those lines out', async () => {

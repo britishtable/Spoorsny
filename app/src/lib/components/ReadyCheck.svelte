@@ -5,7 +5,7 @@
    */
   import { onMount } from 'svelte';
   import { readyLines, routeTop } from '$lib/hike/readiness';
-  import { fetchForecast, forecastKey, savedForecast, type Forecast } from '$lib/map/forecast';
+  import { fetchForecast, forecastKey, onForecastSaved, savedForecast, type Forecast } from '$lib/map/forecast';
   import type { Point3 } from '$lib/map/profile';
   import { regionContaining } from '$lib/map/region';
   import { downloadRegionPack, manifest, regionPacks } from '$lib/map/region-packs';
@@ -69,6 +69,8 @@
       .then((b) => (battery = b.level), () => (battery = null));
   }
   onMount(read);
+  // The route's page fetches the same forecast for its conditions.
+  onMount(() => onForecastSaved(readForecast));
   // The hiker may have changed a setting, or charged the phone, and come back.
   const back = () => {
     if (document.visibilityState === 'visible') read();
