@@ -1,4 +1,4 @@
-import { splitSummary, textSection } from './card-shape';
+import { sentencesOf, splitSummary, textSection } from './card-shape';
 import type { CardSection, Chip } from './info-card';
 
 /**
@@ -115,7 +115,7 @@ const WARNS = /\b(is|are|was|been) (now )?(fenced off and )?(closed|locked)\b|\b
 function moreSection(rest: string[]): CardSection[] {
   const more = textSection('More', rest.join('\n'));
   if (!more) return [];
-  const warnings = rest.flatMap((p) => p.split(/(?<=[.!?])\s+(?=\p{Lu})/u)).filter((s) => WARNS.test(s));
+  const warnings = rest.flatMap(sentencesOf).filter((s) => WARNS.test(s));
   return [{ ...more, ...(warnings.length && { firstLine: warnings.join(' ') }) }];
 }
 

@@ -12,7 +12,7 @@ function paragraphsOf(text: string): string[] {
   return text.split(/\n+/).map((p) => p.trim()).filter(Boolean);
 }
 
-function sentencesOf(paragraph: string): string[] {
+export function sentencesOf(paragraph: string): string[] {
   const out: string[] = [];
   for (const piece of paragraph.split(/(?<=[.!?])\s+(?=\p{Lu})/u)) {
     if (out.length && ABBREVIATION.test(out[out.length - 1])) out[out.length - 1] += ` ${piece}`;

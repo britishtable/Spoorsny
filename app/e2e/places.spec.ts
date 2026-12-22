@@ -334,10 +334,10 @@ test('a garden found by search, or listed first in Explore, is flown to and open
 test.describe('the real Cape Town cards', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   // The option says the place's kind: a route can share a place's name (Cape of Good Hope).
-  for (const [query, name, kind, file, text] of [
-    ['kirsten', 'Kirstenbosch National Botanical Garden', 'botanical garden', 'card-kirstenbosch', 'Skeleton Gorge'],
-    ['upper tokai', 'Upper Tokai', 'forest', 'card-upper-tokai', "Elephant's Eye Trail"],
-    ['good hope', 'Cape of Good Hope', 'nature reserve', 'card-cape-of-good-hope', 'Shipwreck Trail']
+  for (const [query, name, kind, file, text, checked] of [
+    ['kirsten', 'Kirstenbosch National Botanical Garden', 'botanical garden', 'card-kirstenbosch', 'Skeleton Gorge', '22 Dec 2026'],
+    ['upper tokai', 'Upper Tokai', 'forest', 'card-upper-tokai', "Elephant's Eye Trail", '21 Dec 2026'],
+    ['good hope', 'Cape of Good Hope', 'nature reserve', 'card-cape-of-good-hope', 'Shipwreck Trail', '21 Dec 2026']
   ] as const) {
     test(`${name}: found by search, its card with its routes`, async ({ page }) => {
       await openAt(page, [18.41, -33.95], 11);
@@ -346,7 +346,7 @@ test.describe('the real Cape Town cards', () => {
       await page.getByRole('option', { name: new RegExp(`^${name}.*${kind}`, 'i') }).click();
       const card = page.getByRole('dialog', { name });
       await expect(card).toBeVisible();
-      await expect(card).toContainText('Checked 21 Dec 2026');
+      await expect(card).toContainText(`Checked ${checked}`);
       await expect(card).toContainText(text);
       const dir = process.env.PLACES_SHOTS;
       if (dir) await page.screenshot({ path: `${dir}/${file}.png` });

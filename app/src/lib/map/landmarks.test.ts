@@ -179,6 +179,10 @@ describe('landmarkPopup', () => {
     const pop = landmarkPopup(written('A peak. It is high. Views are wide. There have been muggings on the contour path: go in a group. The site has been closed to visitors since 2021.'), {});
     expect(pop.sections[0].firstLine).toBe('There have been muggings on the contour path: go in a group. The site has been closed to visitors since 2021.');
   });
+  it('does not cut a warning at an abbreviation', () => {
+    const pop = landmarkPopup(written('A peak. It is high. There have been muggings near St. James Peak.'), {});
+    expect(pop.sections[0].firstLine).toBe('There have been muggings near St. James Peak.');
+  });
   it('does not take an old closing for a warning', () => {
     const pop = landmarkPopup(written('A zoo. It was free. It closed sometime between 1975 and 1985.'), {});
     expect(pop.sections[0].firstLine).toBeUndefined();
