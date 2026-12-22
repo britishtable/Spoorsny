@@ -1,44 +1,108 @@
-import { writable } from 'svelte/store';
-import type { Region } from './region';
+import { readable, writable, type Readable } from 'svelte/store';
+import { apiBaseUrl } from '$lib/api/config';
+import type { Hour } from '$lib/conditions/words';
+import { regionById, type Region } from './region';
 
 /**
- * The last forecast fetched, kept on the phone so it can be read with no signal. Open-Meteo, no
- * key, a few kB. Fetched on the hiker's tap, or by itself on Wi-Fi when over 3 hours old: never in
- * the background over mobile data.
+ * MET Norway's forecast, through our own server. The last one fetched is kept on the phone so it
+ * can be read with no signal. Nothing is fetched while the page is not on screen; the region's is
+ * fetched on the hiker's tap, or by itself on Wi-Fi when over 3 hours old.
  */
-export interface ForecastDay {
-  date: string; tmin: number; tmax: number; rainMm: number; rainPct: number | null; windKmh: number; gustKmh: number;
+export interface ForecastDay { date: string; minC: number; maxC: number; rainMm: number; maxWindKmh: number }
+export interface Forecast { key: string; fetchedAt: number; altitudeM: number; hours: Hour[]; days: ForecastDay[] }
+
+/** The height the region's forecast is asked for: up on the mountains, not at their foot. */
+const REGION_ALT_M = 1700;
+const STORE = (key: string) => `kaapspoor.forecast.${key}`;
+
+/** Down to 2 decimals, as the server does it: exact, so -34.02 does not slip to -34.03 in binary. */
+function floor2(degrees: number): number {
+  let n = Math.floor(degrees * 100);
+  if ((n + 1) / 100 <= degrees) n += 1;
+  else if (n / 100 > degrees) n -= 1;
+  return n / 100;
 }
-export interface Forecast { regionId: string; fetchedAt: number; heightM: number; days: ForecastDay[] }
 
-const HEIGHT_M = 1700;
-const KEY = (id: string) => `kaapspoor.forecast.${id}`;
+function position(lat: number, lon: number, altM: number) {
+  return { lat: floor2(lat).toFixed(2), lon: floor2(lon).toFixed(2), alt: String(Math.round(altM / 50) * 50) };
+}
 
-export function forecastUrl(region: Region): string {
-  const b = region.focus ?? region.bbox;
-  const q = new URLSearchParams({
-    latitude: ((b.south + b.north) / 2).toFixed(3),
-    longitude: ((b.west + b.east) / 2).toFixed(3),
-    elevation: String(HEIGHT_M),
-    daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max',
-    timezone: 'Africa/Johannesburg',
-    forecast_days: '7'
+export function forecastKey(lat: number, lon: number, altM: number): string {
+  const p = position(lat, lon, altM);
+  return `${p.lat},${p.lon},${p.alt}`;
+}
+
+export function savedForecast(key: string): Forecast | null {
+  try {
+    const f = JSON.parse(globalThis.localStorage?.getItem(STORE(key)) ?? 'null');
+    return f && f.key === key && typeof f.fetchedAt === 'number' && Array.isArray(f.hours) && Array.isArray(f.days) ? f : null;
+  } catch {
+    return null;
+  }
+}
+
+const visible = () => typeof document !== 'undefined' && document.visibilityState === 'visible';
+
+/** Fetches and saves; null when there is no signal, no server, or the page is not on screen. */
+async function request(lat: number, lon: number, altM: number): Promise<Forecast | null> {
+  const base = apiBaseUrl();
+  if (!base || !visible()) return null;
+  const p = position(lat, lon, altM);
+  const key = forecastKey(lat, lon, altM);
+  // One bar of signal can hang a request for minutes: give up after 15 s.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15_000);
+  try {
+    const res = await fetch(`${base.replace(/\/$/, '')}/api/v1/forecast?${new URLSearchParams(p)}`, { signal: ctl.signal });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!Array.isArray(json.hours) || !Array.isArray(json.days)) return null;
+    const f: Forecast = {
+      key,
+      // When the server got it from MET, which is the age that matters.
+      fetchedAt: Date.parse(json.fetchedAt) || Date.now(),
+      altitudeM: json.altitudeM ?? Number(p.alt),
+      hours: json.hours,
+      days: json.days
+    };
+    try {
+      globalThis.localStorage?.setItem(STORE(key), JSON.stringify(f));
+    } catch {
+      /* shown now, not kept */
+    }
+    return f;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The new forecast, else the saved one. */
+export async function fetchForecast(lat: number, lon: number, altM: number): Promise<Forecast | null> {
+  return (await request(lat, lon, altM)) ?? savedForecast(forecastKey(lat, lon, altM));
+}
+
+/** A route's forecast at its top: the saved one at once, then a new one when the page is on screen. */
+export const routeForecast = (lat: number, lon: number, topM: number): Readable<Forecast | null> =>
+  readable<Forecast | null>(null, (set) => {
+    set(savedForecast(forecastKey(lat, lon, topM)));
+    let busy = false;
+    let done = false;
+    const go = async () => {
+      if (busy || done || !visible()) return;
+      busy = true;
+      const f = await request(lat, lon, topM);
+      busy = false;
+      if (!f) return;
+      done = true;
+      set(f);
+    };
+    void go();
+    // A page opened in the background, or a failed try: again when it comes to the front.
+    globalThis.document?.addEventListener('visibilitychange', go);
+    return () => globalThis.document?.removeEventListener('visibilitychange', go);
   });
-  return `https://api.open-meteo.com/v1/forecast?${q}`;
-}
-
-export function parseForecast(json: { daily: Record<string, (number | string | null)[]> }): ForecastDay[] {
-  const d = json.daily;
-  return (d.time as string[]).map((date, i) => ({
-    date,
-    tmin: Math.round(Number(d.temperature_2m_min[i])),
-    tmax: Math.round(Number(d.temperature_2m_max[i])),
-    rainMm: Math.round(Number(d.precipitation_sum[i]) * 10) / 10,
-    rainPct: d.precipitation_probability_max?.[i] == null ? null : Number(d.precipitation_probability_max[i]),
-    windKmh: Math.round(Number(d.wind_speed_10m_max[i])),
-    gustKmh: Math.round(Number(d.wind_gusts_10m_max[i]))
-  }));
-}
 
 export function shouldAutoRefresh(fetchedAt: number | null, now: number, connection: string | undefined): boolean {
   if (connection !== 'wifi') return false;
@@ -55,36 +119,24 @@ export function ageText(fetchedAt: number, now: number): string {
 
 export const forecast = writable<Forecast | null>(null);
 
+/** Where the region's forecast is for: the middle of what the map shows, not the hiker. */
+function regionPoint(region: Region): [number, number, number] {
+  const b = region.focus ?? region.bbox;
+  return [(b.south + b.north) / 2, (b.west + b.east) / 2, REGION_ALT_M];
+}
+
+export const regionForecastKey = (region: Region): string => forecastKey(...regionPoint(region));
+
 export function loadSavedForecast(regionId: string): void {
-  try {
-    const raw = globalThis.localStorage?.getItem(KEY(regionId));
-    forecast.set(raw ? JSON.parse(raw) : null);
-  } catch {
-    forecast.set(null);
-  }
+  forecast.set(savedForecast(regionForecastKey(regionById(regionId))));
 }
 
 /** Fetches and saves; resolves false (keeping the saved one) when there is no signal. */
 export async function updateForecast(region: Region): Promise<boolean> {
-  // One bar of signal can hang a request for minutes: give up after 15 s.
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 15_000);
-  try {
-    const res = await fetch(forecastUrl(region), { signal: ctl.signal });
-    if (!res.ok) return false;
-    const f: Forecast = { regionId: region.id, fetchedAt: Date.now(), heightM: HEIGHT_M, days: parseForecast(await res.json()) };
-    forecast.set(f);
-    try {
-      globalThis.localStorage?.setItem(KEY(region.id), JSON.stringify(f));
-    } catch {
-      /* shown now, not kept */
-    }
-    return true;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
+  const f = await request(...regionPoint(region));
+  if (!f) return false;
+  forecast.set(f);
+  return true;
 }
 
 /** Today and later: a forecast saved days ago starts with days already gone. */

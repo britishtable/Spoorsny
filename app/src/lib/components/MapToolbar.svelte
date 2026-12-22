@@ -6,6 +6,7 @@
   import { base } from '$app/paths';
   import { tick, untrack } from 'svelte';
   import { get } from 'svelte/store';
+  import EmptyState from './EmptyState.svelte';
   import { REGIONS, currentRegion, regionById } from '$lib/map/region';
   import { goto } from '$app/navigation';
   import { areaState } from '$lib/map/area-state';
@@ -25,7 +26,7 @@
   import { livePosition } from '$lib/position/live';
   import { trackState } from '$lib/track/recorder';
   import { incomingCount } from '$lib/friends/friends';
-  import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming } from '$lib/map/forecast';
+  import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey } from '$lib/map/forecast';
 
   // The saved forecast for the region on screen; refreshed by itself only on Wi-Fi when stale.
   let updating = $state(false);
@@ -37,7 +38,9 @@
     untrack(() => {
       loadSavedForecast(r.id);
       const f = get(forecast);
-      if (shouldAutoRefresh(f?.regionId === r.id ? f.fetchedAt : null, Date.now(), connectionType())) void refresh();
+      failed = false;
+      // Not while the page is off screen: nothing is fetched then, and it is no failure.
+      if (document.visibilityState === 'visible' && shouldAutoRefresh(f?.fetchedAt ?? null, Date.now(), connectionType())) void refresh();
     });
   });
   async function refresh() {
@@ -46,6 +49,10 @@
     updating = false;
   }
   const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
+
+  // The saved or fetched forecast, only if it is this region's; past days left out.
+  let shown = $derived($forecast?.key === regionForecastKey($currentRegion) ? $forecast : null);
+  let days = $derived(shown ? upcoming(shown.days) : []);
 
   // Today's sunset where the hiker is, or at the region's centre.
   let sunsetText = $derived.by(() => {
@@ -156,28 +163,30 @@
           <section class="fc" aria-label="Forecast">
             <h2 class="fch">Forecast</h2>
             <p class="fcat">{$currentRegion.label}, at about 1,700 m</p>
-            {#if $forecast && $forecast.regionId === $currentRegion.id && $forecast.days.length}
+            {#if shown && days.length}
               <table>
-                <thead><tr><th scope="col">Day</th><th scope="col">Temp</th><th scope="col">Rain</th><th scope="col">Chance</th><th scope="col">Wind</th><th scope="col">Gusts</th></tr></thead>
+                <thead><tr><th scope="col">Day</th><th scope="col">Temp</th><th scope="col">Rain</th><th scope="col">Wind</th></tr></thead>
                 <tbody>
-                  {#each upcoming($forecast.days) as d (d.date)}
+                  {#each days as d (d.date)}
                     <tr>
                       <th scope="row">{dayName(d.date)}</th>
-                      <td>{d.tmin}–{d.tmax}°</td>
-                      <td>{d.rainMm}</td>
-                      <td>{d.rainPct != null ? `${d.rainPct}%` : '–'}</td>
-                      <td>{d.windKmh}</td>
-                      <td>{d.gustKmh}</td>
+                      <td>{Math.round(d.minC)}–{Math.round(d.maxC)}°</td>
+                      <td>{Math.round(d.rainMm * 10) / 10}</td>
+                      <td>{Math.round(d.maxWindKmh)}</td>
                     </tr>
                   {/each}
                 </tbody>
               </table>
-              <p class="info">Rain in mm, wind in km/h. Updated {ageText($forecast.fetchedAt, Date.now())}</p>
+              <p class="info">Rain in mm, wind in km/h. Updated {ageText(shown.fetchedAt, Date.now())}</p>
+              <p class="info credit"><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Weather data: MET Norway</a>. Values are converted and summarised.</p>
               {#if failed}<p class="info">No signal: showing the saved one.</p>{/if}
+              <button type="button" class="upd" onclick={() => void refresh()} disabled={updating}>{updating ? 'Updating…' : 'Update forecast'}</button>
             {:else}
-              <p class="info">{failed ? 'No signal: no forecast saved yet.' : 'No forecast saved yet.'}</p>
+              <div class="none">
+                <EmptyState text={failed ? 'No signal: no forecast saved yet.' : 'No forecast saved yet.'}
+                  action={{ label: updating ? 'Updating…' : 'Update forecast', run: () => { if (!updating) void refresh(); } }} />
+              </div>
             {/if}
-            <button type="button" class="upd" onclick={() => void refresh()} disabled={updating}>{updating ? 'Updating…' : 'Update forecast'}</button>
           </section>
           {#if battery || sunsetText}
             <p class="now">
@@ -291,6 +300,12 @@
   .fc tbody tr { border-top: 1px solid color-mix(in srgb, var(--ks-ink) 12%, transparent); }
   .fc tbody th { font-weight: 650; }
   .fc .info { padding: 0.35rem 0 0; }
+  .pop .credit a { display: inline; min-height: 0; padding: 0; border-radius: 0; font-size: inherit; color: inherit; text-decoration: underline; }
+  .none { padding-top: 0.2rem; }
+  /* The menu's paper is light in either scheme, so not the page's muted tone. */
+  .none :global(.empty p) { font-size: var(--ks-text-sm); color: var(--ks-muted); }
+  /* The empty state's button, against the menu's own row styling above. */
+  .pop .none :global(.ks-btn) { min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--ks-accent-fill); color: #fff; font-size: var(--ks-text-sm); cursor: pointer; }
   .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--ks-text-sm); border-bottom: 1px solid var(--ks-line); }
   .pop .upd { min-height: 44px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: var(--ks-text-sm); font-weight: 600; }
   .pop .upd:hover:not(:disabled), .pop .upd:active:not(:disabled) { background: var(--ks-chip-strong); }
