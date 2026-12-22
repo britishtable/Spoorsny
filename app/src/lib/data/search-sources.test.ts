@@ -85,7 +85,7 @@ describe('loadPlaces', () => {
       const hit = group.results[0];
       expect(hit).toMatchObject({ kind: 'place', name: garden.name, detail: 'botanical garden', lon: 18.432, lat: -33.988, regionId: 'cape-town', park: garden });
       const entry = hit.kind === 'place' ? hit.park! : undefined;
-      expect(placeCard(entry!, [entry!])).toMatchObject({ title: garden.name, sub: 'Botanical garden', text: 'A garden.' });
+      expect(placeCard(entry!, [entry!])).toMatchObject({ title: garden.name, sub: 'Botanical garden', summary: 'A garden.' });
     });
     it('finds nothing new in an empty list', async () => expect(search('kirsten', await sources([]), 'cape-town')).toEqual([]));
     it('leaves out an entry with nowhere to go to', async () =>

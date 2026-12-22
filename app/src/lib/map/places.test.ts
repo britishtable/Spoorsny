@@ -40,20 +40,82 @@ describe('placeCard', () => {
       (id) => (id === 'table-mountain--skeleton-gorge' ? 'Skeleton Gorge' : undefined));
     expect(c.title).toBe('Kirstenbosch National Botanical Garden');
     expect(c.sub).toBe('Botanical garden · SANBI');
-    expect(c.text).toBe('A garden.');
+    expect(c.summary).toBe('A garden.');
     expect(c.sections?.map((s) => s.heading)).toEqual(['Getting in', 'Rules', 'Safety']);
     expect(c.checked).toBe('2026-12-21');
     expect(c.routes).toEqual([{ id: 'table-mountain--skeleton-gorge', title: 'Skeleton Gorge' }]);
     expect(c.sources).toEqual([{ title: 'SANBI', host: 'sanbi.org', url: 'https://www.sanbi.org/gardens/kirstenbosch/' }]);
   });
-  it('lists its gates by name after Getting in: what each is for is on its own card on the map', () => {
+  it('lists its gates by name inside Getting in: what each is for is on its own card on the map', () => {
     const gates = [
       { name: "Gate 1 (Visitors' Centre)", note: 'Main.', osm: 'n1', lon: 18.43, lat: -33.98 },
       { name: 'Gate 3 (Rycroft Gate)', note: 'Dogs.', osm: 'n2', lon: 18.43, lat: -33.99 }
     ];
-    const c = placeCard({ name: 'Kirstenbosch', kind: 'garden', osmId: 'r2034100' }, [entry({ osmId: 'r2034100', gettingIn: 'Fee.', rules: 'No dogs.', gates })]);
-    expect(c.sections?.map((s) => s.heading)).toEqual(['Getting in', 'Gates', 'Rules']);
-    expect(c.sections?.[1].body).toEqual({ type: 'list', items: ["Gate 1 (Visitors' Centre)", 'Gate 3 (Rycroft Gate)'] });
+    const c = placeCard({ name: 'Kirstenbosch', kind: 'garden', osmId: 'r2034100' }, [entry({ osmId: 'r2034100', gettingIn: 'By car.', rules: 'No dogs.', gates })]);
+    expect(c.sections?.map((s) => s.heading)).toEqual(['Getting in', 'Rules']);
+    expect(c.sections?.[0].body).toEqual({ type: 'list', items: ["Gate 1 (Visitors' Centre)", 'Gate 3 (Rycroft Gate)'] });
+    expect(c.sections?.[0].more).toEqual([{ type: 'text', paragraphs: ['By car.'] }]);
+  });
+  it('puts the ticket prices in a table inside Getting in, with their note, before the rest', () => {
+    const fee = { chip: 'R110 adults', prices: [{ who: 'Adults', price: 'R110' }, { who: 'Children', price: 'R40' }], note: 'Buy online.' };
+    const c = placeCard({ name: 'K', kind: 'garden', osmId: 'r1' }, [entry({ osmId: 'r1', fee, gettingIn: ['By car', 'By bus'] })]);
+    expect(c.chips).toEqual([{ label: 'Fee', value: 'R110 adults' }]);
+    expect(c.sections).toEqual([{
+      heading: 'Getting in',
+      body: { type: 'table', rows: [['Adults', 'R110'], ['Children', 'R40']] },
+      more: [{ type: 'text', paragraphs: ['Buy online.'] }, { type: 'list', items: ['By car', 'By bus'] }]
+    }]);
+  });
+  it("says the hours of the day it is read", () => {
+    const e = entry({ osmId: 'r1', hours: [{ months: [9, 3], open: '08:00', close: '19:00' }, { months: [4, 8], open: '08:00', close: '18:00' }] });
+    const c = placeCard({ name: 'K', kind: 'garden', osmId: 'r1' }, [e], undefined, new Date(2027, 3, 1));
+    expect(c.chips).toEqual([{ label: 'Hours', value: '08:00–18:00 today' }]);
+  });
+  it('gives a prose-only entry a summary and folded sections, and no chips', () => {
+    const e = entry({ osmId: 'r1', about: 'A reserve. Walkers come. CapeNature runs it.', gettingIn: 'By road.', safety: 'Walk in groups.' });
+    const c = placeCard({ name: 'K', kind: 'reserve', osmId: 'r1' }, [e]);
+    expect(c.summary).toBe('A reserve. Walkers come.');
+    expect(c.text).toBeUndefined();
+    expect(c.chips).toBeUndefined();
+    expect(c.sections).toEqual([
+      { heading: 'More', body: { type: 'text', paragraphs: ['CapeNature runs it.'] } },
+      { heading: 'Getting in', body: { type: 'text', paragraphs: ['By road.'] } },
+      { heading: 'Safety', body: { type: 'text', paragraphs: ['Walk in groups.'] } }
+    ]);
+  });
+
+  describe('alerts', () => {
+    const now = new Date(2026, 11, 22);
+    const safety = (p: Partial<PlaceEntry>) =>
+      placeCard({ name: 'K', kind: 'garden', osmId: 'r1' }, [entry({ osmId: 'r1', ...p })], undefined, now).sections?.find((s) => s.heading === 'Safety');
+
+    it('keeps Safety folded for an old alert, which says its date and that it may have changed', () => {
+      const s = safety({ alerts: [{ text: 'Path closed.', date: '2026-01-10' }] });
+      expect(s?.open).toBeUndefined();
+      expect(s?.firstLine).toBeUndefined();
+      expect(s?.body).toEqual({ type: 'list', items: ['Path closed. (from 10 Jan 2026; may have changed)'] });
+    });
+    it('opens Safety on a current alert, said once, in its first line', () => {
+      const s = safety({ alerts: [{ text: 'Path closed.', date: '2026-12-10' }], safety: 'Walk in groups.' });
+      expect(s).toEqual({ heading: 'Safety', open: true, firstLine: 'Path closed. (from 10 Dec 2026)', body: { type: 'text', paragraphs: ['Walk in groups.'] } });
+    });
+    it('puts the newest alert first and the others under it, before the prose', () => {
+      const s = safety({
+        alerts: [{ text: 'Old.', date: '2025-03-12' }, { text: 'New.', date: '2026-12-10' }, { text: 'Recent.', date: '2026-11-01' }],
+        safety: ['Walk in groups.']
+      });
+      expect(s?.firstLine).toBe('New. (from 10 Dec 2026)');
+      expect(s?.body).toEqual({ type: 'list', items: ['Recent. (from 1 Nov 2026)', 'Old. (from 12 Mar 2025; may have changed)'] });
+      expect(s?.more).toEqual([{ type: 'list', items: ['Walk in groups.'] }]);
+    });
+    it('has nothing under a current alert that is all there is', () => {
+      expect(safety({ alerts: [{ text: 'Closed.', date: '2026-12-10' }] }))
+        .toEqual({ heading: 'Safety', open: true, firstLine: 'Closed. (from 10 Dec 2026)', body: { type: 'text', paragraphs: [] } });
+    });
+    it('calls an alert current to 180 days, and no longer on the 181st', () => {
+      expect(safety({ alerts: [{ text: 'A.', date: '2026-06-25' }] })?.open).toBe(true);
+      expect(safety({ alerts: [{ text: 'A.', date: '2026-06-24' }] })?.open).toBeUndefined();
+    });
   });
   it('joins one of our own outlines by its id, and lists its trails', () => {
     const e = entry({ id: 'newlands-forest', name: 'Newlands Forest', kind: 'forest', facilities: 'Toilets.', trails: ['Contour Path', 'Woodcutters'] });
@@ -68,7 +130,7 @@ describe('placeCard', () => {
     const c = placeCard({ name: 'Wynberg Park', kind: 'park', osmId: 'w9' }, [entry({ osmId: 'r2034100' })]);
     expect(c.title).toBe('Wynberg Park');
     expect(c.sub).toBe('Park');
-    expect(c.text).toBeUndefined();
+    expect(c.summary).toBeUndefined();
     expect(c.sections).toBeUndefined();
     expect(c.checked).toBeUndefined();
   });
@@ -77,11 +139,11 @@ describe('placeCard', () => {
     const c = placeCard({ name: 'Tokai Forest', kind: 'forest', osmId: 'w1564542316' }, [entry({ osmId: 'w1' }), e]);
     expect(c.title).toBe('Lower Tokai (Tokai Forest)');
     expect(c.sub).toBe('Park');
-    expect(c.text).toBe('A garden.');
+    expect(c.summary).toBe('A garden.');
   });
   it('does not join an OSM hit to an own entry that happens to share the id text', () => {
     const c = placeCard({ name: 'X', kind: 'forest', osmId: 'upper-tokai' }, [entry({ id: 'upper-tokai' })]);
-    expect(c.text).toBeUndefined();
+    expect(c.summary).toBeUndefined();
   });
 });
 

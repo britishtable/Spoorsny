@@ -1,5 +1,6 @@
 /** Pure helpers that put a card's words into its shape: a short summary, the rest under headings. */
-import type { Card, CardSection } from './info-card';
+import type { Card, CardSection, Chip } from './info-card';
+import type { PlaceEntry } from './places';
 
 /** About three lines of the panel. */
 const SUMMARY_CHARS = 240;
@@ -38,6 +39,27 @@ export function textSection(heading: string, text: string | string[] | undefined
   if (Array.isArray(text)) return text.length ? { heading, body: { type: 'list', items: text } } : null;
   const paragraphs = paragraphsOf(text ?? '');
   return paragraphs.length ? { heading, body: { type: 'text', paragraphs } } : null;
+}
+
+/** The hours for the month `now` is in: '08:00–19:00 today'. A range such as [9, 3] wraps the year. */
+export function hoursToday(hours: PlaceEntry['hours'], now: Date): string | null {
+  const month = now.getMonth() + 1;
+  const h = hours?.find(({ months: [from, to] }) => (from <= to ? month >= from && month <= to : month >= from || month <= to));
+  return h ? `${h.open}–${h.close} today` : null;
+}
+
+/** A place's key facts, those it has: Fee, Gates, Hours, Dogs, Bikes, Permit. */
+export function placeChips(e: PlaceEntry, now: Date): Chip[] {
+  const gates = e.gates?.length ?? 0;
+  const facts: [string, string | null | undefined, Chip['tone']?][] = [
+    ['Fee', e.fee?.chip],
+    ['Gates', gates ? `${gates} ${gates === 1 ? 'gate' : 'gates'}` : null],
+    ['Hours', hoursToday(e.hours, now)],
+    ['Dogs', e.dogs],
+    ['Bikes', e.bikes],
+    ['Permit', e.permit, 'warn']
+  ];
+  return facts.flatMap(([label, value, tone]) => (value ? [{ label, value, ...(tone && { tone }) }] : []));
 }
 
 /**

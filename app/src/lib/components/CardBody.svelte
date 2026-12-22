@@ -31,22 +31,24 @@
           <h3 class="ks-group-title">{sec.heading}</h3>
           {#if sec.firstLine}<span class="first">{sec.firstLine}</span>{/if}
         </summary>
-        {#if sec.body.type === 'text'}
-          {#each sec.body.paragraphs as p, i (i)}<p class="text">{p}</p>{/each}
-        {:else if sec.body.type === 'list'}
-          <ul class="text">
-            {#each sec.body.items as item, i (i)}<li>{item}</li>{/each}
-          </ul>
-        {:else}
-          <table class="text">
-            {#if sec.body.head}
-              <thead><tr><th>{sec.body.head[0]}</th><th>{sec.body.head[1]}</th></tr></thead>
-            {/if}
-            <tbody>
-              {#each sec.body.rows as row, i (i)}<tr><td>{row[0]}</td><td>{row[1]}</td></tr>{/each}
-            </tbody>
-          </table>
-        {/if}
+        {#each [sec.body, ...(sec.more ?? [])] as body, b (b)}
+          {#if body.type === 'text'}
+            {#each body.paragraphs as p, i (i)}<p class="text">{p}</p>{/each}
+          {:else if body.type === 'list'}
+            <ul class="text">
+              {#each body.items as item, i (i)}<li>{item}</li>{/each}
+            </ul>
+          {:else}
+            <table class="text">
+              {#if body.head}
+                <thead><tr><th>{body.head[0]}</th><th>{body.head[1]}</th></tr></thead>
+              {/if}
+              <tbody>
+                {#each body.rows as row, i (i)}<tr><td>{row[0]}</td><td>{row[1]}</td></tr>{/each}
+              </tbody>
+            </table>
+          {/if}
+        {/each}
       </details>
     {/each}
   {/key}
@@ -87,10 +89,12 @@
     border: solid var(--ks-page-muted); border-width: 0 2px 2px 0; transform: rotate(45deg);
   }
   details[open] > summary::after { transform: rotate(225deg); }
+  /* A warning that is all its section holds has nothing to unfold. */
+  summary:only-child::after { display: none; }
   summary .ks-group-title { margin: 0; padding: 0; font-size: var(--ks-text-sm); }
   .first { order: 2; flex-basis: 100%; padding-bottom: 0.35rem; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-caveat); }
   details .text { margin-top: 0; }
-  details p.text + p.text { margin-top: 0.35rem; }
+  details .text + .text { margin-top: 0.35rem; }
   details ul { margin-bottom: 0; padding-left: 1.1rem; }
   details table { width: 100%; border-collapse: collapse; }
   th, td { padding: 0 0.6rem 0 0; text-align: left; vertical-align: top; }

@@ -32,6 +32,17 @@ describe('CardBody', () => {
     expect(chips.map((c) => c.getAttribute('data-tone'))).toEqual([null, 'warn', null]);
   });
 
+  it('draws the further blocks of a section in order, inside its fold', () => {
+    const { container } = render(CardBody, {
+      card: {
+        title: 'P',
+        sections: [{ heading: 'Getting in', body: { type: 'list', items: ['Gate 1'] }, more: [{ type: 'table', rows: [['Adults', 'R110']] }, { type: 'text', paragraphs: ['By car.'] }] }]
+      } as Card
+    });
+    const blocks = [...container.querySelectorAll('details > :not(summary)')];
+    expect(blocks.map((b) => b.tagName)).toEqual(['UL', 'TABLE', 'P']);
+  });
+
   it('folds each section under its heading, closed unless it says open', () => {
     const { container } = render(CardBody, { card });
     const all = [...container.querySelectorAll('details')];

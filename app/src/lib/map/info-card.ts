@@ -8,8 +8,11 @@ export type SectionBody =
   | { type: 'list'; items: string[] }
   | { type: 'table'; head?: [string, string]; rows: [string, string][] };
 
-/** Folded under its heading unless `open`; `firstLine` is what an open warning shows first. */
-export interface CardSection { heading: string; body: SectionBody; open?: boolean; firstLine?: string }
+/**
+ * Folded under its heading unless `open`; `firstLine` is what an open warning shows first. `more`
+ * follows `body` under the same heading: gates, then prices, then words.
+ */
+export interface CardSection { heading: string; body: SectionBody; more?: SectionBody[]; open?: boolean; firstLine?: string }
 
 /**
  * What a tap on the map opened, shown in the panel beside the map (the phone's bottom sheet) in
