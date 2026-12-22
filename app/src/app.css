@@ -88,6 +88,8 @@
 }
 body {
   font-family: system-ui, sans-serif;
+  /* Text that sets no size of its own grows with the scale too. */
+  font-size: var(--ks-text-md);
   margin: 0;
   background: var(--ks-page);
   color: var(--ks-page-ink);
@@ -112,6 +114,9 @@ body {
     var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
     var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
 }
+
+/* Controls take their surroundings' type, not the browser's fixed 13px, so they scale too. */
+button, input, select, textarea { font: inherit; }
 
 /* One focus ring everywhere, for the keyboard only. A component may restate its offset where
    the ring would be clipped, never its colour. */
