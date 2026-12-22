@@ -4,7 +4,7 @@
  */
 import { get, writable, type Readable } from 'svelte/store';
 import type { JournalPlan } from '../data/types';
-import { activeHike, finishHike, HIKE_TITLE_MAX, hikes, startHike } from '../journal/store';
+import { activeHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, startHike } from '../journal/store';
 import { batterySaver, liveIntervalMs } from '../map/power';
 import { NATIVE } from '../native/flag';
 import { startLive, stopLive } from '../position/live';
@@ -197,11 +197,13 @@ export function restoreHike(hikeId: string): boolean {
 }
 
 async function finish(s: Saved): Promise<{ hikeId: string; passed: Pass[] }> {
+  // Just after a reload the journal may not have been read from the phone yet.
+  if (!get(hikes).has(s.hikeId)) await hydrate();
   const hike = get(hikes).get(s.hikeId);
   // The journal first, so that a failed save leaves the hike running, to be tried again. A hike
-  // finished from the banner, or deleted, keeps what it has. One that is missing has not been read
-  // from the phone yet: finishHike throws, and the hike waits for another try.
-  if (!hike || (!hike.deleted && hike.finishedAt === null)) await finishHike(s.hikeId);
+  // finished from the banner, deleted or gone altogether has nothing to finish: the session still
+  // ends, so that it never holds the hiker in hiking mode.
+  if (hike && !hike.deleted && hike.finishedAt === null) await finishHike(s.hikeId);
   const last = get(store) ?? s;
   store.set(null);
   try {

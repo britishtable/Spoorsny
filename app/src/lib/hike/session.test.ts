@@ -10,6 +10,7 @@ const f = vi.hoisted(() => ({
   token: Symbol('live'),
   journal: new Map<string, { id: string; finishedAt: string | null; deleted: boolean }>(),
   startHike: vi.fn(),
+  hydrate: vi.fn(),
   finishHike: vi.fn(),
   startLive: vi.fn(),
   stopLive: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock('../journal/store', () => ({
     }
   },
   HIKE_TITLE_MAX: 120,
+  hydrate: f.hydrate,
   startHike: f.startHike,
   finishHike: f.finishHike
 }));
@@ -86,7 +88,7 @@ beforeEach(() => {
   f.recording = false;
   f.saver = false;
   f.journal = new Map();
-  for (const fn of [f.startHike, f.finishHike, f.startLive, f.stopLive, f.startTrack, f.stopTrack]) fn.mockReset();
+  for (const fn of [f.startHike, f.hydrate, f.finishHike, f.startLive, f.stopLive, f.startTrack, f.stopTrack]) fn.mockReset();
   let n = 0;
   f.startHike.mockImplementation(async () => {
     const h = { id: `hike-${++n}`, finishedAt: null, deleted: false };
@@ -361,20 +363,33 @@ describe('endHike', () => {
     expect(f.stopTrack).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the session when the journal has not loaded the hike yet', async () => {
+  it('reads the journal and finishes a hike it had not loaded yet', async () => {
     const first = await load();
     await first.beginHike(plan, opts);
-    const loaded = f.journal;
+    const onPhone = f.journal;
     f.journal = new Map();
-    f.finishHike.mockRejectedValueOnce(new Error('No hike hike-1.'));
+    f.hydrate.mockImplementation(async () => { f.journal = onPhone; });
     const s = await load();
     s.restoreHike('hike-1');
-    await expect(s.endHike()).rejects.toThrow('No hike');
-    expect(get(s.hikeSession)).not.toBeNull();
-    expect(localStorage.getItem(s.HIKE_SESSION_KEY)).not.toBeNull();
-    f.journal = loaded;
     await s.endHike();
-    expect(f.finishHike).toHaveBeenLastCalledWith('hike-1');
+    expect(f.hydrate).toHaveBeenCalledTimes(1);
+    expect(f.finishHike).toHaveBeenCalledWith('hike-1');
+    expect(get(s.hikeSession)).toBeNull();
+  });
+
+  it('ends a hike the journal no longer has, without finishing it', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    walk(s, 300, 10);
+    walk(s, 410, 25);
+    f.journal = new Map();
+    const result = await s.endHike();
+    expect(f.hydrate).toHaveBeenCalledTimes(1);
+    expect(f.finishHike).not.toHaveBeenCalled();
+    expect(result.passed.map((p) => p.id)).toEqual(['w']);
+    expect(f.stopTrack).toHaveBeenCalledTimes(1);
+    expect(f.stopLive).toHaveBeenCalledWith(f.token);
+    expect(localStorage.getItem(s.HIKE_SESSION_KEY)).toBeNull();
     expect(get(s.hikeSession)).toBeNull();
   });
 
