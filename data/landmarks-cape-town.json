@@ -2117,6 +2117,266 @@
      "url": "https://www.sahistory.org.za/place/table-mountain-water-supply"
     }
    ]
+  },
+  {
+   "name": "Platteklip Gorge parking",
+   "kind": "trailhead",
+   "lon": 18.41642,
+   "lat": -33.95481,
+   "text": "The parking on Tafelberg Road below Platteklip Gorge, the most popular way up Table Mountain. Mountain Meanders: the trail begins just left of the SANParks guard hut; the stream in the small forest about 100 m higher is the only water on the route.",
+   "sources": [
+    {
+     "title": "Platteklip Gorge - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/front-face-north/platteklip-gorge"
+    },
+    {
+     "title": "OpenStreetMap way 776423986",
+     "url": "https://www.openstreetmap.org/way/776423986"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/776423986",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Lion's Head parking",
+   "kind": "trailhead",
+   "lon": 18.3951,
+   "lat": -33.9364,
+   "text": "The parking on Signal Hill Road at the wooden cabin used by SANParks and the informal parking attendants, where the gravel road with a boom across it starts. Mountain Meanders: the line of big bluegums gives some shade but is often full. The 360 route and the B route both start up the gravel road.",
+   "sources": [
+    {
+     "title": "Lions Head 360 route - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/lions-head/lions-head-360-route"
+    },
+    {
+     "title": "Lion's Head B (Twirly-Whirly route) - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/lions-head/lions-head-b"
+    },
+    {
+     "title": "OpenStreetMap way 340060146",
+     "url": "https://www.openstreetmap.org/way/340060146"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/340060146",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Kloof Nek parking",
+   "kind": "trailhead",
+   "lon": 18.39604,
+   "lat": -33.94275,
+   "text": "The parking at Kloof Nek. Mountain Meanders gives it as the other start for Lion's Head: a short way along Signal Hill Road a path goes up steps on the left and contours above the road to the gravel road. It is also the start of the Pipe Track, about 45 minutes along which is the signpost for Kasteelspoort.",
+   "sources": [
+    {
+     "title": "Lions Head 360 route - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/lions-head/lions-head-360-route"
+    },
+    {
+     "title": "Kasteelspoort path (KP) - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/atlantic-west/kasteelspoort"
+    },
+    {
+     "title": "OpenStreetMap way 5899229",
+     "url": "https://www.openstreetmap.org/way/5899229"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/5899229",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Lower Cable Station parking",
+   "kind": "trailhead",
+   "lon": 18.40218,
+   "lat": -33.9477,
+   "text": "Parking by the Lower Cable Station on Tafelberg Road. Mountain Meanders: India Venster starts at the path behind the station, on its right-hand side, up to the contour path, where the route begins behind the signpost for Platteklip Gorge. Kloof Corner Ridge starts from the sharp left-hand bend in Tafelberg Road before the station.",
+   "sources": [
+    {
+     "title": "India Venster 'B' - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/front-face-north/india-venster-path-b"
+    },
+    {
+     "title": "Kloof Corner Ridge - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/front-face-north/kloof-corner"
+    },
+    {
+     "title": "OpenStreetMap way 349638356",
+     "url": "https://www.openstreetmap.org/way/349638356"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/349638356",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Saddle path parking",
+   "kind": "trailhead",
+   "lon": 18.42402,
+   "lat": -33.95517,
+   "text": "The parking on Tafelberg Road, beyond Platteklip Gorge, opposite the SANParks signpost for the Zig-Zag path to the Saddle. Mountain Meanders starts Devil's Peak via the Saddle here, and Oppelskop Ridge too, by the first contour path off the Zig-Zag.",
+   "sources": [
+    {
+     "title": "Devils Peak via the Saddle - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/devils-peak/devils-peak-via-the-saddle"
+    },
+    {
+     "title": "Devil's Peak Oppelskop Ridge - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/devils-peak/devil-s-peak-oppelskop-ridge-b"
+    },
+    {
+     "title": "OpenStreetMap way 776423987",
+     "url": "https://www.openstreetmap.org/way/776423987"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/776423987",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Rhodes Memorial parking",
+   "kind": "trailhead",
+   "lon": 18.45873,
+   "lat": -33.95263,
+   "text": "The parking at Rhodes Memorial. Mountain Meanders starts Mowbray Ridge here, walking up to the King's Blockhouse, and recommends hiking in a group: there were muggings in the area a few years ago.",
+   "sources": [
+    {
+     "title": "Mowbray Ridge - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/devils-peak/mobray-ridge"
+    },
+    {
+     "title": "OpenStreetMap way 4258179",
+     "url": "https://www.openstreetmap.org/way/4258179"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/4258179",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Ruyteplaats gates parking",
+   "kind": "trailhead",
+   "lon": 18.35102,
+   "lat": -34.01258,
+   "text": "Parking outside the Ruyteplaats Estate gates, off the Suikerbossie Restaurant turnoff between Llandudno and Hout Bay. Mountain Meanders: park here, not at the restaurant; the path to Hout Bay Corner and Llandudno Ravine starts to the left of the gates, and Little Lion's Head starts here too.",
+   "sources": [
+    {
+     "title": "Llandudno Ravine - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/atlantic-west/llandudno-ravine"
+    },
+    {
+     "title": "Little Lion's Head - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/hout-bay/little-lion-s-head"
+    },
+    {
+     "title": "OpenStreetMap way 1342955080",
+     "url": "https://www.openstreetmap.org/way/1342955080"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/1342955080",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Cecilia Forest parking",
+   "kind": "trailhead",
+   "lon": 18.42664,
+   "lat": -33.99856,
+   "text": "The Cecilia Forest parking. Mountain Meanders gives it as the free start for Skeleton Gorge: walk along the high or low contour path into Kirstenbosch, a start that also suits a link with Cecilia Ridge, Spilhaus Buttress or Constantia Corner.",
+   "sources": [
+    {
+     "title": "Skeleton Gorge - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/newlands-east/skeleton-gorge"
+    },
+    {
+     "title": "OpenStreetMap way 437134480",
+     "url": "https://www.openstreetmap.org/way/437134480"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/437134480",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Constantia Nek parking",
+   "kind": "trailhead",
+   "lon": 18.40548,
+   "lat": -34.01143,
+   "text": "The main parking at Constantia Nek, from which Mountain Meanders walks up to the SANParks gate for the jeep track and Bridle Path to the dams. The ring road into Orange Kloof also starts here: Mountain Meanders notes that it needs a SANParks permit.",
+   "sources": [
+    {
+     "title": "Constantia Nek & Bridle Path - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/newlands-east/constantia-nek-bridle-path"
+    },
+    {
+     "title": "Hell's Gates - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/orange-kloof/hells-gates"
+    },
+    {
+     "title": "OpenStreetMap way 751533092",
+     "url": "https://www.openstreetmap.org/way/751533092"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/751533092",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Sandy Bay Nek parking",
+   "kind": "trailhead",
+   "lon": 18.34208,
+   "lat": -34.02755,
+   "text": "The parking at the saddle above Hout Bay that gives access to Sandy Bay. Mountain Meanders: Suther Peak starts here, walking up the road to its end and bearing left at the Sandy Bay sign to the Rocket road; it is also where to leave a car when coming down the south side of Little Lion's Head.",
+   "sources": [
+    {
+     "title": "Suther Peak - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/hout-bay/suther-peak-from-hout-bay"
+    },
+    {
+     "title": "Little Lion's Head - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/hout-bay/little-lion-s-head"
+    },
+    {
+     "title": "OpenStreetMap node 301549213",
+     "url": "https://www.openstreetmap.org/node/301549213"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/node/301549213",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Silvermine Dam parking",
+   "kind": "trailhead",
+   "lon": 18.4014,
+   "lat": -34.07542,
+   "text": "The top car park near the dam in Silvermine's west section, through the pay gate. Mountain Meanders starts the Steenberg Ridge and Panorama Path circuit here, and Noordhoek Minor along the contour path north.",
+   "sources": [
+    {
+     "title": "Steenberg Ridge and Panorama Path - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/circuit-of-the-ridges"
+    },
+    {
+     "title": "Noordhoek Minor - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/chapmans-peak-drive-noordhoek/noordhoek-minor"
+    },
+    {
+     "title": "OpenStreetMap way 25840700",
+     "url": "https://www.openstreetmap.org/way/25840700"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/25840700",
+   "checked": "2026-12-22"
+  },
+  {
+   "name": "Silvermine South parking",
+   "kind": "trailhead",
+   "lon": 18.42291,
+   "lat": -34.09148,
+   "text": "Parking for Silvermine's south section, off Ou Kaapse Weg. Mountain Meanders gives it as one approach to Kalk Bay Kam, along the path towards Kleintuinkop and Bertie's Balcony.",
+   "sources": [
+    {
+     "title": "Kalk Bay Kam - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/kalk-bay-kam"
+    },
+    {
+     "title": "OpenStreetMap way 862507241",
+     "url": "https://www.openstreetmap.org/way/862507241"
+    }
+   ],
+   "position": "https://www.openstreetmap.org/way/862507241",
+   "checked": "2026-12-22"
   }
  ]
 }
