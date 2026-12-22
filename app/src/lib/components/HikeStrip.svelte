@@ -52,8 +52,10 @@
 
   // The turn-back time runs on the clock, with or without a new fix.
   let minute = $state(0);
-  const clock = setInterval(() => minute++, 60_000);
-  onDestroy(() => clearInterval(clock));
+  onMount(() => {
+    const clock = setInterval(() => minute++, 60_000);
+    return () => clearInterval(clock);
+  });
 
   let turnaround = $derived.by(() => {
     void minute;
