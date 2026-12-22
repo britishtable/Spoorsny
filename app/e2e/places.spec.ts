@@ -42,11 +42,46 @@ const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-
 
 /**
  * A page point for a tap: `kind` 'path' finds a stretch of a path named like `name` inside the
- * place named `inside`, with nothing else tappable near it; 'label' finds a place's name; 'ground'
+ * place named `inside`, with nothing else tappable near it; 'label' finds a point on a place's name,
+ * its anchor first (inside the text's own box), where nothing that answers before a name (a line, a
+ * pin, a landmark) is under or beside the finger; paths may be, as the name answers first; 'ground'
  * finds open ground inside `inside` with nothing tappable within 20 px; 'path-by-place' finds a plain
  * path (no route drawn on it) inside a place and within the tap's 8 px of that place's outline, with
  * no place's name under the point itself (a name there answers first), so the outline could answer too.
  */
+type Spot = { x: number; y: number; name: string; osmId: string };
+
+/** Until the map has nothing left to load, move or place. */
+async function idle(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const map = (document.querySelector('[data-testid="map"]') as MapEl).__maplibreMap!;
+        if (map.loaded() && !map.isMoving()) done();
+        else map.once('idle', () => done());
+      })
+  );
+}
+
+/**
+ * spot(), once the map is idle, asked again until it finds one: labels are still being placed (and
+ * re-placed when the route lines' filters change) after the map first says it has loaded.
+ */
+async function spotWhenIdle(page: Page, what: string, ...args: Parameters<typeof spot> extends [Page, ...infer R] ? R : never): Promise<Spot> {
+  let found: Spot | null = null;
+  await expect
+    .poll(
+      async () => {
+        await idle(page);
+        found = await spot(page, ...args);
+        return found;
+      },
+      { message: what, timeout: 15_000 }
+    )
+    .not.toBeNull();
+  return found!;
+}
+
 async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label' | 'ground', name: string, inside = '') {
   return page.evaluate(
     ({ kind, name, inside, tappable }) => {
@@ -64,17 +99,18 @@ async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label' | 'grou
           .some((f) => within.test(String(f.properties?.name)));
       const ok = (x: number, y: number) => x > 40 && y > 120 && x < r.width - 40 && y < r.height - 60;
       if (kind === 'label') {
-        // Somewhere on the name's letters that no path, line or landmark crosses.
+        // The name's anchor, else a point on its letters near it: a name answers before a path, so
+        // only what answers before a name (a line, a pin, a landmark within 10 px) must be clear.
         for (const f of map.queryRenderedFeatures(undefined, { layers: ['parks-label'] })) {
           if (!re.test(String(f.properties?.name))) continue;
           const p = map.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
-          for (let dy = -6; dy <= 6; dy += 3) {
-            for (let dx = -60; dx <= 60; dx += 4) {
-              const [x, y] = [p.x + dx, p.y + dy];
-              const onName = map.queryRenderedFeatures([x, y], { layers: ['parks-label'] }).some((g) => re.test(String(g.properties?.name)));
-              if (ok(x, y) && onName && !tappableNear(x, y, 9, /^(parks|own-places)-/)) {
-                return { x: r.left + x, y: r.top + y, name: String(f.properties?.name), osmId: String(f.properties?.osm_id) };
-              }
+          const offsets: [number, number][] = [[0, 0]];
+          for (let dy = -6; dy <= 6; dy += 3) for (let dx = -40; dx <= 40; dx += 4) offsets.push([dx, dy]);
+          for (const [dx, dy] of offsets) {
+            const [x, y] = [p.x + dx, p.y + dy];
+            const onName = map.queryRenderedFeatures([x, y], { layers: ['parks-label'] }).some((g) => re.test(String(g.properties?.name)));
+            if (ok(x, y) && onName && !tappableNear(x, y, 10, /^(parks|own-places|paths|waterways|cliffs)/)) {
+              return { x: r.left + x, y: r.top + y, name: String(f.properties?.name), osmId: String(f.properties?.osm_id) };
             }
           }
         }
@@ -135,9 +171,8 @@ async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label' | 'grou
 
 test('a path inside a garden answers for itself, not the garden', async ({ page }) => {
   await openAt(page, KIRSTENBOSCH, 16);
-  const at = await spot(page, 'path', 'Yellowwood', 'Kirstenbosch');
-  expect(at, 'a stretch of the Yellowwood Trail inside Kirstenbosch, clear of anything else').not.toBeNull();
-  await page.mouse.click(at!.x, at!.y);
+  const at = await spotWhenIdle(page, 'a stretch of the Yellowwood Trail inside Kirstenbosch, clear of anything else', 'path', 'Yellowwood', 'Kirstenbosch');
+  await page.mouse.click(at.x, at.y);
   // Every stretch of it is also a guide route's line (Skeleton Gorge's way up), which answers: the
   // route opens, as a tap on any route does. What matters here is that the garden does not.
   await expect(page.getByLabel('Route preview')).toBeVisible();
@@ -151,6 +186,7 @@ test('a plain path beside a place\'s outline answers before the place', async ({
   let at: Awaited<ReturnType<typeof spot>> = null;
   for (const [centre, z] of [[KIRSTENBOSCH, 15], [[18.445, -33.968], 15], [[18.43, -34.045], 15], [KIRSTENBOSCH, 14]] as const) {
     await openAt(page, centre, z);
+    await idle(page);
     at = await spot(page, 'path-by-place', '', '.');
     if (at) break;
   }
@@ -158,9 +194,12 @@ test('a plain path beside a place\'s outline answers before the place', async ({
   await page.mouse.click(at!.x, at!.y);
   const card = page.getByRole('dialog');
   await expect(card).toBeVisible();
-  // The path's card (featureInfo): never the place's, whose sub says what kind of place it is.
+  // The path's card (featureInfo): it says what kind of path it is, in its title when the path has
+  // no name, else in its first line. A place's card has a kind line (sub) instead, and a path's has none.
   await expect(card).not.toHaveAttribute('aria-label', at!.name);
-  await expect(card).not.toContainText(/Botanical garden|Forest|Nature reserve|National park|^Park$/);
+  await expect(card.locator('.sub')).toHaveCount(0);
+  const kindLine = await card.evaluate((el) => [el.querySelector('h2')?.textContent ?? '', el.querySelector('p.line')?.textContent ?? ''].map((t) => t.trim()));
+  expect(kindLine.some((t) => /^(Footpath|Path|Steps|Bridleway|Track|Bike trail|Shared path)( \(.+\))?$/.test(t)), kindLine.join(' | ')).toBe(true);
 });
 
 test("a place's name opens its card, with the write-up when it has one", async ({ page }) => {
@@ -182,20 +221,19 @@ test("a place's name opens its card, with the write-up when it has one", async (
   );
   // The garden's OSM id, read from the map itself, then the page again so the file is read with it.
   await openAt(page, KIRSTENBOSCH, 14);
-  const first = await spot(page, 'label', 'Kirstenbosch');
-  expect(first, "Kirstenbosch's name on the map").not.toBeNull();
+  const first = await spotWhenIdle(page, "Kirstenbosch's name on the map", 'label', 'Kirstenbosch');
   // A tap on the name with no write-up: its name and kind, nothing else.
-  await page.mouse.click(first!.x, first!.y);
-  let card = page.getByRole('dialog', { name: first!.name });
+  await page.mouse.click(first.x, first.y);
+  let card = page.getByRole('dialog', { name: first.name });
   await expect(card).toBeVisible();
   await expect(card).toContainText('Botanical garden');
   await expect(card.getByRole('heading', { name: 'Getting in' })).toHaveCount(0);
 
-  osmId = first!.osmId;
+  osmId = first.osmId;
   await page.reload({ waitUntil: 'networkidle' });
   await openAt(page, KIRSTENBOSCH, 14);
-  const at = await spot(page, 'label', 'Kirstenbosch');
-  await page.mouse.click(at!.x, at!.y);
+  const at = await spotWhenIdle(page, "Kirstenbosch's name on the map, with its write-up", 'label', 'Kirstenbosch');
+  await page.mouse.click(at.x, at.y);
   card = page.getByRole('dialog', { name: 'Kirstenbosch National Botanical Garden' });
   await expect(card).toBeVisible();
   await expect(card).toContainText('Botanical garden · SANBI');
@@ -207,12 +245,11 @@ test("a place's name opens its card, with the write-up when it has one", async (
 
 test('a tap on open ground inside the national park opens nothing, and puts a card away', async ({ page }) => {
   await openAt(page, KIRSTENBOSCH, 14);
-  const label = await spot(page, 'label', 'Kirstenbosch');
-  await page.mouse.click(label!.x, label!.y);
+  const label = await spotWhenIdle(page, "Kirstenbosch's name on the map", 'label', 'Kirstenbosch');
+  await page.mouse.click(label.x, label.y);
   await expect(page.getByRole('dialog')).toBeVisible();
-  const at = await spot(page, 'ground', '', 'Table Mountain National Park');
-  expect(at, 'open ground inside Table Mountain National Park').not.toBeNull();
-  await page.mouse.click(at!.x, at!.y);
+  const at = await spotWhenIdle(page, 'open ground inside Table Mountain National Park', 'ground', '', 'Table Mountain National Park');
+  await page.mouse.click(at.x, at.y);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
