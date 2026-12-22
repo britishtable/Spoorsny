@@ -291,3 +291,39 @@ test('mid (z13), open ground inside the national park opens nothing', async ({ p
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(list(page)).toHaveCount(0);
 });
+
+// What each zoom band looks like over Kirstenbosch, on a phone's sharp screen: attached to the report
+// to be looked at, with no pixel baseline. TAP_SHOTS_DIR also writes a copy of each there.
+test.describe('the zoom bands, to look at', () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  // Each band with layers that must be drawn there. zoomBand itself is tap-pick.test.ts's: the app's
+  // modules do not load in Playwright's Node.
+  for (const [z, band, drawn] of [
+    [10, 'out', ['parks-outline', 'area-fill']],
+    [12.5, 'mid', ['area-trails', 'pins']],
+    [15, 'close', ['paths', 'parks-outline']]
+  ] as const) {
+    test(`Kirstenbosch at z${z} (${band})`, async ({ page }, testInfo) => {
+      await openAt(page, KIRSTENBOSCH, z);
+      await idle(page);
+      await expect(page.locator('[data-testid="map"] canvas').first()).toBeVisible();
+      for (const layer of drawn) {
+        const count = () =>
+          page.evaluate((layer) => {
+            const map = (document.querySelector('[data-testid="map"]') as MapEl).__maplibreMap!;
+            // Pins cluster further out: a cluster counts as pins.
+            const ids = [layer, `${layer}-cluster`, `${layer}-approx`].filter((id) => map.getLayer(id));
+            return map.queryRenderedFeatures({ layers: ids }).length;
+          }, layer);
+        await expect.poll(count, { message: `${layer} drawn` }).toBeGreaterThan(0);
+      }
+      await idle(page);
+      const file = `band-z${String(z).replace('.', '_')}.png`;
+      const shot = await page.screenshot({ path: testInfo.outputPath(file) });
+      await testInfo.attach(file, { body: shot, contentType: 'image/png' });
+      const dir = process.env.TAP_SHOTS_DIR;
+      if (dir) await page.screenshot({ path: `${dir}/${file}` });
+    });
+  }
+});
