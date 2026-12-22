@@ -54,7 +54,9 @@ included. The map online stays free.
 
 **Premium features:**
 - Every offline region, and offline search.
-- Personal time estimates, from your own pace.
+- Personal time estimates, from your own pace, in planning and stats. (Changed 2026-12-22: the
+  turn-back time and the finish time on a hike are free, as safety; see
+  `2026-12-22-modes-and-launch-quality-design.md` 5.D1.)
 - Saved routes: a watch list with push alerts when something changes, and the forecast for the
   day you've planned. Closure and fire notices themselves are safety, so they stay free and
   visible to everyone on every route.
@@ -62,9 +64,11 @@ included. The map online stays free.
   with reminders, shared with the people coming. Joining a friend's plan is free; making plans
   is premium.
 - Water and heat planner: how much to carry, from time, climb and the day's forecast.
-- Sun and shade on the route, and whether you'll finish before sunset at your own pace.
+- Sun and shade along the route. (Changed 2026-12-22: whether you'll finish before sunset at your
+  own pace is free on every hike, as safety.)
 - Weather along the route: hour by hour at points and heights, including wind on exposed
-  ridges. The free forecast stays as it is.
+  ridges. The free forecast stays as it is, and (changed 2026-12-22) the plain-words conditions
+  per route before you go are free, as safety (5.D2 of the 2026-12-22 design).
 - Turn-by-turn cues on any route, spoken or by vibration.
 - A printable A4 PDF map of a route with a grid.
 - Full photo storage (a generous free allowance otherwise).
