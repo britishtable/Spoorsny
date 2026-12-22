@@ -2,6 +2,23 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { routesToGeoJSON } from '$lib/map/geojson';
 import { clusterCountLayout, CLUSTER_RADIUS_PX, pinsPaint, uncertaintyPaint } from '$lib/map/pins';
 import type { RouteIndexEntry } from '$lib/data/types';
+import { BAND_FAINT, bandCurve } from '$lib/map/style';
+import type { CircleLayerSpecification, ExpressionSpecification } from 'maplibre-gl';
+
+const ACTIVE: ExpressionSpecification = ['boolean', ['feature-state', 'active'], false];
+const IS_APPROX: ExpressionSpecification = ['==', ['get', 'coordsSource'], 'area-approx'];
+
+/** pinsPaint, strong in the mid band where routes lead. The pointed-at pin is always full. */
+export function pinBandPaint(dotColor: string | null): NonNullable<CircleLayerSpecification['paint']> {
+  const full = (rest: number): ExpressionSpecification => ['case', ACTIVE, 1, rest];
+  // An approximate position stays hollow in every band (pins.ts).
+  const fill = (rest: number): ExpressionSpecification => ['case', IS_APPROX, 0, ACTIVE, 1, rest];
+  return {
+    ...pinsPaint(dotColor),
+    'circle-opacity': bandCurve(fill(BAND_FAINT), fill(1), fill(0.7)),
+    'circle-stroke-opacity': bandCurve(full(BAND_FAINT), full(1), full(0.7))
+  };
+}
 
 /** The route pins, their clusters, and the selected route's uncertainty circle under them. */
 export function addPinLayers(map: MapLibreMap, entries: RouteIndexEntry[], dotColor: string | null): void {
@@ -52,7 +69,8 @@ export function addPinLayers(map: MapLibreMap, entries: RouteIndexEntry[], dotCo
       // from "you have done this one". Sharing a colour made green ambiguous.
       'circle-color': '#55606b',
       'circle-radius': CLUSTER_RADIUS_PX,
-      'circle-opacity': 0.85
+      // Fainter outside the mid band, but less than the pins: the white count has to stay readable.
+      'circle-opacity': bandCurve(0.5, 0.85, 0.6)
     }
   });
   map.addLayer({
@@ -71,6 +89,6 @@ export function addPinLayers(map: MapLibreMap, entries: RouteIndexEntry[], dotCo
     type: 'circle',
     source: 'routes',
     filter: ['!', ['has', 'point_count']],
-    paint: pinsPaint(dotColor)
+    paint: pinBandPaint(dotColor)
   });
 }

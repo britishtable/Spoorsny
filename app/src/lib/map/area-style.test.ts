@@ -342,8 +342,19 @@ describe('area trails', () => {
     expect(matches([], 'a')).toBe(false);
   });
 
-  it('draws softly: opacity 0.45 and 4 px', () => {
-    expect(trail('line-opacity', false)).toBeCloseTo(0.45, 6);
+  it('is faint out, strong mid and still readable close; a lifted one is always full', () => {
+    const paint = areaTrailPaint({}, 'quiet')['line-opacity'];
+    const at = (z: number, lifted: boolean) =>
+      evaluate(paint, 'paint_line', 'line-opacity', z, '', { lifted });
+    expect(at(10, false)).toBeCloseTo(0.35, 6);
+    expect(at(12, false)).toBeCloseTo(1, 6);
+    expect(at(15, false)).toBeCloseTo(0.7, 6);
+    expect(at(15, false) as number).toBeGreaterThanOrEqual(0.6);
+    for (const z of [10, 12, 15]) expect(at(z, true)).toBeCloseTo(1, 6);
+  });
+
+  it('draws at full strength and 4 px in the mid band', () => {
+    expect(trail('line-opacity', false)).toBeCloseTo(1, 6);
     expect(trail('line-width', false)).toBeCloseTo(4, 6);
   });
 
@@ -367,8 +378,8 @@ describe('area trails', () => {
     const green = String(at('line-color', { done: true, lifted: false }));
     expect(green).toBe('rgba(74,103,65,1)');
     expect(PIN_COLOR_DONE).toBe('#4a6741');
-    // Done and soft, like any other trail.
-    expect(at('line-opacity', { done: true, lifted: false })).toBeCloseTo(0.45, 6);
+    // Done, and as strong as any other trail at this zoom.
+    expect(at('line-opacity', { done: true, lifted: false })).toBeCloseTo(1, 6);
     expect(at('line-width', { done: true, lifted: false })).toBeCloseTo(4, 6);
     // Lifting still wins the strength: full and wide, and still done-green.
     expect(String(at('line-color', { done: true, lifted: true }))).toBe(green);

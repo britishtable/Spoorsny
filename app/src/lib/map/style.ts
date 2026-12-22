@@ -14,6 +14,41 @@ import {
   activeSegmentFilter, routeLineActivePaint,
   routeArrowLayout, routeArrowPaint
 } from './route-lines';
+import type { ZoomBand } from './tap-pick';
+
+/** The zooms where the mid and close bands begin (tap-pick's zoomBand). */
+export const BAND_ZOOM = { mid: 11, close: 14 } as const;
+
+/** How far below a boundary the ease into the next band starts, so a band is in full from its own first zoom. */
+const BAND_EASE = 0.5;
+
+/** A kind's opacity where its band does not emphasise it, as a share of its full strength. */
+export const BAND_FAINT = 0.35;
+
+/**
+ * One opacity for each zoom band, eased over the half zoom below each boundary. The values may read
+ * feature or feature-state: ['zoom'] may only be the input of a top-level interpolate, so they sit
+ * in its stops.
+ */
+export function bandCurve(
+  out: number | ExpressionSpecification,
+  mid: number | ExpressionSpecification,
+  close: number | ExpressionSpecification
+): ExpressionSpecification {
+  return [
+    'interpolate', ['linear'], ['zoom'],
+    BAND_ZOOM.mid - BAND_EASE, out,
+    BAND_ZOOM.mid, mid,
+    BAND_ZOOM.close - BAND_EASE, mid,
+    BAND_ZOOM.close, close
+  ];
+}
+
+/** `strong` in the named bands, `faint` in the others. */
+export function bandOpacity(strong: number, faint: number, emphasisedIn: ZoomBand[]): ExpressionSpecification {
+  const value = (band: ZoomBand) => (emphasisedIn.includes(band) ? strong : faint);
+  return bandCurve(value('out'), value('mid'), value('close'));
+}
 
 export type Basemap = 'opentopo' | 'selfhosted';
 
@@ -133,14 +168,16 @@ export function placeLayers(prefix: 'parks' | 'own-places', outlines: PlaceSourc
     type: 'fill',
     ...outlines,
     minzoom: 9,
-    paint: { 'fill-color': PARK_COLOUR, 'fill-opacity': 0.06 }
+    // Places lead in the out band. Close in, the ground inside is what matters: the edge and
+    // the name say where you are, and the tint goes.
+    paint: { 'fill-color': PARK_COLOUR, 'fill-opacity': bandCurve(0.06, 0.06 * BAND_FAINT, 0) }
   };
   const outline: LayerSpecification = {
     id: `${prefix}-outline`,
     type: 'line',
     ...outlines,
     minzoom: 9,
-    paint: { 'line-color': PARK_COLOUR, 'line-width': 1, 'line-dasharray': [4, 2], 'line-opacity': 0.6 }
+    paint: { 'line-color': PARK_COLOUR, 'line-width': 1, 'line-dasharray': [4, 2], 'line-opacity': bandOpacity(0.6, 0.6 * BAND_FAINT, ['out', 'close']) }
   };
   const label: LayerSpecification = {
     // The names of parks, reserves, forests and gardens, each from the zoom its data gives it
@@ -162,7 +199,12 @@ export function placeLayers(prefix: 'parks' | 'own-places', outlines: PlaceSourc
       'text-max-width': 8,
       'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'ha'], 0]]
     },
-    paint: { 'text-color': PARK_COLOUR, 'text-halo-color': '#fff', 'text-halo-width': 1.4 }
+    paint: {
+      'text-color': PARK_COLOUR,
+      'text-halo-color': '#fff',
+      'text-halo-width': 1.4,
+      'text-opacity': bandOpacity(1, BAND_FAINT, ['out', 'close'])
+    }
   };
   return { fill, outline, label };
 }
@@ -560,7 +602,8 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         paint: {
           'line-color': '#8a5a3b',
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.8],
-          'line-dasharray': [3, 2]
+          'line-dasharray': [3, 2],
+          'line-opacity': bandOpacity(1, BAND_FAINT, ['close'])
         }
       },
       {
@@ -574,7 +617,8 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         filter: ['==', BIKE_STATE, 'bike'],
         paint: {
           'line-color': BIKE_COLOUR,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.6]
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.6],
+          'line-opacity': bandOpacity(1, BAND_FAINT, ['close'])
         }
       },
       {
