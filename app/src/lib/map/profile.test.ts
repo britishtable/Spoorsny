@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   cumulativeDistanceM, totalDistanceM, totalAscentM, profilePoints, pointAtDistance,
   totalDescentM, reverseCoords,
-  nearestOnLine, locateOnLine, formatDistance, ASCENT_THRESHOLD_M, type Point3
+  nearestOnLine, locateOnLine, formatDistance, ASCENT_THRESHOLD_M, GROUND_FILL_MAX_M, type Point3
 } from './profile';
 import { haversineM } from './snap';
 
@@ -448,18 +448,21 @@ describe('groundHeights: heights at the DEM resolution', () => {
       return Math.min(Math.max(...before.map((q) => q.elevationM)), Math.max(...after.map((q) => q.elevationM))) - p.elevationM;
     }));
 
-  // A steady climb of 1 m per point (~11%) with a cliff-edge reading: three points ~18 m
-  // across that sample the foot of a cliff 30 m below the path.
+  // A steady climb of 1 m per point (~11%) with a notch of DEM noise: three points ~18 m across
+  // reading 4 m low, as neighbouring cells of a 30 m model do on ground that is not there.
   const climb = Array.from({ length: 60 }, (_, i) => 300 + i);
-  const dipped = climb.map((z, i) => (i >= 29 && i <= 31 ? z - 30 : z));
+  const notched = climb.map((z, i) => (i >= 29 && i <= 31 ? z - 4 : z));
+  /** A V-shaped dip `depth` m deep and `width` m across on level ground at 500 m. */
+  const vee = (depth: number, width: number) => {
+    const n = Math.round(width / 9.2);
+    return Array.from({ length: n + 41 }, (_, i) => {
+      const k = i - 20;
+      return k < 0 || k > n ? 500 : 500 - depth * (1 - Math.abs(2 * k - n) / n);
+    });
+  };
 
-  it('takes out a dip narrower than three DEM cells', () => {
-    expect(maxDip(profilePoints(line(dipped)))).toBeLessThan(3);
-  });
-
-  it('does not count the climb back out of a false dip', () => {
-    // Unfiltered, the 30 m back out of the dip counts as climb: ~80 m instead of ~50.
-    expect(Math.abs(totalAscentM(line(dipped))! - totalAscentM(line(climb))!)).toBeLessThanOrEqual(3);
+  it('fills a narrow notch of DEM noise', () => {
+    expect(maxDip(profilePoints(line(notched)))).toBeLessThan(1);
   });
 
   it('leaves a steady climb as it is', () => {
@@ -467,8 +470,19 @@ describe('groundHeights: heights at the DEM resolution', () => {
     pts.forEach((p, i) => expect(p.elevationM).toBeCloseTo(climb[i], 6));
   });
 
-  it('keeps a real dip, one wider than the DEM can be wrong about', () => {
-    // 40 m down and back up over ~550 m: a ravine the path really crosses.
+  it('keeps a real ravine: 40 m deep and 180 m across, to within the DEM noise it fills', () => {
+    expect(maxDip(profilePoints(line(vee(40, 180))), 200)).toBeGreaterThanOrEqual(40 - GROUND_FILL_MAX_M);
+  });
+
+  it('keeps a real nek: 20 m deep and 90 m across, to within the DEM noise it fills', () => {
+    expect(maxDip(profilePoints(line(vee(20, 90))), 200)).toBeGreaterThanOrEqual(20 - GROUND_FILL_MAX_M);
+    // Still climb out of it: the 10 m hysteresis then counts what clears its steps.
+    expect(totalAscentM(line(vee(20, 90)))).toBeGreaterThanOrEqual(10);
+    expect(totalAscentM(line(vee(20, 160)))).toBeGreaterThanOrEqual(10);
+  });
+
+  it('keeps a gentle real dip whole', () => {
+    // 40 m down and back up over ~550 m.
     const ravine = Array.from({ length: 61 }, (_, i) => 500 - 40 * Math.sin((Math.PI * i) / 60));
     expect(maxDip(profilePoints(line(ravine)), 400)).toBeGreaterThan(38);
   });
@@ -476,14 +490,5 @@ describe('groundHeights: heights at the DEM resolution', () => {
   it('leaves heights alone where the line covers no ground (heights alone, as the pace reads them)', () => {
     const still: Point3[] = [[0, 0, 100], [0, 0, 130], [0, 0, 110], [0, 0, 150]];
     expect(totalAscentM(still)).toBe(70);
-  });
-
-  it("smooths Skeleton Gorge's OSM route (Constantia Nek - Skeleton Gorge - Woodhead): its 39 m dip on the descent goes", async () => {
-    const { readFileSync } = await import('node:fs');
-    const { resolve } = await import('node:path');
-    const net = JSON.parse(readFileSync(resolve(process.cwd(), '../data/network-cape-town.geojson'), 'utf-8'));
-    const leg = net.features.find((f: { properties: { id: string } }) => f.properties.id === 'osm-19457630-2');
-    const coords = leg.geometry.coordinates as Point3[];
-    expect(maxDip(profilePoints(coords))).toBeLessThan(20);
   });
 });

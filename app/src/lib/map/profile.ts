@@ -57,29 +57,36 @@ export function totalDistanceM(coords: Point3[]): number {
 }
 
 /**
- * Half the width of the narrowest dip a profile shows: 90 m in all, three
- * 30 m DEM cells.
- *
- * A height on a line is the DEM's at that spot, and on a steep side slope or
- * the lip of a cliff a few metres of line (or of the DEM's own registration)
- * is tens of metres of height: Traverse of the Gods reads a 58 m hole where
- * the path crosses the front face, the OSM Constantia Nek - Skeleton Gorge -
- * Woodhead route a 39 m one on its way down. A phone's GPS height drops the
- * same way. A dip narrower than a few cells is not something the DEM can
- * resolve, so it is neither drawn nor climbed out of.
+ * Half the width of the dips a profile fills: 90 m in all, three 30 m DEM
+ * cells.
  */
 export const GROUND_WINDOW_M = 45;
+
+/**
+ * The most a dip is filled: the DEM's own noise. Consecutive readings of a
+ * 1 arc-second model wobble by a few metres on ground that is level or climbs
+ * steadily, and each wobble below its neighbours draws a notch and adds climb.
+ *
+ * Only that much, because by its shape alone a false dip cannot be told from a
+ * real one. The deep holes a line reads on a steep side slope or the lip of a
+ * cliff (Traverse of the Gods 58 m, the OSM Constantia Nek - Skeleton Gorge -
+ * Woodhead route 39 m on its way down) are as steep and as narrow as a real
+ * ravine crossing or a sharp nek, which a profile must keep: filling them
+ * would cut 15-30 m of real climb from every such crossing. Those holes need
+ * the DEM's slope across the line, read where the line is sampled, not here.
+ */
+export const GROUND_FILL_MAX_M = 5;
 
 /** The most ground between two heights read while filling dips. */
 const GROUND_STEP_M = 5;
 
 /**
- * The line's heights with every dip narrower than the window filled: a
+ * The line's heights with the DEM's noise taken out of its dips: a
  * morphological closing (the highest height within the window either side,
- * then the lowest of those). Heights are read at every sampled point and at
- * least every 5 m between them. A steady climb and every summit come through
- * exactly; a dip is filled up to where it is a window wide, so a real one,
- * wider than that, keeps its depth. Past either end there is no ground, so
+ * then the lowest of those), each point raised by at most GROUND_FILL_MAX_M.
+ * Heights are read at every sampled point and at least every 5 m between them.
+ * A steady climb and every summit come through exactly; a notch of a few
+ * metres goes; a real dip loses at most GROUND_FILL_MAX_M of its depth. Past either end there is no ground, so
  * nothing there is higher and the ends are not raised to their neighbours.
  * Points without a height keep none; a line that covers no ground (heights on
  * their own) is left as it is.
@@ -142,8 +149,9 @@ export function groundHeights(coords: Point3[]): Point3[] {
   let j = 0;
   return coords.map((p) => {
     if (!isElevated(p)) return p;
-    // Filling only ever raises a height.
-    return [p[0], p[1], Math.max(p[2], Math.round(closed(index[j++]) * 10) / 10)];
+    // Filling only ever raises a height, and never by more than the DEM's noise.
+    const filled = Math.min(closed(index[j++]), p[2] + GROUND_FILL_MAX_M);
+    return [p[0], p[1], Math.max(p[2], Math.round(filled * 10) / 10)];
   });
 }
 
