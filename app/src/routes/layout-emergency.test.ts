@@ -16,3 +16,11 @@ describe("the pages' Emergency button", () => {
     expect(Number(h?.[1])).toBeGreaterThanOrEqual(44);
   });
 });
+
+describe("the pages' Emergency button's colours", () => {
+  it('come from the palette tokens, not literals', () => {
+    expect(sos).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(sos).toMatch(/background:\s*var\(--ks-danger-tint\)/);
+    expect(sos).toMatch(/color:\s*var\(--ks-danger-ink\)/);
+  });
+});

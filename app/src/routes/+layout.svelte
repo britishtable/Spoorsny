@@ -125,7 +125,7 @@
   /* Every page reaches the Emergency sheet in one tap, as the map does from its menu. */
   .sos {
     min-height: 44px; padding: 0 0.95rem; border: 0; border-radius: 999px; font: inherit; font-weight: 650;
-    font-size: var(--ks-text-md); background: #fdecea; color: #8c1d18; cursor: pointer;
+    font-size: var(--ks-text-md); background: var(--ks-danger-tint); color: var(--ks-danger-ink); cursor: pointer;
   }
   .sos:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
   /* The banners keep their place in the body's column, as if this wrapper were not there. */
