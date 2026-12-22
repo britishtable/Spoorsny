@@ -383,6 +383,133 @@ bbox or the order.
 Each region ships as its own release: archives on its GitHub release and R2, then the code that lists
 it. Each upload and push needs the owner's yes.
 
+## More provinces (proposed)
+
+Added 2026-12-22, **not decided by the owner**. It extends the nine regions to the provinces that have
+none: Free State, Limpopo, Northern Cape, North West beyond the Magaliesberg, KwaZulu-Natal beyond
+the Berg, and the Eastern Cape beyond Amathole. Nothing here changes the nine or their order; these
+come after them. Research is in
+`KaapSpoor-reviews\places-research\research\empty-provinces.json`: 13 place cards from pages read in
+full, 21 named candidates still to research, and the OSM counts below.
+
+### How it was measured
+
+OSM counts come from the South Africa extract already on disk (`backdrop-za.osm.pbf`, Geofabrik,
+timestamp 2026-12-16), with osmium in WSL: kilometres of `highway=path` and `footway` inside each
+box, named hiking relations, peaks and huts. For scale, three of the designed boxes measured the same
+way:
+
+| Box | km² | path km | footway km | Hiking relations |
+|---|---|---|---|---|
+| Cape Town (live) | 1,400 | 1,019 | 1,556 | many |
+| Northern Drakensberg | 5,800 | 1,030 | 135 | |
+| Magaliesberg | 3,500 | 374 | 110 | |
+| Mpumalanga Escarpment | 4,750 | 45 | 103 | |
+| Amathole | 2,360 | 130 | 6 | |
+
+So the Mpumalanga box, already in the nine, has only about 150 km of foot paths. A new box with a
+similar count is not weaker than one the owner has already accepted.
+
+sanparks.org refused every fetch (403) and kznwildlife.com was down. Their pages were read as
+Wayback Machine snapshots, each cited with its date. The older snapshots (Mountain Zebra and the
+Richtersveld from 2022, Camdeboo from 2024) are re-read before anything from them goes into `data/`.
+
+### Proposed regions
+
+Sizes use the method under "Estimated archive sizes" (rugged, low or coastal rates per km²). Durban
+and Gqeberha use Cape Town's trails rate, because their OSM paths are dense and urban.
+
+| id | Province | bbox (W, S, E, N) | km² | OSM path + footway | Covers | Size |
+|---|---|---|---|---|---|---|
+| `golden-gate` | Free State | 28.20, -28.70, 28.78, -28.35 | ~2,200 | 162 km; Wodehouse relation | Golden Gate Highlands NP (SANParks: Ribbok overnight trail, 28 km; Wodehouse Peak; Brandwag; Cathedral Cave, guided), Clarens and its conservancy trails | **~17-20 MB** |
+| `durban` | KwaZulu-Natal | 30.65, -29.95, 31.10, -29.65 | ~1,450 | 965 km, mostly urban | Krantzkloof (no bicycles; trail status on its online map), Shongweni, Giba Gorge, Palmiet, Kenneth Stainbank, Pigeon Valley, the beachfront | **~11-16 MB** |
+| `nelson-mandela-bay` | Eastern Cape | 25.20, -34.10, 25.75, -33.75 | ~1,950 (part sea) | 869 km; Sacramento Trail | Van Stadens, Maitland, Sardinia Bay and the Sacramento Trail, Baakens Valley, Cape Recife | **~12-16 MB** |
+| `magoebaskloof` | Limpopo | 29.75, -24.20, 30.25, -23.65 | ~3,100 | 143 km; Magoebaskloof Hiking Trail routes 1-4 | Magoebaskloof Hiking Trail (Dokolewa, Grootbosch), Haenertsburg, Debengeni, Woodbush, the Wolkberg Wilderness (LEDET permit) | **~24-28 MB** |
+| `baviaanskloof` | Eastern Cape | 23.80, -33.75, 24.90, -33.45 | ~3,400 | 42 km | ECPTA's Baviaanskloof: Bergplaas to Petes Pools, Poortjies Waterfall, Komdomo River, Maqpeek; the Leopard and Canyon trails (slackpacking) | **~25-29 MB** |
+| `kzn-midlands` | KwaZulu-Natal | 29.95, -29.60, 30.45, -29.20 | ~2,150 | 141 km | Karkloof, Howick Falls, Umgeni Valley, Midmar | **~12-16 MB** |
+| `kzn-south-coast` | KwaZulu-Natal | 30.05, -31.10, 30.45, -30.60 | ~2,100 | 77 km | Oribi Gorge (Ezemvelo: self-guided gorge and cliff-edge trails, no pets, no swimming for bilharzia), Umtamvuna | **~12-17 MB** |
+| `wild-coast-central` | Eastern Cape | 28.70, -32.30, 29.45, -31.75 | ~4,300 (about 40% sea) | ~45-75 km (measured on nearby test boxes); Port St Johns to Coffee Bay relation | Coffee Bay and Hole in the Wall, Mdumbi, Hluleka, Dwesa-Cwebe | **~13-20 MB** |
+| `wild-coast-pondoland` | Eastern Cape | 29.30, -31.75, 30.10, -31.05 | ~5,900 (about 40% sea) | ~105-135 km (nearby test boxes); same relation | Port St Johns, Silaka, Mbotyi, Waterfall Bluff, Msikaba, Mkhambathi (ECPTA) | **~18-26 MB** |
+| `soutpansberg` | Limpopo | 29.40, -23.15, 30.50, -22.85 | ~3,700 | 71 km; two short relations | Hanglip Forest and the Hanglip (Soutpansberg) trail, Entabeni, Makhado | **~28-32 MB** |
+
+Notes on the boxes:
+
+- **`golden-gate`** shares the 28.78 E edge with `drakensberg-north`, so Witsieshoek and the
+  Sentinel stay in the Berg. A wider test box (to 29.00 E) roughly doubled the paths, but all of the
+  gain was Witsieshoek and QwaQwa, already in the Berg. It is not a group with the Drakensberg: it
+  is its own trip, with no shared escarpment.
+- **The Wild Coast** has the Drakensberg's shape: about 280 km of coast on a diagonal. One box would
+  be mostly sea and empty corners. The two boxes share 31.75 S, so the Port St Johns to Coffee Bay
+  relation crosses between them. Whether they count as one for the free region is a question below.
+  OSM is thin, and the safety text (river crossings, tides, community land) is written only in an
+  official body's words or left out.
+- **`durban`** and **`nelson-mandela-bay`** were not in the brief's examples. They are each
+  province's biggest audience, small to download, and densely mapped. Step 0 must measure how much of
+  that mapping is in the reserves rather than on streets.
+- **`magoebaskloof`** includes the Wolkberg. Its 4 huts and 4 relations are the best OSM coverage
+  in Limpopo.
+- **Tsitsikamma east** needs no new box: the Garden Route box already reaches 24.00 E, and east of it
+  OSM has 15 km of path.
+
+### Weak candidates: place cards, not regions
+
+These go on the country map as place cards (the places design), with no region download. Most are
+big-game parks where SANParks or the park allows walking only on set trails or with a guide; the rest
+have almost nothing in OSM.
+
+| Place | Province | Why not a region |
+|---|---|---|
+| Pilanesberg | North West | Big five. Walks are run by lodges and operators; NWPTB's own rules not yet read. 37 km of path, mostly around Sun City |
+| Mapungubwe | Limpopo | Guided morning walks only (up to 8 people, ages 12-65) and the Tree Top Walk |
+| Marakele, the Waterberg | Limpopo | No paths in OSM at Marakele; the Waterberg is 11,000 km² with 37 km of path, mostly private game farms |
+| Hluhluwe-iMfolozi | KwaZulu-Natal | Guided wilderness trails in big-five country |
+| iSimangaliso (St Lucia, Cape Vidal) | KwaZulu-Natal | Hippo and crocodile country; the Authority describes ranger-guided walks; 17 km of path |
+| Mtunzini (Umlalazi, Siyaya) | KwaZulu-Natal | 24 km of path; small; a place card is enough |
+| Addo (main, Zuurberg, Woody Cape) | Eastern Cape | Big five. SANParks lists set trails only: Zuurberg (Cycad 2 km, Doringnek 8 km), Woody Cape (Alexandria Trail 36 km over 2 or 3 nights, Tree Dassie, Cannon). Woody Cape is 80 km from Gqeberha, too far for its box. The Alexandria Trail waits for a region |
+| Mountain Zebra | Eastern Cape | Buffalo and lion. Two short self-walk trails; the Impofu is guided with armed guides, and may be closed (to confirm) |
+| Camdeboo | Eastern Cape | Self-guided day walks (Crag Lizard, Eerstefontein 5/11/14 km), but 781 km² and 100 km from anything else. Could be a small region later |
+| Augrabies | Northern Cape | The Klipspringer and Dassie trails are in OSM. A third party relays a SANParks closure of all three trails "until further notice" (8 May 2026, high water). Could be a ~5 MB region once SANParks' own notice is read |
+| \|Ai-\|Ais/Richtersveld | Northern Cape | No paths in OSM. The Vensterval Trail runs only 1 April to 30 September, and in 2022 SANParks said it was not open, except to groups with a qualified guide |
+| Namaqua NP, Goegap | Northern Cape | 70 km of path across 7,250 km²; short flower-season walks (Skilpad 5 km, Korhaan 3 km, Heaviside 6 km) |
+| Witsand | Northern Cape | 4 km of path |
+| Platberg, Mount Everest GR (Harrismith) | Free State | 1 km of path in OSM; private and municipal |
+
+So the **Northern Cape and the North West get no region** under this proposal, only place cards.
+The North West's walking is the Magaliesberg and Kgaswane, already in the nine.
+
+Not in the brief but worth a later look: the **Eastern Cape Highlands** (Rhodes, Ben Macdhui,
+Naude's Nek; 131 km of path, the Skyrun relation).
+
+### Build order (after the nine)
+
+1. **`golden-gate`.** Next to the Drakensberg, one managing body, good OSM coverage, and a
+   SANParks trail list already read.
+2. **`durban`** and **`nelson-mandela-bay`.** Small, densely mapped, the biggest audiences. They need
+   urban safety text and municipal managing bodies.
+3. **`magoebaskloof`.** Limpopo's best-mapped hiking; its multi-day trail is already four OSM
+   relations.
+4. **`baviaanskloof`.** One managing body (ECPTA), its trails named on ECPTA's page.
+5. **`kzn-midlands`** and **`kzn-south-coast`.**
+6. **`wild-coast-central`** and **`wild-coast-pondoland`**, together. The most safety work and the
+   thinnest OSM.
+7. **`soutpansberg`.**
+
+The ten come to about 170-220 MB on R2.
+
+### Questions for the owner
+
+1. Are **Durban** and **Nelson Mandela Bay** wanted? They were not in the brief, but they are where
+   most of each province's hikers live.
+2. Are the big-game parks (Pilanesberg, Mapungubwe, Marakele, Hluhluwe-iMfolozi, iSimangaliso, Addo,
+   Mountain Zebra, the Richtersveld) **place cards only**, with no region download?
+3. Is it acceptable that the **Northern Cape and North West** get no region, or should Augrabies be a
+   small one once SANParks' own word on its trails is read?
+4. Are the **two Wild Coast boxes** one group for the free region, as the Drakensberg is?
+5. Should the **Wolkberg** stay inside `magoebaskloof`? It is LEDET land with permits, and wilder than
+   the forest trails.
+6. Can the owner save SANParks' current pages (Augrabies, Mountain Zebra, Golden Gate) into
+   `multi day hikes/`? sanparks.org refuses fetches, and some Wayback copies are from 2022.
+
 ## Approaches considered
 
 - **A. One box per named area, the Drakensberg as one.** Simplest list. Rejected: a 140-175 MB
@@ -438,5 +565,6 @@ it. Each upload and push needs the owner's yes.
 
 ## Open
 
-None for the owner at this stage. The plan settles step 0's counts and the exact `focus` boxes,
+For the nine, none for the owner at this stage; the proposed provinces have their own questions
+(see "More provinces (proposed)"). The plan settles step 0's counts and the exact `focus` boxes,
 declinations and forecast heights.
