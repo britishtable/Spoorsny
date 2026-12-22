@@ -15,6 +15,11 @@ cd "$(dirname "$0")"
 WORK=${WORK:-${KAAPSPOOR_TILES:-$HOME/kaapspoor-tiles}}
 REGION=${1:?usage: osm-extract.sh <region-id>}
 
+# OSM_PBF overrides everything for one run: a cut of the region made once, so the four osmium
+# and Planetiler passes of a build do not each read the whole country (and side-by-side builds
+# do not run out of memory doing so).
+if [ -n "${OSM_PBF:-}" ]; then echo "$OSM_PBF"; exit 0; fi
+
 EXTRACT=$(jq -er --arg id "$REGION" '.regions[] | select(.id == $id) | .extract // "za"' regions.json) \
   || { echo "unknown region: $REGION" >&2; exit 1; }
 
