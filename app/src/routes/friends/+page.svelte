@@ -10,6 +10,7 @@
     acceptRequest, blockPerson, cancelRequest, declineRequest, friendsOffline, FriendsError, overview, refreshFriends, removeFriend, searchPeople, sendRequest,
     type Person, type Relation
   } from '$lib/friends/friends';
+  import EmptyState from '$lib/components/EmptyState.svelte';
   import InviteCard from '$lib/components/InviteCard.svelte';
   import FriendsIntro from '$lib/components/FriendsIntro.svelte';
   import PersonMenu from '$lib/components/PersonMenu.svelte';
@@ -150,7 +151,7 @@
 <div class="ks-page">
   <h1 tabindex="-1" bind:this={pageHeading}>Friends</h1>
   {#if !$session}
-    <p class="signin"><a href="{base}/account">Sign in to find your friends on Spoorsny.</a></p>
+    <EmptyState text="Sign in to see your friends' hikes." action={{ label: 'Sign in', href: `${base}/account` }} />
   {:else if $friendsIntroSeen === null && !$overview && !$friendsOffline}
     <p class="ks-muted" role="status">Loading…</p>
   {:else if $friendsIntroSeen === false}
@@ -254,9 +255,7 @@
 
 <style>
   ul { margin: 0; }
-  .signin { margin: 0.5rem 0; }
-  .signin a { color: var(--ks-accent-text); font-weight: 600; }
-  .offline, .note { margin: 0.5rem 0; font-size: 0.9rem; line-height: 1.4; }
+  .offline, .note { margin: 0.5rem 0; font-size: var(--ks-text-md); line-height: 1.4; }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
   .results { margin-top: 0.75rem; }
   li { position: relative; }

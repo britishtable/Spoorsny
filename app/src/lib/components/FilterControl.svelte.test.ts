@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import FilterControl from './FilterControl.svelte';
+import FilterControl, { clearFilter } from './FilterControl.svelte';
 import type { FilterOptions } from '$lib/data/filter';
 
 const mount = (value: FilterOptions) => {
@@ -53,5 +53,14 @@ describe('FilterControl', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
     await fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'done' } });
     expect(props.value.status).toBe('done');
+  });
+});
+
+describe('clearFilter', () => {
+  it('clears the filter from outside it: the list it emptied offers this', async () => {
+    const props = mount({ status: 'todo', located: 'unmapped' });
+    clearFilter();
+    expect(props.value).toEqual({ status: 'all', located: 'all' });
+    expect(await screen.findByRole('button', { name: 'Filter' })).toBeTruthy();
   });
 });

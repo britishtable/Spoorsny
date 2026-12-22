@@ -1,3 +1,12 @@
+<script module lang="ts">
+  import { writable } from 'svelte/store';
+  const clears = writable(0);
+  /** Clears the panel's filter from the list it emptied, which does not hold it (audit F8). */
+  export function clearFilter(): void {
+    clears.update((n) => n + 1);
+  }
+</script>
+
 <script lang="ts">
   /**
    * The panel's two filters behind one word, so the panel is not a row of controls nobody is
@@ -16,6 +25,14 @@
     value.status = 'all';
     value.located = 'all';
   }
+  // Asked from outside: only asks made after this control was put up.
+  $effect(() => {
+    let seen: number | null = null;
+    return clears.subscribe((n) => {
+      if (seen !== null && n !== seen) clear();
+      seen = n;
+    });
+  });
 </script>
 
 <div class="filter" class:open>
@@ -64,7 +81,7 @@
   }
   .toggle[aria-expanded='true'] { background: var(--ks-page-tonal-strong); }
   @media (hover: hover) { .toggle:hover, .clear:hover { background: var(--ks-page-tonal-strong); } }
-  .clear { min-width: 36px; padding: 0; font-size: 1.15rem; line-height: 1; background: transparent; }
+  .clear { min-width: 36px; padding: 0; font-size: var(--ks-text-lg); line-height: 1; background: transparent; }
   .choices { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; margin: 0 0 0.75rem; padding-inline: var(--ks-inset, 0.5rem); box-sizing: border-box; }
   .choice { display: grid; gap: 0.3rem; }
   .choice label { font-size: var(--ks-text-sm); font-weight: 600; color: var(--ks-page-muted); }

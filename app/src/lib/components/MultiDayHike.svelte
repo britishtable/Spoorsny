@@ -200,7 +200,7 @@
 <style>
   .hike { margin: 0.75rem 0; max-width: 68ch; }
   .summary { margin: 0 0 0.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-  h3 { margin: 1rem 0 0.35rem; font-size: 0.95rem; }
+  h3 { margin: 1rem 0 0.35rem; font-size: var(--ks-text-md); }
   ol, ul { margin: 0; padding: 0; list-style: none; }
 
   .days { display: grid; gap: 2px; }
@@ -222,18 +222,18 @@
   .badge {
     flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
     background: var(--day); color: #fff; box-shadow: 0 0 0 2px var(--ks-page);
-    font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    font-size: var(--ks-text-sm); font-weight: 700; font-variant-numeric: tabular-nums;
   }
   .what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.3; }
-  .n { font-size: 0.78rem; font-weight: 600; color: var(--ks-page-muted); }
+  .n { font-size: var(--ks-text-xs); font-weight: 600; color: var(--ks-page-muted); }
   .way { font-weight: 600; }
-  .fig { font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+  .fig { font-size: var(--ks-text-sm); font-variant-numeric: tabular-nums; }
   .nw { white-space: nowrap; }
   .profile { flex: none; color: var(--ks-page-muted); }
   .profile .area { fill: color-mix(in srgb, currentColor 18%, transparent); }
   .profile .line { fill: none; stroke: currentColor; stroke-width: 1.4; }
 
-  .sleep, .day-note { margin: 0 0 0.4rem calc(8px + 24px + 0.6rem); font-size: 0.88rem; line-height: 1.45; }
+  .sleep, .day-note { margin: 0 0 0.4rem calc(8px + 24px + 0.6rem); font-size: var(--ks-text-sm); line-height: 1.45; }
   /* A closure: set apart by its colour, a rule down its side and its own heading, as a warning is. */
   .closure {
     margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-left: 3px solid var(--ks-error);
@@ -241,7 +241,7 @@
   }
   .closure p { margin: 0; line-height: 1.45; }
   .closure-head { font-weight: 700; color: var(--ks-error); }
-  .closure .closure-text { margin: 0.2rem 0; font-size: 0.92rem; }
+  .closure .closure-text { margin: 0.2rem 0; font-size: var(--ks-text-md); }
   .label { color: var(--ks-page-muted); }
   .place {
     display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--ks-accent-text); font: inherit;
@@ -252,22 +252,23 @@
   @media (pointer: coarse) { .place { position: relative; } .place::after { content: ''; position: absolute; inset: -12px -4px; } }
   .place-name { font-weight: 600; }
   .first { display: block; }
-  .from { display: block; font-size: 0.92em; color: var(--ks-page-muted); }
+  .from { display: block; font-size: var(--ks-text-md); color: var(--ks-page-muted); }
+  .sleep .from, .day-note .from { font-size: var(--ks-text-sm); }
 
-  .note { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--ks-page-muted); }
+  .note { margin: 0.5rem 0 0; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
   .approx { color: var(--ks-caveat); }
 
   .waypoints { display: grid; gap: 0.3rem; }
   .waypoints li { display: flex; flex-wrap: wrap; gap: 0.15rem 0.5rem; align-items: baseline; padding: 4px 8px; line-height: 1.35; }
   .wp-name { font-weight: 600; }
-  .wp-note { flex-basis: 100%; font-size: 0.9rem; }
-  .wp-meta { font-size: 0.8rem; color: var(--ks-page-muted); font-variant-numeric: tabular-nums; }
+  .wp-note { flex-basis: 100%; font-size: var(--ks-text-md); }
+  .wp-meta { font-size: var(--ks-text-sm); color: var(--ks-page-muted); font-variant-numeric: tabular-nums; }
   /* A warning is set apart three ways: its own colour, a rule down its side, and the word itself. */
   .waypoints li.warning { border-left: 3px solid var(--ks-error); background: color-mix(in srgb, var(--ks-error) 8%, transparent); border-radius: 0 6px 6px 0; }
   .tag {
-    font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ks-error);
+    font-size: var(--ks-text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ks-error);
   }
   .text, .variants { margin: 0.75rem 0 0; line-height: 1.5; }
   .permit-note { margin: 0.15rem 0 0; }
-  .permits li, .sources li { margin: 0.25rem 0; font-size: 0.9rem; line-height: 1.4; }
+  .permits li, .sources li { margin: 0.25rem 0; font-size: var(--ks-text-md); line-height: 1.4; }
 </style>

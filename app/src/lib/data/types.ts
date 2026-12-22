@@ -136,6 +136,12 @@ export interface RouteContent extends RouteEntry {
    * variant"; a reader walks a day, not a line.
    */
   lineStats: RouteLineStats | null;
+  /**
+   * Whether any source the app shows gives a walking time: the guide's time, a Time section, a
+   * time in the write-up, or the trail note (scripts/published-time.ts). Only `false` lets the
+   * page show Naismith's estimate; unknown counts as published.
+   */
+  publishedTime?: boolean;
   /** What a network route adds: set on every OSM or hand-built route, and on a guide route that is also an OSM route. */
   trail?: TrailExtra;
   /** The whole hike, days and all, when the route is a multi-day hike. */
@@ -226,4 +232,10 @@ export interface RouteNotes {
   notes: string;
   plan?: JournalPlan;
   updatedAt: string;
+  /** The account the notes belong to once synced or written signed in; null or absent: this phone's. */
+  owner?: string | null;
+  /** Written here and not yet on the account. */
+  pending?: boolean;
+  /** The server's reason for refusing them; kept, and not sent again until edited. */
+  syncError?: string;
 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. What the backup keeps: the web view's data (hikes, tracks, route notes,
+     settings). What it never keeps: the sign-in (WSSecureStorageSharedPreferences; its key lives in
+     the Keystore, which no backup carries), the recorder's state and a recording in progress, and
+     the downloaded maps (over the 25 MB backup limit, and downloaded again). BackupRulesTest pins these. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="WSSecureStorageSharedPreferences.xml" />
+    <exclude domain="sharedpref" path="track.xml" />
+    <exclude domain="file" path="track" />
+    <exclude domain="file" path="packs" />
+</full-backup-content>

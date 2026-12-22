@@ -57,6 +57,56 @@ describe('settings', () => {
     expect(h).toMatchObject({ routeId: 'r1', date: '2026-07-01', pending: true, owner: null });
   });
 
+  it('Replace explains what it removes and asks before doing it', async () => {
+    await logHike({ routeId: 'r1', date: '2026-01-01', notes: 'keep me' });
+    await logHike({ routeId: 'r2', date: '2026-01-02', notes: 'me too' });
+    render(Page);
+    const text = JSON.stringify({ version: 1, exportedAt: '', entries: [{ routeId: 'r9', done: true, date: '2026-07-01', notes: 'file' }] });
+    const file = new File([text], 'journal.json', { type: 'application/json' });
+    vi.spyOn(file, 'text').mockResolvedValue(text);
+    const input = screen.getByLabelText(/import file/i) as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [file] });
+    await fireEvent.change(input);
+    await fireEvent.click(screen.getByLabelText('Replace'));
+    await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+    const ask = await screen.findByRole('alertdialog');
+    expect(ask.textContent).toContain('2 hikes');
+    expect(ask.textContent).toMatch(/can't be undone/);
+    // Nothing has changed yet.
+    expect(get(hikes).size).toBe(2);
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(get(hikes).size).toBe(2);
+    await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'Replace them' }));
+    await waitFor(() => expect([...get(hikes).values()].map((h) => h.routeId)).toEqual(['r9']));
+  });
+
+  it('changing the file or the mode puts the Replace question away', async () => {
+    await logHike({ routeId: 'r1', date: '2026-01-01', notes: 'keep me' });
+    render(Page);
+    const text = JSON.stringify({ version: 1, exportedAt: '', entries: [{ routeId: 'r9', done: true, date: '2026-07-01', notes: 'file' }] });
+    const pick = async () => {
+      const file = new File([text], 'journal.json', { type: 'application/json' });
+      vi.spyOn(file, 'text').mockResolvedValue(text);
+      const input = screen.getByLabelText(/import file/i) as HTMLInputElement;
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      await fireEvent.change(input);
+    };
+    await pick();
+    await fireEvent.click(screen.getByLabelText('Replace'));
+    await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+    await screen.findByRole('alertdialog');
+    await fireEvent.click(screen.getByLabelText('Merge'));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await fireEvent.click(screen.getByLabelText('Replace'));
+    await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+    await screen.findByRole('alertdialog');
+    await pick();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(get(hikes).size).toBe(1);
+  });
+
   it('importing a version 3 file puts back its tracks', async () => {
     const { trackGpx, trackRecords, loadTracks } = await import('$lib/tracks/store');
     render(Page);
@@ -103,7 +153,7 @@ describe('settings', () => {
     } as const;
     await replaceAll({
       hikes: [{ ...base, id: 'a', routeId: 'r1', owner: 'u1' }, { ...base, id: 'b', routeId: 'r2', owner: 'u2' }],
-      routeNotes: []
+      routeNotes: [{ routeId: 'r1', notes: 'mine', updatedAt: 't', owner: 'u1' }, { routeId: 'r2', notes: 'theirs', updatedAt: 't', owner: 'u2' }]
     });
     viewer.set('u1');
     let blob: Blob | undefined;
@@ -120,6 +170,7 @@ describe('settings', () => {
     });
     viewer.set(null);
     expect(JSON.parse(text).hikes.map((x: { id: string }) => x.id)).toEqual(['a']);
+    expect(JSON.parse(text).routeNotes.map((x: { notes: string }) => x.notes)).toEqual(['mine']);
   });
 
   it("signed out, exports only unowned hikes: an account's hikes stay locked", async () => {
@@ -219,6 +270,19 @@ describe('settings', () => {
     view.unmount();
   });
 
+  it('shows "Send crash reports", on by default, and the switch turns them off', async () => {
+    const { errorReports } = await import('$lib/errors/report');
+    errorReports.set(true);
+    render(Page);
+    const sw = screen.getByRole('switch', { name: 'Send crash reports' }) as HTMLInputElement;
+    expect(sw.checked).toBe(true);
+    expect(screen.getByText('Sends what went wrong, with no position, track or account details.')).toBeTruthy();
+    await fireEvent.click(sw);
+    expect(get(errorReports)).toBe(false);
+    expect(localStorage.getItem('ks-error-reports')).toBe('0');
+    errorReports.set(true);
+  });
+
   it('signed out, there is no choice of who sees new hikes', () => {
     render(Page);
     expect(screen.queryByLabelText('Share new hikes with')).toBeNull();
@@ -292,7 +356,7 @@ describe('settings: friends and privacy', () => {
   it('is not there when signed out', () => {
     render(Page);
     expect(screen.queryByRole('heading', { name: 'Friends and privacy' })).toBeNull();
-    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Let people find me by name' })).toBeNull();
   });
 
   it('comes directly after the setting for who sees new hikes', async () => {
@@ -366,5 +430,22 @@ describe('settings: friends and privacy', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Unblock Sam' }));
     expect((await screen.findByRole('alert')).textContent).toBe("Can't reach Spoorsny right now. Check your signal and try again.");
     expect(screen.getByText('Sam')).toBeTruthy();
+  });
+});
+
+describe('settings: larger text', () => {
+  const norm = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+  it('shows the row with its line, off by default, and the switch turns it on', async () => {
+    const { largerText } = await import('$lib/text-scale');
+    largerText.set(false);
+    render(Page);
+    const box = screen.getByRole('switch', { name: 'Larger text' }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(screen.getAllByText((_, el) => el?.tagName === 'P' &&
+      norm(el.textContent) === "Makes the app's text bigger, on top of your phone's own size.")).toHaveLength(1);
+    await fireEvent.click(box);
+    expect(get(largerText)).toBe(true);
+    largerText.set(false);
   });
 });

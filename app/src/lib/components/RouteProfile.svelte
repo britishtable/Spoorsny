@@ -213,7 +213,7 @@
   .axis {
     position: relative;
     min-width: 3.4em;
-    font-size: 0.78rem;
+    font-size: var(--ks-text-xs);
     line-height: 1;
     color: var(--ks-page-muted);
     font-variant-numeric: tabular-nums;
@@ -225,7 +225,7 @@
     white-space: nowrap;
   }
   figcaption {
-    font-size: 0.82em;
+    font-size: var(--ks-text-sm);
     opacity: 0.75;
     padding-top: 0.3rem;
     font-variant-numeric: tabular-nums;

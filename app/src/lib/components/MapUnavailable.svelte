@@ -21,7 +21,7 @@
     border-radius: var(--ks-radius-card, 0.75rem); box-shadow: var(--ks-shadow-pop, 0 4px 18px rgb(0 0 0 / 0.25));
     padding: 0.9rem 1rem; text-align: center;
   }
-  p { margin: 0; font-size: 0.95rem; font-weight: 600; line-height: 1.35; }
-  .more { margin-top: 0.4rem; font-size: 0.85rem; font-weight: 400; color: var(--ks-muted, #5d6862); }
+  p { margin: 0; font-size: var(--ks-text-md); font-weight: 600; line-height: 1.35; }
+  .more { margin-top: 0.4rem; font-size: var(--ks-text-sm); font-weight: 400; color: var(--ks-muted, #5d6862); }
   a { color: var(--ks-link); display: inline-block; padding: 0.5rem 0; }
 </style>

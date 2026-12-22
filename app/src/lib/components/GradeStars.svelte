@@ -13,7 +13,7 @@
 
 <style>
   .stars { letter-spacing: -0.04em; white-space: nowrap; }
-  .quality { font-size: 0.85em; color: var(--ks-page-muted); }
+  .quality { font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
   .vh {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap;

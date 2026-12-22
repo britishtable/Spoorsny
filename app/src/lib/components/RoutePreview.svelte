@@ -3,7 +3,8 @@
   import { humanizeArea } from '../data/areas';
   import type { RouteContent } from '../data/types';
   import CardBody from './CardBody.svelte';
-  import { routeChips, splitSummary } from '../map/card-shape';
+  import { noticeChips, routeChips, splitSummary } from '../map/card-shape';
+  import { noticeState } from '../data/notices';
   import ProvenanceNote from './ProvenanceNote.svelte';
   import MentionedPaths from './MentionedPaths.svelte';
   import { routeSummary } from '../data/summary';
@@ -26,10 +27,11 @@
   // What the route is, in a few lines, and its figures. The whole write-up is the route page's:
   // printed here it buried the way on to that page under several screens of text.
   // A multi-day hike's figures are its days' (MultiDayHike), so its line's are not said.
+  // A closure published on the site (notices.json) comes first, as a warning.
   const card = (r: RouteContent) => ({
     title: r.title,
     summary: splitSummary(routeSummary(r.sections) ?? '').summary,
-    chips: routeChips(r, r.multiDay ? null : r.lineStats)
+    chips: [...noticeChips($noticeState.file.notices, r.id), ...routeChips(r, r.multiDay ? null : r.lineStats)]
   });
 
   $effect(() => {
@@ -108,7 +110,7 @@
      desktop, the bottom sheet on mobile) rather than pushing it open. */
   .preview { display: flex; flex-direction: column; min-height: 0; height: 100%; }
   header { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.25rem 0 0.25rem var(--ks-inset, 0.5rem); }
-  h2 { flex: 1; margin: 0; padding-top: 0.45rem; font-size: 1.2rem; line-height: 1.25; }
+  h2 { flex: 1; margin: 0; padding-top: 0.45rem; font-size: var(--ks-text-lg); line-height: 1.25; }
   /* A round button the size of the landmark card's, not a bare glyph: 44 px to hit. */
   header button {
     flex: none; display: grid; place-items: center; width: 44px; height: 44px;
@@ -126,7 +128,7 @@
     :global(aside.sheet) header button { position: absolute; top: 8px; right: 0.75rem; z-index: 1; width: 44px; height: 44px; }
   }
   .body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 0 var(--ks-inset, 0.5rem) 0.75rem; }
-  .crumb { margin: 0; font-size: 0.85em; opacity: 0.7; }
+  .crumb { margin: 0; font-size: var(--ks-text-sm); opacity: 0.7; }
   .provenance { margin: 0.75rem 0; }
   .muted { padding: 0 0.5rem; color: var(--ks-page-muted); }
   .failed { padding: 0 0.5rem; color: var(--ks-error); }

@@ -117,15 +117,15 @@
   }
   .report::backdrop { background: rgba(0, 0, 0, 0.5); }
   .report[open] { display: grid; gap: 0.9rem; }
-  h2 { margin: 0; font-size: 1.2rem; line-height: 1.25; overflow-wrap: anywhere; }
+  h2 { margin: 0; font-size: var(--ks-text-lg); line-height: 1.25; overflow-wrap: anywhere; }
   fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 0.2rem; }
   legend { padding: 0; margin-bottom: 0.3rem; font-weight: 600; }
   .choice { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
   .choice input { width: 1.2rem; height: 1.2rem; flex: none; }
   .note { display: grid; gap: 0.35rem; font-weight: 600; }
   textarea { font: inherit; font-weight: 400; padding: 0.5rem; border-radius: var(--ks-radius-row); border: 1px solid var(--ks-chip); background: var(--ks-page-raised, inherit); color: inherit; resize: vertical; }
-  .count { justify-self: end; font-size: 0.85rem; font-weight: 400; color: var(--ks-page-muted); }
+  .count { justify-self: end; font-size: var(--ks-text-sm); font-weight: 400; color: var(--ks-page-muted); }
   .thanks { margin: 0; line-height: 1.4; }
-  .error { margin: 0; color: var(--ks-error); font-size: 0.9rem; }
+  .error { margin: 0; color: var(--ks-error); font-size: var(--ks-text-md); }
   .acts { display: flex; gap: 0.6rem; justify-content: flex-end; }
 </style>

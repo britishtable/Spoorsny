@@ -33,6 +33,8 @@ vi.mock('$lib/map/packs', async () => {
 import DownloadedMaps from './DownloadedMaps.svelte';
 import { imagery } from '$lib/map/imagery';
 import { get } from 'svelte/store';
+import { downloadRegionPack } from '$lib/map/region-packs';
+import { currentRegion, regionById } from '$lib/map/region';
 
 const set = (k: string, v: unknown) => (h.s[k] as unknown as import('svelte/store').Writable<unknown>).set(v);
 
@@ -45,6 +47,8 @@ beforeEach(() => {
   h.downloadPack.mockClear();
   h.deletePack.mockClear();
   imagery.set('map');
+  vi.mocked(downloadRegionPack).mockClear();
+  currentRegion.set(regionById('cape-town'));
 });
 
 describe('DownloadedMaps', () => {
@@ -54,7 +58,6 @@ describe('DownloadedMaps', () => {
     expect(screen.getByRole('heading', { name: 'Downloaded maps' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Download (11 MB)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Download (57 MB)' })).toBeTruthy();
-    expect(screen.getByText('Nothing downloaded yet')).toBeTruthy();
   });
 
   it('lists a region that is on the phone but no longer offered, after the offered ones', () => {
@@ -92,6 +95,45 @@ describe('DownloadedMaps', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Delete satellite imagery' }));
     expect(get(imagery)).toBe('map');
     expect(h.deletePack).toHaveBeenCalledWith('hex-river');
+  });
+
+  const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+  const absent = { 'cape-town': { status: 'absent', progress: 0 }, 'hex-river': { status: 'absent', progress: 0 } };
+  const primaries = () => [...document.querySelectorAll('.ks-btn-primary')].map((b) => norm(b.textContent));
+
+  it('with no maps on the phone, says so and offers the open region, its size from the manifest', async () => {
+    set('packs', absent);
+    const { container } = render(DownloadedMaps, { connection: async () => 'wifi' as const });
+    expect(norm(container.querySelector('.empty p')?.textContent)).toBe('No maps on this phone yet.');
+    expect(primaries()).toEqual(['Download Cape Town (11 MB)']);
+    await fireEvent.click(screen.getByRole('button', { name: 'Download Cape Town (11 MB)' }));
+    await vi.waitFor(() => expect(downloadRegionPack).toHaveBeenCalledWith('cape-town'));
+  });
+
+  it('offers the region open on the map, not always Cape Town', () => {
+    set('packs', absent);
+    currentRegion.set(regionById('hex-river'));
+    render(DownloadedMaps, { connection: async () => 'wifi' as const });
+    expect(primaries()).toEqual(['Download Hex River (57 MB)']);
+  });
+
+  it('on mobile data, asks before the download, still in one sentence and one action', async () => {
+    set('packs', absent);
+    const { container } = render(DownloadedMaps, { connection: async () => 'cellular' as const });
+    await fireEvent.click(screen.getByRole('button', { name: 'Download Cape Town (11 MB)' }));
+    await vi.waitFor(() => expect(norm(container.querySelector('.empty p')?.textContent)).toBe('You are on mobile data. Download Cape Town (11 MB)?'));
+    expect(downloadRegionPack).not.toHaveBeenCalled();
+    expect(primaries()).toEqual(['Download']);
+    await fireEvent.click(screen.getByRole('button', { name: 'Download' }));
+    expect(downloadRegionPack).toHaveBeenCalledWith('cape-town');
+  });
+
+  it('with a map on the phone, there is no empty line', () => {
+    set('packs', { 'cape-town': { status: 'ready', progress: 1, version: 'a', bytes: 10_718_452 } });
+    set('used', 10_718_452);
+    const { container } = render(DownloadedMaps);
+    expect(container.querySelector('.empty')).toBeNull();
+    expect(screen.getByText('Using 11 MB on this phone')).toBeTruthy();
   });
 
   it('is not there on the website', () => {

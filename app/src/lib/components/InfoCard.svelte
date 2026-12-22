@@ -106,9 +106,9 @@
   }
   .head { display: flex; align-items: flex-start; gap: 0.5rem; }
   .titles { flex: 1; min-width: 0; }
-  h2 { margin: 0; font-size: 1.2rem; font-weight: 650; line-height: 1.25; }
-  .stretch h2 { font-size: 1rem; }
-  .sub { margin: 0.1rem 0 0; font-size: 0.85rem; color: var(--ks-page-muted); }
+  h2 { margin: 0; font-size: var(--ks-text-lg); font-weight: 650; line-height: 1.25; }
+  .stretch h2 { font-size: var(--ks-text-md); }
+  .sub { margin: 0.1rem 0 0; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
   /* In the phone's sheet the bar above is the title: the heading stays for a screen reader, unseen. */
   @media (max-width: 48rem) {
     :global(aside.sheet) .card:not(.stretch) h2 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -116,10 +116,10 @@
   .act:not(.ks-btn-primary):hover, .act:not(.ks-btn-primary):active { background: color-mix(in srgb, currentColor 16%, transparent); }
   .body { padding: 0.2rem 0 0.4rem; }
   .prof { display: block; width: 100%; height: 56px; margin-top: 0.4rem; }
-  .range { margin: 0.1rem 0 0; font-size: 0.72rem; color: var(--ks-page-muted); text-align: right; }
+  .range { margin: 0.1rem 0 0; font-size: var(--ks-text-xs); color: var(--ks-page-muted); text-align: right; }
   .edit { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; align-items: flex-start; }
   .edit textarea {
-    width: 100%; box-sizing: border-box; font: inherit; font-size: 0.9rem; padding: 0.5rem 0.6rem;
+    width: 100%; box-sizing: border-box; font: inherit; font-size: var(--ks-text-md); padding: 0.5rem 0.6rem;
     border: 1px solid var(--ks-page-outline); border-radius: var(--ks-radius-row); background: transparent; color: inherit; resize: vertical;
   }
   .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
@@ -134,6 +134,6 @@
     display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px;
     /* The accent a shade deeper: white on --ks-accent itself is 4:1, under AA for text this size. */
     padding: 0 0.9rem; border-radius: 999px; background: var(--ks-accent-fill, #2f5d4e); color: #fff;
-    text-decoration: none; font-size: 0.85rem; font-weight: 600;
+    text-decoration: none; font-size: var(--ks-text-sm); font-weight: 600;
   }
 </style>

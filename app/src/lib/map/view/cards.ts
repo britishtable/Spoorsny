@@ -1,4 +1,7 @@
 import { tick } from 'svelte';
+import { get } from 'svelte/store';
+import { noticeState } from '$lib/data/notices';
+import { noticeChips } from '$lib/map/card-shape';
 import type { MapGeoJSONFeature } from 'maplibre-gl';
 import { base } from '$app/paths';
 import { climb, dayDistance } from '$lib/data/multi-day';
@@ -75,6 +78,8 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
       // A note may be a warning: it is the summary, in sight, never folded.
       summary: s.note ?? undefined,
       chips: [
+        // A closure published on the site (notices.json) comes first, as a warning.
+        ...noticeChips(get(noticeState).file.notices, routeId),
         ...fact('Distance', s.distance),
         ...fact('Climb', s.climb),
         ...fact('Difficulty', s.difficulty),

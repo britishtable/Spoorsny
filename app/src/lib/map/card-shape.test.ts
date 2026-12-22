@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hoursToday, placeChips, routeChips, splitSummary, textSection } from './card-shape';
+import { hoursToday, noticeChips, placeChips, routeChips, splitSummary, textSection } from './card-shape';
+import type { Notice } from '../data/notices';
 import type { PlaceEntry, PlaceGate } from './places';
 
 describe('splitSummary', () => {
@@ -140,5 +141,45 @@ describe('routeChips', () => {
     expect(routeChips({ ...none, grade: 'B', gradeSource: 'prose' })).toEqual([{ label: 'Grade', value: 'B~', title: 'Inferred from prose, not a labelled field' }]);
     expect(routeChips({ ...none, grade: 'Moderate walk' })).toEqual([{ label: 'Grade', value: 'Moderate walk' }]);
     expect(routeChips({ ...none, grade: 'Mostly a walk, with one awkward step near the top' })).toEqual([]);
+  });
+});
+
+describe('routeChips: an estimated time', () => {
+  const r = { grade: null, time: null, heightGain: null };
+  const stats = { distanceM: 5000, ascentM: 600 };
+
+  it('estimates from the line when no source gives a time, and says it is an estimate', () => {
+    const t = routeChips({ ...r, publishedTime: false }, stats).find((c) => c.label === 'Time');
+    expect(t).toMatchObject({ value: '≈ 2 h (estimate)', tone: 'muted' });
+    expect(t?.title).toMatch(/Naismith/);
+  });
+  it('never estimates where a source gives a time, or where that is not known', () => {
+    expect(routeChips({ ...r, publishedTime: true }, stats).some((c) => /estimate/.test(c.value))).toBe(false);
+    expect(routeChips(r, stats).some((c) => /estimate/.test(c.value))).toBe(false);
+  });
+  it("never puts an estimate beside the guide's own time", () => {
+    expect(routeChips({ ...r, time: '5 hours', publishedTime: false }, stats).filter((c) => c.label === 'Time')).toEqual([{ label: 'Time', value: '5 hours' }]);
+  });
+  it('leaves the estimate to the plan when asked to', () => {
+    expect(routeChips({ ...r, publishedTime: false }, stats, { estimate: false }).some((c) => c.label === 'Time')).toBe(false);
+  });
+});
+
+describe('noticeChips', () => {
+  const n = (o: Partial<Notice>): Notice => ({
+    id: 'n1', kind: 'closed', routeIds: ['skeleton'], text: 'Closed.', source: 'SANParks', from: '2026-12-01', until: null, checked: '2026-12-20', ...o
+  });
+  const today = new Date('2026-12-22T10:00:00Z');
+
+  it("says a route's current closure as a warning, by its date", () => {
+    expect(noticeChips([n({})], 'skeleton', today)).toEqual([{ label: 'Closed', value: 'Closure notice of 1 December 2026', tone: 'warn' }]);
+  });
+  it('says a restriction too, and an old one may have changed', () => {
+    expect(noticeChips([n({ kind: 'restricted', from: '2026-01-05' })], 'skeleton', today)).toEqual([
+      { label: 'Notice', value: 'Notice of 5 January 2026 (may have changed)', tone: 'warn' }
+    ]);
+  });
+  it("leaves out other routes' notices, ended ones, and advice", () => {
+    expect(noticeChips([n({ routeIds: ['other'] }), n({ until: '2026-12-10' }), n({ kind: 'advice' })], 'skeleton', today)).toEqual([]);
   });
 });

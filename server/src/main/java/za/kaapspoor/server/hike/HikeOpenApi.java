@@ -16,13 +16,16 @@ class HikeOpenApi {
     @Bean
     OpenApiCustomizer nullablePlan() {
         return openApi -> {
-            for (String name : new String[] {"Hike", "HikeWrite"}) {
+            for (String name : new String[] {"Hike", "HikeWrite", "RouteNote", "RouteNoteWrite"}) {
                 Schema<?> schema = openApi.getComponents().getSchemas().get(name);
                 if (schema == null || schema.getProperties() == null) {
                     continue;
                 }
                 schema.getProperties().put("plan", nullableRef("HikePlan"));
-                schema.getProperties().put("review", nullableRef("Review"));
+                // Route notes have a plan but no review.
+                if (name.startsWith("Hike")) {
+                    schema.getProperties().put("review", nullableRef("Review"));
+                }
             }
         };
     }

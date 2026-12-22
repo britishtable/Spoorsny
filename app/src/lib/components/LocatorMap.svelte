@@ -11,6 +11,7 @@
     AttributionControl
   } from 'maplibre-gl';
   import { createTileProtocol } from '$lib/map/tiles';
+  import { loadRouteLines } from '$lib/map/route-lines-data';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { buildStyle, SHIPPED_BASEMAP } from '$lib/map/style';
   import { regionAt } from '$lib/map/region';
@@ -297,9 +298,8 @@
       map.on('load', async () => {
         if (!map) return;
         try {
-          const res = await fetch(`${base}/data/route-lines.geojson`);
-          if (!res.ok) throw new Error(`HTTP ${res.status} for route lines`);
-          const collection = await res.json();
+          // The page fetched it already: the same copy, not a second 2.5 MB download and parse.
+          const collection = await loadRouteLines();
           const source = map.getSource(ROUTE_LINE_SOURCE) as
             | import('maplibre-gl').GeoJSONSource
             | undefined;

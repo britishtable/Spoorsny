@@ -4,6 +4,8 @@ import type { PlaceEntry } from './places';
 import { summariseGrade } from '../data/grade';
 import type { PlanStats } from '../data/plan';
 import type { RouteEntry } from '../data/types';
+import { ESTIMATE_NOTE, estimatedTime } from '../data/estimate';
+import { activeNoticesFor, noticeLabel, type Notice } from '../data/notices';
 
 /** Three lines of the panel at 390 px wide, about 50 characters a line. */
 const SUMMARY_CHARS = 140;
@@ -96,8 +98,14 @@ function gainOf(text: string | null): string | null {
  * climb, which stands in only where the guide gives no figure.
  */
 export function routeChips(
-  r: Pick<RouteEntry, 'grade' | 'time' | 'heightGain'> & { gradeSource?: RouteEntry['gradeSource']; shape?: string },
-  stats?: Pick<PlanStats, 'distanceM' | 'ascentM'> | null
+  r: Pick<RouteEntry, 'grade' | 'time' | 'heightGain'> & {
+    gradeSource?: RouteEntry['gradeSource'];
+    shape?: string;
+    publishedTime?: boolean;
+  },
+  stats?: Pick<PlanStats, 'distanceM' | 'ascentM'> | null,
+  // The route page leaves the estimate to RoutePlan once there is a plan, since a pick changes it.
+  opts: { estimate?: boolean } = {}
 ): Chip[] {
   const chips: Chip[] = [];
   const add = (label: string, value: string | null | undefined) => {
@@ -107,6 +115,11 @@ export function routeChips(
   // "≈": the elevation model is 30 m and the line follows simplified tile geometry.
   add('Climb', gainOf(r.heightGain) ?? (stats && stats.ascentM !== null ? `≈ ${Math.round(stats.ascentM)} m` : null));
   add('Time', timeOf(r.time));
+  // Only where no source gives a time (publishedTime, set by the data build): Naismith over the
+  // line as drawn, said as an estimate, never beside a guide's own time.
+  const estimate = !r.time && r.publishedTime === false && stats && opts.estimate !== false
+    ? estimatedTime(stats.distanceM, stats.ascentM) : null;
+  if (estimate) chips.push({ label: 'Time', value: estimate, tone: 'muted', title: ESTIMATE_NOTE });
   const { level, stars } = summariseGrade(r.grade);
   const grade = level ?? (r.grade && r.grade.length <= GRADE_CHARS ? r.grade : null);
   if (grade) {
@@ -121,4 +134,16 @@ export function routeChips(
   }
   add('Shape', r.shape);
   return chips;
+}
+
+/**
+ * A route's current closure or restriction from the notices the site publishes (notices.json), as
+ * a warning chip by its own date, "may have changed" when old or undated. Advice, a guide's note and
+ * a report stay on the route page, where each is said in full.
+ */
+export function noticeChips(notices: Notice[], routeId: string, today: Date = new Date()): Chip[] {
+  const day = today.toISOString().slice(0, 10);
+  return activeNoticesFor(notices, routeId, day)
+    .filter((n) => n.kind === 'closed' || n.kind === 'restricted')
+    .map((n) => ({ label: n.kind === 'closed' ? 'Closed' : 'Notice', value: noticeLabel(n, today), tone: 'warn' as const }));
 }

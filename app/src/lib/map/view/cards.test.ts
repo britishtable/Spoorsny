@@ -15,6 +15,9 @@ const line = (coordinates: number[][], properties: Record<string, unknown>) =>
 const walk = [[19.3, -33.5, 1000], [19.31, -33.5, 1200], [19.32, -33.5, 1100]];
 const leg = line(walk, { routeId: 'r1', name: 'Ridge way', basis: 'osm', sac: 'hiking', note: 'No water in summer.' });
 const other = line(walk, { routeId: 'r2', name: 'Valley way', basis: 'osm' });
+// The bundled notices.json closes this route (SANParks, from 2026-04-20, until further notice).
+const closedId = 'table-mountain--lions-head--lions-head-360-route';
+const closed = line(walk, { routeId: closedId, name: "Lion's Head 360", basis: 'osm' });
 const day = line(walk, {
   id: 'a', label: 'Day A', distanceM: 8400, ascentM: 213, descentM: 387,
   note: 'Permit needed.', water: 'Fill up at Perry.', streamsCrossed: 0, source: 'Drawn by the planner.'
@@ -24,7 +27,7 @@ const cards = cardsOn(
   { map: undefined, loaded: true, region: { id: region } } as never,
   {
     data: {
-      network: { id: region, data: { features: [leg, other] } },
+      network: { id: region, data: { features: [leg, other, closed] } },
       trip: { features: [day] },
       landmarks: { id: region, list: [hut] },
       places: { id: region, list: [] }
@@ -87,6 +90,12 @@ describe('every card in the one shape', () => {
     expect(c.chips![3].value).toBe('Valley way');
     expect(c.chips![4]).toEqual({ label: 'Line', value: 'Follows paths and tracks mapped in OpenStreetMap', tone: 'muted' });
     expect(c.sections).toBeUndefined();
+  });
+  it("a leg of a closed route says the closure first, as a warning", () => {
+    cards.openLegCard(closedId, [19.31, -33.5], [closedId]);
+    const c = shown();
+    expect(c.chips![0]).toMatchObject({ label: 'Closed', tone: 'warn' });
+    expect(c.chips![0].value).toMatch(/^Closure notice of /);
   });
   it('a path', () => {
     cards.showInfo({ title: 'Path', summary: 'Footpath', chips: [{ label: 'Bikes', value: 'No bikes' }] }, { lng: 19, lat: -33 });

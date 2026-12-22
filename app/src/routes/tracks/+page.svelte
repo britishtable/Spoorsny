@@ -8,6 +8,7 @@
   import { goto } from '$app/navigation';
   import { NATIVE } from '$lib/native/flag';
   import RouteProfile from '$lib/components/RouteProfile.svelte';
+  import EmptyState from '$lib/components/EmptyState.svelte';
   import { GpxError, parseGpx } from '$lib/tracks/gpx';
   import {
     addTracks, deleteTrack, giveHeights, wantsMapHeights, loadTracks, renameTrack, savedTracks, profileCoords, setTrackVisible, trackGpx, trackLine,
@@ -34,6 +35,11 @@
   let confirming = $state(false);
 
   let open = $derived($savedTracks.find((t) => t.id === openId) ?? null);
+  // None yet: one sentence and one way on. In the app that is Record (on the map, where the
+  // recorder is) and Import stays a plain button; on the website, which cannot record, it is
+  // Import, and the header's own Import GPX steps aside so there are not two.
+  let none = $derived(ready && $savedTracks.length === 0);
+  let fileInput = $state<HTMLInputElement | null>(null);
   // Saved to an account and signed out: shown and used, but not changed.
   let locked = $derived(open ? trackLocked(open, $viewer) : false);
   // One line for the profile: the segments end to end. A gap shows as a step, not a climb.
@@ -288,15 +294,16 @@
   {:else}
     <div class="top">
       <h1>My tracks</h1>
-      <label class="import" class:busy>
-        <input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" aria-label="Import GPX file" onchange={onFile} disabled={busy} />
-        <span class="ks-btn ks-btn-small ks-btn-primary">{busy ? 'Importing…' : 'Import GPX'}</span>
+      <label class="import" class:busy hidden={none && !NATIVE}>
+        <input bind:this={fileInput} type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" aria-label="Import GPX file" onchange={onFile} disabled={busy} />
+        <span class="ks-btn ks-btn-small" class:ks-btn-primary={!none}>{busy ? 'Importing…' : 'Import GPX'}</span>
       </label>
     </div>
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     {#if note}<p class="note" role="status">{note}</p>{/if}
-    {#if ready && $savedTracks.length === 0}
-      <div class="ks-group"><p class="empty">Import a GPX file from a watch or another app to see it on the map and follow it. Tracks you record and save are kept here too. Signed in, they're kept with your account too.</p></div>
+    {#if none}
+      <EmptyState text="No tracks yet. Record a hike or import a GPX file."
+        action={NATIVE ? { label: 'Record', href: `${base}/` } : { label: busy ? 'Importing…' : 'Import GPX', run: () => fileInput?.click() }} />
     {/if}
     {#if $savedTracks.length}
       <ul class="ks-group">
@@ -328,17 +335,18 @@
     border: 0; background: transparent; color: inherit; font: inherit; min-height: 56px;
   }
   .tname { font-weight: 600; overflow-wrap: anywhere; }
-  .tline, .note, .line { font-size: 0.9rem; color: var(--ks-page-muted); }
+  .tline, .note, .line { font-size: var(--ks-text-md); color: var(--ks-page-muted); }
   .line { margin: 0.2rem 0 0.9rem; }
   .note { margin: 0.5rem 0; line-height: 1.4; }
-  .key { padding: 0 0.25rem; font-size: 0.85rem; }
+  .key { padding: 0 0.25rem; font-size: var(--ks-text-sm); }
   .import { display: inline-block; position: relative; flex: none; }
+  .import[hidden] { display: none; }
   .import input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   .import:focus-within span { outline: 2px solid var(--ks-focus); outline-offset: 2px; }
   .import.busy span { opacity: 0.55; }
   .all { margin: 0 0 0.5rem -0.75rem; }
   .name {
-    width: 100%; box-sizing: border-box; font: inherit; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; color: inherit;
+    width: 100%; box-sizing: border-box; font: inherit; font-size: var(--ks-text-xl); font-weight: 700; letter-spacing: -0.01em; color: inherit;
     padding: 0.35rem 0.6rem; margin-left: -0.6rem; background: transparent;
     border: 1px solid transparent; border-radius: 12px;
   }
@@ -347,7 +355,6 @@
   .actions { display: grid; gap: 0.6rem; margin-top: 1.25rem; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .sure { background: color-mix(in srgb, var(--ks-error) 14%, transparent); }
-  .empty { margin: 0; line-height: 1.45; }
   .hike { margin: 0 0 0.6rem; font-weight: 600; }
   .hike-form { display: grid; gap: 0.75rem; margin: 0.5rem 0 1rem; }
   .field { display: grid; gap: 0.3rem; font-weight: 600; }

@@ -29,6 +29,6 @@
   /* Two lines at most: the rest is on the card a tap opens. */
   .line {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
-    font-size: 0.85rem; color: var(--ks-page-muted);
+    font-size: var(--ks-text-sm); color: var(--ks-page-muted);
   }
 </style>

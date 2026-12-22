@@ -64,6 +64,8 @@ jobs:
         env:
           VITE_API_BASE_URL: https://api.spoorsny.app
           VITE_REMOTE_TILES: '1'
+          # Uploads this build's source maps to Sentry, then deletes them (app/vite.config.ts).
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       # So the one thing left to prove is that this very build draws its maps from there.
       - run: npm run test:published
       - run: node scripts/check-size.mjs build

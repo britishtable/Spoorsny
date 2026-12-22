@@ -81,16 +81,16 @@
     background: var(--ks-surface, #fafaf7); color: var(--ks-ink, #1b2420); border-radius: 18px;
     padding: 1rem 1rem 1.1rem; box-shadow: 0 10px 30px rgb(12 20 16 / 0.3);
   }
-  h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+  h2 { margin: 0 0 0.4rem; font-size: var(--ks-text-lg); }
   ul { list-style: none; margin: 0; padding: 0; }
   li { padding: 0.7rem 0; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
   li:first-child { border-top: 0; }
-  p { margin: 0; font-size: 0.93rem; line-height: 1.4; }
-  .how { margin-top: 0.3rem; font-size: 0.85rem; color: var(--ks-muted, #5d6862); }
+  p { margin: 0; font-size: var(--ks-text-md); line-height: 1.4; }
+  .how { margin-top: 0.3rem; font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
   .done p { color: var(--ks-muted, #5d6862); }
   .tick { color: #2e7d32; font-weight: 700; }
   button {
-    min-height: 48px; padding: 0 1rem; font: inherit; font-size: 0.95rem; box-sizing: border-box;
+    min-height: 48px; padding: 0 1rem; font: inherit; font-size: var(--ks-text-md); box-sizing: border-box;
     border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 0.5rem;
     background: transparent; color: inherit;
   }

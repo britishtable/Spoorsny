@@ -6,7 +6,7 @@
   import { loadRouteReports } from '$lib/reports/reports';
   import { answerReport, discardOutboxItem, pendingOutbox, waitsOnHike } from '$lib/reports/outbox';
   import { ANSWERS, ANSWER_WORDS, CATEGORY_COLOURS, CATEGORY_LABELS } from '$lib/reports/labels';
-  import { formatAge } from '$lib/reports/age';
+  import { formatAge, formatAsOf } from '$lib/reports/age';
   import { hikes } from '$lib/journal/store';
   import { SignInRequiredError } from '$lib/reports/types';
   import type { Answer, Category, OutboxItem, PublicReport, ReportItem, RouteReportsView } from '$lib/reports/types';
@@ -214,6 +214,9 @@
     {#if result === 'offline'}
       <p class="muted">Reports need a connection.</p>
     {:else if loaded}
+      {#if loaded.asOf}
+        <p class="stale" role="note">No signal: reports {formatAsOf(loaded.asOf, now)}. There may be newer ones.</p>
+      {/if}
       {#if loaded.active.length === 0}
         <p class="muted">Nothing reported recently.</p>
       {:else}
@@ -279,6 +282,7 @@
   h2 { margin: 1rem 0 0; }
   p { margin: 0; }
   .muted { opacity: 0.75; }
+  .stale { font-weight: 600; padding: 0.4rem 0.6rem; border-radius: 0.3rem; background: var(--ks-page-tonal); }
   .lead { font-weight: 600; }
   .yours { display: grid; gap: 0.5rem; padding: 0.6rem 0.75rem; border-radius: 0.4rem;
     border: 1px dashed var(--ks-page-outline); }
@@ -296,12 +300,12 @@
   .cat { font-weight: 600; display: flex; align-items: center; gap: 0.45rem; }
   .dot { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--pin);
     box-shadow: 0 0 0 2px var(--ks-page), 0 0 0 3px var(--ks-page-outline); }
-  .age { font-size: 0.9em; opacity: 0.8; font-variant-numeric: tabular-nums; }
+  .age { font-size: var(--ks-text-md); opacity: 0.8; font-variant-numeric: tabular-nums; }
   .who { overflow-wrap: anywhere; }
   .text { overflow-wrap: anywhere; white-space: pre-wrap; max-width: 65ch; }
   .calm { font-style: italic; opacity: 0.8; }
-  .hint { font-size: 0.85em; opacity: 0.75; }
-  .err { color: var(--ks-error); font-size: 0.9em; overflow-wrap: anywhere; }
+  .hint { font-size: var(--ks-text-sm); opacity: 0.75; }
+  .err { color: var(--ks-error); font-size: var(--ks-text-md); overflow-wrap: anywhere; }
   .refused { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
   .answers { display: flex; gap: 0.4rem; margin-top: 0.2rem; }
   .answers button { flex: 1 1 0; }

@@ -12,7 +12,7 @@ const files = [
   ['hex-river', data],
   ['cape-town', JSON.parse(rawCape) as { landmarks: Landmark[] }]
 ] as const;
-const KINDS = ['hut', 'peak', 'pass', 'saddle', 'cave', 'river', 'place', 'cliff', 'viewpoint', 'water', 'camp', 'range', 'waterfall', 'history'];
+const KINDS = ['hut', 'peak', 'pass', 'saddle', 'cave', 'river', 'place', 'cliff', 'viewpoint', 'water', 'camp', 'range', 'waterfall', 'history', 'trailhead'];
 
 describe.each(files)('data/landmarks-%s.json', (region, file) => {
   it.each(file.landmarks.map((l) => [l.name, l] as const))('%s has a kind the map can tap', (_, l) => {
@@ -27,6 +27,42 @@ describe.each(files)('data/landmarks-%s.json', (region, file) => {
     expect(l.lon).toBeLessThanOrEqual(b.east);
     expect(l.lat).toBeGreaterThanOrEqual(b.south);
     expect(l.lat).toBeLessThanOrEqual(b.north);
+  });
+});
+
+describe('data/landmarks-cape-town.json trailheads', () => {
+  const cape = (JSON.parse(rawCape) as { landmarks: Landmark[] }).landmarks;
+  const heads = cape.filter((l) => l.kind === 'trailhead');
+
+  it('has the parking and start for the most-walked routes', () => {
+    expect(heads.length).toBeGreaterThanOrEqual(12);
+    for (const name of ['Platteklip Gorge parking', "Lion's Head parking", 'Constantia Nek parking', 'Silvermine Dam parking']) {
+      expect(heads.map((l) => l.name)).toContain(name);
+    }
+  });
+
+  it.each(heads.map((l) => [l.name, l] as const))(
+    '%s says where to start from a Mountain Meanders page, and stands on the OpenStreetMap car park it cites',
+    (_, l) => {
+      expect(l.sources.some((s) => s.url.startsWith('https://sites.google.com/site/mountainmeanderswiki/'))).toBe(true);
+      expect(l.position).toMatch(/^https:\/\/www\.openstreetmap\.org\/(node|way)\/\d+$/);
+      expect(l.sources.map((s) => s.url)).toContain(l.position);
+      for (const s of l.sources) expect(s.url).not.toMatch(/darklife|alltrails/i);
+    }
+  );
+
+  it('never sends a reader to a start the app will not draw a line from: the Silvermine circuit runs on closed paths', () => {
+    const dam = heads.find((l) => l.name === 'Silvermine Dam parking')!;
+    expect(dam.sources.map((s) => s.url).join(' ')).not.toContain('circuit-of-the-ridges');
+    expect(dam.text).not.toMatch(/Steenberg Ridge/);
+  });
+
+  it('matches a tapped car park to its trailhead, and never to a neighbouring one', () => {
+    const lower = heads.find((l) => l.name === 'Lower Cable Station parking')!;
+    expect(landmarkFor(cape, { lon: lower.lon, lat: lower.lat, kind: 'trailhead' })).toBe(lower);
+    for (const a of heads) for (const b of heads) {
+      if (a !== b) expect(Math.hypot((a.lon - b.lon) * 92_000, (a.lat - b.lat) * 111_000)).toBeGreaterThan(400);
+    }
   });
 });
 
@@ -60,6 +96,11 @@ describe('data/landmarks-cederberg.json', () => {
       }
     }
   );
+
+  it("speaks of CapeNature's December 2026 update, not only May's flood notice", () => {
+    for (const l of ced) expect(l.text, l.name).not.toMatch(/check (its |the )?current access notice/);
+    expect(ced.find((l) => l.name === 'Maltese Cross')!.text).toContain('update of December 2026');
+  });
 
   it('has the Maltese Cross, the Wolfberg Arch and Lot\'s Wife as rock formations at their cited OpenStreetMap positions', () => {
     for (const name of ['Maltese Cross', 'Wolfberg Arch', "Lot's Wife"]) {

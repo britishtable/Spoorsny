@@ -36,6 +36,7 @@
 </script>
 
 {#if $guidance}
+  <div class="place">
   <div class="strip" role="status" bind:clientHeight={height}>
     <div class="arrow" data-testid="guide-arrow" style="transform: rotate({arrowDeg ?? 0}deg)" class:idle={arrowDeg === null}>
       <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2 19 21l-7-4-7 4z" fill="currentColor" /></svg>
@@ -52,27 +53,38 @@
       {/if}
       {#if fix && staleMin >= 2}<div class="stale">position {staleMin} min old</div>{/if}
     </div>
-    <button type="button" class="x" aria-label="Stop guiding" onclick={() => guidance.set(null)}>
+    <button type="button" class="x ks-hit" aria-label="Stop guiding" onclick={() => guidance.set(null)}>
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
     </button>
   </div>
+</div>
 {/if}
 
 <style>
+  /* The map's width and no height: measured in the toolbar's text size, it knows when the toolbar
+     stacks 3D over Layers at the right (MapToolbar's container query, on a bar 12-16 px narrower). */
+  .place {
+    position: absolute; top: 0; left: 0; right: 0; height: 0; z-index: 3; pointer-events: none;
+    container-type: inline-size; font-size: var(--ks-text-md);
+  }
   .strip {
-    position: absolute; top: calc(56px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; z-index: 3;
+    position: absolute; top: calc(8px + var(--ks-bar-h) + 8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px;
+    pointer-events: auto;
     max-width: 30rem; margin: 0 auto; display: flex; align-items: center; gap: 0.7rem;
     padding: 0.55rem 0.5rem 0.55rem 0.8rem; border-radius: 16px;
     background: var(--ks-ink, #1b2420); color: #fff; box-shadow: 0 6px 20px rgb(12 20 16 / 0.28);
   }
+  /* Then the strip leaves the stacked Layers button its column, so both can be tapped. */
+  @container (max-width: calc(15em + 16px)) { .strip { right: calc(8px + var(--ks-bar-h) + 8px); } }
   .arrow { flex: none; width: 34px; height: 34px; display: grid; place-items: center; color: #ffb37a; transition: transform 300ms ease; }
   .arrow.idle { opacity: 0.35; }
   @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }
   .txt { flex: 1; min-width: 0; }
-  .name { font-size: 0.75rem; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .big { font-size: 1.15rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-  .brg { font-size: 0.85rem; font-weight: 500; opacity: 0.8; margin-left: 0.3rem; }
-  .sub { font-size: 0.78rem; opacity: 0.85; }
-  .stale { font-size: 0.75rem; color: #ffcf8a; }
-  .x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: #fff; display: grid; place-items: center; }
+  .name { font-size: var(--ks-text-xs); opacity: 0.75; overflow-wrap: break-word; }
+  .big { font-size: var(--ks-text-lg); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .brg { font-size: var(--ks-text-sm); font-weight: 500; opacity: 0.8; margin-left: 0.3rem; }
+  .sub { font-size: var(--ks-text-xs); opacity: 0.85; }
+  .stale { font-size: var(--ks-text-xs); color: #ffcf8a; }
+  /* 36 px to look at; .ks-hit makes it 44 to tap. */
+  .x { position: relative; flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: #fff; display: grid; place-items: center; }
 </style>

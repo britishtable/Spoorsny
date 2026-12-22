@@ -70,5 +70,5 @@
     box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
   }
   .name { flex: 1; font-weight: 600; }
-  .count { font-variant-numeric: tabular-nums; opacity: 0.7; font-size: 0.85em; }
+  .count { font-variant-numeric: tabular-nums; opacity: 0.7; font-size: var(--ks-text-sm); }
 </style>

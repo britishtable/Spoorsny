@@ -60,7 +60,7 @@
 
 <style>
   .menu-wrap { position: relative; }
-  .more { min-width: 44px; font-size: 1.1rem; font-weight: 700; }
+  .more { min-width: 44px; font-size: var(--ks-text-lg); font-weight: 700; }
   .menu {
     position: absolute; top: 100%; right: 0; z-index: 2; min-width: 11rem; margin-top: 0.25rem; padding: 0.35rem;
     display: flex; flex-direction: column; background: var(--ks-surface); color: var(--ks-ink);
@@ -68,7 +68,7 @@
   }
   .menu button {
     min-height: 44px; padding: 0 0.8rem; border: 0; border-radius: var(--ks-radius-row); background: none;
-    color: inherit; font: inherit; font-size: 0.92rem; text-align: left;
+    color: inherit; font: inherit; font-size: var(--ks-text-md); text-align: left;
   }
   .menu button:hover, .menu button:focus-visible { background: var(--ks-chip); }
 </style>

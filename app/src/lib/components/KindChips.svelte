@@ -27,14 +27,14 @@
     display: flex; align-items: baseline; gap: 6px 10px;
     margin: 2px 0 8px; padding-inline: var(--ks-inset, 0.5rem);
   }
-  .lab { flex: none; font-size: 0.85rem; color: var(--ks-page-muted); }
+  .lab { flex: none; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
   /* Pressed (shown), filled with the page's ink as a grade is; turned off, outlined and muted. */
   .chip {
     display: inline-flex; align-items: center; min-height: 32px; padding: 0 0.7rem;
     border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ks-page-outline);
     background: transparent; color: var(--ks-page-muted);
-    font: inherit; font-size: 0.85rem; font-weight: 600; white-space: nowrap;
+    font: inherit; font-size: var(--ks-text-sm); font-weight: 600; white-space: nowrap;
     transition: background-color 120ms ease, color 120ms ease;
   }
   .chip[aria-pressed='true'] { background: var(--ks-page-ink); color: var(--ks-page); box-shadow: none; }

@@ -17,6 +17,7 @@
   import LayersSheet from './LayersSheet.svelte';
   import SearchBox from './SearchBox.svelte';
   import { routeAndAreaSources, searchCatalog } from '$lib/data/search-sources';
+  import { noticeState } from '$lib/data/notices';
   import type { SearchResult } from '$lib/data/search';
   import { emergencyOpen } from '$lib/map/emergency';
   import { batterySaver, batteryBaseline, drainPerHour } from '$lib/map/power';
@@ -98,7 +99,7 @@
 
   // Search takes the bar while it is open: one thing to look at.
   let searching = $state(false);
-  let sources = $derived(routeAndAreaSources($searchCatalog.entries, $searchCatalog.areas));
+  let sources = $derived(routeAndAreaSources($searchCatalog.entries, $searchCatalog.areas, $noticeState.file.notices));
   // A pick goes there, in whichever region it is: the same actions the chip, a route row,
   // an area row and a tap on a landmark take.
   async function pick(result: SearchResult) {
@@ -228,23 +229,33 @@
   .bar {
     position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; z-index: 3;
     display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none;
+    /* Measured in its own text size, so the query below follows Larger text and the phone's font. */
+    container-type: inline-size; font-size: var(--ks-text-md);
   }
+  /* Too narrow for its text (a small phone with a large font and Larger text): 3D and Layers stack
+     at the right, and the row is left to the menu, the region's name and search. */
+  /* Each on the right edge, so the Layers popover (anchored to its button's right) stays on screen.
+     (.bar .right: it must outrank the .left, .right rule below.) */
+  @container (max-width: 15em) { .bar .right { flex-direction: column; align-items: flex-end; } }
   .left, .right { display: flex; gap: 8px; align-items: flex-start; pointer-events: auto; }
   .left.searching { flex: 1; min-width: 0; }
   .left { min-width: 0; }
   .wrap { position: relative; min-width: 0; }
+  /* Only the region's name gives way when the row is short: the round buttons keep their size. */
+  .wrap:has(> .round) { flex: none; }
   .round { flex: none; }
   .right { flex: none; }
-  .round, .chip { height: 40px; }
-  .round { width: 40px; border-radius: 50%; display: grid; place-items: center; }
+  .round { height: var(--ks-bar-h); }
+  .round { width: var(--ks-bar-h); border-radius: 50%; display: grid; place-items: center; }
   .round[aria-expanded='true'], .chip[aria-expanded='true'] { background: var(--ks-ink, #1b2420); color: #fff; }
   .chip {
-    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 0.8rem 0 0.75rem;
-    border-radius: 999px; font-size: 0.88rem; font-weight: 600; max-width: 100%;
+    display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--ks-bar-h); padding: 0 0.8rem 0 0.75rem;
+    border-radius: calc(var(--ks-bar-h) / 2); text-align: left; font-size: var(--ks-text-sm); font-weight: 600; max-width: 100%;
   }
   .chip svg { flex: none; }
-  .rn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* A long region name on a phone keeps one line: the room comes from the mark and the gaps. */
+  /* The whole name, never cut: a long one, or a large text size, takes two lines. */
+  .rn { min-width: 0; line-height: 1.1; overflow-wrap: break-word; }
+  /* Room for the region's name on a phone: from the mark and the gaps. */
   @media (max-width: 26rem) {
     .bar, .left, .right { gap: 6px; }
     .chip { padding: 0 0.65rem; }
@@ -253,10 +264,10 @@
   @media (max-width: 23rem) {
     .bar { left: 6px; right: 6px; }
     .bar, .left, .right { gap: 4px; }
-    .chip { padding: 0 0.5rem; gap: 0.2rem; font-size: 0.82rem; }
+    .chip { padding: 0 0.5rem; gap: 0.2rem; font-size: var(--ks-text-sm); }
   }
   .pop {
-    position: absolute; top: 48px; left: 0; min-width: 11rem; max-width: calc(100vw - 16px); width: max-content; padding: 0.35rem;
+    position: absolute; top: calc(var(--ks-bar-h) + 8px); left: 0; min-width: 11rem; max-width: calc(100vw - 16px); width: max-content; padding: 0.35rem;
     max-height: calc(100dvh - 72px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto;
     /* Its own ink, always: the paper is light in either scheme, and text left to inherit the page's
        came out near-white on it on a phone in dark mode. */
@@ -265,26 +276,26 @@
   }
   .pop a, .pop button {
     display: flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border: 0; border-radius: var(--ks-radius-row);
-    background: none; color: var(--ks-ink, #1b2420); font: inherit; font-size: 0.92rem; text-align: left; text-decoration: none;
+    background: none; color: var(--ks-ink, #1b2420); font: inherit; font-size: var(--ks-text-md); text-align: left; text-decoration: none;
   }
   .pop.menu { width: min(21rem, calc(100vw - 16px)); box-sizing: border-box; padding: 0.6rem; }
   .pop .sos { justify-content: center; min-height: 48px; border-radius: 999px; background: var(--ks-danger-fill); color: #fff; font-weight: 700; cursor: pointer; }
   .pop .sos:hover, .pop .sos:active { background: var(--ks-danger-ink); }
   .fc { margin: 0.6rem 0 0.2rem; padding: 0.75rem 0.8rem 0.8rem; border-radius: var(--ks-radius-row); background: var(--ks-chip, #e9ece6); }
-  .fch { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
-  .fcat { margin: 0.1rem 0 0.4rem; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
-  .fc table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .fch { margin: 0; font-size: var(--ks-text-md); font-weight: 700; line-height: 1.25; }
+  .fcat { margin: 0.1rem 0 0.4rem; font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
+  .fc table { width: 100%; border-collapse: collapse; font-size: var(--ks-text-sm); font-variant-numeric: tabular-nums; }
   .fc th, .fc td { padding: 0.3rem 0 0.3rem 0.4rem; text-align: right; white-space: nowrap; }
   .fc tr > :first-child { padding-left: 0; text-align: left; }
-  .fc thead th { padding-top: 0; font-size: 0.75rem; font-weight: 500; color: var(--ks-muted, #5d6862); }
+  .fc thead th { padding-top: 0; font-size: var(--ks-text-xs); font-weight: 500; color: var(--ks-muted, #5d6862); }
   .fc tbody tr { border-top: 1px solid color-mix(in srgb, var(--ks-ink) 12%, transparent); }
   .fc tbody th { font-weight: 650; }
   .fc .info { padding: 0.35rem 0 0; }
-  .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: 0.85rem; border-bottom: 1px solid var(--ks-line); }
-  .pop .upd { min-height: 44px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+  .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--ks-text-sm); border-bottom: 1px solid var(--ks-line); }
+  .pop .upd { min-height: 44px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: var(--ks-text-sm); font-weight: 600; }
   .pop .upd:hover:not(:disabled), .pop .upd:active:not(:disabled) { background: var(--ks-chip-strong); }
   .pop .upd:disabled { color: var(--ks-muted, #5d6862); }
-  .info { margin: 0; padding: 0.35rem 0.8rem; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
+  .info { margin: 0; padding: 0.35rem 0.8rem; font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
   .tog { width: 30px; height: 18px; border-radius: 999px; background: #d3d9d1; position: relative; margin-left: auto; flex: none; }
   .tog::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 150ms; }
   @media (prefers-reduced-motion: reduce) { .tog::after { transition: none; } }

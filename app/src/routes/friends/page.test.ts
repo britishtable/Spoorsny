@@ -97,8 +97,11 @@ describe('Friends page', () => {
 	it('asks signed-out visitors to sign in', () => {
 		configureSession({ baseUrl: 'http://srv' });
 		render(Page);
-		const link = screen.getByRole('link', { name: 'Sign in to find your friends on Spoorsny.' });
+		expect(screen.getByText("Sign in to see your friends' hikes.").tagName).toBe('P');
+		const link = screen.getByRole('link', { name: 'Sign in' });
 		expect(link.getAttribute('href')).toMatch(/\/account$/);
+		expect(link.classList.contains('ks-btn-primary')).toBe(true);
+		expect(document.querySelectorAll('.ks-btn-primary')).toHaveLength(1);
 		expect(screen.queryByRole('searchbox')).toBeNull();
 	});
 

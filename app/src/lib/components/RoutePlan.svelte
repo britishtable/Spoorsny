@@ -12,7 +12,11 @@
   import { assemble, planStats, type PlanChoice, type PlanSegment, type ResolvedPlan }
     from '$lib/data/plan';
 
-  let { plan, onchange }: { plan: ResolvedPlan; onchange: (c: PlanChoice) => void } = $props();
+  import { ESTIMATE_NOTE, estimatedTime } from '$lib/data/estimate';
+
+  /** `estimate`: no source gives the route a time, so the plan's figures carry Naismith's. */
+  let { plan, onchange, estimate = false }:
+    { plan: ResolvedPlan; onchange: (c: PlanChoice) => void; estimate?: boolean } = $props();
 
   // Reversed, the walk starts where the exit is drawn. The DATA keeps its
   // canonical labels; only these words flip.
@@ -42,6 +46,7 @@
   });
 
   let total = $derived(planStats(assemble(plan.chosen, plan.choice.reversed)));
+  let time = $derived(estimate ? estimatedTime(total.distanceM, total.ascentM) : null);
 
   const km = (m: number) => `${(m / 1000).toFixed(1)} km`;
 
@@ -60,6 +65,7 @@
       <span class="total">{km(total.distanceM)}</span>
       {#if total.ascentM !== null}<span class="total">↑ {Math.round(total.ascentM)} m</span>{/if}
       {#if total.descentM !== null}<span class="total">↓ {Math.round(total.descentM)} m</span>{/if}
+      {#if time}<span class="total estimate" title={ESTIMATE_NOTE}>{time}</span>{/if}
       <button type="button" onclick={() => onchange({ ...plan.choice, reversed: !plan.choice.reversed })}>
         ⇄ reverse
       </button>
@@ -103,9 +109,11 @@
   .plan { margin: 0.75rem 0; }
   header { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
   .total { font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* Reckoned, not published: lighter than the measured figures beside it. */
+  .total.estimate { font-weight: 400; color: var(--ks-page-muted); cursor: help; }
   /* The page's own controls (as the hike log's), not the browser's stock ones. */
   button, select {
-    min-height: 40px; box-sizing: border-box; font: inherit; font-size: 0.9rem; color: inherit;
+    min-height: 40px; box-sizing: border-box; font: inherit; font-size: var(--ks-text-md); color: inherit;
     border: 0; border-radius: 999px;
   }
   button { padding: 0 0.8rem; background: var(--ks-page-tonal); }
@@ -122,10 +130,10 @@
     display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: center;
     padding: 0.25rem 0.6rem; border-left: 3px solid var(--ks-accent-fill);
   }
-  .role { font-size: 0.8em; opacity: 0.7;  }
+  .role { font-size: var(--ks-text-sm); opacity: 0.7;  }
   .name { font-weight: 600; }
-  .figures { font-size: 0.85em; opacity: 0.8; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .note { grid-column: 2 / -1; font-size: 0.85em; line-height: 1.4; opacity: 0.75; }
+  .figures { font-size: var(--ks-text-sm); opacity: 0.8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .note { grid-column: 2 / -1; font-size: var(--ks-text-sm); line-height: 1.4; opacity: 0.75; }
   /* On a phone the figures take their own line, so the choice keeps its full name. */
   @media (max-width: 34rem) {
     li { grid-template-columns: 4.5rem minmax(0, 1fr); }

@@ -4,13 +4,14 @@
   import { summariseGrade } from '../data/grade';
   import GradeStars from './GradeStars.svelte';
   import { closureLabel } from '../data/multi-day';
+  import { noticeState, routeClosure } from '../data/notices';
   import { selection, setHovered, setSelected } from '../map/selection';
   // `lead: 'grade'` puts the grade first, in a fixed-width cell, for a list sorted by grade.
   // `detail` is a second line under the title: what the list it sits in is about (a hike's days).
   let { route, done, lead, detail }: { route: RouteIndexEntry; done: boolean; lead?: 'grade'; detail?: string } = $props();
-  // A hike under a closure notice says so on its row in every list, as a warning under the title:
+  // A hike or route under a closure notice says so on its row in every list, as a warning under the title:
   // a closed or restricted trail must never look open, whichever list it is met in.
-  let caveat = $derived(route.multiDay?.closure ? closureLabel(route.multiDay.closure) : null);
+  let caveat = $derived(route.multiDay?.closure ? closureLabel(route.multiDay.closure) : routeClosure($noticeState.file.notices, route.id));
   let leading = $derived(summariseGrade(route.grade));
   // Hover and selection mean different things and look different: hover is a
   // transient "you are pointing at this", selection is a persistent "this is the
@@ -88,13 +89,13 @@
      the way to its routes on a phone, so its rows must be easy to hit. */
   @media (pointer: coarse) { .row { min-height: 48px; } }
   .title { flex: 1; }
-  .detail { display: block; font-size: 0.85em; color: var(--ks-page-muted); font-variant-numeric: tabular-nums; }
-  .caveat { display: block; font-size: 0.85em; font-weight: 600; color: var(--ks-error); }
+  .detail { display: block; font-size: var(--ks-text-sm); color: var(--ks-page-muted); font-variant-numeric: tabular-nums; }
+  .caveat { display: block; font-size: var(--ks-text-sm); font-weight: 600; color: var(--ks-error); }
   .lead {
     position: relative; flex: none; width: 3.8rem; white-space: nowrap; font-variant-numeric: tabular-nums;
-    font-size: 0.9em; font-weight: 600; color: color-mix(in srgb, currentColor 85%, transparent);
+    font-size: var(--ks-text-md); font-weight: 600; color: color-mix(in srgb, currentColor 85%, transparent);
   }
-  .grade { font-variant-numeric: tabular-nums; opacity: 0.7; font-size: 0.85em; }
+  .grade { font-variant-numeric: tabular-nums; opacity: 0.7; font-size: var(--ks-text-sm); }
   .glyph { opacity: 0.75; }
   /* Matches ProvenanceNote's caveat treatment, so "approximate" looks the same
      wherever the app says it. */

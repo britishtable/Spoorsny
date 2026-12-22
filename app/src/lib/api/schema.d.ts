@@ -363,7 +363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["changes_1"];
+        get: operations["changes_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -380,7 +380,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put_2"];
+        put: operations["put_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -460,7 +460,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put_1"];
+        put: operations["put_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -477,6 +477,38 @@ export interface paths {
         };
         get?: never;
         put: operations["confirm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/route-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["changes_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/route-notes/{routeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -875,6 +907,28 @@ export interface components {
             navigation: components["schemas"]["Counts"] | null;
             safety: components["schemas"]["Counts"] | null;
             water: components["schemas"]["Counts"] | null;
+        };
+        RouteNote: {
+            notes: string;
+            plan: components["schemas"]["HikePlan"] | null;
+            /** Format: int64 */
+            revision: number;
+            routeId: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        RouteNoteChanges: {
+            hasMore: boolean;
+            /** Format: int64 */
+            next: number;
+            notes: components["schemas"]["RouteNote"][];
+        };
+        RouteNoteWrite: {
+            /** @description Up to 5,000 characters */
+            notes: string;
+            plan?: components["schemas"]["HikePlan"] | null;
+            /** Format: date-time */
+            updatedAt: string;
         };
         RouteReports: {
             active: components["schemas"]["PublicReport"][];
@@ -1498,7 +1552,7 @@ export interface operations {
             };
         };
     };
-    changes_1: {
+    changes_2: {
         parameters: {
             query?: {
                 since?: number;
@@ -1521,7 +1575,7 @@ export interface operations {
             };
         };
     };
-    put_2: {
+    put_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1657,7 +1711,7 @@ export interface operations {
             };
         };
     };
-    put_1: {
+    put_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1705,6 +1759,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicReport"];
+                };
+            };
+        };
+    };
+    changes_1: {
+        parameters: {
+            query?: {
+                since?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteNoteChanges"];
+                };
+            };
+        };
+    };
+    put_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteNoteWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteNote"];
                 };
             };
         };

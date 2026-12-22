@@ -164,7 +164,7 @@
   .primary { background: var(--ks-accent-fill); color: #fff; font-weight: 600; }
   .primary:disabled { opacity: 0.45; cursor: default; }
   .danger { border-color: var(--ks-error); color: var(--ks-error); }
-  .public { margin: 0; opacity: 0.8; font-size: 0.9rem; }
+  .public { margin: 0; opacity: 0.8; font-size: var(--ks-text-md); }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .field { display: grid; gap: 0.3rem; }
   .field label { font-weight: 600; }

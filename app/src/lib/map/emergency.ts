@@ -2,14 +2,10 @@ import { writable } from 'svelte/store';
 import { pointReadout } from './guidance';
 import type { Fix } from '$lib/position/source';
 
-/**
- * Checked 2026-12-06 against the Western Cape Government's "Know who you can call in an
- * emergency" page: Wilderness Search and Rescue, and 112 from any cell phone.
- */
-export const RESCUE = [
-  { name: 'Wilderness Search and Rescue (Western Cape)', number: '021 937 0300' },
-  { name: 'Emergency, from any cell phone', number: '112' }
-];
+import { RESCUE_AREAS } from './rescue';
+
+/** The Western Cape's lines. The sheet reads each region's own from rescue.ts. */
+export const RESCUE = RESCUE_AREAS['za-wc'].lines;
 
 function dms(v: number, pos: string, neg: string): string {
   // Rounded to tenths of a second first, so 59.96" carries into the minute instead of printing 60.0".

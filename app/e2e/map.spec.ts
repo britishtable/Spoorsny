@@ -296,7 +296,9 @@ test.describe('map', () => {
     await page.getByLabel('Status', { exact: true }).selectOption('done');
     await expect(page.getByRole('button', { name: 'Filter: Done' })).toBeVisible();
     await expect.poll(pinCount).toBe(0);
-    await page.getByRole('button', { name: 'Clear filter' }).click();
+    // The emptied list says it is the filter, and its one action clears it (audit F8).
+    await expect(page.getByText('Your filter hides every route.')).toBeVisible();
+    await page.locator('.ks-btn-primary', { hasText: 'Clear filter' }).click();
     await expect.poll(pinCount).toBe(before);
   });
 

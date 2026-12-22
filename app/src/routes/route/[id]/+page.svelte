@@ -17,6 +17,10 @@
   import TrailFacts from '$lib/components/TrailFacts.svelte';
   import MultiDayHike from '$lib/components/MultiDayHike.svelte';
   import { closureLabel } from '$lib/data/multi-day';
+  import { noticeState, routeClosure } from '$lib/data/notices';
+  import { noWriteUp } from '$lib/data/summary';
+  import RouteNotices from '$lib/components/RouteNotices.svelte';
+  import { loadRouteLines } from '$lib/map/route-lines-data';
   import { isPoint3 } from '$lib/map/profile';
   import { isRole } from '$lib/data/segments';
   import { resolvePlan, assemble, planStats, type PlanChoice, type PlanSegment } from '$lib/data/plan';
@@ -44,7 +48,7 @@
   // The figures, as chips. Distance and climb are the chosen plan's, so they agree with the plan's
   // own header after a pick. A multi-day hike's are its days' (below), not the whole line's.
   let chips = $derived(
-    routeChips(r, r.multiDay ? null : plan.choice.main ? planStats(lineCoords) : r.lineStats)
+    routeChips(r, r.multiDay ? null : plan.choice.main ? planStats(lineCoords) : r.lineStats, { estimate: !plan.choice.main })
   );
   // Under the name: the guide's sentence about the grade, where its warnings are, or a grade too
   // long for a chip.
@@ -101,14 +105,8 @@
     let abandoned = false;
     void (async () => {
       try {
-        const res = await fetch(`${base}/data/route-lines.geojson`);
-        if (!res.ok) return;
-        const collection = (await res.json()) as {
-          features: {
-            geometry: { coordinates: number[][] };
-            properties: { routeId: string; segmentId: string; role: string };
-          }[];
-        };
+        // Shared with the locator map below and the main map: one fetch for the session.
+        const collection = await loadRouteLines();
         const byId = new Map(meta.map((m) => [m.segmentId, m]));
         const mine = collection.features
           .filter((f) => f.properties.routeId === id && isRole(f.properties.role))
@@ -189,7 +187,10 @@
   <h1>{r.title}</h1>
   <!-- A hike under a closure notice says so under its name, before its figures: the notice itself
        is the first thing in the hike's facts below. -->
-  {#if r.multiDay?.closure}<p class="closure-line" data-testid="route-closure">{closureLabel(r.multiDay.closure)}</p>{/if}
+  {#if r.multiDay?.closure}<p class="closure-line" data-testid="route-closure">{closureLabel(r.multiDay.closure)}</p>
+  {:else if routeClosure($noticeState.file.notices, r.id)}<p class="closure-line" data-testid="route-closure">{routeClosure($noticeState.file.notices, r.id)}</p>{/if}
+  <!-- Closures and notices published on the site (notices.json), so they arrive without an app release. -->
+  <RouteNotices routeId={r.id} />
   <div class="top"><CardBody card={top} short quality /></div>
 
   <!-- The on-trail actions straight under the figures: at a trailhead, Start hike is the reason
@@ -240,7 +241,7 @@
   <!-- A multi-day hike's figures and profiles are its days' (below): the whole line's plan and
        profile would give one distance for a walk of several, and contradict a published one. -->
   {#if !r.multiDay}
-    <RoutePlan {plan} onchange={choose} />
+    <RoutePlan {plan} onchange={choose} estimate={r.publishedTime === false} />
     {#if r.hasLine}
       <RouteProfile coords={lineCoords} onscrub={(d) => (scrubDistanceM = d)} {positionM} />
     {/if}
@@ -252,6 +253,7 @@
   <!-- Unfolded: where the line comes from and how approximate it is must be on screen beside
        Start hike, not behind a tap. -->
   {#if r.trail}<TrailFacts trail={r.trail} source={r.source} />{/if}
+  {#if noWriteUp(r)}<p class="no-writeup" data-testid="no-writeup">The guide's page for this route has no write-up.</p>{/if}
   <!-- The write-up, folded under its headings: a tap away, not an essay to scroll past. -->
   <div class="guide"><CardBody card={writeUp} /></div>
 
@@ -299,11 +301,12 @@
 </div>
 
 <style>
+  .no-writeup { color: var(--ks-page-muted); font-style: italic; }
   .closure-line { margin: 0 0 0.5rem; font-weight: 700; color: var(--ks-error); }
   .page { padding: 0.5rem 1rem 3rem; max-width: 60rem; margin: 0 auto; }
-  .crumb { margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--ks-page-muted); }
-  h1 { margin: 0.2rem 0 0; font-size: clamp(1.55rem, 1.25rem + 1.4vw, 2rem); line-height: 1.15; letter-spacing: -0.01em; }
-  h2 { margin: 1.75rem 0 0.4rem; font-size: 1.2rem; line-height: 1.25; }
+  .crumb { margin: 0.25rem 0 0; font-size: var(--ks-text-md); color: var(--ks-page-muted); }
+  h1 { margin: 0.2rem 0 0; font-size: var(--ks-text-xl); line-height: 1.15; letter-spacing: -0.01em; }
+  h2 { margin: 1.75rem 0 0.4rem; font-size: var(--ks-text-lg); line-height: 1.25; }
   /* Prose keeps a reading measure: the page is as wide as its map and profile, but a line of
      text that wide ran to 150 characters. */
   .read > p, .read > ul, .guide, .top { max-width: 68ch; }
@@ -313,11 +316,11 @@
   .guide { margin: 1.25rem 0 0; }
   .read > ul, .related ul { line-height: 1.6; padding-left: 1.2rem; }
   .related { margin: 1.75rem 0 0; max-width: 68ch; }
-  .related summary { min-height: 44px; display: flex; align-items: center; font-size: 1.2rem; font-weight: 700; }
-  .related summary::after { content: '▾'; margin-left: 0.5rem; font-size: 0.9rem; color: var(--ks-page-muted); }
+  .related summary { min-height: 44px; display: flex; align-items: center; font-size: var(--ks-text-lg); font-weight: 700; }
+  .related summary::after { content: '▾'; margin-left: 0.5rem; font-size: var(--ks-text-md); color: var(--ks-page-muted); }
   .related[open] summary::after { content: '▴'; }
   .related summary::-webkit-details-marker { display: none; }
-  .src { margin-top: 2rem; font-size: 0.85em; opacity: 0.7; }
+  .src { margin-top: 2rem; font-size: var(--ks-text-sm); opacity: 0.7; }
   /* A wide screen: the map leads, taller, with the plan and the profile under it, and the words
      run beside them in their reading measure. The markup keeps the phone's order (map, plan,
      profile, then the words), so the side column is placed second by the grid, not by the source. */

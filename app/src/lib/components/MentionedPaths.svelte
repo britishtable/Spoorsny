@@ -30,16 +30,16 @@
 
 <style>
   .mentions { margin: 0.75rem 0; }
-  h3 { margin: 0 0 0.35rem; font-size: 0.85rem; opacity: 0.7; font-weight: 600; }
+  h3 { margin: 0 0 0.35rem; font-size: var(--ks-text-sm); opacity: 0.7; font-weight: 600; }
   ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; }
   /* Set as the map sets them: the referenced line's own brown, so the panel
      and the terrain read as one statement rather than two. */
   li {
-    font-size: 0.85em;
+    font-size: var(--ks-text-sm);
     padding: 0.1rem 0.45rem;
     border: 1px solid color-mix(in srgb, var(--ks-path-name) 45%, transparent);
     border-radius: 999px;
     color: var(--ks-path-name);
   }
-  .none { margin: 0.75rem 0; font-size: 0.85em; color: var(--ks-page-muted); }
+  .none { margin: 0.75rem 0; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
 </style>

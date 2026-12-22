@@ -34,6 +34,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",
     "@playwright/test": "^1.47.0",
+    "@sentry/vite-plugin": "^11.29.0",
     "@sveltejs/adapter-static": "^3.0.0",
     "@sveltejs/kit": "^2.0.0",
     "@sveltejs/vite-plugin-svelte": "^4.0.0",
@@ -62,6 +63,8 @@
     "@capacitor/geolocation": "^8.2.5",
     "@capacitor/network": "^8.0.1",
     "@capacitor/share": "^8.0.3",
+    "@sentry/capacitor": "4.6.0",
+    "@sentry/svelte": "10.76.2",
     "maplibre-gl": "^6.0.0",
     "openapi-fetch": "0.17.0",
     "pmtiles": "^4.4.1",

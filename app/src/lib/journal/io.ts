@@ -84,13 +84,22 @@ export function exportableHikes(all: Hike[], viewer: string | null): Hike[] {
   return all.filter((h) => !h.deleted && (h.owner === null || h.owner === viewer));
 }
 
+/** The route notes an export may hold: this phone's own and the viewer's, never another account's. */
+export function exportableNotes(all: RouteNotes[], viewer: string | null): RouteNotes[] {
+  return all.filter((n) => n.owner == null || n.owner === viewer);
+}
+
 export function serialize(d: Data & { tracks?: ExportedTrack[] }): string {
   const hikes = d.hikes.filter((h) => !h.deleted).map((h) => {
     const { owner: _o, pending: _p, syncError: _s, ...rest } = h;
     return rest;
   });
+  const routeNotes = d.routeNotes.map((n) => {
+    const { owner: _o, pending: _p, syncError: _s, ...rest } = n;
+    return rest;
+  });
   return JSON.stringify(
-    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes: d.routeNotes, tracks: d.tracks ?? [] }, null, 2
+    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes, tracks: d.tracks ?? [] }, null, 2
   );
 }
 
@@ -211,15 +220,23 @@ function newer<T extends { updatedAt: string }>(a: T | undefined, b: T): T {
  * A local hike is never overwritten by an import when it is a tombstone
  * (deletion is final) or belongs to an account other than the viewer's (which,
  * signed out, is every account) on a shared phone.
+ *
+ * Replace, signed in, removes the viewer's synced hikes and route notes from the account too
+ * (a hike as a deletion, notes written empty), so the phone and the account never disagree:
+ * dropped silently, the account would keep them and the pull, already past them, never bring
+ * them back. `now` stamps those changes.
  */
 export function merge(
-  current: Data, incoming: Data, mode: 'merge' | 'replace', viewer: string | null = null
+  current: Data, incoming: Data, mode: 'merge' | 'replace', viewer: string | null = null,
+  now: string = new Date().toISOString()
 ): Data {
   const locked = (h: Hike) =>
     h.deleted || (h.owner !== null && h.owner !== viewer);
+  const incomingIds = new Set(incoming.hikes.map((h) => h.id));
   const hikes = new Map<string, Hike>();
   for (const h of current.hikes) {
     if (mode === 'merge' || locked(h)) hikes.set(h.id, h);
+    else if (viewer !== null && h.owner === viewer && !incomingIds.has(h.id)) hikes.set(h.id, tombstone(h, now));
   }
   for (const incomingHike of incoming.hikes) {
     const local = current.hikes.find((x) => x.id === incomingHike.id);
@@ -229,8 +246,46 @@ export function merge(
     const h = { ...incomingHike, owner: incomingHike.owner ?? viewer };
     hikes.set(h.id, mode === 'merge' ? newer(hikes.get(h.id), h) : h);
   }
-  if (mode === 'replace') return { hikes: [...hikes.values()], routeNotes: [...incoming.routeNotes] };
+  // Imported notes are the viewer's (this phone's, signed out) and wait to upload, so the
+  // account takes the file's text rather than keeping the old one.
+  const imported = incoming.routeNotes.map((n): RouteNotes => ({ ...n, owner: viewer, pending: true }));
+  if (mode === 'replace') {
+    const incomingRoutes = new Set(incoming.routeNotes.map((n) => n.routeId));
+    const cleared: RouteNotes[] = viewer === null ? [] : current.routeNotes
+      .filter((n) => n.owner === viewer && !incomingRoutes.has(n.routeId))
+      .map((n) => ({ routeId: n.routeId, notes: '', updatedAt: now, owner: viewer, pending: true }));
+    return { hikes: [...hikes.values()], routeNotes: [...imported, ...cleared] };
+  }
   const notes = new Map(current.routeNotes.map((n) => [n.routeId, n]));
-  for (const n of incoming.routeNotes) notes.set(n.routeId, newer(notes.get(n.routeId), n));
+  for (const n of imported) notes.set(n.routeId, newer(notes.get(n.routeId), n));
   return { hikes: [...hikes.values()], routeNotes: [...notes.values()] };
+}
+
+/** A hike removed for good, scrubbed as deleteHike does, to be sent as a deletion. */
+function tombstone(h: Hike, now: string): Hike {
+  const t: Hike = {
+    ...h, deleted: true, notes: '', title: '', description: '', date: null, startedAt: null, finishedAt: null,
+    updatedAt: now, pending: true
+  };
+  delete t.plan;
+  delete t.review;
+  delete t.syncError;
+  return t;
+}
+
+/**
+ * What Replace would remove, for its confirm step: the hikes and route notes on this phone it
+ * takes away, and how many of those are saved to the viewer's account and leave it too.
+ */
+export function replaceEffect(current: Data, incoming: Data, viewer: string | null): { hikes: number; notes: number; fromAccount: number } {
+  const incomingIds = new Set(incoming.hikes.map((h) => h.id));
+  const gone = current.hikes.filter((h) => !h.deleted && (h.owner === null || h.owner === viewer) && !incomingIds.has(h.id));
+  const incomingRoutes = new Set(incoming.routeNotes.map((n) => n.routeId));
+  const notesFromAccount = viewer === null ? 0
+    : current.routeNotes.filter((n) => n.owner === viewer && !incomingRoutes.has(n.routeId)).length;
+  return {
+    hikes: gone.length,
+    notes: current.routeNotes.length,
+    fromAccount: viewer === null ? 0 : gone.filter((h) => h.owner === viewer).length + notesFromAccount
+  };
 }

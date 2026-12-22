@@ -2,12 +2,13 @@
   import { base } from '$app/paths';
   import { apiBaseUrl } from '$lib/api/config';
   import {
-    activeHike, hikesForRoute, routeNotes, setRouteNotes, startHike, finishHike,
+    activeHike, hikesForRoute, visibleRouteNotes, setRouteNotes, startHike, finishHike,
     logHike, updateHike, deleteHike, ActiveHikeError, viewer, isLocked, ownTitle,
     setReview, canReview, localDate, ReviewNotAllowedError, InvalidReviewError, LockedHikeError
   } from '../journal/store';
   import { DIFFICULTY_WORDS } from '../reviews/reviews';
   import ReviewForm from './ReviewForm.svelte';
+  import EmptyState from './EmptyState.svelte';
   import { syncState } from '../sync/sync';
   import { session, defaultHikeVisibility } from '../account/session';
   import { DIFFICULTY_GRADED, DIFFICULTY_UNGRADED } from '../data/types';
@@ -76,13 +77,14 @@
     };
   });
 
-  async function start(): Promise<void> {
+  /** `endOpen`: the hiker chose to finish the hike left open elsewhere and start this one. */
+  async function start(endOpen = false): Promise<void> {
     error = '';
     finished = false;
     finishedId = null;
     try {
       const v = visit;
-      await startHike(routeId, plan);
+      await startHike(routeId, plan, { endOpen });
       if (hasLocation && v === visit) liveToken = startLive();
     } catch (e) {
       error = e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
@@ -188,7 +190,7 @@
     }
   }
 
-  let planningNotes = $derived($routeNotes.get(routeId)?.notes ?? '');
+  let planningNotes = $derived($visibleRouteNotes.get(routeId)?.notes ?? '');
   // Opens when there are notes to show; never closes by itself, so emptying them in place does not
   // fold the field away under the hiker's thumb.
   let notesOpen = $state(false);
@@ -295,15 +297,17 @@
     {/if}
   {:else if activeElsewhere && active?.routeId === null}
     <p class="since">You're on another hike: {ownTitle(active)}.</p>
+    <button type="button" class="wide" onclick={() => start(true)}>Finish that hike and start here</button>
   {:else if activeElsewhere && active}
     <p class="since">You're on a hike on another route.</p>
     <a class="btn wide" href="{base}/route/{active.routeId}">Go to it</a>
+    <button type="button" class="wide" onclick={() => start(true)}>Finish that hike and start here</button>
   {:else}
     {#if finished}<p class="since" role="status">Hike finished. Nice one.</p>{/if}
     {#if finishedHike && !finishedHike.review && !isLocked(finishedHike, $viewer) && formFor === null && canReview(finishedHike, today)}
       <button type="button" class="wide" onclick={() => openReview(finishedHike)}>Review the route</button>
     {/if}
-    <button type="button" class="wide primary" onclick={start}>Start hike</button>
+    <button type="button" class="wide primary" onclick={() => start()}>Start hike</button>
   {/if}
   {#if stillThere.length}
     <section class="still" aria-labelledby="hl-still">
@@ -335,13 +339,20 @@
   {/if}
   {#if error}<p class="err" role="alert">{error}</p>{/if}
 
-  <button type="button" class="disclosure" aria-expanded={formFor === 'new'}
-    disabled={formFor !== null} onclick={openNew}>Log a past hike</button>
-  {#if formFor === 'new'}{@render hikeForm()}{/if}
+  {#if $hikes.length}
+    <button type="button" class="disclosure" aria-expanded={formFor === 'new'}
+      disabled={formFor !== null} onclick={openNew}>Log a past hike</button>
+    {#if formFor === 'new'}{@render hikeForm()}{/if}
+  {/if}
 
   <h2>Your hikes here</h2>
   {#if $hikes.length === 0}
-    <p class="empty">No hikes logged here yet.</p>
+    <!-- None yet: Log a past hike is the one way on, and its form opens in its place. -->
+    {#if formFor === 'new'}
+      {@render hikeForm()}
+    {:else}
+      <EmptyState text="You haven't logged this route yet." action={formFor === null ? { label: 'Log a past hike', run: openNew } : undefined} />
+    {/if}
   {:else}
     {#if anyLocked}<p class="hint">Sign in to change hikes saved to your account.</p>{/if}
     <ul class="hikes">
@@ -402,7 +413,7 @@
 
 <style>
   .hikelog { margin-top: 1.5rem; display: grid; gap: 0.6rem; }
-  h2 { margin: 1rem 0 0; font-size: 1.2rem; }
+  h2 { margin: 1rem 0 0; font-size: var(--ks-text-lg); }
   .plan-notes { display: grid; gap: 0.6rem; }
   .plan-notes > summary {
     display: flex; align-items: center; gap: 0.6rem; min-height: 48px; font-weight: 600; list-style: none;
@@ -428,8 +439,8 @@
     outline: 3px solid var(--ks-focus); outline-offset: 2px;
   }
   .since { margin: 0; font-weight: 600; }
-  .err { margin: 0; color: var(--ks-error); font-size: 0.9em; }
-  .hint, .empty { margin: 0; font-size: 0.85em; opacity: 0.75; }
+  .err { margin: 0; color: var(--ks-error); font-size: var(--ks-text-md); }
+  .hint { margin: 0; font-size: var(--ks-text-sm); opacity: 0.75; }
   .form { display: grid; gap: 0.75rem; }
   .field { display: grid; gap: 0.3rem; }
   .field > label:not(.check), .field > .label { font-weight: 600; }
@@ -448,7 +459,7 @@
   .hikes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
   .hikes li { padding: 0.25rem 0.6rem; border-left: 3px solid var(--ks-accent-fill); display: grid; gap: 0.3rem; }
   .head { display: flex; gap: 0.6rem; align-items: baseline; }
-  .tag { font-size: 0.8em; padding: 0 0.4rem; border: 1px solid var(--ks-accent-text); border-radius: 0.3rem; color: var(--ks-accent-text); }
+  .tag { font-size: var(--ks-text-sm); padding: 0 0.4rem; border: 1px solid var(--ks-accent-text); border-radius: 0.3rem; color: var(--ks-accent-text); }
   .notes { margin: 0; }
   .review-line { margin: 0; font-weight: 600; }
   .still { display: grid; gap: 0.6rem; padding: 0.75rem; border-radius: 12px;

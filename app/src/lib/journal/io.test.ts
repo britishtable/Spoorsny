@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { get } from 'svelte/store';
-import { serialize, parse, merge, exportableHikes, collectTracks } from './io';
+import { serialize, parse, merge, exportableHikes, exportableNotes, collectTracks, replaceEffect } from './io';
 import type { SavedTrack } from '../tracks/store';
 import type { Hike } from '../data/types';
 
@@ -181,6 +181,26 @@ describe('export of tracks', () => {
   });
 });
 
+describe('route notes in an export', () => {
+  const notes = [
+    { routeId: 'mine', notes: 'a', updatedAt: 't', owner: 'u1', pending: false },
+    { routeId: 'phone', notes: 'b', updatedAt: 't' },
+    { routeId: 'theirs', notes: 'c', updatedAt: 't', owner: 'u2', pending: true, syncError: 'x' }
+  ];
+  it("only the viewer's own and this phone's: never another account's", () => {
+    expect(exportableNotes(notes, 'u1').map((n) => n.routeId)).toEqual(['mine', 'phone']);
+    expect(exportableNotes(notes, null).map((n) => n.routeId)).toEqual(['phone']);
+  });
+  it('the file carries no owner, pending or sync error', () => {
+    const raw = JSON.parse(serialize({ hikes: [], routeNotes: notes }));
+    for (const n of raw.routeNotes) {
+      expect(n).not.toHaveProperty('owner');
+      expect(n).not.toHaveProperty('pending');
+      expect(n).not.toHaveProperty('syncError');
+    }
+  });
+});
+
 describe('merge', () => {
   const cur = { hikes: [h('1', { notes: 'cur' }), h('2')], routeNotes: [{ routeId: 'r', notes: 'cur', updatedAt: '2026-02' }] };
 
@@ -203,7 +223,11 @@ describe('merge', () => {
 
   it('replace replaces', () => {
     const inc = { hikes: [h('9')], routeNotes: [] };
-    expect(merge(cur, inc, 'replace', 'u1')).toEqual(inc);
+    const out = merge(cur, inc, 'replace', 'u1');
+    expect(out.hikes.filter((x) => !x.deleted)).toEqual(inc.hikes);
+    // The viewer's own hikes it replaced go as deletions, so the account loses them too.
+    expect(out.hikes.filter((x) => x.deleted).map((x) => x.id).sort()).toEqual(['1', '2']);
+    expect(out.routeNotes).toEqual([]);
   });
 
   it("replace keeps another owner's hikes and local tombstones", () => {
@@ -212,7 +236,46 @@ describe('merge', () => {
       routeNotes: []
     };
     const out = merge(c, { hikes: [h('new')], routeNotes: [] }, 'replace', 'u1');
-    expect(out.hikes.map((x) => x.id).sort()).toEqual(['dead', 'new', 'theirs']);
+    // The viewer's own synced hike is not just dropped: it goes as a deletion, so the account agrees.
+    expect(out.hikes.map((x) => x.id).sort()).toEqual(['dead', 'mine', 'new', 'theirs']);
+    expect(out.hikes.find((x) => x.id === 'mine')).toMatchObject({ deleted: true, pending: true, notes: '', owner: 'u1' });
+  });
+
+  it("signed in, replace clears the viewer's synced route notes on the account too", () => {
+    const c = { hikes: [], routeNotes: [
+      { routeId: 'a', notes: 'synced', updatedAt: '2026-02-01T00:00:00.000Z', owner: 'u1', pending: false },
+      { routeId: 'b', notes: 'local', updatedAt: '2026-02-01T00:00:00.000Z' }
+    ] };
+    const out = merge(c, { hikes: [], routeNotes: [{ routeId: 'c', notes: 'file', updatedAt: '2026-01-01T00:00:00.000Z' }] },
+      'replace', 'u1', '2026-12-22T10:00:00.000Z');
+    expect(out.routeNotes).toEqual([
+      { routeId: 'c', notes: 'file', updatedAt: '2026-01-01T00:00:00.000Z', owner: 'u1', pending: true },
+      { routeId: 'a', notes: '', updatedAt: '2026-12-22T10:00:00.000Z', owner: 'u1', pending: true }
+    ]);
+  });
+
+  it("imported notes are the viewer's and wait to upload, so the account takes the file's text", () => {
+    const c = { hikes: [], routeNotes: [{ routeId: 'a', notes: 'synced', updatedAt: '2026-02-01T00:00:00.000Z', owner: 'u1', pending: false }] };
+    const inc = { hikes: [], routeNotes: [{ routeId: 'a', notes: 'file, newer', updatedAt: '2026-03-01T00:00:00.000Z' }] };
+    for (const mode of ['merge', 'replace'] as const) {
+      expect(merge(c, inc, mode, 'u1').routeNotes.find((n) => n.routeId === 'a'))
+        .toEqual({ routeId: 'a', notes: 'file, newer', updatedAt: '2026-03-01T00:00:00.000Z', owner: 'u1', pending: true });
+    }
+    // Signed out they are this phone's, still waiting to upload.
+    expect(merge({ hikes: [], routeNotes: [] }, inc, 'merge', null).routeNotes[0]).toMatchObject({ owner: null, pending: true });
+    // Merge keeps a newer local note as it was.
+    const older = { hikes: [], routeNotes: [{ routeId: 'a', notes: 'file, older', updatedAt: '2026-01-01T00:00:00.000Z' }] };
+    expect(merge(c, older, 'merge', 'u1').routeNotes[0]).toEqual(c.routeNotes[0]);
+  });
+
+  it('replaceEffect counts what Replace removes, and what of it leaves the account', () => {
+    const c = {
+      hikes: [h('mine', { owner: 'u1' }), h('local', { owner: null }), h('theirs', { owner: 'u2' }), h('kept', { owner: 'u1' })],
+      routeNotes: [{ routeId: 'a', notes: 'x', updatedAt: 't', owner: 'u1' }, { routeId: 'b', notes: 'y', updatedAt: 't' }]
+    };
+    const inc = { hikes: [h('kept')], routeNotes: [{ routeId: 'b', notes: 'z', updatedAt: 't' }] };
+    expect(replaceEffect(c, inc, 'u1')).toEqual({ hikes: 2, notes: 2, fromAccount: 2 });
+    expect(replaceEffect(c, inc, null)).toEqual({ hikes: 1, notes: 2, fromAccount: 0 });
   });
 
   it('merge skips incoming ids owned by another user', () => {

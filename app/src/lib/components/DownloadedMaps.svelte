@@ -3,11 +3,20 @@
    * Settings' list of what is kept on the phone: each region's map, and under a region that
    * has one, its satellite pack. Renders nothing on the website.
    */
-  import { regionPacks, regionPacksOn, offeredRegions, usedBytes } from '$lib/map/region-packs';
+  import { regionPacks, regionPacksOn, offeredRegions, usedBytes, downloadRegionPack } from '$lib/map/region-packs';
+  import { currentRegion, REGIONS, SHIPPED_REGION } from '$lib/map/region';
+  import { NATIVE } from '$lib/native/flag';
+  import EmptyState from './EmptyState.svelte';
   import { packs, packsAvailable, downloadPack, deletePack } from '$lib/map/packs';
   import { imagery, PACKS } from '$lib/map/imagery';
   import type { Connection } from '$lib/native/connection';
   import RegionPackRow from './RegionPackRow.svelte';
+
+  // The phone's own answer, loaded in the app only: behind NATIVE the website's bundle drops it.
+  async function phoneConnection(): Promise<Connection> {
+    if (NATIVE) return (await import('$lib/native/connection')).connection();
+    return 'unknown';
+  }
 
   let { connection }: { connection?: () => Promise<Connection> } = $props();
 
@@ -26,6 +35,43 @@
       .map(([id]) => id)
   ]);
 
+  // Nothing on the phone: one sentence, and the map open now (or the default one) to download,
+  // asked first on mobile data as its row asks. Not offered while a download runs or before
+  // start-up has looked on the phone.
+  let first = $derived(
+    $offeredRegions.find((r) => r.id === $currentRegion.id) ??
+      $offeredRegions.find((r) => r.id === SHIPPED_REGION.id) ??
+      $offeredRegions[0]
+  );
+  let firstLabel = $derived(first ? (REGIONS.find((r) => r.id === first.id)?.label ?? first.id) : '');
+  let firstSt = $derived(first ? $regionPacks[first.id] : undefined);
+  let nothing = $derived(used === 0 && !Object.values($regionPacks).some((s) => s.status === 'downloading'));
+  let offerFirst = $derived(!!first && (firstSt?.status === 'absent' || firstSt?.status === 'error'));
+  let firstAsk = $state<'mobile' | 'none' | null>(null);
+  async function getFirst() {
+    if (!first) return;
+    const id = first.id;
+    firstAsk = null;
+    const via = await (connection ?? phoneConnection)();
+    if (via === 'none') firstAsk = 'none';
+    else if (via === 'wifi') void downloadRegionPack(id);
+    else firstAsk = 'mobile';
+  }
+  function confirmFirst() {
+    firstAsk = null;
+    if (first) void downloadRegionPack(first.id);
+  }
+  let firstSize = $derived(first ? `${firstLabel} (${mb(first.bytes)})` : '');
+  let empty = $derived(
+    !offerFirst
+      ? { text: 'No maps on this phone yet.' }
+      : firstAsk === 'mobile'
+        ? { text: `You are on mobile data. Download ${firstSize}?`, action: { label: 'Download', run: confirmFirst } }
+        : firstAsk === 'none'
+          ? { text: 'No signal. Connect to download this map.', action: { label: 'Try again', run: () => void getFirst() } }
+          : { text: 'No maps on this phone yet.', action: { label: `Download ${firstSize}`, run: () => void getFirst() } }
+  );
+
   function deleteSatellite(id: string) {
     if ($imagery === 'sat-offline') imagery.set('map');
     void deletePack(id);
@@ -38,7 +84,11 @@
     <p class="lead">
       With signal the map loads as you look at it. Download a region to use its map with no signal.
     </p>
-    <p class="used">{used > 0 ? `Using ${mb(used)} on this phone` : 'Nothing downloaded yet'}</p>
+    {#if nothing}
+      <div class="none"><EmptyState text={empty.text} action={empty.action} /></div>
+    {:else}
+      <p class="used">{used > 0 ? `Using ${mb(used)} on this phone` : 'Nothing downloaded yet'}</p>
+    {/if}
     <ul class="ks-group">
       {#each rows as id (id)}
         <li>
@@ -69,15 +119,16 @@
 <style>
   .maps { display: grid; gap: 0.4rem; --ks-link: var(--ks-accent-text); }
   h2 { margin-bottom: 0.1rem; }
-  .lead, .used { margin: 0; padding: 0 0.25rem; font-size: 0.9rem; line-height: 1.4; }
+  .lead, .used { margin: 0; padding: 0 0.25rem; font-size: var(--ks-text-md); line-height: 1.4; }
   .used { color: var(--ks-page-muted); margin-bottom: 0.4rem; }
+  .none { padding: 0.2rem 0.25rem 0.6rem; }
   li { padding-top: 0.45rem; padding-bottom: 0.45rem; }
-  .sat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.8rem; padding: 0; font-size: 0.85rem; }
+  .sat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.8rem; padding: 0; font-size: var(--ks-text-sm); }
   .sat .name { font-weight: 600; }
-  .state { color: var(--ks-muted, #5d6862); font-size: 0.8rem; }
+  .state { color: var(--ks-muted, #5d6862); font-size: var(--ks-text-sm); }
   .err { color: var(--ks-error); }
   .link {
     min-height: 44px; padding: 0; border: 0; background: none; color: var(--ks-link);
-    font: inherit; font-size: 0.85rem; text-decoration: underline;
+    font: inherit; font-size: var(--ks-text-sm); text-decoration: underline;
   }
 </style>

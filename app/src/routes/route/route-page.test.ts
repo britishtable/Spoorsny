@@ -8,6 +8,7 @@ import { livePosition, setSource, stopLive } from '$lib/position/live';
 import { webSource, type Fix } from '$lib/position/source';
 import { get } from 'svelte/store';
 import Page from './[id]/+page.svelte';
+import { resetRouteLinesForTests } from '$lib/map/route-lines-data';
 
 // The route page's LocatorMap constructs a real maplibre-gl Map. Mock it the
 // same way LocatorMap.test.ts does, so a 'scrub' source/layer and the calls
@@ -89,6 +90,7 @@ const route: RouteContent = {
 };
 
 beforeEach(async () => {
+  resetRouteLinesForTests();
   await replaceAll({ hikes: [], routeNotes: [] });
   calls.length = 0;
 });
