@@ -13,6 +13,7 @@ import type { HikeProgress } from '$lib/hike/progress';
 import { WASH_LAYERS } from '$lib/map/area-layers';
 import { TRAIL_LAYERS } from '$lib/map/area-style';
 import { EXPLORE_LAYER } from '$lib/map/explore-layer';
+import { LAYER_GROUPS, layerVisibility, type GroupId } from '$lib/map/layer-groups';
 import { HIKE_LINE_LAYERS } from '$lib/map/multi-day-layer';
 import { cumulativeDistanceM, pointAtDistance, type Point3 } from '$lib/map/profile';
 import { ARROW_IMAGE, arrowImage, routeArrowLayout, routeArrowPaint } from '$lib/map/route-lines';
@@ -53,6 +54,17 @@ const FAINT_PAINT: Record<string, 'line-opacity' | 'text-opacity'> = {
 export const FAINT_WHEN_HIKING: readonly string[] = Object.keys(FAINT_PAINT);
 /** As faint as a quieted landmark (explore-layer's QUIET_OPACITY). */
 export const FAINT_OPACITY = 0.35;
+
+/**
+ * The landmarks cut down to those along the hike: the written landmarks and the tiles' POIs. Not the
+ * peaks: they are the base map's orientation and stay as they are.
+ */
+export const FILTERED_LANDMARK_LAYERS: readonly string[] = BASE_LANDMARK_LAYERS.filter((id) => !id.startsWith('peaks'));
+
+/** The Layers sheet's group for each layer it owns: on planning the sheet says how it comes back. */
+const SHEET_GROUP = new Map<string, GroupId>(
+  (Object.entries(LAYER_GROUPS) as [GroupId, string[]][]).flatMap(([g, ids]) => ids.map((id): [string, GroupId] => [id, g]))
+);
 
 export const HIKE_ROUTE_SOURCE = 'hike-route';
 export const HIKE_OFF_SOURCE = 'hike-off-route';
@@ -165,8 +177,10 @@ export function createHikingLayers(map: MapLike) {
   }
 
   function keepLandmarks(names: string[]): void {
+    // Nothing known along the hike (no session, or its landmarks not read yet): filter nothing out.
+    if (!names.length) return restoreFilters();
     const only: FilterSpecification = ['in', ['get', 'name'], ['literal', names]];
-    for (const id of BASE_LANDMARK_LAYERS) {
+    for (const id of FILTERED_LANDMARK_LAYERS) {
       if (!has(id)) continue;
       const now = map.getFilter(id);
       const had = filters.get(id);
@@ -179,13 +193,25 @@ export function createHikingLayers(map: MapLike) {
     }
   }
 
-  function restore(): void {
-    for (const [id, before] of shown) if (has(id)) map.setLayoutProperty(id, 'visibility', (before ?? 'visible') as 'visible' | 'none');
-    for (const [id, before] of paints) if (has(id)) map.setPaintProperty(id, FAINT_PAINT[id], before as never);
+  function restoreFilters(): void {
     for (const [id, { before }] of filters) if (has(id)) map.setFilter(id, (before ?? null) as FilterSpecification | null);
+    filters.clear();
+  }
+
+  function restore(): void {
+    // A layer the Layers sheet owns comes back as the sheet says now: it may have been switched
+    // while hiking. Any other comes back as it was.
+    const sheet = get(layerVisibility);
+    for (const [id, before] of shown) {
+      if (!has(id)) continue;
+      const group = SHEET_GROUP.get(id);
+      const value = group ? (sheet[group] ? 'visible' : 'none') : ((before ?? 'visible') as 'visible' | 'none');
+      map.setLayoutProperty(id, 'visibility', value);
+    }
+    for (const [id, before] of paints) if (has(id)) map.setPaintProperty(id, FAINT_PAINT[id], before as never);
+    restoreFilters();
     shown.clear();
     paints.clear();
-    filters.clear();
   }
 
   /** Puts the hike's sources and layers on the map if they are not there; true if it did. */
@@ -273,6 +299,7 @@ export function hikingLayersOn(host: MapHost, mode: () => MapMode): void {
     const map = host.map;
     if (stopped || !map || !loaded) return;
     if (wired !== map) {
+      wired?.off('styledata', run);
       wired = map;
       layers = createHikingLayers(map);
       map.on('styledata', run);

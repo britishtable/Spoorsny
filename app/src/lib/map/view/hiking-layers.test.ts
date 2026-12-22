@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { DEFAULT_VISIBILITY, layerVisibility } from '$lib/map/layer-groups';
 import type { HikeSession } from '$lib/hike/session.svelte';
 import type { HikeProgress } from '$lib/hike/progress';
 import { totalDistanceM, type Point3 } from '$lib/map/profile';
@@ -93,6 +94,8 @@ function session(p: Partial<HikeProgress> | null, names: string[] = []): HikeSes
 }
 
 describe('hiking layers', () => {
+  afterEach(() => layerVisibility.set({ ...DEFAULT_VISIBILITY }));
+
   it('hides every layer the hike does not need that is on the map, and skips the ones that are not', () => {
     const map = stubMap([{ id: 'pins' }, { id: 'area-fill', type: 'fill' }, { id: 'explore-places', type: 'symbol' }, { id: 'paths' }]);
     const layers = createHikingLayers(map as never);
@@ -148,15 +151,47 @@ describe('hiking layers', () => {
 
   it('keeps only the landmarks along the hike, and restores each landmark filter exactly', () => {
     const own = ['==', ['get', 'kind'], 'viewpoint'];
-    const map = stubMap([{ id: 'pois-viewpoint', type: 'symbol', filter: own }, { id: 'peaks-dot', type: 'symbol' }]);
+    const map = stubMap([{ id: 'pois-viewpoint', type: 'symbol', filter: own }, { id: 'landmark-places', type: 'symbol' }]);
     const layers = createHikingLayers(map as never);
     layers.update('hiking', session(null, ['Breakfast Rock', 'Waterfall']), null);
     const names = ['in', ['get', 'name'], ['literal', ['Breakfast Rock', 'Waterfall']]];
     expect(map.byId.get('pois-viewpoint')!.filter).toEqual(['all', own, names]);
-    expect(map.byId.get('peaks-dot')!.filter).toEqual(names);
+    expect(map.byId.get('landmark-places')!.filter).toEqual(names);
     layers.update('planning', session(null), null);
     expect(map.byId.get('pois-viewpoint')!.filter).toBe(own);
+    expect(map.byId.get('landmark-places')!.filter).toBeUndefined();
+  });
+
+  it('leaves the peaks alone: they orient the map', () => {
+    const own = ['>=', ['to-number', ['get', 'ele'], 0], 1000];
+    const map = stubMap([{ id: 'peaks-headline', type: 'symbol', filter: own }, { id: 'peaks-dot', type: 'symbol' }, { id: 'pois-viewpoint', type: 'symbol' }]);
+    createHikingLayers(map as never).update('hiking', session(null, ['Breakfast Rock']), null);
+    expect(map.byId.get('peaks-headline')!.filter).toBe(own);
     expect(map.byId.get('peaks-dot')!.filter).toBeUndefined();
+    expect(map.byId.get('pois-viewpoint')!.filter).toEqual(['in', ['get', 'name'], ['literal', ['Breakfast Rock']]]);
+    expect(map.calls.filter((c) => c[0] === 'filter' && String(c[1]).startsWith('peaks'))).toEqual([]);
+  });
+
+  it('filters no landmark while there is no session or nothing along the hike', () => {
+    const map = stubMap([{ id: 'pois-viewpoint', type: 'symbol' }]);
+    const layers = createHikingLayers(map as never);
+    layers.update('hiking', null, null);
+    layers.update('hiking', session(null, []), null);
+    expect(map.calls.filter((c) => c[0] === 'filter')).toEqual([]);
+  });
+
+  it('gives a Layers-sheet layer back as the sheet says on planning, even when it changed while hiking', () => {
+    const map = stubMap([{ id: 'my-tracks-line', layout: { visibility: 'visible' } }, { id: 'pins' }]);
+    const layers = createHikingLayers(map as never);
+    layerVisibility.set({ ...DEFAULT_VISIBILITY, myTracks: true });
+    layers.update('hiking', session(null), null);
+    // The sheet turns My tracks off while hiking (MapView applies it: 'none').
+    layerVisibility.set({ ...DEFAULT_VISIBILITY, myTracks: false });
+    map.byId.get('my-tracks-line')!.layout.visibility = 'none';
+    layers.update('hiking', session(null), null);
+    layers.update('planning', session(null), null);
+    expect(map.byId.get('my-tracks-line')!.layout.visibility).toBe('none');
+    expect(map.byId.get('pins')!.layout.visibility).toBe('visible');
   });
 
   it('draws the hike as done and to go, split where the hiker is', () => {
