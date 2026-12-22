@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -235,6 +236,21 @@ class PasswordResetApiTest {
         return key;
     }
 
+    /** A photo on a hike of the registrant's, with both its files, and a tombstone beside it (rows point at the hike). */
+    private List<String> plantPhotos(UUID user) {
+        UUID hike = jdbc.queryForObject("select id from hike where user_id = ? limit 1", UUID.class, user);
+        UUID live = UUID.randomUUID(), gone = UUID.randomUUID();
+        jdbc.update("insert into photo (id, user_id, hike_id, width, height, full_bytes, thumb_bytes, client_updated_at,"
+                + " revision, received_at) values (?, ?, ?, 4, 3, 100, 10, now(), 1, now())", live, user, hike);
+        jdbc.update("insert into photo (id, user_id, hike_id, width, height, full_bytes, thumb_bytes, client_updated_at,"
+                + " deleted_at, revision, received_at) values (?, ?, ?, 4, 3, 0, 0, now(), now(), 2, now())", gone, user, hike);
+        List<String> keys = List.of("photos/" + user + "/" + live + "/full", "photos/" + user + "/" + live + "/thumb");
+        for (String k : keys) {
+            store.put(k, 100, clock.instant());
+        }
+        return keys;
+    }
+
     private int count(String sql, UUID user) {
         return jdbc.queryForObject(sql, Integer.class, user);
     }
@@ -245,6 +261,7 @@ class PasswordResetApiTest {
         UUID sam = idOf("sam@example.com");
         buildFriendsAround(sam);
         String trackFile = plantHikeTrackAndReport(sam);
+        List<String> photoFiles = plantPhotos(sam);
         jdbc.update("update app_user set display_name = 'Something Rude', default_hike_visibility = 'PUBLIC' where id = ?", sam);
 
         status("password-reset", Map.of("email", "sam@example.com"));
@@ -259,6 +276,9 @@ class PasswordResetApiTest {
         assertThat(store.keys()).doesNotContain(trackFile);
         // The registrant's planning notes are not left for the owner to find.
         assertThat(count("select count(*) from route_note where user_id = ?", sam)).isZero();
+        // Photos go with their hikes, tombstones too, and their files after.
+        assertThat(count("select count(*) from photo where user_id = ?", sam)).isZero();
+        assertThat(store.keys()).doesNotContainAnyElementsOf(photoFiles);
 
         assertThat(count("select count(*) from friendship where ? in (user_a, user_b)", sam)).isZero();
         assertThat(count("select count(*) from friend_request where ? in (from_user, to_user)", sam)).isZero();

@@ -15,6 +15,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.media.MediaStore;
+import za.kaapspoor.server.photo.PhotoService;
 
 /**
  * Deletes an account at its owner's request.
@@ -107,14 +108,15 @@ public class AccountDeletionService {
     }
 
     /**
-     * Deletes every photo of the user, tombstones included (their rows point at hikes), with both files
-     * of each once the transaction commits. Must run before the user's hikes are deleted.
+     * The one step that deletes a user's photos: every row, tombstones included (they point at hikes), and
+     * both files of each once the transaction commits. Runs before any of the user's hikes are deleted: by
+     * account deletion, and by {@link #removeHikesAndReports} (so a claimed account's hikes can go too).
      */
     void removePhotos(UUID userId) {
         List<String> keys = jdbc.query("delete from photo where user_id = ? returning id",
-                (rs, n) -> rs.getObject(1).toString(), userId).stream()
+                (rs, n) -> (UUID) rs.getObject(1), userId).stream()
                 .flatMap(id -> java.util.stream.Stream.of(
-                        "photos/" + userId + "/" + id + "/full", "photos/" + userId + "/" + id + "/thumb"))
+                        PhotoService.key(userId, id, PhotoService.FULL), PhotoService.key(userId, id, PhotoService.THUMB)))
                 .toList();
         deleteObjectsAfterCommit(keys);
     }
@@ -124,6 +126,7 @@ public class AccountDeletionService {
      * reports and the user's own answers. Also used when a never-verified account is claimed.
      */
     void removeHikesAndReports(UUID userId) {
+        removePhotos(userId);
         jdbc.update("delete from report_confirmation where user_id = ?"
                 + " or report_id in (select id from report where user_id = ?)", userId, userId);
         jdbc.update("delete from report where user_id = ?", userId);
