@@ -189,6 +189,12 @@
   }
 
   let planningNotes = $derived($routeNotes.get(routeId)?.notes ?? '');
+  // Opens when there are notes to show; never closes by itself, so emptying them in place does not
+  // fold the field away under the hiker's thumb.
+  let notesOpen = $state(false);
+  $effect(() => {
+    if (planningNotes) notesOpen = true;
+  });
   async function saveNotes(e: Event & { currentTarget: HTMLTextAreaElement }): Promise<void> {
     try {
       await setRouteNotes(routeId, e.currentTarget.value, plan);
@@ -386,7 +392,7 @@
   {/if}
 
   <!-- Folded until there are notes: it sits under Start hike now, above the map. -->
-  <details class="plan-notes" open={!!planningNotes}>
+  <details class="plan-notes" bind:open={notesOpen}>
     <summary>Planning notes</summary>
     <label class="sr" for="hl-plan">Planning notes</label>
     <textarea id="hl-plan" class="ks-input" rows="3" value={planningNotes} onchange={saveNotes}></textarea>

@@ -188,6 +188,20 @@ describe('HikeLog', () => {
     for (const f of fields) expect(f.classList.contains('ks-input'), f.id).toBe(true);
   });
 
+  it('planning notes stay open while they are emptied', async () => {
+    render(HikeLog, { routeId: 'r1' });
+    const box = screen.getByLabelText('Planning notes') as HTMLTextAreaElement;
+    const fold = box.closest('details')!;
+    fold.open = true;
+    await fireEvent.input(box, { target: { value: 'bring water' } });
+    await fireEvent.change(box);
+    await waitFor(() => expect(get(routeNotes).get('r1')?.notes).toBe('bring water'));
+    await fireEvent.input(box, { target: { value: '' } });
+    await fireEvent.change(box);
+    await waitFor(() => expect(get(routeNotes).get('r1')?.notes ?? '').toBe(''));
+    expect(fold.open).toBe(true);
+  });
+
   it('planning notes persist to routeNotes', async () => {
     render(HikeLog, { routeId: 'r1' });
     expect(screen.getByText('Only on this device for now.')).toBeTruthy();
