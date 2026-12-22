@@ -226,19 +226,19 @@ def test_the_central_cederberg_circuit_is_five_mapped_days_whose_nights_are_wher
 def test_the_circuit_says_its_closure_first_and_never_reads_as_leave_to_camp_where_capenature_forbids_it():
     hike = CEDERBERG['hikes'][0]
     c = hike['closure']
-    assert c['date'] == '2026-05-27' and c['source']['url'].startswith('https://www.capenature.co.za/')
-    assert "'Closed for day and overnight hiking until December 2026.'" in c['text']
-    # The roads in to Algeria, as the notice's roads table gives them.
-    assert "Niewoudtspas (Clanwilliam / Citrusdal / N7 to Algeria): 'RESTRICTED ACCESS'" in c['text']
-    assert 'Checked 17 December 2026' in c['text']
+    # CapeNature's December 2026 update, which replaced its flood notice of 27 May 2026.
+    assert c['date'] == '2026-12' and c['source']['url'].startswith('https://www.capenature.co.za/')
+    assert "'Algeria Campsite remains closed to overnight camping.'" in c['text']
+    assert "except for the following closed trails: Van der Merwe, Skeurkrans, Die Gat'" in c['text']
+    assert 'Checked 22 December 2026' in c['text']
     # No night at the Arch, the Cross or the Cracks, and no word of camping there.
     assert not any(d['sleep'] and ('Wolfberg' in d['sleep']['name'] or 'Maltese' in d['sleep']['name']) for d in hike['days'])
-    # The Arch and the Cross are warnings, with the notice's words and its date and the no-camping rule.
+    # The Arch and the Cross are warnings for the no-camping rule; the December update no longer closes them.
     marks = {w['name']: w for w in hike['waypoints'] if w['name'] in ('Wolfberg Arch', 'Maltese Cross')}
     assert len(marks) == 2
     for w in marks.values():
         assert w['warning'] is True
-        assert "27 May 2026: 'Closed pending flood damage assessments. Planned re-opening 1 July'" in w['note']
+        assert 'flood' not in w['note']
         assert 'No Camping at Wolfberg Arch or Maltese Cross' in w['note']
     # Not a loop: the text says where the line ends, and the closed road there.
     assert 'does not return to Algeria' in hike['text'] and '"Road collapse."' in hike['text']
@@ -247,6 +247,7 @@ def test_the_circuit_says_its_closure_first_and_never_reads_as_leave_to_camp_whe
     assert [p['who'] for p in hike['permits']] == ['CapeNature reservations']
     note = hike['permits'][0]['note']
     assert note.index('call centre') < note.index('Algeria office') and "as 'CLOSED'" in note
+    assert "'The access road is managed by the local municipality'" in note
     assert not any('FAQs-for-Algeria' in s['url'] for s in hike['sources'])
     # CapeNature's own rules for its wilderness trails, in its words.
     assert 'A minimum of 3 adult hikers is required' in hike['text']

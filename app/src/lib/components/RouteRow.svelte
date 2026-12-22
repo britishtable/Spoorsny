@@ -3,13 +3,14 @@
   import type { RouteIndexEntry } from '../data/types';
   import { summariseGrade } from '../data/grade';
   import { closureLabel } from '../data/multi-day';
+  import { routeClosure } from '../data/notices';
   import { selection, setHovered, setSelected } from '../map/selection';
   // `lead: 'grade'` puts the grade first, in a fixed-width cell, for a list sorted by grade.
   // `detail` is a second line under the title: what the list it sits in is about (a hike's days).
   let { route, done, lead, detail }: { route: RouteIndexEntry; done: boolean; lead?: 'grade'; detail?: string } = $props();
-  // A hike under a closure notice says so on its row in every list, as a warning under the title:
+  // A hike or route under a closure notice says so on its row in every list, as a warning under the title:
   // a closed or restricted trail must never look open, whichever list it is met in.
-  let caveat = $derived(route.multiDay?.closure ? closureLabel(route.multiDay.closure) : null);
+  let caveat = $derived(route.multiDay?.closure ? closureLabel(route.multiDay.closure) : routeClosure(route));
   let leading = $derived(summariseGrade(route.grade));
   // Read aloud as words: "3 ***" is "3, three stars", not three asterisks.
   const STAR_WORDS = ['one', 'two', 'three', 'four', 'five'];

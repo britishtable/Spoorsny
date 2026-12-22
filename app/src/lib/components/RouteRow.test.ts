@@ -165,7 +165,17 @@ describe('RouteRow click behaviour with a preview panel', () => {
     const multiDay = { hike: 'c', days: 5, distanceM: 71124, ascentM: 3165, sleeps: 4, basis: 'osm' as const, walked: null,
       publishedDistancesM: null, sleepKind: null, closure };
     render(RouteRow, { route: { ...located, multiDay }, done: false });
-    expect(screen.getByTestId('route-link').querySelector('.caveat')?.textContent).toBe('Closure notice of 27 May 2026');
+    expect(screen.getByTestId('route-link').querySelector('.caveat')?.textContent).toBe('Closure notice of 27 May 2026 (may have changed)');
+  });
+  it("says a route's own closure notice on its row, and nothing for a mere update or guide's note", () => {
+    const n = { text: "'CLOSED'", source: { title: 'Notice', url: 'https://example.org/n.pdf' }, date: '2025', checked: '2026-12-22' };
+    render(RouteRow, { route: { ...located, notices: [{ ...n, kind: 'closure' }] }, done: false });
+    expect(screen.getByTestId('route-link').querySelector('.caveat')?.textContent).toBe('Closure notice of 2025 (may have changed)');
+  });
+  it("puts no caveat on a route whose only notice is the guide's", () => {
+    const n = { text: 'x', source: { title: 'Notice', url: 'https://example.org/n.pdf' }, date: '2018-05', checked: '2026-12-22' };
+    render(RouteRow, { route: { ...located, notices: [{ ...n, kind: 'guide' }] }, done: false });
+    expect(screen.queryByText(/Closure notice/)).toBeNull();
   });
   it('says no closure on a route without one', () => {
     render(RouteRow, { route: located, done: false });

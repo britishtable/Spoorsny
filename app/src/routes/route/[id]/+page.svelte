@@ -15,6 +15,8 @@
   import TrailFacts from '$lib/components/TrailFacts.svelte';
   import MultiDayHike from '$lib/components/MultiDayHike.svelte';
   import { closureLabel } from '$lib/data/multi-day';
+  import { routeClosure } from '$lib/data/notices';
+  import RouteNotices from '$lib/components/RouteNotices.svelte';
   import { isPoint3 } from '$lib/map/profile';
   import { isRole } from '$lib/data/segments';
   import { resolvePlan, assemble, type PlanChoice, type PlanSegment } from '$lib/data/plan';
@@ -161,7 +163,8 @@
   <h1>{r.title}</h1>
   <!-- A hike under a closure notice says so under its name, before its figures: the notice itself
        is the first thing in the hike's facts below. -->
-  {#if r.multiDay?.closure}<p class="closure-line" data-testid="route-closure">{closureLabel(r.multiDay.closure)}</p>{/if}
+  {#if r.multiDay?.closure}<p class="closure-line" data-testid="route-closure">{closureLabel(r.multiDay.closure)}</p>
+  {:else if routeClosure(r)}<p class="closure-line" data-testid="route-closure">{routeClosure(r)}</p>{/if}
   <StatsStrip route={r} hasPlan={!!plan.choice.main} />
 
   <!-- Two groups in reading order: what is looked at (map, plan, profile) and what is read.
@@ -204,6 +207,8 @@
   {/if}
   </div>
   <div class="read">
+  <!-- Notices first: a closure, an update or the guide's old note, each by its date (data/route-notices.json). -->
+  {#if r.notices?.length}<RouteNotices notices={r.notices} />{/if}
   <ProvenanceNote route={r} />
   {#if r.multiDay}{#key r.id}<MultiDayHike hike={r.multiDay} routeId={r.id} />{/key}{/if}
   {#if r.trail}<TrailFacts trail={r.trail} source={r.source} />{/if}

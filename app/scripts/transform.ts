@@ -21,6 +21,7 @@ import type { Point3 } from '../src/lib/map/profile';
 import { isRole } from '../src/lib/data/segments';
 import { withTrails, type TrailLine } from './trails';
 import { applySplits, type RouteSplits } from './route-splits';
+import { validateNotices, withNotices, type NoticesFile } from './notices';
 import { withMultiDay, type DayCollection, type MultiDayFile } from './multi-day';
 import type { TrailNote } from '../src/lib/map/trail-notes';
 import type { PlacesFile } from '../src/lib/map/places';
@@ -508,6 +509,11 @@ async function main() {
   });
   const { index, content } = multiDay;
   const allLines = { ...trails.allLines, features: multiDay.lines };
+  // Dated notices (closures, updates, the guide's old notes) onto the routes they name (scripts/notices.ts).
+  const noticesFile = JSON.parse(readFileSync(resolve(dataDir, 'route-notices.json'), 'utf-8')) as NoticesFile;
+  const noticeProblems = validateNotices(noticesFile, new Set(index.map((e) => e.id)));
+  if (noticeProblems.length) throw new Error(`Route notices are inconsistent:\n${noticeProblems.join('\n')}`);
+  withNotices(index, content, noticesFile);
   const areaProblems = validateAreas(index, areasFile, areaShapes);
   if (areaProblems.length) throw new Error(`Area data is inconsistent:\n${areaProblems.join('\n')}`);
   const places = JSON.parse(readFileSync(resolve(dataDir, 'places.geojson'), 'utf-8')) as PlaceShapes;

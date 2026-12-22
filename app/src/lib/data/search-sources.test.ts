@@ -40,7 +40,7 @@ describe('routeAndAreaSources', () => {
     const hike = { ...entry('tm-hike', 'Long Hike', ['Table-Mountain', 'atlantic-west'], { lat: -33.97, lon: 18.39 }, null),
       multiDay: { hike: 'h', days: 2, distanceM: 1, ascentM: 1, sleeps: 1, basis: 'osm' as const, walked: null, publishedDistancesM: null, sleepKind: null, closure } };
     const r = routeAndAreaSources([hike], areas).routes[0];
-    expect(r.detail).toBe('Atlantic (West) · Closure notice of 27 May 2026');
+    expect(r.detail).toBe('Atlantic (West) · Closure notice of 27 May 2026 (may have changed)');
   });
   it('carries the other names', () => expect(route('hex-1')!.aliases).toEqual(['Waaihoek']));
   it('lists the areas that have routes, with their parent and count', () => {

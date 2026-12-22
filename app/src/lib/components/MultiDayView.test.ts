@@ -55,8 +55,8 @@ describe('MultiDayView', () => {
     const closed = entry('cederberg--c', ['cederberg'], { ...at, title: 'Circuit', multiDay: summary({ days: 5, closure }) });
     mount({ routes: [closed] });
     const row = screen.getByTestId('route-link');
-    expect(row.textContent).toContain('Closure notice of 27 May 2026');
-    expect(row.querySelector('.caveat')?.textContent).toBe('Closure notice of 27 May 2026');
+    expect(row.textContent).toContain('Closure notice of 27 May 2026 (may have changed)');
+    expect(row.querySelector('.caveat')?.textContent).toBe('Closure notice of 27 May 2026 (may have changed)');
   });
 
   it('marks no row whose hike has no closure', () => {

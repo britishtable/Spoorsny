@@ -1,6 +1,7 @@
 import type { SegmentRole } from './segments';
 import type { components } from '../api/schema';
 import type { MultiDayHike, MultiDaySummary } from './multi-day';
+import type { RouteNotice } from './notices';
 
 export interface Coords { lat: number; lon: number; zoom: number; }
 
@@ -82,6 +83,8 @@ export interface RouteEntry {
   source: RouteSource;
   /** OSM's sac_scale in its own words, for a route OpenStreetMap grades. */
   difficulty: string | null;
+  /** Dated notices on the route (data/route-notices.json), closures first. Absent when it has none. */
+  notices?: RouteNotice[];
 }
 
 export interface RouteIndexEntry extends RouteEntry {

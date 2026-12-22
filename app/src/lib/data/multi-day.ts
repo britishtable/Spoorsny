@@ -5,6 +5,8 @@
  * only its numbers, its dates and its names, as the data has them.
  */
 
+import { noticeLabel } from './notices';
+
 export interface MultiDayPlace { name: string; lon: number; lat: number }
 export interface MultiDaySleep extends MultiDayPlace { kind: string }
 export interface MultiDaySource { title: string; url: string }
@@ -120,11 +122,12 @@ export function hikeLine(s: MultiDaySummary): string {
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-/** "Closure notice of 27 May 2026": a closure named by the date of the notice that says it. */
-export function closureLabel(c: MultiDayClosure): string {
-  const m = c.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
-  return m && month ? `Closure notice of ${Number(m[3])} ${month} ${m[1]}` : 'Closure notice';
+/**
+ * "Closure notice of 27 May 2026": a closure named by the date of the notice that says it, and said to
+ * be possibly out of date when that is more than three months ago (src/lib/data/notices.ts).
+ */
+export function closureLabel(c: MultiDayClosure, today: Date = new Date()): string {
+  return noticeLabel({ kind: 'closure', date: c.date }, today);
 }
 
 /** "walked December 2026" for `2026-12`: the month, never the dates. */
