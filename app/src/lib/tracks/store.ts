@@ -5,7 +5,7 @@ import { haversineM } from '$lib/map/snap';
 import { now, viewer } from '$lib/journal/store';
 import type { TrackPoint } from '$lib/track/track';
 import type { ParsedTrack, TrackPt } from './gpx';
-import { withMapHeights, type TileReader } from './heights';
+import { mapHeightsFor, withMapHeights, type TileReader } from './heights';
 
 /**
  * My tracks: the tracks kept on this device, imported from GPX files or saved from a
@@ -28,8 +28,17 @@ export interface SavedTrack extends ParsedTrack {
   bbox: [number, number, number, number];
   /** Whether it is drawn on the map. */
   visible: boolean;
-  /** Set when the heights were read from the map's terrain: the track had none, or was a phone's recording. */
+  /**
+   * Set when the heights were read from the map's terrain: written into the points of a track that
+   * had none, or kept beside a phone's recording in `mapHeights`.
+   */
   heightsFrom?: 'map';
+  /**
+   * A phone's recording only: the map's height under each point, segment by segment (null where it
+   * has none). Its profile and climb read these; the points keep the GPS heights as recorded.
+   * Kept on this device, read again on another.
+   */
+  mapHeights?: (number | null)[][];
   /** Seconds spent walking: see movingSeconds. Null when the track has no times. */
   movingS: number | null;
   /** The last local change (or the server's, once synced); last write wins. ISO. */
@@ -118,8 +127,15 @@ const loadedFlag = writable(false);
 export const tracksLoaded: Readable<boolean> = { subscribe: loadedFlag.subscribe };
 
 /** A segment as the map's line maths wants it: [lon, lat] or [lon, lat, height]. */
-export const segmentCoords = (segment: TrackPt[]): Point3[] =>
-  segment.map((p): Point3 => (p[2] === null ? [p[0], p[1]] : [p[0], p[1], p[2]]));
+export const segmentCoords = (segment: TrackPt[], heights?: (number | null)[]): Point3[] =>
+  segment.map((p, i): Point3 => {
+    const z = heights?.[i] ?? p[2];
+    return z === null ? [p[0], p[1]] : [p[0], p[1], z];
+  });
+
+/** The whole track for its profile: the map's heights where a recording has them, else its own. */
+export const profileCoords = (t: Pick<SavedTrack, 'segments' | 'mapHeights'>): Point3[] =>
+  t.segments.flatMap((s, i) => segmentCoords(s, t.mapHeights?.[i]));
 
 // Newest first; tracks of one file share a time and keep the file's order.
 const order = (a: SavedTrack & { seq?: number }, b: SavedTrack & { seq?: number }) =>
@@ -161,15 +177,15 @@ function movingSeconds(segments: TrackPt[][]): number | null {
 }
 
 export function measure(
-  t: Pick<ParsedTrack, 'segments'>
+  t: Pick<ParsedTrack, 'segments'> & { mapHeights?: (number | null)[][] }
 ): Pick<SavedTrack, 'distanceM' | 'ascentM' | 'startedAt' | 'endedAt' | 'bbox' | 'movingS'> {
   let distanceM = 0;
   let ascentM: number | null = null;
   let startedAt: number | null = null;
   let endedAt: number | null = null;
   const bbox: SavedTrack['bbox'] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const segment of t.segments) {
-    const coords = segmentCoords(segment);
+  for (const [si, segment] of t.segments.entries()) {
+    const coords = segmentCoords(segment, t.mapHeights?.[si]);
     distanceM += totalDistanceM(coords);
     const up = totalAscentM(coords);
     if (up !== null) ascentM = (ascentM ?? 0) + up;
@@ -307,7 +323,17 @@ export async function giveHeights(id: string, read: TileReader): Promise<void> {
   if (!t || !wantsMapHeights(t) || t.deleted || t.needsFile || t.segments.length === 0) return;
   // Read-only here: don't read the terrain for a change that would be refused.
   if (trackLocked(upgraded(t), get(viewer))) throw new LockedTrackError();
-  const filled = await withMapHeights(t, read, t.source === 'recorded');
+  if (t.ascentM !== null && t.source === 'recorded') {
+    // The recording keeps its own heights: the map's go beside them, for the profile and climb.
+    const mapHeights = await mapHeightsFor(t, read);
+    if (!mapHeights) return;
+    await edit(id, (c) =>
+      wantsMapHeights(c) && c.segments.length === t.segments.length
+        ? { ...c, mapHeights, ...measure({ segments: c.segments, mapHeights }), heightsFrom: 'map' }
+        : undefined);
+    return;
+  }
+  const filled = await withMapHeights(t, read);
   if (!filled) return;
   // Only onto the points the heights were read for; the file goes up again with them.
   await edit(id, (c) =>

@@ -5,7 +5,7 @@ type Segments = Pick<SavedTrack, 'segments'>;
 
 /** The line to follow: the track's segments in order, end to end, or all of it backwards. */
 export function followCoords(t: Segments, reverse: boolean): Point3[] {
-  const line = t.segments.flatMap(segmentCoords);
+  const line = t.segments.flatMap((s) => segmentCoords(s));
   return reverse ? line.reverse() : line;
 }
 
