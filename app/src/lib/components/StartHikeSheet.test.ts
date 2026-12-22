@@ -1,0 +1,163 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import type { Point3 } from '../map/profile';
+
+const h = vi.hoisted(() => ({
+  native: true,
+  begin: vi.fn(async (_plan: unknown, _opts: unknown) => 'hike-1'),
+  candidates: vi.fn(async (..._a: unknown[]): Promise<unknown[]> => []),
+  goto: vi.fn(async (_url: string) => {})
+}));
+vi.mock('$lib/native/flag', () => ({ get NATIVE() { return h.native; } }));
+vi.mock('$lib/hike/session.svelte', () => ({ beginHike: (p: unknown, o: unknown) => h.begin(p, o) }));
+vi.mock('$lib/hike/notables', () => ({
+  hikeCandidates: (...a: unknown[]) => h.candidates(...a),
+  archiveTileFetch: () => async () => null
+}));
+vi.mock('$app/navigation', () => ({ goto: (url: string) => h.goto(url) }));
+
+import StartHikeSheet from './StartHikeSheet.svelte';
+import { ActiveHikeError } from '../journal/store';
+
+// Skeleton Gorge goes up; Nursery Ravine starts beside it and tops out 300 m from its top.
+const skeleton: Point3[] = [[18.432, -33.987, 100], [18.425, -33.982, 500], [18.418, -33.978, 700]];
+const nursery: Point3[] = [[18.4322, -33.9871, 100], [18.424, -33.987, 500], [18.418, -33.9807, 700]];
+const route = { id: 'skeleton-gorge', title: 'Skeleton Gorge' };
+const candidates = [{ id: 'nursery-ravine', title: 'Nursery Ravine', coords: nursery }];
+
+let network: unknown;
+beforeEach(() => {
+  h.native = true;
+  network = null;
+  h.begin.mockReset().mockResolvedValue('hike-1');
+  h.candidates.mockReset().mockResolvedValue([]);
+  h.goto.mockClear();
+  vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+    String(url).includes('network-') && network
+      ? { ok: true, json: async () => network }
+      : { ok: false, json: async () => ({}) }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
+const WEB_LINE = "On the website, hiking mode guides you but doesn't record or alert in your pocket.";
+
+function show(over: Record<string, unknown> = {}) {
+  const onstart = vi.fn(async (_record: boolean) => {});
+  const onclose = vi.fn();
+  const r = render(StartHikeSheet, { route, coords: skeleton, candidates, onstart, onclose, ...over });
+  return { ...r, onstart, onclose };
+}
+const hikingMode = () => screen.getByRole('checkbox', { name: /^Hiking mode/ }) as HTMLInputElement;
+const start = () => screen.getByRole('button', { name: 'Start' }) as HTMLButtonElement;
+const plan = () => h.begin.mock.calls[0][0] as { shape: string; source: string; coords: Point3[]; routeIds: string[] };
+const opts = () => h.begin.mock.calls[0][1] as Record<string, unknown>;
+
+describe('StartHikeSheet', () => {
+  it('has Hiking mode unchecked, explained, and no route choices until it is ticked', async () => {
+    show();
+    expect(hikingMode().checked).toBe(false);
+    expect(text(screen.getByRole('dialog'))).toContain("The map shows only this hike, with distance left and what's ahead");
+    expect(screen.queryByRole('radio')).toBeNull();
+    await fireEvent.click(hikingMode());
+    expect(screen.getByRole('radio', { name: 'Back the same way' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Finish somewhere else' })).toBeTruthy();
+  });
+
+  it('with Hiking mode off, Start is the plain start: no session, no navigation', async () => {
+    const { onstart } = show();
+    await fireEvent.click(start());
+    expect(onstart).toHaveBeenCalledWith(true);
+    expect(h.begin).not.toHaveBeenCalled();
+    expect(h.goto).not.toHaveBeenCalled();
+  });
+
+  it("with Hiking mode off, Don't record is passed on", async () => {
+    const { onstart } = show();
+    await fireEvent.click(screen.getByRole('checkbox', { name: "Don't record" }));
+    await fireEvent.click(start());
+    expect(onstart).toHaveBeenCalledWith(false);
+  });
+
+  it('offers Nursery Ravine under Join another route; Start walks up one, down the other', async () => {
+    const { onstart } = show({ journalPlan: { main: 'm', reversed: false } });
+    await fireEvent.click(hikingMode());
+    const group = screen.getByRole('group', { name: 'Join another route' });
+    expect(text(group)).toContain('Nursery Ravine');
+    await fireEvent.click(screen.getByRole('radio', { name: 'Nursery Ravine' }));
+    await fireEvent.click(start());
+    await waitFor(() => expect(h.goto).toHaveBeenCalled());
+    expect(plan()).toMatchObject({ source: 'joined', shape: 'loop', routeIds: ['skeleton-gorge', 'nursery-ravine'] });
+    expect(opts()).toMatchObject({ routeId: 'skeleton-gorge', record: true, journalPlan: { main: 'm', reversed: false } });
+    expect(h.candidates.mock.calls[0][3]).toEqual(['Skeleton Gorge', 'Nursery Ravine']);
+    expect(h.goto).toHaveBeenCalledWith('/?hike=hike-1');
+    expect(onstart).not.toHaveBeenCalled();
+  });
+
+  it("links the two tops along the region's trail network when it is there", async () => {
+    network = { features: [{ properties: { basis: 'osm' }, geometry: { type: 'LineString', coordinates: [[18.418, -33.978], [18.416, -33.9793], [18.418, -33.9807]] } }] };
+    show();
+    await fireEvent.click(hikingMode());
+    await fireEvent.click(screen.getByRole('radio', { name: 'Nursery Ravine' }));
+    await fireEvent.click(start());
+    await waitFor(() => expect(h.begin).toHaveBeenCalled());
+    expect(plan().coords.some((c) => c[0] === 18.416)).toBe(true);
+  });
+
+  it("Don't record passes record: false", async () => {
+    show();
+    await fireEvent.click(hikingMode());
+    await fireEvent.click(screen.getByRole('checkbox', { name: "Don't record" }));
+    await fireEvent.click(start());
+    await waitFor(() => expect(h.begin).toHaveBeenCalled());
+    expect(opts().record).toBe(false);
+  });
+
+  it('starts with own landmarks only when the archive cannot be read', async () => {
+    h.candidates.mockRejectedValueOnce(new Error('no tiles')).mockResolvedValue([{ id: 'own' }]);
+    show();
+    await fireEvent.click(hikingMode());
+    await fireEvent.click(start());
+    await waitFor(() => expect(h.begin).toHaveBeenCalled());
+    expect(opts().candidates).toEqual([{ id: 'own' }]);
+  });
+
+  it('a one-way route defaults to Finish somewhere else, and passes endOpen on', async () => {
+    show({ route: { ...route, shape: 'one-way' }, endOpen: true });
+    await fireEvent.click(hikingMode());
+    expect((screen.getByRole('radio', { name: 'Finish somewhere else' }) as HTMLInputElement).checked).toBe(true);
+    await fireEvent.click(start());
+    await waitFor(() => expect(h.begin).toHaveBeenCalled());
+    expect(plan().shape).toBe('one-way');
+    expect(opts().endOpen).toBe(true);
+  });
+
+  it('says so, and does not navigate, when a hike is already open', async () => {
+    h.begin.mockRejectedValue(new ActiveHikeError());
+    show();
+    await fireEvent.click(hikingMode());
+    await fireEvent.click(start());
+    expect(text(await screen.findByRole('alert'))).toBe("You're already on a hike.");
+    expect(h.goto).not.toHaveBeenCalled();
+    expect(start().disabled).toBe(false);
+  });
+
+  it('on the website there is no record choice, and the web line shows', () => {
+    h.native = false;
+    show();
+    expect(screen.queryByRole('checkbox', { name: "Don't record" })).toBeNull();
+    expect(text(screen.getByRole('dialog'))).toContain(WEB_LINE);
+  });
+
+  it('in the app the web line is not shown', () => {
+    show();
+    expect(text(screen.getByRole('dialog'))).not.toContain(WEB_LINE);
+  });
+
+  it('a route with no line offers no hiking mode, and still starts', async () => {
+    const { onstart } = show({ coords: [] });
+    expect(screen.queryByRole('checkbox', { name: /^Hiking mode/ })).toBeNull();
+    await fireEvent.click(start());
+    expect(onstart).toHaveBeenCalled();
+  });
+});

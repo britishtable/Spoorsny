@@ -473,6 +473,7 @@ describe('route page live position', () => {
   it('the page button also stops a live position Start hike turned on', async () => {
     render(Page, { data: { route: located } });
     await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await fireEvent.click(await screen.findByRole('button', { name: 'Stop showing where I am' }));
     expect(watching).toBe(0);
   });

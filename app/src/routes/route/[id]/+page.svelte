@@ -196,7 +196,7 @@
   <!-- The on-trail actions straight under the figures: at a trailhead, Start hike is the reason
        the page is open, and it must not sit below the whole write-up. -->
   <div class="act">
-  <HikeLog routeId={r.id} hasLocation={r.coords !== null} onreport={() => reporting?.open()} graded={r.graded} gradeLevel={summariseGrade(r.grade).level}
+  <HikeLog routeId={r.id} route={r} coords={lineCoords} hasLocation={r.coords !== null} onreport={() => reporting?.open()} graded={r.graded} gradeLevel={summariseGrade(r.grade).level}
     plan={plan.choice.main
       ? {
           approach: plan.choice.approach ?? undefined,

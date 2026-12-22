@@ -19,13 +19,26 @@
   import { formatAge } from '../reports/age';
   import type { Answer, PublicReport } from '../reports/types';
   import { startLive, stopLive } from '../position/live';
+  import { get } from 'svelte/store';
+  import StartHikeSheet from './StartHikeSheet.svelte';
+  import { endHike, hikeSession } from '../hike/session.svelte';
+  import { NATIVE } from '../native/flag';
+  import { startTrack, stopTrack, trackState } from '../track/recorder';
+  import { loadRouteLines } from '../map/route-lines-data';
+  import { isPoint3, type Point3 } from '../map/profile';
+  import { isRole } from '../data/segments';
+  import { assemble, resolvePlan, type PlanSegment } from '../data/plan';
+  import type { RouteEntry, RouteIndexEntry } from '../data/types';
 
-  let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport }: {
+  let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [] }: {
     routeId: string; plan?: JournalPlan; graded?: boolean; gradeLevel?: string | null;
     /** The page shows this route on a map. Without one, Start hike must not run the GPS unseen. */
     hasLocation?: boolean;
     /** Opens the page's report form; the form itself lives on the page, beside the map it can pick from. */
     onreport?: () => void;
+    /** For the start sheet: the route's name and shape, and the chosen plan's line. */
+    route?: Pick<RouteEntry, 'id' | 'title' | 'shape' | 'aliases'>;
+    coords?: Point3[];
   } = $props();
 
   let hikes = $derived(hikesForRoute(routeId));
@@ -71,21 +84,80 @@
   $effect(() => {
     void here;
     return () => {
+      sheet = null;
       visit++;
       if (liveToken) stopLive(liveToken);
       liveToken = undefined;
     };
   });
 
-  /** `endOpen`: the hiker chose to finish the hike left open elsewhere and start this one. */
-  async function start(endOpen = false): Promise<void> {
+  // ---- the start sheet ----
+  /** Open while not null; `endOpen`: the hiker chose to finish the hike left open elsewhere. */
+  let sheet = $state<{ endOpen: boolean } | null>(null);
+  let others = $state<{ id: string; title: string; coords: Point3[] }[]>([]);
+  function openSheet(endOpen = false): void {
+    error = '';
+    sheet = { endOpen };
+    if (coords.length > 1) void loadOthers();
+  }
+
+  /** Every other route's default line, so the sheet can offer to join one. */
+  async function loadOthers(): Promise<void> {
+    const id = routeId;
+    try {
+      const [lines, res] = await Promise.all([loadRouteLines(), fetch(`${base}/data/routes-index.json`)]);
+      const titles = new Map(((await res.json()) as RouteIndexEntry[]).map((r) => [r.id, r.title]));
+      const byRoute = new Map<string, PlanSegment[]>();
+      for (const { properties: p, geometry } of lines.features) {
+        if (p.routeId === id || !isRole(p.role)) continue;
+        const list = byRoute.get(p.routeId) ?? [];
+        list.push({ segmentId: p.segmentId, role: p.role, name: null, note: null, coords: geometry.coordinates.filter(isPoint3) });
+        byRoute.set(p.routeId, list);
+      }
+      others = [...byRoute].flatMap(([other, segments]) => {
+        const title = titles.get(other);
+        return title ? [{ id: other, title, coords: assemble(resolvePlan(segments).chosen, false) }] : [];
+      });
+    } catch {
+      others = []; // no join on offer; the hike still starts
+    }
+  }
+
+  // Which hike's recording Start hike switched on, so that Finish can switch it off again.
+  const RECORDING_KEY = 'ks-hike-recording';
+  const recordingFor = () => globalThis.localStorage?.getItem(RECORDING_KEY) ?? null;
+
+  async function record(on: boolean, hikeId: string, closing: string | undefined): Promise<void> {
+    const inherited = closing !== undefined && recordingFor() === closing;
+    try {
+      if (NATIVE && on) {
+        // A recording the hiker started themselves is theirs to stop.
+        if (inherited || !get(trackState).recording) localStorage.setItem(RECORDING_KEY, hikeId);
+        await startTrack();
+      } else if (inherited) {
+        localStorage.removeItem(RECORDING_KEY);
+        await stopTrack();
+      }
+    } catch (e) {
+      // The hike is under way either way; the recorder shows its own problem.
+      console.warn('hike: recording', e);
+    }
+  }
+
+  /** The ordinary start, without hiking mode. */
+  async function start(recording: boolean): Promise<void> {
+    const endOpen = sheet?.endOpen ?? false;
+    sheet = null;
     error = '';
     finished = false;
     finishedId = null;
     try {
       const v = visit;
-      await startHike(routeId, plan, { endOpen });
+      const closing = endOpen ? active?.id : undefined;
+      if (closing && get(hikeSession)?.hikeId === closing) await endHike();
+      const hike = await startHike(routeId, plan, { endOpen });
       if (hasLocation && v === visit) liveToken = startLive();
+      await record(recording, hike.id, closing);
     } catch (e) {
       error = e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
     }
@@ -98,10 +170,16 @@
       // Asked only if the hike began today or yesterday, as for a logged hike.
       const began = active.startedAt ? localDate(new Date(active.startedAt)) : null;
       const v = visit;
-      await finishHike(id);
+      // A hiking-mode session never outlives its journal hike; ending it finishes the hike.
+      if (get(hikeSession)?.hikeId === id) await endHike();
+      else await finishHike(id);
       if (v === visit) stopLive();
       finishedId = id;
       finished = true;
+      if (recordingFor() === id) {
+        localStorage.removeItem(RECORDING_KEY);
+        await stopTrack().catch((e) => console.warn('hike: recording', e));
+      }
       if (recent(began)) void askStillThere();
     } catch {
       error = "Couldn't save that on this device.";
@@ -297,17 +375,21 @@
     {/if}
   {:else if activeElsewhere && active?.routeId === null}
     <p class="since">You're on another hike: {ownTitle(active)}.</p>
-    <button type="button" class="wide" onclick={() => start(true)}>Finish that hike and start here</button>
+    <button type="button" class="wide" onclick={() => openSheet(true)}>Finish that hike and start here</button>
   {:else if activeElsewhere && active}
     <p class="since">You're on a hike on another route.</p>
     <a class="btn wide" href="{base}/route/{active.routeId}">Go to it</a>
-    <button type="button" class="wide" onclick={() => start(true)}>Finish that hike and start here</button>
+    <button type="button" class="wide" onclick={() => openSheet(true)}>Finish that hike and start here</button>
   {:else}
     {#if finished}<p class="since" role="status">Hike finished. Nice one.</p>{/if}
     {#if finishedHike && !finishedHike.review && !isLocked(finishedHike, $viewer) && formFor === null && canReview(finishedHike, today)}
       <button type="button" class="wide" onclick={() => openReview(finishedHike)}>Review the route</button>
     {/if}
-    <button type="button" class="wide primary" onclick={() => start()}>Start hike</button>
+    <button type="button" class="wide primary" onclick={() => openSheet()}>Start hike</button>
+  {/if}
+  {#if sheet}
+    <StartHikeSheet route={route ?? { id: routeId, title: '' }} {coords} candidates={others}
+      journalPlan={plan} endOpen={sheet.endOpen} onstart={(r) => void start(r)} onclose={() => (sheet = null)} />
   {/if}
   {#if stillThere.length}
     <section class="still" aria-labelledby="hl-still">
