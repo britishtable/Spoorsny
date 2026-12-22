@@ -229,10 +229,12 @@
   {#if r.multiDay}{#key r.id}<MultiDayHike hike={r.multiDay} routeId={r.id} />{/key}{/if}
   <!-- The guide's write-up, folded on a phone: a tap away, not an essay to scroll past. A wide
        screen has the room beside the map, so it opens there. -->
-  {#if Object.keys(r.sections).length || r.trail}
+  <!-- Unfolded: where the line comes from and how approximate it is must be on screen beside
+       Start hike, not behind a tap. -->
+  {#if r.trail}<TrailFacts trail={r.trail} source={r.source} />{/if}
+  {#if Object.keys(r.sections).length}
     <details class="guide" bind:open={guideOpen}>
       <summary>Read the full guide</summary>
-      {#if r.trail}<TrailFacts trail={r.trail} source={r.source} />{/if}
       {#each Object.entries(r.sections) as [heading, body]}
         {#if heading}<h2>{heading}</h2>{/if}
         <p>{body}</p>

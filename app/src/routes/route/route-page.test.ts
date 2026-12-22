@@ -99,6 +99,10 @@ describe('route page', () => {
       sourceUrl: 'https://www.openstreetmap.org/relation/6305522', trail: { osmRelation: 6305522, difficulty: 'Mountain hiking (SAC T2)', basis: 'osm', descentM: null, legs: [], sourceText: null,
       notes: [{ text: 'Starts at Kloof Nek.', sources: [{ title: 'A page', url: 'https://a.example/' }] }], links: [], lineFromOsm: false } } } });
     expect(screen.getByText('Starts at Kloof Nek.')).toBeTruthy();
+    // The trail's facts (where the line comes from, how approximate it is) stay unfolded: they are
+    // what a hiker at the trailhead must see. With no guide sections there is nothing to fold.
+    expect(screen.getByText('Starts at Kloof Nek.').closest('details')).toBeNull();
+    expect(screen.queryByText('Read the full guide')).toBeNull();
     expect(screen.queryByText(/CC BY-SA 2.5 ZA/)).toBeNull();
     expect(screen.getByRole('link', { name: 'OpenStreetMap' }).getAttribute('href')).toBe('https://www.openstreetmap.org/relation/6305522');
   });
