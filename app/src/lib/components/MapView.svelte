@@ -69,6 +69,7 @@
   import { regionDataOn } from '$lib/map/view/region-data.svelte';
   import { cardsOn, type Leg } from '$lib/map/view/cards';
   import { recording } from '$lib/map/view/recording.svelte';
+  import { hikingLayersOn } from '$lib/map/view/hiking-layers';
 
   // The area props all default to inert: no washes drawn, nothing hovered,
   // no fit, callbacks that do nothing. Until the page passes them the map
@@ -98,7 +99,8 @@
     dotColor = null,
     places = null,
     quiet,
-    hikes = []
+    hikes = [],
+    mode = 'planning'
   }: {
     entries: RouteIndexEntry[];
     /** What the opening view frames, and what a fit to no area returns to.
@@ -149,6 +151,8 @@
     quiet?: { keep: string[] } | null;
     /** The multi-day hikes listed (the purpose is on, none open): each drawn whole, named, tappable. */
     hikes?: { id: string; title: string }[];
+    /** Hiking mode hides what the hike does not need and draws it done and to go (hiking-layers.ts). */
+    mode?: 'planning' | 'hiking';
   } = $props();
   let quieting = $derived(quiet !== undefined ? quiet : places !== null ? { keep: [] } : null);
 
@@ -597,6 +601,7 @@
   // ---- The open multi-day hike --------------------------------------------------
 
   const openDays = hikesOn(host, () => hikes);
+  hikingLayersOn(host, () => mode);
 
   // A region switch: the other region's selection means nothing here, the
   // camera frames the new region, and its archives replace the old ones.
