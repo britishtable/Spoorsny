@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto';
 import { totalDistanceM, pointAtDistance, type Point3 } from '$lib/map/profile';
@@ -124,6 +124,16 @@ describe('route page', () => {
     expect(guide).toBeTruthy();
     expect(guide!.open).toBe(false);
     expect(guide!.querySelector('summary')?.textContent).toContain('Read the full guide');
+  });
+  it('opens the guide on a wide screen, where there is room beside the map', async () => {
+    const was = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(min-width: 64rem)', media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      render(Page, { data: { route } });
+      await waitFor(() => expect(screen.getByText('A scramble.').closest('details')!.open).toBe(true));
+    } finally {
+      window.matchMedia = was;
+    }
   });
   it("does not show the guide's photo count, a note for the team, to hikers", () => {
     render(Page, { data: { route } }); // photoCount: 2
