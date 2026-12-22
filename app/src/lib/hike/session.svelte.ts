@@ -10,10 +10,11 @@ import { NATIVE } from '../native/flag';
 import { startLive, stopLive } from '../position/live';
 import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
-import { startTrack, stopTrack, trackState } from '../track/recorder';
+import { startTrack, trackState } from '../track/recorder';
 import { acceptFix, trackDistanceM, type TrackPoint } from '../track/track';
 import { aheadItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import type { HikePlan } from './plan';
+import { claimRecording, recordingOwner, releaseRecording } from './recording';
 import { stepProgress, type HikeProgress } from './progress';
 
 export interface HikeSession {
@@ -33,8 +34,6 @@ export interface HikeSession {
 
 interface Saved extends HikeSession {
   lastFixAt: number | null;
-  /** This session started the recording, so ending it stops the recording. */
-  startedRecording: boolean;
 }
 
 export const HIKE_SESSION_KEY = 'ks-hike-session';
@@ -82,7 +81,6 @@ export async function beginHike(
   }
 ): Promise<string> {
   const { routeId, record } = opts;
-  const before = get(store) ?? saved();
   const closing = opts.endOpen ? get(activeHike)?.id : undefined;
   const hike = await startHike(routeId, opts.journalPlan, {
     endOpen: opts.endOpen,
@@ -91,7 +89,7 @@ export async function beginHike(
   });
   const records = record && NATIVE;
   // A recording started by the hike being closed is this one's to stop; the hiker's own is not.
-  const inherited = !!before && before.hikeId === closing && before.startedRecording;
+  const inherited = closing !== undefined && recordingOwner() === closing;
   save({
     hikeId: hike.id,
     plan,
@@ -103,13 +101,15 @@ export async function beginHike(
     notice: null,
     crumbs: [],
     peek: false,
-    lastFixAt: null,
-    startedRecording: records && (inherited || !get(trackState).recording)
+    lastFixAt: null
   });
   liveToken = startLive();
   try {
-    if (records) await startTrack();
-    else if (inherited) await stopTrack();
+    if (records) {
+      const ours = inherited || !get(trackState).recording;
+      await startTrack();
+      if (ours) claimRecording(hike.id);
+    } else if (inherited) await releaseRecording(closing);
   } catch (e) {
     // The hike is under way either way; the recorder shows its own problem.
     console.warn('hike: recording', e);
@@ -178,8 +178,29 @@ export function dismissNotice(): void {
   if (s) save({ ...s, notice: null });
 }
 
-/** Back into the saved hike after a reload. False when what is saved is not this hike. */
+/** Takes the session off the screen and off the phone, if it is this hike's. */
+function forget(hikeId: string): void {
+  if (get(store)?.hikeId === hikeId) {
+    store.set(null);
+    stopLive(liveToken);
+    liveToken = undefined;
+  }
+  if (saved()?.hikeId !== hikeId) return;
+  try {
+    globalThis.localStorage?.removeItem(HIKE_SESSION_KEY);
+  } catch {
+    /* blocked: nothing was saved */
+  }
+}
+
+/** Back into the saved hike after a reload. False when what is saved is not this hike, or is over. */
 export function restoreHike(hikeId: string): boolean {
+  const hike = get(hikes).get(hikeId);
+  if (hike && (hike.deleted || hike.finishedAt !== null)) {
+    forget(hikeId);
+    void releaseRecording(hikeId);
+    return false;
+  }
   let s = get(store);
   if (s?.hikeId !== hikeId) {
     s = saved();
@@ -196,32 +217,44 @@ export function restoreHike(hikeId: string): boolean {
   return true;
 }
 
-async function finish(s: Saved): Promise<{ hikeId: string; passed: Pass[] }> {
+const finishing = new Map<string, Promise<{ passed: Pass[] }>>();
+
+async function finish(hikeId: string): Promise<{ passed: Pass[] }> {
   // Just after a reload the journal may not have been read from the phone yet.
-  if (!get(hikes).has(s.hikeId)) await hydrate();
-  const hike = get(hikes).get(s.hikeId);
+  if (!get(hikes).has(hikeId)) await hydrate();
+  const hike = get(hikes).get(hikeId);
   // The journal first, so that a failed save leaves the hike running, to be tried again. A hike
-  // finished from the banner, deleted or gone altogether has nothing to finish: the session still
-  // ends, so that it never holds the hiker in hiking mode.
-  if (hike && !hike.deleted && hike.finishedAt === null) await finishHike(s.hikeId);
-  const last = get(store) ?? s;
-  store.set(null);
-  try {
-    globalThis.localStorage?.removeItem(HIKE_SESSION_KEY);
-  } catch {
-    /* blocked: nothing was saved */
-  }
-  stopLive(liveToken);
-  liveToken = undefined;
-  if (s.startedRecording) await stopTrack().catch((e) => console.warn('hike: recording', e));
-  return { hikeId: s.hikeId, passed: last.notices.passed };
+  // already finished, deleted or gone altogether has nothing to finish: the session still ends,
+  // so that it never holds the hiker in hiking mode.
+  if (hike && !hike.deleted && hike.finishedAt === null) await finishHike(hikeId);
+  const live = get(store);
+  const session = live?.hikeId === hikeId ? live : saved();
+  const passed = session?.hikeId === hikeId ? session.notices.passed : [];
+  forget(hikeId);
+  await releaseRecording(hikeId);
+  return { passed };
 }
 
-/** Finishes the journal hike and stops live position and any recording this session started. */
+/**
+ * Finishes a hike however it was started: the journal hike, its session (on screen or only saved
+ * on the phone) and the recording it switched on. Never starts live position.
+ */
+export function finishAnyHike(hikeId: string): Promise<{ passed: Pass[] }> {
+  let going = finishing.get(hikeId);
+  if (!going) {
+    going = finish(hikeId).finally(() => finishing.delete(hikeId));
+    finishing.set(hikeId, going);
+  }
+  return going;
+}
+
+/** Finishes the hike on screen. */
 export function endHike(): Promise<{ hikeId: string; passed: Pass[] }> {
   if (ending) return ending;
   const s = get(store);
   if (!s) return Promise.reject(new Error('No hike to end.'));
-  ending = finish(s).finally(() => (ending = null));
+  ending = finishAnyHike(s.hikeId)
+    .then(({ passed }) => ({ hikeId: s.hikeId, passed }))
+    .finally(() => (ending = null));
   return ending;
 }

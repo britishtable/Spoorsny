@@ -122,6 +122,53 @@ describe('StartHikeSheet', () => {
     expect(opts().candidates).toEqual([{ id: 'own' }]);
   });
 
+  it('says it is getting the map ready, ignores more taps, and gives up on a silent archive', async () => {
+    h.candidates.mockReturnValueOnce(new Promise(() => {})).mockResolvedValue([{ id: 'own' }]);
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+    show();
+    await fireEvent.click(hikingMode());
+    vi.useFakeTimers();
+    try {
+      await fireEvent.click(start());
+      await vi.advanceTimersByTimeAsync(100);
+      expect(text(screen.getByRole('status'))).toBe('Getting the map ready…');
+      expect(start().getAttribute('aria-disabled')).toBe('true');
+      await fireEvent.click(start());
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(h.begin).toHaveBeenCalledTimes(1);
+      expect(opts().candidates).toEqual([{ id: 'own' }]);
+      expect(screen.queryByRole('status')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('asks for the other lines only when Hiking mode is ticked', async () => {
+    const onhiking = vi.fn();
+    show({ onhiking });
+    expect(onhiking).not.toHaveBeenCalled();
+    await fireEvent.click(hikingMode());
+    expect(onhiking).toHaveBeenCalledTimes(1);
+  });
+
+  it('a curated loop does not make a loop of a line that ends elsewhere', async () => {
+    show({ route: { ...route, shape: 'loop' } });
+    await fireEvent.click(hikingMode());
+    expect((screen.getByRole('radio', { name: 'Back the same way' }) as HTMLInputElement).checked).toBe(true);
+    await fireEvent.click(start());
+    await waitFor(() => expect(h.begin).toHaveBeenCalled());
+    expect(plan().shape).toBe('out-and-back');
+  });
+
+  it('forgets a chosen join that is no longer on offer', async () => {
+    const { rerender } = show();
+    await fireEvent.click(hikingMode());
+    await fireEvent.click(screen.getByRole('radio', { name: 'Nursery Ravine' }));
+    await rerender({ candidates: [] });
+    await rerender({ candidates });
+    expect((screen.getByRole('radio', { name: 'Back the same way' }) as HTMLInputElement).checked).toBe(true);
+  });
+
   it('a one-way route defaults to Finish somewhere else, and passes endOpen on', async () => {
     show({ route: { ...route, shape: 'one-way' }, endOpen: true });
     await fireEvent.click(hikingMode());
@@ -155,8 +202,10 @@ describe('StartHikeSheet', () => {
   });
 
   it('a route with no line offers no hiking mode, and still starts', async () => {
+    h.native = false;
     const { onstart } = show({ coords: [] });
     expect(screen.queryByRole('checkbox', { name: /^Hiking mode/ })).toBeNull();
+    expect(text(screen.getByRole('dialog'))).not.toContain(WEB_LINE);
     await fireEvent.click(start());
     expect(onstart).toHaveBeenCalled();
   });

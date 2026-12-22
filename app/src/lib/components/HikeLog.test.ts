@@ -14,27 +14,20 @@ vi.mock('../reports/outbox', async (original) => ({
   answerReport: (id: string, a: string) => rep.answer(id, a)
 }));
 
-const nav = vi.hoisted(() => ({ native: false, end: vi.fn(async () => {}), startTrack: vi.fn(async () => {}), stopTrack: vi.fn(async () => {}) }));
+const nav = vi.hoisted(() => ({ native: false, startTrack: vi.fn(async () => {}), stopTrack: vi.fn(async () => {}) }));
 vi.mock('$lib/native/flag', () => ({ get NATIVE() { return nav.native; } }));
 vi.mock('$lib/track/recorder', async (original) => ({
   ...(await original<typeof import('../track/recorder')>()),
   startTrack: () => nav.startTrack(),
   stopTrack: () => nav.stopTrack()
 }));
-const live = vi.hoisted(() => ({ session: null as unknown as import('svelte/store').Writable<{ hikeId: string } | null> }));
-vi.mock('$lib/hike/session.svelte', async () => {
-  const { writable } = await import('svelte/store');
-  live.session = writable(null);
-  return { hikeSession: live.session, endHike: () => nav.end(), beginHike: vi.fn() };
-});
-
 const cfg = vi.hoisted(() => ({ url: 'http://srv' as string | null }));
 vi.mock('$lib/api/config', () => ({ apiBaseUrl: () => cfg.url }));
 
 import HikeLog from './HikeLog.svelte';
 import { configureSession, restoreSession } from '../account/session';
 import {
-  activeHike, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer, newHikeVisibility, finishHike
+  activeHike, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer, newHikeVisibility
 } from '../journal/store';
 import { resetRouteLinesForTests } from '../map/route-lines-data';
 import type { Hike } from '../data/types';
@@ -683,11 +676,9 @@ describe('HikeLog and live position', () => {
 describe('HikeLog: the start sheet', () => {
   beforeEach(() => {
     nav.native = false;
-    nav.end.mockReset();
     nav.startTrack.mockClear();
     nav.stopTrack.mockClear();
     localStorage.clear();
-    live.session.set(null);
   });
   afterEach(() => { nav.native = false; vi.unstubAllGlobals(); });
 
@@ -727,23 +718,35 @@ describe('HikeLog: the start sheet', () => {
     expect(nav.startTrack).not.toHaveBeenCalled();
   });
 
-  it('Finish ends a live hiking-mode session for that hike', async () => {
-    const hike = await startHike('r1');
-    live.session.set({ hikeId: hike.id });
-    nav.end.mockImplementation(async () => { await finishHike(hike.id); });
-    render(HikeLog, { routeId: 'r1' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Finish hike' }));
-    await screen.findByText('Hike finished. Nice one.');
-    expect(nav.end).toHaveBeenCalled();
+  const savedSession = (hikeId: string) => JSON.stringify({
+    hikeId, plan: { coords: [] }, items: [], crumbs: [], notices: { shownIds: [], passed: [] }
   });
 
-  it("another hike's session is left alone", async () => {
-    await startHike('r1');
-    live.session.set({ hikeId: 'other' });
+  it('after a reload, Finish ends the saved session and stops its recording', async () => {
+    const hike = await startHike('r1');
+    localStorage.setItem('ks-hike-session', savedSession(hike.id));
+    localStorage.setItem('ks-hike-recording', hike.id);
     render(HikeLog, { routeId: 'r1' });
     await fireEvent.click(screen.getByRole('button', { name: 'Finish hike' }));
     await screen.findByText('Hike finished. Nice one.');
-    expect(nav.end).not.toHaveBeenCalled();
+    await waitFor(() => expect(nav.stopTrack).toHaveBeenCalled());
+    expect(localStorage.getItem('ks-hike-session')).toBeNull();
+    expect(localStorage.getItem('ks-hike-recording')).toBeNull();
+    expect(get(activeHike)).toBeNull();
+  });
+
+  it('Finish that hike and start here ends the old one and takes a new recording', async () => {
+    nav.native = true;
+    const old = await startHike('other');
+    localStorage.setItem('ks-hike-session', savedSession(old.id));
+    localStorage.setItem('ks-hike-recording', old.id);
+    render(HikeLog, { routeId: 'r1' });
+    await startViaSheet('Finish that hike and start here');
+    await waitFor(() => expect(nav.startTrack).toHaveBeenCalled());
+    expect(nav.stopTrack).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('ks-hike-session')).toBeNull();
+    await waitFor(() => expect(localStorage.getItem('ks-hike-recording')).toBe(get(activeHike)!.id));
+    expect(get(activeHike)?.routeId).toBe('r1');
   });
 
   it("gives the sheet the other routes' lines to join", async () => {
@@ -762,5 +765,12 @@ describe('HikeLog: the start sheet', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
     await fireEvent.click(screen.getByRole('checkbox', { name: /^Hiking mode/ }));
     expect(await screen.findByRole('radio', { name: 'Nursery Ravine' })).toBeTruthy();
+    // Read once, however often the sheet is opened.
+    const reads = vi.mocked(fetch).mock.calls.length;
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await fireEvent.click(screen.getByRole('checkbox', { name: /^Hiking mode/ }));
+    expect(screen.getByRole('radio', { name: 'Nursery Ravine' })).toBeTruthy();
+    expect(vi.mocked(fetch).mock.calls.length).toBe(reads);
   });
 });

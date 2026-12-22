@@ -328,6 +328,83 @@ describe('a reload', () => {
   });
 });
 
+describe('recording ownership', () => {
+  /** A hike started with Hiking mode off, which switched the recorder on. */
+  const offModeHike = async () => {
+    f.journal.set('plain', { id: 'plain', finishedAt: null, deleted: false });
+    localStorage.setItem('ks-hike-recording', 'plain');
+    f.recording = true;
+  };
+
+  it('passes to a hiking-mode hike that ends the recorded one', async () => {
+    await offModeHike();
+    const s = await load();
+    const id = await s.beginHike(plan, { ...opts, endOpen: true });
+    expect(localStorage.getItem('ks-hike-recording')).toBe(id);
+    await s.endHike();
+    expect(f.stopTrack).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops the old recording when the new hike does not record', async () => {
+    await offModeHike();
+    const s = await load();
+    await s.beginHike(plan, { ...opts, record: false, endOpen: true });
+    expect(f.stopTrack).toHaveBeenCalledTimes(1);
+    expect(f.startTrack).not.toHaveBeenCalled();
+    expect(localStorage.getItem('ks-hike-recording')).toBeNull();
+  });
+
+  it('is not claimed when the recorder could not start', async () => {
+    f.startTrack.mockRejectedValue(new Error('denied'));
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+    const s = await load();
+    await s.beginHike(plan, opts);
+    expect(localStorage.getItem('ks-hike-recording')).toBeNull();
+  });
+});
+
+describe('finishAnyHike', () => {
+  it('ends a session that is only saved on the phone, without touching live position', async () => {
+    const first = await load();
+    await first.beginHike(plan, opts);
+    walk(first, 300, 10);
+    walk(first, 410, 25);
+    f.startLive.mockClear();
+    const s = await load();
+    const { passed } = await s.finishAnyHike('hike-1');
+    expect(passed.map((p) => p.id)).toEqual(['w']);
+    expect(f.finishHike).toHaveBeenCalledWith('hike-1');
+    expect(f.stopTrack).toHaveBeenCalledTimes(1);
+    expect(f.startLive).not.toHaveBeenCalled();
+    expect(f.stopLive).not.toHaveBeenCalled();
+    expect(localStorage.getItem(s.HIKE_SESSION_KEY)).toBeNull();
+  });
+
+  it("leaves another hike's session and recording alone", async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    f.journal.set('other', { id: 'other', finishedAt: null, deleted: false });
+    await s.finishAnyHike('other');
+    expect(f.finishHike).toHaveBeenCalledWith('other');
+    expect(get(s.hikeSession)!.hikeId).toBe('hike-1');
+    expect(localStorage.getItem(s.HIKE_SESSION_KEY)).not.toBeNull();
+    expect(f.stopTrack).not.toHaveBeenCalled();
+    expect(f.stopLive).not.toHaveBeenCalled();
+  });
+
+  it('restoreHike refuses a hike the journal says is finished, and clears it', async () => {
+    const first = await load();
+    await first.beginHike(plan, opts);
+    f.journal.get('hike-1')!.finishedAt = '2026-12-22T09:00:00Z';
+    f.startLive.mockClear();
+    const s = await load();
+    expect(s.restoreHike('hike-1')).toBe(false);
+    expect(localStorage.getItem(s.HIKE_SESSION_KEY)).toBeNull();
+    expect(f.startLive).not.toHaveBeenCalled();
+    expect(f.stopTrack).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('endHike', () => {
   it('stops what it started, finishes the hike, clears the key and returns the passes', async () => {
     const s = await load();

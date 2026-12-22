@@ -20,7 +20,7 @@
 
   type Candidate = { id: string; title: string; coords: Point3[] };
 
-  let { route, coords, candidates, ready, journalPlan, endOpen = false, onstart, onclose }: {
+  let { route, coords, candidates, ready, journalPlan, endOpen = false, onstart, onclose, onhiking }: {
     route: Pick<RouteEntry, 'id' | 'title' | 'shape' | 'aliases'>;
     /** The chosen plan's line; empty when nothing is drawn. */
     coords: Point3[];
@@ -33,6 +33,8 @@
     /** The ordinary start, with Hiking mode off. */
     onstart: (record: boolean) => void;
     onclose: () => void;
+    /** Hiking mode was ticked: time to read the other routes' lines. */
+    onhiking?: () => void;
   } = $props();
 
   let hikingMode = $state(false);
@@ -42,6 +44,8 @@
 
   let hasLine = $derived(coords.length > 1);
   let shape = $derived(route.shape ?? inferShape(coords));
+  // A write-up can say a line that closes is walked out and back; it cannot close one that doesn't.
+  let loops = $derived(inferShape(coords) === 'loop' && route.shape !== 'out-and-back');
   // 'back', 'elsewhere', or the id of the route joined.
   let choice = $derived(picked ?? (shape === 'one-way' ? 'elsewhere' : 'back'));
   let joins = $derived(
@@ -53,9 +57,16 @@
       : []
   );
 
+  // A join no longer on offer is not left chosen.
+  $effect(() => {
+    if (hikingMode && picked && picked !== 'back' && picked !== 'elsewhere' && !joins.some((j) => j.id === picked)) {
+      picked = null;
+    }
+  });
+
   let dialog = $state<HTMLDialogElement>();
   let gone = false;
-  let busy = false;
+  let busy = $state(false);
   onMount(() => {
     const d = dialog;
     if (!d) return;
@@ -95,15 +106,17 @@
     }
   }
 
-  async function landmarks(line: Point3[], regionId: string, names: string[]) {
-    let own: Landmark[] = [];
+  async function ownLandmarks(regionId: string): Promise<Landmark[]> {
     try {
-      own = (await within(regionFile<{ landmarks: Landmark[] }>(`landmarks-${regionId}.json`), 4000)).landmarks;
+      return (await within(regionFile<{ landmarks: Landmark[] }>(`landmarks-${regionId}.json`), 4000)).landmarks;
     } catch {
-      /* the hike goes on without the app's own landmarks */
+      return []; // the hike goes on without the app's own landmarks
     }
+  }
+
+  async function landmarks(line: Point3[], regionId: string, own: Landmark[], names: string[]) {
     try {
-      return await within(hikeCandidates(line, archiveTileFetch(regionId), own, names), 8000);
+      return await within(hikeCandidates(line, archiveTileFetch(regionId), own, names), 5000);
     } catch (e) {
       console.warn('hike: landmarks', e);
       return hikeCandidates(line, async () => null, own, names).catch(() => []);
@@ -121,12 +134,11 @@
       const other = joins.find((j) => j.id === choice);
       const how: StartChoice = other ? { joinRouteId: other.id }
         : choice === 'elsewhere' ? 'finish-elsewhere' : 'back-same-way';
-      const plan = planFor(route, coords, how, regionId,
-        other && { ...other, connect: await connector(regionId) });
-      // A write-up's word on the shape outranks what the line suggests.
-      if (how === 'back-same-way' && route.shape && route.shape !== 'one-way') plan.shape = route.shape;
+      const [connect, own] = await Promise.all([other ? connector(regionId) : undefined, ownLandmarks(regionId)]);
+      const plan = planFor(route, coords, how, regionId, other && { ...other, connect });
+      if (how === 'back-same-way' && inferShape(coords) === 'loop') plan.shape = loops ? 'loop' : 'out-and-back';
       const names = [route.title, ...(route.aliases ?? []), ...(other ? [other.title] : [])];
-      const found = await landmarks(plan.coords, regionId, names);
+      const found = await landmarks(plan.coords, regionId, own, names);
       // Cancelled, or the page left, while the map was being read.
       if (gone) return;
       const id = await beginHike(plan, { routeId: route.id, record, candidates: found, journalPlan, endOpen });
@@ -149,7 +161,7 @@
         <span class="ks-row-title">Hiking mode</span>
         <span class="ks-row-about">The map shows only this hike, with distance left and what's ahead</span>
       </span>
-      <input type="checkbox" class="box" bind:checked={hikingMode} />
+      <input type="checkbox" class="box" bind:checked={hikingMode} onchange={() => { if (hikingMode) onhiking?.(); }} />
     </label>
   {/if}
 
@@ -158,7 +170,7 @@
       <legend class="sr">How you'll walk it</legend>
       <label class="row">
         <input type="radio" name="hs-choice" checked={choice === 'back'} onchange={() => (picked = 'back')} />
-        <span>{inferShape(coords) === 'loop' ? 'Round the loop' : 'Back the same way'}</span>
+        <span>{loops ? 'Round the loop' : 'Back the same way'}</span>
       </label>
       <label class="row">
         <input type="radio" name="hs-choice" checked={choice === 'elsewhere'} onchange={() => (picked = 'elsewhere')} />
@@ -183,14 +195,15 @@
       <input type="checkbox" class="box" bind:checked={dontRecord} />
       <span>Don't record</span>
     </label>
-  {:else}
+  {:else if hasLine}
     <p class="ks-row-about">On the website, hiking mode guides you but doesn't record or alert in your pocket.</p>
   {/if}
 
+  {#if busy}<p class="ks-row-about" role="status">Getting the map ready…</p>{/if}
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   <div class="acts">
     <button type="button" class="ks-btn ks-btn-quiet" onclick={onclose}>Cancel</button>
-    <button type="button" class="ks-btn ks-btn-primary" onclick={() => void start()}>Start</button>
+    <button type="button" class="ks-btn ks-btn-primary" aria-disabled={busy} onclick={() => void start()}>Start</button>
   </div>
 </dialog>
 
@@ -210,5 +223,6 @@
   p { margin: 0; }
   .error { color: var(--ks-error); font-size: var(--ks-text-md); }
   .acts { display: flex; gap: 0.6rem; justify-content: flex-end; }
+  .acts [aria-disabled='true'] { opacity: 0.5; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
