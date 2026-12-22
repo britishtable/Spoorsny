@@ -6,6 +6,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { NATIVE } from '$lib/native/flag';
   import type { Hike } from '$lib/data/types';
+  import { viewer } from '$lib/journal/store';
   import type { SavedTrack } from '$lib/tracks/store';
   import { loadPhotos, photoBlob, photoLimit, photosOf, PhotoLimitError, type Photo } from '$lib/photos/store';
   import { addPhotos, type AddResult } from '$lib/photos/add';
@@ -153,7 +154,8 @@
     {#if editable && $list.length}
       <p class="note">{full ? new PhotoLimitError($photoLimit).message : `${left} more can be added.`}</p>
     {/if}
-    {#if !NATIVE && waiting.length}
+    <!-- Signed out, nothing uploads: the photos wait for an account, not for this page. -->
+    {#if !NATIVE && $viewer !== null && waiting.length}
       <p class="note" role="status">Still uploading {plural(waiting.length, 'photo', 'photos')}. Keep this page open.</p>
     {/if}
   </section>

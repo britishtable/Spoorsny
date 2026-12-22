@@ -1,6 +1,6 @@
 import { get, writable, type Writable } from 'svelte/store';
 import { NATIVE } from '$lib/native/flag';
-import { connection, type Connection } from '$lib/native/connection';
+import type { Connection } from '$lib/native/connection';
 
 const KEY = 'spoorsny.photosWifiOnly';
 
@@ -22,8 +22,14 @@ photosWifiOnly.subscribe((on) => {
   }
 });
 
+/** The phone's connection, loaded in the app only: the website's bundle never carries Capacitor. */
+async function phoneConnection(): Promise<Connection> {
+  if (NATIVE) return (await import('$lib/native/connection')).connection();
+  return 'unknown';
+}
+
 /** False only in the Android app, with Wi-Fi only on, when the phone isn't on Wi-Fi. */
-export async function mayUploadPhotos(conn: () => Promise<Connection> = connection): Promise<boolean> {
+export async function mayUploadPhotos(conn: () => Promise<Connection> = phoneConnection): Promise<boolean> {
   if (!NATIVE || !get(photosWifiOnly)) return true;
   return (await conn()) === 'wifi';
 }

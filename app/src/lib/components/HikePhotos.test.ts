@@ -83,10 +83,18 @@ describe('HikePhotos', () => {
   });
 
   it('on the website, asks to keep the page open while photos wait', async () => {
+    viewer.set('me');
     await photos.addPhoto('h1', prepared(), null);
     await photos.addPhoto('h1', prepared(), null);
     render(HikePhotos, { hike, track: null, editable: true });
     expect(await screen.findByText('Still uploading 2 photos. Keep this page open.')).toBeTruthy();
+  });
+
+  it('signed out, nothing is uploading, so it does not ask', async () => {
+    await photos.addPhoto('h1', prepared(), null);
+    render(HikePhotos, { hike, track: null, editable: true });
+    await screen.findByText('Waiting to upload');
+    expect(screen.queryByText(/Keep this page open/)).toBeNull();
   });
 
   it('not in the app', async () => {

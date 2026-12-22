@@ -51,6 +51,13 @@ describe('the website warns before closing while photos wait to upload', () => {
     expect(leave()).toBe(false);
   });
 
+  it('signed out, photos wait for an account rather than an upload: no warning', async () => {
+    stop = unload.guardPhotoUploads();
+    journal.viewer.set(null);
+    await photos.addPhoto('h1', ready, null);
+    expect(leave()).toBe(false);
+  });
+
   it('does nothing in the app', async () => {
     flag.native = true;
     stop = unload.guardPhotoUploads();

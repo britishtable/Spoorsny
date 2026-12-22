@@ -168,6 +168,17 @@
   let exportingPhotos = $state(false);
   let photosError = $state(false);
   let photosLeftOut = $state(0);
+  // The phone's share sheet, loaded in the app only. Kept out of any try block: the bundler
+  // leaves code inside one alone, and the website's bundle would then carry the phone's code.
+  async function sharePhotosOnPhone(name: string, zip: Blob): Promise<boolean> {
+    if (NATIVE) {
+      const { shareBlob } = await import('$lib/native/export');
+      await shareBlob(name, zip, 'Spoorsny photos');
+      return true;
+    }
+    return false;
+  }
+
   async function exportPhotos() {
     if (exportingPhotos) return;
     exportingPhotos = true;
@@ -180,10 +191,7 @@
       const { zip, leftOut } = await collectPhotos(get(viewer), ensure);
       photosLeftOut = leftOut;
       const name = `spoorsny-photos-${saDate(Date.now())}.zip`;
-      if (NATIVE) {
-        const { shareBlob } = await import('$lib/native/export');
-        await shareBlob(name, zip, 'Spoorsny photos');
-      } else {
+      if (!(await sharePhotosOnPhone(name, zip))) {
         const url = URL.createObjectURL(zip);
         const a = document.createElement('a');
         a.href = url; a.download = name; a.click();
