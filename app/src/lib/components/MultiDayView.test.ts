@@ -36,13 +36,13 @@ describe('MultiDayView', () => {
     expect(rows[1].getAttribute('href')).toBe('/route/hex-river--hex-traverse');
   });
 
-  it('says there are none here yet, and offers the region that has some', async () => {
+  it('says there are none here yet, and offers only the region that has some', async () => {
     const p = mount({ routes: [], regionName: 'Cape Town', elsewhere: { regionId: 'hex-river', regionName: 'Hex River', count: 2 } });
     expect(screen.getByText('No multi-day hikes in Cape Town yet.')).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'See the 2 in Hex River' }));
     expect(p.onregion).toHaveBeenCalledWith('hex-river');
-    await fireEvent.click(screen.getByRole('button', { name: 'Show everything' }));
-    expect(p.onclear).toHaveBeenCalledTimes(1);
+    // One action: the region that has some. Everything is the purpose control's.
+    expect(screen.queryByRole('button', { name: 'Show everything' })).toBeNull();
   });
 
   it('offers no region when none has any', () => {

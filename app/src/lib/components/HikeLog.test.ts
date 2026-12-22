@@ -81,9 +81,24 @@ describe('HikeLog', () => {
     expect(screen.queryByRole('button', { name: 'Start hike' })).toBeNull();
   });
 
+  it("with no hikes on the route, says so with one action: Log a past hike", async () => {
+    const { container } = render(HikeLog, { routeId: 'r1' });
+    const empty = container.querySelector('.empty')!;
+    expect(empty.querySelector('p')!.textContent?.replace(/\s+/g, ' ').trim()).toBe("You haven't logged this route yet.");
+    const actions = [...empty.querySelectorAll('.ks-btn-primary')];
+    expect(actions.map((b) => b.textContent?.trim())).toEqual(['Log a past hike']);
+    // The one way to log a past hike: no second button above saying the same.
+    expect(screen.getAllByRole('button', { name: 'Log a past hike' })).toHaveLength(1);
+    await fireEvent.click(actions[0]);
+    expect(screen.getByLabelText('Private notes')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Log a past hike' })).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Log a past hike' })).toBeTruthy();
+  });
+
   it('log a past hike with unknown date lists Date not recorded', async () => {
     render(HikeLog, { routeId: 'r1' });
-    expect(screen.getByText('No hikes logged here yet.')).toBeTruthy();
+    expect(screen.getByText("You haven't logged this route yet.")).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
     const date = screen.getByLabelText('Date') as HTMLInputElement;
     await fireEvent.input(date, { target: { value: '2026-07-21' } });
@@ -156,7 +171,7 @@ describe('HikeLog', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(get(visibleHikes)).toHaveLength(0));
-    await screen.findByText('No hikes logged here yet.');
+    await screen.findByText("You haven't logged this route yet.");
   });
 
   it('shows the sync error and no pending copy', async () => {

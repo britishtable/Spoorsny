@@ -34,11 +34,19 @@ describe('SearchBox', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 
-  it('says when nothing is found', async () => {
+  it('says when nothing is found anywhere, with one action that clears the search', async () => {
     mount();
     await open();
-    await type('zzzz');
-    expect(screen.getByText("Nothing found for 'zzzz'")).toBeTruthy();
+    await type('  zzzz ');
+    const status = screen.getByRole('status');
+    expect(status.querySelector('p')!.textContent?.replace(/\s+/g, ' ').trim()).toBe('Nothing called "zzzz" in any region.');
+    const actions = [...document.querySelectorAll('.ks-btn-primary')];
+    expect(actions.map((b) => b.textContent?.trim())).toEqual(['Clear search']);
+    await fireEvent.click(actions[0]);
+    const field = screen.getByRole('combobox') as HTMLInputElement;
+    expect(field.value).toBe('');
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('groups what it finds, six to a group, with the rest one press away', async () => {
@@ -117,7 +125,7 @@ describe('SearchBox', () => {
     expect(field.getAttribute('aria-expanded')).toBe('false');
     expect(field.hasAttribute('aria-controls')).toBe(false);
     await type('zzzz');
-    expect(screen.getByRole('status').textContent).toContain("Nothing found for 'zzzz'");
+    expect(screen.getByRole('status').textContent).toContain('Nothing called "zzzz" in any region.');
     expect(field.getAttribute('aria-expanded')).toBe('false');
     expect(field.hasAttribute('aria-controls')).toBe(false);
     await type('gully');

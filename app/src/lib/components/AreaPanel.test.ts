@@ -1,6 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { describe, it, expect, vi } from 'vitest';
 import AreaPanel from './AreaPanel.svelte';
+import FilterControl from './FilterControl.svelte';
+import type { FilterOptions } from '../data/filter';
 import { AREAS, ENTRIES, def } from './area-fixtures.test-helpers';
 
 const atlantic = AREAS.find((a) => a.id === 'table-mountain--atlantic-west')!;
@@ -37,16 +39,23 @@ describe('AreaPanel', () => {
     expect(titles).toEqual(['Circuit of the Ridges', 'Steenberg Buttress']);
   });
 
-  it('says so when the filters leave nothing', () => {
+  it('says it is the filter when the filter leaves nothing, with Clear filter as the one action', async () => {
+    const value: FilterOptions = { status: 'done', located: 'mapped' };
+    render(FilterControl, { value });
     render(AreaPanel, { area: atlantic, entries: [], allEntries: ENTRIES, doneIds: new Set<string>(), onback: () => {} });
-    expect(screen.getByText('No routes here match the filters')).toBeTruthy();
+    expect(screen.getByText('Your filter hides every route.').tagName).toBe('P');
+    const actions = [...document.querySelectorAll('.panel .ks-btn-primary')];
+    expect(actions.map((b) => b.textContent?.trim())).toEqual(['Clear filter']);
+    await fireEvent.click(actions[0]);
+    expect(value).toEqual({ status: 'all', located: 'all' });
     // The summary still describes the area, not the filtered list.
     expect(screen.getByTestId('area-summary').textContent).toBe('2 routes · 1 with a line · grades 2–4');
   });
 
   it('does not blame the filters when the area has no routes at all', () => {
     render(AreaPanel, { area: atlantic, entries: [], allEntries: [], doneIds: new Set<string>(), onback: () => {} });
-    expect(screen.queryByText('No routes here match the filters')).toBeNull();
+    expect(screen.queryByText('Your filter hides every route.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear filter' })).toBeNull();
     expect(screen.getByText('No routes in this area yet')).toBeTruthy();
   });
 
