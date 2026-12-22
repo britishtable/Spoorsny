@@ -54,11 +54,11 @@
     chips
   });
   // The write-up, folded under its headings. First, the guide's time and height gain in full
-  // where a chip says only part of one.
+  // where a chip says only part of one, or none of it.
   let writeUp = $derived.by(() => {
     const said = routeChips(r).map((c) => c.value);
     const full = [['Time', r.time], ['Height gain', r.heightGain]]
-      .filter(([label, text]) => text && (!said.includes(text) || (label === 'Height gain' && r.lineStats?.ascentM != null && !r.multiDay)))
+      .filter(([, text]) => text && !said.includes(text))
       .map(([label, text]) => `${label}: ${text}`);
     const sections = [
       textSection('Time and height in full', full),

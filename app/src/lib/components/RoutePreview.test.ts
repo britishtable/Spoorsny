@@ -118,7 +118,8 @@ describe('RoutePreview', () => {
     await waitFor(() => expect(container.querySelector('ul.chips')).toBeTruthy());
     const chips = container.querySelector('ul.chips')!.textContent!.replace(/\s+/g, ' ');
     expect(chips).toContain('Distance 2.4 km');
-    expect(chips).toContain('Climb ≈ 520 m');
+    expect(chips).toContain('Climb 700 m');
+    expect(chips).not.toContain('≈');
     expect(chips).toContain('Grade 3 ★★★');
     expect(chips).not.toContain('*');
   });

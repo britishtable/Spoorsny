@@ -88,7 +88,7 @@ describe('routeChips', () => {
   it('says distance, climb, time, grade and shape, in that order', () => {
     expect(routeChips({ grade: '3 *** on the edge', time: '5 hours', heightGain: '700 m', shape: 'Loop' }, stats)).toEqual([
       { label: 'Distance', value: '2.4 km' },
-      { label: 'Climb', value: '≈ 520 m' },
+      { label: 'Climb', value: '700 m' },
       { label: 'Time', value: '5 hours' },
       { label: 'Grade', value: '3', stars: '***' },
       { label: 'Shape', value: 'Loop' }
@@ -98,19 +98,38 @@ describe('routeChips', () => {
     expect(routeChips(none)).toEqual([]);
     expect(routeChips({ ...none, time: 'N/A', heightGain: 'N/A' }, null)).toEqual([]);
   });
-  it("takes the climb from the guide's figure when the line has no heights", () => {
-    expect(routeChips({ ...none, heightGain: '700 m' }, { distanceM: 1000, ascentM: null }).map((c) => c.value))
-      .toEqual(['1.0 km', '700 m']);
-  });
-  it("cuts the guide's sentences to their figure", () => {
-    const value = (r: Partial<typeof none>) => routeChips({ ...none, ...r })[0]?.value;
+  const value = (r: Partial<typeof none>, line?: typeof stats) =>
+    routeChips({ ...none, ...r }, line).find((c) => c.label !== 'Distance')?.value;
+  it("keeps the guide's own height gain ahead of the computed one", () => {
+    expect(value({ heightGain: '560m : from Rontree parking 170m to 730m approx' }, stats)).toBe('560m');
+    expect(value({ heightGain: 'approx 750m : from 650m to 1420m' }, stats)).toBe('approx 750m');
+    expect(value({ heightGain: 'approx. 750m' }, stats)).toBe('approx 750m');
+    expect(value({ heightGain: '~300 m' }, stats)).toBe('~300 m');
+    expect(value({ heightGain: '+/-700m : From approximately 350m to 1040m' }, stats)).toBe('+/-700m');
     expect(value({ heightGain: '630m : from 30m to 660m (540 on B route)' })).toBe('630m');
     expect(value({ heightGain: '1000m From Newlands Forest (90m)' })).toBe('1000m');
     expect(value({ heightGain: '. 528m' })).toBe('528m');
+  });
+  it('measures the climb only where the guide gives no gain figure', () => {
+    for (const heightGain of ['200m at Constantia Nek, 600m at turn off Disa Gorge path, 720m on ridge', '550m to 705m', '0 to 140m', 'gradual', 'A few 100m on a good zig zag path']) {
+      expect(value({ heightGain }, stats), heightGain).toBe('≈ 520 m');
+      expect(value({ heightGain }), heightGain).toBeUndefined();
+    }
+  });
+  it('cuts a time only at a hedge that drops no figure or way', () => {
+    for (const time of [
+      '1-3 Hours up. 30 minutes - 1.5 Hours down',
+      '4-6 Hours up depending on rope setup & group size . 2 Hours down',
+      '5-7 hours, 4 up, 3 down (via Saaltjie)',
+      '2 hrs depending on party, or longer via the Contour Path',
+      '5 hrs up and down for a fit party, 7 hrs for average party. 3-4 hours if using one of the shorter options.'
+    ]) expect(value({ time })).toBe(time);
     expect(value({ time: '4 hrs up , 2-3 down depending on route' })).toBe('4 hrs up , 2-3 down');
+    expect(value({ time: '4-5 hrs up (with stops) , 2hrs down depending on route' })).toBe('4-5 hrs up (with stops) , 2hrs down');
+    expect(value({ time: '5-8 Hours Hugely dependant on what pace you can manage. Allow ample time' })).toBe('5-8 Hours');
     expect(value({ time: '20 mins (provided no one freaks out)' })).toBe('20 mins');
-    expect(value({ time: '5 hrs up and down for a fit party, 7 hrs for average party. 3-4 hours if shorter.' }))
-      .toBe('5 hrs up and down for a fit party, 7 hrs for average party');
+    expect(value({ time: '1 hour, depending on stops' })).toBe('1 hour');
+    expect(value({ time: '. 5-6 hours' })).toBe('5-6 hours');
   });
   it('marks a grade read from prose, and keeps a short grade it cannot parse', () => {
     expect(routeChips({ ...none, grade: 'B', gradeSource: 'prose' })).toEqual([{ label: 'Grade', value: 'B~' }]);

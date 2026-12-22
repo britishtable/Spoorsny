@@ -65,21 +65,35 @@ export function placeChips(e: PlaceEntry, now: Date): Chip[] {
   return facts.flatMap(([label, value, tone]) => (value ? [{ label, value, ...(tone && { tone }) }] : []));
 }
 
-/** Where a guide's sentence about a time or a height gain stops being the figure itself. */
-const TIME_END = /\.(?=\s|$)|[:;(]|\s+(?=(?:hugely\s+)?depend(?:ing|ant|ent)\b)/i;
-const CLIMB_END = /\.(?=\s|$)|[:;(,]|\s+from\b/i;
 /** A grade with no level to read is a chip only when it is this short. */
 const GRADE_CHARS = 24;
 
-function figure(text: string | null, end: RegExp): string | null {
-  const lead = text?.replace(/^[.\s]+/, '').split(end)[0].trim();
-  return lead && lead !== 'N/A' ? lead : null;
+/** Where a time starts to hedge: 'depending on route', '(provided no one freaks out)'. */
+const HEDGE = /\s*(?:\((?=provided\b)|\b(?:hugely\s+)?depend(?:ing|ant|ent)\b)/i;
+/** Where a guide's sentence about a height gain stops being the figure itself. */
+const CLIMB_END = /\.(?=\s|$)|[:;(,]|\s+from\b/i;
+
+const said = (text: string | null) => text?.replace(/^[.\s]+/, '').trim() ?? '';
+
+/** The time, without its hedge unless what follows it names another figure or way. */
+function timeOf(text: string | null): string | null {
+  const time = said(text);
+  const at = time.search(HEDGE);
+  const short = at > 0 && !/\d|\bvia\b/i.test(time.slice(at)) ? time.slice(0, at).replace(/[,\s]+$/, '') : time;
+  return short && short !== 'N/A' ? short : null;
+}
+
+/** The guide's height gain where it leads with one; '550m to 705m' and '200m at …' are altitudes. */
+function gainOf(text: string | null): string | null {
+  const lead = said(text).replace(/^approx\./i, 'approx').split(CLIMB_END)[0].trim();
+  const figure = /^(?:(?:approx|~|\+\/-)\s*)?\d/i.test(lead) && !/\d\s*m?\s+(?:at\s|to\s+\d)/i.test(lead);
+  return figure ? lead : null;
 }
 
 /**
  * A route's key facts, those it has: Distance, Climb, Time, Grade, Shape. `stats` measures the
- * drawn line (the chosen plan's on the route page); the guide's height gain stands in where the
- * line has no heights. The guide writes sentences, so a chip takes only the figure that leads one.
+ * drawn line (the chosen plan's on the route page). The guide's height gain outranks the computed
+ * climb, which stands in only where the guide gives no figure.
  */
 export function routeChips(
   r: Pick<RouteEntry, 'grade' | 'time' | 'heightGain'> & { gradeSource?: RouteEntry['gradeSource']; shape?: string },
@@ -91,8 +105,8 @@ export function routeChips(
   };
   add('Distance', stats ? `${(stats.distanceM / 1000).toFixed(1)} km` : null);
   // "≈": the elevation model is 30 m and the line follows simplified tile geometry.
-  add('Climb', stats && stats.ascentM !== null ? `≈ ${Math.round(stats.ascentM)} m` : figure(r.heightGain, CLIMB_END));
-  add('Time', figure(r.time, TIME_END));
+  add('Climb', gainOf(r.heightGain) ?? (stats && stats.ascentM !== null ? `≈ ${Math.round(stats.ascentM)} m` : null));
+  add('Time', timeOf(r.time));
   const { level, stars } = summariseGrade(r.grade);
   const grade = level ?? (r.grade && r.grade.length <= GRADE_CHARS ? r.grade : null);
   if (grade) {

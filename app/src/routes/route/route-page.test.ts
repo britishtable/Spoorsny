@@ -358,6 +358,15 @@ describe('the route page plan', () => {
     expect(screen.getByText('≈ 450 m')).toBeTruthy();
   });
 
+  it("keeps the guide's own height gain beside the computed one", async () => {
+    const heightGain = '560m : from Rontree parking 170m to 730m approx';
+    const { container } = render(Page, { data: { route: { ...drawn, heightGain, lineStats: { distanceM: 2400, ascentM: 450 } } } });
+    await settle();
+    expect(container.querySelector('ul.chips')!.textContent!.replace(/\s+/g, ' ')).toContain('Climb 560m');
+    expect(screen.getByText(/↑ 450 m/)).toBeTruthy();
+    expect(screen.getByText(`Height gain: ${heightGain}`).closest('details')).toBeTruthy();
+  });
+
   it('shows no plan for a route with nothing drawn', () => {
     render(Page, { data: { route } }); // hasLine: false, segments: []
     expect(screen.queryByLabelText('Approach')).toBeNull();
