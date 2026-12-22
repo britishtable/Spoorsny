@@ -2,7 +2,8 @@ import { writable } from 'svelte/store';
 
 /**
  * Battery saver: the breadcrumb records every 40 m instead of 15 m, and the live dot updates
- * every 30 s instead of 10 s. Remembered on the phone.
+ * every 30 s instead of 10 s. On Android the recorder reads the 40 m step as saver and asks the GPS
+ * for a fix every 10 s instead of 2 s (GpsPlan.java). Remembered on the phone.
  */
 const KEY = 'kaapspoor.batterySaver';
 
