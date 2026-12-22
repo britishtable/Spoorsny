@@ -77,4 +77,20 @@ public class TrackLogTest {
         assertEquals("true", second.group(2));
         assertEquals("off", second.group(3));
     }
+
+    @Test
+    public void writesAnUnknownLevelWhenThePhoneGivesNoPercentage() {
+        assertEquals("level=unknown charging=false screen=off", TrackLog.batteryDetail(Integer.MIN_VALUE, false, false));
+        assertEquals("level=unknown charging=false screen=off", TrackLog.batteryDetail(-1, false, false));
+        assertEquals("level=unknown charging=false screen=off", TrackLog.batteryDetail(101, false, false));
+        assertEquals("level=0 charging=false screen=off", TrackLog.batteryDetail(0, false, false));
+    }
+
+    @Test
+    public void writesAMarkAsItsNameAndWholeMilliseconds() throws Exception {
+        File dir = tmp.newFolder();
+        new TrackLog(dir).event("mark", TrackLog.markDetail("map-first-idle", 1234.6));
+        String got = lines(new File(dir, "log.txt")).get(0);
+        assertTrue(got, got.endsWith("Z mark map-first-idle 1235"));
+    }
 }

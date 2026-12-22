@@ -31,7 +31,13 @@ public final class TrackLog {
 
     /** The detail of a "battery" line. Its form is read back by the measuring script. */
     public static String batteryDetail(int pct, boolean charging, boolean screenOn) {
-        return "level=" + pct + " charging=" + charging + " screen=" + (screenOn ? "on" : "off");
+        String level = pct >= 0 && pct <= 100 ? String.valueOf(pct) : "unknown";
+        return "level=" + level + " charging=" + charging + " screen=" + (screenOn ? "on" : "off");
+    }
+
+    /** The detail of a "mark" line: when the page reached a point, in ms since it started to load. */
+    public static String markDetail(String name, double ms) {
+        return name + " " + Math.round(ms);
     }
 
     public synchronized void event(String kind, String detail) {

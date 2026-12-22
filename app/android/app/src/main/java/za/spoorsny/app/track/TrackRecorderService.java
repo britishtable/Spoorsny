@@ -16,8 +16,8 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
-import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 import com.google.android.gms.location.FusedLocationProviderClient;
@@ -105,15 +105,8 @@ public class TrackRecorderService extends Service {
     private HandlerThread thread;
     private volatile boolean watching;
     private volatile double stepM = 15;
-
-    private final Handler batteryHandler = new Handler(Looper.getMainLooper());
-    private final Runnable batteryTick = new Runnable() {
-        @Override
-        public void run() {
-            logBattery();
-            batteryHandler.postDelayed(this, BATTERY_EVERY_MS);
-        }
-    };
+    /** When the last battery line was written, by the clock that keeps counting while the phone sleeps. */
+    private volatile long batteryAtMs;
 
     private final LocationCallback callback = new LocationCallback() {
         @Override
@@ -208,7 +201,6 @@ public class TrackRecorderService extends Service {
         if (!request()) return;
         watching = true;
         running = this;
-        batteryHandler.postDelayed(batteryTick, BATTERY_EVERY_MS);
         registerReceiver(power, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
     }
 
@@ -239,6 +231,8 @@ public class TrackRecorderService extends Service {
 
     /** One delivery from Android: every fix in it is judged, oldest first. */
     private void onBatch(List<Location> fixes) {
+        // Checked here, not on a timer: a timer stops while the phone sleeps, and a delivery wakes it.
+        if (watching && SystemClock.elapsedRealtime() - batteryAtMs >= BATTERY_EVERY_MS) logBattery();
         long now = System.currentTimeMillis();
         int kept = 0;
         long oldestAge = 0;
@@ -283,7 +277,6 @@ public class TrackRecorderService extends Service {
         if (!watching) return;
         watching = false;
         running = null;
-        batteryHandler.removeCallbacks(batteryTick);
         client.removeLocationUpdates(callback);
         try {
             unregisterReceiver(power);
@@ -318,6 +311,7 @@ public class TrackRecorderService extends Service {
     }
 
     private void logBattery() {
+        batteryAtMs = SystemClock.elapsedRealtime();
         BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         if (bm == null || pm == null) return;

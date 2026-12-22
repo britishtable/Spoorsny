@@ -194,7 +194,7 @@ public class TrackRecorderPlugin extends Plugin {
             call.reject("A mark needs a name and a time");
             return;
         }
-        new TrackLog(TrackRecorderService.dir(getContext())).event("mark", name + " " + Math.round(ms));
+        new TrackLog(TrackRecorderService.dir(getContext())).event("mark", TrackLog.markDetail(name, ms));
         call.resolve();
     }
 
