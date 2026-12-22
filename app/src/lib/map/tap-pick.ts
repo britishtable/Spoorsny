@@ -68,8 +68,9 @@ const orderOf = (kind: TapKind): number => KIND_ORDER.findIndex((kinds) => kinds
 const standing = (hit: TapHit): number => (hit.under ? 2 : 0) + (hit.fillOnly ? 0 : 1);
 
 /**
- * One hit for each key, in the order the keys first appear. It is under the finger if any of them is,
- * and fill-only only if all of them are.
+ * One hit for each key, in the order the keys first appear. It is fill-only only if all of them are,
+ * and under the finger if any that is not a fill is (a place's fill does not make its near outline
+ * solid under the finger). A best hit with no name takes another's.
  */
 export function dedupe(hits: TapHit[]): TapHit[] {
   const groups = new Map<string, TapHit[]>();
@@ -80,10 +81,12 @@ export function dedupe(hits: TapHit[]): TapHit[] {
   }
   return [...groups.values()].map((group) => {
     const best = group.reduce((a, b) => (standing(b) > standing(a) ? b : a));
+    const solid = group.filter((x) => !x.fillOnly);
     return {
       ...best,
-      under: group.some((x) => x.under),
-      fillOnly: group.every((x) => x.fillOnly === true)
+      name: best.name || (group.find((x) => x.name)?.name ?? ''),
+      under: (solid.length ? solid : group).some((x) => x.under),
+      fillOnly: solid.length === 0
     };
   });
 }

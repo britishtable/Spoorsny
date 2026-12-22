@@ -114,6 +114,18 @@ describe('gatherHits', () => {
     expect(decideTap(gather([park('parks-outline', 0), path(6)]), 'close')).toMatchObject({ kind: 'open', hit: { kind: 'path' } });
   });
 
+  it('opens what is under the finger just inside a place\'s boundary, not a list', () => {
+    const boundary = [park('parks-fill', 0), park('parks-outline', 5)];
+    expect(decideTap(gather([...boundary, path(0)]), 'mid')).toMatchObject({ kind: 'open', hit: { kind: 'path' } });
+    const pin = { layer: 'pins', px: 0, properties: { id: 'a', title: 'A' } };
+    expect(decideTap(gather([...boundary, pin]), 'mid')).toMatchObject({ kind: 'open', hit: { kind: 'route' } });
+  });
+
+  it('does not name a route after a trail segment', () => {
+    const [hit] = gather([{ layer: 'area-trails', px: 0, properties: { routeId: 'a', name: 'From Kloof Nek' } }]);
+    expect(hit).toMatchObject({ kind: 'route', key: 'route:a', name: '' });
+  });
+
   it('gives gates and water their own kinds by the kind property', () => {
     const hits = gather([
       { layer: 'landmark-gates', px: 0, properties: { kind: 'park-gate', name: 'Gate 1' } },

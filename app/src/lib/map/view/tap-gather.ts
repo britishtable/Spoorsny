@@ -110,7 +110,8 @@ export const TAP_SOURCES: TapSource[] = [
     }
   },
   { layers: ['pins'], hit: (f) => route(f, props(f).id, 'route', props(f).title) },
-  { layers: TRAIL_LAYERS, hit: (f) => route(f, props(f).routeId, 'route', props(f).name) },
+  // A trail line's `name` is its segment's ('Chains bypass'), not the route's.
+  { layers: TRAIL_LAYERS, hit: (f) => route(f, props(f).routeId, 'route', '') },
   {
     layers: ['pins-cluster'],
     hit: (f) => ({

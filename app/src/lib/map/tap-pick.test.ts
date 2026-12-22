@@ -45,18 +45,35 @@ describe('dedupe', () => {
     expect(label.layer).toBe('label');
   });
 
-  it('a fill and a label of the same place are not fill-only, in either order', () => {
+  it('a fill does not put a near outline of its place under the finger, in either order', () => {
     const fill = h('place', 'place:k', true, { fillOnly: true });
-    const label = h('place', 'place:k', false);
+    const outline = h('place', 'place:k', false);
+    for (const hits of [[fill, outline], [outline, fill]]) {
+      const [p] = dedupe(hits);
+      expect(p).toMatchObject({ under: false, fillOnly: false });
+    }
+  });
+
+  it('a place name under the finger stays under with its fill, in either order', () => {
+    const fill = h('place', 'place:k', true, { fillOnly: true });
+    const label = h('place', 'place:k', true);
     for (const hits of [[fill, label], [label, fill]]) {
       const [p] = dedupe(hits);
       expect(p).toMatchObject({ under: true, fillOnly: false });
     }
   });
 
+  it('takes a name from another member when the best one has none', () => {
+    const [p] = dedupe([
+      h('route', 'route:a', true, { name: '', layer: 'area-trails' }),
+      h('route', 'route:a', false, { name: 'Skeleton Gorge', layer: 'pins' })
+    ]);
+    expect(p).toMatchObject({ layer: 'area-trails', name: 'Skeleton Gorge', under: true });
+  });
+
   it('two fill-only hits of one place stay fill-only', () => {
     const fill = h('place', 'place:k', true, { fillOnly: true });
-    expect(dedupe([fill, { ...fill, layer: 'other' }])).toEqual([expect.objectContaining({ fillOnly: true })]);
+    expect(dedupe([fill, { ...fill, layer: 'other' }])).toEqual([expect.objectContaining({ under: true, fillOnly: true })]);
   });
 });
 
