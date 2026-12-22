@@ -263,3 +263,14 @@ describe('scrubbing: review round 1', () => {
 		expect(out.extra).toEqual({ from: 'gpx import', to: '[email]', url: '/route/[id]' });
 	});
 });
+
+describe('scrubbing: review round 2', () => {
+	it.each([
+		'lat -33.98563, 18.43013',
+		'startLat: -33.98563, 18.43013',
+		'latitude -33.98563, 18.43013',
+		'lat: -33.98563, 18.43013'
+	])('removes both numbers in %s', (s) => {
+		expect(scrubText(s)).not.toMatch(/33\.98|18\.43/);
+	});
+});

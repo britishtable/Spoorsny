@@ -70,8 +70,9 @@ function bounded(s: string): string {
 function scrubValues(input: string): string {
 	const s = bounded(input);
 	let out = s.replace(EMAIL, '[email]').replace(UUID, '[id]');
-	out = out.replace(KEYED, '$1$2[position]');
+	// Pairs first: a key would take only the first number and leave the second unrecognised.
 	for (const pair of [DEGREES, SLASHED, ...PAIRS]) out = out.replace(pair, '[position]');
+	out = out.replace(KEYED, '$1$2[position]');
 	return out
 		.replace(IPV4, '[ip]')
 		.replace(IPV6, (m) => (m === '::' ? m : '[ip]'))
@@ -91,7 +92,8 @@ const FIXED = new Set(['requests', 'invites', 'mine']);
 export function routePattern(url: string): string {
 	let parsed: URL;
 	try {
-		parsed = new URL(url, 'https://relative.invalid/');
+		// Parsing a very long string is itself slow.
+		parsed = new URL(bounded(url), 'https://relative.invalid/');
 	} catch {
 		return '[url]';
 	}
