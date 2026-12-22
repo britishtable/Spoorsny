@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RouteContent } from '../data/types';
-  import { summariseGrade } from '../data/grade';
+  import { summariseGrade, gradeProse } from '../data/grade';
+  import GradeStars from './GradeStars.svelte';
   import { ESTIMATE_NOTE, estimatedTime } from '../data/estimate';
   /**
    * `hasPlan` is true once the route page has resolved a real plan (a chosen
@@ -16,6 +17,7 @@
   // A multi-day hike's figures are its days' (MultiDayHike), and one of them may be a published
   // distance the whole line's measure would contradict: the line's own figures are not repeated here.
   let short = $derived(summariseGrade(route.grade));
+  let prose = $derived(gradeProse(route.grade));
   let lineFigures = $derived(!!route.lineStats && !hasPlan && !route.multiDay);
   // Only where no source gives a time (publishedTime, set by the data build), and only from the figures this strip shows: once there is a
   // plan, RoutePlan estimates from the reader's pick.
@@ -28,7 +30,7 @@
        and stars alone. The guide's sentences about them are the route page's. -->
   <dl class="brief">
     {#if route.grade}
-      <div><dt>Grade</dt><dd>{#if short.level}{short.level}{#if short.stars}&nbsp;{short.stars}{/if}{:else}{route.grade}{/if}{#if route.gradeSource === 'prose'}<span class="caveat" title="Inferred from prose, not a labelled field">~</span>{/if}</dd></div>
+      <div><dt>Grade</dt><dd>{#if short.level}{short.level}{#if short.stars}&nbsp;<GradeStars stars={short.stars} />{/if}{:else}{route.grade}{/if}{#if route.gradeSource === 'prose'}<span class="caveat" title="Inferred from prose, not a labelled field">~</span>{/if}</dd></div>
     {/if}
     {#if route.lineStats && lineFigures}
       <div><dt>Distance</dt><dd>{(route.lineStats.distanceM / 1000).toFixed(1)} km</dd></div>
@@ -46,7 +48,8 @@
 <dl class="stats">
 
   {#if route.grade}
-    <div><dt>Grade</dt><dd>{route.grade}{#if route.gradeSource === 'prose'}<span class="caveat" title="Inferred from prose, not a labelled field">~</span>{/if}</dd></div>
+    <!-- The level, the guide's stars drawn as stars and named as quality, then its sentence. -->
+    <div><dt>Grade</dt><dd>{#if short.level && short.stars}{short.level}{' '}<GradeStars stars={short.stars} quality />{#if prose}<span class="prose">{prose}</span>{/if}{:else}{route.grade}{/if}{#if route.gradeSource === 'prose'}<span class="caveat" title="Inferred from prose, not a labelled field">~</span>{/if}</dd></div>
   {/if}
   {#if route.time}<div><dt>Time</dt><dd>{route.time}</dd></div>
   {:else if estimate}<div><dt>Time</dt><dd title={ESTIMATE_NOTE}>{estimate}</dd></div>{/if}
@@ -80,4 +83,5 @@
   .brief .long { flex: 1 0 100%; min-width: 0; }
   .brief .long dd { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .caveat { opacity: 0.7; cursor: help; }
+  .prose { display: block; }
 </style>

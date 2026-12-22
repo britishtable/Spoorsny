@@ -53,7 +53,8 @@ All decided by the owner on 2026-12-21 unless marked.
 included. The map online stays free.
 
 **Premium features:**
-- Every offline region, and offline search.
+- Every offline region. (Offline search is not premium: it already works on every phone from the
+  app's own data, and search finds safety information. Owner, 2026-12-22.)
 - Personal time estimates, from your own pace.
 - Saved routes: a watch list with push alerts when something changes, and the forecast for the
   day you've planned. Closure and fire notices themselves are safety, so they stay free and
@@ -76,7 +77,7 @@ included. The map online stays free.
 
 **Always free:** the route planner (drawing and sharing your own route is social), the written
 guides and openly licensed content, safety (live position, reports, check-in, closure and fire
-notices), recording, friends, reviews, "been here", basic history, and exporting your own data
+notices), search (online and offline), recording, friends, reviews, "been here", basic history, and exporting your own data
 (a POPIA right).
 
 **Purchase types** (prices are suggestions, to test in the closed test):

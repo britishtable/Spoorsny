@@ -116,9 +116,35 @@ export const visibleHikes: Readable<Hike[]> = derived([hikes, viewer], ([$h, $v]
   [...$h.values()].filter((h) => !h.deleted && ($v === null || h.owner === null || h.owner === $v))
 );
 
+/** A hike started and not yet finished. */
+const inProgress = (h: Hike) => h.startedAt !== null && h.finishedAt === null;
+
 // A hike saved on a retired route id counts for the route that took its place (former-ids.ts).
-export const doneRouteIds: Readable<Set<string>> = derived(
-  visibleHikes, ($v) => new Set($v.flatMap((h) => (h.routeId === null ? [] : [currentRouteId(h.routeId)])))
+// Done means walked: a hike still in progress, or one logged for a day still to come, doesn't count.
+export const doneRouteIds: Readable<Set<string>> = derived(visibleHikes, ($v) => {
+  const today = localDate();
+  return new Set($v.flatMap((h) =>
+    h.routeId === null || inProgress(h) || (h.date !== null && h.date > today) ? [] : [currentRouteId(h.routeId)]
+  ));
+});
+
+/** After this long without finishing, the banner asks whether the hike is still going. */
+export const FORGOTTEN_AFTER_MS = 14 * 3600_000;
+
+/**
+ * Whether an unfinished hike looks forgotten: started over 14 h ago (or the hiker last said
+ * "I'm still on it" over 14 h ago). It is only ever asked about, never ended by itself, so a
+ * multi-day hike is never cut short.
+ */
+export function isForgotten(h: Hike, nowIso: string, stillOnAt: string | null): boolean {
+  if (!inProgress(h)) return false;
+  const since = Math.max(Date.parse(h.startedAt!), stillOnAt ? Date.parse(stillOnAt) : 0);
+  return Date.parse(nowIso) - since > FORGOTTEN_AFTER_MS;
+}
+
+/** The route notes the viewer may see: this phone's own, and their account's, never another account's. */
+export const visibleRouteNotes: Readable<Map<string, RouteNotes>> = derived([routeNotes, viewer], ([$n, $v]) =>
+  new Map([...$n].filter(([, n]) => n.owner == null || n.owner === $v))
 );
 
 export const activeHike: Readable<Hike | null> = derived(
@@ -156,7 +182,9 @@ function notesByRoute(list: RouteNotes[]): Map<string, RouteNotes> {
 export async function hydrate(): Promise<void> {
   const [h, n] = await Promise.all([getAllHikes(), getAllRouteNotes()]);
   hikes.set(new Map(h.map((x) => [x.id, x])));
-  routeNotes.set(notesByRoute(n));
+  // Notes from a build before route-note sync carry no pending flag: they were never sent, so
+  // they wait to upload, and the newer of them and the account's copy wins (sync/notes.ts).
+  routeNotes.set(notesByRoute(n.map((x) => (x.pending === undefined ? { ...x, pending: true } : x))));
 }
 
 export async function replaceAll(d: { hikes: Hike[]; routeNotes: RouteNotes[] }): Promise<void> {
@@ -263,8 +291,14 @@ export async function setReview(hikeId: string, review: Review | null): Promise<
   return localWriteHike(next);
 }
 
-export async function startHike(routeId: string, plan?: JournalPlan): Promise<Hike> {
-  if (get(activeHike)) throw new ActiveHikeError();
+/**
+ * Starts a hike on the route. With one still open this refuses, unless `endOpen`: the hiker chose
+ * to finish the open one (now) and start this.
+ */
+export async function startHike(routeId: string, plan?: JournalPlan, opts?: { endOpen?: boolean }): Promise<Hike> {
+  const open = get(activeHike);
+  if (open && !opts?.endOpen) throw new ActiveHikeError();
+  if (open) await finishHike(open.id);
   const hike: Hike = {
     id: crypto.randomUUID(), routeId, title: '', description: '', hideEnds: false, trackId: null,
     date: localDate(), notes: '',
@@ -277,13 +311,15 @@ export async function startHike(routeId: string, plan?: JournalPlan): Promise<Hi
   return localWriteHike(hike);
 }
 
-export async function finishHike(id: string): Promise<void> {
-  await localWriteHike({ ...requireHike(id), finishedAt: now() });
+/** Finishes a hike now, or at `at` (an ISO instant) when the hiker says when it really ended. */
+export async function finishHike(id: string, at?: string): Promise<void> {
+  await localWriteHike({ ...requireHike(id), finishedAt: at ?? now() });
 }
 
 export async function setRouteNotes(routeId: string, notes: string, plan?: JournalPlan): Promise<void> {
   const previous = get(routeNotes).get(routeId);
-  const next: RouteNotes = { routeId, notes, updatedAt: now() };
+  // Written while signed in, the notes are the viewer's, and go to their account.
+  const next: RouteNotes = { routeId, notes, updatedAt: now(), owner: get(viewer), pending: true };
   if (plan) next.plan = plan;
   updateMap(routeNotes, (m) => m.set(routeId, next));
   try {
@@ -297,6 +333,12 @@ export async function setRouteNotes(routeId: string, notes: string, plan?: Journ
     throw err;
   }
   notifyLocalWrite();
+}
+
+/** Writes server-sourced (or sync-marked) route notes as given: no listeners. */
+export async function applyServerRouteNotes(n: RouteNotes): Promise<void> {
+  updateMap(routeNotes, (m) => m.set(n.routeId, n));
+  await putRouteNotes(n);
 }
 
 /** Writes a server-sourced hike as given: no updatedAt or pending change, no listeners. */

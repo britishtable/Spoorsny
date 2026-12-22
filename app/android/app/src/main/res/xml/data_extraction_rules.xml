@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: as backup_rules.xml, for the cloud backup and for a phone-to-phone transfer. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="WSSecureStorageSharedPreferences.xml" />
+        <exclude domain="sharedpref" path="track.xml" />
+        <exclude domain="file" path="track" />
+        <exclude domain="file" path="packs" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="WSSecureStorageSharedPreferences.xml" />
+        <exclude domain="sharedpref" path="track.xml" />
+        <exclude domain="file" path="track" />
+        <exclude domain="file" path="packs" />
+    </device-transfer>
+</data-extraction-rules>

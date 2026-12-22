@@ -69,6 +69,8 @@ public class AccountDeletionService {
         List<String> trackKeys = jdbc.query("delete from track where user_id = ? returning id",
                 (rs, n) -> "tracks/" + userId + "/" + rs.getObject(1) + ".json.gz", userId);
         deleteObjectsAfterCommit(trackKeys);
+        // Route notes are private planning notes, like tracks: they go whatever is decided about the rest.
+        jdbc.update("delete from route_note where user_id = ?", userId);
 
         if (removeContributions) {
             jdbc.update("delete from report_confirmation where user_id = ?"

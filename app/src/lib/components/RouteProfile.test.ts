@@ -11,12 +11,14 @@ const climb: Point3[] = [
 
 // Climbs to 400, drops back to 100, climbs to 400 again: cumulative ascent is
 // 300 + 300 = 600 m, but max - min is only 300 m. A component that reports
-// elevation range instead of ascent would render "≈ 300 m" here too.
+// elevation range instead of ascent would render "≈ 300 m" here too. The
+// bottom is 92 m of level ground, wider than any dip groundHeights fills.
 const upDownUp: Point3[] = [
   [18.4, -34.0, 100],
   [18.401, -34.0, 400],
   [18.402, -34.0, 100],
-  [18.403, -34.0, 400]
+  [18.403, -34.0, 100],
+  [18.404, -34.0, 400]
 ];
 
 describe('RouteProfile', () => {
@@ -32,6 +34,16 @@ describe('RouteProfile', () => {
     const path = container.querySelector('path[data-testid="profile-line"]');
     expect(path).not.toBeNull();
     expect(path!.getAttribute('d')!.length).toBeGreaterThan(10);
+  });
+
+  it('labels the height axis in metres, as page text rather than shrunken SVG text', () => {
+    // SVG text at 10 viewBox units rendered at about 5 px on a phone, with no unit.
+    const { container } = render(RouteProfile, { coords: climb });
+    const top = screen.getByText('400 m');
+    const bottom = screen.getByText('100 m');
+    expect(top.closest('svg')).toBeNull();
+    expect(bottom.closest('svg')).toBeNull();
+    expect(container.querySelector('svg text')).toBeNull();
   });
 
   it('states the climb and the distance as text, not only as a picture', () => {
@@ -73,11 +85,11 @@ describe('RouteProfile', () => {
     const svg = container.querySelector('svg')!;
     // jsdom's getBoundingClientRect returns an all-zero box, so the component
     // falls back to usable = WIDTH (640, the viewBox width). With
-    // PAD.left = 34, PAD.right = 8, plotW = 640 - 34 - 8 = 598:
+    // PAD.left = 8, PAD.right = 8, plotW = 640 - 8 - 8 = 624:
     //   fraction = ((clientX - box.left) / usable * WIDTH - PAD.left) / plotW
-    //            = ((333 - 0) / 640 * 640 - 34) / 598
-    //            = (333 - 34) / 598 = 0.5
-    // i.e. clientX 333 lands exactly at the midpoint of the plotted line, so
+    //            = ((320 - 0) / 640 * 640 - 8) / 624
+    //            = (320 - 8) / 624 = 0.5
+    // i.e. clientX 320 lands exactly at the midpoint of the plotted line, so
     // the reported distance should be exactly half the total.
     //
     // fireEvent.pointerMove builds a real PointerEvent, which this jsdom does
@@ -87,7 +99,7 @@ describe('RouteProfile', () => {
     // constructor, and MouseEvent does carry clientX in jsdom.
     fireEvent(
       svg,
-      new MouseEvent('pointermove', { clientX: 333, clientY: 10, bubbles: true, cancelable: true })
+      new MouseEvent('pointermove', { clientX: 320, clientY: 10, bubbles: true, cancelable: true })
     );
     expect(onscrub).toHaveBeenCalledWith(totalDistanceM(climb) / 2);
   });
@@ -138,8 +150,8 @@ describe('RouteProfile', () => {
     expect(container.querySelector('[data-testid="profile-here"]')).toBeNull();
     await rerender({ coords: climb, positionM: totalDistanceM(climb) / 2, onscrub });
     const here = container.querySelector('[data-testid="profile-here"]')!;
-    // Half way along a 598-wide plot starting at 34, interpolated rather than snapped to a vertex.
-    expect(Number(here.querySelector('circle')!.getAttribute('cx'))).toBeCloseTo(333, 0);
+    // Half way along a 624-wide plot starting at 8, interpolated rather than snapped to a vertex.
+    expect(Number(here.querySelector('circle')!.getAttribute('cx'))).toBeCloseTo(320, 0);
     expect(container.querySelector('.marker')).toBeNull();
     expect(onscrub).not.toHaveBeenCalled();
     await fireEvent.keyDown(container.querySelector('svg')!, { key: 'ArrowRight' });

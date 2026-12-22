@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matches, normalise, search, type SearchSources } from './search';
+import { matches, moreLabel, normalise, search, type SearchSources } from './search';
 
 const regions = [{ id: 'cape-town', label: 'Cape Town' }, { id: 'hex-river', label: 'Hex River' }];
 const sources = (over: Partial<SearchSources>): SearchSources => ({ routes: [], areas: [], places: [], regions, ...over });
@@ -84,5 +84,14 @@ describe('search', () => {
       kind: 'place', name: 'Thomas Hut', regionId: 'hex-river', detail: 'hut · Hex River', lon: 19.4, lat: -33.5, placeKind: 'hut'
     });
     expect(search('hex', s, 'cape-town').find((g) => g.kind === 'region')!.results[0]).toMatchObject({ kind: 'region', id: 'hex-river', name: 'Hex River' });
+  });
+});
+
+describe('moreLabel', () => {
+  it('counts the rest of a group in the singular or the plural', () => {
+    expect(moreLabel(1, 'route')).toBe('+ 1 more route');
+    expect(moreLabel(2, 'route')).toBe('+ 2 more routes');
+    expect(moreLabel(1, 'place')).toBe('+ 1 more place');
+    expect(moreLabel(3, 'area')).toBe('+ 3 more areas');
   });
 });

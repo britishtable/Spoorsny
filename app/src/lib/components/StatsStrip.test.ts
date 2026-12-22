@@ -52,6 +52,15 @@ describe('StatsStrip', () => {
     expect(screen.getByText('≈ 2 h (estimate)')).toBeTruthy();
   });
 
+  it("draws the guide's quality stars as stars, says what they mean, and keeps its sentence", () => {
+    render(StatsStrip, { route: { ...base, grade: '1 **** official SAN parks path' } });
+    const grade = screen.getByText('Grade').nextElementSibling as HTMLElement;
+    expect(grade.textContent).not.toContain('*');
+    expect(grade.querySelector('[aria-hidden="true"]')?.textContent).toBe('★★★★');
+    expect(grade.textContent).toContain('quality');
+    expect(screen.getByText('official SAN parks path')).toBeTruthy();
+  });
+
   it('states the drawn distance and marks the ascent as an estimate', () => {
     // "≈" is not decoration. The DEM is 30 m and the line follows simplified
     // tile geometry, so a bare "520 m" would claim a precision neither has.

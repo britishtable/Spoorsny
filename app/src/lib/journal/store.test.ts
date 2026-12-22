@@ -4,7 +4,8 @@ import 'fake-indexeddb/auto';
 import {
   hikes, visibleHikes, doneRouteIds, activeHike, hikesForRoute, viewer, routeNotes,
   logHike, updateHike, deleteHike, startHike, finishHike, setRouteNotes,
-  setReview, canReview, newHikeVisibility, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate
+  setReview, canReview, newHikeVisibility, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate,
+  isForgotten, FORGOTTEN_AFTER_MS
 } from './store';
 import { getAllHikes } from './db';
 import type { Hike } from '../data/types';
@@ -145,6 +146,42 @@ describe('hike store', () => {
     expect(h.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(get(activeHike)?.id).toBe(h.id);
     await expect(startHike('r2')).rejects.toBeInstanceOf(ActiveHikeError);
+  });
+
+  it('a hike in progress, or one logged for a later day, does not make the route done', async () => {
+    setClockForTests(() => '2026-05-05T10:00:00.000Z');
+    await startHike('r1');
+    await logHike({ routeId: 'r2', date: '2099-01-01', notes: 'planned' });
+    expect(get(doneRouteIds).size).toBe(0);
+    await finishHike(get(activeHike)!.id);
+    expect([...get(doneRouteIds)]).toEqual(['r1']);
+  });
+
+  it('finishHike takes the time it ended, when the hiker gives one', async () => {
+    setClockForTests(() => '2026-05-07T09:00:00.000Z');
+    const h = await startHike('r1');
+    await finishHike(h.id, '2026-05-07T08:30:00.000Z');
+    expect(get(hikes).get(h.id)!.finishedAt).toBe('2026-05-07T08:30:00.000Z');
+  });
+
+  it('a new start can end the open hike first, or still refuses when not asked to', async () => {
+    const old = await startHike('r1');
+    await expect(startHike('r2')).rejects.toBeInstanceOf(ActiveHikeError);
+    const next = await startHike('r2', undefined, { endOpen: true });
+    expect(get(hikes).get(old.id)!.finishedAt).not.toBeNull();
+    expect(get(activeHike)?.id).toBe(next.id);
+  });
+
+  it('a hike started long ago and never finished is forgotten; a fresh or confirmed one is not', () => {
+    const started = '2026-05-05T08:00:00.000Z';
+    const h = hike('a', { startedAt: started });
+    const at = (ms: number) => new Date(Date.parse(started) + ms).toISOString();
+    expect(isForgotten(h, at(FORGOTTEN_AFTER_MS - 60_000), null)).toBe(false);
+    expect(isForgotten(h, at(FORGOTTEN_AFTER_MS + 60_000), null)).toBe(true);
+    // "I'm still on it" a while ago: asked again only after as long once more.
+    expect(isForgotten(h, at(FORGOTTEN_AFTER_MS + 60_000), at(FORGOTTEN_AFTER_MS))).toBe(false);
+    expect(isForgotten(h, at(2 * FORGOTTEN_AFTER_MS + 60_000), at(FORGOTTEN_AFTER_MS))).toBe(true);
+    expect(isForgotten({ ...h, finishedAt: at(3600_000) }, at(3 * FORGOTTEN_AFTER_MS), null)).toBe(false);
   });
 
   it('finishHike clears activeHike', async () => {

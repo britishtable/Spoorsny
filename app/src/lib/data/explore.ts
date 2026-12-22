@@ -14,7 +14,7 @@ import type { PlaceEntry } from '$lib/map/places';
 export const EXPLORE_KIND_ORDER = [
   'history', 'cave', 'waterfall', 'rock', 'viewpoint', 'hut', 'shelter', 'camp', 'peak', 'pass', 'saddle',
   'kloof', 'river', 'stream', 'cliff', 'ridge', 'range', 'place', 'water', 'beacon', 'trailhead',
-  'picnic', 'food', 'info', 'gate', 'toilets'
+  'picnic', 'food', 'info', 'park-gate', 'gate', 'toilets'
 ];
 
 const PLURAL: Record<string, string> = {
@@ -22,7 +22,7 @@ const PLURAL: Record<string, string> = {
   shelter: 'Shelters', camp: 'Campsites', peak: 'Peaks', pass: 'Passes', saddle: 'Saddles', kloof: 'Kloofs',
   river: 'Rivers', stream: 'Streams', cliff: 'Cliffs', ridge: 'Ridges', range: 'Mountain ranges',
   place: 'Named places', water: 'Water', beacon: 'Trig beacons', trailhead: 'Trailheads', picnic: 'Picnic spots',
-  food: 'Food and drink', info: 'Information boards', gate: 'Gates', toilets: 'Toilets'
+  food: 'Food and drink', info: 'Information boards', 'park-gate': 'Park gates', gate: 'Gates', toilets: 'Toilets'
 };
 
 /** A kind's name for a group of them: "Caves", "History"; "Other places" for one with none. */

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { get } from 'svelte/store';
   import { hikes, routeNotes, viewer, replaceAll } from '$lib/journal/store';
-  import { serialize, parse, merge, exportableHikes, collectTracks, importTracks } from '$lib/journal/io';
+  import { serialize, parse, merge, replaceEffect, exportableHikes, exportableNotes, collectTracks, importTracks } from '$lib/journal/io';
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import { downloadTrackFile } from '$lib/tracks/sync';
   import { NATIVE } from '$lib/native/flag';
@@ -39,7 +39,7 @@
     leftOut = found.leftOut;
     return serialize({
       hikes: exportableHikes([...get(hikes).values()], get(viewer)),
-      routeNotes: [...get(routeNotes).values()], tracks: found.tracks
+      routeNotes: exportableNotes([...get(routeNotes).values()], get(viewer)), tracks: found.tracks
     });
   }
 
@@ -155,15 +155,28 @@
 
   async function onFile(e: Event) {
     error = null;
+    confirming = null; // the question was about the file before
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
     fileName = file?.name ?? null;
     pending = file ? await file.text() : null;
   }
 
-  async function applyImport() {
+  /** What Replace would remove, shown before it runs; null when not asking. */
+  let confirming = $state<ReturnType<typeof replaceEffect> | null>(null);
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  // A change of mode puts the question away: "Replace them" must never run a merge.
+  $effect(() => { void mode; confirming = null; });
+
+  async function applyImport(confirmed = false) {
     if (!pending) return;
+    error = null;
     try {
       const incoming = parse(pending);
+      if (mode === 'replace' && !confirmed) {
+        confirming = replaceEffect(current(), incoming, get(viewer));
+        return;
+      }
+      confirming = null;
       await replaceAll(merge(current(), incoming, mode, get(viewer)));
       // Tracks are only ever added: one the phone already has stays as it is.
       await importTracks(pending);
@@ -185,7 +198,7 @@
       <section>
         <label class="ks-row-title" for="share-new">Share new hikes with</label>
         <p class="ks-row-about">Who sees the hikes you log from now on. Hikes already logged keep their setting, and your notes are only ever yours.</p>
-        <select id="share-new" value={$defaultHikeVisibility} onchange={changeShare} disabled={sharing}>
+        <select id="share-new" class="ks-input share" value={$defaultHikeVisibility} onchange={changeShare} disabled={sharing}>
           <option value="PRIVATE">Just me</option>
           <option value="FRIENDS">Friends</option>
           <option value="PUBLIC">Everyone</option>
@@ -230,7 +243,7 @@
     </section>
     <section>
       <p class="ks-row-title">Import</p>
-      <p class="ks-row-about">Merge adds the file's hikes and notes to the ones here. Replace removes the ones here first.</p>
+      <p class="ks-row-about">Merge adds the file's hikes and notes to the ones here. Replace removes the ones here first, and asks before it does.</p>
       <label class="file">
         <input type="file" accept="application/json" aria-label="Import file" onchange={onFile} />
         <span class="ks-btn ks-btn-small">Choose file</span>
@@ -240,7 +253,24 @@
         <label><input type="radio" bind:group={mode} value="merge" /> Merge</label>
         <label><input type="radio" bind:group={mode} value="replace" /> Replace</label>
       </div>
-      <button class="ks-btn ks-btn-small ks-btn-primary" onclick={applyImport} disabled={!pending}>Apply import</button>
+      <button class="ks-btn ks-btn-small ks-btn-primary" onclick={() => applyImport()} disabled={!pending || confirming !== null}>Apply import</button>
+      {#if confirming}
+        <div class="confirm" role="alertdialog" aria-labelledby="replace-title" aria-describedby="replace-about">
+          <p class="ks-row-title" id="replace-title">Replace what's on this phone?</p>
+          <p class="ks-row-about" id="replace-about">
+            This removes {count(confirming.hikes, 'hike', 'hikes')} and {count(confirming.notes, 'route note', 'route notes')}
+            from this phone and puts the file's in their place.
+            {#if confirming.fromAccount > 0}
+              {count(confirming.fromAccount, 'of them is', 'of them are')} saved to your account and will be deleted there too.
+            {/if}
+            It can't be undone: export your data first if you might want them back. Merge keeps everything.
+          </p>
+          <div class="confirm-actions">
+            <button class="ks-btn ks-btn-small ks-btn-danger" onclick={() => applyImport(true)}>Replace them</button>
+            <button class="ks-btn ks-btn-small" onclick={() => (confirming = null)}>Cancel</button>
+          </div>
+        </div>
+      {/if}
       {#if error}<p class="error">{error}</p>{/if}
     </section>
   </div>
@@ -263,6 +293,7 @@
   section .ks-row-about.first { margin-top: 0; }
   /* The browser's file control is unseen over the app's own button: it still takes the tap. */
   h3.ks-row-title { font-size: inherit; }
+  .share { margin-top: 0.6rem; }
   .switch { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .blocked { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
   .file { position: relative; display: flex; align-items: center; gap: 0.75rem; max-width: 100%; }
@@ -270,4 +301,7 @@
   .file:focus-within .ks-btn { outline: 2px solid var(--ks-focus); outline-offset: 2px; }
   .chosen { min-width: 0; font-size: 0.88rem; color: var(--ks-page-muted); overflow-wrap: anywhere; }
   .error { margin: 0; color: var(--ks-error); font-size: 0.9rem; }
+  .confirm { display: grid; gap: 0.5rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--ks-error); width: 100%; box-sizing: border-box; }
+  .confirm p { margin: 0; }
+  .confirm-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 </style>

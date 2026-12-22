@@ -39,7 +39,7 @@ describe('MultiDayView', () => {
   it('says there are none here yet, and offers the region that has some', async () => {
     const p = mount({ routes: [], regionName: 'Cape Town', elsewhere: { regionId: 'hex-river', regionName: 'Hex River', count: 2 } });
     expect(screen.getByText('No multi-day hikes in Cape Town yet.')).toBeTruthy();
-    await fireEvent.click(screen.getByRole('button', { name: '2 in Hex River' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'See the 2 in Hex River' }));
     expect(p.onregion).toHaveBeenCalledWith('hex-river');
     await fireEvent.click(screen.getByRole('button', { name: 'Show everything' }));
     expect(p.onclear).toHaveBeenCalledTimes(1);

@@ -15,9 +15,11 @@
   import TrailFacts from '$lib/components/TrailFacts.svelte';
   import MultiDayHike from '$lib/components/MultiDayHike.svelte';
   import { closureLabel } from '$lib/data/multi-day';
-  import { routeClosure } from '$lib/data/notices';
+  import { routeClosure } from '$lib/data/route-notices';
   import { noWriteUp } from '$lib/data/summary';
   import RouteNotices from '$lib/components/RouteNotices.svelte';
+  import RouteDatedNotices from '$lib/components/RouteDatedNotices.svelte';
+  import { loadRouteLines } from '$lib/map/route-lines-data';
   import { isPoint3 } from '$lib/map/profile';
   import { isRole } from '$lib/data/segments';
   import { resolvePlan, assemble, type PlanChoice, type PlanSegment } from '$lib/data/plan';
@@ -76,14 +78,8 @@
     let abandoned = false;
     void (async () => {
       try {
-        const res = await fetch(`${base}/data/route-lines.geojson`);
-        if (!res.ok) return;
-        const collection = (await res.json()) as {
-          features: {
-            geometry: { coordinates: number[][] };
-            properties: { routeId: string; segmentId: string; role: string };
-          }[];
-        };
+        // Shared with the locator map below and the main map: one fetch for the session.
+        const collection = await loadRouteLines();
         const byId = new Map(meta.map((m) => [m.segmentId, m]));
         const mine = collection.features
           .filter((f) => f.properties.routeId === id && isRole(f.properties.role))
@@ -105,6 +101,13 @@
     return () => {
       abandoned = true;
     };
+  });
+
+  // Open by default only where the write-up has a column of its own beside the map.
+  let guideOpen = $state(false);
+  $effect(() => {
+    r.id;
+    guideOpen = typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 64rem)').matches;
   });
 
   // ---- reporting ----
@@ -166,7 +169,23 @@
        is the first thing in the hike's facts below. -->
   {#if r.multiDay?.closure}<p class="closure-line" data-testid="route-closure">{closureLabel(r.multiDay.closure)}</p>
   {:else if routeClosure(r)}<p class="closure-line" data-testid="route-closure">{routeClosure(r)}</p>{/if}
+  <!-- Closures and notices published on the site (notices.json), so they arrive without an app release. -->
+  <RouteNotices routeId={r.id} />
   <StatsStrip route={r} hasPlan={!!plan.choice.main} />
+
+  <!-- The on-trail actions straight under the figures: at a trailhead, Start hike is the reason
+       the page is open, and it must not sit below the whole write-up. -->
+  <div class="act">
+  <HikeLog routeId={r.id} hasLocation={r.coords !== null} onreport={() => reporting?.open()} graded={r.graded} gradeLevel={summariseGrade(r.grade).level}
+    plan={plan.choice.main
+      ? {
+          approach: plan.choice.approach ?? undefined,
+          main: plan.choice.main,
+          exit: plan.choice.exit ?? undefined,
+          reversed: plan.choice.reversed
+        }
+      : undefined} />
+  </div>
 
   <!-- Two groups in reading order: what is looked at (map, plan, profile) and what is read.
        On a wide screen they stand side by side; a route with no map keeps the one column. -->
@@ -209,16 +228,25 @@
   </div>
   <div class="read">
   <!-- Notices first: a closure, an update or the guide's old note, each by its date (data/route-notices.json). -->
-  {#if r.notices?.length}<RouteNotices notices={r.notices} />{/if}
+  {#if r.notices?.length}<RouteDatedNotices notices={r.notices} />{/if}
   <ProvenanceNote route={r} />
   {#if r.multiDay}{#key r.id}<MultiDayHike hike={r.multiDay} routeId={r.id} />{/key}{/if}
+  <!-- The guide's write-up, folded on a phone: a tap away, not an essay to scroll past. A wide
+       screen has the room beside the map, so it opens there. -->
+  <!-- Unfolded: where the line comes from and how approximate it is must be on screen beside
+       Start hike, not behind a tap. -->
   {#if r.trail}<TrailFacts trail={r.trail} source={r.source} />{/if}
 
   {#if noWriteUp(r)}<p class="no-writeup" data-testid="no-writeup">The guide's page for this route has no write-up.</p>{/if}
-  {#each Object.entries(r.sections) as [heading, body]}
-    {#if heading}<h2>{heading}</h2>{/if}
-    <p>{body}</p>
-  {/each}
+  {#if Object.keys(r.sections).length}
+    <details class="guide" bind:open={guideOpen}>
+      <summary>Read the full guide</summary>
+      {#each Object.entries(r.sections) as [heading, body]}
+        {#if heading}<h2>{heading}</h2>{/if}
+        <p>{body}</p>
+      {/each}
+    </details>
+  {/if}
 
   {#if r.sharesPath?.length}
     <h2>Shares its path with</h2>
@@ -248,19 +276,10 @@
       onmapview={() => mapEl?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })} />
   {/key}
 
-  <HikeLog routeId={r.id} hasLocation={r.coords !== null} onreport={() => reporting?.open()} graded={r.graded} gradeLevel={summariseGrade(r.grade).level}
-    plan={plan.choice.main
-      ? {
-          approach: plan.choice.approach ?? undefined,
-          main: plan.choice.main,
-          exit: plan.choice.exit ?? undefined,
-          reversed: plan.choice.reversed
-        }
-      : undefined} />
-
   <p class="src">
-    {#if r.photoCount}{r.photoCount} photos on the source page (not yet imported). {/if}
-    {#if r.source === 'mountain-meanders'}
+    {#if r.source === 'mountain-meanders' && r.adaptedFrom}
+      Source: <a href={r.sourceUrl}>Mountain Meanders</a>, adapted from the page "{r.adaptedFrom}", edited to describe one route. CC BY-SA 2.5 ZA.
+    {:else if r.source === 'mountain-meanders'}
       Source: <a href={r.sourceUrl}>Mountain Meanders</a>, CC BY-SA 2.5 ZA.
     {:else if r.source === 'openstreetmap'}
       Line: <a href={r.sourceUrl}>OpenStreetMap</a> contributors, ODbL.
@@ -281,8 +300,22 @@
   h2 { margin: 1.75rem 0 0.4rem; font-size: 1.2rem; line-height: 1.25; }
   /* Prose keeps a reading measure: the page is as wide as its map and profile, but a line of
      text that wide ran to 150 characters. */
-  .read > p, .read > ul { max-width: 68ch; }
-  .read > p { margin: 0.6rem 0; line-height: 1.55; }
+  .read > p, .read > ul, .guide { max-width: 68ch; }
+  .read > p, .guide p { margin: 0.6rem 0; line-height: 1.55; }
+  .act { max-width: 30rem; }
+  .act :global(.hikelog) { margin-top: 1rem; }
+  .guide { margin: 1.25rem 0 0; }
+  .guide > summary {
+    display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 1.1rem;
+    border-radius: 999px; background: var(--ks-page-tonal); font-weight: 600; list-style: none;
+  }
+  .guide > summary::-webkit-details-marker { display: none; }
+  .guide > summary::after {
+    content: ''; width: 0.5rem; height: 0.5rem; margin-left: 0.75rem; flex: none;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-25%) rotate(45deg);
+  }
+  .guide[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
+  @media (hover: hover) { .guide > summary:hover { background: var(--ks-page-tonal-strong); } }
   .read > ul, .related ul { line-height: 1.6; padding-left: 1.2rem; }
   .related { margin: 1.75rem 0 0; max-width: 68ch; }
   .related summary { min-height: 44px; display: flex; align-items: center; font-size: 1.2rem; font-weight: 700; }

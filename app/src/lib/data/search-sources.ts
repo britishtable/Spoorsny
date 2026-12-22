@@ -9,7 +9,7 @@ import { placeKindLabel, type PlaceEntry } from '$lib/map/places';
 import { areaIdOf, routesInArea, routesLabel, type AreaDef } from './area-map';
 import { summariseGrade } from './grade';
 import { closureLabel } from './multi-day';
-import { routeClosure } from './notices';
+import { routeClosure } from './route-notices';
 import type { RouteIndexEntry } from './types';
 import type { SearchSources } from './search';
 

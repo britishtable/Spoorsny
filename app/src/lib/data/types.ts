@@ -1,7 +1,7 @@
 import type { SegmentRole } from './segments';
 import type { components } from '../api/schema';
 import type { MultiDayHike, MultiDaySummary } from './multi-day';
-import type { RouteNotice } from './notices';
+import type { RouteNotice } from './route-notices';
 
 export interface Coords { lat: number; lon: number; zoom: number; }
 
@@ -126,6 +126,11 @@ export interface RouteContent extends RouteEntry {
   attachments: string[];
   photoCount: number;
   sourceUrl: string;
+  /**
+   * The title of the guide page this route's text was cut from and edited, when one page described
+   * two routes (data/route-splits.json): the credit says it is adapted, as CC BY-SA asks.
+   */
+  adaptedFrom?: string;
   /** Empty when nothing is drawn. Every segment, in file order. */
   segments: RouteSegmentMeta[];
   /**
@@ -230,4 +235,10 @@ export interface RouteNotes {
   notes: string;
   plan?: JournalPlan;
   updatedAt: string;
+  /** The account the notes belong to once synced or written signed in; null or absent: this phone's. */
+  owner?: string | null;
+  /** Written here and not yet on the account. */
+  pending?: boolean;
+  /** The server's reason for refusing them; kept, and not sent again until edited. */
+  syncError?: string;
 }

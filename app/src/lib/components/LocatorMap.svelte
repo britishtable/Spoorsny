@@ -11,6 +11,7 @@
     AttributionControl
   } from 'maplibre-gl';
   import { createTileProtocol } from '$lib/map/tiles';
+  import { loadRouteLines } from '$lib/map/route-lines-data';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { buildStyle, SHIPPED_BASEMAP } from '$lib/map/style';
   import { regionAt } from '$lib/map/region';
@@ -297,9 +298,8 @@
       map.on('load', async () => {
         if (!map) return;
         try {
-          const res = await fetch(`${base}/data/route-lines.geojson`);
-          if (!res.ok) throw new Error(`HTTP ${res.status} for route lines`);
-          const collection = await res.json();
+          // The page fetched it already: the same copy, not a second 2.5 MB download and parse.
+          const collection = await loadRouteLines();
           const source = map.getSource(ROUTE_LINE_SOURCE) as
             | import('maplibre-gl').GeoJSONSource
             | undefined;
@@ -423,13 +423,28 @@
       // initialized (e.g. no GPU context, as under jsdom in unit tests), the
       // map has no painter/transform to project onto and this throws — the
       // same root cause map.remove() guards against below.
-      new Marker({ color: '#c1663f' }).setLngLat([coords.lon, coords.lat]).addTo(map);
+      new Marker({ element: routePin(), anchor: 'bottom' }).setLngLat([coords.lon, coords.lat]).addTo(map);
     } catch (err) {
       // jsdom has no WebGL2, so projecting a marker throws there. Log it:
       // in a real browser this would mean a genuine failure worth seeing.
       console.warn('LocatorMap: could not add marker', err);
     }
   });
+
+  /**
+   * The route's one pin: waymark yellow with a dark outline. Green sank into the forest and fynbos
+   * fills; yellow edged in ink reads over every fill and over satellite.
+   */
+  function routePin(): HTMLElement {
+    const el = document.createElement('div');
+    el.className = 'route-pin';
+    el.innerHTML =
+      '<svg width="28" height="38" viewBox="0 0 28 38" aria-hidden="true">' +
+      '<path d="M14 1.5C7.1 1.5 1.5 7 1.5 13.8c0 9.2 12.5 22.4 12.5 22.4s12.5-13.2 12.5-22.4C26.5 7 20.9 1.5 14 1.5Z"' +
+      ' fill="var(--ks-mark)" stroke="var(--ks-ink)" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<circle cx="14" cy="13.8" r="4.2" fill="var(--ks-ink)"/></svg>';
+    return el;
+  }
 
   onDestroy(() => {
     // If WebGL2 never initialized (e.g. no GPU context, as under jsdom in unit
@@ -442,6 +457,22 @@
     }
     removeProtocol('pmtiles');
   });
+
+  let positionText = $derived(
+    accuracyM ? `${coords.lat.toFixed(2)}, ${coords.lon.toFixed(2)}` : `${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}`
+  );
+  // A universal maps link: the phone hands it to its maps app, a computer opens it in the browser.
+  let mapsHref = $derived(`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lon}`);
+  let copied = $state(false);
+  async function copyPosition(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(positionText);
+      copied = true;
+      setTimeout(() => (copied = false), 2000);
+    } catch {
+      /* no clipboard here: the position is still on screen to read */
+    }
+  }
 </script>
 
 <figure class="locator-figure">
@@ -455,12 +486,15 @@
        an area centroid good to kilometres is the most precise-looking thing on
        the page. An approximate position gets 2 places (~1 km) and its radius
        stated outright. -->
+  <!-- And something to do with them: open the spot in the phone's maps app, or copy it. -->
   <figcaption>
-    {#if accuracyM}
-      {coords.lat.toFixed(2)}, {coords.lon.toFixed(2)} · ±{(accuracyM / 1000).toFixed(1)} km
-    {:else}
-      {coords.lat.toFixed(4)}, {coords.lon.toFixed(4)}
-    {/if}
+    <span class="pos">{positionText}</span>{#if accuracyM}<span>{' '}· ±{(accuracyM / 1000).toFixed(1)} km</span>{/if}
+    <span class="pos-acts">
+      <!-- Not for an area centroid: it is good to kilometres, and a maps app would navigate to it. -->
+      {#if !accuracyM}<a class="ks-btn ks-btn-small" href={mapsHref} target="_blank" rel="noopener noreferrer">Open in Maps</a>{/if}
+      <button type="button" class="ks-btn ks-btn-small" onclick={copyPosition}>{copied ? 'Copied' : 'Copy position'}</button>
+    </span>
+    <span class="vh" role="status">{copied ? 'Position copied' : ''}</span>
   </figcaption>
 </figure>
 
@@ -474,9 +508,13 @@
     overflow: hidden;
   }
   figcaption {
-    font-size: 0.8em;
-    opacity: 0.7;
-    padding-top: 0.35rem;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
+    padding-top: 0.5rem;
+    font-size: var(--ks-text-sm);
+    color: var(--ks-page-muted);
     font-variant-numeric: tabular-nums;
   }
+  .pos-acts { display: flex; gap: 0.5rem; }
+  .pos-acts .ks-btn { color: var(--ks-page-ink); }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

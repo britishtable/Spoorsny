@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto';
 import { totalDistanceM, pointAtDistance, type Point3 } from '$lib/map/profile';
@@ -8,6 +8,7 @@ import { livePosition, setSource, stopLive } from '$lib/position/live';
 import { webSource, type Fix } from '$lib/position/source';
 import { get } from 'svelte/store';
 import Page from './[id]/+page.svelte';
+import { resetRouteLinesForTests } from '$lib/map/route-lines-data';
 
 // The route page's LocatorMap constructs a real maplibre-gl Map. Mock it the
 // same way LocatorMap.test.ts does, so a 'scrub' source/layer and the calls
@@ -89,6 +90,7 @@ const route: RouteContent = {
 };
 
 beforeEach(async () => {
+  resetRouteLinesForTests();
   await replaceAll({ hikes: [], routeNotes: [] });
   calls.length = 0;
 });
@@ -99,6 +101,10 @@ describe('route page', () => {
       sourceUrl: 'https://www.openstreetmap.org/relation/6305522', trail: { osmRelation: 6305522, difficulty: 'Mountain hiking (SAC T2)', basis: 'osm', descentM: null, legs: [], sourceText: null,
       notes: [{ text: 'Starts at Kloof Nek.', sources: [{ title: 'A page', url: 'https://a.example/' }] }], links: [], lineFromOsm: false } } } });
     expect(screen.getByText('Starts at Kloof Nek.')).toBeTruthy();
+    // The trail's facts (where the line comes from, how approximate it is) stay unfolded: they are
+    // what a hiker at the trailhead must see. With no guide sections there is nothing to fold.
+    expect(screen.getByText('Starts at Kloof Nek.').closest('details')).toBeNull();
+    expect(screen.queryByText('Read the full guide')).toBeNull();
     expect(screen.queryByText(/CC BY-SA 2.5 ZA/)).toBeNull();
     expect(screen.getByRole('link', { name: 'OpenStreetMap' }).getAttribute('href')).toBe('https://www.openstreetmap.org/relation/6305522');
   });
@@ -107,6 +113,45 @@ describe('route page', () => {
     render(Page, { data: { route } });
     expect(screen.getByText(/CC BY-SA 2.5 ZA/)).toBeTruthy();
   });
+  it('puts Start hike straight under the figures, before the map and the folded write-up', () => {
+    const located = { ...route, coords: { lat: -33.97, lon: 18.39, zoom: 16 } };
+    render(Page, { data: { route: located } });
+    const start = screen.getByRole('button', { name: 'Start hike' });
+    const map = screen.getByTestId('locator-map');
+    const prose = screen.getByText('A scramble.');
+    expect(start.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(start.compareDocumentPosition(prose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The guide's write-up is a tap away, not an essay to scroll past at the trailhead.
+    const guide = prose.closest('details');
+    expect(guide).toBeTruthy();
+    expect(guide!.open).toBe(false);
+    expect(guide!.querySelector('summary')?.textContent).toContain('Read the full guide');
+  });
+  it('opens the guide on a wide screen, where there is room beside the map', async () => {
+    const was = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(min-width: 64rem)', media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      render(Page, { data: { route } });
+      await waitFor(() => expect(screen.getByText('A scramble.').closest('details')!.open).toBe(true));
+    } finally {
+      window.matchMedia = was;
+    }
+  });
+  it("does not show the guide's photo count, a note for the team, to hikers", () => {
+    render(Page, { data: { route } }); // photoCount: 2
+    expect(screen.queryByText(/photos on the source page/)).toBeNull();
+  });
+  it('credits a page split into two routes as adapted, naming the page it came from', () => {
+    render(Page, { data: { route: { ...route, adaptedFrom: 'Nursery Ravine and Skeleton Gorge' } } });
+    const src = screen.getByText(/CC BY-SA 2.5 ZA/);
+    expect(src.textContent).toMatch(/adapted from the page "Nursery Ravine and Skeleton Gorge", edited to describe one route/);
+  });
+
+  it('says nothing of a photo count a split page shares between its routes', () => {
+    render(Page, { data: { route: { ...route, adaptedFrom: 'Nursery Ravine and Skeleton Gorge' } } });
+    expect(screen.queryByText(/photos on the source page/)).toBeNull();
+  });
+
   it('shows the title, prose-grade caveat, and unmapped note', () => {
     render(Page, { data: { route } });
     expect(screen.getByRole('heading', { name: 'Blind Gully' })).toBeTruthy();

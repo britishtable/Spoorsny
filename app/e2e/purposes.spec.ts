@@ -245,7 +245,7 @@ test('a purpose with nothing in the region says so and points to the region that
   await card(page, /^Scrambles, None here yet$/).click();
   await expect(page.getByText('No scrambles in Hex River yet.')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Grade' })).toHaveCount(0);
-  const elsewhere = page.getByRole('button', { name: /^\d+ in Cape Town/ });
+  const elsewhere = page.getByRole('button', { name: /^See the \d+ in Cape Town/ });
   await expect(elsewhere).toBeVisible();
   await elsewhere.click();
   await expect(page).toHaveURL(/for=scrambles/);
@@ -349,7 +349,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
 test('the Filter still applies under a purpose: nothing done, so nothing listed', async ({ page }) => {
   await ready(page, '?for=scrambles');
   await page.getByRole('button', { name: 'Filter', exact: true }).click();
-  await page.getByLabel('Done status').selectOption('done');
+  await page.getByLabel('Status', { exact: true }).selectOption('done');
   await expect(page.getByText('No scrambles at this grade in Cape Town.')).toBeVisible();
 });
 

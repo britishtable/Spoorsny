@@ -44,6 +44,12 @@ describe('AreaPanel', () => {
     expect(screen.getByTestId('area-summary').textContent).toBe('2 routes · 1 with a line · grades 2–4');
   });
 
+  it('does not blame the filters when the area has no routes at all', () => {
+    render(AreaPanel, { area: atlantic, entries: [], allEntries: [], doneIds: new Set<string>(), onback: () => {} });
+    expect(screen.queryByText('No routes here match the filters')).toBeNull();
+    expect(screen.getByText('No routes in this area yet')).toBeTruthy();
+  });
+
   it('copes with an area that has no popular picks', () => {
     render(AreaPanel, { area: def('peninsula--simonstown', "Simon's Town", null), entries: ENTRIES, allEntries: ENTRIES, doneIds: new Set<string>(), onback: () => {} });
     expect(screen.queryByRole('region', { name: 'Popular' })).toBeNull();

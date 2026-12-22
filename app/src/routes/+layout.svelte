@@ -13,9 +13,12 @@
   import { followSessionForFriends } from '$lib/friends/follow-session';
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
+  import { refreshNotices } from '$lib/data/notices';
   import { NATIVE } from '$lib/native/flag';
   import ActiveHikeBanner from '$lib/components/ActiveHikeBanner.svelte';
   import UpgradeBanner from '$lib/components/UpgradeBanner.svelte';
+  import PageEmergency from '$lib/components/PageEmergency.svelte';
+  import { emergencyOpen } from '$lib/map/emergency';
   import type { LayoutProps } from './$types';
   let { children }: LayoutProps = $props();
   const FRIENDS_REFRESH_MS = 60_000;
@@ -30,6 +33,11 @@
   }
   onMount(() => {
     if (NATIVE) void import('$lib/native/start').then((m) => m.startNative());
+    // Closures and notices from the site: now, and each time the app comes back into view.
+    // With no signal the last copy read stays (data/notices.ts).
+    void refreshNotices();
+    const onVisibleNotices = () => { if (document.visibilityState === 'visible') void refreshNotices(); };
+    document.addEventListener('visibilitychange', onVisibleNotices);
     // The phone keeps its sign-in in its secure store, which answers later; the website reads its own at once.
     const signedIn = NATIVE
       ? import('$lib/native/session').then((m) => m.restoreNativeSession()).catch(() => restoreSession())
@@ -62,7 +70,10 @@
     let stop: (() => void) | null = null;
     let gone = false;
     Promise.allSettled([signedIn, hydrate(), hydrateOutbox()]).then(() => { if (!gone) stop = startSync(); });
-    return () => { gone = true; stop?.(); stopWatching(); window.removeEventListener('focus', refreshFriendsSoon); };
+    return () => {
+      gone = true; stop?.(); stopWatching(); window.removeEventListener('focus', refreshFriendsSoon);
+      document.removeEventListener('visibilitychange', onVisibleNotices);
+    };
   });
 </script>
 
@@ -74,7 +85,9 @@
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
       Map
     </a>
+    <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </header>
+  <PageEmergency />
 {/if}
 <UpgradeBanner />
 <ActiveHikeBanner />
@@ -82,9 +95,15 @@
 
 <style>
   /* The pages' bar: one round control, the map's own kind, that goes back to the map. */
-  header { padding: 0.6rem 0.75rem 0.25rem; }
+  header { padding: 0.6rem 0.75rem 0.25rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+  /* Every page reaches the Emergency sheet in one tap, as the map does from its menu. */
+  .sos {
+    min-height: 40px; padding: 0 0.95rem; border: 0; border-radius: 999px; font: inherit; font-weight: 650;
+    font-size: 0.95rem; background: #fdecea; color: #8c1d18; cursor: pointer;
+  }
+  .sos:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
   .back {
-    display: inline-flex; align-items: center; gap: 0.15rem; min-height: 40px; padding: 0 0.95rem 0 0.55rem;
+    display: inline-flex; align-items: center; gap: 0.15rem; min-height: 44px; padding: 0 0.95rem 0 0.55rem;
     border-radius: 999px; background: var(--ks-page-tonal); color: var(--ks-page-ink);
     font-weight: 600; font-size: 0.95rem; text-decoration: none;
   }

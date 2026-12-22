@@ -3,7 +3,7 @@
  * managing body's words, or a dated note from the guide or another written source. The labels and
  * the "may have changed" rule are src/lib/data/notices.ts.
  */
-import { NOTICE_DATE, NOTICE_KINDS, type RouteNotice } from '../src/lib/data/notices';
+import { NOTICE_DATE, NOTICE_KINDS, type RouteNotice } from '../src/lib/data/route-notices';
 
 export interface NoticesFile {
   comment?: string;

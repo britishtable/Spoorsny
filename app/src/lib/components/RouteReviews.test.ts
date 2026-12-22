@@ -27,6 +27,16 @@ describe('RouteReviews', () => {
     render(RouteReviews, { routeId: 'r1' });
     await screen.findByText('Reviews need a connection.');
   });
+  it('offline with an earlier read: the reviews show, with when they were read', async () => {
+    ok({ graded: true, people: 1, summary: empty, reviews: [rev(1)] });
+    const first = render(RouteReviews, { routeId: 'cached-route' });
+    await screen.findByText('Walker 1');
+    first.unmount();
+    configureSession({ baseUrl: 'https://api.test', fetch: (() => Promise.reject(new TypeError('x'))) as typeof fetch });
+    render(RouteReviews, { routeId: 'cached-route' });
+    await screen.findByText(/No signal: reviews as of \d\d:\d\d today/);
+    expect(screen.getByText('Walker 1')).toBeTruthy();
+  });
   it('says No reviews yet', async () => {
     ok({ graded: true, people: 0, summary: empty, reviews: [] });
     render(RouteReviews, { routeId: 'r1' });

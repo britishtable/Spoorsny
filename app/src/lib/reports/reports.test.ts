@@ -175,6 +175,50 @@ describe('loadRouteReports', () => {
 		expect(await loadRouteReports('r1')).toBe('offline');
 	});
 
+	it('offline, it shows the last reports read on this phone, with the time they were read', async () => {
+		const { f } = fakeFetch((_r, p) =>
+			p === '/api/v1/routes/r1/reports' ? json({ active: [pub('fire', { category: 'FIRE' })], history: [] }) : json([], 404)
+		);
+		configureSession({ baseUrl: BASE, fetch: f });
+		const before = Date.now();
+		const fresh = await loadRouteReports('r1');
+		if (typeof fresh === 'string') throw new Error(fresh);
+		expect(fresh.asOf).toBeUndefined();
+
+		configureSession({ baseUrl: BASE, fetch: (() => Promise.reject(new TypeError('x'))) as typeof fetch });
+		const cached = await loadRouteReports('r1');
+		if (typeof cached === 'string') throw new Error(cached);
+		expect(cached.active.map((r) => r.id)).toEqual(['fire']);
+		expect(Date.parse(cached.asOf!)).toBeGreaterThanOrEqual(before - 1000);
+		expect(Date.parse(cached.asOf!)).toBeLessThanOrEqual(Date.now());
+		// Another route was never read: nothing to show for it.
+		expect(await loadRouteReports('r2')).toBe('offline');
+	});
+
+	it("offline, one reader's own reports never show to the next reader on a shared phone", async () => {
+		const { f } = fakeFetch((_r, p) =>
+			p === '/api/v1/routes/r1/reports' ? json({ active: [pub('p1')], history: [] }) : json([mine('h1')])
+		);
+		configureSession({ storage: storageWith(signedIn()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		await loadRouteReports('r1');
+
+		const offline = (() => Promise.reject(new TypeError('x'))) as typeof fetch;
+		configureSession({ storage: storageWith(signedIn()), fetch: offline, baseUrl: BASE });
+		restoreSession();
+		const same = await loadRouteReports('r1');
+		if (typeof same === 'string') throw new Error(same);
+		expect(same.mineHeld.map((r) => r.id)).toEqual(['h1']);
+		expect(same.mineIds).toEqual(['h1']);
+
+		configureSession({ fetch: offline, baseUrl: BASE });
+		const other = await loadRouteReports('r1');
+		if (typeof other === 'string') throw new Error(other);
+		expect(other.active.map((r) => r.id)).toEqual(['p1']);
+		expect(other.mineHeld).toEqual([]);
+		expect(other.mineIds).toEqual([]);
+	});
+
 	it("'unavailable' on 404 and 5xx from the public read", async () => {
 		for (const status of [404, 503]) {
 			configureSession({ baseUrl: BASE, fetch: (async () => new Response('{}', { status })) as typeof fetch });

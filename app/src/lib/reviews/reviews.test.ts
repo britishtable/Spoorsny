@@ -1,9 +1,19 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import 'fake-indexeddb/auto';
+import { resetDbForTests } from '../journal/db';
 import { phrase, formatMonth, fetchRouteReviews } from './reviews';
 import { get } from 'svelte/store';
 import { configureSession, restoreSession, session } from '../account/session';
 
 afterEach(() => configureSession());
+beforeEach(async () => {
+  await resetDbForTests();
+  await new Promise<void>((resolve, reject) => {
+    const req = indexedDB.deleteDatabase('kaapspoor');
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+});
 
 describe('phrase', () => {
   it('orders by count and omits zeros', () => {
@@ -38,6 +48,18 @@ describe('fetchRouteReviews', () => {
   it("returns 'offline' when fetch rejects", async () => {
     configureSession({ baseUrl: 'https://api.test', fetch: (() => Promise.reject(new TypeError('x'))) as typeof fetch });
     expect(await fetchRouteReviews('r1')).toBe('offline');
+  });
+  it('offline, it shows the last reviews read on this phone, with the time they were read', async () => {
+    const body = { graded: false, people: 0, reviews: [] };
+    configureSession({ baseUrl: 'https://api.test', fetch: (async () =>
+      new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch });
+    expect(await fetchRouteReviews('r1')).toEqual(body);
+    configureSession({ baseUrl: 'https://api.test', fetch: (() => Promise.reject(new TypeError('x'))) as typeof fetch });
+    const cached = await fetchRouteReviews('r1');
+    if (typeof cached === 'string') throw new Error(cached);
+    expect(cached.people).toBe(0);
+    expect(Number.isNaN(Date.parse(cached.asOf!))).toBe(false);
+    expect(await fetchRouteReviews('r2')).toBe('offline');
   });
   it("returns 'unavailable' on 404 and 5xx", async () => {
     for (const status of [404, 503]) {

@@ -1,29 +1,36 @@
 import { render, screen } from '@testing-library/svelte';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import RouteNotices from './RouteNotices.svelte';
-import type { RouteNotice } from '../data/notices';
+import { refreshNotices } from '../data/notices';
 
-const source = { title: 'Cederberg Visitor Update - CapeNature', url: 'https://www.capenature.co.za/u.pdf' };
-const today = new Date('2026-12-22T10:00:00Z');
-const closure: RouteNotice = { kind: 'closure', text: "'CLOSED'", source, date: '2026-12-10', checked: '2026-12-22' };
-const guide: RouteNotice = { kind: 'guide', text: "'Currently (May 2018) the path is CLOSED'", source, date: '2018-05', checked: '2026-12-22' };
+const notices = {
+  version: 1, updatedAt: '2026-12-22T06:00:00Z',
+  notices: [
+    { id: 'a', kind: 'closed', routeIds: ['r1'], text: 'Closed above the waterfall after storm damage.',
+      source: 'SANParks', sourceUrl: 'https://www.sanparks.org/', from: '2020-01-01', until: null, checked: '2026-12-22' },
+    { id: 'b', kind: 'advice', routeIds: ['r2'], text: 'Elsewhere.', source: 'City', from: '2020-01-01', until: null, checked: '2026-12-22' }
+  ]
+};
+
+beforeEach(async () => {
+  localStorage.clear();
+  await refreshNotices((async () => new Response(JSON.stringify(notices), { status: 200 })) as typeof fetch, new Date());
+});
 
 describe('RouteNotices', () => {
-  it('says each notice by its date, in its source\'s words, with its source and when it was checked', () => {
-    render(RouteNotices, { notices: [closure, guide], today });
-    const box = screen.getByRole('note', { name: 'Closure notice of 10 December 2026' });
-    expect(box.textContent).toContain("'CLOSED'");
-    expect(box.querySelector('a')?.getAttribute('href')).toBe(source.url);
-    expect(box.textContent).toContain('checked 22 December 2026');
-    expect(screen.getByRole('note', { name: "Guide's note of May 2018 (may have changed)" })).toBeTruthy();
+  it("shows the route's notice in its source's words, with the source and when it was checked", () => {
+    render(RouteNotices, { routeId: 'r1' });
+    const box = screen.getByRole('note');
+    expect(box.textContent).toContain('Closed');
+    expect(box.textContent).toContain('Closed above the waterfall after storm damage.');
+    expect(box.textContent).toContain('SANParks');
+    expect(box.textContent).toContain('checked 22 Dec 2026');
+    expect(screen.getByRole('link', { name: 'SANParks' }).getAttribute('href')).toBe('https://www.sanparks.org/');
+    expect(box.textContent).not.toContain('Elsewhere.');
   });
-  it('sets a closure apart from a note', () => {
-    render(RouteNotices, { notices: [closure, guide], today });
-    expect(screen.getByRole('note', { name: /^Closure/ }).classList.contains('closure')).toBe(true);
-    expect(screen.getByRole('note', { name: /^Guide/ }).classList.contains('closure')).toBe(false);
-  });
-  it('says nothing when there are none', () => {
-    const { container } = render(RouteNotices, { notices: [], today });
-    expect(container.querySelector('[role="note"]')).toBeNull();
+
+  it('shows nothing for a route with no notice', () => {
+    const { container } = render(RouteNotices, { routeId: 'r3' });
+    expect(container.textContent?.trim()).toBe('');
   });
 });

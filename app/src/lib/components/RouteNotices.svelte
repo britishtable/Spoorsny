@@ -1,28 +1,35 @@
 <script lang="ts">
-  import { noticeDate, noticeLabel, type RouteNotice } from '../data/notices';
-  // Notices on a route, closures first: each by its date, in its source's words, with the source and
-  // the day it was last read. A closure is set apart as a warning is; any other notice as a caveat.
-  let { notices, today = new Date() }: { notices: RouteNotice[]; today?: Date } = $props();
+  /** A route's closures and notices, from the notices file the site publishes (data/notices.ts). */
+  import { activeNoticesFor, noticeState, type NoticeKind } from '../data/notices';
+  import { localDate } from '../journal/store';
+
+  let { routeId }: { routeId: string } = $props();
+
+  const KIND: Record<NoticeKind, string> = { closed: 'Closed', restricted: 'Restricted', advice: 'Notice' };
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return `${dd} ${MONTHS[m - 1]} ${y}`; };
+
+  let list = $derived(activeNoticesFor($noticeState.file.notices, routeId, localDate()));
 </script>
 
-{#each notices as n}
-  {@const label = noticeLabel(n, today)}
-  <div class="notice" class:closure={n.kind === 'closure'} role="note" aria-label={label}>
-    <p class="head">{label}</p>
-    <p class="text">{n.text}</p>
-    <p class="from">From <a href={n.source.url} target="_blank" rel="noopener">{n.source.title}</a>, checked {noticeDate(n.checked)}</p>
+{#each list as n (n.id)}
+  <div class="notice {n.kind}" role="note" data-testid="route-notice">
+    <p class="kind">{KIND[n.kind]}{n.until ? ` until ${day(n.until)}` : ''}</p>
+    <p>{n.text}</p>
+    <p class="src">
+      {#if n.sourceUrl}<a href={n.sourceUrl} rel="noopener" target="_blank">{n.source}</a>{:else}{n.source}{/if},
+      checked {day(n.checked)}
+    </p>
   </div>
 {/each}
 
 <style>
-  .notice {
-    margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-left: 3px solid var(--ks-caveat);
-    background: color-mix(in srgb, var(--ks-caveat) 8%, transparent); border-radius: 0 6px 6px 0;
-  }
-  .notice.closure { border-left-color: var(--ks-error); background: color-mix(in srgb, var(--ks-error) 8%, transparent); }
-  .notice p { margin: 0; line-height: 1.45; }
-  .head { font-weight: 700; color: var(--ks-caveat); }
-  .closure .head { color: var(--ks-error); }
-  .text { margin: 0.2rem 0 !important; font-size: 0.92rem; }
-  .from { font-size: 0.85rem; color: var(--ks-page-muted); }
+  .notice { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-left: 4px solid var(--ks-error); border-radius: 0 0.3rem 0.3rem 0;
+    background: color-mix(in srgb, var(--ks-error) 8%, transparent); display: grid; gap: 0.2rem; }
+  .notice.advice { border-left-color: var(--ks-page-outline); background: var(--ks-page-tonal); }
+  p { margin: 0; }
+  .kind { font-weight: 700; }
+  .closed .kind, .restricted .kind { color: var(--ks-error); }
+  .src { font-size: 0.85em; opacity: 0.8; }
+  a { color: inherit; }
 </style>

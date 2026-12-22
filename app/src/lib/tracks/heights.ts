@@ -57,6 +57,17 @@ export async function heightsFor(points: [number, number][], read: TileReader): 
 }
 
 /**
+ * The map's height under every point, segment by segment (null where it has none), or null when
+ * the map has none for the track at all. For a phone's recording, whose GPS heights wander by tens
+ * of metres: its profile and climb read these, its own heights stay as recorded.
+ */
+export async function mapHeightsFor(t: ParsedTrack, read: TileReader): Promise<(number | null)[][] | null> {
+  const out: (number | null)[][] = [];
+  for (const s of t.segments) out.push(await heightsFor(s.map((p): [number, number] => [p[0], p[1]]), read));
+  return out.some((s) => s.some((v) => v !== null)) ? out : null;
+}
+
+/**
  * The track with the map's heights, or null when it is to be left as it is: it has heights of
  * its own (even some), or the map has none for it.
  */

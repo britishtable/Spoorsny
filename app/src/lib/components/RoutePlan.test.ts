@@ -54,6 +54,15 @@ describe('RoutePlan', () => {
     expect(screen.getByText('Pimple Traverse')).toBeTruthy();
   });
 
+  it("does not repeat a segment's name when it is only its role", () => {
+    // The drawn line of a one-part route is named "Main", beside the row's own "Main" label.
+    const { container } = render(RoutePlan, {
+      plan: resolvePlan([seg('m', 'main', 'Main', [P(18.41, 300), P(18.43, 500)])]), onchange: vi.fn()
+    });
+    expect(screen.getAllByText('Main')).toHaveLength(1);
+    expect(container.querySelector('.role')?.textContent?.trim()).toBe('Main');
+  });
+
   it('reports a new choice upward rather than resolving it itself', async () => {
     const onchange = vi.fn();
     render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange });

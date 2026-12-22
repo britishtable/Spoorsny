@@ -107,9 +107,9 @@
   .preview { display: flex; flex-direction: column; min-height: 0; height: 100%; }
   header { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.25rem 0 0.25rem var(--ks-inset, 0.5rem); }
   h2 { flex: 1; margin: 0; padding-top: 0.45rem; font-size: 1.2rem; line-height: 1.25; }
-  /* A round button the size of the landmark card's, not a bare glyph: 40 px to hit. */
+  /* A round button the size of the landmark card's, not a bare glyph: 44 px to hit. */
   header button {
-    flex: none; display: grid; place-items: center; width: 40px; height: 40px;
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px;
     border: none; border-radius: 50%; background: color-mix(in srgb, currentColor 8%, transparent);
     color: inherit; cursor: pointer;
   }

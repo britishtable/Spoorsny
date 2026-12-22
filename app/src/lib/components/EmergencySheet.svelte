@@ -1,12 +1,19 @@
 <script lang="ts">
   /** What to say and who to call: where you are, the nearest shelter and way out, rescue. */
-  import { onDestroy } from 'svelte';
-  import { ageOf, emergencyOpen, nearest, RESCUE, smsHref, toDMS } from '$lib/map/emergency';
+  import { onDestroy, tick as nextTick } from 'svelte';
+  import { ageOf, emergencyOpen, nearest, smsHref, toDMS } from '$lib/map/emergency';
+  import { declinationWords, rescueFor } from '$lib/map/rescue';
+  import { currentRegion, REGIONS, regionContaining } from '$lib/map/region';
   import type { Fix } from '$lib/position/source';
 
   type Place = { name: string; lon: number; lat: number; note?: string };
-  let { fix, recorded = false, shelters, exits }: {
+  let { fix, recorded = false, shelters, exits, regionId }: {
     fix: Fix | null;
+    /**
+     * The region whose rescue lines to give; null: outside every region (national lines only).
+     * By default the one the position is in, and the map's only while there is no position.
+     */
+    regionId?: string | null;
     /** The position is the last breadcrumb point, not a live fix. */
     recorded?: boolean;
     shelters: Place[];
@@ -21,11 +28,37 @@
   let shelter = $derived(fix ? nearest(shelters, fix) : null);
   let exit = $derived(fix ? nearest(exits, fix) : null);
   let age = $derived(fix ? ageOf(now - fix.at) : '');
+
+  // Where the hiker is decides who to call: the position's region first, the map's when there is none.
+  // A position outside every region never takes the map's region: a reader in Johannesburg must
+  // not be given the Western Cape's rescue line.
+  let where = $derived(regionId !== undefined ? regionId
+    : fix ? regionContaining(fix.lon, fix.lat)?.id ?? null : $currentRegion.id);
+  let rescue = $derived(rescueFor(where));
+  let declination = $derived(REGIONS.find((r) => r.id === where)?.declination ?? null);
+
+  let sheetEl = $state<HTMLElement>();
+  // Focus goes into the sheet when it opens, and back where it was when it closes.
+  let opener: Element | null = null;
+  $effect(() => {
+    if ($emergencyOpen) {
+      opener = document.activeElement;
+      void nextTick().then(() => sheetEl?.focus());
+    } else if (opener instanceof HTMLElement && opener.isConnected) {
+      opener.focus();
+      opener = null;
+    }
+  });
+  function onkey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && $emergencyOpen) emergencyOpen.set(false);
+  }
 </script>
+
+<svelte:window onkeydown={onkey} />
 
 {#if $emergencyOpen}
   <div class="scrim">
-    <div class="sheet" role="dialog" aria-label="Emergency">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Emergency" tabindex="-1" bind:this={sheetEl}>
       <div class="head">
         <h2>Emergency</h2>
         <button type="button" class="close" aria-label="Close" onclick={() => emergencyOpen.set(false)}>
@@ -49,19 +82,20 @@
 
       <section>
         <h3>Call for help</h3>
-        {#each RESCUE as r (r.number)}
+        {#each rescue.lines as r (r.number)}
           <a class="call" href="tel:{r.number.replace(/\s/g, '')}">
-            <span class="num">{r.number}</span><span class="who">{r.name}</span>
+            <!-- The number on a line of its own, never broken: it is read aloud and dialled by hand. -->
+            <span class="num">{r.number}</span>{' '}<span class="who">{r.name}</span>
           </a>
         {/each}
-        <p class="muted small">Wilderness rescue in the Western Cape is free.</p>
+        {#if rescue.note}<p class="muted small">{rescue.note}</p>{/if}
       </section>
 
       {#if shelter || exit}
         <section>
           <h3>Nearest, as the crow flies</h3>
           {#if shelter}<p><strong>{shelter.name}</strong> · {shelter.distance} {shelter.bearing}</p>{/if}
-          {#if shelter || exit}<p class="muted small">Bearings are true. On a compass, add about 25° (declination here is about 25° west).</p>{/if}
+          {#if shelter || exit}<p class="muted small">Bearings are true.{#if declination !== null} {declinationWords(declination)}{/if}</p>{/if}
           {#if exit}<p><strong>{exit.name}</strong> · {exit.distance} {exit.bearing}{#if exit.note}<br /><span class="muted small">{exit.note}</span>{/if}</p>{/if}
         </section>
       {/if}
@@ -71,26 +105,27 @@
 
 <style>
   .scrim { position: absolute; inset: 0; z-index: 6; background: rgb(12 20 16 / 0.35); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet:focus { outline: none; }
   .sheet {
     width: 100%; max-width: 30rem; max-height: 92%; overflow-y: auto; margin: 8px;
     background: var(--ks-surface, #fafaf7); color: var(--ks-ink, #1b2420); border-radius: 18px;
     padding: 0.4rem 1rem 1.1rem; box-shadow: 0 10px 30px rgb(12 20 16 / 0.3);
   }
   .head { display: flex; align-items: center; justify-content: space-between; padding-top: 0.4rem; }
-  h2 { margin: 0; font-size: 1.2rem; color: #b3261e; }
-  h3 { margin: 0.9rem 0 0.3rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ks-muted, #5d6862); }
-  p { margin: 0.2rem 0; font-size: 0.92rem; line-height: 1.4; }
+  h2 { margin: 0; font-size: var(--ks-text-lg); color: var(--ks-danger-fill); }
+  h3 { margin: 0.9rem 0 0.3rem; font-size: var(--ks-text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ks-muted, #5d6862); }
+  p { margin: 0.2rem 0; font-size: var(--ks-text-sm); line-height: 1.4; }
   .big { font-size: 1.3rem; font-weight: 650; font-variant-numeric: tabular-nums; }
   .mono { font-variant-numeric: tabular-nums; }
   .muted { color: var(--ks-muted, #5d6862); }
-  .small { font-size: 0.78rem; }
-  .close { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--ks-chip, #e9ece6); display: grid; place-items: center; }
+  .small { font-size: var(--ks-text-xs); }
+  .close { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ks-chip, #e9ece6); display: grid; place-items: center; }
   .sms, .call {
     display: flex; align-items: center; gap: 0.7rem; min-height: 48px; margin-top: 0.5rem; padding: 0 1rem;
     border-radius: 12px; text-decoration: none; font-weight: 650;
   }
   .sms { background: var(--ks-ink, #1b2420); color: #fff; justify-content: center; }
-  .call { background: #fdecea; color: #8c1d18; }
-  .num { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-  .who { font-size: 0.8rem; font-weight: 500; }
+  .call { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.1rem; padding: 0.55rem 1rem; background: var(--ks-danger-tint); color: var(--ks-danger-ink); }
+  .num { font-size: 1.3rem; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .who { font-size: var(--ks-text-sm); font-weight: 500; }
 </style>

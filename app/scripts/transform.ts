@@ -27,6 +27,7 @@ import { withPublishedTime } from './published-time';
 import { withMultiDay, type DayCollection, type MultiDayFile } from './multi-day';
 import type { TrailNote } from '../src/lib/map/trail-notes';
 import type { PlacesFile } from '../src/lib/map/places';
+import type { Landmark } from '../src/lib/map/landmarks';
 import type { RegionOverviews } from '../src/lib/data/overviews';
 import { PURPOSES } from '../src/lib/data/purposes';
 import { formerIdProblems } from '../src/lib/data/former-ids';
@@ -41,6 +42,8 @@ interface RawRoute {
   stats: Record<string, string>; sections: Record<string, string>;
   description: string; related: string[]; attachments: string[];
   photos: { deck_ids: string[]; inline_urls: string[] };
+  /** Set by a split (route-splits.ts): the title of the page this route's text was cut from and edited. */
+  adaptedFrom?: string;
 }
 export interface RawDataset { routes: RawRoute[]; [k: string]: unknown; }
 
@@ -228,6 +231,7 @@ export function transform(
       related, attachments: r.attachments,
       photoCount: r.photos.deck_ids.length + r.photos.inline_urls.length,
       sourceUrl: r.url,
+      ...(r.adaptedFrom ? { adaptedFrom: r.adaptedFrom } : {}),
       segments: segmentsByRoute.get(id) ?? [],
       lineStats: statsByRoute.get(id) ?? null
     });
@@ -433,8 +437,39 @@ export function validatePlaces(regionId: string, file: PlacesFile, outlineIds: S
     ) problems.push(`${at}: centre ${e.centre} is not [lon, lat] in South Africa`);
     if (typeof e.lz !== 'number') problems.push(`${at}: no lz`);
     for (const r of e.routes ?? []) if (!routeIds.has(r)) problems.push(`${at}: no route ${r}`);
+    for (const g of e.gates ?? []) {
+      const gate = `${at}: gate ${g.name || '(no name)'}`;
+      if (!g.name) problems.push(`${gate}: no name`);
+      if (!g.note) problems.push(`${gate}: no note`);
+      if (!/^n\d+$/.test(String(g.osm))) problems.push(`${gate}: osm ${g.osm} is not an OSM node`);
+      if (!(Number.isFinite(g.lon) && Number.isFinite(g.lat) && g.lon >= 16 && g.lon <= 33 && g.lat >= -35 && g.lat <= -22)) {
+        problems.push(`${gate}: not a point in South Africa`);
+      }
+      const titles = new Set((e.sources ?? []).map((x) => x.title));
+      for (const t of g.sources ?? []) if (!titles.has(t)) problems.push(`${gate}: source ${t} is not one of the place's`);
+    }
   });
   return problems;
+}
+
+/**
+ * Each place's gates as landmarks, so the map draws them (the 'landmark-gates' layer) and a tap
+ * opens a card: the gate's note and the place it lets into, on the OSM node's point.
+ */
+export function gateLandmarks(file: PlacesFile): Landmark[] {
+  return file.places.flatMap((e) =>
+    (e.gates ?? []).map((g) => {
+      const url = `https://www.openstreetmap.org/node/${g.osm.slice(1)}`;
+      return {
+        name: g.name, kind: 'park-gate', lon: g.lon, lat: g.lat,
+        ...(g.osmName ? { osmName: g.osmName } : {}),
+        text: `${g.note} A gate into ${e.name}.`,
+        sources: [{ title: `OpenStreetMap node ${g.osm.slice(1)}`, url }, ...e.sources.filter((x) => !g.sources || g.sources.includes(x.title))],
+        position: url,
+        checked: e.checked
+      };
+    })
+  );
 }
 
 /**
@@ -565,7 +600,8 @@ async function main() {
     const wrongPlaces = validatePlaces(id, placesFile, outlineIds, routeIds);
     if (wrongPlaces.length) throw new Error(`Place write-ups are inconsistent:\n${wrongPlaces.join('\n')}`);
     await writeFile(resolve(out, `places-${id}.json`), JSON.stringify(placesFile));
-    await writeFile(resolve(out, `landmarks-${id}.json`), JSON.stringify(readLandmarks(resolve(here, '../../data'), id)));
+    const landmarks = readLandmarks(resolve(here, '../../data'), id);
+    await writeFile(resolve(out, `landmarks-${id}.json`), JSON.stringify({ ...landmarks, landmarks: [...landmarks.landmarks, ...gateLandmarks(placesFile)] }));
     await writeFile(resolve(out, `map-names-${id}.json`), JSON.stringify(readMapNames(resolve(here, '../../data'), id)));
     await writeFile(resolve(out, `trail-notes-${id}.json`), JSON.stringify(readTrailNotes(resolve(here, '../../data'), id)));
     const exitsPath = resolve(here, '../../data', `exits-${id}.json`);

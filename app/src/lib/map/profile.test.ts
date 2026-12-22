@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   cumulativeDistanceM, totalDistanceM, totalAscentM, profilePoints, pointAtDistance,
   totalDescentM, reverseCoords,
-  nearestOnLine, locateOnLine, formatDistance, ASCENT_THRESHOLD_M, type Point3
+  nearestOnLine, locateOnLine, formatDistance, ASCENT_THRESHOLD_M, GROUND_FILL_MAX_M, type Point3
 } from './profile';
 import { haversineM } from './snap';
 
@@ -159,8 +159,9 @@ describe('totalDescentM', () => {
     // 52 here, while walking the line backwards ascends 54. The reverse toggle
     // shows the reader THIS line walked the other way, so 54 is the honest
     // number and the mirrored loop would contradict the ascent shown after the
-    // flip. See the spec's "Derived numbers".
-    const coords = at([44, 22, 17, 22, 55, 52, 25]);
+    // flip. See the spec's "Derived numbers". Points ~9 km apart, so no dip is
+    // narrow enough for groundHeights to fill.
+    const coords = [44, 22, 17, 22, 55, 52, 25].map((h, i) => [18.4 + i * 0.1, -33.96, h] as Point3);
     expect(totalDescentM(coords)).toBe(totalAscentM(reverseCoords(coords)));
     expect(totalDescentM(coords)).toBe(54);
   });
@@ -432,5 +433,62 @@ describe('locateOnLine at a turnaround', () => {
       if (i >= 28 + 5) err = Math.max(err, Math.abs(hit.alongM - s));
     });
     expect(err).toBeLessThan(15);
+  });
+});
+
+describe('groundHeights: heights at the DEM resolution', () => {
+  // Due east at -34°: 0.0001° of longitude is ~9.2 m.
+  const STEP = 0.0001;
+  const line = (heights: number[]): Point3[] => heights.map((z, i) => [18.4 + i * STEP, -34.0, z]);
+  const maxDip = (pts: { distanceM: number; elevationM: number }[], within = 150) =>
+    Math.max(0, ...pts.map((p) => {
+      const before = pts.filter((q) => q.distanceM < p.distanceM && q.distanceM >= p.distanceM - within);
+      const after = pts.filter((q) => q.distanceM > p.distanceM && q.distanceM <= p.distanceM + within);
+      if (!before.length || !after.length) return 0;
+      return Math.min(Math.max(...before.map((q) => q.elevationM)), Math.max(...after.map((q) => q.elevationM))) - p.elevationM;
+    }));
+
+  // A steady climb of 1 m per point (~11%) with a notch of DEM noise: three points ~18 m across
+  // reading 4 m low, as neighbouring cells of a 30 m model do on ground that is not there.
+  const climb = Array.from({ length: 60 }, (_, i) => 300 + i);
+  const notched = climb.map((z, i) => (i >= 29 && i <= 31 ? z - 4 : z));
+  /** A V-shaped dip `depth` m deep and `width` m across on level ground at 500 m. */
+  const vee = (depth: number, width: number) => {
+    const n = Math.round(width / 9.2);
+    return Array.from({ length: n + 41 }, (_, i) => {
+      const k = i - 20;
+      return k < 0 || k > n ? 500 : 500 - depth * (1 - Math.abs(2 * k - n) / n);
+    });
+  };
+
+  it('fills a narrow notch of DEM noise', () => {
+    expect(maxDip(profilePoints(line(notched)))).toBeLessThan(1);
+  });
+
+  it('leaves a steady climb as it is', () => {
+    const pts = profilePoints(line(climb));
+    pts.forEach((p, i) => expect(p.elevationM).toBeCloseTo(climb[i], 6));
+  });
+
+  it('keeps a real ravine: 40 m deep and 180 m across, to within the DEM noise it fills', () => {
+    expect(maxDip(profilePoints(line(vee(40, 180))), 200)).toBeGreaterThanOrEqual(40 - GROUND_FILL_MAX_M);
+  });
+
+  it('keeps a real nek: 20 m deep and 90 m across, to within the DEM noise it fills', () => {
+    expect(maxDip(profilePoints(line(vee(20, 90))), 200)).toBeGreaterThanOrEqual(20 - GROUND_FILL_MAX_M);
+    // Still climb out of it: the 10 m hysteresis then counts what clears its steps.
+    expect(totalAscentM(line(vee(20, 90)))).toBeGreaterThanOrEqual(10);
+    expect(totalAscentM(line(vee(20, 160)))).toBeGreaterThanOrEqual(10);
+  });
+
+  it('keeps a gentle real dip whole', () => {
+    // 40 m down and back up over ~550 m.
+    const ravine = Array.from({ length: 61 }, (_, i) => 500 - 40 * Math.sin((Math.PI * i) / 60));
+    expect(maxDip(profilePoints(line(ravine)), 400)).toBeGreaterThan(38);
+  });
+
+  it('leaves heights alone where the line covers no ground (heights alone, as the pace reads them)', () => {
+    const still: Point3[] = [[0, 0, 100], [0, 0, 130], [0, 0, 110], [0, 0, 150]];
+    expect(totalAscentM(still)).toBe(70);
   });
 });

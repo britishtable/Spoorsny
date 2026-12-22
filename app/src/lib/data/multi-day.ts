@@ -5,7 +5,7 @@
  * only its numbers, its dates and its names, as the data has them.
  */
 
-import { noticeLabel } from './notices';
+import { noticeLabel } from './route-notices';
 
 export interface MultiDayPlace { name: string; lon: number; lat: number }
 export interface MultiDaySleep extends MultiDayPlace { kind: string }

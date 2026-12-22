@@ -1,48 +1,84 @@
-import { describe, it, expect } from 'vitest';
-import { noticeDate, noticeLabel, isStale, routeClosure, type RouteNotice } from './notices';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { parseNotices, activeNoticesFor, refreshNotices, noticeState, type NoticesFile } from './notices';
+import { get } from 'svelte/store';
 
-const src = { title: 'Notice', url: 'https://example.org/n.pdf' };
-const today = new Date('2026-12-22T10:00:00Z');
-const n = (over: Partial<RouteNotice>): RouteNotice =>
-  ({ kind: 'closure', text: 'Closed.', source: src, date: '2026-12-01', checked: '2026-12-22', ...over });
-
-describe('noticeDate', () => {
-  it('says a day, a month or a year as the notice gives it', () => {
-    expect(noticeDate('2026-05-27')).toBe('27 May 2026');
-    expect(noticeDate('2026-12')).toBe('December 2026');
-    expect(noticeDate('2025')).toBe('2025');
-    expect(noticeDate(null)).toBeNull();
-    expect(noticeDate('soon')).toBeNull();
-  });
+const file = (over: Partial<NoticesFile> = {}): NoticesFile => ({
+	version: 1, updatedAt: '2026-12-22T06:00:00Z',
+	notices: [{
+		id: 'skeleton-bridge', kind: 'closed', routeIds: ['skeleton-gorge'],
+		text: 'Skeleton Gorge is closed above the waterfall after storm damage.',
+		source: 'SANParks Table Mountain National Park', sourceUrl: 'https://www.sanparks.org/',
+		from: '2026-12-20', until: null, checked: '2026-12-22'
+	}],
+	...over
 });
 
-describe('isStale', () => {
-  it('is stale when undated or more than three months old, judged from the end of its period', () => {
-    expect(isStale(null, today)).toBe(true);
-    expect(isStale('2026-12-01', today)).toBe(false);
-    expect(isStale('2026-09-30', today)).toBe(false);
-    expect(isStale('2026-09-01', today)).toBe(true);
-    // A month or a year runs to its last day: "December 2026" is current all month.
-    expect(isStale('2026-12', today)).toBe(false);
-    expect(isStale('2025', today)).toBe(true);
-    expect(isStale('2018-05', today)).toBe(true);
-  });
+describe('parseNotices', () => {
+	it('takes a whole file and refuses a broken one', () => {
+		expect(parseNotices(file())?.notices).toHaveLength(1);
+		expect(parseNotices({ version: 1, notices: 'x' })).toBeNull();
+		expect(parseNotices(null)).toBeNull();
+	});
+	it('drops a notice with no source or an unknown kind, keeping the rest', () => {
+		const f = file();
+		const bad = { ...f.notices[0], id: 'no-source', source: '' };
+		const odd = { ...f.notices[0], id: 'odd', kind: 'party' };
+		expect(parseNotices({ ...f, notices: [...f.notices, bad, odd] })!.notices.map((n) => n.id)).toEqual(['skeleton-bridge']);
+	});
 });
 
-describe('noticeLabel', () => {
-  it("names each kind by its date, and says an old or undated one may have changed", () => {
-    expect(noticeLabel(n({}), today)).toBe('Closure notice of 1 December 2026');
-    expect(noticeLabel(n({ kind: 'update', date: '2026-12' }), today)).toBe('Notice of December 2026');
-    expect(noticeLabel(n({ kind: 'guide', date: '2018-05' }), today)).toBe("Guide's note of May 2018 (may have changed)");
-    expect(noticeLabel(n({ kind: 'report', date: null }), today)).toBe('Report, undated (may have changed)');
-    expect(noticeLabel(n({ date: '2026-05-27' }), today)).toBe('Closure notice of 27 May 2026 (may have changed)');
-  });
+describe('activeNoticesFor', () => {
+	it('gives a route its notices from their first day to their last', () => {
+		const ns = file().notices;
+		expect(activeNoticesFor(ns, 'skeleton-gorge', '2026-12-19')).toEqual([]);
+		expect(activeNoticesFor(ns, 'skeleton-gorge', '2026-12-20')).toHaveLength(1);
+		expect(activeNoticesFor(ns, 'other', '2026-12-21')).toEqual([]);
+		const ended = [{ ...ns[0], until: '2026-12-21' }];
+		expect(activeNoticesFor(ended, 'skeleton-gorge', '2026-12-21')).toHaveLength(1);
+		expect(activeNoticesFor(ended, 'skeleton-gorge', '2026-12-22')).toEqual([]);
+	});
 });
 
-describe('routeClosure', () => {
-  it("is the label of a route's closure notice, never of an update or a guide's note", () => {
-    expect(routeClosure({ notices: [n({ kind: 'guide' }), n({ date: '2026-12-10' })] }, today)).toBe('Closure notice of 10 December 2026');
-    expect(routeClosure({ notices: [n({ kind: 'update' })] }, today)).toBeNull();
-    expect(routeClosure({}, today)).toBeNull();
-  });
+describe('refreshNotices', () => {
+	beforeEach(() => localStorage.clear());
+
+	it("reads the site's file and keeps it on the phone", async () => {
+		const ok = async () => new Response(JSON.stringify(file()), { status: 200 });
+		await refreshNotices(ok as typeof fetch, new Date('2026-12-22T07:40:00Z'));
+		const s = get(noticeState);
+		expect(s.file.notices).toHaveLength(1);
+		expect(s.fetchedAt).toBe('2026-12-22T07:40:00.000Z');
+		expect(JSON.parse(localStorage.getItem('spoorsny.notices')!).file.notices).toHaveLength(1);
+	});
+
+	it('offline, keeps the last file read, not the older bundled one', async () => {
+		const ok = async () => new Response(JSON.stringify(file()), { status: 200 });
+		await refreshNotices(ok as typeof fetch, new Date('2026-12-22T07:40:00Z'));
+		const down = async () => { throw new TypeError('offline'); };
+		await refreshNotices(down as typeof fetch, new Date('2026-12-23T07:40:00Z'));
+		const s = get(noticeState);
+		expect(s.file.notices).toHaveLength(1);
+		expect(s.fetchedAt).toBe('2026-12-22T07:40:00.000Z');
+	});
+
+	it('never takes an older file over a newer one it already has', async () => {
+		const ok = async () => new Response(JSON.stringify(file()), { status: 200 });
+		await refreshNotices(ok as typeof fetch, new Date('2026-12-22T07:40:00Z'));
+		const older = async () => new Response(JSON.stringify(file({ updatedAt: '2026-01-01T00:00:00Z', notices: [] })), { status: 200 });
+		await refreshNotices(older as typeof fetch, new Date('2026-12-22T08:00:00Z'));
+		expect(get(noticeState).file.notices).toHaveLength(1);
+	});
+
+	it('the same file read again moves "as of" on', async () => {
+		const ok = async () => new Response(JSON.stringify(file()), { status: 200 });
+		await refreshNotices(ok as typeof fetch, new Date('2026-12-22T07:40:00Z'));
+		await refreshNotices(ok as typeof fetch, new Date('2026-12-22T09:00:00Z'));
+		expect(get(noticeState).fetchedAt).toBe('2026-12-22T09:00:00.000Z');
+	});
+
+	it('a broken answer from the site changes nothing', async () => {
+		const bad = async () => new Response('<html>', { status: 200 });
+		await refreshNotices(bad as typeof fetch, new Date());
+		expect(get(noticeState).file.updatedAt).toBe('2026-12-22T00:00:00Z'); // the bundled copy
+	});
 });

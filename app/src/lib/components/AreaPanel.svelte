@@ -60,7 +60,8 @@
     {#each routes as route (route.id)}
       <RouteRow {route} done={doneIds.has(route.id)} />
     {:else}
-      <p class="empty">No routes here match the filters</p>
+      <!-- Said by its cause: an area with routes the filters hide, or one with none at all. -->
+      <p class="empty">{summary.routes ? 'No routes here match the filters' : 'No routes in this area yet'}</p>
     {/each}
   </section>
 </section>

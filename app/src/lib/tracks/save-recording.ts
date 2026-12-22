@@ -17,6 +17,14 @@ export function saDate(ms: number): string {
     .format(new Date(ms));
 }
 
+async function mapHeights(track: store.SavedTrack): Promise<void> {
+  try {
+    const [{ trackRegion }, { terrainReader }] = await Promise.all([import('./layer'), import('./terrain-reader')]);
+    const region = trackRegion(track);
+    if (region) await store.giveHeights(track.id, terrainReader(region));
+  } catch { /* no terrain to read now: My tracks asks again */ }
+}
+
 /** The track was filed but its hike could not be saved: it can be added from My tracks. */
 export class HikeNotSavedError extends Error {
   constructor(readonly trackId: string, cause: unknown) {
@@ -53,6 +61,9 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ trackI
   const [track] = await store.addTracks([store.fromRecording(points, marks, name)], 'recorded');
   // The track is filed: a hike that fails to save can be added from My tracks, the recording cannot.
   await clearTrack();
+  // The phone's GPS heights wander by tens of metres: the map's, where it can be read now (My
+  // tracks tries again when the track is opened).
+  void mapHeights(track);
   if (!input.asHike) return { trackId: track.id, hikeId: null };
   try {
     const active = input.activeHikeId ? get(hikes).get(input.activeHikeId) : undefined;
