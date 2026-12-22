@@ -137,7 +137,7 @@ describe('routeChips', () => {
     expect(value({ time: '. 5-6 hours' })).toBe('5-6 hours');
   });
   it('marks a grade read from prose, and keeps a short grade it cannot parse', () => {
-    expect(routeChips({ ...none, grade: 'B', gradeSource: 'prose' })).toEqual([{ label: 'Grade', value: 'B~' }]);
+    expect(routeChips({ ...none, grade: 'B', gradeSource: 'prose' })).toEqual([{ label: 'Grade', value: 'B~', title: 'Inferred from prose, not a labelled field' }]);
     expect(routeChips({ ...none, grade: 'Moderate walk' })).toEqual([{ label: 'Grade', value: 'Moderate walk' }]);
     expect(routeChips({ ...none, grade: 'Mostly a walk, with one awkward step near the top' })).toEqual([]);
   });

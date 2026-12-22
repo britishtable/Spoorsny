@@ -111,12 +111,15 @@ export interface LandmarkPopup {
  */
 const WARNS = /\b(is|are|was|been) (now )?(fenced off and )?(closed|locked)\b|\b(listed|marks) [^.]*\bclosed\b|\bno (access|safe)\b|\bnot safe\b|prohibit|(not|no) allow|\b(don't|do not)\b|\bcrime\b|\bmugg|\battacked\b|\brescues\b|slippery|hazardous|\bcheck [^.]*(notice|access)/i;
 
-/** The write-up past its summary, folded; its warnings are said under the heading, seen unopened. */
+/**
+ * The write-up past its summary, folded; its first warning is said under the heading, seen
+ * unopened, and the fold holds them all.
+ */
 function moreSection(rest: string[]): CardSection[] {
   const more = textSection('More', rest.join('\n'));
   if (!more) return [];
-  const warnings = rest.flatMap(sentencesOf).filter((s) => WARNS.test(s));
-  return [{ ...more, ...(warnings.length && { firstLine: warnings.join(' ') }) }];
+  const warning = rest.flatMap(sentencesOf).find((s) => WARNS.test(s));
+  return [{ ...more, ...(warning && { firstLine: warning }) }];
 }
 
 /** The popup for a tapped feature, with or without a description. */

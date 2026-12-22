@@ -190,7 +190,7 @@
   <!-- A hike under a closure notice says so under its name, before its figures: the notice itself
        is the first thing in the hike's facts below. -->
   {#if r.multiDay?.closure}<p class="closure-line" data-testid="route-closure">{closureLabel(r.multiDay.closure)}</p>{/if}
-  <div class="top"><CardBody card={top} short /></div>
+  <div class="top"><CardBody card={top} short quality /></div>
 
   <!-- The on-trail actions straight under the figures: at a trailhead, Start hike is the reason
        the page is open, and it must not sit below the whole write-up. -->

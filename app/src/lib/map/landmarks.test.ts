@@ -175,9 +175,10 @@ describe('landmarkPopup', () => {
     expect(pop.summary!.length).toBeLessThanOrEqual(240);
     expect(pop.sections).toEqual([{ heading: 'More', body: { type: 'text', paragraphs: [rest] } }]);
   });
-  it('never folds a warning out of sight: it is said under the heading, open or shut', () => {
+  it('never folds a warning out of sight: the first is said under the heading, the rest inside', () => {
     const pop = landmarkPopup(written('A peak. It is high. Views are wide. There have been muggings on the contour path: go in a group. The site has been closed to visitors since 2021.'), {});
-    expect(pop.sections[0].firstLine).toBe('There have been muggings on the contour path: go in a group. The site has been closed to visitors since 2021.');
+    expect(pop.sections[0].firstLine).toBe('There have been muggings on the contour path: go in a group.');
+    expect(pop.sections[0].body).toEqual({ type: 'text', paragraphs: ['Views are wide. There have been muggings on the contour path: go in a group. The site has been closed to visitors since 2021.'] });
   });
   it('does not cut a warning at an abbreviation', () => {
     const pop = landmarkPopup(written('A peak. It is high. There have been muggings near St. James Peak.'), {});

@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { afterEach, describe, expect, it } from 'vitest';
 import CardBody from './CardBody.svelte';
 import source from './CardBody.svelte?raw';
 import type { Card } from '$lib/map/info-card';
@@ -16,7 +16,7 @@ const card: Card = {
   ],
   sections: [
     { heading: 'Rules', body: { type: 'list', items: ['No bikes', 'No fires'] } },
-    { heading: 'Safety', open: true, firstLine: 'Path closed (2 Dec 2026).', body: { type: 'text', paragraphs: ['Walk in groups.', 'Take water.'] } },
+    { heading: 'Safety', firstLine: 'Path closed (2 Dec 2026).', body: { type: 'text', paragraphs: ['Walk in groups.', 'Take water.'] } },
     { heading: 'Prices', body: { type: 'table', head: ['Who', 'Price'], rows: [['Adults', 'R110'], ['Children', 'R40']] } }
   ],
   sources: [{ title: 'SANBI', host: 'sanbi.org', url: 'https://www.sanbi.org/' }],
@@ -43,10 +43,10 @@ describe('CardBody', () => {
     expect(blocks.map((b) => b.tagName)).toEqual(['UL', 'TABLE', 'P']);
   });
 
-  it('folds each section under its heading, closed unless it says open', () => {
+  it('folds each section under its heading, shut, a warning said in the shut heading', () => {
     const { container } = render(CardBody, { card });
     const all = [...container.querySelectorAll('details')];
-    expect(all.map((d) => d.open)).toEqual([false, true, false]);
+    expect(all.map((d) => d.open)).toEqual([false, false, false]);
     expect(all.map((d) => words(d.querySelector('summary h3')))).toEqual(['Rules', 'Safety', 'Prices']);
     expect(words(all[1].querySelector('summary'))).toBe('Safety Path closed (2 Dec 2026).');
     expect([...all[0].querySelectorAll('li')].map(words)).toEqual(['No bikes', 'No fires']);
@@ -81,5 +81,76 @@ describe('CardBody', () => {
     // jsdom is given no component styles, so the style source is what there is to read.
     expect(source).toMatch(/\.chips \{[^}]*flex-wrap: wrap;/);
     expect(source).not.toMatch(/text-overflow|white-space: nowrap/);
+  });
+
+  it('keys its sections by place, so two with one heading both draw', () => {
+    const { container } = render(CardBody, {
+      card: { title: 'P', sections: [{ heading: 'Notes', body: { type: 'text', paragraphs: ['One.'] } }, { heading: 'Notes', body: { type: 'text', paragraphs: ['Two.'] } }] } as Card
+    });
+    expect([...container.querySelectorAll('details p')].map(words)).toEqual(['One.', 'Two.']);
+  });
+
+  it('says why a chip is marked, where it says', () => {
+    const { container } = render(CardBody, { card: { title: 'R', chips: [{ label: 'Grade', value: 'B~', title: 'Inferred from prose, not a labelled field' }] } });
+    expect(container.querySelector('ul.chips > li')?.getAttribute('title')).toBe('Inferred from prose, not a labelled field');
+  });
+
+  it('says the stars are for quality when asked to', () => {
+    const { container } = render(CardBody, { card: { title: 'R', chips: [{ label: 'Grade', value: 'B 2/5', stars: '***' }] }, quality: true });
+    expect(words(container.querySelector('ul.chips > li'))).toContain('three stars for quality');
+  });
+
+  // A warn chip's ink on a clear ground, ringed in the same tone: 5.34:1 on the page, 4.89:1 on the
+  // raised page in light; a tinted ground took the raised page under 4.5:1.
+  it('draws a warn chip on a clear ground with a ring, not a tint', () => {
+    const rule = /li\[data-tone='warn'\] \{([^}]*)\}/.exec(source)?.[1] ?? '';
+    expect(rule).toMatch(/background: transparent/);
+    expect(rule).toMatch(/border: 1px solid var\(--ks-caveat\)/);
+    expect(rule).not.toMatch(/color-mix/);
+  });
+
+  it("cuts a shut section's warning at three lines", () => {
+    expect(source).toMatch(/details:not\(\[open\]\) \.first \{[^}]*-webkit-line-clamp: 3;[^}]*line-clamp: 3;/);
+  });
+
+  describe('a long summary', () => {
+    const size = (scroll: number, client: number) => {
+      Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => scroll });
+      Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => client });
+    };
+    afterEach(() => {
+      delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
+      delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
+    });
+
+    it('is cut at three lines', () => {
+      expect(source).toMatch(/\.summary\.clamped \{[^}]*-webkit-line-clamp: 3;[^}]*line-clamp: 3;/);
+    });
+
+    it('offers no Read all when it fits', () => {
+      size(60, 60);
+      const { container } = render(CardBody, { card });
+      expect(container.querySelector('.summary')?.classList.contains('clamped')).toBe(true);
+      expect(screen.queryByRole('button', { name: 'Read all' })).toBeNull();
+    });
+
+    it('offers Read all when cut, which lifts the cut', async () => {
+      size(120, 60);
+      const { container } = render(CardBody, { card });
+      const read = await screen.findByRole('button', { name: 'Read all' });
+      expect(read.getAttribute('aria-expanded')).toBe('false');
+      await fireEvent.click(read);
+      expect(read.getAttribute('aria-expanded')).toBe('true');
+      expect(container.querySelector('.summary')?.classList.contains('clamped')).toBe(false);
+    });
+
+    it('is cut again on another card', async () => {
+      size(120, 60);
+      const { container, rerender } = render(CardBody, { card });
+      await fireEvent.click(await screen.findByRole('button', { name: 'Read all' }));
+      await rerender({ card: { ...card, summary: 'Another place, with a summary as long.' } });
+      expect(container.querySelector('.summary')?.classList.contains('clamped')).toBe(true);
+      expect(screen.getByRole('button', { name: 'Read all' }).getAttribute('aria-expanded')).toBe('false');
+    });
   });
 });

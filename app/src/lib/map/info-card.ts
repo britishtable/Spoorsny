@@ -7,6 +7,8 @@ export interface Chip {
   tone?: 'warn' | 'muted';
   /** A guide's run of '*' for quality, drawn after the value as stars and read aloud as words. */
   stars?: string;
+  /** What the value's mark means, said on hover: the '~' of a grade read from prose. */
+  title?: string;
 }
 
 export type SectionBody =

@@ -111,7 +111,13 @@ export function routeChips(
   const grade = level ?? (r.grade && r.grade.length <= GRADE_CHARS ? r.grade : null);
   if (grade) {
     // "~": read from the guide's prose, not from a labelled field.
-    chips.push({ label: 'Grade', value: r.gradeSource === 'prose' ? `${grade}~` : grade, ...(level && stars && { stars }) });
+    const prose = r.gradeSource === 'prose';
+    chips.push({
+      label: 'Grade',
+      value: prose ? `${grade}~` : grade,
+      ...(level && stars && { stars }),
+      ...(prose && { title: 'Inferred from prose, not a labelled field' })
+    });
   }
   add('Shape', r.shape);
   return chips;

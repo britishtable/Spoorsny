@@ -128,8 +128,6 @@
   .body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 0 var(--ks-inset, 0.5rem) 0.75rem; }
   .crumb { margin: 0; font-size: 0.85em; opacity: 0.7; }
   .provenance { margin: 0.75rem 0; }
-  /* Three lines of it: enough to know the route, short enough to leave the map in view. */
-  .body :global(.summary) { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .muted { padding: 0 0.5rem; color: var(--ks-page-muted); }
   .failed { padding: 0 0.5rem; color: var(--ks-error); }
   .on { flex: none; padding: 0.6rem var(--ks-inset, 0.5rem) 0.75rem; border-top: 1px solid var(--ks-page-line); }
