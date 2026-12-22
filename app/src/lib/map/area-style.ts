@@ -7,7 +7,7 @@ import type {
 } from 'maplibre-gl';
 import type { Polygon } from 'geojson';
 import { PIN_COLOR_DONE } from './pins';
-import { BAND_FAINT, bandCurve } from './style';
+import { BAND_FAINT, bandCurve } from './bands';
 import type { AreaLevel } from '$lib/data/area-map';
 
 /**

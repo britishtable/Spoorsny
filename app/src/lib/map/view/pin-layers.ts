@@ -2,7 +2,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { routesToGeoJSON } from '$lib/map/geojson';
 import { clusterCountLayout, CLUSTER_RADIUS_PX, pinsPaint, uncertaintyPaint } from '$lib/map/pins';
 import type { RouteIndexEntry } from '$lib/data/types';
-import { BAND_FAINT, bandCurve } from '$lib/map/style';
+import { BAND_FAINT, bandCurve } from '$lib/map/bands';
 import type { CircleLayerSpecification, ExpressionSpecification } from 'maplibre-gl';
 
 const ACTIVE: ExpressionSpecification = ['boolean', ['feature-state', 'active'], false];
