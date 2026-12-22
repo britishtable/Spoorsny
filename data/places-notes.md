@@ -1,7 +1,7 @@
 # Own outlines: evidence and guesses
 
 Source: OSM extract `region.osm.pbf` (bbox 18.30..18.52 E, 34.37..33.94 S), Copernicus 30 m DEM for the contours and hillshade in the renders.
-Scripts: `scratchpad/places/scripts/` (places_nc.py, places_s.py, final.py). Every outline is the national park polygon (r338191), cut by real lines and minus the neighbouring places. Hectares are an equal-area approximation at 34 S.
+Every outline is the national park polygon (r338191), cut by real lines and minus the neighbouring places. Hectares are an equal-area approximation at 34 S.
 
 Note: OSM already has `natural=wood` polygons named **Newlands Forest (w751347533, 364 ha)** and **Cecilia Forest (w751347532, 96 ha)**. The places pipeline probably skipped them because they are `natural=wood` rather than park or forest landuse. They are used here as evidence. The Newlands one also covers the slopes above the contour path and Kirstenbosch's upper slopes, and spills outside the park.
 
@@ -15,12 +15,12 @@ Note: OSM already has `natural=wood` polygons named **Newlands Forest (w75134753
 ## Cecilia Forest (95 ha, lz 12)
 - Lower edge: the TMNP boundary along Rhodes Drive (M63), including the wooded strip between the two Rhodes Drive alignments near Constantia Nek. **Evidence.**
 - Upper edge: the Contour Path to Constantia Nek (a 5 m snap at the Nek). **Evidence.**
-- North: Kirstenbosch's southern boundary. This includes a narrow, mostly unwooded wedge between Kirstenbosch and the contour path up to ~(18.4219, -33.9930). **Check whether that wedge belongs.**
+- North: Kirstenbosch's southern boundary. This includes a narrow, mostly unwooded wedge between Kirstenbosch and the contour path up to ~(18.4219, -33.9930). **Including that wedge is a guess.**
 - Matches OSM's wood polygon closely; the wood's bit above the contour path (under Spilhaus Buttress) is cut off.
 
 ## Upper Tokai (570 ha, lz 11), id `upper-tokai`
 - Lower Tokai (w466197109) and the OSM "Tokai Forest" w1564542316 (which lies inside Lower Tokai) are not overlapped.
-- East: the TMNP boundary around the Tokai Manor pocket. Tokai Road (residential) cuts off the 85 ha park strip north of the road between the Manor and Lower Tokai. South of the road, the arboretum (Lister's) and the picnic area are kept up to just short of Orpen Road. **Owner should check: the strip north of Tokai Road may belong with Lower Tokai, or with nothing.**
+- East: the TMNP boundary around the Tokai Manor pocket. Tokai Road (residential) cuts off the 85 ha park strip north of the road between the Manor and Lower Tokai. South of the road, the arboretum (Lister's) and the picnic area are kept up to just short of Orpen Road. **Leaving that strip out is a guess: it may belong with Lower Tokai, or with nothing.**
 - North-east: the TMNP boundary with the Constantia wine farms (the Vasbyt line, then NW up the farm edge). **Evidence.**
 - North: a **straight guessed line** due east at 34.0422 S from the top of the jeep track above the MTB "snake" trails (Cobra/Boomslang/Rhinkals) to the farm boundary.
 - Upper/west edge, from north to south: jeep track w160959236 (~380 m), then Elephant's Eye Trail (~450-460 m), then Elephant's Eye Cave (included), then track w30900828 (~560 m) to the Steenberg Ridge Path. **Real paths, but choosing them as the edge is a guess.** Constantiaberg's upper slopes are left unassigned.
@@ -29,9 +29,9 @@ Note: OSM already has `natural=wood` polygons named **Newlands Forest (w75134753
 
 ## Silvermine West (956 ha) and Silvermine East (1,922 ha), lz 11
 - The evidence clearly separates them: Ou Kaapse Weg (M64) splits the park, and each side has its own paid boom gate (fee=yes lift gate at 18.4205, -34.0871 = Gate 1 west; lift gate at 18.423, -34.0915 = Gate 2 east). So there are two polygons, split exactly along OKW. OSM has no fence line for either section, so every other edge is the park boundary or a guess.
-- West, north edge: shared with Upper Tokai (Steenberg Ridge Path + gate line). Then **guessed**: track w622071919 west to ~(18.3877, -34.065), a straight line to Noordhoek Peak, and a straight line from the peak SE to the park boundary at ~(18.386, -34.078). This leaves out Constantiaberg, Chapman's Peak and the Noordhoek West Ridge slopes. **If SANParks counts Constantiaberg / Noordhoek Peak's west side as Silvermine West, widen this.**
+- West, north edge: shared with Upper Tokai (Steenberg Ridge Path + gate line). Then **guessed**: track w622071919 west to ~(18.3877, -34.065), a straight line to Noordhoek Peak, and a straight line from the peak SE to the park boundary at ~(18.386, -34.078). This leaves out Constantiaberg, Chapman's Peak and the Noordhoek West Ridge slopes. **Where Silvermine West ends here is a guess: SANParks may count Constantiaberg and Noordhoek Peak's west side as part of it.**
 - West, other edges: the park boundary (Noordhoek / Silvermine greenbelt side) and OKW. **Evidence.**
-- East: OKW on the west; the park boundary along Steenberg/Lakeside, along Boyes Drive (Muizenberg, St James, Kalk Bay), and along the Clovelly/Fish Hoek side down to Trappieskop. **Evidence.** It covers Steenberg peaks, Muizenberg Peak, Kalk Bay Peak, Echo Valley and Trappieskop. The park continues south past Fish Hoek as a separate piece, which is not included. A 107 ha piece of park south-west of the Clovelly road gap is also not included. **Check.**
+- East: OKW on the west; the park boundary along Steenberg/Lakeside, along Boyes Drive (Muizenberg, St James, Kalk Bay), and along the Clovelly/Fish Hoek side down to Trappieskop. **Evidence.** It covers Steenberg peaks, Muizenberg Peak, Kalk Bay Peak, Echo Valley and Trappieskop. The park continues south past Fish Hoek as a separate piece, which is not included. A 107 ha piece of park south-west of the Clovelly road gap is also not included. **Leaving out these two pieces is a guess.**
 
 ## Cape of Good Hope (7,875 ha, lz 9)
 - North edge: OSM's "Cape of Good Hope Boundary Fence" (w268735707 + w332603610 + w148310782). It runs from the west coast near Scarborough, along the M65 (Plateau Road) to the paid entrance gate, then down to the coast at Smitswinkel Bay. Each end is extended straight to the coast. **Evidence.**
