@@ -26,10 +26,11 @@
   let fromApp = false;
   afterNavigate(({ from }) => { if (from) fromApp = true; });
   // First run: read once the page is in the browser (never in the prerendered page, which every
-  // visitor gets), and shown on the home page only. A shared link lands where it points.
+  // visitor gets), and shown on the bare home page only. A shared link lands where it points.
   let firstRunStored = $state<string | null>('unread');
   let showFirstRun = $derived(
-    firstRunStored !== 'unread' && shouldShowFirstRun(page.url.pathname.slice(base.length) || '/', firstRunStored)
+    firstRunStored !== 'unread' &&
+      shouldShowFirstRun(page.url.pathname.slice(base.length) || '/', firstRunStored, page.url.searchParams)
   );
   function readFirstRun(): string | null {
     try {
@@ -84,21 +85,26 @@
 
 <!-- The map page has its own bar (MapToolbar), so it keeps the whole screen. Every other page
      is one step off the map, and its bar is the way back to it. -->
+<!-- While first run is up, everything behind it is inert: Tab and taps reach only the dialog. -->
 {#if page.route.id !== '/'}
-  <header>
+  <header inert={showFirstRun}>
     <a class="back" href="{base}/" onclick={back}>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
       Map
     </a>
   </header>
 {/if}
-<UpgradeBanner />
-<ActiveHikeBanner />
-<main>{@render children()}</main>
+<div class="banners" data-testid="banners" inert={showFirstRun}>
+  <UpgradeBanner />
+  <ActiveHikeBanner />
+</div>
+<main inert={showFirstRun}>{@render children()}</main>
 {#if showFirstRun}<FirstRun onclose={() => (firstRunStored = '1')} />{/if}
 
 <style>
   /* The pages' bar: one round control, the map's own kind, that goes back to the map. */
+  /* The banners keep their place in the body's column, as if this wrapper were not there. */
+  .banners { display: contents; }
   header { padding: 0.6rem 0.75rem 0.25rem; }
   .back {
     display: inline-flex; align-items: center; gap: 0.15rem; min-height: 44px; padding: 0 0.95rem 0 0.55rem;

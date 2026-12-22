@@ -29,6 +29,11 @@ describe('shouldShowFirstRun', () => {
     expect(shouldShowFirstRun('/f', null)).toBe(false);
     expect(shouldShowFirstRun('/settings', null)).toBe(false);
   });
+  it('waits on a shared home-page link: an area or a purpose lands where it points', () => {
+    expect(shouldShowFirstRun('/', null, new URLSearchParams('area=cederberg'))).toBe(false);
+    expect(shouldShowFirstRun('/', null, new URLSearchParams('for=scrambles'))).toBe(false);
+    expect(shouldShowFirstRun('/', null, new URLSearchParams(''))).toBe(true);
+  });
   it('shows once only', () => {
     expect(shouldShowFirstRun('/', '1')).toBe(false);
   });

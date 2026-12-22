@@ -7,8 +7,12 @@ import { livePosition, startLive, stopLive } from '$lib/position/live';
 
 export const FIRST_RUN_KEY = 'ks-first-run-done';
 
-/** On the home page only, and only until it has been done (or skipped) once. */
-export function shouldShowFirstRun(path: string, stored: string | null): boolean {
+/**
+ * On the bare home page only, and only until it has been done (or skipped) once. A shared
+ * home-page link (an area, or a purpose) lands where it points, like any other shared link.
+ */
+export function shouldShowFirstRun(path: string, stored: string | null, search?: URLSearchParams): boolean {
+  if (search?.has('area') || search?.has('for')) return false;
   return (path === '/' || path === '') && stored === null;
 }
 

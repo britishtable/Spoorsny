@@ -45,6 +45,30 @@ test('a shared route link lands on the route; first run waits for the home page 
   await expect(dialog(page)).toBeVisible();
 });
 
+test('a shared area link lands on that area; first run waits for the bare home page', async ({ page }) => {
+  await page.goto('?area=peninsula--silvermine');
+  await mapReady(page);
+  await expect(dialog(page)).toHaveCount(0);
+  expect(await doneFlag(page)).toBeNull();
+  await page.goto('');
+  await expect(dialog(page)).toBeVisible();
+});
+
+test('while first run is up, the page behind it is inert', async ({ page }) => {
+  await page.goto('');
+  await expect(dialog(page)).toBeVisible();
+  await expect(page.locator('main')).toHaveAttribute('inert', '');
+  await expect(page.locator('[data-testid="banners"]')).toHaveAttribute('inert', '');
+  // Tab stays in the dialog: nothing behind it takes the focus.
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]') || document.activeElement === document.body)).toBe(true);
+  }
+  await dialog(page).getByRole('button', { name: 'Skip' }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.locator('main')).not.toHaveAttribute('inert');
+});
+
 test('an invite link lands on the invite, not first run', async ({ page }) => {
   await page.goto('f');
   await page.waitForLoadState('networkidle');
