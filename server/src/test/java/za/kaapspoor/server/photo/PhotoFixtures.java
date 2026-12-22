@@ -32,7 +32,14 @@ public final class PhotoFixtures {
         this.store = store;
     }
 
+    /** A verified account (uploads need one). */
     public String register(String email) throws Exception {
+        String token = registerUnverified(email);
+        jdbc.update("update app_user set email_verified = true where email = ?", email);
+        return token;
+    }
+
+    public String registerUnverified(String email) throws Exception {
         String body = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(
@@ -84,6 +91,18 @@ public final class PhotoFixtures {
         ObjectNode b = hikeBody("FRIENDS", updatedAt, true);
         b.put("deleted", true);
         putHike(token, id, b).andExpect(status().isOk());
+    }
+
+    /** Asks for the photo's two signed PUTs, declaring its hike and both sizes. */
+    public ResultActions upload(String token, UUID id, UUID hikeId, long fullBytes, long thumbBytes) throws Exception {
+        ObjectNode b = json.createObjectNode();
+        b.put("hikeId", hikeId.toString());
+        b.put("fullBytes", fullBytes);
+        b.put("thumbBytes", thumbBytes);
+        return mvc.perform(post("/api/v1/photos/" + id + "/upload")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(b)));
     }
 
     public static String key(UUID user, UUID photo, String size) {

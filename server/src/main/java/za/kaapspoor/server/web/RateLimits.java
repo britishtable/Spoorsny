@@ -49,7 +49,9 @@ public class RateLimits {
         REDEEM_IP(60, Duration.ofHours(1)),
         REDEEM_ACCOUNT(20, Duration.ofHours(1)),
         /** Signed upload URLs: each lets up to 5 MB into storage, recorded or not. */
-        UPLOAD_URL_ACCOUNT(30, Duration.ofHours(1));
+        UPLOAD_URL_ACCOUNT(30, Duration.ofHours(1)),
+        /** Signed photo upload URLs: each lets at most 3.3 MB in. Enough for a premium hike's 100 in an hour. */
+        PHOTO_UPLOAD_URL_ACCOUNT(120, Duration.ofHours(1));
 
         private final int max;
         private final Duration window;

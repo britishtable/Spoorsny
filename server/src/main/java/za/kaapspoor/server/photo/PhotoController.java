@@ -16,6 +16,9 @@ import za.kaapspoor.server.media.MediaStore.Signed;
 import za.kaapspoor.server.photo.PhotoDtos.Photo;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoChanges;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoUpload;
+import za.kaapspoor.server.photo.PhotoDtos.PhotoUploadRequest;
+import za.kaapspoor.server.web.RateLimits;
+import za.kaapspoor.server.web.RateLimits.Limit;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoWrite;
 
 @RestController
@@ -23,15 +26,20 @@ import za.kaapspoor.server.photo.PhotoDtos.PhotoWrite;
 public class PhotoController {
 
     private final PhotoService service;
+    private final RateLimits limits;
 
-    PhotoController(PhotoService service) {
+    PhotoController(PhotoService service, RateLimits limits) {
         this.service = service;
+        this.limits = limits;
     }
 
-    /** Signed PUTs for the photo's two files. */
+    /** Signed PUTs for the photo's two files, each of exactly the declared size. */
     @PostMapping("/{id}/upload")
-    public PhotoUpload upload(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return service.uploadUrls(UUID.fromString(jwt.getSubject()), id);
+    public PhotoUpload upload(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestBody(required = false) PhotoUploadRequest body) {
+        UUID me = UUID.fromString(jwt.getSubject());
+        limits.hit(Limit.PHOTO_UPLOAD_URL_ACCOUNT, me.toString());
+        return service.uploadUrls(me, id, body);
     }
 
     /** Always 200 with the server's current photo, whether or not this write won. */

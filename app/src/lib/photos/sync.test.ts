@@ -35,6 +35,9 @@ function fakeServer() {
   const net = { down: false, r2Put: 200 };
   const puts: PhotoWrite[] = [];
   const key = (owner: string, id: string, size: string) => `photos/${owner}/${id}/${size}`;
+  /** The size each upload URL was signed for: storage refuses a body of any other length, as R2 does. */
+  const signedBytes = new Map<string, number>();
+  const uploads: { hikeId: string; fullBytes: number; thumbBytes: number }[] = [];
 
   function store(owner: string, id: string, w: PhotoWrite): ServerPhoto {
     const photo: ServerPhoto = {
@@ -60,7 +63,9 @@ function fakeServer() {
         log.push(`r2put:${id}/${size}`);
         if (net.r2Put !== 200) return new Response('no', { status: net.r2Put });
         expect(req.headers.get('content-type')).toBe('image/jpeg');
-        objects.set(k, await req.blob());
+        const blob = await req.blob();
+        if (blob.size !== signedBytes.get(k)) return new Response('SignatureDoesNotMatch', { status: 403 });
+        objects.set(k, blob);
         return new Response(null, { status: 200 });
       }
       log.push(`r2get:${id}/${size}`);
@@ -81,7 +86,17 @@ function fakeServer() {
     if (m && req.method === 'POST') {
       log.push(`upload:${m[1]}`);
       const row = rows.get(m[1]);
+      const body = await req.json().catch(() => null);
+      if (!body?.hikeId || !(body.fullBytes >= 1) || !(body.thumbBytes >= 1)) {
+        return problem(400, 'Say which hike the photo is on and how big its two files are.');
+      }
+      uploads.push(body);
       if (row && (row.owner !== user.id || row.photo.deleted)) return problem(409, 'This photo id is already in use.');
+      if (row && objects.has(key(user.id, m[1], 'full')) && objects.has(key(user.id, m[1], 'thumb'))) {
+        return problem(409, 'This photo is already uploaded.');
+      }
+      signedBytes.set(key(user.id, m[1], 'full'), body.fullBytes);
+      signedBytes.set(key(user.id, m[1], 'thumb'), body.thumbBytes);
       const signed = (size: string) => ({
         url: `${R2}/${encodeURIComponent(key(user.id, m![1], size))}`,
         headers: { 'Content-Type': 'image/jpeg' },
@@ -132,7 +147,7 @@ function fakeServer() {
     return json({ detail: 'Not found' }, 404);
   }) as typeof fetch;
 
-  return { f, rows, objects, liveHikes, deletedHikes, log, net, puts, key, store };
+  return { f, rows, objects, liveHikes, deletedHikes, log, net, puts, uploads, key, store };
 }
 
 function memoryStorage(): TokenStorage {
@@ -208,6 +223,27 @@ describe('photos sync', () => {
     // Nothing more to send.
     await pushPhotos(client(), 'user-a', { mayUpload: always });
     expect(server.log).toHaveLength(4);
+  });
+
+  it('asks for upload links with the hike and the exact size of each file', async () => {
+    const p = await photos.addPhoto('h1', prepared(), pin);
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    const full = await photos.photoBlob(p.id, 'full');
+    const thumb = await photos.photoBlob(p.id, 'thumb');
+    expect(server.uploads).toEqual([{ hikeId: 'h1', fullBytes: full!.size, thumbBytes: thumb!.size }]);
+    expect(record(p.id)).toMatchObject({ pending: false, uploaded: true });
+  });
+
+  it('a photo the server already holds both files of is taken as uploaded', async () => {
+    const p = await photos.addPhoto('h1', prepared(), pin);
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    // As if this phone lost track of having uploaded it.
+    await photos.applyServerPhoto(p.id, (c) => c && { ...c, uploaded: false, pending: true, updatedAt: new Date(Date.now() + 1000).toISOString() });
+    offset += 2000;
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(record(p.id)).toMatchObject({ pending: false, uploaded: true });
+    expect(record(p.id)!.syncError).toBeUndefined();
+    expect(server.log.filter((l) => l.startsWith('r2put:'))).toHaveLength(2);
   });
 
   it('photoWaitsForItsHike', async () => {

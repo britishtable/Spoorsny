@@ -13,6 +13,12 @@ public final class PhotoDtos {
     private PhotoDtos() {}
 
     /** Two signed PUTs: the full photo and its thumbnail, both image/jpeg. */
+    /** What is about to go up: the photo's hike and the exact size of each file. */
+    public record PhotoUploadRequest(
+            @Schema(requiredMode = REQUIRED) UUID hikeId,
+            @Schema(requiredMode = REQUIRED, description = "Bytes of the full photo, 1 to 3,000,000") Long fullBytes,
+            @Schema(requiredMode = REQUIRED, description = "Bytes of the thumbnail, 1 to 300,000") Long thumbBytes) {}
+
     public record PhotoUpload(
             @Schema(requiredMode = REQUIRED) Signed full,
             @Schema(requiredMode = REQUIRED) Signed thumb) {}

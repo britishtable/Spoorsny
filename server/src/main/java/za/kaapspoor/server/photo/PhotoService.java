@@ -23,7 +23,9 @@ import za.kaapspoor.server.media.MediaStore;
 import za.kaapspoor.server.media.MediaStore.Signed;
 import za.kaapspoor.server.media.MediaStore.StoredObject;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoChanges;
+import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoUpload;
+import za.kaapspoor.server.photo.PhotoDtos.PhotoUploadRequest;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoWrite;
 import za.kaapspoor.server.web.BadRequestException;
 
@@ -50,9 +52,11 @@ public class PhotoService {
     private final Clock clock;
     private final PhotoProperties properties;
     private final PhotoAccess access;
+    private final Verification verification;
 
     PhotoService(PhotoRepository photos, MediaStore media, JdbcTemplate jdbc, Clock clock, PhotoProperties properties,
-            PhotoAccess access) {
+            PhotoAccess access, Verification verification) {
+        this.verification = verification;
         this.photos = photos;
         this.media = media;
         this.jdbc = jdbc;
@@ -70,18 +74,51 @@ public class PhotoService {
         return properties.perHikeFree();
     }
 
+    /**
+     * Signed PUTs for a photo's two files, each of exactly the declared size, under the track rules: a
+     * verified account only, sizes within the caps, and a recorded photo re-signed only when storage has
+     * lost one of its files (so its checked files can't be swapped afterwards).
+     */
     @Transactional(readOnly = true)
-    public PhotoUpload uploadUrls(UUID userId, UUID id) {
+    public PhotoUpload uploadUrls(UUID userId, UUID id, PhotoUploadRequest r) {
         if (!isActive(userId)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        // Storage costs money: only an account that has proven itself may put files in it. The app keeps
+        // the photo and tries again later.
+        verification.require(userId);
+        if (r == null || r.hikeId() == null || r.fullBytes() == null || r.thumbBytes() == null) {
+            throw new BadRequestException("Say which hike the photo is on and how big its two files are.");
+        }
+        if (r.fullBytes() < 1 || r.thumbBytes() < 1) {
+            throw new BadRequestException("A photo's files can't be empty.");
+        }
+        if (r.fullBytes() > MAX_FULL_BYTES) {
+            throw new BadRequestException("A photo can be at most 3 MB.");
+        }
+        if (r.thumbBytes() > MAX_THUMB_BYTES) {
+            throw new BadRequestException("A thumbnail can be at most 300 KB.");
         }
         Optional<Photo> found = photos.findById(id);
         if (found.isPresent() && (!found.get().getUserId().equals(userId) || found.get().isTombstone())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This photo id is already in use.");
         }
+        if (found.isPresent()) {
+            if (media.head(key(userId, id, FULL)).isPresent() && media.head(key(userId, id, THUMB)).isPresent()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This photo is already uploaded.");
+            }
+        } else {
+            int limit = perHikeLimit(userId);
+            Integer live = jdbc.queryForObject("select count(*) from photo where user_id = ? and hike_id = ?"
+                    + " and deleted_at is null", Integer.class, userId, r.hikeId());
+            if (live != null && live >= limit) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "You've added " + limit + " photos, the most for a hike.");
+            }
+        }
         return new PhotoUpload(
-                media.signPut(key(userId, id, FULL), CONTENT_TYPE, UPLOAD_TTL),
-                media.signPut(key(userId, id, THUMB), CONTENT_TYPE, UPLOAD_TTL));
+                media.signPut(key(userId, id, FULL), CONTENT_TYPE, r.fullBytes(), UPLOAD_TTL),
+                media.signPut(key(userId, id, THUMB), CONTENT_TYPE, r.thumbBytes(), UPLOAD_TTL));
     }
 
     /** A signed GET for one size of a photo; 404 for anyone who may not see it, and for any unknown id. */

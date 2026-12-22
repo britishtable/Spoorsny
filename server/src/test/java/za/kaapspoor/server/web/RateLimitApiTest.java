@@ -199,4 +199,23 @@ class RateLimitApiTest {
             assertThat(status).as("upload URL %d", i).isEqualTo(i < RateLimits.Limit.UPLOAD_URL_ACCOUNT.max() ? 200 : 429);
         }
     }
+
+    @Test
+    void photoUploadUrlsHaveTheirOwnLimitPerAccount() throws Exception {
+        register("192.0.2.56", "pat@example.com");
+        jdbc.update("update app_user set email_verified = true");
+        String access = json.readTree(mvc.perform(post("/api/v1/auth/login").header("Fly-Client-IP", "192.0.2.56")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("email", "pat@example.com", "password", "correct-horse"))))
+                .andReturn().getResponse().getContentAsString()).get("accessToken").asText();
+        String body = "{\"hikeId\":\"" + UUID.randomUUID() + "\",\"fullBytes\":1000,\"thumbBytes\":100}";
+        for (int i = 0; i <= RateLimits.Limit.PHOTO_UPLOAD_URL_ACCOUNT.max(); i++) {
+            int status = mvc.perform(post("/api/v1/photos/" + UUID.randomUUID() + "/upload")
+                            .header("Authorization", "Bearer " + access)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andReturn().getResponse().getStatus();
+            assertThat(status).as("photo upload URL %d", i)
+                    .isEqualTo(i < RateLimits.Limit.PHOTO_UPLOAD_URL_ACCOUNT.max() ? 200 : 429);
+        }
+    }
 }

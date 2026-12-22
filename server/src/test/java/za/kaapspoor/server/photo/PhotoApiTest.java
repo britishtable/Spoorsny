@@ -69,16 +69,69 @@ class PhotoApiTest {
     }
 
     @Test
-    void uploadGivesTwoSignedPuts() throws Exception {
+    void uploadGivesTwoSignedPutsOfTheDeclaredSizes() throws Exception {
         String t = f.register(A);
+        UUID hike = f.hike(t, "FRIENDS", at(0));
         UUID id = UUID.randomUUID();
         UUID me = f.userId(A);
-        mvc.perform(post("/api/v1/photos/" + id + "/upload").header("Authorization", "Bearer " + t))
+        f.upload(t, id, hike, 412_345, 23_456)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.full.url").value("https://media.test/put/" + key(me, id, "full")))
                 .andExpect(jsonPath("$.thumb.url").value("https://media.test/put/" + key(me, id, "thumb")))
                 .andExpect(jsonPath("$.full.headers['Content-Type']").value("image/jpeg"))
                 .andExpect(jsonPath("$.thumb.headers['Content-Type']").value("image/jpeg"));
+        // The length is signed into each URL: storage refuses anything bigger or smaller.
+        assertEquals(412_345L, store.signedBytes.get(key(me, id, "full")));
+        assertEquals(23_456L, store.signedBytes.get(key(me, id, "thumb")));
+    }
+
+    @Test
+    void uploadWithoutSizesOrOverTheCapsIs400() throws Exception {
+        String t = f.register(A);
+        UUID hike = f.hike(t, "FRIENDS", at(0));
+        UUID id = UUID.randomUUID();
+        mvc.perform(post("/api/v1/photos/" + id + "/upload").header("Authorization", "Bearer " + t))
+                .andExpect(status().isBadRequest());
+        f.upload(t, id, hike, 0, 10).andExpect(status().isBadRequest());
+        f.upload(t, id, hike, 10, 0).andExpect(status().isBadRequest());
+        f.upload(t, id, hike, 3_000_001, 10)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A photo can be at most 3 MB."));
+        f.upload(t, id, hike, 10, 300_001)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A thumbnail can be at most 300 KB."));
+        f.upload(t, id, hike, 3_000_000, 300_000).andExpect(status().isOk());
+    }
+
+    @Test
+    void anUnverifiedAccountGetsNoUploadLinks() throws Exception {
+        String t = f.registerUnverified(A);
+        UUID hike = f.hike(t, "FRIENDS", at(0));
+        f.upload(t, UUID.randomUUID(), hike, 10, 10).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aRecordedPhotoIsReSignedOnlyWhenAFileIsMissing() throws Exception {
+        String t = f.register(A);
+        UUID hike = f.hike(t, "FRIENDS", at(0));
+        UUID id = f.photo(t, A, hike, at(0), 10, 10);
+        f.upload(t, id, hike, 10, 10)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("This photo is already uploaded."));
+        store.delete(key(f.userId(A), id, "full"));
+        f.upload(t, id, hike, 10, 10).andExpect(status().isOk());
+    }
+
+    @Test
+    void noUploadLinksForANewPhotoOnAFullHike() throws Exception {
+        String t = f.register(A);
+        UUID hike = f.hike(t, "FRIENDS", at(0));
+        for (int i = 0; i < 20; i++) {
+            f.photo(t, A, hike, at(0), 10, 10);
+        }
+        f.upload(t, UUID.randomUUID(), hike, 10, 10)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("You've added 20 photos, the most for a hike."));
     }
 
     @Test
@@ -288,10 +341,10 @@ class PhotoApiTest {
         String b = f.register("b@example.com");
         UUID hike = f.hike(a, "FRIENDS", at(0));
         UUID id = f.photo(a, A, hike, at(0), 10, 10);
-        mvc.perform(post("/api/v1/photos/" + id + "/upload").header("Authorization", "Bearer " + b))
+        UUID bHike = f.hike(b, "FRIENDS", at(0));
+        f.upload(b, id, bHike, 10, 10)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("This photo id is already in use."));
-        UUID bHike = f.hike(b, "FRIENDS", at(0));
         f.putPhoto(b, id, f.photoBody(bHike, at(0))).andExpect(status().isConflict());
     }
 
@@ -304,8 +357,7 @@ class PhotoApiTest {
         ObjectNode del = f.photoBody(hike, at(0));
         del.put("deleted", true);
         f.putPhotoOk(t, id, del);
-        mvc.perform(post("/api/v1/photos/" + id + "/upload").header("Authorization", "Bearer " + t))
-                .andExpect(status().isConflict());
+        f.upload(t, id, hike, 10, 10).andExpect(status().isConflict());
     }
 
     @Test

@@ -1101,6 +1101,30 @@
         ],
         "type" : "object"
       },
+      "PhotoUploadRequest" : {
+        "properties" : {
+          "fullBytes" : {
+            "description" : "Bytes of the full photo, 1 to 3,000,000",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "hikeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "thumbBytes" : {
+            "description" : "Bytes of the thumbnail, 1 to 300,000",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "fullBytes",
+          "hikeId",
+          "thumbBytes"
+        ],
+        "type" : "object"
+      },
       "PhotoWrite" : {
         "properties" : {
           "deleted" : {
@@ -3064,6 +3088,15 @@
             }
           }
         ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhotoUploadRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "content" : {

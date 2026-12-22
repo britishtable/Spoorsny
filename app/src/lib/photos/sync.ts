@@ -28,6 +28,7 @@ type PhotoWrite = components['schemas']['PhotoWrite'];
 const FILE_MISSING = 'Upload the photo first.';
 const HIKE_MISSING = 'Add the hike first.';
 const HIKE_DELETED = 'That hike has been deleted.';
+const ALREADY_UPLOADED = 'This photo is already uploaded.';
 const BACKOFF_MS = 30_000;
 const MAX_BACKOFF_MS = 60 * 60_000;
 const PAGE = 500;
@@ -101,9 +102,20 @@ async function refuse(sent: Photo, detail: string): Promise<void> {
 async function upload(client: Client, me: string, sent: Photo): Promise<boolean> {
   const [full, thumb] = await Promise.all([photoBlob(sent.id, 'full'), photoBlob(sent.id, 'thumb')]);
   if (!full || !thumb) return false;
-  const res = await request(() => client.POST('/api/v1/photos/{id}/upload', { params: { path: { id: sent.id } } }));
+  // The sizes are signed into the links: storage takes exactly these files and nothing bigger.
+  const res = await request(() =>
+    client.POST('/api/v1/photos/{id}/upload', {
+      params: { path: { id: sent.id } },
+      body: { hikeId: sent.hikeId, fullBytes: full.size, thumbBytes: thumb.size },
+    }),
+  );
   stillSignedInAs(me);
   const status = res.response.status;
+  if (status === 409 && problemDetail(res.error, '') === ALREADY_UPLOADED) {
+    // Both files are already on the account: go on to the record.
+    await markUploaded(sent.id, me);
+    return true;
+  }
   if (!res.data?.full?.url || !res.data.thumb?.url) {
     if (status === 400 || status === 409) await refuse(sent, problemDetail(res.error, "The server didn't accept this photo."));
     else if (status === 401) throw new Error(`POST ${status}`);
@@ -119,15 +131,19 @@ async function upload(client: Client, me: string, sent: Photo): Promise<boolean>
       return false;
     }
   }
-  // The files are under `me` now: claim the photo. Its files never change, so any version counts.
-  await applyServerPhoto(sent.id, (c) => {
+  await markUploaded(sent.id, me);
+  return true;
+}
+
+/** The files are under `me` now: claim the photo. Its files never change, so any version counts. */
+async function markUploaded(id: string, me: string): Promise<void> {
+  await applyServerPhoto(id, (c) => {
     if (!c || c.deleted) return undefined;
     const next = settled({ ...c, owner: c.owner ?? me, uploaded: true });
     if (c.syncError) next.syncError = c.syncError;
     return next;
   });
   stillSignedInAs(me);
-  return true;
 }
 
 /**

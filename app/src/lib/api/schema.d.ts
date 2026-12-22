@@ -1067,6 +1067,20 @@ export interface components {
             full: components["schemas"]["Signed"];
             thumb: components["schemas"]["Signed"];
         };
+        PhotoUploadRequest: {
+            /**
+             * Format: int64
+             * @description Bytes of the full photo, 1 to 3,000,000
+             */
+            fullBytes: number;
+            /** Format: uuid */
+            hikeId: string;
+            /**
+             * Format: int64
+             * @description Bytes of the thumbnail, 1 to 300,000
+             */
+            thumbBytes: number;
+        };
         PhotoWrite: {
             deleted: boolean;
             /** @description Up to 500 characters; defaults to empty */
@@ -2141,7 +2155,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PhotoUploadRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
