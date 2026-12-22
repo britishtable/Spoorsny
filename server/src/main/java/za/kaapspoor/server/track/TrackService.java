@@ -78,7 +78,12 @@ public class TrackService {
         if (found.isPresent() && (!found.get().getUserId().equals(userId) || found.get().isTombstone())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This track id is already in use.");
         }
-        if (bytes == null || bytes < 1 || bytes > MAX_FILE_BYTES) {
+        if (bytes == null) {
+            // I5: an app from before sizes were sent. It stops sending a track for good on a 400 or 409, and backs
+            // off and retries on anything else, so this keeps the track waiting until the app is updated.
+            throw new ResponseStatusException(HttpStatus.UPGRADE_REQUIRED, "Update Spoorsny to upload this track.");
+        }
+        if (bytes < 1 || bytes > MAX_FILE_BYTES) {
             throw new BadRequestException("Say how big the track file is: at most 5 MB.");
         }
         // Every live track's file counts, plus this one: an account cannot fill the bucket. (An upload that is

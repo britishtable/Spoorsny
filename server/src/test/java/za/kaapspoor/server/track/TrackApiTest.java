@@ -258,11 +258,16 @@ class TrackApiTest {
     }
 
     @Test
-    void uploadUrlWithoutASizeOrOverFiveMegabytesIs400() throws Exception {
+    void uploadUrlOverFiveMegabytesIs400AndWithoutASizeAsksForAnUpdate() throws Exception {
         String t = register("a@example.com");
         UUID id = UUID.randomUUID();
+        // I5: builds from before sizes were sent stop trying a track for good on a 400 or 409, but back off and
+        // try again on anything else: 426 keeps their tracks waiting until the app is updated.
         mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + t))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUpgradeRequired());
+        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + t)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUpgradeRequired());
         upload(t, id, 0).andExpect(status().isBadRequest());
         upload(t, id, 5_000_001).andExpect(status().isBadRequest());
         upload(t, id, 5_000_000).andExpect(status().isOk());
