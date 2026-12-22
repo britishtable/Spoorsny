@@ -54,4 +54,8 @@ describe('PurposeList', () => {
     await fireEvent.click(screen.getByRole('button', { name: '← All of Cape Town' }));
     expect(onback).toHaveBeenCalledTimes(1);
   });
+  it('offers "the one" when the other region has a single route', () => {
+    mount({ rows: [], elsewhere: { regionId: 'hex-river', regionName: 'Hex River', count: 1 }, onregion: vi.fn() });
+    expect(screen.getByRole('button', { name: 'See the one in Hex River' })).toBeTruthy();
+  });
 });

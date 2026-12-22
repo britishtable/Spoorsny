@@ -53,7 +53,7 @@
   {#if !area}
     <div class="ways">
       {#if elsewhere && onregion}
-        <button type="button" class="ks-btn ks-btn-primary" onclick={() => onregion(elsewhere.regionId)}>See the {elsewhere.count} in {elsewhere.regionName}</button>
+        <button type="button" class="ks-btn ks-btn-primary" onclick={() => onregion(elsewhere.regionId)}>See the {elsewhere.count === 1 ? 'one' : elsewhere.count} in {elsewhere.regionName}</button>
       {/if}
       <button type="button" class="ks-btn" onclick={onclear}>Show everything</button>
     </div>
