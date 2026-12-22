@@ -45,14 +45,13 @@ public class AuthController {
     @PostMapping("/login")
     public TokenPair login(@Valid @RequestBody AuthRequests.Login request, HttpServletRequest http) {
         String account = RateLimits.emailKey(request.email());
-        limits.check(Limit.LOGIN_FAILURES_ACCOUNT, account);
         limits.hit(Limit.LOGIN_IP, RateLimits.clientIp(http));
-        try {
-            return passwordAuth.login(request);
-        } catch (PasswordAuthService.BadCredentialsException wrong) {
-            limits.record(Limit.LOGIN_FAILURES_ACCOUNT, account);
-            throw wrong;
-        }
+        // Counted before the password is checked, so a burst sent at once can't all pass the check; a right
+        // password gives its try back.
+        limits.hit(Limit.LOGIN_FAILURES_ACCOUNT, account, RateLimits.ACCOUNT_LOCKED);
+        TokenPair signedIn = passwordAuth.login(request);
+        limits.refund(Limit.LOGIN_FAILURES_ACCOUNT, account);
+        return signedIn;
     }
 
     /** 201 when the token's identity created a new user, 200 when it signed in an existing one. */

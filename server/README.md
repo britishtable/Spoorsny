@@ -31,9 +31,12 @@ need changing.
 ### Rate limits
 
 Sign-in, registration, password reset, refresh, emailed-link confirmation and invite redemption are
-limited per client address (Fly's `Fly-Client-IP`) and, where there is one, per account; the numbers are in
-`web/RateLimits.java`. They are counted in memory, which is right for the single Fly machine: a second
-machine would need the counts in a shared store. `kaapspoor.rate-limits.enabled=false` turns them off.
+limited per client address (Fly's `Fly-Client-IP`; an IPv6 address counts by its /64) and, where there is
+one, per account; the numbers are in `web/RateLimits.java`. A sign-in try counts against the account before
+the password is checked, and a right password gives it back; ten wrong ones lock the account for 15 minutes
+and point to "Forgot password". They are counted in memory, at most 100,000 counters (the least recently used
+is forgotten), which is right for the single Fly machine: a second machine would need the counts in a shared
+store. `kaapspoor.rate-limits.enabled=false` turns them off.
 
 ### Moderation
 

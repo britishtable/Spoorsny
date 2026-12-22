@@ -79,6 +79,63 @@ class RateLimitApiTest {
     }
 
     @Test
+    void ipv6AddressesInOneSlash64ShareALimit() throws Exception {
+        // I3: anyone with an IPv6 /64 has 2^64 addresses; the limit is on the /64.
+        for (int i = 0; i < RateLimits.Limit.REGISTER_IP.max(); i++) {
+            assertThat(register("2001:db8:1:2::" + Integer.toHexString(i + 1), "u" + i + "@example.com")).isEqualTo(201);
+        }
+        assertThat(register("2001:0db8:0001:0002:ffff:eeee:dddd:cccc", "one-more@example.com")).isEqualTo(429);
+        assertThat(register("2001:db8:1:3::1", "next-door@example.com")).isEqualTo(201);
+    }
+
+    @Test
+    void wrongPasswordsSentAllAtOnceGetNoMoreGuessesThanTheLimit() throws Exception {
+        // I3: the try is counted before the password is checked, so a burst can't all pass the check first.
+        register("203.0.113.9", "sam@example.com");
+        int tries = 3 * RateLimits.Limit.LOGIN_FAILURES_ACCOUNT.max();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(tries);
+        java.util.List<java.util.concurrent.Future<Integer>> answers = new java.util.ArrayList<>();
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        for (int i = 0; i < tries; i++) {
+            String ip = "198.51.100." + i;
+            String guess = "wrong-guess-" + i;
+            answers.add(pool.submit(() -> {
+                go.await();
+                return call(ip, "login", Map.of("email", "sam@example.com", "password", guess));
+            }));
+        }
+        go.countDown();
+        int checked = 0;
+        for (java.util.concurrent.Future<Integer> a : answers) {
+            if (a.get() == 401) checked++;
+        }
+        pool.shutdown();
+        assertThat(checked).isLessThanOrEqualTo(RateLimits.Limit.LOGIN_FAILURES_ACCOUNT.max());
+    }
+
+    @Test
+    void aLockedAccountIsPointedAtForgotPassword() throws Exception {
+        register("203.0.113.9", "sam@example.com");
+        for (int i = 0; i < RateLimits.Limit.LOGIN_FAILURES_ACCOUNT.max(); i++) {
+            call("198.51.100." + i, "login", Map.of("email", "sam@example.com", "password", "wrong-guess-" + i));
+        }
+        String answer = mvc.perform(post("/api/v1/auth/login").header("Fly-Client-IP", "198.51.100.250")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("email", "sam@example.com", "password", "correct-horse"))))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(answer).contains("Forgot password");
+    }
+
+    @Test
+    void aRightPasswordDoesNotUseUpTheAccountsTries() throws Exception {
+        register("203.0.113.9", "sam@example.com");
+        for (int i = 0; i < 3 * RateLimits.Limit.LOGIN_FAILURES_ACCOUNT.max(); i++) {
+            assertThat(call("198.51.100." + i, "login", Map.of("email", "sam@example.com", "password", "correct-horse")))
+                    .isEqualTo(200);
+        }
+    }
+
+    @Test
     void oneAddressCannotSprayLoginsAcrossAccounts() throws Exception {
         for (int i = 0; i < RateLimits.Limit.LOGIN_IP.max(); i++) {
             assertThat(call("192.0.2.7", "login", Map.of("email", "x" + i + "@example.com", "password", "guess"))).isEqualTo(401);
