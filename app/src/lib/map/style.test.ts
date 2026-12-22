@@ -808,7 +808,7 @@ describe('places, every trail name and bike trails', () => {
     for (const id of ['paths-bike-shared', 'paths-bike-only', 'paths-named-all']) expect(layer(id)['source-layer']).toBe('paths');
   });
 
-  it('names the place layers the Layers sheet will own', () => {
+  it('names the place layers a tap answers to', () => {
     expect(PLACE_LAYERS).toEqual(['parks-label', 'parks-outline', 'own-places-label', 'own-places-outline']);
   });
 

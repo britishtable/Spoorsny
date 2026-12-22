@@ -2,8 +2,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Parks, forests, gardens and reserves: a tap on a place's name or outline opens its card, a path
- * inside it answers before it does, and open ground inside the national park opens nothing.
+ * Parks, forests, gardens and reserves: a tap on a place's name or outline opens its card. The name
+ * under the finger answers first, then a path within the tap, then the outline; open ground inside
+ * the national park opens nothing.
  */
 
 type MapEl = HTMLElement & { __maplibreMap?: import('maplibre-gl').Map };
@@ -43,8 +44,8 @@ const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-
  * A page point for a tap: `kind` 'path' finds a stretch of a path named like `name` inside the
  * place named `inside`, with nothing else tappable near it; 'label' finds a place's name; 'ground'
  * finds open ground inside `inside` with nothing tappable within 20 px; 'path-by-place' finds a plain
- * path (no route drawn on it) inside a place and within the tap's 8 px of that place's own outline or
- * name, so the place could answer the tap too.
+ * path (no route drawn on it) inside a place and within the tap's 8 px of that place's outline, with
+ * no place's name under the point itself (a name there answers first), so the outline could answer too.
  */
 async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label' | 'ground', name: string, inside = '') {
   return page.evaluate(
@@ -98,7 +99,8 @@ async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label' | 'grou
         return null;
       }
       if (kind === 'path-by-place') {
-        const placeIds = ['parks-label', 'parks-outline', 'own-places-label', 'own-places-outline'].filter((id) => map.getLayer(id));
+        const outlineIds = ['parks-outline', 'own-places-outline'].filter((id) => map.getLayer(id));
+        const labelIds = ['parks-label', 'own-places-label'].filter((id) => map.getLayer(id));
         for (const f of map.queryRenderedFeatures(undefined, { layers: ['paths'] })) {
           const g = f.geometry as GeoJSON.LineString | GeoJSON.MultiLineString;
           const lines = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
@@ -110,8 +112,9 @@ async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label' | 'grou
                 const [x, y] = [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t];
                 if (!ok(x, y) || !inPlace(x, y)) continue;
                 if (!map.queryRenderedFeatures([[x - 2, y - 2], [x + 2, y + 2]], { layers: ['paths'] }).length) continue;
-                const places = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: placeIds });
+                const places = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: outlineIds });
                 if (!places.length || tappableNear(x, y, 12, /^(paths|parks-|own-places-)/)) continue;
+                if (map.queryRenderedFeatures([x, y], { layers: labelIds }).length) continue;
                 return { x: r.left + x, y: r.top + y, name: String(places[0].properties?.name), osmId: '' };
               }
             }
@@ -143,15 +146,15 @@ test('a path inside a garden answers for itself, not the garden', async ({ page 
   await expect(page.getByRole('dialog', { name: /Kirstenbosch/ })).toHaveCount(0);
 });
 
-test('a plain path beside a place\'s outline or name answers before the place', async ({ page }) => {
-  // Kirstenbosch, Newlands Forest and Tokai, until one has a plain path at its edge or under its name.
+test('a plain path beside a place\'s outline answers before the place', async ({ page }) => {
+  // Kirstenbosch, Newlands Forest and Tokai, until one has a plain path at its edge.
   let at: Awaited<ReturnType<typeof spot>> = null;
   for (const [centre, z] of [[KIRSTENBOSCH, 15], [[18.445, -33.968], 15], [[18.43, -34.045], 15], [KIRSTENBOSCH, 14]] as const) {
     await openAt(page, centre, z);
     at = await spot(page, 'path-by-place', '', '.');
     if (at) break;
   }
-  expect(at, 'a plain path inside a place, within a tap of its outline or name').not.toBeNull();
+  expect(at, 'a plain path inside a place, within a tap of its outline').not.toBeNull();
   await page.mouse.click(at!.x, at!.y);
   const card = page.getByRole('dialog');
   await expect(card).toBeVisible();
