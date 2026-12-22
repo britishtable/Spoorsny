@@ -13,6 +13,7 @@
   import { followSessionForFriends } from '$lib/friends/follow-session';
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
+  import { refreshNotices } from '$lib/data/notices';
   import { NATIVE } from '$lib/native/flag';
   import ActiveHikeBanner from '$lib/components/ActiveHikeBanner.svelte';
   import UpgradeBanner from '$lib/components/UpgradeBanner.svelte';
@@ -32,6 +33,11 @@
   }
   onMount(() => {
     if (NATIVE) void import('$lib/native/start').then((m) => m.startNative());
+    // Closures and notices from the site: now, and each time the app comes back into view.
+    // With no signal the last copy read stays (data/notices.ts).
+    void refreshNotices();
+    const onVisibleNotices = () => { if (document.visibilityState === 'visible') void refreshNotices(); };
+    document.addEventListener('visibilitychange', onVisibleNotices);
     // The phone keeps its sign-in in its secure store, which answers later; the website reads its own at once.
     const signedIn = NATIVE
       ? import('$lib/native/session').then((m) => m.restoreNativeSession()).catch(() => restoreSession())
@@ -64,7 +70,10 @@
     let stop: (() => void) | null = null;
     let gone = false;
     Promise.allSettled([signedIn, hydrate(), hydrateOutbox()]).then(() => { if (!gone) stop = startSync(); });
-    return () => { gone = true; stop?.(); stopWatching(); window.removeEventListener('focus', refreshFriendsSoon); };
+    return () => {
+      gone = true; stop?.(); stopWatching(); window.removeEventListener('focus', refreshFriendsSoon);
+      document.removeEventListener('visibilitychange', onVisibleNotices);
+    };
   });
 </script>
 

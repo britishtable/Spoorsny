@@ -15,6 +15,7 @@
   import TrailFacts from '$lib/components/TrailFacts.svelte';
   import MultiDayHike from '$lib/components/MultiDayHike.svelte';
   import { closureLabel } from '$lib/data/multi-day';
+  import RouteNotices from '$lib/components/RouteNotices.svelte';
   import { isPoint3 } from '$lib/map/profile';
   import { isRole } from '$lib/data/segments';
   import { resolvePlan, assemble, type PlanChoice, type PlanSegment } from '$lib/data/plan';
@@ -162,6 +163,8 @@
   <!-- A hike under a closure notice says so under its name, before its figures: the notice itself
        is the first thing in the hike's facts below. -->
   {#if r.multiDay?.closure}<p class="closure-line" data-testid="route-closure">{closureLabel(r.multiDay.closure)}</p>{/if}
+  <!-- Closures and notices published on the site (notices.json), so they arrive without an app release. -->
+  <RouteNotices routeId={r.id} />
   <StatsStrip route={r} hasPlan={!!plan.choice.main} />
 
   <!-- Two groups in reading order: what is looked at (map, plan, profile) and what is read.
