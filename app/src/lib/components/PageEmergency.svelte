@@ -21,12 +21,15 @@
   onDestroy(() => { if (token) stopLive(token); });
 
   let fix = $derived($livePosition.fix);
-  let regionId = $derived((fix ? regionContaining(fix.lon, fix.lat)?.id : undefined) ?? $currentRegion.id);
+  // Outside every region (null) the sheet gives national lines and there are no ways out to read;
+  // the map's region stands in only while there is no position yet.
+  let regionId = $derived(fix ? regionContaining(fix.lon, fix.lat)?.id ?? null : $currentRegion.id);
 
   let places = $state.raw<{ id: string; exits: Place[]; shelters: Place[] }>({ id: '', exits: [], shelters: [] });
   $effect(() => {
     if (!$emergencyOpen) return;
     const id = regionId;
+    if (id === null) { places = { id: '', exits: [], shelters: [] }; return; }
     if (places.id === id) return;
     let gone = false;
     void (async () => {
@@ -45,8 +48,8 @@
 {#if $emergencyOpen}
   <div class="layer">
     <EmergencySheet {fix} {regionId}
-      shelters={places.id === regionId ? places.shelters : []}
-      exits={places.id === regionId ? places.exits : []} />
+      shelters={regionId !== null && places.id === regionId ? places.shelters : []}
+      exits={regionId !== null && places.id === regionId ? places.exits : []} />
   </div>
 {/if}
 

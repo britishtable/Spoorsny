@@ -27,4 +27,17 @@ describe('PageEmergency', () => {
     await waitFor(() => expect(d.textContent).toContain('Perry Refuge'));
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/data\/exits-hex-river\.json$/);
   });
+
+  it('off the map and outside every region, the sheet gives the national numbers and fetches no ways out', async () => {
+    currentRegion.set(regionById('cape-town'));
+    const fetchMock = vi.fn(async (_url: string) => new Response('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+    setSource({ watch: (onFix) => { onFix({ lon: 28.05, lat: -26.2, accuracy: 8, at: Date.now() }); return () => {}; } });
+    render(PageEmergency);
+    emergencyOpen.set(true);
+    const d = await screen.findByRole('dialog', { name: 'Emergency' });
+    await waitFor(() => expect(d.textContent).toContain('-26.20000, 28.05000'));
+    expect(screen.queryByRole('link', { name: /021 937 0300/ })).toBeNull();
+    expect(fetchMock.mock.calls.some((c) => /exits-/.test(String(c[0])))).toBe(false);
+  });
 });

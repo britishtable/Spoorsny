@@ -9,8 +9,11 @@
   type Place = { name: string; lon: number; lat: number; note?: string };
   let { fix, recorded = false, shelters, exits, regionId }: {
     fix: Fix | null;
-    /** The region whose rescue lines to give; by default the one the position is in, else the map's. */
-    regionId?: string;
+    /**
+     * The region whose rescue lines to give; null: outside every region (national lines only).
+     * By default the one the position is in, and the map's only while there is no position.
+     */
+    regionId?: string | null;
     /** The position is the last breadcrumb point, not a live fix. */
     recorded?: boolean;
     shelters: Place[];
@@ -27,9 +30,12 @@
   let age = $derived(fix ? ageOf(now - fix.at) : '');
 
   // Where the hiker is decides who to call: the position's region first, the map's when there is none.
-  let where = $derived(regionId ?? (fix ? regionContaining(fix.lon, fix.lat)?.id : undefined) ?? $currentRegion.id);
+  // A position outside every region never takes the map's region: a reader in Johannesburg must
+  // not be given the Western Cape's rescue line.
+  let where = $derived(regionId !== undefined ? regionId
+    : fix ? regionContaining(fix.lon, fix.lat)?.id ?? null : $currentRegion.id);
   let rescue = $derived(rescueFor(where));
-  let declination = $derived((REGIONS.find((r) => r.id === where) ?? $currentRegion).declination);
+  let declination = $derived(REGIONS.find((r) => r.id === where)?.declination ?? null);
 
   let sheetEl = $state<HTMLElement>();
   // Focus goes into the sheet when it opens, and back where it was when it closes.
@@ -88,7 +94,7 @@
         <section>
           <h3>Nearest, as the crow flies</h3>
           {#if shelter}<p><strong>{shelter.name}</strong> · {shelter.distance} {shelter.bearing}</p>{/if}
-          {#if shelter || exit}<p class="muted small">Bearings are true. {declinationWords(declination)}</p>{/if}
+          {#if shelter || exit}<p class="muted small">Bearings are true.{#if declination !== null} {declinationWords(declination)}{/if}</p>{/if}
           {#if exit}<p><strong>{exit.name}</strong> · {exit.distance} {exit.bearing}{#if exit.note}<br /><span class="muted small">{exit.note}</span>{/if}</p>{/if}
         </section>
       {/if}
