@@ -58,3 +58,18 @@ Fees, gates, hours, dogs, bikes and permits moved out of the prose into `fee`, `
 
 ## Gates
 No gate was added: none of the entries' sources name a gate that is not already mapped. Silvermine Gate 2 still has no SANParks page naming it (see its note).
+
+## New wording checked against its source (2026-12-22, final review)
+Each fact the rewrite put into new words was re-read on its entry's own source; each is kept, with the line it rests on.
+- **Cecilia Forest**, Cecilia Ravine "easy to get lost in": Mountain Meanders wiki, Cecilia Ravine: "It has become very overgrown and it is easy to lose the track (it's NOT a path) and get bushed up."
+- **Cecilia Forest**, the waterfall "about 4.3 km and 2 hours return from the car park" (restored): Cape Town Magazine, Cecilia Waterfall hike: "This hike is about 4.3 kilometres", "takes about 2 hours to complete", and "The route starts at the Cecilia Plantation car park along Rhodes Drive".
+- **Newlands Forest**, the security guard: Cape Town Magazine, Contour Path: "Take the Newlands Forest turn off from the M3, there's a parking area with a security guard." (VoiceMap also has "a security guard hut at one end" of the pedestrian subway.) Now said as Cape Town Magazine's, at the parking, not at each car park.
+- **Newlands Forest**, "Crime on the mountain is always a possibility": VoiceMap, Newlands Forest southern loop, word for word: "Crime on the mountain is always a possibility." and "do not hike alone".
+- **Newlands Forest**, Wilderness Search and Rescue 021 937 0300: VoiceMap: "Make sure to program the number of Wilderness Search and Rescue into your phone: (021) 937-0300."
+- **Newlands Forest**, the Bikes chip "Level 3 permit; dirt tracks": Cape Town Magazine's undated "My Activity Permit" (Level 3 for mountain biking), and VoiceMap's tracks shared with mountain bikers (now a rule line).
+- **Kirstenbosch**, trail lengths: SANBI's own trail pages: Braille "0.45 km long", Boekenhout "0.65 km long", Stinkwood "1.5 km long", Yellowwood "3 km long", Silvertree "7.75 km long".
+- **Kirstenbosch**, wheelchair bays: SANBI, Visitor information: "Parking bays for wheelchair users and stop-and-drop zones are provided at Gates 1 and 2." and "There is a stop-and-drop zone at Gate 3".
+- **Kirstenbosch**, "Cloud can cover the top without warning" (restored): SANBI, Safety on the mountain: "clouds can descend on the top of Table Mountain blanketing it in mist with no warning."
+
+## Chips taken back to prose
+- **Silvermine West** Dogs chip and **Silvermine East** Bikes chip: their only source is an undated Cape Town Magazine page, and a chip cannot say "may have changed". The facts stay in Rules, attributed, with "may have changed".

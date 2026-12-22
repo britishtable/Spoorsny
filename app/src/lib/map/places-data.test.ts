@@ -39,7 +39,9 @@ describe.each(places.map((e) => [e.name, e] as const))('%s', (_name, e) => {
       (v): v is string => !!v
     );
     const hours = (e.hours ?? []).flatMap((h) => [`${h.open}-${h.close}`, `${h.open}–${h.close}`]);
-    for (const [field, text] of prose(e)) for (const v of [...said, ...hours]) expect(text, `${field} repeats ${v}`).not.toContain(v);
+    // As a whole word: a price of R40 is not repeated by an R400 in the prose.
+    const word = (v: string) => new RegExp(`(?<![\\p{L}\\p{N}])${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u');
+    for (const [field, text] of prose(e)) for (const v of [...said, ...hours]) expect(text, `${field} repeats ${v}`).not.toMatch(word(v));
   });
 
   it('cites no Darklife or AllTrails page', () => {

@@ -119,7 +119,7 @@
       ],
       "safety": [
         "SANBI: 'Muggings and attacks on Table Mountain have increased in recent years.' Go in a group of 5 or more and carry no valuables.",
-        "Do not set out in cloud, mist or strong wind, and turn back if it turns cloudy or rainy.",
+        "Cloud can cover the top without warning. Do not set out in cloud, mist or strong wind, and turn back if it turns cloudy or rainy.",
         "Carry at least 2 litres of water each, a windbreaker, a map and a charged phone, and be back before dark.",
         "Skeleton Gorge is 'very slippery in winter and dangerous after heavy rain'.",
         "In August 2023 Wilderness Search and Rescue warned of a false turn on Skeleton Gorge: at the gabion wall, go right, not left.",
@@ -208,7 +208,7 @@
         "Main car park on Rhodes Drive, opposite the Hohenort Avenue turn-off, next to Kirstenbosch.",
         "A second entrance at Constantia Nek.",
         "Or walk in from Kirstenbosch along the contour path (Kirstenbosch's entry fee applies).",
-        "Cape Town Magazine (January 2022) gives the waterfall hike as about 4.3 km and 2 hours."
+        "Cape Town Magazine (January 2022) gives the waterfall hike as about 4.3 km and 2 hours return from the car park."
       ],
       "rules": [
         "Dogs may walk along the 300 m contour path from here, but may not go into Kirstenbosch's garden (SANBI). Pick up after them.",
@@ -275,15 +275,16 @@
       "managedBy": "SANParks (Table Mountain National Park)",
       "about": "Plantation and indigenous forest above Newlands. Walk, jog or take the dog: shaded tracks, streams and the Paradise ruins. The pine and gum plantation is on Table Mountain's eastern slopes, with indigenous forest higher up. The shaded jeep tracks have stream crossings, and the Contour Path is here too. Paradise is a group of buildings put up by the Dutch East India Company.",
       "dogs": "Permit; on a leash at the entrance",
-      "bikes": "On the dirt tracks shared with walkers",
+      "bikes": "Level 3 permit; dirt tracks",
       "gettingIn": [
-        "Take the Newlands Forest turn-off from the M3, to two dirt car parks with a security guard.",
+        "Take the Newlands Forest turn-off from the M3, to two dirt car parks; Cape Town Magazine says there is a security guard at the parking.",
         "Parking along the M3 is legal if you are well inside the yellow line; from across the road, a pedestrian subway leads in.",
         "No fee, gate or opening hours were found.",
         "SANParks Activity Permits: Level 1 for dog walking, Level 3 for mountain biking (Cape Town Magazine, undated)."
       ],
       "rules": [
-        "Dog walkers need a permit. Keep dogs on a leash at the entrance and up the road from the car park."
+        "Dog walkers need a permit. Keep dogs on a leash at the entrance and up the road from the car park.",
+        "Walkers share the dirt tracks with mountain bikers."
       ],
       "facilities": [
         "Two coffee vendors at the car parks.",
@@ -544,7 +545,7 @@
       "bikes": "Level 3 permit, official paths",
       "gettingIn": [
         "Signs at the entrance show all the official paths.",
-        "Horse riders need a Level 3 permit too. A Wild Card or My Green Card does not cover these permits.",
+        "Horse riders need a Level 3 permit, as cyclists do. A Wild Card or My Green Card does not cover these permits.",
         "Permits are sold online or at the Tokai sales office on Tokai Road: Monday to Friday 08:00-15:45, closed 12:30-13:00; 021 712 7471."
       ],
       "rules": [
@@ -691,7 +692,6 @@
         "chip": "Conservation fee",
         "note": "Check the current amount at the gate. Wild Card holders do not pay it, and a My Green Card gives a discount."
       },
-      "dogs": "Far side of the reservoir, with permit",
       "bikes": "With an Activity Permit",
       "gettingIn": [
         "Gate 1 has the ticket office and parking, with more parking at the reservoir.",
@@ -713,7 +713,7 @@
         }
       ],
       "rules": [
-        "Dog walking and mountain biking need an Activity Permit. Cape Town Magazine places dogs on the far side of the reservoir and bikes on this west side only.",
+        "Dog walking and mountain biking need an Activity Permit. An undated Cape Town Magazine page places dogs on the far side of the reservoir and bikes on this west side only (may have changed).",
         "Swimming in the reservoir is allowed (Time Out, September 2025).",
         "The built-in braais round the reservoir are for the colder months, when fire risk is low."
       ],
@@ -813,7 +813,6 @@
         "chip": "Conservation fee at Gate 2",
         "note": "Check the current amount at the gate. No gate or fee was found on the Boyes Drive side."
       },
-      "bikes": "No bikes (west side only)",
       "gettingIn": [
         "From the top: Gate 2, on the Kalk Bay side of Ou Kaapse Weg (reopened 1 July 2025, may have changed). Steenberg Peak walks start on this side of the road.",
         "From below: paths climb from Boyes Drive, including Echo Valley (follow the signs) and Bailey's Kloof.",
@@ -833,7 +832,7 @@
         }
       ],
       "rules": [
-        "Cape Town Magazine places permitted dog walking on the far side of the reservoir, in the west. No page read gives dog rules for the paths from Boyes Drive.",
+        "An undated Cape Town Magazine page allows mountain biking only on the west side of Silvermine, and places permitted dog walking on the far side of the reservoir, also in the west (may have changed). No page read gives dog rules for the paths from Boyes Drive.",
         "Keep to paths and follow signs, closures and rangers."
       ],
       "facilities": [
