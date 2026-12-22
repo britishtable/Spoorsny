@@ -134,6 +134,10 @@ const POINT_KINDS: TapKind[] = ['waypoint', 'hike-mark', 'explore-place', 'landm
  * How strongly a hit under the finger holds it: 0 a point target (a route's hit stands for its pin
  * only when the pin is what drew it), 1 the open hike's day line, 2 anything else, 3 a line that is
  * under only through its 8 px reach (a path, stream or cliff) or a route's trail line.
+ *
+ * Broader than R16's letter on purpose: a lone point target (or, with none, the day line) beats every
+ * tier-2 hit under the finger too (a trip line, a saved track's line, a whole hike's line, a place's
+ * name), as the old drawn-on-top order had it.
  */
 function tier(hit: TapHit): number {
   if (POINT_KINDS.includes(hit.kind) || (hit.kind === 'route' && hit.layer === 'pins')) return 0;

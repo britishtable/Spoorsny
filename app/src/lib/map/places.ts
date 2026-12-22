@@ -102,13 +102,6 @@ export function placeHit(p: Record<string, unknown>): PlaceHit | null {
   return hit;
 }
 
-/** Of the places under a tap, the smallest: Kirstenbosch, not the national park around it. */
-export function pickPlace<T extends { ha: number }>(hits: T[]): T | null {
-  let best: T | null = null;
-  for (const h of hits) if (!best || h.ha < best.ha) best = h;
-  return best;
-}
-
 /** Where an entry's source is, said short: 'sanbi.org'. */
 const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 

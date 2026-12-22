@@ -319,7 +319,10 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
   function answerTap(d: TapDecision, at: [number, number]): void {
     whatsHere.set(null);
     if (d.kind === 'choose') return showWhatsHere(d.hits, at);
-    if (d.kind === 'none' || trailAnswers(d)) return closeCard();
+    // The card goes first: a pin, a whole hike's line or a cluster only selects or zooms, and the
+    // card of the last tap must not stay up over that.
+    closeCard();
+    if (d.kind === 'none' || trailAnswers(d)) return;
     openHit(d.hit, at);
   }
 

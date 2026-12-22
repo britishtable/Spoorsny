@@ -1,20 +1,10 @@
 import { placeCamera } from './places';
 import { describe, it, expect } from 'vitest';
-import { pickPlace, placeCard, placeHit, checkedText, type PlaceEntry } from './places';
+import { placeCard, placeHit, checkedText, type PlaceEntry } from './places';
 
 const entry = (p: Partial<PlaceEntry>): PlaceEntry => ({
   name: 'Kirstenbosch National Botanical Garden', kind: 'garden', about: 'A garden.',
   sources: [{ title: 'SANBI', url: 'https://www.sanbi.org/gardens/kirstenbosch/' }], checked: '2026-12-21', ...p
-});
-
-describe('pickPlace', () => {
-  it('takes the smallest of nested places', () => {
-    const hit = pickPlace([{ ha: 22000, name: 'Table Mountain National Park' }, { ha: 528, name: 'Kirstenbosch Botanical Gardens' }]);
-    expect(hit?.name).toBe('Kirstenbosch Botanical Gardens');
-  });
-  it('is null for no hits', () => {
-    expect(pickPlace([])).toBeNull();
-  });
 });
 
 describe('placeHit', () => {

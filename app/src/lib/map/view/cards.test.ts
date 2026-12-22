@@ -197,6 +197,22 @@ describe('answerTap', () => {
     expect(get(whatsHere)).toBeNull();
   });
 
+  it('a cluster tapped with a card open zooms and puts the card away', () => {
+    showCard({ title: 'Perry Refuge' });
+    cards().answerTap({ kind: 'open', hit: hit('cluster', { center: [18.3, -33.8] }, '3 routes', 'pins-cluster') }, AT);
+    expect(zoomTo).toHaveBeenCalledWith([18.3, -33.8], 2);
+    expect(get(infoCard)).toBeNull();
+  });
+
+  it.each([['pins', 'route'], ['hike-all-line', 'hike-all']] as const)(
+    're-tapping the selected route (%s) with a card open puts the card away', (layer, kind) => {
+      showCard({ title: 'Smuts Track' });
+      cards().answerTap({ kind: 'open', hit: hit(kind, { routeId: 'a' }, '', layer) }, AT);
+      expect(select).toHaveBeenCalledWith('a');
+      expect(get(infoCard)).toBeNull();
+    }
+  );
+
   it('selects a route from its pin, as the pin did', () => {
     cards().answerTap({ kind: 'open', hit: hit('route', { routeId: 'a' }, '', 'pins') }, AT);
     expect(select).toHaveBeenCalledWith('a');
