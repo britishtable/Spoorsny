@@ -6,13 +6,14 @@ const sentry = vi.hoisted(() => ({
 	imported: 0,
 	init: vi.fn(),
 	close: vi.fn(async () => {}),
-	svelteInit: vi.fn()
+	svelteInit: vi.fn(),
+	svelteClose: vi.fn(async () => {})
 }));
 vi.mock('@sentry/capacitor', () => {
 	sentry.imported++;
 	return { init: sentry.init, close: sentry.close };
 });
-vi.mock('@sentry/svelte', () => ({ init: sentry.svelteInit }));
+vi.mock('@sentry/svelte', () => ({ init: sentry.svelteInit, close: sentry.svelteClose }));
 const native = vi.hoisted(() => ({ on: false }));
 vi.mock('$lib/native/flag', () => ({ get NATIVE() { return native.on; } }));
 vi.mock('@capacitor/app', () => ({
@@ -32,6 +33,8 @@ beforeEach(() => {
 	sentry.imported = 0;
 	sentry.init.mockReset();
 	sentry.close.mockReset().mockResolvedValue(undefined);
+	sentry.svelteInit.mockReset();
+	sentry.svelteClose.mockReset().mockResolvedValue(undefined);
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -111,25 +114,28 @@ describe('initErrorReports', () => {
 		expect(sentry.init).not.toHaveBeenCalled();
 	});
 
-	it('with a DSN and the switch on, starts Sentry once with the scrubbing options', async () => {
+	it('on the web, starts only the Svelte SDK, once, with the scrubbing options', async () => {
 		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
 		const { initErrorReports } = await load();
 		await initErrorReports();
 		await initErrorReports();
-		expect(sentry.init).toHaveBeenCalledOnce();
-		const [options, siblingInit] = sentry.init.mock.calls[0];
-		expect(options).toMatchObject({ dsn: DSN, sendDefaultPii: false, tracesSampleRate: 0 });
-		expect(siblingInit).toBe(sentry.svelteInit);
+		expect(sentry.imported).toBe(0);
+		expect(sentry.svelteInit).toHaveBeenCalledOnce();
+		const [options] = sentry.svelteInit.mock.calls[0];
+		expect(options).toMatchObject({ dsn: DSN, sendDefaultPii: false, tracesSampleRate: 0, release: 'spoorsny-web' });
 		expect(options.beforeSend({ message: 'me@example.com' })).toEqual({ message: '[email]' });
-		expect(options.release).toBe('spoorsny-web');
 	});
 
-	it('on the phone, names the release as the native side does', async () => {
+	it('on the phone, starts the Capacitor SDK with the Svelte one, named as the native side does', async () => {
 		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
 		native.on = true;
 		const { initErrorReports } = await load();
 		await initErrorReports();
-		expect(sentry.init.mock.calls[0][0].release).toBe('za.spoorsny.app@0.1.42+42');
+		expect(sentry.init).toHaveBeenCalledOnce();
+		const [options, siblingInit] = sentry.init.mock.calls[0];
+		expect(siblingInit).toBe(sentry.svelteInit);
+		expect(options).toMatchObject({ dsn: DSN, sendDefaultPii: false, release: 'za.spoorsny.app@0.1.42+42' });
+		expect(sentry.svelteInit).not.toHaveBeenCalled();
 	});
 
 	it('with the switch off before start, never starts Sentry', async () => {
@@ -137,24 +143,28 @@ describe('initErrorReports', () => {
 		const { initErrorReports, errorReports } = await load();
 		errorReports.set(false);
 		await initErrorReports();
-		expect(sentry.init).not.toHaveBeenCalled();
+		expect(sentry.svelteInit).not.toHaveBeenCalled();
 		expect(sentry.imported).toBe(0);
 	});
 
-	it('switched off after start, closes Sentry at once; on again, starts it again', async () => {
+	it.each([
+		['web', false, sentry.svelteInit, sentry.svelteClose],
+		['phone', true, sentry.init, sentry.close]
+	])('switched off after start, closes Sentry at once; on again, starts it again: %s', async (_name, on, init, close) => {
 		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
+		native.on = on;
 		const { initErrorReports, errorReports } = await load();
 		await initErrorReports();
-		expect(sentry.init).toHaveBeenCalledOnce();
+		expect(init).toHaveBeenCalledOnce();
 		errorReports.set(false);
-		await vi.waitFor(() => expect(sentry.close).toHaveBeenCalledOnce());
+		await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
 		errorReports.set(true);
-		await vi.waitFor(() => expect(sentry.init).toHaveBeenCalledTimes(2));
+		await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(2));
 	});
 
 	it('a Sentry that fails to load does not break the app', async () => {
 		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
-		sentry.init.mockImplementation(() => { throw new Error('no'); });
+		sentry.svelteInit.mockImplementation(() => { throw new Error('no'); });
 		const { initErrorReports } = await load();
 		await expect(initErrorReports()).resolves.toBeUndefined();
 	});

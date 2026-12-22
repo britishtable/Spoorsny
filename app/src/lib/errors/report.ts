@@ -89,15 +89,23 @@ async function release(): Promise<string> {
 	return `${info.id}@${info.version}+${info.build}`;
 }
 
-type Sentry = typeof import('@sentry/capacitor');
-let sentry: Sentry | null = null;
+// The running SDK's close(): all stop() needs.
+let sentry: { close: () => PromiseLike<unknown> } | null = null;
 let started = false;
 
 async function start(dsn: string): Promise<void> {
 	if (sentry) return;
-	const [capacitor, svelte] = await Promise.all([import('@sentry/capacitor'), import('@sentry/svelte')]);
-	capacitor.init(sentryOptions(dsn, await release()) as Parameters<Sentry['init']>[0], svelte.init);
-	sentry = capacitor;
+	const options = sentryOptions(dsn, await release());
+	// Only the phone loads @sentry/capacitor, which would put Capacitor into the website.
+	if (NATIVE) {
+		const [capacitor, svelte] = await Promise.all([import('@sentry/capacitor'), import('@sentry/svelte')]);
+		capacitor.init(options as Parameters<typeof capacitor.init>[0], svelte.init);
+		sentry = capacitor;
+	} else {
+		const svelte = await import('@sentry/svelte');
+		svelte.init(options);
+		sentry = svelte;
+	}
 }
 
 async function stop(): Promise<void> {
