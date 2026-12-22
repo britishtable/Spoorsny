@@ -37,3 +37,22 @@ Note: OSM already has `natural=wood` polygons named **Newlands Forest (w75134753
 - North edge: OSM's "Cape of Good Hope Boundary Fence" (w268735707 + w332603610 + w148310782). It runs from the west coast near Scarborough, along the M65 (Plateau Road) to the paid entrance gate, then down to the coast at Smitswinkel Bay. Each end is extended straight to the coast. **Evidence.**
 - Coast: the TMNP boundary. **Evidence.**
 - Simplified at 20 m (311 vertices); small coves are smoothed.
+
+# Cape Town place entries: facts as fields (2026-12-22)
+
+Fees, gates, hours, dogs, bikes and permits moved out of the prose into `fee`, `gates`, `hours`, `dogs`, `bikes` and `permit`; rules, facilities and safety became lists; dated closures became `alerts` in SANParks' words. Nothing was added that was not in a source.
+
+## Pages re-read
+- **Kirstenbosch, Cecilia Forest, Newlands Forest**: every source re-read in full on 2026-12-22; `checked` moved to 2026-12-22.
+- **Upper Tokai, Lower Tokai, Table Mountain National Park, Silvermine West, Silvermine East, Cape of Good Hope**: every sanparks.org page answered 403 to the fetcher on 2026-12-22. Without the managing body's pages these entries were only restructured from their own prose (written from those sources on 2026-12-21), and `checked` stays 2026-12-21.
+
+## Left out, and why
+- **Kirstenbosch**: the Tea Room and Moyo restaurant, and the walkway's nickname 'Boomslang', are on none of the SANBI pages as they read now (the visitor page says only "restaurants and shops"); dropped. "About 13 km from the city centre" is on no page re-read; dropped.
+- **Cecilia Forest**: the fee chip says "Free (2022, may have changed)": the only source for it is Cape Town Magazine's January 2022 "Cost: Free". SA-Venues' detail about a fork "dropping back down to the left" was not on the page as re-read; only its "watch out for the forks" is kept.
+- **Newlands Forest**: "take all litter out" is on no page re-read; dropped. Paradise is "a group of buildings constructed by the Dutch East India Company as a garrison" (VoiceMap), not a woodcutter's post; corrected. "Busy with mountain bikers" became the dirt tracks VoiceMap says are shared with them. The car-park layout (small one straight ahead, larger past stone posts) was not on the page as re-read; kept as "two dirt car parks".
+- **Silvermine West and East, Cape of Good Hope**: their gate hours are from undated pages (Cape Town Magazine; Cape Point Partners), so they stay in the prose with "may have changed" and are not an Hours chip, which cannot carry that caveat.
+- **Cape of Good Hope**: no Dogs or Bikes chip. The only dog and cycling words are a 2019 SANParks notice (may have changed), and no page read says where dogs may go here. Cape Town Magazine's undated "My Activity Permit" (a Newlands source) says dogs are "not allowed at all" in the Cape Point section; it is not one of this entry's sources and was not used.
+- **Kirstenbosch's Skeleton Gorge false turn** (2023) is from Wilderness Search and Rescue, not SANBI, so it stays a safety line, not an alert.
+
+## Gates
+No gate was added: none of the entries' sources name a gate that is not already mapped. Silvermine Gate 2 still has no SANParks page naming it (see its note).
