@@ -22,6 +22,13 @@ vi.mock('../native/flag', () => ({
 }));
 vi.mock('../journal/store', () => ({
   hikes: { subscribe(run: (v: unknown) => void) { run(f.journal); return () => {}; } },
+  activeHike: {
+    subscribe(run: (v: unknown) => void) {
+      run([...f.journal.values()].reverse().find((h) => h.finishedAt === null) ?? null);
+      return () => {};
+    }
+  },
+  HIKE_TITLE_MAX: 120,
   startHike: f.startHike,
   finishHike: f.finishHike
 }));
@@ -123,6 +130,23 @@ describe('beginHike', () => {
     const s = await load();
     await s.beginHike({ ...free, label: 'x'.repeat(200) }, { routeId: null, record: false, candidates: [] });
     expect(f.startHike).toHaveBeenCalledWith(null, undefined, { endOpen: undefined, title: 'x'.repeat(120) });
+  });
+
+  it("calls a route-less hike 'Hike' when the label is blank", async () => {
+    const s = await load();
+    await s.beginHike({ ...free, label: '   ' }, { routeId: null, record: false, candidates: [] });
+    expect(f.startHike).toHaveBeenCalledWith(null, undefined, { endOpen: undefined, title: 'Hike' });
+  });
+
+  it("does not take over the recording of a stored session that is not the hike being closed", async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    f.journal.get('hike-1')!.finishedAt = '2026-12-22T09:00:00Z';
+    f.recording = true; // the hiker's own, by now
+    const again = await load();
+    await again.beginHike(plan, { ...opts, endOpen: true });
+    await again.endHike();
+    expect(f.stopTrack).not.toHaveBeenCalled();
   });
 
   it('leaves everything alone when the journal refuses', async () => {
@@ -230,6 +254,22 @@ describe('onFixes', () => {
   });
 });
 
+describe('dismissNotice', () => {
+  it('stays dismissed after a reload', async () => {
+    const first = await load();
+    await first.beginHike(plan, opts);
+    walk(first, 100, 10);
+    walk(first, 1500, 610);
+    expect(get(first.hikeSession)!.notice?.kind).toBe('passed-while-off');
+    first.dismissNotice();
+    expect(get(first.hikeSession)!.notice).toBeNull();
+
+    const s = await load();
+    expect(s.restoreHike('hike-1')).toBe(true);
+    expect(get(s.hikeSession)!.notice).toBeNull();
+  });
+});
+
 describe('a reload', () => {
   it('comes back with the same furthest point and notices, restarting position only', async () => {
     const first = await load();
@@ -255,6 +295,21 @@ describe('a reload', () => {
     expect(get(s.hikeSession)!.notices.shownIds).toEqual(['w']);
     await s.endHike();
     expect(f.stopTrack).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards a stored session with a malformed list', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    const good = JSON.parse(localStorage.getItem(s.HIKE_SESSION_KEY)!);
+    for (const bad of [
+      { ...good, crumbs: null },
+      { ...good, notices: { ...good.notices, shownIds: undefined } },
+      { ...good, notices: { ...good.notices, passed: {} } }
+    ]) {
+      const again = await load();
+      localStorage.setItem(again.HIKE_SESSION_KEY, JSON.stringify(bad));
+      expect(again.restoreHike('hike-1')).toBe(false);
+    }
   });
 
   it('refuses another hike id, nothing stored, and rubbish', async () => {
@@ -304,6 +359,23 @@ describe('endHike', () => {
     await s.endHike();
     expect(f.finishHike).not.toHaveBeenCalled();
     expect(f.stopTrack).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the session when the journal has not loaded the hike yet', async () => {
+    const first = await load();
+    await first.beginHike(plan, opts);
+    const loaded = f.journal;
+    f.journal = new Map();
+    f.finishHike.mockRejectedValueOnce(new Error('No hike hike-1.'));
+    const s = await load();
+    s.restoreHike('hike-1');
+    await expect(s.endHike()).rejects.toThrow('No hike');
+    expect(get(s.hikeSession)).not.toBeNull();
+    expect(localStorage.getItem(s.HIKE_SESSION_KEY)).not.toBeNull();
+    f.journal = loaded;
+    await s.endHike();
+    expect(f.finishHike).toHaveBeenLastCalledWith('hike-1');
+    expect(get(s.hikeSession)).toBeNull();
   });
 
   it('keeps the session when the finish cannot be saved, and can be tried again', async () => {

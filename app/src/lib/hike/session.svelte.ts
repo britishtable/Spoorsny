@@ -4,7 +4,7 @@
  */
 import { get, writable, type Readable } from 'svelte/store';
 import type { JournalPlan } from '../data/types';
-import { finishHike, hikes, startHike } from '../journal/store';
+import { activeHike, finishHike, HIKE_TITLE_MAX, hikes, startHike } from '../journal/store';
 import { batterySaver, liveIntervalMs } from '../map/power';
 import { NATIVE } from '../native/flag';
 import { startLive, stopLive } from '../position/live';
@@ -40,8 +40,6 @@ interface Saved extends HikeSession {
 export const HIKE_SESSION_KEY = 'ks-hike-session';
 /** A longer wait than this between fixes means the page was not watching. */
 const BURST_GAP_MS = 20_000;
-/** The journal's and the server's limit. */
-const TITLE_MAX = 120;
 
 const store = writable<Saved | null>(null);
 export const hikeSession: Readable<HikeSession | null> = { subscribe: store.subscribe };
@@ -61,7 +59,9 @@ function save(s: Saved): void {
 function saved(): Saved | null {
   try {
     const s = JSON.parse(globalThis.localStorage?.getItem(HIKE_SESSION_KEY) ?? 'null') as Saved | null;
-    return s && typeof s.hikeId === 'string' && Array.isArray(s.plan?.coords) && s.notices ? s : null;
+    const whole = s && typeof s.hikeId === 'string' &&
+      [s.plan?.coords, s.items, s.crumbs, s.notices?.shownIds, s.notices?.passed].every(Array.isArray);
+    return whole ? s : null;
   } catch {
     return null;
   }
@@ -83,14 +83,15 @@ export async function beginHike(
 ): Promise<string> {
   const { routeId, record } = opts;
   const before = get(store) ?? saved();
+  const closing = opts.endOpen ? get(activeHike)?.id : undefined;
   const hike = await startHike(routeId, opts.journalPlan, {
     endOpen: opts.endOpen,
     // A hike with no route must have a name, or the account refuses it.
-    title: routeId === null ? (plan.label || 'Hike').slice(0, TITLE_MAX) : undefined
+    title: routeId === null ? (plan.label.trim() || 'Hike').slice(0, HIKE_TITLE_MAX) : undefined
   });
   const records = record && NATIVE;
-  // A recording an earlier session started is this one's to stop; the hiker's own is not.
-  const inherited = before?.startedRecording ?? false;
+  // A recording started by the hike being closed is this one's to stop; the hiker's own is not.
+  const inherited = !!before && before.hikeId === closing && before.startedRecording;
   save({
     hikeId: hike.id,
     plan,
@@ -172,6 +173,11 @@ export function setPeek(on: boolean): void {
   if (s) save({ ...s, peek: on });
 }
 
+export function dismissNotice(): void {
+  const s = get(store);
+  if (s) save({ ...s, notice: null });
+}
+
 /** Back into the saved hike after a reload. False when what is saved is not this hike. */
 export function restoreHike(hikeId: string): boolean {
   let s = get(store);
@@ -193,8 +199,9 @@ export function restoreHike(hikeId: string): boolean {
 async function finish(s: Saved): Promise<{ hikeId: string; passed: Pass[] }> {
   const hike = get(hikes).get(s.hikeId);
   // The journal first, so that a failed save leaves the hike running, to be tried again. A hike
-  // finished from the banner, or deleted, keeps what it has.
-  if (hike && !hike.deleted && hike.finishedAt === null) await finishHike(s.hikeId);
+  // finished from the banner, or deleted, keeps what it has. One that is missing has not been read
+  // from the phone yet: finishHike throws, and the hike waits for another try.
+  if (!hike || (!hike.deleted && hike.finishedAt === null)) await finishHike(s.hikeId);
   const last = get(store) ?? s;
   store.set(null);
   try {
