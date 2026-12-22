@@ -11,7 +11,7 @@ import { guidance, type Guidance } from '$lib/map/guidance';
 import { closeCard } from '$lib/map/info-card';
 import type { Landmark } from '$lib/map/landmarks';
 import { type Point3 } from '$lib/map/profile';
-import { currentRegion, regionAt } from '$lib/map/region';
+import { currentRegion, isInRegion, regionAt } from '$lib/map/region';
 import { haversineM } from '$lib/map/snap';
 import { hhmm, sunset } from '$lib/map/sun';
 import { AIM_AHEAD_M, aimPoint, pointGuide, routeToTarget, type TrailNet, type TrailRoute } from '$lib/map/trail-route';
@@ -80,18 +80,28 @@ async function hikeFromGuidance(
   coords: Point3[],
   cancelled: () => boolean
 ): Promise<string | null> {
+  let id: string;
   try {
-    const regionId = regionAt({ lon: coords[0][0], lat: coords[0][1] }).id;
+    const from = { lon: coords[0][0], lat: coords[0][1] };
+    // Outside every region, the one on the map is the better guess than regionAt's default.
+    const found = regionAt(from);
+    const regionId = (isInRegion(from, found) ? found : get(currentRegion)).id;
     const plan = planForLine(g.kind, g.label, coords, regionId);
     const candidates = await lineCandidates(coords, regionId);
     if (cancelled() || get(guidance) !== g) return null;
-    const id = await beginHike(plan, { routeId: null, record: false, candidates });
-    guidance.set(null);
-    await goto(`${base}/?hike=${encodeURIComponent(id)}`);
-    return null;
+    id = await beginHike(plan, { routeId: null, record: false, candidates });
   } catch (e) {
+    console.error('hike: could not start from the guidance', e);
     return e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
   }
+  guidance.set(null);
+  try {
+    await goto(`${base}/?hike=${encodeURIComponent(id)}`);
+  } catch (e) {
+    // The hike is under way; only the move to it failed.
+    console.error('hike: could not open the hike', e);
+  }
+  return null;
 }
 
 /** Navigate here, and following a trip day or a saved track: the strip's words and the line still to go. */
@@ -227,14 +237,20 @@ export function guideOn(host: MapHost, data: GuideData) {
     (host.map.getSource('guide') as GeoJSONSource | undefined)?.setData(guideLine() as never);
   });
 
-  // One tap, one hike: the map takes a moment to read.
-  let starting: Promise<string | null> | null = null;
+  // One tap, one hike: the map takes a moment to read. A change of guidance is a new tap.
+  let starting: { of: Guidance; work: Promise<string | null> } | null = null;
   let hike = $derived.by((): GuideInfo['hike'] => {
     const g = guide.current;
     const coords = followedLine;
     if (!g || g.kind === 'point' || !coords || coords.length < 2) return undefined;
-    return (cancelled = () => false) =>
-      (starting ??= hikeFromGuidance(g, coords, cancelled).finally(() => (starting = null)));
+    return (cancelled = () => false) => {
+      if (starting?.of === g) return starting.work;
+      const work = hikeFromGuidance(g, coords, cancelled).finally(() => {
+        if (starting?.work === work) starting = null;
+      });
+      starting = { of: g, work };
+      return work;
+    };
   });
 
   return {

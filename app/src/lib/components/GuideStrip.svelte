@@ -19,12 +19,18 @@
 
   // Why the last tap on Hiking mode came to nothing, for the guidance it was tapped on.
   let problem = $state.raw<{ of: unknown; text: string } | null>(null);
+  // The guidance whose hike is being got ready.
+  let starting = $state.raw<unknown>(null);
+  let busy = $derived(!!$guidance && starting === $guidance);
   let gone = false;
   onDestroy(() => (gone = true));
   async function hikingMode(): Promise<void> {
     const of = $guidance;
+    if (busy || !info?.hike) return;
     problem = null;
-    const text = await info?.hike?.(() => gone);
+    starting = of;
+    const text = await info.hike(() => gone);
+    if (starting === of) starting = null;
     if (text) problem = { of, text };
   }
 
@@ -65,7 +71,8 @@
       {/if}
       {#if fix && staleMin >= 2}<div class="stale">position {staleMin} min old</div>{/if}
       {#if info?.hike && $guidance.kind !== 'point'}
-        <button type="button" class="hike" onclick={hikingMode}>Hiking mode</button>
+        <button type="button" class="hike" aria-busy={busy} aria-disabled={busy} onclick={() => void hikingMode()}>Hiking mode</button>
+        {#if busy}<div class="sub" role="status">Getting the map ready…</div>{/if}
         {#if problem?.of === $guidance}<div class="stale">{problem.text}</div>{/if}
       {/if}
     </div>

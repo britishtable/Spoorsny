@@ -74,7 +74,7 @@ describe('GuideStrip', () => {
     expect(screen.getByTestId('guide-arrow').getAttribute('style')).toContain(`rotate(${bearingDeg(fix, aim) - 90}deg)`);
   });
 
-  const text = () => screen.getByRole('status').textContent!.replace(/\s+/g, ' ');
+  const text = () => screen.getAllByRole('status')[0].textContent!.replace(/\s+/g, ' ');
 
   it('has a Hiking mode button when the guidance can become a hike, with or without a fix', async () => {
     guidance.set({ kind: 'day', id: 'd2', label: 'Day 2' });
@@ -85,9 +85,27 @@ describe('GuideStrip', () => {
     await waitFor(() => expect(text()).toContain("You're already on a hike."));
   });
 
+  it('says it is getting the map ready while the hike is pending', async () => {
+    guidance.set({ kind: 'day', id: 'd2', label: 'Day 2' });
+    let done!: (v: null) => void;
+    const hike = vi.fn(() => new Promise<null>((resolve) => (done = resolve)));
+    render(GuideStrip, { fix: null, mapBearing: 0, info: { hike } });
+    const button = screen.getByRole('button', { name: 'Hiking mode' });
+    expect(text()).not.toContain('Getting the map ready');
+    await fireEvent.click(button);
+    expect(text()).toContain('Getting the map ready…');
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    await fireEvent.click(button);
+    expect(hike).toHaveBeenCalledTimes(1);
+    done(null);
+    await waitFor(() => expect(text()).not.toContain('Getting the map ready'));
+    expect(button.getAttribute('aria-busy')).toBe('false');
+  });
+
   it('has no Hiking mode button for Navigate here', () => {
     guidance.set({ kind: 'point', name: 'X', lon: 19.4, lat: -33.4 });
-    render(GuideStrip, { fix: null, mapBearing: 0 });
+    render(GuideStrip, { fix: null, mapBearing: 0, info: { hike: vi.fn() } });
     expect(screen.queryByRole('button', { name: 'Hiking mode' })).toBeNull();
   });
 });

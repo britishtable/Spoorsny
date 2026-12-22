@@ -3,6 +3,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { guidance } from '$lib/map/guidance';
 import type { Point3 } from '$lib/map/profile';
+import { currentRegion, regionById } from '$lib/map/region';
 import { guideOn, type GuideData } from './guide.svelte';
 import type { MapHost } from './host';
 
@@ -104,6 +105,51 @@ describe('guidance and hiking mode', () => {
     guidance.set(null);
     await going;
     expect(h.begin).not.toHaveBeenCalled();
+  });
+
+  it('starts the new line when the guidance changed during an earlier start', async () => {
+    const guide = start();
+    guide.followDay('d2', 'Day 2');
+    flushSync();
+    const first = guide.info!.hike!();
+    guide.followTrack(h.tracks[0] as never);
+    flushSync();
+    const second = guide.info!.hike!();
+    await Promise.all([first, second]);
+    expect(h.begin).toHaveBeenCalledTimes(1);
+    expect(h.begin.mock.calls[0][0].source).toBe('track');
+  });
+
+  it('files a line outside every region under the current one', async () => {
+    currentRegion.set(regionById('overberg'));
+    h.tracks.push({ id: 'far', name: 'Far', segments: [[[28, -26], [28.01, -26]]] });
+    const guide = start();
+    guide.followTrack(h.tracks.at(-1) as never);
+    flushSync();
+    await guide.info!.hike!();
+    expect(h.begin.mock.calls[0][0].regionId).toBe('overberg');
+    currentRegion.set(regionById('cape-town'));
+  });
+
+  it('does not call a failed navigation a failed start', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    h.goto.mockRejectedValue(new Error('nav'));
+    const guide = start();
+    guide.followDay('d2', 'Day 2');
+    flushSync();
+    expect(await guide.info!.hike!()).toBeNull();
+    expect(logged).toHaveBeenCalled();
+  });
+
+  it('logs why a start failed', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const why = new Error('full');
+    h.begin.mockRejectedValue(why);
+    const guide = start();
+    guide.followDay('d2', 'Day 2');
+    flushSync();
+    expect(await guide.info!.hike!()).toBe("Couldn't start the hike on this device.");
+    expect(logged).toHaveBeenCalledWith(expect.any(String), why);
   });
 
   it('says why when the hike cannot start, and keeps guiding', async () => {
