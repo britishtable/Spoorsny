@@ -49,10 +49,9 @@ describe('entriesInRegion', () => {
     lat: -33.97, lon: 18.39
   });
   const peninsula = entry('cape-point', ['peninsula', 'south'], { lat: -34.3, lon: 18.47 });
-  // Ladismith, ~250 km east: real data has 50 such routes, and the camera is
-  // clamped to the region, so they can never be reached on the map.
-  const capeCountry = entry('elandsberg', ['cape-country', 'cape-karoo'], {
-    lat: -33.49, lon: 21.27
+  // Anysberg, ~230 km east and outside every region's box (Ladismith is in the Little Karoo now).
+  const capeCountry = entry('anysberg', ['cape-country', 'cape-karoo'], {
+    lat: -33.47, lon: 20.7
   });
 
   it('keeps the routes the shipped region actually covers', () => {

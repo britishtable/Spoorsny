@@ -17,7 +17,7 @@ const entries = [
   entry('tm-aw-a', 'Blind Gully', ['Table-Mountain', 'atlantic-west'], { lat: -33.97, lon: 18.39 }),
   entry('tm-aw-b', 'Nowhere Gully', ['Table-Mountain', 'atlantic-west'], null, null),
   { ...entry('hex-1', 'Pells Hut – Waaihoek Peak', ['hex-river'], { lat: -33.4, lon: 19.6 }, null), aliases: ['Waaihoek'] },
-  entry('cc-1', 'Swartberg Gully', ['cape-country', 'cape-karoo'], { lat: -33.35, lon: 22.05 })
+  entry('cc-1', 'Anysberg', ['cape-country', 'cape-karoo'], { lat: -33.47, lon: 20.7 })
 ];
 const areas = [area('table-mountain', 'Table Mountain', null), area('table-mountain--atlantic-west', 'Atlantic (West)', 'table-mountain'), area('peninsula--empty', 'Empty', null)];
 
@@ -144,12 +144,12 @@ describe('loadPlaces', () => {
     it('still gives the written-up places when the names file is missing', async () => {
       const fetchFn = (async (url: string) =>
         url.includes('map-names') ? { ok: false, status: 404 } : file('MCSA Hut')) as unknown as typeof fetch;
-      expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(5).fill('MCSA Hut'));
+      expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(REGIONS.length).fill('MCSA Hut'));
     });
   });
   it('skips a file that is not there, and keeps the rest', async () => {
     const fetchFn = (async (url: string) => (url.includes('hex-river') ? { ok: false, status: 404 } : file('MCSA Hut'))) as unknown as typeof fetch;
-    expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(4).fill('MCSA Hut'));
+    expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(REGIONS.length - 1).fill('MCSA Hut'));
   });
   it('is empty, not an error, with no connection', async () => {
     const fetchFn = (async () => { throw new TypeError('offline'); }) as unknown as typeof fetch;
