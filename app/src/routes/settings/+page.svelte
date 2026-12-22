@@ -5,6 +5,7 @@
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import { downloadTrackFile } from '$lib/tracks/sync';
   import { NATIVE } from '$lib/native/flag';
+  import { errorReports } from '$lib/errors/report';
   import {
     api, session, defaultHikeVisibility, setDefaultHikeVisibility, loadAccountSettings, searchable, setSearchable, SessionError
   } from '$lib/account/session';
@@ -272,6 +273,17 @@
         </div>
       {/if}
       {#if error}<p class="error">{error}</p>{/if}
+    </section>
+  </div>
+
+  <h2 class="ks-group-title">Crash reports</h2>
+  <div class="ks-group">
+    <section>
+      <label class="switch">
+        <span>Send crash reports</span>
+        <input type="checkbox" role="switch" class="ks-switch" bind:checked={$errorReports} />
+      </label>
+      <p class="ks-row-about">Sends what went wrong, with no position, track or account details.</p>
     </section>
   </div>
 

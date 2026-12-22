@@ -4,6 +4,8 @@ import { routeLinesPlugin } from './vite-plugin-route-lines';
 
 export default defineConfig({
   plugins: [sveltekit(), routeLinesPlugin()],
+  // PUBLIC_SENTRY_DSN is read as import.meta.env, which, unlike $env/static/public, builds with it unset.
+  envPrefix: ['VITE_', 'PUBLIC_'],
   resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
   test: {
     environment: 'jsdom',

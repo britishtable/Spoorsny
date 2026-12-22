@@ -15,6 +15,7 @@
   import { hydrateOutbox } from '$lib/reports/outbox';
   import { refreshNotices } from '$lib/data/notices';
   import { NATIVE } from '$lib/native/flag';
+  import { initErrorReports } from '$lib/errors/report';
   import ActiveHikeBanner from '$lib/components/ActiveHikeBanner.svelte';
   import UpgradeBanner from '$lib/components/UpgradeBanner.svelte';
   import PageEmergency from '$lib/components/PageEmergency.svelte';
@@ -32,6 +33,8 @@
     history.back();
   }
   onMount(() => {
+    // First, so that what goes wrong while the rest starts is reported.
+    void initErrorReports();
     if (NATIVE) void import('$lib/native/start').then((m) => m.startNative());
     // Closures and notices from the site: now, and each time the app comes back into view.
     // With no signal the last copy read stays (data/notices.ts).

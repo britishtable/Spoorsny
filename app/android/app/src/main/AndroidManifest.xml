@@ -11,6 +11,10 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- Crash reports only: Sentry's Android SDK would otherwise report each use of the app,
+             and @sentry/capacitor doesn't pass the JavaScript option for that on. -->
+        <meta-data android:name="io.sentry.auto-session-tracking.enable" android:value="false" />
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"

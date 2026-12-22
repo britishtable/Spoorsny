@@ -62,6 +62,8 @@
     "@capacitor/geolocation": "^8.2.5",
     "@capacitor/network": "^8.0.1",
     "@capacitor/share": "^8.0.3",
+    "@sentry/capacitor": "4.6.0",
+    "@sentry/svelte": "10.76.2",
     "maplibre-gl": "^6.0.0",
     "openapi-fetch": "0.17.0",
     "pmtiles": "^4.4.1",

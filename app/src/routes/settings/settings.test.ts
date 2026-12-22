@@ -270,6 +270,19 @@ describe('settings', () => {
     view.unmount();
   });
 
+  it('shows "Send crash reports", on by default, and the switch turns them off', async () => {
+    const { errorReports } = await import('$lib/errors/report');
+    errorReports.set(true);
+    render(Page);
+    const sw = screen.getByRole('switch', { name: 'Send crash reports' }) as HTMLInputElement;
+    expect(sw.checked).toBe(true);
+    expect(screen.getByText('Sends what went wrong, with no position, track or account details.')).toBeTruthy();
+    await fireEvent.click(sw);
+    expect(get(errorReports)).toBe(false);
+    expect(localStorage.getItem('ks-error-reports')).toBe('0');
+    errorReports.set(true);
+  });
+
   it('signed out, there is no choice of who sees new hikes', () => {
     render(Page);
     expect(screen.queryByLabelText('Share new hikes with')).toBeNull();
@@ -343,7 +356,7 @@ describe('settings: friends and privacy', () => {
   it('is not there when signed out', () => {
     render(Page);
     expect(screen.queryByRole('heading', { name: 'Friends and privacy' })).toBeNull();
-    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Let people find me by name' })).toBeNull();
   });
 
   it('comes directly after the setting for who sees new hikes', async () => {
