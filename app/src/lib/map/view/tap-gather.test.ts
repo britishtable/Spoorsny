@@ -1,0 +1,178 @@
+import { describe, it, expect } from 'vitest';
+import type { MapGeoJSONFeature } from 'maplibre-gl';
+import { decideTap } from '$lib/map/tap-pick';
+import { BASE_LANDMARK_LAYERS, gatherHits, TAP_RADIUS_PX, TAP_SOURCES } from './tap-gather';
+
+const AT = { x: 100, y: 200 };
+
+/** A feature of a layer, drawn `px` from the tap: 0 is under the finger. */
+type Drawn = { layer: string; px: number; properties?: Record<string, unknown>; sourceLayer?: string; at?: [number, number] };
+
+/** The box half-size a query asked for; a point ([x, y]) is 0. */
+const reachOf = (g: unknown): number => (Array.isArray((g as unknown[])[0]) ? (g as number[][])[1][0] - AT.x : 0);
+
+function stubMap(drawn: Drawn[], present = drawn.map((d) => d.layer)) {
+  const queries: { geometry: unknown; layers: string[] }[] = [];
+  const map = {
+    getLayer: (id: string) => (present.includes(id) ? { id } : undefined),
+    queryRenderedFeatures(geometry: unknown, options: { layers: string[] }) {
+      for (const id of options.layers) if (!present.includes(id)) throw new Error(`no layer ${id}`);
+      queries.push({ geometry, layers: options.layers });
+      const reach = reachOf(geometry);
+      return drawn
+        .filter((d) => options.layers.includes(d.layer) && d.px <= reach)
+        .map((d) => ({
+          layer: { id: d.layer },
+          sourceLayer: d.sourceLayer,
+          properties: d.properties ?? {},
+          geometry: { type: 'Point', coordinates: d.at ?? [18.4, -33.9] }
+        }));
+    }
+  };
+  return { map: map as never as Parameters<typeof gatherHits>[0], queries };
+}
+
+const gather = (drawn: Drawn[], present?: string[]) => gatherHits(stubMap(drawn, present).map, AT);
+const path = (px: number, layer = 'paths'): Drawn => ({ layer, px, sourceLayer: 'paths', properties: { highway: 'path', name: 'Contour Path' } });
+const park = (layer: string, px: number, p: Record<string, unknown> = {}): Drawn =>
+  ({ layer, px, properties: { name: 'Kirstenbosch', kind: 'garden', ha: 528, osm_id: 'r1', ...p } });
+
+describe('gatherHits', () => {
+  it('marks what is at the point as under, and what is only in the box as near', () => {
+    const hits = gather([
+      { layer: 'pins', px: 0, properties: { id: 'a', title: 'A' } },
+      { layer: 'pins', px: 20, properties: { id: 'b', title: 'B' } },
+      { layer: 'pins', px: TAP_RADIUS_PX + 1, properties: { id: 'c', title: 'C' } }
+    ]);
+    expect(hits.map((h) => [h.key, h.under])).toEqual([['route:a', true], ['route:b', false]]);
+  });
+
+  it('gives a route pin and its trail line one key, and the line the pin\'s name', () => {
+    const hits = gather([
+      { layer: 'pins', px: 15, properties: { id: 'skeleton-gorge', title: 'Skeleton Gorge' } },
+      { layer: 'area-trails', px: 0, properties: { routeId: 'skeleton-gorge' } }
+    ]);
+    expect(hits.map((h) => h.key)).toEqual(['route:skeleton-gorge', 'route:skeleton-gorge']);
+    expect(hits.map((h) => h.name)).toEqual(['Skeleton Gorge', 'Skeleton Gorge']);
+    expect(hits.map((h) => h.data)).toEqual([{ routeId: 'skeleton-gorge' }, { routeId: 'skeleton-gorge' }]);
+  });
+
+  it('gives a listed hike line the route key', () => {
+    const [hit] = gather([{ layer: 'hike-all-line', px: 0, properties: { routeId: 'otter', name: 'Otter Trail' } }]);
+    expect(hit).toMatchObject({ kind: 'hike-all', key: 'route:otter', name: 'Otter Trail' });
+  });
+
+  it('skips missing layers without throwing', () => {
+    expect(gather([park('parks-outline', 0)], ['parks-outline'])).toHaveLength(1);
+    expect(gather([], [])).toEqual([]);
+  });
+
+  it('gives one hit per layer and key', () => {
+    expect(gather([path(0), path(0), path(5)])).toHaveLength(1);
+  });
+
+  it('takes a path as under within 8 px, and near beyond', () => {
+    expect(gather([path(8)])[0]).toMatchObject({ kind: 'path', under: true, name: 'Contour Path', fact: 'Footpath' });
+    expect(gather([path(9, 'paths-bike-only')])[0].under).toBe(false);
+  });
+
+  it('gathers a place outline within 8 px only, never as under', () => {
+    expect(gather([park('parks-outline', 0)])[0].under).toBe(false);
+    expect(gather([park('own-places-outline', 8)])[0].under).toBe(false);
+    expect(gather([park('parks-outline', 9)])).toEqual([]);
+  });
+
+  it('gathers a place name and fill at the point only, the fill as fill-only', () => {
+    expect(gather([park('parks-label', 1), park('parks-fill', 1)])).toEqual([]);
+    const [fill] = gather([park('parks-fill', 0)]);
+    expect(fill).toMatchObject({ kind: 'place', key: 'place:r1', fillOnly: true, under: true });
+    expect(fill.data).toEqual({ name: 'Kirstenbosch', kind: 'garden', ha: 528, osmId: 'r1' });
+  });
+
+  it('puts the smallest of nested places first, and skips one with no name', () => {
+    const hits = gather([
+      park('parks-label', 0, { name: 'Table Mountain', kind: 'national_park', ha: 22000, osm_id: 'r2' }),
+      park('parks-label', 0),
+      park('parks-label', 0, { name: '', osm_id: 'r3' })
+    ]);
+    expect(hits.map((h) => h.key)).toEqual(['place:r1', 'place:r2']);
+  });
+
+  it('lets a place name at the tap point beat paths, streams and cliffs', () => {
+    const hits = gather([
+      park('parks-label', 0),
+      path(0),
+      { layer: 'waterways', px: 0, sourceLayer: 'waterways', properties: { waterway: 'stream' } },
+      { layer: 'cliffs-teeth', px: 0, sourceLayer: 'cliffs' }
+    ]);
+    expect(hits.filter((h) => h.under).map((h) => h.kind)).toEqual(['place']);
+    expect(hits).toHaveLength(4);
+    expect(decideTap(hits, 'close')).toMatchObject({ kind: 'open', hit: { kind: 'place' } });
+  });
+
+  it('lets a path within 8 px beat a place outline', () => {
+    expect(decideTap(gather([park('parks-outline', 0), path(6)]), 'close')).toMatchObject({ kind: 'open', hit: { kind: 'path' } });
+  });
+
+  it('gives gates and water their own kinds by the kind property', () => {
+    const hits = gather([
+      { layer: 'landmark-gates', px: 0, properties: { kind: 'park-gate', name: 'Gate 1' } },
+      { layer: 'pois-gate-dot', px: 0, properties: { kind: 'gate' } },
+      { layer: 'pois-water', px: 0, properties: { kind: 'water', name: 'Spring' } },
+      { layer: 'pois-waterfall', px: 0, properties: { kind: 'waterfall', name: 'Falls' } },
+      { layer: 'pois-trailhead', px: 0, properties: { kind: 'trailhead', name: 'Start' } },
+      { layer: 'peaks-major', px: 0, properties: { name: "Devil's Peak", ele: 1000 } }
+    ]);
+    expect(Object.fromEntries(hits.map((h) => [h.name, h.kind]))).toEqual({
+      'Gate 1': 'gate', Gate: 'gate', Spring: 'water', Falls: 'water', Start: 'landmark', "Devil's Peak": 'landmark'
+    });
+    expect(hits.find((h) => h.name === "Devil's Peak")?.fact).toBe('1000 m');
+  });
+
+  it('gives an Explore place and the base landmark under it one key', () => {
+    const hits = gather([
+      { layer: 'explore-places', px: 0, properties: { name: 'Maclear\'s Beacon', kind: 'peak' } },
+      { layer: 'peaks-dot', px: 0, properties: { name: 'Maclear\'s Beacon' } }
+    ]);
+    expect(new Set(hits.map((h) => h.key)).size).toBe(1);
+    expect(hits[0].kind).toBe('explore-place');
+  });
+
+  it('reads marks, days, trip, tracks, spots and clusters', () => {
+    const at: [number, number] = [19, -34];
+    const hits = gather([
+      { layer: 'waypoints-dot', px: 0, properties: { id: 7, note: '' } },
+      { layer: 'hike-night', px: 0, properties: { kind: 'night', name: 'Night 1 · Hut' }, at },
+      { layer: 'hike-day-line', px: 0, properties: { day: 2, from: 'A', to: 'B' } },
+      { layer: 'trip-line', px: 0, properties: { id: 'd1', label: 'Day 1' } },
+      { layer: 'my-tracks-line', px: 0, properties: { id: 't1', name: 'Sunday' } },
+      { layer: 'pins-cluster', px: 0, properties: { cluster_id: 3, point_count: 4 }, at }
+    ]);
+    expect(hits.map((h) => [h.kind, h.key, h.name])).toEqual([
+      ['waypoint', 'wp:7', 'Marked spot'],
+      ['hike-mark', 'mark:night:Night 1 · Hut@19.00000,-34.00000', 'Night 1 · Hut'],
+      ['cluster', 'cluster:3', '4 routes'],
+      ['hike-day', 'day:2', 'A to B'],
+      ['trip-day', 'trip:d1', 'Day 1'],
+      ['track', 'track:t1', 'Sunday']
+    ]);
+    expect(hits.find((h) => h.kind === 'cluster')?.data).toEqual({ center: at });
+    expect(hits.find((h) => h.kind === 'waypoint')?.data).toEqual({ id: 7 });
+  });
+
+  it('queries once for each box size', () => {
+    const { map, queries } = stubMap([path(0), park('parks-label', 0)], ['pins', 'paths', 'parks-label', 'parks-outline']);
+    gatherHits(map, AT);
+    expect(queries.map((q) => reachOf(q.geometry))).toEqual([0, 8, 22]);
+  });
+
+  it('covers the base landmark layers', () => {
+    const layers = TAP_SOURCES.flatMap((s) => s.layers);
+    for (const id of [...BASE_LANDMARK_LAYERS, 'cliffs-teeth', 'own-places-fill']) expect(layers).toContain(id);
+  });
+
+  it('takes another workstream\'s source', () => {
+    const own = { layers: ['extra'], hit: (f: MapGeoJSONFeature) => ({ kind: 'trailhead' as const, key: 'x', name: 'X', data: f }) };
+    expect(gatherHits(stubMap([{ layer: 'extra', px: 30 }]).map, AT, [own], 40)).toMatchObject([{ layer: 'extra', under: false }]);
+  });
+});
