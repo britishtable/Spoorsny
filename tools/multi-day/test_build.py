@@ -226,6 +226,8 @@ def test_the_central_cederberg_circuit_is_five_mapped_days_whose_nights_are_wher
 def test_the_circuit_says_its_closure_first_and_never_reads_as_leave_to_camp_where_capenature_forbids_it():
     hike = CEDERBERG['hikes'][0]
     c = hike['closure']
+    # CapeNature's own word for the trails: partly open, so the row never reads as closed.
+    assert c['status'] == 'Partially open'
     # CapeNature's December 2026 update, which replaced its flood notice of 27 May 2026.
     assert c['date'] == '2026-12' and c['source']['url'].startswith('https://www.capenature.co.za/')
     assert "'Algeria Campsite remains closed to overnight camping.'" in c['text']

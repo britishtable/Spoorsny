@@ -20,7 +20,14 @@ export interface DayPublished { distanceM: number; source: MultiDaySource }
  * A closure or restriction on the hike, in the managing body's own words, with the date of the notice
  * that says it: shown before anything else about the hike, and on its row in the list.
  */
-export interface MultiDayClosure { text: string; source: MultiDaySource; date: string }
+export interface MultiDayClosure {
+  text: string; source: MultiDaySource; date: string;
+  /**
+   * The managing body's own word for the hike's state when it is not plainly closed ("Partially
+   * open"): the notice is then a restriction, and the hike's row says so rather than "Closure notice".
+   */
+  status?: string;
+}
 
 /** What a cited page says about one day, in its words (a range of distances, say, that is no single figure). */
 export interface DayNote { text: string; source: MultiDaySource | null }
@@ -127,6 +134,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
  * be possibly out of date when that is more than three months ago (src/lib/data/notices.ts).
  */
 export function closureLabel(c: MultiDayClosure, today: Date = new Date()): string {
+  if (c.status) return `${c.status} · ${noticeLabel({ kind: 'restricted', from: c.date, date: c.date }, today)}`;
   return noticeLabel({ kind: 'closed', from: c.date, date: c.date }, today);
 }
 

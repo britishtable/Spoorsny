@@ -14,7 +14,8 @@
           "title": "Cederberg Visitor Update, December 2026 - CapeNature",
           "url": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf"
         },
-        "date": "2026-12"
+        "date": "2026-12",
+        "status": "Partially open"
       },
       "line": [
         {
@@ -262,7 +263,7 @@
           "warning": true
         }
       ],
-      "text": "Hiking South Africa's suggested itinerary, not CapeNature's: \"The standard 5-day route is a 72km circuit and can be done as suggested here or in reverse.\" The article says \"You will have to be fully self-sufficient and carry tents for shelter\", and that \"It is essential to have the Slingsby Hike the Cederberg maps and be able to navigate with it. All trail references and distances shown here are taken from the maps.\" CapeNature's Cederberg page: \"A minimum of 3 adult hikers is required for any of the Cederberg Wilderness Trails (Day and Overnight). Fires (including gas cookers) are not permitted in the mountains.\" On this map the days are the article's, except that the third night is at the Sanddrif campsite, reached down the Wide Crack and through the Valley of the Red Gods. It is not a closed loop: the drawn line ends where the Duiwelsgat path meets the Uitkyk Pass road, and does not return to Algeria. Of Uitkyk Pass the article says \"Many hikers end here and fetch cars from Algeria\", and CapeNature's flood notice of 27 May 2026 listed Uitkyk Pass as \"CLOSED\", \"Road collapse.\"; its December 2026 update refers road questions to the local municipality and gives no road's state",
+      "text": "Hiking South Africa's suggested itinerary, not CapeNature's: \"The standard 5-day route is a 72km circuit and can be done as suggested here or in reverse.\" The article says \"You will have to be fully self-sufficient and carry tents for shelter\", and that \"It is essential to have the Slingsby Hike the Cederberg maps and be able to navigate with it. All trail references and distances shown here are taken from the maps.\" CapeNature's Cederberg page: \"A minimum of 3 adult hikers is required for any of the Cederberg Wilderness Trails (Day and Overnight). Fires (including gas cookers) are not permitted in the mountains.\" On this map the days are the article's, except that the third night is at the Sanddrif campsite, reached down the Wide Crack and through the Valley of the Red Gods. It is not a closed loop: the drawn line ends where the Duiwelsgat path meets the Uitkyk Pass road, and does not return to Algeria. Of Uitkyk Pass the article says \"Many hikers end here and fetch cars from Algeria\", and CapeNature's flood notice of 27 May 2026 listed Uitkyk Pass as \"CLOSED\", \"Road collapse.\"; its December 2026 update refers road questions to the local municipality and gives no road's state.",
       "variants": {
         "text": "\"It can take anything from 4 to 7 days, depending on how many of the side trips one undertakes\": Tafelberg and Spout Cave from Welbedacht Cave (7km round trip; +1 day), the Wolfberg Narrow Crack (+2 to 3 hours), and Sneeuberg Peak from Sneeuberg Hut (10.5km round trip; +1 day).",
         "source": {
