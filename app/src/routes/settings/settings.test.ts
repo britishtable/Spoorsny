@@ -292,7 +292,7 @@ describe('settings: friends and privacy', () => {
   it('is not there when signed out', () => {
     render(Page);
     expect(screen.queryByRole('heading', { name: 'Friends and privacy' })).toBeNull();
-    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Let people find me by name' })).toBeNull();
   });
 
   it('comes directly after the setting for who sees new hikes', async () => {
@@ -366,5 +366,22 @@ describe('settings: friends and privacy', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Unblock Sam' }));
     expect((await screen.findByRole('alert')).textContent).toBe("Can't reach Spoorsny right now. Check your signal and try again.");
     expect(screen.getByText('Sam')).toBeTruthy();
+  });
+});
+
+describe('settings: larger text', () => {
+  const norm = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+  it('shows the row with its line, off by default, and the switch turns it on', async () => {
+    const { largerText } = await import('$lib/text-scale');
+    largerText.set(false);
+    render(Page);
+    const box = screen.getByRole('switch', { name: 'Larger text' }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(screen.getAllByText((_, el) => el?.tagName === 'P' &&
+      norm(el.textContent) === "Makes the app's text and the map's labels bigger, on top of your phone's own size.")).toHaveLength(1);
+    await fireEvent.click(box);
+    expect(get(largerText)).toBe(true);
+    largerText.set(false);
   });
 });

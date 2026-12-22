@@ -5,6 +5,7 @@
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import { downloadTrackFile } from '$lib/tracks/sync';
   import { NATIVE } from '$lib/native/flag';
+  import { largerText } from '$lib/text-scale';
   import {
     api, session, defaultHikeVisibility, setDefaultHikeVisibility, loadAccountSettings, searchable, setSearchable, SessionError
   } from '$lib/account/session';
@@ -242,6 +243,17 @@
       </div>
       <button class="ks-btn ks-btn-small ks-btn-primary" onclick={applyImport} disabled={!pending}>Apply import</button>
       {#if error}<p class="error">{error}</p>{/if}
+    </section>
+  </div>
+
+  <h2 class="ks-group-title">Reading</h2>
+  <div class="ks-group">
+    <section>
+      <label class="switch">
+        <span>Larger text</span>
+        <input type="checkbox" role="switch" class="ks-switch" bind:checked={$largerText} />
+      </label>
+      <p class="ks-row-about">Makes the app's text and the map's labels bigger, on top of your phone's own size.</p>
     </section>
   </div>
 

@@ -14,6 +14,7 @@
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
   import { NATIVE } from '$lib/native/flag';
+  import { followTextScale } from '$lib/text-scale';
   import ActiveHikeBanner from '$lib/components/ActiveHikeBanner.svelte';
   import UpgradeBanner from '$lib/components/UpgradeBanner.svelte';
   import type { LayoutProps } from './$types';
@@ -29,6 +30,7 @@
     history.back();
   }
   onMount(() => {
+    const stopTextScale = followTextScale();
     if (NATIVE) void import('$lib/native/start').then((m) => m.startNative());
     // The phone keeps its sign-in in its secure store, which answers later; the website reads its own at once.
     const signedIn = NATIVE
@@ -62,7 +64,7 @@
     let stop: (() => void) | null = null;
     let gone = false;
     Promise.allSettled([signedIn, hydrate(), hydrateOutbox()]).then(() => { if (!gone) stop = startSync(); });
-    return () => { gone = true; stop?.(); stopWatching(); window.removeEventListener('focus', refreshFriendsSoon); };
+    return () => { gone = true; stop?.(); stopWatching(); stopTextScale(); window.removeEventListener('focus', refreshFriendsSoon); };
   });
 </script>
 
