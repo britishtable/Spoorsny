@@ -273,5 +273,5 @@
   [role='option'].more:hover, [role='option'].more.active { color: var(--ks-ink, #1b2420); }
   .none { margin: 0.6rem 0.7rem; }
   /* The list keeps its own light ink in a dark scheme: the sentence follows it, not the page's. */
-  .none :global(p) { font-size: 0.9rem; color: var(--ks-muted, #5d6862); }
+  .none :global(p) { font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
 </style>
