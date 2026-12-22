@@ -102,7 +102,7 @@ describe('route page', () => {
     // The trail's facts (where the line comes from, how approximate it is) stay unfolded: they are
     // what a hiker at the trailhead must see. With no guide sections there is nothing to fold.
     expect(screen.getByText('Starts at Kloof Nek.').closest('details')).toBeNull();
-    expect(screen.queryByText('Read the full guide')).toBeNull();
+    expect(document.querySelector('.guide details')).toBeNull();
     expect(screen.queryByText(/CC BY-SA 2.5 ZA/)).toBeNull();
     expect(screen.getByRole('link', { name: 'OpenStreetMap' }).getAttribute('href')).toBe('https://www.openstreetmap.org/relation/6305522');
   });
@@ -111,29 +111,44 @@ describe('route page', () => {
     render(Page, { data: { route } });
     expect(screen.getByText(/CC BY-SA 2.5 ZA/)).toBeTruthy();
   });
-  it('puts Start hike straight under the figures, before the map and the folded write-up', () => {
+  it('puts the chips, then Start hike, before the map and the folded write-up', () => {
     const located = { ...route, coords: { lat: -33.97, lon: 18.39, zoom: 16 } };
-    render(Page, { data: { route: located } });
+    const { container } = render(Page, { data: { route: located } });
     const start = screen.getByRole('button', { name: 'Start hike' });
+    const chips = container.querySelector('ul.chips')!;
     const map = screen.getByTestId('locator-map');
     const prose = screen.getByText('A scramble.');
+    expect(chips.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(start.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(start.compareDocumentPosition(prose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The guide's write-up is a tap away, not an essay to scroll past at the trailhead.
-    const guide = prose.closest('details');
-    expect(guide).toBeTruthy();
-    expect(guide!.open).toBe(false);
-    expect(guide!.querySelector('summary')?.textContent).toContain('Read the full guide');
   });
-  it('opens the guide on a wide screen, where there is room beside the map', async () => {
+
+  it('folds the write-up, one closed fold per heading, on a wide screen too', async () => {
     const was = window.matchMedia;
-    window.matchMedia = ((q: string) => ({ matches: q === '(min-width: 64rem)', media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
     try {
-      render(Page, { data: { route } });
-      await waitFor(() => expect(screen.getByText('A scramble.').closest('details')!.open).toBe(true));
+      render(Page, { data: { route: { ...route, sections: { Location: 'Park here.', Overview: 'A scramble.', '': 'A last word.' } } } });
+      await new Promise((r) => setTimeout(r, 0));
+      const folds = [['Park here.', 'Location'], ['A scramble.', 'Overview'], ['A last word.', 'About']].map(([text, heading]) => {
+        const fold = screen.getByText(text).closest('details')!;
+        expect(fold.open).toBe(false);
+        expect(fold.querySelector('summary h3')?.textContent).toBe(heading);
+        return fold;
+      });
+      expect(new Set(folds).size).toBe(3);
     } finally {
       window.matchMedia = was;
     }
+  });
+
+  it("keeps the guide's grade sentence in sight, and its long time and height gain in a fold", () => {
+    const long = { ...route, grade: '2 ** Little exposure', gradeSource: 'label' as const, time: '4 hrs up , 2 down depending on route', heightGain: '700 m' };
+    const { container } = render(Page, { data: { route: long } });
+    expect(screen.getByText('Little exposure').closest('details')).toBeNull();
+    expect(container.querySelector('ul.chips')!.textContent!.replace(/\s+/g, ' ')).toContain('Time 4 hrs up , 2 down');
+    const full = screen.getByText('Time: 4 hrs up , 2 down depending on route').closest('details')!;
+    expect(full.open).toBe(false);
+    expect(screen.queryByText('Height gain: 700 m')).toBeNull();
   });
   it("does not show the guide's photo count, a note for the team, to hikers", () => {
     render(Page, { data: { route } }); // photoCount: 2
@@ -154,7 +169,7 @@ describe('route page', () => {
     render(Page, { data: { route } });
     expect(screen.getByRole('heading', { name: 'Blind Gully' })).toBeTruthy();
     expect(screen.getByText('Location not recorded.')).toBeTruthy();
-    expect(screen.getByText('~')).toBeTruthy();
+    expect(screen.getByText('B~')).toBeTruthy();
   });
 
   it('shows a locator map for a located route', () => {
@@ -339,6 +354,8 @@ describe('the route page plan', () => {
     await settle();
     // Approach climbs 250 m, main climbs 200 m. The main alone would say 200.
     expect(screen.getByText(/↑ 450 m/)).toBeTruthy();
+    // The chips say the same plan's figures as the plan's own header, and follow its picks.
+    expect(screen.getByText('≈ 450 m')).toBeTruthy();
   });
 
   it('shows no plan for a route with nothing drawn', () => {

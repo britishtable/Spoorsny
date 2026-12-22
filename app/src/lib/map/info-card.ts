@@ -1,7 +1,13 @@
 import { writable } from 'svelte/store';
 
 /** A key fact, said short: 'Fee', 'R110 adults'. */
-export interface Chip { label: string; value: string; tone?: 'warn' | 'muted' }
+export interface Chip {
+  label: string;
+  value: string;
+  tone?: 'warn' | 'muted';
+  /** A guide's run of '*' for quality, drawn after the value as stars and read aloud as words. */
+  stars?: string;
+}
 
 export type SectionBody =
   | { type: 'text'; paragraphs: string[] }

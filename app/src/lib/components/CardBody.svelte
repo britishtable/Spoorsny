@@ -5,6 +5,7 @@
    */
   import type { Card } from '$lib/map/info-card';
   import { checkedText } from '$lib/map/places';
+  import GradeStars from './GradeStars.svelte';
 
   let { card, short = false }: { card: Card; short?: boolean } = $props();
 </script>
@@ -13,7 +14,7 @@
 {#if card.chips?.length}
   <ul class="chips">
     {#each card.chips as chip, i (i)}
-      <li data-tone={chip.tone}><span class="label">{chip.label}</span> <span class="value">{chip.value}</span></li>
+      <li data-tone={chip.tone}><span class="label">{chip.label}</span> <span class="value">{chip.value}{#if chip.stars}&nbsp;<GradeStars stars={chip.stars} />{/if}</span></li>
     {/each}
   </ul>
 {/if}

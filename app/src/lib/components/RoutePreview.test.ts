@@ -112,6 +112,17 @@ describe('RoutePreview', () => {
     expect(screen.queryByRole('heading', { name: 'Route Description' })).toBeNull();
   });
 
+  it('says the figures as chips, the grade with stars rather than asterisks', async () => {
+    const { container } = render(RoutePreview, { routeId: 'a' });
+    (await requestFor('a')).ok(content('a', 'Blind Gully', { hasLine: true, lineStats: { distanceM: 2400, ascentM: 520 } }));
+    await waitFor(() => expect(container.querySelector('ul.chips')).toBeTruthy());
+    const chips = container.querySelector('ul.chips')!.textContent!.replace(/\s+/g, ' ');
+    expect(chips).toContain('Distance 2.4 km');
+    expect(chips).toContain('Climb ≈ 520 m');
+    expect(chips).toContain('Grade 3 ★★★');
+    expect(chips).not.toContain('*');
+  });
+
   it('says so when the fetch fails, rather than rendering an empty panel', async () => {
     render(RoutePreview, { routeId: 'a' });
     (await requestFor('a')).fail();

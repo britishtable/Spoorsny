@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hoursToday, placeChips, splitSummary, textSection } from './card-shape';
+import { hoursToday, placeChips, routeChips, splitSummary, textSection } from './card-shape';
 import type { PlaceEntry, PlaceGate } from './places';
 
 describe('splitSummary', () => {
@@ -80,3 +80,41 @@ describe('placeChips', () => {
   });
 });
 
+
+describe('routeChips', () => {
+  const none: Parameters<typeof routeChips>[0] = { grade: null, time: null, heightGain: null };
+  const stats = { distanceM: 2440, ascentM: 519.6 };
+
+  it('says distance, climb, time, grade and shape, in that order', () => {
+    expect(routeChips({ grade: '3 *** on the edge', time: '5 hours', heightGain: '700 m', shape: 'Loop' }, stats)).toEqual([
+      { label: 'Distance', value: '2.4 km' },
+      { label: 'Climb', value: '≈ 520 m' },
+      { label: 'Time', value: '5 hours' },
+      { label: 'Grade', value: '3', stars: '***' },
+      { label: 'Shape', value: 'Loop' }
+    ]);
+  });
+  it('leaves out what it does not know', () => {
+    expect(routeChips(none)).toEqual([]);
+    expect(routeChips({ ...none, time: 'N/A', heightGain: 'N/A' }, null)).toEqual([]);
+  });
+  it("takes the climb from the guide's figure when the line has no heights", () => {
+    expect(routeChips({ ...none, heightGain: '700 m' }, { distanceM: 1000, ascentM: null }).map((c) => c.value))
+      .toEqual(['1.0 km', '700 m']);
+  });
+  it("cuts the guide's sentences to their figure", () => {
+    const value = (r: Partial<typeof none>) => routeChips({ ...none, ...r })[0]?.value;
+    expect(value({ heightGain: '630m : from 30m to 660m (540 on B route)' })).toBe('630m');
+    expect(value({ heightGain: '1000m From Newlands Forest (90m)' })).toBe('1000m');
+    expect(value({ heightGain: '. 528m' })).toBe('528m');
+    expect(value({ time: '4 hrs up , 2-3 down depending on route' })).toBe('4 hrs up , 2-3 down');
+    expect(value({ time: '20 mins (provided no one freaks out)' })).toBe('20 mins');
+    expect(value({ time: '5 hrs up and down for a fit party, 7 hrs for average party. 3-4 hours if shorter.' }))
+      .toBe('5 hrs up and down for a fit party, 7 hrs for average party');
+  });
+  it('marks a grade read from prose, and keeps a short grade it cannot parse', () => {
+    expect(routeChips({ ...none, grade: 'B', gradeSource: 'prose' })).toEqual([{ label: 'Grade', value: 'B~' }]);
+    expect(routeChips({ ...none, grade: 'Moderate walk' })).toEqual([{ label: 'Grade', value: 'Moderate walk' }]);
+    expect(routeChips({ ...none, grade: 'Mostly a walk, with one awkward step near the top' })).toEqual([]);
+  });
+});

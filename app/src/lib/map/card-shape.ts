@@ -1,6 +1,9 @@
 /** Pure helpers that put a card's words into its shape: a short summary, the rest under headings. */
 import type { CardSection, Chip } from './info-card';
 import type { PlaceEntry } from './places';
+import { summariseGrade } from '../data/grade';
+import type { PlanStats } from '../data/plan';
+import type { RouteEntry } from '../data/types';
 
 /** About three lines of the panel. */
 const SUMMARY_CHARS = 240;
@@ -60,4 +63,42 @@ export function placeChips(e: PlaceEntry, now: Date): Chip[] {
     ['Permit', e.permit, 'warn']
   ];
   return facts.flatMap(([label, value, tone]) => (value ? [{ label, value, ...(tone && { tone }) }] : []));
+}
+
+/** Where a guide's sentence about a time or a height gain stops being the figure itself. */
+const TIME_END = /\.(?=\s|$)|[:;(]|\s+(?=(?:hugely\s+)?depend(?:ing|ant|ent)\b)/i;
+const CLIMB_END = /\.(?=\s|$)|[:;(,]|\s+from\b/i;
+/** A grade with no level to read is a chip only when it is this short. */
+const GRADE_CHARS = 24;
+
+function figure(text: string | null, end: RegExp): string | null {
+  const lead = text?.replace(/^[.\s]+/, '').split(end)[0].trim();
+  return lead && lead !== 'N/A' ? lead : null;
+}
+
+/**
+ * A route's key facts, those it has: Distance, Climb, Time, Grade, Shape. `stats` measures the
+ * drawn line (the chosen plan's on the route page); the guide's height gain stands in where the
+ * line has no heights. The guide writes sentences, so a chip takes only the figure that leads one.
+ */
+export function routeChips(
+  r: Pick<RouteEntry, 'grade' | 'time' | 'heightGain'> & { gradeSource?: RouteEntry['gradeSource']; shape?: string },
+  stats?: Pick<PlanStats, 'distanceM' | 'ascentM'> | null
+): Chip[] {
+  const chips: Chip[] = [];
+  const add = (label: string, value: string | null | undefined) => {
+    if (value) chips.push({ label, value });
+  };
+  add('Distance', stats ? `${(stats.distanceM / 1000).toFixed(1)} km` : null);
+  // "≈": the elevation model is 30 m and the line follows simplified tile geometry.
+  add('Climb', stats && stats.ascentM !== null ? `≈ ${Math.round(stats.ascentM)} m` : figure(r.heightGain, CLIMB_END));
+  add('Time', figure(r.time, TIME_END));
+  const { level, stars } = summariseGrade(r.grade);
+  const grade = level ?? (r.grade && r.grade.length <= GRADE_CHARS ? r.grade : null);
+  if (grade) {
+    // "~": read from the guide's prose, not from a labelled field.
+    chips.push({ label: 'Grade', value: r.gradeSource === 'prose' ? `${grade}~` : grade, ...(level && stars && { stars }) });
+  }
+  add('Shape', r.shape);
+  return chips;
 }
