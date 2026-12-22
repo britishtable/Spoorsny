@@ -19,7 +19,7 @@ vi.mock('@capacitor/app', () => ({
 	App: { getInfo: async () => ({ id: 'za.spoorsny.app', name: 'Spoorsny', version: '0.1.42', build: '42' }) }
 }));
 
-const DSN = 'https://public@example.invalid/1';
+const DSN = 'https://abc@o1.ingest.de.sentry.io/1';
 
 async function load() {
 	return import('./report');
@@ -90,6 +90,21 @@ describe('sentryOptions', () => {
 describe('initErrorReports', () => {
 	it('without a DSN, never imports Sentry', async () => {
 		vi.stubEnv('PUBLIC_SENTRY_DSN', '');
+		const { initErrorReports } = await load();
+		await initErrorReports();
+		expect(sentry.imported).toBe(0);
+		expect(sentry.init).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		'https://abc@o1.ingest.us.sentry.io/1',
+		'https://abc@o1.ingest.sentry.io/1',
+		'https://abc@o1.ingest.de.sentry.io.example.invalid/1',
+		'https://abc@example.invalid/1?.ingest.de.sentry.io',
+		'o1.ingest.de.sentry.io/1',
+		'not a dsn'
+	])('with a DSN outside the EU region or malformed, never imports Sentry: %s', async (dsn) => {
+		vi.stubEnv('PUBLIC_SENTRY_DSN', dsn);
 		const { initErrorReports } = await load();
 		await initErrorReports();
 		expect(sentry.imported).toBe(0);

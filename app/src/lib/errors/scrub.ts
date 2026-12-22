@@ -42,6 +42,8 @@ const KEYED = new RegExp(String.raw`(${KEY_END})(["']?(?:\s*[=:]\s*|\s+)["']?)-?
 const POSITION_KEY = new RegExp(`${KEY_END}$`);
 // Four decimals on both sides, so that dates, sizes and tile paths are left alone.
 const SLASHED = /(?<![\d.])-?\d{1,3}\.\d{4,}(?:\/|%2C)-?\d{1,3}\.\d{4,}/gi;
+// A latitude on its own, in South Africa's band (22 to 35 south), as when its partner is NaN.
+const LONE_LATITUDE = /(?<![\w.])-(?:2[2-9]|3[0-5])\.\d+/g;
 const DEGREES = /(?<![\d.])-?\d{1,3}\.\d+\s*°\s*[NSEW](?![a-z])/gi;
 // Bounded as real addresses are, which also keeps the search from going quadratic.
 const EMAIL = /[\w.+-]{1,64}(?:@|%40)[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}/g;
@@ -120,8 +122,8 @@ export function routePattern(url: string): string {
 			return clean === plain ? part : clean;
 		})
 		.join('/');
-	// A position can also be spread over two segments.
-	return path.replace(SLASHED, '[position]');
+	// A position can also be spread over two segments, so those go before a latitude on its own.
+	return path.replace(SLASHED, '[position]').replace(LONE_LATITUDE, '[position]');
 }
 
 const ABSOLUTE = /\b(?:(?:blob:)?(?:https?|capacitor):\/\/|(?:content|file):\/\/|data:[\w/+.-]*[;,])[^\s"'<>)]*/gi;
@@ -146,7 +148,8 @@ export function scrubText(s: string): string {
 	const out = cutMarkup(s)
 		.replace(ABSOLUTE, routePattern)
 		.replace(RELATIVE, routePattern);
-	return scrubValues(out);
+	// Last, so that it never takes half of a pair and leaves the longitude.
+	return scrubValues(out).replace(LONE_LATITUDE, '[position]');
 }
 
 /** A copy of any value with dropped keys removed and every string scrubbed. */

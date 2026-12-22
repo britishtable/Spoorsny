@@ -3,6 +3,8 @@
  * on both of these.
  */
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { scrubEvent } from './scrub';
 
@@ -10,10 +12,12 @@ describe('native crash reporting', () => {
 	// @sentry/capacitor doesn't pass enableAutoSessionTracking to Android, which sends sessions
 	// unless the manifest says otherwise.
 	it('turns sessions off in the manifest', () => {
-		const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8').replace(
-			/<!--[\s\S]*?-->/g,
-			''
+		// Not new URL(..., import.meta.url): Vite rewrites that into an asset address.
+		const path = resolve(
+			dirname(fileURLToPath(import.meta.url)),
+			'../../../android/app/src/main/AndroidManifest.xml'
 		);
+		const manifest = readFileSync(path, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 		const application = manifest.slice(
 			manifest.indexOf('<application'),
 			manifest.indexOf('</application>')

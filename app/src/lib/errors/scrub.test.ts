@@ -246,7 +246,8 @@ describe('scrubbing: review round 1', () => {
 		const start = performance.now();
 		scrubText(s);
 		routePattern(`/${s}`);
-		expect(performance.now() - start).toBeLessThan(100);
+		// Loose for a busy machine; the quadratic patterns this guards against took seconds.
+		expect(performance.now() - start).toBeLessThan(1000);
 	});
 
 	it('leaves no half position or email where a long string is cut', () => {
@@ -272,5 +273,22 @@ describe('scrubbing: review round 2', () => {
 		'lat: -33.98563, 18.43013'
 	])('removes both numbers in %s', (s) => {
 		expect(scrubText(s)).not.toMatch(/33\.98|18\.43/);
+	});
+});
+
+describe('scrubbing: a latitude with no partner', () => {
+	it.each([
+		['Invalid LngLat object: (NaN, -33.9)', 'Invalid LngLat object: (NaN, [position])'],
+		['at -22.12 now', 'at [position] now'],
+		['-29.5', '[position]'],
+		['south -34.35719.', 'south [position].']
+	])('%s', (s, expected) => {
+		expect(scrubText(s)).toBe(expected);
+	});
+
+	it('leaves ordinary text and numbers outside the band', () => {
+		for (const s of ['v-1.2', 'line -3', 'v-33.9', 'build 2-33.1', 'x_-25.5', 'drift -21.5', 'at -36.0', '33.9 MB']) {
+			expect(scrubText(s)).toBe(s);
+		}
 	});
 });

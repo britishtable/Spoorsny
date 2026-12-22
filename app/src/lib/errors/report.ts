@@ -5,7 +5,8 @@ import { scrubBreadcrumb, scrubEvent } from './scrub';
 /**
  * Crash and error reports, to Sentry: from the website, the app's web view and, on the phone, the
  * app's native side. Everything is scrubbed before it leaves (scrub.ts). A build without
- * PUBLIC_SENTRY_DSN (development, tests, forks) never loads Sentry and never sends anything.
+ * PUBLIC_SENTRY_DSN (development, tests, forks), or with one outside Sentry's EU region, never loads
+ * Sentry and never sends anything.
  */
 
 const KEY = 'ks-error-reports';
@@ -66,9 +67,18 @@ export function sentryOptions(dsn: string, release: string): Record<string, unkn
 	};
 }
 
+// The privacy page says reports are stored in the European Union, so only Sentry's EU region is used.
+const EU_HOST = '.ingest.de.sentry.io';
+
+/** The DSN, or null (reporting off) when it is unset, malformed or not an EU project's. */
 function sentryDsn(): string | null {
 	const dsn: unknown = import.meta.env.PUBLIC_SENTRY_DSN;
-	return typeof dsn === 'string' && dsn.trim() !== '' ? dsn.trim() : null;
+	if (typeof dsn !== 'string') return null;
+	try {
+		return new URL(dsn.trim()).hostname.endsWith(EU_HOST) ? dsn.trim() : null;
+	} catch {
+		return null;
+	}
 }
 
 /** On the phone, the same name the native side gives its crashes, so both land in one release. */
