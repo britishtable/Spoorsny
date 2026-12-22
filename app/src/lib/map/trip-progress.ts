@@ -51,6 +51,25 @@ export function paceFactor(track: TrackPoint[], now: number): number {
   return Math.min(2.5, Math.max(0.6, taken / expected));
 }
 
+/**
+ * The climb walking the line from `fromM` to `toM` along it, backwards when `toM` is the smaller;
+ * Infinity is the end of the line. To the nearest 10 m, counted the way the card's climb is
+ * counted, so the two agree at the start of a walk.
+ */
+export function climbBetweenM(coords: Point3[], fromM: number, toM: number): number {
+  const prof = profilePoints(coords);
+  const [lo, hi] = [Math.min(fromM, toM), Math.max(fromM, toM)];
+  const first = elevationAt(prof, lo);
+  const last = elevationAt(prof, hi);
+  const heights: Point3[] = [
+    ...(first != null ? [[0, 0, first] as Point3] : []),
+    ...prof.filter((p) => p.distanceM > lo && p.distanceM < hi).map((p) => [0, 0, p.elevationM] as Point3),
+    ...(last != null ? [[0, 0, last] as Point3] : [])
+  ];
+  if (toM < fromM) heights.reverse();
+  return Math.round((totalAscentM(heights) ?? 0) / 10) * 10;
+}
+
 export interface DayProgress {
   status: RouteStatus;
   headline: string;
@@ -74,15 +93,8 @@ export function dayProgress(input: {
   if (!measured || (measured.kind !== 'on' && measured.kind !== 'off')) {
     return { status, headline: 'Waiting for a better GPS fix', detail: '', remainingM: 0, climbLeftM: 0, etaS: 0 };
   }
-  // From where the hiker is (part way along a segment) to the end, counted the way the card's
-  // climb is counted, so the two agree at the start of the day.
-  const prof = profilePoints(coords);
-  const here = elevationAt(prof, measured.alongM);
-  const ahead: Point3[] = [
-    ...(here != null ? [[0, 0, here] as Point3] : []),
-    ...prof.filter((p) => p.distanceM > measured.alongM).map((p) => [0, 0, p.elevationM] as Point3)
-  ];
-  const climbLeftM = Math.round((totalAscentM(ahead) ?? 0) / 10) * 10;
+  // From where the hiker is (part way along a segment) to the end.
+  const climbLeftM = climbBetweenM(coords, measured.alongM, Infinity);
   const remainingM = measured.remainingM;
   const etaS = naismithS(remainingM, climbLeftM) * pace;
   const arrive = new Date(now + etaS * 1000);
