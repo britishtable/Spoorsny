@@ -237,15 +237,18 @@ export function merge(
     const h = { ...incomingHike, owner: incomingHike.owner ?? viewer };
     hikes.set(h.id, mode === 'merge' ? newer(hikes.get(h.id), h) : h);
   }
+  // Imported notes are the viewer's (this phone's, signed out) and wait to upload, so the
+  // account takes the file's text rather than keeping the old one.
+  const imported = incoming.routeNotes.map((n): RouteNotes => ({ ...n, owner: viewer, pending: true }));
   if (mode === 'replace') {
     const incomingRoutes = new Set(incoming.routeNotes.map((n) => n.routeId));
     const cleared: RouteNotes[] = viewer === null ? [] : current.routeNotes
       .filter((n) => n.owner === viewer && !incomingRoutes.has(n.routeId))
       .map((n) => ({ routeId: n.routeId, notes: '', updatedAt: now, owner: viewer, pending: true }));
-    return { hikes: [...hikes.values()], routeNotes: [...incoming.routeNotes, ...cleared] };
+    return { hikes: [...hikes.values()], routeNotes: [...imported, ...cleared] };
   }
   const notes = new Map(current.routeNotes.map((n) => [n.routeId, n]));
-  for (const n of incoming.routeNotes) notes.set(n.routeId, newer(notes.get(n.routeId), n));
+  for (const n of imported) notes.set(n.routeId, newer(notes.get(n.routeId), n));
   return { hikes: [...hikes.values()], routeNotes: [...notes.values()] };
 }
 

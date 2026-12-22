@@ -229,9 +229,23 @@ describe('merge', () => {
     const out = merge(c, { hikes: [], routeNotes: [{ routeId: 'c', notes: 'file', updatedAt: '2026-01-01T00:00:00.000Z' }] },
       'replace', 'u1', '2026-12-22T10:00:00.000Z');
     expect(out.routeNotes).toEqual([
-      { routeId: 'c', notes: 'file', updatedAt: '2026-01-01T00:00:00.000Z' },
+      { routeId: 'c', notes: 'file', updatedAt: '2026-01-01T00:00:00.000Z', owner: 'u1', pending: true },
       { routeId: 'a', notes: '', updatedAt: '2026-12-22T10:00:00.000Z', owner: 'u1', pending: true }
     ]);
+  });
+
+  it("imported notes are the viewer's and wait to upload, so the account takes the file's text", () => {
+    const c = { hikes: [], routeNotes: [{ routeId: 'a', notes: 'synced', updatedAt: '2026-02-01T00:00:00.000Z', owner: 'u1', pending: false }] };
+    const inc = { hikes: [], routeNotes: [{ routeId: 'a', notes: 'file, newer', updatedAt: '2026-03-01T00:00:00.000Z' }] };
+    for (const mode of ['merge', 'replace'] as const) {
+      expect(merge(c, inc, mode, 'u1').routeNotes.find((n) => n.routeId === 'a'))
+        .toEqual({ routeId: 'a', notes: 'file, newer', updatedAt: '2026-03-01T00:00:00.000Z', owner: 'u1', pending: true });
+    }
+    // Signed out they are this phone's, still waiting to upload.
+    expect(merge({ hikes: [], routeNotes: [] }, inc, 'merge', null).routeNotes[0]).toMatchObject({ owner: null, pending: true });
+    // Merge keeps a newer local note as it was.
+    const older = { hikes: [], routeNotes: [{ routeId: 'a', notes: 'file, older', updatedAt: '2026-01-01T00:00:00.000Z' }] };
+    expect(merge(c, older, 'merge', 'u1').routeNotes[0]).toEqual(c.routeNotes[0]);
   });
 
   it('replaceEffect counts what Replace removes, and what of it leaves the account', () => {
