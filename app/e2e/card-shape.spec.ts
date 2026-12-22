@@ -57,16 +57,7 @@ async function expectThreeLines(text: Locator, what: string) {
 const wraps = (chips: Locator) => chips.evaluate((el) => getComputedStyle(el).flexWrap);
 
 test('Kirstenbosch from search: a short summary, its facts as chips, the rest folded', async ({ page }) => {
-  // An alert of the last 180 days opens Safety, and nothing else is ever open.
-  const file = JSON.parse(readFileSync(new URL('../../data/places-cape-town.json', import.meta.url), 'utf-8')) as {
-    places: { name: string; alerts?: { date: string }[] }[];
-  };
   const name = 'Kirstenbosch National Botanical Garden';
-  const alerts = file.places.find((p) => p.name === name)!.alerts ?? [];
-  const now = new Date();
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const open = alerts.some((a) => (today - Date.parse(a.date)) / 86_400_000 <= 180) ? ['Safety'] : [];
-
   await openAt(page, 'cape-town', [18.41, -33.95], 11);
   await openFromSearch(page, 'kirsten', new RegExp(`^${name}.*botanical garden`, 'i'));
   const card = page.getByRole('dialog', { name });
@@ -78,7 +69,8 @@ test('Kirstenbosch from search: a short summary, its facts as chips, the rest fo
 
   await expect(card.locator('details').first()).toBeAttached();
   await expect(card.locator('details', { has: page.getByRole('heading', { name: 'Safety' }) })).toHaveCount(1);
-  await expect(card.locator('details[open] h3')).toHaveText(open);
+  // Every fold starts shut, Safety too: a current alert is said in its heading (ruling R11).
+  await expect(card.locator('details[open]')).toHaveCount(0);
 
   await expectThreeLines(card.locator('p.summary'), 'Kirstenbosch card summary');
 });
@@ -100,6 +92,54 @@ test('the Skeleton Gorge page: chips before Start hike, the write-up folded', as
 
   // The grade's sentence, above the chips.
   await expectThreeLines(page.locator('.top p.summary'), 'Skeleton Gorge page summary');
+  // Stars, where the grade has them, say they rate quality, not difficulty.
+  const starred = page.locator('.top ul.chips li:has(.stars)');
+  if (await starred.count()) await expect(starred).toContainText('quality');
+});
+
+// A write-up whose first sentence runs long: cut at three lines, and Read all shows the whole of it.
+test("a long landmark summary: three lines, then Read all", async ({ page }) => {
+  const long =
+    'A massive stone blockhouse on a prominent point of Devil\'s Peak, one of three built up the slopes after the first British ' +
+    'occupation of the Cape in 1795 to guard the land approach to Cape Town and Table Bay, and later used as a signal station, ' +
+    'a prison and a store, its walls still standing above the city and the harbour below it.';
+  await page.route('**/data/landmarks-cape-town.json', async (route) => {
+    const res = await route.fetch();
+    const file = (await res.json()) as { landmarks: { name: string; text?: string }[] };
+    for (const l of file.landmarks) if (l.name === "King's Blockhouse") l.text = `${long} It is a short walk from the contour path.`;
+    await route.fulfill({ response: res, json: file });
+  });
+  await openAt(page, 'cape-town', [18.45029, -33.95072], 15);
+  let at: { x: number; y: number } | null = null;
+  await expect
+    .poll(
+      async () =>
+        (at = await page.evaluate(() => {
+          const el = document.querySelector('[data-testid="map"]') as MapEl;
+          const map = el.__maplibreMap!;
+          const f = map.queryRenderedFeatures({ layers: ['pois-history'] }).find((x) => x.properties.name === "King's Blockhouse");
+          if (!f) return null;
+          const p = map.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+          const r = el.getBoundingClientRect();
+          return { x: r.left + p.x, y: r.top + p.y };
+        })),
+      { timeout: 30_000 }
+    )
+    .not.toBeNull();
+  await page.mouse.click(at!.x, at!.y);
+  const card = page.getByRole('dialog', { name: "King's Blockhouse" });
+  const summary = card.locator('p.summary');
+  await expectThreeLines(summary, "King's Blockhouse summary, cut");
+
+  const read = card.getByRole('button', { name: 'Read all' });
+  await expect(read).toHaveAttribute('aria-expanded', 'false');
+  await read.click();
+  await expect(read).toHaveAttribute('aria-expanded', 'true');
+  expect(await linesOf(summary)).toBeGreaterThan(3.05);
+  // The whole sentence is on screen: its last words sit inside the card's box.
+  const [box, end] = [await summary.boundingBox(), await summary.evaluate((el) => el.scrollHeight)];
+  expect(box!.height).toBeGreaterThanOrEqual(end - 1);
+  await expect(summary).toHaveText(long);
 });
 
 // No region but Cape Town has place write-ups yet, so one with prose only is served in place of
