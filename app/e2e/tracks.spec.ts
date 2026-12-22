@@ -15,7 +15,7 @@ const GPX = `<?xml version="1.0"?>
 test.describe('My tracks', () => {
   test('a GPX file is imported, listed, drawn on the map, followed and deleted', { tag: '@core' }, async ({ page }) => {
     await page.goto('tracks');
-    await expect(page.getByText(/Import a GPX file from a watch or another app/)).toBeVisible();
+    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
 
     // It opens the new track: its name, its figures, its profile.
@@ -44,7 +44,7 @@ test.describe('My tracks', () => {
     await page.getByRole('button', { name: /^Platteklip test walk/ }).click();
     await page.getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('button', { name: 'Tap again to delete' }).click();
-    await expect(page.getByText(/Import a GPX file from a watch or another app/)).toBeVisible();
+    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
   });
 
   test('showing a track from another region switches the map to that region', async ({ page }) => {

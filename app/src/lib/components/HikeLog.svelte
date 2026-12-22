@@ -8,6 +8,7 @@
   } from '../journal/store';
   import { DIFFICULTY_WORDS } from '../reviews/reviews';
   import ReviewForm from './ReviewForm.svelte';
+  import EmptyState from './EmptyState.svelte';
   import { syncState } from '../sync/sync';
   import { session, defaultHikeVisibility } from '../account/session';
   import { DIFFICULTY_GRADED, DIFFICULTY_UNGRADED } from '../data/types';
@@ -335,13 +336,20 @@
   {/if}
   {#if error}<p class="err" role="alert">{error}</p>{/if}
 
-  <button type="button" class="disclosure" aria-expanded={formFor === 'new'}
-    disabled={formFor !== null} onclick={openNew}>Log a past hike</button>
-  {#if formFor === 'new'}{@render hikeForm()}{/if}
+  {#if $hikes.length}
+    <button type="button" class="disclosure" aria-expanded={formFor === 'new'}
+      disabled={formFor !== null} onclick={openNew}>Log a past hike</button>
+    {#if formFor === 'new'}{@render hikeForm()}{/if}
+  {/if}
 
   <h2>Your hikes here</h2>
   {#if $hikes.length === 0}
-    <p class="empty">No hikes logged here yet.</p>
+    <!-- None yet: Log a past hike is the one way on, and its form opens in its place. -->
+    {#if formFor === 'new'}
+      {@render hikeForm()}
+    {:else}
+      <EmptyState text="You haven't logged this route yet." action={formFor === null ? { label: 'Log a past hike', run: openNew } : undefined} />
+    {/if}
   {:else}
     {#if anyLocked}<p class="hint">Sign in to change hikes saved to your account.</p>{/if}
     <ul class="hikes">
@@ -429,7 +437,7 @@
   }
   .since { margin: 0; font-weight: 600; }
   .err { margin: 0; color: var(--ks-error); font-size: 0.9em; }
-  .hint, .empty { margin: 0; font-size: 0.85em; opacity: 0.75; }
+  .hint { margin: 0; font-size: 0.85em; opacity: 0.75; }
   .form { display: grid; gap: 0.75rem; }
   .field { display: grid; gap: 0.3rem; }
   .field > label:not(.check), .field > .label { font-weight: 600; }

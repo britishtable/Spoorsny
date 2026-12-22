@@ -58,4 +58,22 @@ describe('PurposeList', () => {
     mount({ rows: [], elsewhere: { regionId: 'hex-river', regionName: 'Hex River', count: 1 }, onregion: vi.fn() });
     expect(screen.getByRole('button', { name: 'See the one in Hex River' })).toBeTruthy();
   });
+
+  const primaries = () => [...document.querySelectorAll('.ks-btn-primary')].map((b) => b.textContent?.replace(/\s+/g, ' ').trim());
+
+  it('with none here but some in another region, the one action is that region', async () => {
+    const onregion = vi.fn();
+    mount({ rows: [], elsewhere: { regionId: 'hex-river', regionName: 'Hex River', count: 2 }, onregion });
+    expect(screen.getByText('No scrambles at this grade in Cape Town.').tagName).toBe('P');
+    expect(primaries()).toEqual(['See the 2 in Hex River']);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    await fireEvent.click(screen.getByRole('button', { name: 'See the 2 in Hex River' }));
+    expect(onregion).toHaveBeenCalledWith('hex-river');
+  });
+
+  it('with none in any region, the one action is Show everything', () => {
+    mount({ rows: [] });
+    expect(primaries()).toEqual(['Show everything']);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
 });

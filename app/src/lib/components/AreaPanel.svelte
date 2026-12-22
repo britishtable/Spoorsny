@@ -2,6 +2,8 @@
   import { areaSummary, routesInArea, type AreaDef } from '../data/area-map';
   import type { RouteIndexEntry } from '../data/types';
   import RouteRow from './RouteRow.svelte';
+  import EmptyState from './EmptyState.svelte';
+  import { clearFilter } from './FilterControl.svelte';
   import { gradesText, routesText } from './area-summary';
 
   let {
@@ -60,8 +62,12 @@
     {#each routes as route (route.id)}
       <RouteRow {route} done={doneIds.has(route.id)} />
     {:else}
-      <!-- Said by its cause: an area with routes the filters hide, or one with none at all. -->
-      <p class="empty">{summary.routes ? 'No routes here match the filters' : 'No routes in this area yet'}</p>
+      <!-- Said by its cause: an area with routes the filter hides (and the way to undo it), or one with none at all. -->
+      {#if summary.routes}
+        <div class="filtered"><EmptyState text="Your filter hides every route." action={{ label: 'Clear filter', run: clearFilter }} /></div>
+      {:else}
+        <p class="empty">No routes in this area yet</p>
+      {/if}
     {/each}
   </section>
 </section>
@@ -104,4 +110,5 @@
     opacity: 0.7;
   }
   .empty { margin: 0.25rem var(--ks-inset, 0.5rem); font-size: 0.92rem; opacity: 0.75; }
+  .filtered { margin: 0.25rem var(--ks-inset, 0.5rem) 0.5rem; }
 </style>

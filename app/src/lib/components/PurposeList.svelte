@@ -9,6 +9,7 @@
   import type { AreaDef } from '../data/area-map';
   import { FULL_RANGE, PURPOSES } from '../data/purposes';
   import RouteRow from './RouteRow.svelte';
+  import EmptyState from './EmptyState.svelte';
 
   let { label, rows = [], doneIds = new Set<string>(), area, regionName, onback, onclear, count, empty, children, elsewhere = null, onregion }: {
     label: string;
@@ -32,6 +33,13 @@
   let where = $derived(area ? area.name : regionName);
   let n = $derived(count ?? rows.length);
   let def = $derived(PURPOSES.find((p) => p.label === label));
+  let wayOn = $derived(
+    area
+      ? undefined
+      : elsewhere && onregion
+        ? { label: `See the ${elsewhere.count === 1 ? 'one' : elsewhere.count} in ${elsewhere.regionName}`, run: () => onregion(elsewhere.regionId) }
+        : { label: 'Show everything', run: onclear }
+  );
   let emptyLine = $derived(empty ?? def?.empty(where, { id: def.id, grades: FULL_RANGE }) ?? `Nothing in ${where}.`);
 </script>
 
@@ -48,16 +56,10 @@
     {/each}
   {/if}
 {:else}
-  <p class="empty">{emptyLine}</p>
-  <!-- The ways on, as page buttons: the region that has some is the one filled action. -->
-  {#if !area}
-    <div class="ways">
-      {#if elsewhere && onregion}
-        <button type="button" class="ks-btn ks-btn-primary" onclick={() => onregion(elsewhere.regionId)}>See the {elsewhere.count === 1 ? 'one' : elsewhere.count} in {elsewhere.regionName}</button>
-      {/if}
-      <button type="button" class="ks-btn" onclick={onclear}>Show everything</button>
-    </div>
-  {/if}
+  <!-- One way on: the region that has some, else everything. In an area the way back above is it. -->
+  <div class="none">
+    <EmptyState text={emptyLine} action={wayOn} />
+  </div>
 {/if}
 
 <style>
@@ -83,6 +85,5 @@
       clip-path: inset(50%); white-space: nowrap;
     }
   }
-  .empty { margin: 0.5rem 0 0.75rem; padding-inline: var(--ks-inset, 0.5rem); }
-  .ways { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-inline: var(--ks-inset, 0.5rem); margin-bottom: 0.75rem; }
+  .none { margin: 0.5rem 0 0.75rem; padding-inline: var(--ks-inset, 0.5rem); }
 </style>
