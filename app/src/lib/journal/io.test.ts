@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { get } from 'svelte/store';
-import { serialize, parse, merge, exportableHikes, collectTracks } from './io';
+import { serialize, parse, merge, exportableHikes, collectTracks, replaceEffect } from './io';
 import type { SavedTrack } from '../tracks/store';
 import type { Hike } from '../data/types';
 
@@ -203,7 +203,11 @@ describe('merge', () => {
 
   it('replace replaces', () => {
     const inc = { hikes: [h('9')], routeNotes: [] };
-    expect(merge(cur, inc, 'replace', 'u1')).toEqual(inc);
+    const out = merge(cur, inc, 'replace', 'u1');
+    expect(out.hikes.filter((x) => !x.deleted)).toEqual(inc.hikes);
+    // The viewer's own hikes it replaced go as deletions, so the account loses them too.
+    expect(out.hikes.filter((x) => x.deleted).map((x) => x.id).sort()).toEqual(['1', '2']);
+    expect(out.routeNotes).toEqual([]);
   });
 
   it("replace keeps another owner's hikes and local tombstones", () => {
@@ -212,7 +216,32 @@ describe('merge', () => {
       routeNotes: []
     };
     const out = merge(c, { hikes: [h('new')], routeNotes: [] }, 'replace', 'u1');
-    expect(out.hikes.map((x) => x.id).sort()).toEqual(['dead', 'new', 'theirs']);
+    // The viewer's own synced hike is not just dropped: it goes as a deletion, so the account agrees.
+    expect(out.hikes.map((x) => x.id).sort()).toEqual(['dead', 'mine', 'new', 'theirs']);
+    expect(out.hikes.find((x) => x.id === 'mine')).toMatchObject({ deleted: true, pending: true, notes: '', owner: 'u1' });
+  });
+
+  it("signed in, replace clears the viewer's synced route notes on the account too", () => {
+    const c = { hikes: [], routeNotes: [
+      { routeId: 'a', notes: 'synced', updatedAt: '2026-02-01T00:00:00.000Z', owner: 'u1', pending: false },
+      { routeId: 'b', notes: 'local', updatedAt: '2026-02-01T00:00:00.000Z' }
+    ] };
+    const out = merge(c, { hikes: [], routeNotes: [{ routeId: 'c', notes: 'file', updatedAt: '2026-01-01T00:00:00.000Z' }] },
+      'replace', 'u1', '2026-12-22T10:00:00.000Z');
+    expect(out.routeNotes).toEqual([
+      { routeId: 'c', notes: 'file', updatedAt: '2026-01-01T00:00:00.000Z' },
+      { routeId: 'a', notes: '', updatedAt: '2026-12-22T10:00:00.000Z', owner: 'u1', pending: true }
+    ]);
+  });
+
+  it('replaceEffect counts what Replace removes, and what of it leaves the account', () => {
+    const c = {
+      hikes: [h('mine', { owner: 'u1' }), h('local', { owner: null }), h('theirs', { owner: 'u2' }), h('kept', { owner: 'u1' })],
+      routeNotes: [{ routeId: 'a', notes: 'x', updatedAt: 't', owner: 'u1' }, { routeId: 'b', notes: 'y', updatedAt: 't' }]
+    };
+    const inc = { hikes: [h('kept')], routeNotes: [{ routeId: 'b', notes: 'z', updatedAt: 't' }] };
+    expect(replaceEffect(c, inc, 'u1')).toEqual({ hikes: 2, notes: 2, fromAccount: 2 });
+    expect(replaceEffect(c, inc, null)).toEqual({ hikes: 1, notes: 2, fromAccount: 0 });
   });
 
   it('merge skips incoming ids owned by another user', () => {
