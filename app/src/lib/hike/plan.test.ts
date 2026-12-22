@@ -15,6 +15,9 @@ const nurseryConnected: Point3[] = [...nursery, skeletonTop];
 
 const metresBetween = (a: Point3, b: Point3) => haversineM([a[0], a[1]], [b[0], b[1]]);
 
+// Not real ground: a line leaving Skeleton Gorge partway up and running 500 m east.
+const branch: Point3[] = [skeleton[20], [skeleton[20][0] + 0.0054, skeleton[20][1]]];
+
 const SKELETON = { id: 'skeleton', title: 'Skeleton Gorge' };
 const NURSERY = { id: 'nursery', title: 'Nursery Ravine' };
 
@@ -26,7 +29,7 @@ const northOfTop = (metres: number): Point3[] => {
 
 describe('joinableRoutes', () => {
   it('offers a line that meets the first one up the hill', () => {
-    const [join, ...rest] = joinableRoutes(skeleton, [{ id: 'nursery', coords: nurseryConnected }]);
+    const [join, ...rest] = joinableRoutes(skeleton, [{ id: 'nursery', coords: nurseryConnected }], 'skeleton');
     expect(rest).toEqual([]);
     expect(join.id).toBe('nursery');
     expect(join.gapM).toBeLessThan(JOIN_M);
@@ -34,7 +37,7 @@ describe('joinableRoutes', () => {
   });
 
   it('offers the real Nursery Ravine as the way down: same trailhead, tops under TOP_LINK_M apart', () => {
-    const [join] = joinableRoutes(skeleton, [{ id: 'nursery', coords: nursery }]);
+    const [join] = joinableRoutes(skeleton, [{ id: 'nursery', coords: nursery }], 'skeleton');
     expect(join.id).toBe('nursery');
     expect(join.gapM).toBeGreaterThan(JOIN_M);
     expect(join.gapM).toBeLessThan(TOP_LINK_M);
@@ -44,19 +47,36 @@ describe('joinableRoutes', () => {
   it('does not offer a line starting 300 m from the trailhead and nowhere near the first', () => {
     const [lon, lat] = skeleton[0];
     const elsewhere: Point3[] = [[lon, lat - 300 / 111_195], nursery[nursery.length - 1]];
-    expect(joinableRoutes(skeleton, [{ id: 'elsewhere', coords: elsewhere }])).toEqual([]);
+    expect(joinableRoutes(skeleton, [{ id: 'elsewhere', coords: elsewhere }], 'skeleton')).toEqual([]);
   });
 
   it('does not offer a line 300 m away', () => {
-    expect(joinableRoutes(skeleton, [{ id: 'far', coords: northOfTop(300) }])).toEqual([]);
+    expect(joinableRoutes(skeleton, [{ id: 'far', coords: northOfTop(300) }], 'skeleton')).toEqual([]);
+  });
+
+  it('never offers the first route to itself, copied array or not', () => {
+    expect(joinableRoutes(skeleton, [{ id: 'skeleton', coords: [...skeleton] }], 'skeleton')).toEqual([]);
+  });
+
+  it('offers a junction partway up, at the distance it is along the first line', () => {
+    const [join] = joinableRoutes(skeleton, [{ id: 'branch', coords: branch }], 'skeleton');
+    expect(join.gapM).toBeLessThan(1);
+    expect(join.atM).toBeCloseTo(totalDistanceM(skeleton.slice(0, 21)), 0);
+    expect(join.atM).toBeLessThan(totalDistanceM(skeleton));
+  });
+
+  it('does not offer a line from the same trailhead that ends over TOP_LINK_M from the top', () => {
+    const [lon, lat] = skeletonTop;
+    const away: Point3[] = [skeleton[0], [lon, lat - (TOP_LINK_M + 100) / 111_195]];
+    expect(joinableRoutes(skeleton, [{ id: 'away', coords: away }], 'skeleton')).toEqual([]);
   });
 
   it('puts the nearest first and leaves out the first line itself', () => {
     const joins = joinableRoutes(skeleton, [
       { id: 'sixty', coords: northOfTop(60) },
-      { id: 'self', coords: skeleton },
+      { id: 'skeleton', coords: skeleton },
       { id: 'twenty', coords: northOfTop(20) }
-    ]);
+    ], 'skeleton');
     expect(joins.map((j) => j.id)).toEqual(['twenty', 'sixty']);
   });
 });
@@ -124,7 +144,7 @@ describe('planFor', () => {
   });
 
   const upAndDown = (connect?: (from: Point3, to: Point3) => Point3[]) => {
-    const [join] = joinableRoutes(skeleton, [{ id: 'nursery', coords: nursery }]);
+    const [join] = joinableRoutes(skeleton, [{ id: 'nursery', coords: nursery }], 'skeleton');
     return planFor(SKELETON, skeleton, { joinRouteId: 'nursery' }, 'cape-town', {
       ...NURSERY,
       coords: nursery,
@@ -141,6 +161,23 @@ describe('planFor', () => {
     expect(plan.routeIds).toEqual(['skeleton', 'nursery']);
     expect(plan.coords).toEqual([...skeleton, ...[...nursery].reverse()]);
     expect(metresBetween(plan.coords[plan.coords.length - 1], skeleton[0])).toBeLessThan(JOIN_M);
+  });
+
+  it('is one-way when the way down ends away from the start', () => {
+    const [join] = joinableRoutes(skeleton, [{ id: 'branch', coords: branch }], 'skeleton');
+    const plan = planFor(SKELETON, skeleton, { joinRouteId: 'branch' }, 'cape-town', {
+      id: 'branch', title: 'Branch', coords: branch, atM: join.atM
+    });
+    expect(plan.source).toBe('joined');
+    expect(plan.shape).toBe('one-way');
+  });
+
+  it('refuses a join choice without the route it names', () => {
+    const choice = { joinRouteId: 'nursery' };
+    expect(() => planFor(SKELETON, skeleton, choice, 'cape-town')).toThrow(/nursery/);
+    expect(() =>
+      planFor(SKELETON, skeleton, choice, 'cape-town', { id: 'other', title: 'Other', coords: nursery, atM: 500 })
+    ).toThrow(/nursery/);
   });
 
   it('passes the connector through to the line', () => {

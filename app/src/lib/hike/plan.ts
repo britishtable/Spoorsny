@@ -27,7 +27,8 @@ export type StartChoice = 'back-same-way' | 'finish-elsewhere' | { joinRouteId: 
 
 /** Routes this close can be walked as one. */
 export const JOIN_M = 100;
-/** Two routes from one trailhead can be walked up and down when their far ends are this close. */
+/** Two routes that start within JOIN_M of each other can be walked up one, down the other when
+ * their far ends are this close. */
 export const TOP_LINK_M = 600;
 
 /** The points of the way from `from` to `to`, both left out. */
@@ -44,14 +45,15 @@ const metres = (a: Point3, b: Point3) => haversineM([a[0], a[1]], [b[0], b[1]]);
  */
 export function joinableRoutes(
   first: Point3[],
-  candidates: { id: string; coords: Point3[] }[]
+  candidates: { id: string; coords: Point3[] }[],
+  firstId: string
 ): { id: string; gapM: number; atM: number }[] {
   if (first.length < 2) return [];
   const top = first[first.length - 1];
   const lengthM = totalDistanceM(first);
   const out: { id: string; gapM: number; atM: number }[] = [];
   for (const { id, coords } of candidates) {
-    if (coords === first || coords.length < 2) continue;
+    if (id === firstId || coords.length < 2) continue;
     const [start, end] = [coords[0], coords[coords.length - 1]];
     const meetings: { gapM: number; atM: number }[] = [];
     for (const p of [start, end]) {
@@ -114,13 +116,17 @@ export function planFor(
   regionId: string,
   joined?: { id: string; title: string; coords: Point3[]; atM: number; connect?: Connect }
 ): HikePlan {
-  if (typeof choice === 'object' && joined) {
+  if (typeof choice === 'object') {
+    if (joined?.id !== choice.joinRouteId) {
+      throw new Error(`No route given for the join with ${choice.joinRouteId}`);
+    }
+    const line = joinLines(coords, joined.coords, joined.atM, joined.connect);
     return {
       source: 'joined',
       routeIds: [route.id, joined.id],
       label: `Up ${route.title}, down ${joined.title}`,
-      shape: 'loop',
-      coords: joinLines(coords, joined.coords, joined.atM, joined.connect),
+      shape: inferShape(line) === 'loop' ? 'loop' : 'one-way',
+      coords: line,
       regionId
     };
   }
