@@ -116,6 +116,7 @@ public class PhotoService {
                         "You've added " + limit + " photos, the most for a hike.");
             }
         }
+        requireRoom(userId, id, r.fullBytes() + r.thumbBytes());
         return new PhotoUpload(
                 media.signPut(key(userId, id, FULL), CONTENT_TYPE, r.fullBytes(), UPLOAD_TTL),
                 media.signPut(key(userId, id, THUMB), CONTENT_TYPE, r.thumbBytes(), UPLOAD_TTL));
@@ -235,6 +236,15 @@ public class PhotoService {
             throw new BadRequestException("A thumbnail can be at most 300 KB.");
         }
 
+        if (found.isEmpty()) {
+            try {
+                requireRoom(userId, id, full.get().bytes() + thumb.get().bytes());
+            } catch (ResponseStatusException e) {
+                deleteNow(fullKey, thumbKey);
+                throw e;
+            }
+        }
+
         String wkt = w.pin() == null ? null : "POINT(" + w.pin()[0] + " " + w.pin()[1] + ")";
         Instant takenAt = w.takenAt() == null ? null : min(w.takenAt().truncatedTo(ChronoUnit.MICROS), now);
         Photo photo = found.orElseGet(() -> new Photo(id, userId, w.hikeId()));
@@ -264,6 +274,20 @@ public class PhotoService {
         List<Photo> shown = hasMore ? page.subList(0, size) : page;
         long next = shown.isEmpty() ? since : shown.get(shown.size() - 1).getRevision();
         return new PhotoChanges(shown.stream().map(PhotoService::toDto).toList(), next, hasMore);
+    }
+
+    static final String ACCOUNT_FULL = "Your photos fill the space an account can keep. Delete some to add more.";
+
+    /**
+     * 409 when the account's other live photos plus {@code adding} bytes would pass the account's allowance.
+     * (Links never recorded aren't counted: the upload-link rate limit bounds those, and the sweep removes them.)
+     */
+    private void requireRoom(UUID userId, UUID id, long adding) {
+        Long stored = jdbc.queryForObject("select coalesce(sum(full_bytes + thumb_bytes), 0) from photo"
+                + " where user_id = ? and id <> ? and deleted_at is null", Long.class, userId, id);
+        if (stored != null && stored + adding > properties.accountBytes()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ACCOUNT_FULL);
+        }
     }
 
     private enum HikeState { LIVE, DELETED, MISSING }

@@ -4,10 +4,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * {@code kaapspoor.photos.*}: how many photos one person may add to one of their hikes. Every account
- * gets the free number until premium exists (owner, 2026-12-21).
+ * {@code kaapspoor.photos.*}: how many photos one person may add to one of their hikes, and how many bytes
+ * of photos (both sizes) one account may keep. Every account gets the free number until premium exists
+ * (owner, 2026-12-21).
  */
 @ConfigurationProperties("kaapspoor.photos")
 public record PhotoProperties(
         @DefaultValue("20") int perHikeFree,
-        @DefaultValue("100") int perHikePremium) {}
+        @DefaultValue("100") int perHikePremium,
+        @DefaultValue("500000000") long accountBytes) {}
