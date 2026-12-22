@@ -10,6 +10,7 @@ const DEFINITIONS = new Set(['app.css']);
 const OFF_TOKEN = [
   '#c62828', // recorder red: --ks-record
   '#b3261e', // emergency red: --ks-danger-fill
+  '#8f1d17', // its pressed shade: --ks-danger-ink
   '#c1663f', // the old terracotta
   '#fff6e5', // cream: --ks-ask
   '#2f6f9f' // the old link blue: --ks-link / --ks-accent-text

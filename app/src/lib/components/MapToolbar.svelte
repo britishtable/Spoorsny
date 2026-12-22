@@ -269,7 +269,7 @@
   }
   .pop.menu { width: min(21rem, calc(100vw - 16px)); box-sizing: border-box; padding: 0.6rem; }
   .pop .sos { justify-content: center; min-height: 48px; border-radius: 999px; background: var(--ks-danger-fill); color: #fff; font-weight: 700; cursor: pointer; }
-  .pop .sos:hover, .pop .sos:active { background: #8f1d17; }
+  .pop .sos:hover, .pop .sos:active { background: var(--ks-danger-ink); }
   .fc { margin: 0.6rem 0 0.2rem; padding: 0.75rem 0.8rem 0.8rem; border-radius: var(--ks-radius-row); background: var(--ks-chip, #e9ece6); }
   .fch { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
   .fcat { margin: 0.1rem 0 0.4rem; font-size: 0.8rem; color: var(--ks-muted, #5d6862); }
