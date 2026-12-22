@@ -82,6 +82,31 @@ describe('settings', () => {
     await waitFor(() => expect([...get(hikes).values()].map((h) => h.routeId)).toEqual(['r9']));
   });
 
+  it('changing the file or the mode puts the Replace question away', async () => {
+    await logHike({ routeId: 'r1', date: '2026-01-01', notes: 'keep me' });
+    render(Page);
+    const text = JSON.stringify({ version: 1, exportedAt: '', entries: [{ routeId: 'r9', done: true, date: '2026-07-01', notes: 'file' }] });
+    const pick = async () => {
+      const file = new File([text], 'journal.json', { type: 'application/json' });
+      vi.spyOn(file, 'text').mockResolvedValue(text);
+      const input = screen.getByLabelText(/import file/i) as HTMLInputElement;
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      await fireEvent.change(input);
+    };
+    await pick();
+    await fireEvent.click(screen.getByLabelText('Replace'));
+    await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+    await screen.findByRole('alertdialog');
+    await fireEvent.click(screen.getByLabelText('Merge'));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await fireEvent.click(screen.getByLabelText('Replace'));
+    await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+    await screen.findByRole('alertdialog');
+    await pick();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(get(hikes).size).toBe(1);
+  });
+
   it('importing a version 3 file puts back its tracks', async () => {
     const { trackGpx, trackRecords, loadTracks } = await import('$lib/tracks/store');
     render(Page);

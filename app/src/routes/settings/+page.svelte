@@ -155,6 +155,7 @@
 
   async function onFile(e: Event) {
     error = null;
+    confirming = null; // the question was about the file before
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
     fileName = file?.name ?? null;
     pending = file ? await file.text() : null;
@@ -163,6 +164,8 @@
   /** What Replace would remove, shown before it runs; null when not asking. */
   let confirming = $state<ReturnType<typeof replaceEffect> | null>(null);
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  // A change of mode puts the question away: "Replace them" must never run a merge.
+  $effect(() => { void mode; confirming = null; });
 
   async function applyImport(confirmed = false) {
     if (!pending) return;
