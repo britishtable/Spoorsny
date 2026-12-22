@@ -68,6 +68,7 @@ export function applySplits(raw: RawDataset, splits: RouteSplits): RawDataset {
         slug: part.slug,
         title: part.title,
         grade: part.grade ?? r.grade,
+        adaptedFrom: r.title,
         sections,
         description: Object.entries(sections).map(([name, text]) => `${name}:\n${text}`).join('\n')
       };

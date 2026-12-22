@@ -38,6 +38,8 @@ interface RawRoute {
   stats: Record<string, string>; sections: Record<string, string>;
   description: string; related: string[]; attachments: string[];
   photos: { deck_ids: string[]; inline_urls: string[] };
+  /** Set by a split (route-splits.ts): the title of the page this route's text was cut from and edited. */
+  adaptedFrom?: string;
 }
 export interface RawDataset { routes: RawRoute[]; [k: string]: unknown; }
 
@@ -214,6 +216,7 @@ export function transform(
       related, attachments: r.attachments,
       photoCount: r.photos.deck_ids.length + r.photos.inline_urls.length,
       sourceUrl: r.url,
+      ...(r.adaptedFrom ? { adaptedFrom: r.adaptedFrom } : {}),
       segments: segmentsByRoute.get(id) ?? [],
       lineStats: statsByRoute.get(id) ?? null
     });

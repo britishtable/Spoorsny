@@ -252,8 +252,11 @@
       : undefined} />
 
   <p class="src">
-    {#if r.photoCount}{r.photoCount} photos on the source page (not yet imported). {/if}
-    {#if r.source === 'mountain-meanders'}
+    <!-- A split page's photos are of both its routes, and none is shown: no count. -->
+    {#if r.photoCount && !r.adaptedFrom}{r.photoCount} photos on the source page (not yet imported). {/if}
+    {#if r.source === 'mountain-meanders' && r.adaptedFrom}
+      Source: <a href={r.sourceUrl}>Mountain Meanders</a>, adapted from the page "{r.adaptedFrom}", edited to describe one route. CC BY-SA 2.5 ZA.
+    {:else if r.source === 'mountain-meanders'}
       Source: <a href={r.sourceUrl}>Mountain Meanders</a>, CC BY-SA 2.5 ZA.
     {:else if r.source === 'openstreetmap'}
       Line: <a href={r.sourceUrl}>OpenStreetMap</a> contributors, ODbL.

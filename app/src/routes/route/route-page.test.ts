@@ -107,6 +107,17 @@ describe('route page', () => {
     render(Page, { data: { route } });
     expect(screen.getByText(/CC BY-SA 2.5 ZA/)).toBeTruthy();
   });
+  it('credits a page split into two routes as adapted, naming the page it came from', () => {
+    render(Page, { data: { route: { ...route, adaptedFrom: 'Nursery Ravine and Skeleton Gorge' } } });
+    const src = screen.getByText(/CC BY-SA 2.5 ZA/);
+    expect(src.textContent).toMatch(/adapted from the page "Nursery Ravine and Skeleton Gorge", edited to describe one route/);
+  });
+
+  it('says nothing of a photo count a split page shares between its routes', () => {
+    render(Page, { data: { route: { ...route, adaptedFrom: 'Nursery Ravine and Skeleton Gorge' } } });
+    expect(screen.queryByText(/photos on the source page/)).toBeNull();
+  });
+
   it('shows the title, prose-grade caveat, and unmapped note', () => {
     render(Page, { data: { route } });
     expect(screen.getByRole('heading', { name: 'Blind Gully' })).toBeTruthy();

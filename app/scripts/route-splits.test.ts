@@ -49,6 +49,13 @@ describe('applySplits', () => {
     expect(() => applySplits(raw, bad)).toThrow(/not on the page/);
   });
 
+  it("marks each part as adapted from the page's title", () => {
+    expect([skeleton.adaptedFrom, nursery.adaptedFrom]).toEqual(['Nursery Ravine and Skeleton Gorge', 'Nursery Ravine and Skeleton Gorge']);
+    const { content } = transform(applySplits(raw, splits));
+    expect(content.map((c) => c.adaptedFrom)).toEqual(['Nursery Ravine and Skeleton Gorge', 'Nursery Ravine and Skeleton Gorge']);
+    expect(transform(raw).content[0].adaptedFrom).toBeUndefined();
+  });
+
   it('keeps the stats and grade on both', () => {
     for (const r of [skeleton, nursery]) {
       expect(r.stats['Height gain']).toBe('580m : from 160m to 740m');
