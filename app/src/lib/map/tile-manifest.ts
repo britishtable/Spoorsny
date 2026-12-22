@@ -18,6 +18,8 @@ export interface TileRegion {
   bytes: number;
   version: string;
   files: TileFile[];
+  /** Regions listed and counted as one (Region.group). */
+  group?: string;
 }
 export interface TileManifest {
   regions: TileRegion[];
@@ -63,6 +65,7 @@ function isRegion(v: unknown): v is TileRegion {
   if (!isRecord(v)) return false;
   if (typeof v.id !== 'string' || !REGIONS.some((r) => r.id === v.id)) return false;
   if (typeof v.version !== 'string' || v.version === '' || !isSize(v.bytes)) return false;
+  if (v.group !== undefined && (typeof v.group !== 'string' || v.group === '')) return false;
   if (!Array.isArray(v.files) || v.files.length !== TILE_FILE_NAMES.length) return false;
   return v.files.every(
     (f, i) => isRecord(f) && f.name === TILE_FILE_NAMES[i] && isSize(f.bytes) && typeof f.sha256 === 'string'

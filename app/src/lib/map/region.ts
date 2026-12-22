@@ -26,6 +26,16 @@ export interface Region {
    * plans' for the rest.
    */
   forecastHeightM: number;
+  /**
+   * Regions with the same group are one place cut in two for download size (the Drakensberg's
+   * halves): listed and counted as one. As in tools/tiles/regions.json.
+   */
+  group?: string;
+}
+
+/** The group a region counts in: its own id when it has none. */
+export function groupOf(region: Region): string {
+  return region.group ?? region.id;
 }
 
 import { writable } from 'svelte/store';
@@ -109,14 +119,14 @@ export const REGIONS: Region[] = [
     id: 'drakensberg-north', label: 'Northern Drakensberg',
     bbox: { west: 28.78, south: -29.22, east: 29.62, north: -28.58 },
     focus: { west: 28.8, south: -29.15, east: 29.45, north: -28.6 },
-    declination: -26, forecastHeightM: 3000
+    declination: -26, forecastHeightM: 3000, group: 'drakensberg'
   },
   // Giant's Castle to Bushman's Nek and Sehlabathebe, with the Lesotho plateau behind the edge.
   {
     id: 'drakensberg-south', label: 'Southern Drakensberg',
     bbox: { west: 29.0, south: -29.95, east: 29.85, north: -29.22 },
     focus: { west: 29.1, south: -29.9, east: 29.7, north: -29.25 },
-    declination: -27, forecastHeightM: 3000
+    declination: -27, forecastHeightM: 3000, group: 'drakensberg'
   },
   // Sabie, Graskop, Pilgrim's Rest and the Blyde River Canyon.
   {

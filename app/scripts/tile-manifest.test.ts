@@ -45,6 +45,13 @@ describe('buildManifest', () => {
     warn.mockRestore();
   });
 
+  it("carries a region's group, and none for a region without one", async () => {
+    NAMES.forEach((n) => { put(n, 'a', 'x'); put(n, 'b', 'x'); });
+    const m = await buildManifest(dir, [{ id: 'a', group: 'pair' }, { id: 'b' }]);
+    expect(m.regions.map((r) => [r.id, r.group])).toEqual([['a', 'pair'], ['b', undefined]]);
+    expect('group' in m.regions[1]).toBe(false);
+  });
+
   it('lists the two country files beside the regions', async () => {
     NAMES.forEach((n) => put(n, 'a', 'x'));
     put('backdrop', 'za', 'land');

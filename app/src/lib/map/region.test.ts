@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SHIPPED_REGION, REGIONS, regionById, isInRegion, readStoredRegion, entriesInRegion, regionForView, viewMayChangeRegion, lookingAtRegion, regionTapped, regionOfArea } from './region';
+import { SHIPPED_REGION, REGIONS, regionById, groupOf, isInRegion, readStoredRegion, entriesInRegion, regionForView, viewMayChangeRegion, lookingAtRegion, regionTapped, regionOfArea } from './region';
 import type { RouteIndexEntry } from '$lib/data/types';
 import regions from '../../../../tools/tiles/regions.json';
 
@@ -284,5 +284,18 @@ describe('regionTapped: which region a tap on the country view goes to', () => {
     expect(regionTapped(inBoth, 7, capeTown, free)?.id).toBe('cape-winelands');
     // Still inside both, up in the Winelands' north-east corner: the Hex River's middle is nearer.
     expect(regionTapped({ lon: 19.28, lat: -33.52 }, 7, capeTown, free)?.id).toBe('hex-river');
+  });
+});
+
+describe('groupOf', () => {
+  it("the Drakensberg's two halves are one group", () => {
+    expect(groupOf(regionById('drakensberg-north'))).toBe('drakensberg');
+    expect(groupOf(regionById('drakensberg-south'))).toBe('drakensberg');
+  });
+  it('a region with no group is its own', () => {
+    expect(groupOf(regionById('cape-town'))).toBe('cape-town');
+  });
+  it('carries the groups tools/tiles/regions.json builds', () => {
+    for (const r of regions.regions as { id: string; group?: string }[]) expect(regionById(r.id).group, r.id).toBe(r.group);
   });
 });

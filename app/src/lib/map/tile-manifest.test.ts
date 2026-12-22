@@ -19,6 +19,11 @@ describe('parseManifest', () => {
     expect(parseManifest(m)).toEqual(m);
   });
 
+  it("keeps a region's group", () => {
+    const m = { regions: [region('drakensberg-north', { group: 'drakensberg' }), region('drakensberg-south', { group: 'drakensberg' })] };
+    expect(parseManifest(m)?.regions.map((r) => r.group)).toEqual(['drakensberg', 'drakensberg']);
+  });
+
   it.each([
     ['null', null],
     ['an empty object', {}],
@@ -28,7 +33,8 @@ describe('parseManifest', () => {
     ['a file under another name', { regions: [region('hex-river', { files: ['trails', 'contours', 'hillshade', 'roads'].map((n) => file(n)) })] }],
     ['a region the app does not know', { regions: [region('gauteng')] }],
     ['a region with no version', { regions: [region('hex-river', { version: '' })] }],
-    ['the same region twice', { regions: [region(), region()] }]
+    ['the same region twice', { regions: [region(), region()] }],
+    ['a group that is not a name', { regions: [region('hex-river', { group: 3 })] }]
   ])('rejects %s', (_name, value) => {
     expect(parseManifest(value)).toBeNull();
   });
