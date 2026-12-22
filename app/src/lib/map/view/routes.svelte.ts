@@ -1,5 +1,4 @@
 import { fromStore } from 'svelte/store';
-import { base } from '$app/paths';
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import type { FeatureCollection, LineString, MultiLineString } from 'geojson';
 import type { RouteIndexEntry } from '$lib/data/types';
@@ -11,6 +10,7 @@ import { pinsPaint, uncertaintyBounds } from '$lib/map/pins';
 import { currentRegion } from '$lib/map/region';
 import { activeSegmentFilter, ARROW_IMAGE, arrowImage, lineBounds, routeLineFilter, ROUTE_LINE_SOURCE } from '$lib/map/route-lines';
 import { selection } from '$lib/map/selection';
+import { loadRouteLines as fetchRouteLines } from '$lib/map/route-lines-data';
 import { ALL_NAMED_PATH_LAYER, NAMED_PATH_LAYER, otherPathNamesFilter, pathNameFilter } from '$lib/map/style';
 import type { MapHost } from './host';
 
@@ -119,9 +119,8 @@ export function routesOn(host: MapHost, view: RouteProps) {
 
   async function loadRouteLines(): Promise<void> {
     try {
-      const res = await fetch(`${base}/data/route-lines.geojson`);
-      if (!res.ok) throw new Error(`HTTP ${res.status} for route lines`);
-      routeLines = await res.json();
+      // The one copy for the session, shared with the route page and its locator map.
+      routeLines = await fetchRouteLines();
       const source = host.map?.getSource(ROUTE_LINE_SOURCE) as GeoJSONSource | undefined;
       if (source && routeLines) source.setData(routeLines);
       // The style names the image; the map has to be given it.

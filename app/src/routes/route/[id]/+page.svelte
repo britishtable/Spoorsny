@@ -16,6 +16,7 @@
   import MultiDayHike from '$lib/components/MultiDayHike.svelte';
   import { closureLabel } from '$lib/data/multi-day';
   import RouteNotices from '$lib/components/RouteNotices.svelte';
+  import { loadRouteLines } from '$lib/map/route-lines-data';
   import { isPoint3 } from '$lib/map/profile';
   import { isRole } from '$lib/data/segments';
   import { resolvePlan, assemble, type PlanChoice, type PlanSegment } from '$lib/data/plan';
@@ -74,14 +75,8 @@
     let abandoned = false;
     void (async () => {
       try {
-        const res = await fetch(`${base}/data/route-lines.geojson`);
-        if (!res.ok) return;
-        const collection = (await res.json()) as {
-          features: {
-            geometry: { coordinates: number[][] };
-            properties: { routeId: string; segmentId: string; role: string };
-          }[];
-        };
+        // Shared with the locator map below and the main map: one fetch for the session.
+        const collection = await loadRouteLines();
         const byId = new Map(meta.map((m) => [m.segmentId, m]));
         const mine = collection.features
           .filter((f) => f.properties.routeId === id && isRole(f.properties.role))
