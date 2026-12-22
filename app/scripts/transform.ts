@@ -23,6 +23,7 @@ import { withTrails, type TrailLine } from './trails';
 import { applySplits, type RouteSplits } from './route-splits';
 import { cleanBody, cleanSections, cleanTitle } from './cleanup';
 import { validateNotices, withNotices, type NoticesFile } from './notices';
+import { withPublishedTime } from './published-time';
 import { withMultiDay, type DayCollection, type MultiDayFile } from './multi-day';
 import type { TrailNote } from '../src/lib/map/trail-notes';
 import type { PlacesFile } from '../src/lib/map/places';
@@ -520,6 +521,8 @@ async function main() {
     regions: regionIds.map((id) => ({ regionId: id, ...readMultiDay(dataDir, id) }))
   });
   const { index, content } = multiDay;
+  // Which routes any source gives a time for: only the others show Naismith's estimate.
+  withPublishedTime(content, regionIds.flatMap((id) => readTrailNotes(dataDir, id).trails as TrailNote[]));
   const allLines = { ...trails.allLines, features: multiDay.lines };
   // Dated notices (closures, updates, the guide's old notes) onto the routes they name (scripts/notices.ts).
   const noticesFile = JSON.parse(readFileSync(resolve(dataDir, 'route-notices.json'), 'utf-8')) as NoticesFile;

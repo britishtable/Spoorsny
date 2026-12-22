@@ -21,9 +21,19 @@ const base: RouteContent = {
 
 describe('StatsStrip', () => {
   it("estimates a time from the drawn line when no source gives one, and says it is an estimate", () => {
-    render(StatsStrip, { route: { ...base, time: null, lineStats: { distanceM: 5000, ascentM: 600 } } });
+    render(StatsStrip, { route: { ...base, time: null, publishedTime: false, lineStats: { distanceM: 5000, ascentM: 600 } } });
     const dd = screen.getByText('≈ 2 h (estimate)');
     expect(dd.getAttribute('title')).toMatch(/Naismith/);
+  });
+
+  it('never estimates where a source gives a time outside the time field', () => {
+    render(StatsStrip, { route: { ...base, time: null, publishedTime: true, lineStats: { distanceM: 5000, ascentM: 600 } } });
+    expect(screen.queryByText(/estimate/)).toBeNull();
+  });
+
+  it('never estimates for a route whose published time is not known', () => {
+    render(StatsStrip, { route: { ...base, time: null, lineStats: { distanceM: 5000, ascentM: 600 } } });
+    expect(screen.queryByText(/estimate/)).toBeNull();
   });
 
   it("never puts an estimate beside the guide's own time", () => {
@@ -33,12 +43,12 @@ describe('StatsStrip', () => {
   });
 
   it('leaves the estimate to the plan once there is one, since a pick changes it', () => {
-    render(StatsStrip, { route: { ...base, time: null, lineStats: { distanceM: 5000, ascentM: 600 } }, hasPlan: true });
+    render(StatsStrip, { route: { ...base, time: null, publishedTime: false, lineStats: { distanceM: 5000, ascentM: 600 } }, hasPlan: true });
     expect(screen.queryByText(/estimate/)).toBeNull();
   });
 
   it('estimates in the short strip beside the map too', () => {
-    render(StatsStrip, { route: { ...base, time: null, lineStats: { distanceM: 5000, ascentM: 600 } }, compact: true });
+    render(StatsStrip, { route: { ...base, time: null, publishedTime: false, lineStats: { distanceM: 5000, ascentM: 600 } }, compact: true });
     expect(screen.getByText('≈ 2 h (estimate)')).toBeTruthy();
   });
 

@@ -17,9 +17,9 @@
   // distance the whole line's measure would contradict: the line's own figures are not repeated here.
   let short = $derived(summariseGrade(route.grade));
   let lineFigures = $derived(!!route.lineStats && !hasPlan && !route.multiDay);
-  // Only where no source gives a time, and only from the figures this strip shows: once there is a
+  // Only where no source gives a time (publishedTime, set by the data build), and only from the figures this strip shows: once there is a
   // plan, RoutePlan estimates from the reader's pick.
-  let estimate = $derived(!route.time && lineFigures && route.lineStats
+  let estimate = $derived(route.publishedTime === false && lineFigures && route.lineStats
     ? estimatedTime(route.lineStats.distanceM, route.lineStats.ascentM) : null);
 </script>
 
