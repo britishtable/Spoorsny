@@ -1,5 +1,6 @@
 package za.kaapspoor.server.auth;
 
+import za.kaapspoor.server.hike.Visibility;
 import java.time.Clock;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -68,10 +69,14 @@ public class OidcAuthService {
                 if (!user.isEmailVerified()) {
                     // Whoever registered this email never proved it; they may not be the person now
                     // proving it. Lock their credentials out before handing the account over.
+                    String name = displayName(identity.name(), requestedName);
                     user.claimEmailByVerifiedOwner();
+                    user.rename(name);
+                    user.setDefaultHikeVisibility(Visibility.FRIENDS);
+                    user.setSearchable(false);
                     users.saveAndFlush(user);
                     tokens.revokeAllForUser(user.getId());
-                    claimed.dropWhatOthersCanReach(user.getId());
+                    claimed.dropWhatOthersCanReach(user.getId(), name);
                 }
                 link(identity, user);
                 return new SignIn(tokens.issue(user), false);

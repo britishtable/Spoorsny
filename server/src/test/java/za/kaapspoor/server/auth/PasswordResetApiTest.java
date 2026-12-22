@@ -243,6 +243,7 @@ class PasswordResetApiTest {
         UUID sam = idOf("sam@example.com");
         buildFriendsAround(sam);
         String trackFile = plantHikeTrackAndReport(sam);
+        jdbc.update("update app_user set display_name = 'Something Rude', default_hike_visibility = 'PUBLIC' where id = ?", sam);
 
         status("password-reset", Map.of("email", "sam@example.com"));
         assertThat(status("password-reset/confirm", Map.of("token", mailedToken(), "password", "a-brand-new-password")))
@@ -261,6 +262,11 @@ class PasswordResetApiTest {
         assertThat(count("select count(*) from friend_invite where user_id = ?", sam)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from friend_invite", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select searchable from app_user where id = ?", Boolean.class, sam)).isFalse();
+        // I2: the registrant's settings and name don't carry over to the owner.
+        assertThat(jdbc.queryForObject("select default_hike_visibility from app_user where id = ?", String.class, sam))
+                .isEqualTo("FRIENDS");
+        assertThat(jdbc.queryForObject("select display_name from app_user where id = ?", String.class, sam))
+                .isEqualTo("Hiker");
     }
 
     @Test
@@ -270,6 +276,7 @@ class PasswordResetApiTest {
         jdbc.update("update app_user set email_verified = true where id = ?", sam);
         buildFriendsAround(sam);
         String trackFile = plantHikeTrackAndReport(sam);
+        jdbc.update("update app_user set default_hike_visibility = 'PUBLIC' where id = ?", sam);
 
         status("password-reset", Map.of("email", "sam@example.com"));
         status("password-reset/confirm", Map.of("token", mailedToken(), "password", "a-brand-new-password"));
@@ -281,5 +288,7 @@ class PasswordResetApiTest {
         assertThat(count("select count(*) from hike where user_id = ?", sam)).isEqualTo(1);
         assertThat(count("select count(*) from track where user_id = ?", sam)).isEqualTo(1);
         assertThat(store.keys()).contains(trackFile);
+        assertThat(jdbc.queryForObject("select default_hike_visibility from app_user where id = ?", String.class, sam))
+                .isEqualTo("PUBLIC");
     }
 }

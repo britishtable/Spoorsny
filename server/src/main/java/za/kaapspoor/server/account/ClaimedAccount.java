@@ -12,7 +12,9 @@ import org.springframework.stereotype.Component;
  * account made and its invite links go, and name search is switched off again. Blocks others made of this
  * account are theirs and stay. Its hikes (with their reviews), tracks (with their stored files) and reports,
  * all made before the claim, go too: otherwise the registrant's content would carry the owner's name. These
- * use the account deletion's own paths. The caller also ends every session ({@code TokenService.revokeAllForUser}).
+ * use the account deletion's own paths. The registrant's name and default sharing are replaced too, so the
+ * owner's new hikes aren't public because someone else chose that. The caller also ends every session
+ * ({@code TokenService.revokeAllForUser}).
  *
  * <p>A real owner who never verified and then resets their password loses the server copy of their hikes
  * and tracks as well; their phone keeps its own copies.
@@ -28,14 +30,16 @@ public class ClaimedAccount {
         this.deletion = deletion;
     }
 
-    public void dropWhatOthersCanReach(UUID userId) {
+    /** @param displayName the name the account carries from now on (the provider's, or a plain one) */
+    public void dropWhatOthersCanReach(UUID userId, String displayName) {
         // Locks the row first, as every friends write does, so a write in flight finishes before or after this.
         jdbc.queryForList("select id from app_user where id = ? for no key update", userId);
         jdbc.update("delete from friend_invite where user_id = ?", userId);
         jdbc.update("delete from friendship where ? in (user_a, user_b)", userId);
         jdbc.update("delete from friend_request where ? in (from_user, to_user)", userId);
         jdbc.update("delete from user_block where blocker = ?", userId);
-        jdbc.update("update app_user set searchable = false where id = ?", userId);
+        jdbc.update("update app_user set searchable = false, default_hike_visibility = 'FRIENDS', display_name = ?"
+                + " where id = ?", displayName, userId);
         deletion.removeTracks(userId);
         deletion.removeHikesAndReports(userId);
     }

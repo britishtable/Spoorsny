@@ -112,7 +112,7 @@ public class PasswordResetService {
         tokens.revokeAllForUser(userId);
         if (!wasVerified) {
             // Whoever registered the address never proved it, and may have built friendships to inherit.
-            claimed.dropWhatOthersCanReach(userId);
+            claimed.dropWhatOthersCanReach(userId, OidcAuthService.FALLBACK_NAME);
         } else {
             // A reset may follow a stolen password: links the thief made stop working with their sessions.
             jdbc.update("delete from friend_invite where user_id = ?", userId);

@@ -181,7 +181,7 @@ class OidcAuthFlowTest {
         assertThat(r.getResponse().getStatus()).isEqualTo(200);
         JsonNode me = me(r);
         assertThat(me.get("id").asText()).isEqualTo(passwordUserId);
-        assertThat(me.get("displayName").asText()).isEqualTo("Sam");
+        assertThat(me.get("displayName").asText()).isEqualTo("Sam G"); // claimed (never verified): the provider's name replaces the registrant's
         assertThat(jdbc.queryForObject("select count(*) from app_user", Integer.class)).isEqualTo(1);
     }
 
@@ -302,7 +302,8 @@ class OidcAuthFlowTest {
         java.util.UUID mallory = java.util.UUID.randomUUID();
         jdbc.update("insert into app_user (id, email, email_verified, display_name, created_at) values (?, 'm@example.com', true, 'M', now())",
                 mallory);
-        jdbc.update("update app_user set searchable = true where id = ?", sam);
+        jdbc.update("update app_user set searchable = true, display_name = 'Something Rude',"
+                + " default_hike_visibility = 'PUBLIC' where id = ?", sam);
         jdbc.update("insert into friendship (user_a, user_b, created_at) values (least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now())",
                 sam, mallory, sam, mallory);
         jdbc.update("insert into friend_request (id, from_user, to_user, created_at) values (?, ?, ?, now())",
@@ -325,6 +326,10 @@ class OidcAuthFlowTest {
             assertThat(jdbc.queryForObject(sql, Integer.class, sam)).as(sql).isZero();
         }
         assertThat(jdbc.queryForObject("select searchable from app_user where id = ?", Boolean.class, sam)).isFalse();
+        // I2: the provider's name and the default sharing replace what the registrant set.
+        assertThat(jdbc.queryForObject("select display_name from app_user where id = ?", String.class, sam)).isEqualTo("Sam G");
+        assertThat(jdbc.queryForObject("select default_hike_visibility from app_user where id = ?", String.class, sam))
+                .isEqualTo("FRIENDS");
     }
 
     @Test
