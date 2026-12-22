@@ -67,6 +67,10 @@ describe('turnaroundLine, out and back', () => {
   it('says when to turn', () => {
     expect(line(out, progress({}), NOON)).toEqual({ text: `Turn back by ${hhmm(BY)}`, tone: 'normal' });
   });
+  it('counts the way back to the start of the line after joining it part way', () => {
+    const joined = progress({ joinedAtM: 1000, doneM: 1000, alongM: 2000 });
+    expect(line(out, joined, NOON)?.text).toBe(`Turn back by ${hhmm(BY)}`);
+  });
   it('allows for the pace', () => {
     expect(line(out, progress({}), NOON, 2)?.text).toBe(`Turn back by ${hhmm(plusMin(BY, -54))}`);
   });

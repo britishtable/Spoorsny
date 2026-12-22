@@ -13,7 +13,10 @@ export const SUNSET_MARGIN_MIN = 30;
 /** "Turn back by" turns to the warn tone this long before its time. */
 const WARN_MIN = 30;
 
-/** Ascent of the done stretch walked in reverse, from `alongM` back to `joinedAtM`. */
+/**
+ * Ascent of a stretch of the line walked in reverse, from `alongM` back to `joinedAtM`. The way
+ * back is always counted to the start of the line, so the callers here pass 0.
+ */
 export function climbBackM(coords: Point3[], joinedAtM: number, alongM: number): number {
   return alongM > joinedAtM ? climbBetweenM(coords, alongM, joinedAtM) : 0;
 }
@@ -36,8 +39,9 @@ export function turnaroundLine(input: {
   const back = progress.phase === 'back';
 
   if (shape === 'out-and-back' && !back) {
-    const climb = climbBackM(coords, progress.joinedAtM ?? 0, progress.alongM ?? 0);
-    const by = downBy - takes(progress.doneM, climb);
+    // Back to the start of the line, not just to where the hiker joined it: the safe side.
+    const along = progress.alongM ?? 0;
+    const by = downBy - takes(along, climbBackM(coords, 0, along));
     if (now.getTime() >= by) return { text: 'Turn back now to be down before dark', tone: 'warn' };
     return {
       text: `Turn back by ${hhmm(new Date(by))}`,
@@ -45,6 +49,7 @@ export function turnaroundLine(input: {
     };
   }
 
+  // Every other walk gets a finish time, a plan of no known shape (not a free walk) included.
   // Before the start there is no progress along the line: all of it is left.
   const leftM = progress.leftM ?? totalDistanceM(coords);
   const climbLeftM = back
