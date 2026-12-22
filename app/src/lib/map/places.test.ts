@@ -75,7 +75,7 @@ describe('placeCard', () => {
     const e = entry({ osmId: 'r1', about: 'A reserve. Walkers come. CapeNature runs it.', gettingIn: 'By road.', safety: 'Walk in groups.' });
     const c = placeCard({ name: 'K', kind: 'reserve', osmId: 'r1' }, [e]);
     expect(c.summary).toBe('A reserve. Walkers come.');
-    expect(c.text).toBeUndefined();
+    expect(Object.keys(c)).not.toContain('text');
     expect(c.chips).toBeUndefined();
     expect(c.sections).toEqual([
       { heading: 'More', body: { type: 'text', paragraphs: ['CapeNature runs it.'] } },

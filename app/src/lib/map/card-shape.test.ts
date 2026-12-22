@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hoursToday, placeChips, shapeFromPlain, splitSummary, textSection } from './card-shape';
-import type { Card } from './info-card';
+import { hoursToday, placeChips, splitSummary, textSection } from './card-shape';
 import type { PlaceEntry, PlaceGate } from './places';
 
 describe('splitSummary', () => {
@@ -42,32 +41,6 @@ describe('textSection', () => {
     expect(textSection('Rules', undefined)).toBeNull();
     expect(textSection('Rules', '')).toBeNull();
     expect(textSection('Rules', [])).toBeNull();
-  });
-});
-
-describe('shapeFromPlain', () => {
-  it('gives plain text a summary and one folded More section', () => {
-    const c = shapeFromPlain({ title: 'Path', text: 'One. Two. Three.' });
-    expect(c).toEqual({
-      title: 'Path', summary: 'One. Two.',
-      sections: [{ heading: 'More', body: { type: 'text', paragraphs: ['Three.'] } }]
-    });
-  });
-  it('takes lines after the text, but leaves a warning where it is seen', () => {
-    const warn = { text: 'Closed.', tone: 'warn' as const };
-    const c = shapeFromPlain({ title: 'Path', lines: [{ text: 'Gravel' }, { text: 'No bikes', tone: 'muted' }, warn] });
-    expect(c.summary).toBe('Gravel');
-    expect(c.sections).toEqual([{ heading: 'More', body: { type: 'text', paragraphs: ['No bikes'] } }]);
-    expect(c.lines).toEqual([warn]);
-  });
-  it('adds no section when the summary says it all', () => {
-    expect(shapeFromPlain({ title: 'Path', text: 'One.' })).toEqual({ title: 'Path', summary: 'One.' });
-  });
-  it('leaves a card that already has the shape, or has no words, as it is', () => {
-    const shaped: Card = { title: 'P', text: 'One.', summary: 'Mine.' };
-    expect(shapeFromPlain(shaped)).toBe(shaped);
-    const bare: Card = { title: 'P' };
-    expect(shapeFromPlain(bare)).toBe(bare);
   });
 });
 

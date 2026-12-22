@@ -46,8 +46,9 @@ test('tapping the Pipe Track says how far, how high and how hard, and links Open
   await tapLine(page, 18.393875, -33.945629);
   const card = page.getByRole('dialog', { name: 'Pipe Track' });
   await expect(card).toBeVisible();
-  await expect(card).toContainText(/\d+(\.\d)? k?m · ↑\d+ m ↓\d+ m/);
-  await expect(card).toContainText('Mountain hiking (SAC T2)');
+  await expect(card.locator('.chips li', { hasText: 'Distance' })).toContainText(/\d+(\.\d)? k?m/);
+  await expect(card.locator('.chips li', { hasText: 'Climb' })).toContainText(/↑\d+ m ↓\d+ m/);
+  await expect(card.locator('.chips li', { hasText: 'Difficulty' })).toContainText('Mountain hiking (SAC T2)');
   await expect(card.getByRole('link', { name: 'OpenStreetMap' })).toHaveAttribute('href', 'https://www.openstreetmap.org/relation/6305522');
   await expect(card.getByRole('img').first()).toBeVisible();
 });
@@ -61,7 +62,7 @@ test('tapping a line selects its route, as a guide route is selected', { tag: '@
 
 test('a stretch two routes share says so on the card', async ({ page }) => {
   await tapLine(page, DIAGONAL[0], DIAGONAL[1]);
-  await expect(page.getByRole('dialog')).toContainText('Also part of: Diagonal Route');
+  await expect(page.getByRole('dialog')).toContainText(/Also part of\s*Diagonal Route/);
 });
 
 test('a route the guide also has opens the guide route, the same route', async ({ page }) => {

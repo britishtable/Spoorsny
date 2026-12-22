@@ -12,18 +12,18 @@ describe('InfoCard', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('shows a title, a sub-line, text, extra lines, sources and a link', async () => {
+  it('shows a title, a sub-line, a summary, chips, sources and a link', async () => {
     render(InfoCard);
     showCard({
-      title: 'Perry Refuge', sub: 'Hut', text: 'A small shelter.',
-      lines: [{ text: 'Water: perennial', tone: 'water' }],
+      title: 'Perry Refuge', sub: 'Hut', summary: 'A small shelter.',
+      chips: [{ label: 'Water', value: 'perennial' }],
       sources: [{ title: 'Perry Refuge - MCSA', host: 'mcsacapetown.co.za', url: 'https://www.mcsacapetown.co.za/perry-refuge/' }],
       link: { href: '/route/x', label: 'Open route' }
     });
     await Promise.resolve();
     const card = await screen.findByRole('dialog', { name: 'Perry Refuge' });
     expect(card.textContent).toContain('A small shelter.');
-    expect(card.textContent).toContain('Water: perennial');
+    expect(card.textContent).toContain('Water perennial');
     expect(screen.getByRole('link', { name: 'mcsacapetown.co.za' }).getAttribute('href')).toBe('https://www.mcsacapetown.co.za/perry-refuge/');
     expect(screen.getByRole('link', { name: 'Open route' })).toBeTruthy();
   });

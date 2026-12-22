@@ -150,7 +150,7 @@ export function tripLabelPoints<T extends Collection>(fc: T): Collection {
 
 /** What a tapped day of the trip says about itself. */
 export function tripSummary(f: { properties: Record<string, unknown> | null }): {
-  title: string; stats: string; note: string | null; water: string | null; streams: string | null; source: string | null;
+  title: string; distance: string; climb: string; note: string | null; water: string | null; streams: string | null; source: string | null;
 } {
   const p = (f.properties ?? {}) as DayProps & Record<string, unknown>;
   let streams: string | null = null;
@@ -164,7 +164,8 @@ export function tripSummary(f: { properties: Record<string, unknown> | null }): 
   }
   return {
     title: String(p.label ?? 'Day'),
-    stats: `${km(p.distanceM)} · ↑${p.ascentM} m ↓${p.descentM} m`,
+    distance: km(p.distanceM),
+    climb: `↑${p.ascentM} m ↓${p.descentM} m`,
     note: p.note ? String(p.note) : null,
     water: p.water ? String(p.water) : null,
     streams,

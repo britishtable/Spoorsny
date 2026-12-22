@@ -60,7 +60,7 @@ describe('trip', () => {
   });
   it('summarises a day for its popup', () => {
     expect(tripSummary(day)).toEqual({
-      title: 'Day A', stats: '8.4 km · ↑213 m ↓387 m', note: 'Sleep at Perry.', water: null, streams: null, source: null
+      title: 'Day A', distance: '8.4 km', climb: '↑213 m ↓387 m', note: 'Sleep at Perry.', water: null, streams: null, source: null
     });
   });
   it('says where to find water, which mapped streams the day crosses, and where the line came from', () => {

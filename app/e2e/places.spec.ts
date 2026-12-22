@@ -195,10 +195,10 @@ test('a plain path beside a place\'s outline answers before the place', async ({
   const card = page.getByRole('dialog');
   await expect(card).toBeVisible();
   // The path's card (featureInfo): it says what kind of path it is, in its title when the path has
-  // no name, else in its first line. A place's card has a kind line (sub) instead, and a path's has none.
+  // no name, else in its summary. A place's card has a kind line (sub) instead, and a path's has none.
   await expect(card).not.toHaveAttribute('aria-label', at!.name);
   await expect(card.locator('.sub')).toHaveCount(0);
-  const kindLine = await card.evaluate((el) => [el.querySelector('h2')?.textContent ?? '', el.querySelector('p.line')?.textContent ?? ''].map((t) => t.trim()));
+  const kindLine = await card.evaluate((el) => [el.querySelector('h2')?.textContent ?? '', el.querySelector('p.summary')?.textContent ?? ''].map((t) => t.trim()));
   expect(kindLine.some((t) => /^(Footpath|Path|Steps|Bridleway|Track|Bike trail|Shared path)( \(.+\))?$/.test(t)), kindLine.join(' | ')).toBe(true);
 });
 

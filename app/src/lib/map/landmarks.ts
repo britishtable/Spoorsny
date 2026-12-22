@@ -1,3 +1,6 @@
+import { splitSummary, textSection } from './card-shape';
+import type { CardSection, Chip } from './info-card';
+
 /**
  * What a tapped landmark is, from data/landmarks-<region>.json: text written only from the
  * pages listed in its sources. A landmark with nothing published about it has no entry, and
@@ -95,8 +98,25 @@ const HISTORIC: Record<string, string> = {
 export interface LandmarkPopup {
   title: string;
   sub: string;
-  text: string | null;
+  summary: string | null;
+  chips: Chip[];
+  /** The rest of the write-up, folded. */
+  sections: CardSection[];
   sources: { title: string; host: string; url: string }[];
+}
+
+/**
+ * A sentence that warns of something now: a closure, no access, crime, an unsafe way. An old
+ * closing told as history ('It closed in 1975') is not one.
+ */
+const WARNS = /\b(is|are|was|been) (now )?(fenced off and )?(closed|locked)\b|\b(listed|marks) [^.]*\bclosed\b|\bno (access|safe)\b|\bnot safe\b|prohibit|(not|no) allow|\b(don't|do not)\b|\bcrime\b|\bmugg|\battacked\b|\brescues\b|slippery|hazardous|\bcheck [^.]*(notice|access)/i;
+
+/** The write-up past its summary, folded; its warnings are said under the heading, seen unopened. */
+function moreSection(rest: string[]): CardSection[] {
+  const more = textSection('More', rest.join('\n'));
+  if (!more) return [];
+  const warnings = rest.flatMap((p) => p.split(/(?<=[.!?])\s+(?=\p{Lu})/u)).filter((s) => WARNS.test(s));
+  return [{ ...more, ...(warnings.length && { firstLine: warnings.join(' ') }) }];
 }
 
 /** The popup for a tapped feature, with or without a description. */
@@ -106,11 +126,14 @@ export function landmarkPopup(
 ): LandmarkPopup {
   const ele = Number(f.ele);
   const kind = (f.kind === 'history' && HISTORIC[f.subtype ?? '']) || KIND[l?.kind ?? f.kind ?? ''] || 'Landmark';
-  const sub = Number.isFinite(ele) && ele > 0 ? `${kind} · ${Math.round(ele).toLocaleString('en-US')} m` : kind;
+  const height = Number.isFinite(ele) && ele > 0 ? `${Math.round(ele).toLocaleString('en-US')} m` : null;
+  const { summary, rest } = splitSummary(l?.text ?? '');
   return {
     title: l?.name ?? f.name ?? kind,
-    sub,
-    text: l?.text ?? null,
+    sub: kind,
+    summary: summary || null,
+    chips: height ? [{ label: 'Height', value: height }] : [],
+    sections: moreSection(rest),
     sources: (l?.sources ?? []).map((s) => ({ ...s, host: new URL(s.url).hostname.replace(/^www\./, '') }))
   };
 }

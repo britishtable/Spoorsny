@@ -1,5 +1,5 @@
 /** Pure helpers that put a card's words into its shape: a short summary, the rest under headings. */
-import type { Card, CardSection, Chip } from './info-card';
+import type { CardSection, Chip } from './info-card';
 import type { PlaceEntry } from './places';
 
 /** About three lines of the panel. */
@@ -60,19 +60,4 @@ export function placeChips(e: PlaceEntry, now: Date): Chip[] {
     ['Permit', e.permit, 'warn']
   ];
   return facts.flatMap(([label, value, tone]) => (value ? [{ label, value, ...(tone && { tone }) }] : []));
-}
-
-/**
- * A card that only has `text` and `lines`, in the shape: a summary and one folded 'More'. A warning
- * line stays in `lines`, where it is seen without opening anything.
- */
-export function shapeFromPlain(c: Card): Card {
-  if (c.summary || c.chips || c.sections) return c;
-  const { text, lines = [], ...card } = c;
-  const warnings = lines.filter((l) => l.tone === 'warn');
-  const words = [text ?? '', ...lines.filter((l) => l.tone !== 'warn').map((l) => l.text)].join('\n');
-  const { summary, rest } = splitSummary(words);
-  if (!summary) return c;
-  const more = textSection('More', rest.join('\n'));
-  return { ...card, summary, ...(more && { sections: [more] }), ...(warnings.length && { lines: warnings }) };
 }

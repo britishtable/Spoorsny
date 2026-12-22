@@ -18,11 +18,6 @@
   </ul>
 {/if}
 {#if !short}
-  <!-- Plain words, for a card not yet moved to the shape. -->
-  {#if card.text}<p class="text">{card.text}</p>{/if}
-  {#each card.lines ?? [] as l, i (i)}
-    <p class="line {l.tone ?? ''}">{l.text}</p>
-  {/each}
   <!-- Another card starts folded again, whatever was opened on the last. -->
   {#key card}
     {#each card.sections ?? [] as sec (sec.heading)}
@@ -76,10 +71,6 @@
   .chips li[data-tone='warn'] { background: color-mix(in srgb, var(--ks-caveat) 14%, transparent); }
   .chips li[data-tone='warn'] span { color: var(--ks-caveat); }
   .text { margin: 0.35rem 0 0; font-size: var(--ks-text-sm); line-height: 1.45; }
-  .line { margin: 0.4rem 0 0; font-size: var(--ks-text-sm); line-height: 1.4; }
-  .line.water { color: var(--ks-water); }
-  .line.muted { color: var(--ks-page-muted); }
-  .line.warn { color: var(--ks-caveat); }
   /* A fold: its heading, a chevron, and for a current warning its first line, open or shut. */
   details { margin-top: 0.4rem; border-top: 1px solid var(--ks-page-line); }
   summary { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.6rem; min-height: 44px; list-style: none; }

@@ -63,20 +63,16 @@ describe('CardBody', () => {
   });
 
   it('short is the summary and chips only', () => {
-    const { container } = render(CardBody, { card: { ...card, text: 'Long words.', lines: [{ text: 'A line.' }] }, short: true });
+    const { container } = render(CardBody, { card, short: true });
     expect(words(container.querySelector('.summary'))).toBe(card.summary);
     expect(container.querySelectorAll('ul.chips > li')).toHaveLength(3);
     expect(container.querySelector('details')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
     expect(container.textContent).not.toContain('Checked');
-    expect(container.textContent).not.toContain('Long words.');
-    expect(container.textContent).not.toContain('A line.');
   });
 
-  it('still draws plain text and lines, and no empty chip row', () => {
-    const { container } = render(CardBody, { card: { title: 'X', text: 'A shelter.', lines: [{ text: 'Water: perennial', tone: 'water' }], chips: [] } });
-    expect(container.textContent).toContain('A shelter.');
-    expect(words(container.querySelector('.line.water'))).toBe('Water: perennial');
+  it('draws no empty chip row', () => {
+    const { container } = render(CardBody, { card: { title: 'X', summary: 'A shelter.', chips: [] } });
     expect(container.querySelector('ul')).toBeNull();
   });
 

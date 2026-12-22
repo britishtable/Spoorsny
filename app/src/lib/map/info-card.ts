@@ -22,8 +22,6 @@ export interface CardSection { heading: string; body: SectionBody; more?: Sectio
 export interface Card {
   title: string;
   sub?: string;
-  text?: string | null;
-  lines?: { text: string; tone?: 'water' | 'muted' | 'warn' }[];
   /** Two or three lines: what it is and why you'd go. */
   summary?: string;
   chips?: Chip[];
@@ -39,7 +37,7 @@ export interface Card {
   profile?: { points: { distanceM: number; elevationM: number }[]; markerM?: number | null };
   /** A note to edit in place (a marked spot's). */
   edit?: { value: string; placeholder: string; save: (v: string) => void };
-  /** Buttons under the text: Navigate here, Follow this day, Delete. */
+  /** Buttons under the words: Navigate here, Follow this day, Delete. */
   actions?: { label: string; run: () => void; tone?: 'primary' | 'danger' }[];
   /** The route this card is a stretch of. While that route is open, the card sits on top of it. */
   routeId?: string;
