@@ -6,6 +6,12 @@
 // before and the current one, so numbers are kept per recording (each begins at a
 // "start" line): the time between two walks is not part of either. The log holds
 // no positions, so gaps between stored points are only measured with --gpx.
+//
+// A mark's ms counts from when the page started to load (navigation start): the
+// app and WebView starting up before that is not in it. Coming back to a page
+// that is still loaded sends no mark. Cold is a mark's first time in the app's
+// process (process=first), warm a later one; older lines carry no process=, and
+// for those cold is the first of the name on that UTC day.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
@@ -103,9 +109,9 @@ export function analyse(input, gpx) {
 
 	for (const part of split(entries)) {
 		const last = part[part.length - 1];
+		const end = part.findLast((e) => e.kind === 'stop') ?? last;
 		if (part.some((e) => RECORDING_KINDS.has(e.kind))) {
 			const start = part.find((e) => e.kind === 'start') ?? part[0];
-			const end = part.findLast((e) => e.kind === 'stop') ?? last;
 			const used = battery(part);
 			drop += used.drop;
 			onBatteryMs += used.onBatteryMs;
@@ -116,11 +122,12 @@ export function analyse(input, gpx) {
 		let saverFrom = null;
 		for (const e of part) {
 			if (e.kind === 'mark') {
-				const m = /^(\S+) (\d+)$/.exec(e.detail);
+				const m = /^(\S+) (\d+)(?: process=(first|again))?$/.exec(e.detail);
 				if (!m) continue;
-				const [, name, ms] = m;
+				const [, name, ms, process] = m;
 				const day = `${name} ${e.at.slice(0, 10)}`;
-				(marks[name] ??= { cold: [], warm: [] })[opened.has(day) ? 'warm' : 'cold'].push(Number(ms));
+				const cold = process ? process === 'first' : !opened.has(day);
+				(marks[name] ??= { cold: [], warm: [] })[cold ? 'cold' : 'warm'].push(Number(ms));
 				opened.add(day);
 			} else if (e.kind === 'batch') {
 				const age = pairs(e).oldestAgeMs;
@@ -136,8 +143,8 @@ export function analyse(input, gpx) {
 				}
 			}
 		}
-		// Still on when the recording's lines run out: nothing says when it went off.
-		if (saverFrom) saverSpans.push({ from: saverFrom, to: last.at, open: true });
+		// Still on when the recording stopped, or its lines run out: nothing says when it went off.
+		if (saverFrom) saverSpans.push({ from: saverFrom, to: end.at, open: true });
 	}
 
 	return {
@@ -161,7 +168,7 @@ function duration(ms) {
 function batteryText(b) {
 	if (!b) return 'not enough battery readings';
 	const verdict = b.perHour > BUDGET_PER_HOUR ? 'over' : 'within';
-	return `${b.perHour.toFixed(1)}% per hour over ${duration(b.onBatteryMs)} on battery (${verdict} the ${BUDGET_PER_HOUR}% budget)`;
+	return `${b.perHour.toFixed(1)}% per hour: ${b.drop}% dropped over ${duration(b.onBatteryMs)} on battery (${verdict} the ${BUDGET_PER_HOUR}% budget)`;
 }
 
 /** @param {ReturnType<typeof analyse>} result @returns {string} what the script prints */
@@ -181,7 +188,7 @@ export function format(result) {
 	out.push(`Largest batch delay: ${delay === null ? 'no batches' : `${(delay / 1000).toFixed(1)} s`}`);
 
 	const marks = Object.entries(result.marks);
-	out.push(marks.length ? 'Marks (cold = first of the UTC day):' : 'Marks: none');
+	out.push(marks.length ? 'Marks, from page navigation start (cold = first in the app’s process):' : 'Marks: none');
 	for (const [name, { cold, warm }] of marks) {
 		const values = (/** @type {number[]} */ list) => (list.length ? `${list.join(', ')} ms` : 'none');
 		out.push(`  ${name}: cold ${values(cold)}; warm ${values(warm)}`);

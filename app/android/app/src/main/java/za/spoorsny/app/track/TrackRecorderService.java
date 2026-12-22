@@ -126,7 +126,11 @@ public class TrackRecorderService extends Service {
     private final BroadcastReceiver power = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            logPower();
+            // A reading as the charger comes and goes, so a short charge is not counted as battery
+            // use. The broadcast says which: isCharging() can still be catching up.
+            if (Intent.ACTION_POWER_CONNECTED.equals(intent.getAction())) logBattery(true);
+            else if (Intent.ACTION_POWER_DISCONNECTED.equals(intent.getAction())) logBattery(false);
+            else logPower();
         }
     };
 
@@ -201,7 +205,10 @@ public class TrackRecorderService extends Service {
         if (!request()) return;
         watching = true;
         running = this;
-        registerReceiver(power, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+        IntentFilter filter = new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+        filter.addAction(Intent.ACTION_POWER_CONNECTED);
+        filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        registerReceiver(power, filter);
     }
 
     /** Asks for fixes, or asks again with the other delivery: the same callback replaces the old ask. */
@@ -311,12 +318,21 @@ public class TrackRecorderService extends Service {
     }
 
     private void logBattery() {
+        logBattery(null);
+    }
+
+    /** @param charging what a charger broadcast said, or null to ask the phone */
+    private void logBattery(Boolean charging) {
         batteryAtMs = SystemClock.elapsedRealtime();
-        BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
-        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-        if (bm == null || pm == null) return;
-        log.event("battery", TrackLog.batteryDetail(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
-                bm.isCharging(), pm.isInteractive()));
+        try {
+            BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (bm == null || pm == null) return;
+            log.event("battery", TrackLog.batteryDetail(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
+                    charging != null ? charging : bm.isCharging(), pm.isInteractive()));
+        } catch (RuntimeException ignored) {
+            // a reading that can't be taken must not disturb the recording
+        }
     }
 
     private Notification notification() {

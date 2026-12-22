@@ -35,9 +35,12 @@ public final class TrackLog {
         return "level=" + level + " charging=" + charging + " screen=" + (screenOn ? "on" : "off");
     }
 
-    /** The detail of a "mark" line: when the page reached a point, in ms since it started to load. */
-    public static String markDetail(String name, double ms) {
-        return name + " " + Math.round(ms);
+    /**
+     * The detail of a "mark" line: when the page reached a point, in ms since it started to load,
+     * and whether that was the first time in the app's process (a cold open).
+     */
+    public static String markDetail(String name, double ms, boolean firstInProcess) {
+        return name + " " + Math.round(ms) + " process=" + (firstInProcess ? "first" : "again");
     }
 
     public synchronized void event(String kind, String detail) {

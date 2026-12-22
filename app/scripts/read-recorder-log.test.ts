@@ -41,7 +41,21 @@ describe('reading a recorder log', () => {
 		expect(result.recordings[0].lengthMs).toBe(2 * HOUR);
 		expect(result.battery?.onBatteryMs).toBe(100 * 60_000);
 		expect(result.battery?.perHour).toBeCloseTo(8.4, 10);
-		expect(format(result)).toContain('8.4% per hour over 1 h 40 min on battery (over the 8% budget)');
+		expect(format(result)).toContain('8.4% per hour: 14% dropped over 1 h 40 min on battery (over the 8% budget)');
+	});
+
+	it('leaves out a charge shorter than the gap between readings', () => {
+		// The connect and disconnect readings; without them 10:00 to 10:15 nets a 2% drop over 15 min.
+		const result = analyse(
+			log(battery('10:00:00', 80), battery('10:04:00', 76, true), battery('10:10:00', 79), battery('10:15:00', 78))
+		);
+		expect(result.battery).toEqual({ perHour: 12, onBatteryMs: 5 * 60_000, drop: 1 });
+	});
+
+	it('ignores a reading with no level, rather than counting it', () => {
+		const unknown = line('10:30:00', 'battery level=unknown charging=true screen=off');
+		const result = analyse(log(battery('10:00:00', 90), unknown, battery('11:00:00', 84)));
+		expect(result.battery).toEqual({ perHour: 6, onBatteryMs: HOUR, drop: 6 });
 	});
 
 	it('leaves a rise out, and calls 8% per hour within budget', () => {
@@ -76,6 +90,18 @@ describe('reading a recorder log', () => {
 		expect(result.recordings).toEqual([]);
 	});
 
+	it('takes cold and warm from process= where the line has it', () => {
+		const result = analyse(
+			log(
+				line('08:00:00', 'mark map-first-idle 900 process=again'),
+				line('09:00:00', 'mark map-first-idle 3000 process=first'),
+				line('10:00:00', 'mark map-first-idle 3100 process=first'),
+				line('11:00:00', 'mark map-first-idle 800')
+			)
+		);
+		expect(result.marks).toEqual({ 'map-first-idle': { cold: [3000, 3100], warm: [900, 800] } });
+	});
+
 	it('reports the largest batch delay', () => {
 		const result = analyse(
 			log(
@@ -98,6 +124,18 @@ describe('reading a recorder log', () => {
 			{ from: '2026-12-22T11:00:00Z', to: '2026-12-22T11:15:00Z', open: true }
 		]);
 		expect(format(result)).toContain('power saveMode=true at 2026-12-22T10:10:00Z');
+	});
+
+	it('ends a battery saver span still open at the recording’s stop line', () => {
+		const result = analyse(
+			log(
+				line('10:00:00', 'start by=app stepM=15.0 points=0'),
+				line('10:10:00', 'power saveMode=true unrestricted=true idle=false'),
+				line('10:30:00', 'stop points=90'),
+				line('12:00:00', 'mark map-first-idle 3000 process=again')
+			)
+		);
+		expect(result.saverSpans).toEqual([{ from: '2026-12-22T10:10:00Z', to: '2026-12-22T10:30:00Z', open: true }]);
 	});
 
 	it('still measures the battery while the WebView is frozen and sends no marks', () => {

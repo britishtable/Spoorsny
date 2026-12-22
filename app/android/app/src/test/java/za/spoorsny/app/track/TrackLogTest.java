@@ -89,8 +89,9 @@ public class TrackLogTest {
     @Test
     public void writesAMarkAsItsNameAndWholeMilliseconds() throws Exception {
         File dir = tmp.newFolder();
-        new TrackLog(dir).event("mark", TrackLog.markDetail("map-first-idle", 1234.6));
+        new TrackLog(dir).event("mark", TrackLog.markDetail("map-first-idle", 1234.6, true));
         String got = lines(new File(dir, "log.txt")).get(0);
-        assertTrue(got, got.endsWith("Z mark map-first-idle 1235"));
+        assertTrue(got, got.endsWith("Z mark map-first-idle 1235 process=first"));
+        assertEquals("map-style-loaded 700 process=again", TrackLog.markDetail("map-style-loaded", 700, false));
     }
 }
