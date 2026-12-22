@@ -1,0 +1,153 @@
+import { get, writable } from 'svelte/store';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { closeCard, infoCard, showCard } from '$lib/map/info-card';
+import type { TapHit, TapKind } from '$lib/map/tap-pick';
+import { whatsHere } from '$lib/map/whats-here';
+import { cardsOn } from './cards';
+
+vi.mock('$lib/track/recorder', async () => {
+  const { writable } = await import('svelte/store');
+  return {
+    waypoints: writable([{ id: 7, lon: 18.4, lat: -33.9, at: 0, note: 'Cairns' }]),
+    deleteWaypoint: vi.fn(), noteWaypoint: vi.fn()
+  };
+});
+vi.mock('$lib/tracks/store', async () => {
+  const { writable } = await import('svelte/store');
+  return {
+    savedTracks: writable([{ id: 't1', name: 'Sunday walk', ascentM: null }]),
+    profileCoords: () => [], setTrackVisible: vi.fn(), trackLine: () => '3 km'
+  };
+});
+
+const AT: [number, number] = [18.42, -33.98];
+const select = vi.fn();
+const zoomTo = vi.fn();
+const dayLine = {
+  properties: { routeId: 'h', day: 2 },
+  geometry: { type: 'LineString', coordinates: [[18, -33], [18.1, -33.1]] }
+};
+
+const cards = () =>
+  cardsOn({ map: null, region: { id: 'cape-town' } } as never, {
+    data: { landmarks: { id: '', list: [] }, places: { id: '', list: [] }, network: null, trip: null },
+    guide: { along: () => null },
+    openDays: {
+      shown: { routeId: 'h', hike: { dayList: [{ day: 2, from: 'A', to: 'B', distanceM: 6000, ascentM: 300, published: null }] } },
+      days: { features: [dayLine] }
+    },
+    routeTitle: (id: string) => (id === 'a' ? 'Skeleton Gorge' : undefined),
+    select,
+    zoomTo
+  } as never);
+
+const hit = (kind: TapKind, data: unknown, name = 'x', layer = 'l'): TapHit => ({ kind, key: `${kind}:${name}`, name, layer, under: true, data });
+const point = (props: Record<string, unknown>, layer = 'pois-hut') => ({
+  layer: { id: layer }, properties: props, geometry: { type: 'Point', coordinates: [18.41, -33.97] }
+});
+const line = (props: Record<string, unknown>) => ({
+  layer: { id: 'x' }, properties: props, geometry: { type: 'LineString', coordinates: [[18, -33], [18.1, -33.1]] }
+});
+const title = () => get(infoCard)?.title;
+
+beforeEach(() => {
+  closeCard();
+  whatsHere.set(null);
+  select.mockClear();
+  zoomTo.mockClear();
+});
+
+describe('openHit', () => {
+  it('opens a marked spot by its id', () => {
+    cards().openHit(hit('waypoint', { id: 7 }), AT);
+    expect(title()).toBe('Cairns');
+  });
+
+  it("opens a hike mark from the feature's properties and point", () => {
+    cards().openHit(hit('hike-mark', point({ kind: 'warning', name: 'Loose rock' }, 'hike-warning')), AT);
+    expect(title()).toBe('Loose rock');
+    expect(get(infoCard)?.at).toEqual([18.41, -33.97]);
+  });
+
+  it.each(['explore-place', 'landmark', 'gate', 'water', 'trailhead'] as TapKind[])("opens a %s as a landmark's card", (kind) => {
+    cards().openHit(hit(kind, point({ name: 'Perry Refuge', kind: 'hut' })), AT);
+    expect(title()).toBe('Perry Refuge');
+  });
+
+  it.each(['route', 'hike-all'] as TapKind[])('selects a %s, with no card', (kind) => {
+    cards().openHit(hit(kind, { routeId: 'a' }), AT);
+    expect(select).toHaveBeenCalledWith('a');
+    expect(get(infoCard)).toBeNull();
+  });
+
+  it('zooms in on a cluster', () => {
+    cards().openHit(hit('cluster', { center: [18.3, -33.8] }), AT);
+    expect(zoomTo).toHaveBeenCalledWith([18.3, -33.8], 2);
+  });
+
+  it("opens a hike's day", () => {
+    cards().openHit(hit('hike-day', { day: 2 }), AT);
+    expect(title()).toBe('Day 2: A to B');
+  });
+
+  it("opens a trip's day", () => {
+    cards().openHit(hit('trip-day', line({ id: 'd1', label: 'Day 1' })), AT);
+    expect(get(infoCard)?.at).toEqual(AT);
+    expect(get(infoCard)?.actions?.[0].label).toBe('Follow this day');
+  });
+
+  it('opens a saved track by its id', () => {
+    cards().openHit(hit('track', line({ id: 't1' })), AT);
+    expect(title()).toBe('Sunday walk');
+  });
+
+  it.each(['path', 'waterway', 'cliff'] as TapKind[])('says what a %s is, where it was tapped', (kind) => {
+    cards().openHit(hit(kind, { ...line({ name: 'Smuts Track' }), sourceLayer: 'paths' }), AT);
+    expect(title()).toBeTruthy();
+    expect(get(infoCard)?.at).toEqual(AT);
+  });
+
+  it('opens a place by its kind, whichever layer drew the hit', () => {
+    cards().openHit(hit('place', { name: 'Kirstenbosch', kind: 'garden', ha: 5 }, 'Kirstenbosch', 'parks-fill'), AT);
+    expect(title()).toBe('Kirstenbosch');
+    expect(get(infoCard)?.sub).toBe('Botanical garden');
+  });
+});
+
+describe("showWhatsHere", () => {
+  const path = hit('path', { ...line({}), sourceLayer: 'paths' }, 'Path');
+  const route = hit('route', { routeId: 'a' }, '');
+
+  it('puts any card away and lists the hits, naming a route from its title', () => {
+    showCard({ title: 'Old' });
+    cards().showWhatsHere([route, hit('route', { routeId: 'none' }, ''), path], AT);
+    expect(get(infoCard)).toBeNull();
+    expect(get(whatsHere)?.at).toEqual(AT);
+    expect(get(whatsHere)?.hits.map((h) => h.name)).toEqual(['Skeleton Gorge', '', 'Path']);
+  });
+
+  it('keeps the list behind a card picked from it', () => {
+    const c = cards();
+    c.showWhatsHere([route, path], AT);
+    const list = get(whatsHere)!;
+    list.open(list.hits[1], list.at);
+    expect(get(infoCard)).not.toBeNull();
+    expect(get(whatsHere)).toBe(list);
+  });
+
+  it('puts the list away when a route is picked: its preview is the answer', () => {
+    const c = cards();
+    c.showWhatsHere([route, path], AT);
+    const list = get(whatsHere)!;
+    list.open(list.hits[0], list.at);
+    expect(select).toHaveBeenCalledWith('a');
+    expect(get(whatsHere)).toBeNull();
+  });
+
+  it('drops an old list when something else is opened straight from the map', () => {
+    const c = cards();
+    c.showWhatsHere([route, path], AT);
+    c.openHit(hit('waypoint', { id: 7 }), AT);
+    expect(get(whatsHere)).toBeNull();
+  });
+});

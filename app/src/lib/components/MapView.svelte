@@ -806,7 +806,9 @@
   const guide = guideOn(host, data);
   const cards = cardsOn(host, {
     data, guide, openDays,
-    routeTitle: (id) => (openingEntries?.find((e) => e.id === id) ?? entries.find((e) => e.id === id))?.title
+    routeTitle: (id) => (openingEntries?.find((e) => e.id === id) ?? entries.find((e) => e.id === id))?.title,
+    select: setSelected,
+    zoomTo: (at, dz) => map?.easeTo({ center: at, zoom: map.getZoom() + dz })
   });
   let mapBearing = $state(0);
 
