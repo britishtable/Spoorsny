@@ -1,5 +1,6 @@
 import { base } from '$app/paths';
 import type { GeoJSONSource } from 'maplibre-gl';
+import { trailheadFeatures, type TrailheadEntry } from '$lib/data/trailheads';
 import type { Landmark } from '$lib/map/landmarks';
 import type { PlaceEntry } from '$lib/map/places';
 import { tripLabelPoints } from '$lib/map/network';
@@ -94,6 +95,21 @@ export function regionDataOn(host: MapHost) {
     }
   }
 
+  // Where hikes start, from trailheads-<region>.json; its points go on the map as the landmarks do.
+  let trailheads = $state.raw<{ id: string; list: TrailheadEntry[] }>({ id: '', list: [] });
+  async function loadTrailheads(id: string): Promise<void> {
+    try {
+      if (trailheads.id !== id) {
+        const res = await fetch(`${base}/data/trailheads-${id}.json`);
+        trailheads = { id, list: res.ok ? ((await res.json()).trailheads ?? []) : [] };
+      }
+      if (!host.map || host.region.id !== id) return;
+      (host.map.getSource('trailheads') as GeoJSONSource | undefined)?.setData(trailheadFeatures(trailheads.list));
+    } catch {
+      trailheads = { id: '', list: [] };
+    }
+  }
+
   // Ways out and extra shelters for the emergency sheet, per region.
   let exits = $state.raw<{ id: string; exits: { name: string; lon: number; lat: number; note?: string }[]; shelters: { name: string; lon: number; lat: number }[] }>(
     { id: '', exits: [], shelters: [] });
@@ -114,6 +130,7 @@ export function regionDataOn(host: MapHost) {
     get landmarks() { return landmarks; },
     get exits() { return exits; },
     get places() { return places; },
+    get trailheads() { return trailheads; },
     load(id: string): void {
       void loadNetwork(id);
       void loadTrailNotes(id);
@@ -121,6 +138,7 @@ export function regionDataOn(host: MapHost) {
       void loadLandmarks(id);
       void loadExits(id);
       void loadPlaces(id);
+      void loadTrailheads(id);
     }
   };
 }

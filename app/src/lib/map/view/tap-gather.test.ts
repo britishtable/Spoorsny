@@ -205,6 +205,30 @@ describe('landmarkKey', () => {
   });
 });
 
+describe('the trailheads layer', () => {
+  const own = (properties: Record<string, unknown>): Drawn => ({ layer: 'trailheads', px: 0, properties: { id: 'neck', name: 'Constantia Nek', ...properties } });
+  const hitsOf = (...drawn: Drawn[]) => gatherHits(stubMap(drawn).map, AT);
+
+  it("stands for the base map's landmark of the same name, so its card opens", () => {
+    const hits = hitsOf({ layer: 'pois-trailhead', px: 0, properties: { name: 'Constantia Nek', kind: 'trailhead' } }, own({}));
+    expect(decideTap(hits, 'close')).toMatchObject({ kind: 'open', hit: { kind: 'trailhead', layer: 'trailheads' } });
+  });
+
+  it('merges with a landmark it names by another name', () => {
+    const hits = hitsOf(
+      { layer: 'landmark-gates', px: 0, properties: { name: "Gate 1", kind: 'park-gate' } },
+      own({ name: 'Kirstenbosch Gate 1', landmark: 'Gate 1' })
+    );
+    expect(new Set(hits.map((h) => h.key))).toEqual(new Set(['lm:gate 1']));
+    expect(decideTap(hits, 'close')).toMatchObject({ kind: 'open', hit: { kind: 'trailhead', name: 'Kirstenbosch Gate 1' } });
+  });
+
+  it("takes the place of the base map's unnamed car park under it", () => {
+    const hits = hitsOf({ layer: 'pois-trailhead-dot', px: 0, properties: { kind: 'trailhead' } }, own({}));
+    expect(hits.map((h) => h.layer)).toEqual(['trailheads']);
+  });
+});
+
 describe('decideAt', () => {
   const at = (drawn: Drawn[], zoom: number, openHike: string | null = null, regionBoxes = false) => {
     const { map } = stubMap(drawn);

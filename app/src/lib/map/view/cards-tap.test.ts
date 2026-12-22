@@ -30,7 +30,7 @@ const dayLine = {
 
 const cards = () =>
   cardsOn({ map: null, region: { id: 'cape-town' } } as never, {
-    data: { landmarks: { id: '', list: [] }, places: { id: '', list: [] }, network: null, trip: null },
+    data: { landmarks: { id: '', list: [] }, places: { id: '', list: [] }, trailheads: { id: '', list: [] }, network: null, trip: null },
     guide: { along: () => null },
     openDays: {
       shown: { routeId: 'h', hike: { dayList: [{ day: 2, from: 'A', to: 'B', distanceM: 6000, ascentM: 300, published: null }] } },
@@ -216,5 +216,34 @@ describe('answerTap', () => {
   it('selects a route from its pin, as the pin did', () => {
     cards().answerTap({ kind: 'open', hit: hit('route', { routeId: 'a' }, '', 'pins') }, AT);
     expect(select).toHaveBeenCalledWith('a');
+  });
+});
+
+describe('a trailhead', () => {
+  const navigateTo = vi.fn();
+  const entry = {
+    id: 'cecilia', name: 'Cecilia Forest parking', lon: 18.42664, lat: -33.99856, placeId: 'cecilia-forest', routes: [],
+    sources: [{ title: 't', url: 'https://example.org/' }], checked: '2026-12-22'
+  };
+  const forest = {
+    id: 'cecilia-forest', name: 'Cecilia Forest', kind: 'forest', about: 'A forest.', fee: { chip: 'Free' },
+    sources: [{ title: 't', url: 'https://example.org/' }], checked: '2026-12-22'
+  };
+  const open = () =>
+    cardsOn({ map: null, region: { id: 'cape-town' } } as never, {
+      data: { trailheads: { id: 'cape-town', list: [entry] }, places: { id: 'cape-town', list: [forest] } },
+      guide: { navigateTo }, routeTitle: () => undefined
+    } as never).openHit(hit('trailhead', point({ id: 'cecilia' }, 'trailheads')), AT);
+
+  it('opens its card, with Navigate here and the way to its place', () => {
+    open();
+    const card = get(infoCard)!;
+    expect(card.title).toBe('Cecilia Forest parking');
+    expect(card.chips).toEqual([{ label: 'Fee', value: 'Free' }]);
+    expect(card.actions!.map((a) => a.label)).toEqual(['Navigate here', 'See Cecilia Forest']);
+    card.actions![0].run();
+    expect(navigateTo).toHaveBeenCalledWith('Cecilia Forest parking', 18.42664, -33.99856);
+    card.actions![1].run();
+    expect(title()).toBe('Cecilia Forest');
   });
 });

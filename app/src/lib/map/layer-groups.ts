@@ -19,7 +19,8 @@ export const LAYER_GROUPS: Record<GroupId, string[]> = {
   camps: poi('camp'),
   gates: poi('gate'),
   parkGates: ['landmark-gates'],
-  trailheads: poi('trailhead'),
+  // 'trailheads' is our own sourced ones, added by the page (view/pin-layers), not by the style.
+  trailheads: [...poi('trailhead'), 'trailheads'],
   toilets: poi('toilets'),
   beacons: poi('beacon'),
   history: poi('history'),

@@ -101,6 +101,15 @@ export const TAP_SOURCES: TapSource[] = [
     layers: [EXPLORE_LAYER],
     hit: (f) => ({ kind: 'explore-place', key: landmarkKey(f, text(props(f).kind)), name: text(props(f).name), data: f })
   },
+  // Before the base map's landmarks: where both draw one spot, the trailhead's card is the one opened.
+  {
+    layers: ['trailheads'],
+    hit: (f) => {
+      const p = props(f);
+      const named = { ...f, properties: { name: p.landmark ?? p.name } } as unknown as MapGeoJSONFeature;
+      return { kind: 'trailhead', key: landmarkKey(named, 'trailhead'), name: text(p.name), data: f };
+    }
+  },
   {
     layers: BASE_LANDMARK_LAYERS,
     hit: (f) => {
@@ -194,7 +203,7 @@ export function gatherHits(
     found.set(size, map.queryRenderedFeatures(where, { layers }));
   }
 
-  const hits = reaches.flatMap((r) => {
+  const gathered = reaches.flatMap((r) => {
     const byKey = new Map<string, TapHit>();
     const add = (size: number | null, under: boolean) => {
       if (size === null) return;
@@ -210,6 +219,10 @@ export function gatherHits(
     if (r.under === null || r.near > r.under) add(r.near, false);
     return [...byKey.values()].sort((a, b) => hectares(a) - hectares(b));
   });
+
+  // The base map's unnamed car park at a trailhead says nothing the trailhead does not.
+  const atTrailhead = gathered.some((h) => h.kind === 'trailhead');
+  const hits = atTrailhead ? gathered.filter((h) => !h.key.startsWith('lm:trailhead@')) : gathered;
 
   // A route's line carries no name: it takes its pin's.
   const names = new Map(hits.filter((h) => h.name).map((h) => [h.key, h.name]));

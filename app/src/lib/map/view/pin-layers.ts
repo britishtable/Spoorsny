@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
+import { iconId } from '$lib/map/landmark-icons';
 import { routesToGeoJSON } from '$lib/map/geojson';
 import { clusterCountLayout, CLUSTER_RADIUS_PX, pinsPaint, uncertaintyPaint } from '$lib/map/pins';
 import type { RouteIndexEntry } from '$lib/data/types';
@@ -20,8 +21,21 @@ export function pinBandPaint(dotColor: string | null): NonNullable<CircleLayerSp
   };
 }
 
-/** The route pins, their clusters, and the selected route's uncertainty circle under them. */
+/** Where hikes start, under the route pins. Empty until the region's trailheads load (region-data). */
+function addTrailheadLayer(map: MapLibreMap): void {
+  map.addSource('trailheads', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({
+    id: 'trailheads',
+    type: 'symbol',
+    source: 'trailheads',
+    minzoom: 13,
+    layout: { 'icon-image': iconId('trailhead'), 'icon-allow-overlap': true, 'icon-ignore-placement': true }
+  });
+}
+
+/** The route pins, their clusters, and the selected route's uncertainty circle under them; and the trailheads. */
 export function addPinLayers(map: MapLibreMap, entries: RouteIndexEntry[], dotColor: string | null): void {
+  addTrailheadLayer(map);
   map.addSource('routes', {
     type: 'geojson',
     data: routesToGeoJSON(entries),

@@ -123,6 +123,8 @@ export interface RouteContent extends RouteEntry {
   related: { id: string; title: string }[];
   /** Different outings that walk much of the same ground (data/route-shares-path.json). */
   sharesPath?: { id: string; title: string }[];
+  /** The ids of the trailheads this route starts from (data/trailheads-<region>.json). */
+  trailheads?: string[];
   attachments: string[];
   photoCount: number;
   sourceUrl: string;

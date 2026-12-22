@@ -6,6 +6,7 @@ import type { MapGeoJSONFeature } from 'maplibre-gl';
 import { base } from '$app/paths';
 import { climb, dayDistance } from '$lib/data/multi-day';
 import { lineEnd, lineStart } from '$lib/map/guidance';
+import { trailheadCard, trailheadPlace, type TrailheadEntry } from '$lib/data/trailheads';
 import { featureInfo } from '$lib/map/feature-info';
 import { closeCard, showCard, type Card, type Chip } from '$lib/map/info-card';
 import { landmarkFor, landmarkPopup, type LandmarkPopup } from '$lib/map/landmarks';
@@ -123,6 +124,19 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
     const kind = props.kind ?? (f.layer.id.startsWith('peaks') ? 'peak' : null);
     const entry = data.landmarks.id === host.region.id ? landmarkFor(data.landmarks.list, { name: props.name, lon, lat, kind }) : null;
     void open(landmarkCard(landmarkPopup(entry, { name: props.name, ele: props.ele, kind, subtype: props.subtype }), [lon, lat]));
+  }
+
+  /** A trailhead tapped: where to start, Navigate here, and the way to the place that holds its gates and fees. */
+  function showTrailhead(t: TrailheadEntry): void {
+    const list = data.places.id === host.region.id ? data.places.list : [];
+    const place = trailheadPlace(t, list);
+    void open({
+      ...trailheadCard(t, place, new Date()),
+      actions: [
+        { label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(t.name, t.lon, t.lat) },
+        ...(place ? [{ label: `See ${place.name}`, run: () => showPlace(place, [t.lon, t.lat], list) }] : [])
+      ]
+    });
   }
 
   /** A saved track's card: what it is, its height profile, and what can be done with it. */
@@ -296,8 +310,14 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
       case 'landmark':
       case 'gate':
       case 'water':
-      case 'trailhead':
         return showLandmark(f);
+      case 'trailhead': {
+        const t = data.trailheads.list.find((x) => x.id === f.properties?.id);
+        // One from elsewhere, with no entry of ours, is a landmark like any other.
+        if (t) showTrailhead(t);
+        else showLandmark(f);
+        return;
+      }
       case 'route':
       case 'hike-all':
         // The preview is the answer, and takes the panel: the list would sit on top of it.
