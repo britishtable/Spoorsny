@@ -1,0 +1,328 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { get } from 'svelte/store';
+import type { HikePlan } from './plan';
+import type { Candidate } from './ahead';
+
+const f = vi.hoisted(() => ({
+  native: true,
+  recording: false,
+  saver: false,
+  token: Symbol('live'),
+  journal: new Map<string, { id: string; finishedAt: string | null; deleted: boolean }>(),
+  startHike: vi.fn(),
+  finishHike: vi.fn(),
+  startLive: vi.fn(),
+  stopLive: vi.fn(),
+  startTrack: vi.fn(),
+  stopTrack: vi.fn()
+}));
+
+vi.mock('../native/flag', () => ({
+  get NATIVE() { return f.native; }
+}));
+vi.mock('../journal/store', () => ({
+  hikes: { subscribe(run: (v: unknown) => void) { run(f.journal); return () => {}; } },
+  startHike: f.startHike,
+  finishHike: f.finishHike
+}));
+vi.mock('../position/live', () => ({ startLive: f.startLive, stopLive: f.stopLive }));
+vi.mock('../track/recorder', () => ({
+  trackState: { subscribe(run: (v: unknown) => void) { run({ recording: f.recording, points: [] }); return () => {}; } },
+  startTrack: f.startTrack,
+  stopTrack: f.stopTrack
+}));
+vi.mock('../map/power', () => ({
+  batterySaver: { subscribe(run: (v: boolean) => void) { run(f.saver); return () => {}; } },
+  liveIntervalMs: (saver: boolean) => (saver ? 30_000 : 10_000)
+}));
+
+const T0 = Date.parse('2026-12-22T08:00:00Z');
+const LAT = -34;
+const north = (m: number) => LAT + m / 111_195;
+const east = (m: number) => 18.4 + m / (111_195 * Math.cos((LAT * Math.PI) / 180));
+
+const plan: HikePlan = {
+  source: 'route',
+  routeIds: ['r1'],
+  label: 'Test route',
+  shape: 'one-way',
+  coords: Array.from({ length: 21 }, (_, i) => [18.4, north(i * 100), 0] as [number, number, number]),
+  regionId: 'cape'
+};
+const free: HikePlan = { source: 'free', routeIds: [], label: 'Free walk', shape: null, coords: [], regionId: 'cape' };
+
+const mark = (id: string, name: string, kind: string, m: number): Candidate =>
+  ({ id, name, kind, own: false, lon: 18.4, lat: north(m) });
+const candidates = [mark('w', 'Waterfall', 'waterfall', 400), mark('c', 'Echo Cave', 'cave', 1200)];
+
+type Session = typeof import('./session.svelte');
+const load = async (): Promise<Session> => {
+  vi.resetModules();
+  return import('./session.svelte');
+};
+
+/** A fix `m` metres up the line, `s` seconds after the start. */
+const fixAt = (m: number, s: number, over: { accuracy?: number; offM?: number } = {}) => ({
+  lon: east(over.offM ?? 0), lat: north(m), accuracy: over.accuracy ?? 8, at: T0 + s * 1000
+});
+const walk = (s: Session, m: number, sec: number) => {
+  vi.setSystemTime(T0 + sec * 1000);
+  s.onFix(fixAt(m, sec), Date.now());
+};
+const opts = { routeId: 'r1', record: true, candidates };
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(T0);
+  localStorage.clear();
+  f.native = true;
+  f.recording = false;
+  f.saver = false;
+  f.journal = new Map();
+  for (const fn of [f.startHike, f.finishHike, f.startLive, f.stopLive, f.startTrack, f.stopTrack]) fn.mockReset();
+  let n = 0;
+  f.startHike.mockImplementation(async () => {
+    const h = { id: `hike-${++n}`, finishedAt: null, deleted: false };
+    f.journal.set(h.id, h);
+    return h;
+  });
+  f.finishHike.mockResolvedValue(undefined);
+  f.startLive.mockImplementation(() => f.token);
+  f.startTrack.mockResolvedValue(undefined);
+  f.stopTrack.mockResolvedValue(undefined);
+});
+afterEach(() => vi.useRealTimers());
+
+describe('beginHike', () => {
+  it('starts the journal hike, live position and recording once', async () => {
+    const s = await load();
+    const id = await s.beginHike(plan, opts);
+    expect(id).toBe('hike-1');
+    expect(f.startHike).toHaveBeenCalledTimes(1);
+    expect(f.startHike).toHaveBeenCalledWith('r1', undefined, { endOpen: undefined, title: undefined });
+    expect(f.startLive).toHaveBeenCalledTimes(1);
+    expect(f.startTrack).toHaveBeenCalledTimes(1);
+    const h = get(s.hikeSession)!;
+    expect(h).toMatchObject({ hikeId: id, record: true, startedAt: T0, progress: null, notice: null, crumbs: [], peek: false });
+    expect(h.items.map((i) => i.id)).toEqual(['w', 'c']);
+    expect(localStorage.getItem(s.HIKE_SESSION_KEY)).toContain('hike-1');
+  });
+
+  it("never records with record false, or on the web", async () => {
+    const s = await load();
+    await s.beginHike(plan, { ...opts, record: false });
+    await s.endHike();
+    f.native = false;
+    await s.beginHike(plan, opts);
+    await s.endHike();
+    expect(f.startTrack).not.toHaveBeenCalled();
+    expect(f.stopTrack).not.toHaveBeenCalled();
+  });
+
+  it('gives a hike with no route the plan label as its title', async () => {
+    const s = await load();
+    await s.beginHike({ ...free, label: 'x'.repeat(200) }, { routeId: null, record: false, candidates: [] });
+    expect(f.startHike).toHaveBeenCalledWith(null, undefined, { endOpen: undefined, title: 'x'.repeat(120) });
+  });
+
+  it('leaves everything alone when the journal refuses', async () => {
+    const s = await load();
+    f.startHike.mockRejectedValue(new Error('open'));
+    await expect(s.beginHike(plan, opts)).rejects.toThrow('open');
+    expect(get(s.hikeSession)).toBeNull();
+    expect(f.startLive).not.toHaveBeenCalled();
+    expect(f.startTrack).not.toHaveBeenCalled();
+  });
+});
+
+describe('onFix', () => {
+  it('advances progress, keeps crumbs 15 m apart and gives a close notice', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    walk(s, 0, 0);
+    walk(s, 8, 5);
+    walk(s, 20, 10);
+    expect(get(s.hikeSession)!.crumbs).toHaveLength(2);
+    walk(s, 300, 20);
+    const h = get(s.hikeSession)!;
+    expect(h.progress!.furthestM).toBeCloseTo(300, -1);
+    expect(h.notice).toMatchObject({ kind: 'close', item: { id: 'w' } });
+    expect(h.notices.shownIds).toEqual(['w']);
+  });
+
+  it('changes nothing for a rough fix, or one no newer than the last', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    walk(s, 100, 10);
+    const before = get(s.hikeSession);
+    s.onFix(fixAt(600, 20, { accuracy: 250 }), T0 + 20_000);
+    s.onFix(fixAt(600, 10), T0 + 20_000);
+    expect(get(s.hikeSession)).toBe(before);
+  });
+
+  it('keeps a passed notice until it expires, then lets the next one in', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    walk(s, 300, 10);
+    walk(s, 410, 25);
+    expect(get(s.hikeSession)!.notice).toMatchObject({ kind: 'passed', item: { id: 'w' } });
+    walk(s, 430, 40);
+    expect(get(s.hikeSession)!.notice?.kind).toBe('passed');
+    walk(s, 440, 56);
+    expect(get(s.hikeSession)!.notice).toBeNull();
+    let sec = 56;
+    for (let m = 500; m <= 1100; m += 100) walk(s, m, (sec += 15));
+    expect(get(s.hikeSession)!.notice).toMatchObject({ kind: 'close', item: { id: 'c' } });
+  });
+
+  it('after a gap, names what was passed with the screen off, once', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    walk(s, 100, 10);
+    walk(s, 1500, 610);
+    const h = get(s.hikeSession)!;
+    expect(h.notice).toMatchObject({ kind: 'passed-while-off', text: 'Passed while your screen was off: Waterfall, Echo Cave' });
+    expect(h.notices.passed.map((p) => p.id)).toEqual(['w', 'c']);
+  });
+
+  it('still announces what is ahead on the fix that ends a gap', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    walk(s, 100, 10);
+    walk(s, 300, 300);
+    expect(get(s.hikeSession)!.notice).toMatchObject({ kind: 'close', item: { id: 'w' } });
+  });
+
+  it('does not take the battery saver interval for a screen that was off', async () => {
+    f.saver = true;
+    const s = await load();
+    await s.beginHike(plan, opts);
+    walk(s, 300, 10);
+    walk(s, 410, 40);
+    expect(get(s.hikeSession)!.notice?.kind).toBe('passed');
+  });
+
+  it('counts a free walk along its crumbs', async () => {
+    const s = await load();
+    await s.beginHike(free, { routeId: null, record: false, candidates: [] });
+    walk(s, 0, 0);
+    walk(s, 100, 10);
+    walk(s, 200, 20);
+    const p = get(s.hikeSession)!.progress!;
+    expect(p.phase).toBe('free');
+    expect(p.doneM).toBeCloseTo(200, -1);
+  });
+});
+
+describe('onFixes', () => {
+  it('steps the whole batch and gives one notice, keeping the turn', async () => {
+    const s = await load();
+    await s.beginHike({ ...plan, shape: 'out-and-back' }, opts);
+    walk(s, 100, 10);
+    const batch = [500, 900, 1100, 900, 800, 700, 600].map((m, i) => fixAt(m, 100 + i * 10));
+    s.onFixes(batch, T0 + 200_000);
+    const h = get(s.hikeSession)!;
+    expect(h.progress!.phase).toBe('back');
+    expect(h.progress!.turnedNow).toBe(true);
+    expect(h.progress!.furthestM).toBeCloseTo(1100, -1);
+    expect(h.notice?.kind).toBe('passed-while-off');
+    expect(h.notices.passed.map((p) => p.id)).toEqual(['w']);
+  });
+});
+
+describe('a reload', () => {
+  it('comes back with the same furthest point and notices, restarting position only', async () => {
+    const first = await load();
+    await first.beginHike(plan, opts);
+    walk(first, 300, 10);
+    first.setPeek(true);
+    const before = get(first.hikeSession)!;
+
+    const s = await load();
+    expect(get(s.hikeSession)).toBeNull();
+    f.startLive.mockClear();
+    f.startTrack.mockClear();
+    expect(s.restoreHike('hike-1')).toBe(true);
+    const h = get(s.hikeSession)!;
+    expect(h.progress!.furthestM).toBe(before.progress!.furthestM);
+    expect(h.notices.shownIds).toEqual(['w']);
+    expect(h.plan).toEqual(plan);
+    expect(h.peek).toBe(true);
+    expect(f.startLive).toHaveBeenCalledTimes(1);
+    expect(f.startTrack).not.toHaveBeenCalled();
+
+    walk(s, 320, 20);
+    expect(get(s.hikeSession)!.notices.shownIds).toEqual(['w']);
+    await s.endHike();
+    expect(f.stopTrack).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses another hike id, nothing stored, and rubbish', async () => {
+    const s = await load();
+    expect(s.restoreHike('hike-1')).toBe(false);
+    await s.beginHike(plan, opts);
+    const again = await load();
+    expect(again.restoreHike('other')).toBe(false);
+    localStorage.setItem(again.HIKE_SESSION_KEY, '{nonsense');
+    expect(again.restoreHike('hike-1')).toBe(false);
+    localStorage.setItem(again.HIKE_SESSION_KEY, 'null');
+    expect(again.restoreHike('hike-1')).toBe(false);
+    expect(get(again.hikeSession)).toBeNull();
+  });
+});
+
+describe('endHike', () => {
+  it('stops what it started, finishes the hike, clears the key and returns the passes', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    walk(s, 300, 10);
+    walk(s, 410, 25);
+    const [a, b] = await Promise.all([s.endHike(), s.endHike()]);
+    expect(a).toEqual(b);
+    expect(a.hikeId).toBe('hike-1');
+    expect(a.passed.map((p) => p.id)).toEqual(['w']);
+    expect(f.stopTrack).toHaveBeenCalledTimes(1);
+    expect(f.stopLive).toHaveBeenCalledWith(f.token);
+    expect(f.finishHike).toHaveBeenCalledTimes(1);
+    expect(f.finishHike).toHaveBeenCalledWith('hike-1');
+    expect(localStorage.getItem(s.HIKE_SESSION_KEY)).toBeNull();
+    expect(get(s.hikeSession)).toBeNull();
+  });
+
+  it('leaves a recording that was already running', async () => {
+    f.recording = true;
+    const s = await load();
+    await s.beginHike(plan, opts);
+    await s.endHike();
+    expect(f.stopTrack).not.toHaveBeenCalled();
+  });
+
+  it('does not move the finish of a hike finished elsewhere', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    f.journal.get('hike-1')!.finishedAt = '2026-12-22T09:00:00Z';
+    await s.endHike();
+    expect(f.finishHike).not.toHaveBeenCalled();
+    expect(f.stopTrack).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the session when the finish cannot be saved, and can be tried again', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    f.finishHike.mockRejectedValueOnce(new Error('full'));
+    await expect(s.endHike()).rejects.toThrow('full');
+    expect(get(s.hikeSession)).not.toBeNull();
+    expect(f.stopTrack).not.toHaveBeenCalled();
+    await s.endHike();
+    expect(get(s.hikeSession)).toBeNull();
+  });
+
+  it('a new hike that ends the open one takes over its recording', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    f.recording = true;
+    await s.beginHike(plan, { ...opts, endOpen: true });
+    await s.endHike();
+    expect(f.stopTrack).toHaveBeenCalledTimes(1);
+  });
+});
