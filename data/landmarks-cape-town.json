@@ -2341,15 +2341,15 @@
    "kind": "trailhead",
    "lon": 18.4014,
    "lat": -34.07542,
-   "text": "The top car park near the dam in Silvermine's west section, through the pay gate. Mountain Meanders starts the Steenberg Ridge and Panorama Path circuit here, and Noordhoek Minor along the contour path north.",
+   "text": "Parking at the dam in Silvermine's west section. Mountain Meanders starts Noordhoek Minor here, along the contour path north, and gives it as one start for Blackburn Major, coming half way down Blackburn Ravine.",
    "sources": [
-    {
-     "title": "Steenberg Ridge and Panorama Path - Mountain Meanders",
-     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/circuit-of-the-ridges"
-    },
     {
      "title": "Noordhoek Minor - Mountain Meanders",
      "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/chapmans-peak-drive-noordhoek/noordhoek-minor"
+    },
+    {
+     "title": "Blackburn Major - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/chapmans-peak-drive-noordhoek/blackburn-major"
     },
     {
      "title": "OpenStreetMap way 25840700",

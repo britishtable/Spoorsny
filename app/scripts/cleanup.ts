@@ -30,8 +30,12 @@ const STOP = new Set(['the', 'a', 'an', 'and', 'of', 'to', 'at', 'in', 'on', 'fr
 /** A height, a distance or a time: a figure of the guide's, never a caption. */
 const FIGURE = /\d\s*(m|km|hrs?|hours?|mins?|minutes?)\b/i;
 
-/** A short line with no closing punctuation that is not a link or a figure: what a caption looks like. */
-const captionLike = (line: string) => line.trim().length <= 100 && !CLOSED.test(line) && !LINK.test(line) && !FIGURE.test(line);
+/** A list of names run through with commas: a sentence that lacks its full stop ("views over A, B, C and D"). */
+const LIST = /,.*,/;
+
+/** A short line with no closing punctuation that is not a link, a figure or a list: what a caption looks like. */
+const captionLike = (line: string) =>
+  line.trim().length <= 100 && !CLOSED.test(line) && !LINK.test(line) && !FIGURE.test(line) && !LIST.test(line);
 
 const tokens = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['\u2019]/g, '')
@@ -86,11 +90,16 @@ export function cleanBody(body: string, title: string, whole = false): string {
   return kept.join('\n').trim();
 }
 
-/** Every section cleaned; one left empty is dropped. */
+/**
+ * Every section cleaned; one left empty is dropped. A titled section is never emptied of its own
+ * words: its heading says what its short lines are ("Warning signs on this route": where they
+ * stand), so only its slideshow lines go.
+ */
 export function cleanSections(sections: Record<string, string>, title: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [heading, body] of Object.entries(sections)) {
-    const clean = cleanBody(body, title, heading === '');
+    let clean = cleanBody(body, title, heading === '');
+    if (!clean && heading) clean = body.split('\n').filter((l) => l.trim() && !SLIDESHOW.test(l)).join('\n').trim();
     if (clean) out[heading] = clean;
   }
   return out;

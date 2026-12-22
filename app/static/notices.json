@@ -189,11 +189,25 @@
       "id": "slangolie-rockfall-report",
       "kind": "report",
       "routeIds": [
-        "table-mountain--atlantic-west--slangolie-ravine",
+        "table-mountain--atlantic-west--slangolie-ravine"
+      ],
+      "text": "Of Slangolie Ravine: 'The route has been officially closed by SANPARKS due to rockfalls which have deemed it extremely unsafe.' The article was last updated in August 2020; SANParks' own pages could not be read to check it.",
+      "source": "Secret Cape Town",
+      "sourceTitle": "Tranquility Cracks, Table Mountain - Secret Cape Town",
+      "sourceUrl": "https://secretcapetown.co.za/tranquility-cracks-table-mountain/",
+      "date": "2020-08",
+      "from": "2020-08-01",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "slangolie-rockfall-report-approach",
+      "kind": "report",
+      "routeIds": [
         "table-mountain--atlantic-west--corridor-ravine",
         "osm-19470956"
       ],
-      "text": "Of Slangolie Ravine: 'The route has been officially closed by SANPARKS due to rockfalls which have deemed it extremely unsafe.' The article was last updated in August 2020; SANParks' own pages could not be read to check it.",
+      "text": "This route's approach goes up the Slangolie stream bed. Of Slangolie Ravine: 'The route has been officially closed by SANPARKS due to rockfalls which have deemed it extremely unsafe.' The article was last updated in August 2020; SANParks' own pages could not be read to check it.",
       "source": "Secret Cape Town",
       "sourceTitle": "Tranquility Cracks, Table Mountain - Secret Cape Town",
       "sourceUrl": "https://secretcapetown.co.za/tranquility-cracks-table-mountain/",

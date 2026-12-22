@@ -173,4 +173,12 @@ describe('app/static/notices.json', () => {
 			.toBe('Closure notice of 16 April 2026 (may have changed)');
 		expect(on('osm-14146037').some((n) => n.id === jeep.id)).toBe(false);
 	});
+
+	it('says why the Slangolie report is on a route other than Slangolie Ravine', () => {
+		for (const id of ['table-mountain--atlantic-west--corridor-ravine', 'osm-19470956']) {
+			const r = on(id).find((n) => n.kind === 'report')!;
+			expect(r.text).toMatch(/^This route's approach goes up the Slangolie/);
+		}
+		expect(on('table-mountain--atlantic-west--slangolie-ravine').find((n) => n.kind === 'report')!.text).toMatch(/^Of Slangolie Ravine/);
+	});
 });

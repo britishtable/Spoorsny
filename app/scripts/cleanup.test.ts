@@ -78,6 +78,14 @@ describe('the scraped guide, cleaned', () => {
       }
     }
   });
+  it("keeps where India Venster's warning signs stand: a titled section is never emptied of its own words", () => {
+    const iv = cleaned.find((r) => r.slug === 'india-venster-path-b')!;
+    expect(iv.sections['Warning signs on this route']).toBe('On the Contour Path\nAt the staples and chains\nNear top of Platteklip');
+  });
+  it("keeps Constantia Corner's views: a line listing places is prose, not a caption", () => {
+    const cc = cleaned.find((r) => r.slug === 'constantia-corner')!;
+    expect(cc.sections.Overview).toContain('Fabulous views over Karbonkelberg, Hout Bay, Judas Peak, Grootkop and Orange Kloof');
+  });
   it('keeps the write-up itself: every line that ends a sentence is still there', () => {
     for (const [i, r] of cleaned.entries()) {
       const text = Object.values(r.sections).join('\n');
