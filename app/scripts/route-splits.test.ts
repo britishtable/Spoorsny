@@ -29,6 +29,26 @@ describe('applySplits', () => {
     expect(nursery.sections['Nursery Ravine']).not.toContain('Skeleton Gorge and Smuts Track:');
   });
 
+  it('speaks of one route in the shared sections, naming the other only as its pair', () => {
+    for (const [r, other] of [[skeleton, 'Nursery Ravine'], [nursery, 'Skeleton Gorge']] as const) {
+      const text = Object.values(r.sections).join('\n');
+      expect(text).not.toMatch(/These two routes|Both routes/);
+      expect(r.sections.Overview).toContain(`(the other is ${other})`);
+      expect(r.sections['Route Description']).toContain('The route is well signposted');
+      expect(r.description).not.toMatch(/Both routes/);
+    }
+  });
+
+  it('drops the caption of a photo it does not show', () => {
+    for (const r of [skeleton, nursery]) expect(r.sections['Route Description']).not.toContain('One of several ladders');
+  });
+
+  it('throws when an edit no longer matches the page, so a changed source is noticed', () => {
+    const bad = structuredClone(splits);
+    bad.splits[0].into[0].edits = { Overview: [{ from: 'not on the page', to: '' }] };
+    expect(() => applySplits(raw, bad)).toThrow(/not on the page/);
+  });
+
   it('keeps the stats and grade on both', () => {
     for (const r of [skeleton, nursery]) {
       expect(r.stats['Height gain']).toBe('580m : from 160m to 740m');
