@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { parseForecast, forecastUrl, shouldAutoRefresh, ageText, upcoming } from './forecast';
+import { describe, expect, it, vi } from 'vitest';
+import { get } from 'svelte/store';
+import { parseForecast, forecastUrl, shouldAutoRefresh, ageText, upcoming, heightText, updateForecast, forecast } from './forecast';
 import { regionById } from './region';
 
 const sample = {
@@ -39,5 +40,23 @@ describe('forecast', () => {
   it('shows only today and later from a saved forecast', () => {
     const days = parseForecast(sample);
     expect(upcoming(days, new Date(2026, 11, 10, 8)).map((d) => d.date)).toEqual(['2026-12-10']);
+  });
+
+  it("asks at the region's own height", () => {
+    expect(new URL(forecastUrl(regionById('overberg'))).searchParams.get('elevation')).toBe('900');
+    expect(new URL(forecastUrl(regionById('cape-town'))).searchParams.get('elevation')).toBe('1000');
+  });
+
+  it('keeps the height the numbers are for with the saved forecast', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(sample))));
+    expect(await updateForecast(regionById('overberg'))).toBe(true);
+    expect(get(forecast)?.heightM).toBe(900);
+    expect(JSON.parse(localStorage.getItem('kaapspoor.forecast.overberg')!).heightM).toBe(900);
+    vi.unstubAllGlobals();
+  });
+
+  it('writes a height with a thousands separator', () => {
+    expect(heightText(1700)).toBe('1,700 m');
+    expect(heightText(900)).toBe('900 m');
   });
 });

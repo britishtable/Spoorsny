@@ -136,6 +136,25 @@ describe('declination', () => {
   });
 });
 
+describe('forecastHeightM', () => {
+  it('every region forecasts at a height of its own, within the country', async () => {
+    const { REGIONS } = await import('./region');
+    for (const r of REGIONS) {
+      expect(r.forecastHeightM, r.id).toBeGreaterThan(0);
+      expect(r.forecastHeightM, r.id).toBeLessThanOrEqual(3500);
+    }
+  });
+  it("is the owner's height for the live five and the plan's for the new nine", () => {
+    const want: Record<string, number> = {
+      'cape-town': 1000, 'hex-river': 1700, 'cape-winelands': 1500, cederberg: 1700, overberg: 900,
+      'garden-route': 1000, 'little-karoo': 1500, magaliesberg: 1500, 'drakensberg-north': 3000,
+      'drakensberg-south': 3000, 'mpumalanga-escarpment': 1700, amathole: 1600, 'west-coast': 300,
+      'groot-winterhoek': 1500
+    };
+    for (const [id, m] of Object.entries(want)) expect(regionById(id).forecastHeightM, id).toBe(m);
+  });
+});
+
 describe('regionAt', () => {
   it('finds the region a point lies in, so a Hex route page loads the Hex map', async () => {
     const { regionAt } = await import('./region');

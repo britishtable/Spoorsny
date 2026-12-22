@@ -11,7 +11,6 @@ export interface ForecastDay {
 }
 export interface Forecast { regionId: string; fetchedAt: number; heightM: number; days: ForecastDay[] }
 
-const HEIGHT_M = 1700;
 const KEY = (id: string) => `kaapspoor.forecast.${id}`;
 
 export function forecastUrl(region: Region): string {
@@ -19,12 +18,17 @@ export function forecastUrl(region: Region): string {
   const q = new URLSearchParams({
     latitude: ((b.south + b.north) / 2).toFixed(3),
     longitude: ((b.west + b.east) / 2).toFixed(3),
-    elevation: String(HEIGHT_M),
+    elevation: String(region.forecastHeightM),
     daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max',
     timezone: 'Africa/Johannesburg',
     forecast_days: '7'
   });
   return `https://api.open-meteo.com/v1/forecast?${q}`;
+}
+
+/** A height as the forecast names it: 1,700 m. */
+export function heightText(m: number): string {
+  return `${Math.round(m).toLocaleString('en-US')} m`;
 }
 
 export function parseForecast(json: { daily: Record<string, (number | string | null)[]> }): ForecastDay[] {
@@ -72,7 +76,7 @@ export async function updateForecast(region: Region): Promise<boolean> {
   try {
     const res = await fetch(forecastUrl(region), { signal: ctl.signal });
     if (!res.ok) return false;
-    const f: Forecast = { regionId: region.id, fetchedAt: Date.now(), heightM: HEIGHT_M, days: parseForecast(await res.json()) };
+    const f: Forecast = { regionId: region.id, fetchedAt: Date.now(), heightM: region.forecastHeightM, days: parseForecast(await res.json()) };
     forecast.set(f);
     try {
       globalThis.localStorage?.setItem(KEY(region.id), JSON.stringify(f));

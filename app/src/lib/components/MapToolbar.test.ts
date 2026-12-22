@@ -92,6 +92,23 @@ describe('MapToolbar', () => {
     vi.unstubAllGlobals();
   });
 
+  it('names the height a saved forecast is for, which may not be the region\'s height today', async () => {
+    // Review Focus 3: saved at 1,700 m before Cape Town moved to 1,000 m.
+    currentRegion.set(regionById('cape-town'));
+    localStorage.setItem('kaapspoor.forecast.cape-town', JSON.stringify({ regionId: 'cape-town', fetchedAt: Date.now() - 3600_000, heightM: 1700, days: [] }));
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByRole('region', { name: 'Forecast' }).textContent).toContain('Cape Town, at about 1,700 m');
+  });
+
+  it("with no saved forecast, names the region's own height", async () => {
+    currentRegion.set(regionById('cape-town'));
+    localStorage.removeItem('kaapspoor.forecast.cape-town');
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByRole('region', { name: 'Forecast' }).textContent).toContain('Cape Town, at about 1,000 m');
+  });
+
   it('says when an update fails, and keeps the saved forecast', async () => {
     currentRegion.set(regionById('hex-river'));
     const today = new Date();

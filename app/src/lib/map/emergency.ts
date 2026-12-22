@@ -2,10 +2,17 @@ import { writable } from 'svelte/store';
 import { pointReadout } from './guidance';
 import type { Fix } from '$lib/position/source';
 
-import { RESCUE_AREAS } from './rescue';
-
-/** The Western Cape's lines. The sheet reads each region's own from rescue.ts. */
-export const RESCUE = RESCUE_AREAS['za-wc'].lines;
+/**
+ * How to turn the sheet's true bearings into compass ones, from the region's declination
+ * (east positive: true = magnetic + declination).
+ */
+export function declinationText(declination: number): string {
+  const d = Math.round(Math.abs(declination));
+  if (d === 0) return 'Compass and true bearings agree here to within a degree.';
+  return declination < 0
+    ? `On a compass, add about ${d}° (declination here is about ${d}° west).`
+    : `On a compass, subtract about ${d}° (declination here is about ${d}° east).`;
+}
 
 function dms(v: number, pos: string, neg: string): string {
   // Rounded to tenths of a second first, so 59.96" carries into the minute instead of printing 60.0".

@@ -1,47 +1,87 @@
 import { describe, expect, it } from 'vitest';
-import { RESCUE_AREAS, rescueFor, declinationWords } from './rescue';
+import { RESCUE, NATIONAL, rescueFor, rescueAt } from './rescue';
 import { REGIONS } from './region';
 
+const numbers = (id: string) => rescueFor(id).flatMap((s) => s.lines.map((l) => l.number));
+
 describe('rescueFor', () => {
-  it('every shipped region has its own rescue lines, never a missing one', () => {
-    for (const r of REGIONS) {
-      const area = rescueFor(r.id);
-      expect(area.lines.length, r.id).toBeGreaterThan(0);
-      expect(area.lines.some((l) => l.number === '112'), r.id).toBe(true);
+  // Review Focus 4: a region with no set of its own fails here, rather than the sheet quietly
+  // showing another province's numbers.
+  it.each(REGIONS.map((r) => r.id))('%s has its own rescue set, every line sourced and dated', (id) => {
+    expect(RESCUE[id], `no rescue numbers for region ${id}`).toBeDefined();
+    const sets = rescueFor(id);
+    expect(sets.length).toBeGreaterThan(0);
+    for (const s of sets) {
+      expect(s.lines.length, `${id} ${s.country}`).toBeGreaterThan(0);
+      expect(s.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(s.countryName.length).toBeGreaterThan(0);
+      for (const l of s.lines) {
+        expect(l.source.title.length, `${id} ${l.number}`).toBeGreaterThan(0);
+        expect(l.source.url, `${id} ${l.number}`).toMatch(/^https:\/\//);
+      }
+      // The sheet keys each line by its number.
+      expect(new Set(s.lines.map((l) => l.number)).size, `${id} ${s.country}`).toBe(s.lines.length);
     }
+  });
+
+  it('throws for a region it does not know', () => {
+    expect(() => rescueFor('nowhere')).toThrow('no rescue numbers for region nowhere');
   });
 
   it('the Western Cape regions call Wilderness Search and Rescue first, and say it is free', () => {
-    for (const id of ['cape-town', 'hex-river', 'cape-winelands', 'cederberg', 'overberg']) {
-      const area = rescueFor(id);
-      expect(area.id).toBe('za-wc');
-      expect(area.lines[0].number).toBe('021 937 0300');
-      expect(area.note).toMatch(/free/);
+    for (const id of ['cape-town', 'hex-river', 'cape-winelands', 'cederberg', 'overberg', 'garden-route', 'little-karoo', 'west-coast', 'groot-winterhoek']) {
+      const [wc] = rescueFor(id);
+      expect(wc.lines[0].number, id).toBe('021 937 0300');
+      expect(wc.lines.map((l) => l.number), id).toContain('112');
+      expect(wc.note, id).toMatch(/free/);
     }
   });
 
-  it('a region with no area of its own falls back to the national lines, not the Western Cape', () => {
-    const area = rescueFor('somewhere-new');
-    expect(area.id).toBe('za');
-    expect(area.lines.map((l) => l.number)).not.toContain('021 937 0300');
-    expect(area.lines.map((l) => l.number)).toContain('112');
+  it('the West Coast adds the NSRI for the sea', () => {
+    expect(numbers('west-coast')).toContain('087 094 9774');
   });
 
-  it('every area says its country, where its numbers come from, and when they were checked', () => {
-    for (const a of Object.values(RESCUE_AREAS)) {
-      expect(['ZA', 'LS']).toContain(a.country);
-      expect(a.source.length).toBeGreaterThan(0);
-      expect(a.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  it('a region outside the Western Cape never shows the Western Cape number or note', () => {
+    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south']) {
+      expect(numbers(id), id).not.toContain('021 937 0300');
+      for (const s of rescueFor(id)) expect(s.note ?? '', id).not.toMatch(/Western Cape/);
     }
+  });
+
+  it('the Drakensberg shows both countries, South Africa first, each under its name', () => {
+    for (const id of ['drakensberg-north', 'drakensberg-south']) {
+      const sets = rescueFor(id);
+      expect(sets.map((s) => s.country), id).toEqual(['ZA', 'LS']);
+      expect(sets.map((s) => s.countryName), id).toEqual(['South Africa', 'Lesotho']);
+      expect(sets[0].lines.map((l) => l.number), id).toContain('072 139 4091');
+      expect(sets[1].lines.map((l) => l.number), id).toContain('+266 2232 2099');
+    }
+  });
+
+  it('leaves out a number the research marked as in conflict', () => {
+    // The KZN toll-free line: two MCSA lists disagree on it.
+    expect(numbers('drakensberg-north')).not.toContain('0800 205 334');
+    expect(numbers('drakensberg-south')).not.toContain('0800 205 334');
+    expect(numbers('drakensberg-north')).not.toContain('0800 005 133');
+    // Eden's fire and rescue: the Western Cape and CapeNature give different numbers.
+    expect(numbers('garden-route')).not.toContain('044 805 5071');
+  });
+
+  it('every region outside the Western Cape has a mountain or rescue line, not only the police', () => {
+    expect(numbers('magaliesberg')).toContain('074 125 1385');
+    expect(numbers('mpumalanga-escarpment')).toContain('074 125 1385');
+    expect(numbers('amathole')).toContain('041 585 1555');
   });
 });
 
-describe('declinationWords', () => {
-  it('west declination says add, east says subtract, rounded to the degree', () => {
-    expect(declinationWords(-25.2)).toBe('On a compass, add about 25° (declination here is about 25° west).');
-    expect(declinationWords(3.4)).toBe('On a compass, subtract about 3° (declination here is about 3° east).');
+describe('rescueAt', () => {
+  it("outside every region, or for an id the app does not know, gives the national lines", () => {
+    expect(rescueAt(null)).toEqual([NATIONAL]);
+    expect(rescueAt('somewhere-new')).toEqual([NATIONAL]);
+    expect(NATIONAL.lines.map((l) => l.number)).toContain('112');
+    expect(NATIONAL.lines.map((l) => l.number)).not.toContain('021 937 0300');
   });
-  it('under half a degree needs no correction', () => {
-    expect(declinationWords(0.2)).toBe('Compass and true bearings agree here to within a degree.');
+  it("a region's own sets otherwise", () => {
+    expect(rescueAt('amathole')).toBe(RESCUE.amathole);
   });
 });
