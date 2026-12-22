@@ -1,0 +1,232 @@
+/**
+ * What is taken out of an error report before it leaves the phone: positions, emails, account ids,
+ * addresses, track and note text, and anything in a URL beyond its route pattern.
+ */
+
+/** Keys whose values are removed wherever they appear in an event or breadcrumb. */
+export const DROPPED_KEYS: string[] = [
+	'gpx', 'notes', 'description', 'text', 'track', 'points', 'lat', 'lon', 'coords', 'email', 'userId'
+];
+
+// Other names the same things go by. Compared in lower case, as DROPPED_KEYS is.
+const DROPPED = new Set(
+	[
+		...DROPPED_KEYS,
+		'lng', 'latitude', 'longitude', 'coordinates', 'position', 'center', 'bounds',
+		'user', 'user_id', 'accountId', 'account_id', 'ip', 'ip_address', 'displayName',
+		'password', 'token', 'accessToken', 'refreshToken', 'authorization', 'cookie',
+		'body', 'arguments', 'query_string', 'http.query', 'http.fragment'
+	].map((k) => k.toLowerCase())
+);
+
+// Random hex that means nothing about anyone, and that the digit rule would otherwise spoil.
+const KEPT = new Set(['trace_id', 'span_id', 'parent_span_id']);
+const URL_KEYS = new Set(['url', 'from', 'to']);
+
+const SIGNED = String.raw`-?\d{1,3}\.\d`;
+const PAIRS = [
+	// Two decimals with a comma between, as a position is usually written.
+	new RegExp(String.raw`(?<![\d.])${SIGNED}{2,}\s*[,;]\s*${SIGNED}{2,}`, 'g'),
+	// South African latitudes are negative, so one decimal place is enough beside a minus sign.
+	new RegExp(String.raw`(?<![\d.])(?:-\d{1,3}\.\d+\s*,\s*${SIGNED}*|${SIGNED}+\s*,\s*-\d{1,3}\.\d+)`, 'g'),
+	// Space separated, as in WKT.
+	new RegExp(String.raw`(?<![\d.])${SIGNED}{4,}\s+${SIGNED}{4,}`, 'g')
+];
+const KEYED = /(?<![a-z])(lat|lon|lng|latitude|longitude)(["']?\s*[=:]\s*["']?)-?\d+(?:\.\d+)?/gi;
+const EMAIL = /[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/gi;
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const IPV4 = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g;
+// All eight groups, or a '::' shortening; times and line:column have neither.
+const IPV6 =
+	/(?<![\w:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{0,4}::(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{0,4})(?![\w:])/gi;
+const SECRET = /\b(token|accessToken|refreshToken|password|invite)=(?!\[)[^&\s"']+/gi;
+const BEARER = /\bBearer\s+[\w.~+/=-]+/g;
+const LONG_NUMBER = /\d{7,}/g;
+
+function scrubValues(s: string): string {
+	let out = s.replace(EMAIL, '[email]').replace(UUID, '[id]');
+	out = out.replace(KEYED, '$1$2[position]');
+	for (const pair of PAIRS) out = out.replace(pair, '[position]');
+	return out
+		.replace(IPV4, '[ip]')
+		.replace(IPV6, (m) => (m === '::' ? m : '[ip]'))
+		.replace(BEARER, 'Bearer [token]')
+		.replace(SECRET, '$1=[token]')
+		.replace(LONG_NUMBER, '[number]');
+}
+
+// The segment after one of these names a particular thing, unless it is one of the fixed words.
+const AFTER: Record<string, string> = {
+	route: '[id]', routes: '[id]', hike: '[id]', hikes: '[id]', tracks: '[id]', reports: '[id]',
+	'content-reports': '[id]', friends: '[id]', requests: '[id]', blocks: '[id]', f: '[code]'
+};
+const FIXED = new Set(['requests', 'invites', 'mine']);
+
+/** The path of a URL with ids replaced; the origin, query and hash are dropped. */
+export function routePattern(url: string): string {
+	let parsed: URL;
+	try {
+		parsed = new URL(url, 'https://relative.invalid/');
+	} catch {
+		return '[url]';
+	}
+	// blob:, data:, content: and the like carry content or file names.
+	if (!['http:', 'https:', 'capacitor:'].includes(parsed.protocol)) return '[url]';
+
+	const parts = parsed.pathname.split('/');
+	return parts
+		.map((part, i) => {
+			if (!part) return part;
+			let plain = part;
+			try {
+				plain = decodeURIComponent(part);
+			} catch {
+				// Not valid encoding: scrub it as it stands.
+			}
+			const named = AFTER[parts[i - 1]];
+			if (named && !FIXED.has(plain)) return named;
+			// A recording's file name is the walker's own words.
+			if (/\.gpx$/i.test(plain)) return '[file]';
+			// Numbers on their own are record ids or map tile addresses.
+			if (/^\d+(\.\w+)?$/.test(plain)) return plain.replace(/^\d+/, '[id]');
+			const clean = scrubValues(plain);
+			return clean === plain ? part : clean;
+		})
+		.join('/');
+}
+
+const ABSOLUTE = /\b(?:(?:blob:)?(?:https?|capacitor):\/\/|(?:content|file):\/\/|data:[\w/+.-]*[;,])[^\s"'<>)]*/gi;
+const RELATIVE = /(?<![\w\]/.:])\/(?!\/)[\w.~%@+,;=:-]+(?:\/[\w.~%@+,;=:-]*)*(?:[?#][^\s"'<>)]*)?/g;
+
+/** Free text made safe: URLs reduced to patterns, and everything personal replaced. */
+export function scrubText(s: string): string {
+	// A parse error quotes what it was reading, which may be a note or a recording.
+	if (/is not valid JSON/.test(s)) return '[unreadable data] is not valid JSON';
+	const out = s
+		.replace(/<(\?xml|gpx|trk|rte|wpt)\b[\s\S]*/i, '[text]')
+		.replace(ABSOLUTE, routePattern)
+		.replace(RELATIVE, routePattern);
+	return scrubValues(out);
+}
+
+/** A copy of any value with dropped keys removed and every string scrubbed. */
+function clean(value: unknown, seen = new Set<object>()): unknown {
+	if (typeof value === 'string') return scrubText(value);
+	if (value === null || typeof value !== 'object') return value;
+	if (seen.has(value)) return '[circular]';
+	// [lon, lat] or [lon, lat, height] as numbers.
+	if (
+		Array.isArray(value) &&
+		(value.length === 2 || value.length === 3) &&
+		value.every((n) => typeof n === 'number') &&
+		value.slice(0, 2).every((n) => Math.abs(n) <= 180 && /\.\d{3,}/.test(String(n)))
+	) {
+		return '[position]';
+	}
+	seen.add(value);
+	const out = Array.isArray(value)
+		? value.map((v) => clean(v, seen))
+		: Object.fromEntries(
+				Object.entries(value)
+					.filter(([k]) => !DROPPED.has(k.toLowerCase()))
+					.map(([k, v]) => {
+						if (KEPT.has(k)) return [k, v];
+						if (URL_KEYS.has(k) && typeof v === 'string') return [k, routePattern(v)];
+						return [k, clean(v, seen)];
+					})
+			);
+	seen.delete(value);
+	return out;
+}
+
+type Frame = { filename?: string; abs_path?: string; vars?: unknown };
+type ExceptionValue = { value?: string; stacktrace?: { frames?: Frame[] }; mechanism?: unknown };
+
+// File paths stay whole, so that source maps still match them.
+function cleanFrame({ vars: _vars, ...frame }: Frame): Frame {
+	for (const key of ['filename', 'abs_path'] as const) {
+		const path = frame[key];
+		if (path) frame[key] = path.replace(/[?#].*$/, '');
+	}
+	return frame;
+}
+
+function cleanException(v: ExceptionValue): ExceptionValue {
+	const out = { ...v };
+	if (out.value !== undefined) out.value = scrubText(out.value);
+	if (out.mechanism) out.mechanism = clean(out.mechanism);
+	if (out.stacktrace?.frames) {
+		out.stacktrace = { ...out.stacktrace, frames: out.stacktrace.frames.map(cleanFrame) };
+	}
+	return out;
+}
+
+/** A safe copy of a breadcrumb, or null when it should not be kept. */
+export function scrubBreadcrumb<B extends { message?: string; data?: Record<string, unknown> }>(
+	b: B
+): B | null {
+	try {
+		const { category } = b as { category?: string };
+		// Console arguments can be any object the app holds, stringified past recognising.
+		if (category === 'console') return null;
+		const out = { ...b };
+		if (out.message !== undefined) {
+			let message = out.message;
+			// Click selectors carry labels, which name tracks and people.
+			if (category?.startsWith('ui.')) {
+				message = message.replace(/\[(aria-label|title|alt|name)="[\s\S]*?"\]/g, '');
+			}
+			out.message = scrubText(message);
+		}
+		if (out.data) out.data = clean(out.data) as Record<string, unknown>;
+		return out;
+	} catch {
+		return null;
+	}
+}
+
+/** A safe copy of an event, or null when it cannot be made safe and must not be sent. */
+export function scrubEvent<
+	E extends {
+		message?: string;
+		request?: { url?: string };
+		extra?: Record<string, unknown>;
+		contexts?: Record<string, unknown>;
+		exception?: { values?: { value?: string }[] };
+		user?: unknown;
+	}
+>(e: E): E | null {
+	try {
+		const out: Record<string, unknown> = { ...e };
+		delete out.user;
+		delete out.server_name;
+
+		if (e.message !== undefined) out.message = scrubText(e.message);
+		if (e.request) {
+			// Only the page and the browser: headers, query and body can hold anything.
+			const { url, headers } = e.request as { url?: string; headers?: Record<string, string> };
+			const agent = headers?.['User-Agent'];
+			out.request = {
+				...(url !== undefined && { url: routePattern(url) }),
+				...(agent !== undefined && { headers: { 'User-Agent': agent } })
+			};
+		}
+		if (typeof out.transaction === 'string') out.transaction = routePattern(out.transaction);
+		for (const key of ['extra', 'contexts', 'tags', 'fingerprint']) {
+			if (out[key]) out[key] = clean(out[key]);
+		}
+		if (out.logentry) {
+			const { message } = out.logentry as { message?: string };
+			out.logentry = message === undefined ? {} : { message: scrubText(message) };
+		}
+		if (e.exception?.values) {
+			out.exception = { ...e.exception, values: e.exception.values.map(cleanException) };
+		}
+		if (Array.isArray(out.breadcrumbs)) {
+			out.breadcrumbs = out.breadcrumbs.map(scrubBreadcrumb).filter((b) => b !== null);
+		}
+		return out as E;
+	} catch {
+		return null;
+	}
+}
