@@ -163,7 +163,8 @@
   .open[aria-expanded='true'] { background: var(--ks-ink); color: #fff; }
   .sheet {
     position: absolute; right: 0; top: calc(var(--ks-bar-h) + 8px);
-    width: min(22rem, calc(100vw - 20px));
+    /* Padding inside the width, so it is never wider than the screen less its margins. */
+    box-sizing: border-box; width: min(22rem, calc(100vw - 20px));
     max-height: min(65vh, 34rem); overflow-y: auto; overscroll-behavior: contain;
     background: var(--ks-surface); color: var(--ks-ink); border-radius: var(--ks-radius-card);
     padding: 0.3rem 0.9rem 0.9rem; box-shadow: var(--ks-shadow-pop);

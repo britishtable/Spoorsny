@@ -325,3 +325,60 @@ for (const [id, label] of REGIONS) {
     });
   }
 }
+
+/** The Layers popover's box, which must lie within the screen's width. */
+async function layersBox(page: Page): Promise<{ left: number; right: number }> {
+  await page.getByRole('button', { name: 'Layers' }).click();
+  const sheet = page.locator(`${TOOLBAR} .layers .sheet`);
+  await expect(sheet).toBeVisible();
+  return sheet.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right };
+  });
+}
+
+for (const size of ['usual', 'larger+130%'] as const) {
+  test(`the Layers popover is wholly on screen at the ${size} size`, async ({ page }, testInfo) => {
+    await largerText(page, 'cape-town', size !== 'usual');
+    await page.goto('');
+    await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible({ timeout: 30_000 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--ks-text-scale')), { timeout: 15_000 })
+      .toBe(size === 'usual' ? '1' : '1.25');
+    if (size !== 'usual') await page.addStyleTag({ content: 'html { font-size: 130%; }' });
+    const box = await layersBox(page);
+    await shot(page, testInfo, `layers-${size}`);
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(360);
+  });
+}
+
+// A short walk to follow, so the guide strip is up under the toolbar.
+const GPX = `<?xml version="1.0"?>
+<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>Large text walk</name><trkseg>
+    <trkpt lat="-33.9540" lon="18.4100"><ele>380</ele></trkpt>
+    <trkpt lat="-33.9600" lon="18.4020"><ele>900</ele></trkpt>
+  </trkseg></trk>
+</gpx>`;
+
+test('while guiding at the largest size, Stop guiding and the stacked Layers button can both be tapped', async ({ page }, testInfo) => {
+  await largerText(page);
+  await page.goto('tracks');
+  await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
+  await page.getByRole('button', { name: 'Show on map' }).click();
+  await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Follow this track' }).click();
+  await expect(page.getByRole('button', { name: 'Stop guiding' })).toBeVisible();
+  await page.addStyleTag({ content: 'html { font-size: 130%; }' });
+  await shot(page, testInfo, 'guiding-130');
+  // What a tap at each one's middle lands on is that control.
+  for (const name of ['Stop guiding', 'Layers', '3D']) {
+    const hit = await page.getByRole('button', { name }).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!at && (at === el || el.contains(at));
+    });
+    expect(hit, name).toBe(true);
+  }
+});

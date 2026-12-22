@@ -233,7 +233,9 @@
   }
   /* Too narrow for its text (a small phone with a large font and Larger text): 3D and Layers stack
      at the right, and the row is left to the menu, the region's name and search. */
-  @container (max-width: 15em) { .right { flex-direction: column; } }
+  /* Each on the right edge, so the Layers popover (anchored to its button's right) stays on screen.
+     (.bar .right: it must outrank the .left, .right rule below.) */
+  @container (max-width: 15em) { .bar .right { flex-direction: column; align-items: flex-end; } }
   .left, .right { display: flex; gap: 8px; align-items: flex-start; pointer-events: auto; }
   .left.searching { flex: 1; min-width: 0; }
   .left { min-width: 0; }
