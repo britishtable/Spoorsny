@@ -1,0 +1,174 @@
+/** The landmarks along a hike's line: what is coming up, and the notices for close and passed. */
+import { locateOnLine, nearestOnLine, type Point3 } from '../map/profile';
+import { haversineM } from '../map/snap';
+import { otherSide, sideOfLine, type HikeProgress, type Side } from './progress';
+
+export type NotableKind = 'viewpoint' | 'waterfall' | 'cave' | 'peak' | 'water' | 'junction' | 'gate';
+export interface Candidate {
+  id: string;
+  name: string;
+  kind: string;
+  own: boolean;
+  lon: number;
+  lat: number;
+}
+/** `side` is as the line is drawn; nextAhead and close notices give it as the hiker meets it. */
+export interface AheadItem extends Candidate {
+  alongM: number;
+  offM: number;
+  side: Side;
+}
+
+export const NEAR_ROUTE_M = 60;
+export const NOTICE_NEAR_M = 50;
+export const NOTICE_FAR_M = 150;
+export const NOTICE_SPACING_M = 500;
+/** Best first. 'own' stands for the app's own landmarks, of any kind; kinds not here come last. */
+export const NOTICE_ORDER: string[] = [
+  'own',
+  'viewpoint',
+  'waterfall',
+  'cave',
+  'peak',
+  'water',
+  'junction'
+];
+const SAME_PLACE_M = 30;
+const PASSED_SHOWN_MS = 30_000;
+
+export interface Pass {
+  id: string;
+  name: string;
+  kind: string;
+  at: number;
+  alongM: number;
+}
+export interface NoticeState {
+  shownIds: string[];
+  lastNoticeAtWalkedM: number | null;
+  passed: Pass[];
+}
+export type Notice =
+  | { kind: 'close'; item: AheadItem; inM: number; text: string }
+  | { kind: 'passed'; item: AheadItem; text: string; until: number }
+  | { kind: 'passed-while-off'; items: AheadItem[]; text: string };
+
+const rank = (c: Candidate) => {
+  const i = NOTICE_ORDER.indexOf(c.own ? 'own' : c.kind);
+  return i === -1 ? NOTICE_ORDER.length : i;
+};
+
+export function aheadItems(coords: Point3[], candidates: Candidate[]): AheadItem[] {
+  const near: AheadItem[] = [];
+  for (const c of candidates) {
+    const p: [number, number] = [c.lon, c.lat];
+    const nearest = nearestOnLine(coords, p);
+    if (!nearest || nearest.distanceM > NEAR_ROUTE_M) continue;
+    const { alongM } = locateOnLine(coords, p)!;
+    near.push({ ...c, alongM, offM: nearest.distanceM, side: sideOfLine(coords, alongM, p) });
+  }
+  near.sort((a, b) => rank(a) - rank(b) || a.offM - b.offM);
+  const kept: AheadItem[] = [];
+  for (const item of near) {
+    const twice = kept.some(
+      (k) =>
+        k.name.toLowerCase() === item.name.toLowerCase() &&
+        haversineM([k.lon, k.lat], [item.lon, item.lat]) <= SAME_PLACE_M
+    );
+    if (!twice) kept.push(item);
+  }
+  return kept.sort((a, b) => a.alongM - b.alongM);
+}
+
+/** Every item still in front of the hiker, nearest first. */
+function inFront(items: AheadItem[], p: HikeProgress): { item: AheadItem; inM: number }[] {
+  const { alongM } = p;
+  if (alongM === null) return [];
+  if (p.phase !== 'back') {
+    return items.filter((i) => i.alongM > alongM).map((item) => ({ item, inM: item.alongM - alongM }));
+  }
+  return items
+    .filter((i) => i.alongM < alongM)
+    .reverse()
+    .map((i) => ({ item: { ...i, side: otherSide(i.side) }, inM: alongM - i.alongM }));
+}
+
+export function nextAhead(
+  items: AheadItem[],
+  p: HikeProgress,
+  n = 3
+): { item: AheadItem; inM: number }[] {
+  return inFront(items, p).slice(0, n);
+}
+
+/** The items the hiker went by between two steps, in the order met. */
+function crossed(items: AheadItem[], prev: HikeProgress | null, next: HikeProgress): AheadItem[] {
+  const from = prev?.alongM;
+  const to = next.alongM;
+  if (!prev || from == null || to === null) return [];
+  if (next.phase !== 'back') return items.filter((i) => i.alongM > from && i.alongM <= to);
+  // New ground first: the last of the way out, when the turn came between these two steps.
+  const out = items.filter((i) => i.alongM > prev.furthestM && i.alongM <= next.furthestM);
+  const turnedAt = prev.phase === 'back' ? from : next.furthestM;
+  const home = items.filter((i) => i.alongM >= to && i.alongM < turnedAt && !out.includes(i));
+  return [...out, ...home.reverse()];
+}
+
+function closeItem(
+  state: NoticeState,
+  items: AheadItem[],
+  p: HikeProgress
+): { item: AheadItem; inM: number } | null {
+  if (p.off || (p.phase !== 'out' && p.phase !== 'back')) return null;
+  const last = state.lastNoticeAtWalkedM;
+  if (last !== null && p.doneM - last < NOTICE_SPACING_M) return null;
+  const unshown = inFront(items, p).filter((c) => !state.shownIds.includes(c.item.id));
+  // Held back when something better would fall in the same stretch.
+  const best = unshown.filter(
+    (c) =>
+      c.inM >= NOTICE_NEAR_M &&
+      c.inM <= NOTICE_FAR_M &&
+      !unshown.some((o) => rank(o.item) < rank(c.item) && o.inM < c.inM + NOTICE_SPACING_M)
+  );
+  return best.sort((a, b) => rank(a.item) - rank(b.item))[0] ?? null;
+}
+
+export function stepNotices(
+  state: NoticeState,
+  items: AheadItem[],
+  prev: HikeProgress | null,
+  next: HikeProgress,
+  now: number,
+  opts: { burst: boolean }
+): { state: NoticeState; notice: Notice | null } {
+  const fresh = crossed(items, prev, next).filter((i) => !state.passed.some((p) => p.id === i.id));
+  const passed = [
+    ...state.passed,
+    ...fresh.map(({ id, name, kind, alongM }) => ({ id, name, kind, at: now, alongM }))
+  ];
+  const after: NoticeState = { ...state, passed };
+
+  if (opts.burst) {
+    if (!fresh.length) return { state: after, notice: null };
+    const text = `Passed while your screen was off: ${fresh.map((i) => i.name).join(', ')}`;
+    return { state: after, notice: { kind: 'passed-while-off', items: fresh, text } };
+  }
+  if (fresh.length) {
+    const item = [...fresh].sort((a, b) => rank(a) - rank(b))[0];
+    const text = `Passed ${item.name} · Read about it`;
+    return { state: after, notice: { kind: 'passed', item, text, until: now + PASSED_SHOWN_MS } };
+  }
+
+  const close = closeItem(after, items, next);
+  if (!close) return { state: after, notice: null };
+  const { item, inM } = close;
+  const text = `${item.name}, ${Math.round(inM / 10) * 10} m ahead, on your ${item.side}`;
+  return {
+    state: {
+      ...after,
+      shownIds: [...after.shownIds, item.id],
+      lastNoticeAtWalkedM: next.doneM
+    },
+    notice: { kind: 'close', item, inM, text }
+  };
+}
