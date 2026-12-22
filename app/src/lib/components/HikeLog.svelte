@@ -8,6 +8,8 @@
   } from '../journal/store';
   import { DIFFICULTY_WORDS } from '../reviews/reviews';
   import ReviewForm from './ReviewForm.svelte';
+  import ReadyCheck from './ReadyCheck.svelte';
+  import type { Point3 } from '$lib/map/profile';
   import EmptyState from './EmptyState.svelte';
   import { syncState } from '../sync/sync';
   import { session, defaultHikeVisibility } from '../account/session';
@@ -20,10 +22,13 @@
   import type { Answer, PublicReport } from '../reports/types';
   import { startLive, stopLive } from '../position/live';
 
-  let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport }: {
+  let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, coords = null, line = [], onreport }: {
     routeId: string; plan?: JournalPlan; graded?: boolean; gradeLevel?: string | null;
     /** The page shows this route on a map. Without one, Start hike must not run the GPS unseen. */
     hasLocation?: boolean;
+    /** For the check above Start hike: where the route is, and its drawn line. */
+    coords?: { lat: number; lon: number } | null;
+    line?: Point3[];
     /** Opens the page's report form; the form itself lives on the page, beside the map it can pick from. */
     onreport?: () => void;
   } = $props();
@@ -307,6 +312,7 @@
     {#if finishedHike && !finishedHike.review && !isLocked(finishedHike, $viewer) && formFor === null && canReview(finishedHike, today)}
       <button type="button" class="wide" onclick={() => openReview(finishedHike)}>Review the route</button>
     {/if}
+    <ReadyCheck {coords} {line} />
     <button type="button" class="wide primary" onclick={() => start()}>Start hike</button>
   {/if}
   {#if stillThere.length}

@@ -1,0 +1,105 @@
+/**
+ * Is the phone ready to go offline: one plain line for each thing, with the way to put it right
+ * where there is one. It only informs: nothing here holds up the start of a hike. A thing that
+ * cannot be known gets no line, rather than a guess.
+ */
+import { ageText, type Forecast } from '$lib/map/forecast';
+import type { RegionPackState } from '$lib/map/region-packs';
+import type { Point3 } from '$lib/map/profile';
+import type { PositionProblem } from '$lib/position/source';
+import type { RecordingHealth } from '$lib/track/health';
+
+export type ReadyLine = {
+  id: 'map' | 'route' | 'forecast' | 'location' | 'recorder' | 'battery';
+  ok: boolean;
+  text: string;
+  fix?: { label: string; run: () => Promise<void> };
+};
+
+type Run = () => Promise<void>;
+
+export interface ReadyInput {
+  native: boolean;
+  /** The route's region on this phone; null when there is no region or nothing is known yet. */
+  pack: RegionPackState | null;
+  packBytes: number | null;
+  routeSaved: boolean;
+  forecast: Forecast | null;
+  now: number;
+  /** null: on and precise. Left undefined: not known, so nothing is said. */
+  position: PositionProblem | null | undefined;
+  health: RecordingHealth | null;
+  battery: number | null;
+  /** What the buttons do. A line with no function for its fix has no button. */
+  fixes?: { download?: Run; updateForecast?: Run; settings?: Run; allow?: Run };
+}
+
+const LOW_BATTERY = 30;
+
+const LOCATION: Record<PositionProblem, string> = {
+  approximate: 'Location is approximate',
+  denied: 'Location is not allowed',
+  off: 'Location is switched off',
+  unavailable: 'Location not found yet',
+  insecure: 'Location needs a secure (https) page'
+};
+
+const fix = (label: string, run: Run | undefined) => (run ? { fix: { label, run } } : {});
+
+function mapLine({ native, pack, packBytes, fixes }: ReadyInput): ReadyLine | null {
+  if (!native) return { id: 'map', ok: false, text: 'Map needs a connection on the website' };
+  if (!pack || pack.status === 'unknown') return null;
+  if (pack.status === 'ready') return { id: 'map', ok: true, text: 'Map downloaded' };
+  if (pack.status === 'downloading')
+    return { id: 'map', ok: false, text: `Map downloading, ${Math.round(pack.progress * 100)}%` };
+  const size = packBytes ? ` (${Math.round(packBytes / 1_000_000)} MB)` : '';
+  return { id: 'map', ok: false, text: `Map not downloaded${size}`, ...fix('Download', fixes?.download) };
+}
+
+function locationLine({ native, position, fixes }: ReadyInput): ReadyLine | null {
+  if (position === undefined) return null;
+  if (position === null) return { id: 'location', ok: true, text: 'Location on and precise' };
+  // Spoorsny's page in the phone's settings holds its permission, not the phone's location switch.
+  const inSettings = native && (position === 'approximate' || position === 'denied');
+  return { id: 'location', ok: false, text: LOCATION[position], ...fix('Settings', inSettings ? fixes?.settings : undefined) };
+}
+
+/** The first thing needsAttention would stop for, in the order RecordCheck lists them. */
+function recorderLine({ health, fixes }: ReadyInput): ReadyLine | null {
+  if (!health) return null;
+  const not = (text: string, f = {}): ReadyLine => ({ id: 'recorder', ok: false, text, ...f });
+  if (!health.batteryUnrestricted) return not('Set battery use to Unrestricted', fix('Open battery settings', fixes?.settings));
+  if (!health.notifications) return not('Allow notifications', fix('Allow', fixes?.allow));
+  if (health.powerSave) return not('Power saving is on. It can pause location with the screen off.');
+  return { id: 'recorder', ok: true, text: 'Recorder ready' };
+}
+
+export function readyLines(input: ReadyInput): ReadyLine[] {
+  const { native, routeSaved, forecast, now, battery, fixes } = input;
+  const location = locationLine(input);
+  if (!native) return [mapLine(input), location].filter((l): l is ReadyLine => l !== null);
+  const lines: (ReadyLine | null)[] = [
+    mapLine(input),
+    { id: 'route', ok: routeSaved, text: routeSaved ? 'Route and write-up saved' : 'Route and write-up not saved' },
+    forecast
+      ? { id: 'forecast', ok: true, text: `Forecast saved, from ${ageText(forecast.fetchedAt, now)}` }
+      : { id: 'forecast', ok: false, text: 'No forecast saved', ...fix('Update', fixes?.updateForecast) },
+    location,
+    recorderLine(input),
+    battery === null
+      ? null
+      : battery < LOW_BATTERY
+        ? { id: 'battery', ok: false, text: `Battery ${battery}%: charge before you go` }
+        : { id: 'battery', ok: true, text: `Battery ${battery}%` }
+  ];
+  return lines.filter((l): l is ReadyLine => l !== null);
+}
+
+/** The line's highest point, which is where the route's forecast is asked for. Null with no heights. */
+export function routeTop(line: Point3[]): { lat: number; lon: number; altM: number } | null {
+  let top: { lat: number; lon: number; altM: number } | null = null;
+  for (const [lon, lat, altM] of line) {
+    if (altM !== undefined && (!top || altM > top.altM)) top = { lat, lon, altM };
+  }
+  return top;
+}

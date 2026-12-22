@@ -657,3 +657,15 @@ describe('HikeLog and live position', () => {
     expect(watches).toBe(0);
   });
 });
+
+describe('the check above Start hike', () => {
+  it('never stops the start, whatever its lines say', async () => {
+    render(HikeLog, { routeId: 'r1', coords: { lat: -33.96, lon: 18.41 }, line: [] });
+    expect(screen.getByText('Map needs a connection on the website')).toBeTruthy();
+    const start = screen.getByRole('button', { name: 'Start hike' }) as HTMLButtonElement;
+    expect(start.disabled).toBe(false);
+    await fireEvent.click(start);
+    await screen.findByRole('button', { name: 'Finish hike' });
+    expect(screen.queryByText('Map needs a connection on the website')).toBeNull();
+  });
+});

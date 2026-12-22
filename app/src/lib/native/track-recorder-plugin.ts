@@ -34,6 +34,8 @@ export interface TrackRecorderPlugin {
 	pointsAfter(options: { seq: number }): Promise<{ points: StoredPoint[] }>;
 	clear(): Promise<void>;
 	health(): Promise<RecorderHealth>;
+	/** `level` in percent. */
+	battery(): Promise<{ level: number; charging: boolean }>;
 	requestNotifications(): Promise<void>;
 	openBatterySettings(): Promise<void>;
 	shareLog(): Promise<void>;
