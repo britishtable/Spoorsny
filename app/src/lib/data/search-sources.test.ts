@@ -42,6 +42,15 @@ describe('routeAndAreaSources', () => {
     const r = routeAndAreaSources([hike], areas).routes[0];
     expect(r.detail).toBe('Atlantic (West) · Closure notice of 27 May 2026 (may have changed)');
   });
+  it("says a route's published closure in its search result, and no update or guide's note", () => {
+    const n = { text: 'x', source: 'CapeNature', date: '2025', from: '2025-01-01', until: null, checked: '2026-12-22' };
+    const routes = [entry('tm-a', 'A', ['Table-Mountain', 'atlantic-west'], { lat: -33.97, lon: 18.39 }, null),
+      entry('tm-b', 'B', ['Table-Mountain', 'atlantic-west'], { lat: -33.97, lon: 18.39 }, null)];
+    const notices = [{ ...n, id: 'c', kind: 'closed' as const, routeIds: ['tm-a'] }, { ...n, id: 'g', kind: 'guide' as const, routeIds: ['tm-b'] }];
+    const got2 = routeAndAreaSources(routes, areas, notices, new Date('2026-12-22T12:00:00Z')).routes;
+    expect(got2.find((r) => r.id === 'tm-a')!.detail).toBe('Atlantic (West) · Closure notice of 2025 (may have changed)');
+    expect(got2.find((r) => r.id === 'tm-b')!.detail).toBe('Atlantic (West)');
+  });
   it('carries the other names', () => expect(route('hex-1')!.aliases).toEqual(['Waaihoek']));
   it('lists the areas that have routes, with their parent and count', () => {
     expect(got.areas).toEqual([

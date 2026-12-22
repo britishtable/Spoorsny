@@ -17,6 +17,7 @@
   import LayersSheet from './LayersSheet.svelte';
   import SearchBox from './SearchBox.svelte';
   import { routeAndAreaSources, searchCatalog } from '$lib/data/search-sources';
+  import { noticeState } from '$lib/data/notices';
   import type { SearchResult } from '$lib/data/search';
   import { emergencyOpen } from '$lib/map/emergency';
   import { batterySaver, batteryBaseline, drainPerHour } from '$lib/map/power';
@@ -98,7 +99,7 @@
 
   // Search takes the bar while it is open: one thing to look at.
   let searching = $state(false);
-  let sources = $derived(routeAndAreaSources($searchCatalog.entries, $searchCatalog.areas));
+  let sources = $derived(routeAndAreaSources($searchCatalog.entries, $searchCatalog.areas, $noticeState.file.notices));
   // A pick goes there, in whichever region it is: the same actions the chip, a route row,
   // an area row and a tap on a landmark take.
   async function pick(result: SearchResult) {

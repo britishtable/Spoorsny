@@ -1,5 +1,247 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-22T00:00:00Z",
-  "notices": []
+  "updatedAt": "2026-12-22T12:00:00Z",
+  "comment": "The site publishes this file (https://spoorsny.app/notices.json) and the app reads it at start, keeping the last good copy and carrying this one for a first start with no signal (app/src/lib/data/notices.ts); the build checks it (app/scripts/notices.ts). kind: closed, restricted and advice are the managing body's notices, quoted in its own words; guide is the guide's own note, which its write-up may still word as 'currently'; report is another written source. from is the notice's first day (its date's first day, or the day it was checked when it has none); date is the notice's own date at the precision it gives (YYYY, YYYY-MM or YYYY-MM-DD), null when it gives none; an undated notice or one more than three months old is shown as 'may have changed'. checked is when the source was last read in full. CapeNature's December 2026 Cederberg update has no date in its text: its file is named Dec-2026 and its PDF properties say it was made on 21 December 2026, so its date is given as the month. It replaces CapeNature's flood notice of 27 May 2026, which closed the Maltese Cross and the Wolfberg Arch. sanparks.org refused every fetch on 22 December 2026 (HTTP 403), so SANParks' own current word on Wally's Cave and Slangolie could not be read; those notes stay the guide's or another source's, with their dates.",
+  "notices": [
+    {
+      "id": "cederberg-december-2026-areas",
+      "kind": "advice",
+      "routeIds": [
+        "cape-country--cederberg--maltese-cross-hike",
+        "cape-country--cederberg--wolfberg-cracks",
+        "cape-country--cederberg--tafelberg-gully-route",
+        "osm-way-222770213",
+        "osm-way-229976810",
+        "osm-way-222777275",
+        "osm-way-222859219",
+        "osm-way-223142109",
+        "osm-way-223140013",
+        "osm-way-1214302083",
+        "osm-way-135508578",
+        "osm-way-136163615",
+        "osm-way-858289653",
+        "osm-way-749409354"
+      ],
+      "text": "Hiking trails: 'PARTIALLY OPEN'. 'Hiking trails in Areas A, B and C are open, except for the following closed trails: Van der Merwe, Skeurkrans, Die Gat'. Algeria Campsite: 'Algeria Campsite remains closed to overnight camping.' Road access: 'The access road is managed by the local municipality. For the latest road conditions and accessibility information, please contact Grant Wentzel on gwentzel@wcdm.co.za'. 'Recent fires and successive floods have affected parts of the Cederberg.' Visitors should be prepared for 'Overgrown vegetation on certain sections', 'Uneven trail conditions' and 'Areas requiring further clearing and maintenance', and should 'check with the relevant Reception team upon arrival for the latest trail conditions and advice on which routes are ready for hiking.' This update replaces CapeNature's flood notice of 27 May 2026, and no longer lists the Maltese Cross or the Wolfberg Arch as closed.",
+      "source": "CapeNature",
+      "sourceTitle": "Cederberg Visitor Update, December 2026 - CapeNature",
+      "sourceUrl": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf",
+      "date": "2026-12",
+      "from": "2026-12-01",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "cederberg-die-gat",
+      "kind": "closed",
+      "routeIds": [
+        "osm-way-222776883"
+      ],
+      "text": "CapeNature's Cederberg visitor update lists Die Gat among the 'closed trails', and says: 'The Bosherberge accommodation facilities remain closed due to damage caused by the May floods. The Die Gat hiking trail, which passes through this area, is also closed.' The update has no map: this OpenStreetMap path carries the same name.",
+      "source": "CapeNature",
+      "sourceTitle": "Cederberg Visitor Update, December 2026 - CapeNature",
+      "sourceUrl": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf",
+      "date": "2026-12",
+      "from": "2026-12-01",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "cederberg-matjiesrivier",
+      "kind": "advice",
+      "routeIds": [
+        "cape-country--cederberg--truitjieskraal-trail"
+      ],
+      "text": "Matjiesrivier Nature Reserve, Stadsaal & Truitjieskraal: 'OPEN TO DAY VISITORS'. 'Both sites are open to day visitors during December and January.' Entry 07:00 to 19:00, and 'All visitors must exit by 20:00.' Permits online or 'directly from the Matjiesrivier office daily from 07:30 to 16:00.'",
+      "source": "CapeNature",
+      "sourceTitle": "Cederberg Visitor Update, December 2026 - CapeNature",
+      "sourceUrl": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf",
+      "date": "2026-12",
+      "from": "2026-12-01",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "driehoek-waterfall-walk",
+      "kind": "closed",
+      "routeIds": [
+        "osm-way-33288011"
+      ],
+      "text": "Driehoek Guest Farm, which the walk starts from: 'All the hiking routes are currently closed due to the recent fire except for:' 'Wolfberg Cracks & Wolfberg Arch via the Cracks and Maltese Cross.' and 'Lot's Wife Short walk (short circular route/1.5km between Driehoek and Cederberg Wines).' The page gives no date.",
+      "source": "Driehoek Guest Farm",
+      "sourceTitle": "Hiking Maps - Driehoek Guest Farm",
+      "sourceUrl": "https://cederberg-accommodation.co.za/maps/",
+      "date": null,
+      "from": "2026-12-22",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "assegaaibosch-trails-maintenance",
+      "kind": "closed",
+      "routeIds": [
+        "osm-10601177"
+      ],
+      "text": "CapeNature's Assegaaibosch day-visitor information sheet for 2025: 'Please note trails are currently closed for maintenance.' CapeNature's Assegaaibosch page, read on 22 December 2026, says nothing either way, so ask the reserve office (087 087 4118).",
+      "source": "CapeNature",
+      "sourceTitle": "Info Sheet, Day Visitors, Assegaaibosch 2025 (PDF) - CapeNature",
+      "sourceUrl": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Assegaaibosch-2025.pdf",
+      "date": "2025",
+      "from": "2025-01-01",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "mont-rochelle-cats-path",
+      "kind": "closed",
+      "routeIds": [
+        "osm-way-303371342"
+      ],
+      "text": "Mont Rochelle Nature Reserve: 'the Cats Path trail, which runs parallel to the pass, is currently closed', because of roadworks on the Franschhoek Pass. The same post says the reserve's other trails are open. It was posted on 26 May 2026 and shows an update of 19 August 2026.",
+      "source": "Mont Rochelle Nature Reserve",
+      "sourceTitle": "Reserve is open: special access to Franschhoek Pass for hikers - Mont Rochelle Nature Reserve",
+      "sourceUrl": "https://montrochellehiking.co.za/2026/05/26/franschhoek-pass-closed-special-access-for-hikers/",
+      "date": "2026-08-19",
+      "from": "2026-08-19",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "lions-head-wallys-cave-2018",
+      "kind": "guide",
+      "routeIds": [
+        "table-mountain--lions-head--lion-s-head-south-east-arete"
+      ],
+      "text": "'NB Currently (May 2018) the path to Wally's cave is CLOSED by SAN Parks.' SANParks' own pages could not be read to check whether this still holds.",
+      "source": "Mountain Meanders",
+      "sourceTitle": "Lion's Head South East Arête - Mountain Meanders",
+      "sourceUrl": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/lions-head/lion-s-head-south-east-arete",
+      "date": "2018-05",
+      "from": "2018-05-01",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "lions-head-b-wallys-cave-2020",
+      "kind": "guide",
+      "routeIds": [
+        "table-mountain--lions-head--lions-head-b"
+      ],
+      "text": "'NB: As of November 2020, the path to the old Fire Watcher's hut site and Wally's Cave is CLOSED by SANParks.' 'SANParks has also closed the section where a makeshift wall has collapsed.' SANParks' own pages could not be read to check whether this still holds.",
+      "source": "Mountain Meanders",
+      "sourceTitle": "Lion's Head B (Twirly-Whirly route) - Mountain Meanders",
+      "sourceUrl": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/lions-head/lions-head-b",
+      "date": "2020-11",
+      "from": "2020-11-01",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "skywalk-bushy-2019",
+      "kind": "guide",
+      "routeIds": [
+        "table-mountain--front-face-north--right-face-to-plattelklip"
+      ],
+      "text": "'NB this route is a bit bushy on the traverse and currently (Dec 2019) very bushy getting across to the Platteklip path.'",
+      "source": "Mountain Meanders",
+      "sourceTitle": "'Skywalk' - Right Face to Platteklip - Mountain Meanders",
+      "sourceUrl": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/front-face-north/right-face-to-plattelklip",
+      "date": "2019-12",
+      "from": "2019-12-01",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "blinkwater-rockfall",
+      "kind": "guide",
+      "routeIds": [
+        "table-mountain--atlantic-west--blinkawater-ravine"
+      ],
+      "text": "'Technically this route has been closed since a major rockfall in 1982 and the SANParks notices at the bottom and top alert against using the route.' At the start, 'currently (October 2024) SANParks has a warning sign against using the route.'",
+      "source": "Mountain Meanders",
+      "sourceTitle": "Blinkwater Ravine - Mountain Meanders",
+      "sourceUrl": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/atlantic-west/blinkawater-ravine",
+      "date": "2024-10",
+      "from": "2024-10-01",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "slangolie-rockfall-report",
+      "kind": "report",
+      "routeIds": [
+        "table-mountain--atlantic-west--slangolie-ravine",
+        "table-mountain--atlantic-west--corridor-ravine",
+        "osm-19470956"
+      ],
+      "text": "Of Slangolie Ravine: 'The route has been officially closed by SANPARKS due to rockfalls which have deemed it extremely unsafe.' The article was last updated in August 2020; SANParks' own pages could not be read to check it.",
+      "source": "Secret Cape Town",
+      "sourceTitle": "Tranquility Cracks, Table Mountain - Secret Cape Town",
+      "sourceUrl": "https://secretcapetown.co.za/tranquility-cracks-table-mountain/",
+      "date": "2020-08",
+      "from": "2020-08-01",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "groot-winterhoek-sneeugat",
+      "kind": "guide",
+      "routeIds": [
+        "cape-country--west-coast--groot-winterhoek"
+      ],
+      "text": "'The old access to Sneeugat from the Tulbagh side is currently not open.' The guide does not date this.",
+      "source": "Mountain Meanders",
+      "sourceTitle": "Groot Winterhoek - Mountain Meanders",
+      "sourceUrl": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/groot-winterhoek",
+      "date": null,
+      "from": "2026-12-22",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "wemmershoek-peak-fire",
+      "kind": "guide",
+      "routeIds": [
+        "cape-country--winelands--franschoek-wemmershoek--wemmershoek-peak"
+      ],
+      "text": "'The imagery was taken in June 2025, due to the Franschhoek fire of January 2026 the area is extensively burnt and should not yet be visited.' The guide does not date the note itself.",
+      "source": "Mountain Meanders",
+      "sourceTitle": "Wemmershoek Peak - Mountain Meanders",
+      "sourceUrl": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/franschoek-wemmershoek/wemmershoek-peak",
+      "date": null,
+      "from": "2026-12-22",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "vlakkenberg-bay-road",
+      "kind": "guide",
+      "routeIds": [
+        "peninsula--silvermine--vlakkenberg-3-rocky-peaks-ridge"
+      ],
+      "text": "'The start was off Bay Road, beyond the entrance to the normal Vlakkenberg path but this is now fenced off and closed to the public.' The guide does not date this.",
+      "source": "Mountain Meanders",
+      "sourceTitle": "Vlakkenberg 3 Rocky Peaks ridge - Mountain Meanders",
+      "sourceUrl": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/vlakkenberg-3-rocky-peaks-ridge",
+      "date": null,
+      "from": "2026-12-22",
+      "until": null,
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "blackburn-buttress-overgrown",
+      "kind": "guide",
+      "routeIds": [
+        "peninsula--chapmans-peak-drive-noordhoek--blackburn-buttress"
+      ],
+      "text": "'Currently the route is overgrown with vegetation and is best not attempted until some clearing has been done.' The guide does not date this.",
+      "source": "Mountain Meanders",
+      "sourceTitle": "Blackburn Buttress - Mountain Meanders",
+      "sourceUrl": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/chapmans-peak-drive-noordhoek/blackburn-buttress",
+      "date": null,
+      "from": "2026-12-22",
+      "until": null,
+      "checked": "2026-12-22"
+    }
+  ]
 }

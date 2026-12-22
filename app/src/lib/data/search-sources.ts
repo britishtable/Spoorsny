@@ -9,7 +9,7 @@ import { placeKindLabel, type PlaceEntry } from '$lib/map/places';
 import { areaIdOf, routesInArea, routesLabel, type AreaDef } from './area-map';
 import { summariseGrade } from './grade';
 import { closureLabel } from './multi-day';
-import { routeClosure } from './route-notices';
+import { routeClosure, type Notice } from './notices';
 import type { RouteIndexEntry } from './types';
 import type { SearchSources } from './search';
 
@@ -21,7 +21,10 @@ export const searchCatalog = writable<{ entries: RouteIndexEntry[]; areas: AreaD
  * as the panel decides it (entriesInRegion: by area, so unlocated routes come along); a route no
  * region covers cannot be gone to and is left out, as is an area with no routes.
  */
-export function routeAndAreaSources(entries: RouteIndexEntry[], areas: AreaDef[]): Pick<SearchSources, 'routes' | 'areas' | 'regions'> {
+/** `notices`: the published notices (data/notices.ts), so a closed route says so in its result. */
+export function routeAndAreaSources(
+  entries: RouteIndexEntry[], areas: AreaDef[], notices: Notice[] = [], today: Date = new Date()
+): Pick<SearchSources, 'routes' | 'areas' | 'regions'> {
   const regionOf = new Map<string, string>();
   const covered: RouteIndexEntry[] = [];
   for (const region of REGIONS) {
@@ -35,7 +38,7 @@ export function routeAndAreaSources(entries: RouteIndexEntry[], areas: AreaDef[]
   const routes = covered.map((e) => {
     const level = summariseGrade(e.grade).level;
     // A hike under a closure notice says so here too, so it never reads as open in the results.
-    const closure = e.multiDay?.closure ? closureLabel(e.multiDay.closure) : routeClosure(e);
+    const closure = e.multiDay?.closure ? closureLabel(e.multiDay.closure) : routeClosure(notices, e.id, today);
     const detail = [area.get(areaIdOf(e))?.name, level ? `grade ${level}` : null, closure].filter(Boolean).join(' · ');
     return { id: e.id, title: e.title, ...(e.aliases ? { aliases: e.aliases } : {}), regionId: regionOf.get(e.id)!, detail };
   });

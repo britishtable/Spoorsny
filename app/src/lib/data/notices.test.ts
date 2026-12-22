@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { parseNotices, activeNoticesFor, refreshNotices, noticeState, type NoticesFile } from './notices';
+import { parseNotices, activeNoticesFor, refreshNotices, noticeState, noticeLabel, isStale, routeClosure, type NoticesFile } from './notices';
+import bundledFile from '../../../static/notices.json';
 import { get } from 'svelte/store';
 
 const file = (over: Partial<NoticesFile> = {}): NoticesFile => ({
-	version: 1, updatedAt: '2026-12-22T06:00:00Z',
+	// Newer than any copy the app carries, as a file the site publishes after a release is.
+	version: 1, updatedAt: '2099-01-01T00:00:00Z',
 	notices: [{
 		id: 'skeleton-bridge', kind: 'closed', routeIds: ['skeleton-gorge'],
 		text: 'Skeleton Gorge is closed above the waterfall after storm damage.',
@@ -79,6 +81,78 @@ describe('refreshNotices', () => {
 	it('a broken answer from the site changes nothing', async () => {
 		const bad = async () => new Response('<html>', { status: 200 });
 		await refreshNotices(bad as typeof fetch, new Date());
-		expect(get(noticeState).file.updatedAt).toBe('2026-12-22T00:00:00Z'); // the bundled copy
+		expect(get(noticeState).file.updatedAt).toBe(bundledFile.updatedAt); // the bundled copy
+	});
+});
+
+describe('dated notices', () => {
+	const base = file().notices[0];
+	const at = new Date('2026-12-22T12:00:00Z');
+
+	it('takes the guide and report kinds and the dated fields, and drops a notice with a bad date', () => {
+		const guide = { ...base, id: 'g', kind: 'guide', date: '2020-11', sourceTitle: 'Lion\'s Head B - Mountain Meanders' };
+		const report = { ...base, id: 'r', kind: 'report', date: null, mayHaveChanged: true, expectedUntil: '2026-06-20' };
+		const bad = { ...base, id: 'bad', date: '20 Nov' };
+		const worse = { ...base, id: 'worse', expectedUntil: 'June' };
+		expect(parseNotices({ ...file(), notices: [guide, report, bad, worse] })!.notices.map((n) => n.id)).toEqual(['g', 'r']);
+	});
+
+	it('names a notice by its own date at the precision it gives, and says when it may have changed', () => {
+		expect(noticeLabel({ ...base, date: '2026-12' }, at)).toBe('Closure notice of December 2026');
+		expect(noticeLabel({ ...base, kind: 'advice', date: '2026-12' }, at)).toBe('Notice of December 2026');
+		expect(noticeLabel({ ...base, kind: 'guide', date: '2020-11' }, at)).toBe("Guide's note of November 2020 (may have changed)");
+		expect(noticeLabel({ ...base, kind: 'report', date: null }, at)).toBe('Report, undated (may have changed)');
+		expect(noticeLabel({ ...base, date: '2025' }, at)).toBe('Closure notice of 2025 (may have changed)');
+	});
+
+	it('dates a notice by its first day when it gives no date of its own', () => {
+		expect(noticeLabel(base, at)).toBe('Closure notice of 20 December 2026');
+	});
+
+	it('says may have changed when the file says so, however new the notice', () => {
+		expect(noticeLabel({ ...base, date: '2026-12-21', mayHaveChanged: true }, at)).toBe('Closure notice of 21 December 2026 (may have changed)');
+	});
+
+	it('is stale three months after its date ends: a month runs to its last day', () => {
+		expect(isStale('2026-09', new Date('2026-12-30T00:00:00Z'))).toBe(false);
+		expect(isStale('2026-09', new Date('2027-01-02T00:00:00Z'))).toBe(true);
+		expect(isStale(null, at)).toBe(true);
+	});
+
+	it("gives a route's row its closure only, never an update or a guide's note", () => {
+		const ns = [
+			{ ...base, id: 'c', routeIds: ['a'], date: '2025' },
+			{ ...base, id: 'u', kind: 'advice' as const, routeIds: ['b'] },
+			{ ...base, id: 'n', kind: 'guide' as const, routeIds: ['b'] }
+		];
+		expect(routeClosure(ns, 'a', at)).toBe('Closure notice of 2025 (may have changed)');
+		expect(routeClosure(ns, 'b', at)).toBeNull();
+	});
+});
+
+describe('app/static/notices.json', () => {
+	const shipped = bundledFile as unknown as NoticesFile;
+	const parsed = parseNotices(shipped)!;
+	const today = '2026-12-22';
+	const on = (id: string) => activeNoticesFor(parsed.notices, id, today);
+
+	it('is whole: the app drops none of its notices', () => {
+		expect(parsed.notices.length).toBe(shipped.notices.length);
+		expect(new Set(parsed.notices.map((n) => n.id)).size).toBe(parsed.notices.length);
+	});
+
+	it('closes Die Gat, Driehoek\'s Waterfall Walk, the Yellowwood Walk and the Lower Cats Path', () => {
+		for (const id of ['osm-way-222776883', 'osm-way-33288011', 'osm-10601177', 'osm-way-303371342']) {
+			expect(on(id).map((n) => n.kind)).toContain('closed');
+		}
+	});
+
+	it("gives the Maltese Cross CapeNature's December update, not a closure", () => {
+		const ns = on('cape-country--cederberg--maltese-cross-hike');
+		expect(ns.map((n) => [n.kind, n.date])).toEqual([['advice', '2026-12']]);
+	});
+
+	it("keeps the guide's old Wally's Cave note on Lion's Head B, by its date", () => {
+		expect(on('table-mountain--lions-head--lions-head-b').some((n) => n.kind === 'guide' && n.date === '2020-11')).toBe(true);
 	});
 });

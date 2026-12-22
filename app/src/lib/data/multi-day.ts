@@ -5,7 +5,7 @@
  * only its numbers, its dates and its names, as the data has them.
  */
 
-import { noticeLabel } from './route-notices';
+import { noticeLabel } from './notices';
 
 export interface MultiDayPlace { name: string; lon: number; lat: number }
 export interface MultiDaySleep extends MultiDayPlace { kind: string }
@@ -127,7 +127,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
  * be possibly out of date when that is more than three months ago (src/lib/data/notices.ts).
  */
 export function closureLabel(c: MultiDayClosure, today: Date = new Date()): string {
-  return noticeLabel({ kind: 'closure', date: c.date }, today);
+  return noticeLabel({ kind: 'closed', from: c.date, date: c.date }, today);
 }
 
 /** "walked December 2026" for `2026-12`: the month, never the dates. */

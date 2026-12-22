@@ -22,7 +22,8 @@ import { isRole } from '../src/lib/data/segments';
 import { withTrails, type TrailLine } from './trails';
 import { applySplits, type RouteSplits } from './route-splits';
 import { cleanBody, cleanSections, cleanTitle } from './cleanup';
-import { validateNotices, withNotices, type NoticesFile } from './notices';
+import { validateNotices } from './notices';
+import type { NoticesFile } from '../src/lib/data/notices';
 import { withPublishedTime } from './published-time';
 import { withMultiDay, type DayCollection, type MultiDayFile } from './multi-day';
 import type { TrailNote } from '../src/lib/map/trail-notes';
@@ -559,11 +560,11 @@ async function main() {
   // Which routes any source gives a time for: only the others show Naismith's estimate.
   withPublishedTime(content, regionIds.flatMap((id) => readTrailNotes(dataDir, id).trails as TrailNote[]));
   const allLines = { ...trails.allLines, features: multiDay.lines };
-  // Dated notices (closures, updates, the guide's old notes) onto the routes they name (scripts/notices.ts).
-  const noticesFile = JSON.parse(readFileSync(resolve(dataDir, 'route-notices.json'), 'utf-8')) as NoticesFile;
+  // The notices the site publishes and the app reads at start (app/static/notices.json): checked
+  // here so a notice the app would drop, or one on a route that no longer exists, fails the build.
+  const noticesFile = JSON.parse(readFileSync(resolve(here, '../static/notices.json'), 'utf-8')) as NoticesFile;
   const noticeProblems = validateNotices(noticesFile, new Set(index.map((e) => e.id)));
-  if (noticeProblems.length) throw new Error(`Route notices are inconsistent:\n${noticeProblems.join('\n')}`);
-  withNotices(index, content, noticesFile);
+  if (noticeProblems.length) throw new Error(`Notices are inconsistent:\n${noticeProblems.join('\n')}`);
   const areaProblems = validateAreas(index, areasFile, areaShapes);
   if (areaProblems.length) throw new Error(`Area data is inconsistent:\n${areaProblems.join('\n')}`);
   const places = JSON.parse(readFileSync(resolve(dataDir, 'places.geojson'), 'utf-8')) as PlaceShapes;
