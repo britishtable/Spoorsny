@@ -112,6 +112,7 @@ test.describe('My tracks', () => {
 
   test('a file that is not GPX is refused in a sentence', async ({ page }) => {
     await page.goto('tracks');
+    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'notes.gpx', mimeType: 'text/plain', buffer: Buffer.from('hello') });
     await expect(page.getByRole('alert')).toHaveText("This isn't a GPX file.");
   });
