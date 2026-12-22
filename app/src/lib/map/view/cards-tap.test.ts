@@ -23,6 +23,7 @@ vi.mock('$lib/tracks/store', async () => {
 const AT: [number, number] = [18.42, -33.98];
 const select = vi.fn();
 const zoomTo = vi.fn();
+const openPhoto = vi.fn();
 const dayLine = {
   properties: { routeId: 'h', day: 2 },
   geometry: { type: 'LineString', coordinates: [[18, -33], [18.1, -33.1]] }
@@ -38,7 +39,8 @@ const cards = () =>
     },
     routeTitle: (id: string) => (id === 'a' ? 'Skeleton Gorge' : undefined),
     select,
-    zoomTo
+    zoomTo,
+    openPhoto
   } as never);
 
 const hit = (kind: TapKind, data: unknown, name = 'x', layer = 'l'): TapHit => ({ kind, key: `${kind}:${name}`, name, layer, under: true, data });
@@ -55,6 +57,7 @@ beforeEach(() => {
   whatsHere.set(null);
   select.mockClear();
   zoomTo.mockClear();
+  openPhoto.mockClear();
 });
 
 describe('openHit', () => {
@@ -83,6 +86,12 @@ describe('openHit', () => {
   it('zooms in on a cluster', () => {
     cards().openHit(hit('cluster', { center: [18.3, -33.8] }), AT);
     expect(zoomTo).toHaveBeenCalledWith([18.3, -33.8], 2);
+  });
+
+  it('opens a photo in My tracks on its track, with no card', () => {
+    cards().openHit(hit('photo', { id: 'p1', trackId: 't1' }), AT);
+    expect(openPhoto).toHaveBeenCalledWith('t1', 'p1');
+    expect(get(infoCard)).toBeNull();
   });
 
   it("opens a hike's day", () => {

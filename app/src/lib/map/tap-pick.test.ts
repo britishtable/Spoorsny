@@ -255,6 +255,15 @@ describe('a route line over its own path (R20)', () => {
     expect(decideTap([h('route', 'route:a', false, { layer: 'area-trails' }), path], 'mid')).toMatchObject({ kind: 'open', hit: { key: 'path:contour' } });
   });
 
+  it("a photo's pin under the finger opens over its track's line", () => {
+    expect(decideTap([h('photo', 'photo:1', true, { layer: 'photo-pins' }), h('track', 'track:1')], 'close'))
+      .toMatchObject({ kind: 'open', hit: { key: 'photo:1' } });
+  });
+
+  it('a photo pin and a marked spot on one point make a list', () => {
+    expect(chosen([h('photo', 'photo:1'), h('waypoint', 'wp:1'), h('track', 'track:1')], 'close')).toEqual(['wp:1', 'photo:1', 'track:1']);
+  });
+
   it('other lines under the finger still make a list with it', () => {
     expect(chosen([line('a'), h('track', 'track:1'), path], 'mid')).toEqual(['route:a', 'track:1', 'path:contour']);
   });
