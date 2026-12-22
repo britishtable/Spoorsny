@@ -53,13 +53,16 @@ describe('placeCard', () => {
     ];
     const c = placeCard({ name: 'Kirstenbosch', kind: 'garden', osmId: 'r2034100' }, [entry({ osmId: 'r2034100', gettingIn: 'Fee.', rules: 'No dogs.', gates })]);
     expect(c.sections?.map((s) => s.heading)).toEqual(['Getting in', 'Gates', 'Rules']);
-    expect(c.sections?.[1].text).toBe("Gate 1 (Visitors' Centre) · Gate 3 (Rycroft Gate)");
+    expect(c.sections?.[1].body).toEqual({ type: 'list', items: ["Gate 1 (Visitors' Centre)", 'Gate 3 (Rycroft Gate)'] });
   });
   it('joins one of our own outlines by its id, and lists its trails', () => {
     const e = entry({ id: 'newlands-forest', name: 'Newlands Forest', kind: 'forest', facilities: 'Toilets.', trails: ['Contour Path', 'Woodcutters'] });
     const c = placeCard({ name: 'Newlands Forest', kind: 'forest', id: 'newlands-forest' }, [e]);
     expect(c.sub).toBe('Forest');
-    expect(c.sections).toEqual([{ heading: 'Facilities', text: 'Toilets.' }, { heading: 'Trails', text: 'Contour Path, Woodcutters' }]);
+    expect(c.sections).toEqual([
+      { heading: 'Facilities', body: { type: 'text', paragraphs: ['Toilets.'] } },
+      { heading: 'Trails', body: { type: 'list', items: ['Contour Path', 'Woodcutters'] } }
+    ]);
   });
   it('says only the name and kind of a place with no entry', () => {
     const c = placeCard({ name: 'Wynberg Park', kind: 'park', osmId: 'w9' }, [entry({ osmId: 'r2034100' })]);

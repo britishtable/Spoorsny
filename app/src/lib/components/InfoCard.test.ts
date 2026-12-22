@@ -75,4 +75,18 @@ describe('InfoCard', () => {
     const fig = await screen.findByRole('img', { name: /Height profile: 1,300 to 1,600 m/ });
     expect(fig.querySelector('path')).toBeTruthy();
   });
+
+  it('draws each section body: paragraphs, a list, a table', async () => {
+    render(InfoCard);
+    showCard({ title: 'Kirstenbosch', sections: [
+      { heading: 'Safety', body: { type: 'text', paragraphs: ['Walk in groups.', 'Take water.'] } },
+      { heading: 'Rules', body: { type: 'list', items: ['No bikes', 'No fires'] } },
+      { heading: 'Prices', body: { type: 'table', head: ['Who', 'Price'], rows: [['Adults', 'R110']] } }
+    ] });
+    const card = await screen.findByRole('dialog');
+    expect([...card.querySelectorAll('.sec p')].map((p) => p.textContent)).toEqual(['Walk in groups.', 'Take water.']);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['No bikes', 'No fires']);
+    expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Who', 'Price']);
+    expect(screen.getAllByRole('cell').map((c) => c.textContent)).toEqual(['Adults', 'R110']);
+  });
 });

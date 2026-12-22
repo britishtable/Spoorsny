@@ -1,5 +1,16 @@
 import { writable } from 'svelte/store';
 
+/** A key fact, said short: 'Fee', 'R110 adults'. */
+export interface Chip { label: string; value: string; tone?: 'warn' | 'muted' }
+
+export type SectionBody =
+  | { type: 'text'; paragraphs: string[] }
+  | { type: 'list'; items: string[] }
+  | { type: 'table'; head?: [string, string]; rows: [string, string][] };
+
+/** Folded under its heading unless `open`; `firstLine` is what an open warning shows first. */
+export interface CardSection { heading: string; body: SectionBody; open?: boolean; firstLine?: string }
+
 /**
  * What a tap on the map opened, shown in the panel beside the map (the phone's bottom sheet) in
  * place of what the panel held, which is there again once the card closes. Never a second panel
@@ -10,8 +21,11 @@ export interface Card {
   sub?: string;
   text?: string | null;
   lines?: { text: string; tone?: 'water' | 'muted' | 'warn' }[];
-  /** Headed paragraphs under the text: a place's Getting in, Rules, Facilities, Safety, Trails. */
-  sections?: { heading: string; text: string }[];
+  /** Two or three lines: what it is and why you'd go. */
+  summary?: string;
+  chips?: Chip[];
+  /** The rest, under headings: a place's Getting in, Rules, Facilities, Safety, Trails. */
+  sections?: CardSection[];
   /** Routes to open from here (a place's), each a link to its page. */
   routes?: { id: string; title: string }[];
   sources?: { title: string; host: string; url: string }[];

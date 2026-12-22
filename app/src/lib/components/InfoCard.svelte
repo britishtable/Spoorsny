@@ -79,7 +79,22 @@
       {#each c.sections ?? [] as sec (sec.heading)}
         <section class="sec">
           <h3 class="ks-group-title">{sec.heading}</h3>
-          <p class="text">{sec.text}</p>
+          {#if sec.body.type === 'text'}
+            {#each sec.body.paragraphs as p, i (i)}<p class="text">{p}</p>{/each}
+          {:else if sec.body.type === 'list'}
+            <ul class="text">
+              {#each sec.body.items as item, i (i)}<li>{item}</li>{/each}
+            </ul>
+          {:else}
+            <table class="text">
+              {#if sec.body.head}
+                <thead><tr><th>{sec.body.head[0]}</th><th>{sec.body.head[1]}</th></tr></thead>
+              {/if}
+              <tbody>
+                {#each sec.body.rows as row, i (i)}<tr><td>{row[0]}</td><td>{row[1]}</td></tr>{/each}
+              </tbody>
+            </table>
+          {/if}
         </section>
       {/each}
       {#if c.sources?.length}
@@ -142,6 +157,9 @@
   /* A place's Getting in, Rules, Safety: headed as the pages head a group, tighter for the card. */
   .sec .ks-group-title { margin: 0.9rem 0 0; padding: 0; font-size: 0.85rem; }
   .sec .text { margin-top: 0.15rem; }
+  .sec ul { margin-bottom: 0; padding-left: 1.1rem; }
+  .sec table { width: 100%; border-collapse: collapse; }
+  .sec th, .sec td { padding: 0 0.6rem 0 0; text-align: left; vertical-align: top; }
   .checked { margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--ks-page-muted); }
   .src { margin: 0.55rem 0 0; font-size: 0.78rem; color: var(--ks-page-muted); }
   .src a { color: inherit; }

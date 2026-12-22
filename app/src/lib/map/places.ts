@@ -5,6 +5,7 @@
  * layer) or by our own outline's id (data/places.geojson), never both, and may also join other OSM
  * outlines by `alsoOsmIds`.
  */
+import { textSection } from './card-shape';
 import type { Card } from './info-card';
 
 export type PlaceKind = 'national_park' | 'reserve' | 'garden' | 'park' | 'forest';
@@ -154,14 +155,14 @@ export function placeCard(
   ) ?? null;
   const kind = placeKindLabel(e?.kind ?? hit.kind);
   if (!e) return { title: hit.name, sub: kind };
-  const sections: { heading: string; text: string }[] = [];
-  const add = (heading: string, text: string | undefined) => { if (text) sections.push({ heading, text }); };
-  add('Getting in', e.gettingIn);
-  add('Gates', e.gates?.length ? e.gates.map((g) => g.name).join(' · ') : undefined);
-  add('Rules', e.rules);
-  add('Facilities', e.facilities);
-  add('Safety', e.safety);
-  add('Trails', e.trails?.length ? e.trails.join(', ') : undefined);
+  const sections = [
+    textSection('Getting in', e.gettingIn),
+    textSection('Gates', e.gates?.map((g) => g.name)),
+    textSection('Rules', e.rules),
+    textSection('Facilities', e.facilities),
+    textSection('Safety', e.safety),
+    textSection('Trails', e.trails)
+  ].filter((s) => s !== null);
   const routes = (e.routes ?? []).flatMap((id) => {
     const title = titleOf(id);
     return title ? [{ id, title }] : [];
