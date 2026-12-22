@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildStyle, ATTRIBUTION_OSM, SHIPPED_BASEMAP,
   pathNameFilter, NAMED_PATH_LAYER, terrainSource, POI_KINDS,
-  bikeState, BIKE_STATE, PLACE_LAYERS, poiGateFilter } from './style';
+  bikeState, BIKE_STATE, PLACE_LAYERS, poiGateFilter, bandOpacity, BAND_ZOOM } from './style';
 import { createExpression, featureFilter, latest, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { SHIPPED_REGION, REGIONS, regionById } from './region';
 
@@ -853,7 +853,6 @@ describe('places, every trail name and bike trails', () => {
 
   it('draws places faintly from z9, named by the zoom the archive gives each', () => {
     expect(layer('parks-fill').minzoom).toBe(9);
-    expect(layer('parks-fill').paint['fill-opacity']).toBe(0.06);
     expect(layer('parks-outline').paint['line-dasharray']).toEqual([4, 2]);
     expect(layer('parks-label').minzoom).toBe(9);
     expect(layer('parks-label').filter).toEqual(['>=', ['zoom'], ['get', 'lz']]);
@@ -883,5 +882,57 @@ describe('places, every trail name and bike trails', () => {
     }
     expect(featureFilter(layer('paths').filter, 'layers.paths.filter').filter({ zoom: 14 }, bare)).toBe(true);
     expect(validateStyleMin(style as never).map((e) => e.message)).toEqual([]);
+  });
+});
+
+describe('zoom bands: each draws one kind strong and the rest faint', () => {
+  const style = buildStyle('selfhosted', '');
+  const at = (value: unknown, type: string, prop: string, zoom: number): number => {
+    const spec = (latest as unknown as Record<string, Record<string, never>>)[`paint_${type}`][prop];
+    const c = createExpression(value, prop, spec);
+    if (c.result !== 'success') throw new Error(JSON.stringify(c.value));
+    return c.value.evaluate({ zoom }, { type: 2, properties: {} } as never) as number;
+  };
+  const opacity = (id: string, prop: string, zoom: number) => {
+    const l = style.layers.find((x) => x.id === id) as Record<string, any>;
+    return at(l.paint[prop], l.type, prop, zoom);
+  };
+  const curve = (emphasised: ('out' | 'mid' | 'close')[], z: number) =>
+    at(bandOpacity(1, 0.35, emphasised), 'line', 'line-opacity', z);
+
+  it('splits the bands where tap-pick does', () => {
+    expect(BAND_ZOOM).toEqual({ mid: 11, close: 14 });
+  });
+
+  it('is strong in the named bands and faint elsewhere', () => {
+    expect(curve(['mid'], 10)).toBeCloseTo(0.35, 6);
+    expect(curve(['mid'], 12)).toBeCloseTo(1, 6);
+    expect(curve(['mid'], 15)).toBeCloseTo(0.35, 6);
+  });
+
+  it('eases over the half zoom below each boundary', () => {
+    expect(curve(['mid'], 10.5)).toBeCloseTo(0.35, 6);
+    expect(curve(['mid'], 10.75)).toBeCloseTo(0.675, 6);
+    expect(curve(['mid'], 11)).toBeCloseTo(1, 6);
+    expect(curve(['mid'], 13.5)).toBeCloseTo(1, 6);
+    expect(curve(['mid'], 14)).toBeCloseTo(0.35, 6);
+  });
+
+  it('draws places strong out, faint mid, and by outline and name alone close', () => {
+    expect(opacity('parks-fill', 'fill-opacity', 10)).toBeCloseTo(0.06, 6);
+    expect(opacity('parks-fill', 'fill-opacity', 12)).toBeCloseTo(0.021, 6);
+    expect(opacity('parks-fill', 'fill-opacity', 15)).toBe(0);
+    for (const [id, prop, full] of [['parks-outline', 'line-opacity', 0.6], ['parks-label', 'text-opacity', 1]] as const) {
+      expect(opacity(id, prop, 10)).toBeCloseTo(full, 6);
+      expect(opacity(id, prop, 12)).toBeCloseTo(full * 0.35, 6);
+      expect(opacity(id, prop, 15)).toBeCloseTo(full, 6);
+    }
+  });
+
+  it('draws paths strong close and faint before', () => {
+    for (const id of ['paths', 'paths-bike-only']) {
+      expect(opacity(id, 'line-opacity', 12), id).toBeCloseTo(0.35, 6);
+      expect(opacity(id, 'line-opacity', 15), id).toBeCloseTo(1, 6);
+    }
   });
 });

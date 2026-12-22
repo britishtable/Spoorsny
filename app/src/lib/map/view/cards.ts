@@ -6,13 +6,16 @@ import type { MapGeoJSONFeature } from 'maplibre-gl';
 import { base } from '$app/paths';
 import { climb, dayDistance } from '$lib/data/multi-day';
 import { lineEnd, lineStart } from '$lib/map/guidance';
+import { featureInfo } from '$lib/map/feature-info';
 import { closeCard, showCard, type Card, type Chip } from '$lib/map/info-card';
 import { landmarkFor, landmarkPopup, type LandmarkPopup } from '$lib/map/landmarks';
 import { placeCard, type PlaceEntry, type PlaceHit } from '$lib/map/places';
 import { alsoOn, legNear, networkSummary, tripSummary } from '$lib/map/network';
 import { profilePoints, type Point3 } from '$lib/map/profile';
-import { deleteWaypoint, noteWaypoint, type Waypoint } from '$lib/track/recorder';
-import { profileCoords, setTrackVisible, trackFacts, type SavedTrack } from '$lib/tracks/store';
+import { trailAnswers, type TapDecision, type TapHit } from '$lib/map/tap-pick';
+import { whatsHere } from '$lib/map/whats-here';
+import { deleteWaypoint, noteWaypoint, waypoints, type Waypoint } from '$lib/track/recorder';
+import { profileCoords, savedTracks, setTrackVisible, trackFacts, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
 import type { guideOn } from './guide.svelte';
 import type { hikesOn } from './hikes.svelte';
 import type { MapHost } from './host';
@@ -33,15 +36,22 @@ type Parts = {
   routeTitle: (id: string) => string | undefined;
   guide: ReturnType<typeof guideOn>;
   openDays: ReturnType<typeof hikesOn>;
+  /** Opens a route's preview. */
+  select: (routeId: string) => void;
+  /** Moves the map to a spot, `dz` levels closer. */
+  zoomTo: (at: [number, number], dz: number) => void;
 };
 
 /** The card each thing on the map opens when it is tapped: what it is, and what can be done with it. */
-export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Parts) {
+export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, select, zoomTo }: Parts) {
   /**
    * Opens the card in the panel, and moves the map only if the tapped spot is then out of sight:
    * on a phone the panel opens for the card, which makes the map shorter.
    */
   async function open(card: Card): Promise<void> {
+    // A card not picked from the list is about something else (a search pick, a marked spot, a
+    // track shown): the list goes, or closing the card would bring back an old one.
+    if (!picking) whatsHere.set(null);
     showCard(card);
     if (!host.map || !card.at) return;
     await tick();
@@ -250,5 +260,92 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
     void open(landmarkCard(pop, [req.lon, req.lat]));
   }
 
-  return { open, openLegCard, showLandmark, openTrackCard, showInfo, showWaypoint, openDayCard, openHikeMark, tripDay, showPlace, showSearchPlace };
+  /** A route hit from a trail line alone has no name: it takes the route's title. */
+  function named(hit: TapHit): TapHit {
+    if (hit.name || (hit.kind !== 'route' && hit.kind !== 'hike-all')) return hit;
+    return { ...hit, name: routeTitle((hit.data as { routeId: string }).routeId) ?? '' };
+  }
+
+  /** True while a row of the list is being opened: its card keeps the list behind it. */
+  let picking = false;
+
+  /** Opens what one hit is, as a tap on it alone would. By its kind, never its layer. */
+  function openHit(hit: TapHit, at: [number, number]): void {
+    // A list this hit is not from is an old one, which closing the card must not bring back.
+    const list = get(whatsHere);
+    if (list && !list.hits.includes(hit)) whatsHere.set(null);
+    picking = !!list && list.hits.includes(hit);
+    try {
+      openKind(hit, at);
+    } finally {
+      picking = false;
+    }
+  }
+
+  function openKind(hit: TapHit, at: [number, number]): void {
+    const f = hit.data as MapGeoJSONFeature;
+    switch (hit.kind) {
+      case 'waypoint': {
+        const w = get(waypoints).find((x) => x.id === (hit.data as { id: number }).id);
+        if (w) showWaypoint(w);
+        return;
+      }
+      case 'hike-mark':
+        return openHikeMark(f.properties ?? {}, (f.geometry as GeoJSON.Point).coordinates as [number, number]);
+      case 'explore-place':
+      case 'landmark':
+      case 'gate':
+      case 'water':
+      case 'trailhead':
+        return showLandmark(f);
+      case 'route':
+      case 'hike-all':
+        // The preview is the answer, and takes the panel: the list would sit on top of it.
+        whatsHere.set(null);
+        return select((hit.data as { routeId: string }).routeId);
+      case 'cluster':
+        // What was in reach is elsewhere on the screen after this.
+        whatsHere.set(null);
+        return zoomTo((hit.data as { center: [number, number] }).center, 2);
+      case 'hike-day':
+        return openDayCard((hit.data as { day: number }).day, at);
+      case 'trip-day':
+        return tripDay(f, at);
+      case 'track': {
+        const t = get(savedTracks).find((x) => x.id === f.properties?.id);
+        if (t) openTrackCard(t, at);
+        return;
+      }
+      case 'path':
+      case 'waterway':
+      case 'cliff':
+        return showInfo(featureInfo(f.sourceLayer ?? '', f.properties ?? {}), { lng: at[0], lat: at[1] });
+      case 'place':
+        return showPlace(hit.data as PlaceHit, at);
+    }
+  }
+
+  /** Several things in reach: they are listed in the panel, in place of any card. */
+  function showWhatsHere(hits: TapHit[], at: [number, number]): void {
+    closeCard();
+    whatsHere.set({ hits: hits.map(named), at, open: openHit });
+  }
+
+  /**
+   * Acts on a tap's one decision (tap-gather's decideAt): any old list goes first; then the one thing
+   * opens, several are listed, or nothing puts the card away. A route under the finger on a trail line
+   * is its line's own handler's to answer (the leg's card, MapView's onTrailClick), so here the card
+   * only goes, as it did before that handler opened the leg.
+   */
+  function answerTap(d: TapDecision, at: [number, number]): void {
+    whatsHere.set(null);
+    if (d.kind === 'choose') return showWhatsHere(d.hits, at);
+    // The card goes first: a pin, a whole hike's line or a cluster only selects or zooms, and the
+    // card of the last tap must not stay up over that.
+    closeCard();
+    if (d.kind === 'none' || trailAnswers(d)) return;
+    openHit(d.hit, at);
+  }
+
+  return { answerTap, openHit, showWhatsHere, open, openLegCard, showLandmark, openTrackCard, showInfo, showWaypoint, openDayCard, openHikeMark, tripDay, showPlace, showSearchPlace };
 }

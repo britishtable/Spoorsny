@@ -255,6 +255,25 @@ async function pointOn(page: Page, layer: string, under: string[] = []): Promise
   return at;
 }
 
+/**
+ * A hike's mark answers a tap: its card at once, or, where other routes' pins start at the same hut
+ * (Perry Refuge has several), "What's here?" led by the mark (R16: point targets drawn over each
+ * other give a list, in the tap order), whose row opens the card.
+ */
+async function openMark(page: Page, card: ReturnType<Page['getByRole']>, row: RegExp): Promise<string> {
+  const list = page.getByRole('region', { name: "What's here?" });
+  await expect(card.or(list)).toBeVisible({ timeout: 10_000 });
+  const fromList = await list.isVisible();
+  if (fromList) {
+    const first = page.getByTestId('whats-here-row').first();
+    await expect(first).toHaveText(row);
+    await first.click();
+  }
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  // The card's way back: to the list it was picked from, else to the hike.
+  return fromList ? "What's here?" : TRAVERSE;
+}
+
 const TRAILS = ['area-trails-faint', 'area-trails-faint-approx', 'area-trails', 'area-trails-approx'];
 
 async function openTraverseEverything(page: Page): Promise<void> {
@@ -285,15 +304,17 @@ test("a tapped night mark opens its hut's card with Navigate here, and a warning
   expect(night).not.toBeNull();
   await page.mouse.click(night!.x, night!.y);
   const hut = page.getByRole('dialog', { name: /^(Thomas Hut|Perry Refuge|Hoare Hut)$/ });
-  await expect(hut).toBeVisible({ timeout: 10_000 });
+  const back = await openMark(page, hut, /^Waypoint · Night \d/);
   await expect(hut.getByRole('button', { name: 'Navigate here' })).toBeVisible();
-  await hut.getByRole('button', { name: `Back to ${TRAVERSE}` }).click();
+  await hut.getByRole('button', { name: `Back to ${back}` }).click();
+  // Back to the list, then closing it, is back to the hike.
+  if (back !== TRAVERSE) await page.getByRole('region', { name: "What's here?" }).getByRole('button', { name: 'Close' }).click();
   await expect(preview(page).getByRole('heading', { name: TRAVERSE })).toBeVisible();
   const warning = await pointOn(page, 'hike-warning');
   expect(warning).not.toBeNull();
   await page.mouse.click(warning!.x, warning!.y);
   const card = page.getByRole('dialog', { name: /^(Don't go here by mistake!|Stay at correct altitude here or you won't get right traverse line)$/ });
-  await expect(card).toBeVisible({ timeout: 10_000 });
+  await openMark(page, card, /^Waypoint · /);
   await expect(card).toContainText('Marked as a warning');
 });
 
@@ -372,9 +393,9 @@ test.describe('on a phone, the open hike', () => {
     expect(night, 'a night mark in view').not.toBeNull();
     await page.touchscreen.tap(night!.x, night!.y);
     const hut = page.getByRole('dialog', { name: /^(Thomas Hut|Perry Refuge|Hoare Hut)$/ });
-    await expect(hut).toBeVisible({ timeout: 10_000 });
+    const back = await openMark(page, hut, /^Waypoint · Night \d/);
     await expect(hut.getByRole('button', { name: 'Navigate here' })).toBeVisible();
-    await expect(page.getByRole('button', { name: `Back to ${TRAVERSE}` })).toBeVisible();
+    await expect(page.getByRole('button', { name: `Back to ${back}` })).toBeVisible();
   });
 
   test("a tapped warning opens a card with the walker's exact words, which stays up", async ({ page }) => {
@@ -383,7 +404,7 @@ test.describe('on a phone, the open hike', () => {
     expect(warning, 'a warning in view').not.toBeNull();
     await page.touchscreen.tap(warning!.x, warning!.y);
     const card = page.getByRole('dialog', { name: /^(Don't go here by mistake!|Stay at correct altitude here or you won't get right traverse line)$/ });
-    await expect(card).toBeVisible({ timeout: 10_000 });
+    await openMark(page, card, /^Waypoint · /);
     await expect(card.getByRole('heading')).toHaveText(/^(Don't go here by mistake!|Stay at correct altitude here or you won't get right traverse line)$/);
     await page.waitForTimeout(1500);
     await expect(card).toBeVisible();

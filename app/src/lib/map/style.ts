@@ -14,6 +14,10 @@ import {
   activeSegmentFilter, routeLineActivePaint,
   routeArrowLayout, routeArrowPaint
 } from './route-lines';
+import { BAND_FAINT, bandCurve, bandOpacity } from './bands';
+
+// The zoom bands' opacity curves live in bands.ts, free of JSON, so e2e specs can import them.
+export { BAND_ZOOM, BAND_FAINT, bandCurve, bandOpacity } from './bands';
 
 export type Basemap = 'opentopo' | 'selfhosted';
 
@@ -69,7 +73,7 @@ export function otherPathNamesFilter(names: string[]): FilterSpecification {
   return ['all', ['has', 'name'], ['!', ['in', ['get', 'name'], ['literal', names]]]];
 }
 
-/** The layers a tap on a place answers to (plainTap, places.ts): its names and outlines, never its fill. The own-places ones are the app's own outlines. */
+/** The layers that draw a place's names and outlines (tap-gather.ts reads its fill as well). The own-places ones are the app's own outlines. */
 export const PLACE_LAYERS = ['parks-label', 'parks-outline', 'own-places-label', 'own-places-outline'];
 
 /** Who a path is for, from its OSM tags: walkers only, walkers and bikes, or bikes only. */
@@ -133,14 +137,16 @@ export function placeLayers(prefix: 'parks' | 'own-places', outlines: PlaceSourc
     type: 'fill',
     ...outlines,
     minzoom: 9,
-    paint: { 'fill-color': PARK_COLOUR, 'fill-opacity': 0.06 }
+    // Places lead in the out band. Close in, the ground inside is what matters: the edge and
+    // the name say where you are, and the tint goes.
+    paint: { 'fill-color': PARK_COLOUR, 'fill-opacity': bandCurve(0.06, 0.06 * BAND_FAINT, 0) }
   };
   const outline: LayerSpecification = {
     id: `${prefix}-outline`,
     type: 'line',
     ...outlines,
     minzoom: 9,
-    paint: { 'line-color': PARK_COLOUR, 'line-width': 1, 'line-dasharray': [4, 2], 'line-opacity': 0.6 }
+    paint: { 'line-color': PARK_COLOUR, 'line-width': 1, 'line-dasharray': [4, 2], 'line-opacity': bandOpacity(0.6, 0.6 * BAND_FAINT, ['out', 'close']) }
   };
   const label: LayerSpecification = {
     // The names of parks, reserves, forests and gardens, each from the zoom its data gives it
@@ -162,7 +168,12 @@ export function placeLayers(prefix: 'parks' | 'own-places', outlines: PlaceSourc
       'text-max-width': 8,
       'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'ha'], 0]]
     },
-    paint: { 'text-color': PARK_COLOUR, 'text-halo-color': '#fff', 'text-halo-width': 1.4 }
+    paint: {
+      'text-color': PARK_COLOUR,
+      'text-halo-color': '#fff',
+      'text-halo-width': 1.4,
+      'text-opacity': bandOpacity(1, BAND_FAINT, ['out', 'close'])
+    }
   };
   return { fill, outline, label };
 }
@@ -560,7 +571,8 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         paint: {
           'line-color': '#8a5a3b',
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.8],
-          'line-dasharray': [3, 2]
+          'line-dasharray': [3, 2],
+          'line-opacity': bandOpacity(1, BAND_FAINT, ['close'])
         }
       },
       {
@@ -574,7 +586,8 @@ function selfHosted(base: string, region: Region): StyleSpecification {
         filter: ['==', BIKE_STATE, 'bike'],
         paint: {
           'line-color': BIKE_COLOUR,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.6]
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.6],
+          'line-opacity': bandOpacity(1, BAND_FAINT, ['close'])
         }
       },
       {

@@ -8,6 +8,7 @@
   import { miniProfile } from '$lib/map/mini-profile';
   import CardBody from './CardBody.svelte';
   import { base } from '$app/paths';
+  import WhatsHere from './WhatsHere.svelte';
 
   let {
     back = null,
@@ -37,6 +38,8 @@
     draft = null;
   });
 </script>
+
+<WhatsHere />
 
 {#if $infoCard}
   {@const c = $infoCard}

@@ -45,7 +45,9 @@ const cards = cardsOn(
       },
       days: { features: [line(walk, { routeId: 'h', day: 1 })] }
     } as never,
-    routeTitle: () => undefined
+    routeTitle: () => undefined,
+    select: () => {},
+    zoomTo: () => {}
   }
 );
 

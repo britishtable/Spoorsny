@@ -7,6 +7,7 @@ import type {
 } from 'maplibre-gl';
 import type { Polygon } from 'geojson';
 import { PIN_COLOR_DONE } from './pins';
+import { BAND_FAINT, bandCurve } from './bands';
 import type { AreaLevel } from '$lib/data/area-map';
 
 /**
@@ -249,6 +250,9 @@ export function areaBounds(geometry: Polygon): [[number, number], [number, numbe
 const LIFTED: ExpressionSpecification = ['boolean', ['feature-state', 'lifted'], false];
 const DONE: ExpressionSpecification = ['boolean', ['feature-state', 'done'], false];
 
+/** Full strength for the lifted route, `rest` for the others. */
+const liftedOr = (rest: number): ExpressionSpecification => ['case', LIFTED, 1, rest];
+
 /**
  * The route-line layers, in drawing order: the faint pair under the quiet pair,
  * so a route drawn at full strength sits over the faint ones around it. Each
@@ -296,7 +300,11 @@ export function areaTrailPaint(
     // (spec: done routes keep their done styling), faint or not. Lifting still
     // wins the strength below, so a lifted done trail is full and wide, and green.
     'line-color': ['case', DONE, PIN_COLOR_DONE, own] as ExpressionSpecification,
-    'line-opacity': ['case', LIFTED, 1, strength === 'quiet' ? 0.45 : 0.22],
+    // Routes lead in the mid band. The faint set is faint already and stays as it is.
+    'line-opacity':
+      strength === 'quiet'
+        ? bandCurve(liftedOr(BAND_FAINT), liftedOr(1), liftedOr(0.7))
+        : liftedOr(0.22),
     'line-width': ['case', LIFTED, 7, strength === 'quiet' ? 4 : 2.5]
   };
 }

@@ -6,7 +6,8 @@ import { doneRouteIds } from '$lib/journal/store';
 import { areaTrailLabelLayout, areaTrailPaint, trailFilter, trailLabelFilter, TRAIL_LAYERS } from '$lib/map/area-style';
 import { routesToGeoJSON } from '$lib/map/geojson';
 import { drawnByDay, hikeDays, openHike } from '$lib/map/multi-day-state';
-import { pinsPaint, uncertaintyBounds } from '$lib/map/pins';
+import { uncertaintyBounds } from '$lib/map/pins';
+import { pinBandPaint } from '$lib/map/view/pin-layers';
 import { currentRegion } from '$lib/map/region';
 import { activeSegmentFilter, ARROW_IMAGE, arrowImage, lineBounds, routeLineFilter, ROUTE_LINE_SOURCE } from '$lib/map/route-lines';
 import { selection } from '$lib/map/selection';
@@ -288,7 +289,7 @@ export function routesOn(host: MapHost, view: RouteProps) {
 
   // Open dots inside an area, today's pins everywhere else.
   $effect(() => {
-    const paint = pinsPaint(view.dotColor);
+    const paint = pinBandPaint(view.dotColor);
     if (!host.map || !host.loaded) return;
     for (const [prop, value] of Object.entries(paint)) {
       host.map.setPaintProperty('pins', prop as Parameters<MapLibreMap['setPaintProperty']>[1], value);
