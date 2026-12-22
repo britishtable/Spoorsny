@@ -18,7 +18,7 @@
   }
 </script>
 
-<div class="filter">
+<div class="filter" class:open>
   <div class="line">
     <button type="button" class="toggle" aria-expanded={open} onclick={() => (open = !open)}>
       {chosen.length ? `Filter: ${chosen.join(', ')}` : 'Filter'}
@@ -28,47 +28,52 @@
     {/if}
   </div>
   {#if open}
+    <!-- Each choice named on screen: two selects that both read "All" were two riddles. -->
     <div class="choices">
-      <select bind:value={value.status} aria-label="Done status">
-        <option value="all">All</option>
-        <option value="todo">To do</option>
-        <option value="done">Done</option>
-      </select>
-      <select bind:value={value.located} aria-label="Location">
-        <option value="all">All</option>
-        <option value="mapped">Mapped</option>
-        <option value="unmapped">Unmapped</option>
-      </select>
+      <div class="choice">
+        <label for="filter-status">Status</label>
+        <select id="filter-status" class="ks-input" bind:value={value.status}>
+          <option value="all">All</option>
+          <option value="todo">To do</option>
+          <option value="done">Done</option>
+        </select>
+      </div>
+      <div class="choice">
+        <label for="filter-located">Location</label>
+        <select id="filter-located" class="ks-input" bind:value={value.located}>
+          <option value="all">All</option>
+          <option value="mapped">Mapped</option>
+          <option value="unmapped">Unmapped</option>
+        </select>
+      </div>
     </div>
   {/if}
 </div>
 
 <style>
   .filter { margin-bottom: 0.5rem; }
+  /* Open, the choices take a line of their own under the panel's controls, whatever row the
+     button sits in: the button stays beside its neighbours, the choices span the width. */
+  .filter.open { display: contents; }
+  .filter.open .line { margin-bottom: 0.5rem; }
   .line { display: flex; align-items: center; gap: 0.25rem; }
-  /* Muted on either canvas: the panel is dark in a dark scheme, where a fixed brown vanished. */
+  /* A chip, the panel's own shape, rather than an underlined word beside a pill. */
   .toggle, .clear {
-    background: none; border: 0; border-radius: 8px; min-height: 36px; padding: 0 var(--ks-inset, 0.5rem);
-    font: inherit; font-size: 0.85rem; color: var(--ks-page-muted); cursor: pointer;
+    border: 0; border-radius: 999px; min-height: 36px; padding: 0 0.9rem;
+    background: var(--ks-page-tonal); font: inherit; font-size: var(--ks-text-sm); font-weight: 600; color: inherit; cursor: pointer;
   }
-  .toggle { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
-  .toggle[aria-expanded='true'], .toggle:hover, .clear:hover { color: inherit; }
-  .clear { min-width: 36px; font-size: 1.15rem; line-height: 1; }
-  .clear:hover, .clear:active { background: color-mix(in srgb, currentColor 8%, transparent); }
-  .choices { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0 0.5rem; padding-inline: var(--ks-inset, 0.5rem); }
-  /* The two choices as the rest of the panel is drawn, not as the browser's stock boxes. */
-  select {
-    appearance: none; min-height: 36px; padding: 0 2rem 0 0.8rem;
-    border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ks-page-outline);
-    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%238a8378' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0.65rem center / 0.9rem;
-    color: inherit; font: inherit; font-size: 0.85rem;
-  }
-  select:hover { background-color: color-mix(in srgb, currentColor 6%, transparent); }
+  .toggle[aria-expanded='true'] { background: var(--ks-page-tonal-strong); }
+  @media (hover: hover) { .toggle:hover, .clear:hover { background: var(--ks-page-tonal-strong); } }
+  .clear { min-width: 36px; padding: 0; font-size: 1.15rem; line-height: 1; background: transparent; }
+  .choices { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; margin: 0 0 0.75rem; padding-inline: var(--ks-inset, 0.5rem); box-sizing: border-box; }
+  .choice { display: grid; gap: 0.3rem; }
+  .choice label { font-size: var(--ks-text-sm); font-weight: 600; color: var(--ks-page-muted); }
+  select { min-height: 44px; }
   @media (max-width: 48rem) {
     :global(aside.sheet) .filter .line { min-height: 48px; }
   }
   @media (pointer: coarse) {
-    .toggle, .clear, select { min-height: 44px; }
+    .toggle, .clear { min-height: 44px; }
     .clear { min-width: 44px; }
   }
 </style>

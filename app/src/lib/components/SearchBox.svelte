@@ -7,7 +7,7 @@
    */
   import { tick } from 'svelte';
   import { base } from '$app/paths';
-  import { search, type SearchResult, type SearchSources } from '$lib/data/search';
+  import { moreLabel, search, type SearchResult, type SearchSources } from '$lib/data/search';
   import { loadPlaces as loadPlaceFiles } from '$lib/data/search-sources';
 
   let {
@@ -197,7 +197,7 @@
                   onpointermove={() => (active = i)}
                 >
                   {#if 'moreOf' in row}
-                    + {row.count} more {HEADING[row.moreOf].toLowerCase()}
+                    {moreLabel(row.count, row.moreOf)}
                   {:else}
                     <span class="name">{row.result.name}</span>
                     {#if row.result.detail}<span class="detail">{row.result.detail}</span>{/if}
@@ -237,6 +237,8 @@
   }
   .close:hover, .close:active { background: var(--ks-chip, #e9ece6); }
   .close:focus-visible { outline-offset: -2px; }
+  /* 36 px to look at inside the 40 px field; 44 to hit. */
+  .close::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
   .results {
     position: absolute; top: 48px; left: 0; right: 0; max-height: min(60vh, 28rem); overflow-y: auto;
     /* Its own ink: the list stays light in a dark scheme, so inherited text would vanish on it. */

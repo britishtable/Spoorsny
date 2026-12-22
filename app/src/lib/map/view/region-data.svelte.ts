@@ -3,6 +3,7 @@ import type { GeoJSONSource } from 'maplibre-gl';
 import type { Landmark } from '$lib/map/landmarks';
 import type { PlaceEntry } from '$lib/map/places';
 import { tripLabelPoints } from '$lib/map/network';
+import { poiGateFilter } from '$lib/map/style';
 import type { TrailNote } from '$lib/map/trail-notes';
 import { trailNet, type TrailNet } from '$lib/map/trail-route';
 import type { TripData } from './guide.svelte';
@@ -73,6 +74,9 @@ export function regionDataOn(host: MapHost) {
           geometry: { type: 'Point', coordinates: [l.lon, l.lat] }
         }))
       });
+      // The tiles' gates a park gate draws are not drawn again under "Gates and stiles".
+      const drawn = landmarks.list.flatMap((l) => (l.kind === 'park-gate' && l.osmName ? [l.osmName] : []));
+      for (const id of ['pois-gate', 'pois-gate-dot']) if (host.map.getLayer(id)) host.map.setFilter(id, poiGateFilter(drawn));
     } catch {
       landmarks = { id, list: [] };
     }

@@ -115,7 +115,10 @@ describe('HikeLog', () => {
       await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
       expect(screen.getByLabelText('Private notes')).toBeTruthy();
       expect(screen.queryByLabelText('Who can see the notes')).toBeNull();
-      expect((screen.getByLabelText('Who can see this hike') as HTMLSelectElement).value).toBe('PUBLIC');
+      // One of three, side by side (.ks-choice), not the browser's select.
+      expect(screen.getByRole('radiogroup', { name: 'Who can see this hike' })).toBeTruthy();
+      expect((screen.getByRole('radio', { name: 'Public' }) as HTMLInputElement).checked).toBe(true);
+      expect(screen.getByRole('switch', { name: "I don't remember the date" })).toBeTruthy();
       await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       await waitFor(() => expect(get(visibleHikes)).toHaveLength(1));
       expect(get(visibleHikes)[0]).toMatchObject({ visibility: 'PUBLIC', notesVisibility: 'PRIVATE' });
@@ -182,6 +185,29 @@ describe('HikeLog', () => {
     } finally {
       configureSession();
     }
+  });
+
+  it("draws every field in the hike form as the page's field, whatever is added to it later", async () => {
+    // A field merged in without the class would fall back to the browser's narrow box.
+    const { container } = render(HikeLog, { routeId: 'r1' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
+    const fields = [...container.querySelectorAll('form textarea, form input[type="date"], form input[type="text"], form select')];
+    expect(fields.length).toBeGreaterThan(0);
+    for (const f of fields) expect(f.classList.contains('ks-input'), f.id).toBe(true);
+  });
+
+  it('planning notes stay open while they are emptied', async () => {
+    render(HikeLog, { routeId: 'r1' });
+    const box = screen.getByLabelText('Planning notes') as HTMLTextAreaElement;
+    const fold = box.closest('details')!;
+    fold.open = true;
+    await fireEvent.input(box, { target: { value: 'bring water' } });
+    await fireEvent.change(box);
+    await waitFor(() => expect(get(routeNotes).get('r1')?.notes).toBe('bring water'));
+    await fireEvent.input(box, { target: { value: '' } });
+    await fireEvent.change(box);
+    await waitFor(() => expect(get(routeNotes).get('r1')?.notes ?? '').toBe(''));
+    expect(fold.open).toBe(true);
   });
 
   it('planning notes persist to routeNotes', async () => {

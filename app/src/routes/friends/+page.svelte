@@ -255,7 +255,7 @@
 <style>
   ul { margin: 0; }
   .signin { margin: 0.5rem 0; }
-  .signin a { color: var(--ks-link); font-weight: 600; }
+  .signin a { color: var(--ks-accent-text); font-weight: 600; }
   .offline, .note { margin: 0.5rem 0; font-size: 0.9rem; line-height: 1.4; }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
   .results { margin-top: 0.75rem; }

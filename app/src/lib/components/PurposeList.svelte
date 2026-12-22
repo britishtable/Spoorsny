@@ -49,11 +49,14 @@
   {/if}
 {:else}
   <p class="empty">{emptyLine}</p>
-  {#if !area && elsewhere && onregion}
-    <button type="button" class="region" onclick={() => onregion(elsewhere.regionId)}>{elsewhere.count} in {elsewhere.regionName}</button>
-  {/if}
+  <!-- The ways on, as page buttons: the region that has some is the one filled action. -->
   {#if !area}
-    <button type="button" class="clear" onclick={onclear}>Show everything</button>
+    <div class="ways">
+      {#if elsewhere && onregion}
+        <button type="button" class="ks-btn ks-btn-primary" onclick={() => onregion(elsewhere.regionId)}>See the {elsewhere.count === 1 ? 'one' : elsewhere.count} in {elsewhere.regionName}</button>
+      {/if}
+      <button type="button" class="ks-btn" onclick={onclear}>Show everything</button>
+    </div>
   {/if}
 {/if}
 
@@ -81,18 +84,5 @@
     }
   }
   .empty { margin: 0.5rem 0 0.75rem; padding-inline: var(--ks-inset, 0.5rem); }
-  /* The other region, worded and set as the picker's own line under a greyed purpose. */
-  .region {
-    display: flex; align-items: center; min-height: 44px; margin: -0.5rem 0 0.25rem; padding: 0 var(--ks-inset, 0.5rem);
-    border: 0; background: none; font: inherit; font-weight: 600;
-    color: var(--ks-accent-text); text-decoration: underline; text-underline-offset: 0.15em;
-  }
-  @media (hover: hover) { .region:hover { text-decoration-thickness: 2px; } }
-  .clear {
-    display: inline-flex; align-items: center; min-height: 48px; margin-left: var(--ks-inset, 0.5rem); padding: 0 1rem;
-    border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ks-page-outline);
-    background: transparent; color: inherit; font: inherit; font-weight: 600;
-  }
-  @media (hover: hover) { .clear:hover { background: color-mix(in srgb, currentColor 8%, transparent); } }
-  .clear:active { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .ways { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-inline: var(--ks-inset, 0.5rem); margin-bottom: 0.75rem; }
 </style>

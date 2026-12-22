@@ -9,7 +9,7 @@ import { placeCard, type PlaceEntry, type PlaceHit } from '$lib/map/places';
 import { alsoOn, legNear, networkSummary, tripSummary } from '$lib/map/network';
 import { profilePoints, type Point3 } from '$lib/map/profile';
 import { deleteWaypoint, noteWaypoint, type Waypoint } from '$lib/track/recorder';
-import { segmentCoords, setTrackVisible, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
+import { profileCoords, setTrackVisible, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
 import type { guideOn } from './guide.svelte';
 import type { hikesOn } from './hikes.svelte';
 import type { MapHost } from './host';
@@ -98,7 +98,7 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle }: Pa
 
   /** A saved track's card: what it is, its height profile, and what can be done with it. */
   function openTrackCard(t: SavedTrack, at?: [number, number]): void {
-    const coords = t.segments.flatMap(segmentCoords);
+    const coords = profileCoords(t);
     void open({
       title: t.name, sub: savedTrackLine(t), at,
       profile: t.ascentM !== null ? { points: profilePoints(coords), markerM: guide.along('track', t.id) } : undefined,

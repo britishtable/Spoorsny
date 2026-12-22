@@ -161,7 +161,7 @@ test('Arangieskop shows its published day distances with their source, its sourc
 test("a region with none says so and offers the Hex River, keeping the purpose", async ({ page }) => {
   await ready(page, '?for=multi-day', 'cape-town');
   await expect(page.getByText('No multi-day hikes in Cape Town yet.')).toBeVisible();
-  await page.getByRole('button', { name: '2 in Hex River' }).click();
+  await page.getByRole('button', { name: 'See the 2 in Hex River' }).click();
   await expect(listHeading(page)).toHaveText('Multi-day hikes in Hex River · 2', { timeout: 30_000 });
   await expect(page).toHaveURL(/for=multi-day/);
 });

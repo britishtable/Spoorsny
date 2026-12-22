@@ -71,6 +71,9 @@ vi.mock('maplibre-gl', () => {
     remove() {}
   }
   class Marker {
+    constructor(opts?: { element?: HTMLElement; color?: string }) {
+      calls.push({ name: 'markerNew', args: [opts] });
+    }
     setLngLat(p: unknown) {
       calls.push({ name: 'markerAt', args: [p] });
       return this;
@@ -632,5 +635,44 @@ describe('LocatorMap live position', () => {
     await rerender({ ...props, position: at(18.5, -33.95), lineCoords });
     await vi.waitFor(() => expect(fits().at(-1)).toEqual([[18.4, -33.95], [18.5, -33.95]]));
     vi.unstubAllGlobals();
+  });
+});
+
+describe('LocatorMap position row', () => {
+  it('offers to open the position in a maps app and to copy it, beside the coordinates', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    render(LocatorMap, { coords: { lat: -33.9691, lon: 18.392, zoom: 15 }, title: 'Test Route', routeId: 'a--b--c' });
+    expect(screen.getByText('-33.9691, 18.3920')).toBeTruthy();
+    const open = screen.getByRole('link', { name: 'Open in Maps' });
+    expect(open.getAttribute('href')).toContain('-33.9691,18.392');
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy position' }));
+    expect(writeText).toHaveBeenCalledWith('-33.9691, 18.3920');
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('LocatorMap position row, approximate and announced', () => {
+  it('offers no Open in Maps for an area centroid, and announces Copied', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    render(LocatorMap, { coords: { lat: -33.97, lon: 18.39, zoom: 11 }, title: 'T', accuracyM: 3911, routeId: 'a--b--c' });
+    expect(screen.queryByRole('link', { name: 'Open in Maps' })).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy position' }));
+    expect((await screen.findByRole('status')).textContent).toBe('Position copied');
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('LocatorMap route pin', () => {
+  it('is waymark yellow with a dark outline, readable over forest and fynbos', () => {
+    render(LocatorMap, { coords: { lat: -33.97, lon: 18.39, zoom: 15 }, title: 'T', routeId: 'a--b--c' });
+    const made = calls.filter((c) => c.name === 'markerNew');
+    expect(made.length).toBeGreaterThan(0);
+    const opts = made[0].args[0] as { element?: HTMLElement };
+    const body = opts.element?.querySelector('path');
+    expect(body?.getAttribute('fill')).toBe('var(--ks-mark)');
+    expect(body?.getAttribute('stroke')).toBe('var(--ks-ink)');
   });
 });

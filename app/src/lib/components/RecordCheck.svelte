@@ -97,5 +97,5 @@
   li button { margin-top: 0.6rem; }
   .actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.6rem; }
   .plain { border-color: transparent; }
-  .go { background: #c62828; border-color: #c62828; color: #fff; font-weight: 600; }
+  .go { background: var(--ks-record); border-color: var(--ks-record); color: #fff; font-weight: 600; }
 </style>

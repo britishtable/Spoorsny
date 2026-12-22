@@ -103,7 +103,7 @@
   }
   .sos:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
   .back {
-    display: inline-flex; align-items: center; gap: 0.15rem; min-height: 40px; padding: 0 0.95rem 0 0.55rem;
+    display: inline-flex; align-items: center; gap: 0.15rem; min-height: 44px; padding: 0 0.95rem 0 0.55rem;
     border-radius: 999px; background: var(--ks-page-tonal); color: var(--ks-page-ink);
     font-weight: 600; font-size: 0.95rem; text-decoration: none;
   }

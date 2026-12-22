@@ -90,7 +90,7 @@ describe('RoutePreview', () => {
     (await requestFor('a')).ok(content('a', 'Blind Gully'));
 
     await waitFor(() => expect(screen.getByText('Blind Gully')).toBeTruthy());
-    expect(screen.getByText('3 ***')).toBeTruthy();
+    expect(screen.getByText('Grade').nextElementSibling?.textContent).toBe('3\u00a0★★★, three stars');
     expect(screen.getByText('5 hours')).toBeTruthy();
     expect(screen.getByText('700 m')).toBeTruthy();
     // The provenance note travels with the preview, in the same words as the route page.

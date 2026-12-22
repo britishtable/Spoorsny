@@ -25,6 +25,14 @@ export function summariseGrade(grade: string | null): GradeSummary {
   };
 }
 
+/** The guide's sentence after the level and stars ("official SAN parks path"), or null when there is none. */
+export function gradeProse(grade: string | null): string | null {
+  const match = grade?.match(GRADE);
+  if (!grade || !match) return null;
+  const rest = grade.slice(match[0].length).replace(/^[\s:*]+/, '').trim();
+  return rest || null;
+}
+
 export interface GradeRange {
   lo: number;
   hi: number;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SHIPPED_REGION, REGIONS, regionById, isInRegion, readStoredRegion, entriesInRegion, regionForView, viewMayChangeRegion, lookingAtRegion, regionTapped } from './region';
+import { SHIPPED_REGION, REGIONS, regionById, isInRegion, readStoredRegion, entriesInRegion, regionForView, viewMayChangeRegion, lookingAtRegion, regionTapped, regionOfArea } from './region';
 import type { RouteIndexEntry } from '$lib/data/types';
 import regions from '../../../../tools/tiles/regions.json';
 
@@ -78,6 +78,27 @@ describe('entriesInRegion', () => {
     const unlocated = entry('swartberg', ['cape-country', 'cape-karoo'], null);
     const kept = entriesInRegion([tableMountain, capeCountry, unlocated]).map((e) => e.id);
     expect(kept).not.toContain('swartberg');
+  });
+
+  describe('regionOfArea', () => {
+    // A shared ?area= link names an area, not a region: the area's own routes say where it is.
+    const cederberg = entry('wolfberg', ['cape-country', 'cederberg'], { lat: -32.45, lon: 19.25 });
+    it("finds the region an area's routes are in", () => {
+      expect(regionOfArea([cederberg, tableMountain], 'table-mountain--atlantic-west')?.id).toBe('cape-town');
+      expect(regionOfArea([tableMountain, cederberg], 'cape-country--cederberg')?.id).toBe('cederberg');
+    });
+    it('keeps the preferred region when it has some of an area that spans two', () => {
+      // Du Toit's Kloof has routes in both the Hex River and the Cape Winelands maps.
+      const hex = entry('dtk-hex', ['cape-country', 'Winelands', 'du-toits-kloof'], { lat: -33.7, lon: 19.2 });
+      const winelands = entry('dtk-wl', ['cape-country', 'Winelands', 'du-toits-kloof'], { lat: -33.72, lon: 19.05 });
+      const id = 'cape-country--winelands--du-toits-kloof';
+      expect(regionOfArea([hex, winelands], id, regionById('cape-winelands'))?.id).toBe('cape-winelands');
+      expect(regionOfArea([hex, winelands], id, regionById('hex-river'))?.id).toBe('hex-river');
+    });
+    it('is null for an area with no route in any region', () => {
+      expect(regionOfArea([tableMountain, capeCountry], 'cape-country--cape-karoo')).toBeNull();
+      expect(regionOfArea([tableMountain], 'nowhere')).toBeNull();
+    });
   });
 
   it('is derived from the region, not from a hard-coded list of area names', () => {

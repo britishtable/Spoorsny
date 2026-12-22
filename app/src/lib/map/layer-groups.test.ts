@@ -27,6 +27,12 @@ describe('LAYER_GROUPS', () => {
     expect(LAYER_GROUPS.places).toEqual(['landmark-places']);
   });
 
+  it('shows park gates by default, apart from the farm gates a hiker turns on', () => {
+    expect(LAYER_GROUPS.parkGates).toEqual(['landmark-gates']);
+    expect(DEFAULT_VISIBILITY.parkGates).toBe(true);
+    expect(DEFAULT_VISIBILITY.gates).toBe(false);
+  });
+
   it('has toggles for cliffs and for kloof and ridge names', () => {
     expect(LAYER_GROUPS.cliffs).toEqual(['cliffs', 'cliffs-teeth']);
     expect(LAYER_GROUPS.terrainNames).toEqual(['terrain-names', 'terrain-names-point']);

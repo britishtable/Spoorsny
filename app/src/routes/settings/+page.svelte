@@ -198,7 +198,7 @@
       <section>
         <label class="ks-row-title" for="share-new">Share new hikes with</label>
         <p class="ks-row-about">Who sees the hikes you log from now on. Hikes already logged keep their setting, and your notes are only ever yours.</p>
-        <select id="share-new" value={$defaultHikeVisibility} onchange={changeShare} disabled={sharing}>
+        <select id="share-new" class="ks-input share" value={$defaultHikeVisibility} onchange={changeShare} disabled={sharing}>
           <option value="PRIVATE">Just me</option>
           <option value="FRIENDS">Friends</option>
           <option value="PUBLIC">Everyone</option>
@@ -293,6 +293,7 @@
   section .ks-row-about.first { margin-top: 0; }
   /* The browser's file control is unseen over the app's own button: it still takes the tap. */
   h3.ks-row-title { font-size: inherit; }
+  .share { margin-top: 0.6rem; }
   .switch { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .blocked { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
   .file { position: relative; display: flex; align-items: center; gap: 0.75rem; max-width: 100%; }

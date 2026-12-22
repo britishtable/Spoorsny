@@ -27,7 +27,8 @@
 
   const WIDTH = 640;
   const HEIGHT = 140;
-  const PAD = { top: 8, right: 8, bottom: 18, left: 34 };
+  // The height labels are page text in a column of their own (below), so the plot needs no room for them.
+  const PAD = { top: 8, right: 8, bottom: 18, left: 8 };
 
   let points = $derived(profilePoints(coords));
   let totalM = $derived(totalDistanceM(coords));
@@ -107,6 +108,13 @@
 
 {#if points.length}
   <figure class="profile">
+    <div class="plot">
+    <!-- Page text, not SVG text: in the 640-wide viewBox a label shrank to about 5 px on a phone.
+         Hidden from a screen reader, which hears the same range in the slider's label. -->
+    <div class="axis" aria-hidden="true">
+      <span style:top="{(y(highest) / HEIGHT) * 100}%">{Math.round(highest)} m</span>
+      {#if Math.round(highest) !== Math.round(lowest)}<span style:top="{(y(lowest) / HEIGHT) * 100}%">{Math.round(lowest)} m</span>{/if}
+    </div>
     <svg
       viewBox="0 0 {WIDTH} {HEIGHT}"
       role="slider"
@@ -126,8 +134,6 @@
     >
       <path class="fill" d="{line} L{x(totalM)} {PAD.top + plotH} L{PAD.left} {PAD.top + plotH} Z" />
       <path class="line" data-testid="profile-line" d={line} />
-      <text class="tick" x="2" y={y(highest) + 4}>{Math.round(highest)}</text>
-      <text class="tick" x="2" y={y(lowest) + 4}>{Math.round(lowest)}</text>
       {#if here}
         <!-- The map's own bull's-eye, on a drop line to the axis. -->
         <g data-testid="profile-here">
@@ -147,6 +153,7 @@
         <circle class="marker" cx={x(markerPoint.distanceM)} cy={y(markerPoint.elevationM)} r="4" />
       {/if}
     </svg>
+    </div>
     <figcaption>
       {(totalM / 1000).toFixed(1)} km{#if climb !== null}{' '}· ≈ {climb} m of climb{/if}
       {#if markerPoint}
@@ -198,10 +205,24 @@
   .here-line { stroke: var(--ks-here); stroke-width: 2; }
   .here { fill: #1d4ed8; stroke: #fff; stroke-width: 3; }
   .here-core { fill: #fff; }
-  .tick {
-    font-size: 10px;
-    fill: currentColor;
-    opacity: 0.7;
+  .plot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.4rem;
+  }
+  .axis {
+    position: relative;
+    min-width: 3.4em;
+    font-size: 0.78rem;
+    line-height: 1;
+    color: var(--ks-page-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .axis span {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+    white-space: nowrap;
   }
   figcaption {
     font-size: 0.82em;

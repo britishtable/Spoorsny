@@ -30,16 +30,16 @@ describe('RouteRow', () => {
     const row = screen.getByTestId('route-link');
     const cell = screen.getByTestId('row-grade');
     expect(row.firstElementChild).toBe(cell);
-    // Seen as "3 ***"; heard as "3, three stars", the glyphs hidden from a screen reader.
-    expect(cell.textContent).toBe('3 ***, three stars');
+    // Seen as "3 ★★★", never the guide's raw asterisks; heard as "3, three stars".
+    expect(cell.textContent).toBe('3 ★★★, three stars');
     const glyphs = cell.querySelector('[aria-hidden="true"]');
-    expect(glyphs?.textContent).toBe('***');
+    expect(glyphs?.textContent).toBe('★★★');
     // No second grade at the end of the row: the one "3" in it is the leading cell's.
     expect(within(row).getAllByText('3')).toEqual([cell]);
   });
   it('says one star in the singular, and a grade without stars as itself', () => {
     const { unmount } = render(RouteRow, { route: { ...located, grade: '1 *' }, done: false, lead: 'grade' });
-    expect(screen.getByTestId('row-grade').textContent).toBe('1 *, one star');
+    expect(screen.getByTestId('row-grade').textContent).toBe('1 ★, one star');
     unmount();
     render(RouteRow, { route: { ...located, grade: '4/5' }, done: false, lead: 'grade' });
     expect(screen.getByTestId('row-grade').textContent).toBe('4/5');

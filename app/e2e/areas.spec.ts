@@ -181,6 +181,29 @@ test.describe('the opening map', () => {
     await expect(page.locator('.areas .name')).toHaveCount(5);
     expect((await washesDrawn(page)).length).toBe(5);
   });
+
+  test("an area link opens that area's region, whichever region was last browsed", async ({ page }) => {
+    await page.goto('');
+    await page.evaluate(() => localStorage.setItem('kaapspoor.region', 'cederberg'));
+    await ready(page, `?area=${ATLANTIC}`);
+    await expect(page.getByRole('heading', { name: 'Atlantic (West)' })).toBeVisible();
+    // The region switched, the list is the area's own, and the camera ended on the area, not on
+    // the region frame the switch drew first.
+    await expect(page.getByRole('button', { name: /^Region: Cape Town/ })).toBeVisible();
+    await expect(page.getByTestId('area-summary')).toHaveText(/^[1-9]\d* routes/);
+    await expect(page.getByRole('region', { name: 'All routes' }).getByTestId('route-link').first()).toBeVisible();
+    await expect.poll(async () => (await framedOnArea(page, ATLANTIC)).dLat, { timeout: 30_000 }).toBeLessThan(0.002);
+    expectFramed(await framedOnArea(page, ATLANTIC));
+    await expect(page).toHaveURL(new RegExp(`\\?area=${ATLANTIC}$`));
+  });
+});
+
+test('an area in two regions keeps the region on screen: Du Toit\'s Kloof from Cape Winelands', async ({ page }) => {
+  await page.goto('');
+  await page.evaluate(() => localStorage.setItem('kaapspoor.region', 'cape-winelands'));
+  await ready(page, '?area=cape-country--winelands--du-toits-kloof-klein-drakenstein');
+  await expect(page.getByTestId('area-summary')).toHaveText(/^[1-9]\d* routes?/);
+  await expect(page.getByRole('button', { name: /^Region: Cape Winelands/ })).toBeVisible();
 });
 
 test.describe('going in', () => {
@@ -588,7 +611,7 @@ test.describe('filters at the opening level', () => {
     expect(await drawn(page)).toEqual({ pins: [], clusters: 0 });
 
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
-    await page.getByLabel('Done status').selectOption('done');
+    await page.getByLabel('Status', { exact: true }).selectOption('done');
     // Closed or open, the control says what is filtered.
     await expect(page.getByRole('button', { name: 'Filter: Done' })).toBeVisible();
     await expect.poll(() => drawn(page), { timeout: 30_000 }).toEqual({ pins: [KASTEELSPOORT_ID], clusters: 0 });
@@ -596,12 +619,12 @@ test.describe('filters at the opening level', () => {
     expect(await tmRow.getAttribute('aria-label')).toBe(before);
 
     // And "To do" pins the rest: something draws, and not the done route.
-    await page.getByLabel('Done status').selectOption('todo');
+    await page.getByLabel('Status', { exact: true }).selectOption('todo');
     await expect.poll(async () => { const d = await drawn(page); return d.pins.length + d.clusters; }, { timeout: 30_000 }).toBeGreaterThan(0);
     expect((await drawn(page)).pins).not.toContain(KASTEELSPOORT_ID);
 
     // Back to "All": the opening map is washes again, with no pins.
-    await page.getByLabel('Done status').selectOption('all');
+    await page.getByLabel('Status', { exact: true }).selectOption('all');
     await expect.poll(() => drawn(page), { timeout: 30_000 }).toEqual({ pins: [], clusters: 0 });
   });
 
