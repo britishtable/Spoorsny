@@ -57,6 +57,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/routes/*/reviews").permitAll()
                         // A route's released reports are public; held ones go through /reports/mine.
                         .requestMatchers(HttpMethod.GET, "/api/v1/routes/*/reports").permitAll()
+                        // Weather for a position: a safety matter, so no sign-in.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/forecast").permitAll()
                         // Reported content is for the admin alone.
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
