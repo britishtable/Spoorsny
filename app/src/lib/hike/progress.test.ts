@@ -95,6 +95,13 @@ describe('stepProgress', () => {
     expect(walk(oab, [0, 1500, 1475, 1525, 1495, 1500, 1320]).phase).toBe('out');
   });
 
+  it('keeps the fall count through an off-route fix', () => {
+    const s = walk(oab, [0, 1500, 1400, 1360]);
+    const off = stepProgress(s, fix(1350, 60), oab, 0);
+    expect(off.off).toBe(true);
+    expect(walk(oab, [1340], off).phase).toBe('back');
+  });
+
   it('changes nothing on a rough fix', () => {
     const s = walk(oab, [0, 1500, 1400, 1360]);
     const rough = stepProgress(s, fix(200, 0, 300), oab, 0);

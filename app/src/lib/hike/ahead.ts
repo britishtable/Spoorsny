@@ -12,7 +12,7 @@ export interface Candidate {
   lon: number;
   lat: number;
 }
-/** `side` is as the line is drawn; nextAhead and close notices give it as the hiker meets it. */
+/** `side` from aheadItems is as the line is drawn; nextAhead and notices give it as the hiker meets it. */
 export interface AheadItem extends Candidate {
   alongM: number;
   offM: number;
@@ -90,7 +90,12 @@ function inFront(items: AheadItem[], p: HikeProgress): { item: AheadItem; inM: n
   return items
     .filter((i) => i.alongM < alongM)
     .reverse()
-    .map((i) => ({ item: { ...i, side: otherSide(i.side) }, inM: alongM - i.alongM }));
+    .map((i) => ({ item: asMet(i, p), inM: alongM - i.alongM }));
+}
+
+/** The item with its side as the hiker, going the way they now are, meets it. */
+function asMet(item: AheadItem, p: HikeProgress): AheadItem {
+  return p.phase === 'back' ? { ...item, side: otherSide(item.side) } : item;
 }
 
 export function nextAhead(
@@ -133,6 +138,12 @@ function closeItem(
   return best.sort((a, b) => rank(a.item) - rank(b.item))[0] ?? null;
 }
 
+/**
+ * The notice for the way from `prev` to `next`, if any. Batched fixes: put every one through
+ * stepProgress, then call this once with the progress from before the batch and after it. Every
+ * item gone by is recorded in `passed`; only an announced one gets a 'passed' notice, and after a
+ * burst junctions and gates are not named.
+ */
 export function stepNotices(
   state: NoticeState,
   items: AheadItem[],
@@ -149,12 +160,18 @@ export function stepNotices(
   const after: NoticeState = { ...state, passed };
 
   if (opts.burst) {
-    if (!fresh.length) return { state: after, notice: null };
-    const text = `Passed while your screen was off: ${fresh.map((i) => i.name).join(', ')}`;
-    return { state: after, notice: { kind: 'passed-while-off', items: fresh, text } };
+    const named = fresh
+      .filter((i) => i.kind !== 'junction' && i.kind !== 'gate')
+      .map((i) => asMet(i, next));
+    if (!named.length) return { state: after, notice: null };
+    const text = `Passed while your screen was off: ${named.map((i) => i.name).join(', ')}`;
+    return { state: after, notice: { kind: 'passed-while-off', items: named, text } };
   }
-  if (fresh.length) {
-    const item = [...fresh].sort((a, b) => rank(a) - rank(b))[0];
+  const announced = fresh
+    .filter((i) => state.shownIds.includes(i.id))
+    .sort((a, b) => rank(a) - rank(b))[0];
+  if (announced) {
+    const item = asMet(announced, next);
     const text = `Passed ${item.name} · Read about it`;
     return { state: after, notice: { kind: 'passed', item, text, until: now + PASSED_SHOWN_MS } };
   }

@@ -113,7 +113,8 @@ export function stepProgress(
   const furthestM = off ? before.furthestM : Math.max(joined ? before.furthestM : 0, alongM);
 
   let phase: Phase = before.phase === 'back' ? 'back' : 'out';
-  let fallCount = 0;
+  // An off-route fix says nothing either way about falling back.
+  let fallCount = off ? before.fallCount : 0;
   if (plan.shape === 'out-and-back' && phase === 'out' && !off) {
     const fall = furthestM - alongM;
     fallCount = fall > JITTER_M ? before.fallCount + 1 : 0;

@@ -110,13 +110,15 @@ describe('stepNotices', () => {
     h.go(1950);
     h.go(1980);
     expect(h.go(1120)).toMatchObject({ kind: 'close', text: 'Breakfast Rock, 120 m ahead, on your left' });
+    expect(h.go(900)).toMatchObject({ kind: 'passed', item: { side: 'left' } });
   });
 
   it('gives only the own landmark a notice when a viewpoint is 200 m short of it', () => {
     const h = hike([place('View', 800), own(1000)]);
     h.go(0);
     expect(h.go(680)).toBeNull();
-    expect(h.go(850)).toMatchObject({ kind: 'passed', item: { name: 'View' } });
+    expect(h.go(850)).toBeNull(); // never announced, so passing it says nothing
+    expect(h.state().passed.map((p) => p.name)).toEqual(['View']);
     expect(h.go(880)).toMatchObject({ kind: 'close', item: { name: 'Breakfast Rock' } });
     expect(h.state().shownIds).toEqual(['Breakfast Rock@1000']);
   });
@@ -132,14 +134,34 @@ describe('stepNotices', () => {
   });
 
   it('after a burst, names what was passed while the screen was off, once', () => {
-    const h = hike([own(600), place('Waterfall', 900, 20, 'waterfall'), place('Peak', 1300, 20, 'peak')]);
+    const h = hike([
+      own(600),
+      place('Fork', 700, 0, 'junction'),
+      place('Gate', 800, 0, 'gate'),
+      place('Waterfall', 900, 20, 'waterfall'),
+      place('Peak', 1300, 20, 'peak')
+    ]);
     h.go(0);
     expect(h.go(1200, 9000, true)).toMatchObject({
       kind: 'passed-while-off',
       text: 'Passed while your screen was off: Breakfast Rock, Waterfall'
     });
-    expect(h.state().passed.map((p) => p.name)).toEqual(['Breakfast Rock', 'Waterfall']);
+    expect(h.state().passed.map((p) => p.name)).toEqual(['Breakfast Rock', 'Fork', 'Gate', 'Waterfall']);
     expect(h.state().shownIds).toEqual([]);
+  });
+
+  it('says nothing when a burst only passed junctions and gates', () => {
+    const h = hike([place('Fork', 700, 0, 'junction'), place('Gate', 800, 0, 'gate')]);
+    h.go(0);
+    expect(h.go(1200, 9000, true)).toBeNull();
+    expect(h.state().passed).toHaveLength(2);
+  });
+
+  it('gives passed-while-off sides as the hiker now meets them', () => {
+    const h = hike([own(600)]);
+    h.go(1950);
+    h.go(1980);
+    expect(h.go(300, 0, true)).toMatchObject({ kind: 'passed-while-off', items: [{ side: 'left' }] });
   });
 
   it('counts what is at the far end, reached after the turn', () => {
