@@ -7,11 +7,31 @@
 
   const close = () => whatsHere.set(null);
 
-  /** Kind, name and one fact. A place says its own kind word, which its fact would only repeat. */
+  /**
+   * A name or fact without the kind word the row already starts with: 'Cliff: the teeth point
+   * downhill' says 'the teeth point downhill', '3 routes' says '3', 'Marked spot' says nothing.
+   */
+  function besides(kind: string, s: string | undefined): string {
+    const k = kind.toLowerCase();
+    const t = (s ?? '').trim();
+    const low = t.toLowerCase();
+    if (low === k) return '';
+    if (low.startsWith(`${k}:`)) return t.slice(k.length + 1).trim();
+    // A count of the kind ('3 routes'), not a name that ends in it ('Contour Path').
+    if (/^\d+ /.test(low) && low.endsWith(` ${k}`)) return t.slice(0, -k.length - 1).trim();
+    return t;
+  }
+
+  /**
+   * Kind, name and one fact, the kind word said once. A place says its own kind word, which its fact
+   * would only repeat. A name that starts with the kind word ('Day 3') stands for both.
+   */
   function row(hit: TapHit): string {
     const place = hit.kind === 'place' ? (hit.data as PlaceHit) : null;
     const kind = !place ? KIND_LABEL[hit.kind] : place.kind === 'garden' ? 'Garden' : placeKindLabel(place.kind);
-    return [kind, hit.name === kind ? '' : hit.name, place ? '' : hit.fact].filter(Boolean).join(' · ');
+    const name = besides(kind, hit.name);
+    const lead = name.toLowerCase().startsWith(`${kind.toLowerCase()} `) ? [name] : [kind, name];
+    return [...lead, place ? '' : besides(kind, hit.fact)].filter(Boolean).join(' · ');
   }
 
   // The phone's Back closes the list; with a card over it, Back is the card's.

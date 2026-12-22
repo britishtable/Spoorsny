@@ -42,6 +42,19 @@ describe("What's here?", () => {
     for (const row of screen.getAllByTestId('whats-here-row')) expect(row.classList).toContain('ks-btn');
   });
 
+  it('says the kind word once: not again at the start or end of a name or fact', async () => {
+    render(InfoCard);
+    const hit = (kind: TapHit['kind'], key: string, name: string, fact?: string): TapHit =>
+      ({ kind, key, name, fact, layer: kind, under: true, data: null });
+    await show([
+      hit('cliff', 'cliff:1', 'Cliff', 'Cliff: the teeth point downhill'),
+      hit('cluster', 'cluster:1', '3 routes'),
+      hit('hike-day', 'day:3', 'Day 3'),
+      hit('path', 'path:1', 'Contour Path', 'Footpath')
+    ]);
+    expect(texts()).toEqual(['Cliff · the teeth point downhill', 'Routes · 3', 'Day 3', 'Path · Contour Path · Footpath']);
+  });
+
   it('has rows at least 44 px tall', async () => {
     render(InfoCard);
     await show();
