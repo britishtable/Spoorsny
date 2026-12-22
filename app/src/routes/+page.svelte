@@ -10,7 +10,7 @@
     areaIdOf, areasWithRoutes, isLoneRoute, faintRouteIds, isPastWashes, isFiltering, levelFor, offeredArea, pinEntries, routesLabel, routesInArea, trailColors, trailRouteIds, washIds,
     type AreaDef
   } from '$lib/data/area-map';
-  import { doneRouteIds } from '$lib/journal/store';
+  import { doneRouteIds, hydrate } from '$lib/journal/store';
   import { guideStripHeight } from '$lib/map/guidance';
   import { layerVisibility } from '$lib/map/layer-groups';
   import AreaList from '$lib/components/AreaList.svelte';
@@ -24,7 +24,7 @@
   import RoutePreview from '$lib/components/RoutePreview.svelte';
   import { selection, clearSelection, setSelected } from '$lib/map/selection';
   import InfoCard from '$lib/components/InfoCard.svelte';
-  import { closeCard, infoCard } from '$lib/map/info-card';
+  import { closeCard, infoCard, showCard as showInfoCard } from '$lib/map/info-card';
   import { whatsHere } from '$lib/map/whats-here';
   import { areaState, enterArea, hoverArea, showCard, areaFromUrl } from '$lib/map/area-state';
   import { purposeState, resetPurposeState, setPurposeState } from '$lib/map/purpose-state';
@@ -47,6 +47,18 @@
   import { entriesInRegion, currentRegion, REGIONS, regionById, regionOfArea } from '$lib/map/region';
   import { cardPlacement } from '$lib/map/card-placement';
   import MapToolbar from '$lib/components/MapToolbar.svelte';
+  import EmptyState from '$lib/components/EmptyState.svelte';
+  import CardBody from '$lib/components/CardBody.svelte';
+  import HikeStrip from '$lib/components/HikeStrip.svelte';
+  import HikeNotice from '$lib/components/HikeNotice.svelte';
+  import HikeBar from '$lib/components/HikeBar.svelte';
+  import { finishAnyHike, hikeSession, restoreHike, setPeek } from '$lib/hike/session.svelte';
+  import { feedHike } from '$lib/hike/feed';
+  import { peekReturn } from '$lib/hike/peek';
+  import { aheadCard } from '$lib/hike/ahead-card';
+  import type { AheadItem } from '$lib/hike/ahead';
+  import { emergencyOpen } from '$lib/map/emergency';
+  import type { Card } from '$lib/map/info-card';
   import type { PageData } from './$types';
   import type { FeatureCollection, Polygon } from 'geojson';
 
@@ -515,12 +527,82 @@
   let sheetLabel = $derived(covered && $infoCard ? $infoCard.title : covered ? "What's here?" : panelLabel);
 
   let hoveredArea = $derived(canHover ? $areaState.hoveredAreaId : ($areaState.cardAreaId ?? $areaState.hoveredAreaId));
+
+  // ---- Hiking mode -----------------------------------------------------------
+
+  // Only ever asked for by the address (the Start sheet's Hiking mode): never the default.
+  let hikeParam = $derived(browser ? page.url.searchParams.get('hike') : null);
+  let hiking = $derived(hikeParam !== null && $hikeSession?.hikeId === hikeParam);
+  let peeking = $derived(hiking && $hikeSession!.peek);
+
+  /** The address without ?hike, in this entry's place. */
+  function leaveHikeUrl() {
+    const u = new URL(page.url);
+    u.searchParams.delete('hike');
+    return goto(`${u.pathname}${u.search}`, { replaceState: true, noScroll: true, keepFocus: true, state: page.state });
+  }
+  // A reload, or Android killing the page, comes back to the same walk; a hike not saved here is planning.
+  let restoredFor: string | null = null;
+  $effect(() => {
+    const id = hikeParam;
+    untrack(() => {
+      if (id === restoredFor) return;
+      restoredFor = id;
+      if (id === null) return;
+      // The journal first: a hike it says is finished is not walked again.
+      void hydrate()
+        .catch((e) => console.warn('hike: journal', e))
+        .then(() => {
+          if (restoredFor === id && !restoreHike(id)) void leaveHikeUrl();
+        });
+    });
+  });
+  // The session hears every fix, and the recorder's from while the screen was off.
+  let sessionLive = $derived($hikeSession !== null);
+  $effect(() => {
+    if (sessionLive) return feedHike();
+  });
+  // The whole map, for a moment: back after 30 s without a touch, never while a card is open.
+  let peekTimer: ReturnType<typeof peekReturn> | null = null;
+  $effect(() => {
+    if (!peeking) return;
+    const timer = peekReturn(() => setPeek(false));
+    peekTimer = timer;
+    const off = infoCard.subscribe((c) => timer.card(c !== null));
+    return () => {
+      off();
+      timer.stop();
+      peekTimer = null;
+    };
+  });
+  // What is coming up, tapped: its card, short, over the bar.
+  let aheadShown = $state.raw<Card | null>(null);
+  function openAhead(item: AheadItem) {
+    aheadShown = aheadCard(item, Object.values(writeUps ?? {}).flat());
+    showInfoCard(aheadShown);
+  }
+  async function finishWalk() {
+    const s = get(hikeSession);
+    if (!s) return;
+    try {
+      await finishAnyHike(s.hikeId);
+    } catch (e) {
+      // Not saved: the hike goes on, to be finished again.
+      console.warn('hike: finish', e);
+      return;
+    }
+    closeCard();
+    // W6 replaces this with the hike's summary.
+    if (s.plan.routeIds.length) await goto(`${base}/route/${s.plan.routeIds[0]}`);
+    else await leaveHikeUrl();
+  }
 </script>
 
 <h1 class="visually-hidden">Spoorsny</h1>
 
-<div class="split">
-  <div class="map-pane" bind:clientWidth={paneWidth} bind:clientHeight={paneHeight}>
+<div class="split" class:hiking>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="map-pane" bind:clientWidth={paneWidth} bind:clientHeight={paneHeight} onpointerdown={() => peekTimer?.touch()}>
     <!-- Pins follow the filters, so filtering the list filters the map too. -->
     <MapView
       bind:this={mapView}
@@ -550,11 +632,12 @@
       places={mapPlaces}
       quiet={purposeDef?.landmarks ?? null}
       hikes={overviewHikes}
+      mode={hiking && !peeking ? 'hiking' : 'planning'}
     />
-    <MapToolbar />
+    {#if !hiking || peeking}<MapToolbar />{/if}
     <!-- On the map, not in the panel: the tuned map is never taken for the whole one, even
          with a route open or the phone's sheet folded. -->
-    {#if purposeDef}
+    {#if purposeDef && !hiking}
       <!-- Navigate here's strip keeps the top left; while it is up, the chip sits under it. -->
       <div class="purpose-chip" style:--below-guide="{$guideStripHeight > 0 ? $guideStripHeight + 8 : 0}px">
         <PurposeChip label={purposeDef.label} onclear={() => choosePurpose(null)} />
@@ -568,9 +651,37 @@
         <AreaCard area={floatingCard} entries={regional} {titleOf} explore={false} onexplore={() => {}} />
       </div>
     {/if}
+    {#if hiking}
+      <!-- Hiking mode: the map has the screen, the strip at the top, the bar at the bottom. -->
+      <HikeStrip onopen={openAhead} />
+      {#if $infoCard && $infoCard === aheadShown}
+        <div class="hike-card" role="dialog" aria-label={$infoCard.title}>
+          <div class="hike-card-head">
+            <div>
+              <h2>{$infoCard.title}</h2>
+              {#if $infoCard.sub}<p class="sub">{$infoCard.sub}</p>{/if}
+            </div>
+            <button type="button" class="close" aria-label="Close" onclick={closeCard}>×</button>
+          </div>
+          <CardBody card={$infoCard} short />
+        </div>
+      {:else if $infoCard || $whatsHere}
+        <div class="hike-card"><InfoCard /></div>
+      {:else}
+        <HikeNotice onread={openAhead} />
+      {/if}
+      <HikeBar
+        peeking={peeking}
+        onfinish={() => void finishWalk()}
+        onmark={() => void mapView?.markSpot()}
+        onwholemap={() => setPeek(true)}
+        onback={() => setPeek(false)}
+        onemergency={() => emergencyOpen.set(true)}
+      />
+    {/if}
   </div>
   <!-- A region with no routes at all gives the whole screen to the map, until something on it is tapped. -->
-  {#if regional.length || $infoCard || $whatsHere}
+  {#if !hiking && (regional.length || $infoCard || $whatsHere)}
   {#snippet choices()}<PurposeCards {counts} onchoose={chooseCard} />{/snippet}
   <BottomSheet bind:this={sheet} bind:collapsed={sheetFolded} label={sheetLabel} peek={showCards ? choices : undefined}>
     <InfoCard back={$whatsHere ? "What's here?" : panelLabel} over={stretch && selectedId ? titleOf(selectedId) : null} />
@@ -643,6 +754,9 @@
             <RouteRow {route} done={doneIds.has(route.id)} />
           {/each}
         {/if}
+        {#if !topAreas.length && !lone.length}
+          <EmptyState text="No routes match these filters." action={{ label: 'Clear the filter', run: () => (opts = { status: 'all', located: 'all' }) }} />
+        {/if}
       {:else if level.kind === 'sides' && tableMountain}
         <button type="button" class="back" onclick={() => leaveTo(null)}>← All areas</button>
         <AreaCard area={tableMountain} entries={regional} {titleOf} explore={false} onexplore={() => {}} choosable {doneIds} />
@@ -686,6 +800,24 @@
 
   @media (max-width: 48rem) {
     .split { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  }
+  /* Hiking mode has no panel: the map takes the screen. */
+  .split.hiking { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+
+  /* A card over the map, where the notice sits: just above the bar. */
+  .hike-card {
+    position: absolute; left: 8px; right: 8px; bottom: calc(8px + var(--ks-hike-bar-h, 64px) + 8px); z-index: 3;
+    max-width: 30rem; max-height: 45%; overflow-y: auto; margin: 0 auto; padding: 0.6rem 0.8rem;
+    border-radius: var(--ks-radius-card); background: var(--ks-surface); color: var(--ks-ink);
+    box-shadow: var(--ks-shadow-pop);
+  }
+  .hike-card-head { display: flex; align-items: flex-start; gap: 0.5rem; }
+  .hike-card-head > div { flex: 1; }
+  .hike-card h2 { margin: 0; font-size: var(--ks-text-lg); }
+  .hike-card .sub { margin: 0.1rem 0 0.4rem; font-size: var(--ks-text-sm); color: var(--ks-muted); }
+  .hike-card .close {
+    flex: none; width: 44px; min-height: 44px; border: 0; border-radius: 999px;
+    background: var(--ks-chip); color: var(--ks-ink); font-size: var(--ks-text-lg);
   }
 
   .floating {

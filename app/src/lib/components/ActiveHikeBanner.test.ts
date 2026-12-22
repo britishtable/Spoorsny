@@ -3,6 +3,19 @@ import { get } from 'svelte/store';
 import { emergencyOpen } from '../map/emergency';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
+
+const h = vi.hoisted(() => ({
+  session: null as unknown as import('svelte/store').Writable<{ hikeId: string } | null>,
+  finishAnyHike: vi.fn(async (_id: string) => ({ passed: [] })),
+  page: { url: new URL('http://localhost/') }
+}));
+vi.mock('../hike/session.svelte', async () => {
+  const { writable } = await import('svelte/store');
+  h.session = writable(null);
+  return { hikeSession: h.session, finishAnyHike: h.finishAnyHike };
+});
+vi.mock('$app/state', () => ({ page: h.page }));
+
 import ActiveHikeBanner from './ActiveHikeBanner.svelte';
 import { replaceAll, startHike, setClockForTests, hikes, activeHike, FORGOTTEN_AFTER_MS } from '../journal/store';
 import type { Hike } from '../data/types';
@@ -14,7 +27,7 @@ const offRoute = (title: string): Hike => ({
   deleted: false, owner: null, pending: true
 });
 
-beforeEach(async () => { setClockForTests(null); localStorage.clear(); await replaceAll({ hikes: [], routeNotes: [] }); });
+beforeEach(async () => { h.session.set(null); h.finishAnyHike.mockClear(); h.page.url = new URL('http://localhost/'); setClockForTests(null); localStorage.clear(); await replaceAll({ hikes: [], routeNotes: [] }); });
 
 describe('ActiveHikeBanner', () => {
   it('hidden with no active hike; links to the route when active', async () => {
@@ -106,5 +119,49 @@ describe('ActiveHikeBanner', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('with a hike session live, it is the way back to the hike', async () => {
+    const hike = await startHike('r9');
+    h.session.set({ hikeId: hike.id });
+    render(ActiveHikeBanner);
+    const back = await screen.findByRole('link', { name: 'Back to your hike' });
+    expect(back.getAttribute('href')).toBe(`/?hike=${hike.id}`);
+    expect(screen.queryByText('Hike in progress')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Emergency' })).toBeTruthy();
+  });
+
+  it('is not shown on the hike it leads back to', async () => {
+    const hike = await startHike('r9');
+    h.session.set({ hikeId: hike.id });
+    h.page.url = new URL(`http://localhost/?hike=${hike.id}`);
+    render(ActiveHikeBanner);
+    await Promise.resolve();
+    expect(screen.queryByRole('link', { name: 'Back to your hike' })).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('finishing a forgotten hike that has a session ends the session too', async () => {
+    const started = Date.parse('2026-12-20T06:00:00.000Z');
+    setClockForTests(() => new Date(started).toISOString());
+    const hike = await startHike('r9');
+    h.session.set({ hikeId: hike.id });
+    setClockForTests(() => new Date(started + FORGOTTEN_AFTER_MS + 3600_000).toISOString());
+    render(ActiveHikeBanner);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Finish the hike' }));
+    await vi.waitFor(() => expect(h.finishAnyHike).toHaveBeenCalledWith(hike.id));
+    expect(get(hikes).get(hike.id)!.finishedAt).not.toBeNull();
+  });
+
+  it('finishing one with no session leaves sessions alone', async () => {
+    const started = Date.parse('2026-12-20T06:00:00.000Z');
+    setClockForTests(() => new Date(started).toISOString());
+    const hike = await startHike('r9');
+    h.session.set({ hikeId: 'another' });
+    setClockForTests(() => new Date(started + FORGOTTEN_AFTER_MS + 3600_000).toISOString());
+    render(ActiveHikeBanner);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Finish the hike' }));
+    await vi.waitFor(() => expect(get(hikes).get(hike.id)!.finishedAt).not.toBeNull());
+    expect(h.finishAnyHike).not.toHaveBeenCalled();
   });
 });

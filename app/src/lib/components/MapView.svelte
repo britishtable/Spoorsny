@@ -545,7 +545,7 @@
    * Marks the hiker's spot (a live fix, or a breadcrumb point under two hours old), or the
    * map's centre with neither, and says which, then opens it for a note.
    */
-  async function markSpot(): Promise<void> {
+  export async function markSpot(): Promise<void> {
     const best = bestSheetFix($livePosition.fix, lastTrackFix(), Date.now());
     const c = map?.getCenter();
     const at = best ? { lon: best.fix.lon, lat: best.fix.lat } : c ? { lon: c.lng, lat: c.lat } : null;
