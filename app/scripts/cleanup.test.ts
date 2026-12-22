@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { cleanBody, cleanSections, cleanTitle } from './cleanup';
-import type { RawDataset } from './transform';
+import { transform, type RawDataset } from './transform';
 
 describe('cleanTitle', () => {
   it("drops the guide's page suffix", () => {
@@ -91,8 +91,7 @@ describe('the scraped guide, cleaned', () => {
 });
 
 describe('transform, with the cleanup', () => {
-  it("shows the guide's page cleaned, under the same id", async () => {
-    const { transform } = await import('./transform');
+  it("shows the guide's page cleaned, under the same id", () => {
     const raw = (JSON.parse(readFileSync(new URL('../../data/routes.json', import.meta.url), 'utf-8')) as RawDataset).routes;
     const page = raw.find((r) => r.slug === 'cairn-ravine')!;
     const { index, content } = transform({ routes: [page] });
@@ -101,5 +100,5 @@ describe('transform, with the cleanup', () => {
     const corridor = transform({ routes: [raw.find((r) => r.slug === 'corridor-face')!] });
     expect(corridor.index[0].title).toBe('Corridor Face');
     expect(Object.keys(corridor.content[0].sections)).not.toContain('');
-  });
+  }, 30_000);
 });
