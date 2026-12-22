@@ -1,7 +1,7 @@
 <script lang="ts">
   import { get } from 'svelte/store';
   import { hikes, routeNotes, viewer, replaceAll } from '$lib/journal/store';
-  import { serialize, parse, merge, replaceEffect, exportableHikes, collectTracks, importTracks } from '$lib/journal/io';
+  import { serialize, parse, merge, replaceEffect, exportableHikes, exportableNotes, collectTracks, importTracks } from '$lib/journal/io';
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import { downloadTrackFile } from '$lib/tracks/sync';
   import { NATIVE } from '$lib/native/flag';
@@ -39,7 +39,7 @@
     leftOut = found.leftOut;
     return serialize({
       hikes: exportableHikes([...get(hikes).values()], get(viewer)),
-      routeNotes: [...get(routeNotes).values()], tracks: found.tracks
+      routeNotes: exportableNotes([...get(routeNotes).values()], get(viewer)), tracks: found.tracks
     });
   }
 

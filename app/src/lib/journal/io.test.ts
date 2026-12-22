@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { get } from 'svelte/store';
-import { serialize, parse, merge, exportableHikes, collectTracks, replaceEffect } from './io';
+import { serialize, parse, merge, exportableHikes, exportableNotes, collectTracks, replaceEffect } from './io';
 import type { SavedTrack } from '../tracks/store';
 import type { Hike } from '../data/types';
 
@@ -178,6 +178,26 @@ describe('export of tracks', () => {
     expect(tracks[0].gpx).toContain('<trkpt');
     expect(leftOut).toBe(2);
     expect((await collectTracks([bare('a'), bare('b')], 'u1', null)).leftOut).toBe(2);
+  });
+});
+
+describe('route notes in an export', () => {
+  const notes = [
+    { routeId: 'mine', notes: 'a', updatedAt: 't', owner: 'u1', pending: false },
+    { routeId: 'phone', notes: 'b', updatedAt: 't' },
+    { routeId: 'theirs', notes: 'c', updatedAt: 't', owner: 'u2', pending: true, syncError: 'x' }
+  ];
+  it("only the viewer's own and this phone's: never another account's", () => {
+    expect(exportableNotes(notes, 'u1').map((n) => n.routeId)).toEqual(['mine', 'phone']);
+    expect(exportableNotes(notes, null).map((n) => n.routeId)).toEqual(['phone']);
+  });
+  it('the file carries no owner, pending or sync error', () => {
+    const raw = JSON.parse(serialize({ hikes: [], routeNotes: notes }));
+    for (const n of raw.routeNotes) {
+      expect(n).not.toHaveProperty('owner');
+      expect(n).not.toHaveProperty('pending');
+      expect(n).not.toHaveProperty('syncError');
+    }
   });
 });
 

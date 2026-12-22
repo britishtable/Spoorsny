@@ -84,13 +84,22 @@ export function exportableHikes(all: Hike[], viewer: string | null): Hike[] {
   return all.filter((h) => !h.deleted && (h.owner === null || h.owner === viewer));
 }
 
+/** The route notes an export may hold: this phone's own and the viewer's, never another account's. */
+export function exportableNotes(all: RouteNotes[], viewer: string | null): RouteNotes[] {
+  return all.filter((n) => n.owner == null || n.owner === viewer);
+}
+
 export function serialize(d: Data & { tracks?: ExportedTrack[] }): string {
   const hikes = d.hikes.filter((h) => !h.deleted).map((h) => {
     const { owner: _o, pending: _p, syncError: _s, ...rest } = h;
     return rest;
   });
+  const routeNotes = d.routeNotes.map((n) => {
+    const { owner: _o, pending: _p, syncError: _s, ...rest } = n;
+    return rest;
+  });
   return JSON.stringify(
-    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes: d.routeNotes, tracks: d.tracks ?? [] }, null, 2
+    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes, tracks: d.tracks ?? [] }, null, 2
   );
 }
 

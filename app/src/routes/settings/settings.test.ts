@@ -128,7 +128,7 @@ describe('settings', () => {
     } as const;
     await replaceAll({
       hikes: [{ ...base, id: 'a', routeId: 'r1', owner: 'u1' }, { ...base, id: 'b', routeId: 'r2', owner: 'u2' }],
-      routeNotes: []
+      routeNotes: [{ routeId: 'r1', notes: 'mine', updatedAt: 't', owner: 'u1' }, { routeId: 'r2', notes: 'theirs', updatedAt: 't', owner: 'u2' }]
     });
     viewer.set('u1');
     let blob: Blob | undefined;
@@ -145,6 +145,7 @@ describe('settings', () => {
     });
     viewer.set(null);
     expect(JSON.parse(text).hikes.map((x: { id: string }) => x.id)).toEqual(['a']);
+    expect(JSON.parse(text).routeNotes.map((x: { notes: string }) => x.notes)).toEqual(['mine']);
   });
 
   it("signed out, exports only unowned hikes: an account's hikes stay locked", async () => {
