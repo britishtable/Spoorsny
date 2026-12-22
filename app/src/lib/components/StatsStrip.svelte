@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RouteContent } from '../data/types';
   import { summariseGrade } from '../data/grade';
+  import { ESTIMATE_NOTE, estimatedTime } from '../data/estimate';
   /**
    * `hasPlan` is true once the route page has resolved a real plan (a chosen
    * main). RoutePlan then owns the drawn-line figures — distance and ascent —
@@ -16,6 +17,10 @@
   // distance the whole line's measure would contradict: the line's own figures are not repeated here.
   let short = $derived(summariseGrade(route.grade));
   let lineFigures = $derived(!!route.lineStats && !hasPlan && !route.multiDay);
+  // Only where no source gives a time, and only from the figures this strip shows: once there is a
+  // plan, RoutePlan estimates from the reader's pick.
+  let estimate = $derived(!route.time && lineFigures && route.lineStats
+    ? estimatedTime(route.lineStats.distanceM, route.lineStats.ascentM) : null);
 </script>
 
 {#if compact}
@@ -34,7 +39,8 @@
     {#if route.heightGain && !(route.lineStats && lineFigures && route.lineStats.ascentM !== null)}
       <div class="long"><dt>Height gain</dt><dd>{route.heightGain}</dd></div>
     {/if}
-    {#if route.time}<div class="long"><dt>Time</dt><dd>{route.time}</dd></div>{/if}
+    {#if route.time}<div class="long"><dt>Time</dt><dd>{route.time}</dd></div>
+    {:else if estimate}<div><dt>Time</dt><dd title={ESTIMATE_NOTE}>{estimate}</dd></div>{/if}
   </dl>
 {:else}
 <dl class="stats">
@@ -42,7 +48,8 @@
   {#if route.grade}
     <div><dt>Grade</dt><dd>{route.grade}{#if route.gradeSource === 'prose'}<span class="caveat" title="Inferred from prose, not a labelled field">~</span>{/if}</dd></div>
   {/if}
-  {#if route.time}<div><dt>Time</dt><dd>{route.time}</dd></div>{/if}
+  {#if route.time}<div><dt>Time</dt><dd>{route.time}</dd></div>
+  {:else if estimate}<div><dt>Time</dt><dd title={ESTIMATE_NOTE}>{estimate}</dd></div>{/if}
   {#if route.heightGain}<div><dt>Height gain</dt><dd>{route.heightGain}</dd></div>{/if}
   {#if route.lineStats && lineFigures}
     <div><dt>Distance</dt><dd>{(route.lineStats.distanceM / 1000).toFixed(1)} km</dd></div>

@@ -20,6 +20,28 @@ const base: RouteContent = {
 };
 
 describe('StatsStrip', () => {
+  it("estimates a time from the drawn line when no source gives one, and says it is an estimate", () => {
+    render(StatsStrip, { route: { ...base, time: null, lineStats: { distanceM: 5000, ascentM: 600 } } });
+    const dd = screen.getByText('≈ 2 h (estimate)');
+    expect(dd.getAttribute('title')).toMatch(/Naismith/);
+  });
+
+  it("never puts an estimate beside the guide's own time", () => {
+    render(StatsStrip, { route: { ...base, time: '5 hours', lineStats: { distanceM: 5000, ascentM: 600 } } });
+    expect(screen.getByText('5 hours')).toBeTruthy();
+    expect(screen.queryByText(/estimate/)).toBeNull();
+  });
+
+  it('leaves the estimate to the plan once there is one, since a pick changes it', () => {
+    render(StatsStrip, { route: { ...base, time: null, lineStats: { distanceM: 5000, ascentM: 600 } }, hasPlan: true });
+    expect(screen.queryByText(/estimate/)).toBeNull();
+  });
+
+  it('estimates in the short strip beside the map too', () => {
+    render(StatsStrip, { route: { ...base, time: null, lineStats: { distanceM: 5000, ascentM: 600 } }, compact: true });
+    expect(screen.getByText('≈ 2 h (estimate)')).toBeTruthy();
+  });
+
   it('states the drawn distance and marks the ascent as an estimate', () => {
     // "≈" is not decoration. The DEM is 30 m and the line follows simplified
     // tile geometry, so a bare "520 m" would claim a precision neither has.
