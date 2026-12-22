@@ -1,3 +1,4 @@
+import type { Exposure } from '../conditions/words';
 import type { SegmentRole } from './segments';
 import type { components } from '../api/schema';
 import type { MultiDayHike, MultiDaySummary } from './multi-day';
@@ -82,6 +83,8 @@ export interface RouteEntry {
   source: RouteSource;
   /** OSM's sac_scale in its own words, for a route OpenStreetMap grades. */
   difficulty: string | null;
+  /** The winds the route is open to (data/route-exposure.json). Absent when nothing clear says so. */
+  exposure?: Exposure;
 }
 
 export interface RouteIndexEntry extends RouteEntry {

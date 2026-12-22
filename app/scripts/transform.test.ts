@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks,
+  transform, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, withExposure,
   type RawDataset, type RouteLines
 } from './transform';
 import type { AreasFile } from '../src/lib/data/area-map';
@@ -771,6 +771,32 @@ describe('places', () => {
     } else {
       const unrouted = { ...file, places: file.places.map((p) => ({ ...p, routes: [] })) };
       expect(validatePlaces('cape-town', unrouted, ids, new Set())).toEqual([]);
+    }
+  });
+});
+
+describe('route exposure', () => {
+  const entry = { se: true, note: 'exposed on the ridge', sources: [{ title: 't', url: 'u' }], checked: '2026-12-22' };
+
+  it('writes the winds and the note onto a listed route, and nothing on the others', () => {
+    const { content } = transform(raw);
+    withExposure(content, { 'tm--aw--kasteelspoort': entry });
+    expect(content[0].exposure).toEqual({ se: true, note: 'exposed on the ridge' });
+    expect('exposure' in content[1]).toBe(false);
+  });
+  it('refuses an id that is no route', () => {
+    expect(() => withExposure(transform(raw).content, { 'tm--aw--gone': entry })).toThrow('tm--aw--gone');
+  });
+  it('has a wind, a note, sources and a check date on every committed entry', () => {
+    const { exposure } = JSON.parse(readFileSync(join(__dirname, '../../data/route-exposure.json'), 'utf-8'));
+    const entries = Object.values(exposure) as (typeof entry & { nw?: boolean })[];
+    expect(entries.length).toBeGreaterThan(0);
+    for (const e of entries) {
+      expect(e.se || e.nw).toBe(true);
+      expect(e.note).toMatch(/^[a-z].*[^.]$/);
+      expect(e.sources.length).toBeGreaterThan(0);
+      expect(e.sources.every((s) => s.title && s.url.startsWith('https://'))).toBe(true);
+      expect(e.checked).toMatch(/^\d{4}-\d\d-\d\d$/);
     }
   });
 });

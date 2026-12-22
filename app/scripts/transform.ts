@@ -14,6 +14,7 @@ import type {
   RouteLocation,
   RouteSegmentMeta
 } from '../src/lib/data/types';
+import type { Exposure } from '../src/lib/conditions/words';
 import { areaIdOf, routesInArea, type AreasFile } from '../src/lib/data/area-map';
 import { entriesInRegion, REGIONS } from '../src/lib/map/region';
 import type { FeatureCollection, Point, Polygon } from 'geojson';
@@ -238,6 +239,19 @@ export function transform(
     });
   }
   return { index, content };
+}
+
+/** An entry of data/route-exposure.json: the route's exposure, and where and when it was checked. */
+export type ExposureRecord = Exposure & { sources: { title: string; url: string }[]; checked: string };
+
+/** Writes each listed route's exposure to the south-easter and north-wester onto its page. */
+export function withExposure(content: RouteContent[], exposure: Record<string, ExposureRecord>): void {
+  const byId = new Map(content.map((c) => [c.id, c]));
+  for (const [id, { se, nw, note }] of Object.entries(exposure)) {
+    const route = byId.get(id);
+    if (!route) throw new Error(`route-exposure.json names a route that does not exist: ${id}`);
+    route.exposure = { ...(se ? { se } : {}), ...(nw ? { nw } : {}), ...(note ? { note } : {}) };
+  }
 }
 
 /** A region's route network from data/, or an empty collection when it has none. */
@@ -586,6 +600,8 @@ async function main() {
   await writeFile(resolve(out, 'places-labels.geojson'), JSON.stringify(placeLabels(places)));
   const sharesPath = resolve(dataDir, 'route-shares-path.json');
   if (existsSync(sharesPath)) withSharedPaths(content, JSON.parse(readFileSync(sharesPath, 'utf-8')).pairs);
+  const exposurePath = resolve(dataDir, 'route-exposure.json');
+  if (existsSync(exposurePath)) withExposure(content, JSON.parse(readFileSync(exposurePath, 'utf-8')).exposure);
   for (const c of content) await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
   // Every region gets a network file, empty or not, so the map's source never 404s.
   const routeIds = new Set(index.map((e) => e.id));
