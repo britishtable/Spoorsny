@@ -31,6 +31,9 @@ test('Skip on the first screen ends it for good', async ({ page }) => {
   await expect(dialog(page)).toHaveCount(0);
   await mapReady(page);
   expect(await doneFlag(page)).toBe('1');
+  await page.reload();
+  await mapReady(page);
+  await expect(dialog(page)).toHaveCount(0);
 });
 
 test('a shared route link lands on the route; first run waits for the home page @subpath', async ({ page }) => {
