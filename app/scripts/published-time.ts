@@ -6,12 +6,20 @@
  */
 import type { TrailNote } from '../src/lib/map/trail-notes';
 
-const NUM = String.raw`\d+(?:[.,]\d+)?`;
+const NUM = String.raw`\d+(?:[.,]\d+)?\s*½?|½`;
+const WORD = 'an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve';
 const DURATION = new RegExp(
   [
-    String.raw`\b${NUM}\s*(?:(?:-|–|to)\s*${NUM}\s*)?(?:hours?|hrs?|h|minutes?|mins?)\b`,
+    // "6 hrs", "2-4 hours", "1½ hours", "30 to 45 minutes", "3 h"
+    String.raw`(?:^|[^\w])(?:${NUM})\s*(?:(?:-|–|to)\s*(?:${NUM})\s*)?(?:hours?|hrs?|h|minutes?|mins?)\b`,
+    // "1h30"
     String.raw`\b\d+\s*h\s*\d{2}\b`,
-    String.raw`\b(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|half an?)\s+(?:hours?|hrs?)\b`
+    // "an hour", "four and a half hours", "half an hour"
+    String.raw`\b(?:(?:${WORD})(?:\s+and\s+a\s+half)?|half\s+an?)\s+(?:hours?|hrs?)\b`,
+    // A time given in days: "a day trip", "a strenuous day", "the first day", "a morning or afternoon"
+    String.raw`\b(?:full|half|long|strenuous)[\s-]day\b|\ba day (?:trip|walk|hike|outing)\b`,
+    String.raw`\b(?:first|second|third|fourth|fifth|last) day\b|\b(?:two|three|four|five|\d+)[\s-]days?\b`,
+    String.raw`\ba morning or (?:an )?afternoon\b`
   ].join('|'),
   'i'
 );

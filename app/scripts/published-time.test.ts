@@ -6,10 +6,12 @@ import { mentionsDuration, withPublishedTime } from './published-time';
 describe('mentionsDuration', () => {
   it.each([
     '6 hrs', '15 hours or more', '2-4 hrs', '5 to 6 hours up', 'about an hour', 'half an hour',
-    '1h30', '3 h', '30 to 45 minutes', 'CapeNature allows about 8 hours', 'Time : 1-1.5 hours'
+    '1h30', '3 h', '30 to 45 minutes', 'CapeNature allows about 8 hours', 'Time : 1-1.5 hours',
+    'four and a half hours plus breaks', 'about two and a half hours', 'seven and a half hours', '1½ hours', '2 ½ hrs', 'twelve hours',
+    'A day trip is strenuous', 'makes a strenuous day', '16 km on the first day', 'spend a morning or afternoon', 'a full day'
   ])('finds a time in "%s"', (s) => expect(mentionsDuration(s)).toBe(true));
 
-  it.each(['560 m height gain', '17 km circular route', 'at 1,227 m', 'No starts after 10:00', 'Grade 3'])(
+  it.each(['560 m height gain', '17 km circular route', 'at 1,227 m', 'No starts after 10:00', 'Grade 3', 'at most 100 people a day', 'ask for a day pass', 'fired at noon six days a week', 'a chilly winters day'])(
     'finds none in "%s"',
     (s) => expect(mentionsDuration(s)).toBe(false)
   );
@@ -40,7 +42,7 @@ describe('the built routes', () => {
   it.runIf(existsSync(dir)).each([
     'cape-country--winelands--du-toits-kloof-klein-drakenstein--du-toits-peak',
     'cape-country--winelands--du-toits-kloof-klein-drakenstein--bobbejaanskloof',
-    'osm-way-229976810'
+    'osm-way-229976810', 'osm-way-1097696498', 'osm-18187101', 'osm-way-375921550'
   ])('%s has a published time, so no estimate', (id) => {
     expect(read(id).publishedTime).toBe(true);
   });
