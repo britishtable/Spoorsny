@@ -251,6 +251,8 @@ test('settings holds', async ({ page }, testInfo) => {
   await shot(page, testInfo, 'settings');
   await page.locator('main').evaluate((m) => m.scrollTo(0, m.scrollHeight));
   await shot(page, testInfo, 'settings-end');
+  for (const h of await page.locator('.ks-choice label').evaluateAll((ls) => ls.map((l) => l.getBoundingClientRect().height)))
+    expect(h).toBeGreaterThanOrEqual(44 - 0.5);
   expect(await overflowing(page)).toEqual([]);
 });
 
@@ -354,9 +356,10 @@ for (const size of ['usual', 'larger+130%'] as const) {
 }
 
 // A short walk to follow, so the guide strip is up under the toolbar.
+const WALK = 'Constantia Nek to Skeleton Gorge and back past the reservoirs on a winter Saturday';
 const GPX = `<?xml version="1.0"?>
 <gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
-  <trk><name>Large text walk</name><trkseg>
+  <trk><name>${WALK}</name><trkseg>
     <trkpt lat="-33.9540" lon="18.4100"><ele>380</ele></trkpt>
     <trkpt lat="-33.9600" lon="18.4020"><ele>900</ele></trkpt>
   </trkseg></trk>
@@ -381,4 +384,38 @@ test('while guiding at the largest size, Stop guiding and the stacked Layers but
     });
     expect(hit, name).toBe(true);
   }
+  // Stop guiding is a finger's size, out to 22px each way from its middle.
+  const reach = await page.getByRole('button', { name: 'Stop guiding' }).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    return [[-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5]].map(([dx, dy]) => el.contains(document.elementFromPoint(x + dx, y + dy)));
+  });
+  expect(reach).toEqual([true, true, true, true]);
+  // The track's name is whole, on as many lines as it needs.
+  const name = page.locator('.strip .name');
+  const { lines, before } = await lineBreaks(page, name);
+  expect(lines).toBeGreaterThanOrEqual(2);
+  for (const ch of before) expect(ch).toMatch(WORD_END);
+  expect(await overflowing(page, '.strip')).toEqual([]);
+});
+
+test("a route's overview beside the map: the guide's sentences wrap", async ({ page }, testInfo) => {
+  await largerText(page);
+  await mapReady(page);
+  await page.getByRole('group', { name: 'What are you here for?' }).getByRole('button', { name: /^Scrambles/ }).click();
+  await expect(page.getByRole('button', { name: 'Leave Scrambles, show everything' })).toBeVisible();
+  const show = page.locator(`${SHEET} > button.bar[aria-expanded="false"]`);
+  if (await show.isVisible()) await show.click();
+  await page.getByTestId('route-link').filter({ hasText: LONG_ROW_TITLE }).first().click();
+  await expect(page.getByTestId('preview-body')).toBeVisible();
+  const sentences = page.locator('.brief .long dd');
+  expect(await sentences.count()).toBeGreaterThan(0);
+  await sentences.first().scrollIntoViewIfNeeded();
+  await shot(page, testInfo, 'route-overview');
+  for (const dd of await sentences.all()) {
+    expect(await dd.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('normal');
+    for (const ch of (await lineBreaks(page, dd)).before) expect(ch).toMatch(WORD_END);
+  }
+  expect(await overflowing(page, SHEET)).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { describe, expect, it, afterEach } from 'vitest';
+import { describe, expect, it, afterEach, vi } from 'vitest';
 import { LARGE_SCALE, largerText, initialLargerText, textScale, followTextScale } from './text-scale';
 
 describe('initialLargerText', () => {
@@ -11,6 +11,37 @@ describe('initialLargerText', () => {
     expect(initialLargerText(null, 1)).toBe(false);
     expect(initialLargerText(null, 1.3)).toBe(false);
     expect(initialLargerText(null, null)).toBe(false);
+  });
+});
+
+describe('on first import', () => {
+  const root = document.documentElement;
+  const fresh = async () => {
+    vi.resetModules();
+    return import('./text-scale');
+  };
+  afterEach(() => {
+    localStorage.clear();
+    root.style.removeProperty('--ks-text-scale');
+  });
+
+  it('saves nothing until the hiker chooses', async () => {
+    localStorage.clear();
+    const mod = await fresh();
+    const stop = mod.followTextScale();
+    expect(localStorage.getItem('ks-larger-text')).toBeNull();
+    mod.largerText.set(true);
+    expect(localStorage.getItem('ks-larger-text')).toBe('1');
+    mod.largerText.update((on) => !on);
+    expect(localStorage.getItem('ks-larger-text')).toBe('0');
+    stop();
+  });
+
+  it('sets the scale at once, before anything follows it', async () => {
+    localStorage.setItem('ks-larger-text', '1');
+    root.style.removeProperty('--ks-text-scale');
+    await fresh();
+    expect(root.style.getPropertyValue('--ks-text-scale')).toBe('1.25');
   });
 });
 

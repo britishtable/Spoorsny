@@ -39,7 +39,7 @@
   /* Three across while a word such as "Scrambles" fits a third of the phone; with a large phone font
      and Larger text it doesn't, and the cards go two across rather than cut the word. */
   .cards {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(5.2rem * var(--ks-text-scale, 1))), 1fr));
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--ks-text-md) * 5.2)), 1fr));
     gap: 0.5rem; padding: 0.25rem 0 0.6rem;
   }
   button {

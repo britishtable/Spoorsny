@@ -72,9 +72,9 @@
   .brief { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin: 0; }
   .brief dt { font-size: var(--ks-text-sm); }
   .brief dd { font-weight: 600; }
-  /* A sentence from the guide: its own row, one line of it. */
+  /* A sentence from the guide: its own row, on as many lines as it takes. */
   .brief .long { flex: 1 0 100%; min-width: 0; }
-  .brief .long dd { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brief .long dd { font-weight: 400; }
   .caveat { opacity: 0.7; cursor: help; }
   .prose { display: block; }
 </style>

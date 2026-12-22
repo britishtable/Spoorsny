@@ -379,7 +379,7 @@ describe('settings: larger text', () => {
     const box = screen.getByRole('switch', { name: 'Larger text' }) as HTMLInputElement;
     expect(box.checked).toBe(false);
     expect(screen.getAllByText((_, el) => el?.tagName === 'P' &&
-      norm(el.textContent) === "Makes the app's text and the map's labels bigger, on top of your phone's own size.")).toHaveLength(1);
+      norm(el.textContent) === "Makes the app's text bigger, on top of your phone's own size.")).toHaveLength(1);
     await fireEvent.click(box);
     expect(get(largerText)).toBe(true);
     largerText.set(false);

@@ -1,4 +1,4 @@
-import { derived, writable, type Readable } from 'svelte/store';
+import { derived, get, writable, type Readable, type Writable } from 'svelte/store';
 
 /**
  * Larger text: every --ks-text-* token is multiplied by --ks-text-scale (app.css), so turning this
@@ -28,14 +28,23 @@ function initial(): boolean {
   }
 }
 
-export const largerText = writable<boolean>(initial());
-largerText.subscribe((on) => {
-  try {
-    globalThis.localStorage?.setItem(KEY, on ? '1' : '0');
-  } catch {
-    /* not remembered */
+const chosen = writable<boolean>(initial());
+
+/** Saved only when set, which is the hiker's doing: the default is never stored as their choice. */
+export const largerText: Writable<boolean> = {
+  subscribe: chosen.subscribe,
+  set(on) {
+    try {
+      globalThis.localStorage?.setItem(KEY, on ? '1' : '0');
+    } catch {
+      /* not remembered */
+    }
+    chosen.set(on);
+  },
+  update(change) {
+    largerText.set(change(get(chosen)));
   }
-});
+};
 
 export const textScale: Readable<number> = derived(largerText, (on) => (on ? LARGE_SCALE : 1));
 
@@ -43,3 +52,7 @@ export const textScale: Readable<number> = derived(largerText, (on) => (on ? LAR
 export function followTextScale(root: HTMLElement = document.documentElement): () => void {
   return textScale.subscribe((s) => root.style.setProperty('--ks-text-scale', String(s)));
 }
+
+// In the browser the scale goes on as soon as this is loaded, before the layout mounts, so a
+// prerendered page does not sit at the usual size and then jump.
+if (typeof document !== 'undefined') document.documentElement.style.setProperty('--ks-text-scale', String(get(textScale)));

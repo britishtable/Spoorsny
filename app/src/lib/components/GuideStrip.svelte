@@ -53,7 +53,7 @@
       {/if}
       {#if fix && staleMin >= 2}<div class="stale">position {staleMin} min old</div>{/if}
     </div>
-    <button type="button" class="x" aria-label="Stop guiding" onclick={() => guidance.set(null)}>
+    <button type="button" class="x ks-hit" aria-label="Stop guiding" onclick={() => guidance.set(null)}>
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
     </button>
   </div>
@@ -80,10 +80,11 @@
   .arrow.idle { opacity: 0.35; }
   @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }
   .txt { flex: 1; min-width: 0; }
-  .name { font-size: var(--ks-text-xs); opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .name { font-size: var(--ks-text-xs); opacity: 0.75; overflow-wrap: break-word; }
   .big { font-size: var(--ks-text-lg); font-weight: 650; font-variant-numeric: tabular-nums; }
   .brg { font-size: var(--ks-text-sm); font-weight: 500; opacity: 0.8; margin-left: 0.3rem; }
   .sub { font-size: var(--ks-text-xs); opacity: 0.85; }
   .stale { font-size: var(--ks-text-xs); color: #ffcf8a; }
-  .x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: #fff; display: grid; place-items: center; }
+  /* 36 px to look at; .ks-hit makes it 44 to tap. */
+  .x { position: relative; flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: #fff; display: grid; place-items: center; }
 </style>

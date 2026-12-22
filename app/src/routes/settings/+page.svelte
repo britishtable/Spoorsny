@@ -253,7 +253,7 @@
         <span>Larger text</span>
         <input type="checkbox" role="switch" class="ks-switch" bind:checked={$largerText} />
       </label>
-      <p class="ks-row-about">Makes the app's text and the map's labels bigger, on top of your phone's own size.</p>
+      <p class="ks-row-about">Makes the app's text bigger, on top of your phone's own size.</p>
     </section>
   </div>
 

@@ -267,7 +267,7 @@ select.ks-input {
 
 /* One of a few choices, side by side: radio buttons drawn as one control. */
 .ks-choice { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--ks-page-tonal); }
-.ks-choice label { position: relative; display: flex; align-items: center; min-height: 38px; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; font-size: var(--ks-text-sm); }
+.ks-choice label { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; font-size: var(--ks-text-sm); }
 .ks-choice input { position: absolute; inset: -3px 0; margin: 0; opacity: 0; cursor: pointer; }
 .ks-choice label:has(input:checked) { background: var(--ks-page); box-shadow: 0 1px 3px rgb(12 20 16 / 0.2); }
 .ks-choice label:has(input:focus-visible) { outline: 2px solid var(--ks-focus); outline-offset: 2px; }
