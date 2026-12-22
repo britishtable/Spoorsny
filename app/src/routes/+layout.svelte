@@ -124,7 +124,7 @@
   header { padding: 0.6rem 0.75rem 0.25rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
   /* Every page reaches the Emergency sheet in one tap, as the map does from its menu. */
   .sos {
-    min-height: 40px; padding: 0 0.95rem; border: 0; border-radius: 999px; font: inherit; font-weight: 650;
+    min-height: 44px; padding: 0 0.95rem; border: 0; border-radius: 999px; font: inherit; font-weight: 650;
     font-size: var(--ks-text-md); background: #fdecea; color: #8c1d18; cursor: pointer;
   }
   .sos:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
