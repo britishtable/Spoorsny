@@ -10,7 +10,7 @@ import { nearestOnLine, type Point3 } from '../map/profile';
 import { regionById } from '../map/region';
 import { haversineM } from '../map/snap';
 import { tileArchiveUrl } from '../map/style';
-import { openArchive } from '../map/tiles';
+import { openArchive, whenArchivesFound } from '../map/tiles';
 import { NEAR_ROUTE_M, type Candidate } from './ahead';
 
 /** A tile of the trails archive, unzipped; null where the archive has none. */
@@ -119,13 +119,41 @@ function readTile(buf: ArrayBuffer, z: number, x: number, y: number) {
   return { places, paths };
 }
 
+/** Whether a line's bounding box overlaps the route's, grown by `padM`. */
+function overlaps(route: Point3[], padM: number): (line: LonLat[]) => boolean {
+  const box = (line: Point3[]) => {
+    let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [lon, lat] of line) {
+      west = Math.min(west, lon);
+      south = Math.min(south, lat);
+      east = Math.max(east, lon);
+      north = Math.max(north, lat);
+    }
+    return { west, south, east, north };
+  };
+  const r = box(route);
+  const dLat = padM / 111_320;
+  const dLon = dLat / Math.cos((r.south * Math.PI) / 180);
+  return (line) => {
+    const b = box(line);
+    return (
+      b.west <= r.east + dLon &&
+      b.east >= r.west - dLon &&
+      b.south <= r.north + dLat &&
+      b.north >= r.south - dLat
+    );
+  };
+}
+
 /** A candidate for each place a named path, not the route's own, meets the route and leaves it. */
 function junctions(pieces: PathPiece[], routeNames: string[], route: Point3[]): Candidate[] {
   if (route.length < 2) return [];
+  // A line wholly outside this box stays further off than any piece touching a meeting could.
+  const nearRoute = overlaps(route, LEAVES_M + STEP_M);
   const own = new Set(routeNames.map((n) => n.trim().toLowerCase()));
   const byName = new Map<string, LonLat[][]>();
   for (const { name, line } of pieces) {
-    if (own.has(name.toLowerCase())) continue;
+    if (own.has(name.toLowerCase()) || !nearRoute(line)) continue;
     const lines = byName.get(name) ?? [];
     lines.push(densify(line, STEP_M));
     byName.set(name, lines);
@@ -187,16 +215,24 @@ export async function hikeCandidates(
   own: Landmark[],
   routeNames: string[]
 ): Promise<Candidate[]> {
+  let failed: unknown;
+  let failures = 0;
+  const covering = tilesCovering(coords, ZOOM);
   const read = await Promise.all(
-    tilesCovering(coords, ZOOM).map(async ([z, x, y]) => {
+    covering.map(async ([z, x, y]) => {
       try {
         const buf = await fetchTile(z, x, y);
         return buf ? readTile(buf, z, x, y) : null;
-      } catch {
+      } catch (e) {
+        failures++;
+        failed = e;
         return null;
       }
     })
   );
+  if (covering.length && failures === covering.length) {
+    console.warn('Hike: no tile of the trails archive could be read', failed);
+  }
   const tiles = read.filter((t) => t !== null);
   const mine = own.map(({ name, kind, lon, lat }) => ({
     ...candidate(kind, name, [lon, lat]),
@@ -211,6 +247,12 @@ export async function hikeCandidates(
 
 /** A region's trails tiles: the phone's copy when it is downloaded, else the site's. */
 export function archiveTileFetch(regionId: string): TileFetch {
-  const archive = openArchive(tileArchiveUrl('trails', base, regionById(regionId)));
-  return async (z, x, y) => (await archive.getZxy(z, x, y))?.data ?? null;
+  const key = tileArchiveUrl('trails', base, regionById(regionId));
+  // Opened at the first read, after start-up has looked on the phone: opened sooner, a downloaded
+  // region would be bound to the site, and with no signal every tile would fail.
+  let archive: Promise<ReturnType<typeof openArchive>> | undefined;
+  return async (z, x, y) => {
+    archive ??= whenArchivesFound().then(() => openArchive(key));
+    return (await (await archive).getZxy(z, x, y))?.data ?? null;
+  };
 }

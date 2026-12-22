@@ -1,8 +1,30 @@
 import { PbfWriter } from 'pbf';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Landmark } from '../map/landmarks';
 import type { Point3 } from '../map/profile';
-import { hikeCandidates, notablesFromTile, tilesCovering, type TileFetch } from './notables';
+import {
+  archiveTileFetch,
+  hikeCandidates,
+  notablesFromTile,
+  tilesCovering,
+  type TileFetch
+} from './notables';
+
+const phone = vi.hoisted(() => {
+  let markFound = () => {};
+  const found = new Promise<void>((resolve) => (markFound = resolve));
+  /** What openArchive reads: the site until the phone's copy is registered. */
+  const state = { from: 'site', opened: 0 };
+  return { state, found, markFound: () => markFound() };
+});
+vi.mock('../map/tiles', () => ({
+  whenArchivesFound: () => phone.found,
+  openArchive: () => {
+    phone.state.opened++;
+    const from = phone.state.from;
+    return { getZxy: async () => ({ data: new TextEncoder().encode(from).buffer }) };
+  }
+}));
 
 // A z14 tile by Skeleton Gorge. One tile unit is about half a metre of ground here.
 const Z = 14;
@@ -195,8 +217,36 @@ describe('hikeCandidates', () => {
     expect(new Set(got.map((c) => c.id)).size).toBe(3);
   });
 
-  it('keeps the own landmarks when the archive cannot be read', async () => {
+  it('keeps the own landmarks when the archive cannot be read, and says so once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const got = await hikeCandidates(route, () => Promise.reject(new Error('gone')), own, NAMES);
     expect(got.map((c) => c.name)).toEqual(['The Hut']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('says nothing when only some tiles cannot be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const some: TileFetch = (z, x, y) =>
+      x === TX ? Promise.reject(new Error('gone')) : fetchTile(z, x, y);
+    await hikeCandidates(route, some, own, NAMES);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
+
+describe('archiveTileFetch', () => {
+  it('opens the archive only once the phone has been searched, and only once', async () => {
+    const fetchTile = archiveTileFetch('cape-town');
+    const first = fetchTile(14, TX, TY);
+    await Promise.resolve();
+    expect(phone.state.opened).toBe(0);
+
+    phone.state.from = 'phone';
+    phone.markFound();
+    const text = async (buf: Promise<ArrayBuffer | null>) => new TextDecoder().decode((await buf)!);
+    expect(await text(first)).toBe('phone');
+    expect(await text(fetchTile(14, TX, TY + 1))).toBe('phone');
+    expect(phone.state.opened).toBe(1);
   });
 });
