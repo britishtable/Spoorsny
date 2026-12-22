@@ -130,6 +130,18 @@ describe('a trail or wash tapped, as the tap decision says', () => {
     expect(got.trail).toEqual(['r2']);
   });
 
+  it("a shared leg's card names every route under the finger, on the faint layers too, this layer's first", () => {
+    const { map, click } = wiredMap(layers, ['area-trails']);
+    const lines: Record<string, string[]> = { 'area-trails': ['r1'], 'area-trails-faint': ['r2', 'r3'] };
+    (map as { queryRenderedFeatures: unknown }).queryRenderedFeatures = (_p: unknown, o: { layers: string[] }) =>
+      o.layers.flatMap((id) => (lines[id] ?? []).map((routeId) => ({ layer: { id }, properties: { routeId } })));
+    const under: string[][] = [];
+    const { cb } = callbacks({ trail: 'area-trails', taken: true });
+    wireAreaEvents(map, { ...cb, onTrailClick: (_id: string, _at: [number, number], all: string[]) => under.push(all) });
+    click('area-trails', { routeId: 'r1' });
+    expect(under).toEqual([['r1', 'r2', 'r3']]);
+  });
+
   it('a wash is entered only where nothing else answers the tap', () => {
     const plain = wiredMap(layers, ['area-fill']);
     const a = callbacks();

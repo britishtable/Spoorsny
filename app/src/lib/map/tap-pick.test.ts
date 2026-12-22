@@ -140,9 +140,9 @@ describe('decideTap', () => {
     expect(chosen([fill, h('path', 'path:a', false), h('landmark', 'lm:x', false)], 'mid')).toEqual(['lm:x', 'path:a']);
   });
 
-  it('in the out band a fill with something under the finger leads a list', () => {
+  it('in the out band a pin under the finger over a place\'s fill opens the pin (R16 supersedes R8)', () => {
     const fill = h('place', 'place:k', true, { fillOnly: true });
-    expect(chosen([fill, h('route', 'route:a')], 'out')).toEqual(['place:k', 'route:a']);
+    expect(decideTap([fill, h('route', 'route:a', true, { layer: 'pins' })], 'out')).toMatchObject({ kind: 'open', hit: { key: 'route:a' } });
   });
 
   it('a fill and a name of one place count as the name', () => {
@@ -165,7 +165,18 @@ describe('decideTap', () => {
     // A pin is not a line on the path: it is drawn over them, and opens (R16). A path under the
     // finger is something else under it.
     expect(decideTap([line('skeleton'), h('route', 'route:smuts', true, { layer: 'pins' })], 'mid')).toMatchObject({ kind: 'open', hit: { key: 'route:smuts' } });
-    expect(chosen([line('skeleton'), line('smuts'), h('path', 'path:contour')], 'mid')).toEqual(['route:skeleton', 'route:smuts', 'path:contour']);
+    // Close in, a path under the finger is something else under it (R20 keeps the list there).
+    expect(chosen([line('skeleton'), line('smuts'), h('path', 'path:contour')], 'close')).toEqual(['path:contour', 'route:skeleton', 'route:smuts']);
+  });
+
+  it('a shared leg on both trail layers opens on area-trails, whose click holds the others', () => {
+    const line = (id: string, layer: string) => h('route', `route:${id}`, true, { layer, data: { routeId: id } });
+    for (const band of ['out', 'mid', 'close'] as const) {
+      expect(decideTap([line('smuts', 'area-trails-faint'), line('skeleton', 'area-trails'), line('nursery', 'area-trails')], band))
+        .toMatchObject({ kind: 'open', hit: { key: 'route:skeleton', layer: 'area-trails' } });
+    }
+    expect(decideTap([line('smuts', 'area-trails-faint'), line('skeleton', 'area-trails')], 'mid'))
+      .toMatchObject({ kind: 'open', hit: { layer: 'area-trails' } });
   });
 });
 
@@ -206,12 +217,46 @@ describe('point targets before lines (R16)', () => {
       .toEqual(['mark:night', 'route:a', 'route:b', 'route:c', 'day:1']);
   });
 
-  it('lines alone still give a list: a route line across a path', () => {
-    expect(chosen([line('a'), path], 'mid')).toEqual(['route:a', 'path:contour']);
+  it('close in, lines alone still give a list: a route line across a path', () => {
+    expect(chosen([line('a'), path], 'close')).toEqual(['path:contour', 'route:a']);
   });
 
   it('a point target only near does not take the tap from a line under the finger', () => {
     expect(decideTap([path, h('landmark', 'lm:x', false)], 'close')).toMatchObject({ kind: 'open', hit: { key: 'path:contour' } });
+  });
+});
+
+describe('a route line over its own path (R20)', () => {
+  const path = h('path', 'path:contour', true, { layer: 'paths' });
+  const stream = h('waterway', 'ww:x', true, { layer: 'waterways' });
+  const cliff = h('cliff', 'cliff:x', true, { layer: 'cliffs' });
+  const line = (id: string, layer = 'area-trails') => h('route', `route:${id}`, true, { layer, data: { routeId: id } });
+
+  it('out and mid, the route opens on its trail layer, so the leg card answers', () => {
+    for (const band of ['out', 'mid'] as const) {
+      const d = decideTap([line('a'), path], band);
+      expect(d).toMatchObject({ kind: 'open', hit: { key: 'route:a', layer: 'area-trails' } });
+      expect(trailAnswers(d, 'area-trails')).toBe(true);
+      expect(decideTap([path, stream, cliff, line('a', 'area-trails-faint')], band)).toMatchObject({ kind: 'open', hit: { key: 'route:a' } });
+    }
+  });
+
+  it('out and mid, several routes on one path are still one leg', () => {
+    for (const band of ['out', 'mid'] as const) {
+      expect(decideTap([line('a'), line('b'), path], band)).toMatchObject({ kind: 'open', hit: { key: 'route:a' } });
+    }
+  });
+
+  it('close in, where paths are emphasised, the list stays', () => {
+    expect(chosen([line('a'), path], 'close')).toEqual(['path:contour', 'route:a']);
+  });
+
+  it('a route line only near the finger leaves the path under it', () => {
+    expect(decideTap([h('route', 'route:a', false, { layer: 'area-trails' }), path], 'mid')).toMatchObject({ kind: 'open', hit: { key: 'path:contour' } });
+  });
+
+  it('other lines under the finger still make a list with it', () => {
+    expect(chosen([line('a'), h('track', 'track:1'), path], 'mid')).toEqual(['route:a', 'track:1', 'path:contour']);
   });
 });
 

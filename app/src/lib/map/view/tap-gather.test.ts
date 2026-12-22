@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { MapGeoJSONFeature } from 'maplibre-gl';
 import { decideTap } from '$lib/map/tap-pick';
-import { BASE_LANDMARK_LAYERS, decideAt, gatherHits, TAP_RADIUS_PX, TAP_SOURCES } from './tap-gather';
+import { BASE_LANDMARK_LAYERS, decideAt, gatherHits, landmarkKey, TAP_RADIUS_PX, TAP_SOURCES } from './tap-gather';
 
 const AT = { x: 100, y: 200 };
 
@@ -189,10 +189,26 @@ describe('gatherHits', () => {
   });
 });
 
+describe('landmarkKey', () => {
+  it("is exported, so another source's landmark merges with the base map's copy of it", () => {
+    const own = {
+      layers: ['trailheads'],
+      hit: (f: MapGeoJSONFeature) => ({ kind: 'trailhead' as const, key: landmarkKey(f, 'trailhead'), name: 'Constantia Nek', data: f })
+    };
+    const drawn: Drawn[] = [
+      { layer: 'pois-trailhead', px: 0, properties: { name: 'Constantia Nek', kind: 'trailhead' } },
+      { layer: 'trailheads', px: 0, properties: { name: 'Constantia Nek' } }
+    ];
+    const hits = gatherHits(stubMap(drawn).map, AT, [...TAP_SOURCES, own]);
+    expect(new Set(hits.map((x) => x.key))).toEqual(new Set(['lm:constantia nek']));
+    expect(decideTap(hits, 'close')).toMatchObject({ kind: 'open' });
+  });
+});
+
 describe('decideAt', () => {
-  const at = (drawn: Drawn[], zoom: number, openHike: string | null = null) => {
+  const at = (drawn: Drawn[], zoom: number, openHike: string | null = null, regionBoxes = false) => {
     const { map } = stubMap(drawn);
-    return decideAt({ ...(map as object), getZoom: () => zoom } as never, AT, openHike);
+    return decideAt({ ...(map as object), getZoom: () => zoom } as never, AT, openHike, regionBoxes);
   };
   const tmnp = park('parks-fill', 0, { name: 'Table Mountain National Park', osm_id: 'r2', ha: 25000 });
 
@@ -206,6 +222,33 @@ describe('decideAt', () => {
     // Its name still does.
     expect(at([park('parks-label', 0), park('parks-fill', 0), { layer: 'area-fill', px: 0 }], 10))
       .toMatchObject({ kind: 'open', hit: { kind: 'place', name: 'Kirstenbosch' } });
+  });
+
+  it("on an area's wash only what is under the finger answers: a pin, landmark or line only near does not (R21)", () => {
+    const wash: Drawn = { layer: 'area-fill', px: 0, properties: { areaId: 'table-mountain' } };
+    const near: Drawn[] = [
+      { layer: 'pins', px: 15, properties: { id: 'a', title: 'A' } },
+      { layer: 'peaks-dot', px: 10, properties: { name: 'Maclear Beacon' } },
+      { layer: 'area-trails', px: 12, properties: { routeId: 'b' } },
+      park('parks-label', 5)
+    ];
+    expect(at([wash, ...near], 12)).toEqual({ kind: 'none' });
+    expect(at([wash, ...near], 10)).toEqual({ kind: 'none' });
+    // Under the finger, it still takes the tap.
+    expect(at([wash, { layer: 'pins', px: 0, properties: { id: 'a', title: 'A' } }, ...near], 12))
+      .toMatchObject({ kind: 'open', hit: { key: 'route:a' } });
+    // With no wash, the near pin and the rest still answer.
+    expect(at(near, 12)).not.toEqual({ kind: 'none' });
+  });
+
+  it("on the country view a region's box is treated as under: only what is under the finger answers", () => {
+    const box: Drawn = { layer: 'region-outline-fill', px: 0, properties: { id: 'cape-peninsula' } };
+    const pin: Drawn = { layer: 'pins', px: 15, properties: { id: 'a', title: 'A' } };
+    expect(at([box, pin], 8, null, true)).toEqual({ kind: 'none' });
+    expect(at([box, { ...pin, px: 0 }], 8, null, true)).toMatchObject({ kind: 'open', hit: { key: 'route:a' } });
+    // From the handover zoom the box gives way, and when the box does not take taps (an area entered).
+    expect(at([box, pin], 9, null, true)).toMatchObject({ kind: 'open', hit: { key: 'route:a' } });
+    expect(at([box, pin], 8, null, false)).toMatchObject({ kind: 'open', hit: { key: 'route:a' } });
   });
 
   it("the open hike's own pin yields to its day line under the finger", () => {
@@ -223,7 +266,8 @@ describe('decideAt', () => {
       { layer: 'area-trails', px: 0, properties: { routeId: 'a' } },
       path(0)
     ];
-    expect(at(drawn, 12)).toMatchObject({ kind: 'choose', hits: [{ kind: 'route' }, { kind: 'path' }] });
+    // Mid, the route's line is what was aimed at over its path (R20); close, paths come first.
+    expect(at(drawn, 12)).toMatchObject({ kind: 'open', hit: { kind: 'route', layer: 'area-trails' } });
     expect(at(drawn, 15)).toMatchObject({ kind: 'choose', hits: [{ kind: 'path' }, { kind: 'route' }] });
   });
 });

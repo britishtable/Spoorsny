@@ -253,7 +253,10 @@ export interface AreaEventCallbacks {
    * click only: hover keeps to the cheap onDot.
    */
   trailTakes: (e: TapEvent, layer: string) => boolean;
-  /** True when the tap's decision is anything but nothing: a wash under it then stays quiet. */
+  /**
+   * True when the tap's decision is anything but nothing: a wash under it then stays quiet. Only what
+   * is under the finger can take a wash tap (tap-gather's decideAt, R21).
+   */
   taken: (e: TapEvent) => boolean;
 }
 
@@ -266,8 +269,8 @@ export function wireAreaEvents(map: MapLibreMap, cb: AreaEventCallbacks): void {
     // would keep the first one lifted. The caller passes on only a change.
     for (const layer of TRAIL_LAYERS) {
       map.on('mousemove', layer, (e) => {
-        // The same guard the click has: a dot over a trail owns the pointer,
-        // or hover lifts trail A while a click selects dot B over it.
+        // A dot over a trail owns the pointer, as it takes the tap there (tap-pick's
+        // point targets first), or hover would lift trail A while a click opens dot B.
         if (onDot(map, e.point)) return;
         const id = e.features?.[0]?.properties?.routeId;
         if (typeof id !== 'string') return;
@@ -281,7 +284,10 @@ export function wireAreaEvents(map: MapLibreMap, cb: AreaEventCallbacks): void {
       map.on('click', layer, (e) => {
         // Only where the tap's one decision is this line's route: anything else is answered once, elsewhere.
         if (!cb.trailTakes(e, layer)) return;
-        const under = [...new Set((e.features ?? []).map((f) => f.properties?.routeId).filter((x): x is string => typeof x === 'string'))];
+        // Every route under the finger, this layer's first: the faint and full-strength pairs each
+        // hold only their own, and a shared leg's card names them all.
+        const all = map.queryRenderedFeatures(e.point, { layers: TRAIL_LAYERS.filter((l) => map.getLayer(l)) });
+        const under = [...new Set([...(e.features ?? []), ...all].map((f) => f.properties?.routeId).filter((x): x is string => typeof x === 'string'))];
         if (under.length) cb.onTrailClick(under[0], [e.lngLat.lng, e.lngLat.lat], under);
       });
     }
@@ -298,8 +304,9 @@ export function wireAreaEvents(map: MapLibreMap, cb: AreaEventCallbacks): void {
     cb.onAreaLeave();
   });
   map.on('click', 'area-fill', (e) => {
-    // A trail, pin, mark, landmark or name over the wash takes the tap (a place's fill does not:
-    // tap-gather's decideAt); going into the area as well would answer one tap twice.
+    // A trail, pin, mark, landmark or name under the finger takes the tap (a place's fill, or
+    // anything only near, does not: tap-gather's decideAt); going into the area as well would answer
+    // one tap twice.
     if (cb.taken(e)) return;
     const id = e.features?.[0]?.properties?.areaId;
     if (typeof id === 'string') cb.onAreaClick(id);

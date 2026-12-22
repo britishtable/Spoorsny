@@ -114,13 +114,14 @@ const LIST_MAX = 5;
  * band, where places rank first, it can lead a list.
  */
 export function decideTap(hits: TapHit[], band: ZoomBand): TapDecision {
-  const inReach = dedupe(hits).filter((x) => band === 'out' || !x.fillOnly);
+  const inReach = besideRouteLine(dedupe(hits), band).filter((x) => band === 'out' || !x.fillOnly);
   const ranked = rankHits(inReach, band);
   if (!ranked.length) return { kind: 'none' };
   const [top, ...rest] = ranked;
   const lead = strongestUnder(ranked);
   if (lead.length === 1) return { kind: 'open', hit: lead[0] };
-  const clear = rest.length === 0 || (top.under && !rest.some((x) => x.under && !x.fillOnly)) || oneLeg(ranked);
+  if (oneLeg(ranked)) return { kind: 'open', hit: legLine(ranked) };
+  const clear = rest.length === 0 || (top.under && !rest.some((x) => x.under && !x.fillOnly));
   if (clear) return { kind: 'open', hit: top };
   // Point targets drawn over each other lead the list, as they are drawn (TAP_ORDER).
   const led = [...[...lead].sort((a, b) => orderOf(a.kind) - orderOf(b.kind)), ...ranked.filter((x) => !lead.includes(x))];
@@ -161,14 +162,41 @@ function strongestUnder(ranked: TapHit[]): TapHit[] {
 
 const onTrailLine = (hit: TapHit): boolean => hit.kind === 'route' && (TRAIL_LAYERS as readonly string[]).includes(hit.layer);
 
+/** Plain lines: under the finger only through their 8 px reach. */
+const BOX_LINES: TapKind[] = ['path', 'waterway', 'cliff'];
+
+/**
+ * Out and mid, where route lines are what the map shows (R20): a route's line under the finger is
+ * what was aimed at, and the path, stream or cliff it is drawn on is only near. So a tap on a route
+ * line over its own path opens the leg. Close in, where paths are emphasised, both stay under.
+ */
+function besideRouteLine(hits: TapHit[], band: ZoomBand): TapHit[] {
+  if (band === 'close' || !hits.some((x) => x.under && onTrailLine(x))) return hits;
+  return hits.map((x) => (BOX_LINES.includes(x.kind) ? { ...x, under: false } : x));
+}
+
+/** The trail layers a leg is opened on, the one drawn on top first. */
+const LEG_LAYERS = ['area-trails', 'area-trails-approx', 'area-trails-faint', 'area-trails-faint-approx'];
+
 /**
  * Several routes drawn on one shared path, and nothing else under the finger: that is one leg, not a
- * choice. The first opens, and the trail line's own handler says which route the network names for
+ * choice. One opens (legLine), and the trail line's own handler says which route the network names for
  * that ground and lists the others on its card (MapView's onTrailClick).
  */
 function oneLeg(ranked: TapHit[]): boolean {
   const under = ranked.filter((x) => x.under && !x.fillOnly);
   return under.length > 1 && under.every(onTrailLine);
+}
+
+/**
+ * Which of one leg's routes opens: the first on the strongest trail layer present, so a route on
+ * 'area-trails' over one on 'area-trails-faint' opens on 'area-trails', the line drawn on top. That
+ * layer's click handler then lists every route under the finger, on any trail layer (area-layers).
+ */
+function legLine(ranked: TapHit[]): TapHit {
+  const under = ranked.filter((x) => x.under && !x.fillOnly);
+  const rank = (x: TapHit) => LEG_LAYERS.indexOf(x.layer);
+  return under.reduce((a, b) => (rank(b) < rank(a) ? b : a));
 }
 
 /**

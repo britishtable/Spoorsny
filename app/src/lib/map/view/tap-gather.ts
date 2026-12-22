@@ -1,5 +1,6 @@
 import type { Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl';
 import { TRAIL_LAYERS } from '$lib/map/area-style';
+import { REGION_FROM_ZOOM } from '$lib/map/backdrop';
 import { EXPLORE_LAYER } from '$lib/map/explore-layer';
 import { featureInfo } from '$lib/map/feature-info';
 import { placeHit, placeKindLabel, type PlaceHit } from '$lib/map/places';
@@ -47,8 +48,11 @@ const lonLat = (f: MapGeoJSONFeature) => (f.geometry as GeoJSON.Point).coordinat
 const spot = (f: MapGeoJSONFeature) => lonLat(f).map((n) => n.toFixed(5)).join(',');
 const capitalised = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).replace(/-/g, ' ') : s);
 
-/** A named landmark is one thing however many layers draw it (its icon, its name, Explore's copy). */
-const landmarkKey = (f: MapGeoJSONFeature, kind: string): string => {
+/**
+ * A named landmark is one thing however many layers draw it (its icon, its name, Explore's copy).
+ * Other sources of landmarks (W5's trailheads) must key with this, so their hit merges with the base map's pois copy.
+ */
+export const landmarkKey = (f: MapGeoJSONFeature, kind: string): string => {
   const name = text(props(f).name);
   return name ? `lm:${name.toLowerCase()}` : `lm:${kind}@${spot(f)}`;
 };
@@ -216,18 +220,25 @@ export function gatherHits(
   }));
 }
 
+const drawnAt = (map: Pick<MapLibreMap, 'getLayer' | 'queryRenderedFeatures'>, point: { x: number; y: number }, layer: string) =>
+  !!map.getLayer(layer) && map.queryRenderedFeatures([point.x, point.y], { layers: [layer] }).length > 0;
+
 /**
  * What a tap at `point` means: what is in reach, gathered, then decided in the zoom band the map is at.
  * The open hike (`openHike`, its route id) keeps its own pin from taking a tap on its day lines and
- * marks; an area's wash under the finger keeps a place's fill from answering, as the wash is the
- * area's own way in (MapView's wireAreaEvents).
+ * marks. An area's wash under the finger is the area's own way in (MapView's wireAreaEvents), and so,
+ * on the country view, is a region's box (`regionBoxes`: whether a box takes taps now, below its
+ * handover zoom and with no area entered). On either, only what is under the finger answers: a
+ * place's fill does not, nor anything only near (R21).
  */
 export function decideAt(
   map: Pick<MapLibreMap, 'getLayer' | 'queryRenderedFeatures' | 'getZoom'>,
   point: { x: number; y: number },
-  openHike: string | null = null
+  openHike: string | null = null,
+  regionBoxes = false
 ): TapDecision {
-  const washed = !!map.getLayer('area-fill') && map.queryRenderedFeatures([point.x, point.y], { layers: ['area-fill'] }).length > 0;
-  const hits = yieldToOpenHike(gatherHits(map, point), openHike).filter((h) => !(washed && h.fillOnly));
-  return decideTap(hits, zoomBand(map.getZoom()));
+  const zoom = map.getZoom();
+  const owned = drawnAt(map, point, 'area-fill') || (regionBoxes && zoom < REGION_FROM_ZOOM && drawnAt(map, point, 'region-outline-fill'));
+  const hits = yieldToOpenHike(gatherHits(map, point), openHike).filter((h) => !(owned && (h.fillOnly || !h.under)));
+  return decideTap(hits, zoomBand(zoom));
 }

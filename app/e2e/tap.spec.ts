@@ -249,16 +249,28 @@ test("out (z10), a park's ground with no wash over it opens the park", async ({ 
   await expect(page.getByRole('dialog', { name: at.name })).toBeVisible();
 });
 
-test("mid (z12.5), Skeleton Gorge across a named path in Kirstenbosch asks What's here?, the route first", async ({ page }) => {
-  // The brief's pick was 'Garden · Kirstenbosch'. On the real map it is never among the five rows
-  // here: a place's outline is only near the finger, and ranks after every path and stream in reach,
-  // of which the garden's upper edge has four or more wherever Skeleton Gorge crosses a path (tried at
-  // z12.5 and z13.5). The row picked is the first path's: the same pick, card and way back.
+test("mid (z12.5), Skeleton Gorge's line on a named path in Kirstenbosch opens the route, no list", async ({ page }) => {
+  // Out and mid, a route's line under the finger is what was aimed at, and the path it is drawn on
+  // is only near (R20): one answer, the trail line's own (the route selected, and its leg's card
+  // where the network has a leg there).
   await openAt(page, KIRSTENBOSCH, 12.5);
   const at = await spotWhenIdle(page, 'the Skeleton Gorge line on a named path inside Kirstenbosch', 'crossing', 'table-mountain--newlands-east--skeleton-gorge');
   await page.mouse.click(at.x, at.y);
+  await expect(page.getByRole('region', { name: 'Route preview' }).getByRole('heading', { name: 'Skeleton Gorge' })).toBeVisible();
+  await expect(list(page)).toHaveCount(0);
+});
+
+test("close (z15), Skeleton Gorge across a named path in Kirstenbosch asks What's here?, the path first", async ({ page }) => {
+  // Close in, where paths are emphasised, a route's line on a path is two lines under the finger.
+  // The brief's pick was 'Garden · Kirstenbosch'. On the real map it is never among the five rows
+  // here: a place's outline is only near the finger, and ranks after every path and stream in reach.
+  // The row picked is the first path's: the same pick, card and way back.
+  await openAt(page, KIRSTENBOSCH, 15);
+  const at = await spotWhenIdle(page, 'the Skeleton Gorge line on a named path inside Kirstenbosch', 'crossing', 'table-mountain--newlands-east--skeleton-gorge');
+  await page.mouse.click(at.x, at.y);
   await expect(list(page)).toBeVisible();
-  await expect(rows(page).first()).toHaveText(/^Route · Skeleton Gorge/);
+  await expect(rows(page).first()).toHaveText(/^Path · /);
+  await expect(rows(page).filter({ hasText: /^Route · Skeleton Gorge/ })).toHaveCount(1);
   const pathRow = rows(page).filter({ hasText: /^Path · / }).first();
   // 'Path · Smuts Track · Footpath': the card is the path's, by its name or, unnamed, its kind.
   const [, pathName] = /^Path · ([^·]+)/.exec((await pathRow.textContent()) ?? '')!;
@@ -273,7 +285,7 @@ test("mid (z12.5), Skeleton Gorge across a named path in Kirstenbosch asks What'
   await card.getByRole('button', { name: /^Back/ }).click();
   await expect(card).toHaveCount(0);
   await expect(list(page)).toBeVisible();
-  await expect(rows(page).first()).toHaveText(/^Route · Skeleton Gorge/);
+  await expect(rows(page).first()).toHaveText(/^Path · /);
 
   // A new tap, on open ground (up on the Back Table, close in, where there is some), puts the list away.
   await moveTo(page, BACK_TABLE, 15);

@@ -439,7 +439,7 @@
    * but for a route on a trail line, whose own handler opens the leg, and a wash or region box, whose
    * handlers go in only where nothing else answers.
    */
-  const takerAt = oncePerTap((p): TapDecision => (map ? decideAt(map, p, openDays.shown?.routeId ?? null) : { kind: 'none' }));
+  const takerAt = oncePerTap((p): TapDecision => (map ? decideAt(map, p, openDays.shown?.routeId ?? null, enteredArea === null) : { kind: 'none' }));
 
   // Explore's places, and the base map quieted under them, whenever they change; a new style
   // (a region switch) has them added again in addRuntimeLayers.
