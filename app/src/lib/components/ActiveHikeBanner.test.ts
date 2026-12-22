@@ -82,4 +82,29 @@ describe('ActiveHikeBanner', () => {
     expect(screen.queryByText(/Still on this hike\?/)).toBeNull();
     expect(get(activeHike)).not.toBeNull();
   });
+
+  it('the end time the hiker sets stays while the clock moves on', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const started = Date.parse('2026-12-20T06:00:00.000Z');
+      setClockForTests(() => new Date(started).toISOString());
+      const h = await startHike('r9');
+      let t = started + FORGOTTEN_AFTER_MS + 3600_000;
+      setClockForTests(() => new Date(t).toISOString());
+      render(ActiveHikeBanner);
+      const when = (await screen.findByLabelText('It ended at')) as HTMLInputElement;
+      const end = new Date(started + 2 * 3600_000);
+      const p = (n: number) => String(n).padStart(2, '0');
+      const value = `${end.getFullYear()}-${p(end.getMonth() + 1)}-${p(end.getDate())}T${p(end.getHours())}:${p(end.getMinutes())}`;
+      when.value = value;
+      await fireEvent.input(when);
+      t += 5 * 60_000;
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+      expect(when.value).toBe(value);
+      await fireEvent.click(screen.getByRole('button', { name: 'Finish the hike' }));
+      await vi.waitFor(() => expect(get(hikes).get(h.id)!.finishedAt).toBe(end.toISOString()));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

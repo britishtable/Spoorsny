@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { base } from '$app/paths';
   import { activeHike, finishHike, isForgotten, now, ownTitle } from '../journal/store';
   import { emergencyOpen } from '../map/emergency';
@@ -28,9 +29,15 @@
   };
   let startedMs = $derived($activeHike?.startedAt ? Date.parse($activeHike.startedAt) : 0);
   // A first guess the hiker corrects: four hours after the start, never later than now.
+  // Guessed once each time the question comes up, never again while it is open: the clock ticks
+  // every minute, and must not overwrite a time the hiker has set.
   let endedAt = $state('');
+  let guessedFor: string | null = null;
   $effect(() => {
-    if (forgotten) endedAt = localInput(Math.min(startedMs + 4 * 3600_000, Date.parse(clock)));
+    const id = forgotten ? $activeHike?.id ?? null : null;
+    if (id === guessedFor) return;
+    guessedFor = id;
+    if (id) endedAt = localInput(Math.min(startedMs + 4 * 3600_000, Date.parse(untrack(() => clock))));
   });
   let error = $state('');
   const startedWords = $derived(startedMs
