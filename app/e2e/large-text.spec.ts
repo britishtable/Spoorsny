@@ -9,6 +9,9 @@ test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 // The longest real route title (82 characters).
 const LONG_ROUTE = 'osm-19457630';
 const LONG_TITLE = 'Constantia Nek - Skeleton Gorge - Woodhead, Victoria and Alexandra Reservoir Trail';
+// Guide titles lost their source suffixes (launch-base's content fixes), so no Scrambles row is 60+
+// characters any more: the row keeps its place and is given its old 67-character title to lay out.
+const ROW_TITLE = 'Separation Buttress S.W. Diagonal';
 const LONG_ROW_TITLE = 'Separation Buttress S.W. Diagonal - Table Mountain Scrambling Guide';
 const REGIONS = [
   ['cape-town', 'Cape Town'],
@@ -184,12 +187,13 @@ test('a route row with a title of 60+ characters wraps whole words', async ({ pa
   await expect(page.getByRole('button', { name: 'Leave Scrambles, show everything' })).toBeVisible();
   const show = page.locator(`${SHEET} > button.bar[aria-expanded="false"]`);
   if (await show.isVisible()) await show.click();
-  // The longest title in the Scrambles list (67 characters).
-  const row = page.getByTestId('route-link').filter({ hasText: LONG_ROW_TITLE }).first();
+  const row = page.getByTestId('route-link').filter({ hasText: ROW_TITLE }).first();
   await row.scrollIntoViewIfNeeded();
   await expect(row).toBeVisible();
-  await shot(page, testInfo, 'route-row-long-title');
   const title = row.locator('.title').first();
+  await title.evaluate((el, t) => { el.textContent = t; }, LONG_ROW_TITLE);
+  await expect(title).toHaveText(LONG_ROW_TITLE);
+  await shot(page, testInfo, 'route-row-long-title');
   const { lines, before } = await lineBreaks(page, title);
   expect(lines).toBeGreaterThanOrEqual(2);
   for (const ch of before) expect(ch).toMatch(WORD_END);
@@ -407,7 +411,7 @@ test("a route's overview beside the map: the guide's sentences wrap", async ({ p
   await expect(page.getByRole('button', { name: 'Leave Scrambles, show everything' })).toBeVisible();
   const show = page.locator(`${SHEET} > button.bar[aria-expanded="false"]`);
   if (await show.isVisible()) await show.click();
-  await page.getByTestId('route-link').filter({ hasText: LONG_ROW_TITLE }).first().click();
+  await page.getByTestId('route-link').filter({ hasText: ROW_TITLE }).first().click();
   await expect(page.getByTestId('preview-body')).toBeVisible();
   const sentences = page.locator('.brief .long dd');
   expect(await sentences.count()).toBeGreaterThan(0);
