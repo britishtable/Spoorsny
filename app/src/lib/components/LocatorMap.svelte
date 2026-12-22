@@ -477,9 +477,11 @@
   <figcaption>
     <span class="pos">{positionText}</span>{#if accuracyM}<span>{' '}· ±{(accuracyM / 1000).toFixed(1)} km</span>{/if}
     <span class="pos-acts">
-      <a class="ks-btn ks-btn-small" href={mapsHref} target="_blank" rel="noopener noreferrer">Open in Maps</a>
+      <!-- Not for an area centroid: it is good to kilometres, and a maps app would navigate to it. -->
+      {#if !accuracyM}<a class="ks-btn ks-btn-small" href={mapsHref} target="_blank" rel="noopener noreferrer">Open in Maps</a>{/if}
       <button type="button" class="ks-btn ks-btn-small" onclick={copyPosition}>{copied ? 'Copied' : 'Copy position'}</button>
     </span>
+    <span class="vh" role="status">{copied ? 'Position copied' : ''}</span>
   </figcaption>
 </figure>
 
@@ -501,4 +503,5 @@
   }
   .pos-acts { display: flex; gap: 0.5rem; }
   .pos-acts .ks-btn { color: var(--ks-page-ink); }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

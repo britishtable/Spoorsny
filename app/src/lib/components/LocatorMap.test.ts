@@ -649,3 +649,15 @@ describe('LocatorMap position row', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('LocatorMap position row, approximate and announced', () => {
+  it('offers no Open in Maps for an area centroid, and announces Copied', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    render(LocatorMap, { coords: { lat: -33.97, lon: 18.39, zoom: 11 }, title: 'T', accuracyM: 3911, routeId: 'a--b--c' });
+    expect(screen.queryByRole('link', { name: 'Open in Maps' })).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy position' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Position copied');
+    vi.unstubAllGlobals();
+  });
+});
