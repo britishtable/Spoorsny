@@ -68,7 +68,7 @@
       "lon": 18.41642,
       "lat": -33.95481,
       "parking": "On Tafelberg Road",
-      "howToGetThere": "On Tafelberg Road, past the lower cable station. The path begins just left of the SANParks guard hut.",
+      "howToGetThere": "On Tafelberg Road. The path begins just left of the SANParks guard hut.",
       "safety": [
         {
           "text": "Four cars parked on Tafelberg Road were broken into on 25 May. SANParks advised leaving no valuables in the car, staying alert and hiking only in daylight.",
@@ -102,7 +102,6 @@
       "name": "Newlands Forest parking",
       "lon": 18.45018,
       "lat": -33.97083,
-      "parking": "Car parks off the M3",
       "placeId": "newlands-forest",
       "safety": [
         {
@@ -135,8 +134,7 @@
       "name": "Silvermine Gate 1",
       "lon": 18.42047,
       "lat": -34.08706,
-      "parking": "At the gate and at the reservoir",
-      "gate": "Gate 1, off Ou Kaapse Weg",
+      "gate": "Gate 1",
       "placeId": "silvermine-west",
       "routes": [
         "osm-way-75671950",
@@ -223,8 +221,6 @@
       "name": "Upper Tokai parking",
       "lon": 18.41852,
       "lat": -34.05951,
-      "parking": "Car park at the main entrance",
-      "gate": "Main entrance off Tokai Road",
       "placeId": "upper-tokai",
       "routes": [
         "osm-way-75481531"

@@ -6,7 +6,7 @@ import type { MapGeoJSONFeature } from 'maplibre-gl';
 import { base } from '$app/paths';
 import { climb, dayDistance } from '$lib/data/multi-day';
 import { lineEnd, lineStart } from '$lib/map/guidance';
-import { trailheadCard, trailheadPlace, type TrailheadEntry } from '$lib/data/trailheads';
+import { drivingUrl, trailheadCard, trailheadPlace, type TrailheadEntry } from '$lib/data/trailheads';
 import { featureInfo } from '$lib/map/feature-info';
 import { closeCard, showCard, type Card, type Chip } from '$lib/map/info-card';
 import { landmarkFor, landmarkPopup, type LandmarkPopup } from '$lib/map/landmarks';
@@ -126,14 +126,15 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
     void open(landmarkCard(landmarkPopup(entry, { name: props.name, ele: props.ele, kind, subtype: props.subtype }), [lon, lat]));
   }
 
-  /** A trailhead tapped: where to start, Navigate here, and the way to the place that holds its gates and fees. */
+  /** A trailhead tapped: where to start, Navigate here (driving), and the way to the place that holds its gates and fees. */
   function showTrailhead(t: TrailheadEntry): void {
     const list = data.places.id === host.region.id ? data.places.list : [];
     const place = trailheadPlace(t, list);
     void open({
       ...trailheadCard(t, place, new Date()),
       actions: [
-        { label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(t.name, t.lon, t.lat) },
+        // A trailhead is driven to: the phone's maps app, not the on-foot guidance line.
+        { label: 'Navigate here', tone: 'primary', run: () => void window.open(drivingUrl(t.lat, t.lon), '_blank', 'noopener') },
         ...(place ? [{ label: `See ${place.name}`, run: () => showPlace(place, [t.lon, t.lat], list) }] : [])
       ]
     });

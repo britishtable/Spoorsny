@@ -241,8 +241,13 @@ describe('a trailhead', () => {
     expect(card.title).toBe('Cecilia Forest parking');
     expect(card.chips).toEqual([{ label: 'Fee', value: 'Free' }]);
     expect(card.actions!.map((a) => a.label)).toEqual(['Navigate here', 'See Cecilia Forest']);
+    const external = vi.fn();
+    vi.stubGlobal('open', external);
     card.actions![0].run();
-    expect(navigateTo).toHaveBeenCalledWith('Cecilia Forest parking', 18.42664, -33.99856);
+    expect(external).toHaveBeenCalledWith(
+      'https://www.google.com/maps/dir/?api=1&destination=-33.99856,18.42664&travelmode=driving', '_blank', 'noopener');
+    expect(navigateTo).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
     card.actions![1].run();
     expect(title()).toBe('Cecilia Forest');
   });
