@@ -657,7 +657,7 @@ describe('LocatorMap position row, approximate and announced', () => {
     render(LocatorMap, { coords: { lat: -33.97, lon: 18.39, zoom: 11 }, title: 'T', accuracyM: 3911, routeId: 'a--b--c' });
     expect(screen.queryByRole('link', { name: 'Open in Maps' })).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Copy position' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Position copied');
+    expect((await screen.findByRole('status')).textContent).toBe('Position copied');
     vi.unstubAllGlobals();
   });
 });
