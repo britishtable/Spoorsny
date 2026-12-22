@@ -155,4 +155,22 @@ describe('app/static/notices.json', () => {
 	it("keeps the guide's old Wally's Cave note on Lion's Head B, by its date", () => {
 		expect(on('table-mountain--lions-head--lions-head-b').some((n) => n.kind === 'guide' && n.date === '2020-11')).toBe(true);
 	});
+
+	it("closes the Lion's Head Jeep Track on the routes that walk it, as SANParks' notice of 16 April 2026 that may have changed", () => {
+		const jeep = parsed.notices.find((n) => n.id === 'lions-head-jeep-track-2026')!;
+		expect(jeep).toMatchObject({
+			kind: 'closed', source: 'SANParks Table Mountain National Park', date: '2026-04-16', from: '2026-04-20',
+			until: null, expectedUntil: '2026-06-20', mayHaveChanged: true, checked: '2026-12-22'
+		});
+		expect(jeep.sourceUrl).toBe('https://www.sanparks.org/parks/table-mountain/notifications');
+		expect([...jeep.routeIds].sort()).toEqual([
+			'table-mountain--lions-head--lion-s-head-south-east-arete',
+			'table-mountain--lions-head--lions-head-360-route',
+			'table-mountain--lions-head--lions-head-b'
+		]);
+		for (const way of ['Kramat trail', 'Upper Rhine Road Trail', 'trail from Kloof Road']) expect(jeep.text).toContain(way);
+		expect(routeClosure(parsed.notices, 'table-mountain--lions-head--lions-head-360-route', new Date('2026-12-22T12:00:00Z')))
+			.toBe('Closure notice of 16 April 2026 (may have changed)');
+		expect(on('osm-14146037').some((n) => n.id === jeep.id)).toBe(false);
+	});
 });
