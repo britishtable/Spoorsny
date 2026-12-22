@@ -373,7 +373,7 @@
             "price": "R115"
           }
         ],
-        "note": "SANParks' daily conservation fee for the Tokai Picnic & Braai Area, 1 November 2026 to 31 October 2027. A Wild Card or My Green Card covers entry."
+        "note": "SANParks lists this daily conservation fee for the Tokai Picnic & Braai Area only, 1 November 2026 to 31 October 2027. Children are 2-11. The South African rate needs an SA ID, SA driver's licence or SA passport with an SA ID number, shown on arrival; otherwise the international rate applies, with no refunds. A Wild Card or My Green Card covers entry. Wild Card holders show the membership letter, on paper or on a phone: plastic Wild Cards are no longer accepted."
       },
       "hours": [
         {
@@ -393,17 +393,16 @@
           "close": "17:00"
         }
       ],
-      "dogs": "Only in the lower plantation",
       "bikes": "Level 3 permit, designated parts",
       "gettingIn": [
         "Main entrance off Tokai Road, past the picnic and braai area.",
         "Walkers heading up to Elephant's Eye and the Constantiaberg were not being charged in December 2026, while the parking area at the top was being rebuilt; this may change (a Spoorsny walker's visit, 21 December 2026).",
-        "Cycling and horse riding are not covered by a Wild Card or My Green Card. Permits are sold online or at the Tokai sales office on Tokai Road: Monday to Friday 08:00-15:45, closed 12:30-13:00, cards only; 021 712 7471."
+        "Cycling and horse riding need a Level 3 permit, not covered by a Wild Card or My Green Card; a Tokai day permit for either is R129 (2026/27). Permits are sold online or at the Tokai sales office on Tokai Road: Monday to Friday 08:00-15:45, closed 12:30-13:00, cards only; 021 712 7471.",
+        "Gate times are SANParks'; times may change, so confirm with the park."
       ],
       "rules": [
         "Cycling only on designated parts of the plantation and on tar roads. TokaiMTB: 'no helmet, no ride'.",
         "Horse riding in designated areas, with a Level 3 permit.",
-        "SANParks names only the lower part of the plantation as a dog-walking area.",
         "No alcohol, dogs or music in the picnic area.",
         "Fires only in braai areas."
       ],
@@ -418,7 +417,7 @@
         "Baboons sometimes enter the picnic site: avoid them and do not feed them.",
         "The area is fire-prone: the April 2025 fire burnt about 2,800 hectares of Tokai and Silvermine.",
         "SANParks says many Arboretum trees 'have died or are a process of dying'.",
-        "SANParks emergency: 086 110 6417. TokaiMTB emergency: 0870 590 000."
+        "Table Mountain National Park emergency: 086 110 6417, shared with the City of Cape Town emergency services. Or 112 from a mobile phone. TokaiMTB emergency: 0870 590 000."
       ],
       "alerts": [
         {
@@ -441,11 +440,11 @@
       ],
       "sources": [
         {
-          "title": "SANParks: Table Mountain entrance gates",
+          "title": "SANParks: Table Mountain entrance gates (updated 3 March 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/travel/entrance-gates"
         },
         {
-          "title": "SANParks: Table Mountain rates and entry fees",
+          "title": "SANParks: Table Mountain rates and entry fees (updated 30 October 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/rates-entry-fees"
         },
         {
@@ -453,7 +452,7 @@
           "url": "https://www.sanparks.org/parks/table-mountain/cards-permits"
         },
         {
-          "title": "SANParks: Activity Permit",
+          "title": "SANParks: Activity Permit (updated 25 March 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/activity-permit"
         },
         {
@@ -477,7 +476,7 @@
           "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/facilities/picnic-sites"
         },
         {
-          "title": "SANParks: Hikes, walks and trails",
+          "title": "SANParks: Hikes, walks and trails (updated 30 October 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
         },
         {
@@ -515,9 +514,13 @@
         {
           "title": "Cape Town Magazine: Elephant's Eye (updated 11 February 2026)",
           "url": "https://www.capetownmagazine.com/elephants-eye"
+        },
+        {
+          "title": "SANParks: Table Mountain other tariffs, 1 November 2026 to 31 October 2027 (PDF)",
+          "url": "https://www.sanparks.org/wp-content/uploads/2026/10/TMNP-Activities-Other-2026-2027.pdf"
         }
       ],
-      "checked": "2026-12-21"
+      "checked": "2026-12-22"
     },
     {
       "osmId": "w466197109",
@@ -537,16 +540,18 @@
       "bikes": "Level 3 permit, official paths",
       "gettingIn": [
         "Signs at the entrance show all the official paths.",
-        "Horse riders need a Level 3 permit, as cyclists do. A Wild Card or My Green Card does not cover these permits.",
+        "SANParks' Tokai conservation fee is listed for the Tokai Picnic & Braai Area in Upper Tokai, not for Lower Tokai.",
+        "Horse riders need a Level 3 permit, as cyclists do. A Wild Card or My Green Card does not cover these permits. Tokai day permits 2026/27: dog walking R106, horse riding or mountain biking R129.",
         "Permits are sold online or at the Tokai sales office on Tokai Road: Monday to Friday 08:00-15:45, closed 12:30-13:00; 021 712 7471."
       ],
       "rules": [
+        "SANParks' dog walking guide (its PDF file is dated November 2012, may have changed) maps Lower Tokai Plantation as a dog-walking area: no more than two dogs per permit holder, and carry the permit.",
         "Keep dogs under control at all times. No dog training.",
         "Keep to official paths, and respect 'the no-use zones, closed paths and wild areas', including a people- and dog-free area.",
         "All official paths, and the water pools across the donga, stay open (SANParks, September 2024)."
       ],
       "safety": [
-        "SANParks emergency: 086 110 6417.",
+        "Table Mountain National Park emergency: 086 110 6417, shared with the City of Cape Town emergency services. Or 112 from a mobile phone.",
         "Report problems to the Tokai Senior Section Ranger: 021 741 2339."
       ],
       "alerts": [
@@ -568,7 +573,7 @@
           "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/dog-walking"
         },
         {
-          "title": "SANParks: Activity Permit",
+          "title": "SANParks: Activity Permit (updated 25 March 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/activity-permit"
         },
         {
@@ -584,15 +589,23 @@
           "url": "https://www.sanparks.org/news/media-release-commercial-pine-harvesting-in-tokai-plantation-tmnp-2"
         },
         {
-          "title": "SANParks: Hikes, walks and trails",
+          "title": "SANParks: Hikes, walks and trails (updated 30 October 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
         },
         {
           "title": "GroundUp: New battle looms over future of Tokai and Cecilia pine plantations (24 July 2026)",
           "url": "https://groundup.news/article/battle-looms-over-future-of-tokai-and-cecilia-pine-plantations/"
+        },
+        {
+          "title": "SANParks: Table Mountain rates and entry fees (updated 30 October 2026)",
+          "url": "https://www.sanparks.org/parks/table-mountain/rates-entry-fees"
+        },
+        {
+          "title": "SANParks: Table Mountain other tariffs, 1 November 2026 to 31 October 2027 (PDF)",
+          "url": "https://www.sanparks.org/wp-content/uploads/2026/10/TMNP-Activities-Other-2026-2027.pdf"
         }
       ],
-      "checked": "2026-12-21"
+      "checked": "2026-12-22"
     },
     {
       "osmId": "r338191",
@@ -604,13 +617,18 @@
       ],
       "lz": 9,
       "managedBy": "SANParks",
-      "about": "The national park that covers the mountains of the Cape Peninsula. Most of it is open ground you can walk into without a gate or fee. A few sections charge a conservation fee, among them the Tokai picnic site, Silvermine and Cape of Good Hope. Orange Kloof is closed except by permit.",
+      "about": "The national park that covers the mountains of the Cape Peninsula. Most of it is open ground you can walk into without a gate or fee. SANParks: it 'stretches 70km from Signal Hill and Table Mountain in the north to Cape Point in the south', with a Marine Protected Area and many of the Peninsula's beaches. Orange Kloof is closed except by permit.",
       "fee": {
         "chip": "Free, except paid sections"
       },
       "dogs": "Level 1 permit",
       "bikes": "Level 3 permit, designated routes",
       "gettingIn": [
+        "SANParks lists daily conservation fees, 1 November 2026 to 31 October 2027, for Boulders, Cape Point, Newlands, Oudekraal, Silvermine and the Tokai Picnic & Braai Area. South African adults pay R115 at Cape Point, R57 at Boulders and R46 at the others; children are 2-11.",
+        "Cape Point and Boulders take cards only, no cash.",
+        "The South African rate needs an SA ID, SA driver's licence or SA passport with an SA ID number, shown on arrival; otherwise the international rate applies, with no refunds.",
+        "Wild Card holders show the membership letter, on paper or on a phone: plastic Wild Cards are no longer accepted.",
+        "Activity Permits: Level 1 dog walking; Level 2 hang gliding, paragliding and sport climbing; Level 3 horse riding, cycling, line fishing and transport. A day permit is a single entry. Annual My Activity Card 2026/27: Level 1 R424, Level 3 R864. My Green Card R223.",
         "Horse riding also needs a Level 3 permit, on designated routes only.",
         "A Wild Card or My Green Card covers entry to paid sections, but not dog walking, cycling or horse riding.",
         "Permits are sold online or at the Tokai sales office on Tokai Road: Monday to Friday 08:00-15:45, closed 12:30-13:00, cards only; 021 712 7471.",
@@ -618,17 +636,20 @@
       ],
       "rules": [
         "Keep dogs under your control; dogs may not be on the mountain unaccompanied. No dog training.",
+        "No dogs in the Cape of Good Hope section or at Boulders (SANParks' dog walking guide (its PDF file is dated November 2012, may have changed)).",
         "Fires only in designated braai areas.",
-        "Keep to marked paths."
+        "Keep to marked paths.",
+        "SANParks: 'Drones are strictly prohibited'."
       ],
       "safety": [
+        "SANParks: 'it is a serious mountain standing 1000 meters above sea level' with 'inconsistent weather'. Take a map, torch, enough water, wet-weather gear and a windbreaker. If confronted by a criminal, 'don't resist'.",
         "SANParks advises: hike with others, 'four or more people is safer, or join a hiking club', learn the route, tell someone when you will be back, stay on marked trails and leave valuables at home.",
         "The City of Cape Town adds: never hike in the dark, and do not hike in or just after bad weather.",
-        "Emergency: 086 110 6417, or 112 from a mobile phone."
+        "SANParks asks you to save the park's emergency number before you set off: 086 110 6417, 'a shared number with the City of Cape Town emergency services'. Or 112 from a mobile phone. SANParks also lists SAPS 10111, Cape Town Emergency Services 021 480 7700 and NSRI 082 911."
       ],
       "sources": [
         {
-          "title": "SANParks: Activity Permit",
+          "title": "SANParks: Activity Permit (updated 25 March 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/activity-permit"
         },
         {
@@ -648,11 +669,11 @@
           "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/dog-walking"
         },
         {
-          "title": "SANParks: Hikes, walks and trails",
+          "title": "SANParks: Hikes, walks and trails (updated 30 October 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
         },
         {
-          "title": "SANParks: Table Mountain rates and entry fees",
+          "title": "SANParks: Table Mountain rates and entry fees (updated 30 October 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/rates-entry-fees"
         },
         {
@@ -670,9 +691,25 @@
         {
           "title": "Cape Point: Visitor's info",
           "url": "https://capepoint.co.za/visitus/"
+        },
+        {
+          "title": "SANParks: Table Mountain National Park (updated 13 June 2025)",
+          "url": "https://www.sanparks.org/parks/table-mountain"
+        },
+        {
+          "title": "SANParks: Table Mountain other tariffs, 1 November 2026 to 31 October 2027 (PDF)",
+          "url": "https://www.sanparks.org/wp-content/uploads/2026/10/TMNP-Activities-Other-2026-2027.pdf"
+        },
+        {
+          "title": "SANParks: Table Mountain vital information (updated 19 February 2025)",
+          "url": "https://www.sanparks.org/parks/table-mountain/useful-information/vital-information"
+        },
+        {
+          "title": "SANParks: Table Mountain safe hiking (undated)",
+          "url": "https://www.sanparks.org/parks/table-mountain/useful-information/safe-hiking"
         }
       ],
-      "checked": "2026-12-21"
+      "checked": "2026-12-22"
     },
     {
       "id": "silvermine-west",
@@ -681,13 +718,39 @@
       "managedBy": "SANParks (Table Mountain National Park)",
       "about": "The national park around Silvermine reservoir. Come to swim, picnic, circle the water or climb to Elephant's Eye. This is the part of the Silvermine section west of Ou Kaapse Weg. Walkers also follow the River Walk and climb to Noordhoek Peak. Mountain bikers ride a loop of about 7.5 km.",
       "fee": {
-        "chip": "Conservation fee",
-        "note": "Check the current amount at the gate. Wild Card holders do not pay it, and a My Green Card gives a discount."
+        "chip": "R46 SA adults",
+        "prices": [
+          {
+            "who": "South African adult",
+            "price": "R46"
+          },
+          {
+            "who": "South African child",
+            "price": "R23"
+          },
+          {
+            "who": "SADC adult",
+            "price": "R97"
+          },
+          {
+            "who": "SADC child",
+            "price": "R48"
+          },
+          {
+            "who": "International adult",
+            "price": "R230"
+          },
+          {
+            "who": "International child",
+            "price": "R115"
+          }
+        ],
+        "note": "SANParks' daily conservation fee, 1 November 2026 to 31 October 2027. Children are 2-11. The South African rate needs an SA ID, SA driver's licence or SA passport with an SA ID number, shown on arrival; otherwise the international rate applies, with no refunds. Wild Card holders do not pay it; wild Card holders show the membership letter, on paper or on a phone: plastic Wild Cards are no longer accepted. A My Green Card gives a discount."
       },
       "bikes": "With an Activity Permit",
       "gettingIn": [
         "Gate 1 has the ticket office and parking, with more parking at the reservoir.",
-        "Hours, from an undated Cape Town Magazine page (may have changed): October to March 7am-6pm, exit by 7pm; April to September 8am-5pm, exit by 6pm."
+        "Gate 1 hours are in the table. Gate times are SANParks'; times may change, so confirm with the park."
       ],
       "gates": [
         {
@@ -697,7 +760,8 @@
             "SANParks news: Reopening of Silvermine Gate 1 and Silvermine trails (29 August 2025)",
             "Cape Town Magazine: Silvermine (undated)",
             "Time Out: Silvermine is open again (1 September 2025)",
-            "SANParks: Access cards, activity permits and Wild Cards"
+            "SANParks: Access cards, activity permits and Wild Cards",
+            "SANParks: Table Mountain entrance gates (updated 3 March 2026)"
           ],
           "osm": "n281850881",
           "lon": 18.42047,
@@ -705,7 +769,8 @@
         }
       ],
       "rules": [
-        "Dog walking and mountain biking need an Activity Permit. An undated Cape Town Magazine page places dogs on the far side of the reservoir and bikes on this west side only (may have changed).",
+        "Dog walking and mountain biking need an Activity Permit; Silvermine day permits 2026/27: dog walking R106, mountain biking or horse riding R129. An undated Cape Town Magazine page places bikes on this west side only (may have changed).",
+        "SANParks' dog walking guide (its PDF file is dated November 2012, may have changed): no dogs around most of the reservoir shore, except a short marked stretch; leads near the parking; no more than two dogs per permit holder. A dog permit lets you in only to walk the dog; otherwise the conservation fee applies.",
         "Swimming in the reservoir is allowed (Time Out, September 2025).",
         "The built-in braais round the reservoir are for the colder months, when fire risk is low."
       ],
@@ -719,7 +784,7 @@
         "Elephant's Eye has little shade: take a hat and plenty of water. The reservoir is cold in winter.",
         "The April 2025 fire burnt about 2,800 hectares of Tokai and Silvermine; SANParks asked visitors to 'stick to designated paths at all times'.",
         "SANParks advises: hike with others, 'four or more people is safer, or join a hiking club', tell someone when you will be back, stay on marked trails and leave valuables at home.",
-        "Table Mountain National Park emergency: 086 110 6417, or 112 from a mobile phone."
+        "Table Mountain National Park emergency: 086 110 6417, shared with the City of Cape Town emergency services. Or 112 from a mobile phone."
       ],
       "alerts": [
         {
@@ -753,7 +818,7 @@
           "url": "https://www.sanparks.org/news/sanparks-provides-update-on-closed-tokai-and-silvermine-trails"
         },
         {
-          "title": "SANParks: Activity Permit",
+          "title": "SANParks: Activity Permit (updated 25 March 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/activity-permit"
         },
         {
@@ -761,7 +826,7 @@
           "url": "https://www.sanparks.org/parks/table-mountain/cards-permits"
         },
         {
-          "title": "SANParks: Hikes, walks and trails",
+          "title": "SANParks: Hikes, walks and trails (updated 30 October 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
         },
         {
@@ -791,9 +856,40 @@
         {
           "title": "City of Cape Town: Explore our mountains, fynbos and forests",
           "url": "https://www.capetown.gov.za/Explore%20and%20enjoy/nature-and-outdoors/our-precious-biodiversity/explore-our-mountains-fynbos-and-forests"
+        },
+        {
+          "title": "SANParks: Table Mountain rates and entry fees (updated 30 October 2026)",
+          "url": "https://www.sanparks.org/parks/table-mountain/rates-entry-fees"
+        },
+        {
+          "title": "SANParks: Table Mountain entrance gates (updated 3 March 2026)",
+          "url": "https://www.sanparks.org/parks/table-mountain/travel/entrance-gates"
+        },
+        {
+          "title": "SANParks: Table Mountain other tariffs, 1 November 2026 to 31 October 2027 (PDF)",
+          "url": "https://www.sanparks.org/wp-content/uploads/2026/10/TMNP-Activities-Other-2026-2027.pdf"
         }
       ],
-      "checked": "2026-12-21"
+      "checked": "2026-12-22",
+      "hours": [
+        {
+          "months": [
+            9,
+            4
+          ],
+          "open": "07:00",
+          "close": "17:00"
+        },
+        {
+          "months": [
+            5,
+            8
+          ],
+          "open": "08:00",
+          "close": "16:00"
+        }
+      ],
+      "dogs": "Level 1 permit"
     },
     {
       "id": "silvermine-east",
@@ -802,21 +898,48 @@
       "managedBy": "SANParks (Table Mountain National Park)",
       "about": "Silvermine's mountains east of Ou Kaapse Weg. Come for steep paths, sandstone caves and views over False Bay. They run from Steenberg Peak across Muizenberg and Kalk Bay to the Fish Hoek side. The steep paths come up from Boyes Drive, and Echo Valley is here too.",
       "fee": {
-        "chip": "Conservation fee at Gate 2",
-        "note": "Check the current amount at the gate. No gate or fee was found on the Boyes Drive side."
+        "chip": "R46 SA adults, at Gate 2",
+        "prices": [
+          {
+            "who": "South African adult",
+            "price": "R46"
+          },
+          {
+            "who": "South African child",
+            "price": "R23"
+          },
+          {
+            "who": "SADC adult",
+            "price": "R97"
+          },
+          {
+            "who": "SADC child",
+            "price": "R48"
+          },
+          {
+            "who": "International adult",
+            "price": "R230"
+          },
+          {
+            "who": "International child",
+            "price": "R115"
+          }
+        ],
+        "note": "SANParks' daily conservation fee for Silvermine, 1 November 2026 to 31 October 2027. Children are 2-11. The South African rate needs an SA ID, SA driver's licence or SA passport with an SA ID number, shown on arrival; otherwise the international rate applies, with no refunds. Wild Card holders show the membership letter, on paper or on a phone: plastic Wild Cards are no longer accepted. No gate or fee was found on the Boyes Drive side."
       },
       "gettingIn": [
         "From the top: Gate 2, on the Kalk Bay side of Ou Kaapse Weg (reopened 1 July 2025, may have changed). Steenberg Peak walks start on this side of the road.",
         "From below: paths climb from Boyes Drive, including Echo Valley (follow the signs) and Bailey's Kloof.",
-        "Gate hours, from an undated Cape Town Magazine page (may have changed): October to March 7am-6pm, exit by 7pm; April to September 8am-5pm, exit by 6pm."
+        "Gate 2 hours are in the table. Gate times are SANParks'; times may change, so confirm with the park."
       ],
       "gates": [
         {
           "name": "Silvermine Gate 2",
-          "note": "On the Kalk Bay side of Ou Kaapse Weg, where the Steenberg Peak walks start. The Silvermine conservation fee applies. Its name and side of the road are from press reports and a Spoorsny walker's visit: no SANParks page naming it was found.",
+          "note": "On the Kalk Bay side of Ou Kaapse Weg, where the Steenberg Peak walks start. The Silvermine conservation fee applies. SANParks' entrance-gates page names Silvermine Gate 2; its side of the road is from press reports and a Spoorsny walker's visit.",
           "sources": [
             "Cape Town Magazine: Silvermine (undated)",
-            "Time Out: Silvermine is open again (1 September 2025)"
+            "Time Out: Silvermine is open again (1 September 2025)",
+            "SANParks: Table Mountain entrance gates (updated 3 March 2026)"
           ],
           "osm": "n8035807745",
           "lon": 18.42321,
@@ -824,7 +947,7 @@
         }
       ],
       "rules": [
-        "An undated Cape Town Magazine page allows mountain biking only on the west side of Silvermine, and places permitted dog walking on the far side of the reservoir, also in the west (may have changed). No page read gives dog rules for the paths from Boyes Drive.",
+        "An undated Cape Town Magazine page allows mountain biking only on the west side of Silvermine (may have changed). SANParks' dog walking guide gives Silvermine dog rules only for the reservoir, in the west; no page read gives dog rules for the paths from Boyes Drive.",
         "Keep to paths and follow signs, closures and rangers."
       ],
       "facilities": [
@@ -835,7 +958,7 @@
         "The caves need a torch or headlamp, and Boomslang and Clovelly caves have tight tunnels where you crawl. Do not go into the caves alone.",
         "Bats roost in Boomslang Cave's main hall: move quietly.",
         "SANParks advises: hike with others, 'four or more people is safer, or join a hiking club', tell someone when you will be back, stay on marked trails and leave valuables at home.",
-        "Table Mountain National Park emergency: 086 110 6417, or 112 from a mobile phone."
+        "Table Mountain National Park emergency: 086 110 6417, shared with the City of Cape Town emergency services. Or 112 from a mobile phone."
       ],
       "trails": [
         "Steenberg Peak",
@@ -861,7 +984,7 @@
       ],
       "sources": [
         {
-          "title": "SANParks: Hikes, walks and trails",
+          "title": "SANParks: Hikes, walks and trails (updated 30 October 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
         },
         {
@@ -895,9 +1018,27 @@
         {
           "title": "Mountain Meanders wiki: Peninsula index",
           "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula"
+        },
+        {
+          "title": "SANParks: Table Mountain rates and entry fees (updated 30 October 2026)",
+          "url": "https://www.sanparks.org/parks/table-mountain/rates-entry-fees"
+        },
+        {
+          "title": "SANParks: Table Mountain entrance gates (updated 3 March 2026)",
+          "url": "https://www.sanparks.org/parks/table-mountain/travel/entrance-gates"
         }
       ],
-      "checked": "2026-12-21"
+      "checked": "2026-12-22",
+      "hours": [
+        {
+          "months": [
+            1,
+            12
+          ],
+          "open": "08:00",
+          "close": "18:00"
+        }
+      ]
     },
     {
       "id": "cape-of-good-hope",
@@ -926,25 +1067,27 @@
           },
           {
             "who": "International adult",
-            "price": "R595"
+            "price": "R592"
           },
           {
             "who": "International child",
             "price": "R288"
           }
         ],
-        "note": "Gate fees 1 November 2026 to 31 October 2027. Child rates are for ages 2-12; South Africans bring ID or a birth certificate. Tickets are sold online too."
+        "note": "SANParks' daily conservation fee for Cape Point, 1 November 2026 to 31 October 2027. Children are 2-11. Cards only (debit or credit), no cash; one payment per vehicle. The South African rate needs an SA ID, SA driver's licence or SA passport with an SA ID number, shown on arrival; otherwise the international rate applies, with no refunds. Wild Card holders show the membership letter, on paper or on a phone: plastic Wild Cards are no longer accepted. Tickets are sold online too."
       },
       "gettingIn": [
-        "Cape Point Partners give the gate hours as 06:00-18:00 from October to March and 07:00-17:00 from April to September (undated, may have changed); vehicles leaving after closing are fined.",
-        "The overnight trail must be booked: Buffelsfontein Visitor Centre, 021 780 9204."
+        "Vehicles leaving after closing are fined (Cape Point Partners). Gate times are SANParks'; times may change, so confirm with the park.",
+        "The overnight trail must be booked: 021 741 2372/4 or 021 741 0230, Monday to Friday 08:00-12:30 and 13:00-15:45. R460 per person for the hut, plus a 1% community levy and the conservation fee; prices rise each 1 November. Bag drop R335, porterage R151 (2026/27)."
       ],
       "gates": [
         {
           "name": "Cape of Good Hope entrance gate",
-          "note": "The reserve's one entrance gate, on the road into the reserve. Gate fees and hours are on the Cape of Good Hope card; vehicles leaving after closing are fined. OpenStreetMap does not name it: it is placed where the road crosses the reserve's boundary fence.",
+          "note": "The reserve's one entrance gate, on the road into the reserve. Gate fees and hours (SANParks; times may change) are on the Cape of Good Hope card; vehicles leaving after closing are fined. OpenStreetMap does not name it: it is placed where the road crosses the reserve's boundary fence.",
           "sources": [
-            "Cape Point: Visitor's info"
+            "Cape Point: Visitor's info",
+            "SANParks: Table Mountain rates and entry fees (updated 30 October 2026)",
+            "SANParks: Table Mountain entrance gates (updated 3 March 2026)"
           ],
           "osm": "n7656872182",
           "lon": 18.45592,
@@ -954,20 +1097,24 @@
       "rules": [
         "Speed limit 60 km/h.",
         "Do not feed baboons, and pack food away when they are near.",
-        "A 2019 SANParks notice (may have changed) says dog walking and cycling need an Activity Permit, and Wild Cards and My Green Cards do not cover cycling. No page read says where dogs may go in this section.",
+        "SANParks' dog walking guide (its PDF file is dated November 2012, may have changed): 'No dogs allowed in the Cape of Good Hope Section.'",
+        "Cycling needs a Level 3 Activity Permit; a day cycling permit is R129 for South Africans, R463 international (2026/27). A 2019 SANParks notice (may have changed) says Wild Cards and My Green Cards do not cover cycling.",
         "No lifeguards: swim in the tidal pools or sea at your own risk.",
+        "Overnight trail: over-12s only, under-18s with an adult, at least two people.",
         "In the trail huts, keep doors and windows locked against baboons and put out all fires."
       ],
       "facilities": [
         "At the Cape Point car park: the Flying Dutchman funicular (R125 adult return, R110 one way, 2026/27), Two Oceans Restaurant, a food shop and gift shops.",
         "Buffelsfontein Visitor Centre sells a trail map pamphlet.",
         "Tidal pools at Bordjiesrif and Buffels Bay.",
-        "SANParks cottages at Eland, Duiker and Olifantsbos, and overnight trail huts at Rooikrans."
+        "SANParks cottages at Eland, Duiker and Olifantsbos, and overnight trail huts at Rooikrans.",
+        "SANParks names the trail huts Protea and Restio: 12 people each, solar power but no charging."
       ],
       "safety": [
         "Baboons will take food: keep it out of sight, and do not carry any on the Olifantsbos shipwreck walks.",
         "The wind can be icy even in sunshine and the coast is exposed: take a warm top, hat, sunblock and plenty of water.",
-        "Table Mountain National Park emergency: 086 110 6417, or 112 from a mobile phone."
+        "Cape of Good Hope Trail (SANParks): a 33.8 km circle over two days, from and back to the entrance gate. Start before 9 am on the day you arrive. Refill water at Buffelsfontein Visitor Centre on day 1; day 2 is 20.5 km with no water. Expect baboons, and snakes in summer; cellphone reception is erratic.",
+        "Table Mountain National Park emergency: 086 110 6417, shared with the City of Cape Town emergency services. Or 112 from a mobile phone."
       ],
       "trails": [
         "Thomas T. Tucker Shipwreck Trail (Olifantsbos, about 3 km)",
@@ -985,7 +1132,7 @@
       ],
       "sources": [
         {
-          "title": "SANParks: Activity Permit",
+          "title": "SANParks: Activity Permit (updated 25 March 2026)",
           "url": "https://www.sanparks.org/parks/table-mountain/cards-permits/activity-permit"
         },
         {
@@ -1023,9 +1170,43 @@
         {
           "title": "Chapman's Peak Drive: hiking trail, quoting park safety tips (2016)",
           "url": "https://chapmanspeakdrive.co.za/blog/chapman-s-peak-hiking-trail.html"
+        },
+        {
+          "title": "SANParks: Table Mountain rates and entry fees (updated 30 October 2026)",
+          "url": "https://www.sanparks.org/parks/table-mountain/rates-entry-fees"
+        },
+        {
+          "title": "SANParks: Table Mountain entrance gates (updated 3 March 2026)",
+          "url": "https://www.sanparks.org/parks/table-mountain/travel/entrance-gates"
+        },
+        {
+          "title": "SANParks: Table Mountain other tariffs, 1 November 2026 to 31 October 2027 (PDF)",
+          "url": "https://www.sanparks.org/wp-content/uploads/2026/10/TMNP-Activities-Other-2026-2027.pdf"
+        },
+        {
+          "title": "SANParks: Hikes, walks and trails (updated 30 October 2026)",
+          "url": "https://www.sanparks.org/parks/table-mountain/what-to-do/activities/hikes-walks-trails"
         }
       ],
-      "checked": "2026-12-21"
+      "checked": "2026-12-22",
+      "hours": [
+        {
+          "months": [
+            10,
+            3
+          ],
+          "open": "06:00",
+          "close": "18:00"
+        },
+        {
+          "months": [
+            4,
+            9
+          ],
+          "open": "07:00",
+          "close": "17:00"
+        }
+      ]
     }
   ]
 }
