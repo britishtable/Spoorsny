@@ -1,5 +1,5 @@
 import { NATIVE } from '$lib/native/flag';
-import { TrackRecorder, type TrackRecorderPlugin } from '$lib/native/track-recorder-plugin';
+import type { TrackRecorderPlugin } from '$lib/native/track-recorder-plugin';
 
 interface Deps {
 	native: boolean;
@@ -38,9 +38,19 @@ function debugFlag(): boolean {
 	}
 }
 
+/** The plugin is loaded only in the app, so that the web build has no Capacitor in it. */
+async function plugin() {
+	if (NATIVE) return import('$lib/native/track-recorder-plugin');
+	throw new Error('no recorder on the web');
+}
+
 export const markOnce = createMarks({
 	native: NATIVE,
-	recorder: TrackRecorder,
+	// Each call goes through the module: the plugin itself must not be awaited, as it answers to `then`.
+	recorder: {
+		status: async () => (await plugin()).TrackRecorder.status(),
+		mark: async (options) => (await plugin()).TrackRecorder.mark(options)
+	},
 	debug: debugFlag,
 	now: () => performance.now()
 });
