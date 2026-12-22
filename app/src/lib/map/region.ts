@@ -72,6 +72,74 @@ export const REGIONS: Region[] = [
     focus: { west: 18.8, south: -34.39, east: 19.05, north: -34.17 },
     // As for Cape Town and the Winelands beside it, rounded as the other regions are.
     declination: -25
+  },
+  // The regions below: declination from WMM-2025 for 2027.0 at the focus centre (pygeomag),
+  // rounded to a degree. Their boxes are chosen for their hiking and download size (spec
+  // 2026-12-21-four-new-regions-design.md), not from guide routes.
+  // The coast and the first mountain range, George to Storms River, with the Otter Trail.
+  {
+    id: 'garden-route', label: 'Garden Route',
+    bbox: { west: 22.35, south: -34.12, east: 24.0, north: -33.75 },
+    focus: { west: 22.4, south: -34.12, east: 23.95, north: -33.78 },
+    declination: -29
+  },
+  // The Swartberg from Gamkaskloof to Meiringspoort, Gamkaberg, Calitzdorp and Ladismith.
+  {
+    id: 'little-karoo', label: 'Little Karoo',
+    bbox: { west: 21.2, south: -33.75, east: 22.7, north: -33.25 },
+    focus: { west: 21.6, south: -33.6, east: 22.6, north: -33.3 },
+    declination: -28
+  },
+  // Kgaswane above Rustenburg to Hennops and the Cradle: Gauteng's and the North West's range.
+  {
+    id: 'magaliesberg', label: 'Magaliesberg',
+    bbox: { west: 27.1, south: -25.95, east: 28.0, north: -25.6 },
+    focus: { west: 27.15, south: -25.9, east: 27.95, north: -25.65 },
+    declination: -20
+  },
+  // Royal Natal and the Amphitheatre to Injisuthi, with the Lesotho plateau behind the edge.
+  // Counts with the Southern Drakensberg as one region (group drakensberg in regions.json).
+  {
+    id: 'drakensberg-north', label: 'Northern Drakensberg',
+    bbox: { west: 28.78, south: -29.22, east: 29.62, north: -28.58 },
+    focus: { west: 28.8, south: -29.15, east: 29.45, north: -28.6 },
+    declination: -26
+  },
+  // Giant's Castle to Bushman's Nek and Sehlabathebe, with the Lesotho plateau behind the edge.
+  {
+    id: 'drakensberg-south', label: 'Southern Drakensberg',
+    bbox: { west: 29.0, south: -29.95, east: 29.85, north: -29.22 },
+    focus: { west: 29.1, south: -29.9, east: 29.7, north: -29.25 },
+    declination: -27
+  },
+  // Sabie, Graskop, Pilgrim's Rest and the Blyde River Canyon.
+  {
+    id: 'mpumalanga-escarpment', label: 'Mpumalanga Escarpment',
+    bbox: { west: 30.55, south: -25.25, east: 31.05, north: -24.4 },
+    focus: { west: 30.6, south: -25.15, east: 31.0, north: -24.5 },
+    declination: -20
+  },
+  // Hogsback, its forests and the Amatola Trail.
+  {
+    id: 'amathole', label: 'Amathole',
+    bbox: { west: 26.75, south: -32.8, east: 27.4, north: -32.45 },
+    focus: { west: 26.8, south: -32.75, east: 27.35, north: -32.5 },
+    declination: -30
+  },
+  // West Coast National Park and Postberg, Langebaan, Saldanha and Koeberg.
+  {
+    id: 'west-coast', label: 'West Coast',
+    bbox: { west: 17.85, south: -33.7, east: 18.5, north: -32.95 },
+    focus: { west: 17.9, south: -33.25, east: 18.25, north: -32.98 },
+    declination: -26
+  },
+  // The Groot Winterhoek Wilderness above Porterville. Where its box overlaps the Hex River's,
+  // the Hex (listed first) wins.
+  {
+    id: 'groot-winterhoek', label: 'Groot Winterhoek',
+    bbox: { west: 18.95, south: -33.25, east: 19.4, north: -32.85 },
+    focus: { west: 19.0, south: -33.2, east: 19.35, north: -32.9 },
+    declination: -26
   }
 ];
 

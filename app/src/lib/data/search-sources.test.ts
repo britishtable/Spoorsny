@@ -1,3 +1,4 @@
+import { REGIONS } from '$lib/map/region';
 import { describe, expect, it } from 'vitest';
 import { loadPlaces, routeAndAreaSources } from './search-sources';
 import { search } from './search';
@@ -58,7 +59,7 @@ describe('routeAndAreaSources', () => {
       { id: 'table-mountain--atlantic-west', name: 'Atlantic (West)', regionId: 'cape-town', detail: 'Table Mountain · 2 routes' }
     ]);
   });
-  it('lists every region', () => expect(got.regions.map((r) => r.id).sort()).toEqual(['cape-town', 'cape-winelands', 'cederberg', 'hex-river', 'overberg']));
+  it('lists every region', () => expect(got.regions.map((r) => r.id).sort()).toEqual(REGIONS.map((r) => r.id).sort()));
 });
 
 describe('loadPlaces', () => {
@@ -72,11 +73,10 @@ describe('loadPlaces', () => {
   it('asks under the base path', async () => {
     const asked: string[] = [];
     await loadPlaces((async (url: string) => { asked.push(url); return file('x'); }) as unknown as typeof fetch, '/KaapSpoor');
-    expect(asked.sort()).toEqual([
-      '/KaapSpoor/data/landmarks-cape-town.json', '/KaapSpoor/data/landmarks-cape-winelands.json', '/KaapSpoor/data/landmarks-cederberg.json', '/KaapSpoor/data/landmarks-hex-river.json', '/KaapSpoor/data/landmarks-overberg.json',
-      '/KaapSpoor/data/map-names-cape-town.json', '/KaapSpoor/data/map-names-cape-winelands.json', '/KaapSpoor/data/map-names-cederberg.json', '/KaapSpoor/data/map-names-hex-river.json', '/KaapSpoor/data/map-names-overberg.json',
-      '/KaapSpoor/data/places-cape-town.json', '/KaapSpoor/data/places-cape-winelands.json', '/KaapSpoor/data/places-cederberg.json', '/KaapSpoor/data/places-hex-river.json', '/KaapSpoor/data/places-overberg.json'
-    ]);
+    // Three files per region in REGIONS, which region.test.ts pins to tools/tiles/regions.json.
+    expect(asked.sort()).toEqual(
+      ['landmarks', 'map-names', 'places'].flatMap((k) => REGIONS.map((r) => `/KaapSpoor/data/${k}-${r.id}.json`)).sort()
+    );
   });
 
   describe('with the parks, forests and gardens', () => {
