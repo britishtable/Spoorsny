@@ -1,6 +1,7 @@
 package za.kaapspoor.server.account;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.auth.AuthRequests;
 import za.kaapspoor.server.auth.EmailVerificationService;
 import za.kaapspoor.server.hike.Visibility;
 import za.kaapspoor.server.web.RateLimits;
@@ -81,6 +83,15 @@ public class MeController {
     public void sendVerification(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http) {
         limits.hit(Limit.RESEND_VERIFICATION_IP, RateLimits.clientIp(http));
         emailVerification.send(current(jwt).getId());
+    }
+
+    /** Confirms the address from the emailed link; the caller must be the account the link was sent for. */
+    @PostMapping("/email-verification/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmVerification(@AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody AuthRequests.EmailVerificationConfirm request, HttpServletRequest http) {
+        limits.hit(Limit.CONFIRM_IP, RateLimits.clientIp(http));
+        emailVerification.confirm(current(jwt).getId(), request.token());
     }
 
     @PatchMapping

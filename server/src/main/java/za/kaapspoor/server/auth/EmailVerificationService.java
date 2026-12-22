@@ -74,13 +74,14 @@ public class EmailVerificationService {
             mailer.send(address, "Confirm your email for Spoorsny", """
                     Someone made a Spoorsny account with this email address.
 
-                    If it was you, confirm the address by opening this link within 24 hours:
+                    If it was you, open this link within 24 hours, sign in to that account if asked, and tap Confirm:
 
                     %s/verify-email#token=%s
 
                     Until then you can record and keep your hikes, but not add friends or post reviews and reports.
 
-                    If it wasn't you, ignore this email and don't open the link: nothing is linked to your address.
+                    If it wasn't you, don't confirm. To take the address back, use "Forgot password" on the
+                    sign-in page: that ends the other person's access and clears what they set up.
                     """.formatted(webBaseUrl, token));
         } catch (RuntimeException e) {
             // No link is left behind that nobody received, and asking again is not held back.
@@ -89,15 +90,19 @@ public class EmailVerificationService {
         }
     }
 
-    /** Marks the address verified. A spent, expired or unknown token is a 400. */
+    /**
+     * Marks the address verified. Only the signed-in account the link was sent for can use it: whoever owns the
+     * mailbox but did not register (and so cannot sign in) is sent to "Forgot password" instead, which takes the
+     * account over and clears what the registrant set up. A spent, expired, unknown or someone else's token is a 400.
+     */
     @Transactional
-    public void confirm(String token) {
+    public void confirm(UUID userId, String token) {
         List<UUID> found = jdbc.query(
                 "select v.user_id from email_verification v join app_user u on u.id = v.user_id"
-                        + " where v.token_hash = ? and v.expires_at > ? and u.deleted_at is null for update of v",
-                (rs, n) -> rs.getObject(1, UUID.class), hash(token), Timestamp.from(clock.instant()));
+                        + " where v.token_hash = ? and v.user_id = ? and v.expires_at > ? and u.deleted_at is null"
+                        + " for update of v",
+                (rs, n) -> rs.getObject(1, UUID.class), hash(token), userId, Timestamp.from(clock.instant()));
         if (found.isEmpty()) throw new BadRequestException(SPENT);
-        UUID userId = found.get(0);
         jdbc.update("update app_user set email_verified = true where id = ?", userId);
         jdbc.update("delete from email_verification where user_id = ?", userId);
     }

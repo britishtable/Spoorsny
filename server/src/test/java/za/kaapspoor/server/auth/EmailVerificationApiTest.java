@@ -91,6 +91,11 @@ class EmailVerificationApiTest {
         return authed(u, post(path).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
     }
 
+    /** Confirms from the link, signed in as {@code u}: only the account that asked for the link can use it. */
+    private int confirm(User u, String token) throws Exception {
+        return postJson(u, "/api/v1/me/email-verification/confirm", Map.of("token", token)).getResponse().getStatus();
+    }
+
     /** The token in the verification link of the last email sent. */
     private String mailedToken() {
         String text = mailer.sent.get(mailer.sent.size() - 1).text();
@@ -107,9 +112,35 @@ class EmailVerificationApiTest {
         assertThat(me(sam).get("verified").asBoolean()).isFalse();
 
         String token = mailedToken();
-        assertThat(call("email-verification/confirm", Map.of("token", token)).getResponse().getStatus()).isEqualTo(204);
+        assertThat(confirm(sam, token)).isEqualTo(204);
         assertThat(me(sam).get("verified").asBoolean()).isTrue();
-        assertThat(call("email-verification/confirm", Map.of("token", token)).getResponse().getStatus()).isEqualTo(400);
+        assertThat(confirm(sam, token)).isEqualTo(400);
+    }
+
+    @Test
+    void onlyTheRegistrantSignedInCanUseTheLink() throws Exception {
+        // I1: the mailbox owner who did not register must not verify an account someone else holds the password to.
+        User eve = register("victim@example.com", "Eve");
+        String token = mailedToken();
+        User other = verified("other@example.com", "Other");
+
+        assertThat(mvc.perform(post("/api/v1/me/email-verification/confirm").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("token", token)))).andReturn().getResponse().getStatus())
+                .isEqualTo(401);
+        assertThat(confirm(other, token)).isEqualTo(400);
+        assertThat(me(eve).get("verified").asBoolean()).isFalse();
+        // The old open endpoint is gone.
+        assertThat(call("email-verification/confirm", Map.of("token", token)).getResponse().getStatus())
+                .isIn(401, 404, 405);
+        assertThat(me(eve).get("verified").asBoolean()).isFalse();
+        assertThat(confirm(eve, token)).isEqualTo(204);
+    }
+
+    @Test
+    void theEmailDoesNotTellTheReaderToAvoidALinkThatOnlyWorksSignedIn() throws Exception {
+        register("sam@example.com", "Sam");
+        String text = mailer.sent.get(0).text();
+        assertThat(text).contains("sign in").doesNotContain("don't open the link");
     }
 
     @Test
@@ -121,10 +152,10 @@ class EmailVerificationApiTest {
 
     @Test
     void theLinkExpiresAfterADay() throws Exception {
-        register("sam@example.com", "Sam");
+        User sam = register("sam@example.com", "Sam");
         String token = mailedToken();
         clock.advance(24 * 3600 + 1);
-        assertThat(call("email-verification/confirm", Map.of("token", token)).getResponse().getStatus()).isEqualTo(400);
+        assertThat(confirm(sam, token)).isEqualTo(400);
         assertThat(jdbc.queryForObject("select email_verified from app_user", Boolean.class)).isFalse();
     }
 
@@ -140,8 +171,8 @@ class EmailVerificationApiTest {
         String second = mailedToken();
         assertThat(second).isNotEqualTo(first);
         // The newer link replaces the older one.
-        assertThat(call("email-verification/confirm", Map.of("token", first)).getResponse().getStatus()).isEqualTo(400);
-        assertThat(call("email-verification/confirm", Map.of("token", second)).getResponse().getStatus()).isEqualTo(204);
+        assertThat(confirm(sam, first)).isEqualTo(400);
+        assertThat(confirm(sam, second)).isEqualTo(204);
 
         clock.advance(61);
         assertThat(authed(sam, post("/api/v1/me/email-verification")).getResponse().getStatus()).isEqualTo(204);
@@ -206,7 +237,7 @@ class EmailVerificationApiTest {
     @Test
     void verifyingUnlocksFriends() throws Exception {
         User sam = register("sam@example.com", "Sam");
-        call("email-verification/confirm", Map.of("token", mailedToken()));
+        confirm(sam, mailedToken());
         assertThat(authed(sam, post("/api/v1/friends/invites")).getResponse().getStatus()).isEqualTo(200);
     }
 }

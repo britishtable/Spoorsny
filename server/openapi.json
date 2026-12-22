@@ -1954,29 +1954,6 @@
         ]
       }
     },
-    "/api/v1/auth/email-verification/confirm" : {
-      "post" : {
-        "operationId" : "confirmEmail",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/EmailVerificationConfirm"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "tags" : [
-          "auth-controller"
-        ]
-      }
-    },
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -2680,6 +2657,29 @@
     "/api/v1/me/email-verification" : {
       "post" : {
         "operationId" : "sendVerification",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "me-controller"
+        ]
+      }
+    },
+    "/api/v1/me/email-verification/confirm" : {
+      "post" : {
+        "operationId" : "confirmVerification",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailVerificationConfirm"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "204" : {
             "description" : "No Content"

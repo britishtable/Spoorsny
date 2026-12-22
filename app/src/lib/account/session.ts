@@ -243,9 +243,20 @@ export function resetPassword(token: string, password: string): Promise<void> {
 	return ask((c) => c.POST('/api/v1/auth/password-reset/confirm', { body: { token, password } }));
 }
 
-/** Confirms the account's email address with the token from an emailed link. */
-export function verifyEmail(token: string): Promise<void> {
-	return ask((c) => c.POST('/api/v1/auth/email-verification/confirm', { body: { token } }));
+/**
+ * Confirms the account's email address with the token from an emailed link. Only the signed-in account the
+ * link was sent for can use it, so someone who owns the mailbox but not the account can't confirm it.
+ */
+export async function verifyEmail(token: string): Promise<void> {
+	const c = api();
+	if (!c || !current) throw new SessionError("You're not signed in.");
+	let res;
+	try {
+		res = await c.POST('/api/v1/me/email-verification/confirm', { body: { token } });
+	} catch {
+		throw new SessionError(NETWORK_MESSAGE);
+	}
+	if (!res.response.ok) throw new SessionError(problemDetail(res.error));
 }
 
 /** Asks for the verification link to be emailed again (the server sends at most one a minute). */
