@@ -186,3 +186,80 @@ describe('scrubBreadcrumb', () => {
 		expect(scrubBreadcrumb({ category: 'console', message: 'anything' })).toBeNull();
 	});
 });
+
+describe('scrubbing: review round 1', () => {
+	it.each([
+		'startLat=-33.98563 startLon=18.43013',
+		'userLat: -33.98563',
+		'start_lng=18.43013',
+		'lat -33.98563 lon 18.43013',
+		'latitude -33.98563',
+		'-33.98563/18.43013',
+		'-33.98563%2C18.43013',
+		'GET /tiles/-33.98563/18.43013 failed',
+		'33.98563° S, 18.43013° E'
+	])('removes the position in %s', (s) => {
+		expect(scrubText(s)).not.toMatch(/33\.98|18\.43/);
+	});
+
+	it('leaves words that only end like a key, and temperatures', () => {
+		for (const s of ['colon: 12', 'flat 3', 'salon=4', 'it was 18.25°C']) {
+			expect(scrubText(s)).toBe(s);
+		}
+	});
+
+	it('removes positions sent as numbers', () => {
+		const out = scrubEvent({
+			extra: { startLat: -33.98563, userLng: 18, end_lon: 18.4, x: 18.43013, y: -33.98563, n: 2.5, big: 1234.56789 },
+			contexts: { walk: { startLatitude: -33.9, salon: 4 } }
+		})!;
+		expect(out.extra).toEqual({ x: '[position]', y: '[position]', n: 2.5, big: 1234.56789 });
+		expect(out.contexts).toEqual({ walk: { salon: 4 } });
+	});
+
+	it.each([
+		'bad <name>Walk with Sam</name>',
+		'bad <trkpt lat="-33.9"><name>Walk with Sam</name>',
+		'bad <trkseg>Walk with Sam',
+		'bad <metadata>Walk with Sam',
+		'bad <desc>Walk with Sam',
+		'bad <cmt>Walk with Sam',
+		'bad <label>Walk with Sam</label>',
+		'Walk with Sam</name></trk>'
+	])('removes the markup text in %s', (s) => {
+		expect(scrubText(s)).not.toContain('Sam');
+	});
+
+	it.each([
+		['Error:/f/Qx7pL2', 'Error:/f/[code]'],
+		['url:/api/v1/hikes/abc123', 'url:/api/v1/hikes/[id]']
+	])('reduces a path after a colon: %s', (s, expected) => {
+		expect(scrubText(s)).toBe(expected);
+	});
+
+	it.each([
+		['x'.repeat(100_000)],
+		['a.'.repeat(50_000)],
+		['word '.repeat(20_000)],
+		['<a>'.repeat(33_000)]
+	])('scrubs a very long string quickly (%#)', (s) => {
+		const start = performance.now();
+		scrubText(s);
+		routePattern(`/${s}`);
+		expect(performance.now() - start).toBeLessThan(100);
+	});
+
+	it('leaves no half position or email where a long string is cut', () => {
+		for (const tail of ['-33.98563, 18.43013', 'someone@example.com']) {
+			for (let pad = 3970; pad < 4005; pad++) {
+				const out = scrubText(`${'a '.repeat(pad / 2)}${' '.repeat(pad % 2)}${tail} end`);
+				expect(out).not.toMatch(/33\.|18\.|some|exam/);
+			}
+		}
+	});
+
+	it('only treats url, from and to as URLs when they look like one', () => {
+		const out = scrubEvent({ extra: { from: 'gpx import', to: 'me@example.com', url: 'route/abc' } })!;
+		expect(out.extra).toEqual({ from: 'gpx import', to: '[email]', url: '/route/[id]' });
+	});
+});

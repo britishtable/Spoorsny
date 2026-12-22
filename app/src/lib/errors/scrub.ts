@@ -22,6 +22,8 @@ const DROPPED = new Set(
 // Random hex that means nothing about anyone, and that the digit rule would otherwise spoil.
 const KEPT = new Set(['trace_id', 'span_id', 'parent_span_id']);
 const URL_KEYS = new Set(['url', 'from', 'to']);
+// A leading slash, a scheme, or one unbroken word with a slash in it.
+const LOOKS_LIKE_URL = /^(?:\/|(?:https?|capacitor|content|file):\/\/|(?:blob|data):|[^\s/]*\/\S*$)/i;
 
 const SIGNED = String.raw`-?\d{1,3}\.\d`;
 const PAIRS = [
@@ -32,8 +34,17 @@ const PAIRS = [
 	// Space separated, as in WKT.
 	new RegExp(String.raw`(?<![\d.])${SIGNED}{4,}\s+${SIGNED}{4,}`, 'g')
 ];
-const KEYED = /(?<![a-z])(lat|lon|lng|latitude|longitude)(["']?\s*[=:]\s*["']?)-?\d+(?:\.\d+)?/gi;
-const EMAIL = /[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/gi;
+// A key that is, or ends in, one of these: lat, start_lat, startLat. Not the end of 'colon' or 'flat'.
+const KEY_END =
+	'(?:(?<![A-Za-z])(?:[Ll]atitude|[Ll]ongitude|[Ll]at|[Ll]on|[Ll]ng|LATITUDE|LONGITUDE|LAT|LON|LNG)' +
+	'|(?<=[a-z0-9])(?:Latitude|Longitude|Lat|Lon|Lng))(?![a-z])';
+const KEYED = new RegExp(String.raw`(${KEY_END})(["']?(?:\s*[=:]\s*|\s+)["']?)-?\d+(?:\.\d+)?`, 'g');
+const POSITION_KEY = new RegExp(`${KEY_END}$`);
+// Four decimals on both sides, so that dates, sizes and tile paths are left alone.
+const SLASHED = /(?<![\d.])-?\d{1,3}\.\d{4,}(?:\/|%2C)-?\d{1,3}\.\d{4,}/gi;
+const DEGREES = /(?<![\d.])-?\d{1,3}\.\d+\s*°\s*[NSEW](?![a-z])/gi;
+// Bounded as real addresses are, which also keeps the search from going quadratic.
+const EMAIL = /[\w.+-]{1,64}(?:@|%40)[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}/g;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const IPV4 = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g;
 // All eight groups, or a '::' shortening; times and line:column have neither.
@@ -43,10 +54,24 @@ const SECRET = /\b(token|accessToken|refreshToken|password|invite)=(?!\[)[^&\s"'
 const BEARER = /\bBearer\s+[\w.~+/=-]+/g;
 const LONG_NUMBER = /\d{7,}/g;
 
-function scrubValues(s: string): string {
+// No report needs more of a string than this, and the patterns below slow down badly on long ones.
+const MAX_LENGTH = 4000;
+
+/** The start of a long string, cut where no half position, address or id is left behind. */
+function bounded(s: string): string {
+	if (s.length <= MAX_LENGTH) return s;
+	let end = MAX_LENGTH;
+	while (end > 0 && !/[\s"'&;,|]/.test(s[end - 1])) end--;
+	// The cut may have parted a latitude from its longitude.
+	const head = s.slice(0, end).replace(/(?:-?\d{1,3}\.\d{1,20}°?[\s,;&|"']{0,4}[NSEW]?[\s,;]{0,4}){1,4}$/, '');
+	return `${head}[cut]`;
+}
+
+function scrubValues(input: string): string {
+	const s = bounded(input);
 	let out = s.replace(EMAIL, '[email]').replace(UUID, '[id]');
 	out = out.replace(KEYED, '$1$2[position]');
-	for (const pair of PAIRS) out = out.replace(pair, '[position]');
+	for (const pair of [DEGREES, SLASHED, ...PAIRS]) out = out.replace(pair, '[position]');
 	return out
 		.replace(IPV4, '[ip]')
 		.replace(IPV6, (m) => (m === '::' ? m : '[ip]'))
@@ -74,7 +99,7 @@ export function routePattern(url: string): string {
 	if (!['http:', 'https:', 'capacitor:'].includes(parsed.protocol)) return '[url]';
 
 	const parts = parsed.pathname.split('/');
-	return parts
+	const path = parts
 		.map((part, i) => {
 			if (!part) return part;
 			let plain = part;
@@ -88,22 +113,35 @@ export function routePattern(url: string): string {
 			// A recording's file name is the walker's own words.
 			if (/\.gpx$/i.test(plain)) return '[file]';
 			// Numbers on their own are record ids or map tile addresses.
-			if (/^\d+(\.\w+)?$/.test(plain)) return plain.replace(/^\d+/, '[id]');
+			if (/^\d+(\.[a-z]\w*)?$/i.test(plain)) return plain.replace(/^\d+/, '[id]');
 			const clean = scrubValues(plain);
 			return clean === plain ? part : clean;
 		})
 		.join('/');
+	// A position can also be spread over two segments.
+	return path.replace(SLASHED, '[position]');
 }
 
 const ABSOLUTE = /\b(?:(?:blob:)?(?:https?|capacitor):\/\/|(?:content|file):\/\/|data:[\w/+.-]*[;,])[^\s"'<>)]*/gi;
-const RELATIVE = /(?<![\w\]/.:])\/(?!\/)[\w.~%@+,;=:-]+(?:\/[\w.~%@+,;=:-]*)*(?:[?#][^\s"'<>)]*)?/g;
+const RELATIVE = /(?<![\w\]/.])(?<!::)\/(?!\/)[\w.~%@+,;=:-]+(?:\/[\w.~%@+,;=:-]*)*(?:[?#][^\s"'<>)]*)?/g;
+
+// The elements of a GPX file. Any of these starts text that may be a walk's name or notes.
+const GPX_TAG = /<\/?(?:\?xml|gpx|trk\w*|rte\w*|wpt|name|desc|cmt|metadata|ele|time)\b/i;
+
+/** Cuts a string at the first piece of a GPX file or other markup in it. */
+function cutMarkup(s: string): string {
+	const gpx = GPX_TAG.exec(s);
+	// A closing tag first means the text before it is file content too.
+	if (gpx?.[0].startsWith('</')) return '[text]';
+	const text = gpx ? `${s.slice(0, gpx.index)}[text]` : s;
+	return bounded(text).replace(/<([A-Za-z][\w:-]*)(?=[\s/>])[\s\S]*?<\/\1\s*>[\s\S]*/, '[text]');
+}
 
 /** Free text made safe: URLs reduced to patterns, and everything personal replaced. */
 export function scrubText(s: string): string {
 	// A parse error quotes what it was reading, which may be a note or a recording.
 	if (/is not valid JSON/.test(s)) return '[unreadable data] is not valid JSON';
-	const out = s
-		.replace(/<(\?xml|gpx|trk|rte|wpt)\b[\s\S]*/i, '[text]')
+	const out = cutMarkup(s)
 		.replace(ABSOLUTE, routePattern)
 		.replace(RELATIVE, routePattern);
 	return scrubValues(out);
@@ -112,6 +150,10 @@ export function scrubText(s: string): string {
 /** A copy of any value with dropped keys removed and every string scrubbed. */
 function clean(value: unknown, seen = new Set<object>()): unknown {
 	if (typeof value === 'string') return scrubText(value);
+	// A lone coordinate, under whatever name.
+	if (typeof value === 'number' && Math.abs(value) <= 180 && /\.\d{4,}/.test(String(value))) {
+		return '[position]';
+	}
 	if (value === null || typeof value !== 'object') return value;
 	if (seen.has(value)) return '[circular]';
 	// [lon, lat] or [lon, lat, height] as numbers.
@@ -128,10 +170,12 @@ function clean(value: unknown, seen = new Set<object>()): unknown {
 		? value.map((v) => clean(v, seen))
 		: Object.fromEntries(
 				Object.entries(value)
-					.filter(([k]) => !DROPPED.has(k.toLowerCase()))
+					.filter(([k]) => !DROPPED.has(k.toLowerCase()) && !POSITION_KEY.test(k))
 					.map(([k, v]) => {
 						if (KEPT.has(k)) return [k, v];
-						if (URL_KEYS.has(k) && typeof v === 'string') return [k, routePattern(v)];
+						if (URL_KEYS.has(k) && typeof v === 'string' && LOOKS_LIKE_URL.test(v)) {
+							return [k, routePattern(v)];
+						}
 						return [k, clean(v, seen)];
 					})
 			);
