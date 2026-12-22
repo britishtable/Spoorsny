@@ -179,6 +179,15 @@ describe('HikeLog', () => {
     }
   });
 
+  it("draws every field in the hike form as the page's field, whatever is added to it later", async () => {
+    // A field merged in without the class would fall back to the browser's narrow box.
+    const { container } = render(HikeLog, { routeId: 'r1' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
+    const fields = [...container.querySelectorAll('form textarea, form input[type="date"], form input[type="text"], form select')];
+    expect(fields.length).toBeGreaterThan(0);
+    for (const f of fields) expect(f.classList.contains('ks-input'), f.id).toBe(true);
+  });
+
   it('planning notes persist to routeNotes', async () => {
     render(HikeLog, { routeId: 'r1' });
     expect(screen.getByText('Only on this device for now.')).toBeTruthy();

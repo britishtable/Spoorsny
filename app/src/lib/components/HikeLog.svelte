@@ -428,6 +428,12 @@
   .field { display: grid; gap: 0.3rem; }
   .field > label:not(.check), .field > .label { font-weight: 600; }
   textarea { min-height: 6rem; resize: vertical; }
+  /* A field added to the form without .ks-input (a merge, say) still looks like one. */
+  .form :global(:is(textarea, input[type='date'], input[type='text']):not(.ks-input)) {
+    width: 100%; min-height: 48px; padding: 0.4rem 0.85rem; box-sizing: border-box;
+    border: 1px solid var(--ks-page-outline); border-radius: 12px;
+    background: var(--ks-page); color: inherit; font: inherit;
+  }
   input[type='date']:disabled { opacity: 0.5; }
   .check { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 48px; }
   .ks-choice { justify-self: start; }
