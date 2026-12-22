@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 // Guarded like transform.test.ts's anti-drift check: CI runs the unit tests
@@ -8,6 +8,12 @@ import { resolve } from 'node:path';
 const build = resolve(process.cwd(), 'build');
 
 describe('the built site', () => {
+  it('ships no source maps', () => {
+    if (!existsSync(build)) return;
+    const maps = readdirSync(build, { recursive: true, encoding: 'utf-8' }).filter((f) => f.endsWith('.map'));
+    expect(maps).toEqual([]);
+  });
+
   it('does not ship the route editor', () => {
     if (!existsSync(build)) return;
     expect(existsSync(resolve(build, 'draw'))).toBe(false);
