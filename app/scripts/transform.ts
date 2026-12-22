@@ -21,6 +21,7 @@ import type { Point3 } from '../src/lib/map/profile';
 import { isRole } from '../src/lib/data/segments';
 import { withTrails, type TrailLine } from './trails';
 import { applySplits, type RouteSplits } from './route-splits';
+import { cleanBody, cleanSections, cleanTitle } from './cleanup';
 import { validateNotices, withNotices, type NoticesFile } from './notices';
 import { withMultiDay, type DayCollection, type MultiDayFile } from './multi-day';
 import type { TrailNote } from '../src/lib/map/trail-notes';
@@ -134,6 +135,17 @@ export function transform(
       }
     }
   }
+  // The scrape's leftovers (slideshow captions, page suffixes, words run together) go here, by
+  // generic rules (scripts/cleanup.ts), so data/routes.json stays as scraped.
+  // Paths are still found in the text as scraped: a slideshow's caption is often the one place a
+  // page names its own mapped path, and the map labels what a route mentions.
+  const scrapedText = new Map(raw.routes.map((r) => [`${r.area.join('/')}/${r.slug}`, Object.values(r.sections).join(' ')]));
+  raw = {
+    ...raw,
+    routes: raw.routes.map((r) => ({
+      ...r, title: cleanTitle(r.title), sections: cleanSections(r.sections, r.title), description: cleanBody(r.description, r.title)
+    }))
+  };
   const idFor = (r: RawRoute) => routeId(r.area, r.slug);
   // The source's `related` field is the full site nav (every page links to
   // every other), so it is useless as relations. Instead relate routes that
@@ -192,7 +204,7 @@ export function transform(
       // the index rather than the per-route content because the map needs the
       // union of all of them at load time to label the static tier, and
       // `npm test` runs before `build:data` has ever produced anything.
-      mentionedPaths: mentionedPaths(Object.values(r.sections).join(' '), pathNames),
+      mentionedPaths: mentionedPaths(scrapedText.get(`${r.area.join('/')}/${r.slug}`) ?? '', pathNames),
       // A flag rather than the geometry: the line itself is fetched once,
       // lazily, from a single static file the first time a selection needs it
       // — so 184 index entries do not each carry a few hundred coordinates.

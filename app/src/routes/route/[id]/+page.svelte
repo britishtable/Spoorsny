@@ -16,6 +16,7 @@
   import MultiDayHike from '$lib/components/MultiDayHike.svelte';
   import { closureLabel } from '$lib/data/multi-day';
   import { routeClosure } from '$lib/data/notices';
+  import { noWriteUp } from '$lib/data/summary';
   import RouteNotices from '$lib/components/RouteNotices.svelte';
   import { isPoint3 } from '$lib/map/profile';
   import { isRole } from '$lib/data/segments';
@@ -213,6 +214,7 @@
   {#if r.multiDay}{#key r.id}<MultiDayHike hike={r.multiDay} routeId={r.id} />{/key}{/if}
   {#if r.trail}<TrailFacts trail={r.trail} source={r.source} />{/if}
 
+  {#if noWriteUp(r)}<p class="no-writeup" data-testid="no-writeup">The guide's page for this route has no write-up.</p>{/if}
   {#each Object.entries(r.sections) as [heading, body]}
     {#if heading}<h2>{heading}</h2>{/if}
     <p>{body}</p>
@@ -271,6 +273,7 @@
 </div>
 
 <style>
+  .no-writeup { color: var(--ks-page-muted); font-style: italic; }
   .closure-line { margin: 0 0 0.5rem; font-weight: 700; color: var(--ks-error); }
   .page { padding: 0.5rem 1rem 3rem; max-width: 60rem; margin: 0 auto; }
   .crumb { margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--ks-page-muted); }
