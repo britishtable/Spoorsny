@@ -133,6 +133,18 @@ describe('FirstRun', () => {
     expect(h.download).toHaveBeenCalledWith('cape-town');
   });
 
+  it('a failed download keeps its error and offers Try again, which downloads again', async () => {
+    show('wifi');
+    await next();
+    await fireEvent.click(screen.getByRole('button', { name: 'Download its map (61 MB)' }));
+    await waitFor(() => expect(h.download).toHaveBeenCalledTimes(1));
+    h.stores.packs.set({ 'cape-town': { status: 'error', error: 'network down', progress: 0 } });
+    expect(text(await screen.findByText(/Download failed/))).toBe('Download failed: network down');
+    await fireEvent.click(screen.getByRole('button', { name: 'Try again (61 MB)' }));
+    await waitFor(() => expect(h.download).toHaveBeenCalledTimes(2));
+    expect(h.download).toHaveBeenLastCalledWith('cape-town');
+  });
+
   it('on the web, screen 2 is only the areas: no download line', async () => {
     h.available = false;
     h.stores.on.set(false);

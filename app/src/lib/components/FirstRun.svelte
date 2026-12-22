@@ -59,8 +59,9 @@
   let pack = $derived($regionPacks[picked.id]);
 
   async function download(id: string) {
-    if (started.includes(id)) return;
-    started = [...started, id];
+    // A failed download may be tried again; otherwise one tap starts it once.
+    if (started.includes(id) && $regionPacks[id]?.status !== 'error') return;
+    if (!started.includes(id)) started = [...started, id];
     // The button names the size, so the tap is the hiker's yes whatever the connection.
     if ((await connection()) === 'none') {
       waiting = [...waiting, id];
@@ -125,6 +126,7 @@
             <p role="status">No signal. The map will download when there's a connection.</p>
           {:else if pack?.status === 'error'}
             <p class="err" role="status">Download failed: {pack.error}</p>
+            <button type="button" class="ks-btn ks-btn-wide" onclick={() => void download(picked.id)}>Try again ({size})</button>
           {:else if started.includes(picked.id)}
             <p role="status">Downloading…</p>
           {:else}
