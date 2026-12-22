@@ -2,7 +2,8 @@
  * What a tapped place is (a park, forest, garden or reserve), from data/places-<region>.json:
  * text written only from the pages in its sources, read on its `checked` date. A place with no
  * entry still says its name and kind. An entry joins its outline by OSM id (the tiles' `parks`
- * layer) or by our own outline's id (data/places.geojson), never both.
+ * layer) or by our own outline's id (data/places.geojson), never both, and may also join other OSM
+ * outlines by `alsoOsmIds`.
  */
 import type { Card } from './info-card';
 
@@ -13,6 +14,8 @@ export interface PlaceEntry {
   id?: string;
   /** The OSM element the tiles' outline came from: 'r2034100', 'w466197109'. */
   osmId?: string;
+  /** Other OSM outlines that open this card: 'w1564542316', the 23 ha 'Tokai Forest' inside Lower Tokai. */
+  alsoOsmIds?: string[];
   name: string;
   kind: PlaceKind;
   managedBy?: string;
@@ -98,7 +101,9 @@ export function placeCard(
   entries: PlaceEntry[],
   titleOf: (routeId: string) => string | undefined = () => undefined
 ): Card {
-  const e = entries.find((x) => (hit.osmId ? x.osmId === hit.osmId : hit.id !== undefined && x.id === hit.id)) ?? null;
+  const e = entries.find((x) =>
+    hit.osmId ? x.osmId === hit.osmId || (x.alsoOsmIds ?? []).includes(hit.osmId) : hit.id !== undefined && x.id === hit.id
+  ) ?? null;
   const kind = placeKindLabel(e?.kind ?? hit.kind);
   if (!e) return { title: hit.name, sub: kind };
   const sections: { heading: string; text: string }[] = [];

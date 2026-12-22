@@ -702,6 +702,15 @@ describe('places', () => {
     expect(got.places[0]).toMatchObject({ centre: [18.5, -33.5], lz: 11, bounds: [18, -34, 19, -33] });
     expect(got.places[1]).toEqual(osm);
   });
+  it('passes OSM aliases, and reports one shared with another entry, repeated, or not an OSM id', () => {
+    const osm = { ...good, id: undefined, osmId: 'w1', name: 'Lower Tokai' };
+    expect(check({ ...osm, alsoOsmIds: ['w2'] })).toBe('');
+    expect(check({ ...osm, alsoOsmIds: ['w2'] }, { ...osm, osmId: 'w2', name: 'Tokai Forest' })).toMatch(/Tokai Forest: osm w2 has two entries/);
+    expect(check({ ...osm, alsoOsmIds: ['w2'] }, { ...osm, osmId: 'w3', name: 'Other', alsoOsmIds: ['w2'] })).toMatch(/Other: osm w2 has two entries/);
+    expect(check({ ...osm, alsoOsmIds: ['w1'] })).toMatch(/Lower Tokai: osm w1 has two entries/);
+    expect(check({ ...osm, alsoOsmIds: ['tokai'] })).toMatch(/Lower Tokai: alias tokai is not an OSM id/);
+    expect(check({ ...good, alsoOsmIds: ['w2'] })).toBe('');
+  });
   it('reports both or neither of id and osmId', () => {
     expect(check({ ...good, osmId: 'w1' })).toMatch(/Newlands Forest: exactly one of id or osmId/);
     expect(check({ ...good, id: undefined })).toMatch(/Newlands Forest: exactly one of id or osmId/);

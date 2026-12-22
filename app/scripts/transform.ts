@@ -401,9 +401,13 @@ export function validatePlaces(regionId: string, file: PlacesFile, outlineIds: S
     if (typeof e.checked !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.checked)) problems.push(`${at}: no checked date (YYYY-MM-DD)`);
     if ((e.id === undefined) === (e.osmId === undefined)) problems.push(`${at}: exactly one of id or osmId`);
     if (e.id !== undefined && !outlineIds.has(e.id)) problems.push(`${at}: no outline ${e.id} in places.geojson`);
-    const join = e.id !== undefined ? `id ${e.id}` : `osm ${e.osmId}`;
-    if (joins.has(join)) problems.push(`${at}: ${join} has two entries`);
-    joins.add(join);
+    // Each outline opens one card: its own id, its OSM id, or an OSM id another entry lists as an alias.
+    for (const alias of e.alsoOsmIds ?? []) if (!/^[nwr]\d+$/.test(alias)) problems.push(`${at}: alias ${alias} is not an OSM id`);
+    const ownJoin = e.id !== undefined ? `id ${e.id}` : `osm ${e.osmId}`;
+    for (const join of [ownJoin, ...(e.alsoOsmIds ?? []).map((a) => `osm ${a}`)]) {
+      if (joins.has(join)) problems.push(`${at}: ${join} has two entries`);
+      joins.add(join);
+    }
     // The search and Explore fly there: an OSM place's entry says where (locatePlaces does ours).
     if (!e.centre) problems.push(`${at}: no centre`);
     // Two finite numbers, longitude first: South Africa's lon and lat ranges do not overlap, so

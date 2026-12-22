@@ -60,6 +60,13 @@ describe('placeCard', () => {
     expect(c.sections).toBeUndefined();
     expect(c.checked).toBeUndefined();
   });
+  it("joins an OSM outline listed in an entry's alsoOsmIds: a smaller outline inside the place", () => {
+    const e = entry({ osmId: 'w466197109', name: 'Lower Tokai (Tokai Forest)', kind: 'park', alsoOsmIds: ['w1564542316'] });
+    const c = placeCard({ name: 'Tokai Forest', kind: 'forest', osmId: 'w1564542316' }, [entry({ osmId: 'w1' }), e]);
+    expect(c.title).toBe('Lower Tokai (Tokai Forest)');
+    expect(c.sub).toBe('Park');
+    expect(c.text).toBe('A garden.');
+  });
   it('does not join an OSM hit to an own entry that happens to share the id text', () => {
     const c = placeCard({ name: 'X', kind: 'forest', osmId: 'upper-tokai' }, [entry({ id: 'upper-tokai' })]);
     expect(c.text).toBeUndefined();

@@ -302,6 +302,9 @@
     },
     {
       "osmId": "w466197109",
+      "alsoOsmIds": [
+        "w1564542316"
+      ],
       "name": "Lower Tokai (Tokai Forest)",
       "kind": "park",
       "centre": [
