@@ -36,7 +36,7 @@ class ForecastControllerTest {
     @MockitoBean MetClient met;
 
     private void answers(MetKey key) throws Exception {
-        when(met.get(key))
+        when(met.get(key, "127.0.0.1"))
                 .thenReturn(new MetAnswer(ForecastTrimTest.fixture(), EXPIRES, null, FETCHED));
     }
 
@@ -59,7 +59,7 @@ class ForecastControllerTest {
                 .andExpect(jsonPath("$.credit").value("Weather data: MET Norway"))
                 .andExpect(jsonPath("$.licence").value("https://creativecommons.org/licenses/by/4.0/"));
 
-        verify(met).get(MetKey.of(-33.98563, 18.43013, 1062));
+        verify(met).get(MetKey.of(-33.98563, 18.43013, 1062), "127.0.0.1");
     }
 
     @Test
@@ -94,12 +94,23 @@ class ForecastControllerTest {
 
     @Test
     void whenMetIsUnavailableItIs503WithRetryAfterInSeconds() throws Exception {
-        when(met.get(MetKey.of(-33.99, 18.43, null)))
+        when(met.get(MetKey.of(-33.99, 18.43, null), "127.0.0.1"))
                 .thenThrow(new MetUnavailableException("MET did not answer", Duration.ofMillis(59_500), null));
 
         mvc.perform(get("/api/v1/forecast?lat=-33.99&lon=18.43"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(header().string("Retry-After", "60"))
                 .andExpect(jsonPath("$.detail").value("The forecast is not available right now"));
+    }
+
+    @Test
+    void aClientOverItsLimitIs429AndIsToldApartByFlysHeader() throws Exception {
+        when(met.get(MetKey.of(-33.99, 18.43, null), "203.0.113.7"))
+                .thenThrow(new ForecastLimitedException(Duration.ofSeconds(12)));
+
+        mvc.perform(get("/api/v1/forecast?lat=-33.99&lon=18.43").header("Fly-Client-IP", "203.0.113.7"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "12"))
+                .andExpect(jsonPath("$.status").value(429));
     }
 }

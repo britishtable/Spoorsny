@@ -39,22 +39,34 @@ public class MetClient {
 
     private final RestClient http;
     private final ForecastCache cache;
+    private final ForecastLimiter limiter;
     private final Clock clock;
     private final Deque<Instant> calls = new ArrayDeque<>();
     private volatile Instant backOffUntil = Instant.MIN;
 
     @Autowired
-    MetClient(MetProperties properties, ForecastCache cache, Clock clock, RestClient.Builder builder) {
-        this(builder.requestFactory(withTimeouts()), properties, cache, clock);
+    MetClient(
+            MetProperties properties,
+            ForecastCache cache,
+            ForecastLimiter limiter,
+            Clock clock,
+            RestClient.Builder builder) {
+        this(builder.requestFactory(withTimeouts()), properties, cache, limiter, clock);
     }
 
     /** For tests, which bind a mock server to the builder. */
-    MetClient(RestClient.Builder builder, MetProperties properties, ForecastCache cache, Clock clock) {
+    MetClient(
+            RestClient.Builder builder,
+            MetProperties properties,
+            ForecastCache cache,
+            ForecastLimiter limiter,
+            Clock clock) {
         this.http = builder
                 .baseUrl(properties.baseUrl())
                 .defaultHeader(HttpHeaders.USER_AGENT, properties.userAgent())
                 .build();
         this.cache = cache;
+        this.limiter = limiter;
         this.clock = clock;
     }
 
@@ -65,9 +77,28 @@ public class MetClient {
         return factory;
     }
 
-    /** The answer for a position: cached while fresh, and the stale one when MET cannot be asked. */
-    public MetAnswer get(MetKey key) throws MetUnavailableException {
-        ForecastCache.Slot slot = cache.slot(key);
+    /** As {@link #get(MetKey, String)}, for no caller in particular: no per-caller limit. */
+    MetAnswer get(MetKey key) throws MetUnavailableException {
+        return get(key, null);
+    }
+
+    /**
+     * The answer for a position: cached while fresh, and the stale one when MET cannot be asked or
+     * {@code client} has had its share of calls (null: not limited).
+     */
+    public MetAnswer get(MetKey key, String client) throws MetUnavailableException {
+        ForecastCache.Slot slot = cache.find(key);
+        if (slot == null) {
+            // A position that cannot be asked for now gets no slot, so it pushes no cached one out.
+            Instant now = clock.instant();
+            if (now.isBefore(backOffUntil)) {
+                throw new MetUnavailableException("MET asked us to wait", Duration.between(now, backOffUntil), null);
+            }
+            if (client != null && !limiter.waitFor(client).isZero()) {
+                throw new ForecastLimitedException(limiter.waitFor(client));
+            }
+            slot = cache.slot(key);
+        }
         synchronized (slot) {
             MetAnswer cached = slot.answer;
             Instant now = clock.instant();
@@ -79,6 +110,16 @@ public class MetClient {
             }
             if (now.isBefore(slot.retryAt)) {
                 return stale(cached, "MET did not answer", Duration.between(now, slot.retryAt), null);
+            }
+            // Before the whole-app cap, so a caller over its share uses none of it.
+            if (client != null) {
+                Duration wait = limiter.take(client);
+                if (!wait.isZero()) {
+                    if (cached != null) {
+                        return cached;
+                    }
+                    throw new ForecastLimitedException(wait);
+                }
             }
             if (!permit(now)) {
                 return stale(cached, "Too many calls to MET", SECOND, null);

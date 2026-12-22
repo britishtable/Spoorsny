@@ -1,5 +1,6 @@
 package za.kaapspoor.server.forecast;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.ZoneId;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,7 +33,8 @@ public class ForecastController {
     public Forecast forecast(
             @RequestParam double lat,
             @RequestParam double lon,
-            @RequestParam(required = false) Integer alt) throws MetUnavailableException {
+            @RequestParam(required = false) Integer alt,
+            HttpServletRequest request) throws MetUnavailableException {
         // Written as "not inside" so that NaN is refused too.
         if (!(lat >= -90 && lat <= 90) || !(lon >= -180 && lon <= 180)) {
             throw new BadRequestException("lat must be -90 to 90 and lon -180 to 180");
@@ -41,7 +43,7 @@ public class ForecastController {
             throw new BadRequestException("alt must be " + MIN_ALT_M + " to " + MAX_ALT_M + " metres");
         }
         MetKey key = MetKey.of(lat, lon, alt);
-        MetAnswer answer = met.get(key);
+        MetAnswer answer = met.get(key, client(request));
         ForecastTrim.Trimmed trimmed = ForecastTrim.trim(answer.body(), ZONE);
         return new Forecast(
                 answer.fetchedAt(),
@@ -53,5 +55,11 @@ public class ForecastController {
                 trimmed.days(),
                 CREDIT,
                 LICENCE);
+    }
+
+    /** Who is asking: Fly's proxy sets this header itself; without it (not on Fly), the peer's address. */
+    private static String client(HttpServletRequest request) {
+        String fly = request.getHeader("Fly-Client-IP");
+        return fly != null && !fly.isBlank() ? fly : request.getRemoteAddr();
     }
 }

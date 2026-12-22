@@ -28,6 +28,11 @@ public class ForecastCache {
         }
     };
 
+    /** The position's slot if it has one, else null. */
+    synchronized Slot find(MetKey key) {
+        return slots.get(key);
+    }
+
     synchronized Slot slot(MetKey key) {
         return slots.computeIfAbsent(key, k -> new Slot());
     }

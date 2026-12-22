@@ -41,7 +41,8 @@ class MetClientTest {
         clock.set(Instant.parse("2026-12-22T08:00:00Z"));
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
-        client = new MetClient(builder, new MetProperties(USER_AGENT, BASE), new ForecastCache(), clock);
+        client = new MetClient(
+                builder, new MetProperties(USER_AGENT, BASE), new ForecastCache(), new ForecastLimiter(clock), clock);
     }
 
     private DefaultResponseCreator answer(HttpStatus status, Duration expiresIn) {
@@ -232,5 +233,76 @@ class MetClientTest {
         server.reset();
         expect(ok("later"));
         assertThat(client.get(KEY).body()).isEqualTo("later");
+    }
+
+    /** A position of its own for each number, a kilometre or so apart. */
+    private static MetKey position(int i) {
+        return MetKey.of(-30.0 - i / 100.0, 20.0, null);
+    }
+
+    private void expectAny(int times, Duration expiresIn) {
+        for (int i = 0; i < times; i++) {
+            server.expect(once(), method(HttpMethod.GET)).andRespond(
+                    answer(HttpStatus.OK, expiresIn).contentType(MediaType.APPLICATION_JSON).body("{}"));
+        }
+    }
+
+    /** One call a second, so the whole-app cap never comes into it. */
+    private void useUpTheAllowance(String client) throws Exception {
+        for (int i = 0; i < ForecastLimiter.PER_MINUTE; i++) {
+            this.client.get(position(i), client);
+            clock.advance(1);
+        }
+    }
+
+    @Test
+    void aClientOverItsLimitIsRefusedWhileAnotherStillReachesMet() throws Exception {
+        expectAny(ForecastLimiter.PER_MINUTE + 1, Duration.ofMinutes(30));
+        useUpTheAllowance("a");
+
+        assertThatThrownBy(() -> client.get(position(100), "a"))
+                .isInstanceOfSatisfying(ForecastLimitedException.class, e -> assertThat(e.retryAfter())
+                        .isEqualTo(Duration.ofMinutes(1).minusSeconds(ForecastLimiter.PER_MINUTE)));
+        assertThat(client.get(position(100), "b").body()).isEqualTo("{}");
+        server.verify();
+    }
+
+    @Test
+    void cachedAnswersCostNothingAndAClientOverItsLimitGetsTheStaleOne() throws Exception {
+        expectAny(ForecastLimiter.PER_MINUTE, Duration.ofSeconds(30));
+        useUpTheAllowance("a");
+
+        // Fresh: served however often it is asked for.
+        MetAnswer first = client.get(position(ForecastLimiter.PER_MINUTE - 1), "a");
+        clock.advance(31);
+        // Position 5 has expired (30 s) and the client is still over: the old answer, and no call.
+        assertThat(client.get(position(5), "a").body()).isEqualTo("{}");
+        assertThat(first.body()).isEqualTo("{}");
+        server.verify();
+    }
+
+    @Test
+    void theAllowanceComesBackAfterAMinute() throws Exception {
+        expectAny(ForecastLimiter.PER_MINUTE + 1, Duration.ofMinutes(30));
+        useUpTheAllowance("a");
+
+        clock.advance(60);
+
+        assertThat(client.get(position(100), "a").body()).isEqualTo("{}");
+        server.verify();
+    }
+
+    @Test
+    void refusedPositionsDoNotPushCachedOnesOut() throws Exception {
+        expectAny(ForecastLimiter.PER_MINUTE, Duration.ofMinutes(30));
+        useUpTheAllowance("a");
+
+        for (int i = 0; i < ForecastCache.MAX_ENTRIES + 1; i++) {
+            MetKey unseen = position(1000 + i);
+            assertThatThrownBy(() -> client.get(unseen, "a")).isInstanceOf(ForecastLimitedException.class);
+        }
+
+        assertThat(client.get(position(0), "b").body()).isEqualTo("{}");
+        server.verify();
     }
 }
