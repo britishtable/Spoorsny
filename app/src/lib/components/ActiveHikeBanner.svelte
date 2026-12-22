@@ -1,7 +1,61 @@
 <script lang="ts">
   import { base } from '$app/paths';
-  import { activeHike, ownTitle } from '../journal/store';
+  import { activeHike, finishHike, isForgotten, now, ownTitle } from '../journal/store';
   import { emergencyOpen } from '../map/emergency';
+
+  // A hike started and never finished is asked about after a while, never ended by itself:
+  // a multi-day hike must not be cut short, and a forgotten one must not count as walked.
+  const STILL_ON = 'spoorsny.stillOn.';
+  function stillOnAt(id: string): string | null {
+    try { return globalThis.localStorage?.getItem(STILL_ON + id) ?? null; } catch { return null; }
+  }
+  let clock = $state(now());
+  $effect(() => {
+    const t = setInterval(() => (clock = now()), 60_000);
+    return () => clearInterval(t);
+  });
+  let confirmed = $state(0); // bumped when the hiker says they're still on it
+  let forgotten = $derived.by(() => {
+    void confirmed;
+    return $activeHike !== null && isForgotten($activeHike, clock, stillOnAt($activeHike.id));
+  });
+
+  const p = (n: number) => String(n).padStart(2, '0');
+  /** An instant as a datetime-local input's value, in the phone's own time. */
+  const localInput = (t: number) => {
+    const d = new Date(t);
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+  let startedMs = $derived($activeHike?.startedAt ? Date.parse($activeHike.startedAt) : 0);
+  // A first guess the hiker corrects: four hours after the start, never later than now.
+  let endedAt = $state('');
+  $effect(() => {
+    if (forgotten) endedAt = localInput(Math.min(startedMs + 4 * 3600_000, Date.parse(clock)));
+  });
+  let error = $state('');
+  const startedWords = $derived(startedMs
+    ? new Date(startedMs).toLocaleString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+    : '');
+
+  async function finish(): Promise<void> {
+    if (!$activeHike) return;
+    error = '';
+    const t = Date.parse(endedAt); // a datetime-local value parses as local time
+    if (Number.isNaN(t) || t < startedMs || t > Date.parse(clock)) {
+      error = 'Pick a time after the start and not later than now.';
+      return;
+    }
+    try {
+      await finishHike($activeHike.id, new Date(t).toISOString());
+    } catch {
+      error = "Couldn't save that on this device.";
+    }
+  }
+  function stillOn(): void {
+    if (!$activeHike) return;
+    try { globalThis.localStorage?.setItem(STILL_ON + $activeHike.id, clock); } catch { /* asked again sooner */ }
+    confirmed++;
+  }
 </script>
 
 {#if $activeHike}
@@ -14,6 +68,19 @@
     {/if}
     <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </div>
+  {#if forgotten}
+    <div class="ask" role="group" aria-labelledby="ahb-ask">
+      <p id="ahb-ask"><strong>Still on this hike?</strong> You started it {startedWords} and haven't finished it.</p>
+      <label>It ended at
+        <input type="datetime-local" bind:value={endedAt} min={localInput(startedMs)} max={localInput(Date.parse(clock))} />
+      </label>
+      <div class="row">
+        <button type="button" class="primary" onclick={finish}>Finish the hike</button>
+        <button type="button" onclick={stillOn}>I'm still on it</button>
+      </div>
+      {#if error}<p class="err" role="alert">{error}</p>{/if}
+    </div>
+  {/if}
 {/if}
 
 <style>
@@ -31,4 +98,16 @@
     min-height: 40px; padding: 0 0.9rem; border: 0; border-radius: 999px; font: inherit; font-weight: 650;
     background: #fdecea; color: #8c1d18; cursor: pointer;
   }
+  .ask { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; background: var(--ks-page-tonal); color: var(--ks-page-ink); }
+  .ask p { margin: 0; }
+  .ask label { display: grid; gap: 0.25rem; font-weight: 600; }
+  .ask input { min-height: 44px; font: inherit; }
+  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .row button {
+    min-height: 48px; padding: 0 1rem; border: 0; border-radius: 999px; font: inherit; cursor: pointer;
+    background: var(--ks-page); color: inherit;
+  }
+  .row .primary { background: var(--ks-accent-fill); color: #fff; font-weight: 600; }
+  .row button:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
+  .err { color: var(--ks-error); }
 </style>

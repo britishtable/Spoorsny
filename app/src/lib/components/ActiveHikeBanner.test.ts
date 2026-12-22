@@ -1,10 +1,10 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { emergencyOpen } from '../map/emergency';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import ActiveHikeBanner from './ActiveHikeBanner.svelte';
-import { replaceAll, startHike } from '../journal/store';
+import { replaceAll, startHike, setClockForTests, hikes, activeHike, FORGOTTEN_AFTER_MS } from '../journal/store';
 import type { Hike } from '../data/types';
 
 const offRoute = (title: string): Hike => ({
@@ -14,7 +14,7 @@ const offRoute = (title: string): Hike => ({
   deleted: false, owner: null, pending: true
 });
 
-beforeEach(async () => { await replaceAll({ hikes: [], routeNotes: [] }); });
+beforeEach(async () => { setClockForTests(null); localStorage.clear(); await replaceAll({ hikes: [], routeNotes: [] }); });
 
 describe('ActiveHikeBanner', () => {
   it('hidden with no active hike; links to the route when active', async () => {
@@ -44,5 +44,42 @@ describe('ActiveHikeBanner', () => {
     await fireEvent.click(await screen.findByRole('button', { name: 'Emergency' }));
     expect(get(emergencyOpen)).toBe(true);
     emergencyOpen.set(false);
+  });
+
+  it('a fresh hike is not asked about', async () => {
+    await startHike('r9');
+    render(ActiveHikeBanner);
+    await screen.findByText('Hike in progress');
+    expect(screen.queryByText(/Still on this hike\?/)).toBeNull();
+  });
+
+  it('a forgotten hike is asked about, and finishes at the time the hiker gives, never by itself', async () => {
+    const started = Date.parse('2026-12-20T06:00:00.000Z');
+    setClockForTests(() => new Date(started).toISOString());
+    const h = await startHike('r9');
+    setClockForTests(() => new Date(started + FORGOTTEN_AFTER_MS + 3600_000).toISOString());
+    render(ActiveHikeBanner);
+    await screen.findByText(/Still on this hike\?/);
+    // Nothing is finished until the hiker says so.
+    expect(get(hikes).get(h.id)!.finishedAt).toBeNull();
+    const when = screen.getByLabelText('It ended at') as HTMLInputElement;
+    const end = new Date(started + 5 * 3600_000);
+    const p = (n: number) => String(n).padStart(2, '0');
+    when.value = `${end.getFullYear()}-${p(end.getMonth() + 1)}-${p(end.getDate())}T${p(end.getHours())}:${p(end.getMinutes())}`;
+    await fireEvent.input(when);
+    await fireEvent.click(screen.getByRole('button', { name: 'Finish the hike' }));
+    await vi.waitFor(() => expect(get(activeHike)).toBeNull());
+    expect(get(hikes).get(h.id)!.finishedAt).toBe(end.toISOString());
+  });
+
+  it("\"I'm still on it\" puts the question away until the same time has passed again", async () => {
+    const started = Date.parse('2026-12-20T06:00:00.000Z');
+    setClockForTests(() => new Date(started).toISOString());
+    await startHike('r9');
+    setClockForTests(() => new Date(started + FORGOTTEN_AFTER_MS + 3600_000).toISOString());
+    render(ActiveHikeBanner);
+    await fireEvent.click(await screen.findByRole('button', { name: "I'm still on it" }));
+    expect(screen.queryByText(/Still on this hike\?/)).toBeNull();
+    expect(get(activeHike)).not.toBeNull();
   });
 });

@@ -76,13 +76,14 @@
     };
   });
 
-  async function start(): Promise<void> {
+  /** `endOpen`: the hiker chose to finish the hike left open elsewhere and start this one. */
+  async function start(endOpen = false): Promise<void> {
     error = '';
     finished = false;
     finishedId = null;
     try {
       const v = visit;
-      await startHike(routeId, plan);
+      await startHike(routeId, plan, { endOpen });
       if (hasLocation && v === visit) liveToken = startLive();
     } catch (e) {
       error = e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
@@ -287,15 +288,17 @@
     {/if}
   {:else if activeElsewhere && active?.routeId === null}
     <p class="since">You're on another hike: {ownTitle(active)}.</p>
+    <button type="button" class="wide" onclick={() => start(true)}>Finish that hike and start here</button>
   {:else if activeElsewhere && active}
     <p class="since">You're on a hike on another route.</p>
     <a class="btn wide" href="{base}/route/{active.routeId}">Go to it</a>
+    <button type="button" class="wide" onclick={() => start(true)}>Finish that hike and start here</button>
   {:else}
     {#if finished}<p class="since" role="status">Hike finished. Nice one.</p>{/if}
     {#if finishedHike && !finishedHike.review && !isLocked(finishedHike, $viewer) && formFor === null && canReview(finishedHike, today)}
       <button type="button" class="wide" onclick={() => openReview(finishedHike)}>Review the route</button>
     {/if}
-    <button type="button" class="wide primary" onclick={start}>Start hike</button>
+    <button type="button" class="wide primary" onclick={() => start()}>Start hike</button>
   {/if}
   {#if stillThere.length}
     <section class="still" aria-labelledby="hl-still">

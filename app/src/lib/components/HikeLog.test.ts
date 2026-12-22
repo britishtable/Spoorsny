@@ -62,6 +62,14 @@ describe('HikeLog', () => {
     expect(screen.queryByRole('button', { name: 'Start hike' })).toBeNull();
   });
 
+  it('a new Start offers to finish the hike left open elsewhere, and starts here', async () => {
+    const old = await startHike('other');
+    render(HikeLog, { routeId: 'r1' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Finish that hike and start here' }));
+    await waitFor(() => expect(get(activeHike)?.routeId).toBe('r1'));
+    expect(get(visibleHikes).find((h) => h.id === old.id)!.finishedAt).not.toBeNull();
+  });
+
   it('an active hike with no route is named, with no route to go to', async () => {
     await replaceAll({
       hikes: [stored('h1', { routeId: null, title: 'Kloof walk', startedAt: '2026-07-21T08:00:00.000Z', pending: true })],
