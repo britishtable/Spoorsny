@@ -162,11 +162,17 @@ function section(heading: string, blocks: (SectionBody | undefined)[]): CardSect
   return body ? { heading, body, ...(more.length && { more }) } : null;
 }
 
-/** Gates as rows, ticket prices as a table with their note, then the rest. */
+/** [9, 3] as 'Sep–Mar'; [5, 5] as 'May'. */
+const monthsText = ([from, to]: [number, number]) =>
+  from === to ? MONTHS[from - 1] : `${MONTHS[from - 1]}–${MONTHS[to - 1]}`;
+
+/** Gates as rows, the hours by season and ticket prices as tables, the prices' note, then the rest. */
 function gettingInSection(e: PlaceEntry): CardSection | null {
   const prices = e.fee?.prices ?? [];
+  const hours = e.hours ?? [];
   return section('Getting in', [
     linesOf(e.gates?.map((g) => g.name)),
+    hours.length ? { type: 'table', rows: hours.map((h) => [monthsText(h.months), `${h.open}–${h.close}`]) } : undefined,
     prices.length ? { type: 'table', rows: prices.map((p) => [p.who, p.price]) } : undefined,
     linesOf(e.fee?.note),
     linesOf(e.gettingIn)
@@ -174,8 +180,9 @@ function gettingInSection(e: PlaceEntry): CardSection | null {
 }
 
 /**
- * The alerts, newest first, then the safety words. A current alert opens the section and is its
- * first line; an old one stays folded and says it may have changed.
+ * The alerts, newest first, then the safety words. A current alert is the section's first line,
+ * seen under its heading while the section stays shut; an old one is inside and says it may have
+ * changed.
  */
 function safetySection(e: PlaceEntry, now: Date): CardSection | null {
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
@@ -189,7 +196,7 @@ function safetySection(e: PlaceEntry, now: Date): CardSection | null {
   const others = alerts.slice(first ? 1 : 0).map((a) => a.text);
   const blocks = [linesOf(others), linesOf(e.safety)];
   if (!first) return section('Safety', blocks);
-  return { ...(section('Safety', blocks) ?? { heading: 'Safety', body: { type: 'text', paragraphs: [] } }), open: true, firstLine: first };
+  return { ...(section('Safety', blocks) ?? { heading: 'Safety', body: { type: 'text', paragraphs: [] } }), firstLine: first };
 }
 
 /**

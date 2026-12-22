@@ -71,6 +71,19 @@ describe('placeCard', () => {
     const c = placeCard({ name: 'K', kind: 'garden', osmId: 'r1' }, [e], undefined, new Date(2027, 3, 1));
     expect(c.chips).toEqual([{ label: 'Hours', value: '08:00–18:00 today' }]);
   });
+  it('lists the hours by season inside Getting in, after the gates', () => {
+    const gates = [{ name: 'Gate 1', note: 'Main.', osm: 'n1', lon: 18.43, lat: -33.98 }];
+    const hours = [{ months: [9, 3] as [number, number], open: '08:00', close: '19:00' }, { months: [4, 8] as [number, number], open: '08:00', close: '18:00' }, { months: [5, 5] as [number, number], open: '09:00', close: '17:00' }];
+    const c = placeCard({ name: 'K', kind: 'garden', osmId: 'r1' }, [entry({ osmId: 'r1', gates, hours, gettingIn: 'By car.' })]);
+    expect(c.sections).toEqual([{
+      heading: 'Getting in',
+      body: { type: 'list', items: ['Gate 1'] },
+      more: [
+        { type: 'table', rows: [['Sep–Mar', '08:00–19:00'], ['Apr–Aug', '08:00–18:00'], ['May', '09:00–17:00']] },
+        { type: 'text', paragraphs: ['By car.'] }
+      ]
+    }]);
+  });
   it('gives a prose-only entry a summary and folded sections, and no chips', () => {
     const e = entry({ osmId: 'r1', about: 'A reserve. Walkers come. CapeNature runs it.', gettingIn: 'By road.', safety: 'Walk in groups.' });
     const c = placeCard({ name: 'K', kind: 'reserve', osmId: 'r1' }, [e]);
@@ -95,9 +108,10 @@ describe('placeCard', () => {
       expect(s?.firstLine).toBeUndefined();
       expect(s?.body).toEqual({ type: 'list', items: ['Path closed. (from 10 Jan 2026; may have changed)'] });
     });
-    it('opens Safety on a current alert, said once, in its first line', () => {
+    // Shut, a current alert is still seen: it is the heading's first line (ruling R11).
+    it('says a current alert once, in the first line of a shut Safety', () => {
       const s = safety({ alerts: [{ text: 'Path closed.', date: '2026-12-10' }], safety: 'Walk in groups.' });
-      expect(s).toEqual({ heading: 'Safety', open: true, firstLine: 'Path closed. (from 10 Dec 2026)', body: { type: 'text', paragraphs: ['Walk in groups.'] } });
+      expect(s).toEqual({ heading: 'Safety', firstLine: 'Path closed. (from 10 Dec 2026)', body: { type: 'text', paragraphs: ['Walk in groups.'] } });
     });
     it('puts the newest alert first and the others under it, before the prose', () => {
       const s = safety({
@@ -110,11 +124,11 @@ describe('placeCard', () => {
     });
     it('has nothing under a current alert that is all there is', () => {
       expect(safety({ alerts: [{ text: 'Closed.', date: '2026-12-10' }] }))
-        .toEqual({ heading: 'Safety', open: true, firstLine: 'Closed. (from 10 Dec 2026)', body: { type: 'text', paragraphs: [] } });
+        .toEqual({ heading: 'Safety', firstLine: 'Closed. (from 10 Dec 2026)', body: { type: 'text', paragraphs: [] } });
     });
     it('calls an alert current to 180 days, and no longer on the 181st', () => {
-      expect(safety({ alerts: [{ text: 'A.', date: '2026-06-25' }] })?.open).toBe(true);
-      expect(safety({ alerts: [{ text: 'A.', date: '2026-06-24' }] })?.open).toBeUndefined();
+      expect(safety({ alerts: [{ text: 'A.', date: '2026-06-25' }] })?.firstLine).toBe('A. (from 25 Jun 2026)');
+      expect(safety({ alerts: [{ text: 'A.', date: '2026-06-24' }] })?.firstLine).toBeUndefined();
     });
   });
   it('joins one of our own outlines by its id, and lists its trails', () => {
