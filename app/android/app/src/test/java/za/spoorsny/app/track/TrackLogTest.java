@@ -8,6 +8,8 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -54,5 +56,25 @@ public class TrackLogTest {
         log.event("start", "x");
         assertEquals(1, log.files().length);
         assertFalse(log.files()[0].getName().contains("prev"));
+    }
+
+    @Test
+    public void writesABatteryLineThatParsesBack() throws Exception {
+        File dir = tmp.newFolder();
+        TrackLog log = new TrackLog(dir);
+        log.event("battery", TrackLog.batteryDetail(83, false, true));
+        log.event("battery", TrackLog.batteryDetail(100, true, false));
+        List<String> got = lines(new File(dir, "log.txt"));
+        Pattern line = Pattern.compile("\\S+Z battery level=(\\d+) charging=(true|false) screen=(on|off)");
+        Matcher first = line.matcher(got.get(0));
+        assertTrue(got.get(0), first.matches());
+        assertEquals(83, Integer.parseInt(first.group(1)));
+        assertEquals("false", first.group(2));
+        assertEquals("on", first.group(3));
+        Matcher second = line.matcher(got.get(1));
+        assertTrue(got.get(1), second.matches());
+        assertEquals(100, Integer.parseInt(second.group(1)));
+        assertEquals("true", second.group(2));
+        assertEquals("off", second.group(3));
     }
 }

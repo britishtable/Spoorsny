@@ -11,10 +11,12 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
@@ -57,6 +59,7 @@ public class TrackRecorderService extends Service {
     private static final String CHANNEL = "track";
     private static final int NOTIFICATION_ID = 7310;
     // How often the GPS is asked for a fix follows the step: see GpsPlan.
+    private static final long BATTERY_EVERY_MS = 15 * 60 * 1000;
 
     private static volatile Listener listener;
     private static volatile TrackRecorderService running;
@@ -102,6 +105,15 @@ public class TrackRecorderService extends Service {
     private HandlerThread thread;
     private volatile boolean watching;
     private volatile double stepM = 15;
+
+    private final Handler batteryHandler = new Handler(Looper.getMainLooper());
+    private final Runnable batteryTick = new Runnable() {
+        @Override
+        public void run() {
+            logBattery();
+            batteryHandler.postDelayed(this, BATTERY_EVERY_MS);
+        }
+    };
 
     private final LocationCallback callback = new LocationCallback() {
         @Override
@@ -170,6 +182,7 @@ public class TrackRecorderService extends Service {
     private void begin(String kind, String how) {
         log.event(kind, how + " stepM=" + stepM + " points=" + store.count());
         logPower();
+        logBattery();
         try {
             Notification n = notification();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -195,6 +208,7 @@ public class TrackRecorderService extends Service {
         if (!request()) return;
         watching = true;
         running = this;
+        batteryHandler.postDelayed(batteryTick, BATTERY_EVERY_MS);
         registerReceiver(power, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
     }
 
@@ -257,6 +271,7 @@ public class TrackRecorderService extends Service {
     private void end() {
         state.end();
         stopWatching();
+        logBattery();
         log.event("stop", "points=" + store.count());
         stopForeground(true);
         stopSelf();
@@ -268,6 +283,7 @@ public class TrackRecorderService extends Service {
         if (!watching) return;
         watching = false;
         running = null;
+        batteryHandler.removeCallbacks(batteryTick);
         client.removeLocationUpdates(callback);
         try {
             unregisterReceiver(power);
@@ -299,6 +315,14 @@ public class TrackRecorderService extends Service {
         if (pm == null) return;
         log.event("power", "saveMode=" + pm.isPowerSaveMode() + " unrestricted=" + pm.isIgnoringBatteryOptimizations(getPackageName())
                 + " idle=" + pm.isDeviceIdleMode());
+    }
+
+    private void logBattery() {
+        BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (bm == null || pm == null) return;
+        log.event("battery", TrackLog.batteryDetail(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
+                bm.isCharging(), pm.isInteractive()));
     }
 
     private Notification notification() {

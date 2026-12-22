@@ -37,6 +37,7 @@ export interface TrackRecorderPlugin {
 	requestNotifications(): Promise<void>;
 	openBatterySettings(): Promise<void>;
 	shareLog(): Promise<void>;
+	mark(options: { name: string; ms: number }): Promise<void>;
 	addListener(event: 'points', fn: (data: { lastSeq: number }) => void): Promise<Handle>;
 	addListener(event: 'problem', fn: (data: { message: string }) => void): Promise<Handle>;
 	addListener(event: 'stopped', fn: () => void): Promise<Handle>;

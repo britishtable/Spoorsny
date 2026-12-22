@@ -33,6 +33,7 @@
   import { trackState, initTrack, stopTrack, clearTrack, waypoints, addWaypoint } from '$lib/track/recorder';
   import { webTrackSource } from '$lib/track/web-source';
   import { NATIVE } from '$lib/native/flag';
+  import { markOnce } from '$lib/perf/marks';
   import type { Landmark } from '$lib/map/landmarks';
   import { EXPLORE_SOURCE, exploreFeatures, exploreLayer, quietLandmarks } from '$lib/map/explore-layer';
   import { placeRequest, placeFate } from '$lib/map/place-request';
@@ -301,6 +302,10 @@
     // binding, rendered pin counts) read this property off the map container.
     // It is inert in production — nothing in the app reads it back.
     (container as HTMLDivElement & { __maplibreMap?: MapLibreMap }).__maplibreMap = map;
+
+    // How long the page took to its map, for the recording log.
+    map.once('load', () => void markOnce('map-style-loaded'));
+    map.once('idle', () => void markOnce('map-first-idle'));
 
     if (NATIVE) {
       map.on('error', (e) => {

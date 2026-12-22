@@ -185,6 +185,19 @@ public class TrackRecorderPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Writes when the page reached a point, in ms since it started to load, to the log. */
+    @PluginMethod
+    public void mark(PluginCall call) {
+        String name = call.getString("name");
+        Double ms = call.getDouble("ms");
+        if (name == null || name.isEmpty() || ms == null) {
+            call.reject("A mark needs a name and a time");
+            return;
+        }
+        new TrackLog(TrackRecorderService.dir(getContext())).event("mark", name + " " + Math.round(ms));
+        call.resolve();
+    }
+
     /** Shares the log of the current recording and the one before, as one text file. */
     @PluginMethod
     public void shareLog(PluginCall call) {

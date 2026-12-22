@@ -29,6 +29,11 @@ public final class TrackLog {
         time.setTimeZone(TimeZone.getTimeZone("UTC"));
     }
 
+    /** The detail of a "battery" line. Its form is read back by the measuring script. */
+    public static String batteryDetail(int pct, boolean charging, boolean screenOn) {
+        return "level=" + pct + " charging=" + charging + " screen=" + (screenOn ? "on" : "off");
+    }
+
     public synchronized void event(String kind, String detail) {
         String line = time.format(new Date()) + " " + kind + (detail == null || detail.isEmpty() ? "" : " " + detail) + "\n";
         try (FileOutputStream out = new FileOutputStream(current, true)) {
