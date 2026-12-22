@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import {
-  hikes, visibleHikes, doneRouteIds, activeHike, hikesForRoute, viewer,
+  hikes, visibleHikes, doneRouteIds, activeHike, hikesForRoute, viewer, routeNotes,
   logHike, updateHike, deleteHike, startHike, finishHike, setRouteNotes,
   setReview, canReview, newHikeVisibility, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate
 } from './store';
@@ -81,6 +81,14 @@ describe('hike store', () => {
   it('doneRouteIds ignores hikes with no route', async () => {
     await replaceAll({ hikes: [hike('a', { routeId: null, title: 'Walk' }), hike('b')], routeNotes: [] });
     expect([...get(doneRouteIds)]).toEqual(['r1']);
+  });
+
+  it("a hike saved on a retired route id counts for the route that took its place", async () => {
+    const nursery = 'table-mountain--newlands-east--nursery-ravine';
+    await replaceAll({ hikes: [hike('a', { routeId: 'osm-7057849', date: '2026-03-01' })], routeNotes: [{ routeId: 'osm-7057849', notes: 'old plan', updatedAt: 't' }] });
+    expect([...get(doneRouteIds)]).toEqual([nursery]);
+    expect(get(hikesForRoute(nursery)).map((h) => h.id)).toEqual(['a']);
+    expect(get(routeNotes).get(nursery)?.notes).toBe('old plan');
   });
 
   it('two hikes on one route both count, route is done', async () => {

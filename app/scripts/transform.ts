@@ -1,5 +1,5 @@
 import { withSharedPaths } from './shares-path';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +26,7 @@ import type { TrailNote } from '../src/lib/map/trail-notes';
 import type { PlacesFile } from '../src/lib/map/places';
 import type { RegionOverviews } from '../src/lib/data/overviews';
 import { PURPOSES } from '../src/lib/data/purposes';
+import { formerIdProblems } from '../src/lib/data/former-ids';
 import {
   resolvePlan, assemble, planStats, gapM, joins, JUNCTION_TOLERANCE_M, type PlanSegment
 } from '../src/lib/data/plan';
@@ -511,7 +512,11 @@ async function main() {
   const places = JSON.parse(readFileSync(resolve(dataDir, 'places.geojson'), 'utf-8')) as PlaceShapes;
   const placeProblems = validatePlaceShapes(places);
   if (placeProblems.length) throw new Error(`Place outlines are inconsistent:\n${placeProblems.join('\n')}`);
+  const formerProblems = formerIdProblems(new Set(index.map((e) => e.id)));
+  if (formerProblems.length) throw new Error(`Former route ids are inconsistent:\n${formerProblems.join('\n')}`);
   const out = resolve(here, '../static/data');
+  // Emptied first, so a route that left the list leaves no file behind: a local build serves what CI does.
+  await rm(resolve(out, 'routes'), { recursive: true, force: true });
   await mkdir(resolve(out, 'routes'), { recursive: true });
   await writeFile(resolve(out, 'routes-index.json'), JSON.stringify(index));
   // Copied rather than imported by the app: it is one static asset the map

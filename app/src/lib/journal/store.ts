@@ -4,6 +4,7 @@ import {
   type Hike, type JournalPlan, type Review, type RouteNotes, type Visibility
 } from '../data/types';
 import { getAllHikes, getAllRouteNotes, putHike, putRouteNotes, replaceAllData } from './db';
+import { currentRouteId } from '../data/former-ids';
 
 export const hikes = writable<Map<string, Hike>>(new Map());
 export const routeNotes = writable<Map<string, RouteNotes>>(new Map());
@@ -115,8 +116,9 @@ export const visibleHikes: Readable<Hike[]> = derived([hikes, viewer], ([$h, $v]
   [...$h.values()].filter((h) => !h.deleted && ($v === null || h.owner === null || h.owner === $v))
 );
 
+// A hike saved on a retired route id counts for the route that took its place (former-ids.ts).
 export const doneRouteIds: Readable<Set<string>> = derived(
-  visibleHikes, ($v) => new Set($v.flatMap((h) => (h.routeId === null ? [] : [h.routeId])))
+  visibleHikes, ($v) => new Set($v.flatMap((h) => (h.routeId === null ? [] : [currentRouteId(h.routeId)])))
 );
 
 export const activeHike: Readable<Hike | null> = derived(
@@ -125,7 +127,7 @@ export const activeHike: Readable<Hike | null> = derived(
 
 export function hikesForRoute(routeId: string): Readable<Hike[]> {
   return derived(visibleHikes, ($v) =>
-    $v.filter((h) => h.routeId === routeId).sort((a, b) => {
+    $v.filter((h) => h.routeId !== null && currentRouteId(h.routeId) === routeId).sort((a, b) => {
       if (a.date !== b.date) {
         if (a.date === null) return 1;
         if (b.date === null) return -1;
@@ -138,16 +140,29 @@ export function hikesForRoute(routeId: string): Readable<Hike[]> {
 
 // ---- persistence ----
 
+/**
+ * Plans by the route they are for now: one saved on a retired id is the plan of the route that took
+ * its place, unless that route has its own.
+ */
+function notesByRoute(list: RouteNotes[]): Map<string, RouteNotes> {
+  const m = new Map<string, RouteNotes>();
+  for (const x of list) {
+    const id = currentRouteId(x.routeId);
+    if (id === x.routeId || !m.has(id)) m.set(id, id === x.routeId ? x : { ...x, routeId: id });
+  }
+  return m;
+}
+
 export async function hydrate(): Promise<void> {
   const [h, n] = await Promise.all([getAllHikes(), getAllRouteNotes()]);
   hikes.set(new Map(h.map((x) => [x.id, x])));
-  routeNotes.set(new Map(n.map((x) => [x.routeId, x])));
+  routeNotes.set(notesByRoute(n));
 }
 
 export async function replaceAll(d: { hikes: Hike[]; routeNotes: RouteNotes[] }): Promise<void> {
   await replaceAllData(d);
   hikes.set(new Map(d.hikes.map((x) => [x.id, x])));
-  routeNotes.set(new Map(d.routeNotes.map((x) => [x.routeId, x])));
+  routeNotes.set(notesByRoute(d.routeNotes));
   // An import is a local write: imported pending hikes should sync too.
   notifyLocalWrite();
 }
