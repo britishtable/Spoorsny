@@ -123,6 +123,11 @@ export interface RouteContent extends RouteEntry {
   attachments: string[];
   photoCount: number;
   sourceUrl: string;
+  /**
+   * The title of the guide page this route's text was cut from and edited, when one page described
+   * two routes (data/route-splits.json): the credit says it is adapted, as CC BY-SA asks.
+   */
+  adaptedFrom?: string;
   /** Empty when nothing is drawn. Every segment, in file order. */
   segments: RouteSegmentMeta[];
   /**

@@ -11,12 +11,14 @@ const climb: Point3[] = [
 
 // Climbs to 400, drops back to 100, climbs to 400 again: cumulative ascent is
 // 300 + 300 = 600 m, but max - min is only 300 m. A component that reports
-// elevation range instead of ascent would render "≈ 300 m" here too.
+// elevation range instead of ascent would render "≈ 300 m" here too. The
+// bottom is 92 m of level ground, wider than any dip groundHeights fills.
 const upDownUp: Point3[] = [
   [18.4, -34.0, 100],
   [18.401, -34.0, 400],
   [18.402, -34.0, 100],
-  [18.403, -34.0, 400]
+  [18.403, -34.0, 100],
+  [18.404, -34.0, 400]
 ];
 
 describe('RouteProfile', () => {

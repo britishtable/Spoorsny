@@ -1,10 +1,74 @@
 {
-  "comment": "One guide page that describes two routes. Each part keeps the page's url and only the named sections; the first part keeps the original slug so logged hikes and links still resolve.",
-  "splits": [{
-    "from": "skeleton-gorge",
-    "into": [
-      { "slug": "skeleton-gorge", "title": "Skeleton Gorge", "sections": ["Location", "Overview", "Skeleton Gorge and Smuts Track", "Route Description"] },
-      { "slug": "nursery-ravine", "title": "Nursery Ravine", "sections": ["Location", "Overview", "Nursery Ravine", "Route Description"] }
-    ]
-  }]
+  "comment": "One guide page that describes two routes. Each part keeps the page's url and only the named sections; the first part keeps the original slug so logged hikes and links still resolve. A part's edits rewrite, section by section, the page's words for both routes ('These two routes', 'Both routes') so the part speaks of one; each edit's 'from' must be on the page or the build fails.",
+  "splits": [
+    {
+      "from": "skeleton-gorge",
+      "into": [
+        {
+          "slug": "skeleton-gorge",
+          "title": "Skeleton Gorge",
+          "sections": [
+            "Location",
+            "Overview",
+            "Skeleton Gorge and Smuts Track",
+            "Route Description"
+          ],
+          "edits": {
+            "Overview": [
+              {
+                "from": "These two routes provide the easiest and quickest ways up to (and down from) the Back Table from the east side.",
+                "to": "One of the two easiest and quickest ways up to (and down from) the Back Table from the east side (the other is Nursery Ravine)."
+              },
+              {
+                "from": "They can be used as an up and down pair (either direction) or to link",
+                "to": "The two can be used as an up and down pair (either direction), or this one can link"
+              }
+            ],
+            "Route Description": [
+              {
+                "from": "Both routes are well signposted",
+                "to": "The route is well signposted"
+              },
+              {
+                "from": "\nOne of several ladders",
+                "to": ""
+              }
+            ]
+          }
+        },
+        {
+          "slug": "nursery-ravine",
+          "title": "Nursery Ravine",
+          "sections": [
+            "Location",
+            "Overview",
+            "Nursery Ravine",
+            "Route Description"
+          ],
+          "edits": {
+            "Overview": [
+              {
+                "from": "These two routes provide the easiest and quickest ways up to (and down from) the Back Table from the east side.",
+                "to": "One of the two easiest and quickest ways up to (and down from) the Back Table from the east side (the other is Skeleton Gorge)."
+              },
+              {
+                "from": "They can be used as an up and down pair (either direction) or to link",
+                "to": "The two can be used as an up and down pair (either direction), or this one can link"
+              }
+            ],
+            "Route Description": [
+              {
+                "from": "Both routes are well signposted",
+                "to": "The route is well signposted"
+              },
+              {
+                "from": "\nOne of several ladders",
+                "to": ""
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
 }

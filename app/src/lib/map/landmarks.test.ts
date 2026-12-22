@@ -77,6 +77,12 @@ describe('kindLabel', () => {
 describe('landmarkFor', () => {
   const L = (name: string, lon: number, lat: number): Landmark => ({ name, kind: 'peak', lon, lat, text: 'x'.repeat(30), sources: [] });
   const list = [L('Waaihoek Peak', 19.3165, -33.4715), L('Pells Hut', 19.3196, -33.4883)];
+  it("never gives a farm gate's tap a park gate's card: they are different kinds", () => {
+    const park: Landmark = { name: 'Silvermine Gate 1', kind: 'park-gate', lon: 18.42047, lat: -34.08706, text: 'Fee.', sources: [] };
+    expect(landmarkFor([park], { lon: 18.4206, lat: -34.0871, kind: 'gate' })).toBeNull();
+    expect(landmarkFor([park], { name: 'Silvermine Gate 1', lon: 18.42047, lat: -34.08706, kind: 'park-gate' })?.name).toBe('Silvermine Gate 1');
+    expect(kindLabel('park-gate')).toBe('Gate');
+  });
   it('finds the landmark at the tapped feature even when OSM names it differently', () => {
     expect(landmarkFor(list, { name: 'Waaihoekpiek', lon: 19.3166, lat: -33.4716 })?.name).toBe('Waaihoek Peak');
   });
