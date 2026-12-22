@@ -77,7 +77,9 @@ function heatLine(hours: LocalHour[]): string | null {
 	if (hot.length === 0) return null;
 
 	const max = Math.round(Math.max(...hot.map((h) => h.tempC)));
-	const when = hot[0].at <= 12 ? 'by noon' : 'in the afternoon';
+	// The time goes with the temperature named, not with the first hot hour.
+	const reached = hot.find((h) => Math.round(h.tempC) === max)!;
+	const when = reached.at <= 12 ? 'by noon' : 'in the afternoon';
 	return `Hot: ${max} °C ${when} on the way up.`;
 }
 

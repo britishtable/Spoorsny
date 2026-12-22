@@ -59,6 +59,11 @@ describe('conditionLines: wind', () => {
 		]);
 		expect(lines([hour])).toEqual(['Dangerous south-easter, 55 km/h at the top.']);
 	});
+	it('calls exactly 50 km/h strong, not dangerous', () => {
+		expect(lines([at(10, { windKmh: 50 })])).toEqual([
+			'Strong south-easter, 50 km/h at the top.'
+		]);
+	});
 	it('takes the windiest walking hour, rounded', () => {
 		expect(lines([at(8, { windKmh: 38 }), at(14, { windKmh: 44.6 })])).toEqual([
 			'Strong south-easter, 45 km/h at the top.'
@@ -110,6 +115,14 @@ describe('conditionLines: heat', () => {
 		expect(lines([at(12, { tempC: 29 }), at(15, { tempC: 34.4 })])).toEqual([
 			'Hot: 34 °C in the afternoon on the way up.'
 		]);
+	});
+	it('times the maximum, not the first hot hour', () => {
+		expect(lines([at(11, { tempC: 31 }), at(15, { tempC: 38 })])).toEqual([
+			'Hot: 38 °C in the afternoon on the way up.'
+		]);
+	});
+	it('does not count 30.4 degrees as hot', () => {
+		expect(lines([at(12, { tempC: 30.4 })])).toEqual(['Good walking weather.']);
 	});
 	it('needs more than 30 degrees', () => {
 		expect(lines([at(12, { tempC: 30 })])).toEqual(['Good walking weather.']);
