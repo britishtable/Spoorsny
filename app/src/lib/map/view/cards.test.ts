@@ -47,7 +47,8 @@ const cards = cardsOn(
     } as never,
     routeTitle: () => undefined,
     select: () => {},
-    zoomTo: () => {}
+    zoomTo: () => {},
+    openPhoto: () => {}
   }
 );
 

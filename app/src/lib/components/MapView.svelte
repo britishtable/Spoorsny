@@ -39,9 +39,12 @@
   import { placeRequest, placeFate } from '$lib/map/place-request';
   import { savedTracks, loadTracks } from '$lib/tracks/store';
   import { MY_TRACKS_SOURCE, myTrackLayers, trackOnMap, trackRegion, tracksGeoJson } from '$lib/tracks/layer';
+  import { PHOTO_PINS_SOURCE, photoPinLayers, photoPinsGeoJson } from '$lib/photos/layer';
+  import { loadPhotos, photoRecords } from '$lib/photos/store';
+  import { goto } from '$app/navigation';
   import { trackRequest } from '$lib/tracks/request';
   import { saveRecording } from '$lib/tracks/save-recording';
-  import { activeHike } from '$lib/journal/store';
+  import { activeHike, visibleHikes } from '$lib/journal/store';
   import { defaultHikeVisibility } from '$lib/account/session';
   import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayLayers, overviewLayers } from '$lib/map/multi-day-layer';
   import { placeCamera } from '$lib/map/places';
@@ -417,6 +420,9 @@
       // Saved tracks (My tracks), under the track being recorded.
       map.addSource(MY_TRACKS_SOURCE, { type: 'geojson', data: tracksGeoJson($savedTracks) });
       for (const layer of myTrackLayers()) map.addLayer(layer);
+      // Photos on those tracks: each where it was taken.
+      map.addSource(PHOTO_PINS_SOURCE, { type: 'geojson', data: photoPinsGeoJson($photoRecords, $visibleHikes, $savedTracks) });
+      for (const layer of photoPinLayers()) map.addLayer(layer);
 
       addTrackLayers(map, $trackState.points, $waypoints);
 
@@ -462,10 +468,14 @@
 
   // My tracks: read once from the device, redrawn whenever one is added, hidden or deleted.
   void loadTracks().catch(() => {});
+  void loadPhotos().catch(() => {});
   $effect(() => {
     const tracks = $savedTracks;
+    const photos = $photoRecords;
+    const hikes = $visibleHikes;
     if (!map || !loaded) return;
     (map.getSource(MY_TRACKS_SOURCE) as GeoJSONSource | undefined)?.setData(tracksGeoJson(tracks));
+    (map.getSource(PHOTO_PINS_SOURCE) as GeoJSONSource | undefined)?.setData(photoPinsGeoJson(photos, hikes, tracks));
   });
 
   // "Show on map" in My tracks: frame the track, in its own region's map. A track in another
@@ -568,7 +578,7 @@
       if (!map) return;
       // Every tap's one answer: a card, "What's here?", or the card put away (cards.answerTap).
       map.on('click', (e) => cards.answerTap(takerAt(e), [e.lngLat.lng, e.lngLat.lat]));
-      for (const id of ['hike-day-line', 'hike-all-line', ...HIKE_MARK_LAYERS]) {
+      for (const id of ['hike-day-line', 'hike-all-line', 'photo-pins', ...HIKE_MARK_LAYERS]) {
         map.on('mouseenter', id, () => (map!.getCanvas().style.cursor = 'pointer'));
         map.on('mouseleave', id, () => (map!.getCanvas().style.cursor = ''));
       }
@@ -676,7 +686,9 @@
     data, guide, openDays,
     routeTitle: (id) => (openingEntries?.find((e) => e.id === id) ?? entries.find((e) => e.id === id))?.title,
     select: setSelected,
-    zoomTo: (at, dz) => map?.easeTo({ center: at, zoom: map.getZoom() + dz })
+    zoomTo: (at, dz) => map?.easeTo({ center: at, zoom: map.getZoom() + dz }),
+    // A photo's pin opens it in My tracks, on its track.
+    openPhoto: (trackId, photoId) => void goto(`${base}/tracks?id=${trackId}&photo=${photoId}`)
   });
   let mapBearing = $state(0);
 

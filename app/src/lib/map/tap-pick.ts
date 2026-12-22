@@ -8,7 +8,7 @@ import { TRAIL_LAYERS } from './area-style';
 
 export type TapKind =
   | 'waypoint' | 'hike-mark' | 'explore-place' | 'landmark' | 'gate' | 'water' | 'trailhead'
-  | 'route' | 'cluster' | 'hike-day' | 'hike-all' | 'trip-day' | 'track'
+  | 'route' | 'cluster' | 'hike-day' | 'hike-all' | 'trip-day' | 'photo' | 'track'
   | 'path' | 'waterway' | 'cliff' | 'place';
 
 export interface TapHit {
@@ -60,7 +60,7 @@ const ORDER_KINDS: Record<string, TapKind[]> = {
 /** Kinds top first: TAP_ORDER's, then the plain features it does not list, then places. */
 const KIND_ORDER: TapKind[][] = [
   ...TAP_ORDER.map((id) => ORDER_KINDS[id] ?? []),
-  ['trip-day'], ['track'], ['path'], ['waterway'], ['cliff'], ['place']
+  ['trip-day'], ['photo'], ['track'], ['path'], ['waterway'], ['cliff'], ['place']
 ];
 
 const orderOf = (kind: TapKind): number => KIND_ORDER.findIndex((kinds) => kinds.includes(kind));
@@ -128,8 +128,8 @@ export function decideTap(hits: TapHit[], band: ZoomBand): TapDecision {
   return { kind: 'choose', hits: led.slice(0, LIST_MAX) };
 }
 
-/** Drawn at a point: a pin, cluster, marked spot, hike mark or landmark of any kind. */
-const POINT_KINDS: TapKind[] = ['waypoint', 'hike-mark', 'explore-place', 'landmark', 'gate', 'water', 'trailhead', 'cluster'];
+/** Drawn at a point: a pin, cluster, marked spot, hike mark, landmark of any kind, or a photo's pin on its track. */
+const POINT_KINDS: TapKind[] = ['waypoint', 'hike-mark', 'explore-place', 'landmark', 'gate', 'water', 'trailhead', 'cluster', 'photo'];
 
 /**
  * How strongly a hit under the finger holds it: 0 a point target (a route's hit stands for its pin
@@ -232,6 +232,7 @@ export const KIND_LABEL: Record<TapKind, string> = {
   'hike-day': 'Day',
   'hike-all': 'Hike',
   'trip-day': 'Day',
+  photo: 'Photo',
   track: 'Track',
   path: 'Path',
   waterway: 'Stream',

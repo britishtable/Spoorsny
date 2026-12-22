@@ -41,10 +41,12 @@ type Parts = {
   select: (routeId: string) => void;
   /** Moves the map to a spot, `dz` levels closer. */
   zoomTo: (at: [number, number], dz: number) => void;
+  /** Opens a photo in My tracks, on its track. */
+  openPhoto: (trackId: string, photoId: string) => void;
 };
 
 /** The card each thing on the map opens when it is tapped: what it is, and what can be done with it. */
-export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, select, zoomTo }: Parts) {
+export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, select, zoomTo, openPhoto }: Parts) {
   /**
    * Opens the card in the panel, and moves the map only if the tapped spot is then out of sight:
    * on a phone the panel opens for the card, which makes the map shorter.
@@ -332,6 +334,12 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
         return openDayCard((hit.data as { day: number }).day, at);
       case 'trip-day':
         return tripDay(f, at);
+      case 'photo': {
+        // The photo is the answer, on another page: no list stays behind it.
+        whatsHere.set(null);
+        const p = hit.data as { id: string; trackId: string };
+        return openPhoto(p.trackId, p.id);
+      }
       case 'track': {
         const t = get(savedTracks).find((x) => x.id === f.properties?.id);
         if (t) openTrackCard(t, at);

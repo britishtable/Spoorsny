@@ -152,6 +152,15 @@ export const TAP_SOURCES: TapSource[] = [
     layers: ['trip-line'],
     hit: (f) => ({ kind: 'trip-day', key: `trip:${props(f).id}`, name: text(props(f).label) || 'Day', data: f })
   },
+  // Before its track's line: the pin is drawn on it.
+  {
+    layers: ['photo-pins'],
+    hit: (f) => {
+      const p = props(f);
+      const [id, trackId] = [text(p.id), text(p.trackId)];
+      return id && trackId ? { kind: 'photo', key: `photo:${id}`, name: 'Photo', data: { id, trackId } } : null;
+    }
+  },
   {
     layers: ['my-tracks-line'],
     hit: (f) => ({ kind: 'track', key: `track:${props(f).id}`, name: text(props(f).name), data: f })
