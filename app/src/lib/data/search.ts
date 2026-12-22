@@ -20,7 +20,6 @@ export interface SearchSources {
 
 export type SearchGroup = { kind: SearchResult['kind']; results: SearchResult[] };
 
-/** Lower case, no accents, apostrophes dropped, hyphens and other punctuation to spaces, spaces collapsed. */
 const NOUN: Record<SearchResult['kind'], [string, string]> = {
   area: ['area', 'areas'], route: ['route', 'routes'], place: ['place', 'places'], region: ['region', 'regions']
 };
@@ -29,6 +28,7 @@ export function moreLabel(count: number, kind: SearchResult['kind']): string {
   return `+ ${count} more ${NOUN[kind][count === 1 ? 0 : 1]}`;
 }
 
+/** Lower case, no accents, apostrophes dropped, hyphens and other punctuation to spaces, spaces collapsed. */
 export function normalise(text: string): string {
   return text
     .normalize('NFD')
