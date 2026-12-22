@@ -205,6 +205,19 @@ describe('trailRoutes: a named OSM path', () => {
     expect(r.routeOf.get('cape-town')!.has('osm-way-9')).toBe(false);
   });
 
+  it("takes the title written for it where OSM's name is not one a reader would say", () => {
+    const f = path(9, 'FarmersCliffsWalkMiddle', [[18.385, -33.94], [18.386, -33.94]]);
+    const r = trailRoutes({ networks: [net('cape-town', [f])], shapes, guides, sameAs: {}, notes: {}, titles: { 'osm-way-9': "Farmer's Cliffs walk (middle)" } });
+    expect(r.entries.map((e) => e.title)).toEqual(["Farmer's Cliffs walk (middle)"]);
+    expect(r.content.map((c) => c.title)).toEqual(["Farmer's Cliffs walk (middle)"]);
+  });
+
+  it('throws on a title written for a route the network does not make', () => {
+    const f = path(9, 'Kloof Path', [[18.385, -33.94], [18.386, -33.94]]);
+    expect(() => trailRoutes({ networks: [net('cape-town', [f])], shapes, guides, sameAs: {}, notes: {}, titles: { 'osm-way-8': 'Gone' } }))
+      .toThrow('osm-way-8');
+  });
+
   it('is one route when two overlapping regions both hold it', () => {
     const f = path(9, 'Kloof Path', [[18.385, -33.94], [18.386, -33.94]]);
     const r = go([net('cape-town', [f]), net('hex-river', [f])]);

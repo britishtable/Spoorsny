@@ -87,8 +87,11 @@ export function trailRoutes(args: {
   guides: RouteIndexEntry[];
   sameAs: Record<string, number>;
   notes: Record<string, TrailNote[]>;
+  /** A title for a network route whose OSM name a reader would not say ('FarmersCliffsWalkMiddle'), by route id. */
+  titles?: Record<string, string>;
 }): TrailsResult {
   const { networks, shapes, guides, sameAs, notes } = args;
+  const titles = args.titles ?? {};
   const areaNames = areaNamesOf(guides);
   const byRelation = new Map<number, string>();
   for (const [gid, rel] of Object.entries(sameAs)) byRelation.set(rel, gid);
@@ -179,7 +182,7 @@ export function trailRoutes(args: {
       const mid = midpoint(pieces);
       const area = areaPathAt(mid, shapes, areaNames, regionId);
       const entry: RouteEntry = {
-        id, title: name, area,
+        id, title: titles[id] ?? name, area,
         coords: { lat: mid[1], lon: mid[0], zoom: 14 },
         coordsSource: 'line', coordsAccuracyM: null, coordsOsm: null,
         mentionedPaths: [], hasLine: true,
@@ -198,6 +201,8 @@ export function trailRoutes(args: {
       result.lines.push(...linesOf(id, stretches, basis));
     }
   }
+  const unused = Object.keys(titles).filter((id) => !result.entries.some((e) => e.id === id));
+  if (unused.length) throw new Error(`Route titles are written for routes the networks do not make: ${unused.join(', ')}`);
   return result;
 }
 
@@ -248,11 +253,12 @@ export function withTrails(args: {
   readNetwork: (regionId: string) => Network;
   notes: Record<string, TrailNote[]>;
   sameAs: Record<string, number>;
+  titles?: Record<string, string>;
 }) {
   const raw = new Map(args.regionIds.map((id) => [id, args.readNetwork(id)]));
   const t = trailRoutes({
     networks: [...raw].map(([regionId, fc]) => ({ regionId, features: fc.features })),
-    shapes: args.shapes, guides: args.guide.index, sameAs: args.sameAs, notes: args.notes
+    shapes: args.shapes, guides: args.guide.index, sameAs: args.sameAs, notes: args.notes, titles: args.titles
   });
   const index = args.guide.index.map((e) => {
     const extra = t.merged.get(e.id);

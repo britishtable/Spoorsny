@@ -497,7 +497,8 @@ async function main() {
     guide, lines, shapes: areaShapes, regionIds,
     readNetwork: (id) => readNetwork(dataDir, id) as never,
     notes: Object.fromEntries(regionIds.map((id) => [id, readTrailNotes(dataDir, id).trails as TrailNote[]])),
-    sameAs: existsSync(sameAsPath) ? JSON.parse(readFileSync(sameAsPath, 'utf-8')).sameAs : {}
+    sameAs: existsSync(sameAsPath) ? JSON.parse(readFileSync(sameAsPath, 'utf-8')).sameAs : {},
+    titles: JSON.parse(readFileSync(resolve(dataDir, 'route-titles.json'), 'utf-8')).titles
   });
   const { networks } = trails;
   // Every region's multi-day hikes join the list too (scripts/multi-day.ts).

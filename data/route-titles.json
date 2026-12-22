@@ -1,0 +1,6 @@
+{
+  "comment": "Titles for OpenStreetMap routes whose OSM name is not one a reader would say, by route id. Only for a name that is plainly a mapper's key, not a correction of a real name. The build throws on an id the networks do not make.",
+  "titles": {
+    "osm-way-261905057": "Farmer's Cliffs walk (middle)"
+  }
+}
