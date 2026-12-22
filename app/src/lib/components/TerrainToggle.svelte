@@ -11,7 +11,7 @@
 
 <style>
   .tool {
-    height: 40px; min-width: 40px; padding: 0 0.7rem; border-radius: 999px;
+    height: 44px; min-width: 44px; padding: 0 0.7rem; border-radius: 999px;
     display: inline-flex; align-items: center; gap: 0.3rem;
     font-size: var(--ks-text-sm); font-weight: 650;
   }

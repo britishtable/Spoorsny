@@ -235,8 +235,8 @@
   .wrap { position: relative; min-width: 0; }
   .round { flex: none; }
   .right { flex: none; }
-  .round, .chip { height: 40px; }
-  .round { width: 40px; border-radius: 50%; display: grid; place-items: center; }
+  .round, .chip { height: 44px; }
+  .round { width: 44px; border-radius: 50%; display: grid; place-items: center; }
   .round[aria-expanded='true'], .chip[aria-expanded='true'] { background: var(--ks-ink, #1b2420); color: #fff; }
   .chip {
     display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 0.8rem 0 0.75rem;
@@ -256,7 +256,7 @@
     .chip { padding: 0 0.5rem; gap: 0.2rem; font-size: var(--ks-text-sm); }
   }
   .pop {
-    position: absolute; top: 48px; left: 0; min-width: 11rem; max-width: calc(100vw - 16px); width: max-content; padding: 0.35rem;
+    position: absolute; top: 52px; left: 0; min-width: 11rem; max-width: calc(100vw - 16px); width: max-content; padding: 0.35rem;
     max-height: calc(100dvh - 72px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto;
     /* Its own ink, always: the paper is light in either scheme, and text left to inherit the page's
        came out near-white on it on a phone in dark mode. */

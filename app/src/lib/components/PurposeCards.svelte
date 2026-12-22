@@ -36,7 +36,12 @@
 </div>
 
 <style>
-  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 0.25rem 0 0.6rem; }
+  /* Three across while a word such as "Scrambles" fits a third of the phone; with a large phone font
+     and Larger text it doesn't, and the cards go two across rather than cut the word. */
+  .cards {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(5.2rem * var(--ks-text-scale, 1))), 1fr));
+    gap: 0.5rem; padding: 0.25rem 0 0.6rem;
+  }
   button {
     display: flex; flex-direction: column; align-items: flex-start; min-height: 84px; padding: 0.6rem 0.7rem;
     border: 0; border-radius: var(--ks-radius-pop); background: var(--ks-accent-fill); color: #fff;
@@ -44,7 +49,8 @@
   }
   button:hover, button:active { background: var(--ks-accent-fill-strong); }
   .label { margin-top: 0.35rem; font-size: var(--ks-text-md); font-weight: 700; }
-  .n { font-size: var(--ks-text-sm); white-space: nowrap; }
+  /* Wraps rather than runs out of the card at a larger text size. */
+  .n { font-size: var(--ks-text-sm); }
   /* Nothing here: quieter, still a way to the region that has some. */
   .none { background: var(--ks-page-raised); color: inherit; }
   .none:hover, .none:active { background: color-mix(in srgb, currentColor 14%, var(--ks-page)); }

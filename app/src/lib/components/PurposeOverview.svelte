@@ -76,7 +76,8 @@
   details > p { padding-bottom: 0.8rem; }
   .src { border-bottom: 1px solid var(--ks-page-line); }
   .src summary { font-weight: 400; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
-  .src li { padding: 0.3rem 0; font-size: var(--ks-text-sm); }
+  .src li { font-size: var(--ks-text-sm); }
   .src ul { padding-bottom: 0.6rem; }
-  .src a { color: inherit; }
+  /* Each source a finger's height to hit, not just its line of text. */
+  .src a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
 </style>

@@ -158,11 +158,11 @@
 <style>
   .layers { position: relative; }
   .open {
-    width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
   }
   .open[aria-expanded='true'] { background: var(--ks-ink); color: #fff; }
   .sheet {
-    position: absolute; right: 0; top: 48px;
+    position: absolute; right: 0; top: 52px;
     width: min(22rem, calc(100vw - 20px));
     max-height: min(65vh, 34rem); overflow-y: auto; overscroll-behavior: contain;
     background: var(--ks-surface); color: var(--ks-ink); border-radius: var(--ks-radius-card);
