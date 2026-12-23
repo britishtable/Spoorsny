@@ -1,11 +1,11 @@
 # Spoorsny
 
-**A hiking app for the Western Cape, built to stay open on the trail, not just while planning.**
+**A hiking app for South Africa, built to stay open on the trail, not just while planning.**
 Every niche route, written up by people who've walked it, on a map built to work with no signal.
 
 > **Status:** in active development. The early web preview is live at
-> **[spoorsny.app](https://spoorsny.app/)**: the 133 routes around
-> Cape Town (184 catalogued across the Western Cape). The site and the Android app read their maps from tiles.spoorsny.app (Cloudflare R2), and the app keeps the regions its user downloads for use with no signal. Accounts and the iOS build are in progress for Release 1.
+> **[spoorsny.app](https://spoorsny.app/)**: 14 regions across
+> South Africa, from Cape Town to the Drakensberg and the Mpumalanga escarpment. The site and the Android app read their maps from tiles.spoorsny.app (Cloudflare R2), and the app keeps the regions its user downloads for use with no signal. Accounts and the iOS build are in progress for Release 1.
 
 <p align="center">
   <img src="docs/images/route.png" width="100%" alt="Little Lion's Head on the contour map, with grade, time, height gain and route notes" />
@@ -28,8 +28,8 @@ you can trust in the field, with patchy signal, harsh sun, one free hand and a b
 
 ## What it does today
 
-- **Route library**: 184 routes catalogued from 25 areas, with the 133 around Cape Town live in the
-  preview. Grouped by area, searchable, and filterable by whether you've done them and whether
+- **Route library**: about 670 routes across 14 regions, from guide write-ups and OpenStreetMap.
+  Grouped by area, searchable, and filterable by whether you've done them and whether
   they've been placed on the map yet.
 - **Map built for hiking**: vector map with contours and hillshade, drawn route lines and named
   paths, served as PMTiles from static hosting.
@@ -115,7 +115,7 @@ Production configuration is documented in [`server/README.md`](server/README.md)
 | 5 | Check-in: expected-return alerts with graded escalation |
 | 6 | Completion lists and opt-in GPS tracks to map unmapped routes |
 
-Coverage starts with Cape Town and grows across the Western Cape.
+Coverage started with Cape Town and now spans 14 regions across South Africa.
 
 ## Data and licence
 
