@@ -12,7 +12,7 @@
       "lz": 11,
       "about": "Forest reserve at Hogsback. The Amatola+ finish of the Amatola Trail runs through it, past the Madonna and Child Falls and the Big Tree.",
       "gettingIn": [
-        "Visit Hogsback says the Madonna and Child and Swallowtail walks need no permit (read 2026-12-23).",
+        "Visit Hogsback says the Madonna and Child walk needs no permit (read 2026-12-23).",
         "An older, undated listing says walks in the State Forest and this reserve need a permit from the Government Forester (may have changed). For other routes, check locally."
       ],
       "trails": [
@@ -32,10 +32,6 @@
         {
           "title": "Visit Hogsback: Madonna & Child",
           "url": "https://visithogsback.co.za/explore/madonna-and-child"
-        },
-        {
-          "title": "Visit Hogsback: Swallowtail Falls",
-          "url": "https://visithogsback.co.za/explore/swallowtail-falls"
         },
         {
           "title": "Visit Hogsback: Walking and hiking",
@@ -59,7 +55,6 @@
         }
       ],
       "checked": "2026-12-23",
-      "managedBy": "Not confirmed from an official page.",
       "safety": "Roots, mud and steep sections. Wet rock and timber are slippery. Do not count on cellphone signal.",
       "nature": [
         "Tall mist-belt forest of yellowwoods, white stinkwood and Cape chestnut.",
@@ -67,10 +62,7 @@
         "The endangered Cape parrot and the Knysna turaco live here."
       ],
       "history": "Organised forestry at Hogsback began in 1883, with pine plantations following and efforts to protect the indigenous hardwoods.",
-      "geology": "The Amathole Mountains are part of the Great Escarpment. Their Karoo sandstones and mudstones were laid down in rivers, floodplains and swamps.",
-      "routes": [
-        "osm-way-663832282"
-      ]
+      "geology": "The Amathole Mountains are part of the Great Escarpment. Their Karoo sandstones and mudstones were laid down in rivers, floodplains and swamps."
     }
   ]
 }

@@ -139,7 +139,7 @@
    "kind": "peak",
    "lon": 26.95057,
    "lat": -32.54783,
-   "text": "At 1963 m, the highest peak of the Amathole Mountains. It was a Xhosa stronghold in the frontier wars, and one account says the San called it Luheri, 'headquarters of the lion'. It is a serious mountain outing: ask at the AFC kiosk about access and permits first.",
+   "text": "A mountain above Hogsback. It was a Xhosa stronghold in the frontier wars, and one account says the San called it Luheri, 'headquarters of the lion'. It is a serious mountain outing: ask at the AFC kiosk about access and permits first.",
    "sources": [
     {
      "title": "Visit Hogsback: Walking and hiking",
@@ -249,7 +249,7 @@
    "kind": "history",
    "lon": 27.2979,
    "lat": -32.67395,
-   "text": "Sandile, a Xhosa king who led his people through several frontier wars, was mortally wounded in these mountains on 29 May 1878. He was buried on 9 June beside two British soldiers, and a plaque was put up in 1941. A forestry report says his grave and cave are places of traditional ritual: treat them with respect.",
+   "text": "Sandile, a Xhosa king who led his people through several frontier wars, was mortally wounded on 29 May 1878. He was buried on 9 June beside two British soldiers, and a plaque was put up in 1941. A forestry report says his grave and cave are places of traditional ritual: treat them with respect.",
    "sources": [
     {
      "title": "The Amatola Forest Complex, biodiversity report (government-hosted, undated)",
@@ -284,24 +284,6 @@
     {
      "title": "OpenStreetMap node 5754380967 (position)",
      "url": "https://www.openstreetmap.org/node/5754380967"
-    }
-   ],
-   "checked": "2026-12-23"
-  },
-  {
-   "name": "Gubu Dam Camp Site",
-   "kind": "camp",
-   "lon": 27.27241,
-   "lat": -32.6034,
-   "text": "A campsite set up by the forestry department among the trees at Gubu Dam, below Mount Kubusie, with gentle forest walks. The municipality says there is no advance booking and no powerboats are allowed (undated, may have changed). Trout fishing needs a permit.",
-   "sources": [
-    {
-     "title": "Amahlathi Local Municipality: Activities",
-     "url": "https://amahlathi.gov.za/activities/"
-    },
-    {
-     "title": "Amahlathi Local Municipality: Wriggleswade Dam",
-     "url": "https://amahlathi.gov.za/tourism/places/wriggleswade-dam/"
     }
    ],
    "checked": "2026-12-23"
