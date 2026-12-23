@@ -43,6 +43,11 @@ public final class TrackLog {
         return name + " " + Math.round(ms) + " process=" + (firstInProcess ? "first" : "again");
     }
 
+    /** The detail of an "alert" line: a pocket alert the planner raised, "close" or "off", and its words. */
+    public static String alertDetail(String kind, String text) {
+        return "kind=" + kind + " " + text;
+    }
+
     public synchronized void event(String kind, String detail) {
         String line = time.format(new Date()) + " " + kind + (detail == null || detail.isEmpty() ? "" : " " + detail) + "\n";
         try (FileOutputStream out = new FileOutputStream(current, true)) {

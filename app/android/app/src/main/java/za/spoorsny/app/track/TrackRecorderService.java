@@ -19,6 +19,7 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationAvailability;
@@ -29,6 +30,7 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import za.spoorsny.app.MainActivity;
 import za.spoorsny.app.R;
@@ -40,6 +42,10 @@ import za.spoorsny.app.R;
  *
  * Android delivers fixes late and several at a time with the screen off. Every fix of a batch
  * is judged, in time order, so the walk between two batches is not lost.
+ *
+ * While a hike is being walked it also raises the pocket alerts (a landmark close ahead, leaving
+ * the route) from every fix, on their own channel. The page sets them with setAlerts; the service
+ * keeps its own copy in a file beside the track, so it never needs the page to be awake.
  */
 public class TrackRecorderService extends Service {
     public interface Listener {
@@ -58,6 +64,17 @@ public class TrackRecorderService extends Service {
     static final String EXTRA_STEP = "stepM";
     private static final String CHANNEL = "track";
     private static final int NOTIFICATION_ID = 7310;
+    private static final String ALERT_CHANNEL = "alerts";
+    /** One id, so each alert replaces the last. */
+    private static final int ALERT_ID = 7311;
+    private static final long[] SHORT_SHORT = {0, 150, 120, 150};
+    private static final long ALERT_TIMEOUT_MS = 5 * 60 * 1000;
+    /**
+     * Guards the alerts, in memory and on file: the page sets them on the plugin's thread, and
+     * fixes feed them on the recorder's. Also held while `running` is set and cleared, so a
+     * setAlerts either reaches the running service or is in the file it reads as it starts.
+     */
+    private static final Object ALERTS = new Object();
     // How often the GPS is asked for a fix follows the step: see GpsPlan.
     private static final long BATTERY_EVERY_MS = 15 * 60 * 1000;
 
@@ -90,6 +107,73 @@ public class TrackRecorderService extends Service {
         context.startService(new Intent(context, TrackRecorderService.class).setAction(ACTION_STOP));
     }
 
+    static File alertsFile(Context context) {
+        return new File(dir(context), "alerts.json");
+    }
+
+    /**
+     * The page's alerts for the hike it is walking: the running service takes them now, and any
+     * that starts later reads them from the file. The same hike carries on where it was (what has
+     * been alerted, the way back); another starts afresh.
+     *
+     * @throws IOException when the file could not be written: a running service alerts all the
+     *     same, but one restarted would not
+     */
+    public static void setAlerts(Context context, AlertPayload payload) throws IOException {
+        File file = alertsFile(context);
+        TrackLog log = new TrackLog(dir(context));
+        synchronized (ALERTS) {
+            TrackRecorderService s = running;
+            AlertPlanner.State state = null;
+            if (s != null) {
+                if (s.planner != null && s.alertPayload.hikeId().equals(payload.hikeId())) state = s.planner.state();
+            } else {
+                AlertPayload.Stored old = loadAlerts(file, log);
+                if (old != null && old.payload().hikeId().equals(payload.hikeId())) state = old.state();
+            }
+            AlertPlanner planner = payload.planner(state);
+            if (s != null) {
+                s.alertPayload = payload;
+                s.planner = planner;
+            }
+            log.event("alerts", "set hikeId=" + payload.hikeId() + " items=" + payload.items().size()
+                    + (state == null ? " fresh" : " kept") + (s == null ? " service=off" : ""));
+            try {
+                AlertPayload.save(file, payload, planner.state());
+            } catch (IOException e) {
+                log.event("alerts-save-failed", String.valueOf(e.getMessage()));
+                throw e;
+            }
+        }
+    }
+
+    /** No more alerts: the hike is over, or the page no longer wants them. */
+    public static void clearAlerts(Context context) {
+        synchronized (ALERTS) {
+            TrackRecorderService s = running;
+            if (s != null) {
+                s.alertPayload = null;
+                s.planner = null;
+            }
+            alertsFile(context).delete();
+        }
+        new TrackLog(dir(context)).event("alerts", "cleared");
+    }
+
+    /** The stored alerts, or null; a file that can't be read as them is deleted. */
+    private static AlertPayload.Stored loadAlerts(File file, TrackLog log) {
+        try {
+            return AlertPayload.load(file);
+        } catch (IOException e) {
+            log.event("alerts-unreadable", String.valueOf(e.getMessage()));
+            return null;
+        } catch (RuntimeException e) {
+            log.event("alerts-corrupt", e.getClass().getSimpleName() + ": " + e.getMessage() + " (deleted)");
+            file.delete();
+            return null;
+        }
+    }
+
     public static void setStep(Context context, double stepM) {
         TrackState state = new TrackState(context);
         state.setStep(stepM);
@@ -107,6 +191,9 @@ public class TrackRecorderService extends Service {
     private volatile double stepM = 15;
     /** When the last battery line was written, by the clock that keeps counting while the phone sleeps. */
     private volatile long batteryAtMs;
+    /** The pocket alerts of the hike being walked, or null for none. Both guarded by ALERTS. */
+    private AlertPayload alertPayload;
+    private AlertPlanner planner;
 
     private final LocationCallback callback = new LocationCallback() {
         @Override
@@ -204,7 +291,23 @@ public class TrackRecorderService extends Service {
         thread.start();
         if (!request()) return;
         watching = true;
-        running = this;
+        synchronized (ALERTS) {
+            running = this;
+            // A restart mid-walk alerts on where the last service was.
+            AlertPayload.Stored stored = loadAlerts(alertsFile(this), log);
+            if (stored != null) {
+                try {
+                    alertPayload = stored.payload();
+                    planner = alertPayload.planner(stored.state());
+                    log.event("alerts", "loaded hikeId=" + alertPayload.hikeId() + (stored.state() == null ? " fresh" : " kept"));
+                } catch (RuntimeException e) {
+                    log.event("alerts-corrupt", e.getClass().getSimpleName() + ": " + e.getMessage() + " (deleted)");
+                    alertPayload = null;
+                    planner = null;
+                    alertsFile(this).delete();
+                }
+            }
+        }
         IntentFilter filter = new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
         filter.addAction(Intent.ACTION_POWER_CONNECTED);
         filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
@@ -267,11 +370,110 @@ public class TrackRecorderService extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null) nm.notify(NOTIFICATION_ID, notification());
         }
+        // After the points are safe: an alert that fails must never cost the track.
+        try {
+            raise(feedAlerts(fixes));
+        } catch (RuntimeException e) {
+            log.event("alert-failed", e.getClass().getSimpleName() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Every fix of the batch to the planner, oldest first, whether or not the track kept it.
+     * The planner's state is written only when an alert fires or the way turns back.
+     */
+    private List<AlertPlanner.Alert> feedAlerts(List<Location> fixes) {
+        synchronized (ALERTS) {
+            if (planner == null) return List.of();
+            String phase = planner.state().phase();
+            List<AlertPlanner.Alert> alerts = new ArrayList<>();
+            RuntimeException failed = null;
+            int failures = 0;
+            for (Location l : fixes) {
+                try {
+                    alerts.addAll(planner.onFix(l.getLongitude(), l.getLatitude(),
+                            l.hasAccuracy() ? l.getAccuracy() : Float.MAX_VALUE, l.getTime()));
+                } catch (RuntimeException e) {
+                    failures++;
+                    if (failed == null) failed = e;
+                }
+            }
+            if (failed != null) {
+                log.event("alert-failed", "fixes=" + failures + " " + failed.getClass().getSimpleName() + ": " + failed.getMessage());
+            }
+            AlertPlanner.State state = planner.state();
+            if (!alerts.isEmpty() || !state.phase().equals(phase)) {
+                try {
+                    AlertPayload.save(alertsFile(this), alertPayload, state);
+                } catch (IOException e) {
+                    log.event("alerts-save-failed", String.valueOf(e.getMessage()));
+                }
+            }
+            return alerts;
+        }
+    }
+
+    /**
+     * Logs every alert, and shows the newest: older ones in the same late batch would be replaced
+     * a moment later, each with its own buzz.
+     */
+    private void raise(List<AlertPlanner.Alert> alerts) {
+        if (alerts.isEmpty()) return;
+        for (int i = 0; i < alerts.size() - 1; i++) {
+            log.event("alert", TrackLog.alertDetail(alerts.get(i).kind(), alerts.get(i).text()) + " superseded");
+        }
+        AlertPlanner.Alert newest = alerts.get(alerts.size() - 1);
+        boolean shown;
+        try {
+            shown = show(newest);
+        } catch (RuntimeException e) {
+            log.event("alert-failed", "notify " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            shown = false;
+        }
+        log.event("alert", TrackLog.alertDetail(newest.kind(), newest.text()) + (shown ? "" : " notifications=off"));
+    }
+
+    /** Shows the alert, unless notifications are off for Spoorsny or for its alerts. */
+    private boolean show(AlertPlanner.Alert alert) {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm == null || !NotificationManagerCompat.from(this).areNotificationsEnabled()) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = nm.getNotificationChannel(ALERT_CHANNEL);
+            if (channel == null) {
+                channel = new NotificationChannel(ALERT_CHANNEL, "Alerts in your pocket", NotificationManager.IMPORTANCE_HIGH);
+                channel.setDescription("A landmark close ahead, or leaving the route, while you hike with the phone away");
+                channel.enableVibration(true);
+                channel.setVibrationPattern(SHORT_SHORT);
+                channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(channel);
+            } else if (channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                return false;
+            }
+        }
+        PendingIntent open = PendingIntent.getActivity(this, 2,
+                new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        nm.notify(ALERT_ID, new NotificationCompat.Builder(this, ALERT_CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_track)
+                .setContentTitle(alert.text())
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setTimeoutAfter(ALERT_TIMEOUT_MS)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setVibrate(SHORT_SHORT)
+                .build());
+        return true;
     }
 
     private void end() {
         state.end();
-        stopWatching();
+        synchronized (ALERTS) {
+            stopWatching();
+            // The hike's alerts end with its recording.
+            if (alertsFile(this).delete()) log.event("alerts", "cleared by=stop");
+        }
         logBattery();
         log.event("stop", "points=" + store.count());
         stopForeground(true);
@@ -283,7 +485,11 @@ public class TrackRecorderService extends Service {
     private void stopWatching() {
         if (!watching) return;
         watching = false;
-        running = null;
+        synchronized (ALERTS) {
+            running = null;
+            alertPayload = null;
+            planner = null;
+        }
         client.removeLocationUpdates(callback);
         try {
             unregisterReceiver(power);

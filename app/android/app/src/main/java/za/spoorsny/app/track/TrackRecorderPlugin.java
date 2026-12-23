@@ -134,6 +134,33 @@ public class TrackRecorderPlugin extends Plugin {
         call.resolve();
     }
 
+    /**
+     * The pocket alerts for the hike being walked (see AlertPayload for the shape). The service
+     * keeps its own copy, so they carry on with the page asleep and through a restart.
+     */
+    @PluginMethod
+    public void setAlerts(PluginCall call) {
+        AlertPayload payload;
+        try {
+            payload = AlertPayload.parse(call.getData().toString());
+        } catch (RuntimeException e) {
+            call.reject("The alerts could not be read: " + e.getMessage(), "BAD_ALERTS");
+            return;
+        }
+        try {
+            TrackRecorderService.setAlerts(getContext(), payload);
+            call.resolve();
+        } catch (IOException | RuntimeException e) {
+            call.reject("The alerts could not be saved: " + e.getMessage(), "NOT_SAVED");
+        }
+    }
+
+    @PluginMethod
+    public void clearAlerts(PluginCall call) {
+        TrackRecorderService.clearAlerts(getContext());
+        call.resolve();
+    }
+
     @PluginMethod
     public void status(PluginCall call) {
         TrackStore s = store();
