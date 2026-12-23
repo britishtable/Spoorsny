@@ -41,7 +41,7 @@
    "kind": "viewpoint",
    "lon": 30.85415,
    "lat": -24.91161,
-   "text": "A free-standing quartzite column about 30 m tall, rising above the forest of Driekop Gorge about 5 km from Graskop. A short walk leads to a viewing platform. SA adult levy from 1 November 2026: R33. MTPA closed it after heavy rain: it \"has decided to temporarily close God's Window, The Pinnacle and Bourke's Luck Potholes\" (notice of 13 January 2026), with \"Further communication will be issued once the situation improves and the sites are deemed safe for access.\" On 23 January 2026 MP Mirror reported that MTPA \"has opened all attraction sites managed by the agency\"; the report's text does not name this site. We found no MTPA reopening notice for it (checked 23 December 2026; may have changed). Ask MTPA before you go: 013 065 0859.",
+   "text": "A free-standing quartzite column about 30 m tall, rising above the forest of Driekop Gorge near Graskop. A short walk leads to a viewing platform. SA adult levy from 1 November 2026: R33. MTPA closed it after heavy rain: it \"has decided to temporarily close God's Window, The Pinnacle and Bourke's Luck Potholes\" (notice of 13 January 2026), with \"Further communication will be issued once the situation improves and the sites are deemed safe for access.\" On 23 January 2026 MP Mirror reported that MTPA \"has opened all attraction sites managed by the agency\"; the report's text does not name this site. We found no MTPA reopening notice for it (checked 23 December 2026; may have changed). Ask MTPA before you go: 013 065 0859.",
    "sources": [
     {
      "title": "SA-Venues: Pinnacle Rock",
@@ -103,7 +103,7 @@
    "kind": "viewpoint",
    "lon": 30.79891,
    "lat": -24.57375,
-   "text": "The view over the Three Rondavels: three round, grass-covered tops with pointed peaks above the Blyde River Canyon. They are named for three wives of Chief Maripi (or Maripe), a 19th-century leader whose people took refuge on Mariepskop nearby. The flat-topped peak beside them is Mapjaneng, \"the chief\", remembered for opposing invading Swazis. The high plateau of Mariepskop may show behind. The levy from 1 November 2026 is R50 for a South African adult.",
+   "text": "The view over the Three Rondavels: three round, grass-covered tops with pointed peaks above the Blyde River Canyon. They are named for the three wives of Chief Maripe, a 19th-century leader whose people took refuge on Mariepskop nearby. The flat-topped peak beside them is Mapjaneng, \"the chief\", after Chief Maripi Mashile, who defeated invading Swazis near here. The levy from 1 November 2026 is R50 for a South African adult.",
    "sources": [
     {
      "title": "Blyde River Canyon Nature Reserve - Wikipedia",
@@ -112,6 +112,10 @@
     {
      "title": "Mariepskop - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Mariepskop"
+    },
+    {
+     "title": "Panorama Route - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Panorama_Route"
     },
     {
      "title": "MTPA General Schedule of Tariffs, effective 1 November 2026",
@@ -275,7 +279,7 @@
    "kind": "waterfall",
    "lon": 30.72375,
    "lat": -25.08191,
-   "text": "A wide, thin curtain of water near Sabie, reached by a 750 m walk through indigenous forest that SAFCOL calls easy enough for families. It is at its best after the summer rains, and there are birds to watch on the way. The SAFCOL fee from 1 April 2026 is R28 for a South African with ID.",
+   "text": "A wide, thin curtain of water near Sabie, reached by a 750 m walk through indigenous forest that SAFCOL calls easy enough for families. It is at its best after the summer rains. The SAFCOL fee from 1 April 2026 is R28 for a South African with ID.",
    "sources": [
     {
      "title": "SAFCOL: Bridal Veil Falls",
@@ -305,7 +309,7 @@
    "kind": "waterfall",
    "lon": 30.81733,
    "lat": -24.97378,
-   "text": "The only waterfall in the Sabie area that is wider than it is high. Wikivoyage also calls it Maria Shires Falls. A 3.2 km loop through pine plantation starts and ends at the Green Heritage picnic site, 15 to 16 km from Sabie on the R532, and needs a permit. SAFCOL's picnic page asks R50 for a South African adult at the site; its tariff table says R55.",
+   "text": "The only waterfall in the Sabie area that is wider than it is high. A 3.2 km loop through pine plantation starts and ends at the Green Heritage picnic site, 15 to 16 km from Sabie on the R532, and needs a permit. SAFCOL's picnic page asks R50 for a South African adult at the site; its tariff table says R55.",
    "sources": [
     {
      "title": "Sabie.co.za: walks and hikes",
@@ -318,10 +322,6 @@
     {
      "title": "SAFCOL Ecotourism (tariffs effective 1 April 2026)",
      "url": "https://safcol.co.za/ecotourism/"
-    },
-    {
-     "title": "Graskop - Wikivoyage",
-     "url": "https://en.wikivoyage.org/wiki/Graskop"
     }
    ]
   },
@@ -508,7 +508,7 @@
    "kind": "viewpoint",
    "lon": 30.7841,
    "lat": -24.5736,
-   "text": "The Kadishi Tufa trail from Blyde Canyon Forever Resort ends near this viewpoint. The trail goes down into the ravine of the Kadishi River, past waterfalls and pools. SA-Venues says to reserve ahead and walk in daylight (may have changed).",
+   "text": "The Kadishi Tufa trail from Blyde Canyon Forever Resort ends near this viewpoint. The trail goes down into the ravine of the Kadishi River, past waterfalls and pools.",
    "sources": [
     {
      "title": "SA-Venues: Kadishi Trail",
@@ -521,7 +521,7 @@
    "kind": "shelter",
    "lon": 30.834,
    "lat": -24.65837,
-   "text": "A spot about half a kilometre from the Belvedere hydro-electric power station on the Blyde River. The station, finished in 1911, supplied Pilgrim's Rest, about 30 km away, until 1992.",
+   "text": "A spot near the Belvedere hydro-electric power station on the Blyde River. The station, finished in 1911, supplied Pilgrim's Rest, about 30 km away, until 1992.",
    "sources": [
     {
      "title": "Pilgrim's Rest, Mpumalanga - Wikipedia",
@@ -551,7 +551,7 @@
    "kind": "viewpoint",
    "lon": 30.8414,
    "lat": -24.9436,
-   "text": "The falls in the Graskop Gorge, just south of Graskop; Wikivoyage calls the fall here Motitsi Falls. Graskop Gorge Lift Co. has a glass lift into the gorge, a suspension bridge and a zip line.",
+   "text": "The falls in the Graskop Gorge, just south of Graskop; Wikivoyage calls the fall here Motitsi Falls. Graskop Gorge Lift Co. has a glass lift into the gorge, a suspension bridge and a zip line (Wikivoyage, 2020; may have changed).",
    "sources": [
     {
      "title": "Graskop - Wikivoyage",
@@ -602,7 +602,7 @@
    "kind": "hut",
    "lon": 30.8963,
    "lat": -24.8333,
-   "text": "The first night on the three-day Blyde River Canyon Hiking Trail, 3 km from Paradise Camp through mountain grassland. The huts have 15 concrete beds with mattresses, flushing toilets, braai places, pots and firewood; carry food, bedding and water. The booking agent's page, undated, says \"Closed at the moment\" (may have changed).",
+   "text": "The first night on the three-day Blyde River Canyon Hiking Trail, 3 km from Paradise Camp through mountain grassland. The huts have 15 concrete beds with mattresses, flushing toilets, braai places, pots and firewood; carry food, bedding and water. Fagala Voet, a booking agent, lists the trail as \"Closed at the moment\" (undated; may have changed).",
    "sources": [
     {
      "title": "Fagala Voet: Blyde River Canyon Hiking Trail",
@@ -615,7 +615,7 @@
    "kind": "hut",
    "lon": 30.8641,
    "lat": -24.7472,
-   "text": "The second night on the Blyde River Canyon Hiking Trail, 13.5 km from Watervalspruit past lichen-covered rocks into the Treur River valley. The huts have 15 concrete beds with mattresses, flushing toilets, braai places, pots and firewood; carry food, bedding and water. The booking agent's page, undated, says \"Closed at the moment\" (may have changed).",
+   "text": "The second night on the Blyde River Canyon Hiking Trail, 13.5 km from Watervalspruit past lichen-covered rocks into the Treur River valley. The huts have 15 concrete beds with mattresses, flushing toilets, braai places, pots and firewood; carry food, bedding and water. Fagala Voet, a booking agent, lists the trail as \"Closed at the moment\" (undated; may have changed).",
    "sources": [
     {
      "title": "Fagala Voet: Blyde River Canyon Hiking Trail",
@@ -628,7 +628,7 @@
    "kind": "waterfall",
    "lon": 30.8378,
    "lat": -24.7192,
-   "text": "A waterfall on the Treur River that the third day of the Blyde River Canyon Hiking Trail passes, after leaving the nature reserve beyond Clearstream Hut. The booking agent's page, undated, says the trail is \"Closed at the moment\" (may have changed).",
+   "text": "A waterfall on the Treur River that the third day of the Blyde River Canyon Hiking Trail passes, after leaving the nature reserve beyond Clearstream Hut. Fagala Voet, a booking agent, lists the trail as \"Closed at the moment\" (undated; may have changed).",
    "sources": [
     {
      "title": "Fagala Voet: Blyde River Canyon Hiking Trail",

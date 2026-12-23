@@ -50,19 +50,25 @@
         {
           "title": "Drakensberg - Wikipedia",
           "url": "https://en.wikipedia.org/wiki/Drakensberg"
+        },
+        {
+          "title": "South African History Online: Blyde River Canyon",
+          "url": "https://sahistory.org.za/place/blyde-river-canyon-mpumalanga"
+        },
+        {
+          "title": "Panorama Route - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Panorama_Route"
         }
       ],
       "checked": "2026-12-23",
       "nature": [
-        "Grassland, wetlands, forest and lowveld bush, from 560 m to 1,944 m. About 1,000 plant species are recorded.",
-        "The Blyde River protea grows only in the canyon, and the Blyde River cycad almost only in the reserve.",
-        "Baboons, dassies and mountain reedbuck on the heights; kudu and zebra in the lowveld; hippos and crocodiles in Blydepoort Dam.",
+        "Grey rhebuck and the rare oribi live in the grassland. Kudu keep to the wooded bushveld.",
+        "All five South African primates are here, among them Samango monkeys, chacma baboons and bushbabies. Hippos and crocodiles live around Swadini Dam.",
         "Birds include Cape vulture, fish eagle, bald ibis and Gurney's sugarbird."
       ],
       "history": [
         "Blyde means joyful: trekkers named the river in 1844 when Hendrik Potgieter's party came back safely. Treur, mourning, is the river where they had waited.",
-        "The Three Rondavels commemorate Chief Maripi, a 19th-century leader, and three of his wives.",
-        "The reserve dates from November 1965."
+        "The Bapedi knew the Three Rondavels as the Chief and his three wives. The flat-topped peak, Mapjaneng, is named after Chief Maripi Mashile."
       ],
       "geology": [
         "The top of the escarpment is a hard quartzite layer of the Transvaal Supergroup, more than 2,000 million years old.",
@@ -102,12 +108,7 @@
           "url": "https://www.mtsheba.co.za/"
         }
       ],
-      "checked": "2026-12-23",
-      "nature": [
-        "Rain forest with Samango monkeys and many birds, among mountain peaks.",
-        "The resort describes its land as mainly northeastern mountain sourveld, a grassland.",
-        "Morning mist is common; the weather can change a lot in one day."
-      ]
+      "checked": "2026-12-22"
     },
     {
       "osmId": "w1155182627",
