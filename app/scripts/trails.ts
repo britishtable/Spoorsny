@@ -89,9 +89,13 @@ export function trailRoutes(args: {
   notes: Record<string, TrailNote[]>;
   /** A title for a network route whose OSM name a reader would not say ('FarmersCliffsWalkMiddle'), by route id. */
   titles?: Record<string, string>;
+  /** Which way an OSM line is walked where the climbing rule is wrong (data/route-direction.json). */
+  direction?: RouteDirection;
 }): TrailsResult {
   const { networks, shapes, guides, sameAs, notes } = args;
   const titles = args.titles ?? {};
+  const direction: RouteDirection = { keep: args.direction?.keep ?? {}, reverse: args.direction?.reverse ?? {} };
+  const directed = new Set<string>();
   const areaNames = areaNamesOf(guides);
   const byRelation = new Map<number, string>();
   for (const [gid, rel] of Object.entries(sameAs)) byRelation.set(rel, gid);
@@ -122,10 +126,21 @@ export function trailRoutes(args: {
         // nothing: as a leg of the guide route it would answer taps anywhere on the guide's line.
         if (guides.some((g) => sameRouteName(g.title, name) && inRegion(g))) continue;
       }
+      // The same route in the guide: an exact title, or one the user confirmed.
+      const guideId =
+        way != null ? undefined :
+        (rel != null ? byRelation.get(rel) : undefined) ??
+        guides.find((g) => sameRouteName(g.title, name))?.id;
+      const id = guideId ?? (rel != null ? `osm-${rel}` : way != null ? `osm-way-${way}` : `${regionId}--${key}`);
       const pieces = group.map((f) => f.geometry.coordinates);
       // The longest stretch whose pieces meet end to end is the line a walker follows;
       // the rest (gaps in the relation, side branches) only draw.
       const stretches = chain(pieces);
+      // OSM's way order is not the order anyone walks: the main stretch is turned to be walked as written.
+      if (fromOsm) {
+        directed.add(id);
+        stretches[0] = walkingOrder(stretches[0], id, direction);
+      }
       const main = stretches[0];
       const heights = main.every((x) => x.length === 3);
       const measure = (fn: (c: Point3[]) => number | null) => {
@@ -156,12 +171,6 @@ export function trailRoutes(args: {
         lineFromOsm: false
       };
 
-      // The same route in the guide: an exact title, or one the user confirmed.
-      const guideId =
-        way != null ? undefined :
-        (rel != null ? byRelation.get(rel) : undefined) ??
-        guides.find((g) => sameRouteName(g.title, name))?.id;
-      const id = guideId ?? (rel != null ? `osm-${rel}` : way != null ? `osm-way-${way}` : `${regionId}--${key}`);
       routeOf.set(key, id);
       if (fromOsm && !guideId) {
         if (made.has(id)) continue;
@@ -203,7 +212,48 @@ export function trailRoutes(args: {
   }
   const unused = Object.keys(titles).filter((id) => !result.entries.some((e) => e.id === id));
   if (unused.length) throw new Error(`Route titles are written for routes the networks do not make: ${unused.join(', ')}`);
+  const undirected = [...Object.keys(direction.keep), ...Object.keys(direction.reverse)].filter((id) => !directed.has(id));
+  if (undirected.length) throw new Error(`Route directions are written for routes the networks do not make from OSM: ${undirected.join(', ')}`);
   return result;
+}
+
+/** Ids of OSM routes whose line is walked in OSM's order though it runs downhill (`keep`), or turned though it does not (`reverse`), each with the reason. */
+export interface RouteDirection {
+  keep: Record<string, string>;
+  reverse: Record<string, string>;
+}
+
+/**
+ * Whether a line runs downhill: it drops at least twice what it climbs, and at least 50 m more.
+ * A line without heights never does.
+ */
+export function runsDownhill(line: number[][]): boolean {
+  if (line.length < 2 || !line.every((c) => c.length === 3)) return false;
+  const pts = line.filter(isPoint3);
+  const up = totalAscentM(pts);
+  const down = totalDescentM(pts);
+  return down >= 2 * up && down - up >= 50;
+}
+
+/**
+ * A line in the order it is walked. An OSM way's order is whichever way the mapper drew it, so a
+ * line that runs downhill is turned to climb: a hike's write-up starts at the bottom, at the road
+ * or the parking, far more often than at the top. `direction.keep` lists the lines whose write-up
+ * or name walks them downhill (a kloof, a walk-in to a hut, 'X to Y'); `direction.reverse` lists
+ * lines the rule leaves alone but the write-up walks the other way. A stale entry, one that no
+ * longer changes anything, throws, so the list never outlives the lines it was written for.
+ */
+export function walkingOrder(line: number[][], id: string, direction: RouteDirection): number[][] {
+  const downhill = runsDownhill(line);
+  if (id in direction.keep) {
+    if (!downhill) throw new Error(`Route direction: ${id} is kept in OSM's order, but its line no longer runs downhill`);
+    return line;
+  }
+  if (id in direction.reverse) {
+    if (downhill) throw new Error(`Route direction: ${id} is listed to reverse, but the climbing rule already turns it`);
+    return [...line].reverse();
+  }
+  return downhill ? [...line].reverse() : line;
 }
 
 /** How a network route's drawn line was placed: on mapped ways or a recorded track, or partly guessed. */
@@ -254,11 +304,12 @@ export function withTrails(args: {
   notes: Record<string, TrailNote[]>;
   sameAs: Record<string, number>;
   titles?: Record<string, string>;
+  direction?: RouteDirection;
 }) {
   const raw = new Map(args.regionIds.map((id) => [id, args.readNetwork(id)]));
   const t = trailRoutes({
     networks: [...raw].map(([regionId, fc]) => ({ regionId, features: fc.features })),
-    shapes: args.shapes, guides: args.guide.index, sameAs: args.sameAs, notes: args.notes, titles: args.titles
+    shapes: args.shapes, guides: args.guide.index, sameAs: args.sameAs, notes: args.notes, titles: args.titles, direction: args.direction
   });
   const index = args.guide.index.map((e) => {
     const extra = t.merged.get(e.id);
