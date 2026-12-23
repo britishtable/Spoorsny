@@ -279,6 +279,9 @@ export function withMapSummaries(content: RouteContent[], files: SummariesFile[]
     for (const [id, text] of Object.entries(summaries)) {
       const route = byId.get(id);
       if (!route) throw new Error(`route-summaries-${region}.json names a route that does not exist: ${id}`);
+      if (!route.hasLine || route.multiDay) {
+        throw new Error(`route-summaries-${region}.json is stale: ${id} has no line or is a multi-day hike (npm run summaries)`);
+      }
       route.mapSummary = { text, basis };
     }
   }

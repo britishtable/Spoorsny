@@ -243,11 +243,12 @@
   {#if r.multiDay}{#key r.id}<MultiDayHike hike={r.multiDay} routeId={r.id} />{/key}{/if}
   <!-- Unfolded: where the line comes from and how approximate it is must be on screen beside
        Start hike, not behind a tap. -->
-  {#if r.mapSummary}<div class="worked"><MapSummary summary={r.mapSummary} /></div>{/if}
   {#if r.trail}<TrailFacts trail={r.trail} source={r.source} />{/if}
   {#if noWriteUp(r)}<p class="no-writeup" data-testid="no-writeup">The guide's page for this route has no write-up.</p>{/if}
   <!-- The write-up, folded under its headings: a tap away, not an essay to scroll past. -->
   <div class="guide"><CardBody card={writeUp} /></div>
+  <!-- After what is written, so it never reads as correcting it. -->
+  {#if r.mapSummary}<div class="worked"><MapSummary summary={r.mapSummary} /></div>{/if}
 
   {#if r.sharesPath?.length}
     <h2>Shares its path with</h2>

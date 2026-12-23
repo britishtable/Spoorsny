@@ -861,12 +861,17 @@ describe('trailheads', () => {
 });
 
 describe('withMapSummaries', () => {
-  const content = () => [{ id: 'a' }, { id: 'b' }] as unknown as import('../src/lib/data/types').RouteContent[];
+  const content = () => [{ id: 'a', hasLine: true }, { id: 'b', hasLine: true }, { id: 'bare', hasLine: false }, { id: 'days', hasLine: true, multiDay: {} }] as unknown as import('../src/lib/data/types').RouteContent[];
   it('puts each summary, with its basis, on its route', () => {
     const c = content();
     withMapSummaries(c, [{ region: 'r', basis: 'From the map.', summaries: { a: 'A loop.' } }]);
     expect(c[0].mapSummary).toEqual({ text: 'A loop.', basis: 'From the map.' });
     expect(c[1].mapSummary).toBeUndefined();
+  });
+  it('fails on a summary left over from a route that lost its line or became a multi-day hike', () => {
+    for (const id of ['bare', 'days']) {
+      expect(() => withMapSummaries(content(), [{ region: 'r', basis: 'x', summaries: { [id]: 'A loop.' } }])).toThrow(new RegExp(id));
+    }
   });
   it('fails on a route that does not exist', () => {
     expect(() => withMapSummaries(content(), [{ region: 'r', basis: 'x', summaries: { z: 'A loop.' } }])).toThrow(/r.*z/);

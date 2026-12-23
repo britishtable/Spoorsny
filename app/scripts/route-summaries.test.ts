@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  compose, crossings, endName, junctionsMet, mainLine, passed, profileOf, shapeOf, summarise, taggedLengths, type Way
+  CAP, compose, crossings, endName, junctionsMet, mainLine, passed, profileOf, shapeOf, summarise, taggedLengths, type Way
 } from './route-summaries';
 import type { Point3 } from '../src/lib/map/profile';
 
@@ -47,6 +47,9 @@ describe('profileOf', () => {
     expect(profileOf(line([100, 200, 300, 400, 500]))).toMatchObject({ climbing: 'steady' });
     expect(profileOf(line([100, 110, 100, 120, 100]))).toMatchObject({ climbing: 'little' });
     expect(profileOf([[19, LAT], [19, LAT + 0.01]])).toBeNull();
+    expect(profileOf([north(0, 5), north(0, 5)])).toBeNull();
+    expect(profileOf(line([600, 400, 200, 150, 100]))).toMatchObject({ climbing: 'down', at: 0 });
+    expect(profileOf(line([100, 150, 100, 80]))).toMatchObject({ climbing: 'gentle' });
   });
 });
 
@@ -62,8 +65,11 @@ describe('passed', () => {
     const out = passed(l, [...many, p('Top', 'peak', 9, 0), p('Top', 'peak', 9, 10)]);
     expect(out.map((x) => x.name)).toEqual(['View 1', 'View 2', 'View 3', 'View 4', 'Top']);
   });
-  it('leaves out names already said', () => {
+  it('leaves out names already said, near-repeats, reserves and what sits by a named end', () => {
     expect(passed(l, [p('Gate hut', 'hut', 0, 0)], ['Gate hut'])).toEqual([]);
+    expect(passed(l, [p('River Mouth Viewpoint', 'viewpoint', 5, 0)], ['Salt River Mouth Viewpoint'])).toEqual([]);
+    expect(passed(l, [p('Big Nature Reserve', 'place', 5, 0)])).toEqual([]);
+    expect(passed(l, [p('Lookout', 'viewpoint', 0, 50)], [], [north(0)])).toEqual([]);
   });
 });
 
@@ -81,7 +87,7 @@ describe('junctionsMet', () => {
   it('names the routes whose lines come within 15 m, in walking order, not itself', () => {
     const l = line(Array(20).fill(100));
     const other = (title: string, n: number, off = 0) => ({ title, lines: [[[east(off), LAT + n * 0.001], [east(500), LAT + n * 0.001]]] });
-    expect(junctionsMet(l, 'Me', [other('Late', 15), other('Early', 2), other('Me', 3), other('Off', 5, 100)])).toEqual(['Early', 'Late']);
+    expect(junctionsMet(l, 'Me', [other('Late', 15), other('Early', 2), other('Me', 3), other('Off', 5, 100), other('Early on 3rd Ridge', 17)])).toEqual(['Early', 'Late']);
   });
 });
 
@@ -106,34 +112,65 @@ const tags = (total: number, values: Record<string, Record<string, number>>) => 
 
 describe('compose', () => {
   const base = { shape: 'loop' as const, start: null, end: null, pieces: false, profile: null, places: [], crossed: [], water: [], routes: [], paths: tags(1000, {}), surface: null };
-  it('writes at most four sentences from the facts, without the total distance or climb', () => {
+  const up = { climbing: 'first' as const, highM: 1542, at: 0.34 };
+  const open = { ...base, shape: 'open' as const };
+
+  it('writes short sentences with no semicolon, and no total distance or climb', () => {
     const text = compose({
-      ...base, shape: 'open', start: 'A Hut', end: 'B Falls',
-      profile: { climbing: 'first', highM: 1542, at: 0.34 },
+      ...open, start: 'A Hut', end: 'B Falls', profile: up,
       places: [{ name: 'Top', over: true }, { name: 'Cave', over: false }],
-      crossed: [{ name: 'Disa River', intermittent: false }, { name: 'Dry Spruit', intermittent: true }],
-      water: ['Spring'], routes: ['One', 'Two', 'Three', 'Four', 'Five'],
-      paths: tags(10000, { highway: { path: 6000, footway: 1000, track: 2000 }, sac_scale: { mountain_hiking: 3000, demanding_mountain_hiking: 1200 }, trail_visibility: { bad: 600 } }),
-      surface: tags(10000, { surface: { ground: 3000, rock: 800 } })
+      crossed: [{ name: 'Disa River', intermittent: false }]
     });
     expect(text).toBe(
-      'The line runs from A Hut to B Falls, going over Top and passing near Cave. ' +
+      'The line runs from A Hut to B Falls, going over Top, then passing near Cave. ' +
       'Going that way, most of the climbing is in the first half, and the high point, about 1540 m, is about a third of the way along. ' +
-      'It crosses the Disa River and Dry Spruit (mapped as intermittent); it passes near a water point, Spring; it meets One, Two, Three and Four, among others. ' +
-      'OSM maps 7.0 km of it as path and 2.0 km as track; it grades 3.0 km as mountain hiking (SAC T2) and 1.2 km as demanding mountain hiking (SAC T3); it marks the path as hard to see for 600 m; it records the surface as ground for 3.0 km and rock for 800 m.'
+      'It crosses the Disa River.'
     );
   });
-  it('says nothing of a tag on less than a quarter of the line, save steep grades and bad visibility over 300 m', () => {
-    const paths = tags(10000, { highway: { path: 2000 }, sac_scale: { mountain_hiking: 1000, alpine_hiking: 400 }, trail_visibility: { bad: 200, good: 2000 } });
-    expect(compose({ ...base, paths, surface: tags(10000, { surface: { ground: 2000 } }) }))
+  it('keeps to four sentences and the cap, dropping the least useful first and never a warning', () => {
+    const facts = {
+      ...open, start: 'The Long Named Mountain Hut', end: 'The Other Long Named Waterfall', profile: up,
+      places: [1, 2, 3, 4, 5].map((i) => ({ name: `Viewpoint Number ${i}`, over: false })),
+      crossed: [{ name: 'Disa River', intermittent: false }, { name: 'Dry Spruit', intermittent: true }],
+      water: ['Spring'], routes: ['First Long Trail', 'Second Long Trail', 'Third Long Trail', 'Fourth Long Trail'],
+      paths: tags(10000, { highway: { track: 9500 }, sac_scale: { demanding_mountain_hiking: 1200 }, trail_visibility: { bad: 600 } }),
+      surface: tags(10000, { surface: { gravel: 9500 } })
+    };
+    const text = compose(facts);
+    expect(text).toContain('OSM grades 1.2 km of it as demanding mountain hiking (SAC T3) and marks 600 m as hard to see.');
+    expect(text.length).toBeLessThanOrEqual(CAP);
+    expect(text).not.toContain(';');
+    expect(text).not.toContain('gravel');
+    expect(text).not.toContain('track');
+    expect(compose({ ...facts, paths: tags(10000, {}), surface: null }).split(/(?<=\.) (?=[A-Z])/).length).toBeLessThanOrEqual(4);
+  });
+  it('says of the ground only what matters to a walker', () => {
+    const dull = tags(10000, { highway: { path: 9000 }, sac_scale: { hiking: 5000, mountain_hiking: 5000 }, trail_visibility: { excellent: 9000 } });
+    expect(compose({ ...base, paths: dull, surface: tags(10000, { surface: { ground: 9000 } }) })).toBe('A loop.');
+    expect(compose({ ...base, paths: tags(10000, { highway: { path: 6000, track: 3000 } }) })).toBe('A loop. OSM maps 3.0 km of it as track.');
+    expect(compose({ ...base, paths: tags(10000, { highway: { track: 9500 } }) })).toBe('A loop. OSM maps it mostly as track.');
+    expect(compose({ ...base, surface: tags(10000, { surface: { sand: 4000 } }) })).toBe('A loop. OSM records the surface as sand for 4.0 km.');
+  });
+  it('keeps the quarter-coverage rule, save steep grades and bad visibility over 300 m', () => {
+    const paths = tags(10000, { highway: { track: 2000 }, sac_scale: { alpine_hiking: 400 }, trail_visibility: { bad: 200 } });
+    expect(compose({ ...base, paths, surface: tags(10000, { surface: { sand: 2000 } }) }))
       .toBe('A loop. OSM grades 400 m of it as alpine hiking (SAC T4).');
   });
-  it('calls an open line with no named end a one-way line', () => {
-    expect(compose({ ...base, shape: 'open' })).toBe('A one-way line.');
-    expect(compose({ ...base, shape: 'open', pieces: true })).toBe('The longest unbroken piece of the mapped line is one way.');
+  it('says where an open line runs, not that the walk is one-way', () => {
+    expect(compose({ ...open, start: 'X' })).toBe('The line starts near X.');
+    expect(compose({ ...open, end: 'Y' })).toBe('The line ends near Y.');
+    expect(compose({ ...open, places: [{ name: 'Cave', over: false }] })).toBe('The line passes near Cave.');
+    const nameless = compose({ ...open, profile: up });
+    expect(nameless).toBe('The line is not a loop. The high point is about 1540 m.');
+    expect(compose({ ...open, profile: { ...up, at: 1 } })).toContain('The high point, about 1540 m, is at one end.');
   });
-  it('says when the line read is only the longest piece', () => {
-    expect(compose({ ...base, pieces: true, start: 'X' })).toBe('The longest unbroken piece of the mapped line is a loop from X.');
+  it('does not call a descent little climbing', () => {
+    const down = { climbing: 'down' as const, highM: 900, at: 0 };
+    expect(compose({ ...open, start: 'A', end: 'B', profile: down }))
+      .toBe('The line runs from A to B. Going that way, it is mostly downhill, and the high point, about 900 m, is at the start.');
+  });
+  it('says when the line read is only the main piece', () => {
+    expect(compose({ ...base, pieces: true, start: 'X' })).toBe('The main line is a loop from X.');
   });
 });
 
@@ -147,6 +184,7 @@ describe('summarise', () => {
       waterways: [], others: [], paths: [], surface: null
     });
     expect(text).toContain('near Start Hut');
+    expect(text).not.toContain('As the line');
     expect(text).toContain('going over Top');
     expect(text).toContain('first half');
   });

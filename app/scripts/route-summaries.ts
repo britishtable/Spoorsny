@@ -14,7 +14,7 @@ import { gunzipSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SAC } from '../src/lib/map/network';
-import { cumulativeDistanceM, groundHeights, totalAscentM, type Point3 } from '../src/lib/map/profile';
+import { cumulativeDistanceM, groundHeights, totalAscentM, totalDescentM, type Point3 } from '../src/lib/map/profile';
 
 type Position = number[];
 export interface Way { tags: Record<string, unknown>; coords: Position[] }
@@ -28,7 +28,8 @@ export interface Tagged {
   /** tag → value → metres of the line whose nearest way says so. */
   values: Record<string, Record<string, number>>;
 }
-export interface Profile { climbing: 'first' | 'second' | 'steady' | 'little'; highM: number; at: number }
+/** 'down': mostly downhill as drawn; 'gentle': neither way climbs much, though one drops more than a little. */
+export interface Profile { climbing: 'first' | 'second' | 'steady' | 'little' | 'gentle' | 'down'; highM: number; at: number }
 export interface Facts {
   shape: 'loop' | 'retrace' | 'open';
   start: string | null;
@@ -160,24 +161,26 @@ export function shapeOf(coords: Position[]): Facts['shape'] {
 /** How near an end of the line a name must be to be said for it. */
 const END_M = 300;
 
-/** The nearest name to an end, taken from the first tier that has one close enough. */
-export function endName(point: Position, tiers: Spot[][]): string | null {
+/** The nearest named spot to an end, taken from the first tier that has one close enough. */
+export function endSpot(point: Position, tiers: Spot[][]): Spot | null {
   for (const tier of tiers) {
     const near = tier
-      .map((s) => ({ name: s.name, d: metres(point, [s.lon, s.lat]) }))
+      .map((spot) => ({ spot, d: metres(point, [spot.lon, spot.lat]) }))
       .filter((s) => s.d <= END_M)
       .sort((a, b) => a.d - b.d)[0];
-    if (near) return near.name;
+    if (near) return near.spot;
   }
   return null;
 }
 
-/** A line that climbs less than this has no half to speak of. */
+export const endName = (point: Position, tiers: Spot[][]): string | null => endSpot(point, tiers)?.name ?? null;
+
+/** A line that climbs, or drops, less than this has little of it. */
 const LITTLE_M = 60;
 
 export function profileOf(coords: Position[]): Profile | null {
   const points = coords as Point3[];
-  if (!points.every((p) => p.length === 3)) return null;
+  if (lengthM(coords) === 0 || !points.every((p) => p.length === 3)) return null;
   const ground = groundHeights(points);
   const along = cumulativeDistanceM(points);
   const total = along[along.length - 1];
@@ -192,7 +195,13 @@ export function profileOf(coords: Position[]): Profile | null {
   const first = totalAscentM([...points.slice(0, i), mid])!;
   const second = totalAscentM([mid, ...points.slice(i)])!;
   const climb = first + second;
-  const climbing = climb < LITTLE_M ? 'little' : first >= 0.65 * climb ? 'first' : second >= 0.65 * climb ? 'second' : 'steady';
+  const up = totalAscentM(points)!;
+  const down = totalDescentM(points)!;
+  const climbing =
+    up < LITTLE_M && down < LITTLE_M ? 'little' :
+    down >= LITTLE_M && down >= 2 * up ? 'down' :
+    up < LITTLE_M ? 'gentle' :
+    first >= 0.65 * climb ? 'first' : second >= 0.65 * climb ? 'second' : 'steady';
   return { climbing, highM: ground[top][2]!, at: total ? along[top] / total : 0 };
 }
 
@@ -204,16 +213,29 @@ const PEAK_M = 50;
 const PLACE_M = 150;
 const MAX_PLACES = 5;
 const bare = (name: string) => name.trim().toLowerCase().replace(/^the\s+/, '');
+/** One name, or one holding the other whole: 'River Mouth Lookout' and 'Salt River Mouth Lookout'. */
+const similar = (a: string, b: string) => {
+  const [x, y] = [` ${bare(a)} `, ` ${bare(b)} `];
+  return x.includes(y) || y.includes(x);
+};
+/** A whole reserve or park is not a place the line passes. */
+const AREA_NAME = /(reserve|national park|wilderness area| park)$/i;
+/** What sits this close to a named end is that end again. */
+const AT_END_M = 100;
 
-/** The places the line goes over or passes near, in walking order; `said` names are left out. */
-export function passed(coords: Position[], spots: Spot[], said: string[] = []): Passed[] {
+/**
+ * The places the line goes over or passes near, in walking order. Left out: names already `said`
+ * or near-repeats of them, and whatever sits by one of the named ends (`ends`).
+ */
+export function passed(coords: Position[], spots: Spot[], said: string[] = [], ends: Position[] = []): Passed[] {
   const samples = resample(coords);
   const index = new SegmentIndex([{ coords, of: 0 }]);
-  const taken = new Set(said.map(bare));
+  const taken = [...said];
   const found: { name: string; over: boolean; along: number; rank: number }[] = [];
   for (const s of spots) {
-    if (taken.has(bare(s.name))) continue;
+    if (AREA_NAME.test(s.name.trim()) || taken.some((t) => similar(t, s.name))) continue;
     const at = [s.lon, s.lat];
+    if (ends.some((end) => metres(end, at) <= AT_END_M)) continue;
     const summit = SUMMITS.has(s.kind);
     const reach = summit ? PEAK_M : PLACE_M;
     // The grid looks one square around, about 90 m: farther places are measured against the samples.
@@ -225,7 +247,7 @@ export function passed(coords: Position[], spots: Spot[], said: string[] = []): 
       if (d < best) [best, along] = [d, p.along];
     }
     if (best > reach + 5) continue;
-    taken.add(bare(s.name));
+    taken.push(s.name);
     const rank = PLACE_RANK.indexOf(s.kind);
     found.push({ name: s.name, over: summit, along, rank: rank < 0 ? PLACE_RANK.length : rank });
   }
@@ -277,13 +299,13 @@ export function crossings(coords: Position[], waterways: Way[]): Crossing[] {
 /** The other routes whose lines the line meets, in the order it meets them. */
 export function junctionsMet(coords: Position[], title: string, others: { title: string; lines: Position[][] }[]): string[] {
   const index = new SegmentIndex(others.flatMap((o) => o.lines.map((line) => ({ coords: line, of: o.title }))));
-  const seen = new Map<string, string>();
+  const seen: string[] = [];
   for (const s of resample(coords)) {
     for (const { of } of index.near(s.at, MATCH_M).sort((a, b) => a.d - b.d)) {
-      if (bare(of) !== bare(title) && !seen.has(bare(of))) seen.set(bare(of), of);
+      if (bare(of) !== bare(title) && !seen.some((had) => similar(had, of))) seen.push(of);
     }
   }
-  return [...seen.values()];
+  return seen;
 }
 
 /** By length: what the way nearest each stretch of the line says under each of `keys`. */
@@ -305,86 +327,65 @@ export function taggedLengths(coords: Position[], ways: Way[], keys: string[]): 
 
 // ---- words ----
 
+/** A summary is no longer than this: the card it stands on is read at a glance. */
+export const CAP = 280;
+const MAX_SENTENCES = 4;
 /** An attribute tagged on less of the line than this is not spoken of. */
 const COVERAGE = 0.25;
 /** Steep grades and bad visibility are spoken of from this length whatever the coverage. */
 const WARN_M = 300;
-/** A value of a tag is listed from this share of the line, or WARN_M. */
+/** A value of a tag is said from this share of the line, or WARN_M. */
 const SHARE = 0.1;
+/** From this share the value is the line's, and its length would only repeat the distance. */
+const MOSTLY = 0.9;
 
 const km = (m: number) => (m < 950 ? `${Math.max(100, Math.round(m / 100) * 100)} m` : `${(m / 1000).toFixed(1)} km`);
 const andList = (items: string[]) =>
   items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 const covered = (values: Record<string, number>, total: number) =>
   Object.values(values).reduce((a, b) => a + b, 0) >= COVERAGE * total;
-/** The values long enough to name, longest first, at most `max`. */
-const leading = (values: Record<string, number>, total: number, max = 2) =>
-  Object.entries(values)
-    .filter(([, m]) => m >= Math.min(WARN_M, SHARE * total))
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, max);
 
-const HIGHWAY: Record<string, string> = { path: 'path', track: 'track', steps: 'steps' };
-const STEEP = new Set(['demanding_mountain_hiking', 'alpine_hiking', 'demanding_alpine_hiking', 'difficult_alpine_hiking']);
-const SURFACE: Record<string, string> = {
-  ground: 'ground', dirt: 'dirt', earth: 'earth', grass: 'grass', sand: 'sand', rock: 'rock', stone: 'stone',
-  gravel: 'gravel', fine_gravel: 'fine gravel', pebblestone: 'pebbles', compacted: 'compacted', unpaved: 'unpaved',
-  paved: 'paved', asphalt: 'asphalt', concrete: 'concrete', paving_stones: 'paving stones', wood: 'wood', mud: 'mud'
-};
+/** Steep from SAC T3, hardest first. */
+const STEEP = ['difficult_alpine_hiking', 'demanding_alpine_hiking', 'alpine_hiking', 'demanding_mountain_hiking'];
+/** Ground a walker would not expect of a path, by the words for it. */
+const ROUGH: Record<string, string> = { sand: 'sand', rock: 'rock', gravel: 'gravel', fine_gravel: 'fine gravel', pebblestone: 'pebbles', mud: 'mud' };
+const UNUSUAL_WAY = ['track', 'steps'];
 
-/** What the ways under the line say, clause by clause. */
-function groundClauses(paths: Tagged, surface: Tagged | null): string[] {
-  const clauses: string[] = [];
-  let first = true;
-  /** 'OSM' opens the sentence, 'it' carries it on. */
-  const say = (words: string) => {
-    clauses.push(`${first ? 'OSM' : 'it'} ${words}`);
-    first = false;
-  };
-  const of = () => (first ? ' of it' : '');
-  const { total, values } = paths;
-
-  // A footway is a path to a walker.
-  const { footway, ...highway } = values.highway ?? {};
-  if (footway) highway.path = (highway.path ?? 0) + footway;
-  if (covered(highway, total)) {
-    const named = leading(highway, total, 3).filter(([v]) => HIGHWAY[v]);
-    if (named.length) {
-      const said = named.map(([v, m], i) => `${km(m)}${i === 0 ? of() : ''} as ${HIGHWAY[v]}`);
-      say(`maps ${andList(said)}`);
-    }
-  }
-
+/** The steepest grade and the worst visibility, where either is long enough: always said. */
+function warning({ total, values }: Tagged): string | null {
   const sac = values.sac_scale ?? {};
-  const known = covered(sac, total);
-  const grades = Object.keys(SAC).filter((g) => {
-    const m = sac[g] ?? 0;
-    return (STEEP.has(g) && m >= WARN_M) || (known && m >= Math.max(WARN_M, SHARE * total));
-  });
-  if (grades.length) {
-    const said = grades.map((g, i) => {
-      const [, words, code] = /^(.*) \((SAC T\d)\)$/.exec(SAC[g])!;
-      return `${km(sac[g])}${i === 0 ? of() : ''} as ${words.toLowerCase()} (${code})`;
-    });
-    say(`grades ${andList(said)}`);
-  }
-
+  const grade = STEEP.find((g) => (sac[g] ?? 0) >= WARN_M);
   const seen = values.trail_visibility ?? {};
   const poor = (seen.bad ?? 0) + (seen.horrible ?? 0) + (seen.no ?? 0);
-  if (poor >= WARN_M) say(`marks the path as hard to see for ${km(poor)}${of()}`);
-  else if (covered(seen, total)) {
-    const best = leading(seen, total, 1)[0];
-    if (best && ['excellent', 'good', 'intermediate'].includes(best[0])) {
-      say(`rates trail visibility ${best[0]} along ${km(best[1])}${of()}`);
-    }
+  let steep = '';
+  if (grade) {
+    const [, words, code] = /^(.*) \((SAC T\d)\)$/.exec(SAC[grade])!;
+    const length = sac[grade] >= MOSTLY * total ? 'it mostly' : `${km(sac[grade])} of it`;
+    steep = `grades ${length} as ${words.toLowerCase()} (${code})`;
   }
+  if (poor < WARN_M) return steep ? `OSM ${steep}` : null;
+  return steep ? `OSM ${steep} and marks ${km(poor)} as hard to see` : `OSM marks the path as hard to see for ${km(poor)}`;
+}
 
-  const laid = surface?.values.surface ?? {};
-  if (surface && covered(laid, surface.total)) {
-    const named = leading(laid, surface.total).filter(([v]) => SURFACE[v]);
-    if (named.length) say(`records the surface as ${andList(named.map(([v, m], i) => `${SURFACE[v]} for ${km(m)}${i === 0 ? of() : ''}`))}`);
+/** The longest of the values worth a word, with its length. */
+function notable(values: Record<string, number>, total: number, wanted: (v: string) => boolean): [string, number] | null {
+  if (!covered(values, total)) return null;
+  return Object.entries(values)
+    .filter(([v, m]) => wanted(v) && m >= Math.min(WARN_M, SHARE * total))
+    .sort((a, b) => b[1] - a[1])[0] ?? null;
+}
+
+/** Without a warning: a track or steps, else unusual ground. A path on plain ground says nothing. */
+function underfoot(paths: Tagged, surface: Tagged | null, say: { highway: boolean; surface: boolean }): string | null {
+  const way = say.highway ? notable(paths.values.highway ?? {}, paths.total, (v) => UNUSUAL_WAY.includes(v)) : null;
+  if (way) {
+    const [v, m] = way;
+    return m >= MOSTLY * paths.total ? `OSM maps it mostly as ${v}` : `OSM maps ${km(m)} of it as ${v}`;
   }
-  return clauses;
+  const laid = say.surface && surface ? notable(surface.values.surface ?? {}, surface.total, (v) => v in ROUGH) : null;
+  if (!laid) return null;
+  const [v, m] = laid;
+  return m >= MOSTLY * surface!.total ? `OSM records the surface as mostly ${ROUGH[v]}` : `OSM records the surface as ${ROUGH[v]} for ${km(m)}`;
 }
 
 const WHERE: [number, string][] = [
@@ -392,67 +393,113 @@ const WHERE: [number, string][] = [
   [0.42, 'about a third of the way along'], [0.58, 'about halfway along'], [0.71, 'about two thirds of the way along'],
   [0.85, 'about three quarters of the way along'], [0.97, 'near the end'], [Infinity, 'at the end']
 ];
-const CLIMBING = {
+const CLIMBING: Record<Profile['climbing'], string> = {
   first: 'most of the climbing is in the first half',
   second: 'most of the climbing is in the second half',
   steady: 'the climbing is spread over both halves',
-  little: 'there is little climbing'
+  little: 'there is little climbing',
+  gentle: 'the line climbs and drops only gently',
+  down: 'it is mostly downhill'
 };
 const water = (name: string) => (/\s(river|stream)$/i.test(name) && !/^the\s/i.test(name) ? `the ${name}` : name);
+const capital = (words: string) => words[0].toUpperCase() + words.slice(1);
 
-/** Two to four sentences: the shape and what it passes, the profile, water and junctions, the ground. */
-export function compose(f: Facts): string {
-  const subject = f.pieces ? 'The longest unbroken piece of the mapped line' : null;
-  let opening: string;
-  if (f.shape === 'open' && !f.start && !f.end) {
-    opening = subject ? `${subject} is one way` : 'A one-way line';
-  } else if (f.shape === 'open') {
-    const run =
-      f.start && f.end && f.start !== f.end ? `runs from ${f.start} to ${f.end}` :
-      f.start ? `starts near ${f.start}` : `ends near ${f.end}`;
-    opening = `${subject ?? 'The line'} ${run}`;
-  } else {
-    const kind = f.shape === 'loop' ? 'a loop' : 'an out-and-back';
-    const from = f.start ?? f.end;
-    const words = `${kind}${from ? ` from ${from}` : ''}`;
-    opening = subject ? `${subject} is ${words}` : words[0].toUpperCase() + words.slice(1);
+/** What the line's heights say; a line whose direction the reader has not been told gets no 'first half'. */
+function profileSentence(f: Facts, placed: boolean): string | null {
+  if (!f.profile) return null;
+  const { climbing, highM, at } = f.profile;
+  const high = `about ${Math.round(highM / 10) * 10} m`;
+  const fromTo = f.shape === 'open' && !!f.start && !!f.end && f.start !== f.end;
+  if (f.shape === 'open' && !f.start) {
+    const point = at < 0.03 || at >= 0.97 ? `the high point, ${high}, is at one end` : `the high point is ${high}`;
+    return capital(climbing === 'little' || climbing === 'gentle' ? `${CLIMBING[climbing]}, and ${point}` : point);
   }
+  let words = CLIMBING[climbing];
+  if (fromTo && climbing !== 'little' && climbing !== 'gentle') words = `Going that way, ${words}`;
+  else if (climbing === 'down') words = 'the line is mostly downhill';
+  const point = placed ? `the high point, ${high}, is ${WHERE.find(([to]) => at < to)![1]}` : `the high point is ${high}`;
+  return capital(`${words}, and ${point}`);
+}
+
+/** How much of the optional detail is said. */
+interface Detail { places: number; junctions: number; crossed: number; water: boolean; highway: boolean; surface: boolean; where: boolean }
+
+/** Given up one step at a time until the summary fits, least useful first. */
+const TRIMS: Partial<Detail>[] = [
+  { surface: false }, { highway: false }, { junctions: 2 }, { places: 3 }, { water: false },
+  { junctions: 0 }, { crossed: 1 }, { places: 2 }, { crossed: 0 }, { places: 1 }, { places: 0 }, { where: false }
+];
+
+/** The shape and what the line passes; null when there is nothing to name. */
+function openingSentence(f: Facts, max: number): string | null {
+  // Summits first when not all can be said, then as they come; said in walking order.
+  const kept = new Set([...f.places].sort((a, b) => Number(b.over) - Number(a.over)).slice(0, max));
   // Neighbours passed the same way share their verb.
   const groups: Passed[][] = [];
-  for (const p of f.places) {
+  for (const p of f.places.filter((p) => kept.has(p))) {
     const last = groups[groups.length - 1];
     if (last && last[0].over === p.over) last.push(p);
     else groups.push([p]);
   }
-  const places = groups.map((g) => `${g[0].over ? 'going over' : 'passing near'} ${andList(g.map((p) => p.name))}`);
-  const sentences = [places.length ? `${opening}, ${andList(places)}` : opening];
+  const places = (over: string, near: string) =>
+    groups.map((g) => `${g[0].over ? over : near} ${andList(g.map((p) => p.name))}`).join(', then ');
+  const line = f.pieces ? 'The main line' : 'The line';
+  let start: string;
+  if (f.shape === 'open') {
+    const run =
+      f.start && f.end && f.start !== f.end ? `runs from ${f.start} to ${f.end}` :
+      f.start ? `starts near ${f.start}` :
+      f.end ? `ends near ${f.end}` : null;
+    if (!run) return groups.length ? `${line} ${places('goes over', 'passes near')}` : null;
+    start = `${line} ${run}`;
+  } else {
+    const from = f.start ?? f.end;
+    const words = `${f.shape === 'loop' ? 'a loop' : 'an out-and-back'}${from ? ` from ${from}` : ''}`;
+    start = f.pieces ? `${line} is ${words}` : capital(words);
+  }
+  return groups.length ? `${start}, ${places('going over', 'passing near')}` : start;
+}
 
-  if (f.profile) {
-    const { climbing, highM, at } = f.profile;
-    const lead =
-      climbing === 'little' ? '' :
-      f.shape === 'open' && f.start && f.end && f.start !== f.end ? 'Going that way, ' : 'As the line is mapped, ';
-    const words = `${lead}${CLIMBING[climbing]}, and the high point, about ${Math.round(highM / 10) * 10} m, is ${WHERE.find(([to]) => at < to)![1]}`;
-    sentences.push(words[0].toUpperCase() + words.slice(1));
+function sentencesFor(f: Facts, d: Detail): string[] {
+  const head = [openingSentence(f, d.places), profileSentence(f, d.where)].filter((s): s is string => s !== null);
+  const some = (names: string[], max: number, more: string) => andList(names.length > max ? [...names.slice(0, max), more] : names);
+  const crossed = f.crossed.length && d.crossed
+    ? `It crosses ${some(f.crossed.map((c) => `${water(c.name)}${c.intermittent ? ' (mapped as intermittent)' : ''}`), d.crossed, 'other streams')}`
+    : null;
+  const meets = f.routes.length && d.junctions
+    ? f.routes.length > d.junctions
+      ? `It meets ${d.junctions > 2 ? `${f.routes.slice(0, d.junctions - 1).join(', ')} and ${f.routes[d.junctions - 1]}` : f.routes.slice(0, d.junctions).join(' and ')}, among others`
+      : `It meets ${andList(f.routes)}`
+    : null;
+  const points = f.water.slice(0, 2);
+  const wet = points.length && d.water
+    ? `It passes near ${points.length > 1 ? 'water points' : 'a water point'}, ${andList(points)}`
+    : null;
+  const warned = warning(f.paths);
+  const ground = warned ?? underfoot(f.paths, f.surface, d);
+  // Four sentences at most: a warning has its place first, then water and junctions, then plain ground.
+  const wanted = [warned, crossed, meets, wet, warned ? null : ground].filter((s): s is string => s !== null);
+  const room = new Set(wanted.slice(0, MAX_SENTENCES - head.length));
+  const rest = [crossed, meets, wet, ground].filter((s): s is string => s !== null && room.has(s));
+  const out = [...head, ...rest];
+  // With no end to name and nothing passed, the shape is still worth a line beside a lone sentence.
+  if (f.shape === 'open' && !f.start && !f.end && openingSentence(f, d.places) === null && out.length < 2) {
+    out.unshift('The line is not a loop');
   }
+  return out;
+}
 
-  const along: string[] = [];
-  if (f.crossed.length) {
-    const named = f.crossed.slice(0, 4).map((c) => `${water(c.name)}${c.intermittent ? ' (mapped as intermittent)' : ''}`);
-    along.push(`crosses ${andList(f.crossed.length > 4 ? [...named, 'other streams'] : named)}`);
+/** Two to four short sentences: the shape and what it passes, the profile, water and junctions, the ground. */
+export function compose(f: Facts): string {
+  let detail: Detail = { places: 5, junctions: 4, crossed: 3, water: true, highway: true, surface: true, where: true };
+  const write = () => sentencesFor(f, detail).map((s) => `${s}.`).join(' ');
+  let text = write();
+  for (const trim of TRIMS) {
+    if (text.length <= CAP) break;
+    detail = { ...detail, ...trim };
+    text = write();
   }
-  if (f.water.length) {
-    const named = f.water.slice(0, 3);
-    along.push(`passes near ${named.length > 1 ? 'water points' : 'a water point'}, ${andList(named)}`);
-  }
-  if (f.routes.length) {
-    along.push(f.routes.length > 4 ? `meets ${f.routes.slice(0, 3).join(', ')} and ${f.routes[3]}, among others` : `meets ${andList(f.routes)}`);
-  }
-  if (along.length) sentences.push(along.map((c) => `it ${c}`).join('; ').replace(/^it/, 'It'));
-
-  const ground = groundClauses(f.paths, f.surface);
-  if (ground.length) sentences.push(ground.join('; '));
-  return sentences.map((s) => `${s}.`).join(' ');
+  return text;
 }
 
 // ---- one route ----
@@ -480,20 +527,27 @@ export function summarise(route: {
   const gates = route.names.filter((n) => n.kind === 'trailhead');
   const tiers = [route.trailheads, route.landmarks.filter((l) => l.kind !== 'river'), [...gates, ...names]];
   const shape = shapeOf(coords);
-  const start = endName(coords[0], tiers);
-  const end = shape === 'open' ? endName(coords[coords.length - 1], tiers) : null;
-  const said = [start, end].filter((x): x is string => x !== null);
+  const from = endSpot(coords[0], tiers);
+  const to = shape === 'open' ? endSpot(coords[coords.length - 1], tiers) : null;
+  const ends = [from, to].filter((x): x is Spot => x !== null);
+  const [start, end] = [from?.name ?? null, to?.name ?? null];
+  const said = ends.map((e) => e.name);
+  const at = ends.map((e) => [e.lon, e.lat]);
   // A landmark's write-up and the map may name one place two ways: the write-up's name stands.
   const landmarks = route.landmarks.filter((l) => !NOT_PASSED.has(l.kind));
   const extra = names.filter((n) => !landmarks.some((l) => l.kind === n.kind && metres([l.lon, l.lat], [n.lon, n.lat]) < 80));
   const waterPoints = [...route.landmarks, ...route.names].filter((s) => s.kind === 'water');
   const waterNames = passed(coords, waterPoints, said).map((p) => p.name);
+  const crossed = crossings(coords, route.waterways);
+  // A kloof or stream the line crosses is said there, not as a place passed too.
+  const wet = new Set(crossed.map((c) => bare(c.name)));
+  const places = [...landmarks, ...extra].filter((s) => !wet.has(bare(s.name)));
   return compose({
     shape, start, end,
     pieces: main.pieces,
     profile: profileOf(coords),
-    places: passed(coords, [...landmarks, ...extra], [...said, ...waterNames]),
-    crossed: crossings(coords, route.waterways),
+    places: passed(coords, places, [...said, ...waterNames], at),
+    crossed,
     water: waterNames,
     routes: junctionsMet(coords, route.title, route.others),
     paths: taggedLengths(coords, route.paths, ['highway', 'sac_scale', 'trail_visibility']),
@@ -655,14 +709,18 @@ async function main(): Promise<void> {
       const text = made.get(e.id);
       if (text) summaries[e.id] = text;
     }
+    const path = resolve(data, `route-summaries-${region}.json`);
+    // The date is of the text: unchanged text keeps it, so a rerun rewrites nothing.
+    const old = read<{ generated?: string; summaries?: Record<string, string> }>(path, {});
+    const same = JSON.stringify(old.summaries) === JSON.stringify(summaries);
     const file = {
       region,
-      generated: new Date().toISOString().slice(0, 10),
+      generated: (same && old.generated) || new Date().toISOString().slice(0, 10),
       comment: 'Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.',
       basis: BASIS,
       summaries
     };
-    await writeFile(resolve(data, `route-summaries-${region}.json`), JSON.stringify(file, null, 1) + '\n');
+    await writeFile(path, JSON.stringify(file, null, 1) + '\n');
     console.log(`${region}: ${Object.keys(summaries).length} summaries`);
   }
 }

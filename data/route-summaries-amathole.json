@@ -4,8 +4,8 @@
  "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
  "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
  "summaries": {
-  "osm-10777062": "The longest unbroken piece of the mapped line is one way. As the line is mapped, most of the climbing is in the first half, and the high point, about 1790 m, is about a third of the way along. It meets Zingcuka Loop. OSM maps 7.1 km of it as track and 6.8 km as path; it records the surface as unpaved for 8.1 km and ground for 4.4 km.",
-  "osm-way-663824044": "A loop. As the line is mapped, most of the climbing is in the second half, and the high point, about 1130 m, is at the start. OSM maps 2.5 km of it as path; it records the surface as unpaved for 2.5 km.",
-  "osm-way-663832282": "A one-way line. There is little climbing, and the high point, about 1150 m, is at the start. OSM maps 600 m of it as path; it records the surface as unpaved for 600 m."
+  "osm-10777062": "The high point is about 1790 m. It meets Zingcuka Loop. OSM maps 7.1 km of it as track.",
+  "osm-way-663824044": "A loop. Most of the climbing is in the second half, and the high point, about 1130 m, is at the start.",
+  "osm-way-663832282": "The line is not a loop. There is little climbing, and the high point, about 1150 m, is at one end."
  }
 }
