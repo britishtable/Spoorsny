@@ -14,6 +14,7 @@
       "about": "Ezemvelo KZN Wildlife's mountain park, in the South African part of the Maloti-Drakensberg Park World Heritage Site. Trails run from easy walks to multi-day hikes up to the main escarpment.\nEzemvelo runs it from separate resorts and camps, each with its own page: Royal Natal (Thendele, Mahai and Rugged Glen) below the Amphitheatre, Cathedral Peak (Didima), Injisuthi and Giant's Castle, with Highmoor and Kamberg among the others.",
       "gettingIn": [
         "Entry permits and special-use permissions are issued by Ezemvelo: apply ahead of your visit.",
+        "Monks Cowl gates are open 06:00-18:00; overnight hiking there must be booked in advance.",
         "Overnight stays are booked through Ezemvelo Central Reservations, not the camps: 033 845 1000, bookings@kznwildlife.com or bookings.kznwildlife.com.",
         "Injisuthi's five hiking caves are booked ahead through Central Reservations.",
         "Battle Cave at Injisuthi is seen on guided walks only, booked in advance, 4 to 20 people: 073 353 1459 or 082 216 9974 (the guides Ezemvelo lists)."
@@ -21,11 +22,13 @@
       "rules": [
         "Ezemvelo's general park rules (Government Gazette No. 42967 of 2020) apply in every section, and a section may add its own rules, shown at key places in the park.",
         "In the Injisuthi wilderness area, cook only on portable stoves.",
-        "Trout fishing needs a daily rod permit from reception, and only recognised fly-fishing tackle may be used."
+        "Trout fishing needs a daily rod permit from reception, and only recognised fly-fishing tackle may be used.",
+        "Ezemvelo's undated Monks Cowl guide: rock-art sites may only be visited with a Community Guide."
       ],
       "facilities": [
         "Hiking maps at Giant's Castle reception; a map of eight walks from the resort at Didima (Cathedral Peak) reception.",
-        "Giant's Castle: self-catering chalets and a lodge, a restaurant and bar. Didima: chalets, self-catering or not, and a campsite. Injisuthi: chalets, a group cabin, safari tents and a campsite without power. Royal Natal: camping and chalets."
+        "Giant's Castle: self-catering chalets and a lodge, a restaurant and bar. Didima: chalets, self-catering or not, and a campsite. Injisuthi: chalets, a group cabin, safari tents and a campsite without power. Royal Natal: camping and chalets.",
+        "Monks Cowl: campsites with and without power, and a tea garden open daily 08:00-15:30."
       ],
       "safety": [
         "Fill in the Mountain Rescue Register at reception before every hike or walk, and again when you return. Ezemvelo: it \"may save your life\".",
@@ -39,6 +42,10 @@
         {
           "text": "Cathedral Peak: \"the Didima Rock Art Centre and Community Campsite are temporarily closed\" (Ezemvelo, undated; may have changed).",
           "date": "2026-12-23"
+        },
+        {
+          "text": "Monks Cowl: \"Anton's Cave and Cat Cave are closed to the public\", visits only with a Community Guide (Ezemvelo guide, undated; may have changed).",
+          "date": "2026-12-23"
         }
       ],
       "trails": [
@@ -47,7 +54,11 @@
         "Injisuthi to Grindstone Cave (about 5 km, 3 hours; sleeps 10)",
         "Injisuthi to Marble Baths Cave (about 10 km, 5 hours; sleeps 10)",
         "Injisuthi to Wonder Valley Cave (about 10 km, 5 hours; sleeps 12)",
-        "Battle Cave, Injisuthi (guided walks only)"
+        "Battle Cave, Injisuthi (guided walks only)",
+        "Monks Cowl to Sterkspruit Falls (2.5 km circuit, about 1 hour)",
+        "Monks Cowl to the Sphinx (4 km return, about 3 hours)",
+        "Monks Cowl to Nandi Falls (7 km, about 5 hours)",
+        "Monks Cowl to Blind Man's Corner (12 km circuit, about 6 hours)"
       ],
       "sources": [
         {
@@ -69,6 +80,190 @@
         {
           "title": "Ezemvelo KZN Wildlife, Park Rules",
           "url": "https://www.kznwildlife.com/#/permissions/park-rules"
+        },
+        {
+          "title": "Monks Cowl - Ezemvelo KZN Wildlife",
+          "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-monks-cowl"
+        },
+        {
+          "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
+          "url": "https://cdra.co.za/wp-content/uploads/2023/06/MONKS-COWL-VISITOR-GUIDE.pdf"
+        },
+        {
+          "title": "Maloti-Drakensberg Park - UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/985/"
+        },
+        {
+          "title": "Drakensberg - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Drakensberg"
+        }
+      ],
+      "checked": "2026-12-23",
+      "nature": [
+        "Rolling high grassland, cliffs, river valleys and rocky gorges; UNESCO counts more than 250 endemic plant species.",
+        "Threatened birds include the yellow-breasted pipit; Cape and bearded vultures can be seen at Giant's Castle's vulture hide.",
+        "Eland and mountain antelope live here, and the high wetlands are listed under the Ramsar Convention."
+      ],
+      "history": [
+        "The San lived in these mountains for more than 4,000 years; UNESCO estimates 690 rock-art sites with probably over 35,000 images.",
+        "The park is made of 12 protected areas proclaimed between 1903 and 1973, listed as World Heritage in 2000."
+      ],
+      "geology": [
+        "The high wall is basalt, lava that erupted about 180 million years ago.",
+        "Below it lies pale Clarens sandstone, laid down in a desert; its overhangs make many of the caves and painted shelters."
+      ],
+      "routes": [
+        "osm-8681708",
+        "osm-8897082",
+        "osm-way-10763749",
+        "osm-way-12861533",
+        "osm-way-52017635",
+        "osm-way-87534482",
+        "osm-way-87541762",
+        "osm-way-101705176",
+        "osm-way-103937365",
+        "osm-way-103937440",
+        "osm-way-103970651",
+        "osm-way-105145195",
+        "osm-way-126563769",
+        "osm-way-126568784",
+        "osm-way-126568788",
+        "osm-way-126573825",
+        "osm-way-127089227",
+        "osm-way-128438182",
+        "osm-way-128447756",
+        "osm-way-160451014",
+        "osm-way-161771134",
+        "osm-way-210645380",
+        "osm-way-271243478",
+        "osm-way-285153330",
+        "osm-way-285153332",
+        "osm-way-289410536",
+        "osm-way-291786465",
+        "osm-way-351675481",
+        "osm-way-540373160",
+        "osm-way-605843736",
+        "osm-way-682097776",
+        "osm-way-741169710",
+        "osm-way-973099321",
+        "osm-way-1481746657",
+        "osm-way-1481753582"
+      ]
+    },
+    {
+      "osmId": "r14683899",
+      "name": "Maloti-Drakensberg Park",
+      "kind": "reserve",
+      "centre": [
+        29.30789,
+        -29.30888
+      ],
+      "lz": 9,
+      "managedBy": "South Africa and Lesotho (a shared World Heritage Site); Ezemvelo KZN Wildlife runs the KwaZulu-Natal park",
+      "about": "A World Heritage Site shared by South Africa and Lesotho: high mountains, rare plants and thousands of San rock paintings.",
+      "gettingIn": "On the South African side, enter through the uKhahlamba Drakensberg Park's own resorts and camps.",
+      "nature": [
+        "It joins uKhahlamba Drakensberg Park to Sehlabathebe National Park in Lesotho.",
+        "Its high grasslands and wetlands feed the Thukela River to the east and the Senqu/Orange to the west."
+      ],
+      "history": [
+        "uKhahlamba was listed in 2000; Lesotho's Sehlabathebe was added in 2013.",
+        "Its rock paintings are the largest and most concentrated group in Africa south of the Sahara, UNESCO says."
+      ],
+      "geology": "Basalt buttresses and golden sandstone ramparts along the Great Escarpment.",
+      "routes": [
+        "osm-8681708",
+        "osm-8897082",
+        "osm-way-10763749",
+        "osm-way-12861533",
+        "osm-way-52017635",
+        "osm-way-87534482",
+        "osm-way-87541762",
+        "osm-way-101705176",
+        "osm-way-103937365",
+        "osm-way-103937440",
+        "osm-way-103970651",
+        "osm-way-105145195",
+        "osm-way-126563769",
+        "osm-way-126568784",
+        "osm-way-126568788",
+        "osm-way-126573825",
+        "osm-way-127089227",
+        "osm-way-128438182",
+        "osm-way-128447756",
+        "osm-way-160451014",
+        "osm-way-161771134",
+        "osm-way-210645380",
+        "osm-way-271243478",
+        "osm-way-285153330",
+        "osm-way-285153332",
+        "osm-way-289410536",
+        "osm-way-291786465",
+        "osm-way-351675481",
+        "osm-way-540373160",
+        "osm-way-605843736",
+        "osm-way-682097776",
+        "osm-way-741169710",
+        "osm-way-973099321",
+        "osm-way-1481746657",
+        "osm-way-1481753582"
+      ],
+      "sources": [
+        {
+          "title": "Maloti-Drakensberg Park - UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/985/"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "r17960757",
+      "name": "Northern Drakensberg Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        29.01112,
+        -28.61741
+      ],
+      "lz": 9,
+      "managedBy": "Private landowners",
+      "about": "A reserve on private land north of Royal Natal, with sandstone cliffs, protea woodland and forest. Walk it from member properties.",
+      "gettingIn": "This is not one public park with one gate. Ask the property you are walking from about access, guides and bookings.",
+      "rules": "Get permission where needed and respect private property. Rock-art visits are arranged through a guide or the property.",
+      "nature": [
+        "Grassland, protea woodland, wetlands and Afromontane forest; eland move through it.",
+        "Protea woodland here is home to Gurney's sugarbird; the forest at The Cavern has over 60 kinds of tree.",
+        "Rare birds include the bald ibis, black stork and bearded vulture."
+      ],
+      "history": [
+        "Gazetted on 18 April 2024, after six years of work by landowners and conservationists.",
+        "It links uKhahlamba near Royal Natal with Sterkfontein Nature Reserve in the Free State, and holds San rock art."
+      ],
+      "geology": [
+        "The sandstone cliffs record a desert age, when this was part of the old southern continent Gondwana.",
+        "Harder sandstone and dolerite make ledges and cliffs; softer mudstone wears back under them."
+      ],
+      "routes": [
+        "osm-way-679283803",
+        "osm-way-679293665",
+        "osm-way-1340486373",
+        "osm-way-1525436321"
+      ],
+      "sources": [
+        {
+          "title": "The Northern Drakensberg Nature Reserve - The Cavern (founding member)",
+          "url": "https://www.cavern.co.za/conservation/the-northern-drakensberg-nature-reserve/"
+        },
+        {
+          "title": "Geological Story - The Cavern Drakensberg Resort",
+          "url": "https://www.cavern.co.za/conservation/geological-story/"
+        },
+        {
+          "title": "South Africa: new Drakensberg nature reserve (C. B. Mapitsa, Down To Earth, 4 June 2024)",
+          "url": "https://www.downtoearth.org.in/africa/south-africa-new-drakensberg-nature-reserve-will-protect-ancient-rock-art-wildlife-livelihoods-grasslands-and-water"
+        },
+        {
+          "title": "Northern Drakensberg Nature Reserve - SA Hikes",
+          "url": "https://sahikes.com/southern-africa-hikes/kwazulu-natal/northern-drakensberg-nature-reserve"
         }
       ],
       "checked": "2026-12-23"

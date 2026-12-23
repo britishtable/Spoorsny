@@ -222,7 +222,7 @@
    "kind": "peak",
    "lon": 29.13374,
    "lat": -28.92478,
-   "text": "A 3,004 m free-standing peak on a spur that runs out from the main escarpment, first climbed in 1917. The summit day from the Cathedral Peak Hotel side is about 19 km there and back, 9 to 10 hours, with steep scrambling and narrow ledges near the top. It is very difficult; the hotel offers a guided ascent that must be booked.",
+   "text": "A 3,004 m free-standing peak on a spur that runs out from the main escarpment, known to the local amaNgwane as Mponjwana, 'little horn'. First climbed in 1917. The summit day from the Cathedral Peak Hotel side is about 19 km there and back, 9 to 10 hours, with steep scrambling and narrow ledges near the top. It is very difficult; the hotel offers a guided ascent that must be booked.",
    "sources": [
     {
      "title": "Cathedral Peak (South Africa) - Wikipedia",
@@ -236,7 +236,8 @@
      "title": "Cathedral Peak - Drakensberg Hikes",
      "url": "https://drakensberghikes.com/directory/drakensberg-peaks/cathedral-peak"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Doreen Falls",
@@ -282,7 +283,7 @@
    "kind": "camp",
    "lon": 29.40611,
    "lat": -29.04796,
-   "text": "Ezemvelo's office, campsite and gate below Cathkin Peak and Champagne Castle, at the end of the R600. Seven day walks start here. Ezemvelo's undated Monks Cowl guide says overnight hiking needs no booking, but caves (Zulu, Nkosazana, Cowl and Stable) must be booked through the Monks Cowl office. Complete the mountain register and sign out when you return.",
+   "text": "Ezemvelo's office, campsite and gate below Cathkin Peak and Champagne Castle. Gates are open 06:00 to 18:00; the tea garden by the campsite is open daily 08:00 to 15:30. Seven recognised day walks start here. Ezemvelo says overnight hiking must be booked in advance; complete the Mountain Rescue Register and sign out when you return.",
    "sources": [
     {
      "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
@@ -291,8 +292,13 @@
     {
      "title": "Monk's Cowl - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Monk%27s_Cowl"
+    },
+    {
+     "title": "Monks Cowl - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-monks-cowl"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Sphinx",
@@ -489,6 +495,582 @@
      "url": "https://drakensberghikes.com/blog/marble-baths-flood-damage-injisuthi-access-2026"
     }
    ]
+  },
+  {
+   "name": "Sherman's Cave",
+   "kind": "cave",
+   "lon": 29.18082,
+   "lat": -28.93477,
+   "text": "A sleeping cave listed for 10 people, booked through the Didima office (036 488 8000). Drakensberg Hikes gives the walk from the Cathedral Peak Hotel as about 7.3 km there and back, about 3.5 hours, with a sustained climb towards Cathedral Peak.",
+   "sources": [
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    },
+    {
+     "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/cathedral-peak-nature-reserve-didima"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Barker's Challet",
+   "kind": "cave",
+   "lon": 29.18574,
+   "lat": -28.93515,
+   "text": "Barker's Chalet is a sandstone overhang reached by a short uphill walk from the Cathedral Peak Hotel: 5.2 km there and back, about 2.5 hours. It is also listed as a sleeping cave for 5 people, booked through the Didima office (036 488 8000).",
+   "sources": [
+    {
+     "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/cathedral-peak-nature-reserve-didima"
+    },
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Bell Cave",
+   "kind": "cave",
+   "lon": 29.13133,
+   "lat": -28.92825,
+   "text": "A sleeping cave in the Cathedral Peak area. Drakensberg Hikes, a guide site, lists it for 5 people, booked through the Didima office (036 488 8000). Confirm with Ezemvelo that it is open before you go, and complete the Mountain Rescue Register.",
+   "sources": [
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    },
+    {
+     "title": "Cathedral Peak - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Twins Cave",
+   "kind": "cave",
+   "lon": 29.11305,
+   "lat": -28.95075,
+   "text": "A sleeping cave in the Cathedral Peak area. Drakensberg Hikes, a guide site, lists it for 12 people, booked through the Didima office (036 488 8000). It is reached by the Mlambonja Pass route, a separate outing from the Cathedral Peak summit. Confirm with Ezemvelo that it is open before you go, and complete the Mountain Rescue Register.",
+   "sources": [
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    },
+    {
+     "title": "Cathedral Peak - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
+    },
+    {
+     "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/cathedral-peak-nature-reserve-didima"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Xeni Cave",
+   "kind": "cave",
+   "lon": 29.16481,
+   "lat": -28.9673,
+   "text": "A sleeping cave in the Cathedral Peak area. Drakensberg Hikes, a guide site, lists it for 12 people, booked through the Didima office (036 488 8000). It is also called Kwaliqenu. Confirm with Ezemvelo that it is open before you go, and complete the Mountain Rescue Register.",
+   "sources": [
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    },
+    {
+     "title": "Cathedral Peak - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Schoongezicht Cave",
+   "kind": "cave",
+   "lon": 29.25548,
+   "lat": -29.02257,
+   "text": "A sleeping cave in the Cathedral Peak area. Drakensberg Hikes, a guide site, lists it for 8 people, booked through the Didima office (036 488 8000). Confirm with Ezemvelo that it is open before you go, and complete the Mountain Rescue Register.",
+   "sources": [
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    },
+    {
+     "title": "Cathedral Peak - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Ribbon Falls Cave",
+   "kind": "cave",
+   "lon": 29.20025,
+   "lat": -28.97017,
+   "text": "A sleeping cave listed for 6 people, booked through the Didima office (036 488 8000). Drakensberg Hikes gives the walk to Ribbon Cave and Falls as about 7 km there and back from the Cathedral Peak Hotel, 3.5 to 4 hours, up a steep rocky spur with a short ladder.",
+   "sources": [
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    },
+    {
+     "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/cathedral-peak-nature-reserve-didima"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Mushroom rock",
+   "kind": "rock",
+   "lon": 29.19499,
+   "lat": -28.95647,
+   "text": "A rock on a steep ridge above the Cathedral Peak valley. From the Cathedral Peak Hotel it is 4.8 km there and back, about 3 hours, with a short ladder on the direct route.",
+   "sources": [
+    {
+     "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/cathedral-peak-nature-reserve-didima"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Neptune's Pool",
+   "kind": "water",
+   "lon": 29.16178,
+   "lat": -28.95996,
+   "text": "A pool up the Mlambonja valley, reached from the Cathedral Peak Hotel with river crossings and boulder hopping, about 4 hours there and back. Turn back before a dangerous crossing, above all after rain.",
+   "sources": [
+    {
+     "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/cathedral-peak-nature-reserve-didima"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Baboon Rock",
+   "kind": "peak",
+   "lon": 29.2054,
+   "lat": -28.92727,
+   "text": "A day walk from the Cathedral Peak Hotel: 8.2 km there and back, 4 to 4.5 hours. The final approach is steep, with exposed scrambling.",
+   "sources": [
+    {
+     "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/cathedral-peak-nature-reserve-didima"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Bell",
+   "kind": "peak",
+   "lon": 29.12686,
+   "lat": -28.92848,
+   "text": "One of the peaks on the Cathedral ridge, a spur that runs out at right angles from the main escarpment. Wikipedia gives 2,930 m.",
+   "sources": [
+    {
+     "title": "Cathedral Peak (South Africa) - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Cathedral_Peak_(South_Africa)"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Inner Horn",
+   "kind": "peak",
+   "lon": 29.12965,
+   "lat": -28.94494,
+   "text": "One of the two Horns on the Cathedral ridge, the spur that runs out from the main escarpment. Wikipedia gives 3,005 m.",
+   "sources": [
+    {
+     "title": "Cathedral Peak (South Africa) - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Cathedral_Peak_(South_Africa)"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Outer Horn",
+   "kind": "peak",
+   "lon": 29.13059,
+   "lat": -28.93963,
+   "text": "One of the two Horns on the Cathedral ridge. Wikipedia gives 3,006 m, a little higher than Cathedral Peak itself.",
+   "sources": [
+    {
+     "title": "Cathedral Peak (South Africa) - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Cathedral_Peak_(South_Africa)"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Mitre",
+   "kind": "peak",
+   "lon": 29.11683,
+   "lat": -28.94803,
+   "text": "Mitre Peak, on the Cathedral ridge beside the Horns and the Bell. Wikipedia gives 3,023 m.",
+   "sources": [
+    {
+     "title": "Cathedral Peak (South Africa) - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Cathedral_Peak_(South_Africa)"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Sterkspruit Falls",
+   "kind": "waterfall",
+   "lon": 29.40223,
+   "lat": -29.03857,
+   "text": "A short, easy walk from the Monks Cowl gate to a viewing platform above the falls and pools: Ezemvelo's undated guide gives a 2.5 km circuit of about an hour. The clay slope by the platform is very slippery after rain; stay on the path.",
+   "sources": [
+    {
+     "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
+     "url": "https://cdra.co.za/wp-content/uploads/2023/06/MONKS-COWL-VISITOR-GUIDE.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Crystal Falls",
+   "kind": "waterfall",
+   "lon": 29.39916,
+   "lat": -29.05737,
+   "text": "A waterfall passed on the way up to the Sphinx from Monks Cowl. There is no water on the path after it, so fill your bottle here.",
+   "sources": [
+    {
+     "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
+     "url": "https://cdra.co.za/wp-content/uploads/2023/06/MONKS-COWL-VISITOR-GUIDE.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Hlatikulu Nek",
+   "kind": "viewpoint",
+   "lon": 29.36036,
+   "lat": -29.0519,
+   "text": "Where the Steilberg ridge meets the contour path, with a view of the Mhlwazini valley. It is a 16 km walk of about 8 hours from Monks Cowl by way of Blind Man's Corner. Do not take the path up the ridge: there is no direct way back to the gate from it.",
+   "sources": [
+    {
+     "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
+     "url": "https://cdra.co.za/wp-content/uploads/2023/06/MONKS-COWL-VISITOR-GUIDE.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Stable Cave",
+   "kind": "cave",
+   "lon": 29.36317,
+   "lat": -28.99709,
+   "text": "A sleeping cave in the lower Berg at Monks Cowl, listed for 12 people. Book ahead through the Monks Cowl office (036 468 1103). Use a gas cooker only; open fires are not allowed.",
+   "sources": [
+    {
+     "title": "Monks Cowl - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-monks-cowl"
+    },
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Zulu Cave",
+   "kind": "cave",
+   "lon": 29.34999,
+   "lat": -29.02587,
+   "text": "A sleeping cave in the lower Berg at Monks Cowl, listed for 12 people. Book ahead through the Monks Cowl office (036 468 1103). Use a gas cooker only; open fires are not allowed.",
+   "sources": [
+    {
+     "title": "Monks Cowl - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-monks-cowl"
+    },
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Cowl Cave",
+   "kind": "cave",
+   "lon": 29.3451,
+   "lat": -29.0827,
+   "text": "A sleeping cave at Monks Cowl, listed for 6 people. Book through the Monks Cowl office (036 468 1103). Carry a shelter and agree a backup site in case the cave is wet or unusable.",
+   "sources": [
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    },
+    {
+     "title": "Monks Cowl Nature Reserve - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/monks-cowl-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "iNkosazana Cave",
+   "kind": "cave",
+   "lon": 29.31985,
+   "lat": -29.07553,
+   "text": "A high cave on Champagne Castle, reached by Gray's Pass. It is listed for 10 people in winter and 4 in summer, booked through the Monks Cowl office (036 468 1103). This is a serious high-mountain trip.",
+   "sources": [
+    {
+     "title": "Monks Cowl - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-monks-cowl"
+    },
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Grays Pass",
+   "kind": "pass",
+   "lon": 29.32313,
+   "lat": -29.0716,
+   "text": "The pass from the valley below Champagne Castle up to the high ground and Nkosazana Cave. It is a substantial climb; plan for mist, exposed slopes and a way down.",
+   "sources": [
+    {
+     "title": "Monks Cowl - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-monks-cowl"
+    },
+    {
+     "title": "Monks Cowl Nature Reserve - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/monks-cowl-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Blue Grotto",
+   "kind": "water",
+   "lon": 29.40104,
+   "lat": -29.0018,
+   "text": "A pool in the Cathkin valley on a walk that starts at the Drakensberg Sun resort, not at the Monks Cowl gate, so arrange access with the property. The climb from the pool towards Barry's Grave is steep, mostly in forest shade.",
+   "sources": [
+    {
+     "title": "Monks Cowl Nature Reserve - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/monks-cowl-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Mahai Falls",
+   "kind": "waterfall",
+   "lon": 28.90573,
+   "lat": -28.69565,
+   "text": "A small waterfall in the Mahai valley. Witsieshoek Mountain Lodge gives an easy walk of 4.2 km there and back from the lodge, about 1 hour 20 minutes, downhill on the way out. Its trails are free to overnight guests.",
+   "sources": [
+    {
+     "title": "Drakensberg - Witsieshoek Mountain Lodge",
+     "url": "https://witsieshoek.co.za/drakensberg/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Tiger falls",
+   "kind": "waterfall",
+   "lon": 28.92979,
+   "lat": -28.69312,
+   "text": "A waterfall on Witsieshoek Mountain Lodge's longest day walk, 17.7 km and about 7.5 hours with the Cascades, returning up Mudslide, a steep gully with ladders. The lodge rates it difficult.",
+   "sources": [
+    {
+     "title": "Drakensberg - Witsieshoek Mountain Lodge",
+     "url": "https://witsieshoek.co.za/drakensberg/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Cascades",
+   "kind": "water",
+   "lon": 28.93793,
+   "lat": -28.68947,
+   "text": "A lunch spot on the stream below Royal Natal's forest walks. It is passed on the Gudu Bush circuit and on Witsieshoek Mountain Lodge's long walk by Tiger Falls. The steps near the water are wet and steep.",
+   "sources": [
+    {
+     "title": "Drakensberg - Witsieshoek Mountain Lodge",
+     "url": "https://witsieshoek.co.za/drakensberg/"
+    },
+    {
+     "title": "Gudu Bush, Lookout Rock and Cascades - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/gudu-bush-lookout-rock-and-cascades-circular-route"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Rustler's Gap",
+   "kind": "pass",
+   "lon": 28.95717,
+   "lat": -28.62748,
+   "text": "A gap on The Cavern resort's walk to Echo Cave. Past the first stile the path meets coarse sandstone, and there is a view across the valley to the pale sandstone cliffs.",
+   "sources": [
+    {
+     "title": "Geological Story - The Cavern Drakensberg Resort",
+     "url": "https://www.cavern.co.za/conservation/geological-story/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Echo Cave",
+   "kind": "cave",
+   "lon": 28.95186,
+   "lat": -28.62227,
+   "text": "A large sandstone shelter on a walk from The Cavern resort. The Cavern's geology notes say shelters like it form where soft mudstone wears back under the sandstone until part of the cliff falls, and that cracks are still opening at the far end.",
+   "sources": [
+    {
+     "title": "Geological Story - The Cavern Drakensberg Resort",
+     "url": "https://www.cavern.co.za/conservation/geological-story/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Silent Woman",
+   "kind": "history",
+   "lon": 28.9656,
+   "lat": -28.62083,
+   "text": "A monument near The Cavern resort; The Cavern's notes call the spot the Silent Lady. About 30 m upstream, the sandstone cliff shows cross-bedding, the slanting layers left by an ancient river.",
+   "sources": [
+    {
+     "title": "Geological Story - The Cavern Drakensberg Resort",
+     "url": "https://www.cavern.co.za/conservation/geological-story/"
+    },
+    {
+     "title": "Silent Woman - OpenStreetMap node 13904012385",
+     "url": "https://www.openstreetmap.org/node/13904012385"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Rockeries Pass",
+   "kind": "pass",
+   "lon": 29.02857,
+   "lat": -28.89716,
+   "text": "A pass to the escarpment from the Mnweni valley. With Mnweni Pass it makes the Mnweni-Rockeries circuit, the area's classic loop of several days. Register first at the Mnweni Cultural and Hiking Centre.",
+   "sources": [
+    {
+     "title": "Amangwane Traditional Authority Area (Mnweni) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/amangwane-traditional-authority-area-mnweni"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Mnweni Pass",
+   "kind": "pass",
+   "lon": 29.01304,
+   "lat": -28.89516,
+   "text": "A pass to the escarpment from the Mnweni valley, walked with Rockeries Pass as a loop of several days. The Mnweni Marathon trail race goes up this pass and down Rockeries. Register first at the Mnweni Cultural and Hiking Centre.",
+   "sources": [
+    {
+     "title": "Amangwane Traditional Authority Area (Mnweni) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/amangwane-traditional-authority-area-mnweni"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "5 Star Cave",
+   "kind": "cave",
+   "lon": 28.99408,
+   "lat": -28.86072,
+   "text": "A cave up the Mnweni valley, about 14.5 km from the hiking centre, some 29 km there and back. Ask at the centre about the route and river crossings, and arrange rock-art visits through local custodians.",
+   "sources": [
+    {
+     "title": "Amangwane Traditional Authority Area (Mnweni) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/amangwane-traditional-authority-area-mnweni"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Mponjwane Cave",
+   "kind": "cave",
+   "lon": 29.03022,
+   "lat": -28.89098,
+   "text": "A mountain shelter used on escarpment trips from Mnweni. Confirm with the hiking centre where you may stay, and have a fallback in case it is occupied.",
+   "sources": [
+    {
+     "title": "Amangwane Traditional Authority Area (Mnweni) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/amangwane-traditional-authority-area-mnweni"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Ledg'e Cave",
+   "kind": "cave",
+   "lon": 29.01512,
+   "lat": -28.88183,
+   "text": "Ledges Cave, a mountain shelter used on escarpment trips from Mnweni. Confirm with the hiking centre where you may stay, and have a fallback in case it is occupied.",
+   "sources": [
+    {
+     "title": "Amangwane Traditional Authority Area (Mnweni) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/amangwane-traditional-authority-area-mnweni"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Wonder Valley Cave",
+   "kind": "cave",
+   "lon": 29.42694,
+   "lat": -29.08642,
+   "text": "An overnight cave for up to 12 people; Ezemvelo gives about 5 hours and 10 km from Injisuthi, figures that may have changed after the 2026 floods. Book through Ezemvelo central reservations, and cook only on a portable stove. Drakensberg Hikes, a guide site (information updated 2 November 2026), says 'Injisuthi access remains closed, subject to restrictions following bridge damage' (may have changed). Check with Ezemvelo before you go.",
+   "sources": [
+    {
+     "title": "Injisuthi - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-injesuthi"
+    },
+    {
+     "title": "Marble Baths after the floods (2 November 2026) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/blog/marble-baths-flood-damage-injisuthi-access-2026"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Injasuti Summit Cave",
+   "kind": "cave",
+   "lon": 29.37142,
+   "lat": -29.19722,
+   "text": "Ezemvelo's Upper Injisuthi Cave, for up to 10 people, about 8 hours and 15 km from Injisuthi by its figures, which may have changed after the 2026 floods. Book through Ezemvelo central reservations. Drakensberg Hikes, a guide site (information updated 2 November 2026), says 'Injisuthi access remains closed, subject to restrictions following bridge damage' (may have changed). Check with Ezemvelo before you go.",
+   "sources": [
+    {
+     "title": "Injisuthi - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-injesuthi"
+    },
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
+    },
+    {
+     "title": "Marble Baths after the floods (2 November 2026) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/blog/marble-baths-flood-damage-injisuthi-access-2026"
+    }
+   ],
+   "checked": "2026-12-23"
   }
  ]
 }

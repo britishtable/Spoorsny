@@ -1,0 +1,136 @@
+{
+  "region": "drakensberg-north",
+  "checked": "2026-12-23",
+  "comment": "Notes on the region's named OpenStreetMap routes (data/network-drakensberg-north.geojson). Each text is written only from the listed pages, read on the 'checked' date. A route with nothing published about it has no entry.",
+  "trails": [
+    {
+      "osmWay": 12861533,
+      "name": "Tugela Gorge Trail",
+      "text": "The walk from the Gorge car park in Royal Natal up the Tugela valley to the gorge under the Amphitheatre, about 12.8 km there and back and about 6 hours. It crosses open slopes, protea veld and forest, then gets rocky, with river crossings. The tunnel and short ladder at the end do not lead to the top. Rain higher up can raise the river, so do not wait in the gorge for a storm to pass.",
+      "sources": [
+        {
+          "title": "Tugela Gorge Chain Ladder Hike - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/tugela-gorge-chain-ladder-hike"
+        }
+      ]
+    },
+    {
+      "osmWay": 87534482,
+      "name": "Fairy Glen",
+      "text": "A short waterfall walk in Royal Natal, about 2.2 km there and back from the day visitor parking and about an hour. It climbs through bush beside a stream. The stream rocks are slippery after rain.",
+      "sources": [
+        {
+          "title": "Fairy Glen Hike - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/fairy-glen-hike"
+        }
+      ]
+    },
+    {
+      "osmWay": 101705176,
+      "name": "Policeman's Helmet",
+      "text": "The way to a sandstone outcrop above the Vemvaan Valley, with a view to the Amphitheatre and Sentinel. From the Tugela Gorge car park below Thendele allow about 12 km there and back; the park trail map also shows a shorter 5 km return. Other paths join from Thendele, so check your junctions.",
+      "sources": [
+        {
+          "title": "Policeman's Helmet Hike - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/policemans-helmet-hike"
+        }
+      ]
+    },
+    {
+      "osmWay": 540373160,
+      "name": "Gudu Falls Trail",
+      "text": "Part of the way to Gudu Falls, a waterfall with swimming pools and a good lunch spot. Witsieshoek Mountain Lodge walks to the pools and back by The Crack, 12.8 km and about 6 hours, rated moderate to difficult.",
+      "sources": [
+        {
+          "title": "Drakensberg - Witsieshoek Mountain Lodge",
+          "url": "https://witsieshoek.co.za/drakensberg/"
+        }
+      ]
+    },
+    {
+      "osmWay": 128438182,
+      "name": "Mudslide",
+      "text": "A steep gully with ladders, harder than The Crack. Witsieshoek Mountain Lodge uses it as the way back from Tiger Falls and the Cascades, a 17.7 km day of about 7.5 hours for fit, experienced walkers.",
+      "sources": [
+        {
+          "title": "Drakensberg - Witsieshoek Mountain Lodge",
+          "url": "https://witsieshoek.co.za/drakensberg/"
+        }
+      ]
+    },
+    {
+      "osmWay": 126563769,
+      "name": "Organ Pipes Pass",
+      "text": "The long climb from the Cathedral Peak side to the escarpment by Mike's Pass and Thuthumi Ridge, very strenuous and about 30 km there and back. It is dry: carry water. The ridge path is easy to lose in mist. Ezemvelo says Mike's Pass is open to 4x4s; Drakensberg Hikes says vehicles need permission, so plan to walk it unless the reserve confirms.",
+      "sources": [
+        {
+          "title": "Organ Pipes Pass from Cathedral Peak Reserve - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/organ-pipes-pass-thuthumi-ridge-route-from-cathedral-peak-reserve"
+        },
+        {
+          "title": "Cathedral Peak - Ezemvelo KZN Wildlife",
+          "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
+        }
+      ]
+    },
+    {
+      "osmWay": 126568788,
+      "name": "Rainbow Gorge Trail",
+      "text": "A forest gorge on the Ndumeni River, with repeated crossings and slippery rock. It is about 6.5 km there and back from the Didima conference centre, 3 to 4 hours, or about 11 km from the Cathedral Peak Hotel. Farther in, the river narrows under a large wedged boulder; turn back if the flow is strong.",
+      "sources": [
+        {
+          "title": "Rainbow Gorge Hike - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/rainbow-gorge-hike"
+        },
+        {
+          "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/regions/cathedral-peak-nature-reserve-didima"
+        }
+      ]
+    },
+    {
+      "osmWay": 656667767,
+      "name": "Way to Cathedral Peak",
+      "text": "The top of the Cathedral Peak summit route, where the walk turns into exposed scrambling on narrow ledges, steep and loose rock. The whole day from the hotel side is about 19 km and 9 to 10 hours. Do not be on it in a storm, and consider a booked guide.",
+      "sources": [
+        {
+          "title": "Cathedral Peak Hike - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/cathedral-peak-hike"
+        }
+      ]
+    },
+    {
+      "osmWay": 10763749,
+      "name": "Keartland's Pass",
+      "text": "The way down from the Little Berg on the 12 km Blind Man's Corner circuit from Monks Cowl. It zig-zags through the sandstone band, then runs along below it past caves and returns through protea veld. A walking stick helps on the steep parts.",
+      "sources": [
+        {
+          "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
+          "url": "https://cdra.co.za/wp-content/uploads/2023/06/MONKS-COWL-VISITOR-GUIDE.pdf"
+        }
+      ]
+    },
+    {
+      "osmWay": 366173175,
+      "name": "Blue Grotto Trail",
+      "text": "The walk to the Blue Grotto pool and Barry's Grave. It starts at the Drakensberg Sun resort, so arrange access first. The climb from the pool towards the grave is steep, mostly shaded by forest.",
+      "sources": [
+        {
+          "title": "Monks Cowl Nature Reserve - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/regions/monks-cowl-nature-reserve"
+        }
+      ]
+    },
+    {
+      "osmRelation": 8603361,
+      "name": "Mnweni Marathon",
+      "text": "A trail race route from the Mnweni valley: a loop up Mnweni Pass and down Rockeries Pass. To walk it on your own, arrange it with the Mnweni Cultural and Hiking Centre and plan a full mountain trip of several days.",
+      "sources": [
+        {
+          "title": "Amangwane Traditional Authority Area (Mnweni) - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/regions/amangwane-traditional-authority-area-mnweni"
+        }
+      ]
+    }
+  ]
+}
