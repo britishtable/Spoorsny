@@ -14,11 +14,10 @@
   import type { PositionProblem } from '$lib/position/source';
   import type { RecordingHealth } from '$lib/track/health';
 
-  let { coords = null, line = [], native = NATIVE }: {
+  let { coords = null, line = [] }: {
     coords?: { lat: number; lon: number } | null;
     /** The route's drawn line; its highest point is where the forecast is for. */
     line?: Point3[];
-    native?: boolean;
   } = $props();
 
   let region = $derived(coords ? regionContaining(coords.lon, coords.lat) : null);
@@ -36,37 +35,63 @@
   }
   $effect(readForecast);
 
+  // The phone's own readers are imported behind NATIVE only, so the website's bundle drops them.
+  // The test is the build's own constant, never a prop, and no import sits inside a try.
+  async function phoneLocation(): Promise<PositionProblem | 'prompt' | null> {
+    const { Geolocation } = await import('@capacitor/geolocation');
+    const s = await Geolocation.checkPermissions();
+    if (s.location === 'granted') return null;
+    if (s.coarseLocation === 'granted') return 'approximate';
+    // 'prompt' or 'prompt-with-rationale': nothing has been refused.
+    return s.location === 'denied' ? 'denied' : 'prompt';
+  }
+
+  /** A browser can say it refused; whether a fix would be precise it cannot say. */
+  async function browserLocation(): Promise<'denied' | undefined> {
+    const p = await navigator.permissions?.query({ name: 'geolocation' });
+    return p?.state === 'denied' ? 'denied' : undefined;
+  }
+
+  // Chosen outside the try below: Rollup keeps whatever stands inside one.
+  const readLocation = NATIVE ? phoneLocation : browserLocation;
+
   /** Whether location is allowed, without asking for it or starting the GPS. */
   async function location(): Promise<PositionProblem | 'prompt' | null | undefined> {
     try {
-      if (!native) {
-        // A browser can say it refused; whether a fix would be precise it cannot say.
-        const p = await navigator.permissions?.query({ name: 'geolocation' });
-        return p?.state === 'denied' ? 'denied' : undefined;
-      }
-      const { Geolocation } = await import('@capacitor/geolocation');
-      const s = await Geolocation.checkPermissions();
-      if (s.location === 'granted') return null;
-      if (s.coarseLocation === 'granted') return 'approximate';
-      // 'prompt' or 'prompt-with-rationale': nothing has been refused.
-      return s.location === 'denied' ? 'denied' : 'prompt';
+      return await readLocation();
     } catch (e) {
       const code = (e as { code?: string } | null)?.code;
       return code === 'OS-PLUG-GLOC-0007' || code === 'OS-PLUG-GLOC-0009' ? 'off' : undefined;
     }
   }
 
-  /** Reads the phone again. A thing that cannot be read is left out. */
-  function read(): void {
-    readForecast();
-    void location().then((p) => (permission = p));
-    if (!native) return;
+  function readPhone(): void {
     void import('$lib/native/track-health')
       .then((m) => m.trackHealth())
       .then((h) => (health = h), () => (health = null));
     void import('$lib/native/track-recorder-plugin')
       .then((m) => m.TrackRecorder.battery())
       .then((b) => (battery = b.level), () => (battery = null));
+  }
+
+  async function openSettings(): Promise<void> {
+    await (await import('$lib/native/track-health')).openAppSettings();
+  }
+
+  async function allowNotifications(): Promise<void> {
+    const m = await import('$lib/native/track-health');
+    await m.askNotifications().catch(() => {});
+    // Android stops asking after two refusals: then the switch is on Spoorsny's settings page.
+    const h = await m.trackHealth().catch(() => null);
+    if (h && !h.notifications) await m.openAppSettings().catch(() => {});
+    read();
+  }
+
+  /** Reads the phone again. A thing that cannot be read is left out. */
+  function read(): void {
+    readForecast();
+    void location().then((p) => (permission = p));
+    if (NATIVE) readPhone();
   }
   onMount(read);
   // The route's page fetches the same forecast for its conditions.
@@ -83,7 +108,7 @@
 
   let lines = $derived(
     readyLines({
-      native,
+      native: NATIVE,
       pack: region ? ($regionPacks[region.id] ?? null) : null,
       packBytes: region ? (manifest().regions.find((r) => r.id === region.id)?.bytes ?? null) : null,
       // The app carries every route, line and write-up inside it.
@@ -101,15 +126,8 @@
               readForecast();
             }
           : undefined,
-        settings: async () => (await import('$lib/native/track-health')).openAppSettings(),
-        allow: async () => {
-          const m = await import('$lib/native/track-health');
-          await m.askNotifications().catch(() => {});
-          // Android stops asking after two refusals: then the switch is on Spoorsny's settings page.
-          const h = await m.trackHealth().catch(() => null);
-          if (h && !h.notifications) await m.openAppSettings().catch(() => {});
-          read();
-        }
+        settings: NATIVE ? openSettings : undefined,
+        allow: NATIVE ? allowNotifications : undefined
       }
     }).filter((l) => l.id !== 'map' || region !== null)
   );
