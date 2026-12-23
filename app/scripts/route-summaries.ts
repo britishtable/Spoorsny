@@ -212,7 +212,10 @@ const SUMMITS = new Set(['peak', 'saddle', 'rock']);
 const PEAK_M = 50;
 const PLACE_M = 150;
 const MAX_PLACES = 5;
-const bare = (name: string) => name.trim().toLowerCase().replace(/^the\s+/, '');
+const bare = (name: string) => name.trim().toLowerCase().replace(/-/g, ' ').replace(/^the\s+/, '');
+const GENERIC = /^(view ?point|look ?out|bench|ruins?|parking( area| lot)?|car ?park|shelter|toilets?|cave|hut|water ?falls?|falls|camp( ?site)?|picnic( site| spot| area)?|peak|summit|saddle|pass|nek|trail ?head|spring|water( point)?|gate|entrance|office|reception|kraal|shed|dam|pool)s?$/;
+/** A name that only says what kind of thing is there names no place. */
+export const isGeneric = (name: string) => GENERIC.test(bare(name));
 /** One name, or one holding the other whole: 'River Mouth Lookout' and 'Salt River Mouth Lookout'. */
 const similar = (a: string, b: string) => {
   const [x, y] = [` ${bare(a)} `, ` ${bare(b)} `];
@@ -399,7 +402,7 @@ const CLIMBING: Record<Profile['climbing'], string> = {
   steady: 'the climbing is spread over both halves',
   little: 'there is little climbing',
   gentle: 'the line climbs and drops only gently',
-  down: 'it is mostly downhill'
+  down: 'the line is mostly downhill'
 };
 const water = (name: string) => (/\s(river|stream)$/i.test(name) && !/^the\s/i.test(name) ? `the ${name}` : name);
 const capital = (words: string) => words[0].toUpperCase() + words.slice(1);
@@ -414,9 +417,14 @@ function profileSentence(f: Facts, placed: boolean): string | null {
     const point = at < 0.03 || at >= 0.97 ? `the high point, ${high}, is at one end` : `the high point is ${high}`;
     return capital(climbing === 'little' || climbing === 'gentle' ? `${CLIMBING[climbing]}, and ${point}` : point);
   }
+  if (f.shape !== 'open') {
+    // Walked either way round, so no first or second half, and only the start and halfway are places.
+    const where = at < 0.03 || at >= 0.97 ? 'at the start' : at >= 0.42 && at < 0.58 ? 'about halfway round' : null;
+    const point = placed && where ? `the high point, ${high}, is ${where}` : `the high point is ${high}`;
+    return capital(climbing === 'first' || climbing === 'second' || climbing === 'down' ? point : `${CLIMBING[climbing]}, and ${point}`);
+  }
   let words = CLIMBING[climbing];
-  if (fromTo && climbing !== 'little' && climbing !== 'gentle') words = `Going that way, ${words}`;
-  else if (climbing === 'down') words = 'the line is mostly downhill';
+  if (fromTo && climbing !== 'little' && climbing !== 'gentle') words = `Going that way, ${words.replace(/^the line/, 'it')}`;
   const point = placed ? `the high point, ${high}, is ${WHERE.find(([to]) => at < to)![1]}` : `the high point is ${high}`;
   return capital(`${words}, and ${point}`);
 }
@@ -486,7 +494,8 @@ function sentencesFor(f: Facts, d: Detail): string[] {
   if (f.shape === 'open' && !f.start && !f.end && openingSentence(f, d.places) === null && out.length < 2) {
     out.unshift('The line is not a loop');
   }
-  return out;
+  // 'The line ... The line ...' reads stiffly: the second is 'it'.
+  return out.map((s, i) => (i && /^The (main )?line /.test(out[i - 1]) ? s.replace(/^The line /, 'It ') : s));
 }
 
 /** Two to four short sentences: the shape and what it passes, the profile, water and junctions, the ground. */
@@ -523,9 +532,11 @@ export function summarise(route: {
   const main = mainLine(route.lines);
   if (!main) return null;
   const { coords } = main;
-  const names = route.names.filter((n) => !NOT_PASSED.has(n.kind) && !LINE_NAMES.has(n.kind));
-  const gates = route.names.filter((n) => n.kind === 'trailhead');
-  const tiers = [route.trailheads, route.landmarks.filter((l) => l.kind !== 'river'), [...gates, ...names]];
+  const named = (spots: Spot[]) => spots.filter((s) => !isGeneric(s.name));
+  const [ownLandmarks, mapNames] = [named(route.landmarks), named(route.names)];
+  const names = mapNames.filter((n) => !NOT_PASSED.has(n.kind) && !LINE_NAMES.has(n.kind));
+  const gates = mapNames.filter((n) => n.kind === 'trailhead');
+  const tiers = [named(route.trailheads), ownLandmarks.filter((l) => l.kind !== 'river'), [...gates, ...names]];
   const shape = shapeOf(coords);
   const from = endSpot(coords[0], tiers);
   const to = shape === 'open' ? endSpot(coords[coords.length - 1], tiers) : null;
@@ -534,9 +545,9 @@ export function summarise(route: {
   const said = ends.map((e) => e.name);
   const at = ends.map((e) => [e.lon, e.lat]);
   // A landmark's write-up and the map may name one place two ways: the write-up's name stands.
-  const landmarks = route.landmarks.filter((l) => !NOT_PASSED.has(l.kind));
+  const landmarks = ownLandmarks.filter((l) => !NOT_PASSED.has(l.kind));
   const extra = names.filter((n) => !landmarks.some((l) => l.kind === n.kind && metres([l.lon, l.lat], [n.lon, n.lat]) < 80));
-  const waterPoints = [...route.landmarks, ...route.names].filter((s) => s.kind === 'water');
+  const waterPoints = [...ownLandmarks, ...mapNames].filter((s) => s.kind === 'water');
   const waterNames = passed(coords, waterPoints, said).map((p) => p.name);
   const crossed = crossings(coords, route.waterways);
   // A kloof or stream the line crosses is said there, not as a place passed too.

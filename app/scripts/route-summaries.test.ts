@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  CAP, compose, crossings, endName, junctionsMet, mainLine, passed, profileOf, shapeOf, summarise, taggedLengths, type Way
+  CAP, compose, isGeneric, crossings, endName, junctionsMet, mainLine, passed, profileOf, shapeOf, summarise, taggedLengths, type Way
 } from './route-summaries';
 import type { Point3 } from '../src/lib/map/profile';
 
@@ -17,6 +17,13 @@ describe('mainLine', () => {
     expect(mainLine([f({ role: 'approach' }, 3), f({}, 5)])!.coords).toHaveLength(5);
     expect(mainLine([f({ role: 'main' }, 11), f({}, 6)])!.pieces).toBe(true);
     expect(mainLine([f({ role: 'main' }, 101), f({}, 2)])!.pieces).toBe(false);
+  });
+});
+
+describe('isGeneric', () => {
+  it('knows a name that only says what kind of thing is there', () => {
+    for (const name of ['Viewpoint', 'bench', 'Ruin', 'Ruins', 'Parking', 'The Shelter', 'Toilets', 'Picnic Site', 'Car Park', 'Spring']) expect(isGeneric(name)).toBe(true);
+    for (const name of ['Sunset Viewpoint', 'Disa Hut', 'Campsite 360', 'Second Waterfall']) expect(isGeneric(name)).toBe(false);
   });
 });
 
@@ -169,6 +176,20 @@ describe('compose', () => {
     expect(compose({ ...open, start: 'A', end: 'B', profile: down }))
       .toBe('The line runs from A to B. Going that way, it is mostly downhill, and the high point, about 900 m, is at the start.');
   });
+  it('gives a loop no halves or distance along, since it can be walked either way', () => {
+    expect(compose({ ...base, profile: up })).toBe('A loop. The high point is about 1540 m.');
+    expect(compose({ ...base, profile: { ...up, at: 0.5 } })).toBe('A loop. The high point, about 1540 m, is about halfway round.');
+    expect(compose({ ...base, start: 'X', profile: { ...up, at: 0 } })).toBe('A loop from X. The high point, about 1540 m, is at the start.');
+    expect(compose({ ...base, shape: 'retrace', profile: { ...up, climbing: 'second' } })).not.toContain('half');
+    expect(compose({ ...base, profile: { ...up, climbing: 'steady' } })).toBe('A loop. The climbing is spread over both halves, and the high point is about 1540 m.');
+  });
+  it('does not open two sentences running with "The line"', () => {
+    const down = { climbing: 'down' as const, highM: 900, at: 0 };
+    expect(compose({ ...open, start: 'A', profile: down }))
+      .toBe('The line starts near A. It is mostly downhill, and the high point, about 900 m, is at the start.');
+    expect(compose({ ...open, profile: { ...down, climbing: 'gentle', at: 0.5 } }))
+      .toBe('The line is not a loop. It climbs and drops only gently, and the high point is about 900 m.');
+  });
   it('says when the line read is only the main piece', () => {
     expect(compose({ ...base, pieces: true, start: 'X' })).toBe('The main line is a loop from X.');
   });
@@ -187,5 +208,16 @@ describe('summarise', () => {
     expect(text).not.toContain('As the line');
     expect(text).toContain('going over Top');
     expect(text).toContain('first half');
+  });
+  it('names no end or place by a generic name, and knows a hyphenated name for the same one', () => {
+    const at = (name: string, kind: string, n: number) => ({ name, kind, lon: 19, lat: LAT + n * 0.001 });
+    const text = summarise({
+      title: 'Me', lines: [{ properties: { routeId: 'me', role: 'main' }, geometry: { coordinates: line(Array(11).fill(100)) } }],
+      trailheads: [], landmarks: [at('Mac Mac Falls', 'waterfall', 0)],
+      names: [at('Viewpoint', 'viewpoint', 0), at('Bench', 'history', 5), at('Mac-Mac Falls', 'waterfall', 5)],
+      waterways: [], others: [], paths: [], surface: null
+    });
+    expect(text).toContain('starts near Mac Mac Falls');
+    expect(text).not.toMatch(/Viewpoint|Bench|Mac-Mac/);
   });
 });
