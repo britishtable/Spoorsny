@@ -81,7 +81,7 @@
    "kind": "hut",
    "lon": 22.72641,
    "lat": -33.92456,
-   "text": "The hut where the Outeniqua trail starts, in the upper reaches of the park.",
+   "text": "SANParks says the Outeniqua trail starts at Beervlei, in the upper reaches of the park.",
    "sources": [
     {
      "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -129,15 +129,11 @@
    "kind": "hut",
    "lon": 22.99701,
    "lat": -33.88989,
-   "text": "A two-storey cottage near the gold mine museum, once the third night on the Outeniqua trail. Millwood was a short-lived gold rush village of the 1880s: within weeks of the news there were hotels, stores and a hospital, and by 1890 nearly all the mining companies had failed (Wikipedia). SANParks' notice of 9 July 2025 says the hut 'has been removed from the booking system due to a recent fire incident' (may have changed; checked 23 December 2026). Ask SANParks, 044 302 5600, before planning to sleep here.",
+   "text": "A hut on the Outeniqua trail at Millwood, a short-lived gold rush village of the 1880s: within weeks of the news there were hotels, stores and a hospital, and by 1890 nearly all the mining companies had failed (Wikipedia). SANParks' notice of 9 July 2025 says the hut 'has been removed from the booking system due to a recent fire incident' (may have changed; checked 23 December 2026). Ask SANParks, 044 302 5600, before planning to sleep here.",
    "sources": [
     {
      "title": "Notifications, Garden Route National Park - SANParks",
      "url": "https://www.sanparks.org/parks/garden-route/notifications"
-    },
-    {
-     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
-     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
     },
     {
      "title": "Millwood, South Africa - Wikipedia",
@@ -202,7 +198,7 @@
    "kind": "hut",
    "lon": 23.57256,
    "lat": -33.98069,
-   "text": "The first night on the Tsitsikamma Hiking Trail, 3.4 km from the Nature's Valley rest camp. It sits in the dune forest below Douwurmkop, a stroll from the ocean and the lagoon. MTO says each hut on this trail has three two-bed and three six-bed rooms (24 people at most), showers, toilets, hot water, braai grids, pots and firewood.",
+   "text": "The first night on the Tsitsikamma Hiking Trail, 3.4 km from the Nature's Valley rest camp. It sits in the dune forest below Douwurmkop, a stroll from the ocean and the lagoon. MTO says each hut on this trail has three two-bed and three six-bed rooms (24 people at most), showers, toilets, hot water, braai grids and pots. MTO's trail page says firewood is supplied at the huts, but its booking page leaves Kalander out on the first night.",
    "sources": [
     {
      "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
@@ -278,7 +274,7 @@
    "kind": "hut",
    "lon": 23.91567,
    "lat": -33.95001,
-   "text": "The last night on the Tsitsikamma Hiking Trail, on the slope of a densely forested gorge where woodcutters once dragged out timber, with views of the Tsitsikamma mountains. The day there is MTO's longest, 14.2 km, over two saddles; from the top of Nademaalsnek you can see the Storms River gorge and the hut.",
+   "text": "The last night on the Tsitsikamma Hiking Trail, on the slope of a densely forested gorge where woodcutters once dragged out timber, with views of the Tsitsikamma mountains. The 14.2 km day there crosses two saddles; from the top of Nademaalsnek you can see the Storms River gorge and the hut.",
    "sources": [
     {
      "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
@@ -356,7 +352,7 @@
    "kind": "hut",
    "lon": 23.39351,
    "lat": -34.10614,
-   "text": "CapeNature's self-catering timber hut for 8 on the Robberg peninsula, reached only on foot. CapeNature's info sheet says the 4 km walk in (about two hours) needs a reasonably high level of fitness; do not try it in rain, mist, bad light or darkness. No electricity; there is a gas cooker, solar fridge and rainwater. CapeNature says a burst pipe left its tanks empty, so bring more water than you think (undated; may have changed).",
+   "text": "CapeNature's self-catering timber hut for 8 on the Robberg peninsula, reached only on foot. CapeNature's info sheet calls the route 'a 4 km hike from the parking area and back', about two hours. It says the walk to the hut needs a reasonably high level of fitness; do not try it in rain, mist, bad light or darkness. No electricity; there is a gas cooker, solar fridge and rainwater. CapeNature reports 'water shortages and tanks that are empty at the Fountain Shack following a waterpipe burst' and asks visitors to bring more water if they can (undated; checked 23 December 2026; may have changed).",
    "sources": [
     {
      "title": "Robberg Nature Reserve - CapeNature",
@@ -435,7 +431,7 @@
    "kind": "history",
    "lon": 23.37871,
    "lat": -34.09732,
-   "text": "The site of a Portuguese wreck of 1630, off Robberg. CapeNature says the survivors camped on the beach for about nine months while they built two small boats; though wrecked again, some reached Portugal. The wreck visible today is the Athena, a modern fishing trawler that sank nearby.",
+   "text": "The site of a Portuguese wreck of 1630, off Robberg. CapeNature says the survivors camped on the beach for about nine months while they built two small boats; though wrecked again, some reached Portugal. The remains you can still see are of the Athena, a modern fishing trawler that sank nearby.",
    "sources": [
     {
      "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
@@ -457,7 +453,7 @@
    "kind": "saddle",
    "lon": 23.3829,
    "lat": -34.101,
-   "text": "The neck of the Robberg peninsula. Thousands of Cape fur seals gather on the rocks between Grasnek and Kanonkoelgat, and you may hear them bark before you see them. Adult bulls can be 2.1 m long and weigh up to 350 kg.",
+   "text": "Thousands of Cape fur seals gather on the rocks between Grasnek and Kanonkoelgat. Listen for their bark. Adult bulls can be 2.1 m long and weigh up to 350 kg.",
    "sources": [
     {
      "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
@@ -471,7 +467,7 @@
    "kind": "history",
    "lon": 23.40588,
    "lat": -34.10779,
-   "text": "At the tip of Robberg, built in 1950. CapeNature says that at 146 m above the sea it is the highest navigational light on the South African coast.",
+   "text": "On Robberg, built in 1950. CapeNature says that at 146 m above the sea it is the highest navigational light on the South African coast.",
    "sources": [
     {
      "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
@@ -511,7 +507,7 @@
    "kind": "river",
    "lon": 22.96507,
    "lat": -33.89123,
-   "text": "A forest creek where gold was found in 1876 and which was later named for Queen Victoria's Jubilee. It set off the short Millwood gold rush of the 1880s. SANParks has a picnic area here, on the Goudveld forest road.",
+   "text": "A forest creek where gold was found in 1876 and which was later named for Queen Victoria's Jubilee. The find came before the short Millwood gold rush of the 1880s. SANParks' Wilderness trail map shows a picnic area here, with the Goudveld forest trails.",
    "sources": [
     {
      "title": "Millwood, South Africa - Wikipedia",
@@ -529,7 +525,7 @@
    "kind": "camp",
    "lon": 22.60838,
    "lat": -33.98531,
-   "text": "SANParks' rest camp on the Touw River and the start of the Half-collared and Giant Kingfisher trail, across from the water purification plant by the rail and road bridge. SANParks calls it the most popular walk in Wilderness. Canoes can be hired at the Tarentaal day area nearby.",
+   "text": "SANParks' rest camp on the Touw River. The Half-collared and Giant Kingfisher trail starts within walking distance, opposite the water purification plant by the rail and road bridge. SANParks calls it the most popular walk in Wilderness. Canoes can be hired at the Tarentaal day area nearby.",
    "sources": [
     {
      "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
@@ -543,7 +539,7 @@
    "kind": "river",
    "lon": 22.60448,
    "lat": -33.97169,
-   "text": "The Kingfisher trail follows the Touw upstream, rarely more than 15 m from the water. You cross by pontoon, then take a boardwalk that protects a George water pipeline, to a waterfall with a pool you can swim in. Look for kingfishers and Knysna turacos.",
+   "text": "The Kingfisher trail follows the Touw upstream, never more than 15 m from the water. You cross by pontoon, then take a boardwalk that protects a George water pipeline, to a waterfall with a pool you can swim in. Look for kingfishers and Knysna turacos.",
    "sources": [
     {
      "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
@@ -557,7 +553,7 @@
    "kind": "place",
    "lon": 23.89918,
    "lat": -33.96471,
-   "text": "A very large Outeniqua yellowwood near Storms River Village, mapped at 36.6 m tall. SANParks' Ratel trail has a 1 km boardwalk to the Big Tree, and one Plaatbos daily permit covers it. Entry is card only.",
+   "text": "A very large Outeniqua yellowwood near Storms River Village, mapped at 36.6 m tall. SANParks' Ratel trail has a 1 km boardwalk to the Big Tree. SANParks' notice of 12 August 2026 says one daily permit covers the Big Tree, Plaatbos and Goesa, paid by card only, no cash.",
    "sources": [
     {
      "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -579,7 +575,7 @@
    "kind": "place",
    "lon": 23.15251,
    "lat": -33.95661,
-   "text": "A big Outeniqua yellowwood in the Diepwalle forest, mapped at 39 m tall and 6.9 m around the trunk. Outeniqua yellowwoods can grow for more than 1,000 years.",
+   "text": "A big Outeniqua yellowwood mapped at 39 m tall and 6.9 m around the trunk. Some Outeniqua yellowwoods are more than 1,000 years old.",
    "sources": [
     {
      "title": "Afrocarpus falcatus - Wikipedia",
@@ -597,15 +593,11 @@
    "kind": "picnic",
    "lon": 23.22776,
    "lat": -34.0787,
-   "text": "A forest picnic site and the start of SANParks' 9 km Kranshoek coastal walk, which drops down the gorge and returns by the viewpoint, and of the 1 km Flora trail.",
+   "text": "A picnic site and the start of SANParks' 9 km Kranshoek coastal walk, which drops down the gorge and returns by the viewpoint, and of the 1 km Flora trail.",
    "sources": [
     {
      "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
      "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
-    },
-    {
-     "title": "Harkerville Forest - SANParks",
-     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
     }
    ],
    "checked": "2026-12-23"
@@ -615,7 +607,7 @@
    "kind": "picnic",
    "lon": 23.05435,
    "lat": -33.94538,
-   "text": "A forest picnic site where SANParks' 6.5 km Terblanche walk starts and ends. It shares the path with the Outeniqua trail at first: keep right at the fork.",
+   "text": "A picnic site where SANParks' 6.5 km Terblanche walk starts and ends. It shares the path with the Outeniqua trail at first: keep right at the fork.",
    "sources": [
     {
      "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -647,7 +639,7 @@
    "kind": "waterfall",
    "lon": 23.88914,
    "lat": -34.01887,
-   "text": "A waterfall where the Blue Duiker trail crosses a stream in the forest at Storms River Mouth, one of several streams on the 3.7 km loop.",
+   "text": "The Blue Duiker trail crosses a stream below this waterfall in the forest at Storms River Mouth, one of several streams on the 3.7 km loop.",
    "sources": [
     {
      "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -713,7 +705,7 @@
    "kind": "pass",
    "lon": 23.56222,
    "lat": -33.965,
-   "text": "The road pass down to Nature's Valley, finished by the road builder Thomas Bain in 1880. Before it, there was no practical way, not even a footpath, along this coast from Plettenberg Bay. Forester Christopher Harison hoped the road would help stop the destruction of the forest.",
+   "text": "The road pass down to Nature's Valley, finished by the road builder Thomas Bain in 1880. In 1839 Charles Michell had reported 'no practical way – not even a footpath' from Plettenberg Bay to the Tsitsikamma country. Captain Christopher Harison, later Conservator of Forests, hoped the road would help stop the destruction of the forest.",
    "sources": [
     {
      "title": "Nature's Valley - Wikipedia",
@@ -787,7 +779,7 @@
    "kind": "peak",
    "lon": 22.46064,
    "lat": -33.89434,
-   "text": "The highest of the Outeniqua peaks Wikipedia names near George, at 1,578 m. The range has montane fynbos on its southern slopes, klipspringer, grey rhebok and black eagles.",
+   "text": "The highest point of the Outeniqua range, at 1,578 m, north of George. The range has montane fynbos on its southern slopes, klipspringer, grey rhebok and black eagles.",
    "sources": [
     {
      "title": "Outeniqua Mountains - Wikipedia",
@@ -805,7 +797,7 @@
    "kind": "peak",
    "lon": 22.46264,
    "lat": -33.91196,
-   "text": "A peak north of George, at the top of the George Peak path. OpenStreetMap gives its height as 1,337 m and Wikipedia as 1,370 m. The southern slopes of the range carry montane fynbos and forest in the gullies.",
+   "text": "A peak north of George. OpenStreetMap gives its height as 1,337 m and Wikipedia as 1,370 m. The southern slopes of the range carry montane fynbos and gallery forest.",
    "sources": [
     {
      "title": "Outeniqua Mountains - Wikipedia",
@@ -823,15 +815,11 @@
    "kind": "peak",
    "lon": 22.47385,
    "lat": -33.89396,
-   "text": "A peak on the ridge north of George that the Skurwekop Ridge path follows. OpenStreetMap gives its height as 1,227 m.",
+   "text": "A peak north of George. OpenStreetMap gives its height as 1,227 m.",
    "sources": [
     {
      "title": "OpenStreetMap node 3900079519",
      "url": "https://www.openstreetmap.org/node/3900079519"
-    },
-    {
-     "title": "Outeniqua Mountains - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Outeniqua_Mountains"
     }
    ],
    "checked": "2026-12-23"
@@ -841,15 +829,11 @@
    "kind": "peak",
    "lon": 22.47889,
    "lat": -33.91722,
-   "text": "A peak north of George, on the Vandalens Peak path. OpenStreetMap gives its height as 941 m.",
+   "text": "A peak north of George. OpenStreetMap gives its height as 941 m.",
    "sources": [
     {
      "title": "OpenStreetMap node 345447066",
      "url": "https://www.openstreetmap.org/node/345447066"
-    },
-    {
-     "title": "Outeniqua Mountains - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Outeniqua_Mountains"
     }
    ],
    "checked": "2026-12-23"
@@ -859,15 +843,11 @@
    "kind": "peak",
    "lon": 22.51446,
    "lat": -33.91773,
-   "text": "A peak east of George, on the path that runs from George Dam. OpenStreetMap gives its height as 779 m.",
+   "text": "A peak east of George. OpenStreetMap gives its height as 779 m.",
    "sources": [
     {
      "title": "OpenStreetMap node 3897835846",
      "url": "https://www.openstreetmap.org/node/3897835846"
-    },
-    {
-     "title": "Outeniqua Mountains - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Outeniqua_Mountains"
     }
    ],
    "checked": "2026-12-23"
@@ -877,15 +857,11 @@
    "kind": "peak",
    "lon": 22.3876,
    "lat": -33.89556,
-   "text": "A peak west of George, above the Vensterberg path. OpenStreetMap gives its height as 1,310 m.",
+   "text": "A peak west of George. OpenStreetMap gives its height as 1,310 m.",
    "sources": [
     {
      "title": "OpenStreetMap node 6250429926",
      "url": "https://www.openstreetmap.org/node/6250429926"
-    },
-    {
-     "title": "Outeniqua Mountains - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Outeniqua_Mountains"
     }
    ],
    "checked": "2026-12-23"

@@ -95,7 +95,7 @@
     {
       "osmRelation": 17072053,
       "name": "Black Elephant Trail",
-      "text": "One of SANParks' three Elephant trails at Diepwalle, marked black: an easy 9 km circle from the Diepwalle office in the high forest.",
+      "text": "One of SANParks' three Elephant trails at Diepwalle, marked black: an easy 9 km circle from the Diepwalle office.",
       "sources": [
         {
           "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -117,7 +117,7 @@
     {
       "osmRelation": 17072056,
       "name": "Red Elephant Trail",
-      "text": "One of the three Elephant trails at Diepwalle, marked red: a moderate 7 km walk in the high forest.",
+      "text": "One of the three Elephant trails at Diepwalle, marked red: a moderate 7 km walk.",
       "sources": [
         {
           "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -247,7 +247,7 @@
     {
       "osmRelation": 20602097,
       "name": "Waterfall Day Trail",
-      "text": "The first 3 km of the Otter Trail to the Jerling River waterfall and back: 6 km, about 3 hours, fairly strenuous. Take care at high tide.",
+      "text": "The first 3 km of the Otter Trail to a waterfall and back: 6 km, about 3 hours, fairly strenuous. Take care at high tide.",
       "sources": [
         {
           "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -288,7 +288,7 @@
     {
       "osmWay": 1120176486,
       "name": "Goesa Trail",
-      "text": "A 2 km nature walk from the Storms River forestry office. SANParks charges daily entry at the Goesa gate (card only, no entry outside gate hours).",
+      "text": "A 2 km nature walk from the Storms River forestry office. SANParks charges daily entry at the Goesa gate (card only, no entry outside gate hours; notice of 12 August 2026).",
       "sources": [
         {
           "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -303,7 +303,7 @@
     {
       "osmWay": 840295470,
       "name": "Platbos Red Trail",
-      "text": "One of SANParks' relatively easy Plaatbos nature walks in the forest at Storms River Village, about 7.8 km, from the forestry office. A daily permit is needed, paid by card.",
+      "text": "One of SANParks' relatively easy Plaatbos nature walks in the forest at Storms River Village, about 7.8 km, from the forestry office. A daily permit is needed, paid by card (notice of 12 August 2026).",
       "sources": [
         {
           "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -318,7 +318,7 @@
     {
       "osmRelation": 21193098,
       "name": "Dolphin Trail",
-      "text": "A guided two-day, 17 km walk with luggage carried, from Storms River Mouth Rest Camp to Forest Ferns. Booked through its operator, dolphintrail.co.za.",
+      "text": "A guided two-day, 17 km walk with luggage carried, from Storms River Mouth Rest Camp to Forest Ferns. Its website is dolphintrail.co.za.",
       "sources": [
         {
           "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -329,7 +329,7 @@
     {
       "osmWay": 361978411,
       "name": "Salt River Route",
-      "text": "SANParks' Salt River trail via the Keurpad, 15.1 km, starting opposite De Vasselot Camp. Its page says: \"the trail is closed due to recent floods in the Nature's Valley area\" (page modified January 2025; may have changed).",
+      "text": "SANParks' Salt River trail via the Keurpad, 15.1 km, starting opposite De Vasselot Camp. Its page says: \"the trail is closed due to recent floods in the Nature's Valley area\" (undated notice on a page modified January 2025; checked 23 Dec 2026; may have changed).",
       "sources": [
         {
           "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -340,7 +340,7 @@
     {
       "osmWay": 362222025,
       "name": "Salt River Route",
-      "text": "SANParks' Salt River trail via the Keurpad, 15.1 km, starting opposite De Vasselot Camp. Its page says: \"the trail is closed due to recent floods in the Nature's Valley area\" (page modified January 2025; may have changed).",
+      "text": "SANParks' Salt River trail via the Keurpad, 15.1 km, starting opposite De Vasselot Camp. Its page says: \"the trail is closed due to recent floods in the Nature's Valley area\" (undated notice on a page modified January 2025; checked 23 Dec 2026; may have changed).",
       "sources": [
         {
           "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
@@ -362,7 +362,7 @@
     {
       "osmWay": 193491957,
       "name": "Point Circuit",
-      "text": "Robberg's longest circle, 9.2 km, about 4 hours, up the north side to the Point and back along the rocky southern shore, among gannets, cormorants and terns. Fairly strenuous, not for young children. Keep to the marked path: freak waves and sheer drops.",
+      "text": "Robberg's longest circle, 9.2 km, about 4 hours, up the north side to the Point and back along the rocky southern shore, among gannets, cormorants and terns. Fairly strenuous, not for young children. Keep to the marked route and off the cliff edges, and beware of freak waves.",
       "sources": [
         {
           "title": "Robberg Nature Reserve - CapeNature",

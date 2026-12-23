@@ -154,7 +154,7 @@
         "Wikipedia says SANParks concluded in 2019 that only one Knysna forest elephant, a shy old female, survives."
       ],
       "history": [
-        "Formed in 2009 from the Tsitsikamma and Wilderness national parks, the Knysna lakes area and state forest.",
+        "Formed in 2009 from the Tsitsikamma and Wilderness national parks, the Knysna lakes area and other state land.",
         "The Tsitsikamma marine reserve dates from 1964; Wilderness National Park was proclaimed in 1987.",
         "Timber was cut in the Knysna forests from the 18th century; mostly protected since 1939, they are growing back."
       ],
@@ -207,7 +207,7 @@
       "lz": 11,
       "managedBy": "SANParks",
       "about": "Forest of the old gold diggings north-west of Knysna. Walkers come for Circles in the Forest and Jubilee Creek.",
-      "gettingIn": "From the N2 take the Rheenendal turn-off, then the Bibby's Hoek / Millwood turn. Permits at the entrance boom at Bibby's Hoek; a local guide says it is sometimes open and unmanned out of season. Krisjan-se-Nek picnic site is about 4 km past the boom. SANParks Knysna: 044 302 5600.",
+      "gettingIn": "From the N2 take the Rheenendal turn-off, then the Bibby's Hoek / Millwood turn. Krisjan-se-Nek picnic site is about 4 km past the entrance boom. SANParks Knysna: 044 302 5600.",
       "facilities": "Picnic and braai space at Krisjan-se-Nek. Picnic area at Jubilee Creek.",
       "trails": [
         "Circles in the Forest, about 3 km or 9 km, easy to moderate",
@@ -266,7 +266,7 @@
       ],
       "lz": 12,
       "managedBy": "Featherbed Company (private)",
-      "about": "A private reserve on Knysna's western head, reached by ferry. A guided outing with a 2.2 km nature walk to sea caves.",
+      "about": "A private reserve on Knysna's western head, reached by ferry. A guided outing with an optional 2.2 km nature walk to sea caves.",
       "gettingIn": "Book with the operator (bookings@featherbed.co.za). Leave from the Featherbed Ferry Terminus at the Cruise Cafe. The outing lasts about 3 hours and includes the ferry and a 4x4 drive up the head. Runs daily except Christmas Day, subject to availability. The version with lunch was listed at R1,375 (undated).",
       "facilities": "Restaurant at the ferry terminus.",
       "trails": [
@@ -337,7 +337,7 @@
       "nature": [
         "Thousands of Cape fur seals on the rocks, a kelp gull nursery, and gannets, cormorants and terns at the Point.",
         "Wind-shaped coastal fynbos; the shy blue duiker; candelabra flowers bloom February to April.",
-        "Southern right whales calve offshore in winter and spring, and dolphins pass all year."
+        "Southern right whales calve offshore in winter and spring, and inshore dolphins are often seen."
       ],
       "history": [
         "Stone Age people used Nelson Bay Cave from about 120,000 years ago.",
@@ -367,7 +367,7 @@
       "managedBy": "CapeNature",
       "about": "Coast, estuary and the Groenvlei lake between Sedgefield and Knysna. Walkers come for dune and beach trails and birding.",
       "gettingIn": "From the N2 between Sedgefield and Knysna take the Buffalo Bay turn-off; after 8 km turn right into the reserve. A hiking permit is bought on arrival. Reserve: 087 087 3945 or 3946.",
-      "rules": "No pets, firewood, camping or fires on the beach. Shore angling with a licence only: no boat fishing, spearfishing or bait collecting.",
+      "rules": "No pets, firewood or camping, and no fires on the beach. At sea, angling is from the shore only, with a licence: no ski-boat fishing, spearfishing or bait collecting.",
       "facilities": "Picnic sites with braai grids, canoe hire, self-catering lodges and cottages (book with CapeNature). No shop.",
       "safety": "Bring drinking water: CapeNature says the water on site is very brackish (January 2024 sheet; may have changed). The Galjoen beach walk cannot be done at spring high tide. Emergencies: 082 494 1880.",
       "trails": [
@@ -456,17 +456,17 @@
       "managedBy": "CapeNature",
       "about": "A forested river gorge just outside Plettenberg Bay. Go to paddle, swim and watch birds; the river is explored by canoe or boat.",
       "gettingIn": "About 8 km from Plettenberg Bay: off the N2 at the ferry signboard just after the white bridge. 087 087 3937; bookings 087 087 8250.",
-      "rules": "No pets, firewood or drones without approval. Fires only at braai areas; stay out of the kelp gull colony at the river mouth.",
+      "rules": "No pets or firewood, and no drones without prior approval. Fires only at braai areas; stay out of the kelp gull colony at the river mouth.",
       "facilities": "Braai and picnic area at the gate, three picnic spots reached by boat, canoe hire, Whiskey Creek Cabin (sleeps 10) about two hours' paddle upriver.",
       "safety": "No cellphone reception on the overnight canoe trail. Rocks are slippery and low tide may mean pulling the canoe over rapids.",
       "trails": [
-        "Whiskey Creek overnight canoe trail, about 1.5 to 3 h paddle each way"
+        "Whiskey Creek overnight canoe trail, about 1.5 to 3 h paddle"
       ],
       "nature": [
         "Forest in the deep kloofs, grassy fynbos on the plateau; yellowwoods, white stinkwoods and Cape beech.",
         "Blue duiker, bushbuck, vervet monkeys and, rarely, leopard; 177 bird species, among them narina trogon and African fish eagle."
       ],
-      "history": "Named after the western keurboom tree; part of the Cape Floral Region World Heritage Site.",
+      "history": "Named after the western keurboom tree. CapeNature calls the reserve a World Heritage Site.",
       "sources": [
         {
           "title": "CapeNature, Keurbooms River Nature Reserve page (undated)",
@@ -495,7 +495,7 @@
       "facilities": "Indigenous nursery, herbarium, bird hide, wheelchair-friendly Mushroom Meander.",
       "nature": "Fynbos, forest and wetland beds with over 1,000 species.",
       "history": [
-        "The town's first furrows and dam, begun in 1812 under Landdrost van Kervel, lie here; the bigger Van Kervel Dam dates from about 1875.",
+        "The town's first furrows and dam, begun in 1812 under Landdrost van Kervel, lie here; the bigger Van Kervel Dam was built by 1875.",
         "Proclaimed a nature reserve in 1968; the botanical garden opened to the public in 1998. A flood broke part of the dam wall in 2021."
       ],
       "sources": [
