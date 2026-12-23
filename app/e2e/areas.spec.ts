@@ -165,6 +165,23 @@ test.describe('the opening map', () => {
     await expect(card.getByRole('button')).toHaveCount(0);
   });
 
+  test('a row pointed at before the area shapes have arrived shows its card once they do', async ({ page }) => {
+    // The shapes are held back until the row is under the pointer: the card's place is the area's
+    // box, which needs them, and the pointer does not move again to ask a second time.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/data/areas.geojson', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await ready(page);
+    await page.getByRole('button', { name: /^Silvermine/ }).hover();
+    await expect.poll(() => areaHovered(page, 'peninsula--silvermine'), { timeout: 30_000 }).toBe(true);
+    await expect(page.getByTestId('floating-card')).toHaveCount(0);
+    release();
+    await expect(page.getByTestId('floating-card').getByRole('heading', { name: 'Silvermine' })).toBeVisible({ timeout: 30_000 });
+  });
+
   test('every area can be reached from the keyboard', async ({ page }) => {
     await ready(page);
     const row = page.getByRole('button', { name: /^Silvermine/ });

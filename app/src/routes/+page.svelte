@@ -218,6 +218,15 @@
     cardAt = canHover && id ? (mapView?.areaBox(id) ?? null) : null;
   }
 
+  // A row pointed at before the area shapes had arrived had no box to place its card by: take it
+  // once they have (areaBox reads them), since the pointer will not move again to ask.
+  $effect(() => {
+    const id = $areaState.hoveredAreaId;
+    if (!canHover || !id || cardAt) return;
+    const box = mapView?.areaBox(id) ?? null;
+    if (box) cardAt = box;
+  });
+
   /** To the home page at an area and a purpose: the address is the source of both. */
   function go(at: { area: string | null; purpose: PurposeState }, opts: { replaceState?: boolean; state?: App.PageState } = {}) {
     return goto(homeHref(base, at), { noScroll: true, keepFocus: true, ...opts });
