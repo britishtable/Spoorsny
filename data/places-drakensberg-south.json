@@ -11,67 +11,153 @@
       ],
       "lz": 9,
       "managedBy": "Ezemvelo KZN Wildlife",
-      "about": "Ezemvelo KZN Wildlife's mountain park, in the South African part of the Maloti-Drakensberg Park World Heritage Site. Trails run from easy walks to multi-day hikes up to the main escarpment.\nEzemvelo runs it from separate resorts and camps, each with its own page: Royal Natal (Thendele, Mahai and Rugged Glen) below the Amphitheatre, Cathedral Peak (Didima), Injisuthi and Giant's Castle, with Highmoor and Kamberg among the others.",
+      "about": "Ezemvelo KZN Wildlife's mountain park under the Drakensberg escarpment. Come for trails, San rock art, trout rivers and overnight caves.\nIts southern sections include Giant's Castle, Highmoor, Kamberg, Lotheni, Vergelegen, Cobham, Garden Castle and Bushman's Nek. It is the South African part of the Maloti-Drakensberg Park World Heritage Site.",
       "gettingIn": [
         "Entry permits and special-use permissions are issued by Ezemvelo: apply ahead of your visit.",
-        "Overnight stays are booked through Ezemvelo Central Reservations, not the camps: 033 845 1000, bookings@kznwildlife.com or bookings.kznwildlife.com.",
-        "Injisuthi's five hiking caves are booked ahead through Central Reservations.",
-        "Battle Cave at Injisuthi is seen on guided walks only, booked in advance, 4 to 20 people: 073 353 1459 or 082 216 9974 (the guides Ezemvelo lists)."
+        "Overnight stays are booked through Ezemvelo Central Reservations: 033 845 1000, bookings@kznwildlife.com or bookings.kznwildlife.com.",
+        "Giant's Castle: from the N3 via Estcourt (Exit 179), about 65 km. Highmoor: from Exit 132 by the Kamberg/Highmoor road, about 31 km from the turn. Kamberg: via Rosetta, about 40 km beyond it.",
+        "Cobham is off the D7 near Himeville. Garden Castle is on the Drakensberg Gardens road from Underberg, and is separate from the private Drakensberg Gardens resort.",
+        "Gates: 05:00-19:00 October to March and 06:00-18:00 April to September, strictly enforced. Giant's Castle's gate closes at 22:00, but day visitors are asked to leave before sunset."
       ],
       "rules": [
         "Ezemvelo's general park rules (Government Gazette No. 42967 of 2020) apply in every section, and a section may add its own rules, shown at key places in the park.",
-        "In the Injisuthi wilderness area, cook only on portable stoves.",
-        "Trout fishing needs a daily rod permit from reception, and only recognised fly-fishing tackle may be used."
+        "Book caves before sleeping in them. No open flames or campfires in caves or wild camps; a portable gas stove is allowed, and you carry in all your gear.",
+        "Trout fishing needs a daily rod permit or fee, paid at reception, and only fly-fishing tackle may be used."
       ],
       "facilities": [
-        "Hiking maps at Giant's Castle reception; a map of eight walks from the resort at Didima (Cathedral Peak) reception.",
-        "Giant's Castle: self-catering chalets and a lodge, a restaurant and bar. Didima: chalets, self-catering or not, and a campsite. Injisuthi: chalets, a group cabin, safari tents and a campsite without power. Royal Natal: camping and chalets."
+        "Giant's Castle: self-catering chalets and a lodge, a restaurant and bar, and hiking maps at reception (open 08:00-16:30).",
+        "Kamberg: chalets, rod hire and three picnic sites. Lotheni: chalets, a campsite and the Settler's Homestead museum. Highmoor: campsite, picnic area and two caves.",
+        "Cobham: office and rustic campsite. Garden Castle: campsite and an office."
       ],
       "safety": [
         "Fill in the Mountain Rescue Register at reception before every hike or walk, and again when you return. Ezemvelo: it \"may save your life\".",
-        "Mountain weather changes fast: go properly equipped and carry warm clothing."
+        "Mountain weather changes fast: go properly equipped and carry warm clothing. Summer brings thunderstorms and lightning; winter brings snow.",
+        "Ezemvelo strongly advises parties of three or more at Highmoor and four or more at Lotheni."
       ],
       "alerts": [
         {
           "text": "Giant's Castle: the Main Caves Museum is \"currently temporarily closed due to fire damage\" (Ezemvelo, undated; may have changed).",
           "date": "2026-12-23"
-        },
-        {
-          "text": "Cathedral Peak: \"the Didima Rock Art Centre and Community Campsite are temporarily closed\" (Ezemvelo, undated; may have changed).",
-          "date": "2026-12-23"
         }
       ],
       "trails": [
-        "Injisuthi to Lower Injisuthi Cave (about 12 km, 6 hours; sleeps 12)",
-        "Injisuthi to Upper Injisuthi Cave (about 15 km, 8 hours; sleeps 10)",
-        "Injisuthi to Grindstone Cave (about 5 km, 3 hours; sleeps 10)",
-        "Injisuthi to Marble Baths Cave (about 10 km, 5 hours; sleeps 10)",
-        "Injisuthi to Wonder Valley Cave (about 10 km, 5 hours; sleeps 12)",
-        "Battle Cave, Injisuthi (guided walks only)"
+        "Giant's Cup Trail, five days from below Sani Pass to Bushman's Nek",
+        "Giant's Castle: walks along the Bushman's River and routes to the escarpment",
+        "Highmoor: Caracal Cave (about 3.5 km) and Aasvoëlkrans Cave (about 4 km)",
+        "Kamberg: Game Pass Shelter (guided, about a three-hour walk)",
+        "Lotheni: Emadundwini, Eagle, Falls, Canyon, Jacobs Ladder and Gelib Tree trails",
+        "Garden Castle: Rhino Peak and bookable caves"
       ],
       "sources": [
         {
-          "title": "Ezemvelo KZN Wildlife, Royal Natal (Thendele and Mahai and Rugged Glen)",
-          "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/royal-natal-thendele-and-mahai-and-rugged-glen"
-        },
-        {
-          "title": "Ezemvelo KZN Wildlife, uKhahlamba Drakensberg Park - Cathedral Peak",
-          "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
-        },
-        {
-          "title": "Ezemvelo KZN Wildlife, uKhahlamba Drakensberg Park - Injesuthi",
-          "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-injesuthi"
-        },
-        {
-          "title": "Ezemvelo KZN Wildlife, Giants Castle",
+          "title": "Giants Castle - Ezemvelo KZN Wildlife",
           "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/giants-castle"
+        },
+        {
+          "title": "Highmoor Nature Reserve - Ezemvelo KZN Wildlife",
+          "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/highmoor-nature-reserve"
+        },
+        {
+          "title": "Kamberg Nature Reserve - Ezemvelo KZN Wildlife",
+          "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/kamberg-nature-reserve"
+        },
+        {
+          "title": "Lotheni Nature Reserve - Ezemvelo KZN Wildlife",
+          "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/lotheni-nature-reserve"
+        },
+        {
+          "title": "Cobham Nature Reserve - Ezemvelo KZN Wildlife",
+          "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/cobham-nature-reserve"
+        },
+        {
+          "title": "Our Activities - Ezemvelo KZN Wildlife",
+          "url": "https://www.kznwildlife.com/#/explore/our-activities"
         },
         {
           "title": "Ezemvelo KZN Wildlife, Park Rules",
           "url": "https://www.kznwildlife.com/#/permissions/park-rules"
+        },
+        {
+          "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
+          "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
+        },
+        {
+          "title": "Garden Castle Nature Reserve - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/regions/garden-castle-nature-reserve"
+        },
+        {
+          "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+          "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+        },
+        {
+          "title": "Wikipedia: Drakensberg",
+          "url": "https://en.wikipedia.org/wiki/Drakensberg"
+        },
+        {
+          "title": "Wikipedia: Langalibalele",
+          "url": "https://en.wikipedia.org/wiki/Langalibalele"
+        },
+        {
+          "title": "Wikipedia: uKhahlamba-Drakensberg Park",
+          "url": "https://en.wikipedia.org/wiki/UKhahlamba-Drakensberg_Park"
+        },
+        {
+          "title": "Langalibalele Pass hike - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/langalibalele-pass-hike"
         }
       ],
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "fee": {
+        "chip": "R90 adults",
+        "prices": [
+          {
+            "who": "South African and SADC adults with ID or passport",
+            "price": "R90"
+          },
+          {
+            "who": "South African and SADC children",
+            "price": "R45"
+          },
+          {
+            "who": "Other adults",
+            "price": "R180"
+          },
+          {
+            "who": "Other children",
+            "price": "R90"
+          }
+        ],
+        "note": "Daily conservation fee, 1 November 2026 to 31 October 2027."
+      },
+      "nature": [
+        "High grassland, sandstone cliffs, basalt buttresses and deep river valleys; in spring Giant's Castle has blue agapanthus and red-hot pokers.",
+        "Birds include the bearded vulture, Cape vulture, Verreaux's eagle and Drakensberg rockjumper.",
+        "Watch for eland, grey rhebok, reedbuck, oribi and baboon; Highmoor also has Cape clawless otter."
+      ],
+      "history": [
+        "San people painted in the rock shelters; Ezemvelo's guided visit at Kamberg goes to Game Pass Shelter.",
+        "In 1873 colonial troops clashed with Chief Langalibalele's amaHlubi, who were leaving for Lesotho, at the head of the pass now called Langalibalele Pass.",
+        "The park was inscribed as World Heritage in 2000, and Lesotho's Sehlabathebe National Park is its neighbour in the Maloti-Drakensberg Park."
+      ],
+      "geology": [
+        "The high escarpment is a thick layer of basalt, lava that erupted about 180 million years ago.",
+        "It rests on Clarens sandstone, laid down under desert conditions about 200 million years ago, whose easily eroded caves hold many of the San paintings."
+      ],
+      "routes": [
+        "osm-2616770",
+        "osm-way-101560260",
+        "osm-way-127790079",
+        "osm-way-62119212",
+        "osm-way-127087674",
+        "osm-way-214108626",
+        "osm-way-226863707",
+        "osm-9259775",
+        "osm-way-887422274",
+        "osm-way-1116225858",
+        "osm-way-209187000",
+        "osm-way-234173233",
+        "osm-way-981039382"
+      ]
     },
     {
       "osmId": "r6110332",
@@ -107,9 +193,24 @@
         {
           "title": "Border Management Authority, South African ports of entry (undated)",
           "url": "https://www.bma.gov.za/ports-of-entry-2/"
+        },
+        {
+          "title": "Wikipedia: Sehlabathebe National Park",
+          "url": "https://en.wikipedia.org/wiki/Sehlabathebe_National_Park"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": [
+        "Grassland with Afro-Alpine plants and wetlands covering about 30% of the park; wildflowers are at their best from November to February.",
+        "Rare species include the Cape and bearded vultures, the Maloti minnow and the Sehlabathebe water lily."
+      ],
+      "history": [
+        "Lesotho's oldest protected area, part of the Maloti-Drakensberg World Heritage Site.",
+        "The Department of Environment counts 97 rock art sites among 222 archaeological sites; Lesotho's tourism body says 65 rock art sites are documented."
+      ],
+      "geology": [
+        "Boulder-studded grassland with unusual rock formations, cliffs, waterfalls and pools below the Drakensberg escarpment."
+      ]
     }
   ]
 }
