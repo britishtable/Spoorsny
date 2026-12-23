@@ -1,0 +1,140 @@
+{
+ "region": "little-karoo",
+ "checked": "2026-12-23",
+ "overviews": {
+  "multi-day": {
+   "intro": "Two overnight trails, both run by CapeNature and both two days with a night in a mountain hut. One crosses the Swartberg from De Hoek. The other climbs through a ravine in Gamkaberg.",
+   "find": [
+    {
+     "title": "On the Swartberg",
+     "text": "A hard climb from De Hoek to Bothashoek Hut, then down by the 4x4 route to the Swartberg Pass. It does not end where it starts."
+    },
+    {
+     "title": "On Gamkaberg",
+     "text": "Up Tierkloof, a deep forested ravine, to the Oukraal camp on the plateau, with views of the Swartberg and Outeniqua ranges."
+    }
+   ],
+   "picks": [
+    {
+     "route": "little-karoo--swartberg-hiking-trail",
+     "why": "Strenuous, for experienced hikers: 8.4 km up to Bothashoek and 12.8 km down, in CapeNature's figures."
+    },
+    {
+     "route": "osm-way-230026715",
+     "why": "Moderately strenuous: 13.2 km to Oukraal and 11.6 km back, and you finish where you parked."
+    }
+   ],
+   "how": [
+    {
+     "title": "Booking",
+     "text": "Book with CapeNature on 087 087 8250 or online. For Bothashoek, collect the keys at the Oudtshoorn office before 16h00, Monday to Friday."
+    },
+    {
+     "title": "Water",
+     "text": "On the Swartberg there is water at the hut; carry your own for the trail. Gamkaberg asks you to bring your own water."
+    },
+    {
+     "title": "Weather",
+     "text": "Swartberg winters are very cold, often with snow, and summers can reach 40 °C or more. CapeNature gives April, May, September and October as the best months."
+    },
+    {
+     "title": "Closures",
+     "text": "CapeNature says the Ou Tol hut, at the far end of the Swartberg trail, is closed until further notice (undated, may have changed)."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+    },
+    {
+     "title": "Swartberg Nature Reserve (Die Hel) - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/swartberg-nature-reserve-gamkaskloof-die-hel"
+    },
+    {
+     "title": "Gamkaberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/gamkaberg-nature-reserve"
+    },
+    {
+     "title": "Gamkaberg Brochure 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Gamkaberg-Brochure-2026.pdf"
+    },
+    {
+     "title": "Gamkaberg Info Sheet, 3 September 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Gamkaberg-Info-Sheet-03.09.2026.pdf"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "Mountains on both sides of a dry valley. The Swartberg has a high pass, huts and river gorges. Gamkaberg is a lone mountain with a ravine and a remote camp on top.",
+   "find": [
+    {
+     "title": "Passes and gorges",
+     "text": "The Swartberg Pass, a gravel road built by Thomas Bain, and Meiringspoort, where the road follows a river through the range."
+    },
+    {
+     "title": "Huts and wild places",
+     "text": "Bothashoek Hut high on the Swartberg, the Oukraal camp on Gamkaberg, and Tierkloof below it."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Swartberg Pass",
+     "why": "The top of the range by road, where several walks and the 4x4 route start."
+    },
+    {
+     "place": "Tierkloof",
+     "why": "A forested ravine with high sandstone cliffs, reachable as a day walk."
+    },
+    {
+     "place": "Meiringspoort",
+     "why": "A gorge you can see from the road, with a rock carved by the poet Langenhoven."
+    }
+   ],
+   "how": [
+    {
+     "title": "Permits",
+     "text": "Day walks in the Swartberg reserve must be booked before you arrive. Its office is in Oudtshoorn, not on the reserve."
+    },
+    {
+     "title": "Closed",
+     "text": "CapeNature says Gamkaskloof (Die Hel) is closed until further notice due to safety concerns (undated, may have changed)."
+    },
+    {
+     "title": "Roads",
+     "text": "Check the Swartberg Pass for snow and Meiringspoort for repair work before you drive."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+    },
+    {
+     "title": "Swartberg Nature Reserve (Die Hel) - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/swartberg-nature-reserve-gamkaskloof-die-hel"
+    },
+    {
+     "title": "Gamkaberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/gamkaberg-nature-reserve"
+    },
+    {
+     "title": "Gamkaberg Brochure 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Gamkaberg-Brochure-2026.pdf"
+    },
+    {
+     "title": "Swartberg Mountain Pass - South African History Online",
+     "url": "https://sahistory.org.za/place/swartberg-mountain-pass"
+    },
+    {
+     "title": "Meiringspoort is open from 12 December 2026 to 11 January 2027 - Western Cape Government",
+     "url": "https://www.westerncape.gov.za/infrastructure/article/meiringspoort-open-12-december-2026-11-january-2027"
+    },
+    {
+     "title": "Meiringspoort - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Meiringspoort"
+    }
+   ]
+  }
+ }
+}

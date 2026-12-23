@@ -1,0 +1,247 @@
+{
+ "region": "little-karoo",
+ "checked": "2026-12-23",
+ "comment": "Multi-day hikes in the region, hand-kept. tools/multi-day/build.py cuts each line into days and writes multi-day-little-karoo.geojson. Facts about a hike come only from its listed sources, read in full on the checked date; points the sources disagree on are left out or attributed. The lines are network features of the region (tools/network/little-karoo-multi-day-routes.json), whose source says which OpenStreetMap ways they follow. The Donkey Trail is left out (owner decision, 21 December 2026).",
+ "hikes": [
+  {
+   "id": "swartberg-hiking-trail",
+   "name": "Swartberg Hiking Trail",
+   "basis": "osm",
+   "route": "little-karoo--swartberg-hiking-trail",
+   "closure": {
+    "status": "Ou Tol hut closed",
+    "date": "undated",
+    "text": "'Kindly note that the Ou Tol hut is closed until further notice!!!' (CapeNature's Swartberg reserve page; undated, may have changed; checked 23 December 2026). CapeNature's 2026 info sheet still ends day 2 at Ou Tol, next to the Swartberg Pass.",
+    "source": {
+     "title": "Swartberg Nature Reserve (Die Hel) - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/swartberg-nature-reserve-gamkaskloof-die-hel"
+    }
+   },
+   "line": [
+    {
+     "network": "swartberg-hiking-trail-1"
+    },
+    {
+     "network": "swartberg-hiking-trail-2"
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "De Hoek Holiday Resort",
+      "lon": 22.175168,
+      "lat": -33.365714
+     },
+     "to": {
+      "name": "Bothashoek Hut",
+      "lon": 22.125323,
+      "lat": -33.33473
+     },
+     "sleep": {
+      "name": "Bothashoek Hut",
+      "lon": 22.12506,
+      "lat": -33.33484,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 8400,
+      "source": {
+       "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
+       "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+      }
+     },
+     "note": {
+      "text": "'The trail starts at De Hoek Private Holiday Resort' and 'climbs steadily from approximately 725 m to Bothashoek Hut at 1,460 m above sea level.' 'The first water point is 3 km from the start, so carry enough water.' The same sheet also says 'no water available on route'. Latest start 08h00; estimated 3 hours; strenuous.",
+      "source": {
+       "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
+       "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Bothashoek Hut",
+      "lon": 22.125323,
+      "lat": -33.33473
+     },
+     "to": {
+      "name": "Ou Tol",
+      "lon": 22.039094,
+      "lat": -33.34602
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 12800,
+      "source": {
+       "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
+       "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+      }
+     },
+     "note": {
+      "text": "'Following the 4x4 route, the trail winds down to Ou Tol Hut, situated next to the Swartberg Pass.' Latest start 08h00; estimated 3 hours; moderate. The sheet also gives an alternative day 2 of 12 km over the summit to Ou Tol, strenuous, 3.5 hours; the line drawn here is the 4x4 route.",
+      "source": {
+       "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
+       "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+      }
+     }
+    }
+   ],
+   "waypoints": [],
+   "text": "CapeNature calls it 'a difficult 2-day overnight hike' for experienced hikers, best in April, May, September and October. It starts at De Hoek and ends next to the Swartberg Pass, not where you started; porterage and transport are not provided, so plan your lift. CapeNature's reserve page also describes walking back from Bothashoek to De Hoek the next day. Groups of 3 to 12, minimum age 12.",
+   "sources": [
+    {
+     "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+    },
+    {
+     "title": "Swartberg Nature Reserve (Die Hel) - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/swartberg-nature-reserve-gamkaskloof-die-hel"
+    },
+    {
+     "title": "Swartberg tariffs - CapeNature",
+     "url": "https://www.capenature.co.za/swartberg-nature-reserve-tariffs-gamkaskloof-die-hel"
+    }
+   ],
+   "permits": [
+    {
+     "who": "CapeNature reservations",
+     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf",
+     "phone": "+27 87 087 8250",
+     "note": "Book before you arrive, online or by phone. Keys must be collected at the CapeNature office in Oudtshoorn before 16h00, Monday to Friday. No fires; bring your own stove."
+    }
+   ]
+  },
+  {
+   "id": "tierkloof-hiking-trail",
+   "name": "Tierkloof Hiking Trail",
+   "basis": "osm",
+   "route": "osm-way-230026715",
+   "line": [
+    {
+     "network": "osm-way-230026715-2"
+    },
+    {
+     "network": "osm-way-230026715-1",
+     "from": [
+      21.902656,
+      -33.722201
+     ],
+     "to": [
+      21.902565,
+      -33.739454
+     ]
+    },
+    {
+     "network": "osm-way-230026715"
+    },
+    {
+     "network": "osm-way-230026715-1",
+     "from": [
+      21.923196,
+      -33.736894
+     ],
+     "to": [
+      21.902656,
+      -33.722201
+     ]
+    },
+    {
+     "network": "osm-way-230026715-2",
+     "from": [
+      21.902656,
+      -33.722201
+     ],
+     "to": [
+      21.890916,
+      -33.672555
+     ]
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Gamkaberg office",
+      "lon": 21.890916,
+      "lat": -33.672555
+     },
+     "to": {
+      "name": "Oukraal",
+      "lon": 21.922316,
+      "lat": -33.739253
+     },
+     "sleep": {
+      "name": "Oukraal",
+      "lon": 21.922316,
+      "lat": -33.739253,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 13200,
+      "source": {
+       "title": "Gamkaberg Nature Reserve - CapeNature",
+       "url": "https://www.capenature.co.za/reserves/gamkaberg-nature-reserve"
+      }
+     },
+     "note": {
+      "text": "CapeNature gives day 1 as 13.2 km, about 8 hours. 'Starting in succulent karoo, this is a moderately strenuous trail taking hikers through a deep, forested ravine to a fynbos-rich mountain plateau.'",
+      "source": {
+       "title": "Gamkaberg Nature Reserve - CapeNature",
+       "url": "https://www.capenature.co.za/reserves/gamkaberg-nature-reserve"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Oukraal",
+      "lon": 21.922316,
+      "lat": -33.739253
+     },
+     "to": {
+      "name": "Gamkaberg office",
+      "lon": 21.890916,
+      "lat": -33.672555
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 11600,
+      "source": {
+       "title": "Gamkaberg Nature Reserve - CapeNature",
+       "url": "https://www.capenature.co.za/reserves/gamkaberg-nature-reserve"
+      }
+     },
+     "note": {
+      "text": "CapeNature gives day 2 as 11.6 km, about 7 hours.",
+      "source": {
+       "title": "Gamkaberg Nature Reserve - CapeNature",
+       "url": "https://www.capenature.co.za/reserves/gamkaberg-nature-reserve"
+      }
+     }
+    }
+   ],
+   "waypoints": [],
+   "text": "Two days in Gamkaberg Nature Reserve, up Tierkloof to the Oukraal camp and back. CapeNature's brochure calls it moderately strenuous. The line here follows CapeNature's brochure map as we read it: day 1 takes the longer western branch above the kloof and the 4x4 route to Oukraal, day 2 the shorter branch back.",
+   "sources": [
+    {
+     "title": "Gamkaberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/gamkaberg-nature-reserve"
+    },
+    {
+     "title": "Gamkaberg Brochure 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Gamkaberg-Brochure-2026.pdf"
+    },
+    {
+     "title": "Gamkaberg Info Sheet, 3 September 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Gamkaberg-Info-Sheet-03.09.2026.pdf"
+    }
+   ],
+   "permits": [
+    {
+     "who": "CapeNature reservations",
+     "url": "https://www.capenature.co.za/reserves/gamkaberg-nature-reserve",
+     "phone": "+27 87 087 8250",
+     "note": "Book before you go. Bring your own water, sleeping bag and pillow; no firewood may be brought in or collected."
+    }
+   ]
+  }
+ ]
+}
