@@ -11,11 +11,13 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 import com.google.android.gms.location.FusedLocationProviderClient;
@@ -57,6 +59,7 @@ public class TrackRecorderService extends Service {
     private static final String CHANNEL = "track";
     private static final int NOTIFICATION_ID = 7310;
     // How often the GPS is asked for a fix follows the step: see GpsPlan.
+    private static final long BATTERY_EVERY_MS = 15 * 60 * 1000;
 
     private static volatile Listener listener;
     private static volatile TrackRecorderService running;
@@ -102,6 +105,8 @@ public class TrackRecorderService extends Service {
     private HandlerThread thread;
     private volatile boolean watching;
     private volatile double stepM = 15;
+    /** When the last battery line was written, by the clock that keeps counting while the phone sleeps. */
+    private volatile long batteryAtMs;
 
     private final LocationCallback callback = new LocationCallback() {
         @Override
@@ -121,7 +126,11 @@ public class TrackRecorderService extends Service {
     private final BroadcastReceiver power = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            logPower();
+            // A reading as the charger comes and goes, so a short charge is not counted as battery
+            // use. The broadcast says which: isCharging() can still be catching up.
+            if (Intent.ACTION_POWER_CONNECTED.equals(intent.getAction())) logBattery(true);
+            else if (Intent.ACTION_POWER_DISCONNECTED.equals(intent.getAction())) logBattery(false);
+            else logPower();
         }
     };
 
@@ -170,6 +179,7 @@ public class TrackRecorderService extends Service {
     private void begin(String kind, String how) {
         log.event(kind, how + " stepM=" + stepM + " points=" + store.count());
         logPower();
+        logBattery();
         try {
             Notification n = notification();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -195,7 +205,10 @@ public class TrackRecorderService extends Service {
         if (!request()) return;
         watching = true;
         running = this;
-        registerReceiver(power, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+        IntentFilter filter = new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+        filter.addAction(Intent.ACTION_POWER_CONNECTED);
+        filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        registerReceiver(power, filter);
     }
 
     /** Asks for fixes, or asks again with the other delivery: the same callback replaces the old ask. */
@@ -225,6 +238,8 @@ public class TrackRecorderService extends Service {
 
     /** One delivery from Android: every fix in it is judged, oldest first. */
     private void onBatch(List<Location> fixes) {
+        // Checked here, not on a timer: a timer stops while the phone sleeps, and a delivery wakes it.
+        if (watching && SystemClock.elapsedRealtime() - batteryAtMs >= BATTERY_EVERY_MS) logBattery();
         long now = System.currentTimeMillis();
         int kept = 0;
         long oldestAge = 0;
@@ -257,6 +272,7 @@ public class TrackRecorderService extends Service {
     private void end() {
         state.end();
         stopWatching();
+        logBattery();
         log.event("stop", "points=" + store.count());
         stopForeground(true);
         stopSelf();
@@ -299,6 +315,24 @@ public class TrackRecorderService extends Service {
         if (pm == null) return;
         log.event("power", "saveMode=" + pm.isPowerSaveMode() + " unrestricted=" + pm.isIgnoringBatteryOptimizations(getPackageName())
                 + " idle=" + pm.isDeviceIdleMode());
+    }
+
+    private void logBattery() {
+        logBattery(null);
+    }
+
+    /** @param charging what a charger broadcast said, or null to ask the phone */
+    private void logBattery(Boolean charging) {
+        batteryAtMs = SystemClock.elapsedRealtime();
+        try {
+            BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (bm == null || pm == null) return;
+            log.event("battery", TrackLog.batteryDetail(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
+                    charging != null ? charging : bm.isCharging(), pm.isInteractive()));
+        } catch (RuntimeException ignored) {
+            // a reading that can't be taken must not disturb the recording
+        }
     }
 
     private Notification notification() {

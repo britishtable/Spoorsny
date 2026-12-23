@@ -8,6 +8,8 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -54,5 +56,42 @@ public class TrackLogTest {
         log.event("start", "x");
         assertEquals(1, log.files().length);
         assertFalse(log.files()[0].getName().contains("prev"));
+    }
+
+    @Test
+    public void writesABatteryLineThatParsesBack() throws Exception {
+        File dir = tmp.newFolder();
+        TrackLog log = new TrackLog(dir);
+        log.event("battery", TrackLog.batteryDetail(83, false, true));
+        log.event("battery", TrackLog.batteryDetail(100, true, false));
+        List<String> got = lines(new File(dir, "log.txt"));
+        Pattern line = Pattern.compile("\\S+Z battery level=(\\d+) charging=(true|false) screen=(on|off)");
+        Matcher first = line.matcher(got.get(0));
+        assertTrue(got.get(0), first.matches());
+        assertEquals(83, Integer.parseInt(first.group(1)));
+        assertEquals("false", first.group(2));
+        assertEquals("on", first.group(3));
+        Matcher second = line.matcher(got.get(1));
+        assertTrue(got.get(1), second.matches());
+        assertEquals(100, Integer.parseInt(second.group(1)));
+        assertEquals("true", second.group(2));
+        assertEquals("off", second.group(3));
+    }
+
+    @Test
+    public void writesAnUnknownLevelWhenThePhoneGivesNoPercentage() {
+        assertEquals("level=unknown charging=false screen=off", TrackLog.batteryDetail(Integer.MIN_VALUE, false, false));
+        assertEquals("level=unknown charging=false screen=off", TrackLog.batteryDetail(-1, false, false));
+        assertEquals("level=unknown charging=false screen=off", TrackLog.batteryDetail(101, false, false));
+        assertEquals("level=0 charging=false screen=off", TrackLog.batteryDetail(0, false, false));
+    }
+
+    @Test
+    public void writesAMarkAsItsNameAndWholeMilliseconds() throws Exception {
+        File dir = tmp.newFolder();
+        new TrackLog(dir).event("mark", TrackLog.markDetail("map-first-idle", 1234.6, true));
+        String got = lines(new File(dir, "log.txt")).get(0);
+        assertTrue(got, got.endsWith("Z mark map-first-idle 1235 process=first"));
+        assertEquals("map-style-loaded 700 process=again", TrackLog.markDetail("map-style-loaded", 700, false));
     }
 }

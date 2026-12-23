@@ -29,6 +29,20 @@ public final class TrackLog {
         time.setTimeZone(TimeZone.getTimeZone("UTC"));
     }
 
+    /** The detail of a "battery" line. Its form is read back by the measuring script. */
+    public static String batteryDetail(int pct, boolean charging, boolean screenOn) {
+        String level = pct >= 0 && pct <= 100 ? String.valueOf(pct) : "unknown";
+        return "level=" + level + " charging=" + charging + " screen=" + (screenOn ? "on" : "off");
+    }
+
+    /**
+     * The detail of a "mark" line: when the page reached a point, in ms since it started to load,
+     * and whether that was the first time in the app's process (a cold open).
+     */
+    public static String markDetail(String name, double ms, boolean firstInProcess) {
+        return name + " " + Math.round(ms) + " process=" + (firstInProcess ? "first" : "again");
+    }
+
     public synchronized void event(String kind, String detail) {
         String line = time.format(new Date()) + " " + kind + (detail == null || detail.isEmpty() ? "" : " " + detail) + "\n";
         try (FileOutputStream out = new FileOutputStream(current, true)) {
