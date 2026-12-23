@@ -110,6 +110,28 @@ describe('multi-day hikes', () => {
     expect(got.content[0].segments).toEqual([{ segmentId: 'guide-1/main/main', role: 'main', name: null, note: null }]);
   });
 
+  it('folds the old entries a hike lists into it: one entry per hike, their lines gone too', () => {
+    const [d1, d2, other] = [entry('osm-d1'), entry('osm-d2'), entry('osm-other')];
+    const line = (routeId: string) => ({ type: 'Feature' as const, properties: { routeId, segmentId: `${routeId}/main/main`, role: 'main', basis: 'mapped' }, geometry: { type: 'LineString' as const, coordinates: [[19, -33.5], [19.01, -33.5]] } });
+    const got = withMultiDay({
+      index: [d1, d2, other], content: [d1, d2, other].map(contentOf), lines: [line('osm-d1'), line('osm-d2'), line('osm-other')] as never, shapes,
+      regions: [{ regionId: 'hex-river', file: { region: 'hex-river', hikes: [spec({ folds: ['osm-d1', 'osm-d2'] })] }, days: { type: 'FeatureCollection', features: days } }]
+    });
+    expect(got.index.map((e) => e.id).sort()).toEqual(['hex-river--trek', 'osm-other']);
+    expect(got.content.map((e) => e.id).sort()).toEqual(['hex-river--trek', 'osm-other']);
+    expect(got.lines.map((l) => l.properties.routeId).sort()).toEqual(['hex-river--trek', 'osm-other']);
+  });
+
+  it('refuses to fold an entry that is not listed, or the hike itself', () => {
+    const osm = entry('osm-1');
+    const run = (folds: string[], route?: string) => () => withMultiDay({
+      index: [osm], content: [contentOf(osm)], lines: [], shapes,
+      regions: [{ regionId: 'hex-river', file: { region: 'hex-river', hikes: [spec({ folds, route })] }, days: { type: 'FeatureCollection', features: days } }]
+    });
+    expect(run(['osm-9'])).toThrow(/fold osm-9/);
+    expect(run(['osm-1'], 'osm-1')).toThrow(/fold osm-1/);
+  });
+
   it('keeps each region its own hikes and day lines, a hike outside the Hex included', () => {
     const got = withMultiDay({
       index: [], content: [], lines: [], shapes,

@@ -180,7 +180,11 @@
      "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
     }
    ],
-   "permits": []
+   "permits": [],
+   "folds": [
+    "osm-21444265",
+    "osm-21444266"
+   ]
   }
  ]
 }

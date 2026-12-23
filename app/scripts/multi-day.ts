@@ -40,6 +40,11 @@ export interface MultiDayHikeSpec {
   variants?: { text: string; source: MultiDaySource | null };
   /** A closure or restriction, in the managing body's words, with its notice's date. */
   closure?: MultiDayClosure;
+  /**
+   * Route entries that are this hike under another name (OSM's day relations, a second relation of
+   * the same trail): taken off the list, lines and all, so the hike is listed once.
+   */
+  folds?: string[];
 }
 export interface MultiDayFile { region: string; hikes: MultiDayHikeSpec[] }
 
@@ -180,5 +185,20 @@ export function withMultiDay(args: {
     }
     dayLines.set(regionId, { type: 'FeatureCollection', features: out });
   }
-  return { index, content, lines, dayLines };
+  const folded = new Set<string>();
+  for (const { regionId, file } of args.regions) {
+    for (const spec of file.hikes) {
+      const own = spec.route ?? `${regionId}--${spec.id}`;
+      for (const id of spec.folds ?? []) {
+        if (id === own || !index.some((e) => e.id === id)) throw new Error(`multi-day ${spec.id}: cannot fold ${id}: it is the hike itself or not a listed route`);
+        folded.add(id);
+      }
+    }
+  }
+  return {
+    index: index.filter((e) => !folded.has(e.id)),
+    content: content.filter((e) => !folded.has(e.id)),
+    lines: lines.filter((l) => !folded.has(l.properties.routeId)),
+    dayLines
+  };
 }

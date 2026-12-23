@@ -176,6 +176,13 @@
      "phone": "+27 12 428 9111",
      "note": "Booked in advance; medical questionnaire and indemnity form required."
     }
+   ],
+   "folds": [
+    "osm-22110373",
+    "osm-22110374",
+    "osm-22110375",
+    "osm-22110376",
+    "osm-22110377"
    ]
   },
   {
@@ -378,6 +385,14 @@
      "url": "https://mtotrails.activitar.com/services/13664",
      "note": "Booked online."
     }
+   ],
+   "folds": [
+    "osm-22075563",
+    "osm-22075564",
+    "osm-22075565",
+    "osm-22075566",
+    "osm-22075567",
+    "osm-22075568"
    ]
   },
   {
@@ -386,12 +401,13 @@
    "basis": "osm",
    "route": "osm-10827587",
    "closure": {
-    "text": "Shore Africa reported on 11 August 2026, in an article quoting SANParks spokesperson JP Louw from Travel News: “The main remaining tourism-related closure is the Outeniqua Hiking Trail in the Knysna section.” It said repairs were still under way (may have changed; checked 23 December 2026). Check with SANParks that the trail is open before you plan it: 044 302 5600. A SANParks notice of 9 July 2025 also took Millwood Hut off the booking system after a fire.",
+    "text": "“Closure of Millwood Hut – Wilderness Section”: “the Millwood Hut on the Outeniqua Trail ... has been removed from the booking system due to a recent fire incident.” Enquiries: 044 302 5600. Notice of 9 July 2025, checked 23 December 2026 (may have changed).",
     "source": {
-     "title": "Garden Route National Park nears full recovery after May storms - Shore Africa (11 August 2026)",
-     "url": "https://shore.africa/2026/08/11/garden-route-national-park-recovery/"
+     "title": "Notifications, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/notifications"
     },
-    "date": "2026-08-11"
+    "date": "2025-07-09",
+    "status": "Millwood Hut closed"
    },
    "line": [
     {
@@ -790,10 +806,6 @@
     {
      "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
      "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
-    },
-    {
-     "title": "Garden Route National Park nears full recovery after May storms - Shore Africa (11 August 2026)",
-     "url": "https://shore.africa/2026/08/11/garden-route-national-park-recovery/"
     }
    ],
    "permits": [
