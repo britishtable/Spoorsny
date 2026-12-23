@@ -104,6 +104,17 @@ class ForecastControllerTest {
     }
 
     @Test
+    void anAnswerFromMetThatCannotBeReadIs503NotA500() throws Exception {
+        when(met.get(MetKey.of(-33.99, 18.43, null), "127.0.0.1"))
+                .thenReturn(new MetAnswer("<html>not a forecast</html>", EXPIRES, null, FETCHED));
+
+        mvc.perform(get("/api/v1/forecast?lat=-33.99&lon=18.43"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.detail").value("The forecast is not available right now"));
+    }
+
+    @Test
     void aClientOverItsLimitIs429AndIsToldApartByFlysHeader() throws Exception {
         when(met.get(MetKey.of(-33.99, 18.43, null), "203.0.113.7"))
                 .thenThrow(new ForecastLimitedException(Duration.ofSeconds(12)));

@@ -20,6 +20,8 @@ bind; the table uses the underscore form.
 | `KAAPSPOOR_ROUTES_INDEX` | `kaapspoor.routes-index` | no | Path to the app's `build/data/routes-index.json`. When set, the `route` table is upserted from it at startup, and routes missing from it are retired. An empty index fails startup rather than retiring everything. The index must come from a build that includes `graded` (run `npm run build:data`); an older one logs a warning and every route reads as ungraded. |
 | `KAAPSPOOR_MAIL_RESEND_API_KEY` | `kaapspoor.mail.resend-api-key` | for password reset | A Resend API key allowed to send from the `kaapspoor.mail.from` address (default `Spoorsny <no-reply@spoorsny.app>`, so `spoorsny.app` must be a verified domain in Resend). Unset, no email can be sent: a reset request still answers 204 and the failure is logged. |
 | `KAAPSPOOR_WEB_BASE_URL` | `kaapspoor.web-base-url` | no | Where emailed links point. Defaults to `https://spoorsny.app`. |
+| `KAAPSPOOR_MET_USER_AGENT` | `kaapspoor.met.user-agent` | no | The User-Agent sent to MET Norway for the forecast; their terms require the app's name and a contact. Defaults to `Spoorsny/1.0 https://spoorsny.app`. The contact must be a project address, never a personal email. |
+| `KAAPSPOOR_MET_BASE_URL` | `kaapspoor.met.base-url` | no | MET Norway's Locationforecast `complete` endpoint. The default is in `application.yml` and does not normally need changing. |
 | `KAAPSPOOR_CORS_ALLOWED_ORIGINS` | `kaapspoor.cors.allowed-origins` | no | Comma-separated origins. Overrides the default in `application.yml`: the dev server, GitHub Pages and the Capacitor origins. |
 
 The issuer and JWKS URLs for Google and Apple have defaults in `application.yml` and do not normally

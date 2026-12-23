@@ -31,6 +31,7 @@ public class MetClient {
 
     static final int PER_SECOND = 10;
     private static final Duration MIN_BACK_OFF = Duration.ofSeconds(60);
+    private static final Duration MAX_BACK_OFF = Duration.ofDays(1);
     /** Used when an answer carries no usable Expires. */
     private static final Duration MIN_FRESH = Duration.ofSeconds(60);
     private static final Duration SECOND = Duration.ofSeconds(1);
@@ -206,7 +207,7 @@ public class MetClient {
         return expires.isAfter(now) ? expires : now.plus(MIN_FRESH);
     }
 
-    /** Retry-After in seconds or as an HTTP date, never less than a minute. */
+    /** Retry-After in seconds or as an HTTP date, never less than a minute nor more than a day. */
     private static Duration backOff(String retryAfter, Instant now) {
         Duration wait = MIN_BACK_OFF;
         if (retryAfter != null) {
@@ -220,6 +221,9 @@ public class MetClient {
                     // Unreadable: the minimum stands.
                 }
             }
+        }
+        if (wait.compareTo(MAX_BACK_OFF) > 0) {
+            return MAX_BACK_OFF;
         }
         return wait.compareTo(MIN_BACK_OFF) < 0 ? MIN_BACK_OFF : wait;
     }

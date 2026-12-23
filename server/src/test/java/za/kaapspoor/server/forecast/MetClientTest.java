@@ -163,6 +163,16 @@ class MetClientTest {
     }
 
     @Test
+    void anAbsurdRetryAfterIsHeldToADay() {
+        expect(refusal(HttpStatus.TOO_MANY_REQUESTS, String.valueOf(Long.MAX_VALUE)));
+
+        assertThatThrownBy(() -> client.get(KEY))
+                .isInstanceOfSatisfying(MetUnavailableException.class,
+                        e -> assertThat(e.retryAfter()).isEqualTo(Duration.ofDays(1)));
+        server.verify();
+    }
+
+    @Test
     void anotherFailureServesTheStaleAnswerOrIsUnavailable() throws Exception {
         expect(ok("first"));
         client.get(KEY);
