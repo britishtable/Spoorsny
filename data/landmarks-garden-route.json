@@ -1,0 +1,383 @@
+{
+ "region": "garden-route",
+ "checked": "2026-12-23",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date (SANParks pages as pasted by the owner). Positions are OpenStreetMap's. A landmark with nothing published about it has no entry.",
+ "landmarks": [
+  {
+   "name": "Ngubu Hut",
+   "kind": "hut",
+   "lon": 23.84202,
+   "lat": -34.01748,
+   "text": "The first night on the Otter Trail. SANParks' first escape route runs 2.8 km from the rest camp through natural forest to the Ngubu huts. Like every stop on the trail it has two huts of six beds with mattresses and a single toilet: bring your own bedding, stove and pots. There is a braai and a rainwater tank, which may be low.",
+   "sources": [
+    {
+     "title": "Otter Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+    }
+   ]
+  },
+  {
+   "name": "Scott Hut",
+   "kind": "hut",
+   "lon": 23.78619,
+   "lat": -34.00625,
+   "text": "The second night on the Otter Trail, near the Geelhoutbos River. SANParks names Scotts hut on one of the trail's emergency escape routes. Each overnight stop has two huts of six beds with mattresses and one toilet; hikers bring bedding, gas stoves and pots. There is no cellphone reception on the trail.",
+   "sources": [
+    {
+     "title": "Otter Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+    }
+   ]
+  },
+  {
+   "name": "Oakhurst Hut",
+   "kind": "hut",
+   "lon": 23.73418,
+   "lat": -33.99535,
+   "text": "The third night on the Otter Trail, and the start of the longest day. SANParks says the Bloukrans River crossing is about 10 km and 4.5 hours from Oakhurst Hut and is best made at low tide, so work out your start from the tide table before you leave.",
+   "sources": [
+    {
+     "title": "Otter Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+    }
+   ]
+  },
+  {
+   "name": "Sinclair Hut",
+   "kind": "hut",
+   "lon": 23.19083,
+   "lat": -34.07967,
+   "text": "The overnight hut on the Harkerville Coast trail, one of the two huts booked for it (the other is Harkerville). SANParks' notice of 12 January 2026 closed the trail's coastal section and said ocean views remain along the route between Sinclair Hut and the Kranshoek picnic area (may have changed; checked 23 December 2026).",
+   "sources": [
+    {
+     "title": "Harkerville Forest - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
+    },
+    {
+     "title": "Notifications, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/notifications"
+    }
+   ]
+  },
+  {
+   "name": "Harkerville Hut",
+   "kind": "hut",
+   "lon": 23.23062,
+   "lat": -34.04731,
+   "text": "The hut at the Harkerville forest station, where the Harkerville Coast trail starts and ends and where the Outeniqua trail finishes. Stingy Nomads found hot showers, electricity and a braai with a grid, next to the information office and parking.",
+   "sources": [
+    {
+     "title": "Harkerville Forest - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
+    },
+    {
+     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
+     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
+    }
+   ]
+  },
+  {
+   "name": "Beervlei Hut",
+   "kind": "hut",
+   "lon": 22.72641,
+   "lat": -33.92456,
+   "text": "Where the Outeniqua trail starts, in the upper reaches of the park. Stingy Nomads says it is no longer available to sleep in, so the first night is at Windmeulnek; ask SANParks when you book.",
+   "sources": [
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
+     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
+    }
+   ]
+  },
+  {
+   "name": "Windmeulnek Hut",
+   "kind": "hut",
+   "lon": 22.79996,
+   "lat": -33.86806,
+   "text": "A wooden hut on a hilltop at the end of the Outeniqua trail's first day, with views over two valleys. Stingy Nomads found bunks, running water, cold showers, dry toilets, an outdoor braai with a grid and no electricity.",
+   "sources": [
+    {
+     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
+     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
+    },
+    {
+     "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+     "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Platbos Hut",
+   "kind": "hut",
+   "lon": 22.8824,
+   "lat": -33.88284,
+   "text": "The second night on the Outeniqua trail: a large wooden hut with three bedrooms, for about 30 people. Stingy Nomads found cold showers, flush toilets, an indoor fireplace and no electricity.",
+   "sources": [
+    {
+     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
+     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
+    },
+    {
+     "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+     "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Millwood Hut",
+   "kind": "hut",
+   "lon": 22.99701,
+   "lat": -33.88989,
+   "text": "A two-storey cottage near the gold mine museum at Millwood, once the third night on the Outeniqua trail. SANParks' notice of 9 July 2025 says it 'has been removed from the booking system due to a recent fire incident' (may have changed; checked 23 December 2026). Do not plan to sleep here without asking SANParks, 044 302 5600.",
+   "sources": [
+    {
+     "title": "Notifications, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/notifications"
+    },
+    {
+     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
+     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
+    }
+   ]
+  },
+  {
+   "name": "Rondebossie Hut",
+   "kind": "hut",
+   "lon": 23.06581,
+   "lat": -33.92023,
+   "text": "The hut at the end of the Outeniqua trail's long fourth day from Millwood. Stingy Nomads found bunks, cold showers, flush toilets, an indoor fireplace, an outdoor braai with grids and no electricity.",
+   "sources": [
+    {
+     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
+     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
+    },
+    {
+     "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+     "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Diepwalle Hut",
+   "kind": "hut",
+   "lon": 23.15654,
+   "lat": -33.94939,
+   "text": "The fifth night on the Outeniqua trail, at Diepwalle in the high forest. It has hot showers, flush toilets and electricity. Stingy Nomads also found a shop and coffee shop on site, which may have changed.",
+   "sources": [
+    {
+     "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+     "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+    },
+    {
+     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
+     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
+    }
+   ]
+  },
+  {
+   "name": "Fisantehoek Hut",
+   "kind": "hut",
+   "lon": 23.22692,
+   "lat": -34.00456,
+   "text": "The last night on the Outeniqua trail: a large brick house on a hilltop. Stingy Nomads found no shower, only a bath with a cold tap, one indoor toilet, no electricity and an indoor braai.",
+   "sources": [
+    {
+     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
+     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
+    },
+    {
+     "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+     "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Kalander Hut",
+   "kind": "hut",
+   "lon": 23.57256,
+   "lat": -33.98069,
+   "text": "The first night on the Tsitsikamma Hiking Trail, 3.4 km from the Nature's Valley rest camp. It sits in the dune forest below Douwurmkop, a stroll from the ocean and the lagoon.",
+   "sources": [
+    {
+     "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+    },
+    {
+     "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
+     "url": "https://mtotrails.activitar.com/services/13664"
+    }
+   ]
+  },
+  {
+   "name": "Bloukrans Hut",
+   "kind": "hut",
+   "lon": 23.63822,
+   "lat": -33.91857,
+   "text": "The second night on the Tsitsikamma Hiking Trail. MTO says it is on the edge of a cliff above the river gorges, with a brown waterfall tumbling away a couple of hundred metres below the balcony, and private rock pools for swimming.",
+   "sources": [
+    {
+     "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+    },
+    {
+     "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
+     "url": "https://mtotrails.activitar.com/services/13664"
+    }
+   ]
+  },
+  {
+   "name": "Keurbos Hut",
+   "kind": "hut",
+   "lon": 23.72874,
+   "lat": -33.9073,
+   "text": "The third night on the Tsitsikamma Hiking Trail, in the wet Keurbos forest, where red and white alder grow. Shortly before the hut are the Twin Tubs, rock pools that MTO likens to natural jacuzzis.",
+   "sources": [
+    {
+     "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+    },
+    {
+     "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
+     "url": "https://mtotrails.activitar.com/services/13664"
+    }
+   ]
+  },
+  {
+   "name": "Heuningbos Hut",
+   "kind": "hut",
+   "lon": 23.82214,
+   "lat": -33.93472,
+   "text": "The fourth night on the Tsitsikamma Hiking Trail. The path crosses the Kleinbos River twice just before the hut, and MTO says there is a very pleasant swimming pool close by.",
+   "sources": [
+    {
+     "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+    },
+    {
+     "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
+     "url": "https://mtotrails.activitar.com/services/13664"
+    }
+   ]
+  },
+  {
+   "name": "Sleepkloof Hut",
+   "kind": "hut",
+   "lon": 23.91567,
+   "lat": -33.95001,
+   "text": "The last night on the Tsitsikamma Hiking Trail, on the slope of a densely forested gorge where woodcutters once dragged out timber, with views of the Tsitsikamma mountains.",
+   "sources": [
+    {
+     "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+    },
+    {
+     "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
+     "url": "https://mtotrails.activitar.com/services/13664"
+    }
+   ]
+  },
+  {
+   "name": "Woodville Big Tree",
+   "kind": "place",
+   "lon": 22.64562,
+   "lat": -33.93559,
+   "text": "A yellowwood about 800 years old in the Woodville indigenous forest, with a boardwalk and benches round it. An easy circular walk of about 45 minutes and 2 km starts and ends at the tree, with picnic and braai spots and a stream close by. It is about 13 km by road from Ebb and Flow Rest Camp.",
+   "sources": [
+    {
+     "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Rondevlei Bird Hide",
+   "kind": "viewpoint",
+   "lon": 22.71618,
+   "lat": -33.98816,
+   "text": "A bird hide beside the SANParks offices at Rondevlei, at the start of the Cape Dune Molerat Trail. SANParks suggests visiting it for an hour or two with the walk; its guide names African fish eagle, African marsh harrier and osprey among the birds to watch for.",
+   "sources": [
+    {
+     "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Kranshoek View Point",
+   "kind": "viewpoint",
+   "lon": 23.22724,
+   "lat": -34.08569,
+   "text": "A cliff-top view of the coast in the Harkerville forest, with a sheltered picnic site and a stream. The 9 km Kranshoek day walk goes down the gorge, along the coast and back by way of the viewpoint; SANParks calls it fairly tough, with about 200 m of descent and climb.",
+   "sources": [
+    {
+     "title": "Harkerville Forest - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
+    },
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    }
+   ]
+  },
+  {
+   "name": "Garden of Eden",
+   "kind": "place",
+   "lon": 23.19926,
+   "lat": -34.03454,
+   "text": "A patch of wet high forest beside the N2 between Knysna and Plettenberg Bay, with short circular walks. An 800 m boardwalk, marked for wheelchairs, passes labelled trees, and there are picnic tables, water and toilets.",
+   "sources": [
+    {
+     "title": "Harkerville Forest - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
+    },
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    }
+   ]
+  },
+  {
+   "name": "Fountain Shack",
+   "kind": "hut",
+   "lon": 23.39351,
+   "lat": -34.10614,
+   "text": "CapeNature's self-catering shack on the Robberg peninsula. CapeNature says a burst pipe left its tanks empty: visitors are given 1.5 litres at check-in and asked to bring more (undated; may have changed).",
+   "sources": [
+    {
+     "title": "Robberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+    }
+   ]
+  },
+  {
+   "name": "Nelson Bay Cave",
+   "kind": "history",
+   "lon": 23.37562,
+   "lat": -34.10113,
+   "text": "A cave on Robberg where CapeNature has an interpretive centre on the reserve's history. CapeNature says evidence of the Middle and Later Stone Age has been found in some of the peninsula's caves.",
+   "sources": [
+    {
+     "title": "Robberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+    }
+   ]
+  },
+  {
+   "name": "Robberg",
+   "kind": "place",
+   "lon": 23.39947,
+   "lat": -34.10426,
+   "text": "A rocky peninsula south of Plettenberg Bay, with a seal colony and three circular walks: the Gap (2.1 km), Witsand (5.5 km) and the fairly strenuous Point (9.2 km, about 4 hours), which CapeNature does not recommend for young children. A permit is needed. Do not stand near the cliffs, especially in strong wind.",
+   "sources": [
+    {
+     "title": "Robberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+    }
+   ]
+  }
+ ]
+}
