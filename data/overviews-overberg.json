@@ -1,61 +1,212 @@
 {
- "region": "overberg",
- "checked": "2026-12-20",
- "overviews": {
-  "scrambles": {
-   "intro": "The scrambling here is on the two ridges either side of the Steenbras gorge, just south of Gordon's Bay. You follow the rock, not a path. The other graded routes are walks: a summit above Pringle Bay, a gorge full of pools, and a long day through the Kogelberg.",
-   "find": [
-    { "title": "The terrain", "text": "Bare rock ridges, with steps to climb and, on Boskloof Ridge, knife edges above False Bay. On Steenbras Ridge, keep to the edge for the rock, or move away from it for ground that is easier but bushy." },
-    { "title": "The scenery", "text": "False Bay on one side and the gorge on the other. From the top of Hangklip you can see Cape Point, Table Mountain and Hermanus. Inland, the Kogelberg Trail goes through fynbos and patches of indigenous forest." }
-   ],
-   "picks": [
-    { "route": "cape-country--overberg--hangklip", "why": "Grade 1. A clear path to a summit with views all the way round, in two to four hours." },
-    { "route": "cape-country--overberg--steenbras-ridge", "why": "Grade 3 along the edge, with a grade 2 line beside it." },
-    { "route": "cape-country--overberg--boskloof-ridge", "why": "For experienced scramblers. The B route is grade 3. The C route is grade 5: severely exposed, with an abseil." }
-   ],
-   "how": [
-    { "title": "What the grades mean", "text": "The guide's numbers run from 1, easy hiking, to 4, difficult scrambling. 5 is technical rock climbing. A route takes the grade of its hardest section, and the grade says nothing about how long it is. The stars are how enjoyable the guide found it." },
-    { "title": "Before a grade 3", "text": "The guide says not to try grade 3 or higher unless you are experienced on exposed rock, or are with an experienced leader. On the Boskloof C route the long traverses cannot be protected, so everyone must be confident moving unroped." },
-    { "title": "Season", "text": "The path into the Steenbras gorge is open only from 1 November to 30 April. Both ridges start from it." },
-    { "title": "Permits", "text": "For the Steenbras gorge, book and pay by email with the Steenbras Nature Reserve at least two working days ahead. You cannot buy a permit at the gate, and no more than 50 people a day are let in. For the Kogelberg, permits are sold at the reserve office." },
-    { "title": "Water and shade", "text": "The Kogelberg Trail has very little shade in summer, but the Palmiet and Louws rivers run all year." }
-   ],
-   "sources": [
-    { "title": "Route grading - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/introduction/route-grading" },
-    { "title": "Boskloof Ridge - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/boskloof-ridge" },
-    { "title": "Steenbras Ridge - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/steenbras-ridge" },
-    { "title": "Hangklip - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/hangklip" },
-    { "title": "Kogelberg Trail - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/kogelberg-trail" },
-    { "title": "Crystal Pools - Secret Cape Town", "url": "https://secretcapetown.co.za/crystal-pools/" },
-    { "title": "Hiking in Kogelberg Nature Reserve - CapeNature", "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve" }
-   ]
-  },
-  "explore": {
-   "intro": "Two waterfalls in a botanical garden at Betty's Bay, a handful of peaks along the coast, and an old pass over the Houwhoek. The waterfalls are the easy place to start.",
-   "find": [
-    { "title": "Waterfalls", "text": "Both are in the Harold Porter National Botanical Garden. Disa Kloof is a shady half-hour stroll beside the river. Leopard's Kloof is the adventure, with stream crossings and ladders past two lower falls." },
-    { "title": "Peaks", "text": "Hangklip is the one to climb, above Pringle Bay at the mouth of False Bay. Platberg is the mountain the Kogelberg Trail walks around. The Kogelberg itself belongs to a range that drops straight into the sea." },
-    { "title": "Passes", "text": "Travellers were crossing at Houwhoek by 1682. The N2 goes over it now, and the gravel of the old road can still be found beside the Jakkals River." }
-   ],
-   "picks": [
-    { "place": "Disa Kloof Waterfall", "why": "950 m from the garden entrance. The garden says the whole way can be done with a wheelchair or pushchair." },
-    { "place": "Leopard's Kloof Waterfall", "why": "Three falls, ladders and a locked gate: you collect the key at the entrance." },
-    { "place": "Hangklip", "why": "The big view: across False Bay to Cape Point, and east towards Hermanus." }
-   ],
-   "how": [
-    { "title": "When to go", "text": "Red disas flower in both kloofs from late December to late January." },
-    { "title": "Permits and keys", "text": "Leopard's Kloof needs a permit and a gate key from the garden entrance. Keys are not given out after 13:00, must be back by 16:00 and carry a R50 deposit. You may be refused after heavy rain, when the crossings are dangerous." },
-    { "title": "Where you cannot just walk in", "text": "Maanskynkop has no public permits: you must go with a member of the private Vogelgat reserve. Sea Farm, on the sea side of Hangklip, is private and needs permission." }
-   ],
-   "sources": [
-    { "title": "Disa Kloof Trail - SANBI", "url": "https://www.sanbi.org/gardens/harold-porter/tours/disa-kloof-trail/" },
-    { "title": "Leopard's Kloof Trail - SANBI", "url": "https://www.sanbi.org/gardens/harold-porter/tours/leopards-kloof-trail/" },
-    { "title": "Hangklip - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/hangklip" },
-    { "title": "Hermanus - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/hermanus" },
-    { "title": "Kogelberg Trail - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/kogelberg-trail" },
-    { "title": "Houwhoek Pass - Wikipedia", "url": "https://en.wikipedia.org/wiki/Houwhoek_Pass" },
-    { "title": "Kogelberg - Wikipedia", "url": "https://en.wikipedia.org/wiki/Kogelberg" }
-   ]
+  "region": "overberg",
+  "checked": "2026-12-23",
+  "overviews": {
+    "scrambles": {
+      "intro": "The scrambling here is on the two ridges either side of the Steenbras gorge, just south of Gordon's Bay. You follow the rock, not a path. The other graded routes are walks: a summit above Pringle Bay, a gorge full of pools, and a long day through the Kogelberg.",
+      "find": [
+        {
+          "title": "The terrain",
+          "text": "Bare rock ridges, with steps to climb and, on Boskloof Ridge, knife edges above False Bay. On Steenbras Ridge, keep to the edge for the rock, or move away from it for ground that is easier but bushy."
+        },
+        {
+          "title": "The scenery",
+          "text": "False Bay on one side and the gorge on the other. From the top of Hangklip you can see Cape Point, Table Mountain and Hermanus. Inland, the Kogelberg Trail goes through fynbos and patches of indigenous forest."
+        }
+      ],
+      "picks": [
+        {
+          "route": "cape-country--overberg--hangklip",
+          "why": "Grade 1. A clear path to a summit with views all the way round, in two to four hours."
+        },
+        {
+          "route": "cape-country--overberg--steenbras-ridge",
+          "why": "Grade 3 along the edge, with a grade 2 line beside it."
+        },
+        {
+          "route": "cape-country--overberg--boskloof-ridge",
+          "why": "For experienced scramblers. The B route is grade 3. The C route is grade 5: severely exposed, with an abseil."
+        }
+      ],
+      "how": [
+        {
+          "title": "What the grades mean",
+          "text": "The guide's numbers run from 1, easy hiking, to 4, difficult scrambling. 5 is technical rock climbing. A route takes the grade of its hardest section, and the grade says nothing about how long it is. The stars are how enjoyable the guide found it."
+        },
+        {
+          "title": "Before a grade 3",
+          "text": "The guide says not to try grade 3 or higher unless you are experienced on exposed rock, or are with an experienced leader. On the Boskloof C route the long traverses cannot be protected, so everyone must be confident moving unroped."
+        },
+        {
+          "title": "Season",
+          "text": "The path into the Steenbras gorge is open only from 1 November to 30 April. Both ridges start from it."
+        },
+        {
+          "title": "Permits",
+          "text": "For the Steenbras gorge, book and pay by email with the Steenbras Nature Reserve at least two working days ahead. You cannot buy a permit at the gate, and no more than 50 people a day are let in. For the Kogelberg, permits are sold at the reserve office."
+        },
+        {
+          "title": "Water and shade",
+          "text": "The Kogelberg Trail has very little shade in summer, but the Palmiet and Louws rivers run all year."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Route grading - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/introduction/route-grading"
+        },
+        {
+          "title": "Boskloof Ridge - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/boskloof-ridge"
+        },
+        {
+          "title": "Steenbras Ridge - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/steenbras-ridge"
+        },
+        {
+          "title": "Hangklip - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/hangklip"
+        },
+        {
+          "title": "Kogelberg Trail - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/kogelberg-trail"
+        },
+        {
+          "title": "Crystal Pools - Secret Cape Town",
+          "url": "https://secretcapetown.co.za/crystal-pools/"
+        },
+        {
+          "title": "Hiking in Kogelberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
+        }
+      ]
+    },
+    "explore": {
+      "intro": "Penguins on a boardwalk, sea caves people lived in, waterfall kloofs and the mountain reserves behind Hermanus and Stanford.",
+      "find": [
+        {
+          "title": "Waterfalls",
+          "text": "Disa Kloof and Leopard's Kloof in the Harold Porter garden, and a short walk to a fall in Salmonsdam, east of Stanford."
+        },
+        {
+          "title": "Coast and caves",
+          "text": "Penguins at Stony Point, the Klipgat cave at De Kelders, and Hangklip's caves where escaped slaves once hid."
+        },
+        {
+          "title": "Peaks and history",
+          "text": "Galpinkop with its hut above Hermanus, the graves on Hoy's Koppie, the Three Sisters above Kleinmond, and the old road over Houwhoek."
+        }
+      ],
+      "picks": [
+        {
+          "place": "Stony Point",
+          "why": "African penguins up close from a boardwalk, on an old whaling station."
+        },
+        {
+          "place": "Klipgat Cave",
+          "why": "A short walk to a sea cave where people lived in the Stone Age."
+        },
+        {
+          "place": "Disa Kloof Waterfall",
+          "why": "950 m from the garden entrance, and the garden says the whole way suits a wheelchair or pushchair."
+        }
+      ],
+      "how": [
+        {
+          "title": "When to go",
+          "text": "Red disas flower in the Harold Porter kloofs from late December to late January. Southern right whales are off Walker Bay from about August to November."
+        },
+        {
+          "title": "Permits and keys",
+          "text": "Leopard's Kloof needs a permit and a gate key from the garden entrance: none after 13:00, back by 16:00, R50 deposit."
+        },
+        {
+          "title": "Closed or private",
+          "text": "Phillipskop, near Stanford, is closed after a fire on 10 December 2026 and hopes to reopen in 2027. Maanskynkop has no public permits. Sea Farm, below Hangklip, is private."
+        },
+        {
+          "title": "Safety in Fernkloof",
+          "text": "Hikers have been attacked here. Overstrand advises groups of more than four, or else the lower paths."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Disa Kloof Trail - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/tours/disa-kloof-trail/"
+        },
+        {
+          "title": "Leopard's Kloof Trail - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/tours/leopards-kloof-trail/"
+        },
+        {
+          "title": "Hangklip - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/hangklip"
+        },
+        {
+          "title": "Hermanus - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/hermanus"
+        },
+        {
+          "title": "Kogelberg Trail - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/kogelberg-trail"
+        },
+        {
+          "title": "Houwhoek Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Houwhoek_Pass"
+        },
+        {
+          "title": "Kogelberg - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Kogelberg"
+        },
+        {
+          "title": "Stony Point Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/stony-point-nature-reserve"
+        },
+        {
+          "title": "Walker Bay Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/walker-bay-nature-reserve"
+        },
+        {
+          "title": "Walker Bay Nature Reserve map and brochure (2017) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/Maps/Walker-Bay-map-and-brochure.pdf"
+        },
+        {
+          "title": "Salmonsdam Waterfall Trail - SA-Venues",
+          "url": "https://www.sa-venues.com/things-to-do/westerncape/salmonsdam-waterfall-trail/"
+        },
+        {
+          "title": "Salmonsdam Nature Reserve - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Salmonsdam_Nature_Reserve"
+        },
+        {
+          "title": "Fernkloof Nature Reserve Protected Area Management Plan - Overstrand Municipality (hosted by CapeNature)",
+          "url": "https://www.capenature.co.za/uploads/files/Fernkloof-NR-Management-Plan.pdf"
+        },
+        {
+          "title": "Fernkloof Nature Reserve paths reopened to hikers (Dec 2024) - Overstrand Municipality",
+          "url": "https://www.overstrand.gov.za/?p=27009"
+        },
+        {
+          "title": "Haarkapper Hiking Trail - Phillipskop Mountain Reserve",
+          "url": "https://www.phillipskop.co.za/explore/hiking-trails/haarkapper-hiking-trail/"
+        },
+        {
+          "title": "Hiking Trails - Phillipskop Mountain Reserve",
+          "url": "https://www.phillipskop.co.za/explore/hiking-trails/"
+        },
+        {
+          "title": "Pringle Bay - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pringle_Bay"
+        },
+        {
+          "title": "Garden Regulations - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/visitor-information/garden-regulations/"
+        },
+        {
+          "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
+        }
+      ]
+    }
   }
- }
 }
