@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { get } from 'svelte/store';
 import type { HikePlan } from './plan';
 import type { AheadItem } from './ahead';
+import type { HikeProgress } from './progress';
 
 const f = vi.hoisted(() => ({
   native: true,
@@ -93,7 +94,67 @@ describe('alertPayload', () => {
   });
 });
 
+const progress = (over: Partial<HikeProgress> = {}): HikeProgress => ({
+  phase: 'back',
+  doneM: 1300,
+  leftM: 500,
+  leftLabel: 'to the start',
+  alongM: 600,
+  furthestM: 1000,
+  joinedAtM: 100,
+  offM: 4,
+  off: false,
+  toStart: null,
+  toRoute: null,
+  turnedNow: false,
+  status: null,
+  fallCount: 0,
+  ...over
+});
+const notices = { shownIds: ['w', 'o'], lastNoticeAtWalkedM: 1200, passed: [] };
+
+describe('alertSeed', () => {
+  it('carries where hiking mode is in the payload: the way, the place on the line and what was shown', async () => {
+    const { alertPayload } = await load();
+    const p = alertPayload('hike-1', plan, items, progress(), notices);
+    expect(p.seed).toEqual({
+      phase: 'back',
+      alongM: 600,
+      furthestM: 1000,
+      joinedAtM: 100,
+      off: false,
+      shownIds: ['w', 'o'],
+      lastNoticeAtWalkedM: 1200
+    });
+    expect(alertPayload('hike-1', plan, items, progress({ phase: 'out', off: true }), { shownIds: [], lastNoticeAtWalkedM: null }).seed)
+      .toEqual({ phase: 'out', alongM: 600, furthestM: 1000, joinedAtM: 100, off: true, shownIds: [], lastNoticeAtWalkedM: null });
+  });
+
+  it('is left out before the hiker is on the line, on a free walk, or with no progress', async () => {
+    const { alertPayload } = await load();
+    expect(alertPayload('hike-1', plan, items)).not.toHaveProperty('seed');
+    expect(alertPayload('hike-1', plan, items, null, notices)).not.toHaveProperty('seed');
+    expect(alertPayload('hike-1', plan, items, progress({ phase: 'to-start' }), notices)).not.toHaveProperty('seed');
+    expect(alertPayload('hike-1', plan, items, progress({ phase: 'free' }), notices)).not.toHaveProperty('seed');
+    expect(alertPayload('hike-1', plan, items, progress({ alongM: null }), notices)).not.toHaveProperty('seed');
+    expect(alertPayload('hike-1', plan, items, progress({ joinedAtM: null }), notices)).not.toHaveProperty('seed');
+  });
+});
+
 describe('syncPocketAlerts', () => {
+  it("sends the session's progress and notices as the seed", async () => {
+    const { syncPocketAlerts } = await load();
+    await syncPocketAlerts({ ...session(), progress: progress(), notices }, true);
+    expect(f.setAlerts.mock.calls[0][0].seed).toMatchObject({ phase: 'back', alongM: 600, shownIds: ['w', 'o'] });
+  });
+
+  it('clears instead on a free walk, which has no line to alert along', async () => {
+    const { syncPocketAlerts } = await load();
+    await syncPocketAlerts(session({ plan: { ...plan, source: 'free' } }), true);
+    expect(f.setAlerts).not.toHaveBeenCalled();
+    expect(f.clearAlerts).toHaveBeenCalledOnce();
+  });
+
   it('hands the payload to the recorder once, in the app, when recording and on', async () => {
     const { syncPocketAlerts, alertPayload } = await load();
     await syncPocketAlerts(session(), true);

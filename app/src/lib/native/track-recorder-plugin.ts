@@ -38,13 +38,29 @@ export interface AlertSettings {
 	turnFallM: number;
 }
 
-/** One hike's pocket alerts. `line` is [lon, lat], two points or more. Every key is needed. */
+/**
+ * Where hiking mode already is, for alerts turned on mid-hike: the recorder starts from here when
+ * it holds nothing of its own for the hike, so it looks the right way and does not repeat what the
+ * screen has shown. Only once on the line, going out or back.
+ */
+export interface AlertSeed {
+	phase: 'out' | 'back';
+	alongM: number;
+	furthestM: number;
+	joinedAtM: number;
+	off: boolean;
+	shownIds: string[];
+	lastNoticeAtWalkedM: number | null;
+}
+
+/** One hike's pocket alerts. `line` is [lon, lat], two points or more. Every key is needed but `seed`. */
 export interface AlertsPayload {
 	hikeId: string;
 	line: [number, number][];
 	outAndBack: boolean;
 	items: AlertItem[];
 	settings: AlertSettings;
+	seed?: AlertSeed;
 }
 
 interface Handle {

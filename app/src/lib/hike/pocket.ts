@@ -5,11 +5,14 @@
  */
 import { get, writable, type Writable } from 'svelte/store';
 import { NATIVE } from '../native/flag';
-import { TrackRecorder, type AlertsPayload } from '../native/track-recorder-plugin';
+import { TrackRecorder, type AlertSeed, type AlertsPayload } from '../native/track-recorder-plugin';
 import { BACK_ON_M, OFF_ROUTE_M } from '../position/route-status';
-import { NOTICE_FAR_M, NOTICE_NEAR_M, NOTICE_SPACING_M, noticeRank, type AheadItem } from './ahead';
+import { NOTICE_FAR_M, NOTICE_NEAR_M, NOTICE_SPACING_M, noticeRank, type AheadItem, type NoticeState } from './ahead';
 import type { HikePlan } from './plan';
-import { TURN_END_M, TURN_FALL_M } from './progress';
+import { TURN_END_M, TURN_FALL_M, type HikeProgress } from './progress';
+
+/** What of hiking mode's notices the recorder starts from. */
+type Shown = Pick<NoticeState, 'shownIds' | 'lastNoticeAtWalkedM'>;
 
 const KEY = 'ks-pocket-alerts';
 
@@ -39,9 +42,38 @@ export const pocketAlerts: Writable<boolean> = {
   }
 };
 
-/** What the recorder needs for this hike's alerts, with hiking mode's own distances and ranks. */
-export function alertPayload(hikeId: string, plan: HikePlan, items: AheadItem[]): AlertsPayload {
+/**
+ * Where hiking mode is, for the recorder to start from when the alerts are turned on mid-hike.
+ * Null before the hiker is on the line (or on a free walk): the recorder then starts afresh.
+ */
+export function alertSeed(progress: HikeProgress | null | undefined, notices: Shown | null | undefined): AlertSeed | null {
+  if (!progress || (progress.phase !== 'out' && progress.phase !== 'back')) return null;
+  if (progress.alongM === null || progress.joinedAtM === null) return null;
   return {
+    phase: progress.phase,
+    alongM: progress.alongM,
+    furthestM: progress.furthestM,
+    joinedAtM: progress.joinedAtM,
+    off: progress.off,
+    shownIds: [...(notices?.shownIds ?? [])],
+    lastNoticeAtWalkedM: notices?.lastNoticeAtWalkedM ?? null
+  };
+}
+
+/**
+ * What the recorder needs for this hike's alerts, with hiking mode's own distances and ranks, and
+ * where hiking mode already is when it has started.
+ */
+export function alertPayload(
+  hikeId: string,
+  plan: HikePlan,
+  items: AheadItem[],
+  progress?: HikeProgress | null,
+  notices?: Shown | null
+): AlertsPayload {
+  const seed = alertSeed(progress, notices);
+  return {
+    ...(seed ? { seed } : {}),
     hikeId,
     line: plan.coords.map(([lon, lat]) => [lon, lat] as [number, number]),
     outAndBack: plan.shape === 'out-and-back',
@@ -59,17 +91,27 @@ export function alertPayload(hikeId: string, plan: HikePlan, items: AheadItem[])
 }
 
 /**
- * Sets the recorder's alerts for a recorded hike with a line when `on`; otherwise clears them.
+ * Sets the recorder's alerts for a recorded hike along a line when `on`; otherwise clears them.
  * Only in the Android app. Never throws: an alert must never stop a hike.
  */
 export async function syncPocketAlerts(
-  session: { hikeId: string; plan: HikePlan; items: AheadItem[]; record: boolean } | null,
+  session: {
+    hikeId: string;
+    plan: HikePlan;
+    items: AheadItem[];
+    record: boolean;
+    progress?: HikeProgress | null;
+    notices?: Shown;
+  } | null,
   on: boolean
 ): Promise<void> {
   if (!NATIVE) return;
   try {
-    if (on && session?.record && session.plan.coords.length >= 2) {
-      await TrackRecorder.setAlerts(alertPayload(session.hikeId, session.plan, session.items));
+    // A free walk has no line of its own to alert along.
+    if (on && session?.record && session.plan.source !== 'free' && session.plan.coords.length >= 2) {
+      await TrackRecorder.setAlerts(
+        alertPayload(session.hikeId, session.plan, session.items, session.progress, session.notices)
+      );
     } else {
       await TrackRecorder.clearAlerts();
     }

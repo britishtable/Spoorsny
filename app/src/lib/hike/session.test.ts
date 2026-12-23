@@ -680,6 +680,38 @@ describe('alerts in your pocket', () => {
     expect(f.clearAlerts).toHaveBeenCalled();
   });
 
+  it("are left armed when a different hike finishes with only the armed one's session saved", async () => {
+    on();
+    const first = await load();
+    await first.beginHike(plan, opts);
+    f.journal.set('other', { id: 'other', finishedAt: null, deleted: false });
+    // A reload: nothing on screen, hike-1 only saved on the phone.
+    const s = await load();
+    f.clearAlerts.mockClear();
+    await s.finishAnyHike('other');
+    expect(f.clearAlerts).not.toHaveBeenCalled();
+    expect(s.savedHikeId()).toBe('hike-1');
+    // With nothing saved at all, finishing a hike still clears whatever the recorder holds.
+    localStorage.removeItem(s.HIKE_SESSION_KEY);
+    f.journal.set('third', { id: 'third', finishedAt: null, deleted: false });
+    await s.finishAnyHike('third');
+    expect(f.clearAlerts).toHaveBeenCalledOnce();
+  });
+
+  it('turned on mid-hike, carry where hiking mode is', async () => {
+    const s = await load();
+    const { pocketAlerts } = await import('./pocket');
+    await s.beginHike(plan, opts);
+    walk(s, 300, 10);
+    walk(s, 410, 25);
+    pocketAlerts.set(true);
+    expect(f.setAlerts).toHaveBeenCalledOnce();
+    const sent = f.setAlerts.mock.calls[0][0];
+    expect(sent.seed).toMatchObject({ phase: 'out', joinedAtM: expect.any(Number), off: false });
+    expect(sent.seed.alongM).toBeCloseTo(410, 0);
+    expect(sent.seed.shownIds).toEqual(get(s.hikeSession)!.notices.shownIds);
+  });
+
   it('never stop a hike when the recorder refuses them', async () => {
     on();
     f.setAlerts.mockRejectedValue({ code: 'BAD_ALERTS' });

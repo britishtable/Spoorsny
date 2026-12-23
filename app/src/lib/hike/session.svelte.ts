@@ -221,8 +221,9 @@ export function dismissNotice(): void {
 function forget(hikeId: string): void {
   const live = get(store);
   // The recorder keeps the alerts even with nothing recording, and they would arm the next
-  // recording. Another hike's, still on, are left alone.
-  if (NATIVE && (live === null || live.hikeId === hikeId)) {
+  // recording. Another hike's, still on or only saved on the phone, are left alone.
+  const kept = live === null ? saved() : null;
+  if (NATIVE && (live === null ? kept === null || kept.hikeId === hikeId : live.hikeId === hikeId)) {
     pocketWatch?.();
     pocketWatch = undefined;
     void syncPocketAlerts(null, false);
