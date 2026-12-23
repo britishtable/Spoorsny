@@ -5,7 +5,7 @@ import type { Fix } from './source';
 export const OFF_ROUTE_M = 40;
 export const ROUGH_FIX_M = 100;
 export const STALE_S = 30;
-const BACK_ON_M = 30;
+export const BACK_ON_M = 30;
 const HYSTERESIS_M = 10;
 
 export type RouteStatus = { ageS: number } & (

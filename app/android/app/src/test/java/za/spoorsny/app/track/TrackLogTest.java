@@ -49,6 +49,13 @@ public class TrackLogTest {
     }
 
     @Test
+    public void anAlertLineSaysItsKindAndWords() {
+        assertEquals("kind=close Wally's Cave, 120 m ahead, on your left",
+                TrackLog.alertDetail("close", "Wally's Cave, 120 m ahead, on your left"));
+        assertEquals("kind=off Off route by 64 m", TrackLog.alertDetail("off", "Off route by 64 m"));
+    }
+
+    @Test
     public void listsOnlyTheFilesThatExist() throws Exception {
         TrackLog log = new TrackLog(tmp.newFolder());
         assertEquals(0, log.files().length);

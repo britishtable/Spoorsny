@@ -6,6 +6,7 @@
   import { downloadTrackFile } from '$lib/tracks/sync';
   import { NATIVE } from '$lib/native/flag';
   import { largerText } from '$lib/text-scale';
+  import { pocketAlerts } from '$lib/hike/pocket';
   import { errorReports } from '$lib/errors/report';
   import {
     api, session, defaultHikeVisibility, setDefaultHikeVisibility, loadAccountSettings, searchable, setSearchable, SessionError
@@ -306,6 +307,13 @@
         <p class="ks-row-about first">If a recorded track has gaps, the log shows what the phone did during it.</p>
         <button class="ks-btn ks-btn-small" onclick={shareLog}>Share recording log</button>
         {#if logNote}<p class="error" role="alert">{logNote}</p>{/if}
+      </section>
+      <section>
+        <label class="switch">
+          <span>Alerts in your pocket</span>
+          <input type="checkbox" role="switch" class="ks-switch" bind:checked={$pocketAlerts} />
+        </label>
+        <p class="ks-row-about">Vibrates and shows a notification near a landmark or when you leave the route. Uses the recording's notification.</p>
       </section>
     </div>
   {/if}

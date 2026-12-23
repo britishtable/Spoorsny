@@ -119,7 +119,13 @@ public class TrackRecorderPlugin extends Plugin {
         try {
             TrackRecorderService.stop(getContext());
         } catch (RuntimeException ignored) {
-            // The service is not running: the recording is already off.
+            // The service is not running: the recording is already off. Its alerts go all the
+            // same, so a recording started later is not armed with them.
+            try {
+                TrackRecorderService.clearAlerts(getContext());
+            } catch (RuntimeException alsoIgnored) {
+                // nothing more to be done: Stop still answers
+            }
         }
         call.resolve();
     }
@@ -131,6 +137,33 @@ public class TrackRecorderPlugin extends Plugin {
         } catch (RuntimeException ignored) {
             // Kept in the state all the same; the service reads it when it next starts.
         }
+        call.resolve();
+    }
+
+    /**
+     * The pocket alerts for the hike being walked (see AlertPayload for the shape). The service
+     * keeps its own copy, so they carry on with the page asleep and through a restart.
+     */
+    @PluginMethod
+    public void setAlerts(PluginCall call) {
+        AlertPayload payload;
+        try {
+            payload = AlertPayload.parse(call.getData().toString());
+        } catch (RuntimeException e) {
+            call.reject("The alerts could not be read: " + e.getMessage(), "BAD_ALERTS");
+            return;
+        }
+        try {
+            TrackRecorderService.setAlerts(getContext(), payload);
+            call.resolve();
+        } catch (IOException | RuntimeException e) {
+            call.reject("The alerts could not be saved: " + e.getMessage(), "NOT_SAVED");
+        }
+    }
+
+    @PluginMethod
+    public void clearAlerts(PluginCall call) {
+        TrackRecorderService.clearAlerts(getContext());
         call.resolve();
     }
 

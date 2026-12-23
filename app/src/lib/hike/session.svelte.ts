@@ -16,6 +16,7 @@ import { startTrack, trackState } from '../track/recorder';
 import { acceptFix, trackDistanceM, type TrackPoint } from '../track/track';
 import { aheadItems, crossedBetween, freeItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import { reversedPlan, type HikePlan } from './plan';
+import { pocketAlerts, syncPocketAlerts } from './pocket';
 import { claimRecording, fileRecording, recordingOwner, releaseRecording } from './recording';
 import { stepProgress, type HikeProgress } from './progress';
 
@@ -46,6 +47,7 @@ const store = writable<Saved | null>(null);
 export const hikeSession: Readable<HikeSession | null> = { subscribe: store.subscribe };
 
 let liveToken: symbol | undefined;
+let pocketWatch: (() => void) | undefined;
 let ending: Promise<{ hikeId: string; passed: Pass[] }> | null = null;
 
 function save(s: Saved): void {
@@ -66,6 +68,21 @@ function saved(): Saved | null {
   } catch {
     return null;
   }
+}
+
+/** Hands the live hike's alerts to the recorder, or clears them. Never throws, never waits. */
+function syncPocket(on = get(pocketAlerts)): void {
+  void syncPocketAlerts(get(store), on);
+}
+
+/** While a hike is on, turning the switch sets or clears its alerts. */
+function watchPocket(): void {
+  pocketWatch?.();
+  let first = true;
+  pocketWatch = pocketAlerts.subscribe((on) => {
+    if (first) first = false;
+    else syncPocket(on);
+  });
 }
 
 /** The hike whose session is saved on the phone, live or not. Reads only; changes nothing. */
@@ -113,14 +130,21 @@ export async function beginHike(
   // Hiking mode's strip and line take the place of Navigate here's (or a followed line's).
   guidance.set(null);
   liveToken = startLive();
+  if (NATIVE) watchPocket();
   try {
     if (records) {
       const ours = inherited || !get(trackState).recording;
       await startTrack();
+      // Only now: the recorder raises the alerts from the recording's own fixes.
+      syncPocket();
       // For the recorder log: how long from opening the page until a hike is recording.
       void markOnce('hiking-mode-ready');
       if (ours) claimRecording(hike.id);
-    } else if (inherited) await releaseRecording(closing);
+    } else {
+      // Nothing to alert from: clears what a closed hike may have left armed.
+      if (NATIVE) syncPocket();
+      if (inherited) await releaseRecording(closing);
+    }
   } catch (e) {
     // The hike is under way either way; the recorder shows its own problem.
     console.warn('hike: recording', e);
@@ -208,7 +232,16 @@ export function dismissNotice(): void {
 
 /** Takes the session off the screen and off the phone, if it is this hike's. */
 function forget(hikeId: string): void {
-  if (get(store)?.hikeId === hikeId) {
+  const live = get(store);
+  // The recorder keeps the alerts even with nothing recording, and they would arm the next
+  // recording. Another hike's, still on or only saved on the phone, are left alone.
+  const kept = live === null ? saved() : null;
+  if (NATIVE && (live === null ? kept === null || kept.hikeId === hikeId : live.hikeId === hikeId)) {
+    pocketWatch?.();
+    pocketWatch = undefined;
+    void syncPocketAlerts(null, false);
+  }
+  if (live?.hikeId === hikeId) {
     store.set(null);
     stopLive(liveToken);
     liveToken = undefined;
@@ -242,6 +275,11 @@ export function restoreHike(hikeId: string): boolean {
   }
   // The recording is not started again: the Android recorder never stopped.
   liveToken = startLive();
+  // The recorder keeps its place in the hike when the hike id is the same.
+  if (NATIVE) {
+    watchPocket();
+    syncPocket();
+  }
   return true;
 }
 
