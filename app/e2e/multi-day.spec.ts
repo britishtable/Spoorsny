@@ -278,6 +278,42 @@ async function openMark(page: Page, card: ReturnType<Page['getByRole']>, row: Re
 
 const TRAILS = ['area-trails-faint', 'area-trails-faint-approx', 'area-trails', 'area-trails-approx'];
 
+// A vertex of day 1's line where it runs over a network trail, with no pin, landmark or mark of the
+// hike within 16 px, checked on 2026-12-23 over three opens of the traverse on a phone (z10.36). A
+// fixed point, not searched for: a point found on one look could be under a name placed the next.
+const PHONE_DAY_LINE = [19.4276, -33.569] as const;
+
+/**
+ * The page point of a fixed spot on the open hike's day line, once the map is settled. It fails,
+ * rather than searches, if the line or a network trail is not under it, or anything else that answers
+ * a tap first is within 14 px.
+ */
+async function dayLineAt(page: Page, at: readonly [number, number]): Promise<{ x: number; y: number }> {
+  const got = await onMap(
+    page,
+    (map, a: { at: [number, number]; under: string[] }) => {
+      const c = map.getCanvas().getBoundingClientRect();
+      const p = map.project(a.at);
+      const others = map.getStyle().layers.map((l) => l.id)
+        .filter((id) => /^(pois-|peaks|landmark-places|pins|explore|waypoints|hike-(warning|night|waypoint)$)/.test(id));
+      return {
+        x: c.left + p.x,
+        y: c.top + p.y,
+        inView: p.x > 40 && p.y > 120 && p.x < c.width - 60 && p.y < c.height - 80,
+        days: map.queryRenderedFeatures([p.x, p.y], { layers: ['hike-day-line'] }).map((f) => f.properties?.day),
+        trail: map.queryRenderedFeatures([p.x, p.y], { layers: a.under.filter((l) => map.getLayer(l)) }).length > 0,
+        near: map.queryRenderedFeatures([[p.x - 14, p.y - 14], [p.x + 14, p.y + 14]], { layers: others }).map((f) => f.layer.id)
+      };
+    },
+    { at: [...at] as [number, number], under: TRAILS }
+  );
+  expect(got.inView, 'the fixed point is in view, clear of the sheet and controls').toBe(true);
+  expect(got.days, "day 1's line is under the fixed point").toContain(1);
+  expect(got.trail, 'a network trail is under the fixed point').toBe(true);
+  expect(got.near, 'nothing that answers first within 14 px of the fixed point').toEqual([]);
+  return { x: got.x, y: got.y };
+}
+
 async function openTraverseEverything(page: Page): Promise<void> {
   await ready(page);
   // A phone's sheet starts folded: open it to reach the list.
@@ -428,9 +464,8 @@ test.describe('on a phone', () => {
 
   test('a tapped day line opens its card, which stays up, and the hike stays open', async ({ page }) => {
     await openTraverseEverything(page);
-    const p = await pointOn(page, 'hike-day-line', TRAILS);
-    expect(p, 'a day line over a network trail').not.toBeNull();
-    await page.touchscreen.tap(p!.x, p!.y);
+    const p = await dayLineAt(page, PHONE_DAY_LINE);
+    await page.touchscreen.tap(p.x, p.y);
     const card = page.getByRole('dialog', { name: /^Day \d: / });
     await expect(card).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(1500);

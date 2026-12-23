@@ -405,7 +405,7 @@ test('while guiding at the largest size, Stop guiding and the stacked Layers but
   expect(await overflowing(page, '.strip')).toEqual([]);
 });
 
-test("a route's overview beside the map: the guide's sentences wrap", async ({ page }, testInfo) => {
+test("a route's overview beside the map: the guide's summary wraps, and its figures fit", async ({ page }, testInfo) => {
   await largerText(page);
   await mapReady(page);
   await page.getByRole('group', { name: 'What are you here for?' }).getByRole('button', { name: /^Scrambles/ }).click();
@@ -414,13 +414,16 @@ test("a route's overview beside the map: the guide's sentences wrap", async ({ p
   if (await show.isVisible()) await show.click();
   await page.getByTestId('route-link').filter({ hasText: ROW_TITLE }).first().click();
   await expect(page.getByTestId('preview-body')).toBeVisible();
-  const sentences = page.locator('.brief .long dd');
-  expect(await sentences.count()).toBeGreaterThan(0);
-  await sentences.first().scrollIntoViewIfNeeded();
+  // The preview is the card's shape (CardBody, short): the guide's summary in a few lines, then its
+  // figures as chips. The long time and height-gain sentences are the route page's now.
+  const summary = page.getByTestId('preview-body').locator('p.summary');
+  await expect(summary).toBeVisible();
+  await expect(page.getByTestId('preview-body').locator('.chips li').first()).toBeVisible();
+  await summary.scrollIntoViewIfNeeded();
   await shot(page, testInfo, 'route-overview');
-  for (const dd of await sentences.all()) {
-    expect(await dd.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('normal');
-    for (const ch of (await lineBreaks(page, dd)).before) expect(ch).toMatch(WORD_END);
-  }
+  expect(await summary.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('normal');
+  const { lines, before } = await lineBreaks(page, summary);
+  expect(lines).toBeGreaterThanOrEqual(2);
+  for (const ch of before) expect(ch).toMatch(WORD_END);
   expect(await overflowing(page, SHEET)).toEqual([]);
 });

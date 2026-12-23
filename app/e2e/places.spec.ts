@@ -40,14 +40,7 @@ async function openAt(page: Page, [lon, lat]: readonly [number, number], z: numb
 // Layers a tap can answer to: a spot found for one kind of tap must be clear of the others.
 const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-label|own-places-outline|area-trails|route-line|landmark|explore|peaks|pois|pin|trip|hike|my-tracks|waypoints)/;
 
-/**
- * A page point for a tap: `kind` 'path' finds a stretch of a path named like `name` inside the
- * place named `inside`, with nothing else tappable near it; 'label' finds a point on a place's name,
- * its anchor first (inside the text's own box), where nothing that answers before a name (a line, a
- * pin, a landmark) is under or beside the finger; paths may be, as the name answers first; 'path-by-place' finds a plain
- * path (no route drawn on it) inside a place and within the tap's 8 px of that place's outline, with
- * no place's name under the point itself (a name there answers first), so the outline could answer too.
- */
+/** A page point for a tap, the place's name (or path's outline) it is on, and the place's OSM id where read. */
 type Spot = { x: number; y: number; name: string; osmId: string };
 
 /** Until the map has nothing left to load, move or place. */
@@ -99,6 +92,57 @@ async function groundAt(page: Page, [lon, lat]: readonly [number, number]): Prom
   return { x: got.x, y: got.y };
 }
 
+// A stretch of the Yellowwood Trail inside Kirstenbosch with nothing tappable but the path and the
+// route drawn on it within 20 px (at z16 over KIRSTENBOSCH), and a plain path inside Kirstenbosch
+// within 6 px of its outline (at z15 over KIRSTENBOSCH), each checked on 2026-12-23 over three settles
+// of the map on a desktop. Fixed points, not searched for: a spot found on one look could sit under a
+// name placed the next.
+const YELLOWWOOD = [18.42795, -33.98564] as const;
+const PATH_BY_OUTLINE = [18.43175, -33.99221] as const;
+
+/**
+ * The page point of a fixed spot on a path, once the map is idle. It fails, rather than searches, if
+ * the spot is not on a path (named like `name`, when given) inside a place named like `inside`; for
+ * 'by-outline', if no place's outline is within 6 px or a place's name is under it; and if anything
+ * tappable other than the path's own layers (and the place's, for 'by-outline') is within 12 px.
+ */
+async function pathAt(page: Page, [lon, lat]: readonly [number, number], how: 'named' | 'by-outline', name: string, inside: string): Promise<Spot> {
+  await idle(page);
+  const got = await page.evaluate(
+    ({ lon, lat, how, name, inside, tappable }) => {
+      const el = document.querySelector('[data-testid="map"]') as MapEl;
+      const map = el.__maplibreMap!;
+      const r = el.getBoundingClientRect();
+      const p = map.project([lon, lat]);
+      const has = (ids: string[]) => ids.filter((id) => map.getLayer(id));
+      const box = (d: number): [[number, number], [number, number]] => [[p.x - d, p.y - d], [p.x + d, p.y + d]];
+      const paths = map.queryRenderedFeatures(box(2), { layers: ['paths'] }).map((f) => String(f.properties?.name ?? ''));
+      const places = map.queryRenderedFeatures([p.x, p.y], { layers: has(['parks-fill', 'own-places-fill']) }).map((f) => String(f.properties?.name));
+      const outlines = map.queryRenderedFeatures(box(6), { layers: has(['parks-outline', 'own-places-outline']) }).map((f) => String(f.properties?.name));
+      const labels = map.queryRenderedFeatures([p.x, p.y], { layers: has(['parks-label', 'own-places-label']) }).length;
+      const own = how === 'named' ? /^(paths|area-trails|route-line)/ : /^(paths|parks-|own-places-)/;
+      const near = map.queryRenderedFeatures(box(12)).map((f) => f.layer.id).filter((id) => new RegExp(tappable).test(id) && !own.test(id));
+      const inView = p.x > 40 && p.y > 120 && p.x < r.width - 40 && p.y < r.height - 60;
+      return {
+        x: r.left + p.x, y: r.top + p.y, inView, labels, near: [...new Set(near)],
+        onPath: how === 'named' ? paths.some((n) => new RegExp(name, 'i').test(n)) : paths.length > 0,
+        inPlace: places.some((n) => new RegExp(inside, 'i').test(n)),
+        outline: outlines[0] ?? ''
+      };
+    },
+    { lon, lat, how, name, inside, tappable: TAPPABLE.source }
+  );
+  expect(got.inView, 'the fixed spot is in view').toBe(true);
+  expect(got.onPath, `a path${name ? ` named like ${name}` : ''} under the fixed spot`).toBe(true);
+  expect(got.inPlace, `the fixed spot is inside ${inside}`).toBe(true);
+  expect(got.near, 'nothing else tappable within 12 px of the fixed spot').toEqual([]);
+  if (how === 'by-outline') {
+    expect(got.outline, "a place's outline within 6 px of the fixed spot").not.toBe('');
+    expect(got.labels, "no place's name under the fixed spot").toBe(0);
+  }
+  return { x: got.x, y: got.y, name: got.outline, osmId: '' };
+}
+
 /**
  * spot(), once the map is idle, asked again until it finds one: labels are still being placed (and
  * re-placed when the route lines' filters change) after the map first says it has loaded.
@@ -118,91 +162,43 @@ async function spotWhenIdle(page: Page, what: string, ...args: Parameters<typeof
   return found!;
 }
 
-async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label', name: string, inside = '') {
+/** A point on a place's name (`name`): its anchor first, where nothing that answers before a name is near. */
+async function spot(page: Page, kind: 'label', name: string): Promise<Spot | null> {
   return page.evaluate(
-    ({ kind, name, inside, tappable }) => {
+    ({ name, tappable }) => {
       const el = document.querySelector('[data-testid="map"]') as MapEl;
       const map = el.__maplibreMap!;
       const re = new RegExp(name, 'i');
-      const within = new RegExp(inside, 'i');
       const r = el.getBoundingClientRect();
       const tap = new RegExp(tappable);
       const tappableNear = (x: number, y: number, d: number, except: RegExp | null) =>
         map.queryRenderedFeatures([[x - d, y - d], [x + d, y + d]])
           .filter((f) => tap.test(f.layer.id) && !(except && except.test(f.layer.id))).length > 0;
-      const inPlace = (x: number, y: number) =>
-        map.queryRenderedFeatures([x, y], { layers: ['parks-fill', 'own-places-fill'].filter((id) => map.getLayer(id)) })
-          .some((f) => within.test(String(f.properties?.name)));
       const ok = (x: number, y: number) => x > 40 && y > 120 && x < r.width - 40 && y < r.height - 60;
-      if (kind === 'label') {
-        // The name's anchor, else a point on its letters near it: a name answers before a path, so
-        // only what answers before a name (a line, a pin, a landmark within 10 px) must be clear.
-        for (const f of map.queryRenderedFeatures(undefined, { layers: ['parks-label'] })) {
-          if (!re.test(String(f.properties?.name))) continue;
-          const p = map.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
-          const offsets: [number, number][] = [[0, 0]];
-          for (let dy = -6; dy <= 6; dy += 3) for (let dx = -40; dx <= 40; dx += 4) offsets.push([dx, dy]);
-          for (const [dx, dy] of offsets) {
-            const [x, y] = [p.x + dx, p.y + dy];
-            const onName = map.queryRenderedFeatures([x, y], { layers: ['parks-label'] }).some((g) => re.test(String(g.properties?.name)));
-            if (ok(x, y) && onName && !tappableNear(x, y, 10, /^(parks|own-places|paths|waterways|cliffs)/)) {
-              return { x: r.left + x, y: r.top + y, name: String(f.properties?.name), osmId: String(f.properties?.osm_id) };
-            }
+      // The name's anchor, else a point on its letters near it: a name answers before a path, so
+      // only what answers before a name (a line, a pin, a landmark within 10 px) must be clear.
+      for (const f of map.queryRenderedFeatures(undefined, { layers: ['parks-label'] })) {
+        if (!re.test(String(f.properties?.name))) continue;
+        const p = map.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+        const offsets: [number, number][] = [[0, 0]];
+        for (let dy = -6; dy <= 6; dy += 3) for (let dx = -40; dx <= 40; dx += 4) offsets.push([dx, dy]);
+        for (const [dx, dy] of offsets) {
+          const [x, y] = [p.x + dx, p.y + dy];
+          const onName = map.queryRenderedFeatures([x, y], { layers: ['parks-label'] }).some((g) => re.test(String(g.properties?.name)));
+          if (ok(x, y) && onName && !tappableNear(x, y, 10, /^(parks|own-places|paths|waterways|cliffs)/)) {
+            return { x: r.left + x, y: r.top + y, name: String(f.properties?.name), osmId: String(f.properties?.osm_id) };
           }
         }
-        return null;
-      }
-      if (kind === 'path') {
-        for (const f of map.queryRenderedFeatures(undefined, { layers: ['paths'] })) {
-          if (!re.test(String(f.properties?.name))) continue;
-          const g = f.geometry as GeoJSON.LineString | GeoJSON.MultiLineString;
-          const lines = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
-          for (const line of lines) {
-            for (let i = 1; i < line.length; i++) {
-              const a = map.project(line[i - 1] as [number, number]);
-              const b = map.project(line[i] as [number, number]);
-              const [x, y] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
-              // The path's own layers (its line, its name, the guide route drawn on it) may be under the finger;
-              // nothing else tappable may be.
-              if (ok(x, y) && inPlace(x, y) && !tappableNear(x, y, 12, /^(paths|area-trails|route-line)/)) return { x: r.left + x, y: r.top + y, name: String(f.properties?.name), osmId: '' };
-            }
-          }
-        }
-        return null;
-      }
-      if (kind === 'path-by-place') {
-        const outlineIds = ['parks-outline', 'own-places-outline'].filter((id) => map.getLayer(id));
-        const labelIds = ['parks-label', 'own-places-label'].filter((id) => map.getLayer(id));
-        for (const f of map.queryRenderedFeatures(undefined, { layers: ['paths'] })) {
-          const g = f.geometry as GeoJSON.LineString | GeoJSON.MultiLineString;
-          const lines = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
-          for (const line of lines) {
-            for (let i = 1; i < line.length; i++) {
-              const a = map.project(line[i - 1] as [number, number]);
-              const b = map.project(line[i] as [number, number]);
-              for (const t of [0.25, 0.5, 0.75]) {
-                const [x, y] = [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t];
-                if (!ok(x, y) || !inPlace(x, y)) continue;
-                if (!map.queryRenderedFeatures([[x - 2, y - 2], [x + 2, y + 2]], { layers: ['paths'] }).length) continue;
-                const places = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: outlineIds });
-                if (!places.length || tappableNear(x, y, 12, /^(paths|parks-|own-places-)/)) continue;
-                if (map.queryRenderedFeatures([x, y], { layers: labelIds }).length) continue;
-                return { x: r.left + x, y: r.top + y, name: String(places[0].properties?.name), osmId: '' };
-              }
-            }
-          }
-        }
-        return null;
       }
       return null;
     },
-    { kind, name, inside, tappable: TAPPABLE.source }
+    { name, tappable: TAPPABLE.source }
   );
 }
 
 test('a path inside a garden answers for itself, not the garden', async ({ page }) => {
   await openAt(page, KIRSTENBOSCH, 16);
-  const at = await spotWhenIdle(page, 'a stretch of the Yellowwood Trail inside Kirstenbosch, clear of anything else', 'path', 'Yellowwood', 'Kirstenbosch');
+  const at = await pathAt(page, YELLOWWOOD, 'named', 'Yellowwood', 'Kirstenbosch');
   await page.mouse.click(at.x, at.y);
   // Every stretch of it is also a guide route's line (Skeleton Gorge's way up): a route line on a path
   // is two lines under the finger, so "What's here?" offers both, the path first close in. What
@@ -216,21 +212,15 @@ test('a path inside a garden answers for itself, not the garden', async ({ page 
 });
 
 test('a plain path beside a place\'s outline answers before the place', async ({ page }) => {
-  // Kirstenbosch, Newlands Forest and Tokai, until one has a plain path at its edge.
-  let at: Awaited<ReturnType<typeof spot>> = null;
-  for (const [centre, z] of [[KIRSTENBOSCH, 15], [[18.445, -33.968], 15], [[18.43, -34.045], 15], [KIRSTENBOSCH, 14]] as const) {
-    await openAt(page, centre, z);
-    await idle(page);
-    at = await spot(page, 'path-by-place', '', '.');
-    if (at) break;
-  }
-  expect(at, 'a plain path inside a place, within a tap of its outline').not.toBeNull();
-  await page.mouse.click(at!.x, at!.y);
+  // A plain path at Kirstenbosch's edge, within a tap of its outline.
+  await openAt(page, KIRSTENBOSCH, 15);
+  const at = await pathAt(page, PATH_BY_OUTLINE, 'by-outline', '', 'Kirstenbosch');
+  await page.mouse.click(at.x, at.y);
   const card = page.getByRole('dialog');
   await expect(card).toBeVisible();
   // The path's card (featureInfo): it says what kind of path it is, in its title when the path has
   // no name, else in its summary. A place's card has a kind line (sub) instead, and a path's has none.
-  await expect(card).not.toHaveAttribute('aria-label', at!.name);
+  await expect(card).not.toHaveAttribute('aria-label', at.name);
   await expect(card.locator('.sub')).toHaveCount(0);
   const kindLine = await card.evaluate((el) => [el.querySelector('h2')?.textContent ?? '', el.querySelector('p.summary')?.textContent ?? ''].map((t) => t.trim()));
   expect(kindLine.some((t) => /^(Footpath|Path|Steps|Bridleway|Track|Bike trail|Shared path)( \(.+\))?$/.test(t)), kindLine.join(' | ')).toBe(true);
@@ -345,9 +335,18 @@ test('a garden found by search, or listed first in Explore, is flown to and open
       }
     })
   );
+  // Where the camera came to rest: read once the map has stopped moving and loading (on two looks a
+  // quarter second apart), so the flight is over however slowly its frames came.
   const view = () =>
-    page.evaluate(() => {
+    page.evaluate(async () => {
       const map = (document.querySelector('[data-testid="map"]') as MapEl).__maplibreMap!;
+      await new Promise<void>((resolve) => {
+        let still = 0;
+        const look = setInterval(() => {
+          still = map.loaded() && !map.isMoving() ? still + 1 : 0;
+          if (still >= 2) { clearInterval(look); resolve(); }
+        }, 250);
+      });
       const c = map.getCenter();
       return `${c.lng.toFixed(2)},${c.lat.toFixed(2)} z${map.getZoom()}`;
     });
@@ -357,15 +356,15 @@ test('a garden found by search, or listed first in Explore, is flown to and open
   await page.getByRole('button', { name: 'Search' }).click();
   await page.getByRole('combobox', { name: 'Search' }).fill('kirsten');
   await page.getByRole('option', { name: /Kirstenbosch National Botanical Garden.*botanical garden/ }).click();
+  await expect.poll(view, { timeout: 30_000 }).toBe('18.43,-33.99 z13.5');
   await expect(card).toBeVisible();
   await expect(card).toContainText('A test write-up.');
-  await expect.poll(view).toBe('18.43,-33.99 z13.5');
 
   await page.goto('?for=explore', { waitUntil: 'networkidle' });
   await expect(page.getByRole('heading', { level: 3 }).first()).toHaveText('Places');
   await page.getByRole('button', { name: 'Kirstenbosch National Botanical Garden' }).click();
+  await expect.poll(view, { timeout: 30_000 }).toBe('18.43,-33.99 z13.5');
   await expect(card).toBeVisible();
-  await expect.poll(view).toBe('18.43,-33.99 z13.5');
 });
 
 // The real write-ups (data/places-cape-town.json): each is found by search and opens its card, with

@@ -11,6 +11,10 @@ const REGIONS = {
   overberg: { west: 18.78, south: -34.62, east: 19.7, north: -34.15 }
 } as const;
 type RegionId = keyof typeof REGIONS;
+
+// Every test waits for the map to settle after each move, and a region change loads a whole region's
+// tiles: more than the default 30 s for a test when the machine is busy, as the multi-day specs allow.
+test.describe.configure({ timeout: 90_000 });
 const BACKDROP = { west: 14, south: -37, east: 35.5, north: -20.5 };
 
 async function ready(page: Page): Promise<void> {
@@ -28,12 +32,21 @@ async function onMap<T, A>(page: Page, fn: (map: import('maplibre-gl').Map, arg:
   await page.evaluate(async () => {
     const el = document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap?: import('maplibre-gl').Map };
     const map = el.__maplibreMap!;
-    // Settled is loaded and still on two looks a quarter second apart: 'idle' alone can hang.
-    await new Promise<void>((resolve) => {
+    // Settled is loaded and still on two looks a quarter second apart: 'idle' alone can hang. Not
+    // settled in 40 s, it fails saying which sources still have tiles loading, rather than hanging.
+    await new Promise<void>((resolve, reject) => {
       let still = 0;
+      const since = Date.now();
       const look = setInterval(() => {
         still = map.loaded() && !map.isMoving() ? still + 1 : 0;
         if (still >= 2) { clearInterval(look); resolve(); }
+        else if (Date.now() - since > 40_000) {
+          clearInterval(look);
+          const style = (map as unknown as { style: { sourceCaches?: Record<string, { loaded(): boolean; _tiles: Record<string, { state: string }> }>; tileManagers?: Record<string, { loaded(): boolean; _tiles: Record<string, { state: string }> }> } }).style;
+          const caches = style.sourceCaches ?? style.tileManagers ?? {};
+          const notLoaded = Object.entries(caches).filter(([, c]) => !c.loaded()).map(([id, c]) => `${id}: ${Object.values(c._tiles).map((t) => t.state).join(',')}`);
+          reject(new Error(`The map did not settle in 40 s: loaded=${map.loaded()} moving=${map.isMoving()} styleLoaded=${map.isStyleLoaded()} tiles=${map.areTilesLoaded()} sources=[${notLoaded.join(' | ')}] same=${(document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap?: unknown }).__maplibreMap === map}`));
+        }
       }, 250);
     });
   });
@@ -107,7 +120,7 @@ test.describe('the country backdrop', () => {
   for (const region of Object.keys(REGIONS) as RegionId[]) {
     test(`nothing of ${region} is drawn past its box`, async ({ page }) => {
       // Twelve camera moves, each waited on until the map is still: slow when many browsers share the machine.
-      test.setTimeout(120_000);
+      test.setTimeout(180_000);
       await openIn(page, region);
       const box = REGIONS[region];
       const mid = { lon: (box.west + box.east) / 2, lat: (box.south + box.north) / 2 };
@@ -224,6 +237,9 @@ test.describe('changing region by moving the map', () => {
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.getByRole('combobox', { name: 'Search' }).fill('Kasteelspoort path (KP)');
     await page.getByRole('option', { name: 'Kasteelspoort path (KP)' }).first().click();
+    // Waited on by the preview's own Loading line, not a clock: it reads the route's file meanwhile.
+    await expect(page.getByTestId('preview-loading').or(page.getByTestId('preview-body'))).toBeVisible();
+    await expect(page.getByTestId('preview-loading')).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByTestId('preview-body')).toBeVisible();
     await jump(page, 19.6, -33.4, 11);
     await onMap(page, () => null, null);
@@ -370,9 +386,17 @@ test.describe('on a phone, coming back out of a hiking area', () => {
       await page.getByRole('button', { name: area }).first().click();
       await expect(page).toHaveURL(/\?area=/);
       await onMap(page, () => null, null);
+      // Coming back out moves the camera from the area to the region: waited on by that move ending,
+      // not a clock, so the settled view read below is the one it lands on and not the area's.
+      await page.evaluate(() => {
+        const map = (document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap: import('maplibre-gl').Map }).__maplibreMap;
+        const w = window as unknown as { __movedOut?: boolean };
+        w.__movedOut = false;
+        map.once('moveend', () => { w.__movedOut = true; });
+      });
       await page.goBack();
       await expect(page).not.toHaveURL(/\?area=/);
-      await page.waitForTimeout(1500);
+      await page.waitForFunction(() => (window as unknown as { __movedOut?: boolean }).__movedOut === true, null, { timeout: 30_000 });
       const seen = await onMap(page, (map) => ({
         zoom: map.getZoom(),
         own: map.queryRenderedFeatures().filter((f) => f.source === 'trails').length

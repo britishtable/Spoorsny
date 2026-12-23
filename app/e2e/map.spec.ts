@@ -1071,6 +1071,18 @@ test.describe('route lines', () => {
         return map.queryRenderedFeatures(undefined, { layers: ['scrub'] }).length;
       });
 
+    // The locator map has loaded its line and made the scrub layer: until then nothing could be drawn,
+    // so a zero before it would prove nothing.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const el = document.querySelector('[data-testid="locator-map"]') as HTMLElement & { __maplibreMap?: import('maplibre-gl').Map };
+            return !!el?.__maplibreMap?.getLayer('scrub');
+          }),
+        { timeout: 30_000 }
+      )
+      .toBe(true);
     expect(await drawn()).toBe(0);
     // force: true — the path is a thin stroked line with no fill, so
     // Playwright's actionability check ("element receives pointer events at

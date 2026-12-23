@@ -1,10 +1,20 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { get } from 'svelte/store';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseGpx, type ParsedTrack } from './gpx';
 
+// Svelte's store runtime and idb hold nothing of a test's: a mocked module is kept across
+// resetModules, so each test evaluates only the modules under test, not those again as well.
+vi.mock('svelte/store', (original) => original());
+vi.mock('idb', (original) => original());
+
 let mod: typeof import('./store');
+// Pays the one-off transform of the store and what it imports before the first test, so a loaded
+// machine cannot spend a test's hook on it.
+beforeAll(async () => {
+  await import('./store');
+}, 30_000);
 beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory();
   vi.resetModules();

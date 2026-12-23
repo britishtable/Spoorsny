@@ -165,7 +165,8 @@
 
   $effect(() => {
     const at = scrubDistanceM;
-    if (!map || !lineCoords.length) return;
+    // Read on mapLoaded too: a scrub made before the scrub source existed is drawn once it does.
+    if (!mapLoaded || !map || !lineCoords.length) return;
     const source = map.getSource('scrub') as import('maplibre-gl').GeoJSONSource | undefined;
     if (!source) return;
     source.setData(
