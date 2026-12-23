@@ -32,12 +32,21 @@ async function onMap<T, A>(page: Page, fn: (map: import('maplibre-gl').Map, arg:
   await page.evaluate(async () => {
     const el = document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap?: import('maplibre-gl').Map };
     const map = el.__maplibreMap!;
-    // Settled is loaded and still on two looks a quarter second apart: 'idle' alone can hang.
-    await new Promise<void>((resolve) => {
+    // Settled is loaded and still on two looks a quarter second apart: 'idle' alone can hang. Not
+    // settled in 40 s, it fails saying which sources still have tiles loading, rather than hanging.
+    await new Promise<void>((resolve, reject) => {
       let still = 0;
+      const since = Date.now();
       const look = setInterval(() => {
         still = map.loaded() && !map.isMoving() ? still + 1 : 0;
         if (still >= 2) { clearInterval(look); resolve(); }
+        else if (Date.now() - since > 40_000) {
+          clearInterval(look);
+          const style = (map as unknown as { style: { sourceCaches?: Record<string, { loaded(): boolean; _tiles: Record<string, { state: string }> }>; tileManagers?: Record<string, { loaded(): boolean; _tiles: Record<string, { state: string }> }> } }).style;
+          const caches = style.sourceCaches ?? style.tileManagers ?? {};
+          const notLoaded = Object.entries(caches).filter(([, c]) => !c.loaded()).map(([id, c]) => `${id}: ${Object.values(c._tiles).map((t) => t.state).join(',')}`);
+          reject(new Error(`The map did not settle in 40 s: loaded=${map.loaded()} moving=${map.isMoving()} styleLoaded=${map.isStyleLoaded()} tiles=${map.areTilesLoaded()} sources=[${notLoaded.join(' | ')}] same=${(document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap?: unknown }).__maplibreMap === map}`));
+        }
       }, 250);
     });
   });
