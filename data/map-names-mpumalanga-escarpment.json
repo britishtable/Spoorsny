@@ -1,0 +1,807 @@
+{
+ "region": "mpumalanga-escarpment",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "Abandoned house",
+   "kind": "history",
+   "lon": 30.83408,
+   "lat": -24.65807
+  },
+  {
+   "name": "Abel Erasmus Pass",
+   "kind": "pass",
+   "lon": 30.61329,
+   "lat": -24.45241
+  },
+  {
+   "name": "Bakenkop",
+   "kind": "peak",
+   "lon": 30.8775,
+   "lat": -25.1342,
+   "ele": 1651.7
+  },
+  {
+   "name": "Belvedere",
+   "kind": "shelter",
+   "lon": 30.834,
+   "lat": -24.65837
+  },
+  {
+   "name": "Belverdere Creek",
+   "kind": "stream",
+   "lon": 30.86311,
+   "lat": -24.66912
+  },
+  {
+   "name": "Berlin Falls",
+   "kind": "viewpoint",
+   "lon": 30.84202,
+   "lat": -24.84456
+  },
+  {
+   "name": "Berlin Falls",
+   "kind": "waterfall",
+   "lon": 30.84251,
+   "lat": -24.84367
+  },
+  {
+   "name": "Blyde River",
+   "kind": "river",
+   "lon": 30.79158,
+   "lat": -24.77565
+  },
+  {
+   "name": "Bridal Veil Falls",
+   "kind": "trailhead",
+   "lon": 30.72831,
+   "lat": -25.08394
+  },
+  {
+   "name": "Bridal Veil Falls",
+   "kind": "viewpoint",
+   "lon": 30.72411,
+   "lat": -25.08199
+  },
+  {
+   "name": "Bridal Veil Falls",
+   "kind": "waterfall",
+   "lon": 30.72375,
+   "lat": -25.08191
+  },
+  {
+   "name": "Castle Rock",
+   "kind": "camp",
+   "lon": 30.7657,
+   "lat": -25.09379
+  },
+  {
+   "name": "Ceylon Hut",
+   "kind": "hut",
+   "lon": 30.73992,
+   "lat": -25.09402
+  },
+  {
+   "name": "Clearstream Hut",
+   "kind": "hut",
+   "lon": 30.86412,
+   "lat": -24.74716
+  },
+  {
+   "name": "Devil's Window",
+   "kind": "peak",
+   "lon": 30.91407,
+   "lat": -24.67253,
+   "ele": 1771
+  },
+  {
+   "name": "Dientjie Falls",
+   "kind": "waterfall",
+   "lon": 30.83143,
+   "lat": -24.66065
+  },
+  {
+   "name": "Drie Rondawels Lookout",
+   "kind": "viewpoint",
+   "lon": 30.79873,
+   "lat": -24.57213
+  },
+  {
+   "name": "Drie Susters",
+   "kind": "peak",
+   "lon": 30.7875,
+   "lat": -24.6467,
+   "ele": 1684.9
+  },
+  {
+   "name": "Duiwel se Preekstoel",
+   "kind": "peak",
+   "lon": 30.5842,
+   "lat": -24.4517,
+   "ele": 1175.9
+  },
+  {
+   "name": "Echo Caves",
+   "kind": "cave",
+   "lon": 30.60296,
+   "lat": -24.56214
+  },
+  {
+   "name": "Fann's Falls",
+   "kind": "waterfall",
+   "lon": 30.85436,
+   "lat": -24.7323
+  },
+  {
+   "name": "Forest Falls",
+   "kind": "waterfall",
+   "lon": 30.81733,
+   "lat": -24.97378
+  },
+  {
+   "name": "Forever resort Swadini",
+   "kind": "camp",
+   "lon": 30.81657,
+   "lat": -24.5224
+  },
+  {
+   "name": "Formosa Mountain",
+   "kind": "peak",
+   "lon": 30.635,
+   "lat": -25.1083,
+   "ele": 2223.8
+  },
+  {
+   "name": "Forrest Falls",
+   "kind": "waterfall",
+   "lon": 30.81742,
+   "lat": -24.97365
+  },
+  {
+   "name": "Gods Window",
+   "kind": "viewpoint",
+   "lon": 30.88906,
+   "lat": -24.87644
+  },
+  {
+   "name": "Granite Hill",
+   "kind": "peak",
+   "lon": 30.7717,
+   "lat": -24.705,
+   "ele": 1564.8
+  },
+  {
+   "name": "Graskop Hut",
+   "kind": "hut",
+   "lon": 30.8301,
+   "lat": -24.94643
+  },
+  {
+   "name": "Green Heritage Site",
+   "kind": "picnic",
+   "lon": 30.81283,
+   "lat": -24.98575
+  },
+  {
+   "name": "Grootfonteinspruit",
+   "kind": "stream",
+   "lon": 30.76835,
+   "lat": -24.95484
+  },
+  {
+   "name": "Horse-Shoe Falls",
+   "kind": "viewpoint",
+   "lon": 30.6935,
+   "lat": -25.13092
+  },
+  {
+   "name": "Horseshoe Falls",
+   "kind": "waterfall",
+   "lon": 30.69332,
+   "lat": -25.13098
+  },
+  {
+   "name": "Jubilee",
+   "kind": "peak",
+   "lon": 30.7817,
+   "lat": -24.9158,
+   "ele": 1788
+  },
+  {
+   "name": "Kadishi Tufa Waterfall",
+   "kind": "waterfall",
+   "lon": 30.7955,
+   "lat": -24.56601
+  },
+  {
+   "name": "Kadisi",
+   "kind": "river",
+   "lon": 30.77767,
+   "lat": -24.58202
+  },
+  {
+   "name": "Kaspersnekrivier",
+   "kind": "stream",
+   "lon": 30.64612,
+   "lat": -24.69484
+  },
+  {
+   "name": "Klaserie River",
+   "kind": "river",
+   "lon": 31.02215,
+   "lat": -24.56308
+  },
+  {
+   "name": "Kliprots",
+   "kind": "peak",
+   "lon": 30.6333,
+   "lat": -25.0325,
+   "ele": 2238.8
+  },
+  {
+   "name": "Lebakeng",
+   "kind": "peak",
+   "lon": 30.5992,
+   "lat": -24.6125,
+   "ele": 1583.7408
+  },
+  {
+   "name": "Lisbon",
+   "kind": "river",
+   "lon": 30.87523,
+   "lat": -24.85179
+  },
+  {
+   "name": "lisbon falls",
+   "kind": "trailhead",
+   "lon": 30.83562,
+   "lat": -24.86199
+  },
+  {
+   "name": "Lisbon Falls",
+   "kind": "waterfall",
+   "lon": 30.83553,
+   "lat": -24.86074
+  },
+  {
+   "name": "Lisbon River",
+   "kind": "river",
+   "lon": 30.82505,
+   "lat": -24.85667
+  },
+  {
+   "name": "Lone Creek Falls",
+   "kind": "viewpoint",
+   "lon": 30.70945,
+   "lat": -25.10265
+  },
+  {
+   "name": "Lone Creek Falls",
+   "kind": "waterfall",
+   "lon": 30.70922,
+   "lat": -25.10219
+  },
+  {
+   "name": "Long Tom Cannon",
+   "kind": "history",
+   "lon": 30.68002,
+   "lat": -25.1638
+  },
+  {
+   "name": "Long Tom Pass",
+   "kind": "pass",
+   "lon": 30.61956,
+   "lat": -25.14127,
+   "ele": 2150
+  },
+  {
+   "name": "Long Tom View",
+   "kind": "viewpoint",
+   "lon": 30.62,
+   "lat": -25.15191
+  },
+  {
+   "name": "Lower Viewpoint",
+   "kind": "viewpoint",
+   "lon": 30.78407,
+   "lat": -24.57355
+  },
+  {
+   "name": "Lowveld View",
+   "kind": "viewpoint",
+   "lon": 30.81585,
+   "lat": -24.60511
+  },
+  {
+   "name": "Mac Mac Falls",
+   "kind": "trailhead",
+   "lon": 30.82005,
+   "lat": -25.00167
+  },
+  {
+   "name": "Mac Mac Falls",
+   "kind": "waterfall",
+   "lon": 30.8161,
+   "lat": -25.00052
+  },
+  {
+   "name": "Mac Mac Hut",
+   "kind": "hut",
+   "lon": 30.78053,
+   "lat": -24.98583
+  },
+  {
+   "name": "Mac Mac River",
+   "kind": "river",
+   "lon": 30.86635,
+   "lat": -24.99722
+  },
+  {
+   "name": "Mac-Mac Falls",
+   "kind": "viewpoint",
+   "lon": 30.8172,
+   "lat": -25.00084
+  },
+  {
+   "name": "Mac-mac pools",
+   "kind": "picnic",
+   "lon": 30.83091,
+   "lat": -25.01422
+  },
+  {
+   "name": "Mac-mac pools",
+   "kind": "viewpoint",
+   "lon": 30.83098,
+   "lat": -25.01399
+  },
+  {
+   "name": "Magale",
+   "kind": "peak",
+   "lon": 30.8983,
+   "lat": -24.5742,
+   "ele": 1665.7
+  },
+  {
+   "name": "Makapane",
+   "kind": "peak",
+   "lon": 30.90456,
+   "lat": -24.72183,
+   "ele": 1535
+  },
+  {
+   "name": "Makgopa",
+   "kind": "peak",
+   "lon": 30.5883,
+   "lat": -24.4867,
+   "ele": 1410.9
+  },
+  {
+   "name": "Makobolwane",
+   "kind": "peak",
+   "lon": 30.5783,
+   "lat": -25.2125,
+   "ele": 2224.7
+  },
+  {
+   "name": "Mantshibi",
+   "kind": "river",
+   "lon": 30.58258,
+   "lat": -24.82173
+  },
+  {
+   "name": "Manutsa Peak",
+   "kind": "peak",
+   "lon": 30.66744,
+   "lat": -24.44244,
+   "ele": 1836
+  },
+  {
+   "name": "Mapjaneng",
+   "kind": "peak",
+   "lon": 30.82784,
+   "lat": -24.56935
+  },
+  {
+   "name": "Maragise",
+   "kind": "peak",
+   "lon": 30.83667,
+   "lat": -24.76542,
+   "ele": 1671
+  },
+  {
+   "name": "Mariepskop",
+   "kind": "peak",
+   "lon": 30.87143,
+   "lat": -24.53898,
+   "ele": 1947
+  },
+  {
+   "name": "Maritzbos Hut",
+   "kind": "hut",
+   "lon": 30.68134,
+   "lat": -25.09995
+  },
+  {
+   "name": "Masjienkloof",
+   "kind": "kloof",
+   "lon": 30.55439,
+   "lat": -25.0776
+  },
+  {
+   "name": "Mbezi",
+   "kind": "river",
+   "lon": 31.01948,
+   "lat": -24.50077
+  },
+  {
+   "name": "Merry Pebbles Caravan Park",
+   "kind": "camp",
+   "lon": 30.76703,
+   "lat": -25.09449
+  },
+  {
+   "name": "Moditlo",
+   "kind": "river",
+   "lon": 31.00376,
+   "lat": -24.43485
+  },
+  {
+   "name": "Mogologolo",
+   "kind": "peak",
+   "lon": 30.7408,
+   "lat": -24.4592,
+   "ele": 1734.9
+  },
+  {
+   "name": "Mohlabetsi",
+   "kind": "river",
+   "lon": 31.04702,
+   "lat": -24.42128
+  },
+  {
+   "name": "Mohlomobe",
+   "kind": "river",
+   "lon": 30.99862,
+   "lat": -24.76127
+  },
+  {
+   "name": "Motlasedi",
+   "kind": "river",
+   "lon": 30.99009,
+   "lat": -24.59086
+  },
+  {
+   "name": "Mount Anderson",
+   "kind": "peak",
+   "lon": 30.64991,
+   "lat": -25.08252,
+   "ele": 2272
+  },
+  {
+   "name": "Mount Moodie",
+   "kind": "peak",
+   "lon": 30.7375,
+   "lat": -25.0375,
+   "ele": 2062
+  },
+  {
+   "name": "Natural bridge",
+   "kind": "viewpoint",
+   "lon": 30.83015,
+   "lat": -24.92561
+  },
+  {
+   "name": "Nels River",
+   "kind": "river",
+   "lon": 30.67947,
+   "lat": -25.22542
+  },
+  {
+   "name": "New Chum Falls",
+   "kind": "waterfall",
+   "lon": 30.83779,
+   "lat": -24.71922
+  },
+  {
+   "name": "Ngwaritsana",
+   "kind": "river",
+   "lon": 30.85258,
+   "lat": -24.91207
+  },
+  {
+   "name": "Nwandlamuhari",
+   "kind": "river",
+   "lon": 31.02982,
+   "lat": -24.70428
+  },
+  {
+   "name": "Nwarhele",
+   "kind": "river",
+   "lon": 31.02841,
+   "lat": -24.80718
+  },
+  {
+   "name": "Ohrigstad River",
+   "kind": "river",
+   "lon": 30.75831,
+   "lat": -24.53554
+  },
+  {
+   "name": "Ohrigstadrivier",
+   "kind": "river",
+   "lon": 30.55186,
+   "lat": -24.75401
+  },
+  {
+   "name": "Ohrigstadrivier",
+   "kind": "river",
+   "lon": 30.57163,
+   "lat": -24.87133
+  },
+  {
+   "name": "Ohrigstadrivier",
+   "kind": "river",
+   "lon": 30.6311,
+   "lat": -24.62673
+  },
+  {
+   "name": "Olifants River",
+   "kind": "river",
+   "lon": 30.58515,
+   "lat": -24.43778
+  },
+  {
+   "name": "Op-die-Berg",
+   "kind": "peak",
+   "lon": 30.89793,
+   "lat": -24.66441,
+   "ele": 1723
+  },
+  {
+   "name": "Panorama Falls",
+   "kind": "viewpoint",
+   "lon": 30.84136,
+   "lat": -24.94359
+  },
+  {
+   "name": "Panorama Rest Camp",
+   "kind": "camp",
+   "lon": 30.84454,
+   "lat": -24.94616
+  },
+  {
+   "name": "Pinnacle",
+   "kind": "viewpoint",
+   "lon": 30.8538,
+   "lat": -24.91205
+  },
+  {
+   "name": "Poe Falls",
+   "kind": "waterfall",
+   "lon": 30.86648,
+   "lat": -24.75004
+  },
+  {
+   "name": "President Burger Hut",
+   "kind": "hut",
+   "lon": 30.81155,
+   "lat": -24.99318
+  },
+  {
+   "name": "Remhoogtekop",
+   "kind": "peak",
+   "lon": 30.8017,
+   "lat": -24.8825,
+   "ele": 1703.8
+  },
+  {
+   "name": "Rietspruit",
+   "kind": "river",
+   "lon": 30.90275,
+   "lat": -24.40049
+  },
+  {
+   "name": "Rondawel Magabolle",
+   "kind": "peak",
+   "lon": 30.81777,
+   "lat": -24.55872
+  },
+  {
+   "name": "Rondawel Maseroto",
+   "kind": "peak",
+   "lon": 30.82566,
+   "lat": -24.56251
+  },
+  {
+   "name": "Rondawel Mogoladikwe",
+   "kind": "peak",
+   "lon": 30.82106,
+   "lat": -24.55969
+  },
+  {
+   "name": "Sabie Falls",
+   "kind": "waterfall",
+   "lon": 30.77792,
+   "lat": -25.08875
+  },
+  {
+   "name": "Sabie River",
+   "kind": "river",
+   "lon": 30.78954,
+   "lat": -25.09347
+  },
+  {
+   "name": "Sabie River Camp",
+   "kind": "camp",
+   "lon": 30.77589,
+   "lat": -25.08898
+  },
+  {
+   "name": "Sabine",
+   "kind": "river",
+   "lon": 30.83995,
+   "lat": -24.84345
+  },
+  {
+   "name": "Sandspruit",
+   "kind": "river",
+   "lon": 30.99018,
+   "lat": -24.41097
+  },
+  {
+   "name": "Scotland Hill",
+   "kind": "peak",
+   "lon": 30.90231,
+   "lat": -24.64104,
+   "ele": 1697
+  },
+  {
+   "name": "Selomi",
+   "kind": "peak",
+   "lon": 30.5783,
+   "lat": -24.4225,
+   "ele": 951.8904
+  },
+  {
+   "name": "Sham-Sham Kop",
+   "kind": "peak",
+   "lon": 30.6467,
+   "lat": -25.2292,
+   "ele": 1829.7
+  },
+  {
+   "name": "Spekboomrivier",
+   "kind": "river",
+   "lon": 30.55837,
+   "lat": -25.04161
+  },
+  {
+   "name": "Sterkspruit",
+   "kind": "river",
+   "lon": 30.55193,
+   "lat": -25.15392
+  },
+  {
+   "name": "Swadini - Forever Resorts",
+   "kind": "camp",
+   "lon": 30.81087,
+   "lat": -24.51929
+  },
+  {
+   "name": "Thabaneng",
+   "kind": "peak",
+   "lon": 30.80034,
+   "lat": -24.56079
+  },
+  {
+   "name": "Thabatswenya",
+   "kind": "peak",
+   "lon": 30.6003,
+   "lat": -24.86956,
+   "ele": 1822.2
+  },
+  {
+   "name": "The Peak",
+   "kind": "peak",
+   "lon": 30.9192,
+   "lat": -24.805,
+   "ele": 1821.7896
+  },
+  {
+   "name": "The Pinnacle",
+   "kind": "cliff",
+   "lon": 30.85448,
+   "lat": -24.9119
+  },
+  {
+   "name": "The Pinnacle Rock",
+   "kind": "viewpoint",
+   "lon": 30.85415,
+   "lat": -24.91161
+  },
+  {
+   "name": "The Pinnacle Rock - Parking",
+   "kind": "trailhead",
+   "lon": 30.85455,
+   "lat": -24.91072
+  },
+  {
+   "name": "The Staircase Viewpoint",
+   "kind": "viewpoint",
+   "lon": 30.62578,
+   "lat": -25.15486
+  },
+  {
+   "name": "Three Rondavels Viewpoint",
+   "kind": "viewpoint",
+   "lon": 30.79891,
+   "lat": -24.57375
+  },
+  {
+   "name": "Treur River",
+   "kind": "river",
+   "lon": 30.85409,
+   "lat": -24.73812
+  },
+  {
+   "name": "Tufa trail mini waterfall",
+   "kind": "waterfall",
+   "lon": 30.78147,
+   "lat": -24.57609
+  },
+  {
+   "name": "Twafeng",
+   "kind": "river",
+   "lon": 30.96387,
+   "lat": -24.77644
+  },
+  {
+   "name": "View point",
+   "kind": "viewpoint",
+   "lon": 30.8092,
+   "lat": -24.67348
+  },
+  {
+   "name": "Watervalspruit",
+   "kind": "stream",
+   "lon": 30.90062,
+   "lat": -24.83214
+  },
+  {
+   "name": "Watervalspruit Hut",
+   "kind": "hut",
+   "lon": 30.89629,
+   "lat": -24.8333
+  },
+  {
+   "name": "Wilgeboom",
+   "kind": "picnic",
+   "lon": 30.96021,
+   "lat": -24.94854
+  },
+  {
+   "name": "Witrivier",
+   "kind": "river",
+   "lon": 31.00333,
+   "lat": -25.22513
+  },
+  {
+   "name": "Wonderview",
+   "kind": "viewpoint",
+   "lon": 30.89669,
+   "lat": -24.86858
+  },
+  {
+   "name": "World's End Viewpoint",
+   "kind": "viewpoint",
+   "lon": 30.78503,
+   "lat": -24.5693
+  },
+  {
+   "name": "Zandspruit",
+   "kind": "river",
+   "lon": 31.00176,
+   "lat": -24.41841
+  }
+ ]
+}

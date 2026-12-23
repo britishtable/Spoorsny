@@ -1,0 +1,3877 @@
+{
+ "region": "drakensberg-north",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "'Mamputule",
+   "kind": "peak",
+   "lon": 28.87522,
+   "lat": -28.96108
+  },
+  {
+   "name": "5 Star Cave",
+   "kind": "cave",
+   "lon": 28.99408,
+   "lat": -28.86072,
+   "ele": 1760
+  },
+  {
+   "name": "Albert's falls",
+   "kind": "waterfall",
+   "lon": 29.20225,
+   "lat": -28.96271
+  },
+  {
+   "name": "Amphitheatre",
+   "kind": "cliff",
+   "lon": 28.91835,
+   "lat": -28.76079
+  },
+  {
+   "name": "Amphitheatre Backpackers",
+   "kind": "camp",
+   "lon": 29.15861,
+   "lat": -28.644
+  },
+  {
+   "name": "Amphlette",
+   "kind": "peak",
+   "lon": 29.35514,
+   "lat": -29.05715,
+   "ele": 2620
+  },
+  {
+   "name": "Ape's Pass",
+   "kind": "pass",
+   "lon": 29.35408,
+   "lat": -29.1376,
+   "ele": 2990
+  },
+  {
+   "name": "Ardmore Hill",
+   "kind": "peak",
+   "lon": 29.50599,
+   "lat": -29.02442
+  },
+  {
+   "name": "Arendsig",
+   "kind": "trailhead",
+   "lon": 29.23454,
+   "lat": -28.96843
+  },
+  {
+   "name": "Around The Corner Pass",
+   "kind": "pass",
+   "lon": 29.41124,
+   "lat": -29.218,
+   "ele": 3093
+  },
+  {
+   "name": "Arthur Coleart bench",
+   "kind": "viewpoint",
+   "lon": 29.22753,
+   "lat": -28.94982
+  },
+  {
+   "name": "Arthur's Seat",
+   "kind": "peak",
+   "lon": 29.4375,
+   "lat": -28.9008,
+   "ele": 1599
+  },
+  {
+   "name": "ATKV Drakensville Holiday Resort",
+   "kind": "camp",
+   "lon": 29.12468,
+   "lat": -28.61362
+  },
+  {
+   "name": "Baboon Rock",
+   "kind": "peak",
+   "lon": 29.2054,
+   "lat": -28.92727,
+   "ele": 1873
+  },
+  {
+   "name": "Bafali",
+   "kind": "peak",
+   "lon": 29.10521,
+   "lat": -28.98917
+  },
+  {
+   "name": "Bafali River",
+   "kind": "river",
+   "lon": 29.15739,
+   "lat": -29.20593
+  },
+  {
+   "name": "Bafali River",
+   "kind": "stream",
+   "lon": 29.25777,
+   "lat": -29.18099
+  },
+  {
+   "name": "Baneising",
+   "kind": "peak",
+   "lon": 28.80564,
+   "lat": -28.85803,
+   "ele": 3355
+  },
+  {
+   "name": "Barker's Challet",
+   "kind": "cave",
+   "lon": 29.18574,
+   "lat": -28.93515
+  },
+  {
+   "name": "Basali",
+   "kind": "stream",
+   "lon": 28.85005,
+   "lat": -28.87815
+  },
+  {
+   "name": "Battle Cave (Rock Art Site)",
+   "kind": "cave",
+   "lon": 29.414,
+   "lat": -29.15681
+  },
+  {
+   "name": "Battle of Spion Kop",
+   "kind": "history",
+   "lon": 29.51901,
+   "lat": -28.64919
+  },
+  {
+   "name": "Battleship",
+   "kind": "peak",
+   "lon": 28.94422,
+   "lat": -28.6227
+  },
+  {
+   "name": "Beacon Buttress",
+   "kind": "peak",
+   "lon": 28.88911,
+   "lat": -28.74553,
+   "ele": 3124
+  },
+  {
+   "name": "Bell",
+   "kind": "peak",
+   "lon": 29.12686,
+   "lat": -28.92848,
+   "ele": 2928
+  },
+  {
+   "name": "Bell Cave",
+   "kind": "cave",
+   "lon": 29.13133,
+   "lat": -28.92825,
+   "ele": 2708
+  },
+  {
+   "name": "Bellevue Cave",
+   "kind": "cave",
+   "lon": 29.11184,
+   "lat": -28.95304,
+   "ele": 2905
+  },
+  {
+   "name": "Benteka",
+   "kind": "stream",
+   "lon": 28.84251,
+   "lat": -29.12832
+  },
+  {
+   "name": "Berg Venture",
+   "kind": "camp",
+   "lon": 29.40854,
+   "lat": -29.04099
+  },
+  {
+   "name": "Bergville Caravan Park",
+   "kind": "camp",
+   "lon": 29.3615,
+   "lat": -28.73138
+  },
+  {
+   "name": "Bilanjil Falls",
+   "kind": "waterfall",
+   "lon": 28.90288,
+   "lat": -28.75813
+  },
+  {
+   "name": "Black and Tan Wall",
+   "kind": "cliff",
+   "lon": 28.96742,
+   "lat": -28.88184
+  },
+  {
+   "name": "Black and Tan Wall",
+   "kind": "peak",
+   "lon": 28.96333,
+   "lat": -28.8825,
+   "ele": 3222
+  },
+  {
+   "name": "Blesbok Ridge",
+   "kind": "ridge",
+   "lon": 28.98039,
+   "lat": -28.66783
+  },
+  {
+   "name": "Blind Man's Corner",
+   "kind": "viewpoint",
+   "lon": 29.37236,
+   "lat": -29.06565
+  },
+  {
+   "name": "Blue Grotto",
+   "kind": "picnic",
+   "lon": 29.40129,
+   "lat": -29.00178
+  },
+  {
+   "name": "Blue Grotto",
+   "kind": "waterfall",
+   "lon": 29.40104,
+   "lat": -29.0018
+  },
+  {
+   "name": "Bojela",
+   "kind": "peak",
+   "lon": 29.21197,
+   "lat": -29.03627,
+   "ele": 3071
+  },
+  {
+   "name": "Bojela",
+   "kind": "peak",
+   "lon": 29.21252,
+   "lat": -29.05291
+  },
+  {
+   "name": "Bongalla",
+   "kind": "stream",
+   "lon": 29.11763,
+   "lat": -29.14263
+  },
+  {
+   "name": "Bonyosa",
+   "kind": "peak",
+   "lon": 29.29107,
+   "lat": -28.58321,
+   "ele": 1392
+  },
+  {
+   "name": "Bothakhasi-Ntja",
+   "kind": "stream",
+   "lon": 29.07799,
+   "lat": -29.09665
+  },
+  {
+   "name": "Bothakhisa",
+   "kind": "stream",
+   "lon": 29.18254,
+   "lat": -29.15156
+  },
+  {
+   "name": "Botlolong",
+   "kind": "peak",
+   "lon": 29.32493,
+   "lat": -29.10145,
+   "ele": 3333
+  },
+  {
+   "name": "Botlolong",
+   "kind": "stream",
+   "lon": 29.32109,
+   "lat": -29.11764
+  },
+  {
+   "name": "Breakfast Rock",
+   "kind": "peak",
+   "lon": 28.88595,
+   "lat": -28.70645,
+   "ele": 2126
+  },
+  {
+   "name": "Breakfast Stream",
+   "kind": "stream",
+   "lon": 29.39533,
+   "lat": -29.06047
+  },
+  {
+   "name": "Bugger's Gully",
+   "kind": "viewpoint",
+   "lon": 29.13598,
+   "lat": -28.92566
+  },
+  {
+   "name": "Bushmans River",
+   "kind": "river",
+   "lon": 29.57695,
+   "lat": -29.19627
+  },
+  {
+   "name": "Bushmen Paintings",
+   "kind": "history",
+   "lon": 28.99269,
+   "lat": -28.61004
+  },
+  {
+   "name": "Bushmen's Cave",
+   "kind": "cave",
+   "lon": 29.02471,
+   "lat": -28.61276
+  },
+  {
+   "name": "Caboose",
+   "kind": "peak",
+   "lon": 28.94193,
+   "lat": -28.82363,
+   "ele": 3192
+  },
+  {
+   "name": "Camel",
+   "kind": "peak",
+   "lon": 29.18964,
+   "lat": -29.00055,
+   "ele": 2410
+  },
+  {
+   "name": "Camel's Hump",
+   "kind": "peak",
+   "lon": 28.97165,
+   "lat": -28.6516,
+   "ele": 1892
+  },
+  {
+   "name": "Campsite 360",
+   "kind": "camp",
+   "lon": 29.00051,
+   "lat": -28.859
+  },
+  {
+   "name": "Cannibal Cavern",
+   "kind": "cave",
+   "lon": 28.9444,
+   "lat": -28.64854
+  },
+  {
+   "name": "Cascades",
+   "kind": "viewpoint",
+   "lon": 28.93793,
+   "lat": -28.68947
+  },
+  {
+   "name": "Castle Buttress",
+   "kind": "peak",
+   "lon": 29.18247,
+   "lat": -29.00653,
+   "ele": 3046
+  },
+  {
+   "name": "Cataract Valley",
+   "kind": "kloof",
+   "lon": 29.41327,
+   "lat": -29.11533
+  },
+  {
+   "name": "Cathedral Peak",
+   "kind": "peak",
+   "lon": 29.13374,
+   "lat": -28.92478,
+   "ele": 3005
+  },
+  {
+   "name": "Cathikin Mountain Pass",
+   "kind": "pass",
+   "lon": 29.32586,
+   "lat": -29.09597
+  },
+  {
+   "name": "Cathkin Peak",
+   "kind": "peak",
+   "lon": 29.35027,
+   "lat": -29.07722,
+   "ele": 3148
+  },
+  {
+   "name": "Cave Spruit",
+   "kind": "stream",
+   "lon": 29.35188,
+   "lat": -28.99717
+  },
+  {
+   "name": "Centenery Hut",
+   "kind": "hut",
+   "lon": 29.4266,
+   "lat": -29.19492
+  },
+  {
+   "name": "Chalet",
+   "kind": "hut",
+   "lon": 29.00307,
+   "lat": -28.61444
+  },
+  {
+   "name": "Champagne Castle",
+   "kind": "peak",
+   "lon": 29.33126,
+   "lat": -29.09364,
+   "ele": 3377
+  },
+  {
+   "name": "Champagne Castle Buttress",
+   "kind": "peak",
+   "lon": 29.34553,
+   "lat": -29.08864,
+   "ele": 3206
+  },
+  {
+   "name": "Champagne Fork",
+   "kind": "kloof",
+   "lon": 29.39619,
+   "lat": -29.10435
+  },
+  {
+   "name": "Chichi Bush Camp",
+   "kind": "camp",
+   "lon": 28.99596,
+   "lat": -28.8893
+  },
+  {
+   "name": "CHILDES HILL",
+   "kind": "peak",
+   "lon": 29.45924,
+   "lat": -28.63315,
+   "ele": 1298.5
+  },
+  {
+   "name": "Chimney Pot",
+   "kind": "peak",
+   "lon": 29.5326,
+   "lat": -29.21661,
+   "ele": 1894
+  },
+  {
+   "name": "Cleft Peak",
+   "kind": "peak",
+   "lon": 29.1674,
+   "lat": -29.00158,
+   "ele": 3277
+  },
+  {
+   "name": "Cloudland Col",
+   "kind": "peak",
+   "lon": 29.44258,
+   "lat": -29.18774,
+   "ele": 2289
+  },
+  {
+   "name": "Cockade",
+   "kind": "peak",
+   "lon": 29.13813,
+   "lat": -28.98095
+  },
+  {
+   "name": "Cockade Pass",
+   "kind": "pass",
+   "lon": 29.13725,
+   "lat": -28.9842,
+   "ele": 2939
+  },
+  {
+   "name": "Cold Hill",
+   "kind": "peak",
+   "lon": 28.9409,
+   "lat": -28.64996,
+   "ele": 2170
+  },
+  {
+   "name": "Cold Ridge",
+   "kind": "cliff",
+   "lon": 28.93359,
+   "lat": -28.65348
+  },
+  {
+   "name": "Cold Ridge",
+   "kind": "ridge",
+   "lon": 29.47312,
+   "lat": -29.20996
+  },
+  {
+   "name": "Column",
+   "kind": "peak",
+   "lon": 29.15925,
+   "lat": -28.98907
+  },
+  {
+   "name": "Conference Centre Parking",
+   "kind": "trailhead",
+   "lon": 29.23008,
+   "lat": -28.9457
+  },
+  {
+   "name": "Corner Pass",
+   "kind": "pass",
+   "lon": 29.40778,
+   "lat": -29.21259,
+   "ele": 3155
+  },
+  {
+   "name": "Cowl Cave",
+   "kind": "cave",
+   "lon": 29.3451,
+   "lat": -29.0827
+  },
+  {
+   "name": "Cowl Fork",
+   "kind": "kloof",
+   "lon": 29.39168,
+   "lat": -29.0968
+  },
+  {
+   "name": "Cowl Pass",
+   "kind": "pass",
+   "lon": 29.3478,
+   "lat": -29.0805,
+   "ele": 2950
+  },
+  {
+   "name": "Cowl View",
+   "kind": "peak",
+   "lon": 29.32887,
+   "lat": -29.08175,
+   "ele": 3318
+  },
+  {
+   "name": "Crocodile",
+   "kind": "peak",
+   "lon": 28.97797,
+   "lat": -28.71435
+  },
+  {
+   "name": "Crow's Nest",
+   "kind": "peak",
+   "lon": 28.88372,
+   "lat": -28.7588,
+   "ele": 3154
+  },
+  {
+   "name": "Crow's Nest cave",
+   "kind": "cave",
+   "lon": 28.88447,
+   "lat": -28.75974,
+   "ele": 3128
+  },
+  {
+   "name": "Crystal Falls",
+   "kind": "waterfall",
+   "lon": 29.39916,
+   "lat": -29.05737
+  },
+  {
+   "name": "Cycad Cave",
+   "kind": "cave",
+   "lon": 28.97692,
+   "lat": -28.80048
+  },
+  {
+   "name": "Dead Dog Cave",
+   "kind": "cave",
+   "lon": 29.42811,
+   "lat": -29.16529
+  },
+  {
+   "name": "Delumhlwazini",
+   "kind": "river",
+   "lon": 29.39319,
+   "lat": -29.09813
+  },
+  {
+   "name": "Devil's Tooth",
+   "kind": "peak",
+   "lon": 28.93136,
+   "lat": -28.76068
+  },
+  {
+   "name": "Devilshoek",
+   "kind": "ridge",
+   "lon": 28.9009,
+   "lat": -28.71729
+  },
+  {
+   "name": "Devilshoek",
+   "kind": "stream",
+   "lon": 28.92069,
+   "lat": -28.71125
+  },
+  {
+   "name": "Dick Barry's Grave",
+   "kind": "history",
+   "lon": 29.40487,
+   "lat": -29.0026
+  },
+  {
+   "name": "Didima",
+   "kind": "river",
+   "lon": 29.25574,
+   "lat": -29.02402
+  },
+  {
+   "name": "Didima Buttress",
+   "kind": "peak",
+   "lon": 29.23303,
+   "lat": -29.06753,
+   "ele": 3179
+  },
+  {
+   "name": "Didima Campsite (Closed)",
+   "kind": "camp",
+   "lon": 29.23489,
+   "lat": -28.93872
+  },
+  {
+   "name": "Didima Cave",
+   "kind": "cave",
+   "lon": 29.25351,
+   "lat": -29.07353,
+   "ele": 3215
+  },
+  {
+   "name": "Didima Cave Peak",
+   "kind": "peak",
+   "lon": 29.25312,
+   "lat": -29.07141,
+   "ele": 3248
+  },
+  {
+   "name": "Didima Dome",
+   "kind": "peak",
+   "lon": 29.23022,
+   "lat": -29.06019,
+   "ele": 3076
+  },
+  {
+   "name": "Didima Falls",
+   "kind": "waterfall",
+   "lon": 29.26054,
+   "lat": -29.06546
+  },
+  {
+   "name": "Didima Gorge",
+   "kind": "kloof",
+   "lon": 29.28739,
+   "lat": -28.98813
+  },
+  {
+   "name": "Didima Gully",
+   "kind": "kloof",
+   "lon": 29.22905,
+   "lat": -29.06254
+  },
+  {
+   "name": "Dooley",
+   "kind": "peak",
+   "lon": 28.91378,
+   "lat": -28.70226,
+   "ele": 2168
+  },
+  {
+   "name": "Dooley Waters",
+   "kind": "stream",
+   "lon": 28.906,
+   "lat": -28.69521
+  },
+  {
+   "name": "Doreen Falls",
+   "kind": "waterfall",
+   "lon": 29.20277,
+   "lat": -28.96237
+  },
+  {
+   "name": "Dragon Peaks Mountain Resort",
+   "kind": "camp",
+   "lon": 29.43668,
+   "lat": -29.01858
+  },
+  {
+   "name": "Dragon's Back",
+   "kind": "ridge",
+   "lon": 29.32252,
+   "lat": -29.05958
+  },
+  {
+   "name": "Eagle Cave",
+   "kind": "cave",
+   "lon": 29.35401,
+   "lat": -29.0153
+  },
+  {
+   "name": "Easter Cave",
+   "kind": "cave",
+   "lon": 29.10064,
+   "lat": -28.94654,
+   "ele": 2938
+  },
+  {
+   "name": "Eastern Triplet",
+   "kind": "peak",
+   "lon": 29.37581,
+   "lat": -29.19133,
+   "ele": 3150
+  },
+  {
+   "name": "Eastman's Peak",
+   "kind": "peak",
+   "lon": 29.29504,
+   "lat": -29.04328,
+   "ele": 2581
+  },
+  {
+   "name": "Eastman's Peak Fork",
+   "kind": "ridge",
+   "lon": 29.27678,
+   "lat": -29.04239
+  },
+  {
+   "name": "Eastman's Ridge",
+   "kind": "ridge",
+   "lon": 29.2768,
+   "lat": -29.03255
+  },
+  {
+   "name": "eBusingatha",
+   "kind": "river",
+   "lon": 28.98114,
+   "lat": -28.75594
+  },
+  {
+   "name": "Echo Cave",
+   "kind": "cave",
+   "lon": 28.95186,
+   "lat": -28.62227
+  },
+  {
+   "name": "Elephant",
+   "kind": "peak",
+   "lon": 28.94674,
+   "lat": -28.61341,
+   "ele": 2099
+  },
+  {
+   "name": "Elephant",
+   "kind": "peak",
+   "lon": 29.13197,
+   "lat": -28.97956,
+   "ele": 3109
+  },
+  {
+   "name": "eMabhunwini",
+   "kind": "stream",
+   "lon": 29.49544,
+   "lat": -29.21148
+  },
+  {
+   "name": "eMangqibeni Gorge",
+   "kind": "kloof",
+   "lon": 29.44566,
+   "lat": -29.16965
+  },
+  {
+   "name": "eMapipini",
+   "kind": "peak",
+   "lon": 29.46154,
+   "lat": -29.16156,
+   "ele": 2110
+  },
+  {
+   "name": "eMhlwazini",
+   "kind": "river",
+   "lon": 29.33499,
+   "lat": -29.00836
+  },
+  {
+   "name": "eMmesini",
+   "kind": "stream",
+   "lon": 29.28626,
+   "lat": -29.00949
+  },
+  {
+   "name": "eNdumeni",
+   "kind": "stream",
+   "lon": 29.18373,
+   "lat": -29.00776
+  },
+  {
+   "name": "eSibayeni Cave",
+   "kind": "cave",
+   "lon": 29.25687,
+   "lat": -29.01282
+  },
+  {
+   "name": "Fairy Glen Falls",
+   "kind": "waterfall",
+   "lon": 28.94998,
+   "lat": -28.68326
+  },
+  {
+   "name": "Fangs Pass",
+   "kind": "pass",
+   "lon": 28.94018,
+   "lat": -28.86148
+  },
+  {
+   "name": "Fergy's Cave",
+   "kind": "cave",
+   "lon": 29.42197,
+   "lat": -29.16406,
+   "ele": 1724
+  },
+  {
+   "name": "Folisiring",
+   "kind": "peak",
+   "lon": 28.85018,
+   "lat": -28.9033
+  },
+  {
+   "name": "Forgotten Valley",
+   "kind": "kloof",
+   "lon": 28.9681,
+   "lat": -28.66306
+  },
+  {
+   "name": "Frog",
+   "kind": "peak",
+   "lon": 28.97673,
+   "lat": -28.72303
+  },
+  {
+   "name": "Gezana",
+   "kind": "stream",
+   "lon": 28.95485,
+   "lat": -28.67368
+  },
+  {
+   "name": "Gibisila Ridge",
+   "kind": "ridge",
+   "lon": 29.3825,
+   "lat": -29.13327
+  },
+  {
+   "name": "Golide",
+   "kind": "stream",
+   "lon": 28.94378,
+   "lat": -28.67185
+  },
+  {
+   "name": "Gravel Chelter",
+   "kind": "cave",
+   "lon": 29.28223,
+   "lat": -28.99998
+  },
+  {
+   "name": "Grays Pass",
+   "kind": "pass",
+   "lon": 29.32313,
+   "lat": -29.0716,
+   "ele": 3105
+  },
+  {
+   "name": "Grindstone Cave",
+   "kind": "cave",
+   "lon": 29.41906,
+   "lat": -29.13117
+  },
+  {
+   "name": "Gudu",
+   "kind": "stream",
+   "lon": 28.9276,
+   "lat": -28.67726
+  },
+  {
+   "name": "Gudu Falls",
+   "kind": "waterfall",
+   "lon": 28.92769,
+   "lat": -28.6776
+  },
+  {
+   "name": "Gudu Pass",
+   "kind": "pass",
+   "lon": 28.89765,
+   "lat": -28.68709
+  },
+  {
+   "name": "Ha Nonyamane",
+   "kind": "peak",
+   "lon": 28.78457,
+   "lat": -28.73267
+  },
+  {
+   "name": "Ha Poho (Porotong)",
+   "kind": "stream",
+   "lon": 28.82205,
+   "lat": -29.19261
+  },
+  {
+   "name": "Hekeng",
+   "kind": "stream",
+   "lon": 29.20384,
+   "lat": -29.11441
+  },
+  {
+   "name": "Hiker's parking",
+   "kind": "trailhead",
+   "lon": 29.21158,
+   "lat": -28.94688
+  },
+  {
+   "name": "Hlalanathi",
+   "kind": "camp",
+   "lon": 29.03394,
+   "lat": -28.65992
+  },
+  {
+   "name": "Hlatikulu Nek",
+   "kind": "viewpoint",
+   "lon": 29.36036,
+   "lat": -29.0519
+  },
+  {
+   "name": "Hlokoa-le-Mafi",
+   "kind": "stream",
+   "lon": 29.08011,
+   "lat": -29.11874
+  },
+  {
+   "name": "Hlolela",
+   "kind": "peak",
+   "lon": 28.94696,
+   "lat": -28.61959,
+   "ele": 2127
+  },
+  {
+   "name": "Horana",
+   "kind": "stream",
+   "lon": 28.85909,
+   "lat": -28.92539
+  },
+  {
+   "name": "Hori",
+   "kind": "stream",
+   "lon": 28.84814,
+   "lat": -28.92204
+  },
+  {
+   "name": "Hospital Spruit",
+   "kind": "stream",
+   "lon": 29.34221,
+   "lat": -28.99475
+  },
+  {
+   "name": "Hoye",
+   "kind": "stream",
+   "lon": 29.1469,
+   "lat": -28.69073
+  },
+  {
+   "name": "Icidi Buttress",
+   "kind": "peak",
+   "lon": 28.93884,
+   "lat": -28.81845,
+   "ele": 3243
+  },
+  {
+   "name": "Icidi Cave",
+   "kind": "cave",
+   "lon": 28.93245,
+   "lat": -28.80788,
+   "ele": 3097
+  },
+  {
+   "name": "Icidi Pass",
+   "kind": "pass",
+   "lon": 28.93292,
+   "lat": -28.80734
+  },
+  {
+   "name": "Ifidi",
+   "kind": "peak",
+   "lon": 28.94792,
+   "lat": -28.79842
+  },
+  {
+   "name": "Ifidi",
+   "kind": "river",
+   "lon": 29.01011,
+   "lat": -28.80667
+  },
+  {
+   "name": "Ifidi",
+   "kind": "stream",
+   "lon": 28.94785,
+   "lat": -28.79122
+  },
+  {
+   "name": "Ifidi Buttress",
+   "kind": "peak",
+   "lon": 28.9455,
+   "lat": -28.8053,
+   "ele": 3148
+  },
+  {
+   "name": "Ifidi Cave",
+   "kind": "cave",
+   "lon": 28.94562,
+   "lat": -28.79592,
+   "ele": 3080
+  },
+  {
+   "name": "Ifidi Pass",
+   "kind": "pass",
+   "lon": 28.93829,
+   "lat": -28.78706
+  },
+  {
+   "name": "iNdanyana",
+   "kind": "peak",
+   "lon": 29.25681,
+   "lat": -28.71297,
+   "ele": 1443.8
+  },
+  {
+   "name": "iNdanyana",
+   "kind": "peak",
+   "lon": 29.38159,
+   "lat": -29.01886,
+   "ele": 2070
+  },
+  {
+   "name": "Injasuti Pass",
+   "kind": "pass",
+   "lon": 29.34638,
+   "lat": -29.17573
+  },
+  {
+   "name": "Injasuti Summit Cave",
+   "kind": "cave",
+   "lon": 29.37142,
+   "lat": -29.19722,
+   "ele": 3316
+  },
+  {
+   "name": "Injesuthi Cottage",
+   "kind": "history",
+   "lon": 29.44954,
+   "lat": -29.13417
+  },
+  {
+   "name": "Injesuti Campsite",
+   "kind": "camp",
+   "lon": 29.44231,
+   "lat": -29.11941
+  },
+  {
+   "name": "Injisuthi Greater Buttress",
+   "kind": "peak",
+   "lon": 29.36092,
+   "lat": -29.1733,
+   "ele": 3202
+  },
+  {
+   "name": "Injisuthi Lesser Buttress",
+   "kind": "peak",
+   "lon": 29.36032,
+   "lat": -29.18077,
+   "ele": 3212
+  },
+  {
+   "name": "iNkosazana",
+   "kind": "river",
+   "lon": 29.31644,
+   "lat": -29.03547
+  },
+  {
+   "name": "iNkosazana",
+   "kind": "stream",
+   "lon": 29.32131,
+   "lat": -29.07785
+  },
+  {
+   "name": "iNkosazana Cave",
+   "kind": "cave",
+   "lon": 29.31985,
+   "lat": -29.07553,
+   "ele": 3081
+  },
+  {
+   "name": "iNkosazana Peak",
+   "kind": "peak",
+   "lon": 29.31285,
+   "lat": -29.07937,
+   "ele": 3318
+  },
+  {
+   "name": "Inner Horn",
+   "kind": "peak",
+   "lon": 29.12965,
+   "lat": -28.94494,
+   "ele": 3005
+  },
+  {
+   "name": "Inner Mnweni Needle",
+   "kind": "peak",
+   "lon": 29.03468,
+   "lat": -28.87857,
+   "ele": 2774
+  },
+  {
+   "name": "Inner Mnweni Pinnacle",
+   "kind": "peak",
+   "lon": 28.97933,
+   "lat": -28.88825
+  },
+  {
+   "name": "iNtambamnyama",
+   "kind": "peak",
+   "lon": 29.46594,
+   "lat": -29.17486,
+   "ele": 2194
+  },
+  {
+   "name": "Intunja (Gatberg)",
+   "kind": "peak",
+   "lon": 29.33784,
+   "lat": -29.04495,
+   "ele": 2408
+  },
+  {
+   "name": "Jacobs Ladder",
+   "kind": "viewpoint",
+   "lon": 29.37179,
+   "lat": -28.99796
+  },
+  {
+   "name": "Jim's Cave",
+   "kind": "cave",
+   "lon": 28.94891,
+   "lat": -28.64717
+  },
+  {
+   "name": "Ka-Dubongonyawo",
+   "kind": "stream",
+   "lon": 29.50327,
+   "lat": -29.17689
+  },
+  {
+   "name": "Keith Bush Camp",
+   "kind": "camp",
+   "lon": 29.33883,
+   "lat": -29.06739
+  },
+  {
+   "name": "Kgotjwane",
+   "kind": "river",
+   "lon": 28.79273,
+   "lat": -28.59138
+  },
+  {
+   "name": "Khabele (Tembale)",
+   "kind": "river",
+   "lon": 28.90093,
+   "lat": -28.86937
+  },
+  {
+   "name": "Khabele (Tembale)",
+   "kind": "stream",
+   "lon": 28.93401,
+   "lat": -28.85523
+  },
+  {
+   "name": "Khalo-la-Liphofu",
+   "kind": "stream",
+   "lon": 29.10444,
+   "lat": -29.19631
+  },
+  {
+   "name": "Khohlo-Telle",
+   "kind": "stream",
+   "lon": 29.22628,
+   "lat": -29.20815
+  },
+  {
+   "name": "Khohlo-Telle",
+   "kind": "stream",
+   "lon": 29.25558,
+   "lat": -29.21873
+  },
+  {
+   "name": "Khohloane-ea-Ha Molupe",
+   "kind": "stream",
+   "lon": 28.91988,
+   "lat": -28.8247
+  },
+  {
+   "name": "Khohlong-ha-Seema",
+   "kind": "stream",
+   "lon": 28.9607,
+   "lat": -28.99206
+  },
+  {
+   "name": "Kholokoe",
+   "kind": "peak",
+   "lon": 29.10329,
+   "lat": -29.09114
+  },
+  {
+   "name": "Kholokoe",
+   "kind": "stream",
+   "lon": 29.20316,
+   "lat": -29.14927
+  },
+  {
+   "name": "Khombe",
+   "kind": "river",
+   "lon": 29.08267,
+   "lat": -28.68624
+  },
+  {
+   "name": "Khubelu",
+   "kind": "river",
+   "lon": 28.91402,
+   "lat": -28.97293
+  },
+  {
+   "name": "Khubetsoana",
+   "kind": "peak",
+   "lon": 29.26331,
+   "lat": -29.21204
+  },
+  {
+   "name": "Khutlo-Peli",
+   "kind": "stream",
+   "lon": 28.90699,
+   "lat": -28.81039
+  },
+  {
+   "name": "Khutlo-Qetelo",
+   "kind": "stream",
+   "lon": 28.91591,
+   "lat": -28.77969
+  },
+  {
+   "name": "Klein Boesmans",
+   "kind": "river",
+   "lon": 29.61671,
+   "lat": -29.08696
+  },
+  {
+   "name": "Koakoatsana (e Boroa)",
+   "kind": "stream",
+   "lon": 29.06529,
+   "lat": -29.0186
+  },
+  {
+   "name": "Koakoatsana (e Leboea)",
+   "kind": "stream",
+   "lon": 29.04418,
+   "lat": -28.95134
+  },
+  {
+   "name": "Koakoatsi (e Boroa)",
+   "kind": "river",
+   "lon": 29.06117,
+   "lat": -29.00225
+  },
+  {
+   "name": "Koakoatsi (e Boroa)",
+   "kind": "stream",
+   "lon": 29.10263,
+   "lat": -28.95432
+  },
+  {
+   "name": "Koakoatsi (e Leboea)",
+   "kind": "stream",
+   "lon": 29.06228,
+   "lat": -28.92701
+  },
+  {
+   "name": "Koting-sa-Lihase",
+   "kind": "pass",
+   "lon": 29.01684,
+   "lat": -28.97361
+  },
+  {
+   "name": "Koting-sa-Lits'oene",
+   "kind": "pass",
+   "lon": 28.90597,
+   "lat": -28.76529
+  },
+  {
+   "name": "Kubedu River",
+   "kind": "river",
+   "lon": 28.89353,
+   "lat": -28.81474
+  },
+  {
+   "name": "Kubedu River",
+   "kind": "stream",
+   "lon": 28.87814,
+   "lat": -28.78973
+  },
+  {
+   "name": "KwaDubangonyawo",
+   "kind": "stream",
+   "lon": 29.48455,
+   "lat": -29.16853
+  },
+  {
+   "name": "Kwakwatsi",
+   "kind": "stream",
+   "lon": 29.12052,
+   "lat": -28.97288
+  },
+  {
+   "name": "KwaNyikinya",
+   "kind": "peak",
+   "lon": 29.5583,
+   "lat": -29.1008,
+   "ele": 2069
+  },
+  {
+   "name": "KWAZITA",
+   "kind": "peak",
+   "lon": 29.30015,
+   "lat": -28.63718,
+   "ele": 1387.4
+  },
+  {
+   "name": "Lafula",
+   "kind": "stream",
+   "lon": 29.55544,
+   "lat": -29.16847
+  },
+  {
+   "name": "Lang-Pente",
+   "kind": "peak",
+   "lon": 28.94198,
+   "lat": -28.92203
+  },
+  {
+   "name": "Ledg'e Cave",
+   "kind": "cave",
+   "lon": 29.01512,
+   "lat": -28.88183
+  },
+  {
+   "name": "Ledger's Cave",
+   "kind": "cave",
+   "lon": 29.0141,
+   "lat": -28.88329,
+   "ele": 2905
+  },
+  {
+   "name": "Lehlakeng",
+   "kind": "stream",
+   "lon": 29.03144,
+   "lat": -29.11994
+  },
+  {
+   "name": "Lekhalong-la-Lithunya",
+   "kind": "pass",
+   "lon": 28.80555,
+   "lat": -28.90331
+  },
+  {
+   "name": "Leoa-Lefubelu",
+   "kind": "peak",
+   "lon": 28.89911,
+   "lat": -28.95243
+  },
+  {
+   "name": "Leoa-Lets'o",
+   "kind": "peak",
+   "lon": 28.87974,
+   "lat": -28.93296
+  },
+  {
+   "name": "Leslie",
+   "kind": "stream",
+   "lon": 29.33832,
+   "lat": -29.16506
+  },
+  {
+   "name": "Leslie's Pass",
+   "kind": "pass",
+   "lon": 29.37171,
+   "lat": -29.15512
+  },
+  {
+   "name": "Leslie's Pass Peak",
+   "kind": "peak",
+   "lon": 29.34558,
+   "lat": -29.15143,
+   "ele": 3106
+  },
+  {
+   "name": "Leslies Pass",
+   "kind": "pass",
+   "lon": 29.344,
+   "lat": -29.1533,
+   "ele": 3066
+  },
+  {
+   "name": "Letlapeng",
+   "kind": "stream",
+   "lon": 28.81929,
+   "lat": -28.84193
+  },
+  {
+   "name": "Letlapeng",
+   "kind": "stream",
+   "lon": 29.00169,
+   "lat": -29.21551
+  },
+  {
+   "name": "Letloepa",
+   "kind": "peak",
+   "lon": 29.04934,
+   "lat": -29.20512
+  },
+  {
+   "name": "Lets'a-la-Makunyapane",
+   "kind": "stream",
+   "lon": 28.81361,
+   "lat": -28.94665
+  },
+  {
+   "name": "Lets'a-la-Mots'eremeli",
+   "kind": "stream",
+   "lon": 28.82241,
+   "lat": -28.81095
+  },
+  {
+   "name": "Lets'eng-la-Lehloa",
+   "kind": "stream",
+   "lon": 28.94077,
+   "lat": -28.93446
+  },
+  {
+   "name": "Letseng-la Terae",
+   "kind": "stream",
+   "lon": 28.90864,
+   "lat": -29.00796
+  },
+  {
+   "name": "Liba-sa-Sola",
+   "kind": "stream",
+   "lon": 28.98143,
+   "lat": -29.13795
+  },
+  {
+   "name": "Likotopong",
+   "kind": "peak",
+   "lon": 29.00864,
+   "lat": -28.92606
+  },
+  {
+   "name": "Likotopong",
+   "kind": "peak",
+   "lon": 29.01471,
+   "lat": -28.96178
+  },
+  {
+   "name": "Likotopong",
+   "kind": "stream",
+   "lon": 29.00814,
+   "lat": -28.91582
+  },
+  {
+   "name": "Lindequespruit",
+   "kind": "river",
+   "lon": 29.47389,
+   "lat": -28.81862
+  },
+  {
+   "name": "Lion",
+   "kind": "peak",
+   "lon": 28.95051,
+   "lat": -28.71214,
+   "ele": 1923
+  },
+  {
+   "name": "Lithobolong",
+   "kind": "peak",
+   "lon": 29.34376,
+   "lat": -29.18787,
+   "ele": 3375
+  },
+  {
+   "name": "Lithotobolong",
+   "kind": "peak",
+   "lon": 29.09237,
+   "lat": -28.97644,
+   "ele": 3208.9
+  },
+  {
+   "name": "Litlolokong",
+   "kind": "stream",
+   "lon": 29.20262,
+   "lat": -29.20808
+  },
+  {
+   "name": "Little Berg",
+   "kind": "peak",
+   "lon": 29.39746,
+   "lat": -29.06021,
+   "ele": 1975
+  },
+  {
+   "name": "Little Saddle Peak (North)",
+   "kind": "peak",
+   "lon": 29.21581,
+   "lat": -29.02569,
+   "ele": 3081
+  },
+  {
+   "name": "Little Saddle Peak (South)",
+   "kind": "peak",
+   "lon": 29.21781,
+   "lat": -29.03211,
+   "ele": 3078
+  },
+  {
+   "name": "Little Tugela",
+   "kind": "river",
+   "lon": 29.55979,
+   "lat": -28.90568
+  },
+  {
+   "name": "Lomo-sa-Manong",
+   "kind": "peak",
+   "lon": 28.80028,
+   "lat": -29.12564
+  },
+  {
+   "name": "Lomo-se-Fubelu",
+   "kind": "peak",
+   "lon": 29.185,
+   "lat": -29.0242,
+   "ele": 3255
+  },
+  {
+   "name": "Lomo-Seputsoa",
+   "kind": "peak",
+   "lon": 29.01863,
+   "lat": -29.09468
+  },
+  {
+   "name": "Lookout Rock",
+   "kind": "viewpoint",
+   "lon": 28.9308,
+   "lat": -28.68824
+  },
+  {
+   "name": "Loskop",
+   "kind": "peak",
+   "lon": 29.612,
+   "lat": -28.94693,
+   "ele": 1363.7
+  },
+  {
+   "name": "Lower Injasuti Cave",
+   "kind": "cave",
+   "lon": 29.405,
+   "lat": -29.17078,
+   "ele": 1790
+  },
+  {
+   "name": "Lower Ndumeni Cave 1",
+   "kind": "cave",
+   "lon": 29.18799,
+   "lat": -29.0139
+  },
+  {
+   "name": "Lower Ndumeni Cave 2",
+   "kind": "cave",
+   "lon": 29.18842,
+   "lat": -29.01392
+  },
+  {
+   "name": "Maartenspiek",
+   "kind": "peak",
+   "lon": 29.40905,
+   "lat": -29.05472,
+   "ele": 1675
+  },
+  {
+   "name": "Mabunyaneng",
+   "kind": "river",
+   "lon": 28.86748,
+   "lat": -29.19674
+  },
+  {
+   "name": "Mabunyaneng",
+   "kind": "stream",
+   "lon": 28.81181,
+   "lat": -29.16916
+  },
+  {
+   "name": "Madonna and Her Worshippers",
+   "kind": "peak",
+   "lon": 28.95175,
+   "lat": -28.85588
+  },
+  {
+   "name": "Mafadi",
+   "kind": "peak",
+   "lon": 29.35852,
+   "lat": -29.20346,
+   "ele": 3450
+  },
+  {
+   "name": "Mafereseng",
+   "kind": "peak",
+   "lon": 28.9275,
+   "lat": -28.8875,
+   "ele": 3191
+  },
+  {
+   "name": "Mafisoaneng",
+   "kind": "peak",
+   "lon": 28.83196,
+   "lat": -28.94181,
+   "ele": 3290
+  },
+  {
+   "name": "Mafura' Pela",
+   "kind": "stream",
+   "lon": 28.99783,
+   "lat": -29.07605
+  },
+  {
+   "name": "Mafuranyana",
+   "kind": "peak",
+   "lon": 28.81654,
+   "lat": -28.80271
+  },
+  {
+   "name": "Mafuranyana",
+   "kind": "stream",
+   "lon": 28.82842,
+   "lat": -28.79175
+  },
+  {
+   "name": "Mahai",
+   "kind": "stream",
+   "lon": 28.9393,
+   "lat": -28.68943
+  },
+  {
+   "name": "Mahai Cave",
+   "kind": "cave",
+   "lon": 28.91022,
+   "lat": -28.69394
+  },
+  {
+   "name": "Mahai Falls",
+   "kind": "waterfall",
+   "lon": 28.90573,
+   "lat": -28.69565
+  },
+  {
+   "name": "Mahausing",
+   "kind": "stream",
+   "lon": 28.9453,
+   "lat": -29.09971
+  },
+  {
+   "name": "Mahlabachana",
+   "kind": "stream",
+   "lon": 29.39833,
+   "lat": -29.21323
+  },
+  {
+   "name": "Mahlasela",
+   "kind": "peak",
+   "lon": 28.78017,
+   "lat": -28.82031
+  },
+  {
+   "name": "Majoana-Mabedi",
+   "kind": "peak",
+   "lon": 28.88155,
+   "lat": -28.76254
+  },
+  {
+   "name": "Majoe-Liqhobo",
+   "kind": "stream",
+   "lon": 28.78524,
+   "lat": -28.83105
+  },
+  {
+   "name": "Makasini",
+   "kind": "stream",
+   "lon": 29.51892,
+   "lat": -29.17668
+  },
+  {
+   "name": "Makhapung",
+   "kind": "stream",
+   "lon": 28.94865,
+   "lat": -28.87502
+  },
+  {
+   "name": "Makhapung",
+   "kind": "stream",
+   "lon": 29.20088,
+   "lat": -29.03194
+  },
+  {
+   "name": "Makhosini",
+   "kind": "stream",
+   "lon": 29.49699,
+   "lat": -29.1907
+  },
+  {
+   "name": "Makuaneng",
+   "kind": "stream",
+   "lon": 28.84309,
+   "lat": -28.84586
+  },
+  {
+   "name": "Malemahole",
+   "kind": "stream",
+   "lon": 28.88967,
+   "lat": -28.63155
+  },
+  {
+   "name": "Malingoaneng",
+   "kind": "stream",
+   "lon": 28.89191,
+   "lat": -28.91547
+  },
+  {
+   "name": "Maloraneng Bag Packers",
+   "kind": "camp",
+   "lon": 28.94312,
+   "lat": -29.01155
+  },
+  {
+   "name": "Maloreng",
+   "kind": "stream",
+   "lon": 29.14407,
+   "lat": -28.98905
+  },
+  {
+   "name": "Malubalube",
+   "kind": "stream",
+   "lon": 28.84104,
+   "lat": -29.21311
+  },
+  {
+   "name": "Mankulumani",
+   "kind": "river",
+   "lon": 29.41044,
+   "lat": -29.02417
+  },
+  {
+   "name": "Mankulumani",
+   "kind": "stream",
+   "lon": 29.39223,
+   "lat": -29.02195
+  },
+  {
+   "name": "Manonyaneng",
+   "kind": "stream",
+   "lon": 29.05536,
+   "lat": -29.04553
+  },
+  {
+   "name": "Manyofaneng",
+   "kind": "peak",
+   "lon": 29.05931,
+   "lat": -29.18823
+  },
+  {
+   "name": "Manzimahle",
+   "kind": "peak",
+   "lon": 29.51614,
+   "lat": -29.13821,
+   "ele": 2105
+  },
+  {
+   "name": "Marble Baths Cave",
+   "kind": "cave",
+   "lon": 29.3978,
+   "lat": -29.1511
+  },
+  {
+   "name": "Marble Baths Cave - Depandance",
+   "kind": "cave",
+   "lon": 29.39835,
+   "lat": -29.15064
+  },
+  {
+   "name": "Masaleng",
+   "kind": "stream",
+   "lon": 29.12085,
+   "lat": -29.19171
+  },
+  {
+   "name": "Masenkeng",
+   "kind": "stream",
+   "lon": 28.89865,
+   "lat": -28.9624
+  },
+  {
+   "name": "MAsepane (Tsoelike)",
+   "kind": "stream",
+   "lon": 28.9312,
+   "lat": -28.9553
+  },
+  {
+   "name": "Masongwane River",
+   "kind": "river",
+   "lon": 29.24365,
+   "lat": -28.95178
+  },
+  {
+   "name": "Matoshela",
+   "kind": "peak",
+   "lon": 28.83261,
+   "lat": -28.9566
+  },
+  {
+   "name": "Matseng",
+   "kind": "peak",
+   "lon": 28.78703,
+   "lat": -28.82003,
+   "ele": 3324
+  },
+  {
+   "name": "Matseng River",
+   "kind": "stream",
+   "lon": 28.7997,
+   "lat": -28.77907
+  },
+  {
+   "name": "Matsoku",
+   "kind": "peak",
+   "lon": 28.78262,
+   "lat": -28.90558,
+   "ele": 3321
+  },
+  {
+   "name": "Matsoku River",
+   "kind": "stream",
+   "lon": 28.7829,
+   "lat": -28.91694
+  },
+  {
+   "name": "Matterhorn",
+   "kind": "peak",
+   "lon": 29.42337,
+   "lat": -29.05627,
+   "ele": 1995
+  },
+  {
+   "name": "Mawuza",
+   "kind": "peak",
+   "lon": 29.60171,
+   "lat": -29.16739,
+   "ele": 1868.7
+  },
+  {
+   "name": "Mbovaneni",
+   "kind": "stream",
+   "lon": 29.4196,
+   "lat": -29.17654
+  },
+  {
+   "name": "Mbundini 1 Cave",
+   "kind": "cave",
+   "lon": 28.99408,
+   "lat": -28.86128,
+   "ele": 1827
+  },
+  {
+   "name": "Mbundini Abbey",
+   "kind": "peak",
+   "lon": 28.95217,
+   "lat": -28.85503,
+   "ele": 3071
+  },
+  {
+   "name": "Mbundini Buttress",
+   "kind": "peak",
+   "lon": 28.95264,
+   "lat": -28.84417
+  },
+  {
+   "name": "Mbundini Pass",
+   "kind": "pass",
+   "lon": 28.94562,
+   "lat": -28.84479,
+   "ele": 3096
+  },
+  {
+   "name": "Metsimatsho",
+   "kind": "river",
+   "lon": 28.93201,
+   "lat": -28.58301
+  },
+  {
+   "name": "Metsimatsho",
+   "kind": "stream",
+   "lon": 28.93437,
+   "lat": -28.62086
+  },
+  {
+   "name": "MGODOVIYA",
+   "kind": "peak",
+   "lon": 29.2744,
+   "lat": -28.59965,
+   "ele": 1464
+  },
+  {
+   "name": "Mhlangeni",
+   "kind": "stream",
+   "lon": 29.29611,
+   "lat": -28.58841
+  },
+  {
+   "name": "Mhlonhlo",
+   "kind": "stream",
+   "lon": 29.20404,
+   "lat": -28.96572
+  },
+  {
+   "name": "Mhlwazini",
+   "kind": "peak",
+   "lon": 29.32967,
+   "lat": -29.07781,
+   "ele": 3305
+  },
+  {
+   "name": "Middle Triplet",
+   "kind": "peak",
+   "lon": 29.37217,
+   "lat": -29.19081,
+   "ele": 2946
+  },
+  {
+   "name": "Mike's Pass",
+   "kind": "picnic",
+   "lon": 29.2402,
+   "lat": -28.93827
+  },
+  {
+   "name": "Mitre",
+   "kind": "peak",
+   "lon": 29.11683,
+   "lat": -28.94803,
+   "ele": 3023
+  },
+  {
+   "name": "Mlambonja Pass",
+   "kind": "pass",
+   "lon": 29.11193,
+   "lat": -28.95383,
+   "ele": 2890
+  },
+  {
+   "name": "Mnjaneni",
+   "kind": "stream",
+   "lon": 29.11817,
+   "lat": -28.61174
+  },
+  {
+   "name": "Mnweni",
+   "kind": "river",
+   "lon": 29.0359,
+   "lat": -28.82629
+  },
+  {
+   "name": "Mnweni Pass",
+   "kind": "pass",
+   "lon": 29.01304,
+   "lat": -28.89516,
+   "ele": 2887
+  },
+  {
+   "name": "Moeneng",
+   "kind": "peak",
+   "lon": 29.10463,
+   "lat": -29.0321
+  },
+  {
+   "name": "Mofolaneng",
+   "kind": "river",
+   "lon": 28.90232,
+   "lat": -29.11806
+  },
+  {
+   "name": "Mofolaneng",
+   "kind": "stream",
+   "lon": 28.89452,
+   "lat": -29.05687
+  },
+  {
+   "name": "Mohlakeng",
+   "kind": "stream",
+   "lon": 28.78519,
+   "lat": -29.22
+  },
+  {
+   "name": "Mokoalibane",
+   "kind": "stream",
+   "lon": 28.87906,
+   "lat": -28.97866
+  },
+  {
+   "name": "Moloreng",
+   "kind": "stream",
+   "lon": 29.16707,
+   "lat": -29.02463
+  },
+  {
+   "name": "Monk's Cowl",
+   "kind": "peak",
+   "lon": 29.34505,
+   "lat": -29.08052,
+   "ele": 3229
+  },
+  {
+   "name": "Monks Cowl",
+   "kind": "camp",
+   "lon": 29.40611,
+   "lat": -29.04796
+  },
+  {
+   "name": "Mont-aux-Sources",
+   "kind": "peak",
+   "lon": 28.8731,
+   "lat": -28.7722,
+   "ele": 3282
+  },
+  {
+   "name": "Montusi Peak",
+   "kind": "peak",
+   "lon": 29.02788,
+   "lat": -28.60737,
+   "ele": 1624
+  },
+  {
+   "name": "Moqhoalesa",
+   "kind": "peak",
+   "lon": 29.10202,
+   "lat": -29.13238
+  },
+  {
+   "name": "Moremoholo",
+   "kind": "river",
+   "lon": 29.10828,
+   "lat": -28.99427
+  },
+  {
+   "name": "Moremoholo",
+   "kind": "stream",
+   "lon": 29.14222,
+   "lat": -29.00692
+  },
+  {
+   "name": "Moremoholo River",
+   "kind": "river",
+   "lon": 29.19285,
+   "lat": -29.13137
+  },
+  {
+   "name": "Moremoholo River",
+   "kind": "stream",
+   "lon": 29.35096,
+   "lat": -29.13876
+  },
+  {
+   "name": "Moseaneng",
+   "kind": "peak",
+   "lon": 29.0075,
+   "lat": -28.9432
+  },
+  {
+   "name": "Mothae",
+   "kind": "stream",
+   "lon": 28.86063,
+   "lat": -28.88312
+  },
+  {
+   "name": "Mothae River",
+   "kind": "river",
+   "lon": 28.78692,
+   "lat": -28.96671
+  },
+  {
+   "name": "Mothae River",
+   "kind": "stream",
+   "lon": 28.80246,
+   "lat": -28.92976
+  },
+  {
+   "name": "Mothiane",
+   "kind": "stream",
+   "lon": 28.94344,
+   "lat": -28.89574
+  },
+  {
+   "name": "Motseremeli",
+   "kind": "stream",
+   "lon": 28.8633,
+   "lat": -29.11586
+  },
+  {
+   "name": "Mount Amery",
+   "kind": "peak",
+   "lon": 28.93141,
+   "lat": -28.77043,
+   "ele": 3131
+  },
+  {
+   "name": "Mount Helga",
+   "kind": "peak",
+   "lon": 29.13942,
+   "lat": -28.96766,
+   "ele": 2702
+  },
+  {
+   "name": "Mount Memory Sanctuary",
+   "kind": "history",
+   "lon": 29.46823,
+   "lat": -29.00171
+  },
+  {
+   "name": "Mount Oompie",
+   "kind": "peak",
+   "lon": 28.95636,
+   "lat": -28.78862,
+   "ele": 2864
+  },
+  {
+   "name": "Mountain Splendour Eco-Resort",
+   "kind": "camp",
+   "lon": 29.4621,
+   "lat": -29.01656
+  },
+  {
+   "name": "Mournyaneng",
+   "kind": "peak",
+   "lon": 28.80819,
+   "lat": -28.99063
+  },
+  {
+   "name": "Mournyaneng",
+   "kind": "peak",
+   "lon": 28.82513,
+   "lat": -28.94182,
+   "ele": 3280
+  },
+  {
+   "name": "Mparane",
+   "kind": "peak",
+   "lon": 29.00781,
+   "lat": -29.11104
+  },
+  {
+   "name": "Mphokojoane",
+   "kind": "peak",
+   "lon": 29.0908,
+   "lat": -29.1508,
+   "ele": 3143.7
+  },
+  {
+   "name": "Mphokojoane",
+   "kind": "stream",
+   "lon": 29.06057,
+   "lat": -29.16551
+  },
+  {
+   "name": "Mponjwane",
+   "kind": "peak",
+   "lon": 29.0316,
+   "lat": -28.88828,
+   "ele": 3117
+  },
+  {
+   "name": "Mponjwane Cave",
+   "kind": "cave",
+   "lon": 29.03022,
+   "lat": -28.89098,
+   "ele": 3052
+  },
+  {
+   "name": "Mtoti",
+   "kind": "river",
+   "lon": 29.39422,
+   "lat": -28.96058
+  },
+  {
+   "name": "Mtoti",
+   "kind": "river",
+   "lon": 29.45896,
+   "lat": -28.96255
+  },
+  {
+   "name": "Mtoti",
+   "kind": "stream",
+   "lon": 29.36517,
+   "lat": -28.97686
+  },
+  {
+   "name": "Mtshezana",
+   "kind": "river",
+   "lon": 29.45075,
+   "lat": -29.20624
+  },
+  {
+   "name": "Mtshezana",
+   "kind": "river",
+   "lon": 29.55563,
+   "lat": -29.1319
+  },
+  {
+   "name": "Mtshezana",
+   "kind": "river",
+   "lon": 29.60892,
+   "lat": -29.13917
+  },
+  {
+   "name": "Mtshezana River",
+   "kind": "river",
+   "lon": 29.59559,
+   "lat": -29.13668
+  },
+  {
+   "name": "Mushroom rock",
+   "kind": "viewpoint",
+   "lon": 29.19499,
+   "lat": -28.95647
+  },
+  {
+   "name": "Namahadi",
+   "kind": "river",
+   "lon": 28.85176,
+   "lat": -28.65399
+  },
+  {
+   "name": "Namahadi Pass",
+   "kind": "pass",
+   "lon": 28.86594,
+   "lat": -28.75525,
+   "ele": 3082
+  },
+  {
+   "name": "Namahadi Peak / Thabana Moholi",
+   "kind": "peak",
+   "lon": 28.80729,
+   "lat": -28.77073
+  },
+  {
+   "name": "Namahali River",
+   "kind": "river",
+   "lon": 28.83864,
+   "lat": -28.61303
+  },
+  {
+   "name": "Nandi Falls",
+   "kind": "waterfall",
+   "lon": 29.38242,
+   "lat": -29.05514
+  },
+  {
+   "name": "Ncedamabutho",
+   "kind": "peak",
+   "lon": 29.01755,
+   "lat": -28.88159
+  },
+  {
+   "name": "Nceni",
+   "kind": "peak",
+   "lon": 29.11042,
+   "lat": -28.97079
+  },
+  {
+   "name": "Ndanyana",
+   "kind": "peak",
+   "lon": 29.48838,
+   "lat": -29.14411,
+   "ele": 2099
+  },
+  {
+   "name": "Ndedema's Pass",
+   "kind": "pass",
+   "lon": 29.26013,
+   "lat": -29.0677
+  },
+  {
+   "name": "Ndumeni",
+   "kind": "river",
+   "lon": 29.23036,
+   "lat": -28.959
+  },
+  {
+   "name": "Ndumeni",
+   "kind": "stream",
+   "lon": 29.20158,
+   "lat": -28.99785
+  },
+  {
+   "name": "Ndumeni Dome",
+   "kind": "peak",
+   "lon": 29.18633,
+   "lat": -29.01714
+  },
+  {
+   "name": "Neptune's Pool",
+   "kind": "waterfall",
+   "lon": 29.16178,
+   "lat": -28.95996
+  },
+  {
+   "name": "Ngezane",
+   "kind": "stream",
+   "lon": 28.97588,
+   "lat": -28.66987
+  },
+  {
+   "name": "Njesuthi",
+   "kind": "peak",
+   "lon": 29.37128,
+   "lat": -29.204,
+   "ele": 3410
+  },
+  {
+   "name": "Njesuthi",
+   "kind": "river",
+   "lon": 29.43992,
+   "lat": -29.12995
+  },
+  {
+   "name": "Njesuthi",
+   "kind": "stream",
+   "lon": 29.39716,
+   "lat": -29.17173
+  },
+  {
+   "name": "Nkombane",
+   "kind": "stream",
+   "lon": 29.60161,
+   "lat": -29.10046
+  },
+  {
+   "name": "Nkunzi",
+   "kind": "peak",
+   "lon": 29.3483,
+   "lat": -28.8333,
+   "ele": 1597.7616
+  },
+  {
+   "name": "Nkwakwa",
+   "kind": "river",
+   "lon": 29.41973,
+   "lat": -29.00651
+  },
+  {
+   "name": "Nkwankwa",
+   "kind": "river",
+   "lon": 29.42657,
+   "lat": -29.00183
+  },
+  {
+   "name": "Nkwazi",
+   "kind": "river",
+   "lon": 29.3084,
+   "lat": -28.95927
+  },
+  {
+   "name": "Nkwazi",
+   "kind": "stream",
+   "lon": 29.33594,
+   "lat": -28.97158
+  },
+  {
+   "name": "Noka-lia-Kalia",
+   "kind": "stream",
+   "lon": 28.87124,
+   "lat": -28.97191
+  },
+  {
+   "name": "North Peak",
+   "kind": "peak",
+   "lon": 29.06368,
+   "lat": -28.91173,
+   "ele": 3153
+  },
+  {
+   "name": "Nquza Pass",
+   "kind": "pass",
+   "lon": 29.05837,
+   "lat": -28.91862,
+   "ele": 2912
+  },
+  {
+   "name": "Ntabamnyama Ruin",
+   "kind": "history",
+   "lon": 29.48614,
+   "lat": -29.16827
+  },
+  {
+   "name": "Ntanahlana",
+   "kind": "stream",
+   "lon": 29.43994,
+   "lat": -29.1443
+  },
+  {
+   "name": "Ntenjwa",
+   "kind": "peak",
+   "lon": 29.43219,
+   "lat": -28.68874,
+   "ele": 1316.1
+  },
+  {
+   "name": "Ntlholohetsane",
+   "kind": "peak",
+   "lon": 28.78235,
+   "lat": -28.9422
+  },
+  {
+   "name": "Ntonjelana Pass",
+   "kind": "pass",
+   "lon": 29.09308,
+   "lat": -28.9383,
+   "ele": 2850
+  },
+  {
+   "name": "Nts'upe River",
+   "kind": "river",
+   "lon": 28.80013,
+   "lat": -29.2197
+  },
+  {
+   "name": "Nts'upe River",
+   "kind": "stream",
+   "lon": 28.7877,
+   "lat": -29.21001
+  },
+  {
+   "name": "Nyo-Ntso (Matebeleng)",
+   "kind": "peak",
+   "lon": 28.90139,
+   "lat": -28.88164
+  },
+  {
+   "name": "Nyokololi",
+   "kind": "stream",
+   "lon": 28.81019,
+   "lat": -29.14709
+  },
+  {
+   "name": "Ogawle",
+   "kind": "river",
+   "lon": 29.16982,
+   "lat": -28.93853
+  },
+  {
+   "name": "Old Dipping Tank",
+   "kind": "history",
+   "lon": 29.43243,
+   "lat": -29.11809
+  },
+  {
+   "name": "Old Field Ranger's Outpost",
+   "kind": "history",
+   "lon": 29.28474,
+   "lat": -28.95772
+  },
+  {
+   "name": "Old Fire Lookout",
+   "kind": "history",
+   "lon": 29.22512,
+   "lat": -29.00433
+  },
+  {
+   "name": "Old Man",
+   "kind": "peak",
+   "lon": 29.3562,
+   "lat": -29.12697,
+   "ele": 3137
+  },
+  {
+   "name": "Old Staff Accommodation",
+   "kind": "history",
+   "lon": 29.22963,
+   "lat": -28.98797
+  },
+  {
+   "name": "Old Woman Fork",
+   "kind": "kloof",
+   "lon": 29.37544,
+   "lat": -29.13662
+  },
+  {
+   "name": "Old Woman Grinding Corn",
+   "kind": "peak",
+   "lon": 29.36507,
+   "lat": -29.1284,
+   "ele": 2986
+  },
+  {
+   "name": "Old Woman Pass",
+   "kind": "pass",
+   "lon": 29.35371,
+   "lat": -29.13121,
+   "ele": 3346
+  },
+  {
+   "name": "Old Woman Stream",
+   "kind": "stream",
+   "lon": 29.4118,
+   "lat": -29.12705
+  },
+  {
+   "name": "Orange Peel Gap",
+   "kind": "viewpoint",
+   "lon": 29.1626,
+   "lat": -28.92117
+  },
+  {
+   "name": "Organ Pipes",
+   "kind": "cliff",
+   "lon": 29.18779,
+   "lat": -29.01259
+  },
+  {
+   "name": "Organ Pipes Pass",
+   "kind": "pass",
+   "lon": 29.18253,
+   "lat": -29.01052,
+   "ele": 2990
+  },
+  {
+   "name": "Osborne's Falls",
+   "kind": "waterfall",
+   "lon": 29.44052,
+   "lat": -29.04907
+  },
+  {
+   "name": "Outer Horn",
+   "kind": "peak",
+   "lon": 29.13059,
+   "lat": -28.93963,
+   "ele": 3005
+  },
+  {
+   "name": "Outer Mnweni Needle",
+   "kind": "peak",
+   "lon": 29.03774,
+   "lat": -28.87114,
+   "ele": 2890
+  },
+  {
+   "name": "Pampiring",
+   "kind": "peak",
+   "lon": 29.27819,
+   "lat": -29.0757,
+   "ele": 3337
+  },
+  {
+   "name": "Parking Drakensberg Sun",
+   "kind": "trailhead",
+   "lon": 29.42396,
+   "lat": -29.00761
+  },
+  {
+   "name": "Patiseng",
+   "kind": "stream",
+   "lon": 28.90904,
+   "lat": -28.99098
+  },
+  {
+   "name": "Patisi",
+   "kind": "stream",
+   "lon": 29.05619,
+   "lat": -29.03588
+  },
+  {
+   "name": "Perdeklip",
+   "kind": "peak",
+   "lon": 29.39308,
+   "lat": -29.00978,
+   "ele": 1625
+  },
+  {
+   "name": "Pimple Hill",
+   "kind": "peak",
+   "lon": 29.4804,
+   "lat": -29.15204,
+   "ele": 2134
+  },
+  {
+   "name": "Pins Buttress",
+   "kind": "peak",
+   "lon": 28.9745,
+   "lat": -28.89416,
+   "ele": 3225
+  },
+  {
+   "name": "Pins Cave",
+   "kind": "cave",
+   "lon": 28.97806,
+   "lat": -28.89008,
+   "ele": 3030
+  },
+  {
+   "name": "Pins Pass",
+   "kind": "pass",
+   "lon": 28.97379,
+   "lat": -28.89136
+  },
+  {
+   "name": "Plowman's Kop",
+   "kind": "peak",
+   "lon": 28.93141,
+   "lat": -28.67808,
+   "ele": 2044
+  },
+  {
+   "name": "Poacher's Cave",
+   "kind": "cave",
+   "lon": 29.2825,
+   "lat": -28.99749
+  },
+  {
+   "name": "Poacher's Stream",
+   "kind": "stream",
+   "lon": 29.439,
+   "lat": -29.1623
+  },
+  {
+   "name": "Posonde",
+   "kind": "peak",
+   "lon": 29.50656,
+   "lat": -29.15396,
+   "ele": 2041
+  },
+  {
+   "name": "Private & Luxury Ablution Camp Sites",
+   "kind": "camp",
+   "lon": 29.46197,
+   "lat": -29.01734
+  },
+  {
+   "name": "Private Shower Campsite",
+   "kind": "camp",
+   "lon": 29.46244,
+   "lat": -29.01762
+  },
+  {
+   "name": "Putterill Spuit",
+   "kind": "river",
+   "lon": 29.02554,
+   "lat": -28.6372
+  },
+  {
+   "name": "Putterill Spuit",
+   "kind": "stream",
+   "lon": 28.97874,
+   "lat": -28.62906
+  },
+  {
+   "name": "Pyramid",
+   "kind": "peak",
+   "lon": 29.16158,
+   "lat": -28.98787,
+   "ele": 2914
+  },
+  {
+   "name": "Qaba River",
+   "kind": "river",
+   "lon": 28.80302,
+   "lat": -29.02662
+  },
+  {
+   "name": "Qaba River",
+   "kind": "stream",
+   "lon": 28.82778,
+   "lat": -28.98698
+  },
+  {
+   "name": "Qhozo",
+   "kind": "peak",
+   "lon": 29.0942,
+   "lat": -28.7575,
+   "ele": 1949.8
+  },
+  {
+   "name": "Qoulofo",
+   "kind": "peak",
+   "lon": 29.1708,
+   "lat": -29.18386
+  },
+  {
+   "name": "Rainbow gorge",
+   "kind": "kloof",
+   "lon": 29.21874,
+   "lat": -28.97016
+  },
+  {
+   "name": "Rat Hole Cave",
+   "kind": "cave",
+   "lon": 28.9439,
+   "lat": -28.85668,
+   "ele": 3015
+  },
+  {
+   "name": "Red Wall",
+   "kind": "peak",
+   "lon": 29.35739,
+   "lat": -29.18817,
+   "ele": 3337
+  },
+  {
+   "name": "Ribbon Falls",
+   "kind": "waterfall",
+   "lon": 29.19758,
+   "lat": -28.97174
+  },
+  {
+   "name": "Ribbon Falls Cave",
+   "kind": "cave",
+   "lon": 29.20025,
+   "lat": -28.97017
+  },
+  {
+   "name": "Rock Art Site",
+   "kind": "history",
+   "lon": 28.96668,
+   "lat": -28.67811
+  },
+  {
+   "name": "Rockeries",
+   "kind": "ridge",
+   "lon": 29.03868,
+   "lat": -28.89475
+  },
+  {
+   "name": "Rockeries Pass",
+   "kind": "pass",
+   "lon": 29.02857,
+   "lat": -28.89716,
+   "ele": 2895
+  },
+  {
+   "name": "Rocky Waterfall",
+   "kind": "waterfall",
+   "lon": 29.21887,
+   "lat": -28.96697
+  },
+  {
+   "name": "Roland's Cave",
+   "kind": "cave",
+   "lon": 29.18814,
+   "lat": -29.01403,
+   "ele": 3099
+  },
+  {
+   "name": "Romane",
+   "kind": "stream",
+   "lon": 29.23985,
+   "lat": -29.14317
+  },
+  {
+   "name": "Royal Natal Mahai Camping",
+   "kind": "camp",
+   "lon": 28.94578,
+   "lat": -28.68967
+  },
+  {
+   "name": "Rugged Glen Campsite",
+   "kind": "camp",
+   "lon": 28.9932,
+   "lat": -28.66769
+  },
+  {
+   "name": "Rustler's Gap",
+   "kind": "pass",
+   "lon": 28.95717,
+   "lat": -28.62748
+  },
+  {
+   "name": "Rwanqa",
+   "kind": "peak",
+   "lon": 28.96172,
+   "lat": -28.86897,
+   "ele": 3159
+  },
+  {
+   "name": "Rwanqa Cave",
+   "kind": "cave",
+   "lon": 28.96056,
+   "lat": -28.8764
+  },
+  {
+   "name": "Rwanqa Pass",
+   "kind": "pass",
+   "lon": 28.9568,
+   "lat": -28.87661,
+   "ele": 3078
+  },
+  {
+   "name": "Sakeng",
+   "kind": "stream",
+   "lon": 29.13379,
+   "lat": -29.04528
+  },
+  {
+   "name": "Sandspruit",
+   "kind": "stream",
+   "lon": 29.29703,
+   "lat": -28.6696
+  },
+  {
+   "name": "Sankulwane",
+   "kind": "stream",
+   "lon": 29.37572,
+   "lat": -28.63754
+  },
+  {
+   "name": "Scaly Peak",
+   "kind": "peak",
+   "lon": 29.37171,
+   "lat": -29.16961,
+   "ele": 2734
+  },
+  {
+   "name": "Schoongezicht Cave",
+   "kind": "cave",
+   "lon": 29.25548,
+   "lat": -29.02257
+  },
+  {
+   "name": "Seate",
+   "kind": "river",
+   "lon": 28.87569,
+   "lat": -29.18462
+  },
+  {
+   "name": "Sechalochalo",
+   "kind": "peak",
+   "lon": 28.87555,
+   "lat": -29.10862
+  },
+  {
+   "name": "Sehlola",
+   "kind": "peak",
+   "lon": 28.84654,
+   "lat": -28.86601,
+   "ele": 3135
+  },
+  {
+   "name": "Sehlola",
+   "kind": "stream",
+   "lon": 28.83487,
+   "lat": -28.86334
+  },
+  {
+   "name": "Sekhong",
+   "kind": "peak",
+   "lon": 28.92079,
+   "lat": -28.77063,
+   "ele": 3174
+  },
+  {
+   "name": "Sekhutloaneng",
+   "kind": "stream",
+   "lon": 29.06325,
+   "lat": -29.12419
+  },
+  {
+   "name": "Sekhutlong",
+   "kind": "stream",
+   "lon": 29.06928,
+   "lat": -29.21302
+  },
+  {
+   "name": "Sekoto",
+   "kind": "stream",
+   "lon": 28.82369,
+   "lat": -28.5972
+  },
+  {
+   "name": "Senqu",
+   "kind": "river",
+   "lon": 29.04532,
+   "lat": -29.05319
+  },
+  {
+   "name": "Senqu",
+   "kind": "stream",
+   "lon": 29.01792,
+   "lat": -28.89861
+  },
+  {
+   "name": "Sentinal Caves",
+   "kind": "cave",
+   "lon": 28.8854,
+   "lat": -28.74522,
+   "ele": 2987
+  },
+  {
+   "name": "Sentinel",
+   "kind": "peak",
+   "lon": 28.89072,
+   "lat": -28.74145,
+   "ele": 3165
+  },
+  {
+   "name": "Sentinel Gully",
+   "kind": "kloof",
+   "lon": 28.89289,
+   "lat": -28.74267
+  },
+  {
+   "name": "Seotlilane",
+   "kind": "peak",
+   "lon": 28.99567,
+   "lat": -29.13586
+  },
+  {
+   "name": "Sepairi",
+   "kind": "stream",
+   "lon": 29.11425,
+   "lat": -29.09878
+  },
+  {
+   "name": "Sepellere",
+   "kind": "stream",
+   "lon": 28.95368,
+   "lat": -28.96386
+  },
+  {
+   "name": "Seqhobosho",
+   "kind": "peak",
+   "lon": 29.02322,
+   "lat": -28.96736
+  },
+  {
+   "name": "Seroto",
+   "kind": "peak",
+   "lon": 29.27796,
+   "lat": -29.17047,
+   "ele": 3351
+  },
+  {
+   "name": "Shada Ridge",
+   "kind": "ridge",
+   "lon": 29.39283,
+   "lat": -29.08953
+  },
+  {
+   "name": "Shepard's Cave",
+   "kind": "cave",
+   "lon": 28.9955,
+   "lat": -28.86442,
+   "ele": 1817
+  },
+  {
+   "name": "Sherman's Cave",
+   "kind": "cave",
+   "lon": 29.18082,
+   "lat": -28.93477
+  },
+  {
+   "name": "Ship's Prow Pass",
+   "kind": "pass",
+   "lon": 29.32541,
+   "lat": -29.09949
+  },
+  {
+   "name": "Ship's Prow Stream",
+   "kind": "river",
+   "lon": 29.36476,
+   "lat": -29.10644
+  },
+  {
+   "name": "Ships Prow",
+   "kind": "peak",
+   "lon": 29.32642,
+   "lat": -29.09767,
+   "ele": 3325
+  },
+  {
+   "name": "Shower Cave",
+   "kind": "cave",
+   "lon": 29.42118,
+   "lat": -29.13113
+  },
+  {
+   "name": "Sigibudu Valley",
+   "kind": "kloof",
+   "lon": 28.95997,
+   "lat": -28.66248
+  },
+  {
+   "name": "Sigubudu",
+   "kind": "stream",
+   "lon": 28.96146,
+   "lat": -28.66663
+  },
+  {
+   "name": "Silent Woman",
+   "kind": "history",
+   "lon": 28.9656,
+   "lat": -28.62083
+  },
+  {
+   "name": "Sililosikulu",
+   "kind": "peak",
+   "lon": 29.38849,
+   "lat": -28.70266,
+   "ele": 1269.5
+  },
+  {
+   "name": "Singati Wall",
+   "kind": "cliff",
+   "lon": 28.94006,
+   "lat": -28.77901
+  },
+  {
+   "name": "Skylight Cave",
+   "kind": "cave",
+   "lon": 28.94521,
+   "lat": -28.85463,
+   "ele": 3018
+  },
+  {
+   "name": "Sleeping Beauty",
+   "kind": "peak",
+   "lon": 28.97698,
+   "lat": -28.71099
+  },
+  {
+   "name": "Small Cave",
+   "kind": "cave",
+   "lon": 29.3121,
+   "lat": -28.96137,
+   "ele": 1695
+  },
+  {
+   "name": "South Peak",
+   "kind": "peak",
+   "lon": 29.07755,
+   "lat": -28.91831,
+   "ele": 3118
+  },
+  {
+   "name": "Sphinx",
+   "kind": "peak",
+   "lon": 29.22691,
+   "lat": -29.05044,
+   "ele": 2826
+  },
+  {
+   "name": "Sphinx",
+   "kind": "viewpoint",
+   "lon": 29.39843,
+   "lat": -29.05583
+  },
+  {
+   "name": "Spioenkop",
+   "kind": "peak",
+   "lon": 29.5183,
+   "lat": -28.6492,
+   "ele": 1464
+  },
+  {
+   "name": "Spitsberg Stream",
+   "kind": "river",
+   "lon": 29.41601,
+   "lat": -29.07576
+  },
+  {
+   "name": "Stable Cave",
+   "kind": "cave",
+   "lon": 29.36317,
+   "lat": -28.99709
+  },
+  {
+   "name": "Starboard",
+   "kind": "peak",
+   "lon": 29.33882,
+   "lat": -29.10978,
+   "ele": 3261
+  },
+  {
+   "name": "Steilberg",
+   "kind": "peak",
+   "lon": 29.39402,
+   "lat": -29.01654,
+   "ele": 1651
+  },
+  {
+   "name": "Sterkhorn",
+   "kind": "peak",
+   "lon": 29.35162,
+   "lat": -29.06836,
+   "ele": 2973
+  },
+  {
+   "name": "Sterkspruit",
+   "kind": "river",
+   "lon": 29.47918,
+   "lat": -28.97295
+  },
+  {
+   "name": "Sterkspruit Falls",
+   "kind": "viewpoint",
+   "lon": 29.40251,
+   "lat": -29.03912
+  },
+  {
+   "name": "Sterkspruit Falls",
+   "kind": "waterfall",
+   "lon": 29.40223,
+   "lat": -29.03857
+  },
+  {
+   "name": "Stimela Peak",
+   "kind": "peak",
+   "lon": 28.94763,
+   "lat": -28.841,
+   "ele": 3232
+  },
+  {
+   "name": "Stimela Ridge",
+   "kind": "cliff",
+   "lon": 28.94769,
+   "lat": -28.83066
+  },
+  {
+   "name": "Sugar Loaf",
+   "kind": "peak",
+   "lon": 28.94227,
+   "lat": -28.64034
+  },
+  {
+   "name": "Sugarloaf",
+   "kind": "peak",
+   "lon": 29.22868,
+   "lat": -29.03725,
+   "ele": 2683
+  },
+  {
+   "name": "Sugarloaf gap",
+   "kind": "pass",
+   "lon": 28.94152,
+   "lat": -28.63372
+  },
+  {
+   "name": "Sunday Falls",
+   "kind": "waterfall",
+   "lon": 28.95299,
+   "lat": -28.67094
+  },
+  {
+   "name": "Sundowner's Hill",
+   "kind": "peak",
+   "lon": 29.49935,
+   "lat": -29.01872
+  },
+  {
+   "name": "Sungubala",
+   "kind": "peak",
+   "lon": 28.95913,
+   "lat": -28.60499,
+   "ele": 2133
+  },
+  {
+   "name": "Surprise Ridge",
+   "kind": "peak",
+   "lon": 28.96172,
+   "lat": -28.64964
+  },
+  {
+   "name": "Taung",
+   "kind": "stream",
+   "lon": 29.09643,
+   "lat": -29.09179
+  },
+  {
+   "name": "Tenteng",
+   "kind": "peak",
+   "lon": 28.97507,
+   "lat": -28.95701
+  },
+  {
+   "name": "Tenteng",
+   "kind": "stream",
+   "lon": 28.82962,
+   "lat": -28.92299
+  },
+  {
+   "name": "Thaba Edanyazana",
+   "kind": "peak",
+   "lon": 28.94528,
+   "lat": -28.78769,
+   "ele": 3084
+  },
+  {
+   "name": "Thaba Lihlolo",
+   "kind": "peak",
+   "lon": 28.83204,
+   "lat": -29.15355
+  },
+  {
+   "name": "Thaba-Chitja",
+   "kind": "peak",
+   "lon": 28.81051,
+   "lat": -29.20748
+  },
+  {
+   "name": "Thaba-Chitja",
+   "kind": "peak",
+   "lon": 28.92693,
+   "lat": -29.13275
+  },
+  {
+   "name": "Thaba-Chitja",
+   "kind": "peak",
+   "lon": 29.00376,
+   "lat": -29.06266
+  },
+  {
+   "name": "Thaba-Chitja",
+   "kind": "peak",
+   "lon": 29.16,
+   "lat": -29.0042,
+   "ele": 3272
+  },
+  {
+   "name": "Thaba-ea-Mots'eremeli",
+   "kind": "peak",
+   "lon": 28.82864,
+   "lat": -28.81896
+  },
+  {
+   "name": "Thaba-Letsolo",
+   "kind": "peak",
+   "lon": 29.07416,
+   "lat": -29.13428
+  },
+  {
+   "name": "Thaba-Li Eme",
+   "kind": "stream",
+   "lon": 29.04878,
+   "lat": -29.21867
+  },
+  {
+   "name": "Thaba-li-Mpe",
+   "kind": "peak",
+   "lon": 28.975,
+   "lat": -29.2033,
+   "ele": 2948
+  },
+  {
+   "name": "Thaba-Moea",
+   "kind": "peak",
+   "lon": 29.10954,
+   "lat": -29.04881,
+   "ele": 3110
+  },
+  {
+   "name": "Thaba-Nts'o",
+   "kind": "peak",
+   "lon": 29.1248,
+   "lat": -29.12259,
+   "ele": 3180
+  },
+  {
+   "name": "Thaba-Nts'o",
+   "kind": "peak",
+   "lon": 29.15503,
+   "lat": -29.17704,
+   "ele": 3116
+  },
+  {
+   "name": "Thaba-Putsoa",
+   "kind": "peak",
+   "lon": 28.8628,
+   "lat": -28.89954
+  },
+  {
+   "name": "Thaba-Putsoa",
+   "kind": "peak",
+   "lon": 28.93816,
+   "lat": -28.83934
+  },
+  {
+   "name": "Thaba-Rolo",
+   "kind": "peak",
+   "lon": 28.87156,
+   "lat": -28.92017
+  },
+  {
+   "name": "Thaba-Sephara",
+   "kind": "peak",
+   "lon": 28.88872,
+   "lat": -28.98365
+  },
+  {
+   "name": "Thaba-Sephara",
+   "kind": "peak",
+   "lon": 29.08109,
+   "lat": -29.14266
+  },
+  {
+   "name": "Thaba-Telle",
+   "kind": "peak",
+   "lon": 28.83637,
+   "lat": -29.11075
+  },
+  {
+   "name": "Thaba-Telle",
+   "kind": "peak",
+   "lon": 28.93036,
+   "lat": -29.12464
+  },
+  {
+   "name": "Thaba-Tsullu",
+   "kind": "peak",
+   "lon": 29.11749,
+   "lat": -29.20314
+  },
+  {
+   "name": "Thabana-Ts'oana",
+   "kind": "peak",
+   "lon": 29.31708,
+   "lat": -29.10148,
+   "ele": 3346
+  },
+  {
+   "name": "The Ape (Mahlabatshaneng)",
+   "kind": "peak",
+   "lon": 29.35986,
+   "lat": -29.13919,
+   "ele": 3044
+  },
+  {
+   "name": "The Cone",
+   "kind": "peak",
+   "lon": 29.05181,
+   "lat": -28.58474,
+   "ele": 1716
+  },
+  {
+   "name": "The Corner",
+   "kind": "peak",
+   "lon": 29.40561,
+   "lat": -29.21053,
+   "ele": 3195
+  },
+  {
+   "name": "The Crack",
+   "kind": "cliff",
+   "lon": 28.92586,
+   "lat": -28.68026
+  },
+  {
+   "name": "The Diamond",
+   "kind": "peak",
+   "lon": 28.94864,
+   "lat": -28.65707,
+   "ele": 1995
+  },
+  {
+   "name": "The Dome",
+   "kind": "peak",
+   "lon": 28.89665,
+   "lat": -28.70567,
+   "ele": 2410
+  },
+  {
+   "name": "The Nek",
+   "kind": "peak",
+   "lon": 28.89627,
+   "lat": -28.69948,
+   "ele": 2308
+  },
+  {
+   "name": "The Pudding",
+   "kind": "peak",
+   "lon": 28.89832,
+   "lat": -28.71974,
+   "ele": 2534
+  },
+  {
+   "name": "Thendele, Sitzbank",
+   "kind": "viewpoint",
+   "lon": 28.93427,
+   "lat": -28.71177
+  },
+  {
+   "name": "Thonsela Cave",
+   "kind": "cave",
+   "lon": 28.94232,
+   "lat": -28.63173
+  },
+  {
+   "name": "Three Pools Cave",
+   "kind": "cave",
+   "lon": 29.38593,
+   "lat": -29.01088
+  },
+  {
+   "name": "Three Tree Hill",
+   "kind": "peak",
+   "lon": 29.48379,
+   "lat": -28.65926,
+   "ele": 1224
+  },
+  {
+   "name": "Thukela Falls",
+   "kind": "viewpoint",
+   "lon": 28.89441,
+   "lat": -28.75255
+  },
+  {
+   "name": "Thukela Falls",
+   "kind": "waterfall",
+   "lon": 28.89462,
+   "lat": -28.75227
+  },
+  {
+   "name": "Thuthumi",
+   "kind": "river",
+   "lon": 29.24249,
+   "lat": -29.01339
+  },
+  {
+   "name": "Thuthumi",
+   "kind": "stream",
+   "lon": 29.21789,
+   "lat": -29.01316
+  },
+  {
+   "name": "Thuthumi Pass",
+   "kind": "pass",
+   "lon": 29.18743,
+   "lat": -29.01375,
+   "ele": 3100
+  },
+  {
+   "name": "Thuthumi Ridge",
+   "kind": "ridge",
+   "lon": 29.20572,
+   "lat": -29.00962
+  },
+  {
+   "name": "Tiger falls",
+   "kind": "waterfall",
+   "lon": 28.92979,
+   "lat": -28.69312
+  },
+  {
+   "name": "Tiping",
+   "kind": "stream",
+   "lon": 28.78785,
+   "lat": -28.76599
+  },
+  {
+   "name": "Tlaeeng",
+   "kind": "stream",
+   "lon": 28.87308,
+   "lat": -28.94479
+  },
+  {
+   "name": "Tlaeng Pass",
+   "kind": "pass",
+   "lon": 28.82846,
+   "lat": -28.94287,
+   "ele": 3251
+  },
+  {
+   "name": "Tlanyaku Pass",
+   "kind": "pass",
+   "lon": 29.22497,
+   "lat": -29.04926,
+   "ele": 2750
+  },
+  {
+   "name": "Tlhanyaku River",
+   "kind": "river",
+   "lon": 29.14628,
+   "lat": -29.06096
+  },
+  {
+   "name": "Tlhanyaku River",
+   "kind": "stream",
+   "lon": 29.23154,
+   "lat": -29.07914
+  },
+  {
+   "name": "Tlholohatsi River",
+   "kind": "stream",
+   "lon": 28.7942,
+   "lat": -28.73661
+  },
+  {
+   "name": "Tolotsana",
+   "kind": "peak",
+   "lon": 29.15855,
+   "lat": -29.21966
+  },
+  {
+   "name": "Tortoise",
+   "kind": "peak",
+   "lon": 28.97741,
+   "lat": -28.71937
+  },
+  {
+   "name": "Trilby Hill",
+   "kind": "peak",
+   "lon": 28.98927,
+   "lat": -28.65305,
+   "ele": 1638
+  },
+  {
+   "name": "Trojan Wall",
+   "kind": "peak",
+   "lon": 29.38028,
+   "lat": -29.20128,
+   "ele": 3354
+  },
+  {
+   "name": "Tryme Hill",
+   "kind": "peak",
+   "lon": 29.21985,
+   "lat": -28.95639,
+   "ele": 1882
+  },
+  {
+   "name": "Ts'eng-la-Likhomo",
+   "kind": "peak",
+   "lon": 29.057,
+   "lat": -28.94016,
+   "ele": 3231
+  },
+  {
+   "name": "Ts'eng-la-Mahloli",
+   "kind": "stream",
+   "lon": 29.00438,
+   "lat": -28.95682
+  },
+  {
+   "name": "Ts'eng-la-Matete",
+   "kind": "peak",
+   "lon": 28.89741,
+   "lat": -28.82605
+  },
+  {
+   "name": "Ts'ese",
+   "kind": "stream",
+   "lon": 29.01359,
+   "lat": -29.21979
+  },
+  {
+   "name": "Ts'oene-sea-Foma",
+   "kind": "peak",
+   "lon": 29.21073,
+   "lat": -29.0923
+  },
+  {
+   "name": "Tsatsa-la-Ha Lerumo",
+   "kind": "peak",
+   "lon": 28.86629,
+   "lat": -28.79945,
+   "ele": 3250
+  },
+  {
+   "name": "Tsatsa-Motho",
+   "kind": "peak",
+   "lon": 28.85147,
+   "lat": -28.89398
+  },
+  {
+   "name": "Tseketseke",
+   "kind": "river",
+   "lon": 29.18258,
+   "lat": -28.97608
+  },
+  {
+   "name": "Tseketseke",
+   "kind": "stream",
+   "lon": 29.15658,
+   "lat": -28.98053
+  },
+  {
+   "name": "Tseketseke Hut",
+   "kind": "hut",
+   "lon": 29.17735,
+   "lat": -28.99151
+  },
+  {
+   "name": "Tseketseke Pass",
+   "kind": "pass",
+   "lon": 29.15165,
+   "lat": -28.99075,
+   "ele": 2999
+  },
+  {
+   "name": "Tseleng-ea-Lits'oene",
+   "kind": "stream",
+   "lon": 29.13705,
+   "lat": -29.08664
+  },
+  {
+   "name": "Tsoinyane",
+   "kind": "stream",
+   "lon": 29.08408,
+   "lat": -29.05383
+  },
+  {
+   "name": "Tugela River",
+   "kind": "river",
+   "lon": 29.20562,
+   "lat": -28.7161
+  },
+  {
+   "name": "Tugela River",
+   "kind": "stream",
+   "lon": 28.88529,
+   "lat": -28.75077
+  },
+  {
+   "name": "Tunnel",
+   "kind": "viewpoint",
+   "lon": 28.9143,
+   "lat": -28.74219
+  },
+  {
+   "name": "Tunnel Ridge",
+   "kind": "cliff",
+   "lon": 28.91636,
+   "lat": -28.74174
+  },
+  {
+   "name": "Turret",
+   "kind": "peak",
+   "lon": 29.35431,
+   "lat": -29.06231,
+   "ele": 2670
+  },
+  {
+   "name": "Twin Peaks",
+   "kind": "peak",
+   "lon": 29.24094,
+   "lat": -29.0634,
+   "ele": 2876
+  },
+  {
+   "name": "Twin Peaks",
+   "kind": "peak",
+   "lon": 29.53806,
+   "lat": -28.6475
+  },
+  {
+   "name": "Twins Cave",
+   "kind": "cave",
+   "lon": 29.11305,
+   "lat": -28.95075,
+   "ele": 2833
+  },
+  {
+   "name": "uBusingatha",
+   "kind": "river",
+   "lon": 29.00244,
+   "lat": -28.71179
+  },
+  {
+   "name": "uMlambonja",
+   "kind": "river",
+   "lon": 29.2658,
+   "lat": -28.92133
+  },
+  {
+   "name": "Upper Ndumeni Cave 1",
+   "kind": "cave",
+   "lon": 29.18698,
+   "lat": -29.01598
+  },
+  {
+   "name": "Upper Ndumeni Cave 2",
+   "kind": "cave",
+   "lon": 29.1886,
+   "lat": -29.01527
+  },
+  {
+   "name": "Vaalribbokkop Cave",
+   "kind": "cave",
+   "lon": 29.34612,
+   "lat": -28.99407
+  },
+  {
+   "name": "Vaalribokkop",
+   "kind": "peak",
+   "lon": 29.35046,
+   "lat": -28.99536,
+   "ele": 1993
+  },
+  {
+   "name": "Valley of Pools",
+   "kind": "kloof",
+   "lon": 29.32217,
+   "lat": -28.9645
+  },
+  {
+   "name": "Van Dam's Cascade",
+   "kind": "viewpoint",
+   "lon": 29.38534,
+   "lat": -29.00572
+  },
+  {
+   "name": "Vemvaan",
+   "kind": "stream",
+   "lon": 28.91885,
+   "lat": -28.72183
+  },
+  {
+   "name": "Vemvane",
+   "kind": "stream",
+   "lon": 28.8725,
+   "lat": -28.73509
+  },
+  {
+   "name": "Venterspruit",
+   "kind": "river",
+   "lon": 29.41988,
+   "lat": -28.6319
+  },
+  {
+   "name": "Verandah Cave",
+   "kind": "cave",
+   "lon": 28.93733,
+   "lat": -28.79072,
+   "ele": 3098
+  },
+  {
+   "name": "Vlei",
+   "kind": "stream",
+   "lon": 28.90453,
+   "lat": -28.76599
+  },
+  {
+   "name": "Voortrekker Memorial",
+   "kind": "history",
+   "lon": 29.41164,
+   "lat": -29.01122
+  },
+  {
+   "name": "Western Triplet",
+   "kind": "peak",
+   "lon": 29.37037,
+   "lat": -29.18965,
+   "ele": 3190
+  },
+  {
+   "name": "Windsor Castle",
+   "kind": "peak",
+   "lon": 29.20869,
+   "lat": -29.0203,
+   "ele": 3071
+  },
+  {
+   "name": "WINTERBURN",
+   "kind": "peak",
+   "lon": 29.49094,
+   "lat": -28.62342,
+   "ele": 1403.4
+  },
+  {
+   "name": "Witch Peak",
+   "kind": "peak",
+   "lon": 29.26355,
+   "lat": -29.06228,
+   "ele": 3061
+  },
+  {
+   "name": "Wonder Valley Cave",
+   "kind": "cave",
+   "lon": 29.42694,
+   "lat": -29.08642,
+   "ele": 1853
+  },
+  {
+   "name": "Xeni Cave",
+   "kind": "cave",
+   "lon": 29.16481,
+   "lat": -28.9673
+  },
+  {
+   "name": "Xeni Pass",
+   "kind": "pass",
+   "lon": 29.12274,
+   "lat": -28.97031
+  },
+  {
+   "name": "Xeni River",
+   "kind": "stream",
+   "lon": 29.15806,
+   "lat": -28.96883
+  },
+  {
+   "name": "Yodler's Ridge Cave",
+   "kind": "cave",
+   "lon": 29.26615,
+   "lat": -29.08068
+  },
+  {
+   "name": "Yodlers Peak I",
+   "kind": "peak",
+   "lon": 29.25247,
+   "lat": -29.08212,
+   "ele": 3338
+  },
+  {
+   "name": "Yodlers Peak II",
+   "kind": "peak",
+   "lon": 29.25634,
+   "lat": -29.09039,
+   "ele": 3338
+  },
+  {
+   "name": "Yodlers Ridge Peak",
+   "kind": "peak",
+   "lon": 29.2688,
+   "lat": -29.08125,
+   "ele": 3301
+  },
+  {
+   "name": "Zagidlana",
+   "kind": "stream",
+   "lon": 28.99264,
+   "lat": -28.66622
+  },
+  {
+   "name": "Zulu Cave",
+   "kind": "cave",
+   "lon": 29.34999,
+   "lat": -29.02587
+  },
+  {
+   "name": "Zuncle's Cave",
+   "kind": "cave",
+   "lon": 29.32959,
+   "lat": -28.97502,
+   "ele": 1922
+  }
+ ]
+}

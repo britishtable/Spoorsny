@@ -1,0 +1,1981 @@
+{
+ "region": "garden-route",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "!Khwa-ka !Ku-!ku ǀKö-ǀkö",
+   "kind": "waterfall",
+   "lon": 22.56792,
+   "lat": -33.94081
+  },
+  {
+   "name": "1st Beach",
+   "kind": "viewpoint",
+   "lon": 22.77556,
+   "lat": -33.98581
+  },
+  {
+   "name": "2nd beach",
+   "kind": "viewpoint",
+   "lon": 22.77839,
+   "lat": -33.98647
+  },
+  {
+   "name": "3 Boulders Viewpoint",
+   "kind": "viewpoint",
+   "lon": 23.59175,
+   "lat": -33.98223
+  },
+  {
+   "name": "3rd Beach",
+   "kind": "viewpoint",
+   "lon": 22.77914,
+   "lat": -33.98677
+  },
+  {
+   "name": "4 Passes",
+   "kind": "viewpoint",
+   "lon": 22.40623,
+   "lat": -33.90595
+  },
+  {
+   "name": "Aaskop",
+   "kind": "peak",
+   "lon": 23.38739,
+   "lat": -34.10172
+  },
+  {
+   "name": "Afgunsrivier",
+   "kind": "river",
+   "lon": 22.4663,
+   "lat": -33.87077
+  },
+  {
+   "name": "Agulhas lookout point",
+   "kind": "viewpoint",
+   "lon": 23.89224,
+   "lat": -34.02353
+  },
+  {
+   "name": "Andre Hut Viewpoint",
+   "kind": "viewpoint",
+   "lon": 23.61557,
+   "lat": -33.97808
+  },
+  {
+   "name": "Arch Rock",
+   "kind": "viewpoint",
+   "lon": 23.47116,
+   "lat": -34.00236
+  },
+  {
+   "name": "Bakenkop",
+   "kind": "peak",
+   "lon": 23.665,
+   "lat": -33.92359,
+   "ele": 783
+  },
+  {
+   "name": "Bakenskop",
+   "kind": "peak",
+   "lon": 22.7392,
+   "lat": -33.7642,
+   "ele": 883.9
+  },
+  {
+   "name": "Barkhuizenberg",
+   "kind": "peak",
+   "lon": 22.90971,
+   "lat": -33.81716,
+   "ele": 1033.5
+  },
+  {
+   "name": "Beervlei Hut",
+   "kind": "hut",
+   "lon": 22.72641,
+   "lat": -33.92456
+  },
+  {
+   "name": "Belvedere Jetty parking",
+   "kind": "trailhead",
+   "lon": 22.99974,
+   "lat": -34.04752
+  },
+  {
+   "name": "Benekop",
+   "kind": "peak",
+   "lon": 23.7025,
+   "lat": -33.8917,
+   "ele": 1161
+  },
+  {
+   "name": "Benerivier",
+   "kind": "river",
+   "lon": 23.68521,
+   "lat": -33.90883
+  },
+  {
+   "name": "Benton on Sea View point",
+   "kind": "viewpoint",
+   "lon": 22.99764,
+   "lat": -34.05978
+  },
+  {
+   "name": "Bietourivier",
+   "kind": "river",
+   "lon": 23.29908,
+   "lat": -33.99452
+  },
+  {
+   "name": "Big Tree Parking",
+   "kind": "trailhead",
+   "lon": 22.64562,
+   "lat": -33.93559
+  },
+  {
+   "name": "Bird Hide",
+   "kind": "viewpoint",
+   "lon": 22.71618,
+   "lat": -33.98816
+  },
+  {
+   "name": "Bloubaai Lookout",
+   "kind": "viewpoint",
+   "lon": 23.79893,
+   "lat": -34.00853
+  },
+  {
+   "name": "Bloukrans",
+   "kind": "peak",
+   "lon": 23.61671,
+   "lat": -33.92142,
+   "ele": 748.9
+  },
+  {
+   "name": "Bloukrans Bridge Viewpoint",
+   "kind": "viewpoint",
+   "lon": 23.64723,
+   "lat": -33.96523
+  },
+  {
+   "name": "Bloukranspas",
+   "kind": "pass",
+   "lon": 23.63089,
+   "lat": -33.94923
+  },
+  {
+   "name": "Bloukransrivier",
+   "kind": "river",
+   "lon": 23.65644,
+   "lat": -33.9072
+  },
+  {
+   "name": "Blue Duiker Trail Waterfall",
+   "kind": "waterfall",
+   "lon": 23.88914,
+   "lat": -34.01887
+  },
+  {
+   "name": "Bobbejaanrivier",
+   "kind": "river",
+   "lon": 23.54203,
+   "lat": -33.92292
+  },
+  {
+   "name": "Bobbejaansberg",
+   "kind": "peak",
+   "lon": 22.7258,
+   "lat": -33.8758,
+   "ele": 994.8672
+  },
+  {
+   "name": "Boom se Berg",
+   "kind": "peak",
+   "lon": 23.51662,
+   "lat": -33.79574,
+   "ele": 1245
+  },
+  {
+   "name": "Borehole 1",
+   "kind": "water",
+   "lon": 23.10373,
+   "lat": -34.01189
+  },
+  {
+   "name": "Borehole 2",
+   "kind": "water",
+   "lon": 23.10006,
+   "lat": -34.01098
+  },
+  {
+   "name": "Bosberg",
+   "kind": "peak",
+   "lon": 23.05522,
+   "lat": -33.80561,
+   "ele": 1059.3
+  },
+  {
+   "name": "Bosfonteinrivier",
+   "kind": "river",
+   "lon": 23.32328,
+   "lat": -34.01653
+  },
+  {
+   "name": "Bosluiskop",
+   "kind": "peak",
+   "lon": 23.37282,
+   "lat": -34.10055
+  },
+  {
+   "name": "Bosrivier",
+   "kind": "river",
+   "lon": 22.368,
+   "lat": -33.87323
+  },
+  {
+   "name": "Braamrivier",
+   "kind": "river",
+   "lon": 23.98678,
+   "lat": -33.76242
+  },
+  {
+   "name": "Brakrivier",
+   "kind": "river",
+   "lon": 23.51583,
+   "lat": -33.98972
+  },
+  {
+   "name": "Bruyns Berg",
+   "kind": "peak",
+   "lon": 22.44823,
+   "lat": -33.89417,
+   "ele": 1340
+  },
+  {
+   "name": "Buffelsbaai Wildside Parking",
+   "kind": "trailhead",
+   "lon": 22.95893,
+   "lat": -34.08361
+  },
+  {
+   "name": "Buffelskloof",
+   "kind": "kloof",
+   "lon": 23.65889,
+   "lat": -33.88003
+  },
+  {
+   "name": "Calling the Herd",
+   "kind": "history",
+   "lon": 23.15855,
+   "lat": -33.88291
+  },
+  {
+   "name": "Camferskloof",
+   "kind": "kloof",
+   "lon": 22.40295,
+   "lat": -33.85666
+  },
+  {
+   "name": "Camferskloofberg",
+   "kind": "peak",
+   "lon": 22.3825,
+   "lat": -33.8442,
+   "ele": 1207.3
+  },
+  {
+   "name": "Canyon",
+   "kind": "viewpoint",
+   "lon": 23.93175,
+   "lat": -33.96843
+  },
+  {
+   "name": "Cathy Park",
+   "kind": "trailhead",
+   "lon": 23.06804,
+   "lat": -34.0438
+  },
+  {
+   "name": "Christiaanskop",
+   "kind": "peak",
+   "lon": 23.4472,
+   "lat": -33.95052,
+   "ele": 225
+  },
+  {
+   "name": "Conquer Hill",
+   "kind": "peak",
+   "lon": 22.38645,
+   "lat": -33.86773,
+   "ele": 1300
+  },
+  {
+   "name": "Corneliskop",
+   "kind": "peak",
+   "lon": 22.78259,
+   "lat": -33.88966,
+   "ele": 681.2
+  },
+  {
+   "name": "Cradock Peak",
+   "kind": "peak",
+   "lon": 22.46064,
+   "lat": -33.89434,
+   "ele": 1578.6
+  },
+  {
+   "name": "Crooks River",
+   "kind": "stream",
+   "lon": 23.24784,
+   "lat": -34.08519
+  },
+  {
+   "name": "Dalene Matthee",
+   "kind": "history",
+   "lon": 22.95796,
+   "lat": -33.91678
+  },
+  {
+   "name": "Die Kraaltjie Guesthouse and Caravan Park",
+   "kind": "camp",
+   "lon": 23.84281,
+   "lat": -33.81867
+  },
+  {
+   "name": "Die Toring",
+   "kind": "peak",
+   "lon": 23.32398,
+   "lat": -33.9123,
+   "ele": 235
+  },
+  {
+   "name": "Dieprivier",
+   "kind": "river",
+   "lon": 22.70161,
+   "lat": -33.90816
+  },
+  {
+   "name": "Dieprivier",
+   "kind": "river",
+   "lon": 22.8701,
+   "lat": -33.76641
+  },
+  {
+   "name": "Dieprivier",
+   "kind": "river",
+   "lon": 23.35238,
+   "lat": -34.02537
+  },
+  {
+   "name": "Dieprivier",
+   "kind": "river",
+   "lon": 23.51235,
+   "lat": -33.87486
+  },
+  {
+   "name": "Diepwalle Hut",
+   "kind": "hut",
+   "lon": 23.15654,
+   "lat": -33.94939
+  },
+  {
+   "name": "Dolphin Point",
+   "kind": "viewpoint",
+   "lon": 22.56002,
+   "lat": -33.99799
+  },
+  {
+   "name": "Dolphins Point",
+   "kind": "viewpoint",
+   "lon": 22.56004,
+   "lat": -33.99786
+  },
+  {
+   "name": "Doringrivier",
+   "kind": "river",
+   "lon": 22.44255,
+   "lat": -33.81453
+  },
+  {
+   "name": "Doringrivier",
+   "kind": "stream",
+   "lon": 22.44073,
+   "lat": -33.87574
+  },
+  {
+   "name": "Douwurmkop",
+   "kind": "peak",
+   "lon": 23.57394,
+   "lat": -33.97356
+  },
+  {
+   "name": "Duiwe River",
+   "kind": "river",
+   "lon": 22.63905,
+   "lat": -33.97409
+  },
+  {
+   "name": "Duiwelsberg",
+   "kind": "peak",
+   "lon": 22.6817,
+   "lat": -33.8183,
+   "ele": 1132.3
+  },
+  {
+   "name": "Duiwelsgatrivier",
+   "kind": "river",
+   "lon": 23.41577,
+   "lat": -33.93079
+  },
+  {
+   "name": "Duiwelskop",
+   "kind": "peak",
+   "lon": 22.6454,
+   "lat": -33.84543,
+   "ele": 995
+  },
+  {
+   "name": "Eastern Heads Views",
+   "kind": "viewpoint",
+   "lon": 23.0599,
+   "lat": -34.07655
+  },
+  {
+   "name": "Ebb and Flow Rest Camp - North",
+   "kind": "camp",
+   "lon": 22.60838,
+   "lat": -33.98531
+  },
+  {
+   "name": "Ebb and Flow Rest Camp - South",
+   "kind": "camp",
+   "lon": 22.60835,
+   "lat": -33.99035
+  },
+  {
+   "name": "Elandsbos River",
+   "kind": "river",
+   "lon": 23.77283,
+   "lat": -33.94818
+  },
+  {
+   "name": "Elandsbos View",
+   "kind": "viewpoint",
+   "lon": 23.76599,
+   "lat": -34.00316
+  },
+  {
+   "name": "Eseljagrivier",
+   "kind": "stream",
+   "lon": 22.58006,
+   "lat": -33.80915
+  },
+  {
+   "name": "Fisantehoek Hut",
+   "kind": "hut",
+   "lon": 23.22691,
+   "lat": -34.00455
+  },
+  {
+   "name": "Fonteinskloof",
+   "kind": "kloof",
+   "lon": 23.80782,
+   "lat": -33.80324
+  },
+  {
+   "name": "Forest Creek",
+   "kind": "river",
+   "lon": 22.93432,
+   "lat": -33.90275
+  },
+  {
+   "name": "Forever Resorts",
+   "kind": "camp",
+   "lon": 23.39834,
+   "lat": -34.00054
+  },
+  {
+   "name": "Formosa Peak",
+   "kind": "peak",
+   "lon": 23.70277,
+   "lat": -33.86437,
+   "ele": 1675
+  },
+  {
+   "name": "Fountain Shack",
+   "kind": "hut",
+   "lon": 23.39351,
+   "lat": -34.10614
+  },
+  {
+   "name": "Gansrivier",
+   "kind": "river",
+   "lon": 22.7174,
+   "lat": -33.77336
+  },
+  {
+   "name": "Garden Route Campsite",
+   "kind": "camp",
+   "lon": 23.36959,
+   "lat": -34.05278
+  },
+  {
+   "name": "Garden route NP day visitor Picnic site",
+   "kind": "picnic",
+   "lon": 22.63452,
+   "lat": -33.99189
+  },
+  {
+   "name": "Gatberg",
+   "kind": "peak",
+   "lon": 23.0667,
+   "lat": -33.7517,
+   "ele": 1206.7
+  },
+  {
+   "name": "Geelhoutboomberg",
+   "kind": "peak",
+   "lon": 22.37211,
+   "lat": -33.89861,
+   "ele": 1242
+  },
+  {
+   "name": "Geelhoutboomrivier",
+   "kind": "river",
+   "lon": 22.35363,
+   "lat": -33.86109
+  },
+  {
+   "name": "Geelhoutbos River",
+   "kind": "stream",
+   "lon": 23.78302,
+   "lat": -34.00171
+  },
+  {
+   "name": "Geloofskop",
+   "kind": "peak",
+   "lon": 22.58379,
+   "lat": -33.92563,
+   "ele": 902.4
+  },
+  {
+   "name": "George Caravan Park",
+   "kind": "camp",
+   "lon": 22.51939,
+   "lat": -33.99422
+  },
+  {
+   "name": "George Kop",
+   "kind": "peak",
+   "lon": 23.1875,
+   "lat": -33.7842,
+   "ele": 1058
+  },
+  {
+   "name": "George Peak",
+   "kind": "peak",
+   "lon": 22.46264,
+   "lat": -33.91196,
+   "ele": 1336.8
+  },
+  {
+   "name": "Gert Sass se Berg",
+   "kind": "peak",
+   "lon": 23.02247,
+   "lat": -33.80163,
+   "ele": 1038
+  },
+  {
+   "name": "Goedgegund",
+   "kind": "peak",
+   "lon": 23.39502,
+   "lat": -33.79268,
+   "ele": 1618
+  },
+  {
+   "name": "Goukamma",
+   "kind": "river",
+   "lon": 22.94074,
+   "lat": -34.02163
+  },
+  {
+   "name": "Goukamma Picnic Sites",
+   "kind": "picnic",
+   "lon": 22.94506,
+   "lat": -34.06656
+  },
+  {
+   "name": "Gounarivier",
+   "kind": "river",
+   "lon": 23.05629,
+   "lat": -33.97637
+  },
+  {
+   "name": "Grasnek",
+   "kind": "pass",
+   "lon": 23.3829,
+   "lat": -34.101,
+   "ele": 24
+  },
+  {
+   "name": "Grasnekkop",
+   "kind": "peak",
+   "lon": 23.99368,
+   "lat": -33.95098,
+   "ele": 1137
+  },
+  {
+   "name": "Grenadier's Cap",
+   "kind": "peak",
+   "lon": 23.7117,
+   "lat": -33.9225,
+   "ele": 946.7088
+  },
+  {
+   "name": "Groenvlei Bush Camp",
+   "kind": "camp",
+   "lon": 22.85172,
+   "lat": -34.03503
+  },
+  {
+   "name": "Groot-Rooielskloof",
+   "kind": "kloof",
+   "lon": 23.43562,
+   "lat": -33.88792
+  },
+  {
+   "name": "Grootbosrivier",
+   "kind": "river",
+   "lon": 22.37986,
+   "lat": -33.88944
+  },
+  {
+   "name": "Grootdraai",
+   "kind": "picnic",
+   "lon": 23.05435,
+   "lat": -33.94538
+  },
+  {
+   "name": "Grootkloof",
+   "kind": "kloof",
+   "lon": 22.38977,
+   "lat": -33.92776
+  },
+  {
+   "name": "Grootkloof",
+   "kind": "kloof",
+   "lon": 23.58061,
+   "lat": -33.96434
+  },
+  {
+   "name": "Grootkopsrivier",
+   "kind": "river",
+   "lon": 23.06149,
+   "lat": -33.99182
+  },
+  {
+   "name": "Grootrivier",
+   "kind": "river",
+   "lon": 23.31079,
+   "lat": -33.7619
+  },
+  {
+   "name": "Grootrivier",
+   "kind": "river",
+   "lon": 23.55744,
+   "lat": -33.93908
+  },
+  {
+   "name": "Grootrivierpas",
+   "kind": "pass",
+   "lon": 23.56222,
+   "lat": -33.965
+  },
+  {
+   "name": "Guano Cave",
+   "kind": "cave",
+   "lon": 23.86583,
+   "lat": -34.02019
+  },
+  {
+   "name": "Gwaing",
+   "kind": "river",
+   "lon": 22.404,
+   "lat": -34.02076
+  },
+  {
+   "name": "Gwaing Caravan Park",
+   "kind": "camp",
+   "lon": 22.43747,
+   "lat": -34.05506
+  },
+  {
+   "name": "Gwaing River Mouth",
+   "kind": "picnic",
+   "lon": 22.43425,
+   "lat": -34.05453
+  },
+  {
+   "name": "Haarlempiek",
+   "kind": "peak",
+   "lon": 23.34616,
+   "lat": -33.76223,
+   "ele": 1322
+  },
+  {
+   "name": "Halifax Kloof",
+   "kind": "kloof",
+   "lon": 23.64022,
+   "lat": -33.96255
+  },
+  {
+   "name": "Harkerville Forest Lodge",
+   "kind": "camp",
+   "lon": 23.23067,
+   "lat": -34.04647
+  },
+  {
+   "name": "Harkerville Hut",
+   "kind": "hut",
+   "lon": 23.23062,
+   "lat": -34.0473
+  },
+  {
+   "name": "Hartbeesrivier",
+   "kind": "river",
+   "lon": 23.35676,
+   "lat": -33.96971
+  },
+  {
+   "name": "Heads Lookout",
+   "kind": "viewpoint",
+   "lon": 23.06133,
+   "lat": -34.07912
+  },
+  {
+   "name": "Heads Lookout Parking",
+   "kind": "trailhead",
+   "lon": 23.06257,
+   "lat": -34.0789
+  },
+  {
+   "name": "Heads Parking",
+   "kind": "trailhead",
+   "lon": 23.0606,
+   "lat": -34.07668
+  },
+  {
+   "name": "Helpmekaarkloof",
+   "kind": "kloof",
+   "lon": 23.5962,
+   "lat": -33.97599
+  },
+  {
+   "name": "Herolds Bay Caravan Park",
+   "kind": "camp",
+   "lon": 22.38985,
+   "lat": -34.0523
+  },
+  {
+   "name": "Heuningkloof",
+   "kind": "kloof",
+   "lon": 22.37831,
+   "lat": -33.91348
+  },
+  {
+   "name": "Heuningkop",
+   "kind": "peak",
+   "lon": 22.39668,
+   "lat": -33.89319,
+   "ele": 1300
+  },
+  {
+   "name": "Highlands Peak",
+   "kind": "peak",
+   "lon": 22.35254,
+   "lat": -33.89087
+  },
+  {
+   "name": "Hoëberg",
+   "kind": "peak",
+   "lon": 22.80028,
+   "lat": -33.84118,
+   "ele": 1423.2
+  },
+  {
+   "name": "Hoëkop",
+   "kind": "peak",
+   "lon": 23.7767,
+   "lat": -33.8617,
+   "ele": 1474.9272
+  },
+  {
+   "name": "Hoëkraalrivier",
+   "kind": "river",
+   "lon": 22.7772,
+   "lat": -33.92349
+  },
+  {
+   "name": "Holkloof",
+   "kind": "kloof",
+   "lon": 22.38833,
+   "lat": -33.87917
+  },
+  {
+   "name": "Holrivier",
+   "kind": "river",
+   "lon": 23.51217,
+   "lat": -33.92855
+  },
+  {
+   "name": "Homtinirivier",
+   "kind": "river",
+   "lon": 22.92484,
+   "lat": -33.9051
+  },
+  {
+   "name": "Ice Dream Land",
+   "kind": "picnic",
+   "lon": 23.30822,
+   "lat": -34.08283
+  },
+  {
+   "name": "Island Lake Holiday",
+   "kind": "camp",
+   "lon": 22.63579,
+   "lat": -33.98794
+  },
+  {
+   "name": "Jakes",
+   "kind": "peak",
+   "lon": 22.56213,
+   "lat": -33.8919,
+   "ele": 1095
+  },
+  {
+   "name": "Jakkalskraal se Kloof",
+   "kind": "kloof",
+   "lon": 23.34873,
+   "lat": -33.8967
+  },
+  {
+   "name": "Jan se Kop",
+   "kind": "peak",
+   "lon": 22.52923,
+   "lat": -33.89237,
+   "ele": 995
+  },
+  {
+   "name": "Jan Smitsrivier",
+   "kind": "river",
+   "lon": 22.38711,
+   "lat": -33.874
+  },
+  {
+   "name": "Jerling River",
+   "kind": "stream",
+   "lon": 23.85573,
+   "lat": -34.01827
+  },
+  {
+   "name": "Jerling River",
+   "kind": "waterfall",
+   "lon": 23.85536,
+   "lat": -34.01906
+  },
+  {
+   "name": "Jonkersberg",
+   "kind": "peak",
+   "lon": 23.0983,
+   "lat": -33.935,
+   "ele": 858.9
+  },
+  {
+   "name": "Jubilee Creek",
+   "kind": "river",
+   "lon": 22.96507,
+   "lat": -33.89123
+  },
+  {
+   "name": "Kaaimans River",
+   "kind": "river",
+   "lon": 22.52786,
+   "lat": -33.92699
+  },
+  {
+   "name": "Kalanderkloof",
+   "kind": "kloof",
+   "lon": 23.55434,
+   "lat": -33.97403
+  },
+  {
+   "name": "Karatararivier",
+   "kind": "river",
+   "lon": 22.84757,
+   "lat": -33.94277
+  },
+  {
+   "name": "Katrivier",
+   "kind": "river",
+   "lon": 22.48671,
+   "lat": -33.95386
+  },
+  {
+   "name": "Keurboomsrivier",
+   "kind": "river",
+   "lon": 23.1838,
+   "lat": -33.8227
+  },
+  {
+   "name": "Keurbosrivier",
+   "kind": "river",
+   "lon": 22.37665,
+   "lat": -33.92786
+  },
+  {
+   "name": "Keurkop",
+   "kind": "peak",
+   "lon": 22.42111,
+   "lat": -33.87087,
+   "ele": 1211
+  },
+  {
+   "name": "Keurrivier",
+   "kind": "river",
+   "lon": 23.51824,
+   "lat": -33.82093
+  },
+  {
+   "name": "Klein-Palmietrivier",
+   "kind": "river",
+   "lon": 23.36012,
+   "lat": -33.83776
+  },
+  {
+   "name": "Klein-Witelskloof",
+   "kind": "kloof",
+   "lon": 23.44344,
+   "lat": -33.90245
+  },
+  {
+   "name": "Kleinbos River",
+   "kind": "river",
+   "lon": 23.81876,
+   "lat": -33.93923
+  },
+  {
+   "name": "Kleinbosrivier",
+   "kind": "river",
+   "lon": 22.36842,
+   "lat": -33.88547
+  },
+  {
+   "name": "Kliprivier",
+   "kind": "river",
+   "lon": 23.61523,
+   "lat": -33.97007
+  },
+  {
+   "name": "Knysna Beach Lookout",
+   "kind": "viewpoint",
+   "lon": 23.06255,
+   "lat": -34.07965
+  },
+  {
+   "name": "Knysna River",
+   "kind": "river",
+   "lon": 23.02854,
+   "lat": -33.91621
+  },
+  {
+   "name": "Kouga River",
+   "kind": "river",
+   "lon": 23.92338,
+   "lat": -33.7832
+  },
+  {
+   "name": "Krakeelrivier",
+   "kind": "river",
+   "lon": 23.78312,
+   "lat": -33.81709
+  },
+  {
+   "name": "Kransberg",
+   "kind": "peak",
+   "lon": 22.49611,
+   "lat": -33.89279,
+   "ele": 1155
+  },
+  {
+   "name": "Kranshoek Picnic Site",
+   "kind": "picnic",
+   "lon": 23.22776,
+   "lat": -34.0787
+  },
+  {
+   "name": "Kranshoek View Point",
+   "kind": "viewpoint",
+   "lon": 23.22724,
+   "lat": -34.08569
+  },
+  {
+   "name": "Krisjan se Nek",
+   "kind": "picnic",
+   "lon": 22.95843,
+   "lat": -33.91654
+  },
+  {
+   "name": "Krisjan se Nek",
+   "kind": "trailhead",
+   "lon": 22.95807,
+   "lat": -33.91678
+  },
+  {
+   "name": "Kruisrivier",
+   "kind": "river",
+   "lon": 22.35115,
+   "lat": -33.99221
+  },
+  {
+   "name": "Kruisrivier",
+   "kind": "river",
+   "lon": 22.35645,
+   "lat": -33.95048
+  },
+  {
+   "name": "Lake Brenton",
+   "kind": "camp",
+   "lon": 23.03117,
+   "lat": -34.05841
+  },
+  {
+   "name": "Lake Pleasant Holiday Resort",
+   "kind": "camp",
+   "lon": 22.83159,
+   "lat": -34.02539
+  },
+  {
+   "name": "Langberg",
+   "kind": "peak",
+   "lon": 22.7375,
+   "lat": -33.8183,
+   "ele": 1316.7
+  },
+  {
+   "name": "Langbosrivier",
+   "kind": "river",
+   "lon": 23.46543,
+   "lat": -33.83277
+  },
+  {
+   "name": "Leermansdrifrivier",
+   "kind": "river",
+   "lon": 23.30591,
+   "lat": -34.01176
+  },
+  {
+   "name": "Leeukop",
+   "kind": "peak",
+   "lon": 23.96277,
+   "lat": -33.95258,
+   "ele": 989
+  },
+  {
+   "name": "Little Falls",
+   "kind": "waterfall",
+   "lon": 23.79477,
+   "lat": -33.93685
+  },
+  {
+   "name": "Losberg",
+   "kind": "peak",
+   "lon": 22.41427,
+   "lat": -33.89101,
+   "ele": 851
+  },
+  {
+   "name": "Lottering River",
+   "kind": "river",
+   "lon": 23.73371,
+   "lat": -33.94585
+  },
+  {
+   "name": "Lotteringpieke",
+   "kind": "peak",
+   "lon": 23.67833,
+   "lat": -33.91945,
+   "ele": 862
+  },
+  {
+   "name": "Louterwater Estate Camp Site",
+   "kind": "camp",
+   "lon": 23.63724,
+   "lat": -33.80849
+  },
+  {
+   "name": "Louterwaterrivier",
+   "kind": "river",
+   "lon": 23.6466,
+   "lat": -33.76816
+  },
+  {
+   "name": "Louvain Guest Farm",
+   "kind": "camp",
+   "lon": 22.65532,
+   "lat": -33.81258
+  },
+  {
+   "name": "Maalgate River",
+   "kind": "river",
+   "lon": 22.35156,
+   "lat": -34.01054
+  },
+  {
+   "name": "Maalgate River",
+   "kind": "river",
+   "lon": 22.35376,
+   "lat": -34.0473
+  },
+  {
+   "name": "Madison Hill",
+   "kind": "peak",
+   "lon": 22.39102,
+   "lat": -33.89427,
+   "ele": 1240
+  },
+  {
+   "name": "Maelstrom Falls",
+   "kind": "waterfall",
+   "lon": 22.85224,
+   "lat": -33.92561
+  },
+  {
+   "name": "Malgasrivier",
+   "kind": "river",
+   "lon": 22.41954,
+   "lat": -33.94167
+  },
+  {
+   "name": "Malvarug",
+   "kind": "peak",
+   "lon": 23.36789,
+   "lat": -33.89212,
+   "ele": 515
+  },
+  {
+   "name": "Map of Africa",
+   "kind": "viewpoint",
+   "lon": 22.56081,
+   "lat": -33.99303
+  },
+  {
+   "name": "Margaret's Viewpoint",
+   "kind": "viewpoint",
+   "lon": 22.99037,
+   "lat": -34.05309
+  },
+  {
+   "name": "Matjiesrivier",
+   "kind": "stream",
+   "lon": 23.46833,
+   "lat": -33.99368
+  },
+  {
+   "name": "Melville Peak",
+   "kind": "peak",
+   "lon": 22.54249,
+   "lat": -33.89315,
+   "ele": 1300.9
+  },
+  {
+   "name": "Meulrivier",
+   "kind": "stream",
+   "lon": 22.51061,
+   "lat": -34.00517
+  },
+  {
+   "name": "Middlekop",
+   "kind": "peak",
+   "lon": 22.54224,
+   "lat": -33.89768,
+   "ele": 1159
+  },
+  {
+   "name": "Millwood Hut",
+   "kind": "hut",
+   "lon": 22.997,
+   "lat": -33.88988
+  },
+  {
+   "name": "Misgundrivier",
+   "kind": "river",
+   "lon": 23.48546,
+   "lat": -33.76674
+  },
+  {
+   "name": "Mitchells",
+   "kind": "stream",
+   "lon": 22.48043,
+   "lat": -33.9441
+  },
+  {
+   "name": "Moerasrivier",
+   "kind": "river",
+   "lon": 22.36189,
+   "lat": -33.94389
+  },
+  {
+   "name": "Molenrivier",
+   "kind": "river",
+   "lon": 22.82258,
+   "lat": -33.77081
+  },
+  {
+   "name": "Monks Caravan Park",
+   "kind": "camp",
+   "lon": 23.06465,
+   "lat": -34.03838
+  },
+  {
+   "name": "Montagu Pass",
+   "kind": "pass",
+   "lon": 22.43122,
+   "lat": -33.88321
+  },
+  {
+   "name": "Mud Flats SANPARKS",
+   "kind": "trailhead",
+   "lon": 23.06616,
+   "lat": -34.0537
+  },
+  {
+   "name": "Natur",
+   "kind": "viewpoint",
+   "lon": 23.54444,
+   "lat": -33.98655
+  },
+  {
+   "name": "Nature's Valley Rest Camp",
+   "kind": "camp",
+   "lon": 23.56273,
+   "lat": -33.97045
+  },
+  {
+   "name": "Natures Valley Lagoon Parking",
+   "kind": "trailhead",
+   "lon": 23.56631,
+   "lat": -33.9807
+  },
+  {
+   "name": "Nelson Bay Cave",
+   "kind": "history",
+   "lon": 23.37562,
+   "lat": -34.10113
+  },
+  {
+   "name": "Niekerksberg",
+   "kind": "peak",
+   "lon": 23.41469,
+   "lat": -33.77596,
+   "ele": 1595
+  },
+  {
+   "name": "Norga River",
+   "kind": "river",
+   "lon": 22.38891,
+   "lat": -33.97181
+  },
+  {
+   "name": "Oakhurst Viewpoint",
+   "kind": "viewpoint",
+   "lon": 23.73704,
+   "lat": -33.99598
+  },
+  {
+   "name": "Old Toll House",
+   "kind": "history",
+   "lon": 22.41642,
+   "lat": -33.91876
+  },
+  {
+   "name": "Otter Parking",
+   "kind": "trailhead",
+   "lon": 23.86895,
+   "lat": -34.01158
+  },
+  {
+   "name": "Ouberg",
+   "kind": "peak",
+   "lon": 23.89434,
+   "lat": -33.77179,
+   "ele": 679
+  },
+  {
+   "name": "Outeniqua Pass",
+   "kind": "pass",
+   "lon": 22.39935,
+   "lat": -33.88614,
+   "ele": 800
+  },
+  {
+   "name": "Outeniqua Trout Lodge",
+   "kind": "camp",
+   "lon": 23.18211,
+   "lat": -33.82117
+  },
+  {
+   "name": "Outeniqua Voetslaanpad Parkering vir Platboshut",
+   "kind": "trailhead",
+   "lon": 22.87641,
+   "lat": -33.8937
+  },
+  {
+   "name": "Paintball fort",
+   "kind": "history",
+   "lon": 22.53321,
+   "lat": -34.01374
+  },
+  {
+   "name": "Palmietrivier",
+   "kind": "river",
+   "lon": 22.37379,
+   "lat": -33.81974
+  },
+  {
+   "name": "Palmietrivier",
+   "kind": "river",
+   "lon": 23.46501,
+   "lat": -33.8675
+  },
+  {
+   "name": "Paraglider launch field with view over Wilderness Beach",
+   "kind": "viewpoint",
+   "lon": 22.55971,
+   "lat": -33.99387
+  },
+  {
+   "name": "Parking for Dolphin Point",
+   "kind": "viewpoint",
+   "lon": 22.5618,
+   "lat": -33.99611
+  },
+  {
+   "name": "Pepsi Pool",
+   "kind": "waterfall",
+   "lon": 22.50972,
+   "lat": -33.94112
+  },
+  {
+   "name": "Perdekop",
+   "kind": "peak",
+   "lon": 22.80013,
+   "lat": -33.87244,
+   "ele": 931.8
+  },
+  {
+   "name": "Perdepoort",
+   "kind": "stream",
+   "lon": 22.43798,
+   "lat": -33.79986
+  },
+  {
+   "name": "Piekniek Peak",
+   "kind": "peak",
+   "lon": 22.4675,
+   "lat": -33.91333,
+   "ele": 1146
+  },
+  {
+   "name": "Piesang River",
+   "kind": "river",
+   "lon": 23.36168,
+   "lat": -34.05905
+  },
+  {
+   "name": "Piesang River",
+   "kind": "stream",
+   "lon": 23.33435,
+   "lat": -34.06587
+  },
+  {
+   "name": "Pig's Head",
+   "kind": "viewpoint",
+   "lon": 23.57255,
+   "lat": -33.97952
+  },
+  {
+   "name": "Pioneers Camp",
+   "kind": "camp",
+   "lon": 23.1543,
+   "lat": -33.82728
+  },
+  {
+   "name": "Plaatrivier",
+   "kind": "river",
+   "lon": 22.84665,
+   "lat": -33.88338
+  },
+  {
+   "name": "Platbos Hut",
+   "kind": "hut",
+   "lon": 22.8824,
+   "lat": -33.88284
+  },
+  {
+   "name": "Platboshoogte",
+   "kind": "peak",
+   "lon": 23.0842,
+   "lat": -33.8633,
+   "ele": 954.9384
+  },
+  {
+   "name": "Power Stream",
+   "kind": "river",
+   "lon": 22.43753,
+   "lat": -33.92504
+  },
+  {
+   "name": "Prince Alfred's Pass - Bain Memorial",
+   "kind": "history",
+   "lon": 23.17286,
+   "lat": -33.86071
+  },
+  {
+   "name": "Prince Alfred’s Pass, 1032 m",
+   "kind": "viewpoint",
+   "lon": 23.16262,
+   "lat": -33.75883
+  },
+  {
+   "name": "Protea Berg",
+   "kind": "peak",
+   "lon": 22.39341,
+   "lat": -33.89531,
+   "ele": 1190
+  },
+  {
+   "name": "Robberg",
+   "kind": "peak",
+   "lon": 23.39947,
+   "lat": -34.10426,
+   "ele": 148.5
+  },
+  {
+   "name": "Robberg Beach",
+   "kind": "viewpoint",
+   "lon": 23.37168,
+   "lat": -34.07669
+  },
+  {
+   "name": "Robberg's Rocks",
+   "kind": "history",
+   "lon": 23.38345,
+   "lat": -34.10125
+  },
+  {
+   "name": "Rondebossie Hut",
+   "kind": "hut",
+   "lon": 23.06581,
+   "lat": -33.92023
+  },
+  {
+   "name": "Rondekop",
+   "kind": "peak",
+   "lon": 23.12618,
+   "lat": -33.79493
+  },
+  {
+   "name": "Rondekop Bush Camp Site",
+   "kind": "camp",
+   "lon": 23.12714,
+   "lat": -33.79862
+  },
+  {
+   "name": "Rondekop Dam Camp Site",
+   "kind": "camp",
+   "lon": 23.12796,
+   "lat": -33.79819
+  },
+  {
+   "name": "Rooi",
+   "kind": "stream",
+   "lon": 22.44788,
+   "lat": -33.96009
+  },
+  {
+   "name": "Rooi river falls",
+   "kind": "waterfall",
+   "lon": 22.45901,
+   "lat": -33.93643
+  },
+  {
+   "name": "Salt River Mouth Lookout",
+   "kind": "viewpoint",
+   "lon": 23.53235,
+   "lat": -33.98738
+  },
+  {
+   "name": "Salt River Mouth Viewpoint",
+   "kind": "viewpoint",
+   "lon": 23.53476,
+   "lat": -33.98725
+  },
+  {
+   "name": "SANPARKS Parking",
+   "kind": "trailhead",
+   "lon": 23.04639,
+   "lat": -34.04868
+  },
+  {
+   "name": "São Gonçalo",
+   "kind": "history",
+   "lon": 23.37871,
+   "lat": -34.09732
+  },
+  {
+   "name": "Sappers' Hill",
+   "kind": "peak",
+   "lon": 23.48237,
+   "lat": -33.99132,
+   "ele": 216.9
+  },
+  {
+   "name": "Sedgeview",
+   "kind": "viewpoint",
+   "lon": 22.79385,
+   "lat": -34.00594
+  },
+  {
+   "name": "Serpentine River",
+   "kind": "river",
+   "lon": 22.61988,
+   "lat": -33.99082
+  },
+  {
+   "name": "Signal Hill",
+   "kind": "viewpoint",
+   "lon": 23.37458,
+   "lat": -34.05956
+  },
+  {
+   "name": "Silver River",
+   "kind": "stream",
+   "lon": 22.562,
+   "lat": -33.96341
+  },
+  {
+   "name": "Sinclair Hut",
+   "kind": "hut",
+   "lon": 23.19083,
+   "lat": -34.07967
+  },
+  {
+   "name": "Sinterklaasneus",
+   "kind": "peak",
+   "lon": 23.52249,
+   "lat": -33.91332,
+   "ele": 886
+  },
+  {
+   "name": "Skilderkrans",
+   "kind": "viewpoint",
+   "lon": 23.82557,
+   "lat": -34.01479
+  },
+  {
+   "name": "Skilderkranskloof",
+   "kind": "kloof",
+   "lon": 23.97759,
+   "lat": -33.75065
+  },
+  {
+   "name": "Skoonberg",
+   "kind": "peak",
+   "lon": 22.6208,
+   "lat": -33.8342,
+   "ele": 1118.4
+  },
+  {
+   "name": "Skrikrivier",
+   "kind": "river",
+   "lon": 23.9012,
+   "lat": -33.75445
+  },
+  {
+   "name": "Skurwekop",
+   "kind": "peak",
+   "lon": 22.47385,
+   "lat": -33.89396,
+   "ele": 1227
+  },
+  {
+   "name": "Southern Comfort Horse Ranch and Backpackers",
+   "kind": "camp",
+   "lon": 23.22656,
+   "lat": -34.025
+  },
+  {
+   "name": "Soutrivier",
+   "kind": "river",
+   "lon": 23.518,
+   "lat": -33.96597
+  },
+  {
+   "name": "Spitskop",
+   "kind": "peak",
+   "lon": 22.97325,
+   "lat": -33.81556,
+   "ele": 1453.4
+  },
+  {
+   "name": "Spitskop",
+   "kind": "peak",
+   "lon": 23.4,
+   "lat": -33.9008,
+   "ele": 613
+  },
+  {
+   "name": "Spitskop",
+   "kind": "peak",
+   "lon": 23.7467,
+   "lat": -33.8767,
+   "ele": 1366.7
+  },
+  {
+   "name": "Spitskop",
+   "kind": "picnic",
+   "lon": 23.13657,
+   "lat": -33.91206
+  },
+  {
+   "name": "Spitskop",
+   "kind": "viewpoint",
+   "lon": 23.13664,
+   "lat": -33.91207
+  },
+  {
+   "name": "Stoeikloof",
+   "kind": "kloof",
+   "lon": 23.76579,
+   "lat": -33.77886
+  },
+  {
+   "name": "Stormberg",
+   "kind": "peak",
+   "lon": 22.77457,
+   "lat": -33.81782,
+   "ele": 1474
+  },
+  {
+   "name": "Storms River",
+   "kind": "river",
+   "lon": 23.92691,
+   "lat": -33.95921
+  },
+  {
+   "name": "Storms River Bridge Viewpoint",
+   "kind": "viewpoint",
+   "lon": 23.93111,
+   "lat": -33.96783
+  },
+  {
+   "name": "Storms River Mouth Rest Camp - Camping Site",
+   "kind": "camp",
+   "lon": 23.8831,
+   "lat": -34.02151
+  },
+  {
+   "name": "Storms River Mouth Rest Camp - Camping Site",
+   "kind": "camp",
+   "lon": 23.88982,
+   "lat": -34.02356
+  },
+  {
+   "name": "Stormsrivierpiek",
+   "kind": "peak",
+   "lon": 23.89305,
+   "lat": -33.94805,
+   "ele": 1016.8
+  },
+  {
+   "name": "Suurberg",
+   "kind": "peak",
+   "lon": 23.6975,
+   "lat": -33.8417,
+   "ele": 1353.9
+  },
+  {
+   "name": "Svartvlei Beach",
+   "kind": "trailhead",
+   "lon": 22.77462,
+   "lat": -34.02606
+  },
+  {
+   "name": "Swartrivier",
+   "kind": "river",
+   "lon": 22.52606,
+   "lat": -33.9685
+  },
+  {
+   "name": "Swartrivier",
+   "kind": "stream",
+   "lon": 22.48417,
+   "lat": -33.90297
+  },
+  {
+   "name": "Swartvlei Caravan Park",
+   "kind": "camp",
+   "lon": 22.77338,
+   "lat": -34.02412
+  },
+  {
+   "name": "Taitsberg",
+   "kind": "peak",
+   "lon": 22.9867,
+   "lat": -33.8508,
+   "ele": 1154.8872000000001
+  },
+  {
+   "name": "Tarentaal Day Visitor Area",
+   "kind": "picnic",
+   "lon": 22.60417,
+   "lat": -33.99324
+  },
+  {
+   "name": "Thumb Peak",
+   "kind": "peak",
+   "lon": 23.62028,
+   "lat": -33.84111,
+   "ele": 1423.7
+  },
+  {
+   "name": "Tierkloof",
+   "kind": "kloof",
+   "lon": 22.43408,
+   "lat": -33.91385
+  },
+  {
+   "name": "Tierkop",
+   "kind": "peak",
+   "lon": 22.51446,
+   "lat": -33.91773,
+   "ele": 779
+  },
+  {
+   "name": "Timber Store",
+   "kind": "history",
+   "lon": 23.37721,
+   "lat": -34.05675
+  },
+  {
+   "name": "Tolberg",
+   "kind": "peak",
+   "lon": 22.39831,
+   "lat": -33.90726,
+   "ele": 1012
+  },
+  {
+   "name": "Touw",
+   "kind": "river",
+   "lon": 22.60448,
+   "lat": -33.97169
+  },
+  {
+   "name": "Touws River",
+   "kind": "trailhead",
+   "lon": 22.57895,
+   "lat": -33.99455
+  },
+  {
+   "name": "Vaalboskloof",
+   "kind": "kloof",
+   "lon": 23.77147,
+   "lat": -33.76144
+  },
+  {
+   "name": "Valley of Ferns",
+   "kind": "picnic",
+   "lon": 23.1432,
+   "lat": -33.91407
+  },
+  {
+   "name": "Vandalens Cave",
+   "kind": "cave",
+   "lon": 22.47379,
+   "lat": -33.91971,
+   "ele": 890
+  },
+  {
+   "name": "Vandalenskloof",
+   "kind": "kloof",
+   "lon": 22.48259,
+   "lat": -33.91093
+  },
+  {
+   "name": "Vandalenspiek",
+   "kind": "peak",
+   "lon": 22.47889,
+   "lat": -33.91722,
+   "ele": 941
+  },
+  {
+   "name": "Varkkloof",
+   "kind": "kloof",
+   "lon": 23.38558,
+   "lat": -33.89521
+  },
+  {
+   "name": "Varkrivier",
+   "kind": "river",
+   "lon": 23.66074,
+   "lat": -33.95524
+  },
+  {
+   "name": "Velbroeksraai",
+   "kind": "picnic",
+   "lon": 23.15825,
+   "lat": -33.93827
+  },
+  {
+   "name": "Vensterberg",
+   "kind": "peak",
+   "lon": 22.3876,
+   "lat": -33.89556,
+   "ele": 1309.9
+  },
+  {
+   "name": "Victoria Bay Caravan Park",
+   "kind": "camp",
+   "lon": 22.54798,
+   "lat": -34.00565
+  },
+  {
+   "name": "View over Touw River",
+   "kind": "viewpoint",
+   "lon": 22.5948,
+   "lat": -33.96708
+  },
+  {
+   "name": "Viewpoint",
+   "kind": "shelter",
+   "lon": 23.04343,
+   "lat": -34.03005
+  },
+  {
+   "name": "Voëlklip viewpoint",
+   "kind": "viewpoint",
+   "lon": 22.38451,
+   "lat": -34.05907
+  },
+  {
+   "name": "Vuilkloof",
+   "kind": "kloof",
+   "lon": 23.63734,
+   "lat": -33.89405
+  },
+  {
+   "name": "Waboomsrivier",
+   "kind": "river",
+   "lon": 23.89023,
+   "lat": -33.78482
+  },
+  {
+   "name": "Watervalkloof",
+   "kind": "kloof",
+   "lon": 22.46832,
+   "lat": -33.83504
+  },
+  {
+   "name": "Whiskey Creek",
+   "kind": "river",
+   "lon": 23.42952,
+   "lat": -33.9611
+  },
+  {
+   "name": "Wild overnighter neat Garden Route National Park",
+   "kind": "camp",
+   "lon": 23.22982,
+   "lat": -34.00023
+  },
+  {
+   "name": "Windmeulnek",
+   "kind": "pass",
+   "lon": 22.79997,
+   "lat": -33.86773,
+   "ele": 750
+  },
+  {
+   "name": "Windmeulnek Hut",
+   "kind": "hut",
+   "lon": 22.79996,
+   "lat": -33.86805
+  },
+  {
+   "name": "Windmeulrivier",
+   "kind": "river",
+   "lon": 22.76575,
+   "lat": -33.8687
+  },
+  {
+   "name": "Witbakensberg",
+   "kind": "peak",
+   "lon": 22.79009,
+   "lat": -33.85333,
+   "ele": 1263
+  },
+  {
+   "name": "Witberg",
+   "kind": "peak",
+   "lon": 23.51249,
+   "lat": -33.895,
+   "ele": 1133.6
+  },
+  {
+   "name": "Witels River",
+   "kind": "stream",
+   "lon": 23.70218,
+   "lat": -33.98667
+  },
+  {
+   "name": "Witfontein",
+   "kind": "stream",
+   "lon": 22.43782,
+   "lat": -33.96036
+  },
+  {
+   "name": "Witteklip River",
+   "kind": "stream",
+   "lon": 23.86476,
+   "lat": -33.94817
+  },
+  {
+   "name": "Wolwe River",
+   "kind": "river",
+   "lon": 22.76021,
+   "lat": -33.99774
+  },
+  {
+   "name": "Woodbourne Caravan Park",
+   "kind": "camp",
+   "lon": 23.0692,
+   "lat": -34.07106
+  },
+  {
+   "name": "Yacht Club Parking",
+   "kind": "trailhead",
+   "lon": 23.04519,
+   "lat": -34.04209
+  },
+  {
+   "name": "Ysterhoutrug",
+   "kind": "picnic",
+   "lon": 23.15728,
+   "lat": -33.96237
+  },
+  {
+   "name": "Zeeliesrivier",
+   "kind": "river",
+   "lon": 22.35057,
+   "lat": -33.93614
+  }
+ ]
+}

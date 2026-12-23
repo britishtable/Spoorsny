@@ -1,0 +1,283 @@
+{
+ "region": "west-coast",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "Atlantic Viewpoint",
+   "kind": "viewpoint",
+   "lon": 18.08924,
+   "lat": -33.2085
+  },
+  {
+   "name": "Atlantis Dunes - Additional Parking",
+   "kind": "trailhead",
+   "lon": 18.44906,
+   "lat": -33.59838
+  },
+  {
+   "name": "Atlantis Dunes entrance parking",
+   "kind": "trailhead",
+   "lon": 18.45191,
+   "lat": -33.59885
+  },
+  {
+   "name": "Bakenkop",
+   "kind": "peak",
+   "lon": 18.33528,
+   "lat": -33.38262,
+   "ele": 315.1
+  },
+  {
+   "name": "Berg River",
+   "kind": "river",
+   "lon": 18.39059,
+   "lat": -32.95868
+  },
+  {
+   "name": "Berg River",
+   "kind": "river",
+   "lon": 18.4781,
+   "lat": -32.95
+  },
+  {
+   "name": "Bird Hide",
+   "kind": "viewpoint",
+   "lon": 18.11328,
+   "lat": -32.96653
+  },
+  {
+   "name": "Bobbejaanberg",
+   "kind": "peak",
+   "lon": 18.45234,
+   "lat": -33.48571,
+   "ele": 378.6
+  },
+  {
+   "name": "Bobo Campers",
+   "kind": "camp",
+   "lon": 18.48276,
+   "lat": -33.57862
+  },
+  {
+   "name": "Bokkop",
+   "kind": "peak",
+   "lon": 18.37604,
+   "lat": -33.41651,
+   "ele": 359
+  },
+  {
+   "name": "Bombosch 4x4",
+   "kind": "camp",
+   "lon": 18.18148,
+   "lat": -33.30988
+  },
+  {
+   "name": "Bonteberg",
+   "kind": "peak",
+   "lon": 18.33126,
+   "lat": -33.35031,
+   "ele": 309
+  },
+  {
+   "name": "Buffelsrivier",
+   "kind": "stream",
+   "lon": 18.3838,
+   "lat": -33.54469
+  },
+  {
+   "name": "Contreberg",
+   "kind": "peak",
+   "lon": 18.46566,
+   "lat": -33.45041,
+   "ele": 478.9
+  },
+  {
+   "name": "Donkergat River",
+   "kind": "stream",
+   "lon": 18.48567,
+   "lat": -33.67115
+  },
+  {
+   "name": "Fossil dig",
+   "kind": "history",
+   "lon": 18.11094,
+   "lat": -32.96135
+  },
+  {
+   "name": "Ganzekraal Holiday Resort",
+   "kind": "camp",
+   "lon": 18.32172,
+   "lat": -33.52268
+  },
+  {
+   "name": "Geelbek Bird Hide",
+   "kind": "viewpoint",
+   "lon": 18.12383,
+   "lat": -33.19008
+  },
+  {
+   "name": "Green Route View Jacobsbaai",
+   "kind": "viewpoint",
+   "lon": 17.89633,
+   "lat": -33.02966
+  },
+  {
+   "name": "Groenrivier",
+   "kind": "river",
+   "lon": 18.40351,
+   "lat": -33.21274
+  },
+  {
+   "name": "Groenrivier",
+   "kind": "stream",
+   "lon": 18.44721,
+   "lat": -33.29229
+  },
+  {
+   "name": "Jonaskloof",
+   "kind": "kloof",
+   "lon": 18.48825,
+   "lat": -33.32264
+  },
+  {
+   "name": "Kapokberg",
+   "kind": "peak",
+   "lon": 18.39737,
+   "lat": -33.4185,
+   "ele": 459
+  },
+  {
+   "name": "Katkop",
+   "kind": "peak",
+   "lon": 18.45177,
+   "lat": -33.38307,
+   "ele": 158.5
+  },
+  {
+   "name": "Langebaan Yacht Club",
+   "kind": "trailhead",
+   "lon": 18.03329,
+   "lat": -33.10427
+  },
+  {
+   "name": "Max & Lili whales viewing point",
+   "kind": "viewpoint",
+   "lon": 17.88577,
+   "lat": -32.96895
+  },
+  {
+   "name": "Modder",
+   "kind": "river",
+   "lon": 18.41343,
+   "lat": -33.48418
+  },
+  {
+   "name": "Modder",
+   "kind": "stream",
+   "lon": 18.47067,
+   "lat": -33.50989
+  },
+  {
+   "name": "Mud",
+   "kind": "stream",
+   "lon": 18.43135,
+   "lat": -33.45947
+  },
+  {
+   "name": "old birdhide",
+   "kind": "shelter",
+   "lon": 18.11656,
+   "lat": -33.20303
+  },
+  {
+   "name": "old birdhide",
+   "kind": "shelter",
+   "lon": 18.1215,
+   "lat": -33.2016
+  },
+  {
+   "name": "Old Farmhouse Ruins",
+   "kind": "history",
+   "lon": 18.44277,
+   "lat": -33.68526
+  },
+  {
+   "name": "Oostewal Holiday Resort",
+   "kind": "camp",
+   "lon": 18.03286,
+   "lat": -33.08666
+  },
+  {
+   "name": "Plankiesbaai",
+   "kind": "viewpoint",
+   "lon": 17.9727,
+   "lat": -33.13146
+  },
+  {
+   "name": "Postberg Kop",
+   "kind": "peak",
+   "lon": 18.00834,
+   "lat": -33.10972
+  },
+  {
+   "name": "Saldanha Municipal",
+   "kind": "camp",
+   "lon": 17.95557,
+   "lat": -32.99816
+  },
+  {
+   "name": "Seeberg Bird Hide",
+   "kind": "viewpoint",
+   "lon": 18.05856,
+   "lat": -33.12641
+  },
+  {
+   "name": "Seebries Caravan Park",
+   "kind": "camp",
+   "lon": 18.03285,
+   "lat": -33.08668
+  },
+  {
+   "name": "Seebries Caravan Park",
+   "kind": "camp",
+   "lon": 18.03861,
+   "lat": -33.07393
+  },
+  {
+   "name": "Silwerstroom River",
+   "kind": "stream",
+   "lon": 18.36659,
+   "lat": -33.58146
+  },
+  {
+   "name": "Silwerstroomstrand Resort",
+   "kind": "camp",
+   "lon": 18.36113,
+   "lat": -33.58702
+  },
+  {
+   "name": "Soutrivier",
+   "kind": "river",
+   "lon": 18.36662,
+   "lat": -33.09757
+  },
+  {
+   "name": "Soutrivier",
+   "kind": "stream",
+   "lon": 18.48456,
+   "lat": -33.69609
+  },
+  {
+   "name": "Tsaarsbank",
+   "kind": "viewpoint",
+   "lon": 18.0018,
+   "lat": -33.14839
+  },
+  {
+   "name": "Uitkyk",
+   "kind": "viewpoint",
+   "lon": 18.00601,
+   "lat": -33.10747
+  }
+ ]
+}
