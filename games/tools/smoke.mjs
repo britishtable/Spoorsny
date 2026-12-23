@@ -65,7 +65,7 @@ for (const [size, viewport, touch] of [['phone', { width: 390, height: 844 }, tr
   await page.waitForSelector('ol li');
   await page.waitForTimeout(1200);
   await shot(page, `${size}-scorecard`);
-  check((await page.locator('ol li .stars').count()) >= 2, `${size}: the scorecard shows the holes played`);
+  check((await page.locator('ol li .stars').count()) >= (QUICK ? 1 : 2), `${size}: the scorecard shows the holes played`);
   await playHole('#/daily', 'daily');
   await page.goto(URL_ + '#/');
   await page.waitForSelector('.mine');
