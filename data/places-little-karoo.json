@@ -1,0 +1,85 @@
+{
+  "region": "little-karoo",
+  "places": [
+    {
+      "osmId": "r3000586",
+      "name": "Swartberg Nature Reserve: Swartberg Pass and De Hoek",
+      "kind": "reserve",
+      "centre": [
+        21.96201,
+        -33.33856
+      ],
+      "lz": 9,
+      "managedBy": "CapeNature",
+      "about": "Mountain reserve on the range between the Little Karoo and the Great Karoo. Walkers come for marked day trails and the two-day Swartberg Trail.",
+      "gettingIn": "Book all day walks and overnight trails before you arrive. The reserve office is not on the reserve: it is in Oudtshoorn, on the corner of Baron van Rheede Street, behind the Queens Hotel Building, open 07h30 to 16h00 Monday to Friday. Bookings: 087 087 8250. Day hiking permit R55 per adult and R35 per child (year not stated). The De Hoek trails start at De Hoek Holiday Resort, on the Swartberg Pass road, which has its own rules and times.",
+      "rules": "No dogs or other pets. No drones. No fires on trails or at their start and end points. Cycling only on approved routes. Stay on approved trails. Hiking groups must be 3 to 12 people, minimum age 12, and under-18s need supervising adults.",
+      "facilities": "No water on the Platberg and Ou Tol trails at the pass, or at their start and end. On the De Hoek Trail the first water point is 3 km in.",
+      "safety": "Very cold winters, often with snow, and summers of 40 degrees or more. Cellphone reception is limited. CapeNature: 'Do not hike alone.' Reserve emergency numbers: 082 784 1784 or 082 784 1786. The pass road can close for snow (it was closed for snow on 9 August 2026), so check it before you drive.",
+      "trails": [
+        "Platberg Trail (8.4 km circular)",
+        "Ou Tol Circular Trail (7.4 km)",
+        "De Hoek Trail (8.8 km out and back, strenuous)",
+        "Swartberg 2-day Overnight Trail"
+      ],
+      "sources": [
+        {
+          "title": "Info Sheet Swartberg Nature Reserve 2026 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+        },
+        {
+          "title": "Swartberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/swartberg-nature-reserve-gamkaskloof-die-hel"
+        },
+        {
+          "title": "Swartberg tariffs - CapeNature",
+          "url": "https://www.capenature.co.za/swartberg-nature-reserve-tariffs-gamkaskloof-die-hel"
+        },
+        {
+          "title": "Swartberg Pass closed - Oudtshoorn Courant, 9 Aug 2026",
+          "url": "https://www.oudtshoorncourant.com/News/Article/Local-News/swartberg-pass-closed-202608090304"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "osmId": "r3081112",
+      "name": "Gamkaberg Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        21.93386,
+        -33.70835
+      ],
+      "lz": 9,
+      "managedBy": "CapeNature",
+      "about": "An isolated mountain between Calitzdorp and Oudtshoorn, kept for the Cape mountain zebra. Short trails, a long day walk and the two-day Tierkloof trail.",
+      "gettingIn": "From Calitzdorp or Oudtshoorn by the Old Cement Road, then 5.9 km of dirt road to the information centre; a reasonably high-clearance vehicle is advised. CapeNature warns that Google Maps directions are wrong. Day access R55 per adult and R35 per child (4 to 17). Office 044 213 3367 or 087 288 0373. Bookings 087 087 8250.",
+      "rules": "No pets. No firewood may be brought in or collected, because of the shot hole borer beetle. Fires only in the set braai places. Swimming is for eco-lodge guests only.",
+      "facilities": "Information centre, picnic area with a lapa and small braai. Bring your own water. No shops or restaurants nearby.",
+      "safety": "Poor cellphone reception. In an emergency contact the reserve office or the duty officer on 072 202 3438. Summers can be very hot. Do not feed the baboons.",
+      "trails": [
+        "Guarrie Trail (0.7 km)",
+        "Spekboom Trail (1.3 km)",
+        "Mousebird Trail (2.5 km)",
+        "Pied Barbet Trail (4.1 km)",
+        "To Overhang and Back (14.4 km)",
+        "Tierkloof Hiking Trail (2 days)"
+      ],
+      "sources": [
+        {
+          "title": "Gamkaberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/gamkaberg-nature-reserve"
+        },
+        {
+          "title": "Gamkaberg Info Sheet, 3 Sep 2026 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Gamkaberg-Info-Sheet-03.09.2026.pdf"
+        },
+        {
+          "title": "Gamkaberg Brochure 2026 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Gamkaberg-Brochure-2026.pdf"
+        }
+      ],
+      "checked": "2026-12-22"
+    }
+  ]
+}

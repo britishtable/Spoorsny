@@ -1,0 +1,98 @@
+{
+  "region": "garden-route",
+  "places": [
+    {
+      "osmId": "w1376751665",
+      "name": "Knysna forest: Goudveld (Jubilee Creek and Krisjan-se-Nek)",
+      "kind": "forest",
+      "centre": [
+        22.94769,
+        -33.89749
+      ],
+      "lz": 11,
+      "managedBy": "SANParks",
+      "about": "Forest of the old gold diggings north-west of Knysna. Walkers come for Circles in the Forest and Jubilee Creek.",
+      "gettingIn": "From the N2 take the Rheenendal turn-off, then the Bibby's Hoek / Millwood turn. Permits at the entrance boom at Bibby's Hoek; a local guide says it is sometimes open and unmanned out of season. Krisjan-se-Nek picnic site is about 4 km past the boom. SANParks Knysna: 044 302 5600.",
+      "facilities": "Picnic and braai space at Krisjan-se-Nek. Picnic area at Jubilee Creek.",
+      "trails": [
+        "Circles in the Forest, about 3 km or 9 km, easy to moderate",
+        "Jubilee Creek"
+      ],
+      "sources": [
+        {
+          "title": "SANParks pocket guide, Hiking Trails in Garden Route Park: Wilderness (owner-supplied PDF, created January 2024)",
+          "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+        },
+        {
+          "title": "SANParks, Hikes, Walks & Trails, Garden Route NP (owner-saved copy; page modified 2025-01-31)",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "SANParks, Garden Route contact (owner-saved copy in sanparks-tmnp-and-contacts-2026-12-22.md; page modified 2026-12-07)",
+          "url": "https://www.sanparks.org/parks/garden-route/contact"
+        },
+        {
+          "title": "Garden Route Adventure Guide, Circles in the Forest (local guide, undated, footer 2009-2025)",
+          "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/day-hikes/circles-in-the-forest-hiking-trail/"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "osmId": "w1309698832",
+      "name": "Featherbed Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        23.05378,
+        -34.0774
+      ],
+      "lz": 12,
+      "managedBy": "Featherbed Company (private)",
+      "about": "A private reserve on the western head at Knysna, reached only by ferry. The visit is a guided outing with an optional 2.2 km nature walk to sea caves.",
+      "gettingIn": "Book with the operator (bookings@featherbed.co.za). Leave from the Featherbed Ferry Terminus at the Cruise Cafe. The outing lasts about 3 hours and includes the ferry and a 4x4 drive up the head. Runs daily except Christmas Day, subject to availability. The version with lunch was listed at R1,375 (undated).",
+      "facilities": "Restaurant at the ferry terminus.",
+      "trails": [
+        "Guided nature walk, 2.2 km (optional)"
+      ],
+      "sources": [
+        {
+          "title": "Featherbed Eco Experience booking page (undated)",
+          "url": "https://featherbed.activitar.com/services/3009"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "osmId": "r3016892",
+      "name": "Robberg Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        23.39642,
+        -34.10441
+      ],
+      "lz": 12,
+      "managedBy": "CapeNature",
+      "about": "A rocky peninsula south of Plettenberg Bay, part of a World Heritage Site, with seals and the Nelson Bay Cave. Walkers come for three circular routes.",
+      "gettingIn": "About 8 km from Plettenberg Bay. Permit required; book at capenature.co.za or buy at the gate. Enquiries: 087 087 3937.",
+      "rules": "No pets, littering or hunting. Fires only in set places. Drones only with prior approval. Only rock and surf angling, with a permit; no bait collecting, boat fishing or spearfishing.",
+      "facilities": "Viewing decks with picnic spots and water points, Nelson Bay Cave information centre, Fountain Shack overnight hut (booked).",
+      "safety": "CapeNature: beware of freak waves and strong currents at all times. Keep to the marked route, carry water, wear hiking shoes and a hat, and expect sudden weather changes. Emergencies: NSRI 082 990 5975, Metro Rescue 044 805 5070 or 10177, Police 10111.",
+      "trails": [
+        "Gap Circuit, 2.1 km, about 30 minutes",
+        "Witsand Circuit, 5.5 km, about 2 hours",
+        "Point Circuit, 9.2 km, about 4 hours, fairly strenuous"
+      ],
+      "sources": [
+        {
+          "title": "CapeNature Robberg reserve page (undated)",
+          "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+        },
+        {
+          "title": "CapeNature Robberg map leaflet (11/2024)",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Robberg-2025.pdf"
+        }
+      ],
+      "checked": "2026-12-22"
+    }
+  ]
+}

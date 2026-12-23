@@ -1,0 +1,39 @@
+{
+  "region": "drakensberg-south",
+  "places": [
+    {
+      "osmId": "r6110332",
+      "name": "Sehlabathebe National Park",
+      "kind": "national_park",
+      "centre": [
+        29.11686,
+        -29.90792
+      ],
+      "lz": 9,
+      "managedBy": "Lesotho Department of Environment",
+      "about": "Lesotho's oldest protected area, a high sandstone and wetland park at 2 200-2 600 m, with rock art, rare plants and a World Heritage listing shared with the uKhahlamba Drakensberg.",
+      "gettingIn": "By road from Qacha's Nek about 90 km on an unsurfaced road; high clearance needed, ideally 4x4. On foot, a 40 km, three-day escarpment path from Sani Top. No official entry fee was found. Department of Environment, Maseru: +266 2232 0534.",
+      "rules": "Passport needed to enter Lesotho.",
+      "facilities": "Self-catering lodge about 2 km inside the main gate; call ahead, electricity and water are not guaranteed. No restaurant, no local firewood: bring food, drinking water and charcoal.",
+      "safety": "The national tourism body says a local guide and/or GPS and detailed maps are needed for the Sani Top walk. Police emergency (Lesotho): 112.",
+      "trails": [
+        "Sani Top to Sehlabathebe escarpment path"
+      ],
+      "sources": [
+        {
+          "title": "Department of Environment, Lesotho: Sehlabathebe National Park",
+          "url": "https://environment.gov.ls/protected-places/sehlabathebe-national-park/"
+        },
+        {
+          "title": "Visit Lesotho (Lesotho Tourism Development Corporation): Sehlabathebe National Park",
+          "url": "https://www.visitlesotho.org.ls/place-to-visit/sehlabathebe-national-park"
+        },
+        {
+          "title": "Department of Environment, Lesotho: contact",
+          "url": "https://environment.gov.ls/contact-us/"
+        }
+      ],
+      "checked": "2026-12-22"
+    }
+  ]
+}
