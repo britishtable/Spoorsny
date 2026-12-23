@@ -776,6 +776,19 @@ describe('places', () => {
 });
 
 describe('withShapes', () => {
+  it("data/route-shapes.json has the routes whose own write-ups say they end away from the start", () => {
+    const { shapes } = JSON.parse(readFileSync('../data/route-shapes.json', 'utf-8'));
+    for (const id of [
+      'peninsula--simonstown--swartkops-traverse',
+      // "Because it is a linear trail, you will need a vehicle at the start and another at the finish."
+      'cape-country--winelands--du-toits-kloof-klein-drakenstein--rockhopper',
+      // The Duiwelsgat trail to De Kelders, in pieces on the map: "It runs one way, so arrange a car at the De Kelders end."
+      'osm-way-1429252759',
+      'osm-way-1429252764',
+      'osm-way-1429252769'
+    ]) expect(shapes[id], id).toBe('one-way');
+  });
+
   const built = () => transform(dataset([{ slug: 'x' }, { slug: 'y' }]));
 
   it('refuses a shape for a route that does not exist, naming it', () => {
