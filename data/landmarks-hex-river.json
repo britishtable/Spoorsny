@@ -257,7 +257,7 @@
    "kind": "peak",
    "lon": 19.31511,
    "lat": -33.47197,
-   "text": "About 1,948 m, on Zuurberg, the University of Cape Town's mountain property. A steep, non-technical 3-to-5-hour hike gains about 1,300 m from the trailhead; non-members need a permit and pay a small daily fee. From November to April, water must be carried from the bottom. SummitPost warns that cars at the usual trailhead have been broken into.",
+   "text": "About 1,948 m, on Zuurberg, the University of Cape Town's mountain property. A steep, non-technical 3-to-5-hour hike gains about 1,300 m from the trailhead; non-members need a permit and pay a small daily fee. From November to April, water must be carried from the bottom. SummitPost warns that cars at the usual trailhead have been broken into (undated, may have changed).",
    "sources": [
     {
      "title": "Waaihoek - Wikipedia",
@@ -467,7 +467,7 @@
    "kind": "pass",
    "lon": 19.29826,
    "lat": -33.37861,
-   "text": "The way into Ceres along the upper Breede River. A route through here existed by 1722, and a farmer's wagon road with a toll house followed in 1765. Convicts began the new pass in 1846 under Andrew Geddes Bain; it opened on 1 December 1848, named after the surveyor-general, Colonel Charles Mitchell. Its summit is at 490 m. About 2 km of the old Mostertshoek pass lies in Wittebrug Nature Reserve.",
+   "text": "The way into Ceres along the upper Breede River. A route through here existed by 1722, and a farmer's wagon road with a toll house followed in 1765. Convicts began the new pass in 1846 under Andrew Geddes Bain; it opened on 1 December 1848, named after Charles Michell, the surveyor-general. Its summit is at 490 m. About 2 km of the old Mostertshoek pass lies in Wittebrug Nature Reserve.",
    "sources": [
     {
      "title": "Michell's Pass - Wikipedia",
@@ -516,7 +516,7 @@
    "kind": "place",
    "lon": 19.28966,
    "lat": -33.4997,
-   "text": "An 8,000 ha property in the western Hex River Mountains, bought by the University of Cape Town in 1961 and managed by the UCT Mountain & Ski Club. MCSA members may cross it under a servitude that excludes the Witels River from November to April. Cars at the Waaihoek base must show a UCT club parking permit.",
+   "text": "An 8,000 ha property in the western Hex River Mountains, secured for the University of Cape Town in 1961 and managed by the UCT Mountain & Ski Club. MCSA members may cross it under a servitude that excludes the Witels River from November to April. Cars at the Waaihoek base must show a UCT club parking permit.",
    "sources": [
     {
      "title": "Zuurberg (University of Cape Town) - MCSA Cape Town",
@@ -569,20 +569,6 @@
     {
      "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
      "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
-    }
-   ],
-   "checked": "2026-12-23"
-  },
-  {
-   "name": "Ceres Peak",
-   "kind": "peak",
-   "lon": 19.27859,
-   "lat": -33.38091,
-   "text": "About 1,204 m, in the Ceres Mountain Fynbos Nature Reserve above the town. The trail is an out-and-back of about 8.7 km, steep with loose rock. The summit looks down on Ceres and the Koekedouw Dam.",
-   "sources": [
-    {
-     "title": "Ceres Mountain Fynbos Nature Reserve - PeakVisor",
-     "url": "https://peakvisor.com/park/ceres-mountain-fynbos-nature-reserve.html"
     }
    ],
    "checked": "2026-12-23"

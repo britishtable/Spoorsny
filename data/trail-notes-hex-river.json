@@ -90,18 +90,6 @@
         }
       ],
       "checked": "2026-12-23"
-    },
-    {
-      "osmWay": 1079408404,
-      "name": "Ceres Peak Trail",
-      "text": "An out-and-back climb of about 8.7 km to Ceres Peak (1,204 m) in the Ceres Mountain Fynbos Nature Reserve. It is steep, with loose rock. The top looks over Ceres and the Koekedouw Dam.",
-      "sources": [
-        {
-          "title": "Ceres Mountain Fynbos Nature Reserve - PeakVisor",
-          "url": "https://peakvisor.com/park/ceres-mountain-fynbos-nature-reserve.html"
-        }
-      ],
-      "checked": "2026-12-23"
     }
   ]
 }

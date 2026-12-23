@@ -27,14 +27,14 @@
     "No braais, fires or stoves; picnic baskets are fine.",
     "There are no bins: take your litter home."
    ],
-   "facilities": "A restaurant (wheelchair accessible), and guided tours booked in advance.",
+   "facilities": "Guided tours, booked in advance. SANBI says the restaurant is wheelchair friendly, with a toilet for disabled persons, and the garden's own toilets are not.",
    "safety": [
     "Walk at your own risk, in groups of two or more, and watch for loose rocks.",
     "Summer can reach 43°C: start early and carry water."
    ],
    "alerts": [
     {
-     "text": "SANBI's wildlife page calls the Grysbokkie Trail 'currently closed' (page undated, read on this date; may have changed).",
+     "text": "SANBI's wildlife page lists the Grysbokkie Trail as 'currently closed' (undated, may have changed).",
      "date": "2026-12-23"
     }
    ],
@@ -183,7 +183,7 @@
     "Quartzitic sandstone of the Table Mountain Group, folded into the Cape Fold Belt about 280 to 215 million years ago.",
     "The eastern part is Bokkeveld Group sandstone and mudstone; marine fossils, trilobites among them, occur in the Hex River Valley region."
    ],
-   "rules": "The 4x4 route from the private Matroosberg reserve beyond its look-out onto this reserve was made illegally, CapeNature says (2021 plan). Book any 4x4 access with the private reserve.",
+   "rules": "The private Matroosberg reserve runs a booked 4x4 route to a look-out on its own land; CapeNature says (2021 plan) the extension beyond it onto this reserve was made illegally.",
    "routes": [
     "hex-river--matroosberg-track",
     "hex-river--matroosberg-south"
@@ -249,14 +249,14 @@
     -33.46264
    ],
    "lz": 10,
-   "managedBy": "Mountain catchment land with several owners; CapeNature manages nature reserves next to it",
+   "managedBy": "Several owners (mountain catchment area)",
    "about": "The high Hex River Mountains, a water source for the Cape. Much is private or club land: arrange access before you walk.",
    "nature": [
     "The Hex catchments feed the Breede, Berg and Olifants/Doring rivers, and so Cape Town and many towns."
    ],
    "geology": "Quartzitic sandstone of the Table Mountain Group, folded into the Cape Fold Belt about 280 to 215 million years ago.",
    "rules": [
-    "Zuurberg (UCT): MCSA members may cross with membership cards; the Witels River is closed to them from November to April, and entry needs a permit.",
+    "Zuurberg (UCT): MCSA members may cross with valid membership cards, but not the Witels River from November to April. Cars at the Waaihoek base need a UCT club parking permit.",
     "Milner Peak: permission from the UCT Mountain and Ski Club.",
     "Matroosberg reserve (private, Erfdeel farm): book by info@matroosberg.com."
    ],
@@ -299,7 +299,6 @@
    "rules": [
     "Walk the trail only in the marked direction. No more than 20 hikers a day."
    ],
-   "permit": "Book and pay in advance: trailbookings@langeberg.gov.za, 023 626 8200.",
    "safety": [
     "Weather changes quickly: carry water, a warm layer and a rain jacket."
    ],
@@ -315,7 +314,8 @@
      "url": "https://www.robertsonr62.com/product-page/arangieskop-hiking-trail"
     }
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-23",
+   "gettingIn": "Book and pay in advance: trailbookings@langeberg.gov.za, 023 626 8200."
   }
  ]
 }
