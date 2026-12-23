@@ -40,6 +40,10 @@ export interface PlaceEntry {
   kind: PlaceKind;
   managedBy?: string;
   about: string;
+  /** Short notes on the place itself, from `sources`, each folded under its own heading. */
+  nature?: string | string[];
+  history?: string | string[];
+  geology?: string | string[];
   /** Prose, or a list; what a chip says is not said again here. */
   gettingIn?: string | string[];
   rules?: string | string[];
@@ -183,6 +187,9 @@ export function placeCard(
   const chips = placeChips(e, now);
   const sections = [
     textSection('More', rest.join('\n')),
+    textSection('Nature', e.nature),
+    textSection('History', e.history),
+    textSection('Geology', e.geology),
     gettingInSection(e),
     textSection('Rules', e.rules),
     textSection('Facilities', e.facilities),

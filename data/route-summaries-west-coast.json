@@ -1,0 +1,12 @@
+{
+ "region": "west-coast",
+ "generated": "2026-12-23",
+ "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
+ "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
+ "summaries": {
+  "osm-12240927": "A loop, passing near Old Farmhouse Ruins. There is little climbing, and the high point, about 30 m, is at the end. OSM maps 4.7 km of it as path and 600 m as track; it records the surface as ground for 4.7 km.",
+  "osm-12243337": "A one-way line. As the line is mapped, most of the climbing is in the first half, and the high point, about 60 m, is about two thirds of the way along. OSM maps 18.2 km of it as track and 1.9 km as path; it records the surface as dirt for 10.5 km and ground for 7.1 km.",
+  "osm-21444267": "A loop from Postberg Entrance Gate, passing near Plankiesbaai and Tsaarsbank. As the line is mapped, most of the climbing is in the first half, and the high point, about 130 m, is about a third of the way along. OSM maps 12.4 km of it as path; it grades 12.3 km as hiking (SAC T1); it rates trail visibility good along 8.8 km.",
+  "osm-way-485176679": "The longest unbroken piece of the mapped line starts near Seeberg Viewpoint. There is little climbing, and the high point, about 130 m, is at the start. OSM maps 2.1 km of it as path."
+ }
+}

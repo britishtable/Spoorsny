@@ -269,6 +269,21 @@ export function withExposure(content: RouteContent[], exposure: Record<string, E
   }
 }
 
+/** A region's data/route-summaries-<region>.json (scripts/route-summaries.ts). */
+export interface SummariesFile { region: string; basis: string; summaries: Record<string, string> }
+
+/** Puts each worked-out summary, with its basis, on its route's page. */
+export function withMapSummaries(content: RouteContent[], files: SummariesFile[]): void {
+  const byId = new Map(content.map((c) => [c.id, c]));
+  for (const { region, basis, summaries } of files) {
+    for (const [id, text] of Object.entries(summaries)) {
+      const route = byId.get(id);
+      if (!route) throw new Error(`route-summaries-${region}.json names a route that does not exist: ${id}`);
+      route.mapSummary = { text, basis };
+    }
+  }
+}
+
 /** A region's route network from data/, or an empty collection when it has none. */
 export function readNetwork(dataDir: string, regionId: string): { type: 'FeatureCollection'; features: unknown[] } {
   return readRegionData(dataDir, 'network', regionId);
@@ -665,6 +680,10 @@ async function main() {
   const routeIds = new Set(index.map((e) => e.id));
   const trailheadFiles = regionIds.map((id) => readTrailheads(dataDir, id));
   withTrailheads(content, trailheadFiles.flatMap((f) => f.trailheads));
+  withMapSummaries(content, regionIds
+    .map((id) => resolve(dataDir, `route-summaries-${id}.json`))
+    .filter((path) => existsSync(path))
+    .map((path) => JSON.parse(readFileSync(path, 'utf-8')) as SummariesFile));
   for (const c of content) await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
   // Every region gets a network file, empty or not, so the map's source never 404s.
   const outlines = places;

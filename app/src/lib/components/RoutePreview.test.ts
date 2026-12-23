@@ -253,3 +253,20 @@ describe('RoutePreview conditions', () => {
     expect(screen.queryByText(/Hot:/)).toBeNull();
   });
 });
+
+describe('RoutePreview map summary', () => {
+  const mapSummary = { text: 'A loop, going over Top.', basis: 'From the map.' };
+  it('shows the worked-out summary, headed and with its basis, where nothing is written', async () => {
+    render(RoutePreview, { routeId: 'osm-1' });
+    (await requestFor('osm-1')).ok(content('osm-1', 'Trail', { sections: {}, mapSummary }));
+    expect(await screen.findByRole('heading', { name: 'Worked out from the map' })).toBeTruthy();
+    expect(screen.getByText('A loop, going over Top.')).toBeTruthy();
+    expect(screen.getByText('From the map.')).toBeTruthy();
+  });
+  it('keeps the written summary where there is one', async () => {
+    render(RoutePreview, { routeId: 'a' });
+    (await requestFor('a')).ok(content('a', 'Trail', { mapSummary }));
+    await screen.findByText('A long walk up a big hill.');
+    expect(screen.queryByText('A loop, going over Top.')).toBeNull();
+  });
+});

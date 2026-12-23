@@ -1,0 +1,32 @@
+{
+ "region": "mpumalanga-escarpment",
+ "generated": "2026-12-23",
+ "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
+ "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
+ "summaries": {
+  "osm-14128926": "A loop from Lower Viewpoint. As the line is mapped, most of the climbing is in the second half, and the high point, about 1110 m, is about a quarter of the way along. It crosses Kadisi; it meets Leopard Trail, Loerie trail and Tufa Trail. OSM maps 3.7 km of it as path; it grades 3.7 km as mountain hiking (SAC T2); it records the surface as dirt for 1.5 km.",
+  "osm-14128927": "The line runs from World's End Viewpoint to Lower Viewpoint. Going that way, most of the climbing is in the second half, and the high point, about 1220 m, is near the start. It meets Guinea-fowl trail and Loerie trail. OSM maps 4.0 km of it as path; it grades 4.0 km as mountain hiking (SAC T2); it records the surface as dirt for 4.0 km.",
+  "osm-14128928": "The line runs from Lower Viewpoint to Tufa trail mini waterfall. There is little climbing, and the high point, about 1140 m, is at the end. It meets Guinea-fowl trail. OSM maps 800 m of it as path; it grades 800 m as mountain hiking (SAC T2).",
+  "osm-14128929": "The line starts near Lower Viewpoint. There is little climbing, and the high point, about 1080 m, is at the start. It crosses Kadisi; it meets Guinea-fowl trail and Leopard Trail. OSM maps 900 m of it as path; it grades 900 m as mountain hiking (SAC T2); it records the surface as dirt for 900 m.",
+  "osm-15756640": "A loop from Mac Mac Pools, passing near Mac-mac pools. There is little climbing, and the high point, about 1370 m, is about two thirds of the way along. It meets Fanie Botha Hiking Trail. OSM maps 2.9 km of it as path.",
+  "osm-18928560": "A one-way line. There is little climbing, and the high point, about 1210 m, is at the start. OSM maps 200 m of it as track.",
+  "osm-18928561": "A one-way line. There is little climbing, and the high point, about 1230 m, is about three quarters of the way along. OSM maps 1.1 km of it as track.",
+  "osm-18928638": "A one-way line. As the line is mapped, the climbing is spread over both halves, and the high point, about 1940 m, is near the end. OSM maps 3.3 km of it as track.",
+  "osm-18929102": "The line starts near Graskop Hut. There is little climbing, and the high point, about 1390 m, is at the start. OSM maps 200 m of it as track.",
+  "osm-18929103": "The line starts near President Burger Hut. There is little climbing, and the high point, about 1280 m, is about three quarters of the way along.",
+  "osm-18929104": "The line starts near Mac Mac Falls, passing near Mac-Mac Falls. There is little climbing, and the high point, about 1250 m, is at the start. OSM maps 300 m of it as path; it rates trail visibility excellent along 300 m; it records the surface as unpaved for 300 m.",
+  "osm-18929105": "The line starts near Mac Mac Pools, passing near Mac-mac pools. There is little climbing, and the high point, about 1340 m, is at the start. It meets Secretary Bird Day Trail. OSM maps 100 m of it as path.",
+  "osm-18929125": "The longest unbroken piece of the mapped line is one way. There is little climbing, and the high point, about 1630 m, is near the end. OSM maps 2.5 km of it as track.",
+  "osm-way-1372702588": "The line starts near Ceylon Hut. As the line is mapped, the climbing is spread over both halves, and the high point, about 1280 m, is about three quarters of the way along. OSM maps 4.2 km of it as path.",
+  "osm-way-1372702589": "A one-way line, passing near Maritzbos Hut. As the line is mapped, the climbing is spread over both halves, and the high point, about 1940 m, is at the end. OSM maps 11.5 km of it as path; it records the surface as dirt for 7.3 km.",
+  "osm-way-1372702590": "The longest unbroken piece of the mapped line is one way. There is little climbing, and the high point, about 1220 m, is at the start. OSM maps 700 m of it as path.",
+  "osm-way-1373004215": "The longest unbroken piece of the mapped line ends near Mac Mac Hut, going over Mount Moodie. As the line is mapped, the climbing is spread over both halves, and the high point, about 2050 m, is about a third of the way along. OSM maps 16.6 km of it as path; it records the surface as dirt for 16.6 km.",
+  "osm-way-1373090478": "The line starts near Graskop Hut. There is little climbing, and the high point, about 1410 m, is about a quarter of the way along. It crosses the Mac Mac River. OSM maps 3.1 km of it as path; it records the surface as dirt for 3.1 km.",
+  "osm-way-1373094564": "The line ends near Mac Mac Falls, passing near Mac-mac pools and Mac Mac Pools. As the line is mapped, most of the climbing is in the second half, and the high point, about 1460 m, is about three quarters of the way along. It crosses the Mac Mac River; it meets Secretary Bird Day Trail. OSM maps 15.1 km of it as path; it records the surface as dirt for 12.7 km and grass for 2.3 km.",
+  "osm-way-1373097236": "The line ends near Mac Mac Falls, passing near Mac-Mac Falls. There is little climbing, and the high point, about 1300 m, is near the start. OSM maps 4.0 km of it as path; it records the surface as dirt for 4.0 km.",
+  "osm-way-33654843": "The line starts near God's Window. There is little climbing, and the high point, about 1700 m, is near the end. OSM maps 500 m of it as path; it records the surface as paving stones for 500 m.",
+  "osm-way-540438480": "A one-way line. There is little climbing, and the high point, about 730 m, is at the start. OSM maps 1.9 km of it as path; it grades 1.6 km as demanding mountain hiking (SAC T3); it rates trail visibility good along 1.6 km; it records the surface as ground for 1.6 km.",
+  "osm-way-540438485": "A one-way line. There is little climbing, and the high point, about 670 m, is at the end. OSM maps 1.0 km of it as path; it rates trail visibility good along 500 m.",
+  "osm-way-658371439": "The line runs from Belvedere to Dientjie Falls, passing near Abandoned house. There is little climbing, and the high point, about 1130 m, is at the start. OSM maps 700 m of it as path."
+ }
+}

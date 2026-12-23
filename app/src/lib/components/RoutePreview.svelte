@@ -10,6 +10,7 @@
   import { routeSummary } from '../data/summary';
   import TrailFacts from './TrailFacts.svelte';
   import MultiDayHike from './MultiDayHike.svelte';
+  import MapSummary from './MapSummary.svelte';
   import Conditions from './Conditions.svelte';
   import { assemble, planSegments, resolvePlan } from '../data/plan';
   import { routeTop } from '../hike/readiness';
@@ -102,6 +103,8 @@
     <div class="body" data-testid="preview-body">
       <p class="crumb">{r.area.map(humanizeArea).join(' / ')}</p>
       <CardBody card={card(r)} short />
+      <!-- With nothing written, what the map's data says stands as the summary. -->
+      {#if !routeSummary(r.sections) && r.mapSummary}<MapSummary summary={r.mapSummary} />{/if}
       <!-- Wrapped for separation, so the note reads as a statement about the position and not as
            part of the last figure. -->
       <div class="provenance"><ProvenanceNote route={r} /></div>

@@ -167,3 +167,16 @@ describe('placeCamera', () => {
   it('is nowhere for an entry with no centre', () => expect(placeCamera({})).toBeNull());
 });
 
+
+describe('placeCard depth sections', () => {
+  it('shows Nature, History and Geology after More and before Getting in', () => {
+    const e = entry({
+      osmId: 'r1', about: 'A garden. It has beds.\nMore words here.', gettingIn: 'By car.',
+      nature: ['Fynbos', 'Sunbirds'], history: 'Opened in 1913.', geology: 'Sandstone.'
+    });
+    const c = placeCard({ name: 'K', kind: 'garden', osmId: 'r1' }, [e]);
+    expect(c.sections?.map((s) => s.heading)).toEqual(['More', 'Nature', 'History', 'Geology', 'Getting in']);
+    expect(c.sections?.[1].body).toEqual({ type: 'list', items: ['Fynbos', 'Sunbirds'] });
+    expect(c.sections?.[2].body).toEqual({ type: 'text', paragraphs: ['Opened in 1913.'] });
+  });
+});
