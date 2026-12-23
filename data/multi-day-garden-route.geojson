@@ -8320,9 +8320,9 @@
     "hike": "otter-trail",
     "day": 4,
     "from": "Oakhurst Hut",
-    "to": "Huts after the Bloukrans crossing",
+    "to": "André Hut",
     "sleep": {
-     "name": "Huts after the Bloukrans crossing",
+     "name": "André Hut",
      "lon": 23.61783,
      "lat": -33.97901,
      "kind": "hut"
@@ -18020,8 +18020,8 @@
    "properties": {
     "hike": "otter-trail",
     "day": 5,
-    "from": "Huts after the Bloukrans crossing",
-    "to": "Nature's Valley",
+    "from": "André Hut",
+    "to": "The Point, Nature's Valley",
     "sleep": null,
     "distanceM": 8360,
     "ascentM": 526,

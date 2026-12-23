@@ -378,6 +378,23 @@
      "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
     }
    ]
+  },
+  {
+   "name": "André Hut",
+   "kind": "hut",
+   "lon": 23.61783,
+   "lat": -33.97901,
+   "text": "The fourth and last night on the Otter Trail, after the Bloukrans River crossing. SANParks' map gives the day from Oakhurst Hut as 13.8 km and about 6 hours; its trail page says the crossing is about 10 km from Oakhurst and best made at low tide, with about 3.8 km more to the hut. Each overnight stop has two huts of six beds with mattresses; bring bedding, a gas stove and pots.",
+   "sources": [
+    {
+     "title": "Otter Trail map - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/11/otter.pdf"
+    },
+    {
+     "title": "Otter Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+    }
+   ]
   }
  ]
 }

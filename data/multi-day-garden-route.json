@@ -115,12 +115,12 @@
       "lat": -33.99535
      },
      "to": {
-      "name": "Huts after the Bloukrans crossing",
+      "name": "André Hut",
       "lon": 23.61783,
       "lat": -33.97901
      },
      "sleep": {
-      "name": "Huts after the Bloukrans crossing",
+      "name": "André Hut",
       "lon": 23.61783,
       "lat": -33.97901,
       "kind": "hut"
@@ -142,21 +142,21 @@
     },
     {
      "from": {
-      "name": "Huts after the Bloukrans crossing",
+      "name": "André Hut",
       "lon": 23.61783,
       "lat": -33.97901
      },
      "to": {
-      "name": "Nature's Valley",
+      "name": "The Point, Nature's Valley",
       "lon": 23.56224,
       "lat": -33.97067
      },
      "sleep": null,
-     "published": {
-      "distanceM": 10800,
+     "note": {
+      "text": "SANParks' Otter Trail map gives this day as 6.8 km (about 3 hours) to The Point in Nature's Valley; its Otter Trail page gives 10.8 km (about 5 hours). De Vasselot Rest Camp, where you check out, is nearby.",
       "source": {
-       "title": "Otter Trail - SANParks",
-       "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+       "title": "Otter Trail map - SANParks",
+       "url": "https://www.sanparks.org/wp-content/uploads/2021/11/otter.pdf"
       }
      }
     }
@@ -167,6 +167,10 @@
     {
      "title": "Otter Trail - SANParks",
      "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+    },
+    {
+     "title": "Otter Trail map - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/11/otter.pdf"
     }
    ],
    "permits": [
