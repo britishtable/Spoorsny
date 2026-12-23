@@ -329,10 +329,16 @@ public class TrackRecorderService extends Service {
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             if (bm == null || pm == null) return;
             log.event("battery", TrackLog.batteryDetail(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
-                    charging != null ? charging : bm.isCharging(), pm.isInteractive()));
+                    charging != null ? charging : TrackLog.onPower(plugged(this), bm.isCharging()), pm.isInteractive()));
         } catch (RuntimeException ignored) {
             // a reading that can't be taken must not disturb the recording
         }
+    }
+
+    /** BatteryManager.EXTRA_PLUGGED from the sticky battery broadcast, or -1 when it can't be read. */
+    static int plugged(Context context) {
+        Intent battery = context.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        return battery == null ? -1 : battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
     }
 
     private Notification notification() {

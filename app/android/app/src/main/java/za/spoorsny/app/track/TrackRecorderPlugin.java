@@ -183,7 +183,8 @@ public class TrackRecorderPlugin extends Plugin {
             call.reject("The battery level could not be read");
             return;
         }
-        call.resolve(new JSObject().put("level", level).put("charging", bm.isCharging()));
+        call.resolve(new JSObject().put("level", level)
+                .put("charging", TrackLog.onPower(TrackRecorderService.plugged(getContext()), bm.isCharging())));
     }
 
     @PluginMethod

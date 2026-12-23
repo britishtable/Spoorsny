@@ -36,6 +36,18 @@ public final class TrackLog {
     }
 
     /**
+     * Whether the phone is on power. A full phone on a power bank (or a charger) is plugged in but
+     * says it is not charging, so the plug counts too.
+     *
+     * @param plugged BatteryManager.EXTRA_PLUGGED from the battery broadcast: 0 on battery, -1 when
+     *                there was no broadcast to read
+     * @param isCharging BatteryManager.isCharging()
+     */
+    public static boolean onPower(int plugged, boolean isCharging) {
+        return plugged > 0 || isCharging;
+    }
+
+    /**
      * The detail of a "mark" line: when the page reached a point, in ms since it started to load,
      * and whether that was the first time in the app's process (a cold open).
      */
