@@ -28,6 +28,7 @@ vi.mock('maplibre-gl', () => {
   class AttributionControl {}
   return { Map, Marker, AttributionControl, addProtocol: () => {}, removeProtocol: () => {}, setWorkerUrl: () => {} };
 });
+vi.mock('$lib/hike/share-image', () => ({ renderShareCard: vi.fn(), shareHike: vi.fn() }));
 vi.mock('pmtiles', () => ({ Protocol: class { tile = () => {}; add() {} }, PMTiles: class {} }));
 vi.mock('$lib/hike/summary', async (real) => {
   const mod = await real<typeof import('$lib/hike/summary')>();
@@ -35,6 +36,7 @@ vi.mock('$lib/hike/summary', async (real) => {
 });
 
 import Page from './+page.svelte';
+import { renderShareCard, shareHike } from '$lib/hike/share-image';
 import { buildSummary, type HikeSummary } from '$lib/hike/summary';
 import { hikes, journalLoaded, logHike, viewer } from '$lib/journal/store';
 import { addTracks, applyServerTrack, loadTracks, trackRecords } from '$lib/tracks/store';
@@ -83,6 +85,8 @@ function routesIndex(entries: { id: string; title: string }[]) {
 beforeEach(async () => {
   h.calls.length = 0;
   vi.mocked(buildSummary).mockClear();
+  vi.mocked(renderShareCard).mockReset().mockResolvedValue(new Blob());
+  vi.mocked(shareHike).mockReset().mockResolvedValue();
   resetRouteLinesForTests();
   routesIndex([]);
   await loadTracks();
@@ -213,5 +217,34 @@ describe('The hike summary page', () => {
     open(hk.id);
     expect(await screen.findByText('This hike has no summary.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Make a summary' })).toBeNull();
+  });
+
+  it('shares an image of the title, day, figures and the summary shape, busy while it is made', async () => {
+    const hk = await hikeWith({}, summary());
+    open(hk.id);
+    let done!: (b: Blob) => void;
+    vi.mocked(renderShareCard).mockReturnValue(new Promise((r) => (done = r)));
+    await fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
+    expect((screen.getByRole('button', { name: 'Making image…' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(vi.mocked(renderShareCard).mock.calls[0][0]).toMatchObject({
+      title: 'Table Mountain',
+      date: '21 Dec 2026',
+      distance: '5.2 km of 5.6 km planned',
+      climb: '320 m of 350 m planned',
+      time: '1 h 40 moving · 20 min stopped',
+      shape: summary().shape
+    });
+    const blob = new Blob(['x']);
+    done(blob);
+    await waitFor(() => expect(shareHike).toHaveBeenCalledWith(blob, 'Table Mountain'));
+    expect(await screen.findByRole('button', { name: 'Share' })).toBeTruthy();
+  });
+
+  it('says so when the image cannot be shared', async () => {
+    const hk = await hikeWith({}, summary());
+    vi.mocked(shareHike).mockRejectedValue(new Error('no'));
+    open(hk.id);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
+    expect(norm((await screen.findByRole('alert')).textContent)).toBe("Couldn't share the image. Try again.");
   });
 });

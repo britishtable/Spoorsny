@@ -9,6 +9,7 @@
   import CardBody from '$lib/components/CardBody.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
   import RouteProfile from '$lib/components/RouteProfile.svelte';
+  import { renderShareCard, shareHike } from '$lib/hike/share-image';
   import { journalLoaded, ownTitle, setSummary, visibleHikes } from '$lib/journal/store';
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import {
@@ -61,6 +62,41 @@
     }
   }
 
+  let sharing = $state(false);
+  let shareProblem = $state<string | null>(null);
+  /** An image of the summary on screen: the same title, day, figures and shape, nothing more. */
+  async function share(): Promise<void> {
+    if (!hike || !summary || sharing) return;
+    sharing = true;
+    shareProblem = null;
+    // The light chrome's tokens, which hold in either scheme: a shared image looks the same.
+    const css = getComputedStyle(document.documentElement);
+    const token = (name: string) => css.getPropertyValue(name).trim();
+    const figure = (label: string) => chips.find((c) => c.label === label)?.value ?? '';
+    const title = heading;
+    try {
+      const blob = await renderShareCard({
+        title,
+        date: hike.date ? hikeDay(hike.date) : '',
+        distance: figure('Distance'),
+        climb: figure('Climb'),
+        time: figure('Time'),
+        shape: summary.shape,
+        colours: {
+          page: token('--ks-surface'),
+          ink: token('--ks-ink'),
+          accent: token('--ks-accent-fill'),
+          mark: token('--ks-mark')
+        }
+      });
+      await shareHike(blob, title);
+    } catch {
+      shareProblem = "Couldn't share the image. Try again.";
+    } finally {
+      sharing = false;
+    }
+  }
+
   function back(): void {
     if (history.length > 1) history.back();
     else location.assign(`${base}/`);
@@ -101,6 +137,10 @@
           {/each}
         </ul>
       {/if}
+      <button type="button" class="ks-btn ks-btn-primary ks-btn-wide share" disabled={sharing} onclick={() => void share()}>
+        {sharing ? 'Making image…' : 'Share'}
+      </button>
+      {#if shareProblem}<p class="error" role="alert">{shareProblem}</p>{/if}
     {:else if track}
       <p>No summary yet. One can be made from the hike's track.</p>
       <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" disabled={making} onclick={() => void make()}>
@@ -121,5 +161,6 @@
   .profile { margin: 0.5rem 0; padding: 0.75rem; background: var(--ks-page-raised); border-radius: var(--ks-radius-card); }
   .passed li { display: flex; justify-content: space-between; gap: 1rem; }
   .ptime { font-variant-numeric: tabular-nums; color: var(--ks-page-muted); }
+  .share { margin-top: 0.75rem; }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
 </style>
