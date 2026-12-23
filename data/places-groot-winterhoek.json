@@ -1,158 +1,158 @@
 {
- "region": "groot-winterhoek",
- "places": [
-  {
-   "osmId": "r2528010",
-   "name": "Groot Winterhoek Wilderness Area",
-   "kind": "reserve",
-   "centre": [
-    19.13612,
-    -33.09269
-   ],
-   "lz": 9,
-   "managedBy": "CapeNature",
-   "about": "A rugged mountain wilderness above Porterville with fynbos, sandstone rock formations, river pools and San and Khoi rock art. Walkers come for short pool walks, day hikes and overnight hikes to De Tronk and Die Hel.",
-   "gettingIn": "Drive to the reserve office and parking area at the top of the Dasklip Pass, about 33 km from Porterville. Follow the Cardouw turn-off north of Porterville, then the signs. Everyone checks in at reception before hiking. Gate 07h30 to 18h00 every day. Day visitors check in from 07h30 to 14h00 and check out by 16h00. Overnight hikers check in from 14h00 to 16h00 and check out by 10h00. Day hike R85 per adult, R55 per child. Overnight hiking to Die Hel or Perdevlei is R190 per person per night (2026-27 tariffs). Book permits with CapeNature on 087 087 8250 or booking.capenature.co.za, and carry your permit.",
-   "rules": "No pets, firearms or fires. Do not pick flowers or collect seeds. Carry all rubbish out. No toilets on the trails: bury waste and paper with a trowel. No soap or shampoo in rivers. No loud noise or music. Do not damage rock art. No sleeping at the Die Hel pool or overhang. Do not hike alone. At most 12 people per trail per day.",
-   "facilities": "Reserve office and reception with card payment, and a parking area. No shop, so bring all food. Water on many river routes, but none for the first 11 km of the jeep track.",
-   "safety": "Paths are unmarked, with some signs and small cairns, so carry a map. Winter is cold and wet, with frost, snow and rivers that are dangerous to cross. Be ready for sudden cold and mist in any season. After heavy rain, return by the De Tronk jeep track. Cell reception is Vodacom only and only in spots (near Disa and Ribbok huts and on some peaks). There are baboons: look after your food. Tell reserve staff when you finish. Reserve emergency number 082 820 6638; office 087 087 4047. Mountain rescue 021 937 0300. The descent into the gorge at Die Hel is very steep, difficult and dangerous. Only competent swimmers should use the pool.",
-   "trails": [
-    "Parking area to Protea Pool (3 km return)",
-    "Parking area to Disa Pool (5.2 km return)",
-    "Parking area to Crystal Pool (15 km return)",
-    "Parking area to Groot Kliphuis via river (19 km return)",
-    "Parking area to De Tronk via river (26 km return)",
-    "Parking area to De Tronk via jeep track (28 km return)",
-    "De Tronk to Die Hel",
-    "Parking area to Die Hel via the river (36 km return)",
-    "Groot Kliphuis to Perdevlei via river",
-    "Groot Kliphuis to Perdevlei via jeep track",
-    "Perdevlei to De Tronk (12 km one way)",
-    "Parking area to Perdevlei via Groot Kliphuis (30 km return)"
-   ],
-   "sources": [
+  "region": "groot-winterhoek",
+  "places": [
     {
-     "title": "CapeNature: Groot Winterhoek Wilderness Area",
-     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+      "osmId": "r2528010",
+      "name": "Groot Winterhoek Wilderness Area",
+      "kind": "reserve",
+      "centre": [
+        19.13612,
+        -33.09269
+      ],
+      "lz": 9,
+      "managedBy": "CapeNature",
+      "about": "A rugged mountain wilderness above Porterville with fynbos, sandstone rock formations, river pools and San and Khoi rock art. Walkers come for short pool walks, day hikes and overnight hikes to De Tronk and Die Hel.",
+      "gettingIn": "Drive to the reserve office and parking area at the top of the Dasklip Pass, about 33 km from Porterville. Follow the Cardouw turn-off north of Porterville, then the signs. Everyone checks in at reception before hiking. Gate 07h30 to 18h00 every day. Day visitors check in from 07h30 to 14h00 and check out by 16h00. Overnight hikers check in from 14h00 to 16h00 and check out by 10h00. Day hike R85 per adult, R55 per child. Overnight hiking to Die Hel or Perdevlei is R190 per person per night (2026-27 tariffs). Book permits with CapeNature on 087 087 8250 or booking.capenature.co.za, and carry your permit.",
+      "rules": "No pets, firearms or fires. Do not pick flowers or collect seeds. Carry all rubbish out. No toilets on the trails: bury waste and paper with a trowel. No soap or shampoo in rivers. No loud noise or music. Do not damage rock art. No sleeping at the Die Hel pool or overhang. Do not hike alone. At most 12 people per trail per day.",
+      "facilities": "Reserve office and reception with card payment, and a parking area. No shop, so bring all food. Water on many river routes, but none for the first 11 km of the jeep track.",
+      "safety": "Paths are unmarked, with some signs and small cairns, so carry a map. Winter is cold and wet, with frost, snow and rivers that are dangerous to cross. Be ready for sudden cold and mist in any season. After heavy rain, return by the De Tronk jeep track. Cell reception is Vodacom only and only in spots (near Disa and Ribbok huts and on some peaks). There are baboons: look after your food. Tell reserve staff when you finish. Reserve emergency number 082 820 6638; office 087 087 4047. Mountain rescue 021 937 0300. The descent into the gorge at Die Hel is very steep, difficult and dangerous. Only competent swimmers should use the pool.",
+      "trails": [
+        "Parking area to Protea Pool (3 km return)",
+        "Parking area to Disa Pool (5.2 km return)",
+        "Parking area to Crystal Pool (15 km return)",
+        "Parking area to Groot Kliphuis via river (19 km return)",
+        "Parking area to De Tronk via river (26 km return)",
+        "Parking area to De Tronk via jeep track (28 km return)",
+        "De Tronk to Die Hel",
+        "Parking area to Die Hel via the river (36 km return)",
+        "Groot Kliphuis to Perdevlei via river",
+        "Groot Kliphuis to Perdevlei via jeep track",
+        "Perdevlei to De Tronk (12 km one way)",
+        "Parking area to Perdevlei via Groot Kliphuis (30 km return)"
+      ],
+      "sources": [
+        {
+          "title": "CapeNature: Groot Winterhoek Wilderness Area",
+          "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+        },
+        {
+          "title": "CapeNature: Groot Winterhoek brochure (PDF, undated)",
+          "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+        },
+        {
+          "title": "CapeNature: Groot Winterhoek Info Sheet (PDF, titled 10.06.2025)",
+          "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+        },
+        {
+          "title": "CapeNature: Groot Winterhoek tariffs",
+          "url": "https://www.capenature.co.za/groot-winterhoek-wilderness-area-tariffs"
+        },
+        {
+          "title": "CapeNature: Grootwinterhoek tariff sheet 2026-27 (PDF, dated 07-Aug-26)",
+          "url": "https://www.capenature.co.za/uploads/files/Grootwinterhoek-Tariff-Sheet.pdf"
+        },
+        {
+          "title": "Groot Winterhoek - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Groot_Winterhoek"
+        }
+      ],
+      "checked": "2026-12-23",
+      "alerts": [
+        {
+          "text": "CapeNature: \"All overnight huts are closed for repairs. Overnight hiking, wilderness camping & day hiking activities are permitted. It is important to note that there are no overnight facilities at the beginning of the hiking trails.\"",
+          "date": "undated"
+        },
+        {
+          "text": "CapeNature, on the Groot Kliphuis to Perdevlei jeep track: \"trail is temporarily closed due to maintenance\"",
+          "date": "undated"
+        }
+      ],
+      "nature": [
+        "Mountain fynbos, with rare and endemic plants such as Sorocephalus scabridus, a protea relative at Kliphuisvlakte. Red disas line streams near the office in January and February; ericas flower most of the year.",
+        "Klipspringer, grey rhebok and grysbok are easy to spot; leopard and caracal are seldom seen. About 100 bird species, including Cape rockjumper and black eagle.",
+        "An important source of clean water for Cape Town and the west coast."
+      ],
+      "history": [
+        "San and Khoi rock paintings in overhangs and caves, which CapeNature dates at 300 to 6,000 years old. They are protected by law.",
+        "Early settlers took produce and supplies by animal between Porterville and Saron; their tracks still show above Driebosch and Weltevrede.",
+        "24,309 ha of the 27,330 ha conservation area was declared a wilderness area in 1985. It is part of a World Heritage Site."
+      ],
+      "geology": [
+        "Weathered Table Mountain sandstone, shaped into unusual rock formations. The range is part of the Cape Fold Belt.",
+        "Heights run from about 1,000 m to 2,077 m."
+      ],
+      "routes": [
+        "osm-12269788",
+        "osm-12270049",
+        "osm-12264831",
+        "osm-12262868",
+        "osm-12269034",
+        "osm-12271393",
+        "osm-12271450",
+        "osm-12271552",
+        "osm-12271584"
+      ]
     },
     {
-     "title": "CapeNature: Groot Winterhoek brochure (PDF, undated)",
-     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
-    },
-    {
-     "title": "CapeNature: Groot Winterhoek Info Sheet (PDF, titled 10.06.2025)",
-     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
-    },
-    {
-     "title": "CapeNature: Groot Winterhoek tariffs",
-     "url": "https://www.capenature.co.za/groot-winterhoek-wilderness-area-tariffs"
-    },
-    {
-     "title": "CapeNature: Grootwinterhoek tariff sheet 2026-27 (PDF, dated 07-Aug-26)",
-     "url": "https://www.capenature.co.za/uploads/files/Grootwinterhoek-Tariff-Sheet.pdf"
-    },
-    {
-     "title": "Groot Winterhoek - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Groot_Winterhoek"
+      "osmId": "w780129779",
+      "name": "Beaverlac",
+      "kind": "reserve",
+      "centre": [
+        19.086,
+        -32.87872
+      ],
+      "lz": 9,
+      "managedBy": "Grootfontein farm (private, Olivier brothers)",
+      "about": "A private natural heritage site in a valley of the Olifants River Mountains above Porterville, next to the Groot Winterhoek mountains. People come to camp and walk to rock pools on the Ratel and Olifants rivers.",
+      "gettingIn": "No day visitors: you need an approved camping or cabin booking, and only the people listed on it are let in. Bring the approval and permit with you. Cash only. Camping from 1 September 2025: R90 per adult per night, R60 per child aged 3 to 17, under 3 free, R50 per dog per night, plus R40 per vehicle entrance. Phone 022 931 2945. No drop-and-go.",
+      "rules": "Dogs allowed if kept under control; no dogs on heat, and keep dogs out of rock pools where people are swimming. Fires only in the set fire pits in the camping area. No music or instruments. No drones at the camp or pools. No glass or soap at the pools. Do not walk on the water pipelines. Do not pick plants or cut wood. No driving on farm roads outside the camping area.",
+      "facilities": "Campsite, cabins, and a small shop selling wood, ice, bread and snacks. No electricity at campsites. No card facilities, no fuel, no Wi-Fi.",
+      "safety": "No cellphone reception. Keep away from the pipeline above the Main Pool: it is under pressure and very dangerous. You drive the farm road down at your own risk.",
+      "trails": [
+        "Main Pool",
+        "Secret Pool",
+        "Leopard Trail",
+        "Totem Pool",
+        "Bumslide",
+        "Olifants River",
+        "Flat Rock"
+      ],
+      "sources": [
+        {
+          "title": "Beaverlac: home",
+          "url": "https://www.beaverlac.co.za/"
+        },
+        {
+          "title": "Beaverlac: camping",
+          "url": "https://www.beaverlac.co.za/camping/"
+        },
+        {
+          "title": "Beaverlac: keep in mind",
+          "url": "https://www.beaverlac.co.za/keep-in-mind/"
+        },
+        {
+          "title": "Beaverlac: rules",
+          "url": "https://www.beaverlac.co.za/rules/"
+        },
+        {
+          "title": "Beaverlac: rock pools description (PDF, uploaded 2021)",
+          "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B_1-Pools-se-beskrywing.pdf"
+        }
+      ],
+      "checked": "2026-12-23",
+      "nature": [
+        "Mountain fynbos; in summer the ericas colour the veld. River bells (Ixianthus retzioides) grow along the Ratel River.",
+        "The rivers hold the protected Clanwilliam redfin and yellowfish. No fishing in the Olifants.",
+        "Baboons, klipspringer and rhebok are about, with black eagles, jackal buzzards and sunbirds."
+      ],
+      "history": [
+        "Grootfontein farm, owned by the Olivier brothers, is a natural heritage site.",
+        "Some caves on the farm have rock paintings, protected by law."
+      ],
+      "geology": "The rivers have cut through the rock into deep pools and waterfalls.",
+      "routes": [
+        "osm-way-661611119"
+      ]
     }
-   ],
-   "checked": "2026-12-23",
-   "alerts": [
-    {
-     "text": "CapeNature: \"All overnight huts are closed for repairs. Overnight hiking, wilderness camping & day hiking activities are permitted. It is important to note that there are no overnight facilities at the beginning of the hiking trails.\"",
-     "date": "undated"
-    },
-    {
-     "text": "CapeNature, on the Groot Kliphuis to Perdevlei jeep track: \"trail is temporarily closed due to maintenance\"",
-     "date": "undated"
-    }
-   ],
-   "nature": [
-    "Mountain fynbos, with rare and endemic plants such as Sorocephalus scabridus, a protea relative at Kliphuisvlakte. Red disas line streams near the office in January and February; ericas flower most of the year.",
-    "Klipspringer, grey rhebok and grysbok are easy to spot; leopard and caracal are seldom seen. About 100 bird species, including Cape rockjumper and black eagle.",
-    "An important source of clean water for Cape Town and the west coast."
-   ],
-   "history": [
-    "San and Khoi rock paintings in overhangs and caves, which CapeNature dates at 300 to 6,000 years old. They are protected by law.",
-    "Early settlers took produce and supplies by animal between Porterville and Saron; their tracks still show above Driebosch and Weltevrede.",
-    "24,309 ha of the 27,330 ha conservation area was declared a wilderness area in 1985. It is part of a World Heritage Site."
-   ],
-   "geology": [
-    "Weathered Table Mountain sandstone, shaped into unusual rock formations. The range is part of the Cape Fold Belt.",
-    "Heights run from about 1,000 m to 2,077 m."
-   ],
-   "routes": [
-    "osm-12269788",
-    "osm-12270049",
-    "osm-12264831",
-    "osm-12262868",
-    "osm-12269034",
-    "osm-12271393",
-    "osm-12271450",
-    "osm-12271552",
-    "osm-12271584"
-   ]
-  },
-  {
-   "osmId": "w780129779",
-   "name": "Beaverlac",
-   "kind": "reserve",
-   "centre": [
-    19.086,
-    -32.87872
-   ],
-   "lz": 9,
-   "managedBy": "Grootfontein farm (private, Olivier brothers)",
-   "about": "A private natural heritage site in a valley of the Olifants River Mountains above Porterville, next to the Groot Winterhoek mountains. People come to camp and walk to rock pools on the Ratel and Olifants rivers.",
-   "gettingIn": "No day visitors: you need an approved camping or cabin booking, and only the people listed on it are let in. Bring the approval and permit with you. Cash only. Camping from 1 September 2025: R90 per adult per night, R60 per child aged 3 to 17, under 3 free, R50 per dog per night, plus R40 per vehicle entrance. Phone 022 931 2945. No drop-and-go.",
-   "rules": "Dogs allowed if kept under control; no dogs on heat, and keep dogs out of rock pools where people are swimming. Fires only in the set fire pits in the camping area. No music or instruments. No drones at the camp or pools. No glass or soap at the pools. Do not walk on the water pipelines. Do not pick plants or cut wood. No driving on farm roads outside the camping area.",
-   "facilities": "Campsite, cabins, and a small shop selling wood, ice, bread and snacks. No electricity at campsites. No card facilities, no fuel, no Wi-Fi.",
-   "safety": "No cellphone reception. Keep away from the pipeline above the Main Pool: it is under pressure and very dangerous. You drive the farm road down at your own risk.",
-   "trails": [
-    "Main Pool",
-    "Secret Pool",
-    "Leopard Trail",
-    "Totem Pool",
-    "Bumslide",
-    "Olifants River",
-    "Flat Rock"
-   ],
-   "sources": [
-    {
-     "title": "Beaverlac: home",
-     "url": "https://www.beaverlac.co.za/"
-    },
-    {
-     "title": "Beaverlac: camping",
-     "url": "https://www.beaverlac.co.za/camping/"
-    },
-    {
-     "title": "Beaverlac: keep in mind",
-     "url": "https://www.beaverlac.co.za/keep-in-mind/"
-    },
-    {
-     "title": "Beaverlac: rules",
-     "url": "https://www.beaverlac.co.za/rules/"
-    },
-    {
-     "title": "Beaverlac: rock pools description (PDF, uploaded 2021)",
-     "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B_1-Pools-se-beskrywing.pdf"
-    }
-   ],
-   "checked": "2026-12-23",
-   "nature": [
-    "Mountain fynbos; in summer the ericas colour the veld. River bells (Ixianthus retzioides) grow along the Ratel River.",
-    "The rivers hold the protected Clanwilliam redfin and yellowfish. No fishing in the Olifants.",
-    "Baboons, klipspringer and rhebok are about, with black eagles, jackal buzzards and sunbirds."
-   ],
-   "history": [
-    "Grootfontein farm, owned by the Olivier brothers, is a natural heritage site.",
-    "Some caves on the farm have rock paintings, protected by law."
-   ],
-   "geology": "The rivers have cut through the rock into deep pools and waterfalls.",
-   "routes": [
-    "osm-way-661611119"
-   ]
-  }
- ]
+  ]
 }
