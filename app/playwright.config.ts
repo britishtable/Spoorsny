@@ -15,9 +15,10 @@ export default defineConfig({
     port: 4173,
     reuseExistingServer: false,
     timeout: 120_000,
-    // Without a server address the app never asks for a forecast. A name that resolves nowhere, so
-    // no test reaches the live server: a spec that needs an answer mocks it (before-you-go.spec.ts).
-    env: { VITE_API_BASE_URL: 'http://api.invalid' }
+    // Without a server address the app never asks for a forecast. This one reaches nothing (refused
+    // at once, no DNS), so no test reaches the live server: a spec that needs an answer mocks it
+    // (before-you-go.spec.ts).
+    env: { VITE_API_BASE_URL: 'http://127.0.0.1:9' }
   },
   // Trailing slash matters: specs goto()/click relative URLs with no leading
   // slash (e.g. 'route/x', not '/route/x') so they resolve underneath

@@ -13,7 +13,10 @@ export interface Forecast { key: string; fetchedAt: number; altitudeM: number; h
 
 /** The height the region's forecast is asked for: up on the mountains, not at their foot. */
 const REGION_ALT_M = 1700;
-const STORE = (key: string) => `kaapspoor.forecast.${key}`;
+const PREFIX = 'kaapspoor.forecast.';
+const STORE = (key: string) => PREFIX + key;
+const KEEP = 30;
+const KEEP_MS = 3 * 86_400_000;
 
 /** Down to 2 decimals, as the server does it: exact, so -34.02 does not slip to -34.03 in binary. */
 function floor2(degrees: number): number {
@@ -40,6 +43,35 @@ export function savedForecast(key: string): Forecast | null {
     return null;
   }
 }
+
+/** Makes room for `key`: drops saved ones over 3 days old, then all but the newest beside it. */
+function prune(key: string): void {
+  const store = globalThis.localStorage;
+  const saved: { name: string; at: number }[] = [];
+  for (let i = 0; i < store.length; i++) {
+    const name = store.key(i)!;
+    if (!name.startsWith(PREFIX) || name === STORE(key)) continue;
+    let at = 0;
+    try {
+      at = Number(JSON.parse(store.getItem(name)!).fetchedAt) || 0;
+    } catch {
+      /* unreadable: as old as can be */
+    }
+    saved.push({ name, at });
+  }
+  const oldest = Date.now() - KEEP_MS;
+  saved
+    .sort((a, b) => b.at - a.at)
+    .forEach(({ name, at }, i) => {
+      if (at < oldest || i >= KEEP - 1) store.removeItem(name);
+    });
+}
+
+/** Only what the app reads: the store is small, and shared with the website's session. */
+const keptHour = ({ time, tempC, windKmh, windFromDeg, lowCloudPct, fogPct, humidityPct, rainMm }: Hour): Hour =>
+  ({ time, tempC, windKmh, windFromDeg, lowCloudPct, fogPct, humidityPct, rainMm });
+const keptDay = ({ date, minC, maxC, rainMm, maxWindKmh }: ForecastDay): ForecastDay =>
+  ({ date, minC, maxC, rainMm, maxWindKmh });
 
 // Whoever is showing a forecast, so that one fetched elsewhere reaches them too.
 const listeners = new Set<(f: Forecast) => void>();
@@ -71,10 +103,11 @@ async function request(lat: number, lon: number, altM: number): Promise<Forecast
       // When the server got it from MET, which is the age that matters.
       fetchedAt: Date.parse(json.fetchedAt) || Date.now(),
       altitudeM: json.altitudeM ?? Number(p.alt),
-      hours: json.hours,
-      days: json.days
+      hours: json.hours.map(keptHour),
+      days: json.days.map(keptDay)
     };
     try {
+      prune(key);
       globalThis.localStorage?.setItem(STORE(key), JSON.stringify(f));
     } catch {
       /* shown now, not kept */
@@ -93,24 +126,30 @@ export async function fetchForecast(lat: number, lon: number, altM: number): Pro
   return (await request(lat, lon, altM)) ?? savedForecast(forecastKey(lat, lon, altM));
 }
 
-/** A route's forecast at its top: the saved one at once, then a new one when the page is on screen. */
-export const routeForecast = (lat: number, lon: number, topM: number): Readable<Forecast | null> =>
-  readable<Forecast | null>(null, (set) => {
+/**
+ * A route's forecast at its top: the saved one at once, then a new one when the page is on screen.
+ * `asking` is true while that one is on its way.
+ */
+export function routeForecast(lat: number, lon: number, topM: number): Readable<Forecast | null> & { asking: Readable<boolean> } {
+  const asking = writable(false);
+  const store = readable<Forecast | null>(null, (set) => {
     const key = forecastKey(lat, lon, topM);
     set(savedForecast(key));
+    let busy = false;
+    let done = false;
     const off = onForecastSaved((f) => {
       if (f.key !== key) return;
       done = true;
       set(f);
     });
-    let busy = false;
-    let done = false;
     const go = async () => {
       if (busy || done || !visible()) return;
       busy = true;
+      asking.set(true);
       // A new one arrives through the listener above, as one fetched elsewhere does.
       await request(lat, lon, topM);
       busy = false;
+      asking.set(false);
     };
     void go();
     // A page opened in the background, or a failed try: again when it comes to the front.
@@ -120,6 +159,8 @@ export const routeForecast = (lat: number, lon: number, topM: number): Readable<
       globalThis.document?.removeEventListener('visibilitychange', go);
     };
   });
+  return { ...store, asking };
+}
 
 export function shouldAutoRefresh(fetchedAt: number | null, now: number, connection: string | undefined): boolean {
   if (connection !== 'wifi') return false;

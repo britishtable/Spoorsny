@@ -95,7 +95,7 @@ describe('conditionLines: mist', () => {
 	});
 	it('rounds the top to the nearest 100 m', () => {
 		expect(lines([at(8, { lowCloudPct: 90 })], { topM: 1086 })).toEqual([
-			'Mist likely above 1100 m in the morning.'
+			'Mist likely above 1000 m in the morning.'
 		]);
 	});
 	it('needs more than 70 percent', () => {

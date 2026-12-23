@@ -306,7 +306,7 @@
   /* The menu's paper is light in either scheme, so not the page's muted tone. */
   .none :global(.empty p) { font-size: var(--ks-text-sm); color: var(--ks-muted); }
   /* The empty state's button, against the menu's own row styling above. */
-  .pop .none :global(.ks-btn) { min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--ks-accent-fill); color: #fff; font-size: var(--ks-text-sm); cursor: pointer; }
+  .pop .none :global(.ks-btn) { min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--ks-accent-fill); color: var(--ks-surface); font-size: var(--ks-text-sm); cursor: pointer; }
   .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--ks-text-sm); border-bottom: 1px solid var(--ks-line); }
   .pop .upd { min-height: 44px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: var(--ks-text-sm); font-weight: 600; }
   .pop .upd:hover:not(:disabled), .pop .upd:active:not(:disabled) { background: var(--ks-chip-strong); }

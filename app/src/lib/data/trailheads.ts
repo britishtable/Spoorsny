@@ -54,6 +54,14 @@ export function trailheadFeatures(list: TrailheadEntry[]): GeoJSON.FeatureCollec
 export const drivingUrl = (lat: number, lon: number): string =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=driving`;
 
+/** Opens another site as the pages' own links do, so the app's WebView takes the same path. */
+export function openExternal(url: string): void {
+  const a = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener' });
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** A warning older than this may no longer hold. */

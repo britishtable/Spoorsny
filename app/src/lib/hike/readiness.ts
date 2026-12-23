@@ -24,7 +24,8 @@ export interface ReadyInput {
   pack: RegionPackState | null;
   packBytes: number | null;
   routeSaved: boolean;
-  forecast: Forecast | null;
+  /** null: none saved. Left undefined: the route has no height to ask for one at, so nothing is said. */
+  forecast: Forecast | null | undefined;
   now: number;
   /** null: on and precise. 'prompt': not asked for yet. Left undefined: not known, so nothing is said. */
   position: PositionProblem | 'prompt' | null | undefined;
@@ -47,7 +48,7 @@ const LOCATION: Record<PositionProblem, string> = {
 const fix = (label: string, run: Run | undefined) => (run ? { fix: { label, run } } : {});
 
 function mapLine({ native, pack, packBytes, fixes }: ReadyInput): ReadyLine | null {
-  if (!native) return { id: 'map', ok: false, text: 'Map needs a connection on the website' };
+  if (!native) return { id: 'map', ok: true, text: 'Map needs a connection on the website' };
   if (!pack || pack.status === 'unknown') return null;
   const size = packBytes ? ` (${Math.round(packBytes / 1_000_000)} MB)` : '';
   const download = fix('Download', fixes?.download);
@@ -86,9 +87,11 @@ export function readyLines(input: ReadyInput): ReadyLine[] {
   const lines: (ReadyLine | null)[] = [
     mapLine(input),
     { id: 'route', ok: routeSaved, text: routeSaved ? 'Route and write-up saved' : 'Route and write-up not saved' },
-    forecast
-      ? { id: 'forecast', ok: true, text: `Forecast saved, from ${ageText(forecast.fetchedAt, now)}` }
-      : { id: 'forecast', ok: false, text: 'No forecast saved', ...fix('Update', fixes?.updateForecast) },
+    forecast === undefined
+      ? null
+      : forecast
+        ? { id: 'forecast', ok: true, text: `Forecast saved, from ${ageText(forecast.fetchedAt, now)}` }
+        : { id: 'forecast', ok: false, text: 'No forecast saved', ...fix('Update', fixes?.updateForecast) },
     location,
     recorderLine(input),
     battery === null

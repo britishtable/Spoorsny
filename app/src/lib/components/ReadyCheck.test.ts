@@ -59,6 +59,12 @@ describe('ReadyCheck', () => {
     expect(screen.getAllByRole('button')).toHaveLength(4);
   });
 
+  it('a line with no heights gets no forecast line', async () => {
+    render(ReadyCheck, { native: true, coords, line: [] });
+    await screen.findByText('Battery 22%: charge before you go');
+    expect(texts().join()).not.toContain('forecast');
+  });
+
   it("Update asks for the forecast at the line's top, and the line then gives its age", async () => {
     h.fetch.mockImplementationOnce(async (lat, lon, alt) => {
       const key = forecastKey(lat, lon, alt);

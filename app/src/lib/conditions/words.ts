@@ -69,7 +69,8 @@ function mistLine(hours: LocalHour[], topM: number): string | null {
 	if (!misty) return null;
 
 	const when = misty.at < 12 ? 'morning' : misty.at < 18 ? 'afternoon' : 'evening';
-	return `Mist likely above ${Math.round(topM / 100) * 100} m in the ${when}.`;
+	// Down, never up: a height over the route's own top would say the route stays clear.
+	return `Mist likely above ${Math.floor(topM / 100) * 100} m in the ${when}.`;
 }
 
 function heatLine(hours: LocalHour[]): string | null {

@@ -58,6 +58,10 @@ describe('readyLines', () => {
     expect(line('forecast', { forecast: null, fixes: {} })!.fix).toBeUndefined();
   });
 
+  it('a route with nowhere to ask a forecast for has no forecast line', () => {
+    expect(line('forecast', { forecast: undefined })).toBeUndefined();
+  });
+
   it('approximate location offers Settings', () => {
     const l = line('location', { position: 'approximate' })!;
     expect([l.ok, l.text, l.fix?.label]).toEqual([false, 'Location is approximate', 'Settings']);
@@ -93,7 +97,7 @@ describe('readyLines', () => {
   it('on the web only map and location', () => {
     const web = lines({ native: false, pack: null });
     expect(web.map((l) => l.id)).toEqual(['map', 'location']);
-    expect(web[0]).toMatchObject({ ok: false, text: 'Map needs a connection on the website' });
+    expect(web[0]).toMatchObject({ ok: true, text: 'Map needs a connection on the website' });
     expect(web[0].fix).toBeUndefined();
   });
 });

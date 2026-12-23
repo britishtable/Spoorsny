@@ -241,13 +241,17 @@ describe('a trailhead', () => {
     expect(card.title).toBe('Cecilia Forest parking');
     expect(card.chips).toEqual([{ label: 'Fee', value: 'Free' }]);
     expect(card.actions!.map((a) => a.label)).toEqual(['Navigate here', 'See Cecilia Forest']);
-    const external = vi.fn();
-    vi.stubGlobal('open', external);
+    // As the pages' own links do it, so the app's WebView takes the same path.
+    const clicked: string[][] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push([this.getAttribute('href')!, this.target, this.rel, String(this.isConnected)]);
+    });
     card.actions![0].run();
-    expect(external).toHaveBeenCalledWith(
-      'https://www.google.com/maps/dir/?api=1&destination=-33.99856,18.42664&travelmode=driving', '_blank', 'noopener');
+    expect(clicked).toEqual([
+      ['https://www.google.com/maps/dir/?api=1&destination=-33.99856,18.42664&travelmode=driving', '_blank', 'noopener', 'true']]);
+    expect(document.querySelector('a')).toBeNull();
     expect(navigateTo).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
+    click.mockRestore();
     card.actions![1].run();
     expect(title()).toBe('Cecilia Forest');
   });

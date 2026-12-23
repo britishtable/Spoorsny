@@ -6,7 +6,7 @@ import type { MapGeoJSONFeature } from 'maplibre-gl';
 import { base } from '$app/paths';
 import { climb, dayDistance } from '$lib/data/multi-day';
 import { lineEnd, lineStart } from '$lib/map/guidance';
-import { drivingUrl, trailheadCard, trailheadPlace, type TrailheadEntry } from '$lib/data/trailheads';
+import { drivingUrl, openExternal, trailheadCard, trailheadPlace, type TrailheadEntry } from '$lib/data/trailheads';
 import { featureInfo } from '$lib/map/feature-info';
 import { closeCard, showCard, type Card, type Chip } from '$lib/map/info-card';
 import { landmarkFor, landmarkPopup, type LandmarkPopup } from '$lib/map/landmarks';
@@ -134,7 +134,7 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
       ...trailheadCard(t, place, new Date()),
       actions: [
         // A trailhead is driven to: the phone's maps app, not the on-foot guidance line.
-        { label: 'Navigate here', tone: 'primary', run: () => void window.open(drivingUrl(t.lat, t.lon), '_blank', 'noopener') },
+        { label: 'Navigate here', tone: 'primary', run: () => openExternal(drivingUrl(t.lat, t.lon)) },
         ...(place ? [{ label: `See ${place.name}`, run: () => showPlace(place, [t.lon, t.lat], list) }] : [])
       ]
     });

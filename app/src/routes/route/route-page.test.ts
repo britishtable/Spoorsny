@@ -511,7 +511,10 @@ describe('route page: before you go', () => {
     }));
     window.history.replaceState({}, '', `/route/${ID}`);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it('stands after Start hike and before the map, the conditions first, then the trailhead folded by name', async () => {
     render(Page, { data: { route: located } });
@@ -527,11 +530,15 @@ describe('route page: before you go', () => {
   });
 
   it("asks for the forecast at the line's highest point", async () => {
+    // The fixture's own day, so its words are checked whatever day this runs.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.parse('2026-12-22T08:00:00Z'));
     const hours = [{ time: '2026-12-22T08:00:00Z', tempC: 20, windKmh: 10, windFromDeg: 0 }];
     const key = forecastKey(-33.96, 18.43, 500);
     localStorage.setItem(`kaapspoor.forecast.${key}`, JSON.stringify({ key, fetchedAt: Date.now(), altitudeM: 500, hours, days: [] }));
     render(Page, { data: { route: located } });
     expect(await screen.findByRole('link', { name: 'Weather data: MET Norway' })).toBeTruthy();
+    expect(document.body.textContent!.replace(/\s+/g, ' ')).toContain('Today: Good walking weather.');
   });
 
   it('says nothing where there is no line and no trailhead', () => {

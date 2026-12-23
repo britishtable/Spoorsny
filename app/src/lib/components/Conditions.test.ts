@@ -79,9 +79,22 @@ describe('Conditions', () => {
     expect(screen.getByRole('link', { name: 'Weather data: MET Norway' })).toBeTruthy();
   });
 
-  it('shows the empty state offline with nothing saved', () => {
+  it('says it is getting the forecast while the first one is on its way', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://srv');
+    let fail = () => {};
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((_, reject) => (fail = () => reject(new Error('no signal'))))));
     render(Conditions, AT);
-    expect(screen.getByText('No forecast saved yet.')).toBeTruthy();
+    expect(await screen.findByText('Getting the forecast…')).toBeTruthy();
+    expect(screen.queryByText('No forecast saved yet.')).toBeNull();
+    fail();
+    expect(await screen.findByText('No forecast saved yet.')).toBeTruthy();
+    expect(screen.queryByText('Getting the forecast…')).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
+  it('shows the empty state offline with nothing saved', async () => {
+    render(Conditions, AT);
+    expect(await screen.findByText('No forecast saved yet.')).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
   });
 

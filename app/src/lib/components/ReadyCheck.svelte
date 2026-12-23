@@ -25,14 +25,14 @@
   let top = $derived(routeTop(line));
 
   let now = $state(Date.now());
-  let forecast = $state<Forecast | null>(null);
+  let forecast = $state<Forecast | null | undefined>(undefined);
   let permission = $state<PositionProblem | 'prompt' | null | undefined>(undefined);
   let health = $state<RecordingHealth | null>(null);
   let battery = $state<number | null>(null);
 
   function readForecast(): void {
     now = Date.now();
-    forecast = top ? savedForecast(forecastKey(top.lat, top.lon, top.altM)) : null;
+    forecast = top ? savedForecast(forecastKey(top.lat, top.lon, top.altM)) : undefined;
   }
   $effect(readForecast);
 

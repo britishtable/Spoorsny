@@ -48,7 +48,9 @@ describe('fetchForecast', () => {
     vi.stubGlobal('fetch', f);
     const got = await fetchForecast(-33.98563, 18.43013, 1038);
     expect(f.mock.calls[0][0]).toBe('http://srv/api/v1/forecast?lat=-33.99&lon=18.43&alt=1050');
-    expect(got).toEqual({ key: KEY, fetchedAt: Date.parse(body.fetchedAt), altitudeM: 1050, hours: body.hours, days: body.days });
+    // Only what the app reads is kept: the store is shared with the website's session.
+    const { stepH: _, ...hour } = body.hours[0];
+    expect(got).toEqual({ key: KEY, fetchedAt: Date.parse(body.fetchedAt), altitudeM: 1050, hours: [hour], days: body.days });
     expect(savedForecast(KEY)).toEqual(got);
     expect(localStorage.getItem(`kaapspoor.forecast.${KEY}`)).not.toBeNull();
   });
@@ -79,6 +81,36 @@ describe('fetchForecast', () => {
     expect(savedForecast(KEY)).toBeNull();
     localStorage.setItem(`kaapspoor.forecast.${KEY}`, '{nonsense');
     expect(savedForecast(KEY)).toBeNull();
+  });
+});
+
+describe('saved forecasts', () => {
+  const NOW = Date.parse('2026-12-22T06:00:00Z');
+  const put = (key: string, ageH: number) =>
+    localStorage.setItem(`kaapspoor.forecast.${key}`, JSON.stringify({ key, fetchedAt: NOW - ageH * 3600_000, altitudeM: 0, hours: [], days: [] }));
+  const kept = () => Object.keys(localStorage).filter((k) => k.startsWith('kaapspoor.forecast.'));
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    vi.stubGlobal('fetch', ok());
+  });
+
+  it('are removed on a save once over 3 days old, and nothing else is', async () => {
+    put('old', 73);
+    put('recent', 71);
+    localStorage.setItem('kaapspoor.forecast.broken', '{nonsense');
+    localStorage.setItem('kaapspoor.other', 'x');
+    await fetchForecast(-33.99, 18.43, 1050);
+    expect(kept().sort()).toEqual([`kaapspoor.forecast.${KEY}`, 'kaapspoor.forecast.recent']);
+    expect(localStorage.getItem('kaapspoor.other')).toBe('x');
+  });
+
+  it('number at most 30, the newest', async () => {
+    for (let i = 1; i <= 35; i++) put(`k${i}`, i);
+    await fetchForecast(-33.99, 18.43, 1050);
+    expect(kept()).toHaveLength(30);
+    expect(savedForecast(KEY)).not.toBeNull();
+    expect(savedForecast('k29')).not.toBeNull();
+    expect(savedForecast('k30')).toBeNull();
   });
 });
 

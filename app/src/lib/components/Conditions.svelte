@@ -23,6 +23,9 @@
   let saved = $derived(routeForecast(y, x, height));
 
   let now = $state(Date.now());
+  // Through an effect: the fetch starts while the template is reading the forecast.
+  let asking = $state(false);
+  $effect(() => saved.asking.subscribe((a) => (asking = a)));
 
   // South African time is UTC+2 all year.
   const dayOf = (ms: number) => new Date(ms + 2 * 3600_000).toISOString().slice(0, 10);
@@ -74,7 +77,7 @@
     {/each}
     <p class="credit"><WeatherCredit /></p>
   {:else}
-    <EmptyState text="No forecast saved yet." />
+    <EmptyState text={asking ? 'Getting the forecast…' : 'No forecast saved yet.'} />
   {/if}
 </div>
 
