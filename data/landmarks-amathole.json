@@ -117,7 +117,7 @@
    "kind": "peak",
    "lon": 26.99954,
    "lat": -32.61382,
-   "text": "One of the Hogs above Hogsback. One explanation of the village's name is that a peak seen from a certain angle looks like a hog's back. The last day of the Amatola Trail climbs about 950 m, almost to the main peak, before dropping into the Tyume River basin. Routes on the Hogs may need permits.",
+   "text": "One of the Hogs above Hogsback. One explanation of the village's name is that a peak seen from a certain angle looks like a hog's back. The last day of the Amatola Trail climbs about 950 m, almost to the main peak, before dropping into the Tyume River basin. Ask at the AFC kiosk about access and permits before going up the Hogs.",
    "sources": [
     {
      "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
@@ -144,10 +144,6 @@
     {
      "title": "Visit Hogsback: Walking and hiking",
      "url": "https://visithogsback.co.za/site/walking-hiking-in-around-hogsback/"
-    },
-    {
-     "title": "Wikipedia: Amathole Mountains",
-     "url": "https://en.wikipedia.org/wiki/Amathole_Mountains"
     },
     {
      "title": "Wikipedia: Hogsback, South Africa",
@@ -183,20 +179,8 @@
    "kind": "waterfall",
    "lon": 26.9628,
    "lat": -32.60704,
-   "text": "Hogsback's largest waterfall, a drop of about 30 m into the forest. From the Wolfridge Road entrance it is 460 m, short but steep, with no toilets or water. Visit Hogsback says no permit is needed and dogs are allowed. The Hogsback Trail Maintenance Team's undated appeal says the wooden walkway is 'beyond repair and must be completely rebuilt' (may have changed).",
+   "text": "Hogsback's largest waterfall, a drop of about 30 m into the forest. From the Wolfridge Road entrance it is 460 m, short but steep, with no toilets or water.",
    "sources": [
-    {
-     "title": "BackaBuddy: Help us restore the Madonna & Child walkway",
-     "url": "https://www.backabuddy.co.za/campaign/help-us-restore-the-madonna-child-walkway"
-    },
-    {
-     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
-     "url": "https://amatolatrails.co.za/"
-    },
-    {
-     "title": "Visit Hogsback: Walking and hiking",
-     "url": "https://visithogsback.co.za/site/walking-hiking-in-around-hogsback/"
-    },
     {
      "title": "Visit Hogsback: Madonna & Child",
      "url": "https://visithogsback.co.za/explore/madonna-and-child"
@@ -209,7 +193,7 @@
    "kind": "waterfall",
    "lon": 26.93282,
    "lat": -32.58974,
-   "text": "A small stepped waterfall in the Arboretum, entered from Oak Avenue. It is an easy walk of about 1.3 km among labelled trees, including Californian redwoods planted more than a century ago. No permit is needed. Roots and stone can be slippery after rain.",
+   "text": "A small stepped waterfall in the Arboretum, entered from Oak Avenue. It is an easy walk of about 1.3 km among labelled trees, including Californian redwoods planted more than a century ago. Roots and stone can be slippery after rain.",
    "sources": [
     {
      "title": "Visit Hogsback: Walking and hiking",
@@ -238,8 +222,8 @@
      "url": "https://visithogsback.co.za/explore/madonna-and-child"
     },
     {
-     "title": "Visit Hogsback: 39 Steps & Arboretum",
-     "url": "https://visithogsback.co.za/explore/39-steps-and-arboretum"
+     "title": "Visit Hogsback: Swallowtail Falls",
+     "url": "https://visithogsback.co.za/explore/swallowtail-falls"
     }
    ],
    "checked": "2026-12-23"
@@ -271,7 +255,7 @@
    "kind": "place",
    "lon": 26.94444,
    "lat": -32.60206,
-   "text": "An Outeniqua yellowwood estimated to be about 800 years old. Yellowwoods feed and shelter many forest birds, above all the endangered Cape parrot. The Amatola+ finish of the Amatola Trail passes it. Some Hogsback trails need permits, so check for your route.",
+   "text": "An Outeniqua yellowwood estimated to be about 800 years old. Yellowwoods feed and shelter many forest species, above all the endangered Cape parrot. The Amatola+ finish of the Amatola Trail passes it.",
    "sources": [
     {
      "title": "Visit Hogsback: Big Tree",
