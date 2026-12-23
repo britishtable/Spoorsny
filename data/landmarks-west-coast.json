@@ -8,7 +8,7 @@
    "kind": "place",
    "lon": 18.12558,
    "lat": -33.1945,
-   "text": "The West Coast National Park's visitor centre at the south end of Langebaan Lagoon, and the start of the Strandveld Trail. Trail maps are available here, and there is a replica of Eve's footprints. The restaurant building is a national monument with AvB and the date 1860 on its front gable; the homestead is thought to have been built by Alexander van Breda. SANParks' visitor map says the name comes from the yellowbill duck, not the geelbek fish.",
+   "text": "The West Coast National Park's visitor centre at the south end of Langebaan Lagoon, where both days of the Strandveld Trail start. Trail maps are available, and there is a replica of Eve's footprints. The restaurant is in a restored Cape Dutch building, a national monument, with AvB and 1860 on the front gable; Alexander van Breda is thought to have built the homestead. In the 1700s the Dutch East India Company placed a beacon at Geelbek. SANParks' map says the name comes from the yellowbill duck, not the geelbek fish.",
    "sources": [
     {
      "title": "West Coast National Park visitor's map (PDF) - SANParks",
@@ -18,14 +18,15 @@
      "title": "Eve's Footprint & Trail - SANParks",
      "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/eves-footprint-trail"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Kraalbaai",
    "kind": "place",
    "lon": 18.0264,
    "lat": -33.14169,
-   "text": "A bay on Langebaan Lagoon, for picnics, with braai facilities at Preekstoel nearby. Fossil human footprints were found here in 1995, said to belong to a young woman who lived some 117 000 years ago. The originals are in the Iziko South African Museum in Cape Town; a replica is at the Geelbek visitor centre.",
+   "text": "A bay on Langebaan Lagoon for picnics, with braai facilities at Preekstoel nearby. Fossil human footprints about 117 000 years old were found here in 1995 by the geologist David Roberts. They are about 22 cm long and are thought to be a young woman's. The originals are in the Iziko South African Museum in Cape Town; a replica is at Geelbek.",
    "sources": [
     {
      "title": "West Coast National Park visitor's map (PDF) - SANParks",
@@ -34,15 +35,20 @@
     {
      "title": "Eve's Footprint & Trail - SANParks",
      "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/eves-footprint-trail"
+    },
+    {
+     "title": "Eve's footprint - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Eve%27s_footprint"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Seeberg Viewpoint",
    "kind": "viewpoint",
    "lon": 18.07754,
    "lat": -33.12244,
-   "text": "A viewpoint that SANParks says offers the best vistas of the park. The Bakoor Trail, a short walk of 4.6 km, leads here from the Langebaan Gate.",
+   "text": "A viewpoint that SANParks says offers the best vistas of the park. The Bakoor Trail, a short walk of 4.6 km, leads here from the Langebaan Gate. SANParks' map also shows a 13 km circular mountain bike trail around Seeberg.",
    "sources": [
     {
      "title": "West Coast National Park visitor's map (PDF) - SANParks",
@@ -52,7 +58,8 @@
      "title": "West Coast National Park: Hikes, Walks & Trails - SANParks",
      "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Atlantic Viewpoint",
@@ -153,13 +160,96 @@
    "kind": "history",
    "lon": 18.11094,
    "lat": -32.96135,
-   "text": "The open dig site of the West Coast Fossil Park, on the R45 at Langebaanweg. The fossils are about 5.2 million years old and include bears, sabre-toothed cats and short-necked giraffes. The park is open Tuesday to Sunday, with guided tours.",
+   "text": "The open dig site of the West Coast Fossil Park, on the R45 at Langebaanweg. Phosphate mining uncovered the fossils, which are about 5.2 million years old and include bears, sabre-toothed cats, short-necked giraffes and hunting hyenas. The park is open Tuesday to Sunday with guided tours: hourly from 10:00 to 15:00 on weekdays and to 13:00 on weekends (may have changed).",
    "sources": [
     {
      "title": "West Coast Fossil Park",
      "url": "https://www.fossilpark.org.za/"
+    },
+    {
+     "title": "West Coast Fossil Park - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/West_Coast_Fossil_Park"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Geelbek Bird Hide",
+   "kind": "viewpoint",
+   "lon": 18.12383,
+   "lat": -33.19008,
+   "text": "A bird hide near the Geelbek visitor centre, on Langebaan Lagoon. SANParks' visitor map names Curlew Sandpiper, Grey Plover and Sanderling among the birds seen from the park's hides.",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Seeberg Bird Hide",
+   "kind": "viewpoint",
+   "lon": 18.05856,
+   "lat": -33.12641,
+   "text": "A bird hide on the lagoon below Seeberg, south of the Langebaan Gate. Waders such as Curlew Sandpipers and Red Knots fly some 15 000 km from Siberia to feed in the lagoon in the southern summer.",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Abrahamskraal Waterhole",
+   "kind": "water",
+   "lon": 18.13608,
+   "lat": -33.23235,
+   "text": "A waterhole south of Geelbek with a bird hide. SANParks' visitor map shows a self-catering cottage beside it.",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "OpenStreetMap: Abrahamskraal Waterhole",
+     "url": "https://www.openstreetmap.org/relation/18296220"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Preekstoel",
+   "kind": "picnic",
+   "lon": 18.02878,
+   "lat": -33.14652,
+   "text": "A spot beside Kraalbaai with an information point and braai facilities, marked on SANParks' visitor map.",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "North Head Lighthouse",
+   "kind": "history",
+   "lon": 17.91084,
+   "lat": -33.05066,
+   "text": "The ruins of a lighthouse first built in 1939, in the SAS Saldanha military nature reserve. The Green route (9.6 km) passes it, along with Second World War bunkers and lookout posts. The reserve is closed when red flags fly at its gates.",
+   "sources": [
+    {
+     "title": "saldanhanature.co.za, Hiking Trails in the Military Nature Reserve (undated; comments from 2021)",
+     "url": "https://saldanhanature.co.za/hiking_trails_in_the_military_nature_reserve/"
+    },
+    {
+     "title": "OpenStreetMap: North Head Lighthouse",
+     "url": "https://www.openstreetmap.org/way/1235550718"
+    }
+   ],
+   "checked": "2026-12-23"
   }
  ]
 }

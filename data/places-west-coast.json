@@ -13,7 +13,7 @@
       "managedBy": "SANParks",
       "about": "A national park around Langebaan Lagoon, with flat walks through strandveld, along the shore and past bird hides. Spring flowers in August and September are the busiest time.",
       "gettingIn": "Two gates: West Coast Gate on the R27 in the south and Langebaan Gate at Langebaan in the north. Day visitors pay a conservation fee at the gate. Times can change: phone the park on 022 772 2144. SANParks gate times: September to March 07:00–19:00, last vehicle in at 18:30; April to August 07:00–18:00, last vehicle in at 17:30. SANParks: \"Entry and exit times may change without notice.\" Hand in the gate registration and indemnity form with your ID; in flower season fill it in beforehand, expect long gate queues on sunny days, and come on a weekday if you can.",
-      "rules": "SANParks: \"No pets allowed\". Do not pick flowers, remove anything or pick up tortoises. No litter. \"No fires on the beach\". Speed limit 50 km/h. No fires or alcohol on the beaches. The lagoon has three zones; Zone C is closed to the public. Cycling and mountain biking start at Langebaan Gate.",
+      "rules": "SANParks: \"No pets allowed\". Do not pick flowers, remove anything or pick up tortoises. No litter. \"No fires on the beach\". Speed limit 50 km/h. No fires or alcohol on the beaches. The lagoon has three zones; Zone C is closed to the public. Cycling and mountain biking start at Langebaan Gate. The visitor map (undated) also bans drones, restricts walking and cycling to their trails, and bans alcohol in all day-visitor areas, including roads, picnic sites and gates.",
       "facilities": "Information centres at Geelbek and Preekstoel. Picnic and braai sites; bring your own wood. No fuel or ATM in the park. A replica of Eve's footprint is at the Geelbek Information Centre.",
       "safety": "No lifeguards. Currents on both sides of Schaapen Island can be strong and change quickly. Watch for tortoises and snakes on the roads.",
       "trails": [
@@ -52,9 +52,48 @@
         {
           "title": "Roxanne Reid, West Coast National Park guide (2021, updated 2025)",
           "url": "https://www.roxannereid.co.za/blog/west-coast-national-park-the-ultimate-guide"
+        },
+        {
+          "title": "West Coast National Park visitor's map (PDF) - SANParks",
+          "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+        },
+        {
+          "title": "West Coast National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Coast_National_Park"
+        },
+        {
+          "title": "Langebaan Lagoon - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Langebaan_Lagoon"
+        },
+        {
+          "title": "Eve's footprint - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Eve%27s_footprint"
+        },
+        {
+          "title": "OpenStreetMap: West Coast National Park",
+          "url": "https://www.openstreetmap.org/relation/2515179"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": [
+        "Strandveld, fynbos, white dunes and Langebaan Lagoon, a Ramsar wetland since 1988. No river feeds the lagoon.",
+        "Over 250 bird species a year. About 55 000 waterbirds use the lagoon in summer; flamingos and pelicans are often seen.",
+        "Eland, red hartebeest, bontebok, gemsbok, steenbok, caracal, bat-eared fox and angulate tortoise; also Cape cobra and puff adder.",
+        "Spring flowers in August and September include white rain daisies and gousblom."
+      ],
+      "history": [
+        "Human footprints about 117 000 years old were found at Kraalbaai in 1995.",
+        "The Dutch East India Company set up a beacon at Geelbek in the 1700s. Norwegian whalers ran a station at Donkergat from 1909 to 1967.",
+        "The lagoon became a marine reserve in 1973. The park dates from 1985 and was renamed West Coast National Park in 1987."
+      ],
+      "geology": [
+        "Eve's footprints were pressed into a wet, steep sand dune. Windblown sand filled them and later hardened to rock, which preserved them."
+      ],
+      "routes": [
+        "west-coast--strandveld",
+        "osm-way-485176679",
+        "osm-21444267"
+      ]
     },
     {
       "osmId": "r19065659",
@@ -67,9 +106,9 @@
       "lz": 11,
       "managedBy": "SANParks (the land is privately owned)",
       "about": "A section of the park west of the lagoon that opens only in the spring flower season. Walkers come for the wild flowers on the Steenbok day trail and the two-day Postberg trail.",
-      "gettingIn": "SANParks: Postberg is \"only open to the public during Flower Season\", August and September. In 2026 it was open from 1 August to 30 September. Enter through a park gate and drive on to Postberg. Book the trails ahead.",
-      "rules": "Hiker numbers on the trails are limited each day.",
-      "facilities": "A kiosk operates in flower season.",
+      "gettingIn": "SANParks: Postberg is \"only open to the public during Flower Season\", August and September. In 2026 it was open from 1 August to 30 September. Enter through a park gate and drive on to Postberg. Book the trails ahead. The visitor map (undated) gives 09:00 to 17:00, last entry 16:30.",
+      "rules": "Hiker numbers on the trails are limited each day. SANParks' map: no cycling or motorcycles in Postberg.",
+      "facilities": "A kiosk operates in flower season. Picnic areas at Uitkyk and Plankiesbaai.",
       "trails": [
         "Steenbok Trail (day, August and September only)",
         "Postberg Hiking Trail (2 days, August and September only)"
@@ -106,9 +145,25 @@
         {
           "title": "Mountain Meanders wiki, Postberg Flower trail (fee dated 2011)",
           "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/postberg-flower-trail"
+        },
+        {
+          "title": "West Coast National Park visitor's map (PDF) - SANParks",
+          "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+        },
+        {
+          "title": "West Coast National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Coast_National_Park"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": [
+        "The park's main spring flower area.",
+        "SANParks' map calls it a great place for spotting game. Wikipedia lists mountain zebra and ostriches in Postberg."
+      ],
+      "routes": [
+        "osm-21444267",
+        "cape-country--west-coast--postberg-flower-trail"
+      ]
     },
     {
       "osmId": "r2528313",
@@ -143,7 +198,20 @@
           "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/kooeberg-2"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": [
+        "Cape Flats Dune Strandveld, Atlantis Sand Fynbos, coastal dunes, small seasonal wetlands and the intertidal shore.",
+        "Over 210 bird species, including African black oystercatcher, and 40 reptile species, among them rare burrowing skinks.",
+        "Steenbok, duiker, springbok, eland, gemsbok, blue wildebeest, Burchell's zebra, caracal and small grey mongoose."
+      ],
+      "history": "Proclaimed in 1991 as a buffer around Koeberg nuclear power station and to conserve its natural habitat.",
+      "geology": "Coastal dune fields over two aquifers, the Sandveld and Malmesbury aquifers.",
+      "routes": [
+        "osm-12243337",
+        "osm-12240927",
+        "cape-country--west-coast--koeberg-dikkop-trail",
+        "cape-country--west-coast--kooeberg-2"
+      ]
     },
     {
       "osmId": "r16901035",
@@ -173,9 +241,121 @@
         {
           "title": "Cape West Coast Biosphere Reserve, Tourism page (undated)",
           "url": "https://cwcbr.co.za/?page_id=1053"
+        },
+        {
+          "title": "SAS Saldanha - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/SAS_Saldanha"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": "Fynbos on coastal hills, many flower species in spring, birds of prey and small buck.",
+      "history": [
+        "Saldanha Bay became a wartime harbour in 1941, with coastal guns, anti-submarine nets and mines. The naval unit was named SAS Saldanha in 1956.",
+        "Along the routes: Second World War bunkers and lookout posts, two wartime cannons, an old farmhouse from about the 1870s, 1800s graves and Levine's Cottage, once the holiday home of the author of The Saldanha Bay Story.",
+        "The hiking trails opened on 24 August 1990."
+      ],
+      "routes": [
+        "cape-country--west-coast--saldanha-nature-reserve"
+      ]
+    },
+    {
+      "osmId": "w1052733101",
+      "name": "Grotto Bay Private Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        18.34627,
+        -33.48568
+      ],
+      "lz": 11,
+      "managedBy": "Grotto Bay Homeowners Association, with CapeNature",
+      "about": "A private coastal reserve north of Cape Town with marked walks through fynbos, dunes and shore. Open to day hikers.",
+      "gettingIn": "On the R27, about 45 minutes from Cape Town. Trails start at the Gate House, where day hikers must register. There is secure parking at the gate.",
+      "rules": [
+        "Remove nothing protected or historic, including from old shell middens.",
+        "Keep off the beaches north of the river mouth, where African black oystercatchers breed.",
+        "Dogs are not allowed in the reserve beyond the north/south firebreak."
+      ],
+      "safety": "The long dune route is very hot. In winter you wade the river, boots off.",
+      "trails": [
+        "Tortoise Trail (3 km)",
+        "Bokkie Trail (6 km)",
+        "Ostrich Trail (10 km)",
+        "Duinefontein Dunes (about 15 km)",
+        "Black Oystercatcher Coastal Trail"
+      ],
+      "nature": [
+        "Atlantis Sand Fynbos, dune strandveld, seashore plants and a patch of renosterveld, with several threatened plants.",
+        "Caracal, Cape grysbok, steenbok, porcupine, honey badger and Cape clawless otter are on the reserve's lists, as is Cape leopard.",
+        "Angulate tortoise, Cape cobra and puff adder. Birds include African black oystercatcher and black harrier."
+      ],
+      "history": [
+        "The estate was launched in 1993 and proclaimed a nature reserve in 2002.",
+        "Old Khoisan shell middens can be found here."
+      ],
+      "geology": "Low, sandy ground, 20 to 40 m above the sea, on sands of the Sandveld Group. The Modder River runs through the north.",
+      "sources": [
+        {
+          "title": "Grotto Bay, About",
+          "url": "https://www.grottobay.org/about"
+        },
+        {
+          "title": "Grotto Bay, Activities",
+          "url": "https://www.grottobay.org/activities"
+        },
+        {
+          "title": "Grotto Bay, Conservation",
+          "url": "https://www.grottobay.org/conservation"
+        },
+        {
+          "title": "Grotto Bay Nature Reserve Management Plan (PDF) - CapeNature site",
+          "url": "https://www.capenature.co.za/uploads/files/Management-Plan-Grotto-Bay.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "w1037417779",
+      "name": "!Khwa ttu Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        18.26258,
+        -33.3582
+      ],
+      "lz": 11,
+      "managedBy": "!Khwa ttu San heritage centre",
+      "about": "A San heritage centre and museum on a reserve beside the R27, with self-guided walking and cycling trails.",
+      "gettingIn": "Grootwater Farm, on the R27. Open seven days a week, 09:00 to 17:00 (may have changed). There is a day fee for the trails; ask at Reception, phone 022 492 2998.",
+      "facilities": "Museum, restaurant, craft shop and places to stay. Guided tours with San guides, and game drives.",
+      "trails": [
+        "Self-guided trails, shared by walkers, runners and cyclists"
+      ],
+      "nature": [
+        "Fynbos, on former wheat land that has been restored.",
+        "Eland, zebra, springbok, black wildebeest, ostrich and bat-eared fox."
+      ],
+      "history": [
+        "The wheat farm was bought in 1999 for a San heritage project and opened to the public in 2006.",
+        "The museum tells of San origins, art, colonisation and life today."
+      ],
+      "sources": [
+        {
+          "title": "!Khwa ttu",
+          "url": "https://khwattu.org/"
+        },
+        {
+          "title": "About !Khwa ttu",
+          "url": "https://khwattu.org/about"
+        },
+        {
+          "title": "!Khwa ttu, Tours and Trails",
+          "url": "https://www.khwattu.org/visit-and-explore/tours-and-trails/"
+        },
+        {
+          "title": "!Khwa ttu - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/!Khwa_ttu"
+        }
+      ],
+      "checked": "2026-12-23"
     }
   ]
 }

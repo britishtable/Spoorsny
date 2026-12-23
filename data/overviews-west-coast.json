@@ -58,19 +58,23 @@
    ]
   },
   "explore": {
-   "intro": "Most of the places to see here are around Langebaan Lagoon: viewpoints, picnic bays and the story of some very old footprints. Postberg, on the far side, opens only for the spring flowers. To the north there is a fossil dig.",
+   "intro": "Much to see here is around Langebaan Lagoon: viewpoints, bird hides, picnic bays and very old footprints. Postberg opens only for the spring flowers. Further out are wartime ruins at Saldanha, a San heritage centre and a fossil dig.",
    "find": [
     {
-     "title": "Viewpoints",
-     "text": "Seeberg has what SANParks calls the best vistas of the park. From the Atlantic Viewpoint you can see Table Mountain National Park on a clear day."
+     "title": "Viewpoints and birds",
+     "text": "Seeberg has what SANParks calls the best vistas of the park. There are bird hides at Seeberg, Geelbek and Abrahamskraal Waterhole."
     },
     {
      "title": "The lagoon and the sea",
-     "text": "Picnics on the lagoon at Kraalbaai, and rock pools and whale watching at Tsaarsbank."
+     "text": "Picnics at Kraalbaai, and rock pools and whale watching at Tsaarsbank."
     },
     {
      "title": "History",
-     "text": "Fossil human footprints found at Kraalbaai, with a replica at Geelbek, and fossils about 5.2 million years old at the West Coast Fossil Park."
+     "text": "A replica of Eve's footprints at Geelbek, a lighthouse ruin and Second World War bunkers in the Saldanha reserve, and fossils about 5.2 million years old at the West Coast Fossil Park."
+    },
+    {
+     "title": "Smaller reserves",
+     "text": "Grotto Bay has marked walks from 3 to about 15 km. !Khwa ttu has a San museum and self-guided trails."
     }
    ],
    "picks": [
@@ -133,6 +137,22 @@
     {
      "title": "West Coast Fossil Park",
      "url": "https://www.fossilpark.org.za/"
+    },
+    {
+     "title": "saldanhanature.co.za, Hiking Trails in the Military Nature Reserve (undated; comments from 2021)",
+     "url": "https://saldanhanature.co.za/hiking_trails_in_the_military_nature_reserve/"
+    },
+    {
+     "title": "Grotto Bay, Activities",
+     "url": "https://www.grottobay.org/activities"
+    },
+    {
+     "title": "!Khwa ttu",
+     "url": "https://khwattu.org/"
+    },
+    {
+     "title": "!Khwa ttu, Tours and Trails",
+     "url": "https://www.khwattu.org/visit-and-explore/tours-and-trails/"
     }
    ]
   }
