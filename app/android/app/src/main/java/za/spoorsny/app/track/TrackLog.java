@@ -37,7 +37,8 @@ public final class TrackLog {
 
     /**
      * Whether the phone is on power. A full phone on a power bank (or a charger) is plugged in but
-     * says it is not charging, so the plug counts too.
+     * says it is not charging, so the plug counts too. A weak power bank that cannot keep up still
+     * counts as power: that drain is left out of the battery measurement.
      *
      * @param plugged BatteryManager.EXTRA_PLUGGED from the battery broadcast: 0 on battery, -1 when
      *                there was no broadcast to read
