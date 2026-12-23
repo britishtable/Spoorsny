@@ -66,8 +66,9 @@ test.describe('My tracks', () => {
     await expect(page.getByRole('button', { name: 'Follow this track' })).toBeVisible();
   });
 
-  test('a track in the Drakensberg is shown on the country map', async ({ page }) => {
-    // In no region: it is drawn on the sparse map of the country, no closer than that still reads.
+  test('a track in the Drakensberg opens the Northern Drakensberg, close in', async ({ page }) => {
+    // The Drakensberg has its own regions now: the track is drawn on its detailed map, framed
+    // closely, and the region changes to the one it is in.
     await page.goto('tracks');
     const berg = `<gpx><trk><name>Amphitheatre</name><trkseg><trkpt lat="-28.7400" lon="28.8900"/><trkpt lat="-28.7500" lon="28.8950"/><trkpt lat="-28.7600" lon="28.9000"/></trkseg></trk></gpx>`;
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'berg.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(berg) });
@@ -89,11 +90,10 @@ test.describe('My tracks', () => {
     expect(seen.lon).toBeLessThan(28.90);
     expect(seen.lat).toBeGreaterThan(-28.76);
     expect(seen.lat).toBeLessThan(-28.74);
-    expect(seen.zoom).toBeLessThanOrEqual(12);
-    // The region it was opened in is still the one up: there is none here to change to.
-    await expect(page.getByRole('button', { name: 'Region: Cape Town' })).toBeVisible();
+    expect(seen.zoom).toBeGreaterThan(12);
+    await expect(page.getByRole('button', { name: 'Region: Northern Drakensberg' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Amphitheatre' })).toBeVisible();
-    await expect(page.getByText('No detailed map here yet.')).toBeVisible();
+    await expect(page.getByText('No detailed map here yet.')).toHaveCount(0);
   });
 
   test('a track without heights gets them from the map', async ({ page }) => {

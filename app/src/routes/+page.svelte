@@ -296,8 +296,12 @@
     void go({ area: areaId, purpose: p }, { replaceState: true, state: page.state });
   }
   /** The purpose's line for another region: switch to it, as the toolbar's region chip does, keeping the purpose. */
+  // The region a purpose is being carried to: until the map is there, the purpose is not judged by
+  // the region being left, where it has nothing (the reason it is being carried).
+  let carryingTo: string | null = null;
   async function purposeRegion(regionId: string, id: PurposeId) {
     const want: PurposeState = purpose.id === id ? purpose : { id, grades: FULL_RANGE };
+    carryingTo = regionId;
     // Out of this region's area first, so the region-change effect has nothing left to leave. Leaving
     // an area for another region takes its entry's place, as the toolbar's region change does: Back
     // would otherwise go into an area of a region no longer on the map.
@@ -421,6 +425,10 @@
   $effect(() => {
     const id = purpose.id;
     if (id === null || overviews?.regionId !== $currentRegion.id) return;
+    if (carryingTo !== null) {
+      if (carryingTo !== $currentRegion.id) return;
+      carryingTo = null;
+    }
     if (purposeOpen(counts[id], !!overviewsHere[id]) === false) untrack(() => choosePurpose(null));
   });
   function openPick(pick: OverviewPick) {

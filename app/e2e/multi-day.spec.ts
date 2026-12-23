@@ -158,12 +158,14 @@ test('Arangieskop shows its published day distances with their source, its sourc
   await expect(preview(page).getByRole('link', { name: 'Langeberg Municipality trail bookings' })).toBeVisible();
 });
 
-test("a region with none says so and offers the Hex River, keeping the purpose", async ({ page }) => {
+test('a link to Multi-day hikes in a region with none lands on the region without it', async ({ page }) => {
+  // A purpose with nothing in the region is not shown (the owner's choice), so it is not opened either.
   await ready(page, '?for=multi-day', 'cape-town');
-  await expect(page.getByText('No multi-day hikes in Cape Town yet.')).toBeVisible();
-  await page.getByRole('button', { name: 'See the 2 in Hex River' }).click();
-  await expect(listHeading(page)).toHaveText('Multi-day hikes in Hex River · 2', { timeout: 30_000 });
-  await expect(page).toHaveURL(/for=multi-day/);
+  await expect(page).not.toHaveURL(/for=multi-day/, { timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Region: Cape Town' })).toBeVisible();
+  await expect(card(page, /^Multi-day hikes/)).toHaveCount(0);
+  await expect(page.getByText('No multi-day hikes in Cape Town yet.')).toHaveCount(0);
+  await expect(listHeading(page)).toHaveCount(0);
 });
 
 test('the picker greys Multi-day hikes in a region with none and offers the Hex River', async ({ page }) => {
