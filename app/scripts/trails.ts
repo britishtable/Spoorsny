@@ -225,13 +225,15 @@ export interface RouteDirection {
 
 /**
  * Whether a line runs downhill: it drops at least twice what it climbs, and at least 50 m more.
- * A line without heights never does.
+ * A line without heights, or whose heights cannot be measured, never does.
  */
 export function runsDownhill(line: number[][]): boolean {
   if (line.length < 2 || !line.every((c) => c.length === 3)) return false;
   const pts = line.filter(isPoint3);
   const up = totalAscentM(pts);
   const down = totalDescentM(pts);
+  // Heights the DEM could not give (null): nothing is known about which way it runs.
+  if (up == null || down == null) return false;
   return down >= 2 * up && down - up >= 50;
 }
 
