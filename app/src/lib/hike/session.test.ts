@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import type { HikePlan } from './plan';
 import type { Candidate } from './ahead';
@@ -78,6 +78,12 @@ const load = async (): Promise<Session> => {
   vi.resetModules();
   return import('./session.svelte');
 };
+// Pays the one-off transform and import cost of the session module (and guidance, which one test
+// imports) before the first test runs, so a loaded machine cannot time out that test.
+beforeAll(async () => {
+  await load();
+  await import('../map/guidance');
+}, 30_000);
 
 /** A fix `m` metres up the line, `s` seconds after the start. */
 const fixAt = (m: number, s: number, over: { accuracy?: number; offM?: number } = {}) => ({
