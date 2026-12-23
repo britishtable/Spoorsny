@@ -5,6 +5,7 @@
    */
   import { conditionLines, type Exposure, type Hour } from '$lib/conditions/words';
   import { ageText, routeForecast } from '$lib/map/forecast';
+  import { isInRegion, regionById } from '$lib/map/region';
   import EmptyState from './EmptyState.svelte';
   import WeatherCredit from './WeatherCredit.svelte';
 
@@ -21,6 +22,8 @@
   let x = $derived(at.lon);
   let height = $derived(topM);
   let saved = $derived(routeForecast(y, x, height));
+  // Cape Town's winds have names (the south-easter, the north-wester); everywhere else says the compass point.
+  let localWindNames = $derived(isInRegion({ lat: y, lon: x }, regionById('cape-town')));
 
   let now = $state(Date.now());
   // Through an effect: the fetch starts while the template is reading the forecast.
@@ -44,7 +47,7 @@
   function firstDay(hours: Hour[], from: string): { date: string; lines: string[] } | null {
     const dates = [...new Set(hours.map((h) => dayOf(Date.parse(h.time))))].filter((d) => d >= from).sort();
     for (const date of dates) {
-      const lines = conditionLines(hours, date, { exposure, topM });
+      const lines = conditionLines(hours, date, { exposure, topM, localWindNames });
       if (lines.length) return { date, lines };
     }
     return null;

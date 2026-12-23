@@ -4,3 +4,5 @@ export function nativeEnv(env: Record<string, string | undefined>): Record<strin
 export const CARRIED_TILES: string[];
 /** Takes every region's map out of the built app's tiles folder, leaving the country backdrop. */
 export function keepOnlyBackdrop(tilesDir: string): void;
+/** Deletes every source map under the built app; returns the paths deleted. */
+export function removeSourceMaps(dir: string): string[];

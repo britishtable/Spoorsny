@@ -227,3 +227,57 @@ describe('trailRoutes: a named OSM path', () => {
   });
 });
 
+
+describe('trailRoutes: which way an OSM line is walked', () => {
+  // Three points down a slope: 200 m of drop, nothing climbed.
+  const down = [[18.385, -33.94, 500], [18.386, -33.94, 400], [18.387, -33.94, 300]];
+  const up = [...down].reverse();
+  const run = (coords: number[][], direction?: { keep: Record<string, string>; reverse: Record<string, string> }, extra: Record<string, unknown> = {}) =>
+    trailRoutes({ networks: [{ regionId: 'cape-town', features: [osm(7, 'Gully Path', coords, extra)] }], shapes, guides, sameAs: {}, notes: {}, direction });
+  const mainOf = (r: ReturnType<typeof run>) => r.lines.find((l) => l.properties.role === 'main')!.geometry.coordinates;
+
+  it('turns a line that runs downhill so that it climbs, and measures it climbing', () => {
+    const r = run(down);
+    expect(mainOf(r)).toEqual(up);
+    expect(r.content[0].lineStats!.ascentM).toBe(200);
+    expect(r.content[0].trail!.descentM).toBe(0);
+  });
+
+  it('leaves a line that climbs, or one without heights, in its order', () => {
+    expect(mainOf(run(up))).toEqual(up);
+    const flat = down.map(([x, y]) => [x, y]);
+    expect(mainOf(run(flat))).toEqual(flat);
+  });
+
+  it('leaves a line that drops little, or barely more than it climbs, in its order', () => {
+    const small = [[18.385, -33.94, 340], [18.387, -33.94, 300]];
+    expect(mainOf(run(small))).toEqual(small);
+    const rolling = [[18.385, -33.94, 300], [18.386, -33.94, 400], [18.387, -33.94, 250]];
+    expect(mainOf(run(rolling))).toEqual(rolling);
+  });
+
+  it('keeps a downhill line its write-up walks down, and reverses a line its write-up walks the other way', () => {
+    expect(mainOf(run(down, { keep: { 'osm-7': 'A kloof.' }, reverse: {} }))).toEqual(down);
+    expect(mainOf(run(up, { keep: {}, reverse: { 'osm-7': 'Starts at the top.' } }))).toEqual(down);
+  });
+
+  it('turns the OSM line a merged guide route draws with', () => {
+    const r = trailRoutes({ networks: [{ regionId: 'cape-town', features: [osm(3, 'Apostles Path', down)] }], shapes, guides, sameAs, notes: {} });
+    expect(r.lines[0].geometry.coordinates).toEqual(up);
+    expect(r.mergedStats.get('peninsula--hout-bay--twelve-apostles-path')!.ascentM).toBe(200);
+  });
+
+  it('never turns a hand-built route: its legs are written in the order they are walked', () => {
+    const r = trailRoutes({
+      networks: [{ regionId: 'hex-river', features: [line({ id: 'a-b-1', route: 'a-b', name: 'A → B', from: 'A', to: 'B', basis: 'osm', routeBasis: 'osm' }, down)] }],
+      shapes, guides, sameAs: {}, notes: {}
+    });
+    expect(mainOf(r)).toEqual(down);
+  });
+
+  it('throws on a stale entry: a kept line that no longer runs downhill, a reversal the rule already makes, or a route the networks do not make', () => {
+    expect(() => run(up, { keep: { 'osm-7': 'x' }, reverse: {} })).toThrow('osm-7');
+    expect(() => run(down, { keep: {}, reverse: { 'osm-7': 'x' } })).toThrow('osm-7');
+    expect(() => run(up, { keep: { 'osm-8': 'x' }, reverse: {} })).toThrow('osm-8');
+  });
+});

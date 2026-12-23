@@ -15,8 +15,8 @@ const hour = (day: string, local: number, extra: Partial<Hour> = {}): Hour => ({
   tempC: 20, windKmh: 10, windFromDeg: 135, lowCloudPct: 0, ...extra
 });
 
-function save(hours: Hour[], agoH = 2) {
-  const key = forecastKey(AT.lat, AT.lon, AT.topM);
+function save(hours: Hour[], agoH = 2, where = AT) {
+  const key = forecastKey(where.lat, where.lon, where.topM);
   localStorage.setItem(`kaapspoor.forecast.${key}`, JSON.stringify({ key, fetchedAt: NOW - agoH * 3600_000, altitudeM: 800, hours, days: [] }));
 }
 
@@ -34,6 +34,20 @@ afterEach(() => {
 });
 
 describe('Conditions', () => {
+  it("names Cape Town's wind on a Cape Town route, and gives the compass point on a route elsewhere", () => {
+    // Table Mountain: the south-easter by name.
+    save([hour('2026-12-22', 10, { windKmh: 45 })]);
+    const { unmount } = render(Conditions, AT);
+    expect(screen.getByText('Today: Strong south-easter, 45 km/h at the top.')).toBeTruthy();
+    unmount();
+    // Cathedral Peak, in the Northern Drakensberg: the same wind, said plainly.
+    const berg = { lat: -28.95, lon: 29.2, topM: 3000 };
+    save([hour('2026-12-22', 10, { windKmh: 45 })], 2, berg);
+    render(Conditions, berg);
+    expect(screen.getByText('Today: Strong south-east wind, 45 km/h at the top.')).toBeTruthy();
+    expect(text()).not.toContain('south-easter');
+  });
+
   it("says today's line with the saved forecast's age, and credits MET Norway", () => {
     save([hour('2026-12-22', 10, { windKmh: 45 })]);
     render(Conditions, { ...AT, exposure });

@@ -105,7 +105,7 @@
     {#if screen === 0}
       <h2 id="first-run-title" tabindex="-1" bind:this={heading}>Spoorsny: local, sourced write-ups, and safety first.</h2>
       <ul class="points">
-        <li><strong>Local.</strong> The Western Cape's mountains, area by area.</li>
+        <li><strong>Local.</strong> South Africa's mountains, area by area.</li>
         <li><strong>Sourced.</strong> Every write-up says where it comes from.</li>
         <li><strong>Safety first.</strong> Closures, ways out and who to call.</li>
       </ul>

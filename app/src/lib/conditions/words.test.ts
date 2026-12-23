@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conditionLines, windName, type Hour } from './words';
+import { compassPoint, conditionLines, windName, type Hour } from './words';
 
 const DAY = '2026-12-22';
 
@@ -10,7 +10,7 @@ function at(localHour: number, extra: Partial<Hour> = {}, day = DAY): Hour {
 }
 
 const lines = (hours: Hour[], opts: Partial<Parameters<typeof conditionLines>[2]> = {}) =>
-	conditionLines(hours, DAY, { topM: 800, ...opts });
+	conditionLines(hours, DAY, { topM: 800, localWindNames: true, ...opts });
 
 const exposure = { se: true, note: 'exposed on the contour path' };
 
@@ -150,5 +150,33 @@ describe('conditionLines: the day', () => {
 	});
 	it('says nothing when there is no forecast for the day', () => {
 		expect(lines([at(10, bad, '2026-12-23')])).toEqual([]);
+	});
+});
+
+describe('conditionLines: wind outside Cape Town', () => {
+	const outside = { localWindNames: false };
+
+	it('says the compass point, never the south-easter or the north-wester', () => {
+		expect(lines([at(10, { windKmh: 45, windFromDeg: 135 })], outside)).toEqual(['Strong south-east wind, 45 km/h at the top.']);
+		expect(lines([at(10, { windKmh: 55, windFromDeg: 300 })], outside)).toEqual(['Dangerous north-west wind, 55 km/h at the top.']);
+		expect(lines([at(10, { windKmh: 45, windFromDeg: 225 })], outside)).toEqual(['Strong south-west wind, 45 km/h at the top.']);
+	});
+
+	it('is the plain compass wording unless the route is said to be in Cape Town', () => {
+		expect(conditionLines([at(10, { windKmh: 45, windFromDeg: 135 })], DAY, { topM: 800 })).toEqual(['Strong south-east wind, 45 km/h at the top.']);
+	});
+
+	it('still adds the exposure note for the same bands of wind', () => {
+		expect(lines([at(10, { windKmh: 45, windFromDeg: 135 })], { ...outside, exposure })).toEqual([
+			'Strong south-east wind, 45 km/h at the top: exposed on the contour path.'
+		]);
+	});
+});
+
+describe('compassPoint', () => {
+	it('rounds to the nearest of eight points', () => {
+		expect([0, 22, 23, 90, 135, 180, 225, 270, 315, 338, 360, -45].map(compassPoint)).toEqual([
+			'north', 'north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north', 'north-west'
+		]);
 	});
 });

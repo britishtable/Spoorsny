@@ -70,6 +70,13 @@ beforeEach(() => {
 });
 
 describe('FirstRun', () => {
+  it('speaks for the whole country, not one province: the app covers far more than the Western Cape', () => {
+    show();
+    const first = text(screen.getAllByRole('listitem')[0]);
+    expect(first).toBe("Local. South Africa's mountains, area by area.");
+    expect(text(screen.getByRole('dialog'))).not.toContain('Western Cape');
+  });
+
   it('is a dialog that steps through three screens', async () => {
     show();
     expect(screen.getByRole('dialog')).toBeTruthy();

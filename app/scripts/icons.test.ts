@@ -18,6 +18,10 @@ describe('the web manifest', () => {
     expect(manifest.short_name).toBe('Spoorsny');
   });
 
+  it('describes a hiking map for the whole country, not one province', () => {
+    expect(manifest.description).toBe('A hiking map for South Africa, built to stay open on the trail.');
+  });
+
   it('lists icons that exist at the sizes it states, one of them maskable', () => {
     expect(manifest.icons.length).toBeGreaterThan(0);
     for (const icon of manifest.icons as { src: string; sizes: string }[]) {

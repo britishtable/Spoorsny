@@ -1,0 +1,19 @@
+{
+  "comment": "Which way an OpenStreetMap route's line is walked, where the build's rule is wrong (app/scripts/trails.ts, walkingOrder). The rule turns a line that runs downhill (it drops at least twice what it climbs, and 50 m more) so that it climbs, because OSM keeps whichever order a mapper drew. 'keep' lists lines whose write-up or name walks them downhill; 'reverse' lists lines the rule leaves alone but the write-up walks the other way. Each id gives the reason. The build throws on an id the networks do not make from OSM, and on an entry that no longer changes anything.",
+  "keep": {
+    "osm-14144756": "The write-up starts at the Noon Gun, the line's top end.",
+    "osm-way-136968700": "The write-up walks it from the viewpoint at the top of Sir Lowry's Pass, the line's top end.",
+    "osm-way-311779181": "A kloofing descent: once in the gorge the only way out is down.",
+    "osm-way-610631542": "The last part of the walk in to Krom River Hut, which ends in a sharp descent to the hut.",
+    "osm-way-1214302083": "The Wupperthal Trail comes down through the kloof to Wupperthal, the line's lower end.",
+    "osm-way-858297809": "Its name: Descent gully.",
+    "osm-12262868": "Its name walks it from the parking area, where the line starts, to De Tronk.",
+    "osm-12269034": "Its name walks it from De Tronk, where the line starts, to De Hel.",
+    "osm-12271552": "Its name walks it from Perdevlei, where the line starts, to De Tronk.",
+    "osm-12271584": "Its name walks it from De Hel, where the line starts, down the kloof to De Hoek.",
+    "osm-8897082": "Its name walks it from the Sentinel, where the line starts, to Cathedral.",
+    "osm-way-658371439": "Its name walks it to Dientjie Falls, where the line ends.",
+    "osm-way-1025997906": "Its name walks it from Bergview Estate, where the line starts, to the Blue Grotto."
+  },
+  "reverse": {}
+}

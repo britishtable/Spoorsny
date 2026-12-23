@@ -1,7 +1,7 @@
 {
   "name": "Spoorsny",
   "short_name": "Spoorsny",
-  "description": "A hiking map for the Western Cape, built to stay open on the trail.",
+  "description": "A hiking map for South Africa, built to stay open on the trail.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
