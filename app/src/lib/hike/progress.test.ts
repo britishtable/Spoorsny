@@ -4,7 +4,7 @@ import { pointAtDistance, totalDistanceM, type Point3 } from '../map/profile';
 import type { Fix } from '../position/source';
 import { reversedPlan, type HikePlan } from './plan';
 import type { RouteShape } from './shape';
-import { stepProgress, type HikeProgress } from './progress';
+import { HOLD_M, stepProgress, type HikeProgress } from './progress';
 
 const LON = 18.4;
 const LAT = -34;
@@ -80,6 +80,19 @@ describe('stepProgress', () => {
     near(s.doneM, 1980 + 1480);
     near(s.leftM, 500);
     expect(s.leftLabel).toBe('to the start');
+  });
+
+  it('never counts done back on an out-and-back turned short of the far end', () => {
+    let s = walk(oab, [0, 1500]);
+    let [last, from] = [s.doneM, 1500];
+    for (const a of [1450, 1400, 1350, 1300, 1200, 1000]) {
+      s = walk(oab, [a], s);
+      expect(s.doneM).toBeGreaterThanOrEqual(last);
+      // Never more than the step and the held metres at once: none saved up for the turn.
+      expect(s.doneM - last).toBeLessThanOrEqual(from - a + HOLD_M + 1);
+      [last, from] = [s.doneM, a];
+    }
+    near(s.doneM, 2000);
   });
 
   it('turns back early after a steady fall of 150 m', () => {
@@ -266,7 +279,7 @@ describe('stepProgress', () => {
         if (!before || before.joinedAtM === null) continue;
         expect(s.doneM, `done at ${m} m`).toBeGreaterThanOrEqual(before.doneM);
         expect(s.leftM!, `left at ${m} m`).toBeLessThanOrEqual(before.leftM!);
-        if (!noise) worst = Math.max(worst, Math.abs((s.alongM as number) - m));
+        worst = Math.max(worst, Math.abs((s.alongM as number) - m));
       }
       return worst;
     }
@@ -280,7 +293,7 @@ describe('stepProgress', () => {
     });
 
     it('never counts back for GPS wander between switchbacks', () => {
-      for (const step of [10, 30, 60]) climb(step, 0, 8);
+      for (const step of [10, 30, 60]) expect(climb(step, 0, 8), `fixes every ${step} m`).toBeLessThan(20);
     });
   });
 });

@@ -298,7 +298,8 @@ function onTheWay(
 
   return {
     phase,
-    doneM: back
+    // On an out-and-back, walking back short of the turn is walking too: done never drops.
+    doneM: back || plan.shape === 'out-and-back'
       ? furthestM - joinedAtM + (furthestM - countM)
       : Math.max(0, countM - joinedAtM),
     leftM: Math.max(0, back ? countM : total - countM),
