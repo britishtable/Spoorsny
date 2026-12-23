@@ -20,6 +20,10 @@ const f = vi.hoisted(() => ({
   saveRecording: vi.fn()
 }));
 
+// Svelte's runtime is the same for every test, and evaluating it afresh after each resetModules
+// costs most of a test's time: a mocked module is kept across resets.
+vi.mock('svelte/store', (original) => original());
+vi.mock('svelte/internal/client', (original) => original());
 vi.mock('../native/flag', () => ({
   get NATIVE() { return f.native; }
 }));
