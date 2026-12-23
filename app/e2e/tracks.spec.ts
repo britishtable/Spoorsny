@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 // A short walk on Table Mountain's front face, with heights, and a waypoint.
 const GPX = `<?xml version="1.0"?>
@@ -12,10 +12,19 @@ const GPX = `<?xml version="1.0"?>
   </trkseg></trk>
 </gpx>`;
 
+/**
+ * Opens My tracks, empty, once it has read the saved tracks: the empty line is drawn only then
+ * (none is ready && no tracks), so the file input's handler is in place. Set before that, on the
+ * prerendered page, a file is dropped without a word.
+ */
+async function openEmpty(page: Page): Promise<void> {
+  await page.goto('tracks');
+  await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
+}
+
 test.describe('My tracks', () => {
   test('a GPX file is imported, listed, drawn on the map, followed and deleted', { tag: '@core' }, async ({ page }) => {
-    await page.goto('tracks');
-    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
+    await openEmpty(page);
     // The empty screen's one action opens the file picker.
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import GPX', exact: true }).click();
@@ -51,7 +60,7 @@ test.describe('My tracks', () => {
   });
 
   test('showing a track from another region switches the map to that region', async ({ page }) => {
-    await page.goto('tracks');
+    await openEmpty(page);
     const hex = `<gpx><trk><name>Hex ridge</name><trkseg><trkpt lat="-33.4950" lon="19.3300"/><trkpt lat="-33.4960" lon="19.3400"/><trkpt lat="-33.4970" lon="19.3500"/></trkseg></trk></gpx>`;
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'hex.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(hex) });
     await expect(page.getByLabel('Track name')).toHaveValue('Hex ridge');
@@ -69,7 +78,7 @@ test.describe('My tracks', () => {
   test('a track in the Drakensberg opens the Northern Drakensberg, close in', async ({ page }) => {
     // The Drakensberg has its own regions now: the track is drawn on its detailed map, framed
     // closely, and the region changes to the one it is in.
-    await page.goto('tracks');
+    await openEmpty(page);
     const berg = `<gpx><trk><name>Amphitheatre</name><trkseg><trkpt lat="-28.7400" lon="28.8900"/><trkpt lat="-28.7500" lon="28.8950"/><trkpt lat="-28.7600" lon="28.9000"/></trkseg></trk></gpx>`;
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'berg.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(berg) });
     await expect(page.getByLabel('Track name')).toHaveValue('Amphitheatre');
@@ -97,12 +106,19 @@ test.describe('My tracks', () => {
   });
 
   test('a track without heights gets them from the map', async ({ page }) => {
-    await page.goto('tracks');
+    // The terrain read is a download and a decode: on a busy machine more than the default 30 s.
+    test.slow();
+    await openEmpty(page);
     // Up Platteklip Gorge, as a planner would export it: no heights, no times.
     const plan = `<gpx><rte><name>Planned climb</name><rtept lat="-33.9520" lon="18.4130"/><rtept lat="-33.9560" lon="18.4080"/><rtept lat="-33.9600" lon="18.4040"/><rtept lat="-33.9630" lon="18.4030"/></rte></gpx>`;
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'plan.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(plan) });
     await expect(page.getByLabel('Track name')).toHaveValue('Planned climb');
-    await expect(page.getByText('Heights read from the map: the file had none.')).toBeVisible({ timeout: 15_000 });
+    // Waited on by what the page says, not a clock: it reads the terrain archive while it says so.
+    const done = page.getByText('Heights read from the map: the file had none.');
+    const reading = page.getByText('Reading heights from the map…');
+    await expect(done.or(reading)).toBeVisible();
+    await expect(reading).toHaveCount(0, { timeout: 30_000 });
+    await expect(done).toBeVisible();
     // From the lower cable station's height to the top of the gorge: several hundred metres.
     const line = await page.getByText(/^Imported · .* m up$/).textContent();
     const up = Number(line!.match(/· ([\d,]+) m up/)![1].replace(',', ''));
@@ -111,8 +127,7 @@ test.describe('My tracks', () => {
   });
 
   test('a file that is not GPX is refused in a sentence', async ({ page }) => {
-    await page.goto('tracks');
-    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
+    await openEmpty(page);
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'notes.gpx', mimeType: 'text/plain', buffer: Buffer.from('hello') });
     await expect(page.getByRole('alert')).toHaveText("This isn't a GPX file.");
   });

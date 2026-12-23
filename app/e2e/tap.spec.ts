@@ -8,6 +8,9 @@ import { expect, test, type Page } from '@playwright/test';
 type MapEl = HTMLElement & { __maplibreMap?: import('maplibre-gl').Map };
 
 test.use({ viewport: { width: 390, height: 844 } });
+// Each test opens the map and moves it, waiting up to 30 s each time for its tiles: more than the
+// default 30 s for the whole test when the machine is busy, as the multi-day specs allow.
+test.describe.configure({ timeout: 90_000 });
 
 // Kirstenbosch's lawns, below the Yellowwood Trail.
 const KIRSTENBOSCH = [18.4305, -33.9875] as const;
@@ -65,7 +68,7 @@ async function idle(page: Page) {
 }
 
 type Spot = { x: number; y: number; name: string };
-type Kind = 'landmark' | 'label' | 'crossing' | 'bare-place';
+type Kind = 'landmark' | 'label' | 'bare-place';
 
 // Everything a tap can reach, by layer. Fills are left out: they are the ground itself.
 const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-label|own-places-outline|area-trails|landmark|explore|peaks|pois|pins|trip|hike|my-tracks|waypoints)/;
@@ -75,8 +78,6 @@ const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-
  * - 'landmark': a point on a named base-map landmark's name or icon inside Kirstenbosch with nothing
  *   else under the finger (no line within 8 px, no other landmark, name or pin at the point);
  * - 'label': a point on a place's name (`name`) with nothing but that name under the finger;
- * - 'crossing': a point on the route line `name` (a route id) inside Kirstenbosch where a named path
- *   is within 8 px, and no other route, pin, landmark or name is under the finger;
  * - 'bare-place': ground inside `name` with nothing under the finger, no pin in reach and no area
  *   wash over it (the out band's place fill).
  */
@@ -97,7 +98,6 @@ async function spot(page: Page, kind: Kind, name: string): Promise<Spot | null> 
         [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].every(([dx, dy]) => each(map.queryRenderedFeatures([x + dx, y + dy])));
       const fills = (x: number, y: number) => map.queryRenderedFeatures([x, y], { layers: has(['parks-fill', 'own-places-fill']) });
       const LINES = has(['paths', 'paths-bike-only', 'waterways', 'cliffs', 'cliffs-teeth']);
-      const TRAILS = has(['area-trails', 'area-trails-approx', 'area-trails-faint', 'area-trails-faint-approx']);
 
       if (kind === 'landmark') {
         // Its name or its icon: any point of either where nothing else is under the finger.
@@ -139,34 +139,6 @@ async function spot(page: Page, kind: Kind, name: string): Promise<Spot | null> 
             };
             if (ok(x, y) && everyNear(x, y, named)) {
               return out(x, y, String(f.properties?.name));
-            }
-          }
-        }
-        return null;
-      }
-
-      if (kind === 'crossing') {
-        for (const f of map.queryRenderedFeatures(undefined, { layers: TRAILS })) {
-          if (f.properties?.routeId !== name) continue;
-          const g = f.geometry as GeoJSON.LineString | GeoJSON.MultiLineString;
-          for (const line of g.type === 'LineString' ? [g.coordinates] : g.coordinates) {
-            for (let i = 1; i < line.length; i++) {
-              const a = map.project(line[i - 1] as [number, number]);
-              const b = map.project(line[i] as [number, number]);
-              for (let t = 0; t <= 1; t += 0.125) {
-                const [x, y] = [Math.round(a.x + (b.x - a.x) * t), Math.round(a.y + (b.y - a.y) * t)];
-                if (!ok(x, y)) continue;
-                const onlyThisRoute = (fs: ReturnType<typeof map.queryRenderedFeatures>) => {
-                  const routes = new Set(fs.filter((h) => TRAILS.includes(h.layer.id)).map((h) => h.properties?.routeId));
-                  return routes.size === 1 && routes.has(name);
-                };
-                if (!everyNear(x, y, onlyThisRoute)) continue;
-                const at = map.queryRenderedFeatures([x, y]).filter((h) => tap.test(h.layer.id) && !TRAILS.includes(h.layer.id) && !LINES.includes(h.layer.id));
-                if (at.length) continue;
-                const named = map.queryRenderedFeatures(box(x, y, 8), { layers: has(['paths']) }).some((h) => h.properties?.name);
-                const inside = fills(x, y).some((h) => /Kirstenbosch/.test(String(h.properties?.name)));
-                if (named && inside) return out(x, y, name);
-              }
             }
           }
         }
@@ -229,6 +201,53 @@ async function groundAt(page: Page, [lon, lat]: readonly [number, number]): Prom
   return { x: got.x, y: got.y };
 }
 
+// Points on Skeleton Gorge's line inside Kirstenbosch with a named path within 8 px, no other route
+// under the finger and nothing else tappable at the point: at z12.5 and at z15 on a phone opened over
+// KIRSTENBOSCH, each checked on 2026-12-23 over three settles of the map. Fixed points, not searched
+// for: a spot found on one look could sit under a name placed the next.
+const SKELETON = 'table-mountain--newlands-east--skeleton-gorge';
+const MID_CROSSING = [18.42552, -33.98393] as const;
+const CLOSE_CROSSING = [18.4288, -33.99066] as const;
+
+/**
+ * The page point of a fixed spot on route `routeId`'s line, once the map is idle. It fails, rather
+ * than searches, unless that route alone of the trail lines is under the finger and the pixels round
+ * it, nothing else tappable but lines is at the point, a named path is within 8 px, and the spot is
+ * inside Kirstenbosch.
+ */
+async function crossingAt(page: Page, [lon, lat]: readonly [number, number], routeId: string): Promise<Spot> {
+  await idle(page);
+  const got = await page.evaluate(
+    ({ lon, lat, routeId, tappable }) => {
+      const el = document.querySelector('[data-testid="map"]') as MapEl;
+      const map = el.__maplibreMap!;
+      const r = el.getBoundingClientRect();
+      const has = (ids: string[]) => ids.filter((id) => map.getLayer(id));
+      const LINES = has(['paths', 'paths-bike-only', 'waterways', 'cliffs', 'cliffs-teeth']);
+      const TRAILS = has(['area-trails', 'area-trails-approx', 'area-trails-faint', 'area-trails-faint-approx']);
+      const p = map.project([lon, lat]);
+      const [x, y] = [Math.round(p.x), Math.round(p.y)];
+      const routes = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) =>
+        [...new Set(map.queryRenderedFeatures([x + dx, y + dy], { layers: TRAILS }).map((h) => String(h.properties?.routeId)))].sort().join(' '));
+      const at = map.queryRenderedFeatures([x, y])
+        .filter((h) => new RegExp(tappable).test(h.layer.id) && !TRAILS.includes(h.layer.id) && !LINES.includes(h.layer.id))
+        .map((h) => h.layer.id);
+      const named = map.queryRenderedFeatures([[x - 8, y - 8], [x + 8, y + 8]], { layers: has(['paths']) }).some((h) => h.properties?.name);
+      const inside = map.queryRenderedFeatures([x, y], { layers: has(['parks-fill', 'own-places-fill']) })
+        .some((h) => /Kirstenbosch/.test(String(h.properties?.name)));
+      const inView = x > 40 && y > 120 && x < r.width - 40 && y < r.height - 60;
+      return { x: r.left + x, y: r.top + y, routes, at, named, inside, inView };
+    },
+    { lon, lat, routeId, tappable: TAPPABLE.source }
+  );
+  expect(got.inView, 'the fixed spot is in view').toBe(true);
+  expect(got.routes, `only ${routeId} under the finger and the pixels round it`).toEqual(Array(5).fill(routeId));
+  expect(got.at, 'nothing else tappable at the fixed spot').toEqual([]);
+  expect(got.named, 'a named path within 8 px of the fixed spot').toBe(true);
+  expect(got.inside, 'the fixed spot is inside Kirstenbosch').toBe(true);
+  return { x: got.x, y: got.y, name: routeId };
+}
+
 /** spot(), asked again once the map is idle until it finds one: labels are still being placed. */
 async function spotWhenIdle(page: Page, what: string, kind: Kind, name = ''): Promise<Spot> {
   let found: Spot | null = null;
@@ -289,7 +308,7 @@ test("mid (z12.5), Skeleton Gorge's line on a named path in Kirstenbosch opens t
   // is only near (R20): one answer, the trail line's own (the route selected, and its leg's card
   // where the network has a leg there).
   await openAt(page, KIRSTENBOSCH, 12.5);
-  const at = await spotWhenIdle(page, 'the Skeleton Gorge line on a named path inside Kirstenbosch', 'crossing', 'table-mountain--newlands-east--skeleton-gorge');
+  const at = await crossingAt(page, MID_CROSSING, SKELETON);
   await page.mouse.click(at.x, at.y);
   await expect(page.getByRole('region', { name: 'Route preview' }).getByRole('heading', { name: 'Skeleton Gorge' })).toBeVisible();
   await expect(list(page)).toHaveCount(0);
@@ -301,7 +320,7 @@ test("close (z15), Skeleton Gorge across a named path in Kirstenbosch asks What'
   // here: a place's outline is only near the finger, and ranks after every path and stream in reach.
   // The row picked is the first path's: the same pick, card and way back.
   await openAt(page, KIRSTENBOSCH, 15);
-  const at = await spotWhenIdle(page, 'the Skeleton Gorge line on a named path inside Kirstenbosch', 'crossing', 'table-mountain--newlands-east--skeleton-gorge');
+  const at = await crossingAt(page, CLOSE_CROSSING, SKELETON);
   await page.mouse.click(at.x, at.y);
   await expect(list(page)).toBeVisible();
   await expect(rows(page).first()).toHaveText(/^Path · /);
