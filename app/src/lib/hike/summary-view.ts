@@ -1,0 +1,182 @@
+/**
+ * What the hike summary page needs beyond the summary itself: its figures as chips, its times and
+ * day as the hiker reads them, its line and profile as the map and the profile draw them, a
+ * summary made afterwards for a hike that has none, and one put right when its ends are hidden
+ * or shown again.
+ */
+import { base } from '$app/paths';
+import { currentRouteId } from '../data/former-ids';
+import { assemble, planSegments, resolvePlan } from '../data/plan';
+import type { Coords, Hike, RouteIndexEntry } from '../data/types';
+import type { Chip } from '../map/info-card';
+import { formatDistance, type Point3 } from '../map/profile';
+import { regionAt } from '../map/region';
+import { loadRouteLines } from '../map/route-lines-data';
+import { formatDuration } from '../map/trip-progress';
+import type { SavedTrack } from '../tracks/store';
+import { planFor, type HikePlan } from './plan';
+import { inferShape } from './shape';
+import { buildSummary, type HikeSummary } from './summary';
+
+/** Distance, climb, time and pace, as chips. A figure there is nothing to say of is left out. */
+export function summaryChips(s: HikeSummary): Chip[] {
+  const chips: Chip[] = [];
+  const { planned, actual } = s;
+  const of = (walked: string | null, plan: string | null) =>
+    walked !== null ? (plan !== null ? `${walked} of ${plan} planned` : walked) : plan !== null ? `${plan} planned` : null;
+  const distance = of(
+    actual.distanceM === null ? null : formatDistance(actual.distanceM),
+    planned ? formatDistance(planned.distanceM) : null
+  );
+  if (distance) chips.push({ label: 'Distance', value: distance });
+  const climb = of(actual.ascentM === null ? null : `${actual.ascentM} m`, planned ? `${planned.ascentM} m` : null);
+  if (climb) chips.push({ label: 'Climb', value: climb });
+  if (actual.movingS !== null) {
+    const stopped = actual.stoppedS !== null && actual.stoppedS >= 60 ? ` · ${formatDuration(actual.stoppedS)} stopped` : '';
+    chips.push({ label: 'Time', value: `${formatDuration(actual.movingS)} moving${stopped}` });
+  } else if (actual.elapsedS > 0) {
+    chips.push({ label: 'Time', value: formatDuration(actual.elapsedS) });
+  }
+  if (s.pace !== null) chips.push({ label: 'Pace', value: `${s.pace.toFixed(1)}× Naismith` });
+  return chips;
+}
+
+/** A time of day, local, as 24-hour HH:MM. */
+export function clockTime(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+const dayFmt = new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+/** A hike's day ("2026-12-21") as the journal says it ("21 Dec 2026"), read as a local date. */
+export function hikeDay(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  const date = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  return date && !Number.isNaN(date.getTime()) ? dayFmt.format(date) : iso;
+}
+
+const EARTH_RADIUS_M = 6_371_008.8;
+/**
+ * The summary's profile as a line RouteProfile can draw: up a meridian from 0°, where a degree is
+ * the same length everywhere, so the line's own distances are the profile's.
+ */
+export function profileLine(profile: NonNullable<HikeSummary['profile']>): Point3[] {
+  return profile.map((p): Point3 => [0, ((p.distanceM / EARTH_RADIUS_M) * 180) / Math.PI, p.elevationM]);
+}
+
+const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
+/**
+ * What the small map draws: the track's runs and the route line, and the middle of them to open
+ * on (never an end). Null when there is nothing to draw.
+ */
+export function mapLines(
+  s: HikeSummary
+): { track: [number, number][][]; route: [number, number][] | null; coords: Coords } | null {
+  const all = [...s.shape.flat(), ...(s.routeLine ?? [])];
+  if (all.length === 0) return null;
+  const lons = all.map((p) => p[0]);
+  const lats = all.map((p) => p[1]);
+  return {
+    track: s.shape,
+    route: s.routeLine,
+    coords: {
+      lon: round5((Math.min(...lons) + Math.max(...lons)) / 2),
+      lat: round5((Math.min(...lats) + Math.max(...lats)) / 2),
+      zoom: 13
+    }
+  };
+}
+
+/** The hike's track when its points are on this device, else null. */
+export function trackOf(hike: Hike, tracks: SavedTrack[]): SavedTrack | null {
+  const t = tracks.find((x) => x.id === hike.trackId);
+  if (!t || t.deleted || t.needsFile) return null;
+  return t.segments.reduce((n, s) => n + s.length, 0) >= 2 ? t : null;
+}
+
+type TrackTimes = Pick<SavedTrack, 'segments' | 'startedAt' | 'endedAt'> & { mapHeights?: SavedTrack['mapHeights'] };
+
+/** When the hike started and finished, else when its track did. */
+function timesOf(hike: Hike, track: TrackTimes): { startedAt: number; finishedAt: number } {
+  const ms = (iso: string | null, fallback: number | null) => (iso === null ? fallback : Date.parse(iso)) ?? 0;
+  return { startedAt: ms(hike.startedAt, track.startedAt), finishedAt: ms(hike.finishedAt, track.endedAt) };
+}
+
+/** A route's name from the route list, or null when it cannot be had. */
+export async function routeTitle(routeId: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${base}/data/routes-index.json`);
+    if (!res.ok) return null;
+    const id = currentRouteId(routeId);
+    return ((await res.json()) as RouteIndexEntry[]).find((r) => r.id === id)?.title ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The plan of a hike on a route, from the route's drawn line the way its page assembles it, with
+ * the hike's own choice of segments. Walked back the same way unless the write-up says it is
+ * one-way, as Start hike offers. Null when the route or its line cannot be had.
+ */
+export async function routePlan(hike: Hike): Promise<HikePlan | null> {
+  if (hike.routeId === null) return null;
+  try {
+    const id = currentRouteId(hike.routeId);
+    const [lines, res] = await Promise.all([loadRouteLines(), fetch(`${base}/data/routes-index.json`)]);
+    if (!res.ok) return null;
+    const route = ((await res.json()) as RouteIndexEntry[]).find((r) => r.id === id);
+    if (!route) return null;
+    const choice = hike.plan ?? { reversed: false };
+    const coords = assemble(resolvePlan(planSegments(lines, id, []), choice).chosen, choice.reversed);
+    if (coords.length < 2) return null;
+    const oneWay = route.shape === 'one-way';
+    const plan = planFor(route, coords, oneWay ? 'finish-elsewhere' : 'back-same-way', regionAt({ lon: coords[0][0], lat: coords[0][1] }).id);
+    if (!oneWay && inferShape(coords) === 'loop') plan.shape = route.shape === 'out-and-back' ? 'out-and-back' : 'loop';
+    return plan;
+  } catch {
+    return null;
+  }
+}
+
+/** A summary for a hike finished without one, from its track: no places passed are known. */
+export async function makeSummary(hike: Hike, track: TrackTimes): Promise<HikeSummary> {
+  return buildSummary({
+    plan: await routePlan(hike),
+    track: { segments: track.segments, mapHeights: track.mapHeights },
+    passes: [],
+    ...timesOf(hike, track),
+    hideEnds: hike.hideEnds
+  });
+}
+
+/**
+ * The summary of `hike`, whose hideEnds has just changed, made right for it; null to leave it as
+ * it is. With the track here the line and profile are built again; the plan and its line stay as
+ * they were made, but a line of the hiker's own (a hike on no route) goes when the ends are hidden.
+ * A place's time hidden once stays hidden: only one hidden now is taken away. Without the track,
+ * hiding the ends clears everything that could show them; showing them again changes nothing.
+ */
+export function summaryAfterHideEnds(hike: Hike, old: HikeSummary, track: TrackTimes | null): HikeSummary | null {
+  const routeLine = hike.hideEnds && hike.routeId === null ? null : old.routeLine;
+  if (!track || track.segments.reduce((n, s) => n + s.length, 0) < 2) {
+    if (!hike.hideEnds) return null;
+    return { ...old, shape: [], profile: null, routeLine, passed: old.passed.map((p) => ({ ...p, at: null })) };
+  }
+  const timed = old.passed.filter((p): p is typeof p & { at: number } => p.at !== null);
+  const fresh = buildSummary({
+    plan: null,
+    track: { segments: track.segments, mapHeights: track.mapHeights },
+    passes: timed.map((p, i) => ({ id: String(i), name: p.name, kind: p.kind, at: p.at, alongM: 0 })),
+    ...timesOf(hike, track),
+    hideEnds: hike.hideEnds
+  });
+  let k = 0;
+  return {
+    ...fresh,
+    planned: old.planned,
+    actual: { ...fresh.actual, elapsedS: old.actual.elapsedS },
+    routeLine,
+    passed: old.passed.map((p) => (p.at === null ? p : { ...p, at: fresh.passed[k++].at }))
+  };
+}

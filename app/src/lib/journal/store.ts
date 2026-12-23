@@ -9,6 +9,8 @@ import { currentRouteId } from '../data/former-ids';
 
 export const hikes = writable<Map<string, Hike>>(new Map());
 export const routeNotes = writable<Map<string, RouteNotes>>(new Map());
+/** True once the hikes have been read from the device: until then, a hike not found may yet be. */
+export const journalLoaded = writable(false);
 /** The signed-in user id. Set by the account flow; null when signed out. */
 export const viewer = writable<string | null>(null);
 /**
@@ -181,11 +183,16 @@ function notesByRoute(list: RouteNotes[]): Map<string, RouteNotes> {
 }
 
 export async function hydrate(): Promise<void> {
-  const [h, n] = await Promise.all([getAllHikes(), getAllRouteNotes()]);
-  hikes.set(new Map(h.map((x) => [x.id, x])));
-  // Notes from a build before route-note sync carry no pending flag: they were never sent, so
-  // they wait to upload, and the newer of them and the account's copy wins (sync/notes.ts).
-  routeNotes.set(notesByRoute(n.map((x) => (x.pending === undefined ? { ...x, pending: true } : x))));
+  try {
+    const [h, n] = await Promise.all([getAllHikes(), getAllRouteNotes()]);
+    hikes.set(new Map(h.map((x) => [x.id, x])));
+    // Notes from a build before route-note sync carry no pending flag: they were never sent, so
+    // they wait to upload, and the newer of them and the account's copy wins (sync/notes.ts).
+    routeNotes.set(notesByRoute(n.map((x) => (x.pending === undefined ? { ...x, pending: true } : x))));
+  } finally {
+    // Read or not, there is nothing more to wait for.
+    journalLoaded.set(true);
+  }
 }
 
 export async function replaceAll(d: { hikes: Hike[]; routeNotes: RouteNotes[] }): Promise<void> {

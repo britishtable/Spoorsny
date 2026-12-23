@@ -10,7 +10,8 @@ vi.mock('$app/navigation', () => ({ goto: h.goto }));
 
 import Page from './+page.svelte';
 import { addTracks, applyServerTrack, savedTracks, loadTracks, trackRecords } from '$lib/tracks/store';
-import { hikes, logHike, viewer } from '$lib/journal/store';
+import { hikes, logHike, setSummary, viewer } from '$lib/journal/store';
+import { buildSummary } from '$lib/hike/summary';
 import { trackRequest } from '$lib/tracks/request';
 import { guidance } from '$lib/map/guidance';
 import { openedTrack } from '$lib/tracks/opened';
@@ -375,6 +376,84 @@ describe('My tracks', () => {
       expect(get(savedTracks)).toHaveLength(1);
       expect(get(hikes).get(hike.id)!.trackId).toBe(t.id);
       boom.mockRestore();
+    });
+  });
+
+  describe("a hike's summary", () => {
+    const T0 = Date.UTC(2026, 11, 21, 6);
+    // About 5.6 km north in an hour; the first and last 300 m are its ends.
+    const walk: ParsedTrack = {
+      name: 'Kloof walk', marks: [],
+      segments: [Array.from({ length: 41 }, (_, i): [number, number, number, number] => [18.4, -33.95 + i * 0.00125, 100 + i * 5, T0 + i * 90_000])]
+    };
+    const first: [number, number] = [18.4, -33.95];
+    const passed = [
+      { name: 'Gate', kind: 'gate', at: T0 + 90_000 },
+      { name: 'Breakfast Rock', kind: 'peak', at: T0 + 20 * 90_000 }
+    ];
+    async function hikeOn(hideEnds: boolean, summary: boolean) {
+      const [t] = await addTracks([walk], 'recorded');
+      const hk = await logHike({ routeId: null, date: '2026-12-21', notes: '', title: 'Kloof walk', trackId: t.id, hideEnds });
+      if (summary) {
+        const s = buildSummary({
+          plan: null, track: { segments: walk.segments }, hideEnds, startedAt: T0, finishedAt: T0 + 3_600_000,
+          passes: passed.map((p, i) => ({ ...p, id: String(i), alongM: i ? 2780 : 139 }))
+        });
+        await setSummary(hk.id, s);
+      }
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: /^Kloof walk/ }));
+      return { t, hk };
+    }
+    const summaryOf = (id: string) => get(hikes).get(id)!.summary!;
+    async function setHide(on: boolean) {
+      await fireEvent.click(screen.getByRole('button', { name: 'Edit hike' }));
+      const box = screen.getByLabelText('Hide where it starts and ends') as HTMLInputElement;
+      if (box.checked !== on) await fireEvent.click(box);
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    }
+
+    it('with one, links to it', async () => {
+      const { hk } = await hikeOn(false, true);
+      expect(screen.getByRole('link', { name: 'Summary' }).getAttribute('href')).toBe(`/hike/${hk.id}`);
+      expect(screen.queryByRole('button', { name: 'Make a summary' })).toBeNull();
+    });
+
+    it('with none, makes one from the track, and then links to it', async () => {
+      const { hk } = await hikeOn(true, false);
+      expect(screen.queryByRole('link', { name: 'Summary' })).toBeNull();
+      await fireEvent.click(screen.getByRole('button', { name: 'Make a summary' }));
+      await waitFor(() => expect(get(hikes).get(hk.id)!.summary).toBeTruthy());
+      expect(summaryOf(hk.id).shape.flat()).not.toContainEqual(first);
+      expect(await screen.findByRole('link', { name: 'Summary' })).toBeTruthy();
+    });
+
+    it('hiding the ends takes them out of it, and the time of a place near one', async () => {
+      const { hk } = await hikeOn(false, true);
+      expect(summaryOf(hk.id).shape.flat()).toContainEqual(first);
+      await setHide(true);
+      await waitFor(() => expect(summaryOf(hk.id).shape.flat()).not.toContainEqual(first));
+      expect(summaryOf(hk.id).passed.map((p) => p.at)).toEqual([null, passed[1].at]);
+      expect(get(hikes).get(hk.id)!.hideEnds).toBe(true);
+    });
+
+    it('showing the ends again puts the line back, but not a time once hidden', async () => {
+      const { hk } = await hikeOn(true, true);
+      expect(summaryOf(hk.id).passed.map((p) => p.at)).toEqual([null, passed[1].at]);
+      await setHide(false);
+      await waitFor(() => expect(summaryOf(hk.id).shape.flat()).toContainEqual(first));
+      expect(summaryOf(hk.id).passed.map((p) => p.at)).toEqual([null, passed[1].at]);
+    });
+
+    it('hiding the ends of a track not on this device yet clears the line and every time', async () => {
+      const { t, hk } = await hikeOn(false, true);
+      await fireEvent.click(screen.getByRole('button', { name: '‹ All tracks' }));
+      await applyServerTrack(t.id, (x) => (x ? { ...x, segments: [], needsFile: true } : x));
+      await fireEvent.click(await screen.findByRole('button', { name: /^Kloof walk/ }));
+      await setHide(true);
+      await waitFor(() => expect(summaryOf(hk.id).shape).toEqual([]));
+      expect(summaryOf(hk.id)).toMatchObject({ profile: null, routeLine: null });
+      expect(summaryOf(hk.id).passed.map((p) => p.at)).toEqual([null, null]);
     });
   });
 });

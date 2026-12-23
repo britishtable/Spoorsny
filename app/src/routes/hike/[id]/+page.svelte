@@ -1,0 +1,121 @@
+<script lang="ts">
+  /**
+   * What a hike came to: the figures, the track on a small map over the line planned, the profile,
+   * and the places passed. Read from the journal on this device, so it opens offline. A hike
+   * finished before summaries, with its track here, can be given one.
+   */
+  import { onMount } from 'svelte';
+  import { base } from '$app/paths';
+  import CardBody from '$lib/components/CardBody.svelte';
+  import LocatorMap from '$lib/components/LocatorMap.svelte';
+  import RouteProfile from '$lib/components/RouteProfile.svelte';
+  import { journalLoaded, ownTitle, setSummary, visibleHikes } from '$lib/journal/store';
+  import { loadTracks, trackRecords } from '$lib/tracks/store';
+  import {
+    clockTime, hikeDay, makeSummary, mapLines, profileLine, routeTitle, summaryChips, trackOf
+  } from '$lib/hike/summary-view';
+
+  let { data }: { data: { id: string } } = $props();
+
+  let tracksRead = $state(false);
+  onMount(() => {
+    void loadTracks().catch(() => {}).finally(() => (tracksRead = true));
+  });
+
+  let hike = $derived($visibleHikes.find((h) => h.id === data.id) ?? null);
+  let summary = $derived(hike?.summary ?? null);
+  let track = $derived(hike && tracksRead ? trackOf(hike, $trackRecords) : null);
+
+  // The route's name, read once per route; the hike's own until then, or with no route.
+  let routeId = $derived(hike?.routeId ?? null);
+  let routeName = $state<string | null>(null);
+  $effect(() => {
+    const id = routeId;
+    routeName = null;
+    if (id === null) return;
+    let gone = false;
+    void routeTitle(id).then((t) => { if (!gone) routeName = t; });
+    return () => { gone = true; };
+  });
+  let heading = $derived(routeName ?? (hike ? (hike.title.trim() || (hike.routeId ? 'Hike' : ownTitle(hike))) : ''));
+
+  let chips = $derived(summary ? summaryChips(summary) : []);
+  let lines = $derived(summary ? mapLines(summary) : null);
+
+  let making = $state(false);
+  let problem = $state<string | null>(null);
+  async function make(): Promise<void> {
+    if (!hike || !track || making) return;
+    making = true;
+    problem = null;
+    try {
+      await setSummary(hike.id, await makeSummary(hike, track));
+    } catch {
+      problem = "Couldn't make the summary. Try again.";
+    } finally {
+      making = false;
+    }
+  }
+
+  function back(): void {
+    if (history.length > 1) history.back();
+    else location.assign(`${base}/`);
+  }
+</script>
+
+<svelte:head><title>{heading || 'Hike'} · Spoorsny</title></svelte:head>
+
+<div class="ks-page">
+  <button type="button" class="ks-btn ks-btn-small ks-btn-quiet back" onclick={back}>‹ Back</button>
+  {#if !hike}
+    {#if !$journalLoaded}
+      <p class="ks-muted" role="status">Loading…</p>
+    {:else}
+      <h1>Hike</h1>
+      <p>This hike isn't on this device.</p>
+      <p class="note">It may have been deleted, or saved to an account you are not signed in to.</p>
+    {/if}
+  {:else}
+    <h1>{heading}</h1>
+    {#if hike.date}<p class="day">{hikeDay(hike.date)}</p>{/if}
+    {#if summary}
+      <CardBody card={{ title: heading, chips }} short />
+      {#if lines}
+        <div class="map">
+          <LocatorMap coords={lines.coords} title={heading} routeId={hike.routeId ?? ''} lines={{ track: lines.track, route: lines.route }} />
+        </div>
+      {/if}
+      {#if summary.profile && summary.profile.length > 1}
+        <div class="profile"><RouteProfile coords={profileLine(summary.profile)} /></div>
+      {/if}
+      <!-- Photos go here, thumbnails in pin order, once the photos store is on this branch. -->
+      {#if summary.passed.length}
+        <h2 class="ks-group-title">Landmarks passed</h2>
+        <ul class="ks-group passed">
+          {#each summary.passed as p, i (i)}
+            <li><span class="pname">{p.name}</span>{#if p.at !== null}{' '}<span class="ptime">{clockTime(p.at)}</span>{/if}</li>
+          {/each}
+        </ul>
+      {/if}
+    {:else if track}
+      <p>No summary yet. One can be made from the hike's track.</p>
+      <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" disabled={making} onclick={() => void make()}>
+        {making ? 'Making…' : 'Make a summary'}
+      </button>
+      {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+    {:else if tracksRead}
+      <p>This hike has no summary.</p>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .back { margin: 0 0 0.5rem -0.75rem; }
+  .ks-page h1 { margin-bottom: 0.2rem; }
+  .day { margin: 0 0 0.6rem; color: var(--ks-page-muted); }
+  .note { font-size: var(--ks-text-md); color: var(--ks-page-muted); line-height: 1.4; }
+  .profile { margin: 0.5rem 0; padding: 0.75rem; background: var(--ks-page-raised); border-radius: var(--ks-radius-card); }
+  .passed li { display: flex; justify-content: space-between; gap: 1rem; }
+  .ptime { font-variant-numeric: tabular-nums; color: var(--ks-page-muted); }
+  .error { margin: 0.6rem 0 0; color: var(--ks-error); }
+</style>

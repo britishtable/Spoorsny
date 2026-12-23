@@ -15,8 +15,9 @@
     trackLocked
   } from '$lib/tracks/store';
   import {
-    HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, logHike, SHARE_WITH, updateHike, viewer, visibleHikes
+    HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, logHike, setSummary, SHARE_WITH, updateHike, viewer, visibleHikes
   } from '$lib/journal/store';
+  import { makeSummary, summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
   import { defaultHikeVisibility } from '$lib/account/session';
   import { saDate } from '$lib/tracks/save-recording';
   import type { Hike, Visibility } from '$lib/data/types';
@@ -83,8 +84,16 @@
     problem = null;
     const fields = { title: fTitle.trim(), description: fDescription, visibility: fVisibility, hideEnds: fHideEnds };
     try {
-      if (openHike) await updateHike(openHike.id, fields);
-      else {
+      if (openHike) {
+        const before = openHike;
+        await updateHike(before.id, fields);
+        // Its summary follows: hiding the ends takes them out of it, and showing them puts back the
+        // line, though never a time once hidden.
+        if (before.summary && before.hideEnds !== fields.hideEnds) {
+          const next = summaryAfterHideEnds({ ...before, ...fields }, before.summary, trackOf(before, [open]));
+          if (next) await setSummary(before.id, next);
+        }
+      } else {
         const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
         await logHike({
           ...fields, routeId: null, trackId: open.id, notes: '',
@@ -97,6 +106,23 @@
       problem = "Couldn't save the hike. Try again.";
     } finally {
       savingHike = false;
+    }
+  }
+
+  // A hike finished before summaries, or logged from a track: one made from the track.
+  let summarising = $state(false);
+  async function summarise() {
+    const hk = openHike;
+    const t = open && openHike ? trackOf(openHike, [open]) : null;
+    if (!hk || !t || summarising) return;
+    summarising = true;
+    problem = null;
+    try {
+      await setSummary(hk.id, await makeSummary(hk, t));
+    } catch {
+      problem = "Couldn't make the summary. Try again.";
+    } finally {
+      summarising = false;
     }
   }
 
@@ -255,6 +281,13 @@
     {:else if hikeEditable}
       <button type="button" class="ks-btn ks-btn-small" onclick={openHikeForm}>{openHike ? 'Edit hike' : 'Add as a hike'}</button>
     {/if}
+    {#if openHike && !editing}
+      {#if openHike.summary}
+        <a class="ks-btn ks-btn-small summary" href="{base}/hike/{openHike.id}">Summary</a>
+      {:else if !waiting}
+        <button type="button" class="ks-btn ks-btn-small summary" disabled={summarising} onclick={() => void summarise()}>{summarising ? 'Making…' : 'Make a summary'}</button>
+      {/if}
+    {/if}
     {#if waiting}
       <!-- No points yet: no profile to draw. -->
     {:else if hasHeights}
@@ -356,6 +389,7 @@
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .sure { background: color-mix(in srgb, var(--ks-error) 14%, transparent); }
   .hike { margin: 0 0 0.6rem; font-weight: 600; }
+  .summary { margin-left: 0.4rem; }
   .hike-form { display: grid; gap: 0.75rem; margin: 0.5rem 0 1rem; }
   .field { display: grid; gap: 0.3rem; font-weight: 600; }
   .field textarea { resize: vertical; line-height: 1.4; padding-top: 0.6rem; }

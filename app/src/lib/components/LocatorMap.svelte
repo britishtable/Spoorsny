@@ -17,8 +17,9 @@
   import { regionAt } from '$lib/map/region';
   import {
     ROUTE_LINE_SOURCE, routeLineFilter, activeSegmentFilter, lineBounds,
-    ARROW_IMAGE, arrowImage
+    ARROW_IMAGE, arrowImage, routeLinePaint, routeLineCasingPaint
   } from '$lib/map/route-lines';
+  import { myTrackLayers } from '$lib/tracks/layer';
   import { uncertaintyPaint, uncertaintyBounds, uncertaintyRadiusExpression } from '$lib/map/pins';
   import { pointAtDistance, type Point3 } from '$lib/map/profile';
   import type { Coords } from '$lib/data/types';
@@ -56,7 +57,12 @@
     /** Called with a report's id when its pin is tapped (outside pick mode). */
     onreport = undefined,
     /** Where the hiker is, with the fix's own accuracy in metres, or null. */
-    position = null
+    position = null,
+    /**
+     * A walk's own lines in place of a route's pin: a track's runs (each drawn on its own, never
+     * joined) over its plan's line. The map frames them, and says no position: it is a walk's map.
+     */
+    lines = null
   }: {
     coords: Coords;
     title: string;
@@ -70,6 +76,7 @@
     reports?: PublicReport[];
     onreport?: (id: string) => void;
     position?: { lon: number; lat: number; accuracy: number } | null;
+    lines?: { track: [number, number][][]; route: [number, number][] | null } | null;
   } = $props();
   let container: HTMLDivElement;
   let map: MapLibreMap | undefined;
@@ -338,6 +345,38 @@
       });
     }
 
+    if (lines) {
+      const all = [...lines.track.flat(), ...(lines.route ?? [])];
+      if (all.length) {
+        const lons = all.map((p) => p[0]);
+        const lats = all.map((p) => p[1]);
+        map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 24, maxZoom: 15 });
+      }
+      const walk = lines;
+      map.on('load', () => {
+        if (!map) return;
+        try {
+          const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
+          // The plan in a route's colours, the track over it in a track's: as the main map draws them.
+          map.addSource('summary-route', {
+            type: 'geojson',
+            data: { type: 'Feature', geometry: { type: 'LineString', coordinates: walk.route ?? [] }, properties: {} }
+          });
+          map.addLayer({ id: 'summary-route-casing', type: 'line', source: 'summary-route', layout: round, paint: routeLineCasingPaint() });
+          map.addLayer({ id: 'summary-route', type: 'line', source: 'summary-route', layout: round, paint: routeLinePaint() });
+          const [casing, line] = myTrackLayers() as import('maplibre-gl').LineLayerSpecification[];
+          map.addSource('summary-track', {
+            type: 'geojson',
+            data: { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: walk.track }, properties: {} }
+          });
+          map.addLayer({ id: 'summary-track-casing', type: 'line', source: 'summary-track', layout: round, paint: casing.paint });
+          map.addLayer({ id: 'summary-track', type: 'line', source: 'summary-track', layout: round, paint: line.paint });
+        } catch (err) {
+          console.warn('LocatorMap: could not draw the walk', err);
+        }
+      });
+    }
+
     if (accuracyM) {
       // Frame the whole circle rather than the clamped zoom above. Centring at
       // z13 on a position known to kilometres puts the pin in the middle of a
@@ -418,7 +457,8 @@
       }
     });
 
-    try {
+    // A walk's map has its lines, and no pin: the walk is not one place.
+    if (!lines) try {
       // Marker.addTo() projects the coordinate immediately. If WebGL2 never
       // initialized (e.g. no GPU context, as under jsdom in unit tests), the
       // map has no painter/transform to project onto and this throws — the
@@ -487,6 +527,7 @@
        the page. An approximate position gets 2 places (~1 km) and its radius
        stated outright. -->
   <!-- And something to do with them: open the spot in the phone's maps app, or copy it. -->
+  {#if !lines}
   <figcaption>
     <span class="pos">{positionText}</span>{#if accuracyM}<span>{' '}· ±{(accuracyM / 1000).toFixed(1)} km</span>{/if}
     <span class="pos-acts">
@@ -496,6 +537,7 @@
     </span>
     <span class="vh" role="status">{copied ? 'Position copied' : ''}</span>
   </figcaption>
+  {/if}
 </figure>
 
 <style>
