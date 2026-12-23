@@ -1,0 +1,139 @@
+{
+  "region": "cederberg",
+  "places": [
+    {
+      "osmId": "r2529856",
+      "name": "Cederberg Wilderness Area",
+      "kind": "reserve",
+      "centre": [
+        19.11282,
+        -32.36504
+      ],
+      "lz": 9,
+      "managedBy": "CapeNature",
+      "about": "CapeNature's mountain wilderness of sandstone peaks, arches and old cedars. Come to walk, climb and see rock art.",
+      "nature": [
+        "Mostly mountain fynbos, with common, grey-leaf and queen sugarbush. The rare snow protea grows on the highest peaks.",
+        "The Clanwilliam cedar, Critically Endangered, grows almost nowhere else. Fire kills it.",
+        "Leopard, caracal, klipspringer, grey rhebok and dassie live here. 180 bird species are recorded, among them the Cape sugarbird and Verreaux's eagle."
+      ],
+      "history": [
+        "San ancestors used the rock shelters; some paintings are up to 7,000 years old or more.",
+        "A first forest ranger came in 1876. The mountains became a demarcated forest in 1897 and a wilderness in 1973.",
+        "Cedar was felled for timber and telephone poles until harvesting stopped in 1967."
+      ],
+      "geology": [
+        "Built almost entirely of Table Mountain Group sandstone, folded, faulted and weathered into odd shapes.",
+        "A narrow green band of shale stands out below the upper cliffs.",
+        "At Pakhuis Pass, grooves left by an ancient glacier can be seen."
+      ],
+      "gettingIn": [
+        "Algeria and Kliphuis are CapeNature's bases. Permits: 087 087 8250, online, or at the Algeria office.",
+        "For road conditions, CapeNature refers visitors to the municipality."
+      ],
+      "rules": [
+        "At least three adults for safety.",
+        "No open fires except in CapeNature's designated fireplaces; no camping stoves in the mountains.",
+        "No camping at the Wolfberg Arch or the Maltese Cross.",
+        "Carry out all litter, toilet paper included. No drones without a special permit."
+      ],
+      "facilities": [
+        "Self-catering cottages and campsites at Algeria and Kliphuis (check what is open). The wilderness huts are shelters with no beds."
+      ],
+      "safety": [
+        "Carry at least 2 litres of water a day and warm clothing. Never descend by an unknown kloof.",
+        "Emergencies: 082 453 3766."
+      ],
+      "dogs": "No pets",
+      "permit": "Permit required",
+      "alerts": [
+        {
+          "text": "Hiking trails: 'Hiking trails in Areas A, B and C are open, except for the following closed trails: Van der Merwe, Skeurkrans, Die Gat'. 'Algeria Campsite remains closed to overnight camping.' 'Recent fires and successive floods have affected parts of the Cederberg.' (CapeNature, December 2026)",
+          "date": "2026-12-01"
+        }
+      ],
+      "routes": [
+        "cederberg--central-cederberg-circuit",
+        "cape-country--cederberg--tafelberg-gully-route",
+        "osm-way-222777275",
+        "osm-way-222770213",
+        "osm-way-222859219",
+        "osm-way-223142109",
+        "osm-way-223140013"
+      ],
+      "sources": [
+        {
+          "title": "Cederberg Wilderness Area - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/cederberg-wilderness-area"
+        },
+        {
+          "title": "Cederberg Complex Protected Area Management Plan 2019-2029 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/protected-area-management-plans/Cederberg-Complex_PAMP_board-approved.pdf"
+        },
+        {
+          "title": "Hiking, Trail Running, Climbing or Overnighting in the Cederberg - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Hiking-and-Overnight-In-the-Cederberg_2026-11-25-082127_vlux.pdf"
+        },
+        {
+          "title": "Cederberg Visitor Update, December 2026 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "r2529857",
+      "name": "Matjiesrivier Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        19.38856,
+        -32.48503
+      ],
+      "lz": 10,
+      "managedBy": "CapeNature",
+      "about": "Rock country east of the Cederberg Wilderness. Come for the Stadsaal Caves, elephant paintings and Truitjieskraal.",
+      "nature": [
+        "Fynbos meets Succulent Karoo here, so plants and animals of both are found.",
+        "The reserve holds most of the protected Swartruggens Quartzite Karoo, a semi-desert shrubland."
+      ],
+      "history": [
+        "San and Khoi rock art; the elephant paintings are put at over 1,000 years old.",
+        "The Rhenish missionary carpenter Carel Wagener settled on Matjiesrivier farm in 1848; the family farmed it for at least 130 years.",
+        "WWF-SA bought the farm in 1995. It became a nature reserve in 2000 and part of a World Heritage Site in 2014."
+      ],
+      "geology": [
+        "The Stadsaal caves and Truitjieskraal are erosion remnants of thick, resistant sandstone.",
+        "The eastern rocks hold marine fossils, and at Sandlaagte lie scattered stones left by ancient glaciers."
+      ],
+      "gettingIn": [
+        "About 300 km from Cape Town by the N7; the last 40 km is gravel.",
+        "Permits online or at the Matjiesrivier office, 07:30 to 16:00. In December and January CapeNature gives entry from 07:00 to 19:00; be out by 20:00."
+      ],
+      "rules": [
+        "Climbing is on bolted sport routes, for experienced climbers only."
+      ],
+      "safety": [
+        "CapeNature says there is cellphone reception only at Algeria. Reserve office 087 087 3875; emergencies 082 453 3766."
+      ],
+      "permit": "Permit required",
+      "routes": [
+        "cape-country--cederberg--truitjieskraal-trail"
+      ],
+      "sources": [
+        {
+          "title": "Matjiesrivier Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/matjiesrivier-nature-reserve"
+        },
+        {
+          "title": "Cederberg Complex Protected Area Management Plan 2019-2029 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/protected-area-management-plans/Cederberg-Complex_PAMP_board-approved.pdf"
+        },
+        {
+          "title": "Cederberg Visitor Update, December 2026 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    }
+  ]
+}

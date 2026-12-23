@@ -362,6 +362,34 @@
         }
       ],
       "checked": "2026-12-16"
+    },
+    {
+      "osmWay": 222776883,
+      "name": "Die Gat",
+      "text": "Closed. CapeNature's December 2026 update lists Die Gat among its closed trails: it passes through the Bosherberge area, where the accommodation 'remain[s] closed due to damage caused by the May floods'.",
+      "sources": [
+        {
+          "title": "Cederberg Visitor Update, December 2026 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmWay": 223154671,
+      "name": "Suurvlak",
+      "text": "The Cederberg Conservancy lists Suurvlak as a day hike from Algeria of about 7 hours. A permit is needed. CapeNature asks visitors to check at reception which routes are ready for hiking after the fires and floods.",
+      "sources": [
+        {
+          "title": "Day Hikes - Cederberg Conservancy",
+          "url": "https://www.cederberg.co.za/activities/day-hikes"
+        },
+        {
+          "title": "Cederberg Visitor Update, December 2026 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
     }
   ]
 }
