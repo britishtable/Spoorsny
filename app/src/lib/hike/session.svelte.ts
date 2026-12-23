@@ -8,6 +8,7 @@ import { activeHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, startHike } fro
 import { guidance } from '../map/guidance';
 import { batterySaver, liveIntervalMs } from '../map/power';
 import { NATIVE } from '../native/flag';
+import { markOnce } from '../perf/marks';
 import { startLive, stopLive } from '../position/live';
 import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
@@ -116,6 +117,8 @@ export async function beginHike(
     if (records) {
       const ours = inherited || !get(trackState).recording;
       await startTrack();
+      // For the recorder log: how long from opening the page until a hike is recording.
+      void markOnce('hiking-mode-ready');
       if (ours) claimRecording(hike.id);
     } else if (inherited) await releaseRecording(closing);
   } catch (e) {

@@ -17,7 +17,8 @@ const f = vi.hoisted(() => ({
   startTrack: vi.fn(),
   stopTrack: vi.fn(),
   points: [] as unknown[],
-  saveRecording: vi.fn()
+  saveRecording: vi.fn(),
+  markOnce: vi.fn()
 }));
 
 // Svelte's runtime is the same for every test, and evaluating it afresh after each resetModules
@@ -48,6 +49,7 @@ vi.mock('../track/recorder', () => ({
   stopTrack: f.stopTrack,
   flushTrack: async () => {}
 }));
+vi.mock('../perf/marks', () => ({ markOnce: f.markOnce }));
 vi.mock('../tracks/save-recording', () => ({ HikeNotSavedError: class extends Error {}, saveRecording: f.saveRecording }));
 vi.mock('../map/power', () => ({
   batterySaver: { subscribe(run: (v: boolean) => void) { run(f.saver); return () => {}; } },
@@ -104,7 +106,7 @@ beforeEach(() => {
   f.saver = false;
   f.journal = new Map();
   f.points = [];
-  for (const fn of [f.startHike, f.hydrate, f.finishHike, f.startLive, f.stopLive, f.startTrack, f.stopTrack, f.saveRecording]) fn.mockReset();
+  for (const fn of [f.startHike, f.hydrate, f.finishHike, f.startLive, f.stopLive, f.startTrack, f.stopTrack, f.saveRecording, f.markOnce]) fn.mockReset();
   // As the real Save does: the track is filed, the recorder emptied, the open hike finished.
   f.saveRecording.mockImplementation(async (input: { activeHikeId: string | null }) => {
     f.points = [];
@@ -134,6 +136,7 @@ describe('beginHike', () => {
     expect(f.startHike).toHaveBeenCalledWith('r1', undefined, { endOpen: undefined, title: undefined });
     expect(f.startLive).toHaveBeenCalledTimes(1);
     expect(f.startTrack).toHaveBeenCalledTimes(1);
+    expect(f.markOnce).toHaveBeenCalledWith('hiking-mode-ready');
     const h = get(s.hikeSession)!;
     expect(h).toMatchObject({ hikeId: id, record: true, startedAt: T0, progress: null, notice: null, crumbs: [], peek: false });
     expect(h.items.map((i) => i.id)).toEqual(['w', 'c']);
@@ -159,6 +162,7 @@ describe('beginHike', () => {
     await s.endHike();
     expect(f.startTrack).not.toHaveBeenCalled();
     expect(f.stopTrack).not.toHaveBeenCalled();
+    expect(f.markOnce).not.toHaveBeenCalled();
   });
 
   it('gives a hike with no route the plan label as its title', async () => {
