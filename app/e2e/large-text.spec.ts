@@ -145,16 +145,17 @@ async function overlaps(page: Page): Promise<string[]> {
 }
 const SHEET = 'aside.sheet';
 
-test('home: the toolbar, the folded sheet and the three choices hold', async ({ page }, testInfo) => {
+test('home: the toolbar, the folded sheet and the choices hold', async ({ page }, testInfo) => {
   await largerText(page);
   await mapReady(page);
   await shot(page, testInfo, 'home-folded');
   expect(await overflowing(page, TOOLBAR)).toEqual([]);
   expect(await overflowing(page, SHEET)).toEqual([]);
   expect(await short(page, `${TOOLBAR}, ${SHEET}`)).toEqual([]);
-  // The three choices are still in sight under the bar.
+  // The choices are still in sight under the bar. Cape Town has no multi-day hike, and a purpose
+  // with nothing in the region is not shown: Scrambles and Explore.
   const choices = page.getByRole('group', { name: 'What are you here for?' }).getByRole('button');
-  await expect(choices).toHaveCount(3);
+  await expect(choices).toHaveCount(2);
   for (const c of await choices.all()) await expect(c).toBeInViewport();
 });
 

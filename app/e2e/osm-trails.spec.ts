@@ -7,11 +7,15 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 /** Opens Cape Town at [lon, lat] and taps the map there once the route's line is drawn under it. */
+// In the mid zoom band (bands.ts: 11 to 14), where a route's line under the finger is what was aimed
+// at: the route is selected and its leg's card opens. Close in, from z14, a route line on a path is
+// two lines under the finger and the tap asks "What's here?" instead (tap.spec.ts).
+const TAP_ZOOM = 13;
 // On the Diagonal Route where the longer Kasteelspoort - Diagonal Route loop shares it.
 const DIAGONAL = [18.395284, -33.966265] as const;
 const PIPE = [18.393875, -33.945629] as const;
 
-async function tapLine(page: Page, lon: number, lat: number) {
+async function tapLine(page: Page, lon: number, lat: number, zoom = TAP_ZOOM) {
   await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'cape-town'));
   await page.goto('', { waitUntil: 'networkidle' });
   let at: { x: number; y: number } | null = null;
@@ -19,13 +23,13 @@ async function tapLine(page: Page, lon: number, lat: number) {
     .poll(
       async () =>
         (at = await page.evaluate(
-          ({ lon, lat }) => {
+          ({ lon, lat, zoom }) => {
             const el = document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap?: import('maplibre-gl').Map };
             const map = el?.__maplibreMap;
             if (!map || !map.isStyleLoaded()) return null;
             const c = map.getCenter();
-            if (Math.abs(c.lng - lon) > 1e-6 || Math.abs(c.lat - lat) > 1e-6 || map.getZoom() !== 16) {
-              map.jumpTo({ center: [lon, lat], zoom: 16 });
+            if (Math.abs(c.lng - lon) > 1e-6 || Math.abs(c.lat - lat) > 1e-6 || map.getZoom() !== zoom) {
+              map.jumpTo({ center: [lon, lat], zoom });
               return null;
             }
             if (map.isMoving() || !map.areTilesLoaded()) return null;
@@ -34,7 +38,7 @@ async function tapLine(page: Page, lon: number, lat: number) {
             const r = el.getBoundingClientRect();
             return { x: r.left + p.x, y: r.top + p.y };
           },
-          { lon, lat }
+          { lon, lat, zoom }
         )),
       { timeout: 30_000 }
     )
@@ -61,7 +65,9 @@ test('tapping a line selects its route, as a guide route is selected', { tag: '@
 });
 
 test('a stretch two routes share says so on the card', async ({ page }) => {
-  await tapLine(page, DIAGONAL[0], DIAGONAL[1]);
+  // Still mid band, but zoomed in past the route pins' cluster (z13) and the Barrier Cave's icon
+  // (z13.5), which would be point targets under the finger and make it a list.
+  await tapLine(page, DIAGONAL[0], DIAGONAL[1], 13.9);
   await expect(page.getByRole('dialog')).toContainText(/Also part of\s*Diagonal Route/);
 });
 

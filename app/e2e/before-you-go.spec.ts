@@ -53,10 +53,13 @@ test('Before you go, online and offline', async ({ page, context }) => {
   await expect(labels.filter({ hasText: 'Fee' })).toBeVisible();
   await expect(labels.filter({ hasText: 'Hours' })).toBeVisible();
 
-  // Start hike's ready lines. On the web: the map and, where the browser can say, the location.
-  const ready = page.getByRole('list', { name: 'Ready for no signal' });
+  // Start hike's ready lines, at the top of the start sheet. On the web: the map and, where the
+  // browser can say, the location.
+  const ready = page.getByRole('dialog', { name: 'Start hike' }).getByRole('list', { name: 'Ready for no signal' });
+  await expect(ready).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start hike' }).click();
   await expect(ready.locator('li .text').first()).toHaveText('Map needs a connection on the website');
-  await expect(page.getByRole('button', { name: 'Start hike' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
 
   // No signal. The website has no service worker, so its own files are handed to the page from
   // here, as the app has them on the phone; everything else is cut off, the forecast with it.
@@ -75,5 +78,6 @@ test('Before you go, online and offline', async ({ page, context }) => {
   // It did try for a newer one, and kept what it had.
   await expect.poll(() => asked).toBeGreaterThan(0);
   await expectSavedLine(page);
+  await page.getByRole('button', { name: 'Start hike' }).click();
   await expect(ready.locator('li .text').first()).toHaveText('Map needs a connection on the website');
 });
