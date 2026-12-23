@@ -104,3 +104,15 @@ def test_a_leg_with_its_own_name_keeps_it_and_the_others_take_the_route_s():
                       {'name': 'The jeep track', 'line': [[19.0, -33.01], [19.0, -33.0]]}]}
     p = props(bn.build_features([route], None, None, None, None))
     assert (p['loop-1']['name'], p['loop-2']['name']) == ('The loop', 'The jeep track')
+
+
+def test_scale_follows_the_region_latitude():
+    """A degree of longitude is shorter at 33.4 S than at 25.8 S: the Magaliesberg's lines are
+    measured at their own latitude, not the Cape's."""
+    try:
+        bn.set_latitude(-25.8)
+        assert abs(bn.metres((27.0, -25.8), (27.01, -25.8)) - 1001.9) < 1.0
+        bn.set_latitude(-33.4)
+        assert abs(bn.metres((19.0, -33.4), (19.01, -33.4)) - 929.3) < 1.0
+    finally:
+        bn.set_latitude(-33.4)
