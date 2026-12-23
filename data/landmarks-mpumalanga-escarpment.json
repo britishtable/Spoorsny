@@ -103,7 +103,7 @@
    "kind": "viewpoint",
    "lon": 30.79891,
    "lat": -24.57375,
-   "text": "The view over the Three Rondavels: three round, grass-covered tops with pointed peaks above the Blyde River Canyon. They are named for the three wives of Chief Maripe, a 19th-century leader whose people took refuge on Mariepskop nearby. The flat-topped peak beside them is Mapjaneng, \"the chief\", remembered for opposing invading Swazis. The high plateau of Mariepskop may show behind. The levy from 1 November 2026 is R50 for a South African adult.",
+   "text": "The view over the Three Rondavels: three round, grass-covered tops with pointed peaks above the Blyde River Canyon. They are named for three wives of Chief Maripi (or Maripe), a 19th-century leader whose people took refuge on Mariepskop nearby. The flat-topped peak beside them is Mapjaneng, \"the chief\", remembered for opposing invading Swazis. The high plateau of Mariepskop may show behind. The levy from 1 November 2026 is R50 for a South African adult.",
    "sources": [
     {
      "title": "Blyde River Canyon Nature Reserve - Wikipedia",
@@ -504,24 +504,11 @@
    ]
   },
   {
-   "name": "World's End Viewpoint",
-   "kind": "viewpoint",
-   "lon": 30.785,
-   "lat": -24.5693,
-   "text": "A viewpoint near Blyde Canyon Forever Resort with a wide view of the Three Rondavels. A hiker's report describes starting down the Leopard Trail from here into the canyon.",
-   "sources": [
-    {
-     "title": "BestHike: Leopard Trail (trip report)",
-     "url": "https://besthike.com/2014/05/16/leopard-trail-south-africa"
-    }
-   ]
-  },
-  {
    "name": "Lower Viewpoint",
    "kind": "viewpoint",
    "lon": 30.7841,
    "lat": -24.5736,
-   "text": "The Kadishi Tufa trail from Blyde Canyon Forever Resort ends near this viewpoint. The trail goes down into the ravine of the Kadishi River, past waterfalls and pools. Book ahead and walk in daylight.",
+   "text": "The Kadishi Tufa trail from Blyde Canyon Forever Resort ends near this viewpoint. The trail goes down into the ravine of the Kadishi River, past waterfalls and pools. SA-Venues says to reserve ahead and walk in daylight (may have changed).",
    "sources": [
     {
      "title": "SA-Venues: Kadishi Trail",
@@ -534,7 +521,7 @@
    "kind": "shelter",
    "lon": 30.834,
    "lat": -24.65837,
-   "text": "Near the Belvedere hydro-electric power station on the Blyde River, finished in 1911. It supplied Pilgrim's Rest, about 30 km away, until 1992.",
+   "text": "A spot about half a kilometre from the Belvedere hydro-electric power station on the Blyde River. The station, finished in 1911, supplied Pilgrim's Rest, about 30 km away, until 1992.",
    "sources": [
     {
      "title": "Pilgrim's Rest, Mpumalanga - Wikipedia",
@@ -564,7 +551,7 @@
    "kind": "viewpoint",
    "lon": 30.8414,
    "lat": -24.9436,
-   "text": "The falls in the Graskop Gorge, just south of Graskop; Wikivoyage calls the fall here Motitsi Falls. A private operator runs a glass lift down the gorge, a suspension bridge and a zip line.",
+   "text": "The falls in the Graskop Gorge, just south of Graskop; Wikivoyage calls the fall here Motitsi Falls. Graskop Gorge Lift Co. has a glass lift into the gorge, a suspension bridge and a zip line.",
    "sources": [
     {
      "title": "Graskop - Wikivoyage",
@@ -577,7 +564,7 @@
    "kind": "waterfall",
    "lon": 30.7779,
    "lat": -25.0888,
-   "text": "A waterfall of about 35 m on the Sabie River, in the town of Sabie by the bridge. Wikivoyage warns that jumping from the top is very dangerous.",
+   "text": "A waterfall on the Sabie River, in the town of Sabie by the bridge. Wikipedia gives its height as 35 m; Wikivoyage says about 25 to 30 m. Wikivoyage warns that jumping from the top is very dangerous.",
    "sources": [
     {
      "title": "Panorama Route - Wikipedia",
