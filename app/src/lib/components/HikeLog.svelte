@@ -8,6 +8,7 @@
   } from '../journal/store';
   import { DIFFICULTY_WORDS } from '../reviews/reviews';
   import ReviewForm from './ReviewForm.svelte';
+  import type { Snippet } from 'svelte';
   import EmptyState from './EmptyState.svelte';
   import { syncState } from '../sync/sync';
   import { session, defaultHikeVisibility } from '../account/session';
@@ -31,7 +32,7 @@
   import { assemble, resolvePlan, type PlanSegment } from '../data/plan';
   import type { RouteEntry, RouteIndexEntry } from '../data/types';
 
-  let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [] }: {
+  let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [], ready }: {
     routeId: string; plan?: JournalPlan; graded?: boolean; gradeLevel?: string | null;
     /** The page shows this route on a map. Without one, Start hike must not run the GPS unseen. */
     hasLocation?: boolean;
@@ -40,6 +41,8 @@
     /** For the start sheet: the route's name and shape, and the chosen plan's line. */
     route?: Pick<RouteEntry, 'id' | 'title' | 'shape' | 'aliases'>;
     coords?: Point3[];
+    /** The page's readiness check, shown at the top of the start sheet. */
+    ready?: Snippet;
   } = $props();
 
   let hikes = $derived(hikesForRoute(routeId));
@@ -382,7 +385,7 @@
     <button type="button" class="wide primary" onclick={() => openSheet()}>Start hike</button>
   {/if}
   {#if sheet}
-    <StartHikeSheet route={route ?? { id: routeId, title: '' }} {coords} candidates={others.routeId === routeId ? others.list : []}
+    <StartHikeSheet route={route ?? { id: routeId, title: '' }} {coords} {ready} candidates={others.routeId === routeId ? others.list : []}
       onhiking={() => void loadOthers()}
       journalPlan={plan} endOpen={sheet.endOpen} onstart={(r) => void start(r)} onclose={() => (sheet = null)} />
   {/if}

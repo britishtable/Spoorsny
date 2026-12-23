@@ -1,0 +1,329 @@
+{
+  "comment": "Which routes are open to the south-easter (se) and the north-wester (nw), for the conditions line. Marked only where the write-up says so or the line clearly shows it (ridges, open faces on the windward side, the summit plateau); unclear is left unset. The build throws on an unknown route id.",
+  "exposure": {
+    "table-mountain--devils-peak--devils-peak-via-the-saddle": {
+      "se": true,
+      "nw": true,
+      "note": "exposed from the saddle to the summit",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Devils Peak via the Saddle",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/devils-peak/devils-peak-via-the-saddle"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "table-mountain--devils-peak--mobray-ridge": {
+      "se": true,
+      "nw": true,
+      "note": "exposed on the knife-edge ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Mowbray Ridge",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/devils-peak/mobray-ridge"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "table-mountain--devils-peak--blockhouse-ridge": {
+      "nw": true,
+      "note": "exposed on the northern ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Devil's Peak Blockhouse Ridge",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/devils-peak/blockhouse-ridge"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "table-mountain--devils-peak--devil-s-peak-oppelskop-ridge-b": {
+      "nw": true,
+      "note": "exposed on the north-west ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Devil's Peak Oppelskop Ridge",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/devils-peak/devil-s-peak-oppelskop-ridge-b"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "table-mountain--front-face-north--india-venster-path-b": {
+      "nw": true,
+      "note": "exposed on the front face",
+      "sources": [
+        {
+          "title": "Mountain Meanders: India Venster 'B'",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/front-face-north/india-venster-path-b"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "table-mountain--front-face-north--kloof-corner": {
+      "nw": true,
+      "note": "exposed on the corner ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Kloof Corner Ridge",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/front-face-north/kloof-corner"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "table-mountain--front-face-north--traverse-of-the-gods": {
+      "nw": true,
+      "note": "exposed on the ledge traverse",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Traverse of the Gods",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/front-face-north/traverse-of-the-gods"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "table-mountain--atlantic-west--7-buttresses-apostles-traverse": {
+      "nw": true,
+      "note": "exposed on the buttress traverses",
+      "sources": [
+        {
+          "title": "Mountain Meanders: 7 Buttresses Apostles Traverse",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/atlantic-west/7-buttresses-apostles-traverse"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "table-mountain--newlands-east--constantia-corner": {
+      "se": true,
+      "note": "exposed on the south-east corner",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Constantia Corner",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/newlands-east/constantia-corner"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "table-mountain--newlands-east--cecelia-ridge": {
+      "se": true,
+      "note": "exposed on the ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Cecilia Ridge",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/newlands-east/cecelia-ridge"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "table-mountain--back-table-ie-top": {
+      "se": true,
+      "nw": true,
+      "note": "exposed on the open top",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Back Table (ie Top)",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/back-table-ie-top"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--hout-bay--twelve-apostles-path": {
+      "se": true,
+      "nw": true,
+      "note": "exposed along the top of the Apostles",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Twelve Apostles Path",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/hout-bay/twelve-apostles-path"
+        },
+        {
+          "title": "Mountain Meanders: Back Table (ie Top)",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/back-table-ie-top"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--hout-bay--duiker-ridge": {
+      "nw": true,
+      "note": "exposed on the seaward ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Duiker Ridge",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/hout-bay/duiker-ridge"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--hout-bay--sentinel-se-ridge": {
+      "se": true,
+      "note": "exposed on the ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Sentinel SE Ridge",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/hout-bay/sentinel-se-ridge"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--chapmans-peak-drive-noordhoek--noordhoek-ridge-1": {
+      "nw": true,
+      "note": "exposed on the north-west face",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Noordhoek NW Ridge",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/chapmans-peak-drive-noordhoek/noordhoek-ridge-1"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--chapmans-peak-drive-noordhoek--blackburn-major": {
+      "nw": true,
+      "note": "exposed on the open ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Blackburn Major",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/chapmans-peak-drive-noordhoek/blackburn-major"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--silvermine--circuit-of-the-ridges": {
+      "se": true,
+      "nw": true,
+      "note": "exposed on the Panorama ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Steenberg Ridge and Panorama Path",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/circuit-of-the-ridges"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--silvermine--circuit-of-the-ridges-1": {
+      "se": true,
+      "nw": true,
+      "note": "exposed on the ridge crests",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Circuit of the Ridges",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/circuit-of-the-ridges_1"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--silvermine--constantiaberg-west-ridge": {
+      "se": true,
+      "nw": true,
+      "note": "exposed on the upper ridge and summit",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Constantiaberg West Ridge",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/constantiaberg-west-ridge"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--silvermine--constantiaberg-north-west-route": {
+      "se": true,
+      "nw": true,
+      "note": "exposed on the upper ridge and summit",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Constantiaberg North West route",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/constantiaberg-north-west-route"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--silvermine--st-james-buttress": {
+      "se": true,
+      "note": "exposed on the ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: St James Buttress",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/st-james-buttress"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--silvermine--muizenberg-buttress": {
+      "se": true,
+      "note": "exposed on the buttress",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Muizenberg Buttress",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/muizenberg-buttress"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--silvermine--steenberg-buttress": {
+      "se": true,
+      "note": "exposed on the east face",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Steenberg 'B'",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/steenberg-buttress"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--simonstown--swartkops-traverse": {
+      "se": true,
+      "nw": true,
+      "note": "exposed along the ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Swartkops Traverse",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/simonstown/swartkops-traverse"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--simonstown--simonsberg": {
+      "se": true,
+      "nw": true,
+      "note": "exposed on the summit ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Simonsberg",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/simonstown/simonsberg"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--simonstown--north-peak": {
+      "se": true,
+      "nw": true,
+      "note": "exposed on the summit ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: North Peak",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/simonstown/north-peak"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--simonstown--elsies-pk-brakkloof-ridge": {
+      "se": true,
+      "nw": true,
+      "note": "exposed along the ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Elsies Pk Brakkloofrant",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/simonstown/elsies-pk-brakkloof-ridge"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    "peninsula--simonstown--outlook-ridge-1": {
+      "se": true,
+      "note": "exposed on the ridge",
+      "sources": [
+        {
+          "title": "Mountain Meanders: Outlook Ridge",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/simonstown/outlook-ridge-1"
+        }
+      ],
+      "checked": "2026-12-22"
+    }
+  }
+}

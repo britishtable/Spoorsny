@@ -57,7 +57,7 @@ jobs:
       # the deploy build has no base path. The @subpath tests in full-tests.yml
       # are what keep the app working if it is ever served under a path again.
       # Only this build, the one that is published, has accounts: the browser tests above build
-      # without the server's address, so they never sign anyone up on the live server.
+      # with an address that reaches nothing, so they never sign anyone up on the live server.
       # Only it reads its maps from tiles.spoorsny.app, too: the tests above read the archives
       # fetched here. The copies still go out with the site, for installed apps that predate the move.
       - run: npm run build

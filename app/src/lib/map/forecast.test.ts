@@ -1,27 +1,190 @@
-import { describe, expect, it } from 'vitest';
-import { parseForecast, forecastUrl, shouldAutoRefresh, ageText, upcoming } from './forecast';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { get } from 'svelte/store';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ageText, fetchForecast, forecast, forecastKey, loadSavedForecast, regionForecastKey, routeForecast, savedForecast,
+  shouldAutoRefresh, upcoming, updateForecast
+} from './forecast';
 import { regionById } from './region';
 
-const sample = {
-  daily: {
-    time: ['2026-12-09', '2026-12-10'],
-    temperature_2m_max: [21.3, 14.2], temperature_2m_min: [9.1, 4.6],
-    precipitation_sum: [0, 6.4], precipitation_probability_max: [5, 80],
-    wind_speed_10m_max: [22.1, 48.6], wind_gusts_10m_max: [40.2, 81]
-  }
+const body = {
+  fetchedAt: '2026-12-22T06:00:00Z', expires: '2026-12-22T07:00:00Z', lat: -33.99, lon: 18.43, altitudeM: 1050,
+  hours: [{ time: '2026-12-22T07:00:00Z', stepH: 1, tempC: 18, windKmh: 40, windFromDeg: 135, lowCloudPct: 80 }],
+  days: [{ date: '2026-12-22', minC: 14, maxC: 24, rainMm: 0, maxWindKmh: 52 }],
+  credit: 'Weather data: MET Norway', licence: 'https://creativecommons.org/licenses/by/4.0/'
 };
+const KEY = '-33.99,18.43,1050';
+const ok = () => vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body)));
+const down = () => vi.fn(async () => new Response('', { status: 503, headers: { 'Retry-After': '60' } }));
 
-describe('forecast', () => {
-  it('asks Open-Meteo for a week at hut height for the region, to cover a trip away from signal', () => {
-    const u = new URL(forecastUrl(regionById('hex-river')));
-    expect(u.host).toBe('api.open-meteo.com');
-    expect(u.searchParams.get('elevation')).toBe('1700');
-    expect(u.searchParams.get('forecast_days')).toBe('7');
-    expect(u.searchParams.get('timezone')).toBe('Africa/Johannesburg');
+let visibility: DocumentVisibilityState = 'visible';
+beforeEach(() => {
+  localStorage.clear();
+  visibility = 'visible';
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+  vi.stubEnv('VITE_API_BASE_URL', 'http://srv');
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe('forecastKey', () => {
+  it("rounds as the server does: down to 2 decimals, altitude to the nearest 50 m", () => {
+    expect(forecastKey(-33.98563, 18.43013, 1038)).toBe(KEY);
+    expect(forecastKey(-34.2, 18.4, 1024)).toBe('-34.20,18.40,1000');
+    // Already on the step: binary float noise must not move it down one.
+    expect(forecastKey(-34.02, 18.43, 75)).toBe('-34.02,18.43,100');
+    expect(forecastKey(-34.0200001, 18.4299999, 0)).toBe('-34.03,18.42,0');
+    expect(forecastKey(0.57, -0.001, 0)).toBe('0.57,-0.01,0');
   });
-  it('reads the daily rows', () => {
-    expect(parseForecast(sample)[1]).toEqual({ date: '2026-12-10', tmin: 5, tmax: 14, rainMm: 6.4, rainPct: 80, windKmh: 49, gustKmh: 81 });
+});
+
+describe('fetchForecast', () => {
+  it('asks our server with the rounded position, and saves under the key', async () => {
+    const f = ok();
+    vi.stubGlobal('fetch', f);
+    const got = await fetchForecast(-33.98563, 18.43013, 1038);
+    expect(f.mock.calls[0][0]).toBe('http://srv/api/v1/forecast?lat=-33.99&lon=18.43&alt=1050');
+    // Only what the app reads is kept: the store is shared with the website's session.
+    const { stepH: _, ...hour } = body.hours[0];
+    expect(got).toEqual({ key: KEY, fetchedAt: Date.parse(body.fetchedAt), altitudeM: 1050, hours: [hour], days: body.days });
+    expect(savedForecast(KEY)).toEqual(got);
+    expect(localStorage.getItem(`kaapspoor.forecast.${KEY}`)).not.toBeNull();
   });
+
+  it('gives the saved one when the fetch fails', async () => {
+    vi.stubGlobal('fetch', ok());
+    const first = await fetchForecast(-33.99, 18.43, 1050);
+    vi.stubGlobal('fetch', down());
+    expect(await fetchForecast(-33.99, 18.43, 1050)).toEqual(first);
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    expect(await fetchForecast(-33.99, 18.43, 1050)).toEqual(first);
+    expect(await fetchForecast(-32, 19, 500)).toBeNull();
+  });
+
+  it('does not fetch while the page is hidden, or in a build with no server', async () => {
+    const f = ok();
+    vi.stubGlobal('fetch', f);
+    visibility = 'hidden';
+    expect(await fetchForecast(-33.99, 18.43, 1050)).toBeNull();
+    visibility = 'visible';
+    vi.stubEnv('VITE_API_BASE_URL', '');
+    expect(await fetchForecast(-33.99, 18.43, 1050)).toBeNull();
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('treats an unreadable or old-shape saved value as nothing saved', () => {
+    localStorage.setItem(`kaapspoor.forecast.${KEY}`, JSON.stringify({ regionId: 'hex-river', fetchedAt: 1, heightM: 1700, days: [] }));
+    expect(savedForecast(KEY)).toBeNull();
+    localStorage.setItem(`kaapspoor.forecast.${KEY}`, '{nonsense');
+    expect(savedForecast(KEY)).toBeNull();
+  });
+});
+
+describe('saved forecasts', () => {
+  const NOW = Date.parse('2026-12-22T06:00:00Z');
+  const put = (key: string, ageH: number) =>
+    localStorage.setItem(`kaapspoor.forecast.${key}`, JSON.stringify({ key, fetchedAt: NOW - ageH * 3600_000, altitudeM: 0, hours: [], days: [] }));
+  const kept = () => Object.keys(localStorage).filter((k) => k.startsWith('kaapspoor.forecast.'));
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    vi.stubGlobal('fetch', ok());
+  });
+
+  it('are removed on a save once over 3 days old, and nothing else is', async () => {
+    put('old', 73);
+    put('recent', 71);
+    localStorage.setItem('kaapspoor.forecast.broken', '{nonsense');
+    localStorage.setItem('kaapspoor.other', 'x');
+    await fetchForecast(-33.99, 18.43, 1050);
+    expect(kept().sort()).toEqual([`kaapspoor.forecast.${KEY}`, 'kaapspoor.forecast.recent']);
+    expect(localStorage.getItem('kaapspoor.other')).toBe('x');
+  });
+
+  it('number at most 30, the newest', async () => {
+    for (let i = 1; i <= 35; i++) put(`k${i}`, i);
+    await fetchForecast(-33.99, 18.43, 1050);
+    expect(kept()).toHaveLength(30);
+    expect(savedForecast(KEY)).not.toBeNull();
+    expect(savedForecast('k29')).not.toBeNull();
+    expect(savedForecast('k30')).toBeNull();
+  });
+});
+
+describe('routeForecast', () => {
+  it('starts with the saved one, then fetches', async () => {
+    localStorage.setItem(`kaapspoor.forecast.${KEY}`, JSON.stringify({ key: KEY, fetchedAt: 5, altitudeM: 1050, hours: [], days: [] }));
+    vi.stubGlobal('fetch', ok());
+    const seen: (number | undefined)[] = [];
+    const stop = routeForecast(-33.98563, 18.43013, 1038).subscribe((v) => seen.push(v?.fetchedAt));
+    await vi.waitFor(() => expect(seen).toEqual([5, Date.parse(body.fetchedAt)]));
+    stop();
+  });
+
+  it('waits for the page to be visible', async () => {
+    const f = ok();
+    vi.stubGlobal('fetch', f);
+    visibility = 'hidden';
+    const store = routeForecast(-33.99, 18.43, 1050);
+    const stop = store.subscribe(() => {});
+    expect(f).not.toHaveBeenCalled();
+    visibility = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(get(store)?.key).toBe(KEY));
+    expect(f).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('keeps the saved one on failure', async () => {
+    localStorage.setItem(`kaapspoor.forecast.${KEY}`, JSON.stringify({ key: KEY, fetchedAt: 5, altitudeM: 1050, hours: [], days: [] }));
+    const f = down();
+    vi.stubGlobal('fetch', f);
+    const store = routeForecast(-33.99, 18.43, 1050);
+    const stop = store.subscribe(() => {});
+    await vi.waitFor(() => expect(f).toHaveBeenCalled());
+    expect(get(store)?.fetchedAt).toBe(5);
+    stop();
+  });
+});
+
+describe('a saved forecast', () => {
+  it('reaches a routeForecast already subscribed to its key, and no other', async () => {
+    vi.stubGlobal('fetch', down());
+    const same = routeForecast(-33.99, 18.43, 1050);
+    const other = routeForecast(-32, 19, 500);
+    const stops = [same.subscribe(() => {}), other.subscribe(() => {})];
+    vi.stubGlobal('fetch', ok());
+    await fetchForecast(-33.99, 18.43, 1050);
+    expect(get(same)?.fetchedAt).toBe(Date.parse(body.fetchedAt));
+    expect(get(other)).toBeNull();
+    stops.forEach((stop) => stop());
+  });
+});
+
+describe('region forecast', () => {
+  it("asks for the region's centre at hut height, keeps it, and says whether it worked", async () => {
+    const region = regionById('hex-river');
+    const f = ok();
+    vi.stubGlobal('fetch', f);
+    expect(await updateForecast(region)).toBe(true);
+    const u = new URL(f.mock.calls[0][0]);
+    const b = region.focus ?? region.bbox;
+    expect(u.pathname).toBe('/api/v1/forecast');
+    expect(u.searchParams.get('alt')).toBe('1700');
+    expect(Number(u.searchParams.get('lat'))).toBeCloseTo((b.south + b.north) / 2, 1);
+    expect(Number(u.searchParams.get('lon'))).toBeCloseTo((b.west + b.east) / 2, 1);
+    forecast.set(null);
+    loadSavedForecast('hex-river');
+    expect(get(forecast)?.key).toBe(regionForecastKey(region));
+
+    vi.stubGlobal('fetch', down());
+    expect(await updateForecast(region)).toBe(false);
+    expect(get(forecast)?.key).toBe(regionForecastKey(region));
+  });
+
   it('refreshes by itself only on Wi-Fi and only when over 3 hours old', () => {
     const h = 3600_000;
     expect(shouldAutoRefresh(0, 4 * h, 'wifi')).toBe(true);
@@ -30,14 +193,28 @@ describe('forecast', () => {
     expect(shouldAutoRefresh(0, 9 * h, undefined)).toBe(false);
     expect(shouldAutoRefresh(null, 0, 'wifi')).toBe(true);
   });
+
   it('says how old it is', () => {
     expect(ageText(0, 50 * 60_000)).toBe('50 min ago');
     expect(ageText(0, 5 * 3600_000)).toBe('5 h ago');
+    expect(ageText(0, 23 * 3600_000)).toBe('23 h ago');
+    expect(ageText(0, 24 * 3600_000)).toBe('1 day ago');
+    expect(ageText(0, 47 * 3600_000)).toBe('1 day ago');
     expect(ageText(0, 50 * 3600_000)).toBe('2 days ago');
   });
 
   it('shows only today and later from a saved forecast', () => {
-    const days = parseForecast(sample);
+    const days = [{ ...body.days[0], date: '2026-12-09' }, { ...body.days[0], date: '2026-12-10' }];
     expect(upcoming(days, new Date(2026, 11, 10, 8)).map((d) => d.date)).toEqual(['2026-12-10']);
   });
+});
+
+it('no source file names the old weather service', () => {
+  // Split, so this file does not match itself.
+  const old = new RegExp(['open', 'meteo'].join('[-_. ]?'), 'i');
+  const found = readdirSync('src', { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && /\.(ts|js|svelte|json|html|css)$/.test(e.name))
+    .map((e) => join(e.parentPath, e.name))
+    .filter((p) => old.test(readFileSync(p, 'utf8')));
+  expect(found).toEqual([]);
 });

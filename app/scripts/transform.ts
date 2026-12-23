@@ -14,6 +14,7 @@ import type {
   RouteLocation,
   RouteSegmentMeta
 } from '../src/lib/data/types';
+import type { Exposure } from '../src/lib/conditions/words';
 import { areaIdOf, routesInArea, type AreasFile } from '../src/lib/data/area-map';
 import { entriesInRegion, REGIONS } from '../src/lib/map/region';
 import type { FeatureCollection, Point, Polygon } from 'geojson';
@@ -30,6 +31,7 @@ import { withMultiDay, type DayCollection, type MultiDayFile } from './multi-day
 import type { TrailNote } from '../src/lib/map/trail-notes';
 import type { PlacesFile } from '../src/lib/map/places';
 import type { Landmark } from '../src/lib/map/landmarks';
+import type { TrailheadEntry, TrailheadsFile } from '../src/lib/data/trailheads';
 import type { RegionOverviews } from '../src/lib/data/overviews';
 import { PURPOSES } from '../src/lib/data/purposes';
 import { formerIdProblems } from '../src/lib/data/former-ids';
@@ -254,6 +256,19 @@ export function withShapes(index: RouteIndexEntry[], content: RouteContent[], sh
   }
 }
 
+/** An entry of data/route-exposure.json: the route's exposure, and where and when it was checked. */
+export type ExposureRecord = Exposure & { sources: { title: string; url: string }[]; checked: string };
+
+/** Writes each listed route's exposure to the south-easter and north-wester onto its page. */
+export function withExposure(content: RouteContent[], exposure: Record<string, ExposureRecord>): void {
+  const byId = new Map(content.map((c) => [c.id, c]));
+  for (const [id, { se, nw, note }] of Object.entries(exposure)) {
+    const route = byId.get(id);
+    if (!route) throw new Error(`route-exposure.json names a route that does not exist: ${id}`);
+    route.exposure = { ...(se ? { se } : {}), ...(nw ? { nw } : {}), ...(note ? { note } : {}) };
+  }
+}
+
 /** A region's route network from data/, or an empty collection when it has none. */
 export function readNetwork(dataDir: string, regionId: string): { type: 'FeatureCollection'; features: unknown[] } {
   return readRegionData(dataDir, 'network', regionId);
@@ -467,6 +482,50 @@ export function validatePlaces(regionId: string, file: PlacesFile, outlineIds: S
   return problems;
 }
 
+/** A region's trailheads from data/, none when it has no file. */
+export function readTrailheads(dataDir: string, regionId: string): TrailheadsFile {
+  const path = resolve(dataDir, `trailheads-${regionId}.json`);
+  return existsSync(path)
+    ? { region: regionId, trailheads: JSON.parse(readFileSync(path, 'utf-8')).trailheads ?? [] }
+    : { region: regionId, trailheads: [] };
+}
+
+/**
+ * What is wrong with a region's trailheads, empty when good. `routeIds` are the route index's,
+ * `placeIds` the ids and OSM ids of the region's place write-ups.
+ */
+export function validateTrailheads(regionId: string, file: TrailheadsFile, routeIds: Set<string>, placeIds: Set<string>): string[] {
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  for (const t of file.trailheads) {
+    const at = `trailheads-${regionId} ${t.id || t.name}`;
+    if (!t.id || !t.name) problems.push(`${at}: no id or name`);
+    if (ids.has(t.id)) problems.push(`${at}: ${t.id} has two entries`);
+    ids.add(t.id);
+    if (!(t.lon >= 16 && t.lon <= 33 && t.lat >= -35 && t.lat <= -22)) problems.push(`${at}: not a point in South Africa`);
+    if (!t.sources?.length) problems.push(`${at}: no sources`);
+    for (const s of t.sources ?? []) {
+      let host = '';
+      try { host = new URL(s.url).hostname; } catch { problems.push(`${at}: source ${s.url} is not a URL`); }
+      if (BARRED_SOURCES.test(host)) problems.push(`${at}: source ${host} is not allowed`);
+    }
+    if (!day.test(String(t.checked))) problems.push(`${at}: no checked date (YYYY-MM-DD)`);
+    for (const w of t.safety ?? []) {
+      if (!w.text || !w.by) problems.push(`${at}: a warning needs its words and who gave it`);
+      if (w.date !== '' && !day.test(w.date)) problems.push(`${at}: warning date ${w.date} is not YYYY-MM-DD`);
+    }
+    if (t.placeId !== undefined && !placeIds.has(t.placeId)) problems.push(`${at}: no place ${t.placeId}`);
+    for (const r of t.routes ?? []) if (!routeIds.has(r)) problems.push(`${at}: no route ${r}`);
+  }
+  return problems;
+}
+
+/** Writes onto each route's page the ids of the trailheads it starts from. */
+export function withTrailheads(content: RouteContent[], trailheads: TrailheadEntry[]): void {
+  for (const c of content) c.trailheads = trailheads.filter((t) => t.routes.includes(c.id)).map((t) => t.id);
+}
+
 /**
  * Each place's gates as landmarks, so the map draws them (the 'landmark-gates' layer) and a tap
  * opens a card: the gate's note and the place it lets into, on the OSM node's point.
@@ -601,9 +660,13 @@ async function main() {
   await writeFile(resolve(out, 'places-labels.geojson'), JSON.stringify(placeLabels(places)));
   const sharesPath = resolve(dataDir, 'route-shares-path.json');
   if (existsSync(sharesPath)) withSharedPaths(content, JSON.parse(readFileSync(sharesPath, 'utf-8')).pairs);
+  const exposurePath = resolve(dataDir, 'route-exposure.json');
+  if (existsSync(exposurePath)) withExposure(content, JSON.parse(readFileSync(exposurePath, 'utf-8')).exposure);
+  const routeIds = new Set(index.map((e) => e.id));
+  const trailheadFiles = regionIds.map((id) => readTrailheads(dataDir, id));
+  withTrailheads(content, trailheadFiles.flatMap((f) => f.trailheads));
   for (const c of content) await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
   // Every region gets a network file, empty or not, so the map's source never 404s.
-  const routeIds = new Set(index.map((e) => e.id));
   const outlines = places;
   const outlineIds = new Set(outlines.features.map((f) => f.properties.id));
   for (const id of regionIds) {
@@ -616,6 +679,11 @@ async function main() {
     const wrongPlaces = validatePlaces(id, placesFile, outlineIds, routeIds);
     if (wrongPlaces.length) throw new Error(`Place write-ups are inconsistent:\n${wrongPlaces.join('\n')}`);
     await writeFile(resolve(out, `places-${id}.json`), JSON.stringify(placesFile));
+    const trailheads = trailheadFiles.find((f) => f.region === id)!;
+    const placeIds = new Set(placesFile.places.flatMap((e) => [e.id, e.osmId].filter((x): x is string => !!x)));
+    const wrongTrailheads = validateTrailheads(id, trailheads, routeIds, placeIds);
+    if (wrongTrailheads.length) throw new Error(`Trailheads are inconsistent:\n${wrongTrailheads.join('\n')}`);
+    await writeFile(resolve(out, `trailheads-${id}.json`), JSON.stringify(trailheads));
     const landmarks = readLandmarks(resolve(here, '../../data'), id);
     await writeFile(resolve(out, `landmarks-${id}.json`), JSON.stringify({ ...landmarks, landmarks: [...landmarks.landmarks, ...gateLandmarks(placesFile)] }));
     await writeFile(resolve(out, `map-names-${id}.json`), JSON.stringify(readMapNames(resolve(here, '../../data'), id)));

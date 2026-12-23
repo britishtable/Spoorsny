@@ -5,6 +5,7 @@ import MapToolbar from './MapToolbar.svelte';
 import { currentRegion, regionById } from '$lib/map/region';
 import { emergencyOpen } from '$lib/map/emergency';
 import { batterySaver } from '$lib/map/power';
+import { regionForecastKey } from '$lib/map/forecast';
 import { setPurposeState } from '$lib/map/purpose-state';
 import { FULL_RANGE } from '$lib/data/purposes';
 import { goto } from '$app/navigation';
@@ -70,44 +71,67 @@ describe('MapToolbar', () => {
     expect(screen.getByText(/^Sunset \d\d:\d\d$/)).toBeTruthy();
   });
 
-  it('shows the saved forecast with its age, and updates it on a tap', async () => {
+  const today = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  // A saved forecast for Hex River, with today's date: a past day is rightly hidden as gone.
+  function save(ageMs: number, days: object[]) {
+    const key = regionForecastKey(regionById('hex-river'));
+    localStorage.setItem(`kaapspoor.forecast.${key}`, JSON.stringify({ key, fetchedAt: Date.now() - ageMs, altitudeM: 1700, hours: [], days }));
+  }
+  async function openForecast() {
     currentRegion.set(regionById('hex-river'));
-    // Today, not a fixed date: a past day is rightly hidden as gone (forecast.ts upcoming()).
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    localStorage.setItem('kaapspoor.forecast.hex-river', JSON.stringify({ regionId: 'hex-river', fetchedAt: Date.now() - 5 * 3600_000, heightM: 1700,
-      days: [{ date: today, tmin: 5, tmax: 14, rainMm: 6.4, rainPct: 80, windKmh: 49, gustKmh: 81 }] }));
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ daily: { time: [], temperature_2m_max: [], temperature_2m_min: [],
-      precipitation_sum: [], precipitation_probability_max: [], wind_speed_10m_max: [], wind_gusts_10m_max: [] } })));
-    vi.stubGlobal('fetch', fetchMock);
     render(MapToolbar);
     await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    const f = screen.getByRole('region', { name: 'Forecast' });
-    expect(f.textContent).toContain('5–14°');
-    expect(within(f).getAllByRole('cell').map((c) => c.textContent)).toEqual(['5–14°', '6.4', '80%', '49', '81']);
+    return screen.getByRole('region', { name: 'Forecast' });
+  }
+
+  it('shows the saved forecast with its age and credit, and updates it on a tap', async () => {
+    localStorage.clear();
+    save(5 * 3600_000, [{ date: today(), minC: 5, maxC: 14, rainMm: 6.4, maxWindKmh: 49 }]);
+    vi.stubEnv('VITE_API_BASE_URL', 'http://srv');
+    const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify({ fetchedAt: new Date().toISOString(), altitudeM: 1700, hours: [],
+      days: [{ date: today(), minC: 6, maxC: 15, rainMm: 0, maxWindKmh: 20 }] })));
+    vi.stubGlobal('fetch', fetchMock);
+    const f = await openForecast();
+    expect(within(f).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Day', 'Temp', 'Rain', 'Wind']);
+    expect(within(f).getAllByRole('cell').map((c) => c.textContent)).toEqual(['5–14°', '6.4', '49']);
     expect(f.textContent).toContain('Rain in mm, wind in km/h');
     expect(f.textContent).toContain('5 h ago');
+    expect(within(f).getByRole('link', { name: 'Weather data: MET Norway' }).getAttribute('href'))
+      .toBe('https://creativecommons.org/licenses/by/4.0/');
+    expect(f.textContent).toContain('converted and summarised');
     await fireEvent.click(screen.getByRole('button', { name: 'Update forecast' }));
     expect(fetchMock).toHaveBeenCalled();
+    expect(await within(f).findByText('6–15°')).toBeTruthy();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('says when an update fails, and keeps the saved forecast', async () => {
-    currentRegion.set(regionById('hex-river'));
-    const today = new Date();
-    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    localStorage.setItem('kaapspoor.forecast.hex-river', JSON.stringify({ regionId: 'hex-river', fetchedAt: Date.now() - 3600_000, heightM: 1700,
-      days: [{ date: '2020-01-01', tmin: 1, tmax: 2, rainMm: 0, rainPct: 0, windKmh: 1, gustKmh: 1 },
-        { date: iso, tmin: 7, tmax: 19, rainMm: 0, rainPct: 0, windKmh: 10, gustKmh: 20 }] }));
+    localStorage.clear();
+    save(3600_000, [{ date: '2020-01-01', minC: 1, maxC: 2, rainMm: 0, maxWindKmh: 1 },
+      { date: today(), minC: 7, maxC: 19, rainMm: 0, maxWindKmh: 10 }]);
+    vi.stubEnv('VITE_API_BASE_URL', 'http://srv');
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
-    render(MapToolbar);
-    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    const f = screen.getByRole('region', { name: 'Forecast' });
+    const f = await openForecast();
     expect(f.textContent).not.toContain('1–2°');
     await fireEvent.click(screen.getByRole('button', { name: 'Update forecast' }));
     expect(await screen.findByText(/No signal: showing the saved one/)).toBeTruthy();
     expect(f.textContent).toContain('7–19°');
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('says so when nothing is saved, and offers an update; an old saved shape counts as nothing', async () => {
+    localStorage.clear();
+    localStorage.setItem('kaapspoor.forecast.hex-river', JSON.stringify({ regionId: 'hex-river', fetchedAt: Date.now(), heightM: 1700,
+      days: [{ date: today(), tmin: 5, tmax: 14, rainMm: 6.4, rainPct: 80, windKmh: 49, gustKmh: 81 }] }));
+    const f = await openForecast();
+    expect(within(f).queryByRole('table')).toBeNull();
+    expect(within(f).getByText('No forecast saved yet.')).toBeTruthy();
+    expect(within(f).getByRole('button', { name: 'Update forecast' })).toBeTruthy();
   });
 });
 

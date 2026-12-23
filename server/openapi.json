@@ -203,6 +203,142 @@
         ],
         "type" : "object"
       },
+      "Forecast" : {
+        "properties" : {
+          "altitudeM" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "credit" : {
+            "type" : "string"
+          },
+          "days" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ForecastDay"
+            },
+            "type" : "array"
+          },
+          "expires" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "fetchedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "hours" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ForecastHour"
+            },
+            "type" : "array"
+          },
+          "lat" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "licence" : {
+            "type" : "string"
+          },
+          "lon" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [
+          "credit",
+          "days",
+          "expires",
+          "fetchedAt",
+          "hours",
+          "lat",
+          "licence",
+          "lon"
+        ],
+        "type" : "object"
+      },
+      "ForecastDay" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "maxC" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "maxWindKmh" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "minC" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "rainMm" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [
+          "date",
+          "maxC",
+          "maxWindKmh",
+          "minC",
+          "rainMm"
+        ],
+        "type" : "object"
+      },
+      "ForecastHour" : {
+        "properties" : {
+          "fogPct" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "humidityPct" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "lowCloudPct" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "rainMm" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "stepH" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "symbol" : {
+            "type" : "string"
+          },
+          "tempC" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "time" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "windFromDeg" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "windKmh" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [
+          "stepH",
+          "tempC",
+          "time",
+          "windFromDeg",
+          "windKmh"
+        ],
+        "type" : "object"
+      },
       "FriendRequest" : {
         "properties" : {
           "id" : {
@@ -2002,6 +2138,55 @@
         },
         "tags" : [
           "content-report-controller"
+        ]
+      }
+    },
+    "/api/v1/forecast" : {
+      "get" : {
+        "operationId" : "forecast",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "lat",
+            "required" : true,
+            "schema" : {
+              "format" : "double",
+              "type" : "number"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "lon",
+            "required" : true,
+            "schema" : {
+              "format" : "double",
+              "type" : "number"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "alt",
+            "required" : false,
+            "schema" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Forecast"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "forecast-controller"
         ]
       }
     },

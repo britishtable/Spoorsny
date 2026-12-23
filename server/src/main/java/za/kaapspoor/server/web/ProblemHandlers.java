@@ -1,11 +1,14 @@
 package za.kaapspoor.server.web;
 
+import java.time.Duration;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -13,6 +16,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import za.kaapspoor.server.auth.InvalidTokenException;
 import za.kaapspoor.server.auth.PasswordAuthService;
+import za.kaapspoor.server.forecast.ForecastLimitedException;
+import za.kaapspoor.server.forecast.MetUnavailableException;
 
 /** Extends the base handler so Spring's own 400s (bad JSON, failed validation) are ProblemDetail too. */
 @RestControllerAdvice
@@ -39,6 +44,25 @@ public class ProblemHandlers extends ResponseEntityExceptionHandler {
     @ExceptionHandler(PasswordAuthService.BadCredentialsException.class)
     ProblemDetail badCredentials(PasswordAuthService.BadCredentialsException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    @ExceptionHandler(MetUnavailableException.class)
+    ResponseEntity<ProblemDetail> forecastUnavailable(MetUnavailableException e) {
+        return retryLater(HttpStatus.SERVICE_UNAVAILABLE, "The forecast is not available right now", e.retryAfter());
+    }
+
+    @ExceptionHandler(ForecastLimitedException.class)
+    ResponseEntity<ProblemDetail> forecastLimited(ForecastLimitedException e) {
+        return retryLater(
+                HttpStatus.TOO_MANY_REQUESTS, "Too many forecasts asked for. Try again in a minute.", e.retryAfter());
+    }
+
+    /** Retry-After is in whole seconds, rounded up and never zero. */
+    private static ResponseEntity<ProblemDetail> retryLater(HttpStatus status, String detail, Duration wait) {
+        long seconds = Math.max(1, wait.plusNanos(999_999_999).toSeconds());
+        return ResponseEntity.status(status)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+                .body(ProblemDetail.forStatusAndDetail(status, detail));
     }
 
     /** Only the email unique index is the caller's conflict; any other violation is a server bug. */

@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
+import { createRawSnippet } from 'svelte';
 import 'fake-indexeddb/auto';
 import type { PublicReport, RouteReportsView } from '../reports/types';
 
@@ -772,5 +773,18 @@ describe('HikeLog: the start sheet', () => {
     await fireEvent.click(screen.getByRole('checkbox', { name: /^Hiking mode/ }));
     expect(screen.getByRole('radio', { name: 'Nursery Ravine' })).toBeTruthy();
     expect(vi.mocked(fetch).mock.calls.length).toBe(reads);
+  });
+});
+
+describe('the readiness check in the start sheet', () => {
+  it('shows the page\'s check inside the sheet, and never stops the start', async () => {
+    const ready = createRawSnippet(() => ({ render: () => '<p>Map needs a connection on the website</p>' }));
+    render(HikeLog, { routeId: 'r1', ready });
+    expect(screen.queryByText('Map needs a connection on the website')).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    expect(within(screen.getByRole('dialog')).getByText('Map needs a connection on the website')).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await screen.findByRole('button', { name: 'Finish hike' });
+    expect(screen.queryByText('Map needs a connection on the website')).toBeNull();
   });
 });

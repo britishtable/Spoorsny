@@ -128,8 +128,9 @@
   <ul>
     <li><strong>GitHub</strong> hosts the website and the satellite download.</li>
     <li><strong>Cloudflare</strong> hosts the maps, at tiles.spoorsny.app.</li>
-    <li><strong>Open-Meteo</strong> supplies the mountain forecast. It is asked for the middle of the
-      region you are viewing, not for your position.</li>
+    <li><strong>MET Norway</strong> supplies the mountain forecast, which our server fetches for you.
+      The forecast is asked for a place on the map, such as the middle of the region you are viewing,
+      not for your position.</li>
     <li><strong>Esri</strong> supplies satellite imagery, only while that layer is switched on.</li>
     <li><strong>OpenTopoMap</strong> supplies its map tiles, only if that base map is in use.</li>
   </ul>

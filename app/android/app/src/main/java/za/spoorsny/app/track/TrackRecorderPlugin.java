@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
@@ -160,6 +161,19 @@ public class TrackRecorderPlugin extends Plugin {
                 .put("batteryUnrestricted", pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()))
                 .put("powerSave", pm != null && pm.isPowerSaveMode())
                 .put("location", getPermissionState("location") == PermissionState.GRANTED ? "granted" : "denied"));
+    }
+
+    /** The phone's charge, in percent, and whether it is on a charger. */
+    @PluginMethod
+    public void battery(PluginCall call) {
+        BatteryManager bm = (BatteryManager) getContext().getSystemService(Context.BATTERY_SERVICE);
+        int level = bm == null ? -1 : bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        // A phone that cannot say answers with a number outside the range.
+        if (level < 0 || level > 100) {
+            call.reject("The battery level could not be read");
+            return;
+        }
+        call.resolve(new JSObject().put("level", level).put("charging", bm.isCharging()));
     }
 
     @PluginMethod

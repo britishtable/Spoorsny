@@ -7,6 +7,8 @@
   import RouteReviews from '$lib/components/RouteReviews.svelte';
   import RouteReports from '$lib/components/RouteReports.svelte';
   import HikeLog from '$lib/components/HikeLog.svelte';
+  import BeforeYouGo from '$lib/components/BeforeYouGo.svelte';
+  import ReadyCheck from '$lib/components/ReadyCheck.svelte';
   import RouteReporting from '$lib/components/RouteReporting.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
   import ProvenanceNote from '$lib/components/ProvenanceNote.svelte';
@@ -21,9 +23,7 @@
   import { noWriteUp } from '$lib/data/summary';
   import RouteNotices from '$lib/components/RouteNotices.svelte';
   import { loadRouteLines } from '$lib/map/route-lines-data';
-  import { isPoint3 } from '$lib/map/profile';
-  import { isRole } from '$lib/data/segments';
-  import { resolvePlan, assemble, planStats, type PlanChoice, type PlanSegment } from '$lib/data/plan';
+  import { resolvePlan, assemble, planStats, planSegments, type PlanChoice, type PlanSegment } from '$lib/data/plan';
   import { encodePlan, decodePlan } from '$lib/data/plan-params';
   import { livePosition, startLive, stopLive } from '$lib/position/live';
   import { createTracker } from '$lib/position/tracker';
@@ -107,20 +107,7 @@
       try {
         // Shared with the locator map below and the main map: one fetch for the session.
         const collection = await loadRouteLines();
-        const byId = new Map(meta.map((m) => [m.segmentId, m]));
-        const mine = collection.features
-          .filter((f) => f.properties.routeId === id && isRole(f.properties.role))
-          .map((f) => {
-            const m = byId.get(f.properties.segmentId);
-            return {
-              segmentId: f.properties.segmentId,
-              role: f.properties.role as PlanSegment['role'],
-              name: m?.name ?? null,
-              note: m?.note ?? null,
-              coords: f.geometry.coordinates.filter(isPoint3)
-            };
-          });
-        if (!abandoned) segments = mine;
+        if (!abandoned) segments = planSegments(collection, id, meta);
       } catch {
         if (!abandoned) segments = [];
       }
@@ -204,9 +191,12 @@
           exit: plan.choice.exit ?? undefined,
           reversed: plan.choice.reversed
         }
-      : undefined} />
+      : undefined}>
+    {#snippet ready()}<ReadyCheck coords={r.coords} line={lineCoords} />{/snippet}
+  </HikeLog>
   </div>
-  <!-- "Before you go" goes here: after the actions, before the map. -->
+  <!-- After the actions, before the map. Keyed: another route starts with nothing of the last one's. -->
+  {#key r.id}<BeforeYouGo ids={r.trailheads} coords={r.coords} line={lineCoords} exposure={r.exposure} />{/key}
 
   <!-- Two groups in reading order: what is looked at (map, plan, profile) and what is read.
        On a wide screen they stand side by side; a route with no map keeps the one column. -->

@@ -1,0 +1,237 @@
+{
+  "region": "cape-town",
+  "trailheads": [
+    {
+      "id": "kirstenbosch-gate-1",
+      "name": "Kirstenbosch Gate 1",
+      "landmark": "Gate 1 (Visitors' Centre)",
+      "lon": 18.43384,
+      "lat": -33.98952,
+      "parking": "Free",
+      "gate": "Gate 1, Visitors' Centre",
+      "placeId": "r2034100",
+      "howToGetThere": "13 km from the city centre: take De Waal Drive (M3) towards Muizenberg, turn right at the Rhodes Drive (M63) traffic lights and follow the signs.",
+      "routes": [
+        "table-mountain--newlands-east--skeleton-gorge",
+        "table-mountain--newlands-east--nursery-ravine",
+        "table-mountain--newlands-east--nursery-buttress"
+      ],
+      "sources": [
+        {
+          "title": "SANBI Kirstenbosch: Visitor information (fees 2026-2027)",
+          "url": "https://www.sanbi.org/gardens/kirstenboch/visitor-information/information/"
+        },
+        {
+          "title": "OpenStreetMap node 282876898",
+          "url": "https://www.openstreetmap.org/node/282876898"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "constantia-nek",
+      "name": "Constantia Nek parking",
+      "lon": 18.40548,
+      "lat": -34.01143,
+      "parking": "Main car park, or along the service road",
+      "gate": "SANParks gate above the parking",
+      "safety": [
+        {
+          "text": "Cars were broken into on the secluded part of the gravel road up from the main parking. Park in the main lot, in sight of people and car guards, and do not leave a car overnight.",
+          "date": "2018-10-16",
+          "by": "Hikers Network, with Table Mountain Watch"
+        }
+      ],
+      "routes": [
+        "table-mountain--newlands-east--constantia-nek-bridle-path",
+        "table-mountain--newlands-east--constantia-corner"
+      ],
+      "sources": [
+        {
+          "title": "Constantia Nek & Bridle Path - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/newlands-east/constantia-nek-bridle-path"
+        },
+        {
+          "title": "Hikers Network: Security alert, car break-ins at Constantia Nek (16 October 2018)",
+          "url": "http://hikersnetwork.co.za/security-alert-car-break-ins-constantia-nek/"
+        },
+        {
+          "title": "OpenStreetMap way 751533092",
+          "url": "https://www.openstreetmap.org/way/751533092"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "platteklip-gorge",
+      "name": "Platteklip Gorge parking",
+      "lon": 18.41642,
+      "lat": -33.95481,
+      "parking": "On Tafelberg Road",
+      "howToGetThere": "On Tafelberg Road. The path begins just left of the SANParks guard hut.",
+      "safety": [
+        {
+          "text": "Four cars parked on Tafelberg Road were broken into on 25 May. SANParks advised leaving no valuables in the car, staying alert and hiking only in daylight.",
+          "date": "2024-05-28",
+          "by": "SANParks, in People's Post"
+        }
+      ],
+      "routes": [
+        "table-mountain--front-face-north--platteklip-gorge",
+        "table-mountain--front-face-north--silverstream-ledges",
+        "table-mountain--front-face-north--left-face-b"
+      ],
+      "sources": [
+        {
+          "title": "Platteklip Gorge - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/front-face-north/platteklip-gorge"
+        },
+        {
+          "title": "People's Post: Hikers watch helplessly as thieves target their cars (28 May 2024)",
+          "url": "https://novanews.co.za/peoplespost/hikers-watch-helplessly-as-thieves-target-their-cars-in-table-mountain-national-park-20240528/"
+        },
+        {
+          "title": "OpenStreetMap way 776423986",
+          "url": "https://www.openstreetmap.org/way/776423986"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "newlands-forest",
+      "name": "Newlands Forest parking",
+      "lon": 18.45018,
+      "lat": -33.97083,
+      "placeId": "newlands-forest",
+      "safety": [
+        {
+          "text": "Cars were broken into at Newlands Forest on 19 June 2019, though attendants were there.",
+          "date": "2019-06-20",
+          "by": "Parkscape, in Cape Town ETC"
+        }
+      ],
+      "routes": [
+        "table-mountain--newlands-east--newlands-forest",
+        "table-mountain--newlands-east--newlands-ravine",
+        "table-mountain--newlands-east--els-buttress",
+        "table-mountain--newlands-east--erica-buttress",
+        "table-mountain--newlands-east--hidinng-ascenscion"
+      ],
+      "sources": [
+        {
+          "title": "Cape Town ETC: Stay safe while in Newlands Forest (20 June 2019)",
+          "url": "https://www.capetownetc.com/news/stay-safe-while-in-newlands-forest/"
+        },
+        {
+          "title": "OpenStreetMap way 511283831",
+          "url": "https://www.openstreetmap.org/way/511283831"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "silvermine-gate-1",
+      "name": "Silvermine Gate 1",
+      "lon": 18.42047,
+      "lat": -34.08706,
+      "gate": "Gate 1",
+      "placeId": "silvermine-west",
+      "routes": [
+        "osm-way-75671950",
+        "osm-way-645303279",
+        "peninsula--chapmans-peak-drive-noordhoek--blackburn-major",
+        "peninsula--chapmans-peak-drive-noordhoek--noordhoek-minor"
+      ],
+      "sources": [
+        {
+          "title": "Noordhoek Minor - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/chapmans-peak-drive-noordhoek/noordhoek-minor"
+        },
+        {
+          "title": "OpenStreetMap node 281850881",
+          "url": "https://www.openstreetmap.org/node/281850881"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "silvermine-gate-2",
+      "name": "Silvermine Gate 2",
+      "lon": 18.42321,
+      "lat": -34.09179,
+      "parking": "Silvermine South parking, off Ou Kaapse Weg",
+      "gate": "Gate 2",
+      "placeId": "silvermine-east",
+      "safety": [
+        {
+          "text": "Table Mountain Watch named Silvermine East a car break-in hotspot.",
+          "date": "2018-10-16",
+          "by": "Table Mountain Watch, in Hikers Network"
+        }
+      ],
+      "routes": [
+        "peninsula--silvermine--kalk-bay-kam"
+      ],
+      "sources": [
+        {
+          "title": "Kalk Bay Kam - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/peninsula/silvermine/kalk-bay-kam"
+        },
+        {
+          "title": "Hikers Network: Security alert, car break-ins at Constantia Nek (16 October 2018)",
+          "url": "http://hikersnetwork.co.za/security-alert-car-break-ins-constantia-nek/"
+        },
+        {
+          "title": "OpenStreetMap node 8035807745",
+          "url": "https://www.openstreetmap.org/node/8035807745"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "cecilia-forest",
+      "name": "Cecilia Forest parking",
+      "lon": 18.42664,
+      "lat": -33.99856,
+      "placeId": "cecilia-forest",
+      "routes": [
+        "table-mountain--newlands-east--skeleton-gorge",
+        "table-mountain--newlands-east--cecelia-ridge",
+        "table-mountain--newlands-east--spilhaus-buttress",
+        "table-mountain--newlands-east--cecilia-ravine"
+      ],
+      "sources": [
+        {
+          "title": "Skeleton Gorge - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/newlands-east/skeleton-gorge"
+        },
+        {
+          "title": "Cecilia Ravine - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/newlands-east/cecilia-ravine"
+        },
+        {
+          "title": "OpenStreetMap way 437134480",
+          "url": "https://www.openstreetmap.org/way/437134480"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "tokai",
+      "name": "Upper Tokai parking",
+      "lon": 18.41852,
+      "lat": -34.05951,
+      "placeId": "upper-tokai",
+      "routes": [
+        "osm-way-75481531"
+      ],
+      "sources": [
+        {
+          "title": "OpenStreetMap way 690591383",
+          "url": "https://www.openstreetmap.org/way/690591383"
+        }
+      ],
+      "checked": "2026-12-22"
+    }
+  ]
+}

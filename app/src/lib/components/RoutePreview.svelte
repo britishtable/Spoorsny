@@ -10,6 +10,10 @@
   import { routeSummary } from '../data/summary';
   import TrailFacts from './TrailFacts.svelte';
   import MultiDayHike from './MultiDayHike.svelte';
+  import Conditions from './Conditions.svelte';
+  import { assemble, planSegments, resolvePlan } from '../data/plan';
+  import { routeTop } from '../hike/readiness';
+  import { loadRouteLines } from '../map/route-lines-data';
   import type { Landmark } from '../map/landmarks';
   import { chooseDay, closeHike, openHike, showHike } from '../map/multi-day-state';
 
@@ -24,6 +28,14 @@
     | { status: 'failed' };
 
   let view = $state<View>({ status: 'loading' });
+  // The highest point of the line the route page opens on, so the two share one saved forecast.
+  let top = $state.raw<ReturnType<typeof routeTop>>(null);
+  async function topOf(route: RouteContent) {
+    const segments = planSegments(await loadRouteLines(), route.id, route.segments);
+    const plan = resolvePlan(segments, {});
+    return routeTop(assemble(plan.chosen, plan.choice.reversed));
+  }
+
   // What the route is, in a few lines, and its figures. The whole write-up is the route page's:
   // printed here it buried the way on to that page under several screens of text.
   // A multi-day hike's figures are its days' (MultiDayHike), so its line's are not said.
@@ -37,6 +49,7 @@
   $effect(() => {
     const id = routeId;
     view = { status: 'loading' };
+    top = null;
 
     // The request in flight is the one for `id`; the cleanup below runs when
     // routeId changes or the panel unmounts, and marks this one abandoned. Two
@@ -56,6 +69,8 @@
         view = { status: 'loaded', route };
         // A multi-day hike is drawn day by day on the map while it is open here.
         if (route.multiDay) showHike(id, route.multiDay);
+        // No lines, no line about conditions: the preview stands without it.
+        if (route.hasLine) void topOf(route).then((t) => { if (!abandoned) top = t; }, () => {});
       } catch {
         if (!abandoned) view = { status: 'failed' };
       }
@@ -90,6 +105,9 @@
       <!-- Wrapped for separation, so the note reads as a statement about the position and not as
            part of the last figure. -->
       <div class="provenance"><ProvenanceNote route={r} /></div>
+      {#if top}
+        <div class="conditions-line"><Conditions lat={top.lat} lon={top.lon} topM={top.altM} exposure={r.exposure} short /></div>
+      {/if}
 
       {#if r.multiDay}
         <MultiDayHike hike={r.multiDay} routeId={r.id} chosen={$openHike?.routeId === r.id ? $openHike.day : null} onday={chooseDay} {onplace} />
@@ -130,6 +148,7 @@
   .body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 0 var(--ks-inset, 0.5rem) 0.75rem; }
   .crumb { margin: 0; font-size: var(--ks-text-sm); opacity: 0.7; }
   .provenance { margin: 0.75rem 0; }
+  .conditions-line { margin: 0.75rem 0; }
   .muted { padding: 0 0.5rem; color: var(--ks-page-muted); }
   .failed { padding: 0 0.5rem; color: var(--ks-error); }
   .on { flex: none; padding: 0.6rem var(--ks-inset, 0.5rem) 0.75rem; border-top: 1px solid var(--ks-page-line); }

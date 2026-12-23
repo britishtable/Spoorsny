@@ -31,3 +31,8 @@ kaapspoor:
     apple:
       issuers: https://appleid.apple.com
       jwks-uri: https://appleid.apple.com/auth/keys
+  # MET Norway forecasts. Its terms require a User-Agent naming the app and a contact: the project
+  # site, never a personal email (KAAPSPOOR_MET_USER_AGENT overrides it).
+  met:
+    user-agent: "Spoorsny/1.0 https://spoorsny.app"
+    base-url: https://api.met.no/weatherapi/locationforecast/2.0/complete

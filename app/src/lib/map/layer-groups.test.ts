@@ -10,7 +10,8 @@ describe('LAYER_GROUPS', () => {
       if (group !== 'allRoutes') expect(layers.length, group).toBeGreaterThan(0);
       // My tracks' layers are added by the page, not the style: tracks/layer.test.ts holds them to their group.
       if (group === 'myTracks') continue;
-      for (const id of layers) expect(ids.has(id), `${group}: ${id}`).toBe(true);
+      // So is the trailheads' own layer (view/pin-layers).
+      for (const id of layers) if (id !== 'trailheads') expect(ids.has(id), `${group}: ${id}`).toBe(true);
     }
   });
 
@@ -58,10 +59,14 @@ describe('LAYER_GROUPS', () => {
   });
 
   it.each([
-    ['trailheads', 'trailhead'], ['toilets', 'toilets'], ['beacons', 'beacon'], ['history', 'history'],
+    ['toilets', 'toilets'], ['beacons', 'beacon'], ['history', 'history'],
     ['picnic', 'picnic'], ['food', 'food'], ['info', 'info'], ['shelters', 'shelter']
   ])('gives %s its own toggle over the %s layers', (g, kind) => {
     expect(LAYER_GROUPS[g as GroupId]).toEqual([`pois-${kind}-dot`, `pois-${kind}`]);
+  });
+
+  it('turns our own trailheads off with the trailheads toggle', () => {
+    expect(LAYER_GROUPS.trailheads).toEqual(['pois-trailhead-dot', 'pois-trailhead', 'trailheads']);
   });
 
   it('puts the extras that start off under More landmarks, and the essentials under Landmarks', () => {

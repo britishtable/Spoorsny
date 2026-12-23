@@ -1,3 +1,4 @@
+import type { Exposure } from '../conditions/words';
 import type { SegmentRole } from './segments';
 import type { RouteShape } from '../hike/shape';
 import type { components } from '../api/schema';
@@ -85,6 +86,8 @@ export interface RouteEntry {
   source: RouteSource;
   /** OSM's sac_scale in its own words, for a route OpenStreetMap grades. */
   difficulty: string | null;
+  /** The winds the route is open to (data/route-exposure.json). Absent when nothing clear says so. */
+  exposure?: Exposure;
 }
 
 export interface RouteIndexEntry extends RouteEntry {
@@ -123,6 +126,8 @@ export interface RouteContent extends RouteEntry {
   related: { id: string; title: string }[];
   /** Different outings that walk much of the same ground (data/route-shares-path.json). */
   sharesPath?: { id: string; title: string }[];
+  /** The ids of the trailheads this route starts from (data/trailheads-<region>.json). */
+  trailheads?: string[];
   attachments: string[];
   photoCount: number;
   sourceUrl: string;

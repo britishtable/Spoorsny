@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, withShapes, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks,
+  transform, withShapes, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, withExposure, readTrailheads, validateTrailheads, withTrailheads,
   type RawDataset, type RouteLines
 } from './transform';
 import type { AreasFile } from '../src/lib/data/area-map';
@@ -795,5 +795,66 @@ describe('withShapes', () => {
     expect(content[0].shape).toBe('one-way');
     expect('shape' in index[1]).toBe(false);
     expect('shape' in content[1]).toBe(false);
+  });
+});
+
+describe('route exposure', () => {
+  const entry = { se: true, note: 'exposed on the ridge', sources: [{ title: 't', url: 'u' }], checked: '2026-12-22' };
+
+  it('writes the winds and the note onto a listed route, and nothing on the others', () => {
+    const { content } = transform(raw);
+    withExposure(content, { 'tm--aw--kasteelspoort': entry });
+    expect(content[0].exposure).toEqual({ se: true, note: 'exposed on the ridge' });
+    expect('exposure' in content[1]).toBe(false);
+  });
+  it('refuses an id that is no route', () => {
+    expect(() => withExposure(transform(raw).content, { 'tm--aw--gone': entry })).toThrow('tm--aw--gone');
+  });
+  it('has a wind, a note, sources and a check date on every committed entry', () => {
+    const { exposure } = JSON.parse(readFileSync(join(__dirname, '../../data/route-exposure.json'), 'utf-8'));
+    const entries = Object.values(exposure) as (typeof entry & { nw?: boolean })[];
+    expect(entries.length).toBeGreaterThan(0);
+    for (const e of entries) {
+      expect(e.se || e.nw).toBe(true);
+      expect(e.note).toMatch(/^[a-z].*[^.]$/);
+      expect(e.sources.length).toBeGreaterThan(0);
+      expect(e.sources.every((s) => s.title && s.url.startsWith('https://'))).toBe(true);
+      expect(e.checked).toMatch(/^\d{4}-\d\d-\d\d$/);
+    }
+  });
+});
+
+describe('trailheads', () => {
+  const entry = {
+    id: 'neck', name: 'Constantia Nek', lon: 18.40548, lat: -34.01143, routes: ['tm--aw--kasteelspoort'],
+    safety: [{ text: 't', date: '2018-10-16', by: 'b' }],
+    sources: [{ title: 't', url: 'https://example.org/' }], checked: '2026-12-22'
+  };
+  const check = (...trailheads: object[]) => validateTrailheads(
+    'cape-town', { region: 'cape-town', trailheads: trailheads as never }, new Set(['tm--aw--kasteelspoort']), new Set(['r1']));
+
+  it('accepts a good entry', () => {
+    expect(check(entry, { ...entry, id: 'b', placeId: 'r1' })).toEqual([]);
+  });
+  it('rejects an unknown route or place, a repeated id, a bad point, source or warning', () => {
+    expect(check({ ...entry, routes: ['tm--aw--gone'] })[0]).toContain('tm--aw--gone');
+    expect(check({ ...entry, placeId: 'r9' })[0]).toContain('r9');
+    expect(check(entry, entry)[0]).toContain('two entries');
+    expect(check({ ...entry, lon: -34, lat: 18 })[0]).toContain('not a point');
+    expect(check({ ...entry, sources: [] })[0]).toContain('no sources');
+    expect(check({ ...entry, sources: [{ title: 't', url: 'https://www.alltrails.com/x' }] })[0]).toContain('not allowed');
+    expect(check({ ...entry, checked: 'today' })[0]).toContain('checked');
+    expect(check({ ...entry, safety: [{ text: 't', date: '2018', by: '' }] })).toHaveLength(2);
+  });
+  it("gives each route the ids of its trailheads", () => {
+    const { content } = transform(raw);
+    withTrailheads(content, [entry as never]);
+    expect(content[0].trailheads).toEqual(['neck']);
+    expect(content[1].trailheads).toEqual([]);
+  });
+  it('has every committed Cape Town entry checked and placed', () => {
+    const file = readTrailheads(join(__dirname, '../../data'), 'cape-town');
+    expect(file.trailheads.length).toBeGreaterThanOrEqual(8);
+    expect(readTrailheads(join(__dirname, '../../data'), 'nowhere').trailheads).toEqual([]);
   });
 });

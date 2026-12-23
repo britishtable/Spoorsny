@@ -30,7 +30,7 @@ const dayLine = {
 
 const cards = () =>
   cardsOn({ map: null, region: { id: 'cape-town' } } as never, {
-    data: { landmarks: { id: '', list: [] }, places: { id: '', list: [] }, network: null, trip: null },
+    data: { landmarks: { id: '', list: [] }, places: { id: '', list: [] }, trailheads: { id: '', list: [] }, network: null, trip: null },
     guide: { along: () => null },
     openDays: {
       shown: { routeId: 'h', hike: { dayList: [{ day: 2, from: 'A', to: 'B', distanceM: 6000, ascentM: 300, published: null }] } },
@@ -216,5 +216,43 @@ describe('answerTap', () => {
   it('selects a route from its pin, as the pin did', () => {
     cards().answerTap({ kind: 'open', hit: hit('route', { routeId: 'a' }, '', 'pins') }, AT);
     expect(select).toHaveBeenCalledWith('a');
+  });
+});
+
+describe('a trailhead', () => {
+  const navigateTo = vi.fn();
+  const entry = {
+    id: 'cecilia', name: 'Cecilia Forest parking', lon: 18.42664, lat: -33.99856, placeId: 'cecilia-forest', routes: [],
+    sources: [{ title: 't', url: 'https://example.org/' }], checked: '2026-12-22'
+  };
+  const forest = {
+    id: 'cecilia-forest', name: 'Cecilia Forest', kind: 'forest', about: 'A forest.', fee: { chip: 'Free' },
+    sources: [{ title: 't', url: 'https://example.org/' }], checked: '2026-12-22'
+  };
+  const open = () =>
+    cardsOn({ map: null, region: { id: 'cape-town' } } as never, {
+      data: { trailheads: { id: 'cape-town', list: [entry] }, places: { id: 'cape-town', list: [forest] } },
+      guide: { navigateTo }, routeTitle: () => undefined
+    } as never).openHit(hit('trailhead', point({ id: 'cecilia' }, 'trailheads')), AT);
+
+  it('opens its card, with Navigate here and the way to its place', () => {
+    open();
+    const card = get(infoCard)!;
+    expect(card.title).toBe('Cecilia Forest parking');
+    expect(card.chips).toEqual([{ label: 'Fee', value: 'Free' }]);
+    expect(card.actions!.map((a) => a.label)).toEqual(['Navigate here', 'See Cecilia Forest']);
+    // As the pages' own links do it, so the app's WebView takes the same path.
+    const clicked: string[][] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push([this.getAttribute('href')!, this.target, this.rel, String(this.isConnected)]);
+    });
+    card.actions![0].run();
+    expect(clicked).toEqual([
+      ['https://www.google.com/maps/dir/?api=1&destination=-33.99856,18.42664&travelmode=driving', '_blank', 'noopener', 'true']]);
+    expect(document.querySelector('a')).toBeNull();
+    expect(navigateTo).not.toHaveBeenCalled();
+    click.mockRestore();
+    card.actions![1].run();
+    expect(title()).toBe('Cecilia Forest');
   });
 });

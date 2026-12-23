@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/friends": {
         parameters: {
             query?: never;
@@ -670,6 +686,55 @@ export interface components {
             password?: string;
             /** @description Also delete my reviews, reports and confirmations */
             removeContributions: boolean;
+        };
+        Forecast: {
+            /** Format: int32 */
+            altitudeM?: number;
+            credit: string;
+            days: components["schemas"]["ForecastDay"][];
+            /** Format: date-time */
+            expires: string;
+            /** Format: date-time */
+            fetchedAt: string;
+            hours: components["schemas"]["ForecastHour"][];
+            /** Format: double */
+            lat: number;
+            licence: string;
+            /** Format: double */
+            lon: number;
+        };
+        ForecastDay: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            maxC: number;
+            /** Format: double */
+            maxWindKmh: number;
+            /** Format: double */
+            minC: number;
+            /** Format: double */
+            rainMm: number;
+        };
+        ForecastHour: {
+            /** Format: double */
+            fogPct?: number;
+            /** Format: double */
+            humidityPct?: number;
+            /** Format: double */
+            lowCloudPct?: number;
+            /** Format: double */
+            rainMm?: number;
+            /** Format: int32 */
+            stepH: number;
+            symbol?: string;
+            /** Format: double */
+            tempC: number;
+            /** Format: date-time */
+            time: string;
+            /** Format: double */
+            windFromDeg: number;
+            /** Format: double */
+            windKmh: number;
         };
         FriendRequest: {
             /** Format: uuid */
@@ -1363,6 +1428,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    forecast: {
+        parameters: {
+            query: {
+                lat: number;
+                lon: number;
+                alt?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Forecast"];
+                };
             };
         };
     };
