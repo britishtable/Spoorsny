@@ -11,7 +11,7 @@
       ],
       "lz": 9,
       "managedBy": "SANParks",
-      "about": "A national park in three sections along the Garden Route: Wilderness, Knysna and Tsitsikamma. Walkers come for forest and coastal walks and the five-day Otter Trail.",
+      "about": "Wilderness, Knysna and Tsitsikamma: a national park of forest and coast. Walkers come for forest trails and the Otter Trail.",
       "gettingIn": [
         "Storms River Village: daily fees apply at the Plaatbos and Goesa gates; one daily permit covers Plaatbos, the Goesa forest trails and the Tsitsikamma Big Tree. The gates are staffed daily, September to April 07:00–18:00 and May to August 08:00–17:00: \"No entry outside these hours.\" Card payment only, no cash (SANParks notice, 12 August 2026).",
         "Tsitsikamma office: 042 281 1607 or 021 741 2044.",
@@ -83,6 +83,26 @@
         {
           "title": "SANParks, Garden Route National Park Operations Amid Ongoing Severe Weather (12 May 2026)",
           "url": "https://www.sanparks.org/news/garden-route-national-park-operations-amid-ongoing-severe-weather"
+        },
+        {
+          "title": "Garden Route National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Garden_Route_National_Park"
+        },
+        {
+          "title": "Tsitsikamma National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tsitsikamma_National_Park"
+        },
+        {
+          "title": "Wilderness National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Wilderness_National_Park"
+        },
+        {
+          "title": "Knysna-Amatole montane forests - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Knysna%E2%80%93Amatole_montane_forests"
+        },
+        {
+          "title": "Knysna elephants - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Knysna_elephants"
         }
       ],
       "checked": "2026-12-23",
@@ -126,6 +146,54 @@
       },
       "facilities": [
         "Otter Trail huts: two huts and one toilet at each stop. Each hut has 6 beds with mattresses; bring your own bedding, gas stove and pots. A braai with a grid; firewood is provided but may be wet. Rainwater tanks at each hut may be low."
+      ],
+      "nature": [
+        "Indigenous forest of yellowwood, stinkwood, ironwood, white pear and Cape beech, with several types of fynbos and, in Wilderness, a chain of lakes.",
+        "Forest animals include bushbuck, blue duiker, bushpig and leopard; watch for the Knysna turaco, Narina trogon and crowned eagle.",
+        "The Tsitsikamma shore is a no-take marine reserve; whales and dolphins are often seen in winter.",
+        "Wikipedia says SANParks concluded in 2019 that only one Knysna forest elephant, a shy old female, survives."
+      ],
+      "history": [
+        "Formed in 2009 from the Tsitsikamma and Wilderness national parks, the Knysna lakes area and other state land.",
+        "The Tsitsikamma marine reserve dates from 1964; Wilderness National Park was proclaimed in 1987.",
+        "Timber was cut in the Knysna forests from the 18th century; mostly protected since 1939, they are growing back."
+      ],
+      "routes": [
+        "cape-country--garden-route-little-karoo--otter-trail",
+        "garden-route--tsitsikamma-trail",
+        "garden-route--harkerville-coast",
+        "osm-5390658",
+        "osm-5390659",
+        "osm-5390660",
+        "osm-6176504",
+        "osm-17072053",
+        "osm-17072054",
+        "osm-17072056",
+        "osm-20602097",
+        "osm-20603934",
+        "osm-20603935",
+        "osm-21193098",
+        "osm-10827587",
+        "osm-way-127958031",
+        "osm-way-362232541",
+        "osm-way-559451096",
+        "osm-way-51820431",
+        "osm-way-855447269",
+        "osm-way-916581198",
+        "osm-way-193479848",
+        "osm-way-193479849",
+        "osm-way-362163271",
+        "osm-way-840292197",
+        "osm-way-533622778",
+        "osm-way-448783440",
+        "osm-way-448787118",
+        "osm-way-456659292",
+        "osm-way-1378717099",
+        "osm-way-1378717092",
+        "osm-way-439551948",
+        "osm-way-835772662",
+        "osm-way-840295470",
+        "osm-way-1120176486"
       ]
     },
     {
@@ -139,7 +207,7 @@
       "lz": 11,
       "managedBy": "SANParks",
       "about": "Forest of the old gold diggings north-west of Knysna. Walkers come for Circles in the Forest and Jubilee Creek.",
-      "gettingIn": "From the N2 take the Rheenendal turn-off, then the Bibby's Hoek / Millwood turn. Permits at the entrance boom at Bibby's Hoek; a local guide says it is sometimes open and unmanned out of season. Krisjan-se-Nek picnic site is about 4 km past the boom. SANParks Knysna: 044 302 5600.",
+      "gettingIn": "From the N2 take the Rheenendal turn-off, then the Bibby's Hoek / Millwood turn. Krisjan-se-Nek picnic site is about 4 km past the entrance boom. SANParks Knysna: 044 302 5600.",
       "facilities": "Picnic and braai space at Krisjan-se-Nek. Picnic area at Jubilee Creek.",
       "trails": [
         "Circles in the Forest, about 3 km or 9 km, easy to moderate",
@@ -161,9 +229,32 @@
         {
           "title": "Garden Route Adventure Guide, Circles in the Forest (local guide, undated, footer 2009-2025)",
           "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/day-hikes/circles-in-the-forest-hiking-trail/"
+        },
+        {
+          "title": "Millwood, South Africa - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Millwood,_South_Africa"
+        },
+        {
+          "title": "Dalene Matthee - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Dalene_Matthee"
+        },
+        {
+          "title": "Knysna-Amatole montane forests - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Knysna%E2%80%93Amatole_montane_forests"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": [
+        "Old indigenous forest along streams, with yellowwood, stinkwood and ironwood, the Knysna turaco and the Knysna dwarf chameleon."
+      ],
+      "history": [
+        "Gold found in 1876 in a creek, later named Jubilee Creek, led to the Millwood gold rush of the 1880s. It was over by about 1890.",
+        "Dalene Matthee's ashes are scattered at Krisjan-se-Nek; her novel Circles in a Forest is about the forest's woodcutters and elephants."
+      ],
+      "routes": [
+        "osm-way-112692904",
+        "osm-way-67712744"
+      ]
     },
     {
       "osmId": "w1309698832",
@@ -175,7 +266,7 @@
       ],
       "lz": 12,
       "managedBy": "Featherbed Company (private)",
-      "about": "A private reserve on the western head at Knysna, reached only by ferry. The visit is a guided outing with an optional 2.2 km nature walk to sea caves.",
+      "about": "A private reserve on Knysna's western head, reached by ferry. A guided outing with an optional 2.2 km nature walk to sea caves.",
       "gettingIn": "Book with the operator (bookings@featherbed.co.za). Leave from the Featherbed Ferry Terminus at the Cruise Cafe. The outing lasts about 3 hours and includes the ferry and a 4x4 drive up the head. Runs daily except Christmas Day, subject to availability. The version with lunch was listed at R1,375 (undated).",
       "facilities": "Restaurant at the ferry terminus.",
       "trails": [
@@ -185,9 +276,28 @@
         {
           "title": "Featherbed Eco Experience booking page (undated)",
           "url": "https://featherbed.activitar.com/services/3009"
+        },
+        {
+          "title": "Featherbed Nature Reserve - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Featherbed_Nature_Reserve"
+        },
+        {
+          "title": "Featherbed Co.",
+          "url": "https://www.knysnafeatherbed.com/"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": [
+        "Knysna sand fynbos and coastal dune thicket. Much of it burned in the 2017 fires, and alien rooikrans is being cleared.",
+        "Bushbuck, blue duiker and Cape clawless otter live here; watch for the Knysna turaco and African black oystercatcher."
+      ],
+      "history": [
+        "Professor JLB Smith bought the land in the 1950s with the proceeds of Old Fourlegs, his book on the coelacanth.",
+        "His son William Smith, the television teacher, founded the reserve; it opened in 1984 and was sold in 2008."
+      ],
+      "routes": [
+        "osm-way-27673789"
+      ]
     },
     {
       "osmId": "r3016892",
@@ -199,10 +309,10 @@
       ],
       "lz": 12,
       "managedBy": "CapeNature",
-      "about": "A rocky peninsula south of Plettenberg Bay, part of a World Heritage Site, with seals and the Nelson Bay Cave. Walkers come for three circular routes.",
+      "about": "A rocky World Heritage peninsula at Plettenberg Bay with seals and a Stone Age cave. Walkers come for three circular routes.",
       "gettingIn": "About 8 km from Plettenberg Bay. Permit required; book at capenature.co.za or buy at the gate. Enquiries: 087 087 3937.",
       "rules": "No pets, littering or hunting. Fires only in set places. Drones only with prior approval. Only rock and surf angling, with a permit; no bait collecting, boat fishing or spearfishing.",
-      "facilities": "Viewing decks with picnic spots and water points, Nelson Bay Cave information centre, Fountain Shack overnight hut (booked).",
+      "facilities": "Viewing decks with picnic spots and water points, Nelson Bay Cave information centre, Fountain Shack overnight hut for 8 (booked). Card payment only from February 2026 (CapeNature leaflet).",
       "safety": "CapeNature: beware of freak waves and strong currents at all times. Keep to the marked route, carry water, wear hiking shoes and a hat, and expect sudden weather changes. Emergencies: NSRI 082 990 5975, Metro Rescue 044 805 5070 or 10177, Police 10111.",
       "trails": [
         "Gap Circuit, 2.1 km, about 30 minutes",
@@ -217,9 +327,192 @@
         {
           "title": "CapeNature Robberg map leaflet (11/2024)",
           "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Robberg-2025.pdf"
+        },
+        {
+          "title": "CapeNature Robberg reserve brochure (2026)",
+          "url": "https://www.capenature.co.za/uploads/files/Robberg-Updated-Brochure-2026.pdf"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": [
+        "Thousands of Cape fur seals on the rocks, a kelp gull nursery, and gannets, cormorants and terns at the Point.",
+        "Wind-shaped coastal fynbos; the shy blue duiker; candelabra flowers bloom February to April.",
+        "Southern right whales calve offshore in winter and spring, and inshore dolphins are often seen."
+      ],
+      "history": [
+        "Stone Age people used Nelson Bay Cave from about 120,000 years ago.",
+        "Portuguese sailors from the São Gonçalo, wrecked in 1630, camped here about nine months and built two boats.",
+        "The Cape Seal Lighthouse was first built in 1950."
+      ],
+      "geology": [
+        "The rocks date from the break-up of Gondwana, about 120 million years ago, when they were laid down on the bed of the new African sea.",
+        "The Witsand dune is one of seven climbing-falling dunes on the Cape coast: wind carries sand up one side and it slides into the bay on the other."
+      ],
+      "routes": [
+        "cape-country--garden-route-little-karoo--robberg-trail",
+        "osm-way-193491954",
+        "osm-way-193491957",
+        "osm-way-227009901"
+      ]
+    },
+    {
+      "osmId": "r2928668",
+      "name": "Goukamma Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        22.899628,
+        -34.052446
+      ],
+      "lz": 11,
+      "managedBy": "CapeNature",
+      "about": "Coast, estuary and the Groenvlei lake between Sedgefield and Knysna. Walkers come for dune and beach trails and birding.",
+      "gettingIn": "From the N2 between Sedgefield and Knysna take the Buffalo Bay turn-off; after 8 km turn right into the reserve. A hiking permit is bought on arrival. Reserve: 087 087 3945 or 3946.",
+      "rules": "No pets, firewood or camping, and no fires on the beach. At sea, angling is from the shore only, with a licence: no ski-boat fishing, spearfishing or bait collecting.",
+      "facilities": "Picnic sites with braai grids, canoe hire, self-catering lodges and cottages (book with CapeNature). No shop.",
+      "safety": "Bring drinking water: CapeNature says the water on site is very brackish (January 2024 sheet; may have changed). The Galjoen beach walk cannot be done at spring high tide. Emergencies: 082 494 1880.",
+      "trails": [
+        "Galjoen, 12 km beach walk, about 4 h",
+        "Bush Pig, 6.5 km circular",
+        "Porcupine, 13.5 km over dunes",
+        "Cape Clawless Otter, 6.5 km along Groenvlei",
+        "Blombos, 6.5, 13 or 15 km",
+        "Buffalo Bay, 4.2 km circular"
+      ],
+      "nature": [
+        "Dense dune forest of milkwood, yellowwood and candlewood, fynbos flowering in September and October, and more than 220 birds.",
+        "Vervet monkeys, bushbuck, bushpig, grysbok, otters; southern right whales (June to November on CapeNature's page, July to December in its brochure).",
+        "Groenvlei has no rivers flowing into it, only an underground link to the sea."
+      ],
+      "history": "A marine protected area since 1990; part of the Cape Floral Region World Heritage Site.",
+      "geology": "An extensive dune field with some of the highest vegetated dunes in South Africa.",
+      "routes": [
+        "osm-way-227024802",
+        "osm-way-227024801",
+        "osm-way-770371057",
+        "osm-way-1019063839"
+      ],
+      "sources": [
+        {
+          "title": "CapeNature, Goukamma Nature Reserve page (undated)",
+          "url": "https://www.capenature.co.za/reserves/goukamma-nature-reserve"
+        },
+        {
+          "title": "CapeNature, Goukamma and Buffalo Valley brochure (2025)",
+          "url": "https://www.capenature.co.za/uploads/files/Goukamma-Brochure-2025.pdf"
+        },
+        {
+          "title": "CapeNature, Goukamma info sheet (January 2024)",
+          "url": "https://www.capenature.co.za/uploads/files/Goukamma-_infoSheet-08.01.2024.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "w211576523",
+      "name": "Pledge Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        23.043265,
+        -34.031003
+      ],
+      "lz": 14,
+      "managedBy": "Pledge Nature Reserve Trust",
+      "about": "A ten-hectare forest and fynbos reserve in Knysna town. Walkers come for 5 km of paths, birds and views of the Heads.",
+      "gettingIn": "Entrance through the Oyster Walk apartments off Main Road (the trust says this may move to Fitchat Street). Entry permit needed. 044 382 3712.",
+      "rules": "No dogs.",
+      "facilities": "Picnic tables and benches at the upper viewpoint and along the paths.",
+      "trails": [
+        "About 5 km of paths; the lower area is level, with some steps and climbs to the viewpoint"
+      ],
+      "nature": "Forest and fynbos with streams and ponds: 360 plant species and 101 birds recorded, with porcupine, grysbok, Cape genet and vervet monkeys.",
+      "history": [
+        "The valley, Bok-se-Kloof, was once a brickfield; from the late 1920s Daisy Eberhard's Brownies used part of it.",
+        "By 1988 it was an informal dump full of alien plants. Volunteers cleared it, helped by a grant from S C Johnson, makers of Pledge polish."
+      ],
+      "routes": [
+        "osm-16091872"
+      ],
+      "sources": [
+        {
+          "title": "Pledge Nature Reserve, home page (undated)",
+          "url": "https://www.pledgenaturereserve.org/"
+        },
+        {
+          "title": "Pledge Nature Reserve, history (undated)",
+          "url": "https://www.pledgenaturereserve.org/history/index.html"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "w897214864",
+      "name": "Keurbooms River Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        23.392725,
+        -33.976641
+      ],
+      "lz": 12,
+      "managedBy": "CapeNature",
+      "about": "A forested river gorge just outside Plettenberg Bay. Go to paddle, swim and watch birds; the river is explored by canoe or boat.",
+      "gettingIn": "About 8 km from Plettenberg Bay: off the N2 at the ferry signboard just after the white bridge. 087 087 3937; bookings 087 087 8250.",
+      "rules": "No pets or firewood, and no drones without prior approval. Fires only at braai areas; stay out of the kelp gull colony at the river mouth.",
+      "facilities": "Braai and picnic area at the gate, three picnic spots reached by boat, canoe hire, Whiskey Creek Cabin (sleeps 10) about two hours' paddle upriver.",
+      "safety": "No cellphone reception on the overnight canoe trail. Rocks are slippery and low tide may mean pulling the canoe over rapids.",
+      "trails": [
+        "Whiskey Creek overnight canoe trail, about 1.5 to 3 h paddle"
+      ],
+      "nature": [
+        "Forest in the deep kloofs, grassy fynbos on the plateau; yellowwoods, white stinkwoods and Cape beech.",
+        "Blue duiker, bushbuck, vervet monkeys and, rarely, leopard; 177 bird species, among them narina trogon and African fish eagle."
+      ],
+      "history": "Named after the western keurboom tree. CapeNature calls the reserve a World Heritage Site.",
+      "sources": [
+        {
+          "title": "CapeNature, Keurbooms River Nature Reserve page (undated)",
+          "url": "https://www.capenature.co.za/reserves/keurbooms-river-nature-reserve"
+        },
+        {
+          "title": "CapeNature, Keurbooms River brochure (2025)",
+          "url": "https://www.capenature.co.za/uploads/files/CapeNature-Keurbooms-River-2025.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "w67153278",
+      "name": "Garden Route Botanical Garden",
+      "kind": "garden",
+      "centre": [
+        22.462664,
+        -33.94425
+      ],
+      "lz": 14,
+      "managedBy": "Garden Route Botanical Garden Trust",
+      "about": "Sixteen hectares of southern Cape plants at the foot of the Outeniqua mountains in George. Easy walking and birding.",
+      "gettingIn": "49 Caledon Street, George. Entry is charged. 044 874 1558.",
+      "rules": "Stay on the paths (lawns are fine); no picking, fires, alcohol or music. Dogs on a leash except in the set area.",
+      "facilities": "Indigenous nursery, herbarium, bird hide, wheelchair-friendly Mushroom Meander.",
+      "nature": "Fynbos, forest and wetland beds with over 1,000 species.",
+      "history": [
+        "The town's first furrows and dam, begun in 1812 under Landdrost van Kervel, lie here; the bigger Van Kervel Dam was built by 1875.",
+        "Proclaimed a nature reserve in 1968; the botanical garden opened to the public in 1998. A flood broke part of the dam wall in 2021."
+      ],
+      "sources": [
+        {
+          "title": "Garden Route Botanical Garden (undated)",
+          "url": "https://www.botanicalgarden.org.za/"
+        },
+        {
+          "title": "Garden Route Botanical Garden, History (undated)",
+          "url": "https://botanicalgarden.org.za/history/"
+        },
+        {
+          "title": "Garden Route Botanical Garden, Visitor info (undated)",
+          "url": "https://botanicalgarden.org.za/visitor-info/"
+        }
+      ],
+      "checked": "2026-12-23"
     }
   ]
 }

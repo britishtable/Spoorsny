@@ -11,7 +11,7 @@
       ],
       "lz": 9,
       "managedBy": "CapeNature",
-      "about": "Mountain reserve on the range between the Little Karoo and the Great Karoo. Walkers come for marked day trails and the two-day Swartberg Trail.",
+      "about": "Mountain reserve between the Little and Great Karoo. Walkers come for marked day trails and the two-day Swartberg Trail.",
       "gettingIn": "Book all day walks and overnight trails before you arrive. The reserve office is not on the reserve: it is in Oudtshoorn, on the corner of Baron van Rheede Street, behind the Queens Hotel Building, open 07h30 to 16h00 Monday to Friday. Bookings: 087 087 8250. Day hiking permit R55 per adult and R35 per child (year not stated). The De Hoek trails start at De Hoek Holiday Resort, on the Swartberg Pass road, which has its own rules and times.",
       "rules": "No dogs or other pets. No drones. No fires on trails or at their start and end points. Cycling only on approved routes. Stay on approved trails. Hiking groups must be 3 to 12 people, minimum age 12, and under-18s need supervising adults.",
       "facilities": "No water on the Platberg and Ou Tol trails at the pass, or at their start and end. On the De Hoek Trail the first water point is 3 km in.",
@@ -21,6 +21,8 @@
         "Ou Tol Circular Trail (7.4 km)",
         "De Hoek Trail (8.8 km out and back, strenuous)",
         "Swartberg 2-day Overnight Trail",
+        "Grootkloof interpretation trail, Gamkaskloof (6.3 km, about 3 hours; valley closed)",
+        "Koningsgat Trail, Gamkaskloof (1.4 km to a swimming hole; valley closed)",
         "Donkey Trail: a guided hike with pack donkeys, run by its own operator, from Living Waters / The Retreat at Groenfontein near Calitzdorp over the Swartberg into Gamkaskloof, ending at Bosch Luys Kloof. At most 10 people, no walk-ins; the operator gets the permits (073 593 4007, info@donkeytrail.com)."
       ],
       "sources": [
@@ -43,14 +45,48 @@
         {
           "title": "The Donkey Trail (the operator's own site)",
           "url": "https://www.donkeytrail.com/"
+        },
+        {
+          "title": "Swartberg brochure 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
+        },
+        {
+          "title": "Swartberg Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Swartberg_Pass"
+        },
+        {
+          "title": "Explore brochure, August 2022 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Explore-Brochure_AUG-2022_Website_30082022.pdf"
         }
       ],
-      "checked": "2026-12-22",
+      "checked": "2026-12-23",
       "alerts": [
         {
-          "text": "CapeNature: \"Gamkaskloof is unfortunately closed until further notice due to safety concerns.\" (undated notice; may have changed)",
-          "date": "2026-12-23"
+          "text": "CapeNature: \"Gamkaskloof is unfortunately closed until further notice due to safety concerns.\"",
+          "date": "undated"
         }
+      ],
+      "nature": [
+        "Renosterveld, mountain fynbos, Karoo veld and spekboom veld. Many proteas flower in early autumn, drawing sugarbirds and sunbirds.",
+        "The rare Protea venusta grows on the high peaks and flowers in mid-summer.",
+        "Klipspringer, grey rhebuck, kudu, baboon and dassie; leopard and caracal are seldom seen. Over 130 bird species, with black, fish and martial eagles."
+      ],
+      "history": [
+        "San rock paintings and artefacts are found in caves across the reserve.",
+        "Farmers settled Gamkaskloof in 1830; until the road of 1962 it could only be reached on foot.",
+        "Thomas Bain finished the Swartberg Pass, opened in 1888. The reserve became part of a World Heritage Site in 2004."
+      ],
+      "geology": [
+        "Part of the Cape Fold Mountains, mainly rocks of the Table Mountain group, with some Bokkeveld and Cango rocks.",
+        "The Swartberg Pass and Meiringspoort show these rocks well. At the north end of the pass, quartzite cliffs about 700 m high stand tilted on end."
+      ],
+      "routes": [
+        "little-karoo--swartberg-hiking-trail",
+        "cape-country--garden-route-little-karoo--swartberg",
+        "osm-way-206372588",
+        "osm-way-206642286",
+        "osm-way-440462381",
+        "osm-way-440462382"
       ]
     },
     {
@@ -63,7 +99,7 @@
       ],
       "lz": 9,
       "managedBy": "CapeNature",
-      "about": "An isolated mountain between Calitzdorp and Oudtshoorn, kept for the Cape mountain zebra. Short trails, a long day walk and the two-day Tierkloof trail.",
+      "about": "A lone mountain near Oudtshoorn, kept for the Cape mountain zebra. Short trails, a long day walk and the two-day Tierkloof trail.",
       "gettingIn": "From Calitzdorp or Oudtshoorn by the Old Cement Road, then 5.9 km of dirt road to the information centre; a reasonably high-clearance vehicle is advised. CapeNature warns that Google Maps directions are wrong. Day access R55 per adult and R35 per child (4 to 17). Office 044 213 3367 or 087 288 0373. Bookings 087 087 8250.",
       "rules": "No pets. No firewood may be brought in or collected, because of the shot hole borer beetle. Fires only in the set braai places. Swimming is for eco-lodge guests only.",
       "facilities": "Information centre, picnic area with a lapa and small braai. Bring your own water. No shops or restaurants nearby.",
@@ -88,9 +124,74 @@
         {
           "title": "Gamkaberg Brochure 2026 - CapeNature",
           "url": "https://www.capenature.co.za/uploads/files/Gamkaberg-Brochure-2026.pdf"
+        },
+        {
+          "title": "Gamkaberg Survival Guide 2026 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Gamkaberg-Survival-Guide-2026.pdf"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": [
+        "Fynbos, succulent Karoo, subtropical thicket and evergreen forest; the short day trails run through succulent Karoo and thicket.",
+        "Cape mountain zebra. CapeNature's reserve page says a herd of just five in 1976 is now 40 to 50. Also leopard, honey badger, eland, kudu, klipspringer and baboon.",
+        "Watch for puff adder, boomslang, Cape cobra and coral snake."
+      ],
+      "history": [
+        "The name comes from a Khoisan word, 'gami', for lion; the Cape lion once lived here.",
+        "Established in 1974 to save a small herd of Cape mountain zebra; now part of a World Heritage Site.",
+        "Rich in Khoisan rock art. The Mousebird and Pied Barbet trails visit a rock art site."
+      ],
+      "geology": [
+        "A lone mountain of plateau cut by deep ravines.",
+        "The rock is quartzite and shale of the Table Mountain group, with Bokkeveld sandstone and shale. The reserve also has fossils of early sea creatures without backbones."
+      ],
+      "routes": [
+        "osm-way-230026715",
+        "cape-country--cape-karoo--gamkaberg"
+      ]
+    },
+    {
+      "osmId": "r3000620",
+      "name": "Towerkop Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        21.21125,
+        -33.40891
+      ],
+      "lz": 9,
+      "managedBy": "CapeNature",
+      "about": "Towerkop's split peak, above Ladismith. CapeNature says the reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed).",
+      "gettingIn": [
+        "CapeNature: Towerkop and Gamkapoort reserves 'are not open to the public but are managed in conjunction with Swartberg.' (undated, checked 23 Dec 2026; may have changed)",
+        "The Mountain Club of South Africa is part owner of a Towerkop property and takes bookings through its area convener (club report of 2019; may have changed). Ask the club before you go."
+      ],
+      "nature": "Managed with Swartberg and Gamkapoort as one area of about 180,000 ha, which protects mountain catchments and water supply.",
+      "routes": [
+        "osm-way-551410601",
+        "osm-way-866614919"
+      ],
+      "sources": [
+        {
+          "title": "Swartberg Nature Reserve (Die Hel) - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/swartberg-nature-reserve-gamkaskloof-die-hel"
+        },
+        {
+          "title": "Swartberg brochure 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
+        },
+        {
+          "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
+          "url": "https://www.mcsacapetown.co.za/klein-swartberg/"
+        },
+        {
+          "title": "Towerkop tin shelter basecamp, October 2019 - Mountain Club of South Africa, Southern Cape",
+          "url": "https://southcape.mcsa.org.za/2019/11/13/towerkop-tin-shelter-basecamp-25-27-oct-2019/"
+        }
+      ],
+      "checked": "2026-12-23",
+      "trails": [
+        "Towerkop approach to Nel's Cave (through the Mountain Club)"
+      ]
     }
   ]
 }

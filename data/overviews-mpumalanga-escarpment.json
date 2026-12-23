@@ -3,15 +3,19 @@
  "checked": "2026-12-23",
  "overviews": {
   "explore": {
-   "intro": "The escarpment drops to the Lowveld here. There are big views over the Blyde River Canyon, a string of waterfalls around Sabie and Graskop, and two old passes. Most of the famous sights are a short walk from the car.",
+   "intro": "The escarpment drops to the Lowveld here. There are big views over the Blyde River Canyon, waterfalls around Sabie and Graskop, old passes and gold-rush history. Many sights are a short walk from the car; the day walks and the Fanie Botha huts take you further.",
    "find": [
     {
      "title": "Canyon and cliffs",
-     "text": "The Three Rondavels viewpoint and Bourke's Luck Potholes are on the Blyde River Canyon. God's Window and The Pinnacle Rock are near Graskop, at the reserve's southern end."
+     "text": "The Three Rondavels and Lowveld View look over the Blyde River Canyon; Bourke's Luck Potholes is at its start. God's Window, Wonderview and The Pinnacle Rock are near Graskop."
     },
     {
      "title": "Waterfalls",
-     "text": "Lisbon and Berlin Falls are stops on the Panorama Route. Mac Mac Falls and Forest Falls are near Sabie. Lone Creek, Bridal Veil and Horseshoe Falls are near Sabie."
+     "text": "Lisbon and Berlin Falls near Graskop; Mac Mac and Forest Falls on the R532; Lone Creek, Bridal Veil and Horseshoe Falls near Sabie."
+    },
+    {
+     "title": "Day walks",
+     "text": "The Leopard, Guinea Fowl and Kadishi Tufa trails go into the canyon from Blyde Canyon Forever Resort. The Secretary Bird loop (about 3 km) starts at Mac Mac Pools."
     },
     {
      "title": "The Fanie Botha huts",
@@ -126,6 +130,18 @@
     {
      "title": "SAFCOL: Fanie Botha Trail",
      "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    },
+    {
+     "title": "Blyde River Canyon - Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Blyde_River_Canyon"
+    },
+    {
+     "title": "South African History Online: Blyde River Canyon",
+     "url": "https://sahistory.org.za/place/blyde-river-canyon-mpumalanga"
+    },
+    {
+     "title": "SA-Venues: Kadishi Trail",
+     "url": "https://www.sa-venues.com/things-to-do/mpumalanga/kadishi-trail/"
     }
    ]
   }

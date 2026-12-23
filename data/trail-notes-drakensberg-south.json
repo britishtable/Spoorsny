@@ -1,0 +1,162 @@
+{
+  "region": "drakensberg-south",
+  "checked": "2026-12-23",
+  "comment": "Notes on the region's named OpenStreetMap routes (data/network-drakensberg-south.geojson). Each text is written only from the listed pages, read in full on the 'checked' date. Drakensberg Hikes is an independent guide site, used for what a walk is like, not for access or closures.",
+  "trails": [
+    {
+      "osmRelation": 9259775,
+      "name": "Gladstone's Nose Circular Walk",
+      "text": "Starts at Kamberg camp and climbs grassy foothills to a rocky outcrop, gently at first and then more steeply, with views towards Giant's Castle. A guide site gives about 8.7 km there and back and 4.5 hours. Tall grass can hide the line higher up, so ask at reception about conditions.",
+      "sources": [
+        {
+          "title": "Gladstone's Nose Trail - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/gladstones-nose-trail"
+        }
+      ]
+    },
+    {
+      "osmWay": 887422274,
+      "name": "Roman Baths",
+      "text": "Follows the valley from Kamberg's trout dams to natural sandstone pools, first on a vehicle track and then a footpath. A guide site gives about 11.9 km there and back and 4.5 hours, with little shade. The rock is slippery when wet; stay on the bank when the river is high.",
+      "sources": [
+        {
+          "title": "Roman Baths Trail - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/roman-baths-trail"
+        }
+      ]
+    },
+    {
+      "osmWay": 1116225858,
+      "name": "Gelib Tree Trail",
+      "text": "Leads to Lotheni's Gelib Tree, an acacia planted to remember Royal Natal Carbineers killed at Gelib in 1941, from seed that Captain Charles Eustace carried home. The loop from reception is about 8.1 km, with the return leg beside the river. Ask which paths and river sections are usable after rain.",
+      "sources": [
+        {
+          "title": "Gelib Tree Trail - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/gelib-tree-trail"
+        },
+        {
+          "title": "Lotheni Nature Reserve - Ezemvelo KZN Wildlife",
+          "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/lotheni-nature-reserve"
+        }
+      ]
+    },
+    {
+      "osmWay": 127790079,
+      "name": "River Walk",
+      "text": "A gentle walk in the Bushman's River valley below Giant's Castle camp, about 3 km out and back by a guide site's count. There is a climb back to camp. Ask reception which river route is open.",
+      "sources": [
+        {
+          "title": "Giants Castle River Walk - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/blog/giants-castle-river-walk"
+        },
+        {
+          "title": "Giants Castle - Ezemvelo KZN Wildlife",
+          "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/giants-castle"
+        }
+      ]
+    },
+    {
+      "osmWay": 62119212,
+      "name": "Oribi Ridge Route",
+      "text": "A long climb from Giant's Castle main camp over open grassland to the ruin of the old Giant's Hut. A guide site gives 10 to 10.5 km each way, about 5 hours out. The hut is a ruin, so do not count on it for shelter.",
+      "sources": [
+        {
+          "title": "Giant's Hut via Oribi Ridge - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/giants-hut-via-oribi-ridge-hike"
+        }
+      ]
+    },
+    {
+      "osmWay": 127087674,
+      "name": "Langalibalele Ridge Path",
+      "text": "A longer approach from Giant's Castle up a ridge below the escarpment, towards the contour path, Bannerman Hut and Langalibalele Pass. It has a long climb and several stream crossings. A guide site gives about 15 km one way to the hut, around 6 hours.",
+      "sources": [
+        {
+          "title": "Bannerman Hut via Langalibalele Ridge - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/bannerman-hut-via-langalibalele-ridge"
+        },
+        {
+          "title": "Langalibalele Pass - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/langalibalele-pass-hike"
+        }
+      ]
+    },
+    {
+      "osmWay": 226863707,
+      "name": "Bannerman's Pass",
+      "text": "The climb from Bannerman Hut to the escarpment, adding about 800 m on increasingly rocky ground. A guide site warns that you are on your own for route-finding near the top, where the path gives out, especially in mist. Carry and treat water, and register before you go.",
+      "sources": [
+        {
+          "title": "Bannerman Pass hike - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/bannerman-pass-hike"
+        }
+      ]
+    },
+    {
+      "osmWay": 101560260,
+      "name": "Emerald Stream Trail",
+      "text": "From Cobham it follows the Pholela River, then climbs the Emerald Stream valley between Ndlovini and Emerald Dome to the plateau at Pinnacle Rock. A guide site gives about 20 km return and 7 to 9 hours. Expect muddy wetland and tall grass, and confirm crossings at the office.",
+      "sources": [
+        {
+          "title": "Emerald Stream Trail - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/emerald-stream-trail"
+        }
+      ]
+    },
+    {
+      "osmWay": 447968138,
+      "name": "Gxalingenwa Trail",
+      "text": "Starts on the Sani Pass road and explores the Emerald Stream and Gxalingenwa valleys, past indigenous forest and waterfall pools towards Gxalingenwa Cave. A guide site gives about 13 km and 4 to 5 hours. Ask the reserve about the start, return line and crossings.",
+      "sources": [
+        {
+          "title": "Gxalingenwa River Trail - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/gxalingenwa-river-trail"
+        }
+      ]
+    },
+    {
+      "osmWay": 450257141,
+      "name": "Gxalingenwa Trail",
+      "text": "Starts on the Sani Pass road and explores the Emerald Stream and Gxalingenwa valleys, past indigenous forest and waterfall pools towards Gxalingenwa Cave. A guide site gives about 13 km and 4 to 5 hours. Ask the reserve about the start, return line and crossings.",
+      "sources": [
+        {
+          "title": "Gxalingenwa River Trail - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/gxalingenwa-river-trail"
+        }
+      ]
+    },
+    {
+      "osmWay": 981039382,
+      "name": "Halfway Cave Walk",
+      "text": "A river-valley walk from Bushman's Nek to Halfway, or Slab, Cave. Register at the office, pass the South African border post and cross the river three times. A guide site gives about 10 km there and back and 4 hours. Check the crossings after rain.",
+      "sources": [
+        {
+          "title": "Halfway/Slab Cave, Fisherman's Cave hike - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/halfway-slab-cave-fishermans-cave-hike"
+        }
+      ]
+    },
+    {
+      "osmWay": 234173233,
+      "name": "Thamathu Pass Trail",
+      "text": "Starts at the Bushman's Nek office and climbs Thamathu Ridge past Thamathu Cave to the head of the pass. A guide site gives about 18.6 km there and back and 11 hours. The upper ridge is exposed to wind and mist.",
+      "sources": [
+        {
+          "title": "Thamathu Pass hike - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/thamathu-pass-hike"
+        }
+      ]
+    },
+    {
+      "osmWay": 209187000,
+      "name": "Bushman's Nek Pass Trail",
+      "text": "Follows the lower river valley from Bushman's Nek, then climbs steeply to high ground near the Lesotho border on a partly eroded path. A guide site gives about 9.9 km one way and 4.5 hours. Mist can hide the way back, and crossing into Lesotho needs a check of border arrangements.",
+      "sources": [
+        {
+          "title": "Bushman's Nek Pass hike - Drakensberg Hikes",
+          "url": "https://drakensberghikes.com/directory/hikes/bushmans-nek-pass-hike"
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@
  "checked": "2026-12-23",
  "overviews": {
   "explore": {
-   "intro": "This is the high Drakensberg, from the Amphitheatre in the north to Injisuthi in the south. Most walks start from a gate in a valley and go up towards the escarpment. There are waterfalls and forest for a short day, and big passes and caves for those with more time and experience.",
+   "intro": "This is the high Drakensberg, from the Amphitheatre in the north to Injisuthi in the south, part of a World Heritage Site. Most walks start from a gate in a valley and go up towards the escarpment. There are waterfalls, forest and San rock art, and big passes and sleeping caves for those with more experience.",
    "find": [
     {
      "title": "Royal Natal",
@@ -14,12 +14,16 @@
      "text": "A different road, through Witsieshoek, leads to the Sentinel Car Park. From there the chain ladders take you up to Tugela Falls."
     },
     {
+     "title": "North of Royal Natal",
+     "text": "A reserve on private land. The Cavern's walks pass sandstone shelters such as Echo Cave."
+    },
+    {
      "title": "Cathedral Peak and Monks Cowl",
-     "text": "Gorges and waterfalls around Didima. From Monks Cowl, day walks climb the Little Berg under Cathkin Peak and Champagne Castle."
+     "text": "Around Didima: waterfalls, Rainbow Gorge, Mushroom Rock and bookable caves. From Monks Cowl: day walks to Sterkspruit Falls and up the Little Berg under Champagne Castle."
     },
     {
      "title": "Mnweni and Injisuthi",
-     "text": "The Mnweni valley starts at a community hiking centre. Injisuthi is remote, with overnight caves and the guided walk to the paintings at Battle Cave."
+     "text": "The Mnweni valley starts at a community hiking centre, with passes to the escarpment. Injisuthi is remote, with overnight caves and the guided walk to the paintings at Battle Cave."
     }
    ],
    "picks": [
@@ -47,7 +51,7 @@
     },
     {
      "title": "Staying out",
-     "text": "Chalets, campsites and caves are booked through Ezemvelo (central reservations 033 845 1000) or the reserve office. No set multi-day trail with day stages is listed here: on an overnight trip you plan your own route and confirm it with the reserve."
+     "text": "Chalets, campsites and caves are booked through Ezemvelo (central reservations 033 845 1000) or the reserve office. At Monks Cowl, Ezemvelo's undated walks guide says all caves must be booked in advance through the Monks Cowl office. On an overnight trip you plan your own route and confirm it with the reserve."
     },
     {
      "title": "Rock art",
@@ -55,7 +59,7 @@
     },
     {
      "title": "Check before you go",
-     "text": "Ezemvelo's Cathedral Peak page says the Didima Rock Art Centre and Community Campsite are temporarily closed (undated, may have changed). Drakensberg Hikes, a guide site (information updated 2 November 2026), says 'Injisuthi access remains closed, subject to restrictions following bridge damage' (may have changed)."
+     "text": "Ezemvelo's Cathedral Peak page says the Didima Rock Art Centre and Community Campsite are temporarily closed (undated, may have changed)."
     }
    ],
    "sources": [
@@ -80,10 +84,6 @@
      "url": "https://witsieshoek.co.za/drakensberg/"
     },
     {
-     "title": "Marble Baths after the floods (2 November 2026) - Drakensberg Hikes",
-     "url": "https://drakensberghikes.com/blog/marble-baths-flood-damage-injisuthi-access-2026"
-    },
-    {
      "title": "Tugela Gorge Chain Ladder Hike - Drakensberg Hikes",
      "url": "https://drakensberghikes.com/directory/hikes/tugela-gorge-chain-ladder-hike"
     },
@@ -106,6 +106,34 @@
     {
      "title": "Mnweni Pools Hike - Drakensberg Hikes",
      "url": "https://drakensberghikes.com/directory/hikes/mnweni-pools-hike"
+    },
+    {
+     "title": "Monks Cowl Nature Reserve - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/monks-cowl-nature-reserve"
+    },
+    {
+     "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/cathedral-peak-nature-reserve-didima"
+    },
+    {
+     "title": "Amangwane Traditional Authority Area (Mnweni) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/amangwane-traditional-authority-area-mnweni"
+    },
+    {
+     "title": "Geological Story - The Cavern Drakensberg Resort",
+     "url": "https://www.cavern.co.za/conservation/geological-story/"
+    },
+    {
+     "title": "Maloti-Drakensberg Park - UNESCO World Heritage Centre",
+     "url": "https://whc.unesco.org/en/list/985/"
+    },
+    {
+     "title": "Northern Drakensberg Nature Reserve - SA Hikes",
+     "url": "https://sahikes.com/southern-africa-hikes/kwazulu-natal/northern-drakensberg-nature-reserve"
+    },
+    {
+     "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
     }
    ]
   }

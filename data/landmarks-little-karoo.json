@@ -63,7 +63,7 @@
    "kind": "pass",
    "lon": 22.04614,
    "lat": -33.35225,
-   "text": "The gravel pass over the Swartberg, built by Thomas Bain and now a National Monument, with Die Top at its summit. The Swartberg 4x4 route starts just past Die Top, and CapeNature asks you to book the reserve's day walks before you arrive; there is no water on the Platberg or Ou Tol trails. The mountains are very cold in winter, often with snow, and can reach 40 °C or more in summer.",
+   "text": "The gravel pass over the Swartberg between Oudtshoorn and Prince Albert, with Die Top at its summit. Jan Tassies started it and went bankrupt after 6 km; Thomas Bain finished it with convict labour, and it opened on 10 January 1888. It is now a National Monument. Dry-stone walls still hold up some of the hairpins. The mountains are very cold in winter, often with snow, and can reach 40 °C or more in summer.",
    "sources": [
     {
      "title": "Swartberg Mountain Pass - South African History Online",
@@ -72,28 +72,42 @@
     {
      "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
      "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+    },
+    {
+     "title": "Swartberg Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Swartberg_Pass"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Gamkaskloof",
    "kind": "place",
    "lon": 21.74355,
    "lat": -33.35332,
-   "text": "A remote valley in the Swartberg, also called Die Hel, where a farming community lived for over a century. CapeNature says: 'Gamkaskloof is unfortunately closed until further notice due to safety concerns.' (undated, may have changed; checked 23 December 2026). The only road in is the 37 km gravel Otto du Plessis road from the top of the Swartberg Pass, which can take three hours. Ask CapeNature on 087 087 8250 before planning anything there.",
+   "text": "A remote valley in the Swartberg, also called Die Hel, about 20 km long. Farmers lived here from the 1830s, crossing the mountains with donkeys, and the road came only in 1962. Then families drifted away. CapeNature says: 'Gamkaskloof is unfortunately closed until further notice due to safety concerns.' (undated, may have changed; checked 23 December 2026). The only road in is the gravel Otto du Plessis road from the Swartberg Pass, which can take three hours. Ask CapeNature on 087 087 8250 before planning anything there.",
    "sources": [
     {
      "title": "Swartberg Nature Reserve (Die Hel) - CapeNature",
      "url": "https://www.capenature.co.za/reserves/swartberg-nature-reserve-gamkaskloof-die-hel"
+    },
+    {
+     "title": "Gamkaskloof - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Gamkaskloof"
+    },
+    {
+     "title": "Swartberg brochure 2025 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Gamkaberg Information Centre",
    "kind": "trailhead",
    "lon": 21.88903,
    "lat": -33.67086,
-   "text": "The office and welcome centre of Gamkaberg Nature Reserve, where the short trails and the two-day Tierkloof Trail start. Office hours are 07h30 to 16h00, Monday to Friday. The reserve asks you to bring your own water; there are no shops or restaurants nearby, and phone reception is poor. No pets, and no firewood may be brought in or collected. CapeNature advises a reasonably high-clearance vehicle.",
+   "text": "The office and welcome centre of Gamkaberg Nature Reserve, where the short trails and the two-day Tierkloof Trail start. Day visitors can see the information centre, walk a labyrinth and use a picnic lapa and braai. Office hours are 07h30 to 16h00, Monday to Friday. Bring your own water; there are no shops or restaurants nearby, and phone reception is poor. No pets, and no firewood may be brought in or collected. CapeNature advises a reasonably high-clearance vehicle.",
    "sources": [
     {
      "title": "Gamkaberg Info Sheet, 3 September 2026 (PDF) - CapeNature",
@@ -107,7 +121,8 @@
      "title": "Gamkaberg Nature Reserve - CapeNature",
      "url": "https://www.capenature.co.za/reserves/gamkaberg-nature-reserve"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Tierkloof",
@@ -169,7 +184,7 @@
    "kind": "kloof",
    "lon": 22.550872,
    "lat": -33.414563,
-   "text": "A river gorge through the Swartberg between De Rust and Klaarstroom, where the N12 crosses the same river 25 times. The Western Cape Government says the road is open from 12 December 2026 to 11 January 2027, with stop/go controls in places, and that the section past the parking area to the pedestrian bridge is closed until further notice (notice of 11 December 2026). Repairs start again on 11 January 2027, so check before you go.",
+   "text": "A river gorge through the Swartberg between De Rust and Klaarstroom, where the N12 crosses the same river 25 times. The road through it opened on 3 March 1858. The Western Cape Government says it is open from 12 December 2026 to 11 January 2027, with stop/go controls in places, and that the section off the parking area where there is a pedestrian bridge is closed until further notice (notice of 11 December 2026). Flood repairs start again on 11 January 2027.",
    "sources": [
     {
      "title": "Meiringspoort is open from 12 December 2026 to 11 January 2027 - Western Cape Government",
@@ -179,7 +194,8 @@
      "title": "Meiringspoort - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Meiringspoort"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Herrie se Klip",
@@ -199,13 +215,186 @@
    "kind": "peak",
    "lon": 21.36773,
    "lat": -33.39823,
-   "text": "The highest point in the Western Cape, at 2,325 m, in the Klein Swartberg near the Seweweekspoort pass.",
+   "text": "The highest point in the Western Cape, at 2,325 m, in the Klein Swartberg. The Mountain Club of South Africa describes a beaconed route of 8 to 9 hours from Broad Acres farm to a cave on the peak, for experienced mountaineers, with a shelter about a third of the way up.",
    "sources": [
     {
      "title": "Seweweekspoort Peak - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Seweweekspoort_Peak"
+    },
+    {
+     "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
+     "url": "https://www.mcsacapetown.co.za/klein-swartberg/"
+    },
+    {
+     "title": "OpenStreetMap way 579340392 (approach route)",
+     "url": "https://www.openstreetmap.org/way/579340392"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Die Top",
+   "kind": "viewpoint",
+   "lon": 22.04618,
+   "lat": -33.35216,
+   "text": "The summit of the Swartberg Pass. CapeNature's 4x4 route starts and ends just past it, and the pass looks over the Little Karoo to the south and the Great Karoo to the north.",
+   "sources": [
+    {
+     "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+    },
+    {
+     "title": "Swartberg Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Swartberg_Pass"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Platberg",
+   "kind": "peak",
+   "lon": 22.03453,
+   "lat": -33.3266,
+   "text": "A 1,535 m high point north-west of the Swartberg Pass. CapeNature's Platberg Trail is a moderate 8.4 km circle, about 4 hours, with views of the Swartberg and its rock formations. There is no water on the trail or at the start.",
+   "sources": [
+    {
+     "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Swartberg-2026.pdf"
+    },
+    {
+     "title": "OpenStreetMap node 963995191 (position and height)",
+     "url": "https://www.openstreetmap.org/node/963995191"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Towerkop",
+   "kind": "peak",
+   "lon": 21.20641,
+   "lat": -33.42169,
+   "text": "A 2,189 m peak with a split summit above Ladismith. Legend says a spell and a lightning bolt split it. The Mountain Club of South Africa describes a hike to a shelter halfway up, and on to Nel's Cave at the foot of the summit. CapeNature says Towerkop Nature Reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed). Arrange access through the club first (2019 club report; may have changed).",
+   "sources": [
+    {
+     "title": "Swartberg - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Swartberg"
+    },
+    {
+     "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
+     "url": "https://www.mcsacapetown.co.za/klein-swartberg/"
+    },
+    {
+     "title": "Swartberg brochure 2025 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
+    },
+    {
+     "title": "Towerkop tin shelter basecamp, October 2019 - Mountain Club of South Africa, Southern Cape",
+     "url": "https://southcape.mcsa.org.za/2019/11/13/towerkop-tin-shelter-basecamp-25-27-oct-2019/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Nel Cave",
+   "kind": "cave",
+   "lon": 21.20712,
+   "lat": -33.42345,
+   "text": "Nel's Cave, at about 1,990 m under the summit cliffs of Towerkop, where climbers usually spend the night. A Mountain Club party took about 3 hours to reach it from the tin shelter, some 2.5 km and 560 m of climbing (2019). CapeNature says Towerkop Nature Reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed).",
+   "sources": [
+    {
+     "title": "Towerkop tin shelter basecamp, October 2019 - Mountain Club of South Africa, Southern Cape",
+     "url": "https://southcape.mcsa.org.za/2019/11/13/towerkop-tin-shelter-basecamp-25-27-oct-2019/"
+    },
+    {
+     "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
+     "url": "https://www.mcsacapetown.co.za/klein-swartberg/"
+    },
+    {
+     "title": "OpenStreetMap way 551410601 (approach route)",
+     "url": "https://www.openstreetmap.org/way/551410601"
+    },
+    {
+     "title": "Swartberg brochure 2025 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Towerkop Approach Shelter",
+   "kind": "shelter",
+   "lon": 21.20302,
+   "lat": -33.43705,
+   "text": "A tin shelter about halfway up Towerkop, at 1,425 m. A Mountain Club party took about 4 hours to reach it with heavy packs, roughly 6 km and 800 m of climbing from Bo-Buffleskloof farm (2019). Camping space is very limited and rocky. Bookings go through the club's Towerkop convener (as of 2019). CapeNature says Towerkop Nature Reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed).",
+   "sources": [
+    {
+     "title": "Towerkop tin shelter basecamp, October 2019 - Mountain Club of South Africa, Southern Cape",
+     "url": "https://southcape.mcsa.org.za/2019/11/13/towerkop-tin-shelter-basecamp-25-27-oct-2019/"
+    },
+    {
+     "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
+     "url": "https://www.mcsacapetown.co.za/klein-swartberg/"
+    },
+    {
+     "title": "Swartberg brochure 2025 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Seweweekspoort cave",
+   "kind": "cave",
+   "lon": 21.36901,
+   "lat": -33.40379,
+   "text": "A cave on Seweweekspoort Peak, where the Mountain Club's beaconed route from Broad Acres farm ends, 8 to 9 hours' walk. The club advises this for experienced mountaineers only.",
+   "sources": [
+    {
+     "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
+     "url": "https://www.mcsacapetown.co.za/klein-swartberg/"
+    },
+    {
+     "title": "OpenStreetMap way 579340392 (approach route)",
+     "url": "https://www.openstreetmap.org/way/579340392"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Seweweekspoort",
+   "kind": "pass",
+   "lon": 21.40812,
+   "lat": -33.42982,
+   "text": "A gravel pass of about 18 km through the Klein Swartberg, now the R323 between Zoar and Laingsburg. It opened in 1862, built with convict labour. South African History Online warns that it is often damaged after heavy rain, and its drifts and small bridges have no guardrails. Check the road before you go.",
+   "sources": [
+    {
+     "title": "Seweweekspoort - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Seweweekspoort"
+    },
+    {
+     "title": "Swartberg - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Swartberg"
+    },
+    {
+     "title": "Seweweeks Poort, Swartberg - South African History Online",
+     "url": "https://sahistory.org.za/place/seweweeks-poort-swartberg"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Elandsberg",
+   "kind": "peak",
+   "lon": 21.25541,
+   "lat": -33.42917,
+   "text": "A 2,127 m peak, marked Toringberg on the map. The Mountain Club of South Africa says it is not often climbed, but is worth it for the views of the gorge between it and Towerkop.",
+   "sources": [
+    {
+     "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
+     "url": "https://www.mcsacapetown.co.za/klein-swartberg/"
+    }
+   ],
+   "checked": "2026-12-23"
   }
  ]
 }

@@ -66,15 +66,23 @@
    ]
   },
   "explore": {
-   "intro": "Mountains on both sides of a dry valley. The Swartberg has a high pass, huts and river gorges. Gamkaberg is a lone mountain with a ravine and a remote camp on top.",
+   "intro": "Mountains on both sides of a dry valley. The Swartberg has a high pass, river gorges and a closed valley, Die Hel. Gamkaberg is a lone mountain with zebra and a deep ravine. In the west stand the province's highest peaks.",
    "find": [
     {
      "title": "Passes and gorges",
-     "text": "The Swartberg Pass, a gravel road built by Thomas Bain, and Meiringspoort, where the road follows a river through the range."
+     "text": "The Swartberg Pass, opened in 1888, Meiringspoort, where the road follows a river through the range, and the gravel Seweweekspoort."
     },
     {
      "title": "Huts and wild places",
      "text": "Bothashoek Hut high on the Swartberg, the Oukraal camp on Gamkaberg, and Tierkloof below it."
+    },
+    {
+     "title": "High peaks",
+     "text": "Seweweekspoortpiek and Towerkop, reached by long routes. CapeNature says Towerkop Nature Reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed)."
+    },
+    {
+     "title": "Rock art",
+     "text": "CapeNature's Mousebird and Pied Barbet trails on Gamkaberg visit a rock art site."
     }
    ],
    "picks": [
@@ -94,7 +102,7 @@
    "how": [
     {
      "title": "Permits",
-     "text": "Day walks in the Swartberg reserve must be booked before you arrive. Its office is in Oudtshoorn, not on the reserve."
+     "text": "Day walks in the Swartberg reserve must be booked before you arrive. Its office is in Oudtshoorn, not on the reserve. No dogs in either reserve."
     },
     {
      "title": "Closed",
@@ -133,6 +141,26 @@
     {
      "title": "Meiringspoort - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Meiringspoort"
+    },
+    {
+     "title": "Swartberg brochure 2025 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
+    },
+    {
+     "title": "Swartberg Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Swartberg_Pass"
+    },
+    {
+     "title": "Seweweekspoort - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Seweweekspoort"
+    },
+    {
+     "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
+     "url": "https://www.mcsacapetown.co.za/klein-swartberg/"
+    },
+    {
+     "title": "Gamkaberg Info Sheet, 3 September 2026 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Gamkaberg-Info-Sheet-03.09.2026.pdf"
     }
    ]
   }

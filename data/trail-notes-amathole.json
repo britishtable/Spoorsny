@@ -1,0 +1,18 @@
+{
+ "region": "amathole",
+ "checked": "2026-12-23",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date.",
+ "trails": [
+  {
+   "osmWay": 663832282,
+   "name": "Swallowtail Falls",
+   "text": "An easy stream-side walk to a natural pool called Boiling Pot, the lip of the falls and a view over the Tyume Valley. Visit Hogsback gives about 1 km there and back from Wolfridge Road, through the private property of Hunterstoun: stay on the path. Stay well back from the cliff edge.",
+   "sources": [
+    {
+     "title": "Visit Hogsback: Swallowtail Falls",
+     "url": "https://visithogsback.co.za/explore/swallowtail-falls"
+    }
+   ]
+  }
+ ]
+}

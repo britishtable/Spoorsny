@@ -18,7 +18,7 @@
   {
    "osmWay": 823584950,
    "name": "Perdeberg Trail",
-   "text": "This trail may be closed until 31 March 2027: ask CapeNature on 087 087 8250 before you go. The line is part of the way to the Perdeberg lookout. CapeNature describes its Perdeberg Trail as a moderate to long walk of 22 km, 7 to 8 hours, starting from the Iona wine estate, and recommends starting no later than 10:00 in summer and 08:00 in winter. The mapped line is only 2.5 km of it. CapeNature requires closed shoes on the Kogelberg trails and asks hikers to keep their distance from the resident baboon troop.",
+   "text": "The line is part of the way to the Perdeberg lookout. CapeNature describes its Perdeberg Trail as a moderate to long walk of 22 km, 7 to 8 hours, starting from the Iona wine estate, and recommends starting no later than 10:00 in summer and 08:00 in winter. The mapped line is only 2.5 km of it. CapeNature requires closed shoes on the Kogelberg trails and asks hikers to keep their distance from the resident baboon troop.",
    "sources": [
     {
      "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",
@@ -222,20 +222,28 @@
   {
    "osmRelation": 14013992,
    "name": "Haarkapper Hiking Trail",
-   "text": "Access may be limited to Phillipskop members and guests staying there: ask Phillipskop Mountain Reserve before you go. The trail crosses private land between Phillipskop, near Stanford, and Tesselaarsdal.",
+   "text": "\"Phillipskop is temporarily closed following a fire on 10 December 2026. We hope to reopen in 2027.\" (Phillipskop's own site, checked 23 Dec 2026; may have changed). When open, the trail crosses the Klein River Mountains from Phillipskop, near Stanford, to Tesselaarsdal, climbing to Haarkapper Peak: 12.8 km with about 770 m of climbing as a figure-of-eight from Phillipskop and back. It needs permits: they go to guests of Phillipskop or the Barber's Trail Lodge, or to Friends of Phillipskop.",
    "sources": [
     {
-     "title": "Where to ask: Phillipskop Mountain Reserve",
+     "title": "Haarkapper Hiking Trail - Phillipskop Mountain Reserve",
      "url": "https://www.phillipskop.co.za/explore/hiking-trails/haarkapper-hiking-trail/"
+    },
+    {
+     "title": "Hiking Trails - Phillipskop Mountain Reserve",
+     "url": "https://www.phillipskop.co.za/explore/hiking-trails/"
     }
    ],
-   "checked": "2026-12-20"
+   "checked": "2026-12-23"
   },
   {
    "osmWay": 318512545,
    "name": "Crystal Pool Hiking Trail",
-   "text": "The path up the Steenbras River gorge to the Crystal Pools, in the City of Cape Town's Steenbras Nature Reserve just outside Gordon's Bay. It starts on the R44 just after the bridge over the mouth of the Steenbras River, where permits are checked, and is marked with yellow footprints. The walk begins gently and gets harder as it climbs, with loose stones and some steeper, rockier sections. The first pool is about 45 minutes from the start; the second, the largest, with a waterfall, is ten to fifteen minutes further; a third lies above a steep rocky stretch. The trail is open only from 1 November to 30 April. A permit must be booked and paid for in advance by email with the Steenbras Nature Reserve, at least two working days ahead, and cannot be bought at the gate; print it and carry it. No more than 50 people a day are admitted, in groups of at most ten. Diving into the pools is not allowed, and jumping from the rocks is dangerous without someone who knows the pools. Baboons live in the gorge, so keep food packed away. Take plenty of water and carry all rubbish out; no fires or pets.",
+   "text": "The path up the Steenbras River gorge to the Crystal Pools, in the City of Cape Town's Steenbras Nature Reserve just outside Gordon's Bay. It starts on the R44 just after the bridge over the mouth of the Steenbras River, and is marked with yellow footprints. The walk begins gently and gets harder as it climbs, with loose stones and some steeper, rockier sections. The first pool is about 45 minutes from the start; the second, the largest, with a waterfall, is ten to fifteen minutes further; a third lies above a steep rocky stretch. The City's flyer gives the reserve's season as 1 November to 30 April, sunrise to sunset, and says gorge and Crystal Pools bookings are by email only (June 2022; may have changed). Diving into the pools is not allowed, and jumping from the rocks is dangerous without someone who knows the pools. Baboons live in the gorge, so keep food packed away. Take plenty of water and carry all rubbish out; no fires or pets.",
    "sources": [
+    {
+     "title": "Steenbras Nature Reserve flyer (June 2022) - City of Cape Town",
+     "url": "https://www.capetown.gov.za/media/4g4ev4oa/flyer-steenbras-nature-reserve.pdf"
+    },
     {
      "title": "Crystal Pools - Secret Cape Town",
      "url": "https://secretcapetown.co.za/crystal-pools/"
@@ -266,6 +274,26 @@
     }
    ],
    "checked": "2026-12-16"
+  },
+  {
+   "osmWay": 244609530,
+   "name": "Zigzag to Border Trail",
+   "text": "The Zigzag path in the Harold Porter garden, which Harold Porter built up the slopes of Bobbejaanskop, with views over Betty's Bay. It is also the way down for CapeNature's one-way hike from Kogelberg up Oudebosch gorge; CapeNature says it is slippery when wet. CapeNature says the garden gate is locked at 18:00, and advises starting that hike by 14:00.",
+   "sources": [
+    {
+     "title": "History - Harold Porter, SANBI",
+     "url": "https://www.sanbi.org/gardens/harold-porter/history/"
+    },
+    {
+     "title": "Fynbos and Zigzag Trails - SANBI",
+     "url": "https://www.sanbi.org/gardens/harold-porter/tours/fynbos-and-zigzag-trails/"
+    },
+    {
+     "title": "Kogelberg guest guide (2023) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Kogelberg-Survival-Guide-23-12-01.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
   }
  ]
 }

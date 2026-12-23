@@ -64,46 +64,53 @@
    "kind": "camp",
    "lon": 27.49842,
    "lat": -25.8476,
-   "text": "The Upper Tonquani property of the Mountain Club of South Africa: a kloof of high cliffs, clear pools and old shady trees, with water all year. Camping is on the cliffs above, with no facilities, and not in the kloof. Members and their guests may visit; others need a permit from the MCSA Johannesburg Section.",
+   "text": "The Upper Tonquani property of the Mountain Club of South Africa: a kloof of high cliffs, waterfalls, clear pools and old trees, with water all year. Camping is on the cliffs above, with no water or other facilities, and not in the kloof; put food in the monkey cages. Members and their guests may visit; others need a permit from the MCSA Johannesburg Section. Expect black eagles, and the traverse above the Help-Help Pool to Lower Tonquani: it is over polished rock and hazardous to inexperienced parties.",
    "sources": [
     {
      "title": "Upper Tonquani - MCSA Magaliesberg",
-     "url": "https://magaliesberg.mcsa.org.za/properties/upper_tonquani/"
+     "url": "https://magaliesberg.mcsa.org.za/venues/upper_tonquani/"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Grootkloof",
    "kind": "kloof",
    "lon": 27.40367,
    "lat": -25.84918,
-   "text": "A shady Mountain Club kloof with a perennial stream and clear pools, used for climbing and kloofing. Non-members need a permit from the MCSA Magaliesberg Section. Black eagles nest from April to October, when three climbs are to be avoided. The club warns of robberies here, including an armed one: go in a group.",
+   "text": "A shady Mountain Club kloof with a stream that flows all year, clear pools and a huge chock stone wedged across it. Non-members need a permit from the MCSA Magaliesberg Section; parking is paid in cash to the landowner. Going down the kloof means a 20 m abseil, for experienced parties only. Black eagles nest from April to October, when three climbs are to be avoided. The club warns of robberies, including an armed one: go in a group.",
    "sources": [
+    {
+     "title": "Grootkloof & Ysterhoutkloof - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/venues/grootkloof-ysterhoutkloof/"
+    },
     {
      "title": "Grootkloof - MCSA Johannesburg",
      "url": "https://mcsajohannesburg.org/properties/north-west/grootkloof"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Dome Pools",
    "kind": "kloof",
    "lon": 27.54291,
    "lat": -25.79243,
-   "text": "Rock pools in a Magaliesberg kloof, about 4 km each way from the parking, 1 to 2 hours each way with steep sections. The path is unmarked: follow the map sent with your permit. Non-members need an MCSA permit. Dogs and fires are not allowed, and there are no facilities. The mark here is the parking.",
+   "text": "Large, deep rock pools, among the biggest in the range. The walk is about 4 km each way, 1 to 2 hours, crossing a hill and then following a stream. The path is unmarked, so follow the map sent with your permit. Non-members need an MCSA permit. Dogs and fires are not allowed, the rocks are slippery, and baboons and klipspringer are about. The mark here is the parking.",
    "sources": [
     {
      "title": "Dome Pools - MCSA Magaliesberg",
-     "url": "https://magaliesberg.mcsa.org.za/properties/dome-pools/"
+     "url": "https://magaliesberg.mcsa.org.za/venues/dome-pools/"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Castle Gorge",
    "kind": "trailhead",
    "lon": 27.613,
    "lat": -25.82621,
-   "text": "A difficult, self-guided hike to a gorge with waterfalls and clear pools. Non-members buy a permit from the Johannesburg Hiking Club at least three days ahead: the club's page says \"NO PERMIT MEANS NO ENTRY.\" The rocks around the waterfalls are slippery and dangerous, ticks are common, and fires are banned.",
+   "text": "A difficult, self-guided hike to waterfalls, clear pools and weathered rock. Non-members buy a permit from the Johannesburg Hiking Club at least three days ahead: the club says \"NO PERMIT MEANS NO ENTRY.\" Carry water for the climb in. The rocks above and below the falls are slippery, there have been accidents, there are ticks on the way up and fires are banned.",
    "sources": [
     {
      "title": "Castle Gorge - Johannesburg Hiking Club",
@@ -111,29 +118,35 @@
     },
     {
      "title": "Castle Gorge - MCSA Magaliesberg",
-     "url": "https://magaliesberg.mcsa.org.za/properties/castle-gorge/"
+     "url": "https://magaliesberg.mcsa.org.za/venues/castle-gorge/"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Foothold",
    "kind": "trailhead",
    "lon": 27.31842,
    "lat": -25.84476,
-   "text": "A Johannesburg Hiking Club property at the foot of the Magaliesberg, about 120 km from Johannesburg, with trail options to the escarpment such as Chain Ladder and Footloose Gully. MCSA Johannesburg members may visit on set terms, may bring one guest who stays with them, and must book with the MCSA Johannesburg office first.",
+   "text": "A Johannesburg Hiking Club property at the foot of the Magaliesberg, about 120 km from Johannesburg. Paths lead to the escarpment by Chain Ladder and Footloose Gully, with easier walks lower down. It has a house for up to 10 and camp sites with ablutions. It is for JHC and MCSA members: MCSA Johannesburg members must book first and may bring one guest.",
    "sources": [
+    {
+     "title": "Foothold and Hiker's Haven - Johannesburg Hiking Club",
+     "url": "https://jhbhiking.co.za/foothold-and-hiker-s-haven"
+    },
     {
      "title": "MCSA members can now access Foothold - MCSA Johannesburg",
      "url": "https://mcsajohannesburg.org/blog/mcsa-members-can-now-access-foothold"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Hennops Hiking Trail",
    "kind": "trailhead",
    "lon": 27.98706,
    "lat": -25.79743,
-   "text": "A trail centre on the Hennops River with three marked day trails: Dassie, Zebra (5 km) and Krokodilberg (10 km, 400 m of climbing). Suspension bridges and a cable car cross the river, and the way passes old dolomite mines and lime ovens. Register at reception between 07:00 and 13:00 (from 06:00 on weekends and public holidays from October to March); it is closed on 25 December.",
+   "text": "A trail centre on the Hennops River with three day trails: Dassie, Zebra (5 km) and Krokodilberg (10 km, 400 m of climbing). Two suspension bridges and a cable car cross the river. The way passes an underground cave where \"Pruimpie\" lived, traces of old settlements, old dolomite mines and lime ovens. There is no water on the trails. Register at reception before 13:00; closed on 25 December.",
    "sources": [
     {
      "title": "Hiking trail - Hennops",
@@ -143,27 +156,29 @@
      "title": "Hiking trail FAQs - Hennops",
      "url": "https://www.hennopstrails.co.za/hiking-trail-faqs/"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Silkaatsnek Pass",
    "kind": "pass",
    "lon": 27.89852,
    "lat": -25.70202,
-   "text": "A gap through the Magaliesberg that carried one of the two routes between Pretoria and Rustenburg. It was fought over twice in 1900: Boer forces under De la Rey took it on 11 July, after seizing the unguarded cliffs above, and British forces under Ian Hamilton took it back on 2 August.",
+   "text": "A gap through the Magaliesberg that carried one of the two routes between Pretoria and Rustenburg. On 11 July 1900 De la Rey's men climbed the unguarded cliffs and forced the British below to surrender; 72 of their 240 were killed or wounded. British forces under Ian Hamilton took the pass back on 2 August.",
    "sources": [
     {
      "title": "A short history of the battles of Silkaatsnek - The Heritage Portal",
      "url": "https://www.theheritageportal.co.za/article/short-history-battles-silkaatsnek"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Kommando Nek Fort",
    "kind": "history",
    "lon": 27.83047,
    "lat": -25.73794,
-   "text": "Kommandonek was the other pass on the road between Pretoria and Rustenburg. A British blockhouse of the South African War overlooks the nek and Hartbeespoort Dam, one of a line the British built along much of the Magaliesberg.",
+   "text": "Kommandonek, a few kilometres from Silkaatsnek, was the other pass on the road between Pretoria and Rustenburg. A British blockhouse overlooks the nek and Hartbeespoort Dam. It belonged to a line the British built along two-thirds of the Magaliesberg, in place by October 1901.",
    "sources": [
     {
      "title": "Battles in the Magaliesberg - The Heritage Portal",
@@ -173,14 +188,15 @@
      "title": "A short history of the battles of Silkaatsnek - The Heritage Portal",
      "url": "https://www.theheritageportal.co.za/article/short-history-battles-silkaatsnek"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Barton's Folly Blockhouse",
    "kind": "history",
    "lon": 27.62083,
    "lat": -25.91733,
-   "text": "A British blockhouse of 1901 near the Hekpoort pass, single-storeyed with crenellated walls and an unusual arrowhead plan; '9-1901' is cut into the parapet. It was part of a line of blockhouses running to the Magaliesberg. OpenStreetMap marks the site as private: ask before going up to it.",
+   "text": "A British blockhouse built in 1901 near the Hekpoort pass, single-storeyed with crenellated walls and an unusual arrowhead plan; '9-1901' is cut into the parapet. It is named after General Barton and was part of the war's chain of blockhouses. OpenStreetMap marks the site as private: ask before going up to it.",
    "sources": [
     {
      "title": "Britain's last castles - Military History Journal",
@@ -189,8 +205,105 @@
     {
      "title": "Blockhouse in Hekpoort - South African History Online",
      "url": "https://sahistory.org.za/ts/place/blockhouse-hekpoort-krugersdorp"
+    },
+    {
+     "title": "Battles in the Magaliesberg - The Heritage Portal",
+     "url": "https://www.theheritageportal.co.za/article/battles-magaliesberg"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Easy Gully",
+   "kind": "kloof",
+   "lon": 27.40238,
+   "lat": -25.84986,
+   "text": "The way the Mountain Club advises for getting down into Grootkloof. The walk in goes through the camp site and Ysterhoutkloof, mostly uphill. The other way in, Grootkloof Gully, is steep and includes a grade 8 climbing move. Non-members need a Mountain Club permit.",
+   "sources": [
+    {
+     "title": "Grootkloof - MCSA Johannesburg",
+     "url": "https://mcsajohannesburg.org/properties/north-west/grootkloof"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Ysterhout Kloof",
+   "kind": "kloof",
+   "lon": 27.40239,
+   "lat": -25.84579,
+   "text": "The kloof beside Grootkloof, on the walk in to Easy Gully. Camping just above the junction of the two kloofs is for Mountain Club members only, with no facilities. No camping in the kloof, and no fires.",
+   "sources": [
+    {
+     "title": "Grootkloof & Ysterhoutkloof - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/venues/grootkloof-ysterhoutkloof/"
+    },
+    {
+     "title": "Grootkloof - MCSA Johannesburg",
+     "url": "https://mcsajohannesburg.org/properties/north-west/grootkloof"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Cedarberg Camp Site",
+   "kind": "camp",
+   "lon": 27.48373,
+   "lat": -25.84475,
+   "text": "A campsite at the top of Cedarberg Kloof, part of the Mountain Club's Tonquani kloofs, with a food cage and no other facilities or water; fetch water from the kloof. Cedarberg Kloof leads to a circular walk with rock formations and clear pools. Non-members need an MCSA Johannesburg permit. The club says the area has had muggings, so be alert.",
+   "sources": [
+    {
+     "title": "Cedarberg Kloof - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/venues/cedarbergkloof/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Castle Gorge Camp Site",
+   "kind": "camp",
+   "lon": 27.57645,
+   "lat": -25.81151,
+   "text": "A camping spot close to the stream and a pool at Castle Gorge, with no facilities. Camping in the kloof itself is not allowed, and nor are fires. Entry needs a permit (Johannesburg Hiking Club for non-members).",
+   "sources": [
+    {
+     "title": "Castle Gorge - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/venues/castle-gorge/"
+    },
+    {
+     "title": "Castle Gorge - Johannesburg Hiking Club",
+     "url": "https://jhbhiking.co.za/castle-gorge"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Chain Ladder",
+   "kind": "pass",
+   "lon": 27.31612,
+   "lat": -25.83134,
+   "text": "One of the ways the Johannesburg Hiking Club names from its Foothold property up to the Magaliesberg escarpment. Foothold is open to club and Mountain Club members only.",
+   "sources": [
+    {
+     "title": "Foothold and Hiker's Haven - Johannesburg Hiking Club",
+     "url": "https://jhbhiking.co.za/foothold-and-hiker-s-haven"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Footloose Gully",
+   "kind": "pass",
+   "lon": 27.31364,
+   "lat": -25.83116,
+   "text": "A way from the Johannesburg Hiking Club's Foothold property up to the Magaliesberg escarpment. Foothold is open to club and Mountain Club members only.",
+   "sources": [
+    {
+     "title": "Foothold and Hiker's Haven - Johannesburg Hiking Club",
+     "url": "https://jhbhiking.co.za/foothold-and-hiker-s-haven"
+    }
+   ],
+   "checked": "2026-12-23"
   }
  ]
 }

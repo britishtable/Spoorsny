@@ -17,6 +17,7 @@
   import RouteProfile from '$lib/components/RouteProfile.svelte';
   import RoutePlan from '$lib/components/RoutePlan.svelte';
   import TrailFacts from '$lib/components/TrailFacts.svelte';
+  import MapSummary from '$lib/components/MapSummary.svelte';
   import MultiDayHike from '$lib/components/MultiDayHike.svelte';
   import { closureLabel } from '$lib/data/multi-day';
   import { noticeState, routeClosure } from '$lib/data/notices';
@@ -246,6 +247,8 @@
   {#if noWriteUp(r)}<p class="no-writeup" data-testid="no-writeup">The guide's page for this route has no write-up.</p>{/if}
   <!-- The write-up, folded under its headings: a tap away, not an essay to scroll past. -->
   <div class="guide"><CardBody card={writeUp} /></div>
+  <!-- After what is written, so it never reads as correcting it. -->
+  {#if r.mapSummary}<div class="worked"><MapSummary summary={r.mapSummary} /></div>{/if}
 
   {#if r.sharesPath?.length}
     <h2>Shares its path with</h2>
@@ -304,6 +307,7 @@
   .act { max-width: 30rem; }
   .act :global(.hikelog) { margin-top: 1rem; }
   .guide { margin: 1.25rem 0 0; }
+  .worked { max-width: 68ch; }
   .read > ul, .related ul { line-height: 1.6; padding-left: 1.2rem; }
   .related { margin: 1.75rem 0 0; max-width: 68ch; }
   .related summary { min-height: 44px; display: flex; align-items: center; font-size: var(--ks-text-lg); font-weight: 700; }

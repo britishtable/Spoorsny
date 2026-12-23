@@ -1,0 +1,33 @@
+{
+ "region": "hex-river",
+ "generated": "2026-12-23",
+ "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
+ "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
+ "summaries": {
+  "hex-river--adderley-milner-vlakte": "The line ends near Milner Vlakte. The high point, about 1350 m, is at one end. It meets Kweperfontein road – The Alder Ring (Adderley Street), Milner Vlakte – Buffelshoekpiek (via the Shale Peaks), Eselfontein – Milner Vlakte and Milner Vlakte – Milner Peak.",
+  "hex-river--adderley-street": "The high point is about 1060 m. It crosses Valsrivier (mapped as intermittent). It meets Adderley Street dam – Milner Vlakte and Perry Refuge – Adderley Street. OSM maps 3.8 km of it as track.",
+  "hex-river--eselfontein-milner-vlakte": "The line ends near Milner Vlakte. The high point, about 1350 m, is at one end. It crosses Bo-Bosspruit (mapped as intermittent). It meets Milner Vlakte – Milner Peak, Milner Vlakte – Buffelshoekpiek (via the Shale Peaks) and Adderley Street dam – Milner Vlakte.",
+  "hex-river--fairy-glen-thomas": "The line ends near Thomas Hut. The high point, about 1390 m, is at one end. It crosses Fairy Glen. It meets Hex traverse: Fairy Glen to Waaihoek and Pulpit Nek – Thomas Hut (via Fonteintjiesberg).",
+  "hex-river--hoare-mostertshoek": "The line runs from Hoare Hut to Mostertshoek Twins, passing near Mamacos Hut and Foucheshoek. Going that way, most of the climbing is in the second half, and the high point, about 2020 m, is at the end. It meets Pells Hut – Waaihoek Peak.",
+  "hex-river--matroosberg-south": "The line starts near Matroosberg. It is mostly downhill, and the high point, about 2230 m, is near the start. It meets Ski Hut – Matroosberg. OSM marks the path as hard to see for 6.9 km.",
+  "hex-river--matroosberg-track": "The line runs from Ski Hut to Matroosberg. Going that way, the climbing is spread over both halves, and the high point, about 2210 m, is at the end. It meets Matroosberg – Tweespruit. OSM maps it mostly as track.",
+  "hex-river--milner-vlakte-buffelshoek": "The line runs from Milner Vlakte to Buffelshoekpiek, going over Milner Ridge Peak (2nd) and The Shale Peaks. Going that way, the climbing is spread over both halves, and the high point, about 2050 m, is at the end. It crosses Three Tower Kloof.",
+  "hex-river--milner-vlakte-milner-peak": "The line runs from Milner Vlakte to Milner Peak, going over Milner's Needle. Going that way, the climbing is spread over both halves, and the high point, about 1970 m, is near the end.",
+  "hex-river--pells-perry": "The line runs from Pells Hut to Perry Refuge. Going that way, the climbing is spread over both halves, and the high point, about 1720 m, is about a quarter of the way along. It meets Hex traverse: Fairy Glen to Waaihoek and Zuurberg parking – Pells Hut, among others.",
+  "hex-river--perry-adderley": "The line starts near Perry Refuge. It is mostly downhill, and the high point, about 1750 m, is about a quarter of the way along. It meets Pells Hut – Perry Refuge and Perry Refuge – Sentinel Peak, among others.",
+  "hex-river--perry-pulpit": "The line runs from Perry Refuge to Pulpit Nek. Going that way, most of the climbing is in the first half, and the high point, about 1820 m, is about a third of the way along. It meets Pells Hut – Perry Refuge and Perry Refuge – Sentinel Peak, among others.",
+  "hex-river--perry-sentinel": "The line runs from Perry Refuge to Sentinel Peak. Going that way, the climbing is spread over both halves, and the high point, about 1920 m, is at the end. It meets Perry Refuge – Pulpit Nek (via Mount Brodie) and Pells Hut – Perry Refuge, among others.",
+  "hex-river--pulpit-thomas": "The line runs from Pulpit Nek to Thomas Hut, going over Fonteintjiesberg. Going that way, most of the climbing is in the first half, and the high point, about 1980 m, is about a quarter of the way along. It crosses Disa Dell (mapped as intermittent).",
+  "hex-river--sentinel-buffelshoek": "The line runs from Sentinel Peak to Buffelshoekpiek. Going that way, most of the climbing is in the second half, and the high point, about 2050 m, is at the end. It meets Perry Refuge – Sentinel Peak and Perry Refuge – Adderley Street, among others.",
+  "hex-river--waaihoek-path": "The line runs from UCT Zuurberg access parking to Pells Hut, passing near New Base Hut and Middle Hut. Going that way, most of the climbing is in the second half, and the high point, about 1710 m, is near the end. It crosses Tiervleikloof and Blokspringkloof.",
+  "hex-river--waaihoek-peak": "The line runs from Pells Hut to Waaihoek Peak, passing near Hoare Hut and Mamacos Hut. Going that way, the climbing is spread over both halves, and the high point, about 1930 m, is near the end.",
+  "osm-16454820": "The line goes over Die Koppe. The high point is about 520 m. It meets Grysbokkie Trail and Shale Trail.",
+  "osm-16454821": "The line goes over Die Koppe. The high point is about 520 m. It meets Shale Trail and Heuweltjie Trail.",
+  "osm-16454822": "A loop. The high point is about 400 m. It meets Grysbokkie Trail and Heuweltjie Trail.",
+  "osm-way-1079408404": "The line ends near Ceres Peak. The high point, about 1180 m, is at one end.",
+  "osm-way-42213125": "A loop from Simonskloof. The high point, about 960 m, is about halfway round. It meets Twin Peaks Hike.",
+  "osm-way-42213126": "The line ends near Twin Peaks viewpoint. The high point, about 1110 m, is at one end. It meets Space Harley Hike.",
+  "osm-way-513319141": "A loop from Christie Prins Hiking Trail Parking. The high point, about 990 m, is about halfway round.",
+  "osm-way-951710858": "The high point is about 1460 m. It meets Du Toit's Peak (in winter)."
+ }
+}

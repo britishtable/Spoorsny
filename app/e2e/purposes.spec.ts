@@ -369,9 +369,9 @@ test.describe('the choices on a phone', () => {
   test('are in sight with the sheet folded, and one opens the sheet on its page', async ({ page }) => {
     await ready(page, '', 'overberg');
     await expect(page.getByRole('button', { name: 'Show Hiking areas' })).toBeVisible();
-    await card(page, /^Explore, 7 places$/).tap();
+    await card(page, /^Explore, \d+ places$/).tap();
     await expect(page.getByRole('region', { name: 'Overview' })).toBeVisible();
-    await page.getByRole('region', { name: 'Overview' }).getByRole('button', { name: /^Hangklip/ }).tap();
-    await expect(page.getByRole('heading', { name: 'Hangklip' })).toBeVisible();
+    await page.getByRole('region', { name: 'Overview' }).getByRole('button', { name: /^Stony Point/ }).tap();
+    await expect(page.getByRole('heading', { name: 'Stony Point' })).toBeVisible();
   });
 });

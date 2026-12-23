@@ -12,7 +12,7 @@ const files = [
   ['hex-river', data],
   ['cape-town', JSON.parse(rawCape) as { landmarks: Landmark[] }]
 ] as const;
-const KINDS = ['hut', 'peak', 'pass', 'saddle', 'cave', 'river', 'place', 'cliff', 'viewpoint', 'water', 'camp', 'range', 'waterfall', 'history', 'trailhead'];
+const KINDS = ['hut', 'peak', 'pass', 'saddle', 'cave', 'river', 'place', 'cliff', 'viewpoint', 'water', 'camp', 'range', 'waterfall', 'history', 'trailhead', 'kloof'];
 
 describe.each(files)('data/landmarks-%s.json', (region, file) => {
   it.each(file.landmarks.map((l) => [l.name, l] as const))('%s has a kind the map can tap', (_, l) => {

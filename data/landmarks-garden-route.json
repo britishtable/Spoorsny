@@ -1,7 +1,7 @@
 {
  "region": "garden-route",
  "checked": "2026-12-23",
- "comment": "Each text is written only from the listed pages, read in full on the 'checked' date (SANParks pages as pasted by the owner). Positions are OpenStreetMap's. A landmark with nothing published about it has no entry.",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date (SANParks pages as pasted by the owner). Plain facts such as heights may come from the OpenStreetMap element cited, Wikipedia is used for history and description only. Positions are OpenStreetMap's. A landmark with nothing published about it has no entry.",
  "landmarks": [
   {
    "name": "Ngubu Hut",
@@ -81,17 +81,14 @@
    "kind": "hut",
    "lon": 22.72641,
    "lat": -33.92456,
-   "text": "Where the Outeniqua trail starts, in the upper reaches of the park. Stingy Nomads says it is no longer available to sleep in, so the first night is at Windmeulnek; ask SANParks when you book.",
+   "text": "SANParks says the Outeniqua trail starts at Beervlei, in the upper reaches of the park.",
    "sources": [
     {
      "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
      "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
-    },
-    {
-     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
-     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Windmeulnek Hut",
@@ -132,17 +129,18 @@
    "kind": "hut",
    "lon": 22.99701,
    "lat": -33.88989,
-   "text": "A two-storey cottage near the gold mine museum at Millwood, once the third night on the Outeniqua trail. SANParks' notice of 9 July 2025 says it 'has been removed from the booking system due to a recent fire incident' (may have changed; checked 23 December 2026). Do not plan to sleep here without asking SANParks, 044 302 5600.",
+   "text": "A hut on the Outeniqua trail at Millwood, a short-lived gold rush village of the 1880s: within weeks of the news there were hotels, stores and a hospital, and by 1890 nearly all the mining companies had failed (Wikipedia). SANParks' notice of 9 July 2025 says the hut 'has been removed from the booking system due to a recent fire incident' (may have changed; checked 23 December 2026). Ask SANParks, 044 302 5600, before planning to sleep here.",
    "sources": [
     {
      "title": "Notifications, Garden Route National Park - SANParks",
      "url": "https://www.sanparks.org/parks/garden-route/notifications"
     },
     {
-     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
-     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
+     "title": "Millwood, South Africa - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Millwood,_South_Africa"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Rondebossie Hut",
@@ -200,7 +198,7 @@
    "kind": "hut",
    "lon": 23.57256,
    "lat": -33.98069,
-   "text": "The first night on the Tsitsikamma Hiking Trail, 3.4 km from the Nature's Valley rest camp. It sits in the dune forest below Douwurmkop, a stroll from the ocean and the lagoon.",
+   "text": "The first night on the Tsitsikamma Hiking Trail, 3.4 km from the Nature's Valley rest camp. It sits in the dune forest below Douwurmkop, a stroll from the ocean and the lagoon. MTO says each hut on this trail has three two-bed and three six-bed rooms (24 people at most), showers, toilets, hot water, braai grids and pots. MTO's trail page says firewood is supplied at the huts, but its booking page leaves Kalander out on the first night.",
    "sources": [
     {
      "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
@@ -209,15 +207,20 @@
     {
      "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
      "url": "https://mtotrails.activitar.com/services/13664"
+    },
+    {
+     "title": "Tsitsikamma Hiking Trail - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Bloukrans Hut",
    "kind": "hut",
    "lon": 23.63822,
    "lat": -33.91857,
-   "text": "The second night on the Tsitsikamma Hiking Trail. MTO says it is on the edge of a cliff above the river gorges, with a brown waterfall tumbling away a couple of hundred metres below the balcony, and private rock pools for swimming.",
+   "text": "The second night on the Tsitsikamma Hiking Trail. MTO says it is on the edge of a cliff above the river gorges, with a brown waterfall tumbling away a couple of hundred metres below the balcony, and private rock pools for swimming. The hut also looks north to Peak Formosa and the Tsitsikamma mountains.",
    "sources": [
     {
      "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
@@ -227,14 +230,15 @@
      "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
      "url": "https://mtotrails.activitar.com/services/13664"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Keurbos Hut",
    "kind": "hut",
    "lon": 23.72874,
    "lat": -33.9073,
-   "text": "The third night on the Tsitsikamma Hiking Trail, in the wet Keurbos forest, where red and white alder grow. Shortly before the hut are the Twin Tubs, rock pools that MTO likens to natural jacuzzis.",
+   "text": "The third night on the Tsitsikamma Hiking Trail, in the wet Keurbos forest, where red and white alder grow. Shortly before the hut are the Twin Tubs, rock pools that MTO likens to natural jacuzzis. The day passes Buffelsbos, where MTO says the last Tsitsikamma buffalo was shot in 1886.",
    "sources": [
     {
      "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
@@ -244,14 +248,15 @@
      "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
      "url": "https://mtotrails.activitar.com/services/13664"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Heuningbos Hut",
    "kind": "hut",
    "lon": 23.82214,
    "lat": -33.93472,
-   "text": "The fourth night on the Tsitsikamma Hiking Trail. The path crosses the Kleinbos River twice just before the hut, and MTO says there is a very pleasant swimming pool close by.",
+   "text": "The fourth night on the Tsitsikamma Hiking Trail. The path crosses the Kleinbos River twice just before the hut, and MTO says there is a very pleasant swimming pool close by. Day 4 climbs Rushes Pass and follows the Elandsbos River before the final descent.",
    "sources": [
     {
      "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
@@ -261,14 +266,15 @@
      "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
      "url": "https://mtotrails.activitar.com/services/13664"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Sleepkloof Hut",
    "kind": "hut",
    "lon": 23.91567,
    "lat": -33.95001,
-   "text": "The last night on the Tsitsikamma Hiking Trail, on the slope of a densely forested gorge where woodcutters once dragged out timber, with views of the Tsitsikamma mountains.",
+   "text": "The last night on the Tsitsikamma Hiking Trail, on the slope of a densely forested gorge where woodcutters once dragged out timber, with views of the Tsitsikamma mountains. The 14.2 km day there crosses two saddles; from the top of Nademaalsnek you can see the Storms River gorge and the hut.",
    "sources": [
     {
      "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
@@ -278,7 +284,8 @@
      "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
      "url": "https://mtotrails.activitar.com/services/13664"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Woodville Big Tree",
@@ -345,39 +352,62 @@
    "kind": "hut",
    "lon": 23.39351,
    "lat": -34.10614,
-   "text": "CapeNature's self-catering shack on the Robberg peninsula. CapeNature says a burst pipe left its tanks empty: visitors are given 1.5 litres at check-in and asked to bring more (undated; may have changed).",
+   "text": "CapeNature's self-catering timber hut for 8 on the Robberg peninsula, reached only on foot. CapeNature's info sheet calls the route 'a 4 km hike from the parking area and back', about two hours. It says the walk to the hut needs a reasonably high level of fitness; do not try it in rain, mist, bad light or darkness. No electricity; there is a gas cooker, solar fridge and rainwater. CapeNature reports 'water shortages and tanks that are empty at the Fountain Shack following a waterpipe burst' and asks visitors to bring more water if they can (undated; checked 23 December 2026; may have changed).",
    "sources": [
     {
      "title": "Robberg Nature Reserve - CapeNature",
      "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+    },
+    {
+     "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Robberg-Updated-Brochure-2026.pdf"
+    },
+    {
+     "title": "Robberg info sheet for overnight visitors (July 2026) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Robberg-Info-Sheet-20.07.2026.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Nelson Bay Cave",
    "kind": "history",
    "lon": 23.37562,
    "lat": -34.10113,
-   "text": "A cave on Robberg where CapeNature has an interpretive centre on the reserve's history. CapeNature says evidence of the Middle and Later Stone Age has been found in some of the peninsula's caves.",
+   "text": "A Middle and Later Stone Age site with an interpretive centre. CapeNature says people first lived here 120,000 years ago, and that giant buffalo and a giant horse once grazed grassland now under the sea. Wikipedia gives the cave as about 18 m wide and 35 m deep, and among the first southern Cape caves excavated to study how animal life changed with climate.",
    "sources": [
     {
      "title": "Robberg Nature Reserve - CapeNature",
      "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+    },
+    {
+     "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Robberg-Updated-Brochure-2026.pdf"
+    },
+    {
+     "title": "Nelson Bay Cave - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Nelson_Bay_Cave"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Robberg",
    "kind": "place",
    "lon": 23.39947,
    "lat": -34.10426,
-   "text": "A rocky peninsula south of Plettenberg Bay, with a seal colony and three circular walks: the Gap (2.1 km), Witsand (5.5 km) and the fairly strenuous Point (9.2 km, about 4 hours), which CapeNature does not recommend for young children. A permit is needed. Do not stand near the cliffs, especially in strong wind.",
+   "text": "A rocky peninsula south of Plettenberg Bay with a seal colony and three circular walks: the Gap (2.1 km), Witsand (5.5 km) and the fairly strenuous Point (9.2 km, about 4 hours), which CapeNature does not recommend for young children. CapeNature dates its rocks to about 120 million years ago, when the supercontinent Gondwana was breaking up. A permit is needed. Do not stand near the cliffs, especially in strong wind, and beware of freak waves.",
    "sources": [
     {
      "title": "Robberg Nature Reserve - CapeNature",
      "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+    },
+    {
+     "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Robberg-Updated-Brochure-2026.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "André Hut",
@@ -395,6 +425,446 @@
      "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
     }
    ]
+  },
+  {
+   "name": "São Gonçalo",
+   "kind": "history",
+   "lon": 23.37871,
+   "lat": -34.09732,
+   "text": "The site of a Portuguese wreck of 1630, off Robberg. CapeNature says the survivors camped on the beach for about nine months while they built two small boats; though wrecked again, some reached Portugal. The remains you can still see are of the Athena, a modern fishing trawler that sank nearby.",
+   "sources": [
+    {
+     "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Robberg-Updated-Brochure-2026.pdf"
+    },
+    {
+     "title": "Plettenberg Bay - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Plettenberg_Bay"
+    },
+    {
+     "title": "OpenStreetMap node 242999347",
+     "url": "https://www.openstreetmap.org/node/242999347"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Grasnek",
+   "kind": "saddle",
+   "lon": 23.3829,
+   "lat": -34.101,
+   "text": "Thousands of Cape fur seals gather on the rocks between Grasnek and Kanonkoelgat. Listen for their bark. Adult bulls can be 2.1 m long and weigh up to 350 kg.",
+   "sources": [
+    {
+     "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Robberg-Updated-Brochure-2026.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Cape Seal Lighthouse",
+   "kind": "history",
+   "lon": 23.40588,
+   "lat": -34.10779,
+   "text": "On Robberg, built in 1950. CapeNature says that at 146 m above the sea it is the highest navigational light on the South African coast.",
+   "sources": [
+    {
+     "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Robberg-Updated-Brochure-2026.pdf"
+    },
+    {
+     "title": "Robberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+    },
+    {
+     "title": "OpenStreetMap way 333605845",
+     "url": "https://www.openstreetmap.org/way/333605845"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Dalene Matthee",
+   "kind": "history",
+   "lon": 22.95796,
+   "lat": -33.91678,
+   "text": "A memorial at Krisjan-se-Nek for the writer of the Knysna forest novels, among them Circles in a Forest. Her ashes were scattered here, one of her favourite places, and the old yellowwood beside it was renamed the Dalene Matthee Big Tree (about 800 years old, says Wikipedia). The Circles in a Forest trail starts here.",
+   "sources": [
+    {
+     "title": "Dalene Matthee - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Dalene_Matthee"
+    },
+    {
+     "title": "OpenStreetMap node 817696216",
+     "url": "https://www.openstreetmap.org/node/817696216"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Jubilee Creek",
+   "kind": "river",
+   "lon": 22.96507,
+   "lat": -33.89123,
+   "text": "A forest creek where gold was found in 1876 and which was later named for Queen Victoria's Jubilee. The find came before the short Millwood gold rush of the 1880s. SANParks' Wilderness trail map shows a picnic area here, with the Goudveld forest trails.",
+   "sources": [
+    {
+     "title": "Millwood, South Africa - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Millwood,_South_Africa"
+    },
+    {
+     "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Ebb and Flow Rest Camp - North",
+   "kind": "camp",
+   "lon": 22.60838,
+   "lat": -33.98531,
+   "text": "SANParks' rest camp on the Touw River. The Half-collared and Giant Kingfisher trail starts within walking distance, opposite the water purification plant by the rail and road bridge. SANParks calls it the most popular walk in Wilderness. Canoes can be hired at the Tarentaal day area nearby.",
+   "sources": [
+    {
+     "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Touw",
+   "kind": "river",
+   "lon": 22.60448,
+   "lat": -33.97169,
+   "text": "The Kingfisher trail follows the Touw upstream, never more than 15 m from the water. You cross by pontoon, then take a boardwalk that protects a George water pipeline, to a waterfall with a pool you can swim in. Look for kingfishers and Knysna turacos.",
+   "sources": [
+    {
+     "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "The Tsitsikamma Big Tree",
+   "kind": "place",
+   "lon": 23.89918,
+   "lat": -33.96471,
+   "text": "A very large Outeniqua yellowwood near Storms River Village, mapped at 36.6 m tall. SANParks' Ratel trail has a 1 km boardwalk to the Big Tree. SANParks' notice of 12 August 2026 says one daily permit covers the Big Tree, Plaatbos and Goesa, paid by card only, no cash.",
+   "sources": [
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "Notifications, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/notifications"
+    },
+    {
+     "title": "OpenStreetMap node 502431115",
+     "url": "https://www.openstreetmap.org/node/502431115"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "King Edward VII Big Tree",
+   "kind": "place",
+   "lon": 23.15251,
+   "lat": -33.95661,
+   "text": "A big Outeniqua yellowwood mapped at 39 m tall and 6.9 m around the trunk. Some Outeniqua yellowwoods are more than 1,000 years old.",
+   "sources": [
+    {
+     "title": "Afrocarpus falcatus - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Afrocarpus_falcatus"
+    },
+    {
+     "title": "OpenStreetMap node 3266482814",
+     "url": "https://www.openstreetmap.org/node/3266482814"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Kranshoek Picnic Site",
+   "kind": "picnic",
+   "lon": 23.22776,
+   "lat": -34.0787,
+   "text": "A picnic site and the start of SANParks' 9 km Kranshoek coastal walk, which drops down the gorge and returns by the viewpoint, and of the 1 km Flora trail.",
+   "sources": [
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Grootdraai",
+   "kind": "picnic",
+   "lon": 23.05435,
+   "lat": -33.94538,
+   "text": "A picnic site where SANParks' 6.5 km Terblanche walk starts and ends. It shares the path with the Outeniqua trail at first: keep right at the fork.",
+   "sources": [
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Agulhas lookout point",
+   "kind": "viewpoint",
+   "lon": 23.89224,
+   "lat": -34.02353,
+   "text": "A lookout above Storms River Mouth, on the Loerie and Blue Duiker trails. Whales and dolphins are often seen from here in winter.",
+   "sources": [
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "Tsitsikamma National Park - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Tsitsikamma_National_Park"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Blue Duiker Trail Waterfall",
+   "kind": "waterfall",
+   "lon": 23.88914,
+   "lat": -34.01887,
+   "text": "The Blue Duiker trail crosses a stream below this waterfall in the forest at Storms River Mouth, one of several streams on the 3.7 km loop.",
+   "sources": [
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "Tsitsikamma National Park - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Tsitsikamma_National_Park"
+    },
+    {
+     "title": "OpenStreetMap node 7842919972",
+     "url": "https://www.openstreetmap.org/node/7842919972"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Jerling River",
+   "kind": "waterfall",
+   "lon": 23.85536,
+   "lat": -34.01906,
+   "text": "The waterfall on the Jerling River is where SANParks' 6 km Waterfall trail turns back: it walks the first 3 km of the Otter Trail to it and back. SANParks calls it fairly strenuous and says to take care at high tide.",
+   "sources": [
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "OpenStreetMap way 1509814317",
+     "url": "https://www.openstreetmap.org/way/1509814317"
+    },
+    {
+     "title": "OpenStreetMap node 14334836172",
+     "url": "https://www.openstreetmap.org/node/14334836172"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Nature's Valley Rest Camp",
+   "kind": "camp",
+   "lon": 23.56273,
+   "lat": -33.97045,
+   "text": "SANParks' De Vasselot camp on the Groot River, about 30 km from Plettenberg Bay, with trails and good birding. Otter Trail hikers must check out here. The Tsitsikamma Hiking Trail starts at Nature's Valley.",
+   "sources": [
+    {
+     "title": "Tsitsikamma National Park - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Tsitsikamma_National_Park"
+    },
+    {
+     "title": "Otter Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+    },
+    {
+     "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Grootrivierpas",
+   "kind": "pass",
+   "lon": 23.56222,
+   "lat": -33.965,
+   "text": "The road pass down to Nature's Valley, finished by the road builder Thomas Bain in 1880. In 1839 Charles Michell had reported 'no practical way – not even a footpath' from Plettenberg Bay to the Tsitsikamma country. Captain Christopher Harison, later Conservator of Forests, hoped the road would help stop the destruction of the forest.",
+   "sources": [
+    {
+     "title": "Nature's Valley - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Nature%27s_Valley"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Douwurmkop",
+   "kind": "peak",
+   "lon": 23.57394,
+   "lat": -33.97356,
+   "text": "The hill above Kalander Hut, on the first day of the Tsitsikamma Hiking Trail. MTO puts the hut in dune forest at its foot, a short stroll from the sea and lagoon.",
+   "sources": [
+    {
+     "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Bloukransrivier",
+   "kind": "river",
+   "lon": 23.65644,
+   "lat": -33.9072,
+   "text": "A river of deep gorges. The Tsitsikamma Hiking Trail crosses it on day 3 at Waterwitelsgat, a good place to swim and rest; the Otter Trail crosses its mouth on day 4, where SANParks says to go at low tide.",
+   "sources": [
+    {
+     "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+    },
+    {
+     "title": "Otter Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Montagu Pass",
+   "kind": "pass",
+   "lon": 22.43122,
+   "lat": -33.88321,
+   "text": "An old gravel road over the Outeniqua mountains, opened in 1847 and built by about 250 convicts under engineer Henry Fancourt White. It cut a three-day crossing by the Cradock Pass to about three hours. Its old toll house and original stone walls remain. A provincial heritage site since 1972.",
+   "sources": [
+    {
+     "title": "Montagu Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Montagu_Pass"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Outeniqua Pass",
+   "kind": "pass",
+   "lon": 22.39935,
+   "lat": -33.88614,
+   "text": "The N9/N12 road over the mountains from George to the Little Karoo, built between 1943 and 1951 and replacing the Montagu Pass. About 500 Italian prisoners of war worked on it during the war; a plaque remembers them.",
+   "sources": [
+    {
+     "title": "Outeniqua Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Outeniqua_Pass"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Cradock Peak",
+   "kind": "peak",
+   "lon": 22.46064,
+   "lat": -33.89434,
+   "text": "The highest point of the Outeniqua range, at 1,578 m, north of George. The range has montane fynbos on its southern slopes, klipspringer, grey rhebok and black eagles.",
+   "sources": [
+    {
+     "title": "Outeniqua Mountains - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Outeniqua_Mountains"
+    },
+    {
+     "title": "OpenStreetMap node 617370238",
+     "url": "https://www.openstreetmap.org/node/617370238"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "George Peak",
+   "kind": "peak",
+   "lon": 22.46264,
+   "lat": -33.91196,
+   "text": "A peak north of George. OpenStreetMap gives its height as 1,337 m and Wikipedia as 1,370 m. The southern slopes of the range carry montane fynbos and gallery forest.",
+   "sources": [
+    {
+     "title": "Outeniqua Mountains - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Outeniqua_Mountains"
+    },
+    {
+     "title": "OpenStreetMap node 345446962",
+     "url": "https://www.openstreetmap.org/node/345446962"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Skurwekop",
+   "kind": "peak",
+   "lon": 22.47385,
+   "lat": -33.89396,
+   "text": "A peak north of George. OpenStreetMap gives its height as 1,227 m.",
+   "sources": [
+    {
+     "title": "OpenStreetMap node 3900079519",
+     "url": "https://www.openstreetmap.org/node/3900079519"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Vandalenspiek",
+   "kind": "peak",
+   "lon": 22.47889,
+   "lat": -33.91722,
+   "text": "A peak north of George. OpenStreetMap gives its height as 941 m.",
+   "sources": [
+    {
+     "title": "OpenStreetMap node 345447066",
+     "url": "https://www.openstreetmap.org/node/345447066"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Tierkop",
+   "kind": "peak",
+   "lon": 22.51446,
+   "lat": -33.91773,
+   "text": "A peak east of George. OpenStreetMap gives its height as 779 m.",
+   "sources": [
+    {
+     "title": "OpenStreetMap node 3897835846",
+     "url": "https://www.openstreetmap.org/node/3897835846"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Vensterberg",
+   "kind": "peak",
+   "lon": 22.3876,
+   "lat": -33.89556,
+   "text": "A peak west of George. OpenStreetMap gives its height as 1,310 m.",
+   "sources": [
+    {
+     "title": "OpenStreetMap node 6250429926",
+     "url": "https://www.openstreetmap.org/node/6250429926"
+    }
+   ],
+   "checked": "2026-12-23"
   }
  ]
 }

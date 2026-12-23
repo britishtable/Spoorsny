@@ -1,0 +1,83 @@
+{
+ "region": "west-coast",
+ "checked": "2026-12-23",
+ "comment": "Notes on the region's named OpenStreetMap routes (data/network-west-coast.geojson). Each text is written only from the listed pages, read in full on the 'checked' date (SANParks pages as the owner pasted or saved them). Points the pages disagree on are left out.",
+ "trails": [
+  {
+   "osmWay": 485176679,
+   "name": "Bakoor Trail",
+   "text": "A short walk of 4.6 km from the Langebaan Gate to the Seeberg Viewpoint, which SANParks says has the best vistas of the park. Leave your car at the gate. Gates have set opening times, and no pets are allowed.",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "West Coast National Park: Hikes, Walks & Trails - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+    }
+   ]
+  },
+  {
+   "osmRelation": 21444267,
+   "name": "Steenbok Day Trail",
+   "text": "A one-day trail in the Postberg section, open in August and September only. SANParks' map gives 13.9 km, about five hours without breaks, for up to 20 people. This is flower season, and the section is good for spotting game. Postberg is open 09:00 to 17:00 (SANParks' map, undated; may have changed).",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "West Coast National Park: Hikes, Walks & Trails - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "West Coast National Park: Flower Season - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/flower-season"
+    }
+   ]
+  },
+  {
+   "osmRelation": 12240927,
+   "name": "Grysbok Trail 2",
+   "text": "A hiking trail in Eskom's Koeberg reserve, starting next to the information centre. Mountain Meanders reports that it does not give access to the beach; Wikipedia describes it as running along the beach. You need an access permit from Eskom, arranged in advance (December 2024 notice; may have changed). Ask Koeberg Security (021 550 4600) whether the reserve is open before you go.",
+   "sources": [
+    {
+     "title": "Eskom, Koeberg Private Nature Reserve page (modified 2026-09-04)",
+     "url": "https://www.eskom.co.za/eskom-divisions/gx/visitor-centres/koeberg-private-nature-reserve/"
+    },
+    {
+     "title": "Eskom, Koeberg Nature Reserve Notice, December 2024",
+     "url": "https://www.eskom.co.za/wp-content/uploads/2024/12/Koeberg-Nature-Reserve-Notice_December2024.pdf"
+    },
+    {
+     "title": "Mountain Meanders wiki, Koeberg",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/kooeberg-2"
+    },
+    {
+     "title": "Koeberg Nature Reserve - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Koeberg_Nature_Reserve"
+    }
+   ]
+  },
+  {
+   "osmRelation": 12243337,
+   "name": "Dikkop Trail",
+   "text": "A hiking trail in Eskom's Koeberg reserve. Mountain Meanders reports it was changed to use more roads and no longer crosses the big sand dunes. You need an access permit from Eskom, arranged in advance (December 2024 notice; may have changed). Ask Koeberg Security (021 550 4600) whether the reserve is open before you go.",
+   "sources": [
+    {
+     "title": "Eskom, Koeberg Private Nature Reserve page (modified 2026-09-04)",
+     "url": "https://www.eskom.co.za/eskom-divisions/gx/visitor-centres/koeberg-private-nature-reserve/"
+    },
+    {
+     "title": "Eskom, Koeberg Nature Reserve Notice, December 2024",
+     "url": "https://www.eskom.co.za/wp-content/uploads/2024/12/Koeberg-Nature-Reserve-Notice_December2024.pdf"
+    },
+    {
+     "title": "Mountain Meanders wiki, Koeberg",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/kooeberg-2"
+    }
+   ]
+  }
+ ]
+}

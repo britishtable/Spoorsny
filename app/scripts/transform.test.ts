@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
   transform, withShapes, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, withExposure, readTrailheads, validateTrailheads, withTrailheads,
-  type RawDataset, type RouteLines
+  type RawDataset, type RouteLines,
+  withMapSummaries
 } from './transform';
 import type { AreasFile } from '../src/lib/data/area-map';
 import type { RouteIndexEntry } from '../src/lib/data/types';
@@ -869,5 +870,23 @@ describe('trailheads', () => {
     const file = readTrailheads(join(__dirname, '../../data'), 'cape-town');
     expect(file.trailheads.length).toBeGreaterThanOrEqual(8);
     expect(readTrailheads(join(__dirname, '../../data'), 'nowhere').trailheads).toEqual([]);
+  });
+});
+
+describe('withMapSummaries', () => {
+  const content = () => [{ id: 'a', hasLine: true }, { id: 'b', hasLine: true }, { id: 'bare', hasLine: false }, { id: 'days', hasLine: true, multiDay: {} }] as unknown as import('../src/lib/data/types').RouteContent[];
+  it('puts each summary, with its basis, on its route', () => {
+    const c = content();
+    withMapSummaries(c, [{ region: 'r', basis: 'From the map.', summaries: { a: 'A loop.' } }]);
+    expect(c[0].mapSummary).toEqual({ text: 'A loop.', basis: 'From the map.' });
+    expect(c[1].mapSummary).toBeUndefined();
+  });
+  it('fails on a summary left over from a route that lost its line or became a multi-day hike', () => {
+    for (const id of ['bare', 'days']) {
+      expect(() => withMapSummaries(content(), [{ region: 'r', basis: 'x', summaries: { [id]: 'A loop.' } }])).toThrow(new RegExp(id));
+    }
+  });
+  it('fails on a route that does not exist', () => {
+    expect(() => withMapSummaries(content(), [{ region: 'r', basis: 'x', summaries: { z: 'A loop.' } }])).toThrow(/r.*z/);
   });
 });

@@ -1,0 +1,367 @@
+{
+  "region": "overberg",
+  "places": [
+    {
+      "osmId": "r2528044",
+      "name": "Kogelberg Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        18.93464,
+        -34.27031
+      ],
+      "lz": 10,
+      "managedBy": "CapeNature",
+      "about": "Wild mountain fynbos above the Palmiet River. Come for river walks, forest patches and the long Kogelberg Trail.",
+      "nature": [
+        "CapeNature counts about 1 800 plant species, some 150 of them found only here. The endangered marsh rose grows here.",
+        "Relic forest at Louwsbos, Platbos and Oudebos holds yellowwood, stinkwood and boekenhout.",
+        "Baboons, klipspringer, grysbok and grey rhebok; leopards have been sighted. Wild horses roam at Rooisand."
+      ],
+      "history": [
+        "Stone Age hunters and later Khoi people lived here; middens and burial sites are found along the coast.",
+        "Too rugged to farm, it became Crown land in 1810 and a state forest in 1937. CapeNature took it over in 1987.",
+        "The botanist T.P. Stokoe collected here; his ashes were scattered near Stokoe's Bridge."
+      ],
+      "gettingIn": [
+        "From Gordon's Bay follow the R44; the gravel road to the reserve turns left just before Kleinmond.",
+        "CapeNature's website gives the gates as 07:30 to 18:00 from April to August and to 19:00 from September to March. Permits from the reserve office or Central Reservations, 087 087 8250. Parking at the trail starts is first come, first served."
+      ],
+      "rules": [
+        "Closed shoes on all trails. Carry your permit. No fires, drones, alcohol or smoking on the trails.",
+        "Swim only at the marked spots."
+      ],
+      "safety": [
+        "No cellphone signal in the reserve; the last is where you leave the tar road.",
+        "The weather is changeable, with hot windy summers and cold wet winters. Keep your distance from the baboons."
+      ],
+      "facilities": "Self-catering eco-cabins at Oudebosch and Mbali. No camping or picnic facilities.",
+      "trails": [
+        "Palmiet River Walk (10 km, about 3 h)",
+        "Oudebosch to Harold Porter (6 km one way, 3-4 h)",
+        "Kogelberg Trail (24 km; CapeNature gives 8 h on its website, 9 h in its guest guide)",
+        "Highlands Trail (2 days)",
+        "Perdeberg Trail (22 km)",
+        "Three Sisters Trail (8 km, no permit)",
+        "Houwhoek Trail (8 km, 3 h)",
+        "Rooisand Ramble (5 km)"
+      ],
+      "routes": [
+        "cape-country--overberg--kogelberg-trail",
+        "osm-way-101083856",
+        "osm-way-848872835",
+        "cape-country--overberg--hangklip",
+        "cape-country--overberg--sea-farm",
+        "osm-way-764472261",
+        "osm-way-823584950"
+      ],
+      "sources": [
+        {
+          "title": "Kogelberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/kogelberg-nature-reserve"
+        },
+        {
+          "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
+        },
+        {
+          "title": "Kogelberg Nature Reserve map and brochure (2017) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/Maps/Kogelberg-map-and-brochure.pdf"
+        },
+        {
+          "title": "Kogelberg guest guide (2023) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Kogelberg-Survival-Guide-23-12-01.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "w187737730",
+      "name": "Harold Porter National Botanical Garden",
+      "kind": "garden",
+      "centre": [
+        18.93313,
+        -34.34541
+      ],
+      "lz": 11,
+      "managedBy": "SANBI (South African National Biodiversity Institute)",
+      "about": "SANBI's fynbos garden at Betty's Bay, between mountain and sea. Come for two waterfall kloofs and red disas.",
+      "nature": [
+        "10 ha of garden and 190 ha of wild fynbos, forest gorges, marshes and dunes.",
+        "Red disas flower in Disa and Leopard's Kloofs from late December to late January; king proteas grow here too.",
+        "96 bird species are listed, among them sugarbirds, sunbirds and the African black duck."
+      ],
+      "history": [
+        "Harold Porter, a partner in the company that laid out Betty's Bay, began it as a private reserve in 1950; it opened as Shangri-la in 1955.",
+        "The National Botanical Gardens took it over in 1959 and renamed it for him.",
+        "Porter built the Zigzag path up Bobbejaanskop, still in use. Convict labour helped build the walls and weirs in Disa Kloof."
+      ],
+      "gettingIn": [
+        "Corner of Clarence Drive and Broadwith Road, Betty's Bay. Open every day; entrance fee, no cash.",
+        "SANBI gives the hours as 08:00 to 16:30 on weekdays and 08:00 to 17:00 on weekends and holidays. Visitors inside may stay until 18:00 (April to October) or 19:00 (November to March)."
+      ],
+      "rules": [
+        "No dogs except service dogs. No swimming or paddling. Do not feed animals or pick plants.",
+        "Leopard's Kloof needs a key, given out 08:00 to 13:00 and due back by 16:00, with a R50 deposit."
+      ],
+      "facilities": "Restaurant, toilets, plant sales, two free wheelchairs. The main loop and the path to Disa Kloof waterfall suit wheelchairs.",
+      "safety": [
+        "SANBI advises never to hike alone, ideally four or more. Some areas have poor or no signal. Emergency number 064 843 8040.",
+        "Watch for baboons and, in summer, snakes."
+      ],
+      "trails": [
+        "Disa Kloof (950 m each way)",
+        "Leopard's Kloof (key needed)",
+        "Fynbos and Zigzag trails"
+      ],
+      "routes": [
+        "osm-way-244609530"
+      ],
+      "sources": [
+        {
+          "title": "Harold Porter - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/"
+        },
+        {
+          "title": "Information - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/visitor-information/information/"
+        },
+        {
+          "title": "Garden Regulations - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/visitor-information/garden-regulations/"
+        },
+        {
+          "title": "History - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/history/"
+        },
+        {
+          "title": "Birds - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/garden-information/birds/"
+        },
+        {
+          "title": "Fynbos and Zigzag Trails - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/tours/fynbos-and-zigzag-trails/"
+        },
+        {
+          "title": "Disa Kloof Trail - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/tours/disa-kloof-trail/"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "r10605742",
+      "name": "Fernkloof Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        19.27522,
+        -34.39994
+      ],
+      "lz": 11,
+      "managedBy": "Overstrand Municipality, with the Hermanus Botanical Society",
+      "about": "The mountain reserve above Hermanus, with some 60 km of paths. The reserve climbs from sea level to 824 m.",
+      "nature": [
+        "More than 1 250 plant species in about 18 square kilometres, mostly fynbos, with milkwood and forest in places.",
+        "Grey rhebok, klipspringer, grysbok, baboons and dassies; leopard is seldom seen.",
+        "The cryptic pagoda and Erica galpinii are rare and endangered plants here."
+      ],
+      "history": [
+        "Shell middens show people used this coast long before the town.",
+        "A wildflower reserve in the 1950s, proclaimed a nature reserve in 1957 and much enlarged in 1971.",
+        "Mayor Otto Prillewitz, botanist Dr Ion Williams and nurseryman Eric Jones drove its founding."
+      ],
+      "geology": [
+        "Hard, folded Table Mountain sandstone makes the cliffs, screes and thin sandy soils.",
+        "A softer shale band at about 275 m gives the smoother slopes."
+      ],
+      "gettingIn": "About 3 km east of the Hermanus town centre. Entry is free. Overstrand gives the hours as 07:00 to 19:00 (December 2024; may have changed).",
+      "rules": "No dogs, except on a leash on the Blue Route.",
+      "safety": [
+        "Overstrand reopened all paths in December 2024 after attacks on hikers. It advises groups of more than four, or else the lower paths, and asks you to write your route in the book at the Visitor Centre.",
+        "Phone signal is limited or absent in places. Overstrand gave these numbers in December 2024: police 028 313 5300, law enforcement 028 313 8996, fire and rescue 028 312 2400, contact centre 028 313 8111 (may have changed)."
+      ],
+      "facilities": "Visitor centre with a wildflower display, indigenous nursery and gardens with a tree trail.",
+      "routes": [
+        "cape-country--overberg--hermanus--fernkllof-at-hermanus",
+        "osm-way-245098408",
+        "osm-way-245100731",
+        "osm-way-445128740",
+        "osm-way-445128999",
+        "osm-way-29277926",
+        "osm-way-29875440",
+        "osm-way-30767334",
+        "osm-way-461324590",
+        "osm-way-26216701"
+      ],
+      "sources": [
+        {
+          "title": "Fernkloof Nature Reserve - Hermanus Botanical Society",
+          "url": "https://fernkloof.org.za"
+        },
+        {
+          "title": "History of Fernkloof - Hermanus Botanical Society",
+          "url": "https://www.fernkloof.org.za/index.php/fernkloof-nature-reserve/history-of-fernkloof"
+        },
+        {
+          "title": "Geology of Fernkloof - Hermanus Botanical Society",
+          "url": "https://www.fernkloof.org.za/index.php/ecology/geology"
+        },
+        {
+          "title": "Fernkloof Nature Reserve Protected Area Management Plan - Overstrand Municipality (hosted by CapeNature)",
+          "url": "https://www.capenature.co.za/uploads/files/Fernkloof-NR-Management-Plan.pdf"
+        },
+        {
+          "title": "Fernkloof Nature Reserve paths reopened to hikers (Dec 2024) - Overstrand Municipality",
+          "url": "https://www.overstrand.gov.za/?p=27009"
+        },
+        {
+          "title": "Safety Measures in Fernkloof After Recent Hiker Attacks (19 Dec 2024) - Overstrand Municipality",
+          "url": "https://www.overstrand.gov.za/enhanced-safety-measures-in-fernkloof-nature-reserve-following-recent-hiker-attack/"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "r2519218",
+      "name": "Walker Bay Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        19.36315,
+        -34.48278
+      ],
+      "lz": 10,
+      "managedBy": "CapeNature",
+      "about": "Long beach and limestone coast east of Hermanus, known for whales from the shore and the Klipgat cave.",
+      "nature": [
+        "Coastal fynbos (strandveld) and stabilised dunefields, with milkwoods along the Klein River lagoon.",
+        "Southern right whales from about August to November; Bryde's and humpback whales and dolphins all year.",
+        "African black oystercatchers breed on the beaches in summer."
+      ],
+      "history": "Middle Stone Age people lived in Klipgat Cave some 65 000 to 85 000 years ago; Khoisan people used it again about 2 000 years ago.",
+      "geology": "A long white beach, Die Plaat, with rocky limestone outcrops and stabilised dunefields.",
+      "gettingIn": [
+        "Gates at Stanford (Mierkom), De Kelders and Uilkraalsmond. CapeNature gives the 4x4 fishing trail as open 07:00 to 19:00.",
+        "CapeNature says \"the access road to Die Polle is closed due to dune movement\" (undated; checked 23 Dec 2026; may have changed).",
+        "Office 087 087 3841; bookings 087 087 8250."
+      ],
+      "rules": "No fires or overnight camping. No walking or driving on dunes along the 4x4 fishing trail. No dogs on the trail.",
+      "safety": "The sea can be rough and dangerous.",
+      "sources": [
+        {
+          "title": "Walker Bay Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/walker-bay-nature-reserve"
+        },
+        {
+          "title": "Walker Bay Nature Reserve map and brochure (2017) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/Maps/Walker-Bay-map-and-brochure.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "w256257963",
+      "name": "Salmonsdam Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        19.63794,
+        -34.4285
+      ],
+      "lz": 11,
+      "managedBy": "CapeNature",
+      "about": "A small mountain reserve east of Stanford, with short walks to waterfalls and up through fynbos.",
+      "nature": [
+        "Mountain fynbos, with Cape beech and spoonwood.",
+        "Klipspringer, grey duiker, bontebok and baboons; over 120 bird species, among them the Cape rockjumper and black eagle."
+      ],
+      "history": [
+        "Declared a nature reserve in 1962.",
+        "Local tradition says it is named for Robert Salmond, captain of HMS Birkenhead, which sank off Gansbaai in 1852."
+      ],
+      "geology": "The valley of the Paardensberg River runs from the Keeromskloof gorge down to a marshy flat, with caves on the kloof's eastern side.",
+      "gettingIn": "About 20 km east of Stanford.",
+      "trails": [
+        "Waterfall Trail (about 2 km)",
+        "Ravine Trail",
+        "Mountain Trail (4 km loop)"
+      ],
+      "routes": [
+        "osm-way-42196919"
+      ],
+      "sources": [
+        {
+          "title": "Salmonsdam Nature Reserve - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Salmonsdam_Nature_Reserve"
+        },
+        {
+          "title": "Salmonsdam Nature Reserve - SA-Venues",
+          "url": "https://www.sa-venues.com/game-reserves/wc_salmonsdam.htm"
+        },
+        {
+          "title": "Salmonsdam Waterfall Trail - SA-Venues",
+          "url": "https://www.sa-venues.com/things-to-do/westerncape/salmonsdam-waterfall-trail/"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmId": "r4637707",
+      "name": "Steenbras Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        18.89931,
+        -34.2094
+      ],
+      "lz": 10,
+      "managedBy": "City of Cape Town",
+      "about": "The Steenbras River gorge and mountains outside Gordon's Bay, home of the Crystal Pools. A permit is needed.",
+      "nature": [
+        "Part of the Kogelberg Biosphere Reserve, with critically endangered Kogelberg sandstone fynbos.",
+        "The six birds found only in fynbos all occur, including the Cape rockjumper; a breeding pair of Verreaux's eagles has been seen.",
+        "Klipspringer, grysbok, duiker and dassies; caracal and the elusive leopard live there too."
+      ],
+      "history": "The Steenbras Dam was finished in 1921 to supply Cape Town, and the upper dam added in 1977.",
+      "geology": "Mostly hard Table Mountain sandstone, with thin layers of shale and conglomerate.",
+      "gettingIn": [
+        "The gorge trail starts off the R44 just past the bridge over the river mouth.",
+        "The City's flyer gives a season of 1 November to 30 April, sunrise to sunset (June 2022; may have changed). Check that the gorge is open before you plan. Book by email only: steenbras.naturereserve@capetown.gov.za."
+      ],
+      "rules": "Keep to the paths. Do not start fires, feed the baboons or litter.",
+      "safety": "Emergencies: 021 480 7700.",
+      "trails": [
+        "Crystal Pools",
+        "Steenbras Ridge",
+        "Boskloof Ridge"
+      ],
+      "routes": [
+        "cape-country--overberg--crystal-pools-at-steenbras",
+        "osm-way-318512545",
+        "cape-country--overberg--steenbras-ridge",
+        "cape-country--overberg--boskloof-ridge",
+        "osm-way-950040675",
+        "osm-way-950042609"
+      ],
+      "sources": [
+        {
+          "title": "Steenbras Nature Reserve flyer (June 2022) - City of Cape Town",
+          "url": "https://www.capetown.gov.za/media/4g4ev4oa/flyer-steenbras-nature-reserve.pdf"
+        },
+        {
+          "title": "Steenbras River - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Steenbras_River"
+        },
+        {
+          "title": "Crystal Pools - Secret Cape Town",
+          "url": "https://secretcapetown.co.za/crystal-pools/"
+        },
+        {
+          "title": "Steenbras Ridge - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/steenbras-ridge"
+        },
+        {
+          "title": "Boskloof Ridge - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/boskloof-ridge"
+        }
+      ],
+      "checked": "2026-12-23"
+    }
+  ]
+}

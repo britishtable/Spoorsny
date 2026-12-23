@@ -11,7 +11,7 @@
     },
     {
      "title": "Nights",
-     "text": "Trail huts, not tents. There are river pools near several of the stops, and the trail passes Ngenwa Pool and Crane Tarn."
+     "text": "Trail huts, not tents. There are river pools near several of the stops, and the trail passes Ngenwa Pool and Crane Tarn. Ngenwa Cave and the cave under Langalibalele Peak are shelters for a rest, not for sleeping (2009 guide, may have changed)."
     }
    ],
    "picks": [
@@ -54,7 +54,7 @@
    ]
   },
   "explore": {
-   "intro": "Ezemvelo's parks here run from Giant's Castle and Highmoor in the north to Cobham, Garden Castle and Bushman's Nek in the south. Come for San rock art, river pools, caves you can sleep in and paths towards the escarpment.",
+   "intro": "Ezemvelo's parks here run from Giant's Castle and Highmoor in the north to Cobham, Garden Castle and Bushman's Nek in the south. Come for San rock art, river walks and pools, caves you can sleep in and passes up to the escarpment.",
    "find": [
     {
      "title": "Rock art",
@@ -66,7 +66,11 @@
     },
     {
      "title": "Water",
-     "text": "Pools on the streams along the Giant's Cup, and trout waters at several reserves."
+     "text": "River walks at Giant's Castle, river pools at Cobham, sandstone pools at Kamberg's Roman Baths, and trout waters at several reserves."
+    },
+    {
+     "title": "High ground",
+     "text": "Outcrops such as Gladstone's Nose for a day; passes such as Bannerman's and Thamathu for long, hard days."
     }
    ],
    "picks": [
@@ -129,6 +133,30 @@
     {
      "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
      "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
+    },
+    {
+     "title": "Gladstone's Nose Trail - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/gladstones-nose-trail"
+    },
+    {
+     "title": "Roman Baths Trail - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/roman-baths-trail"
+    },
+    {
+     "title": "Bannerman Pass hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/bannerman-pass-hike"
+    },
+    {
+     "title": "Thamathu Pass hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/thamathu-pass-hike"
+    },
+    {
+     "title": "Giants Castle River Walk - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/blog/giants-castle-river-walk"
+    },
+    {
+     "title": "Cobham Nature Reserve - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/cobham-nature-reserve"
     }
    ]
   }

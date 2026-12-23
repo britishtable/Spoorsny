@@ -150,6 +150,8 @@ export interface RouteContent extends RouteEntry {
    * page show Naismith's estimate; unknown counts as published.
    */
   publishedTime?: boolean;
+  /** A summary worked out from the map's own data (scripts/route-summaries.ts), and what it rests on. */
+  mapSummary?: { text: string; basis: string };
   /** What a network route adds: set on every OSM or hand-built route, and on a guide route that is also an OSM route. */
   trail?: TrailExtra;
   /** The whole hike, days and all, when the route is a multi-day hike. */

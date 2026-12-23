@@ -1,6 +1,6 @@
 {
  "region": "hex-river",
- "checked": "2026-12-20",
+ "checked": "2026-12-23",
  "overviews": {
   "multi-day": {
    "intro": "Two hikes. The Hex traverse crosses the high Hex River Mountains in four days, sleeping in huts and a refuge. The Arangieskop Trail is a marked two-day circuit with a hut, in the Langeberg behind Robertson.",
@@ -11,7 +11,7 @@
     },
     {
      "title": "The scenery",
-     "text": "Matroosberg, the highest peak of the Hex River Mountains, is about 2,249 m. Deep kloofs with overhanging faces surround Buffels Dome in the middle of the range."
+     "text": "Matroosberg, the highest peak of the Hex River Mountains, is about 2,249 m. Deep kloofs with overhanging faces surround Buffels Dome. Fonteintjiesberg, a CapeNature reserve, holds rock paintings and the headwaters of the Jan du Toits River."
     }
    ],
    "picks": [
@@ -27,15 +27,15 @@
    "how": [
     {
      "title": "Huts and keys",
-     "text": "Thomas Hut is booked through the MCSA Worcester Section, at least four working days ahead. Hoare Hut is locked: the key comes with a permit from the UCT Mountain and Ski Club. Perry Refuge is a small emergency shelter."
+     "text": "Thomas Hut is booked through the MCSA Worcester Section, at least four working days ahead. Hoare Hut is on Zuurberg, land managed by the UCT Mountain and Ski Club, and cars parked there must show the club's permit. Perry Refuge is a small emergency shelter."
     },
     {
      "title": "Water",
-     "text": "There is no water between Hoare Hut and Perry Refuge in summer. Perry Refuge has water all year."
+     "text": "MCSA Cape Town says Perry Refuge has water all year."
     },
     {
      "title": "Weather",
-     "text": "The weather on the high ground can be extreme. The Mountain Club advises full winter kit for Milner Vlakte."
+     "text": "An MCSA Paarl-Wellington meet notice for Milner Vlakte says the weather can be extreme and asks for full winter kit."
     },
     {
      "title": "Arangieskop",
@@ -52,12 +52,12 @@
      "url": "https://www.mcsacapetown.co.za/perry-refuge/"
     },
     {
-     "title": "Buffelshoek Peak - SummitPost",
-     "url": "https://www.summitpost.org/buffelshoek-peak/151481"
+     "title": "Hex River: Milner Vlakte meet - MCSA Paarl-Wellington",
+     "url": "https://www.mcsapw.co.za/event/hex-river-milner-vlakte-3-4-b/"
     },
     {
-     "title": "Standard route from Hoare Hut - SummitPost",
-     "url": "https://www.summitpost.org/standard-route-from-hoare-hut/155920"
+     "title": "Zuurberg - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/zuurberg/"
     },
     {
      "title": "Cape trip, days 9 to 11: Hex mountains",
@@ -74,23 +74,31 @@
     {
      "title": "Arangieskop Hiking Trail - Robertson Tourism",
      "url": "https://www.robertsonr62.com/product-page/arangieskop-hiking-trail"
+    },
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
     }
    ]
   },
   "explore": {
-   "intro": "High peaks and the huts that climbers and skiers built to reach them. Most of what is written up here is a summit or a place to sleep, along with the three passes into the range.",
+   "intro": "High peaks, the huts that climbers and skiers built to reach them, CapeNature mountain reserves and a desert garden at Worcester.",
    "find": [
     {
      "title": "Huts",
-     "text": "Thomas Hut was built in 1930 by the founders of the Ski Club of South Africa and the MCSA Worcester Section. On Zuurberg, the UCT club's land, Hoare Hut sleeps twenty and Pells Hut is the older, smaller one."
+     "text": "Thomas Hut dates from 1930. On Zuurberg, the UCT club's land, Hoare Hut is the newer, larger one and Pells Hut the older, smaller one. Perry Refuge is a small steel shelter."
     },
     {
      "title": "Peaks",
-     "text": "Matroosberg is the highest, named for a rock below the summit that looks like a sailor beside his ship. Milner Peak has two summits and is an easy mountain for one weekend."
+     "text": "Matroosberg is the highest and often snowy in winter. Milner Peak has two summits."
     },
     {
-     "title": "Passes",
-     "text": "Andrew Geddes Bain built Michell's Pass into Ceres in 1848. The N1 crosses the Hex River Pass."
+     "title": "Plants and animals",
+     "text": "Mountain fynbos, with renosterveld lower down. The Karoo Desert Garden shows succulents and spring vygies."
+    },
+    {
+     "title": "History",
+     "text": "San rock paintings survive in the mountains. Andrew Geddes Bain's Michell's Pass into Ceres opened in 1848."
     }
    ],
    "picks": [
@@ -104,17 +112,21 @@
     },
     {
      "place": "Matroosberg",
-     "why": "The highest peak of the Hex, about 2,249 m. A strenuous climb from De Doorns."
+     "why": "The highest peak of the Hex, about 2,249 m. A long climb, often under snow in winter."
     }
    ],
    "how": [
     {
      "title": "Permits",
-     "text": "Most of the high ground is private or club land. Milner Peak and Zuurberg need a UCT Mountain and Ski Club permit, and Thomas Hut is booked through the MCSA."
+     "text": "Much of the high ground is private or club land. The UCT Mountain and Ski Club manages Zuurberg, and MCSA members may cross it with their membership cards. Thomas Hut is booked through the MCSA; the private Matroosberg reserve takes bookings."
+    },
+    {
+     "title": "Getting to the reserves",
+     "text": "Fonteintjiesberg and Ben Etive are reached across private farm land, by 4x4 and on foot."
     },
     {
      "title": "Water",
-     "text": "Carry water up Waaihoek Peak from November to April. Milner Peak has none except snow or ice in winter."
+     "text": "Milner Peak has no water except snow or ice in winter."
     }
    ],
    "sources": [
@@ -131,10 +143,6 @@
      "url": "https://en.wikipedia.org/wiki/Waaihoek"
     },
     {
-     "title": "Waaihoek - SummitPost",
-     "url": "https://www.summitpost.org/waaihoek/150667"
-    },
-    {
      "title": "Matroosberg - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Matroosberg"
     },
@@ -149,6 +157,26 @@
     {
      "title": "Hex River Pass - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Hex_River_Pass"
+    },
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
+    },
+    {
+     "title": "Hiking - Matroosberg Private Nature Reserve",
+     "url": "https://matroosberg.com/hiking/"
+    },
+    {
+     "title": "Matroosberg Private Nature Reserve",
+     "url": "https://matroosberg.com/"
+    },
+    {
+     "title": "Zuurberg (University of Cape Town) - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/zuurberg/"
+    },
+    {
+     "title": "Karoo Desert NBG: visitor information - SANBI",
+     "url": "https://www.sanbi.org/gardens/karoo-desert/visitor-information/information/"
     }
    ]
   }

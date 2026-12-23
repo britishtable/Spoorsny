@@ -11,7 +11,6 @@
       ],
       "lz": 11,
       "about": "Forest reserve at Hogsback. The Amatola+ finish of the Amatola Trail runs through it, past the Madonna and Child Falls and the Big Tree.",
-      "gettingIn": "An older listing says walks in the State Forest and Auckland Nature Reserve (3 to 20 km) need a permit from the Government Forester at the Hogsback Plantation (undated, may have changed). Check locally.",
       "trails": [
         "Amatola+ route",
         "Big Tree",
@@ -23,11 +22,39 @@
           "url": "https://amatolatrails.co.za/wp/"
         },
         {
-          "title": "Places.co.za: Hogsback Walks and Hikes (undated)",
-          "url": "https://www.places.co.za/info/hiking-trail/hogsback-walks-hikes.html"
+          "title": "Visit Hogsback: Madonna & Child",
+          "url": "https://visithogsback.co.za/explore/madonna-and-child"
+        },
+        {
+          "title": "Visit Hogsback: Walking and hiking",
+          "url": "https://visithogsback.co.za/site/walking-hiking-in-around-hogsback/"
+        },
+        {
+          "title": "Visit Hogsback: Our history, our story",
+          "url": "https://visithogsback.co.za/site/home-2/hogsback-history/"
+        },
+        {
+          "title": "Wikipedia: Amathole Mountains",
+          "url": "https://en.wikipedia.org/wiki/Amathole_Mountains"
+        },
+        {
+          "title": "BirdLife South Africa (GoBirding): Amathole Forest Complex",
+          "url": "https://gobirding.birdlife.org.za/amathole-mountains-route-amathole-forest-complex/"
+        },
+        {
+          "title": "Wikipedia: Southern Mistbelt Forest",
+          "url": "https://en.wikipedia.org/wiki/Southern_Mistbelt_Forest"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "safety": "Roots, mud and steep sections. Wet rock and timber are slippery. Do not count on cellphone signal.",
+      "nature": [
+        "Tall mist-belt forest of yellowwoods, white stinkwood and Cape chestnut.",
+        "The Hogsback forests have samango monkeys, bushbuck and blue duiker.",
+        "The endangered Cape parrot and the Knysna turaco live here."
+      ],
+      "history": "Organised forestry at Hogsback began in 1883, with pine plantations following and efforts to protect the indigenous hardwoods.",
+      "geology": "The Amathole Mountains are part of the Great Escarpment. Their Karoo sandstones and mudstones were laid down in rivers, floodplains and swamps."
     }
   ]
 }

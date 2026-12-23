@@ -1,6 +1,6 @@
 {
  "region": "cederberg",
- "checked": "2026-12-20",
+ "checked": "2026-12-23",
  "overviews": {
   "scrambles": {
    "intro": "The guide grades only five routes here. Most are easy walks among rock formations. The one serious climb is Tafelberg, the range's second-highest peak.",
@@ -149,15 +149,15 @@
    "find": [
     {
      "title": "Rock formations",
-     "text": "The Maltese Cross is a lone column about five storeys tall. The Wolfberg Arch, about 15 m high, was shaped by the wind. Lot's Wife is one of the most photographed sights in the area."
+     "text": "The Maltese Cross is a lone column about five storeys tall. The Wolfberg Arch, about 15 m high, was shaped by the wind. Lot's Wife is one of the most photographed sights in the area. Look for the narrow green band of shale below the high cliffs."
     },
     {
      "title": "Caves and rock art",
-     "text": "The Stadsaal Caves are a great domed cavern with names on the walls from the late 1800s. Close by, a San painting of elephants is at least 1,000 years old."
+     "text": "The Stadsaal Caves are a great domed cavern with names on the walls from the late 1800s. Close by, a San painting of elephants is at least 1,000 years old. Truitjieskraal has an interpretive trail about the Khoi and San among its rock shapes."
     },
     {
      "title": "Passes and graves",
-     "text": "Thomas Bain built the Pakhuis Pass in the 1870s. The poet C. Louis Leipoldt's ashes lie beside it, under faint San paintings."
+     "text": "Thomas Bain built the Pakhuis Pass in the 1870s. The poet C. Louis Leipoldt's ashes lie beside it, under faint San paintings. At the pass, grooves cut by an ancient glacier show in the rock."
     }
    ],
    "picks": [
@@ -216,6 +216,10 @@
     {
      "title": "Cederberg Visitor Update, December 2026 - CapeNature",
      "url": "https://www.capenature.co.za/uploads/files/Cederberg-Visitor-Information-Dec-2026.pdf"
+    },
+    {
+     "title": "Cederberg Complex Protected Area Management Plan 2019-2029 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/protected-area-management-plans/Cederberg-Complex_PAMP_board-approved.pdf"
     }
    ]
   }

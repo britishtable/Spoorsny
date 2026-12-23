@@ -1,0 +1,433 @@
+{
+  "region": "garden-route",
+  "checked": "2026-12-23",
+  "comment": "Notes on the region's named OpenStreetMap routes (data/network-garden-route.geojson), keyed by OSM relation or way. Each text is written only from the listed pages, read in full on the 'checked' date (SANParks pages as pasted by the owner). A route with nothing published about it, or described in multi-day-garden-route.json, has no note.",
+  "trails": [
+    {
+      "osmWay": 127958031,
+      "name": "Half Collared Kingfisher Trail",
+      "text": "Starts at Ebb and Flow Rest Camp and follows the Touw River through mature forest with labelled trees, crossing by pontoon, then a boardwalk to a waterfall you can swim at. Linear; SANParks gives about 7 km there and back, 3 to 4 hours. SANParks calls it the most popular walk in Wilderness; watch for kingfishers and Knysna turaco.",
+      "sources": [
+        {
+          "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+          "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+        },
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 362232541,
+      "name": "Giant Kingfisher Trail",
+      "text": "The far end of the Kingfisher walk from Ebb and Flow Rest Camp: beyond the pontoon over the Touw, a boardwalk protecting a George water pipeline leads to viewpoints over the river and a waterfall where you can swim.",
+      "sources": [
+        {
+          "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+          "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+        }
+      ]
+    },
+    {
+      "osmWay": 559451096,
+      "name": "Bosduif Trail",
+      "text": "A short, steep optional loop off the Half-collared Kingfisher trail, rejoining it near the pontoon. It climbs through forest hung with lichen and moss to a rocky ridge with views over the Wilderness lakes. Allow about an extra hour.",
+      "sources": [
+        {
+          "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+          "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+        },
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 51820431,
+      "name": "Brown Hooded Kingfisher Trail",
+      "text": "Up the forested Duiwe River valley to a small waterfall, crossing the river five times; rocks can be slippery. There and back; SANParks gives 5 km (about 3 hours) in one place and about 6 km in another. Start is 4 km from Ebb and Flow on the road to Rondevlei.",
+      "sources": [
+        {
+          "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+          "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+        },
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmRelation": 5390658,
+      "name": "Cape Dune Molerat Trail, Route A",
+      "text": "A sandy, open circuit beside Rondevlei and Swartvlei with lake and mountain views, fynbos and fossil dunes; the longer loop is 6 km and the short one 3 km. Go early or late and take water. Starts at the SANParks offices at Rondevlei, next to the bird hide.",
+      "sources": [
+        {
+          "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+          "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+        }
+      ]
+    },
+    {
+      "osmRelation": 5390659,
+      "name": "Cape Dune Molerat Trail, Route A",
+      "text": "A sandy, open circuit beside Rondevlei and Swartvlei with lake and mountain views, fynbos and fossil dunes; the longer loop is 6 km and the short one 3 km. Go early or late and take water. Starts at the SANParks offices at Rondevlei, next to the bird hide.",
+      "sources": [
+        {
+          "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+          "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+        }
+      ]
+    },
+    {
+      "osmWay": 588336649,
+      "name": "Woodville Big Tree Meander",
+      "text": "An easy 2 km circle, about 45 minutes, in the Woodville indigenous forest, starting and ending at a yellowwood about 800 years old. Boardwalk and benches round the tree, picnic and braai spots and a stream. About 13 km by road from Ebb and Flow Rest Camp.",
+      "sources": [
+        {
+          "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+          "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+        }
+      ]
+    },
+    {
+      "osmRelation": 17072053,
+      "name": "Black Elephant Trail",
+      "text": "One of SANParks' three Elephant trails at Diepwalle, marked black: an easy 9 km circle from the Diepwalle office.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmRelation": 17072054,
+      "name": "White Elephant Trail",
+      "text": "One of the three Elephant trails at Diepwalle, marked white: easy, 8 km from the forest station or 6.5 km from the Diepwalle picnic site.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmRelation": 17072056,
+      "name": "Red Elephant Trail",
+      "text": "One of the three Elephant trails at Diepwalle, marked red: a moderate 7 km walk.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmRelation": 17072055,
+      "name": "Terblans Nature Walk",
+      "text": "SANParks' Terblanche Wandelpad: a 6.5 km circle from Grootdraai picnic site. At first it shares the path with the Outeniqua trail, so keep right at the fork.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 1242347958,
+      "name": "Terblans Nature Walk",
+      "text": "SANParks' Terblanche Wandelpad: a 6.5 km circle from Grootdraai picnic site. At first it shares the path with the Outeniqua trail, so keep right at the fork.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 193479848,
+      "name": "Perdekop Trail",
+      "text": "An easy 9.5 km circle from the Harkerville forestry station, marked with the HOSA green flag.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 840292197,
+      "name": "Kranshoek Trail",
+      "text": "A 9 km circle from Kranshoek picnic site: down the forested gorge, along the coast and back by the Kranshoek viewpoint. SANParks calls it fairly tough, with 200 m down and up; wear good shoes. A shorter loop is about 3 km.",
+      "sources": [
+        {
+          "title": "Harkerville Forest - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
+        },
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 362163271,
+      "name": "Kranshoek Walk",
+      "text": "A 9 km circle from Kranshoek picnic site: down the forested gorge, along the coast and back by the Kranshoek viewpoint. SANParks calls it fairly tough, with 200 m down and up; wear good shoes. A shorter loop is about 3 km.",
+      "sources": [
+        {
+          "title": "Harkerville Forest - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
+        },
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 533622778,
+      "name": "Garden of Eden",
+      "text": "Short circles in wet high forest beside the N2 between Knysna and Plettenberg Bay, with labelled trees. An 800 m boardwalk is marked for wheelchairs; picnic tables, water and toilets.",
+      "sources": [
+        {
+          "title": "Harkerville Forest - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
+        },
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 67712744,
+      "name": "Kringe in 'n Bos",
+      "text": "SANParks' Circles in a Forest trail from Krisjan-se-Nek in the Goudveld forest, named for Dalene Matthee's novel: about 3 km or 9 km. Her memorial and big yellowwood are at the start.",
+      "sources": [
+        {
+          "title": "Forest Excursions, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/forest-excursions"
+        },
+        {
+          "title": "Dalene Matthee - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Dalene_Matthee"
+        }
+      ]
+    },
+    {
+      "osmWay": 112692904,
+      "name": "Jubilee Creek Trail",
+      "text": "A forest walk at Jubilee Creek, where SANParks has a picnic area. Gold found here in 1876 set off the Millwood gold rush.",
+      "sources": [
+        {
+          "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+          "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+        },
+        {
+          "title": "Millwood, South Africa - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Millwood,_South_Africa"
+        }
+      ]
+    },
+    {
+      "osmRelation": 6176504,
+      "name": "Mouth Trail",
+      "text": "A boardwalk from Sandy Bay, next to the Storms River Mouth restaurant, to the river mouth and suspension bridge, past the cave and jetty, with a lookout on the plateau beyond. SANParks gives 2 km, about an hour; the bridge and back is about 40 minutes.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmRelation": 20602097,
+      "name": "Waterfall Day Trail",
+      "text": "The first 3 km of the Otter Trail to a waterfall and back: 6 km, about 3 hours, fairly strenuous. Take care at high tide.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmRelation": 20603935,
+      "name": "Blue Duiker Trail",
+      "text": "A 3.7 km circle from Storms River Mouth, about 2 hours, through scrub and dry forest with big yellowwoods, past the Agulhas lookout and a waterfall, ending at the Oceanettes.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "Tsitsikamma National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tsitsikamma_National_Park"
+        }
+      ]
+    },
+    {
+      "osmRelation": 20603934,
+      "name": "Loerie Trail",
+      "text": "An easy 1 km walk at Storms River Mouth through coastal forest and fynbos to the Agulhas lookout, with views over the marine reserve.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "Tsitsikamma National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tsitsikamma_National_Park"
+        }
+      ]
+    },
+    {
+      "osmWay": 1120176486,
+      "name": "Goesa Trail",
+      "text": "A 2 km nature walk from the Storms River forestry office. SANParks charges daily entry at the Goesa gate (card only, no entry outside gate hours; notice of 12 August 2026).",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "Notifications, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/notifications"
+        }
+      ]
+    },
+    {
+      "osmWay": 840295470,
+      "name": "Platbos Red Trail",
+      "text": "One of SANParks' relatively easy Plaatbos nature walks in the forest at Storms River Village, about 7.8 km, from the forestry office. A daily permit is needed, paid by card (notice of 12 August 2026).",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "Notifications, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/notifications"
+        }
+      ]
+    },
+    {
+      "osmRelation": 21193098,
+      "name": "Dolphin Trail",
+      "text": "A guided two-day, 17 km walk with luggage carried, from Storms River Mouth Rest Camp to Forest Ferns. Its website is dolphintrail.co.za.",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 361978411,
+      "name": "Salt River Route",
+      "text": "SANParks' Salt River trail via the Keurpad, 15.1 km, starting opposite De Vasselot Camp. Its page says: \"the trail is closed due to recent floods in the Nature's Valley area\" (undated notice on a page modified January 2025; checked 23 Dec 2026; may have changed).",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 362222025,
+      "name": "Salt River Route",
+      "text": "SANParks' Salt River trail via the Keurpad, 15.1 km, starting opposite De Vasselot Camp. Its page says: \"the trail is closed due to recent floods in the Nature's Valley area\" (undated notice on a page modified January 2025; checked 23 Dec 2026; may have changed).",
+      "sources": [
+        {
+          "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        }
+      ]
+    },
+    {
+      "osmWay": 193491954,
+      "name": "Gap Circuit",
+      "text": "CapeNature's shortest Robberg circle, 2.1 km, about 30 minutes, to a cleft in the mudstone left from the break-up of Gondwana. Do not stand near the cliffs, especially in strong wind. Permit needed.",
+      "sources": [
+        {
+          "title": "Robberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+        }
+      ]
+    },
+    {
+      "osmWay": 193491957,
+      "name": "Point Circuit",
+      "text": "Robberg's longest circle, 9.2 km, about 4 hours, up the north side to the Point and back along the rocky southern shore, among gannets, cormorants and terns. Fairly strenuous, not for young children. Keep to the marked route and off the cliff edges, and beware of freak waves.",
+      "sources": [
+        {
+          "title": "Robberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+        },
+        {
+          "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Robberg-Updated-Brochure-2026.pdf"
+        }
+      ]
+    },
+    {
+      "osmWay": 227009901,
+      "name": "Die Eiland Path",
+      "text": "The path on Robberg across the sandy neck to Die Eiland, a rocky islet with reefs around it and a kelp gull nursery kept clear of walkers by boardwalks. CapeNature warns of a strong rip current here: it is very dangerous for swimmers.",
+      "sources": [
+        {
+          "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Robberg-Updated-Brochure-2026.pdf"
+        }
+      ]
+    },
+    {
+      "osmWay": 227024801,
+      "name": "Galjoen Trail",
+      "text": "CapeNature's 12 km beach walk in the Goukamma reserve, about 4 hours. Walk back or arrange a lift from Platbank. It cannot be walked at spring high tide. A hiking permit is bought on arrival.",
+      "sources": [
+        {
+          "title": "Goukamma and Buffalo Valley brochure (2025) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Goukamma-Brochure-2025.pdf"
+        }
+      ]
+    },
+    {
+      "osmWay": 770371057,
+      "name": "Galjoen Trail",
+      "text": "CapeNature's 12 km beach walk in the Goukamma reserve, about 4 hours. Walk back or arrange a lift from Platbank. It cannot be walked at spring high tide. A hiking permit is bought on arrival.",
+      "sources": [
+        {
+          "title": "Goukamma and Buffalo Valley brochure (2025) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Goukamma-Brochure-2025.pdf"
+        }
+      ]
+    },
+    {
+      "osmWay": 227024802,
+      "name": "Buffalo Bay Trail",
+      "text": "A 4.2 km circle through forest and coastal vegetation with sea views, at Buffalo Bay. A hiking permit is bought on arrival at Goukamma.",
+      "sources": [
+        {
+          "title": "Goukamma and Buffalo Valley brochure (2025) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Goukamma-Brochure-2025.pdf"
+        }
+      ]
+    },
+    {
+      "osmRelation": 16091872,
+      "name": "Pledge Nature Walk",
+      "text": "About 5 km of paths in a ten-hectare reserve in Knysna town: forest and fynbos, streams and ponds, a level lower area and steps up to a viewpoint over the Heads. Entry permit needed; no dogs.",
+      "sources": [
+        {
+          "title": "Pledge Nature Reserve",
+          "url": "https://www.pledgenaturereserve.org/"
+        }
+      ]
+    }
+  ]
+}

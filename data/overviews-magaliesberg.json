@@ -7,7 +7,7 @@
    "find": [
     {
      "title": "The way",
-     "text": "A loop around the reserve's central basin, through grassland near the top, bushveld lower down and forest in the sheltered kloofs. The highest point is just under 1,700 m."
+     "text": "A loop around the reserve's central basin, through grassland near the top, bushveld lower down and forest in the sheltered kloofs. The highest point is just under 1,700 m. The reserve has sable antelope, a Cape vulture colony and a large vlei that is a Ramsar wetland."
     },
     {
      "title": "The second Kgaswane trail",
@@ -50,15 +50,27 @@
     {
      "title": "Summit Trail, Kgaswane Reserve - SA-Venues",
      "url": "https://www.sa-venues.com/things-to-do/northwest/summit-trail/"
+    },
+    {
+     "title": "Kgaswane Mountain Reserve - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Kgaswane_Mountain_Reserve"
+    },
+    {
+     "title": "Geology & Topography - Magaliesberg Biosphere",
+     "url": "https://magaliesbergbiosphere.org.za/geology-topography/"
     }
    ]
   },
   "explore": {
-   "intro": "Deep kloofs with clear pools on one side, the scars of the 1899 to 1902 war on the other. Much of the mountain is private or club land, so arrange access before you go.",
+   "intro": "Deep kloofs with clear pools, farm trails along the Hennops and at Danielsrust, and the scars of the 1899 to 1902 war. Much of the mountain is private or club land, so arrange access before you go.",
    "find": [
     {
      "title": "Kloofs and pools",
-     "text": "Tonquani and Grootkloof are Mountain Club kloofs with water and high cliffs. Dome Pools is a walk of about 4 km to rock pools. Castle Gorge has waterfalls and pools, and is a hard day."
+     "text": "Tonquani, Cedarberg and Grootkloof are Mountain Club kloofs with high cliffs and water. Dome Pools is about 4 km each way to large, deep rock pools. Castle Gorge has waterfalls and pools, and is a hard day."
+    },
+    {
+     "title": "Just turn up",
+     "text": "Hennops has three trails with bridge and cable-car river crossings, and needs no booking for day visitors. Danielsrust has marked farm trails with plains game and an honesty box."
     },
     {
      "title": "War history",
@@ -82,7 +94,7 @@
    "how": [
     {
      "title": "Permits",
-     "text": "Mountain Club properties need membership or a permit, and no non-member permits are issued for the first full weekend of a month at Tonquani and Grootkloof. Castle Gorge permits come from the Johannesburg Hiking Club."
+     "text": "Mountain Club properties need membership or a permit, and none are issued to non-members for the first full weekend of a month at Tonquani, Cedarberg and Grootkloof. Castle Gorge permits come from the Johannesburg Hiking Club."
     },
     {
      "title": "Fires and dogs",
@@ -90,13 +102,13 @@
     },
     {
      "title": "Mountain rescue",
-     "text": "The Mountain Club's rescue numbers are 074 125 1385 and 074 163 3952. Say it is a Mountain Rescue Emergency."
+     "text": "MCSA's emergency page gives 074 125 1385 or 074 163 3952; the MCSA Johannesburg home page gives 074 125 3385 for the first. Say it is a Mountain Rescue Emergency."
     }
    ],
    "sources": [
     {
      "title": "Upper Tonquani - MCSA Magaliesberg",
-     "url": "https://magaliesberg.mcsa.org.za/properties/upper_tonquani/"
+     "url": "https://magaliesberg.mcsa.org.za/venues/upper_tonquani/"
     },
     {
      "title": "Grootkloof - MCSA Johannesburg",
@@ -104,11 +116,11 @@
     },
     {
      "title": "Dome Pools - MCSA Magaliesberg",
-     "url": "https://magaliesberg.mcsa.org.za/properties/dome-pools/"
+     "url": "https://magaliesberg.mcsa.org.za/venues/dome-pools/"
     },
     {
      "title": "Castle Gorge - MCSA Magaliesberg",
-     "url": "https://magaliesberg.mcsa.org.za/properties/castle-gorge/"
+     "url": "https://magaliesberg.mcsa.org.za/venues/castle-gorge/"
     },
     {
      "title": "Hiking trail - Hennops",
@@ -125,6 +137,26 @@
     {
      "title": "Blockhouse in Hekpoort - South African History Online",
      "url": "https://sahistory.org.za/ts/place/blockhouse-hekpoort-krugersdorp"
+    },
+    {
+     "title": "Cedarberg Kloof - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/venues/cedarbergkloof/"
+    },
+    {
+     "title": "Grootkloof & Ysterhoutkloof - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/venues/grootkloof-ysterhoutkloof/"
+    },
+    {
+     "title": "Hikes and Trail runs - Danielsrust Game Farm",
+     "url": "https://danielsrust.co.za/welcome-to-danielsrust/hikes-and-trail-runs"
+    },
+    {
+     "title": "Hiking trail FAQs - Hennops",
+     "url": "https://www.hennopstrails.co.za/hiking-trail-faqs/"
+    },
+    {
+     "title": "MCSA Johannesburg home page",
+     "url": "https://mcsajohannesburg.org/?p=5212"
     }
    ]
   }

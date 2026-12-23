@@ -34,6 +34,10 @@
      "text": "SANParks books the Otter, Outeniqua and Harkerville. MTO books the Tsitsikamma trail online."
     },
     {
+     "title": "Huts",
+     "text": "Otter stops have two six-bed huts: bring bedding, stove and pots. MTO's Tsitsikamma huts have bunks, showers with warm water, toilets, pots and firewood."
+    },
+    {
      "title": "Closures",
      "text": "A SANParks notice of 9 July 2025 took Millwood Hut, on the Outeniqua, off the booking system after a fire. A notice of 12 January 2026 closed Harkerville's coastal section. Both may have changed; checked 23 December 2026."
     },
@@ -78,19 +82,19 @@
    ]
   },
   "explore": {
-   "intro": "Big trees, sea cliffs and a peninsula with seals. Most of these are a short walk from a car.",
+   "intro": "Big trees, waterfalls, sea cliffs and a peninsula with seals. Most of these are a short walk from a car.",
    "find": [
     {
      "title": "Forests",
-     "text": "An 800-year-old yellowwood at Woodville, and the labelled trees of the Garden of Eden beside the N2."
+     "text": "An 800-year-old yellowwood at Woodville, big trees at Diepwalle and Storms River, the Dalene Matthee memorial in the Goudveld forest, and the Garden of Eden beside the N2."
     },
     {
      "title": "Coast",
-     "text": "The cliffs at Kranshoek, and the Robberg peninsula at Plettenberg Bay with its seals and cave."
+     "text": "The cliffs at Kranshoek, the Robberg peninsula with its seals and Stone Age cave, and lookouts over Storms River Mouth."
     },
     {
-     "title": "Water and birds",
-     "text": "A bird hide on Rondevlei, in the Wilderness lakes."
+     "title": "Water and history",
+     "text": "The Touw and its waterfall, a bird hide on Rondevlei, and old mountain passes above George."
     }
    ],
    "picks": [
@@ -99,8 +103,8 @@
      "why": "Three circular walks of 2.1 to 9.2 km around a peninsula with a seal colony."
     },
     {
-     "place": "Woodville Big Tree",
-     "why": "An easy 45-minute walk to a yellowwood about 800 years old."
+     "place": "Touw",
+     "why": "The Kingfisher trail: a pontoon, a boardwalk and a waterfall to swim in."
     },
     {
      "place": "Kranshoek View Point",
@@ -137,6 +141,30 @@
     {
      "title": "Rates & Entry Fees, Garden Route National Park - SANParks",
      "url": "https://www.sanparks.org/parks/garden-route/rates-entry-fees"
+    },
+    {
+     "title": "Robberg Nature Reserve brochure (2026) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Robberg-Updated-Brochure-2026.pdf"
+    },
+    {
+     "title": "Dalene Matthee - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Dalene_Matthee"
+    },
+    {
+     "title": "Outeniqua Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Outeniqua_Pass"
+    },
+    {
+     "title": "Montagu Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Montagu_Pass"
+    },
+    {
+     "title": "Tsitsikamma National Park - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Tsitsikamma_National_Park"
+    },
+    {
+     "title": "Forest Excursions, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/forest-excursions"
     }
    ]
   }

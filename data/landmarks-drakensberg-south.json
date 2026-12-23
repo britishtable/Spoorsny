@@ -1,7 +1,7 @@
 {
  "region": "drakensberg-south",
  "checked": "2026-12-23",
- "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's; those not in map-names-drakensberg-south.json are Winterhoek Hut (way 126434014), Swiman Hut (centre of way 126434019, named Swaiman Hut), Ngenwa Pool (way 449007953) and Crane Tarn (way 128068540).",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's; those not in map-names-drakensberg-south.json are Winterhoek Hut (way 126434014), Swiman Hut (centre of way 126434019, named Swaiman Hut), Ngenwa Pool (way 449007953) and Crane Tarn (way 128068540). Ezemvelo park page text was read from the site's own data file.",
  "landmarks": [
   {
    "name": "Pholela Hut",
@@ -73,26 +73,32 @@
    "kind": "camp",
    "lon": 29.41484,
    "lat": -29.70221,
-   "text": "Ezemvelo's reserve on the Pholela River, reached via Underberg and Himeville, with an office, a rustic campsite and day and overnight hikes. The Giant's Cup Trail passes through. Fly fishing needs a daily rod fee from the office.",
+   "text": "Ezemvelo's reserve on the Pholela River, reached via Underberg and Himeville, with an office, a rustic campsite and day and overnight hikes. The Giant's Cup Trail passes through. Fly fishing needs a daily rod fee from the office. Ezemvelo manages it with Vergelegen as one section of about 52 000 ha: basalt cliffs, sandstone outcrops, high grassland and deep river valleys.",
    "sources": [
     {
      "title": "Cobham Nature Reserve - Ezemvelo KZN Wildlife",
      "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/cobham-nature-reserve"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Sani Pass",
    "kind": "pass",
    "lon": 29.28702,
    "lat": -29.5852,
-   "text": "The road pass into Lesotho. The Giant's Cup Trail starts beside the road below it. Ezemvelo's 2009 guide says that past the South African border post only 4x4 vehicles may go up to the Lesotho post, and that you need a passport (may have changed).",
+   "text": "The road pass into Lesotho. The Giant's Cup Trail starts beside the road below it. Ezemvelo's 2009 guide says that past the South African border post only 4x4 vehicles may go up to the Lesotho post, and that you need a passport (may have changed). The road follows a route used by San people and later others to cross the mountains; a track for pack animals was built in 1922, and jeeps were carrying supplies and people over it from 1949.",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
      "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    },
+    {
+     "title": "Wikipedia: Sani Pass",
+     "url": "https://en.wikipedia.org/wiki/Sani_Pass"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Giant's Cup",
@@ -151,13 +157,18 @@
    "kind": "peak",
    "lon": 29.17167,
    "lat": -29.71263,
-   "text": "A day walk from Garden Castle. Ezemvelo's 2009 guide gives a path over Mashai Pass, about 9 km and 6 to 8 hours, by way of Pillar Cave and Mashai Shelter (may have changed).",
+   "text": "A day walk from Garden Castle. Ezemvelo's 2009 guide gives a path over Mashai Pass, about 9 km and 6 to 8 hours, by way of Pillar Cave and Mashai Shelter (may have changed). A guide site calls it a demanding climb and descent, where snow, ice, mist and wind can change the day.",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
      "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    },
+    {
+     "title": "Garden Castle Nature Reserve - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/regions/garden-castle-nature-reserve"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Sleeping Beauty Cave",
@@ -207,26 +218,36 @@
    "kind": "cave",
    "lon": 29.62927,
    "lat": -29.2968,
-   "text": "An overnight cave for up to 12 people, about 4 km from the Highmoor camp office. Ezemvelo calls it an easy hike that suits beginners and families. Book it at the reception office.",
+   "text": "An overnight cave for up to 12 people, about 4 km from the Highmoor camp office. Ezemvelo calls it an easy hike that suits beginners and families. Book it at the reception office. A guide site warns of high drop-offs in front of the cave and calls it unsuitable for young children.",
    "sources": [
     {
      "title": "Highmoor Nature Reserve - Ezemvelo KZN Wildlife",
      "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/highmoor-nature-reserve"
+    },
+    {
+     "title": "Highmoor to Aasvoëlkrans Cave - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/blog/highmoor-to-aasvoelkrans-cave"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Bannerman Hut",
    "kind": "hut",
    "lon": 29.44252,
    "lat": -29.25102,
-   "text": "An eight-bed mountain hut in the Giant's Castle section, listed in Ezemvelo's 2026/27 tariffs. Book through Ezemvelo.",
+   "text": "An eight-bed hut in the Giant's Castle section, on the way to Bannerman Pass. Bring your own sleeping bag and overnight gear, and book through Ezemvelo. A guide site puts the walk in from the Giant's Castle picnic area at about 10 km.",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
      "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
+    },
+    {
+     "title": "Bannerman Pass hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/bannerman-pass-hike"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Meander Hut",
@@ -239,10 +260,11 @@
      "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
      "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
-   "name": "Main Caves",
+   "name": "Main Cave Rock Art Site",
    "kind": "history",
    "lon": 29.51558,
    "lat": -29.28051,
@@ -252,33 +274,278 @@
      "title": "Giants Castle - Ezemvelo KZN Wildlife",
      "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/giants-castle"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Game Pass Shelter",
    "kind": "shelter",
    "lon": 29.64629,
    "lat": -29.39489,
-   "text": "Some of the most significant San rock art in southern Africa, at Kamberg. You visit with a trained guide, booked in advance at reception, on a walk Ezemvelo puts at about three hours.",
+   "text": "Some of the most significant San rock art in southern Africa, at Kamberg. You visit with a trained guide, booked in advance at reception, on a walk Ezemvelo puts at about three hours. Ezemvelo says the site played a crucial part in working out what the San polychrome paintings mean.",
    "sources": [
     {
      "title": "Kamberg Nature Reserve - Ezemvelo KZN Wildlife",
      "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/kamberg-nature-reserve"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Thabana Ntlenyana",
    "kind": "peak",
    "lon": 29.26917,
    "lat": -29.46818,
-   "text": "At 3 482 m the highest peak in southern Africa, across the border in Lesotho. Ezemvelo's 2009 Giant's Cup guide mentions it as a day's walk and an interesting detour. You need a passport to enter Lesotho.",
+   "text": "At 3 482 m the highest peak in southern Africa, across the border in Lesotho. Ezemvelo's 2009 Giant's Cup guide mentions it as a day's walk and an interesting detour. You need a passport to enter Lesotho. The name means 'beautiful little mountain' in Sesotho. It is made of flood basalt, and the first recorded ascent by mountaineers was in 1951.",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    },
+    {
+     "title": "Wikipedia: Thabana Ntlenyana",
+     "url": "https://en.wikipedia.org/wiki/Thabana_Ntlenyana"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Giant's Castle",
+   "kind": "peak",
+   "lon": 29.48355,
+   "lat": -29.3457,
+   "text": "A 3 315 m mountain at the southern end of the central Drakensberg. Its peaks and the escarpment are thought to look like the profile of a sleeping giant, which gave it the name.",
+   "sources": [
+    {
+     "title": "Wikipedia: Giant's Castle",
+     "url": "https://en.wikipedia.org/wiki/Giant%27s_Castle"
+    },
+    {
+     "title": "OpenStreetMap node 2819355035",
+     "url": "https://www.openstreetmap.org/node/2819355035"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Popple Peak (Khoko-Ntsho)",
+   "kind": "peak",
+   "lon": 29.40637,
+   "lat": -29.22874,
+   "text": "A 3 331 m peak on the high escarpment along the Lesotho border, one of the notable summits of the range.",
+   "sources": [
+    {
+     "title": "Wikipedia: Drakensberg",
+     "url": "https://en.wikipedia.org/wiki/Drakensberg"
+    },
+    {
+     "title": "OpenStreetMap node 2330793111",
+     "url": "https://www.openstreetmap.org/node/2330793111"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Garden Castle",
+   "kind": "peak",
+   "lon": 29.30328,
+   "lat": -29.77523,
+   "text": "A peak of about 2 360 m. Winterhoek Hut on the Giant's Cup Trail sits at its foot under oak trees, and day 4 of the trail runs along it below jagged rock.",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    },
+    {
+     "title": "OpenStreetMap node 345447084",
+     "url": "https://www.openstreetmap.org/node/345447084"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Gladstone's Nose",
+   "kind": "peak",
+   "lon": 29.68308,
+   "lat": -29.40012,
+   "text": "A rocky outcrop above Kamberg camp. A guide site gives the walk as about 8.7 km there and back over grassy foothills, with about 450 m of climbing and views towards Giant's Castle. Higher up, tall grass can hide the line of the path.",
+   "sources": [
+    {
+     "title": "Gladstone's Nose Trail - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/gladstones-nose-trail"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Bannerman's Pass",
+   "kind": "pass",
+   "lon": 29.42007,
+   "lat": -29.25328,
+   "text": "A rocky gully to the escarpment above Bannerman Hut. A guide site warns that the path gives out higher up and it is not obvious where the pass ends, so mist makes navigation a real problem. It is for fit, experienced hikers.",
+   "sources": [
+    {
+     "title": "Bannerman Pass hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/bannerman-pass-hike"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Thamathu Pass",
+   "kind": "pass",
+   "lon": 29.1331,
+   "lat": -29.82061,
+   "text": "An escarpment pass reached from Bushman's Nek past Thamathu Cave. A guide site gives about 9.3 km one way with some 800 m of climbing. The upper ridge is open to wind and mist.",
+   "sources": [
+    {
+     "title": "Thamathu Pass hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/thamathu-pass-hike"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Thamathu Cave",
+   "kind": "cave",
+   "lon": 29.1503,
+   "lat": -29.83193,
+   "text": "A shallow overhang on the north side of Thamathu Ridge, facing north-east and exposed in strong wind. A guide site gives about 6.9 km one way from the Bushman's Nek office. Ezemvelo's 2009 guide says caves must be booked before you sleep in them (may have changed).",
+   "sources": [
+    {
+     "title": "Thamathu Cave hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/thamathu-cave-hike"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Lammergeier Cave",
+   "kind": "cave",
+   "lon": 29.13834,
+   "lat": -29.83562,
+   "text": "A cave below the upper part of Lammergeier Pass, reached from Bushman's Nek. A guide site gives about 9.5 km one way, steep after the valley, with the path fading in places. Ezemvelo's 2009 guide says caves must be booked before you sleep in them (may have changed).",
+   "sources": [
+    {
+     "title": "Lammergeier Cave hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/lammergeier-cave-hike"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Halfway Cave",
+   "kind": "cave",
+   "lon": 29.17461,
+   "lat": -29.8201,
+   "text": "Also called Slab Cave or Fisherman's Cave. It is an easy river-valley walk from Bushman's Nek, about 5 km one way by a guide site's count, with several river crossings. Look for the cave up the slope close to the final crossing.",
+   "sources": [
+    {
+     "title": "Halfway/Slab Cave, Fisherman's Cave hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/halfway-slab-cave-fishermans-cave-hike"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Langalbele Cave",
+   "kind": "cave",
+   "lon": 29.20829,
+   "lat": -29.80808,
+   "text": "A deep overhang, partly broken off, under Langalibalele Peak on day 5 of the Giant's Cup Trail, with a stream in front. Ezemvelo's 2009 guide calls it a good rest stop in bad weather; sleeping in it is forbidden (may have changed).",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
      "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Ngenwa Cave",
+   "kind": "cave",
+   "lon": 29.4064,
+   "lat": -29.65438,
+   "text": "A large hollow behind boulders and trees that the Giant's Cup Trail passes through, just beyond Ngenwa Pool. It is a rest stop and a shelter in bad weather; you are not allowed to sleep there (2009 guide, may have changed).",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    },
+    {
+     "title": "A first visit to Cobham - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/blog/cobham-first-visit-day-walk-or-overnight"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Gxalingenwa Cave",
+   "kind": "cave",
+   "lon": 29.36205,
+   "lat": -29.63583,
+   "text": "A cave in indigenous forest with a waterfall over its front, reached from Cobham. A guide site gives 14.5 km each way, usually two days, with swimming places on the way. Do not cross the Pholela River when it is in flood.",
+   "sources": [
+    {
+     "title": "Cobham to Gxalingenwa Cave - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/blog/cobham-to-gxalingenwa-cave"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Pinnacle Rock",
+   "kind": "viewpoint",
+   "lon": 29.37971,
+   "lat": -29.65356,
+   "text": "Rock on the plateau above Cobham, the far point of the Emerald Stream walk, about 20 km there and back by a guide site's estimate. The climb up opens views towards the high mountains and the Giant's Cup.",
+   "sources": [
+    {
+     "title": "Emerald Stream Trail - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/emerald-stream-trail"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Bushman's River",
+   "kind": "river",
+   "lon": 29.48234,
+   "lat": -29.29195,
+   "text": "The river below Giant's Castle camp. Trails wind along it, and Ezemvelo offers fly fishing for trout with a daily rod permit from reception. A guide site puts a gentle out-and-back river walk at about 3 km, with a climb back to camp.",
+   "sources": [
+    {
+     "title": "Giants Castle - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/giants-castle"
+    },
+    {
+     "title": "Giants Castle River Walk - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/blog/giants-castle-river-walk"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Lotheni",
+   "kind": "river",
+   "lon": 29.54356,
+   "lat": -29.46787,
+   "text": "The Lotheni River, with about 16 km stocked with brown trout. Ezemvelo says swimming in the river \"is generally safe, except during floods\", and recommends Cool Pools, about 1 km downstream. Fishing needs a daily rod fee.",
+   "sources": [
+    {
+     "title": "Lotheni Nature Reserve - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/lotheni-nature-reserve"
+    }
+   ],
+   "checked": "2026-12-23"
   }
  ]
 }

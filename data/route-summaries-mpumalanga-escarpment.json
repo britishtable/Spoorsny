@@ -1,0 +1,32 @@
+{
+ "region": "mpumalanga-escarpment",
+ "generated": "2026-12-23",
+ "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
+ "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
+ "summaries": {
+  "osm-14128926": "A loop from Lower Viewpoint. The high point is about 1110 m. It crosses Kadisi. It meets Leopard Trail, Loerie trail and Tufa Trail.",
+  "osm-14128927": "The line runs from World's End Viewpoint to Lower Viewpoint. Going that way, it is mostly downhill, and the high point, about 1220 m, is near the start. It meets Guinea-fowl trail and Loerie trail.",
+  "osm-14128928": "The line runs from Lower Viewpoint to Tufa trail mini waterfall. There is little climbing, and the high point, about 1140 m, is at the end. It meets Guinea-fowl trail.",
+  "osm-14128929": "The line starts near Lower Viewpoint. It is mostly downhill, and the high point, about 1080 m, is at the start. It crosses Kadisi. It meets Guinea-fowl trail and Leopard Trail.",
+  "osm-15756640": "A loop from Mac Mac Pools. There is little climbing, and the high point is about 1370 m. It meets Fanie Botha Hiking Trail.",
+  "osm-18928560": "There is little climbing, and the high point, about 1210 m, is at one end. OSM maps it mostly as track.",
+  "osm-18928561": "There is little climbing, and the high point is about 1230 m. OSM maps it mostly as track.",
+  "osm-18928638": "The high point is about 1940 m. OSM maps it mostly as track.",
+  "osm-18929102": "The line starts near Graskop Hut. There is little climbing, and the high point, about 1390 m, is at the start. OSM maps it mostly as track.",
+  "osm-18929103": "The line starts near President Burger Hut. There is little climbing, and the high point, about 1280 m, is about three quarters of the way along.",
+  "osm-18929104": "The line starts near Mac Mac Falls. There is little climbing, and the high point, about 1250 m, is at the start.",
+  "osm-18929105": "The line starts near Mac Mac Pools. There is little climbing, and the high point, about 1340 m, is at the start. It meets Secretary Bird Day Trail.",
+  "osm-18929125": "There is little climbing, and the high point is about 1630 m. OSM maps it mostly as track.",
+  "osm-way-1372702588": "The line starts near Ceylon Hut. The climbing is spread over both halves, and the high point, about 1280 m, is about three quarters of the way along.",
+  "osm-way-1372702589": "The line passes near Maritzbos Hut. The high point, about 1940 m, is at one end.",
+  "osm-way-1372702590": "The line is not a loop. There is little climbing, and the high point, about 1220 m, is at one end.",
+  "osm-way-1373004215": "The main line goes over Mount Moodie and ends near Mac Mac Hut. The high point is about 2050 m.",
+  "osm-way-1373090478": "The line starts near Graskop Hut. There is little climbing, and the high point, about 1410 m, is about a quarter of the way along. It crosses the Mac Mac River.",
+  "osm-way-1373094564": "The line passes near Mac Mac Pools and ends near Mac Mac Falls. The high point is about 1460 m. It crosses the Mac Mac River. It meets Secretary Bird Day Trail.",
+  "osm-way-1373097236": "The line ends near Mac Mac Falls. It climbs and drops only gently, and the high point is about 1300 m.",
+  "osm-way-33654843": "The line starts near God's Window. There is little climbing, and the high point, about 1700 m, is near the end.",
+  "osm-way-540438480": "The line climbs and drops only gently, and the high point, about 730 m, is at one end. OSM grades 1.6 km of it as demanding mountain hiking (SAC T3).",
+  "osm-way-540438485": "The line is not a loop. There is little climbing, and the high point, about 670 m, is at one end.",
+  "osm-way-658371439": "The line runs from Belvedere to Dientjie Falls. Going that way, it is mostly downhill, and the high point, about 1130 m, is at the start."
+ }
+}
