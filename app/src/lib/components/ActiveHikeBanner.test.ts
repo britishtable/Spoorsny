@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('../track/recorder', async () => {
   const { readable } = await import('svelte/store');
-  return { trackState: readable({ recording: true, points: [], problem: null }), startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack };
+  return { trackState: readable({ recording: true, points: [], problem: null }), startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack, flushTrack: vi.fn(async () => {}) };
 });
 vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
 vi.mock('$app/state', () => ({ page: h.page }));

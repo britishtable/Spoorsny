@@ -15,7 +15,9 @@ const f = vi.hoisted(() => ({
   startLive: vi.fn(),
   stopLive: vi.fn(),
   startTrack: vi.fn(),
-  stopTrack: vi.fn()
+  stopTrack: vi.fn(),
+  points: [] as unknown[],
+  saveRecording: vi.fn()
 }));
 
 vi.mock('../native/flag', () => ({
@@ -30,16 +32,19 @@ vi.mock('../journal/store', () => ({
     }
   },
   HIKE_TITLE_MAX: 120,
+  newHikeVisibility: { subscribe(run: (v: unknown) => void) { run('FRIENDS'); return () => {}; } },
   hydrate: f.hydrate,
   startHike: f.startHike,
   finishHike: f.finishHike
 }));
 vi.mock('../position/live', () => ({ startLive: f.startLive, stopLive: f.stopLive }));
 vi.mock('../track/recorder', () => ({
-  trackState: { subscribe(run: (v: unknown) => void) { run({ recording: f.recording, points: [] }); return () => {}; } },
+  trackState: { subscribe(run: (v: unknown) => void) { run({ recording: f.recording, points: f.points }); return () => {}; } },
   startTrack: f.startTrack,
-  stopTrack: f.stopTrack
+  stopTrack: f.stopTrack,
+  flushTrack: async () => {}
 }));
+vi.mock('../tracks/save-recording', () => ({ HikeNotSavedError: class extends Error {}, saveRecording: f.saveRecording }));
 vi.mock('../map/power', () => ({
   batterySaver: { subscribe(run: (v: boolean) => void) { run(f.saver); return () => {}; } },
   liveIntervalMs: (saver: boolean) => (saver ? 30_000 : 10_000)
@@ -88,7 +93,15 @@ beforeEach(() => {
   f.recording = false;
   f.saver = false;
   f.journal = new Map();
-  for (const fn of [f.startHike, f.hydrate, f.finishHike, f.startLive, f.stopLive, f.startTrack, f.stopTrack]) fn.mockReset();
+  f.points = [];
+  for (const fn of [f.startHike, f.hydrate, f.finishHike, f.startLive, f.stopLive, f.startTrack, f.stopTrack, f.saveRecording]) fn.mockReset();
+  // As the real Save does: the track is filed, the recorder emptied, the open hike finished.
+  f.saveRecording.mockImplementation(async (input: { activeHikeId: string | null }) => {
+    f.points = [];
+    const h = input.activeHikeId ? f.journal.get(input.activeHikeId) : undefined;
+    if (h) h.finishedAt = '2026-12-22T10:00:00Z';
+    return { trackId: 'track-1', hikeId: h?.id ?? null };
+  });
   let n = 0;
   f.startHike.mockImplementation(async () => {
     const h = { id: `hike-${++n}`, finishedAt: null, deleted: false };
@@ -115,6 +128,16 @@ describe('beginHike', () => {
     expect(h).toMatchObject({ hikeId: id, record: true, startedAt: T0, progress: null, notice: null, crumbs: [], peek: false });
     expect(h.items.map((i) => i.id)).toEqual(['w', 'c']);
     expect(localStorage.getItem(s.HIKE_SESSION_KEY)).toContain('hike-1');
+  });
+
+  it("takes down Navigate here's guidance, so its strip and line do not sit over the hike's", async () => {
+    localStorage.setItem('kaapspoor.guidance', JSON.stringify({ kind: 'point', name: 'Hut', lon: 18.4, lat: -34 }));
+    const s = await load();
+    const { guidance } = await import('../map/guidance');
+    expect(get(guidance)).not.toBeNull();
+    await s.beginHike(plan, opts);
+    expect(get(guidance)).toBeNull();
+    expect(localStorage.getItem('kaapspoor.guidance')).toBeNull();
   });
 
   it("never records with record false, or on the web", async () => {
@@ -256,6 +279,20 @@ describe('onFixes', () => {
   });
 });
 
+describe('pass times', () => {
+  it('a burst gives each landmark the time of the fix that went past it, not the time it arrived', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    walk(s, 100, 10);
+    // Ten minutes with the screen off, handed over at once when it comes on.
+    const batch = [300, 500, 700, 900, 1100, 1300].map((m, i) => fixAt(m, 300 + i * 60));
+    vi.setSystemTime(T0 + 700_000);
+    s.onFixes(batch, Date.now());
+    const passed = get(s.hikeSession)!.notices.passed;
+    expect(passed.map((p) => [p.id, p.at])).toEqual([['w', T0 + 360_000], ['c', T0 + 600_000]]);
+  });
+});
+
 describe('dismissNotice', () => {
   it('stays dismissed after a reload', async () => {
     const first = await load();
@@ -360,6 +397,49 @@ describe('recording ownership', () => {
     const s = await load();
     await s.beginHike(plan, opts);
     expect(localStorage.getItem('ks-hike-recording')).toBeNull();
+  });
+});
+
+describe('the recording at Finish', () => {
+  it("files the hike's own recording as its track, which finishes the hike and empties the recorder", async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    f.points = [{ at: 1 }, { at: 2 }];
+    await s.endHike();
+    expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ asHike: true, activeHikeId: 'hike-1', routeId: null }));
+    expect(f.journal.get('hike-1')!.finishedAt).not.toBeNull();
+    expect(f.finishHike).not.toHaveBeenCalled();
+    expect(f.points).toEqual([]);
+    expect(localStorage.getItem('ks-hike-recording')).toBeNull();
+    expect(get(s.hikeSession)).toBeNull();
+  });
+
+  it('keeps the points, the hike and the session when the track cannot be filed', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    f.points = [{ at: 1 }, { at: 2 }];
+    f.saveRecording.mockRejectedValueOnce(new Error('disk full'));
+    await expect(s.endHike()).rejects.toThrow('disk full');
+    expect(f.points).toHaveLength(2);
+    expect(f.finishHike).not.toHaveBeenCalled();
+    expect(f.journal.get('hike-1')!.finishedAt).toBeNull();
+    expect(get(s.hikeSession)).not.toBeNull();
+    expect(localStorage.getItem('ks-hike-recording')).toBe('hike-1');
+    // Recording again, as it was; Finish again files it.
+    expect(f.startTrack).toHaveBeenCalledTimes(2);
+    await s.endHike();
+    expect(f.saveRecording).toHaveBeenCalledTimes(2);
+    expect(get(s.hikeSession)).toBeNull();
+  });
+
+  it("does not file a recording the hiker started themselves", async () => {
+    f.recording = true;
+    const s = await load();
+    await s.beginHike(plan, opts);
+    f.points = [{ at: 1 }, { at: 2 }];
+    await s.endHike();
+    expect(f.saveRecording).not.toHaveBeenCalled();
+    expect(f.finishHike).toHaveBeenCalledWith('hike-1');
   });
 });
 

@@ -95,6 +95,15 @@ describe('stepProgress', () => {
     expect(walk(oab, [0, 1500, 1475, 1525, 1495, 1500, 1320]).phase).toBe('out');
   });
 
+  it('is not turned by one outlier after resting just short of the furthest point', () => {
+    // Two resting fixes 31 m short, then a wild one 180 m short.
+    expect(walk(oab, [0, 1500, 1469, 1469, 1320]).phase).toBe('out');
+    // Three small growing falls are not 150 m of steady walking back either.
+    expect(walk(oab, [0, 1500, 1469, 1465, 1460, 1320]).phase).toBe('out');
+    // Walking on back from there is.
+    expect(walk(oab, [0, 1500, 1469, 1469, 1320, 1300, 1280]).phase).toBe('back');
+  });
+
   it('keeps the fall count through an off-route fix', () => {
     const s = walk(oab, [0, 1500, 1400, 1360]);
     const off = stepProgress(s, fix(1350, 60), oab, 0);

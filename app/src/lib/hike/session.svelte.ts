@@ -5,6 +5,7 @@
 import { get, writable, type Readable } from 'svelte/store';
 import type { JournalPlan } from '../data/types';
 import { activeHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, startHike } from '../journal/store';
+import { guidance } from '../map/guidance';
 import { batterySaver, liveIntervalMs } from '../map/power';
 import { NATIVE } from '../native/flag';
 import { startLive, stopLive } from '../position/live';
@@ -12,9 +13,9 @@ import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
 import { startTrack, trackState } from '../track/recorder';
 import { acceptFix, trackDistanceM, type TrackPoint } from '../track/track';
-import { aheadItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
+import { aheadItems, crossedBetween, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import type { HikePlan } from './plan';
-import { claimRecording, recordingOwner, releaseRecording } from './recording';
+import { claimRecording, fileRecording, recordingOwner, releaseRecording } from './recording';
 import { stepProgress, type HikeProgress } from './progress';
 
 export interface HikeSession {
@@ -108,6 +109,8 @@ export async function beginHike(
     peek: false,
     lastFixAt: null
   });
+  // Hiking mode's strip and line take the place of Navigate here's (or a followed line's).
+  guidance.set(null);
   liveToken = startLive();
   try {
     if (records) {
@@ -140,13 +143,17 @@ export function onFixes(fixes: Fix[], now: number): void {
   let progress = s.progress;
   let crumbs = s.crumbs;
   let turned = false;
+  // When each landmark was gone by: the fix that went past it, not the batch's arrival.
+  const crossedAt = new Map<string, number>();
   for (const fix of [...fixes].sort((a, b) => a.at - b.at)) {
     if (fix.accuracy > ROUGH_FIX_M || (lastFixAt !== null && fix.at <= lastFixAt)) continue;
     lastFixAt = fix.at;
     const point = { lon: fix.lon, lat: fix.lat, at: fix.at, accuracy: fix.accuracy };
     if (acceptFix(crumbs, point)) crumbs = [...crumbs, point];
+    const before = progress;
     progress = stepProgress(progress, fix, s.plan, now, s.plan.source === 'free' ? trackDistanceM(crumbs) : 0);
     turned ||= progress.turnedNow;
+    for (const item of crossedBetween(s.items, before, progress)) if (!crossedAt.has(item.id)) crossedAt.set(item.id, fix.at);
   }
   if (lastFixAt === s.lastFixAt || !progress) return;
   progress = { ...progress, turnedNow: turned };
@@ -154,7 +161,7 @@ export function onFixes(fixes: Fix[], now: number): void {
   // The battery saver's fixes are further apart than a gap, with the screen on all along.
   const gap = Math.max(BURST_GAP_MS, 2 * liveIntervalMs(get(batterySaver)));
   const burst = s.lastFixAt !== null && lastFixAt! - s.lastFixAt > gap;
-  let step = stepNotices(s.notices, s.items, s.progress, progress, now, { burst });
+  let step = stepNotices(s.notices, s.items, s.progress, progress, now, { burst, crossedAt: (id) => crossedAt.get(id) });
   // Nothing was missed worth naming: what is close ahead of the newest fix is still news.
   if (burst && !step.notice) step = stepNotices(step.state, s.items, progress, progress, now, { burst: false });
 
@@ -231,7 +238,12 @@ async function finish(hikeId: string): Promise<{ passed: Pass[] }> {
   // The journal first, so that a failed save leaves the hike running, to be tried again. A hike
   // already finished, deleted or gone altogether has nothing to finish: the session still ends,
   // so that it never holds the hiker in hiking mode.
-  if (hike && !hike.deleted && hike.finishedAt === null) await finishHike(hikeId);
+  const open = !!hike && !hike.deleted && hike.finishedAt === null;
+  // The recording this hike started is filed as its track, which also finishes it; a failed
+  // filing keeps the points and the hike running, to be tried again.
+  await fileRecording(hikeId, open ? { routeId: hike!.routeId ?? null } : null);
+  const after = get(hikes).get(hikeId);
+  if (open && after && !after.deleted && after.finishedAt === null) await finishHike(hikeId);
   const live = get(store);
   const session = live?.hikeId === hikeId ? live : saved();
   const passed = session?.hikeId === hikeId ? session.notices.passed : [];

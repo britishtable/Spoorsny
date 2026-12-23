@@ -31,7 +31,7 @@ export interface HikeProgress {
   /** True on the one step the phase became 'back'. */
   turnedNow: boolean;
   status: RouteStatus | null;
-  /** On-route fixes in a row that were clearly short of the furthest point. */
+  /** On-route fixes in a row, each further short of the furthest point than the one before. */
   fallCount: number;
 }
 
@@ -117,8 +117,14 @@ export function stepProgress(
   let fallCount = off ? before.fallCount : 0;
   if (plan.shape === 'out-and-back' && phase === 'out' && !off) {
     const fall = furthestM - alongM;
-    fallCount = fall > JITTER_M ? before.fallCount + 1 : 0;
-    if (total - alongM <= TURN_END_M || (fallCount >= TURN_FALL_FIXES && fall >= TURN_FALL_M)) {
+    // The fall at the last fix on the line (alongM is held through off-route fixes).
+    const lastFall = before.fallCount > 0 && before.alongM !== null ? before.furthestM - before.alongM : 0;
+    // A steady fall goes on growing: resting short of the far end, or wandering back toward it,
+    // starts the count again.
+    fallCount = fall <= JITTER_M ? 0 : fall > lastFall ? before.fallCount + 1 : 1;
+    // One wild fix after resting just short is not a fall: the fix before it was well on the way.
+    const steady = fallCount >= TURN_FALL_FIXES && fall >= TURN_FALL_M && lastFall >= TURN_FALL_M / 2;
+    if (total - alongM <= TURN_END_M || steady) {
       phase = 'back';
     }
   }

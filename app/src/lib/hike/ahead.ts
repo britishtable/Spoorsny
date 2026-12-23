@@ -107,7 +107,7 @@ export function nextAhead(
 }
 
 /** The items the hiker went by between two steps, in the order met. */
-function crossed(items: AheadItem[], prev: HikeProgress | null, next: HikeProgress): AheadItem[] {
+export function crossedBetween(items: AheadItem[], prev: HikeProgress | null, next: HikeProgress): AheadItem[] {
   const from = prev?.alongM;
   const to = next.alongM;
   if (!prev || from == null || to === null) return [];
@@ -142,7 +142,8 @@ function closeItem(
  * The notice for the way from `prev` to `next`, if any. Batched fixes: put every one through
  * stepProgress, then call this once with the progress from before the batch and after it. Every
  * item gone by is recorded in `passed`; only an announced one gets a 'passed' notice, and after a
- * burst junctions and gates are not named.
+ * burst junctions and gates are not named. `crossedAt` gives when an item was gone by, for a batch
+ * whose fixes are older than `now`; without it (or for an item it does not know) that is `now`.
  */
 export function stepNotices(
   state: NoticeState,
@@ -150,12 +151,12 @@ export function stepNotices(
   prev: HikeProgress | null,
   next: HikeProgress,
   now: number,
-  opts: { burst: boolean }
+  opts: { burst: boolean; crossedAt?: (id: string) => number | undefined }
 ): { state: NoticeState; notice: Notice | null } {
-  const fresh = crossed(items, prev, next).filter((i) => !state.passed.some((p) => p.id === i.id));
+  const fresh = crossedBetween(items, prev, next).filter((i) => !state.passed.some((p) => p.id === i.id));
   const passed = [
     ...state.passed,
-    ...fresh.map(({ id, name, kind, alongM }) => ({ id, name, kind, at: now, alongM }))
+    ...fresh.map(({ id, name, kind, alongM }) => ({ id, name, kind, at: opts.crossedAt?.(id) ?? now, alongM }))
   ];
   const after: NoticeState = { ...state, passed };
 
