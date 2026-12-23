@@ -142,6 +142,14 @@ export function withMultiDay(args: {
         index[at] = { ...index[at], multiDay: summaryOf(hike) } as RouteIndexEntry;
         // Its numbers are the hike's, days summed, not those of the longest stretch of the route's line.
         content[c] = { ...content[c], lineStats: { distanceM: hike.distanceM, ascentM: hike.ascentM }, multiDay: hike } as RouteContent;
+        if (!index[at].hasLine) {
+          // A guide entry with no line of its own (the Otter): the hike's days are its line.
+          const segmentId = `${id}/main/main`;
+          const basis = mine.some((d) => d.properties.basis === 'approximate') ? 'approximate' : 'mapped';
+          index[at] = { ...index[at], hasLine: true } as RouteIndexEntry;
+          content[c] = { ...content[c], hasLine: true, segments: [{ segmentId, role: 'main', name: null, note: null }] } as RouteContent;
+          lines.push({ type: 'Feature', properties: { routeId: id, segmentId, role: 'main', basis }, geometry: { type: 'LineString', coordinates: joinDays(mine) } });
+        }
       } else {
         if (at >= 0) throw new Error(`multi-day ${spec.id}: the id ${id} is taken`);
         const whole = joinDays(mine);

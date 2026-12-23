@@ -97,6 +97,19 @@ describe('multi-day hikes', () => {
     expect(got.dayLines.get('hex-river')!.features[0].properties.routeId).toBe('osm-1');
   });
 
+  it('gives a route with no line of its own the hike\'s whole line when the hike names it', () => {
+    const guide = { ...entry('guide-1'), hasLine: false };
+    const got = withMultiDay({
+      index: [guide], content: [{ ...contentOf(guide), segments: [] }], lines: [], shapes,
+      regions: [{ regionId: 'hex-river', file: { region: 'hex-river', hikes: [spec({ route: 'guide-1' })] }, days: { type: 'FeatureCollection', features: days } }]
+    });
+    expect(got.index).toHaveLength(1);
+    expect(got.index[0].hasLine).toBe(true);
+    expect(got.lines).toHaveLength(1);
+    expect(got.lines[0].properties).toMatchObject({ routeId: 'guide-1', segmentId: 'guide-1/main/main', role: 'main' });
+    expect(got.content[0].segments).toEqual([{ segmentId: 'guide-1/main/main', role: 'main', name: null, note: null }]);
+  });
+
   it('keeps each region its own hikes and day lines, a hike outside the Hex included', () => {
     const got = withMultiDay({
       index: [], content: [], lines: [], shapes,

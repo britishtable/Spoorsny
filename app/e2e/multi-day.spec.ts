@@ -168,12 +168,12 @@ test('a link to Multi-day hikes in a region with none lands on the region withou
   await expect(listHeading(page)).toHaveCount(0);
 });
 
-test('the picker greys Multi-day hikes in a region with none and offers the Hex River', async ({ page }) => {
+test('the picker greys Multi-day hikes in a region with none and offers the region with the most', async ({ page }) => {
   await ready(page, '?for=scrambles', 'cape-town');
   await control(page).click();
   await expect(page.getByText('Multi-day hikes - none in Cape Town yet')).toBeVisible();
-  await page.getByRole('button', { name: '2 in Hex River' }).click();
-  await expect(listHeading(page)).toHaveText('Multi-day hikes in Hex River · 2', { timeout: 30_000 });
+  await page.getByRole('button', { name: '4 in Garden Route' }).click();
+  await expect(listHeading(page)).toHaveText('Multi-day hikes in Garden Route · 4', { timeout: 30_000 });
 });
 
 test("the chip's button and Back each leave the purpose in one step", async ({ page }) => {
