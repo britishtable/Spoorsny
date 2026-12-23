@@ -1,0 +1,196 @@
+{
+ "region": "magaliesberg",
+ "checked": "2026-12-23",
+ "comment": "Each text is written only from the listed pages, read on the 'checked' date. Positions are OpenStreetMap's. A landmark with nothing published about it has no entry.",
+ "landmarks": [
+  {
+   "name": "Naga Hut",
+   "kind": "hut",
+   "lon": 27.18205,
+   "lat": -25.73326,
+   "text": "The camp on the west side of Kgaswane Mountain Reserve, used on the two-day Summit Route. SA-Venues describes two rooms for up to 12 hikers, a flush toilet and a bucket shower. Hiking South Africa (2018) notes there is no proper shower or stream nearby, but found the hut clean with a good supply of firewood.",
+   "sources": [
+    {
+     "title": "Summit Trail, Kgaswane Reserve - SA-Venues",
+     "url": "https://www.sa-venues.com/things-to-do/northwest/summit-trail/"
+    },
+    {
+     "title": "Kgaswane Summit Trail - Hiking South Africa (5 March 2018)",
+     "url": "https://www.hikingsouthafrica.co.za/kgaswane-summit-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Explorer Hut",
+   "kind": "hut",
+   "lon": 27.21461,
+   "lat": -25.71216,
+   "text": "SA-Venues calls it Explorer Camp: one of the two overnight camps on the Baviaanskrans Route in Kgaswane Mountain Reserve, reached at the end of the first day after a sharp descent from the Bakenkop beacon. The Summit Route's line on this map also passes it near the end of its second day.",
+   "sources": [
+    {
+     "title": "Baviaanskrans Hiking Route - SA-Venues",
+     "url": "https://www.sa-venues.com/things-to-do/northwest/baviaanskrans-hiking-route/"
+    }
+   ]
+  },
+  {
+   "name": "Avon More Hut",
+   "kind": "hut",
+   "lon": 27.23525,
+   "lat": -25.74993,
+   "text": "The base camp of the two-day Baviaanskrans Route in Kgaswane Mountain Reserve, where SA-Venues says the route starts and finishes. Day one goes by the Garden of Remembrance and the Tierkloof waterfall; day two climbs back here from Explorer Camp.",
+   "sources": [
+    {
+     "title": "Baviaanskrans Hiking Route - SA-Venues",
+     "url": "https://www.sa-venues.com/things-to-do/northwest/baviaanskrans-hiking-route/"
+    }
+   ]
+  },
+  {
+   "name": "Kgaswane Mountain Nature Reserve Campsite",
+   "kind": "camp",
+   "lon": 27.19384,
+   "lat": -25.71693,
+   "text": "The reserve's camp ground above Rustenburg, overlooking the vlei: 22 sites around two ablution blocks with hot and cold water. There are no taps at the sites, no power points and no cellphone reception. The undated brochure says day visitors are not allowed in the camp site.",
+   "sources": [
+    {
+     "title": "Kgaswane Nature Reserve brochure - North West Parks and Tourism Board (undated)",
+     "url": "http://www.parksnorthwest.co.za/kgaswane/Kgaswane%20brochure.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Tonquani Camp",
+   "kind": "camp",
+   "lon": 27.49842,
+   "lat": -25.8476,
+   "text": "The Upper Tonquani property of the Mountain Club of South Africa: a kloof of high cliffs, clear pools and old shady trees, with water all year. Camping is on the cliffs above, with no facilities, and not in the kloof. Members and their guests may visit; others need a permit from the MCSA Johannesburg Section.",
+   "sources": [
+    {
+     "title": "Upper Tonquani - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/properties/upper_tonquani/"
+    }
+   ]
+  },
+  {
+   "name": "Grootkloof",
+   "kind": "kloof",
+   "lon": 27.40367,
+   "lat": -25.84918,
+   "text": "A shady Mountain Club kloof with a perennial stream and clear pools, used for climbing and kloofing. Non-members need a permit from the MCSA Magaliesberg Section. Black eagles nest from April to October, when three climbs are to be avoided. The club warns of robberies here, including an armed one: go in a group.",
+   "sources": [
+    {
+     "title": "Grootkloof - MCSA Johannesburg",
+     "url": "https://mcsajohannesburg.org/properties/north-west/grootkloof"
+    }
+   ]
+  },
+  {
+   "name": "Dome Pools",
+   "kind": "kloof",
+   "lon": 27.54291,
+   "lat": -25.79243,
+   "text": "Rock pools in a Magaliesberg kloof, about 4 km each way from the parking, 1 to 2 hours each way with steep sections. The path is unmarked: follow the map sent with your permit. Non-members need an MCSA permit. Dogs and fires are not allowed, and there are no facilities. The mark here is the parking.",
+   "sources": [
+    {
+     "title": "Dome Pools - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/properties/dome-pools/"
+    }
+   ]
+  },
+  {
+   "name": "Castle Gorge",
+   "kind": "trailhead",
+   "lon": 27.613,
+   "lat": -25.82621,
+   "text": "A difficult, self-guided hike to a gorge with waterfalls and clear pools. Non-members buy a permit from the Johannesburg Hiking Club at least three days ahead: the club's page says \"NO PERMIT MEANS NO ENTRY.\" The rocks around the waterfalls are slippery and dangerous, ticks are common, and fires are banned.",
+   "sources": [
+    {
+     "title": "Castle Gorge - Johannesburg Hiking Club",
+     "url": "https://jhbhiking.co.za/castle-gorge"
+    },
+    {
+     "title": "Castle Gorge - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/properties/castle-gorge/"
+    }
+   ]
+  },
+  {
+   "name": "Foothold",
+   "kind": "trailhead",
+   "lon": 27.31842,
+   "lat": -25.84476,
+   "text": "A Johannesburg Hiking Club property at the foot of the Magaliesberg, about 120 km from Johannesburg, with trail options to the escarpment such as Chain Ladder and Footloose Gully. MCSA Johannesburg members may visit on set terms, may bring one guest who stays with them, and must book with the MCSA Johannesburg office first.",
+   "sources": [
+    {
+     "title": "MCSA members can now access Foothold - MCSA Johannesburg",
+     "url": "https://mcsajohannesburg.org/blog/mcsa-members-can-now-access-foothold"
+    }
+   ]
+  },
+  {
+   "name": "Hennops Hiking Trail",
+   "kind": "trailhead",
+   "lon": 27.98706,
+   "lat": -25.79743,
+   "text": "A trail centre on the Hennops River with three marked day trails: Dassie, Zebra (5 km) and Krokodilberg (10 km, 400 m of climbing). Suspension bridges and a cable car cross the river, and the way passes old dolomite mines and lime ovens. Register at reception between 07:00 and 13:00 (from 06:00 on weekends and public holidays from October to March); it is closed on 25 December.",
+   "sources": [
+    {
+     "title": "Hiking trail - Hennops",
+     "url": "https://www.hennopstrails.co.za/hiking-trail/"
+    },
+    {
+     "title": "Hiking trail FAQs - Hennops",
+     "url": "https://www.hennopstrails.co.za/hiking-trail-faqs/"
+    }
+   ]
+  },
+  {
+   "name": "Silkaatsnek Pass",
+   "kind": "pass",
+   "lon": 27.89852,
+   "lat": -25.70202,
+   "text": "A gap through the Magaliesberg that carried one of the two routes between Pretoria and Rustenburg. It was fought over twice in 1900: Boer forces under De la Rey took it on 11 July, after seizing the unguarded cliffs above, and British forces under Ian Hamilton took it back on 2 August.",
+   "sources": [
+    {
+     "title": "A short history of the battles of Silkaatsnek - The Heritage Portal",
+     "url": "https://www.theheritageportal.co.za/article/short-history-battles-silkaatsnek"
+    }
+   ]
+  },
+  {
+   "name": "Kommando Nek Fort",
+   "kind": "history",
+   "lon": 27.83047,
+   "lat": -25.73794,
+   "text": "Kommandonek was the other pass on the road between Pretoria and Rustenburg. A British blockhouse of the South African War overlooks the nek and Hartbeespoort Dam, one of a line the British built along much of the Magaliesberg.",
+   "sources": [
+    {
+     "title": "Battles in the Magaliesberg - The Heritage Portal",
+     "url": "https://www.theheritageportal.co.za/article/battles-magaliesberg"
+    },
+    {
+     "title": "A short history of the battles of Silkaatsnek - The Heritage Portal",
+     "url": "https://www.theheritageportal.co.za/article/short-history-battles-silkaatsnek"
+    }
+   ]
+  },
+  {
+   "name": "Barton's Folly Blockhouse",
+   "kind": "history",
+   "lon": 27.62083,
+   "lat": -25.91733,
+   "text": "A British blockhouse of 1901 near the Hekpoort pass, single-storeyed with crenellated walls and an unusual arrowhead plan; '9-1901' is cut into the parapet. It was part of a line of blockhouses running to the Magaliesberg. OpenStreetMap marks the site as private: ask before going up to it.",
+   "sources": [
+    {
+     "title": "Britain's last castles - Military History Journal",
+     "url": "https://www.samilitaryhistory.org/vol106rt.html"
+    },
+    {
+     "title": "Blockhouse in Hekpoort - South African History Online",
+     "url": "https://sahistory.org.za/ts/place/blockhouse-hekpoort-krugersdorp"
+    }
+   ]
+  }
+ ]
+}

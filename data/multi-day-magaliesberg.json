@@ -1,0 +1,108 @@
+{
+ "region": "magaliesberg",
+ "checked": "2026-12-23",
+ "comment": "Multi-day hikes in the region, hand-kept (docs/superpowers/specs/2026-12-16-purposes-and-multi-day-design.md). tools/multi-day/build.py cuts each line into days. The line is the network legs added from tools/network/magaliesberg-multi-day-routes.json, OpenStreetMap ways. Parks North West lists the route as open for booking; the two days and the huts are from Hiking South Africa and SA-Venues.",
+ "hikes": [
+  {
+   "id": "kgaswane-summit",
+   "name": "Kgaswane Summit Route",
+   "basis": "osm",
+   "route": "magaliesberg--kgaswane-summit",
+   "line": [
+    {
+     "network": "kgaswane-summit-1"
+    },
+    {
+     "network": "kgaswane-summit-2"
+    },
+    {
+     "network": "kgaswane-summit-3"
+    },
+    {
+     "network": "kgaswane-summit-4"
+    },
+    {
+     "network": "kgaswane-summit-5"
+    },
+    {
+     "network": "kgaswane-summit-6"
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Trail start",
+      "lon": 27.20404,
+      "lat": -25.70278
+     },
+     "to": {
+      "name": "Naga Hut",
+      "lon": 27.18205,
+      "lat": -25.73326
+     },
+     "sleep": {
+      "name": "Naga Hut",
+      "lon": 27.18205,
+      "lat": -25.73326,
+      "kind": "hut"
+     },
+     "note": {
+      "text": "SA-Venues starts the hike at Witkruiskrans camp and ends day one at Naga Camp. Hiking South Africa says the walk can be started from either camp, and that \"One day of the Summit Trail is 14 km long while the other is 11 km\", without saying which is which.",
+      "source": {
+       "title": "Summit Trail, Kgaswane Reserve - SA-Venues",
+       "url": "https://www.sa-venues.com/things-to-do/northwest/summit-trail/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Naga Hut",
+      "lon": 27.18205,
+      "lat": -25.73326
+     },
+     "to": {
+      "name": "Trail start",
+      "lon": 27.20404,
+      "lat": -25.70278
+     },
+     "note": {
+      "text": "Parks North West gives 25.3 km for the whole route and says it \"includes the natural pools\", where swimming is permitted. It gives no figure or description for either day.",
+      "source": {
+       "title": "Kgaswane Nature Reserve brochure - North West Parks and Tourism Board (undated)",
+       "url": "http://www.parksnorthwest.co.za/kgaswane/Kgaswane%20brochure.pdf"
+      }
+     }
+    }
+   ],
+   "permits": [
+    {
+     "who": "Kgaswane Mountain Reserve (Parks North West)",
+     "url": "https://www.parksnorthwest.co.za/kgaswane-mountain-reserve",
+     "email": "kgaswane@mweb.co.za",
+     "phone": "+27 14 533 2050",
+     "note": "Booking is required. The page says \"early booking is essential\". Entry fees are charged."
+    }
+   ],
+   "text": "A two-day hutted loop of 25.3 km (Parks North West) above Rustenburg, with the night at one of the reserve's overnight huts. The hike usually starts at Witkruiskrans Hut, near the main entrance, which is not on the map, so the line starts at the trail parking. It sleeps at Naga Hut and follows the paths OpenStreetMap names Kgaswane Trail; where they stop, it follows the reserve tracks and paths that join them. About 400 m of the line, between two stretches of day 2, is a reserve track that OpenStreetMap marks as closed to the public. SA-Venues says day 2 joins the Baviaanskrans trail. The stretch past Explorer Hut is drawn on that trail's path and may not be the Summit Route's own way. Follow the reserve's map and markers on the ground.",
+   "sources": [
+    {
+     "title": "Kgaswane Mountain Reserve - Parks North West",
+     "url": "https://www.parksnorthwest.co.za/kgaswane-mountain-reserve"
+    },
+    {
+     "title": "Kgaswane Nature Reserve brochure - North West Parks and Tourism Board (undated)",
+     "url": "http://www.parksnorthwest.co.za/kgaswane/Kgaswane%20brochure.pdf"
+    },
+    {
+     "title": "Kgaswane Summit Trail - Hiking South Africa (5 March 2018)",
+     "url": "https://www.hikingsouthafrica.co.za/kgaswane-summit-trail/"
+    },
+    {
+     "title": "Summit Trail, Kgaswane Reserve - SA-Venues",
+     "url": "https://www.sa-venues.com/things-to-do/northwest/summit-trail/"
+    }
+   ],
+   "waypoints": []
+  }
+ ]
+}
