@@ -1,0 +1,176 @@
+{
+ "region": "mpumalanga-escarpment",
+ "checked": "2026-12-23",
+ "comment": "Notes on the region's named OpenStreetMap routes (data/network-mpumalanga-escarpment.geojson). Each text is written only from the listed pages, read on the 'checked' date. A route with nothing published about it has no entry.",
+ "trails": [
+  {
+   "osmRelation": 15756640,
+   "name": "Secretary Bird Day Trail",
+   "text": "A loop of about 3 km from Mac Mac Pools, through grassland and patches of indigenous forest. There is little shade, so cover up. No walk permit is needed, but you pay SAFCOL's entry fee at the pools; there are picnic places and toilets.",
+   "sources": [
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "SAFCOL: Picnic sites",
+     "url": "https://safcol.co.za/picnic-sites/"
+    }
+   ]
+  },
+  {
+   "osmRelation": 14128927,
+   "name": "Leopard Trail",
+   "text": "A day walk from Blyde Canyon Forever Resort, marked in yellow. It goes down into the canyon, with views of the Three Rondavels and the dam, and links with the Guinea Fowl and Kadishi Tufa trails past swimming holes. Register and pay the hiking fee at the resort before you start.",
+   "sources": [
+    {
+     "title": "South African History Online: Blyde River Canyon",
+     "url": "https://sahistory.org.za/place/blyde-river-canyon-mpumalanga"
+    },
+    {
+     "title": "BestHike: Leopard Trail (trip report)",
+     "url": "https://besthike.com/2014/05/16/leopard-trail-south-africa"
+    }
+   ]
+  },
+  {
+   "osmRelation": 14128926,
+   "name": "Guinea-fowl trail",
+   "text": "A day walk from Blyde Canyon Forever Resort, marked in blue. It links with the Leopard and Kadishi Tufa trails into a half-day round with views of the canyon, forest and pools. Register and pay the hiking fee at the resort before you start.",
+   "sources": [
+    {
+     "title": "South African History Online: Blyde River Canyon",
+     "url": "https://sahistory.org.za/place/blyde-river-canyon-mpumalanga"
+    }
+   ]
+  },
+  {
+   "osmRelation": 14128928,
+   "name": "Tufa Trail",
+   "text": "The short Kadishi Tufa trail at Blyde Canyon Forever Resort, about 2 km, from near chalet 64 to the lower viewpoint. It drops into the ravine of the Kadishi River, past waterfalls and pools. Reserve ahead and walk in daylight.",
+   "sources": [
+    {
+     "title": "SA-Venues: Kadishi Trail",
+     "url": "https://www.sa-venues.com/things-to-do/mpumalanga/kadishi-trail/"
+    },
+    {
+     "title": "South African History Online: Blyde River Canyon",
+     "url": "https://sahistory.org.za/place/blyde-river-canyon-mpumalanga"
+    }
+   ]
+  },
+  {
+   "osmWay": 33654843,
+   "name": "Rainforest Trail",
+   "text": "A short walk from God's Window up the ridge through the rainforest that grows on top of the escarpment. See the God's Window entry for the MTPA closure notice and the later reopening report.",
+   "sources": [
+    {
+     "title": "Blyde River Canyon - Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Blyde_River_Canyon"
+    }
+   ]
+  },
+  {
+   "osmWay": 1372702588,
+   "name": "Fanie Botha Hiking Trail",
+   "text": "Fanie Botha Trail path out of Ceylon Hut. The first day towards Maritzbos Hut winds through plantations and past Lone Creek Falls. Overnight use is booked through SAFCOL (013 754 2724, ecotour@safcol.co.za), which publishes no trail status, so ask.",
+   "sources": [
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    }
+   ]
+  },
+  {
+   "osmWay": 1372702590,
+   "name": "Fanie Botha Hiking Trail",
+   "text": "Fanie Botha Trail at Lone Creek Falls, a 68 m fall into a fern-lined pool, on the way between Ceylon Hut and Maritzbos Hut. Overnight use is booked through SAFCOL (013 754 2724, ecotour@safcol.co.za), which publishes no trail status, so ask.",
+   "sources": [
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "SAFCOL: Lone Creek Falls",
+     "url": "https://safcol.co.za/lone-creek-falls/"
+    }
+   ]
+  },
+  {
+   "osmWay": 1372702589,
+   "name": "Fanie Botha Hiking Trail",
+   "text": "Fanie Botha Trail past Maritzbos Hut, on the edge of the indigenous forest. The day to Stables Hut climbs through forest and up rocky cliffs to the Hartebeesvlakte grassland, then follows a stream with pools and waterfalls. Listed as difficult. Overnight use is booked through SAFCOL (013 754 2724, ecotour@safcol.co.za), which publishes no trail status, so ask.",
+   "sources": [
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    }
+   ]
+  },
+  {
+   "osmWay": 1373004215,
+   "name": "Fanie Botha Hiking Trail",
+   "text": "Fanie Botha Trail leg from Stables Hut to Mac Mac Hut. It follows the edge of the pine plantations and winds up Mount Moodie, with wide views over the Sabie valley, before dropping to the hut. Overnight use is booked through SAFCOL (013 754 2724, ecotour@safcol.co.za), which publishes no trail status, so ask.",
+   "sources": [
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "Anvie Ventures: Fanie Botha Hiking Trail",
+     "url": "https://anvieventures.co.za/fanie-botha/"
+    }
+   ]
+  },
+  {
+   "osmWay": 1373094564,
+   "name": "Fanie Botha Hiking Trail",
+   "text": "Fanie Botha Trail between Graskop Hut and Mac Mac Falls. From Graskop it crosses pine and grassland, goes down into a forested ravine, crosses the river on a suspension bridge and climbs to Mac Mac Pools. Overnight use is booked through SAFCOL (013 754 2724, ecotour@safcol.co.za), which publishes no trail status, so ask.",
+   "sources": [
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    }
+   ]
+  },
+  {
+   "osmWay": 1373097236,
+   "name": "Fanie Botha Hiking Trail",
+   "text": "Fanie Botha Trail between President Burger Hut, at Mac Mac Forest Retreat, and Mac Mac Falls. The retreat is one of the three places where trail hikers may park. Overnight use is booked through SAFCOL (013 754 2724, ecotour@safcol.co.za), which publishes no trail status, so ask.",
+   "sources": [
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    },
+    {
+     "title": "Anvie Ventures: Fanie Botha Hiking Trail",
+     "url": "https://anvieventures.co.za/fanie-botha/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    }
+   ]
+  }
+ ]
+}

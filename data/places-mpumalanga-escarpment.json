@@ -42,9 +42,33 @@
         {
           "title": "MTPA notice: temporary closure of additional sites due to heavy rains (13 January 2026)",
           "url": "https://www.mpumalanga.com/press-media/news/temporary-closure-of-additional-sites-managed-by-mtpa-due-to-heavy-rains"
+        },
+        {
+          "title": "Blyde River Canyon - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Blyde_River_Canyon"
+        },
+        {
+          "title": "Drakensberg - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Drakensberg"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": [
+        "Grassland, wetlands, forest and lowveld bush, from 560 m to 1,944 m. About 1,000 plant species are recorded.",
+        "The Blyde River protea grows only in the canyon, and the Blyde River cycad almost only in the reserve.",
+        "Baboons, dassies and mountain reedbuck on the heights; kudu and zebra in the lowveld; hippos and crocodiles in Blydepoort Dam.",
+        "Birds include Cape vulture, fish eagle, bald ibis and Gurney's sugarbird."
+      ],
+      "history": [
+        "Blyde means joyful: trekkers named the river in 1844 when Hendrik Potgieter's party came back safely. Treur, mourning, is the river where they had waited.",
+        "The Three Rondavels are named for the wives of Chief Maripe, a 19th-century leader.",
+        "The reserve dates from November 1965."
+      ],
+      "geology": [
+        "The top of the escarpment is a hard quartzite layer of the Transvaal Supergroup, more than 2,000 million years old.",
+        "At Bourke's Luck, swirling water has drilled round potholes into the river bed.",
+        "The Kadishi fall builds its own tufa rock from calcium dissolved out of dolomite."
+      ]
     },
     {
       "osmId": "r18154290",
@@ -78,7 +102,96 @@
           "url": "https://www.mtsheba.co.za/"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-23",
+      "nature": [
+        "Rain forest with Samango monkeys and many birds, among mountain peaks.",
+        "The resort describes its land as mainly northeastern mountain sourveld, a grassland.",
+        "Morning mist is common; the weather can change a lot in one day."
+      ]
+    },
+    {
+      "osmId": "w1155182627",
+      "name": "Mac-Mac Forest Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        30.85197,
+        -24.971
+      ],
+      "lz": 11,
+      "managedBy": "SAFCOL (South African Forestry Company) runs the visitor sites",
+      "about": "Forest and plantation country between Sabie and Graskop. Come for Mac Mac Falls, the pools and the Secretary Bird walk.",
+      "nature": [
+        "Indigenous forest in the kloofs, with grassland and pine plantation around it.",
+        "At Mac Mac Pools the Secretary Bird walk crosses grassland and patches of forest."
+      ],
+      "history": [
+        "The name comes from the Scottish miners of the 1870s gold rush.",
+        "Gold miners dynamited Mac Mac Falls to divert the river, leaving two streams.",
+        "The falls and the forest below them were declared a heritage site in 1983."
+      ],
+      "gettingIn": "On the R532 between Sabie and Graskop. SAFCOL day fees from 1 April 2026, South African with ID: Mac Mac Pools R55, Mac Mac Falls R28. SAFCOL Ecotourism: 013 754 2724, ecotour@safcol.co.za.",
+      "facilities": "Mac Mac Pools: braai areas, toilets and lawns. Mac Mac Falls: viewing platform and curio stalls.",
+      "safety": "Rivers rise after heavy rain. Emergency: 112 from a cellphone, or 10111 (police) and 10177 (ambulance). Mountain rescue: MCSA 074 125 1385 or 074 163 3952.",
+      "alerts": [
+        {
+          "text": "Lowvelder reports SAFCOL's warning for Mac Mac Pools: \"Visitors are advised to remain in designated picnic areas at all times, and not to approach the water or attempt to swim.\" (may have changed)",
+          "date": "2025-12-23"
+        }
+      ],
+      "trails": [
+        "Fanie Botha Trail",
+        "Secretary Bird Walk"
+      ],
+      "routes": [
+        "osm-15756640"
+      ],
+      "sources": [
+        {
+          "title": "Mac-Mac Falls - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Mac-Mac_Falls"
+        },
+        {
+          "title": "South African Tourism: The Sabie waterfalls route",
+          "url": "https://www.southafrica.net/gl/en/travel/article/the-sabie-waterfalls-route-mpumalanga-a-watery-wonderland"
+        },
+        {
+          "title": "SAFCOL: Picnic sites",
+          "url": "https://safcol.co.za/picnic-sites/"
+        },
+        {
+          "title": "SAFCOL: Mac Mac Falls",
+          "url": "https://safcol.co.za/mac-mac-falls/"
+        },
+        {
+          "title": "SAFCOL Ecotourism (tariffs effective 1 April 2026)",
+          "url": "https://safcol.co.za/ecotourism/"
+        },
+        {
+          "title": "Sabie.co.za: walks and hikes",
+          "url": "https://www.sabie.co.za/about/hiking/"
+        },
+        {
+          "title": "SAFCOL: Fanie Botha Trail",
+          "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+        },
+        {
+          "title": "Lowvelder: SAFCOL warns against swimming at Mac Mac Pools and Lone Creek Falls (23 December 2025)",
+          "url": "https://www.citizen.co.za/lowvelder/news-headlines/local-news/2025/12/23/safcol-warns-against-swimming-at-mac-mac-pools-and-lone-creek-falls/"
+        },
+        {
+          "title": "MCSA Search and Rescue emergency contacts",
+          "url": "https://southcape.mcsa.org.za/wp-content/uploads/2026/09/MCSA-Search-and-rescue-teams-v28.pdf"
+        },
+        {
+          "title": "SAnews: travel tips for visitors",
+          "url": "https://www.sanews.gov.za/south-africa/travel-tips-local-international-visitors"
+        },
+        {
+          "title": "Free State Department of Health: EMS pamphlet",
+          "url": "https://www.health.fs.gov.za/files/publications/emergency-medical-service/EMS%20Pamphlet%20(English).pdf"
+        }
+      ],
+      "checked": "2026-12-23"
     }
   ]
 }
