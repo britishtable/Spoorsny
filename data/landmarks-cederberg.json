@@ -582,7 +582,7 @@
    "kind": "pass",
    "lon": 19.02814,
    "lat": -32.14912,
-   "text": "The pass on the R364 from Clanwilliam towards Calvinia, reaching about 905 m; Thomas Bain built it, Wikipedia and South African History Online date the work to 1875 to 1877, and it was tarred in 2009. The name means 'packing shed', which the Daily Maverick puts down to sandstone blocks piled like crates. Leipoldt's grave, the Rocklands bouldering area and the Kliphuis campsite lie along it, and a turn-off leads to the Biedouw Valley and Wupperthal. The locked jeep track to Heuningvlei starts at the top, and CapeNature says the Heuningvlei community uses it only in emergencies; its management plan also says remnants of an ancient glacier floor show here, with deep grooves cut by moving ice.",
+   "text": "The pass on the R364 from Clanwilliam towards Calvinia, reaching about 905 m. Thomas Bain built it. Wikipedia and South African History Online date the work to 1875 to 1877, and it was tarred in 2009. The name means 'packing shed', which the Daily Maverick puts down to sandstone blocks piled like crates. Leipoldt's grave, the Rocklands bouldering area and the Kliphuis campsite lie along it, and a turn-off leads to the Biedouw Valley and Wupperthal. The locked jeep track to Heuningvlei starts at the top. CapeNature says the Heuningvlei community uses it only in emergencies. Its management plan also says remnants of an ancient glacier floor show here, with deep grooves cut by moving ice.",
    "sources": [
     {
      "title": "Pakhuis Pass - Wikipedia",
@@ -599,10 +599,6 @@
     {
      "title": "Above the world on the Pakhuis Pass - Daily Maverick",
      "url": "https://www.dailymaverick.co.za/article/2022-10-30-above-the-world-on-the-pakhuis-pass/"
-    },
-    {
-     "title": "Pakhuis Pass (R364) - Mountain Passes South Africa",
-     "url": "https://www.mountainpassessouthafrica.co.za/find-a-pass/western-cape/item/52-pakhuis-pass,-cederberg.html"
     },
     {
      "title": "Cederberg Complex Protected Area Management Plan 2019-2029 - CapeNature",
@@ -864,7 +860,7 @@
    "kind": "peak",
    "lon": 19.16061,
    "lat": -32.35439,
-   "text": "At about 1,930 m, one of the highest peaks in the Cederberg. In 1843 the Astronomer Royal Thomas Maclear and his party set up a survey station on the summit, one of several on Cape peaks used to measure the arc of the meridian. The climbers Gother Mann, George Amphlett and Arthur Stark found the beacon there in 1896, the day after the first ascent of Tafelberg. A jeep track known as Die Trap runs round its base towards Sleeppad Hut. Its summit is one of the few patches of high-altitude fynbos where the rare snow protea grows.",
+   "text": "At about 1,930 m, one of the highest peaks in the Cederberg. In 1843 the Astronomer Royal Thomas Maclear and his party set up a survey station on the summit, one of several on Cape peaks used to measure the arc of the meridian. The climbers Gother Mann, George Amphlett and Arthur Stark found the beacon there in 1896, the day after the first ascent of Tafelberg. A jeep track known as Die Trap runs round its base towards Sleeppad Hut. Its summit carries a patch of the high-altitude fynbos that includes the snow protea.",
    "sources": [
     {
      "title": "Cederberg Complex Protected Area Management Plan 2019-2029 - CapeNature",
@@ -1194,8 +1190,7 @@
      "title": "Cederberg Park Kromrivier - Cederberg Conservancy",
      "url": "https://www.cederberg.co.za/accommodation/kromrivier-cederberg-park"
     }
-   ],
-   "checked": "2026-12-23"
+   ]
   },
   {
    "name": "Mount Ceder",
@@ -1425,7 +1420,7 @@
    "kind": "rock",
    "lon": 19.3291,
    "lat": -32.54505,
-   "text": "Weathered sandstone shapes in Matjiesrivier Nature Reserve, with an interpretive trail about the Khoi and San who lived here, and rock paintings. CapeNature's plan calls the formations what erosion has left of a thick, resistant sandstone. CapeNature's December 2026 update says it is open to day visitors during December and January. A permit is required.",
+   "text": "Weathered sandstone shapes in Matjiesrivier Nature Reserve, with an interpretive trail about the Khoi and San who lived here. CapeNature's plan calls the formations what erosion has left of a thick, resistant sandstone. CapeNature's December 2026 update says it is open to day visitors during December and January (no day given; checked 23 Dec 2026). A permit is required.",
    "sources": [
     {
      "title": "Matjiesrivier Nature Reserve - CapeNature",
@@ -1452,7 +1447,7 @@
    "kind": "peak",
    "lon": 19.29032,
    "lat": -32.55028,
-   "text": "The mast top on the Kromrivier ridge. Mountain Meanders describes an easy walk of just over 5 km: up the path towards Breekkrants, marked 'TV Kop', then along the ridge by stone cairns, with views into both valleys. You go carefully through a wire fence in a dip, and come back by the mast road. Kromrivier issues the farm's permits.",
+   "text": "The mast top on the Kromrivier ridge. Mountain Meanders describes an easy walk of just over 5 km: up the path towards Breekkrants, marked 'TV Kop', then a scramble onto the ridge at the nek and along it by stone cairns, with views into both valleys. You go carefully through a wire fence in a dip, and come back by the mast road. Kromrivier issues the farm's permits.",
    "sources": [
     {
      "title": "Kromriver Farm Rensie's TV Mast hike - Mountain Meanders",
@@ -1470,7 +1465,7 @@
    "kind": "camp",
    "lon": 19.06832,
    "lat": -32.11477,
-   "text": "A farm at Rocklands, on the R364 26 km from Clanwilliam, with camping, cottages and crash pads for boulderers. It has its own marked walks: a 4 km waterfall trail along the Brandewyn River, a 6 km kloof loop and the short, steep Sylvain's Trail. Ask at reception about conditions.",
+   "text": "A farm at Rocklands, on the R364 26 km from Clanwilliam, with camping, cottages and crash pads for boulderers. It has its own walks: a 4 km waterfall trail along the Brandewyn River, a 6 km kloof loop and the short, steep Sylvain's Trail. Ask at reception about conditions.",
    "sources": [
     {
      "title": "De Pakhuys, Rocklands",
