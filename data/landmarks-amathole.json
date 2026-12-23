@@ -1,0 +1,209 @@
+{
+ "region": "amathole",
+ "checked": "2026-12-23",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's (map names; Gwili Gwili Hut is where the way 'Day 1: Maden Dam - Gwili Gwili Hut' ends; Dontsa and Mnyameni huts have no hut element, so each is where OpenStreetMap ways 777707091 'Day 2: Gwili Gwili Hut - Dontsa Hut' and 777707085 'Day 4: Cata Hut - Mnyameni Hut' end; Geju Peak is OpenStreetMap node 6253198986, an unnamed peak of 1885 m; Maden Dam is OpenStreetMap way 700655282).",
+ "landmarks": [
+  {
+   "name": "Maden Dam",
+   "kind": "trailhead",
+   "lon": 27.29838,
+   "lat": -32.73704,
+   "text": "The start of the six-day Amatola Trail, in the Pirie Forest. The booking agent's shuttle brings hikers here from Hogsback, about two hours. An undated listing also has the Sandile Trail to a cave from this area.",
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    },
+    {
+     "title": "The Amatola Forest Complex, biodiversity report (government-hosted, undated)",
+     "url": "https://www.nda.gov.za/phocadownloadpap/General_Reports/Amatola_biodiversity_report.pdf"
+    },
+    {
+     "title": "SA-Venues: Pirie Forest Hike",
+     "url": "https://www.sa-venues.com/things-to-do/easterncape/pirie-forest-hike/"
+    }
+   ]
+  },
+  {
+   "name": "Gwili Gwili Hut",
+   "kind": "hut",
+   "lon": 27.26089,
+   "lat": -32.69084,
+   "text": "First night of the Amatola Trail, 11.9 km from Maden Dam by the booking agent's figures, after more than 750 m of climbing through the Pirie forest. The agent says it has wide views, a separate braai area and a hot shower from a donkey boiler. The huts have bunks with mattresses and a lockable Trellidor, sleep up to 24 and have no electricity.",
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   ]
+  },
+  {
+   "name": "Dontsa Hut",
+   "kind": "hut",
+   "lon": 27.2249,
+   "lat": -32.59022,
+   "text": "Second night of the Amatola Trail. It stands next to a stream, with a braai area and hot water from a donkey boiler, and there is a waterfall nearby. Fill 2 to 3 litres at the first stream on the way, about 1.2 km after Gwili Gwili. The huts have bunks with mattresses and a lockable Trellidor, sleep up to 24 and have no electricity.",
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   ]
+  },
+  {
+   "name": "Cata Hut",
+   "kind": "hut",
+   "lon": 27.1031,
+   "lat": -32.56532,
+   "text": "Third night of the Amatola Trail, at the top of a steep climb of about 550 m in 5 km through forest from below the Cata Forest Station. The huts have bunks with mattresses and a lockable Trellidor, sleep up to 24 and have no electricity.",
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   ]
+  },
+  {
+   "name": "Mnyameni Hut",
+   "kind": "hut",
+   "lon": 27.04662,
+   "lat": -32.58829,
+   "text": "Fourth night of the Amatola Trail, on its own in the Mnyameni Gorge. The booking agent says it may not always have running water, but there is a stream nearby for washing and drinking. The huts have bunks with mattresses and a lockable Trellidor, sleep up to 24 and have no electricity.",
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   ]
+  },
+  {
+   "name": "Zingcuka Hut",
+   "kind": "hut",
+   "lon": 27.00431,
+   "lat": -32.65092,
+   "text": "Fifth night of the six-day Amatola Trail and the only night of the Zingcuka Loop, reached through the Schwarzwald Forest. It has a braai area and hot water from a donkey boiler, and the booking agent calls it popular. The huts have bunks with mattresses and a lockable Trellidor, sleep up to 24 and have no electricity.",
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   ]
+  },
+  {
+   "name": "Geju Peak",
+   "kind": "peak",
+   "lon": 27.0792,
+   "lat": -32.5625,
+   "text": "The highest point of the Amatola Trail, 1880 m by the booking agent's figure, reached by a steep climb of about 600 m on the morning of day four. There is an alternative route if the peak is in mist.",
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   ]
+  },
+  {
+   "name": "Hogsback Mountain",
+   "kind": "peak",
+   "lon": 26.99954,
+   "lat": -32.61382,
+   "text": "One of the Hogs above Hogsback. The last day of the Amatola Trail climbs about 950 m before going down into the Tyume River basin. The booking agent says it almost reaches 'the main Hogsback peak', which it gives as 1845 m. Visit Hogsback says routes on the Hogs may need permits or access checks.",
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    },
+    {
+     "title": "Visit Hogsback: Walking and hiking",
+     "url": "https://visithogsback.co.za/site/walking-hiking-in-around-hogsback/"
+    }
+   ]
+  },
+  {
+   "name": "Gaika’s Kop",
+   "kind": "peak",
+   "lon": 26.95057,
+   "lat": -32.54783,
+   "text": "A mountain above Hogsback. Visit Hogsback counts it, with the Hogs, as a bigger kind of hiking than the village forest walks. Ask at the AFC kiosk about current access and permits before you go.",
+   "sources": [
+    {
+     "title": "Visit Hogsback: Walking and hiking",
+     "url": "https://visithogsback.co.za/site/walking-hiking-in-around-hogsback/"
+    }
+   ]
+  },
+  {
+   "name": "Tor Doone",
+   "kind": "peak",
+   "lon": 26.93702,
+   "lat": -32.58119,
+   "text": "A peak above Hogsback (OpenStreetMap). Visit Hogsback lists it among routes that need an access and permit check at the AFC kiosk first.",
+   "sources": [
+    {
+     "title": "Visit Hogsback: Walking and hiking",
+     "url": "https://visithogsback.co.za/site/walking-hiking-in-around-hogsback/"
+    }
+   ]
+  },
+  {
+   "name": "Madonna and Child Falls",
+   "kind": "waterfall",
+   "lon": 26.9628,
+   "lat": -32.60704,
+   "text": "A waterfall in the forest below Hogsback, on the Amatola+ finish of the trail. A public appeal by the Hogsback Trail Maintenance Team says the wooden walkway on the steep 460 m stretch to the falls is 'beyond repair and must be completely rebuilt'. The appeal is undated (may have changed; checked 23 December 2026).",
+   "sources": [
+    {
+     "title": "BackaBuddy: Help us restore the Madonna & Child walkway",
+     "url": "https://www.backabuddy.co.za/campaign/help-us-restore-the-madonna-child-walkway"
+    },
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    },
+    {
+     "title": "Visit Hogsback: Walking and hiking",
+     "url": "https://visithogsback.co.za/site/walking-hiking-in-around-hogsback/"
+    }
+   ]
+  },
+  {
+   "name": "39 Steps Waterfall",
+   "kind": "waterfall",
+   "lon": 26.93282,
+   "lat": -32.58974,
+   "text": "Reached with the Arboretum, which Visit Hogsback calls a gentler introduction to the forest: old trees, running water and fairly easy ground.",
+   "sources": [
+    {
+     "title": "Visit Hogsback: Walking and hiking",
+     "url": "https://visithogsback.co.za/site/walking-hiking-in-around-hogsback/"
+    }
+   ]
+  },
+  {
+   "name": "Bridal Veils Fall",
+   "kind": "waterfall",
+   "lon": 26.95749,
+   "lat": -32.60328,
+   "text": "One of the established waterfall walks at Hogsback. Visit Hogsback says it needs more care underfoot than the easy forest walks: expect roots and wet rock, and a climb back out.",
+   "sources": [
+    {
+     "title": "Visit Hogsback: Walking and hiking",
+     "url": "https://visithogsback.co.za/site/walking-hiking-in-around-hogsback/"
+    }
+   ]
+  },
+  {
+   "name": "Sandile's Grave",
+   "kind": "history",
+   "lon": 27.2979,
+   "lat": -32.67395,
+   "text": "The grave of Chief Sandile, in the Amatola forests. A government-hosted forestry report says Sandile's grave and cave are places of traditional ritual. Treat them with respect.",
+   "sources": [
+    {
+     "title": "The Amatola Forest Complex, biodiversity report (government-hosted, undated)",
+     "url": "https://www.nda.gov.za/phocadownloadpap/General_Reports/Amatola_biodiversity_report.pdf"
+    }
+   ]
+  }
+ ]
+}

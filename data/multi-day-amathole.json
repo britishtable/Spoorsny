@@ -1,0 +1,344 @@
+{
+ "region": "amathole",
+ "checked": "2026-12-23",
+ "comment": "Multi-day hikes in the region, hand-kept. tools/multi-day/build.py cuts each line into days. Days and facts are from the booking agent's page, read in full on the checked date; DFFE issues the permits and no DFFE page was found. Lines are OpenStreetMap relations 10777063 and 10777062 (the two pieces of day 6 are joined straight across a gap of about 180 m) and, for the loop's first day, tools/network/amathole-multi-day-routes.json.",
+ "hikes": [
+  {
+   "id": "amatola-trail",
+   "name": "Amatola Hiking Trail",
+   "basis": "osm",
+   "route": "osm-10777063",
+   "waypoints": [],
+   "line": [
+    {
+     "network": "osm-10777063"
+    },
+    {
+     "network": "osm-10777062-1"
+    },
+    {
+     "network": "osm-10777062-2"
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Maden Dam",
+      "lon": 27.29841,
+      "lat": -32.7398
+     },
+     "to": {
+      "name": "Gwili Gwili Hut",
+      "lon": 27.26089,
+      "lat": -32.69084
+     },
+     "sleep": {
+      "name": "Gwili Gwili Hut",
+      "lon": 27.26089,
+      "lat": -32.69084,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 11900,
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     },
+     "note": {
+      "text": "The booking agent gives 11.9 km and 763 m of ascent, through the Pirie forest.",
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Gwili Gwili Hut",
+      "lon": 27.26089,
+      "lat": -32.69084
+     },
+     "to": {
+      "name": "Dontsa Hut",
+      "lon": 27.2249,
+      "lat": -32.59022
+     },
+     "sleep": {
+      "name": "Dontsa Hut",
+      "lon": 27.2249,
+      "lat": -32.59022,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 19140,
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     },
+     "note": {
+      "text": "The booking agent gives 19.14 km and 633 m of ascent. Carry water from the first stream, after 1.2 km.",
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Dontsa Hut",
+      "lon": 27.2249,
+      "lat": -32.59022
+     },
+     "to": {
+      "name": "Cata Hut",
+      "lon": 27.1031,
+      "lat": -32.56532
+     },
+     "sleep": {
+      "name": "Cata Hut",
+      "lon": 27.1031,
+      "lat": -32.56532,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 20620,
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     },
+     "note": {
+      "text": "The booking agent gives 20.62 km and 1024 m of ascent and calls it the longest and toughest day. Take care on slippery rock at the waterfall at the 4 km point after rain. The drawn line measures 17.1 km against the booking agent's 20.62 km.",
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Cata Hut",
+      "lon": 27.1031,
+      "lat": -32.56532
+     },
+     "to": {
+      "name": "Mnyameni Hut",
+      "lon": 27.04662,
+      "lat": -32.58829
+     },
+     "sleep": {
+      "name": "Mnyameni Hut",
+      "lon": 27.04662,
+      "lat": -32.58829,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 14560,
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     },
+     "note": {
+      "text": "The booking agent gives 14.56 km and 634 m of ascent, over Geju Peak, with an alternative route in mist. The stream in the Mnyameni Gorge is crossed 11 times. The drawn line measures 10.0 km against the booking agent's 14.56 km. It is the mapped line, which passes below the summit of Geju Peak.",
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Mnyameni Hut",
+      "lon": 27.04662,
+      "lat": -32.58829
+     },
+     "to": {
+      "name": "Zingcuka Hut",
+      "lon": 27.00431,
+      "lat": -32.65092
+     },
+     "sleep": {
+      "name": "Zingcuka Hut",
+      "lon": 27.00431,
+      "lat": -32.65092,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 19420,
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     },
+     "note": {
+      "text": "The booking agent gives 19.42 km and 991 m of ascent, mostly in the open until the Schwarzwald Forest. The drawn line measures 14.9 km against the booking agent's 19.42 km.",
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Zingcuka Hut",
+      "lon": 27.00431,
+      "lat": -32.65092
+     },
+     "to": {
+      "name": "Tyume River",
+      "lon": 26.9354,
+      "lat": -32.59329
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 16200,
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     },
+     "note": {
+      "text": "The booking agent gives 16.2 km and 955 m of ascent. The trail ends 4 km outside Hogsback: walk or hitch in, or take the Amatola+ route past Madonna and Child Falls.",
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     }
+    }
+   ],
+   "text": "Six days and five hut nights from Maden Dam, in the Pirie Forest, over the Amatola mountains to the Tyume River outside Hogsback. Self-guided. The agent says the trails are open from 1st of September to 31st of May each year, and closed for June, July and August. At least four hikers, and nobody under 15. Permits are DFFE's; the facts and day figures here are from the booking agent, not the managing body.",
+   "variants": {
+    "text": "If Geju Peak is in mist on day four there is an alternative route. The same booking agent also offers a two-day Zingcuka Loop from Hogsback.",
+    "source": {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   },
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   ],
+   "permits": [
+    {
+     "who": "Amatola Trails (booking agent)",
+     "url": "https://amatolatrails.co.za/",
+     "email": "amatolatrails@gmail.com",
+     "note": "An independent booking agent, not the managing body. Full packages only. At least 4 hikers, none under 15. The permit fee is paid to the Department of Forestry, Fisheries and the Environment (DFFE) one month before the hike."
+    }
+   ]
+  },
+  {
+   "id": "zingcuka-loop",
+   "name": "Zingcuka Loop",
+   "basis": "approximate",
+   "route": "amathole--zingcuka-loop",
+   "waypoints": [],
+   "line": [
+    {
+     "network": "zingcuka-loop-1"
+    },
+    {
+     "network": "zingcuka-loop-2"
+    },
+    {
+     "network": "osm-10777063",
+     "from": [
+      27.032772,
+      -32.61383
+     ],
+     "to": [
+      27.004327,
+      -32.650955
+     ]
+    },
+    {
+     "network": "osm-10777062-1"
+    },
+    {
+     "network": "osm-10777062-2"
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Past Madonna and Child Falls",
+      "lon": 26.9654,
+      "lat": -32.60673
+     },
+     "to": {
+      "name": "Zingcuka Hut",
+      "lon": 27.00431,
+      "lat": -32.65092
+     },
+     "sleep": {
+      "name": "Zingcuka Hut",
+      "lon": 27.00431,
+      "lat": -32.65092,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 22000,
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     },
+     "note": {
+      "text": "The booking agent gives 22 km and 1041 m of ascent: up a steep path along a stream, between Hog 1 and Hog 2, then down with day 5 of the Amatola Trail into the Schwarzwald Forest. The drawn line starts at the shuttle drop-off and measures 16.6 km against the booking agent's 22 km. About 2 km of it, between the Hogs and day 5, is not mapped and is drawn approximately.",
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Zingcuka Hut",
+      "lon": 27.00431,
+      "lat": -32.65092
+     },
+     "to": {
+      "name": "Tyume River",
+      "lon": 26.9354,
+      "lat": -32.59329
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 16000,
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     },
+     "note": {
+      "text": "The booking agent gives 16 km and 955 m of ascent: the last day of the Amatola Trail, up the back of Hog 1. The agent's day ends in Hogsback, by the Amatola+ route or Wolfridge Road; the drawn line stops at the end of the trail.",
+      "source": {
+       "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+       "url": "https://amatolatrails.co.za/"
+      }
+     }
+    }
+   ],
+   "text": "Two days from Hogsback with a night at Zingcuka Hut. A short shuttle takes you to the start, just past Madonna and Child Falls. Self-guided. The agent says the trails are open from 1st of September to 31st of May each year, and closed for June, July and August. At least four hikers, and nobody under 15. Permits are DFFE's; the facts and day figures here are from the booking agent, not the managing body.",
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   ],
+   "permits": [
+    {
+     "who": "Amatola Trails (booking agent)",
+     "url": "https://amatolatrails.co.za/",
+     "email": "amatolatrails@gmail.com",
+     "note": "An independent booking agent, not the managing body. Full packages only. At least 4 hikers, none under 15. The permit fee is paid to the Department of Forestry, Fisheries and the Environment (DFFE) one month before the hike."
+    }
+   ]
+  }
+ ]
+}
