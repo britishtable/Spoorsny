@@ -39,7 +39,7 @@
    "kind": "peak",
    "lon": 18.8282,
    "lat": -34.36549,
-   "text": "The mountain behind Pringle Bay at the eastern end of False Bay. A clear path from Clarence Drive goes up the valley behind it, and a right turn at a junction leads to the summit, with views to Cape Point and Hermanus. It has many natural caves where bandits and escaped slaves once hid; one is called Drostersgat, the deserters' cave. It was once called Cabo Falso, the false cape, because it was mistaken for Cape Point. Sea Farm, on the seaward side, is a private reserve that needs permission.",
+   "text": "The mountain behind Pringle Bay at the eastern end of False Bay. A clear path from Clarence Drive goes up the valley behind it, and a right turn at a junction leads to the summit, with views to Cape Point and Hermanus. It has many natural caves where bandits and escaped slaves once hid; one is called Drostersgat, the deserters' cave. It was once called Cabo Falso, the false cape, because it was mistaken for Cape Point. Mountain Meanders, a hiking wiki, says Sea Farm, on the seaward side, is a private nature reserve with restricted access.",
    "sources": [
     {
      "title": "Hangklip @ Pringle Bay - Mountain Meanders",
@@ -117,7 +117,7 @@
    "kind": "peak",
    "lon": 19.52319,
    "lat": -34.39803,
-   "text": "The mountain of the Phillipskop Mountain Reserve, near Stanford. The Saddle and Summit Trail is the shortest way up: 4 km with about 400 m of climbing, past featherbush and king proteas. The Klipspringer Path is a short, steep scramble with some exposure and a few ropes. Phillipskop says it is \"temporarily closed following a fire on 10 December 2026. We hope to reopen in 2027.\"",
+   "text": "The mountain of the Phillipskop Mountain Reserve, near Stanford. The Saddle and Summit Trail is the shortest way up: 4 km with about 400 m of climbing, past featherbush and king proteas. The Klipspringer Path is a short, steep scramble with some exposure and a few ropes. Phillipskop's own site says: \"Phillipskop is temporarily closed following a fire on 10 December 2026. We hope to reopen in 2027.\" (Checked 23 Dec 2026; may have changed.)",
    "sources": [
     {
      "title": "Hiking Trails - Phillipskop Mountain Reserve",
@@ -131,7 +131,7 @@
    "kind": "peak",
    "lon": 19.52448,
    "lat": -34.39031,
-   "text": "The highest point of the Phillipskop reserve, at 575 m, on the main ridge of the Klein River Mountains, with views all round. It takes its name from Jannie Willemse, a Tesselaarsdal farmer who walked over these mountains every Saturday for more than 20 years to cut hair in Stanford. Phillipskop says it is \"temporarily closed following a fire on 10 December 2026. We hope to reopen in 2027.\"",
+   "text": "The highest point of the Phillipskop reserve, at 575 m, on the main ridge of the Klein River Mountains, with views all round. The Haarkapper Trail over it honours Jannie Willemse, a Tesselaarsdal farmer who walked over these mountains every Saturday for more than 20 years to cut hair in Stanford. Phillipskop's own site says: \"Phillipskop is temporarily closed following a fire on 10 December 2026. We hope to reopen in 2027.\" (Checked 23 Dec 2026; may have changed.)",
    "sources": [
     {
      "title": "Haarkapper Hiking Trail - Phillipskop Mountain Reserve",
@@ -149,7 +149,7 @@
    "kind": "cave",
    "lon": 19.52881,
    "lat": -34.39905,
-   "text": "A cave with Khoe-San rock art, a proclaimed heritage site on the Phillipskop reserve. The reserve's Candlewood Trail, an easy 4 km, has a short steep climb to a waterfall and the cave. Look, and do not touch the paintings. Phillipskop says it is \"temporarily closed following a fire on 10 December 2026. We hope to reopen in 2027.\"",
+   "text": "A cave with Khoe-San rock art, a proclaimed heritage site on the Phillipskop reserve. The reserve's Candlewood Trail, an easy 4 km, has a short steep climb to a waterfall and the cave. Phillipskop's own site says: \"Phillipskop is temporarily closed following a fire on 10 December 2026. We hope to reopen in 2027.\" (Checked 23 Dec 2026; may have changed.)",
    "sources": [
     {
      "title": "Hiking Trails - Phillipskop Mountain Reserve",
@@ -213,7 +213,7 @@
    "kind": "cave",
    "lon": 19.24046,
    "lat": -34.41463,
-   "text": "A cave on the south side of Hoy's Koppie where shell middens and artefacts show that people lived here long ago; the reserve's management plan links them to the Khoekhoen. It is a heritage site: take nothing away and leave the ground as it is.",
+   "text": "A cave on the south side of Hoy's Koppie where shell middens and artefacts show that people lived here long ago; the reserve's management plan links them to the Khoekhoen. The plan lists it as a heritage site, so do not disturb it.",
    "sources": [
     {
      "title": "Fernkloof Nature Reserve Protected Area Management Plan - Overstrand Municipality (hosted by CapeNature)",
@@ -269,7 +269,7 @@
    "kind": "place",
    "lon": 18.89484,
    "lat": -34.37426,
-   "text": "An African penguin colony at Betty's Bay, seen from a boardwalk, with cormorants, gulls and dassies. It is on the site of the old Waaygat whaling station, and remains of it can still be seen. CapeNature gives the hours as 08:00 to 16:30, with the last permit at 15:45. No dogs.",
+   "text": "An African penguin colony at Betty's Bay, seen from a boardwalk, with cormorants, gulls and dassies. It is on the site of the old Waaygat whaling station, and remains of it can still be seen. CapeNature gives the hours as 08:00 to 16:30, with the last permit at 15:45 and the boardwalk closing at 16:00. No dogs.",
    "sources": [
     {
      "title": "Stony Point Nature Reserve - CapeNature",
@@ -319,7 +319,7 @@
    "kind": "history",
    "lon": 18.92944,
    "lat": -34.34774,
-   "text": "A granite plaque set in a sandstone boulder where the ashes of Harold Porter, who began the garden in 1950, were scattered in 1958. Nerines bloom here in March or April.",
+   "text": "A granite plaque set in a sandstone boulder where the ashes of Harold Porter were scattered. He began the garden in 1950 and died in 1958. Nerines bloom here in March or April.",
    "sources": [
     {
      "title": "History - Harold Porter, SANBI",
@@ -369,7 +369,7 @@
    "kind": "waterfall",
    "lon": 19.64564,
    "lat": -34.42912,
-   "text": "A waterfall in Salmonsdam Nature Reserve. The Waterfall Trail is an easy out-and-back walk through fynbos, Cape beech and spoonwood. The reserve's Watervalkloof stream drops over a series of small falls known as the Zigzag Falls.",
+   "text": "A waterfall in Salmonsdam Nature Reserve, east of Stanford. The reserve has a short Waterfall Trail, an easy out-and-back walk through fynbos, Cape beech and spoonwood, and its Watervalkloof stream drops over a series of small falls called the Zigzag Falls. The pages do not say whether this fall is either of them.",
    "sources": [
     {
      "title": "Salmonsdam Waterfall Trail - SA-Venues",

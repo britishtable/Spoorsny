@@ -13,7 +13,7 @@
       "managedBy": "CapeNature",
       "about": "Wild mountain fynbos above the Palmiet River. Come for river walks, forest patches and the long Kogelberg Trail.",
       "nature": [
-        "CapeNature counts about 1 800 plant species, some 150 of them found only here, among them the marsh rose.",
+        "CapeNature counts about 1 800 plant species, some 150 of them found only here. The endangered marsh rose grows here.",
         "Relic forest at Louwsbos, Platbos and Oudebos holds yellowwood, stinkwood and boekenhout.",
         "Baboons, klipspringer, grysbok and grey rhebok; leopards have been sighted. Wild horses roam at Rooisand."
       ],
@@ -24,7 +24,7 @@
       ],
       "gettingIn": [
         "From Gordon's Bay follow the R44; the gravel road to the reserve turns left just before Kleinmond.",
-        "CapeNature gives the gates as 07:30 to 18:00 from April to August and to 19:00 from September to March. Permits from the reserve office or Central Reservations, 087 087 8250. Parking at the trail starts is first come, first served."
+        "CapeNature's website gives the gates as 07:30 to 18:00 from April to August and to 19:00 from September to March. Permits from the reserve office or Central Reservations, 087 087 8250. Parking at the trail starts is first come, first served."
       ],
       "rules": [
         "Closed shoes on all trails. Carry your permit. No fires, drones, alcohol or smoking on the trails.",
@@ -140,6 +140,10 @@
         {
           "title": "Fynbos and Zigzag Trails - SANBI",
           "url": "https://www.sanbi.org/gardens/harold-porter/tours/fynbos-and-zigzag-trails/"
+        },
+        {
+          "title": "Disa Kloof Trail - SANBI",
+          "url": "https://www.sanbi.org/gardens/harold-porter/tours/disa-kloof-trail/"
         }
       ],
       "checked": "2026-12-23"
@@ -154,7 +158,7 @@
       ],
       "lz": 11,
       "managedBy": "Overstrand Municipality, with the Hermanus Botanical Society",
-      "about": "The mountain reserve above Hermanus, with some 60 km of paths from the town up to 824 m.",
+      "about": "The mountain reserve above Hermanus, with some 60 km of paths. The reserve climbs from sea level to 824 m.",
       "nature": [
         "More than 1 250 plant species in about 18 square kilometres, mostly fynbos, with milkwood and forest in places.",
         "Grey rhebok, klipspringer, grysbok, baboons and dassies; leopard is seldom seen.",
@@ -167,13 +171,13 @@
       ],
       "geology": [
         "Hard, folded Table Mountain sandstone makes the cliffs, screes and thin sandy soils.",
-        "A softer shale band at about 275 m gives the smoother, greener slopes."
+        "A softer shale band at about 275 m gives the smoother slopes."
       ],
       "gettingIn": "About 3 km east of the Hermanus town centre. Entry is free. Overstrand gives the hours as 07:00 to 19:00 (December 2024; may have changed).",
       "rules": "No dogs, except on a leash on the Blue Route.",
       "safety": [
         "Overstrand reopened all paths in December 2024 after attacks on hikers. It advises groups of more than four, or else the lower paths, and asks you to write your route in the book at the Visitor Centre.",
-        "Phone signal is limited or absent in places. Emergency: 028 313 8000."
+        "Phone signal is limited or absent in places. Overstrand gave these numbers in December 2024: police 028 313 5300, law enforcement 028 313 8996, fire and rescue 028 312 2400, contact centre 028 313 8111 (may have changed)."
       ],
       "facilities": "Visitor centre with a wildflower display, indigenous nursery and gardens with a tree trail.",
       "routes": [
@@ -228,7 +232,7 @@
       "managedBy": "CapeNature",
       "about": "Long beach and limestone coast east of Hermanus, known for whales from the shore and the Klipgat cave.",
       "nature": [
-        "Coastal fynbos (strandveld) on old dunes, with milkwoods along the Klein River lagoon.",
+        "Coastal fynbos (strandveld) and stabilised dunefields, with milkwoods along the Klein River lagoon.",
         "Southern right whales from about August to November; Bryde's and humpback whales and dolphins all year.",
         "African black oystercatchers breed on the beaches in summer."
       ],
@@ -236,7 +240,7 @@
       "geology": "A long white beach, Die Plaat, with rocky limestone outcrops and stabilised dunefields.",
       "gettingIn": [
         "Gates at Stanford (Mierkom), De Kelders and Uilkraalsmond. CapeNature gives the 4x4 fishing trail as open 07:00 to 19:00.",
-        "CapeNature says \"the access road to Die Polle is closed due to dune movement\" (undated; may have changed).",
+        "CapeNature says \"the access road to Die Polle is closed due to dune movement\" (undated; checked 23 Dec 2026; may have changed).",
         "Office 087 087 3841; bookings 087 087 8250."
       ],
       "rules": "No fires or overnight camping. No walking or driving on dunes along the 4x4 fishing trail. No dogs on the trail.",
@@ -276,8 +280,8 @@
       "gettingIn": "About 20 km east of Stanford.",
       "trails": [
         "Waterfall Trail (about 2 km)",
-        "Ravine Trail (3 km, about 1.5 h)",
-        "Mountain Trail (4 km loop, about 2 h)"
+        "Ravine Trail",
+        "Mountain Trail (4 km loop)"
       ],
       "routes": [
         "osm-way-42196919"
@@ -311,16 +315,16 @@
       "about": "The Steenbras River gorge and mountains outside Gordon's Bay, home of the Crystal Pools. A permit is needed.",
       "nature": [
         "Part of the Kogelberg Biosphere Reserve, with critically endangered Kogelberg sandstone fynbos.",
-        "The six birds found only in fynbos all occur, including the Cape rockjumper; Verreaux's eagles have nested.",
-        "Klipspringer, grysbok, duiker and dassies; caracal and leopard are seldom seen."
+        "The six birds found only in fynbos all occur, including the Cape rockjumper; a breeding pair of Verreaux's eagles has been seen.",
+        "Klipspringer, grysbok, duiker and dassies; caracal and the elusive leopard live there too."
       ],
       "history": "The Steenbras Dam was finished in 1921 to supply Cape Town, and the upper dam added in 1977.",
       "geology": "Mostly hard Table Mountain sandstone, with thin layers of shale and conglomerate.",
       "gettingIn": [
         "The gorge trail starts off the R44 just past the bridge over the river mouth.",
-        "The City's flyer gives a season of 1 November to 30 April, sunrise to sunset (June 2022; may have changed). Check that the gorge is open before you plan. Book by email only: steenbras.naturereserve@capetown.gov.za. No permits at the gate."
+        "The City's flyer gives a season of 1 November to 30 April, sunrise to sunset (June 2022; may have changed). Check that the gorge is open before you plan. Book by email only: steenbras.naturereserve@capetown.gov.za."
       ],
-      "rules": "Keep to the paths. No fires, pets or overnighting. Do not feed the baboons or litter.",
+      "rules": "Keep to the paths. Do not start fires, feed the baboons or litter.",
       "safety": "Emergencies: 021 480 7700.",
       "trails": [
         "Crystal Pools",
@@ -347,6 +351,14 @@
         {
           "title": "Crystal Pools - Secret Cape Town",
           "url": "https://secretcapetown.co.za/crystal-pools/"
+        },
+        {
+          "title": "Steenbras Ridge - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/steenbras-ridge"
+        },
+        {
+          "title": "Boskloof Ridge - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/overberg/boskloof-ridge"
         }
       ],
       "checked": "2026-12-23"
