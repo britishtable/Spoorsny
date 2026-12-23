@@ -17,7 +17,7 @@ Every niche route, written up by people who've walked it, on a map built to work
 
 ## Why this exists
 
-Western Cape hikers already have two options, and neither works on the mountain:
+South African hikers already have two options, and neither works on the mountain:
 
 - **Mountain Meanders** is the best route knowledge in the region, but it's a wiki. You read it
   the night before, not halfway up a ravine with one bar of signal.
