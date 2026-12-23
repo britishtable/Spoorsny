@@ -152,14 +152,15 @@ function gettingInSection(e: PlaceEntry): CardSection | null {
 /**
  * The alerts, newest first and undated ones last, then the safety words. A current alert is the
  * section's first line, seen under its heading while the section stays shut; an old or undated one
- * is inside and says it may have changed.
+ * is inside and says it may have changed. An undated one says so, with the day we checked it, so
+ * the check is never read as the notice's date.
  */
 function safetySection(e: PlaceEntry, now: Date): CardSection | null {
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const alerts = [...(e.alerts ?? [])]
     .sort((a, b) => Number(a.date === 'undated') - Number(b.date === 'undated') || b.date.localeCompare(a.date))
     .map((a) => {
-      if (a.date === 'undated') return { current: false, text: `${a.text} (undated; may have changed)` };
+      if (a.date === 'undated') return { current: false, text: `${a.text} (notice undated${e.checked ? `; checked ${dayText(e.checked)}` : ''}; may have changed)` };
       const current = (today - Date.parse(a.date)) / 86_400_000 <= ALERT_DAYS;
       return { current, text: `${a.text} (from ${dayText(a.date)}${current ? '' : '; may have changed'})` };
     });

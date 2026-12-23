@@ -119,12 +119,12 @@ describe('placeCard', () => {
     it('never calls an undated alert current, and says once that it may have changed', () => {
       const s = safety({ alerts: [{ text: 'Path closed.', date: 'undated' }] });
       expect(s?.firstLine).toBeUndefined();
-      expect(s?.body).toEqual({ type: 'list', items: ['Path closed. (undated; may have changed)'] });
+      expect(s?.body).toEqual({ type: 'list', items: ['Path closed. (notice undated; checked 21 Dec 2026; may have changed)'] });
     });
     it('puts undated alerts after the dated ones, a current one still first', () => {
       const s = safety({ alerts: [{ text: 'Sometime.', date: 'undated' }, { text: 'New.', date: '2026-12-10' }] });
       expect(s?.firstLine).toBe('New. (from 10 Dec 2026)');
-      expect(s?.body).toEqual({ type: 'list', items: ['Sometime. (undated; may have changed)'] });
+      expect(s?.body).toEqual({ type: 'list', items: ['Sometime. (notice undated; checked 21 Dec 2026; may have changed)'] });
     });
     it('calls an alert current to 180 days, and no longer on the 181st', () => {
       expect(safety({ alerts: [{ text: 'A.', date: '2026-06-25' }] })?.firstLine).toBe('A. (from 25 Jun 2026)');
