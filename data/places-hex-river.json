@@ -34,8 +34,8 @@
    ],
    "alerts": [
     {
-     "text": "SANBI's wildlife page lists the Grysbokkie Trail as 'currently closed' (undated, may have changed).",
-     "date": "2026-12-23"
+     "text": "SANBI's wildlife page lists the Grysbokkie Trail as 'currently closed'.",
+     "date": "undated"
     }
    ],
    "trails": [

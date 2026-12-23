@@ -62,8 +62,8 @@
       "checked": "2026-12-23",
       "alerts": [
         {
-          "text": "CapeNature: \"Gamkaskloof is unfortunately closed until further notice due to safety concerns.\" (undated notice; may have changed)",
-          "date": "2026-12-23"
+          "text": "CapeNature: \"Gamkaskloof is unfortunately closed until further notice due to safety concerns.\"",
+          "date": "undated"
         }
       ],
       "nature": [

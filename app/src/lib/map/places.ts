@@ -58,7 +58,8 @@ export interface PlaceEntry {
   dogs?: string;
   bikes?: string;
   permit?: string;
-  /** Closures and warnings in the managing body's words, each with its date, YYYY-MM-DD. */
+  /** Closures and warnings in the managing body's words, each with the date of the notice,
+   * YYYY-MM-DD, or 'undated' when it gives none: never the day it was read. */
   alerts?: { text: string; date: string }[];
   /** Route ids that start in or pass through the place. */
   routes?: string[];
@@ -149,15 +150,16 @@ function gettingInSection(e: PlaceEntry): CardSection | null {
 }
 
 /**
- * The alerts, newest first, then the safety words. A current alert is the section's first line,
- * seen under its heading while the section stays shut; an old one is inside and says it may have
- * changed.
+ * The alerts, newest first and undated ones last, then the safety words. A current alert is the
+ * section's first line, seen under its heading while the section stays shut; an old or undated one
+ * is inside and says it may have changed.
  */
 function safetySection(e: PlaceEntry, now: Date): CardSection | null {
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const alerts = [...(e.alerts ?? [])]
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .sort((a, b) => Number(a.date === 'undated') - Number(b.date === 'undated') || b.date.localeCompare(a.date))
     .map((a) => {
+      if (a.date === 'undated') return { current: false, text: `${a.text} (undated; may have changed)` };
       const current = (today - Date.parse(a.date)) / 86_400_000 <= ALERT_DAYS;
       return { current, text: `${a.text} (from ${dayText(a.date)}${current ? '' : '; may have changed'})` };
     });

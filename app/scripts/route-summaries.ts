@@ -218,7 +218,8 @@ const GENERIC = /^(view ?point|look ?out|bench|ruins?|parking( area| lot)?|car ?
 export const isGeneric = (name: string) => GENERIC.test(bare(name));
 /** One name, or one holding the other whole: 'River Mouth Lookout' and 'Salt River Mouth Lookout'. */
 const similar = (a: string, b: string) => {
-  const [x, y] = [` ${bare(a)} `, ` ${bare(b)} `];
+  const one = (n: string) => ` ${bare(n).replace(/\b(view ?point|look ?out)\b/g, 'viewpoint')} `;
+  const [x, y] = [one(a), one(b)];
   return x.includes(y) || y.includes(x);
 };
 /** A whole reserve or park is not a place the line passes. */
@@ -459,6 +460,11 @@ function openingSentence(f: Facts, max: number): string | null {
       f.start ? `starts near ${f.start}` :
       f.end ? `ends near ${f.end}` : null;
     if (!run) return groups.length ? `${line} ${places('goes over', 'passes near')}` : null;
+    // With only the far end named, the places go first: after it they read as lying beyond it.
+    if (!f.start && f.end && groups.length) {
+      const said = places('goes over', 'passes near');
+      return `${line} ${said}${said.includes(' and ') ? ',' : ''} and ends near ${f.end}`;
+    }
     start = `${line} ${run}`;
   } else {
     const from = f.start ?? f.end;

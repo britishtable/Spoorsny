@@ -36,16 +36,16 @@
       ],
       "alerts": [
         {
-          "text": "Giant's Castle: the Main Caves Museum is \"currently temporarily closed due to fire damage\" (Ezemvelo, undated; may have changed).",
-          "date": "2026-12-23"
+          "text": "Giant's Castle: the Main Caves Museum is \"currently temporarily closed due to fire damage\" (Ezemvelo).",
+          "date": "undated"
         },
         {
-          "text": "Cathedral Peak: \"the Didima Rock Art Centre and Community Campsite are temporarily closed\" (Ezemvelo, undated; may have changed).",
-          "date": "2026-12-23"
+          "text": "Cathedral Peak: \"the Didima Rock Art Centre and Community Campsite are temporarily closed\" (Ezemvelo).",
+          "date": "undated"
         },
         {
-          "text": "Monks Cowl: \"Anton's Cave and Cat Cave are closed to the public\", visits only with a Community Guide (Ezemvelo guide, undated; may have changed).",
-          "date": "2026-12-23"
+          "text": "Monks Cowl: \"Anton's Cave and Cat Cave are closed to the public\", visits only with a Community Guide (Ezemvelo guide).",
+          "date": "undated"
         }
       ],
       "trails": [
@@ -60,6 +60,28 @@
         "Monks Cowl to Nandi Falls (7 km, about 5 hours)",
         "Monks Cowl to Blind Man's Corner (12 km circuit, about 6 hours)"
       ],
+      "fee": {
+        "chip": "R90 adults",
+        "prices": [
+          {
+            "who": "South African and SADC adults with ID or passport",
+            "price": "R90"
+          },
+          {
+            "who": "South African and SADC children",
+            "price": "R45"
+          },
+          {
+            "who": "Other adults",
+            "price": "R180"
+          },
+          {
+            "who": "Other children",
+            "price": "R90"
+          }
+        ],
+        "note": "Conservation fee per entry, 1 November 2026 to 31 October 2027."
+      },
       "sources": [
         {
           "title": "Ezemvelo KZN Wildlife, Royal Natal (Thendele and Mahai and Rugged Glen)",
@@ -80,6 +102,10 @@
         {
           "title": "Ezemvelo KZN Wildlife, Park Rules",
           "url": "https://www.kznwildlife.com/#/permissions/park-rules"
+        },
+        {
+          "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
+          "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
         },
         {
           "title": "Monks Cowl - Ezemvelo KZN Wildlife",

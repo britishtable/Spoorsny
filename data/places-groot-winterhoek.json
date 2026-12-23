@@ -59,12 +59,12 @@
    "checked": "2026-12-23",
    "alerts": [
     {
-     "text": "CapeNature: \"All overnight huts are closed for repairs. Overnight hiking, wilderness camping & day hiking activities are permitted. It is important to note that there are no overnight facilities at the beginning of the hiking trails.\" (undated notice; may have changed)",
-     "date": "2026-12-23"
+     "text": "CapeNature: \"All overnight huts are closed for repairs. Overnight hiking, wilderness camping & day hiking activities are permitted. It is important to note that there are no overnight facilities at the beginning of the hiking trails.\"",
+     "date": "undated"
     },
     {
-     "text": "CapeNature, on the Groot Kliphuis to Perdevlei jeep track: \"trail is temporarily closed due to maintenance\" (undated notice; may have changed)",
-     "date": "2026-12-23"
+     "text": "CapeNature, on the Groot Kliphuis to Perdevlei jeep track: \"trail is temporarily closed due to maintenance\"",
+     "date": "undated"
     }
    ],
    "nature": [

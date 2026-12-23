@@ -120,8 +120,8 @@
       "safety": "Weather can be unpredictable and dangerous, with strong winds. Trails may close for severe weather or flooding rivers.",
       "alerts": [
         {
-          "text": "CapeNature lists the routes between Nuweberg, Boesmanskloof and Landdroskop over Pofaddernek and Noordekloof as temporarily closed until further notice (undated, may have changed).",
-          "date": "2026-12-23"
+          "text": "CapeNature lists the routes between Nuweberg, Boesmanskloof and Landdroskop over Pofaddernek and Noordekloof as temporarily closed until further notice.",
+          "date": "undated"
         }
       ],
       "routes": [

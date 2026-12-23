@@ -75,6 +75,7 @@ describe('passed', () => {
   it('leaves out names already said, near-repeats, reserves and what sits by a named end', () => {
     expect(passed(l, [p('Gate hut', 'hut', 0, 0)], ['Gate hut'])).toEqual([]);
     expect(passed(l, [p('River Mouth Viewpoint', 'viewpoint', 5, 0)], ['Salt River Mouth Viewpoint'])).toEqual([]);
+    expect(passed(l, [p('Mouth Lookout', 'viewpoint', 5, 0)], ['Salt River Mouth Viewpoint'])).toEqual([]);
     expect(passed(l, [p('Big Nature Reserve', 'place', 5, 0)])).toEqual([]);
     expect(passed(l, [p('Lookout', 'viewpoint', 0, 50)], [], [north(0)])).toEqual([]);
   });
@@ -166,6 +167,7 @@ describe('compose', () => {
   it('says where an open line runs, not that the walk is one-way', () => {
     expect(compose({ ...open, start: 'X' })).toBe('The line starts near X.');
     expect(compose({ ...open, end: 'Y' })).toBe('The line ends near Y.');
+    expect(compose({ ...open, end: 'Y', places: [{ name: 'Top', over: true }] })).toBe('The line goes over Top and ends near Y.');
     expect(compose({ ...open, places: [{ name: 'Cave', over: false }] })).toBe('The line passes near Cave.');
     const nameless = compose({ ...open, profile: up });
     expect(nameless).toBe('The line is not a loop. The high point is about 1540 m.');
