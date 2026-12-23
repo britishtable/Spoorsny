@@ -8,7 +8,7 @@
    "kind": "place",
    "lon": 18.12558,
    "lat": -33.1945,
-   "text": "The West Coast National Park's visitor centre at the south end of Langebaan Lagoon, the start of the Strandveld Trail. Trail maps are available, and there is a replica of Eve's footprints. The restaurant is in a restored Cape Dutch building, a national monument, with AvB and 1860 on the front gable; Alexander van Breda is thought to have built the homestead. In the 1700s the Dutch East India Company placed a beacon at Geelbek. SANParks' map says the name comes from the yellowbill duck, not the geelbek fish.",
+   "text": "The West Coast National Park's visitor centre at the south end of Langebaan Lagoon, the start of the Strandveld Trail. Trail maps are available, and there is a replica of Eve's footprints. The restored Cape Dutch homestead is a national monument, with AvB and 1860 on the front gable. Alexander van Breda is thought to have built it. In the 1700s the Dutch East India Company placed a beacon at Geelbek. SANParks' map says the name comes from the yellowbill duck, not the geelbek fish.",
    "sources": [
     {
      "title": "West Coast National Park visitor's map (PDF) - SANParks",
@@ -206,7 +206,7 @@
    "kind": "water",
    "lon": 18.13608,
    "lat": -33.23235,
-   "text": "A waterhole south of Geelbek with a bird hide. SANParks' visitor map shows a self-catering cottage beside it.",
+   "text": "A waterhole south of Geelbek with a bird hide. SANParks' visitor map shows a self-catering cottage near it.",
    "sources": [
     {
      "title": "West Coast National Park visitor's map (PDF) - SANParks",
@@ -238,7 +238,7 @@
    "kind": "history",
    "lon": 17.91084,
    "lat": -33.05066,
-   "text": "The ruins of a lighthouse first built in 1939, in the SAS Saldanha military nature reserve. The Green route (9.6 km) passes it, along with Second World War bunkers and lookout posts. The reserve is closed when red flags fly at its gates.",
+   "text": "A lighthouse in the SAS Saldanha military nature reserve. The Green route (9.6 km) goes past Second World War bunkers and lookout posts towards it. The ruins of the first lighthouse, built in 1939, can also be seen. No one is allowed in when red flags fly at the gates.",
    "sources": [
     {
      "title": "saldanhanature.co.za, Hiking Trails in the Military Nature Reserve (undated; comments from 2021)",

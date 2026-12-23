@@ -205,7 +205,7 @@
         "Steenbok, duiker, springbok, eland, gemsbok, blue wildebeest, Burchell's zebra, caracal and small grey mongoose."
       ],
       "history": "Proclaimed in 1991 as a buffer around Koeberg nuclear power station and to conserve its natural habitat.",
-      "geology": "Coastal dune fields over two aquifers, the Sandveld and Malmesbury aquifers.",
+      "geology": "Coastal dune fields, and two aquifers: the Primary Sandveld and Malmesbury aquifers.",
       "routes": [
         "osm-12243337",
         "osm-12240927",
@@ -224,7 +224,7 @@
       "lz": 11,
       "managedBy": "South African National Defence Force (SAS Saldanha naval base)",
       "about": "A coastal reserve on military land at Saldanha, with four colour-marked routes of 4 to 14.5 km over granite hills and past Second World War buildings.",
-      "gettingIn": "Reached through the military property. Approval is needed on entry and groups must book (may have changed). Park only at the North Gate area, at your own risk.",
+      "gettingIn": "Reached through the military property. The Cape West Coast Biosphere Reserve's undated tourism page says the trails are open daily, approval is needed on entry and groups must book. Wikipedia lists the SAS Saldanha naval base as not open to the public. Neither is the navy's own word: ask at the base before you go (may have changed). Park only at the North Gate area, at your own risk.",
       "rules": "Walking and cycling only, no cars. Stay on existing trails and do not pick flowers. No entry when red flags fly at the gates.",
       "safety": "Red flags mean military training or shooting. Gates close daily at sunset. The navy and SANDF accept no liability for loss, damage or injury.",
       "trails": [
@@ -248,10 +248,10 @@
         }
       ],
       "checked": "2026-12-23",
-      "nature": "Fynbos on coastal hills, many flower species in spring, birds of prey and small buck.",
+      "nature": "Many flower species in flower season, birds of prey and small buck.",
       "history": [
-        "Saldanha Bay became a wartime harbour in 1941, with coastal guns, anti-submarine nets and mines. The naval unit was named SAS Saldanha in 1956.",
-        "Along the routes: Second World War bunkers and lookout posts, two wartime cannons, an old farmhouse from about the 1870s, 1800s graves and Levine's Cottage, once the holiday home of the author of The Saldanha Bay Story.",
+        "In 1941 Saldanha Bay was chosen for a new wartime Allied harbour. It was defended with coastal guns, anti-submarine nets and mines. The naval unit was named SAS Saldanha in 1956.",
+        "In the reserve: Second World War bunkers and lookout posts, two wartime cannons, an old farmhouse from about the 1870s, 1800s graves and Levine's Cottage, once the holiday home of the author of The Saldanha Bay Story.",
         "The hiking trails opened on 24 August 1990."
       ],
       "routes": [
@@ -271,7 +271,7 @@
       "about": "A private coastal reserve north of Cape Town with marked walks through fynbos, dunes and shore. Open to day hikers.",
       "gettingIn": "On the R27, about 45 minutes from Cape Town. Trails start at the Gate House, where day hikers must register. There is secure parking at the gate.",
       "rules": [
-        "Remove nothing protected or historic, including from old shell middens.",
+        "Remove nothing protected or historic, including from old middens.",
         "Walking on the beaches north of the river mouth is discouraged; African black oystercatchers breed there.",
         "Dogs are not allowed in the reserve beyond the north/south firebreak."
       ],
@@ -290,7 +290,7 @@
       ],
       "history": [
         "The estate was launched in 1993 and proclaimed a nature reserve in 2002.",
-        "Old Khoisan shell middens can be found here."
+        "Old Khoisan middens can be found here."
       ],
       "geology": "Low, sandy ground, 20 to 40 m above the sea, on sands of the Sandveld Group. The Modder River runs through the north.",
       "sources": [
