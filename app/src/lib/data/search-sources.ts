@@ -3,7 +3,7 @@
  * the route index and areas the page has loaded, and each region's landmark file.
  */
 import { writable } from 'svelte/store';
-import { REGIONS, entriesInRegion } from '$lib/map/region';
+import { REGIONS, entriesInRegion, groupOf } from '$lib/map/region';
 import { kindLabel } from '$lib/map/landmarks';
 import { placeKindLabel, type PlaceEntry } from '$lib/map/places';
 import { areaIdOf, routesInArea, routesLabel, type AreaDef } from './area-map';
@@ -108,5 +108,15 @@ export async function loadPlaces(fetchFn: typeof fetch, base: string): Promise<S
       return [...written, ...onMap, ...parks];
     })
   );
-  return perRegion.flat();
+  // A park written up in both regions of a group (the uKhahlamba park in both Drakensberg halves)
+  // is one place: the first region's card is kept.
+  const seen = new Set<string>();
+  return perRegion.flat().filter((p) => {
+    if (!p.park) return true;
+    const region = REGIONS.find((r) => r.id === p.regionId)!;
+    const key = `${groupOf(region)}|${p.park.osmId ?? p.park.id ?? p.park.name}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }

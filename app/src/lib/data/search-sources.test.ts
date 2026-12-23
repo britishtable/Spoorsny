@@ -147,6 +147,14 @@ describe('loadPlaces', () => {
       expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(REGIONS.length).fill('MCSA Hut'));
     });
   });
+  it('lists a park once when it is written up in both halves of a region group', async () => {
+    // The uKhahlamba Drakensberg Park card is in both Drakensberg files; search shows it once.
+    const park = { osmId: 'r1443024', name: 'uKhahlamba Drakensberg Park', kind: 'national_park', about: 'a', centre: [29.2, -29.0], sources: [], checked: '2026-12-23' };
+    const fetchFn = (async (url: string) =>
+      /places-drakensberg-(north|south)\.json$/.test(url) ? { ok: true, json: async () => ({ places: [park] }) } : { ok: false, status: 404 }) as unknown as typeof fetch;
+    const got = (await loadPlaces(fetchFn, '')).filter((p) => p.name === 'uKhahlamba Drakensberg Park');
+    expect(got.map((p) => p.regionId)).toEqual(['drakensberg-north']);
+  });
   it('skips a file that is not there, and keeps the rest', async () => {
     const fetchFn = (async (url: string) => (url.includes('hex-river') ? { ok: false, status: 404 } : file('MCSA Hut'))) as unknown as typeof fetch;
     expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(REGIONS.length - 1).fill('MCSA Hut'));
