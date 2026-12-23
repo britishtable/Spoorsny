@@ -577,6 +577,24 @@
       "color": "#a08a2e",
       "overview": "",
       "popular": []
+    },
+    {
+      "id": "cape-country--garden-route-little-karoo",
+      "name": "Garden Route and Little Karoo",
+      "short": "Garden Route and Little Karoo",
+      "parent": null,
+      "color": "#5f8f3a",
+      "overview": "",
+      "popular": []
+    },
+    {
+      "id": "cape-country--cape-karoo",
+      "name": "Cape Karoo",
+      "short": "Cape Karoo",
+      "parent": null,
+      "color": "#c2553f",
+      "overview": "",
+      "popular": []
     }
   ]
 }

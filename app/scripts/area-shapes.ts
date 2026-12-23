@@ -425,7 +425,9 @@ const DEM = process.env.KAAPSPOOR_DEM ?? resolve(HERE, '../../data/dem/dem-cape-
 const REGION_SHAPES: Record<string, { reachM: number; floorM: number; cellM: number }> = {
   'cape-winelands': { reachM: 4500, floorM: 250, cellM: 100 },
   // Lower ground and a longer reach: these mountains stand in the sea, and the guide's starts are far apart.
-  overberg: { reachM: 6500, floorM: 5, cellM: 100 }
+  overberg: { reachM: 6500, floorM: 5, cellM: 100 },
+  // The guide's four Little Karoo starts are 15-45 km apart in a dry basin: a long reach, the mountains only.
+  'little-karoo': { reachM: 15000, floorM: 500, cellM: 150 }
 };
 
 async function addRegion(regionId: string) {
