@@ -259,7 +259,10 @@ export function createHikingLayers(map: MapLike) {
   }
 
   function draw(s: HikeSession | null, here: [number, number] | null): void {
-    const { done, togo } = splitHike(s?.plan.coords ?? [], s?.progress ?? null);
+    // A free walk has no line: what it has walked is its crumbs.
+    const { done, togo } = s?.plan.source === 'free'
+      ? { done: s.crumbs.map((c): Position => [c.lon, c.lat]), togo: [] }
+      : splitHike(s?.plan.coords ?? [], s?.progress ?? null);
     const line = (p: string, coordinates: Position[]) =>
       ({ type: 'Feature' as const, properties: { part: p }, geometry: { type: 'LineString' as const, coordinates } });
     setData(HIKE_ROUTE_SOURCE, {
@@ -282,7 +285,8 @@ export function createHikingLayers(map: MapLike) {
         return;
       }
       hide();
-      keepLandmarks((s?.items ?? []).map((i) => i.name));
+      // A free walk keeps every landmark: its items are the whole region's.
+      keepLandmarks(s?.plan.source === 'free' ? [] : (s?.items ?? []).map((i) => i.name));
       const added = ensureHikeLayers();
       // The position only matters while off the line; on it, a new fix alone does not redraw.
       const key = { progress: s?.progress ?? null, plan: s?.plan ?? null, here: s?.progress?.off ? here : null };

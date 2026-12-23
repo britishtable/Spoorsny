@@ -27,26 +27,29 @@ export function turnaroundLine(input: {
   now: Date;
   pace: number;
   at: [number, number];
+  /** When the walk began: a free walk turns back halfway from then to dark. */
+  startedAt?: number;
 }): { text: string; tone: 'normal' | 'warn' } | null {
-  const { plan, progress, now, pace, at } = input;
+  const { plan, progress, now, pace, at, startedAt } = input;
   const { coords, shape } = plan;
-  if (plan.source === 'free' || progress.phase === 'free' || coords.length < 2) return null;
+  const free = plan.source === 'free' || progress.phase === 'free';
+  if (free ? startedAt === undefined : coords.length < 2) return null;
   const set = sunset(now, at[1], at[0]);
   if (!set) return null;
 
   const downBy = set.getTime() - SUNSET_MARGIN_MIN * 60_000;
+  if (free) {
+    // No line to measure the way back by: as long back as out, so turn halfway to dark.
+    const by = startedAt! + (downBy - startedAt!) / 2;
+    return turnBackBy(by, now);
+  }
   const takes = (distanceM: number, climbM: number) => naismithS(distanceM, climbM) * pace * 1000;
   const back = progress.phase === 'back';
 
   if (shape === 'out-and-back' && !back) {
     // Back to the start of the line, not just to where the hiker joined it: the safe side.
     const along = progress.alongM ?? 0;
-    const by = downBy - takes(along, climbBackM(coords, 0, along));
-    if (now.getTime() >= by) return { text: 'Turn back now to be down before dark', tone: 'warn' };
-    return {
-      text: `Turn back by ${hhmm(new Date(by))}`,
-      tone: now.getTime() >= by - WARN_MIN * 60_000 ? 'warn' : 'normal'
-    };
+    return turnBackBy(downBy - takes(along, climbBackM(coords, 0, along)), now);
   }
 
   // Every other walk gets a finish time, a plan of no known shape (not a free walk) included.
@@ -61,5 +64,13 @@ export function turnaroundLine(input: {
     // A sunset already past is no longer worth reading.
     text: now < set ? `${about} · sunset ${hhmm(set)}` : about,
     tone: finish > downBy ? 'warn' : 'normal'
+  };
+}
+
+function turnBackBy(by: number, now: Date): { text: string; tone: 'normal' | 'warn' } {
+  if (now.getTime() >= by) return { text: 'Turn back now to be down before dark', tone: 'warn' };
+  return {
+    text: `Turn back by ${hhmm(new Date(by))}`,
+    tone: now.getTime() >= by - WARN_MIN * 60_000 ? 'warn' : 'normal'
   };
 }

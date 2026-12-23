@@ -5,6 +5,8 @@ import type { HikePlan } from './plan';
 import { stepProgress, type HikeProgress } from './progress';
 import {
   aheadItems,
+  freeItems,
+  nearby,
   nextAhead,
   stepNotices,
   type Candidate,
@@ -196,6 +198,19 @@ describe('a loop whose way round is not yet known', () => {
     const settling = { ...stepProgress(null, fix(0), plan, 0), alongM: 0, netM: 10 } as HikeProgress;
     expect(nextAhead(items, settling)).toEqual([]);
     expect(stepNotices(fresh(), items, settling, settling, 0, { burst: false }).notice).toBeNull();
+  });
+});
+
+describe('a free walk', () => {
+  it('keeps every landmark, and gives the nearest few with how far and which way', () => {
+    const items = freeItems([place('Far', 3000, 0), place('Bench', 100, 0), place('Cave', 0, 400), place('Peak', -500, 0)]);
+    expect(items).toHaveLength(4);
+    const near = nearby(items, at(0), 3, 2000);
+    expect(near.map((n) => [n.item.name, Math.round(n.metres / 10) * 10, n.bearing])).toEqual([
+      ['Bench', 100, 'N'],
+      ['Cave', 400, 'E'],
+      ['Peak', 500, 'S']
+    ]);
   });
 });
 

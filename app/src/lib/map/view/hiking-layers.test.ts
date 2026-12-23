@@ -219,6 +219,22 @@ describe('hiking layers', () => {
     expect(totalDistanceM(done as Point3[])).toBeCloseTo(totalDistanceM(LINE) - 400, 0);
   });
 
+  it('on a free walk, draws the way walked from the crumbs and keeps every landmark', () => {
+    const map = stubMap([{ id: 'landmarks', type: 'symbol' }]);
+    const layers = createHikingLayers(map as never);
+    const crumbs = [[0, 0], [0, 0.001], [0.001, 0.001]].map(([lon, lat], i) => ({ lon, lat, at: i, accuracy: 5 }));
+    const free: HikeSession = {
+      ...session({ phase: 'free', alongM: null, doneM: 200, leftM: null }, ['Bench']),
+      plan: { source: 'free', routeIds: [], label: 'Free walk', shape: null, coords: [], regionId: 'cape-town' },
+      crumbs
+    };
+    layers.update('hiking', free, null);
+    const data = map.sources.get(HIKE_ROUTE_SOURCE)!.data as GeoJSON.FeatureCollection<GeoJSON.LineString>;
+    expect(data.features.map((f) => f.properties!.part)).toEqual(['done']);
+    expect(data.features[0].geometry.coordinates).toEqual([[0, 0], [0, 0.001], [0.001, 0.001]]);
+    expect(map.getFilter('landmarks')).toBeUndefined();
+  });
+
   it('before the start the whole line is still to go', () => {
     const { done, togo } = splitHike(LINE, progress({ phase: 'to-start', alongM: null }));
     expect(done).toEqual([]);

@@ -171,6 +171,12 @@ describe('beginHike', () => {
     expect(f.startHike).toHaveBeenCalledWith(null, undefined, { endOpen: undefined, title: 'x'.repeat(120) });
   });
 
+  it('keeps every landmark on a free walk, for what is near', async () => {
+    const s = await load();
+    await s.beginHike(free, { routeId: null, record: true, candidates });
+    expect(get(s.hikeSession)!.items.map((i) => i.id)).toEqual(['w', 'c']);
+  });
+
   it("calls a route-less hike 'Hike' when the label is blank", async () => {
     const s = await load();
     await s.beginHike({ ...free, label: '   ' }, { routeId: null, record: false, candidates: [] });

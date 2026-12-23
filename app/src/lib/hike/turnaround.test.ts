@@ -132,8 +132,19 @@ describe('turnaroundLine, loop and one way', () => {
 });
 
 describe('turnaroundLine, nothing to say', () => {
-  it('is null on a free walk', () => {
+  it('on a free walk with no start time, says nothing', () => {
     expect(line(plan(null, 'free'), progress({ phase: 'free' }), NOON)).toBeNull();
+  });
+
+  it('on a free walk, gives the turn back halfway from the start to dark, warning as it nears', () => {
+    const free = (now: Date, startedAt: Date) =>
+      turnaroundLine({ plan: plan(null, 'free'), progress: progress({ phase: 'free', alongM: null, leftM: null }), now, pace: 1, at: AT, startedAt: startedAt.getTime() });
+    const downBy = plusMin(SET, -SUNSET_MARGIN_MIN);
+    const start = plusMin(downBy, -240);
+    const by = plusMin(start, 120);
+    expect(free(plusMin(start, 10), start)).toEqual({ text: `Turn back by ${hhmm(by)}`, tone: 'normal' });
+    expect(free(plusMin(by, -20), start)).toEqual({ text: `Turn back by ${hhmm(by)}`, tone: 'warn' });
+    expect(free(plusMin(by, 1), start)).toEqual({ text: 'Turn back now to be down before dark', tone: 'warn' });
   });
   it('is null where the sun does not set', () => {
     expect(

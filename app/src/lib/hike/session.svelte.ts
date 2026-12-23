@@ -14,7 +14,7 @@ import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
 import { startTrack, trackState } from '../track/recorder';
 import { acceptFix, trackDistanceM, type TrackPoint } from '../track/track';
-import { aheadItems, crossedBetween, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
+import { aheadItems, crossedBetween, freeItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import { reversedPlan, type HikePlan } from './plan';
 import { claimRecording, fileRecording, recordingOwner, releaseRecording } from './recording';
 import { stepProgress, type HikeProgress } from './progress';
@@ -103,7 +103,7 @@ export async function beginHike(
     record,
     startedAt: Date.now(),
     progress: null,
-    items: aheadItems(plan.coords, opts.candidates),
+    items: plan.source === 'free' ? freeItems(opts.candidates) : aheadItems(plan.coords, opts.candidates),
     notices: { shownIds: [], lastNoticeAtWalkedM: null, passed: [] },
     notice: null,
     crumbs: [],

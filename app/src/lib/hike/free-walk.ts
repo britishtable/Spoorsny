@@ -1,0 +1,45 @@
+/**
+ * Hiking mode with no route: the time and distance walked, the track, the landmarks near the
+ * hiker and when to turn back for dark. Started only by asking for it.
+ */
+import { get } from 'svelte/store';
+import { ActiveHikeError } from '../journal/store';
+import type { Landmark } from '../map/landmarks';
+import { currentRegion, isInRegion, regionAt } from '../map/region';
+import { livePosition } from '../position/live';
+import { hikeCandidates } from './notables';
+import type { HikePlan } from './plan';
+import { beginHike } from './session.svelte';
+
+export const FREE_WALK_LABEL = 'Free walk';
+
+/** The region the hiker is in, or the one on the map when the phone has no fix or is outside all. */
+function regionId(): string {
+  const fix = get(livePosition).fix;
+  const found = fix ? regionAt(fix) : null;
+  return found && fix && isInRegion(fix, found) ? found.id : get(currentRegion).id;
+}
+
+/**
+ * Begins a free walk and gives its hike id, or the reason it could not. The region's own landmarks
+ * are read first, for what is near; without signal the walk starts without them.
+ */
+export async function startFreeWalk(
+  readLandmarks: (regionId: string) => Promise<Landmark[]>
+): Promise<{ hikeId: string } | { error: string }> {
+  const region = regionId();
+  let own: Landmark[] = [];
+  try {
+    own = await readLandmarks(region);
+  } catch {
+    // the walk goes on without them
+  }
+  const plan: HikePlan = { source: 'free', routeIds: [], label: FREE_WALK_LABEL, shape: null, coords: [], regionId: region };
+  try {
+    const candidates = await hikeCandidates([], async () => null, own, []);
+    return { hikeId: await beginHike(plan, { routeId: null, record: true, candidates }) };
+  } catch (e) {
+    console.error('hike: could not start a free walk', e);
+    return { error: e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the walk on this device." };
+  }
+}

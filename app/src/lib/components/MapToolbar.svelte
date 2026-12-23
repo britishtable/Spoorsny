@@ -26,6 +26,8 @@
   import { sunset, hhmm } from '$lib/map/sun';
   import { livePosition } from '$lib/position/live';
   import { trackState } from '$lib/track/recorder';
+  import { startFreeWalk } from '$lib/hike/free-walk';
+  import type { Landmark } from '$lib/map/landmarks';
   import { incomingCount } from '$lib/friends/friends';
   import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey, heightText } from '$lib/map/forecast';
 
@@ -104,6 +106,38 @@
 
   let menu = $state(false);
   let regions = $state(false);
+
+  // Hiking mode with no route: only ever started from here, never by default.
+  let walkStarting = $state(false);
+  let walkError = $state('');
+  async function regionLandmarks(regionId: string): Promise<Landmark[]> {
+    const ctl = new AbortController();
+    // Weak signal must not hold up the start.
+    const timer = setTimeout(() => ctl.abort(), 3000);
+    try {
+      const res = await fetch(`${base}/data/landmarks-${regionId}.json`, { signal: ctl.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return ((await res.json()) as { landmarks: Landmark[] }).landmarks;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function freeWalk() {
+    if (walkStarting) return;
+    walkStarting = true;
+    walkError = '';
+    try {
+      const got = await startFreeWalk(regionLandmarks);
+      if ('error' in got) {
+        walkError = got.error;
+        return;
+      }
+      menu = false;
+      await goto(`${base}/?hike=${encodeURIComponent(got.hikeId)}`);
+    } finally {
+      walkStarting = false;
+    }
+  }
 
   // Search takes the bar while it is open: one thing to look at.
   let searching = $state(false);
@@ -199,6 +233,8 @@
           <button type="button" class="ks-row" role="menuitemcheckbox" aria-checked={$batterySaver} onclick={() => batterySaver.update((v) => !v)}>
             Battery saver <span class="tog" class:on={$batterySaver} aria-hidden="true"></span>
           </button>
+          <button type="button" class="ks-row" role="menuitem" aria-busy={walkStarting} onclick={() => void freeWalk()}>Free walk in hiking mode</button>
+          {#if walkError}<p class="info" role="alert">{walkError}</p>{/if}
           <a class="ks-row" role="menuitem" href="{base}/friends"
             aria-label={$incomingCount > 0 ? `Friends, ${$incomingCount} new ${$incomingCount === 1 ? 'request' : 'requests'}` : undefined}>
             Friends{#if $incomingCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
