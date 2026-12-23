@@ -34,15 +34,19 @@ export function turnaroundLine(input: {
   const { coords, shape } = plan;
   const free = plan.source === 'free' || progress.phase === 'free';
   if (free ? startedAt === undefined : coords.length < 2) return null;
+  if (free) {
+    // No line to measure the way back by: as long back as out, so turn halfway to the start
+    // day's dark. A walk begun after that has no turn to time.
+    const set = sunset(new Date(startedAt!), at[1], at[0]);
+    if (!set) return null;
+    const downBy = set.getTime() - SUNSET_MARGIN_MIN * 60_000;
+    if (startedAt! >= downBy) return null;
+    return turnBackBy(startedAt! + (downBy - startedAt!) / 2, now);
+  }
   const set = sunset(now, at[1], at[0]);
   if (!set) return null;
 
   const downBy = set.getTime() - SUNSET_MARGIN_MIN * 60_000;
-  if (free) {
-    // No line to measure the way back by: as long back as out, so turn halfway to dark.
-    const by = startedAt! + (downBy - startedAt!) / 2;
-    return turnBackBy(by, now);
-  }
   const takes = (distanceM: number, climbM: number) => naismithS(distanceM, climbM) * pace * 1000;
   const back = progress.phase === 'back';
 

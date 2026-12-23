@@ -145,6 +145,9 @@ describe('turnaroundLine, nothing to say', () => {
     expect(free(plusMin(start, 10), start)).toEqual({ text: `Turn back by ${hhmm(by)}`, tone: 'normal' });
     expect(free(plusMin(by, -20), start)).toEqual({ text: `Turn back by ${hhmm(by)}`, tone: 'warn' });
     expect(free(plusMin(by, 1), start)).toEqual({ text: 'Turn back now to be down before dark', tone: 'warn' });
+    // Begun after the safe time, or past it into the night: nothing to time a turn by.
+    expect(free(plusMin(downBy, 20), plusMin(downBy, 10))).toBeNull();
+    expect(free(plusMin(SET, 600), start)).toEqual({ text: 'Turn back now to be down before dark', tone: 'warn' });
   });
   it('is null where the sun does not set', () => {
     expect(

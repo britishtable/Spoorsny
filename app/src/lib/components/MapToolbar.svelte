@@ -27,6 +27,7 @@
   import { livePosition } from '$lib/position/live';
   import { trackState } from '$lib/track/recorder';
   import { startFreeWalk } from '$lib/hike/free-walk';
+  import { hikeSession } from '$lib/hike/session.svelte';
   import type { Landmark } from '$lib/map/landmarks';
   import { incomingCount } from '$lib/friends/friends';
   import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey, heightText } from '$lib/map/forecast';
@@ -189,7 +190,7 @@
   <div class="left" class:searching>
     {#if !searching}
     <div class="wrap">
-      <button type="button" class="round ks-control ks-hit" aria-label="Menu" aria-expanded={menu} onclick={() => { menu = !menu; regions = false; }}>
+      <button type="button" class="round ks-control ks-hit" aria-label="Menu" aria-expanded={menu} onclick={() => { menu = !menu; regions = false; walkError = ''; }}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       </button>
       {#if menu}
@@ -233,8 +234,10 @@
           <button type="button" class="ks-row" role="menuitemcheckbox" aria-checked={$batterySaver} onclick={() => batterySaver.update((v) => !v)}>
             Battery saver <span class="tog" class:on={$batterySaver} aria-hidden="true"></span>
           </button>
-          <button type="button" class="ks-row" role="menuitem" aria-busy={walkStarting} onclick={() => void freeWalk()}>Free walk in hiking mode</button>
-          {#if walkError}<p class="info" role="alert">{walkError}</p>{/if}
+          {#if !$hikeSession}
+            <button type="button" class="ks-row" role="menuitem" aria-busy={walkStarting} onclick={() => void freeWalk()}>Free walk in hiking mode</button>
+            {#if walkError}<p class="info" role="alert">{walkError}</p>{/if}
+          {/if}
           <a class="ks-row" role="menuitem" href="{base}/friends"
             aria-label={$incomingCount > 0 ? `Friends, ${$incomingCount} new ${$incomingCount === 1 ? 'request' : 'requests'}` : undefined}>
             Friends{#if $incomingCount > 0}<span class="dot" aria-hidden="true"></span>{/if}

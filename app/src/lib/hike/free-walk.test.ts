@@ -7,7 +7,9 @@ vi.mock('../position/live', async () => {
   return { livePosition: writable({ on: true, fix: { lon: 18.42, lat: -33.98, accuracy: 5, at: 0 }, problem: null }) };
 });
 
+import { get } from 'svelte/store';
 import { ActiveHikeError } from '../journal/store';
+import { currentRegion, regionById } from '../map/region';
 import { FREE_WALK_LABEL, startFreeWalk } from './free-walk';
 
 const bench = { name: 'Bench', kind: 'viewpoint', lon: 18.421, lat: -33.981, text: '', sources: [] };
@@ -25,6 +27,14 @@ describe('startFreeWalk', () => {
     expect(plan).toMatchObject({ source: 'free', label: FREE_WALK_LABEL, shape: null, coords: [], regionId: read.mock.calls[0][0] });
     expect(opts).toMatchObject({ routeId: null, record: true });
     expect(opts.candidates.map((c: { name: string; own: boolean }) => [c.name, c.own])).toEqual([['Bench', true]]);
+  });
+
+  it("puts the map on the walk's region, whose landmarks it carries", async () => {
+    currentRegion.set(regionById('hex-river'));
+    const read = vi.fn().mockResolvedValue([]);
+    await startFreeWalk(read);
+    expect(get(currentRegion).id).toBe(read.mock.calls[0][0]);
+    expect(get(currentRegion).id).not.toBe('hex-river');
   });
 
   it('starts without landmarks when they cannot be read', async () => {

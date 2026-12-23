@@ -5,7 +5,7 @@
 import { get } from 'svelte/store';
 import { ActiveHikeError } from '../journal/store';
 import type { Landmark } from '../map/landmarks';
-import { currentRegion, isInRegion, regionAt } from '../map/region';
+import { currentRegion, isInRegion, regionAt, regionById } from '../map/region';
 import { livePosition } from '../position/live';
 import { hikeCandidates } from './notables';
 import type { HikePlan } from './plan';
@@ -28,6 +28,8 @@ export async function startFreeWalk(
   readLandmarks: (regionId: string) => Promise<Landmark[]>
 ): Promise<{ hikeId: string } | { error: string }> {
   const region = regionId();
+  // The map's landmarks and their write-ups are its region's: the walk's, then.
+  if (get(currentRegion).id !== region) currentRegion.set(regionById(region));
   let own: Landmark[] = [];
   try {
     own = await readLandmarks(region);

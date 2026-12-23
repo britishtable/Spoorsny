@@ -68,8 +68,15 @@
   // The turn-back time, and a free walk's time out, run on the clock, with or without a new fix.
   let now = $state(Date.now());
   onMount(() => {
-    const clock = setInterval(() => (now = Date.now()), 60_000);
-    return () => clearInterval(clock);
+    const tickNow = () => (now = Date.now());
+    const clock = setInterval(tickNow, 60_000);
+    // Back from the background the clock may have been frozen.
+    const shown = () => document.visibilityState === 'visible' && tickNow();
+    document.addEventListener('visibilitychange', shown);
+    return () => {
+      clearInterval(clock);
+      document.removeEventListener('visibilitychange', shown);
+    };
   });
 
   let turnaround = $derived.by(() => {
