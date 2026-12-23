@@ -11,15 +11,12 @@ it('names each choice with its count, and lets one with something to show be cho
   expect(onchoose).toHaveBeenCalledWith('multi-day');
 });
 
-// Review Focus 5: Scrambles where nothing is graded never opens an empty list.
-it('a purpose with nothing in the region and no overview says so and cannot be chosen', async () => {
-  const onchoose = vi.fn();
-  render(PurposeCards, { props: { counts: { 'multi-day': 1, scrambles: 0 }, regionName: 'Garden Route', onchoose } });
-  const card = screen.getByRole('button', { name: 'Scrambles, None in Garden Route yet' });
-  expect(card.getAttribute('aria-disabled')).toBe('true');
-  expect(card.textContent).toContain('None in Garden Route yet');
-  await fireEvent.click(card);
-  expect(onchoose).not.toHaveBeenCalled();
+// Review Focus 5: Scrambles where nothing is graded never opens an empty list. The owner chose to
+// hide such a card (2026-12-23) rather than show it greyed out.
+it('a purpose with nothing in the region and no overview is not shown', () => {
+  render(PurposeCards, { props: { counts: { 'multi-day': 1, scrambles: 0 }, regionName: 'Garden Route', onchoose: vi.fn() } });
+  expect(screen.queryByRole('button', { name: /^Scrambles/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Multi-day hikes, 1 hike' })).toBeTruthy();
 });
 
 it('a purpose with an overview stays choosable with an empty list: the overview is something to show', async () => {

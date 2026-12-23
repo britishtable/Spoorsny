@@ -1,9 +1,9 @@
 <script lang="ts">
   /**
    * The three things people come for, at the top of the panel and in sight even while the phone's
-   * sheet is folded. One with nothing in the region, and no overview of it either, says so and
-   * cannot be chosen: it would open an empty page. The pill (PurposeControl) still points to the
-   * region that has some.
+   * sheet is folded. One with nothing in the region, and no overview of it either, is not shown: it
+   * would open an empty page (the owner chose hiding over a greyed-out card, 2026-12-23). The pill
+   * (PurposeControl) still points to the region that has some.
    */
   import { PURPOSES, type PurposeId } from '../data/purposes';
   import { purposeOpen } from './purpose-cards';
@@ -32,10 +32,9 @@
 </script>
 
 <div class="cards" role="group" aria-label="What are you here for?">
-  {#each PURPOSES as p (p.id)}
-    <!-- aria-disabled, not disabled: the card stays in the tab order, so its "None in" is read out. -->
-    <button type="button" class:none={counts[p.id] === 0} aria-disabled={closed(p.id) ? 'true' : undefined}
-      aria-label={`${p.label}${line(p.id) ? `, ${line(p.id)}` : ''}`} onclick={() => { if (!closed(p.id)) onchoose(p.id); }}>
+  {#each PURPOSES.filter((p) => !closed(p.id)) as p (p.id)}
+    <button type="button" class:none={counts[p.id] === 0}
+      aria-label={`${p.label}${line(p.id) ? `, ${line(p.id)}` : ''}`} onclick={() => onchoose(p.id)}>
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={ICON[p.id]} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /></svg>
       <span class="label">{SHORT[p.id]}</span>
       <span class="n">{line(p.id) || ' '}</span>
@@ -59,9 +58,7 @@
   .label { margin-top: 0.35rem; font-size: var(--ks-text-md); font-weight: 700; }
   /* Wraps rather than runs out of the card at a larger text size. */
   .n { font-size: var(--ks-text-sm); }
-  /* Nothing here: quieter. With an overview it is still a way in; without, it is not a button to press. */
+  /* Nothing listed, but an overview: quieter, and still a way in. */
   .none { background: var(--ks-page-raised); color: inherit; }
   .none:hover, .none:active { background: color-mix(in srgb, currentColor 14%, var(--ks-page)); }
-  .none[aria-disabled='true'] { cursor: default; color: var(--ks-muted); }
-  .none[aria-disabled='true']:hover, .none[aria-disabled='true']:active { background: var(--ks-page-raised); }
 </style>

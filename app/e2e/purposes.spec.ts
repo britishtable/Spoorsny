@@ -239,22 +239,18 @@ test('a hand-edited address does not break the page', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('a purpose with nothing in the region and no overview says so and is not opened', async ({ page }) => {
+test('a purpose with nothing in the region and no overview is not shown', async ({ page }) => {
   await ready(page, '', 'hex-river');
   await expect(page.getByRole('button', { name: 'Region: Hex River' })).toBeVisible();
-  const scrambles = card(page, /^Scrambles, None in Hex River yet$/);
-  await expect(scrambles).toHaveAttribute('aria-disabled', 'true');
-  await scrambles.click();
-  await expect(page).not.toHaveURL(/for=scrambles/);
-  await expect(page.getByText('No scrambles in Hex River yet.')).toHaveCount(0);
-  // Multi-day has hikes here and stays a way in.
-  await expect(card(page, /^Multi-day hikes, \d+ hikes?$/)).not.toHaveAttribute('aria-disabled', 'true');
+  // Multi-day has hikes here and stays a way in; Scrambles has nothing, so there is no card for it.
+  await expect(card(page, /^Multi-day hikes, \d+ hikes?$/)).toBeVisible();
+  await expect(card(page, /^Scrambles/)).toHaveCount(0);
 });
 
 test('a link to a purpose with nothing in its region lands on the region without it', async ({ page }) => {
   await ready(page, '?for=scrambles', 'hex-river');
   await expect(page).not.toHaveURL(/for=scrambles/, { timeout: 30_000 });
-  await expect(card(page, /^Scrambles, None in Hex River yet$/)).toHaveAttribute('aria-disabled', 'true');
+  await expect(card(page, /^Scrambles/)).toHaveCount(0);
 });
 
 test('search wins over the purpose: picking a trail leaves it and opens the route', async ({ page }) => {
