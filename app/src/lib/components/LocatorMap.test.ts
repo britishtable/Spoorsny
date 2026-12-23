@@ -30,8 +30,11 @@ vi.mock('maplibre-gl', () => {
       if (event === 'load') cb();
       return this;
     }
+    // The scrub source is the component's own, so it is there only once added; the style's are always there.
+    added = new Set<unknown>();
     addSource(...args: unknown[]) {
       calls.push({ name: 'addSource', args });
+      this.added.add(args[0]);
       return this;
     }
     addLayer(...args: unknown[]) {
@@ -52,6 +55,7 @@ vi.mock('maplibre-gl', () => {
     }
     getSource(id: string) {
       calls.push({ name: 'getSource', args: [id] });
+      if (id === 'scrub' && !this.added.has(id)) return undefined;
       return { setData: (data: unknown) => calls.push({ name: 'setData', args: [id, data] }) };
     }
     fitBounds(...args: unknown[]) {
@@ -319,6 +323,21 @@ describe('LocatorMap scrub marker', () => {
       geometry: { type: 'Point', coordinates: pointAtDistance(lineCoords, 1000) },
       properties: {}
     });
+    vi.unstubAllGlobals();
+  });
+
+  it('draws a scrub made before the map had loaded, once it has', async () => {
+    // The profile can be under the pointer before the route lines have arrived and the scrub source
+    // exists; the marker is drawn when it does, not only at the pointer's next move.
+    stubLineFetch();
+    render(LocatorMap, { coords, title: 'X', routeId: 'a--b--c', hasLine: true, scrubDistanceM: 1000, lineCoords });
+    await vi.waitFor(() =>
+      expect(calls.find((c) => c.name === 'setData' && c.args[0] === 'scrub')?.args[1]).toEqual({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: pointAtDistance(lineCoords, 1000) },
+        properties: {}
+      })
+    );
     vi.unstubAllGlobals();
   });
 
