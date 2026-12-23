@@ -52,7 +52,13 @@
           "url": "https://www.capenature.co.za/uploads/files/Grootwinterhoek-Tariff-Sheet.pdf"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-22",
+      "alerts": [
+        {
+          "text": "CapeNature: \"All overnight huts are closed for repairs. Overnight hiking, wilderness camping & day hiking activities are permitted. It is important to note that there are no overnight facilities at the beginning of the hiking trails.\" (undated notice; may have changed)",
+          "date": "2026-12-23"
+        }
+      ]
     },
     {
       "osmId": "w780129779",

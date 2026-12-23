@@ -20,7 +20,8 @@
         "Platberg Trail (8.4 km circular)",
         "Ou Tol Circular Trail (7.4 km)",
         "De Hoek Trail (8.8 km out and back, strenuous)",
-        "Swartberg 2-day Overnight Trail"
+        "Swartberg 2-day Overnight Trail",
+        "Donkey Trail: a guided hike with pack donkeys, run by its own operator, from Living Waters / The Retreat at Groenfontein near Calitzdorp over the Swartberg into Gamkaskloof, ending at Bosch Luys Kloof. At most 10 people, no walk-ins; the operator gets the permits (073 593 4007, info@donkeytrail.com)."
       ],
       "sources": [
         {
@@ -38,9 +39,19 @@
         {
           "title": "Swartberg Pass closed - Oudtshoorn Courant, 9 Aug 2026",
           "url": "https://www.oudtshoorncourant.com/News/Article/Local-News/swartberg-pass-closed-202608090304"
+        },
+        {
+          "title": "The Donkey Trail (the operator's own site)",
+          "url": "https://www.donkeytrail.com/"
         }
       ],
-      "checked": "2026-12-22"
+      "checked": "2026-12-22",
+      "alerts": [
+        {
+          "text": "CapeNature: \"Gamkaskloof is unfortunately closed until further notice due to safety concerns.\" (undated notice; may have changed)",
+          "date": "2026-12-23"
+        }
+      ]
     },
     {
       "osmId": "r3081112",

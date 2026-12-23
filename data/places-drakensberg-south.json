@@ -2,6 +2,78 @@
   "region": "drakensberg-south",
   "places": [
     {
+      "osmId": "r1443024",
+      "name": "uKhahlamba Drakensberg Park",
+      "kind": "reserve",
+      "centre": [
+        29.557343,
+        -29.414629
+      ],
+      "lz": 9,
+      "managedBy": "Ezemvelo KZN Wildlife",
+      "about": "Ezemvelo KZN Wildlife's mountain park, in the South African part of the Maloti-Drakensberg Park World Heritage Site. Trails run from easy walks to multi-day hikes up to the main escarpment.\nEzemvelo runs it from separate resorts and camps, each with its own page: Royal Natal (Thendele, Mahai and Rugged Glen) below the Amphitheatre, Cathedral Peak (Didima), Injisuthi and Giant's Castle, with Highmoor and Kamberg among the others.",
+      "gettingIn": [
+        "Entry permits and special-use permissions are issued by Ezemvelo: apply ahead of your visit.",
+        "Overnight stays are booked through Ezemvelo Central Reservations, not the camps: 033 845 1000, bookings@kznwildlife.com or bookings.kznwildlife.com.",
+        "Injisuthi's five hiking caves are booked ahead through Central Reservations.",
+        "Battle Cave at Injisuthi is seen on guided walks only, booked in advance, 4 to 20 people: 073 353 1459 or 082 216 9974 (the guides Ezemvelo lists)."
+      ],
+      "rules": [
+        "Ezemvelo's general park rules (Government Gazette No. 42967 of 2020) apply in every section, and a section may add its own rules, shown at key places in the park.",
+        "In the Injisuthi wilderness area, cook only on portable stoves.",
+        "Trout fishing needs a daily rod permit from reception, and only recognised fly-fishing tackle may be used."
+      ],
+      "facilities": [
+        "Hiking maps at Giant's Castle reception; a map of eight walks from the resort at Didima (Cathedral Peak) reception.",
+        "Giant's Castle: self-catering chalets and a lodge, a restaurant and bar. Didima: chalets, self-catering or not, and a campsite. Injisuthi: chalets, a group cabin, safari tents and a campsite without power. Royal Natal: camping and chalets."
+      ],
+      "safety": [
+        "Fill in the Mountain Rescue Register at reception before every hike or walk, and again when you return. Ezemvelo: it \"may save your life\".",
+        "Mountain weather changes fast: go properly equipped and carry warm clothing."
+      ],
+      "alerts": [
+        {
+          "text": "Giant's Castle: the Main Caves Museum is \"currently temporarily closed due to fire damage\" (Ezemvelo, undated; may have changed).",
+          "date": "2026-12-23"
+        },
+        {
+          "text": "Cathedral Peak: \"the Didima Rock Art Centre and Community Campsite are temporarily closed\" (Ezemvelo, undated; may have changed).",
+          "date": "2026-12-23"
+        }
+      ],
+      "trails": [
+        "Injisuthi to Lower Injisuthi Cave (about 12 km, 6 hours; sleeps 12)",
+        "Injisuthi to Upper Injisuthi Cave (about 15 km, 8 hours; sleeps 10)",
+        "Injisuthi to Grindstone Cave (about 5 km, 3 hours; sleeps 10)",
+        "Injisuthi to Marble Baths Cave (about 10 km, 5 hours; sleeps 10)",
+        "Injisuthi to Wonder Valley Cave (about 10 km, 5 hours; sleeps 12)",
+        "Battle Cave, Injisuthi (guided walks only)"
+      ],
+      "sources": [
+        {
+          "title": "Ezemvelo KZN Wildlife, Royal Natal (Thendele and Mahai and Rugged Glen)",
+          "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/royal-natal-thendele-and-mahai-and-rugged-glen"
+        },
+        {
+          "title": "Ezemvelo KZN Wildlife, uKhahlamba Drakensberg Park - Cathedral Peak",
+          "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
+        },
+        {
+          "title": "Ezemvelo KZN Wildlife, uKhahlamba Drakensberg Park - Injesuthi",
+          "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-injesuthi"
+        },
+        {
+          "title": "Ezemvelo KZN Wildlife, Giants Castle",
+          "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/giants-castle"
+        },
+        {
+          "title": "Ezemvelo KZN Wildlife, Park Rules",
+          "url": "https://www.kznwildlife.com/#/permissions/park-rules"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
       "osmId": "r6110332",
       "name": "Sehlabathebe National Park",
       "kind": "national_park",
@@ -12,7 +84,7 @@
       "lz": 9,
       "managedBy": "Lesotho Department of Environment",
       "about": "Lesotho's oldest protected area, a high sandstone and wetland park at 2 200-2 600 m, with rock art, rare plants and a World Heritage listing shared with the uKhahlamba Drakensberg.",
-      "gettingIn": "By road from Qacha's Nek about 90 km on an unsurfaced road; high clearance needed, ideally 4x4. On foot, a 40 km, three-day escarpment path from Sani Top. No official entry fee was found. Department of Environment, Maseru: +266 2232 0534.",
+      "gettingIn": "By road from Qacha's Nek about 90 km on an unsurfaced road; high clearance needed, ideally 4x4. On foot, a 40 km, three-day escarpment path from Sani Top. No official entry fee was found. Department of Environment, Maseru: +266 2232 0534. South African border posts into Lesotho, from the Border Management Authority's table (undated; read 23 Dec 2026, may have changed): Sani Pass, office hours 06:00 – 18:00, 033 702 1169; Boesmansnek, 08:00 – 16:00, 033 701 1212.",
       "rules": "Passport needed to enter Lesotho.",
       "facilities": "Self-catering lodge about 2 km inside the main gate; call ahead, electricity and water are not guaranteed. No restaurant, no local firewood: bring food, drinking water and charcoal.",
       "safety": "The national tourism body says a local guide and/or GPS and detailed maps are needed for the Sani Top walk. Police emergency (Lesotho): 112.",
@@ -31,6 +103,10 @@
         {
           "title": "Department of Environment, Lesotho: contact",
           "url": "https://environment.gov.ls/contact-us/"
+        },
+        {
+          "title": "Border Management Authority, South African ports of entry (undated)",
+          "url": "https://www.bma.gov.za/ports-of-entry-2/"
         }
       ],
       "checked": "2026-12-22"
