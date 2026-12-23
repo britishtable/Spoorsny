@@ -96,6 +96,38 @@
       "zoom": 14,
       "source": "OpenStreetMap: the north end of way/858289654 'Mountain Club Path' at Kromrivier, which the guide takes up to the nek. From the 2026-12-14 Geofabrik south-africa extract.",
       "note": "The loop mapped from there is 5.0 km, as the guide's 'just over 5 km'."
+    },
+    {
+      "routeId": "cape-country--garden-route-little-karoo--donkey-trail-1",
+      "lat": -33.4376,
+      "lon": 21.7886,
+      "zoom": 13,
+      "source": "OpenStreetMap: node 1413795074, tourism=guest_house 'The Retreat - Groenfontein', from the 2026-12-16 Geofabrik south-africa extract.",
+      "note": "The trail's start: the operator's page (donkeytrail.com) names Living Waters / The Retreat at Groenfontein as the base the trail leaves from."
+    },
+    {
+      "routeId": "cape-country--garden-route-little-karoo--swartberg",
+      "lat": -33.3671,
+      "lon": 22.1776,
+      "zoom": 13,
+      "source": "OpenStreetMap: node 2349540204, place=hamlet 'De Hoek', from the 2026-12-16 Geofabrik south-africa extract.",
+      "note": "The guide page points to CapeNature's Swartberg reserve. Pinned at De Hoek, where CapeNature's 2026 day-visitor info sheet starts the Swartberg Hiking Trail."
+    },
+    {
+      "routeId": "cape-country--cape-karoo--gamkaberg",
+      "lat": -33.6709,
+      "lon": 21.889,
+      "zoom": 13,
+      "source": "OpenStreetMap: node 2385713330, tourism=information 'Gamkaberg Nature Reserve Information', from the 2026-12-16 Geofabrik south-africa extract.",
+      "note": "The reserve office and information centre, where CapeNature's brochure starts the Tierkloof trail. Replaces the area-approximate point at Anysberg."
+    },
+    {
+      "routeId": "cape-country--cape-karoo--elandsberg-stanley-s-light-trail",
+      "lat": -33.4292,
+      "lon": 21.2554,
+      "zoom": 12,
+      "source": "OpenStreetMap: node 6149774630, natural=peak 'Elandsberg', from the 2026-12-16 Geofabrik south-africa extract.",
+      "note": "The guide gives only 'Ladismith, off the road to Hoekoe' and says the trail climbs Elandsberg; this is the Elandsberg summit nearest Ladismith, not the trailhead. Replaces the area-approximate point at Anysberg."
     }
   ]
 }

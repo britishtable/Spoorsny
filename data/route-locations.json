@@ -12,21 +12,19 @@
     },
     "cape-country--cape-karoo--elandsberg-stanley-s-light-trail": {
       "coords": {
-        "lat": -33.4843,
-        "lon": 20.7091,
-        "zoom": 11
+        "lat": -33.4292,
+        "lon": 21.2554,
+        "zoom": 12
       },
-      "source": "area-approx",
-      "accuracyM": 2000
+      "source": "curated"
     },
     "cape-country--cape-karoo--gamkaberg": {
       "coords": {
-        "lat": -33.4843,
-        "lon": 20.7091,
-        "zoom": 11
+        "lat": -33.6709,
+        "lon": 21.889,
+        "zoom": 13
       },
-      "source": "area-approx",
-      "accuracyM": 2000
+      "source": "curated"
     },
     "cape-country--cederberg--dwarsrivier-lot-s-wife-trail": {
       "coords": {
@@ -92,6 +90,14 @@
       },
       "source": "curated"
     },
+    "cape-country--garden-route-little-karoo--donkey-trail-1": {
+      "coords": {
+        "lat": -33.4376,
+        "lon": 21.7886,
+        "zoom": 13
+      },
+      "source": "curated"
+    },
     "cape-country--garden-route-little-karoo--otter-trail": {
       "coords": {
         "lat": -34.0134,
@@ -104,6 +110,14 @@
       "coords": {
         "lat": -34.1045,
         "lon": 23.3921,
+        "zoom": 13
+      },
+      "source": "curated"
+    },
+    "cape-country--garden-route-little-karoo--swartberg": {
+      "coords": {
+        "lat": -33.3671,
+        "lon": 22.1776,
         "zoom": 13
       },
       "source": "curated"
@@ -1406,14 +1420,6 @@
         "lat": -33.9791,
         "lon": 18.4155,
         "zoom": 15
-      },
-      "source": "crawl"
-    },
-    "table-mountain--newlands-east--nursery-ravine": {
-      "coords": {
-        "lat": -33.9922915,
-        "lon": 18.4309384,
-        "zoom": 16
       },
       "source": "crawl"
     },
