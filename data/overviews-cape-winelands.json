@@ -42,7 +42,7 @@
     { "title": "Permits", "text": "A permit is required, best booked ahead to secure a place: at most 30 people a day. No one may set off after 13:00." },
     { "title": "Water", "text": "The huts have water tanks, but the water is not safe to drink: bring your own." },
     { "title": "Who can go", "text": "Children under 12 may not hike the overnight trails, and anyone from 12 to 18 must be with a supervising adult. Trails may close at short notice in extreme weather." },
-    { "title": "What is closed", "text": "CapeNature lists the routes to Boesmanskloof over Pofaddernek and Noordekloof, including the link from Landdroskop, as closed until further notice." }
+    { "title": "What is closed", "text": "CapeNature's reserve page marks the longer routes to Boesmanskloof over Pofaddernek and Noordekloof, including the link to Landdroskop, \"TEMPORARILY CLOSED UNTIL FURTHER NOTICE\" (undated; checked 23 Dec 2026; may have changed). Its overnight info sheet, dated 1 May 2025, marks the Landdroskop to Boesmanskloof route and Aloe Ridge Hut closed." }
    ],
    "sources": [
     { "title": "Hottentots Holland Nature Reserve - CapeNature", "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve" },
@@ -56,17 +56,17 @@
     { "title": "Passes", "text": "Eleven passes are written up here. Sir Lowry's replaced the old Gantouw, a Khoi stock route that wagons used from the 1660s. Bain's Kloof, built with convict labour from 1849, is a national monument." },
     { "title": "Peaks", "text": "Paarl Rock is one of three granite domes, named in 1657 for the way they glistened in the sun. Du Toits Peak, about 1,995 m, is the highest seaward-facing peak in the Cape Fold Belt." },
     { "title": "Waterfalls and history", "text": "Jonkershoek's First and Second Waterfalls are on an easy walk up the Eerste River. Nearby, the old Assegaaibosch farmstead dates from around 1792." },
-    { "title": "Reserves", "text": "Fynbos everywhere, with disas and giant proteas by the Bobbejaans River in summer. Hottentots Holland has about 1,300 plant species; Helderberg has yellowwood forest in Disa Gorge." }
+    { "title": "Reserves", "text": "Mountain fynbos, with disas and giant proteas by the Bobbejaans River in summer. Hottentots Holland has about 1,300 plant species; Helderberg has yellowwood forest in Disa Gorge." }
    ],
    "picks": [
-    { "place": "First Waterfall", "why": "An easy walk along the Eerste River, about two hours there and back to the Second Waterfall." },
+    { "place": "First Waterfall", "why": "An easy walk along the Eerste River, about two hours there and back to the foot of the Second Waterfall. CapeNature says the dangerous ascent to the waterfall itself is closed." },
     { "place": "Paarl Rock", "why": "A granite dome where an old signal cannon was fired for Queen Victoria's jubilee in 1897." },
     { "place": "Bain's Kloof Pass", "why": "Near the top, the Witte River drops through rapids, waterfalls and pools." }
    ],
    "how": [
     { "title": "Waterfall hours", "text": "CapeNature lets no one onto the Jonkershoek waterfall trails after 14:00, and the path is slippery when wet." },
     { "title": "Getting in", "text": "Jonkershoek admits only 20 cars, first come first served, and everyone must be out by 18:00. Permits are sold through MTO, online or at the gate." },
-    { "title": "Permits and dogs", "text": "Each reserve sells its own permits, and Wild Cards are not accepted at Mont Rochelle. Dogs are not allowed at Jonkershoek, Assegaaibosch, Hottentots Holland, Limietberg, Mont Rochelle or Paarl Mountain." }
+    { "title": "Permits and dogs", "text": "Permits and fees differ from reserve to reserve. Wild Cards are not accepted at Mont Rochelle. Dogs are not allowed at Jonkershoek, Assegaaibosch, Hottentots Holland, Limietberg, Mont Rochelle or Paarl Mountain." }
    ],
    "sources": [
     { "title": "Info Sheet, Day Visitors, Jonkershoek 2025 (PDF) - CapeNature", "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Jonkershoek-2025.pdf" },
@@ -82,6 +82,7 @@
     { "title": "Hottentots Holland Nature Reserve brochure 2025 (PDF) - CapeNature", "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Hottentots-Holland-2025.pdf" },
     { "title": "Flora - Helderberg Nature Reserve", "url": "https://helderbergnaturereserve.co.za/biodiversity/flora/" },
     { "title": "Plan your visit - Mont Rochelle Nature Reserve", "url": "https://montrochellehiking.co.za/plan-your-visit/" },
+    { "title": "Uitkyk Trail - Mont Rochelle", "url": "https://montrochellehiking.co.za/2020/11/10/uitkyk-trail/" },
     { "title": "Paarl Mountain Nature Reserve - Drakenstein Municipality", "url": "https://www.drakenstein.gov.za/sites/dw/SitePages/Paarl%20Mountain%20Nature%20Reserve.aspx" }
    ]
   }

@@ -817,7 +817,7 @@
       "kind": "trailhead",
       "lon": 18.93437,
       "lat": -33.96858,
-      "text": "The gate to CapeNature's Jonkershoek Nature Reserve, about 9 km from Stellenbosch on the Jonkershoek valley road. The reserve covers about 9,800 ha of the Jonkershoek Mountains, where the Eerste, Berg, Lourens and Riviersonderend rivers all rise. Its trails run from short walks to the 17 km Panorama Circuit and 18 km Swartboskloof Trail, each with a daily cut-off: no starts after 10:00 for those two, 12:00 for Sosyskloof and 14:00 for the waterfalls. Only 20 cars are let onto the circular road, first come first served, and everyone must be out by 18:00. Permits are sold through MTO, on its website or at the gate. Leopard, honey badger, baboon and klipspringer live here, and hikers should watch for berg adders, puff adders, boomslang and Cape cobras.",
+      "text": "The gate to CapeNature's Jonkershoek Nature Reserve, about 9 km from Stellenbosch on the Jonkershoek valley road. CapeNature's web page puts the reserve at about 9,800 ha, its 2025 brochure at 11,000 ha. The Eerste, Berg, Lourens and Riviersonderend rivers all rise in its mountains. Its trails run from short walks to the 17 km Panorama Circuit and 18 km Swartboskloof Trail, each with a daily cut-off: no starts after 10:00 for those two, 12:00 for Sosyskloof and 14:00 for the waterfalls. Only 20 cars are let onto the circular road, first come first served, and everyone must be out by 18:00. Permits are sold through MTO, on its website or at the gate. Of the Tweede Waterval walk, CapeNature says \"The dangerous ascent to this waterfall is closed\" (undated; checked 23 Dec 2026; may have changed). Leopard, honey badger, baboon and klipspringer live here, and hikers should watch for berg adders, puff adders, boomslang and Cape cobras.",
       "sources": [
         {
           "title": "Jonkershoek Nature Reserve - CapeNature",
@@ -848,7 +848,7 @@
       "kind": "trailhead",
       "lon": 19.04925,
       "lat": -34.07055,
-      "text": "Nuweberg, the entrance and office of CapeNature's Hottentots Holland Nature Reserve, high in Viljoen's Pass between Grabouw and Villiersdorp. The Boland Hiking Trail routes to the Landdroskop and Boesmanskloof huts start and end at the parking area beside the office. The reserve also has the 6 km Palmiet Trail and the Suicide Gorge and Riviersonderend kloofing routes, which are open only from 1 November to 30 April. Gates are open 07:30 to 16:00. The reserve covers about 70,000 ha between 500 m and 1,590 m, and CapeNature warns that its weather is unpredictable and can be dangerous. Nuweberg was a railway-owned plantation before the Department of Forestry took it over; the reserve was proclaimed in 1979.",
+      "text": "Nuweberg, the entrance and office of CapeNature's Hottentots Holland Nature Reserve, high in Viljoen's Pass between Grabouw and Villiersdorp. The Boland Hiking Trail routes to the Landdroskop and Boesmanskloof huts start and end at the parking area beside the office. CapeNature's reserve page marks the longer routes to Boesmanskloof over Pofaddernek and Noordekloof, and the link from Boesmanskloof to Landdroskop, \"TEMPORARILY CLOSED UNTIL FURTHER NOTICE\" (undated; checked 23 Dec 2026; may have changed). Its overnight info sheet, dated 1 May 2025, also marks the Landdroskop to Boesmanskloof route and Aloe Ridge Hut closed. The reserve also has the 6 km Palmiet Trail and the Suicide Gorge and Riviersonderend kloofing routes, which are open only from 1 November to 30 April. Gates are open 07:30 to 16:00. The reserve covers about 70,000 ha between 500 m and 1,590 m, and CapeNature warns that its weather is unpredictable and can be dangerous. Nuweberg was a railway-owned plantation before the Department of Forestry took it over; the reserve was proclaimed in 1979.",
       "sources": [
         {
           "title": "Hottentots Holland Nature Reserve - CapeNature",
@@ -905,7 +905,7 @@
       "kind": "picnic",
       "lon": 18.92445,
       "lat": -33.9666,
-      "text": "The picnic area of CapeNature's Assegaaibosch Nature Reserve, a 204 ha reserve between the Eerste River and the north-eastern slope of Stellenbosch Mountain. Visitors are admitted first come, first served, up to 60 people a day, and no alcohol is allowed. Gate times are 08:00 to 16:30. CapeNature's 2025 brochure lists a 3 km walk and a 5.5 km trail here, with braai areas and toilets.",
+      "text": "The picnic area of CapeNature's Assegaaibosch Nature Reserve, a 204 ha reserve between the Eerste River and the north-eastern slope of Stellenbosch Mountain. Visitors are admitted first come, first served, up to 60 people a day, and no alcohol is allowed. Gate times are 08:00 to 16:30. CapeNature's 2025 brochure lists a 3 km walk and a 5.5 km trail here, with braai areas and toilets. Its 2025 day-visitor sheet says \"Please note trails are currently closed for maintenance\" (undated; checked 23 Dec 2026; may have changed).",
       "sources": [
         {
           "title": "Assegaaibosch Nature Reserve - CapeNature",
@@ -914,6 +914,10 @@
         {
           "title": "Jonkershoek Nature Reserve brochure 2025 (PDF) - CapeNature",
           "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Jonkershoek-2025.pdf"
+        },
+        {
+          "title": "Info Sheet, Day Visitors, Assegaaibosch 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Assegaaibosch-2025.pdf"
         }
       ],
       "checked": "2026-12-23"
@@ -1091,7 +1095,7 @@
       "kind": "peak",
       "lon": 19.15003,
       "lat": -33.88275,
-      "text": "A 1,407 m peak in the Mont Rochelle Nature Reserve. The reserve's out-and-back trail from the entrance gate is about 13 km and 5 hours, rated moderate. It branches off at Breakfast Rock and looks over the Franschhoek valley on the way up.",
+      "text": "A peak of about 1,400 m in the Mont Rochelle Nature Reserve. The reserve gives its out-and-back trail from the entrance gate as about 13 km and 5 hours, rated moderate. Mountain Meanders gives 9 km. The path branches off at Breakfast Rock and looks over the Franschhoek valley on the way up.",
       "sources": [
         {
           "title": "DuToitskop Trail - Mont Rochelle",
@@ -1109,7 +1113,7 @@
       "kind": "viewpoint",
       "lon": 19.16165,
       "lat": -33.88041,
-      "text": "A lookout at about 1,093 m over the Wemmershoek valley and dam, the end of the reserve's Uitkyk Trail: about 6 km, 2 to 4 hours, moderate and well marked. The reserve says parts of the trail were damaged by fire in early 2026, so watch your footing (may have changed).",
+      "text": "A lookout at about 1,093 m over the Wemmershoek valley and dam, the end of the reserve's Uitkyk Trail: about 6 km, 2 to 4 hours, moderate and well marked. The reserve's page, updated 30 September 2026 and checked 23 Dec 2026, says \"parts of the trail suffered fire damage in early 2026. Hikers should keep an eye on their footing to avoid objects that might cause tripping.\" (may have changed)",
       "sources": [
         {
           "title": "Uitkyk Trail - Mont Rochelle",
@@ -1123,7 +1127,7 @@
       "kind": "history",
       "lon": 19.10791,
       "lat": -33.64353,
-      "text": "The ruin of an old house in the Limietberg Nature Reserve, the end of CapeNature's easy Murasie walk from Eerste Tol (7 km there and back, about 3 hours). The way passes a memorial to four people who drowned in 1895 trying to save a student from the flooding river. There are swimming pools along the way.",
+      "text": "The ruin of an old house in the Limietberg Nature Reserve, the end of CapeNature's easy Murasie walk from Eerste Tol (7 km, about 3 hours). The way passes a memorial to four people who drowned in 1895 trying to save a student from the flooding river. There are swimming pools along the way.",
       "sources": [
         {
           "title": "Info Sheet, Day Visitors, Limietberg 2025 (PDF) - CapeNature",
@@ -1159,7 +1163,7 @@
       "kind": "peak",
       "lon": 18.96646,
       "lat": -34.01685,
-      "text": "A summit in Jonkershoek above the Klipspringer Vlakte. Mountain Meanders suggests it as an extra scramble from its Klipspringer route, for the view over the Hottentots Holland.",
+      "text": "A viewpoint peak in Jonkershoek. Mountain Meanders suggests scrambling up it as a diversion on its Klipspringer route from Swartboskloof, for the views over the Hottentots Holland.",
       "sources": [
         {
           "title": "Klipspringer - Mountain Meanders",

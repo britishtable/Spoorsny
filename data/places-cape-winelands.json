@@ -22,6 +22,12 @@
         "No dogs or other pets, and no fires on the trails."
       ],
       "safety": "Weather high up can differ from the valley and turn dangerous quickly. Snow is not unusual on the peaks in winter, and summer south-easters bring a serious fire risk.",
+      "alerts": [
+        {
+          "text": "CapeNature says of the Tweede Waterval walk: \"The dangerous ascent to this waterfall is closed.\"",
+          "date": "undated"
+        }
+      ],
       "routes": [
         "osm-7144288",
         "osm-10601178",
@@ -71,7 +77,16 @@
         "The province bought the property in 1960."
       ],
       "facilities": "Parking, picnic and braai areas and toilets.",
-      "rules": "No pets and no alcohol. Picnicking is first come, first served, for up to 60 people a day.",
+      "rules": [
+        "No pets and no alcohol.",
+        "Daily picnic numbers are limited: CapeNature's reserve page says 60 people, its 2025 day-visitor sheet says 80."
+      ],
+      "alerts": [
+        {
+          "text": "CapeNature's 2025 day-visitor sheet says of the two walks: \"Please note trails are currently closed for maintenance.\"",
+          "date": "undated"
+        }
+      ],
       "routes": [
         "osm-10601177"
       ],
@@ -103,7 +118,7 @@
       "managedBy": "CapeNature",
       "about": "High, wet mountains above Grabouw, with overnight huts, day walks and two kloofing gorges.",
       "nature": [
-        "About 1,300 fynbos species, some rare and found only here.",
+        "About 1,300 fynbos species, some of them rare or endemic.",
         "About 110 bird species. Cape mountain zebra, eland, bontebok and red hartebeest were reintroduced; leopards are seldom seen.",
         "Rain reaches 3,300 mm on the Dwarsberg plateau."
       ],
@@ -120,8 +135,12 @@
       "safety": "Weather can be unpredictable and dangerous, with strong winds. Trails may close for severe weather or flooding rivers.",
       "alerts": [
         {
-          "text": "CapeNature lists the routes between Nuweberg, Boesmanskloof and Landdroskop over Pofaddernek and Noordekloof as temporarily closed until further notice.",
+          "text": "CapeNature says of the longer Nuweberg to Boesmanskloof route and the Boesmanskloof to Landdroskop route, both over Pofaddernek and Noordekloof: \"THIS ROUTE IS TEMPORARILY CLOSED UNTIL FURTHER NOTICE\".",
           "date": "undated"
+        },
+        {
+          "text": "CapeNature's overnight info sheet marks the Boesmanskloof route, from the Landdroskop huts to the Boesmanskloof and Aloe Ridge huts, \"Currently closed\", and Aloe Ridge Hut \"(Closed)\".",
+          "date": "2025-05-01"
         }
       ],
       "routes": [
@@ -137,6 +156,10 @@
         {
           "title": "Hottentots Holland Nature Reserve brochure 2025 (PDF) - CapeNature",
           "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Hottentots-Holland-2025.pdf"
+        },
+        {
+          "title": "Info Sheet, Overnight, Hottentots Holland 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf"
         }
       ],
       "checked": "2026-12-23",
@@ -206,13 +229,13 @@
       "kind": "reserve",
       "managedBy": "Mont Rochelle Nature Reserve",
       "about": "The mountains above Franschhoek, reached from the pass, with walks from an hour to a full day.",
-      "nature": "Mountain fynbos with little shelter from wind or sun; sunbirds, sugarbirds and klipspringer are seen. Streams run strongly in winter and are mostly dry in summer.",
+      "nature": "Mountain fynbos with little shelter from wind or sun; there are many birds, and baboons and klipspringer are seen now and then. Streams run strongly in winter and are mostly dry in summer.",
       "gettingIn": "The entrance is on the Franschhoek Pass (R45). A permit is needed; Wild Cards are not accepted, and the gate takes no cash.",
       "rules": "No dogs, camping, drones or open fires. Stay on marked trails.",
       "safety": "The reserve says not to hike alone. Fires swept the area in early 2026.",
       "alerts": [
         {
-          "text": "Winelands and Cats' Path trails closed until further notice for roadworks on the Franschhoek Pass (may have changed; the home page now names only Cats' Path).",
+          "text": "\"BOTH the Winelands Trail, starting below Haute Cabriere, and Cats’ Path Trail will be closed until further notice due to continued roadworks on the Franschhoek Pass/R45.\" The reserve's home page, checked 23 Dec 2026, says \"Only the Cats Path trail, which runs parallel to the pass, is closed\" (may have changed).",
           "date": "2026-04-09"
         }
       ],
@@ -323,7 +346,7 @@
       "geology": "Three of the largest granite domes known in South Africa: Paarl Rock, Gordon Rock and Bretagne Rock, thought to be about 500 million years old.",
       "gettingIn": "From Paarl's main road up Jan Phillips Mountain Drive; about 6 km to the Meulwater picnic site.",
       "rules": [
-        "No dogs, horses, off-road motorbikes, quads or music.",
+        "No dogs, off-road motorbikes, quads or music.",
         "Fires only in the braai areas: the fire risk is high."
       ],
       "sources": [
