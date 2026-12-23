@@ -247,15 +247,11 @@
     {
       "osmRelation": 20602097,
       "name": "Waterfall Day Trail",
-      "text": "The first 3 km of the Otter Trail to the Jerling River waterfall and back: 6 km, about 3 hours, fairly strenuous. Day walkers may not go past the waterfall. Take care at high tide.",
+      "text": "The first 3 km of the Otter Trail to the Jerling River waterfall and back: 6 km, about 3 hours, fairly strenuous. Take care at high tide.",
       "sources": [
         {
           "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
           "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
-        },
-        {
-          "title": "Tsitsikamma National Park - Wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Tsitsikamma_National_Park"
         }
       ]
     },
@@ -355,7 +351,7 @@
     {
       "osmWay": 193491954,
       "name": "Gap Circuit",
-      "text": "CapeNature's shortest Robberg circle, 2.1 km, about 30 minutes, into a mudstone cleft left from the break-up of Gondwana. Do not stand near the cliffs, especially in strong wind. Permit needed.",
+      "text": "CapeNature's shortest Robberg circle, 2.1 km, about 30 minutes, to a cleft in the mudstone left from the break-up of Gondwana. Do not stand near the cliffs, especially in strong wind. Permit needed.",
       "sources": [
         {
           "title": "Robberg Nature Reserve - CapeNature",

@@ -81,17 +81,14 @@
    "kind": "hut",
    "lon": 22.72641,
    "lat": -33.92456,
-   "text": "Where the Outeniqua trail starts, in the upper reaches of the park. Stingy Nomads says it is no longer available to sleep in, so the first night is at Windmeulnek; ask SANParks when you book.",
+   "text": "The hut where the Outeniqua trail starts, in the upper reaches of the park.",
    "sources": [
     {
      "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
      "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
-    },
-    {
-     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
-     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Windmeulnek Hut",
@@ -359,7 +356,7 @@
    "kind": "hut",
    "lon": 23.39351,
    "lat": -34.10614,
-   "text": "CapeNature's self-catering timber hut for 8 on the Robberg peninsula, reached only on foot: its leaflet calls the walk strenuous enough to need reasonable fitness, and says not to try it in rain, mist, bad light or darkness. No electricity; there is a gas cooker, solar fridge and rainwater. CapeNature says a burst pipe left its tanks empty, so bring more water than you think (undated; may have changed).",
+   "text": "CapeNature's self-catering timber hut for 8 on the Robberg peninsula, reached only on foot. CapeNature's info sheet says the 4 km walk in (about two hours) needs a reasonably high level of fitness; do not try it in rain, mist, bad light or darkness. No electricity; there is a gas cooker, solar fridge and rainwater. CapeNature says a burst pipe left its tanks empty, so bring more water than you think (undated; may have changed).",
    "sources": [
     {
      "title": "Robberg Nature Reserve - CapeNature",
@@ -672,19 +669,19 @@
    "kind": "waterfall",
    "lon": 23.85536,
    "lat": -34.01906,
-   "text": "The waterfall on the Jerling River is where SANParks' 6 km Waterfall trail turns back: it walks the first 3 km of the Otter Trail, and day walkers may not go further. SANParks calls it fairly strenuous and says to take care at high tide.",
+   "text": "The waterfall on the Jerling River is where SANParks' 6 km Waterfall trail turns back: it walks the first 3 km of the Otter Trail to it and back. SANParks calls it fairly strenuous and says to take care at high tide.",
    "sources": [
     {
      "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
      "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
     },
     {
-     "title": "Tsitsikamma National Park - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Tsitsikamma_National_Park"
-    },
-    {
      "title": "OpenStreetMap way 1509814317",
      "url": "https://www.openstreetmap.org/way/1509814317"
+    },
+    {
+     "title": "OpenStreetMap node 14334836172",
+     "url": "https://www.openstreetmap.org/node/14334836172"
     }
    ],
    "checked": "2026-12-23"
@@ -762,7 +759,7 @@
    "kind": "pass",
    "lon": 22.43122,
    "lat": -33.88321,
-   "text": "An old gravel road over the Outeniqua mountains, opened in 1847 and built by about 250 convicts under engineer Henry Fancourt White. It cut a three-day crossing by the Cradock Pass to about three hours. Its old toll house and dry-stone retaining walls remain. A provincial heritage site since 1972.",
+   "text": "An old gravel road over the Outeniqua mountains, opened in 1847 and built by about 250 convicts under engineer Henry Fancourt White. It cut a three-day crossing by the Cradock Pass to about three hours. Its old toll house and original stone walls remain. A provincial heritage site since 1972.",
    "sources": [
     {
      "title": "Montagu Pass - Wikipedia",
