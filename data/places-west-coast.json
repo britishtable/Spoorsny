@@ -87,7 +87,7 @@
         "The lagoon became a marine reserve in 1973. The park dates from 1985 and was renamed West Coast National Park in 1987."
       ],
       "geology": [
-        "Eve's footprints were pressed into a wet, steep sand dune. Windblown sand filled them and later hardened to rock, which preserved them."
+        "Eve's footprints: Wikipedia says they were made in a wet, steep sand dune, filled by windblown sand that later hardened to rock. SANParks' map calls the rock \"formerly sea sand\"."
       ],
       "routes": [
         "west-coast--strandveld",
@@ -158,7 +158,7 @@
       "checked": "2026-12-23",
       "nature": [
         "The park's main spring flower area.",
-        "SANParks' map calls it a great place for spotting game. Wikipedia lists mountain zebra and ostriches in Postberg."
+        "SANParks' map calls it a great place for spotting game. Wikipedia mentions ostriches in Postberg."
       ],
       "routes": [
         "osm-21444267",
@@ -176,7 +176,7 @@
       "lz": 9,
       "managedBy": "Eskom",
       "about": "Eskom's reserve around Koeberg power station, about 30 km north of Cape Town on the R27. Flat hiking through strandveld and dunes, a bird hide and mountain bike trails.",
-      "gettingIn": "Entry is free, but every visitor needs an Owner Controlled Area (OCA) permit, applied for in advance at the Security Office in the FFD Centre with a copy of your ID or passport and an ID-sized photo. Scan in at the boom gate on arrival and scan out when you leave. These rules are from Eskom's December 2024 notice (may have changed). Ask Koeberg Security, 021 550 4600, for permit office times and opening hours.",
+      "gettingIn": "Entry is free, but every visitor needs an Owner Controlled Area (OCA) permit, applied for in advance at the Security Office in the FFD Centre with a copy of your ID or passport and an ID-sized photo. Scan in at the boom gate on arrival and scan out when you leave. These rules are from Eskom's December 2024 notice (may have changed). Ask Koeberg Security, 021 550 4600, for permit office times and opening hours. Eskom's reserve page, updated in September 2026, also says: \"Enquiries about the reopening of the Nature Reserve may be directed at Koeberg Security on 021 550 4600.\" Its picture notice is for a closure on 5 September 2026 only, with reopening on 6 September. Phone before you go.",
       "rules": "Carry your permit and ID at all times. Entering without a permit or without scanning is treated as trespass. Eskom security may refuse entry at any time.",
       "safety": "For emergencies or anything unusual in the reserve, Eskom says to call 021 550 4600.",
       "trails": [
@@ -272,7 +272,7 @@
       "gettingIn": "On the R27, about 45 minutes from Cape Town. Trails start at the Gate House, where day hikers must register. There is secure parking at the gate.",
       "rules": [
         "Remove nothing protected or historic, including from old shell middens.",
-        "Keep off the beaches north of the river mouth, where African black oystercatchers breed.",
+        "Walking on the beaches north of the river mouth is discouraged; African black oystercatchers breed there.",
         "Dogs are not allowed in the reserve beyond the north/south firebreak."
       ],
       "safety": "The long dune route is very hot. In winter you wade the river, boots off.",
@@ -335,7 +335,7 @@
       ],
       "history": [
         "The wheat farm was bought in 1999 for a San heritage project and opened to the public in 2006.",
-        "The museum tells of San origins, art, colonisation and life today."
+        "The museum runs from human origins to San life today."
       ],
       "sources": [
         {

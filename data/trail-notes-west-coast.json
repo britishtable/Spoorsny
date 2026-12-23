@@ -21,7 +21,7 @@
   {
    "osmRelation": 21444267,
    "name": "Steenbok Day Trail",
-   "text": "A one-day trail in the Postberg section, open in August and September only. SANParks' map gives 13.9 km, about five hours without breaks, for up to 20 people. This is flower season, and the section is good for spotting game. Postberg is open 09:00 to 17:00.",
+   "text": "A one-day trail in the Postberg section, open in August and September only. SANParks' map gives 13.9 km, about five hours without breaks, for up to 20 people. This is flower season, and the section is good for spotting game. Postberg is open 09:00 to 17:00 (SANParks' map, undated; may have changed).",
    "sources": [
     {
      "title": "West Coast National Park visitor's map (PDF) - SANParks",
@@ -40,7 +40,7 @@
   {
    "osmRelation": 12240927,
    "name": "Grysbok Trail",
-   "text": "A hiking trail in Eskom's Koeberg reserve, starting next to the information centre. It does not give access to the beach. You need an access permit from Eskom, arranged in advance (December 2024 notice; may have changed).",
+   "text": "A hiking trail in Eskom's Koeberg reserve, starting next to the information centre. Mountain Meanders reports that it does not give access to the beach; Wikipedia describes it as running along the beach. You need an access permit from Eskom, arranged in advance (December 2024 notice; may have changed). Ask Koeberg Security (021 550 4600) whether the reserve is open before you go.",
    "sources": [
     {
      "title": "Eskom, Koeberg Private Nature Reserve page (modified 2026-09-04)",
@@ -53,13 +53,17 @@
     {
      "title": "Mountain Meanders wiki, Koeberg",
      "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/kooeberg-2"
+    },
+    {
+     "title": "Koeberg Nature Reserve - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Koeberg_Nature_Reserve"
     }
    ]
   },
   {
    "osmRelation": 12243337,
    "name": "Dikkop Trail",
-   "text": "A hiking trail in Eskom's Koeberg reserve. Mountain Meanders reports it was changed to use more roads and no longer crosses the big sand dunes. You need an access permit from Eskom, arranged in advance (December 2024 notice; may have changed).",
+   "text": "A hiking trail in Eskom's Koeberg reserve. Mountain Meanders reports it was changed to use more roads and no longer crosses the big sand dunes. You need an access permit from Eskom, arranged in advance (December 2024 notice; may have changed). Ask Koeberg Security (021 550 4600) whether the reserve is open before you go.",
    "sources": [
     {
      "title": "Eskom, Koeberg Private Nature Reserve page (modified 2026-09-04)",
