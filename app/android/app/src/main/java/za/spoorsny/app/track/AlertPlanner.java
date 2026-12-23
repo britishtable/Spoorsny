@@ -16,8 +16,14 @@ import java.util.Set;
  * Pure: all that carries from one fix to the next is in {@link State}.
  */
 public final class AlertPlanner {
-    /** `side` is as the line is drawn; `rank` is lower for better. */
-    public record Item(String id, String name, double alongM, String side, int rank) {}
+    /** `side` is as the line is drawn, "left" or "right"; `rank` is lower for better. */
+    public record Item(String id, String name, double alongM, String side, int rank) {
+        public Item {
+            if (!"left".equals(side) && !"right".equals(side)) {
+                throw new IllegalArgumentException("side must be left or right, not " + side);
+            }
+        }
+    }
 
     public record Settings(
             double noticeNearM,
@@ -114,14 +120,17 @@ public final class AlertPlanner {
 
     /** Feeds one fix; returns the alerts to raise now (at most one). `at` is the fix's time. */
     public List<Alert> onFix(double lon, double lat, double accuracyM, long at) {
-        if (!(accuracyM <= ROUGH_FIX_M) || line.length < 2) return List.of();
+        if (!(accuracyM <= ROUGH_FIX_M) || Double.isNaN(lon) || Double.isNaN(lat) || line.length < 2) {
+            return List.of();
+        }
         boolean joined = joinedAt != null;
         double[] loc = locate(lon, lat, joined ? locatedAlong : null);
         double locAlong = loc[0];
         double offM = loc[1];
 
         if (!joined) {
-            if (offM > Math.max(s.offRouteM(), accuracyM)) return List.of();
+            // Joining takes a fix within the flat offRouteM, whatever its accuracy, as progress.ts does.
+            if (offM > s.offRouteM()) return List.of();
             joinedAt = locAlong;
         }
         locatedAlong = locAlong;

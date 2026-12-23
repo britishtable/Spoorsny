@@ -108,6 +108,30 @@ public class AlertPlannerTest {
     }
 
     @Test
+    public void aRoughishFixOffTheLineDoesNotJoinWhateverItsAccuracy() {
+        AlertPlanner p = new AlertPlanner(line(), false, breakfastAndView(), SETTINGS);
+        // 60 m off with 80 m accuracy: within the accuracy, but past the flat 40 m to join.
+        assertEquals(List.of(), at(p, 450, 60, 80));
+        assertEquals(null, p.state().joinedAt());
+        assertEquals(List.of(new AlertPlanner.Alert("close", "Breakfast Rock, 140 m ahead, on your left")), at(p, 460));
+    }
+
+    @Test
+    public void aFixWithoutAPositionIsIgnored() {
+        AlertPlanner p = new AlertPlanner(line(), false, breakfastAndView(), SETTINGS);
+        walk(p, 0, 400);
+        AlertPlanner.State before = p.state();
+        assertEquals(List.of(), p.onFix(Double.NaN, LAT0, 5, 0));
+        assertEquals(List.of(), p.onFix(LON0, Double.NaN, 5, 0));
+        assertEquals(before, p.state());
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void anItemOnNeitherSideIsRefused() {
+        new AlertPlanner.Item("x", "Somewhere", 100, "ahead", 0);
+    }
+
+    @Test
     public void onTheWayBackAnItemHeldBackOnTheWayOutIsAnnouncedOnTheOtherSide() {
         List<AlertPlanner.Item> items = List.of(
                 new AlertPlanner.Item("a", "Spring", 63, "left", 0),
