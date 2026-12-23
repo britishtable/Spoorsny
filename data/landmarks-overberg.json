@@ -39,7 +39,7 @@
    "kind": "peak",
    "lon": 18.8282,
    "lat": -34.36549,
-   "text": "The mountain behind Pringle Bay at the eastern end of False Bay. A clear path from Clarence Drive goes up the valley behind it, and a right turn at a junction leads to the summit, with views to Cape Point and Hermanus. It has many natural caves where bandits and escaped slaves once hid; one is called Drostersgat, the deserters' cave. It was once called Cabo Falso, the false cape, because it was mistaken for Cape Point. The lighthouse below, commissioned in 1960, is not open to the public. Sea Farm, on the seaward side, is a private reserve that needs permission.",
+   "text": "The mountain behind Pringle Bay at the eastern end of False Bay. A clear path from Clarence Drive goes up the valley behind it, and a right turn at a junction leads to the summit, with views to Cape Point and Hermanus. It has many natural caves where bandits and escaped slaves once hid; one is called Drostersgat, the deserters' cave. It was once called Cabo Falso, the false cape, because it was mistaken for Cape Point. Sea Farm, on the seaward side, is a private reserve that needs permission.",
    "sources": [
     {
      "title": "Hangklip @ Pringle Bay - Mountain Meanders",
@@ -52,10 +52,6 @@
     {
      "title": "A Historical Narrative of Hangklip - The Heritage Portal",
      "url": "https://www.theheritageportal.co.za/article/historical-narrative-hangklip-and-development-pringle-bay"
-    },
-    {
-     "title": "Cape Hangklip Lighthouse - Xplorio Pringle Bay",
-     "url": "https://xplorio.com/pringle-bay/cape-hangklip-lighthouse"
     }
    ],
    "checked": "2026-12-23"
@@ -245,15 +241,11 @@
    "kind": "peak",
    "lon": 19.00967,
    "lat": -34.32421,
-   "text": "The peaks above Kleinmond. CapeNature's Three Sisters Trail is a moderate 8 km, about 4 hours, from the golf course, with no permit needed. The path is narrow in parts, with light scrambling near the Sisters; a hiker in January 2025 reached 634 m.",
+   "text": "The peaks above Kleinmond. CapeNature's Three Sisters Trail is a moderate 8 km, about 4 hours, from the golf course, with no permit needed.",
    "sources": [
     {
      "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",
      "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
-    },
-    {
-     "title": "Three Sisters hike - Ralph Pina (2025)",
-     "url": "https://ralphpina.com/2025/01/three-sisters-hike/"
     }
    ],
    "checked": "2026-12-23"
@@ -263,7 +255,7 @@
    "kind": "viewpoint",
    "lon": 18.99249,
    "lat": -34.31289,
-   "text": "The lookout on Perdeberg, the goal of CapeNature's Perdeberg Trail: 22 km and 7 to 8 hours from the Iona wine estate. The trail may be closed until 31 March 2027: ask CapeNature on 087 087 8250 before you go.",
+   "text": "The lookout on Perdeberg, the goal of CapeNature's Perdeberg Trail: 22 km and 7 to 8 hours from the Iona wine estate. Ask CapeNature on 087 087 8250 before you go.",
    "sources": [
     {
      "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",

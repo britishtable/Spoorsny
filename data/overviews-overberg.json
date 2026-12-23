@@ -39,7 +39,7 @@
         },
         {
           "title": "Season",
-          "text": "The path into the Steenbras gorge is open only from 1 November to 30 April. Both ridges start from it."
+          "text": "The City's flyer gives the Steenbras gorge a season of 1 November to 30 April (June 2022; may have changed). Check that it is open: both ridges start from its path."
         },
         {
           "title": "Permits",
@@ -78,6 +78,10 @@
         {
           "title": "Hiking in Kogelberg Nature Reserve - CapeNature",
           "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
+        },
+        {
+          "title": "Steenbras Nature Reserve flyer (June 2022) - City of Cape Town",
+          "url": "https://www.capetown.gov.za/media/4g4ev4oa/flyer-steenbras-nature-reserve.pdf"
         }
       ]
     },
@@ -122,11 +126,11 @@
         },
         {
           "title": "Closed or private",
-          "text": "Phillipskop, near Stanford, is closed after a fire on 10 December 2026 and hopes to reopen in 2027. Maanskynkop has no public permits. Sea Farm, below Hangklip, is private."
+          "text": "Phillipskop, near Stanford, says it is \"temporarily closed following a fire on 10 December 2026. We hope to reopen in 2027.\" Maanskynkop has no public permits. Sea Farm, below Hangklip, is private."
         },
         {
           "title": "Safety in Fernkloof",
-          "text": "Hikers have been attacked here. Overstrand advises groups of more than four, or else the lower paths."
+          "text": "Overstrand reported attacks on hikers here in December 2024 and added patrols. It advises groups of more than four, or else the lower paths."
         }
       ],
       "sources": [
@@ -205,6 +209,10 @@
         {
           "title": "Hiking and Walking, Kogelberg Nature Reserve - CapeNature",
           "url": "https://www.capenature.co.za/activities/hiking-and-walking-kogelberg-nature-reserve"
+        },
+        {
+          "title": "Safety Measures in Fernkloof After Recent Hiker Attacks (19 Dec 2024) - Overstrand Municipality",
+          "url": "https://www.overstrand.gov.za/enhanced-safety-measures-in-fernkloof-nature-reserve-following-recent-hiker-attack/"
         }
       ]
     }

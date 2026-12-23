@@ -33,7 +33,7 @@
       "safety": [
         "No cellphone signal in the reserve; the last is where you leave the tar road.",
         "The weather is changeable, with hot windy summers and cold wet winters. Keep your distance from the baboons.",
-        "The Perdeberg Trail may be closed until 31 March 2027: ask CapeNature first."
+        "Ask CapeNature about the Perdeberg Trail before you go: 087 087 8250."
       ],
       "facilities": "Self-catering eco-cabins at Oudebosch and Mbali. No camping or picnic facilities.",
       "trails": [
@@ -170,7 +170,7 @@
         "Hard, folded Table Mountain sandstone makes the cliffs, screes and thin sandy soils.",
         "A softer shale band at about 275 m gives the smoother, greener slopes."
       ],
-      "gettingIn": "About 3 km east of the Hermanus town centre. Entry is free. Overstrand gives the hours as 07:00 to 19:00 (December 2024).",
+      "gettingIn": "About 3 km east of the Hermanus town centre. Entry is free. Overstrand gives the hours as 07:00 to 19:00 (December 2024; may have changed).",
       "rules": "No dogs, except on a leash on the Blue Route.",
       "safety": [
         "Overstrand reopened all paths in December 2024 after attacks on hikers. It advises groups of more than four, or else the lower paths, and asks you to write your route in the book at the Visitor Centre.",
@@ -209,6 +209,10 @@
         {
           "title": "Fernkloof Nature Reserve paths reopened to hikers (Dec 2024) - Overstrand Municipality",
           "url": "https://www.overstrand.gov.za/?p=27009"
+        },
+        {
+          "title": "Safety Measures in Fernkloof After Recent Hiker Attacks (19 Dec 2024) - Overstrand Municipality",
+          "url": "https://www.overstrand.gov.za/enhanced-safety-measures-in-fernkloof-nature-reserve-following-recent-hiker-attack/"
         }
       ],
       "checked": "2026-12-23"
@@ -232,7 +236,7 @@
       "history": "Middle Stone Age people lived in Klipgat Cave some 65 000 to 85 000 years ago; Khoisan people used it again about 2 000 years ago.",
       "geology": "A long white beach, Die Plaat, with rocky limestone outcrops and stabilised dunefields.",
       "gettingIn": [
-        "Gates at Stanford (Mierkom), De Kelders and Uilkraalsmond; open 07:00 to 19:00.",
+        "Gates at Stanford (Mierkom), De Kelders and Uilkraalsmond. CapeNature gives the 4x4 fishing trail as open 07:00 to 19:00.",
         "CapeNature says \"the access road to Die Polle is closed due to dune movement\" (undated; may have changed).",
         "Office 087 087 3841; bookings 087 087 8250."
       ],
@@ -305,7 +309,7 @@
       ],
       "lz": 10,
       "managedBy": "City of Cape Town",
-      "about": "The Steenbras River gorge and mountains outside Gordon's Bay. Come in summer for the Crystal Pools, with a permit.",
+      "about": "The Steenbras River gorge and mountains outside Gordon's Bay, home of the Crystal Pools. A permit is needed.",
       "nature": [
         "Part of the Kogelberg Biosphere Reserve, with critically endangered Kogelberg sandstone fynbos.",
         "The six birds found only in fynbos all occur, including the Cape rockjumper; Verreaux's eagles have nested.",
@@ -315,7 +319,7 @@
       "geology": "Mostly hard Table Mountain sandstone, with thin layers of shale and conglomerate.",
       "gettingIn": [
         "The gorge trail starts off the R44 just past the bridge over the river mouth.",
-        "The City's flyer gives it as open from 1 November to 30 April, sunrise to sunset. Book by email only: steenbras.naturereserve@capetown.gov.za. No permits at the gate."
+        "The City's flyer gives a season of 1 November to 30 April, sunrise to sunset (June 2022; may have changed). Check that the gorge is open before you plan. Book by email only: steenbras.naturereserve@capetown.gov.za. No permits at the gate."
       ],
       "rules": "Keep to the paths. No fires, pets or overnighting. Do not feed the baboons or litter.",
       "safety": "Emergencies: 021 480 7700.",
