@@ -745,7 +745,8 @@ test.describe('the quiet map', () => {
   test('no row over the sea', async ({ page }) => {
     await ready(page);
     await lookAt(page, { center: [18.3, -33.95], zoom: 14 });
-    await expect.poll(() => onMap(page, (map) => map.getZoom())).toBe(14);
+    // Each look waits for the map to settle, which alone can take more than the default 5 s when busy.
+    await expect.poll(() => onMap(page, (map) => map.getZoom()), { timeout: 30_000 }).toBe(14);
     await expect(page.getByRole('button', { name: /· \d+ routes ›/ })).toHaveCount(0);
   });
 
