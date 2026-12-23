@@ -13,22 +13,33 @@
       "managedBy": "SANParks",
       "about": "A national park in three sections along the Garden Route: Wilderness, Knysna and Tsitsikamma. Walkers come for forest and coastal walks and the five-day Otter Trail.",
       "gettingIn": [
-        "Storms River Village: since 1 December 2025 a daily entry fee is charged at the Plaatbos and Goesa gates; one daily permit covers Plaatbos, the Goesa forest trails and the Tsitsikamma Big Tree. The gates are staffed daily, September to April 07:00–18:00 and May to August 08:00–17:00: \"No entry outside these hours.\" Card payment only, no cash (SANParks notice, 12 August 2026).",
-        "The fees for 1 December 2025 to 31 October 2026 were R27 adult and R13.50 child (2 to 11) for South Africans with ID, R45 and R22.50 for SADC, R96 and R48 international. That period has ended, so they may have changed.",
+        "Storms River Village: daily fees apply at the Plaatbos and Goesa gates; one daily permit covers Plaatbos, the Goesa forest trails and the Tsitsikamma Big Tree. The gates are staffed daily, September to April 07:00–18:00 and May to August 08:00–17:00: \"No entry outside these hours.\" Card payment only, no cash (SANParks notice, 12 August 2026).",
         "Tsitsikamma office: 042 281 1607 or 021 741 2044.",
-        "Otter Trail: book with SANParks, reservations@sanparks.org or 012 428 9111. Hikers must be 12 to 65. Hand in SANParks' medical questionnaire, signed and stamped by a doctor, at Storms River Mouth reception when you arrive, with the disclaimer and indemnity form."
+        "Otter Trail: book with SANParks, reservations@sanparks.org or 012 428 9111. Hikers must be 12 to 65. Hand in SANParks' medical questionnaire, signed and stamped by a doctor, at Storms River Mouth reception when you arrive, with the disclaimer and indemnity form. At check-in your bag is weighed and you watch the 20-minute Otter Trail DVD in the Otter Room next to Storms River reception. Check-out at De Vasselot Rest Camp is compulsory."
       ],
       "safety": [
-        "Otter Trail: six escape routes, with forest huts to rest in. After the May 2026 storms SANParks advised hikers \"to make use of escape routes should river levels become unsafe\" (12 May 2026; may have changed)."
+        "Otter Trail: \"There is no cellphone reception along the Otter Trail\"; there is reception at the top of the escape routes.",
+        "Otter Trail escape routes E1 to E6 are \"only to be taken in the case of an emergency\". Call the rangers from the top, then wait at the escape route's entrance. SANParks rangers: 072 917 5079 (days 1 to 4), 072 917 4474 (days 5 to 6). Storms River police 10111. Park headquarters 042 281 1607.",
+        "Otter Trail tides: \"It is the hiker's responsibility to obtain tide tables\", for the Elandsbos and Bloukrans crossings. The Bloukrans crossing (day 4) is about 10 km and 4.5 hours from Oakhurst Hut and is \"best crossed during low tide\"; the next hut is about 3.8 km and 2.5 hours further. If you cannot cross, take escape route E6 up to the plateau. \"Do not attempt to walk to the N2.\"",
+        "Otter Trail water: streams and springs along the way, but \"water from the Kleinbos River is not suitable for drinking (2nd day of trail)\". Purify water from the Coldstream/Witels River (day 4, at 3.6 km) and the Lottering River (day 4, at 7.5 km), where they pass communities.",
+        "After the May 2026 storms SANParks advised Otter hikers \"to make use of escape routes should river levels become unsafe\" (12 May 2026; may have changed)."
       ],
       "alerts": [
         {
-          "text": "SANParks notice: \"Closure of Millwood Hut – Wilderness Section\" (only the title was read).",
+          "text": "SANParks, \"Harkerville Coastal Trail Update\": \"the trail will be temporarily rerouted, with the coastal section closed until the necessary work has been completed.\" Hikers \"will be required to follow the designated alternative route\". (Notice 12 Jan 2026, checked 23 Dec 2026; may have changed.)",
+          "date": "2026-01-12"
+        },
+        {
+          "text": "SANParks, \"Closure of Millwood Hut – Wilderness Section\": \"the Millwood Hut on the Outeniqua Trail ... has been removed from the booking system due to a recent fire incident.\" Enquiries 044 302 5600. (Notice 9 Jul 2025, checked 23 Dec 2026; may have changed.)",
           "date": "2025-07-09"
+        },
+        {
+          "text": "SANParks, \"Update to Daily Conservation Fees in the Tsitsikamma Section\" (26 Nov 2025) and \"Daily entry fees in effect for Plaatbos & Goesa Forest Trails in Storms River Village\" (12 Aug 2026): daily fees apply at the Plaatbos and Goesa gates. The two notices give different start dates, so neither is given here. (Checked 23 Dec 2026; may have changed.)",
+          "date": "2026-08-12"
         }
       ],
       "trails": [
-        "Otter Trail, Storms River Mouth Rest Camp to Nature's Valley (42 km, 5 days)",
+        "Otter Trail, Storms River Mouth Rest Camp to Nature's Valley, 5 days and 4 nights. SANParks gives 42 km in its introduction and 45 km in its day list (days of 4.8, 7.9, 7.7, 13.8 and 10.8 km)",
         "Dolphin Trail (17 km, 2 days)",
         "Waterfall Trail (6 km, 3 h)",
         "Mouth Trail (2 km, 1 h)",
@@ -54,11 +65,15 @@
       ],
       "sources": [
         {
-          "title": "SANParks, Garden Route NP notifications (Plaatbos and Goesa fees notice, 12 August 2026)",
+          "title": "SANParks, Garden Route NP notifications (four notices, 9 Jul 2025 to 12 Aug 2026)",
           "url": "https://www.sanparks.org/parks/garden-route/notifications"
         },
         {
-          "title": "SANParks, Garden Route NP, Otter Trail",
+          "title": "SANParks, Garden Route NP, Rates & Entry Fees (1 Nov 2026 – 31 Oct 2027)",
+          "url": "https://www.sanparks.org/parks/garden-route/rates-entry-fees"
+        },
+        {
+          "title": "SANParks, Garden Route NP, Otter Trail (page modified 2026-01-16)",
           "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
         },
         {
@@ -70,7 +85,48 @@
           "url": "https://www.sanparks.org/news/garden-route-national-park-operations-amid-ongoing-severe-weather"
         }
       ],
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "fee": {
+        "chip": "From R54 SA adults",
+        "prices": [
+          {
+            "who": "Knysna, adult (SA / SADC / international)",
+            "price": "R54 / R111 / R254"
+          },
+          {
+            "who": "Knysna, child",
+            "price": "R27 / R55 / R126"
+          },
+          {
+            "who": "Nature's Valley, adult",
+            "price": "R76 / R81 / R190"
+          },
+          {
+            "who": "Nature's Valley, child",
+            "price": "R38 / R40 / R94"
+          },
+          {
+            "who": "Storms River Mouth, adult",
+            "price": "R85 / R179 / R422"
+          },
+          {
+            "who": "Storms River Mouth, child",
+            "price": "R43 / R90 / R211"
+          },
+          {
+            "who": "Wilderness, adult",
+            "price": "R63 / R133 / R270"
+          },
+          {
+            "who": "Wilderness, child",
+            "price": "R32 / R67 / R136"
+          }
+        ],
+        "note": "SANParks' daily conservation fees per section, 1 November 2026 to 31 October 2027. Adults are 12 and older, children 2 to 11. Plaatbos and Goesa are not in this table: their 2025-26 fees were R27 adult and R13.50 child for South Africans with ID, R45 and R22.50 SADC, R96 and R48 international (may have changed)."
+      },
+      "facilities": [
+        "Otter Trail huts: two huts and one toilet at each stop. Each hut has 6 beds with mattresses; bring your own bedding, gas stove and pots. A braai with a grid; firewood is provided but may be wet. Rainwater tanks at each hut may be low."
+      ]
     },
     {
       "osmId": "w1376751665",
