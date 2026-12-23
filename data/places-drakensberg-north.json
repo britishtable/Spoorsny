@@ -14,7 +14,7 @@
       "about": "Ezemvelo KZN Wildlife's mountain park, in the South African part of the Maloti-Drakensberg Park World Heritage Site. Trails run from easy walks to multi-day hikes up to the main escarpment.\nEzemvelo runs it from separate resorts and camps, each with its own page: Royal Natal (Thendele, Mahai and Rugged Glen) below the Amphitheatre, Cathedral Peak (Didima), Injisuthi and Giant's Castle, with Highmoor and Kamberg among the others.",
       "gettingIn": [
         "Entry permits and special-use permissions are issued by Ezemvelo: apply ahead of your visit.",
-        "Monks Cowl: Ezemvelo's park page says overnight hiking must be booked in advance; its undated walks guide says only caves need booking.",
+        "Monks Cowl: Ezemvelo's undated walks guide says all caves must be booked in advance through the Monks Cowl office.",
         "Overnight stays are booked through Ezemvelo Central Reservations, not the camps: 033 845 1000, bookings@kznwildlife.com or bookings.kznwildlife.com.",
         "Injisuthi's five hiking caves are booked ahead through Central Reservations.",
         "Battle Cave at Injisuthi is seen on guided walks only, booked in advance, 4 to 20 people: 073 353 1459 or 082 216 9974 (the guides Ezemvelo lists)."
@@ -28,7 +28,7 @@
       "facilities": [
         "Hiking maps at Giant's Castle reception; a map of eight walks from the resort at Didima (Cathedral Peak) reception.",
         "Giant's Castle: self-catering chalets and a lodge, a restaurant and bar. Didima: chalets, self-catering or not, and a campsite. Injisuthi: chalets, a group cabin, safari tents and a campsite without power. Royal Natal: camping and chalets.",
-        "Monks Cowl: campsites with and without power, and a tea garden open daily 08:00-15:30."
+        "Monks Cowl: campsites with and without power."
       ],
       "safety": [
         "Fill in the Mountain Rescue Register at reception before every hike or walk, and again when you return. Ezemvelo: it \"may save your life\".",
@@ -108,10 +108,6 @@
           "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
         },
         {
-          "title": "Monks Cowl - Ezemvelo KZN Wildlife",
-          "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-monks-cowl"
-        },
-        {
           "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
           "url": "https://cdra.co.za/wp-content/uploads/2023/06/MONKS-COWL-VISITOR-GUIDE.pdf"
         },
@@ -136,7 +132,7 @@
       ],
       "geology": [
         "The high wall is basalt, lava that erupted about 180 million years ago.",
-        "Below it lies pale Clarens sandstone, laid down in a desert; its overhangs make many of the caves and painted shelters."
+        "Below it lies golden Clarens sandstone, laid down in a desert; its overhangs make many of the caves and painted shelters."
       ],
       "routes": [
         "osm-8681708",
@@ -187,7 +183,6 @@
       "lz": 9,
       "managedBy": "South Africa and Lesotho (a shared World Heritage Site); Ezemvelo KZN Wildlife runs the KwaZulu-Natal park",
       "about": "A World Heritage Site shared by South Africa and Lesotho: high mountains, rare plants and thousands of San rock paintings.",
-      "gettingIn": "On the South African side, enter through the uKhahlamba Drakensberg Park's own resorts and camps.",
       "nature": [
         "It joins uKhahlamba Drakensberg Park to Sehlabathebe National Park in Lesotho.",
         "Its high grasslands and wetlands feed the Thukela River to the east and the Senqu/Orange to the west."
@@ -252,9 +247,7 @@
       ],
       "lz": 9,
       "managedBy": "Private landowners",
-      "about": "A reserve on private land north of Royal Natal, with sandstone cliffs, protea woodland and forest. Walk it from member properties.",
-      "gettingIn": "This is not one public park with one gate. Ask the property you are walking from about access, guides and bookings.",
-      "rules": "Get permission where needed and respect private property. Rock-art visits are arranged through a guide or the property.",
+      "about": "A reserve on private land north of Royal Natal, with sandstone cliffs, protea woodland and forest.",
       "nature": [
         "Grassland, protea woodland, wetlands and Afromontane forest; eland move through it.",
         "Protea woodland here is home to Gurney's sugarbird; the forest at The Cavern has over 60 kinds of tree.",
