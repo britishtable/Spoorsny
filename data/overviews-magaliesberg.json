@@ -54,11 +54,15 @@
     {
      "title": "Kgaswane Mountain Reserve - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Kgaswane_Mountain_Reserve"
+    },
+    {
+     "title": "Geology & Topography - Magaliesberg Biosphere",
+     "url": "https://magaliesbergbiosphere.org.za/geology-topography/"
     }
    ]
   },
   "explore": {
-   "intro": "Deep kloofs with clear pools, farm trails along the Hennops and in the Cradle, and the scars of the 1899 to 1902 war. Much of the mountain is private or club land, so arrange access before you go.",
+   "intro": "Deep kloofs with clear pools, farm trails along the Hennops and at Danielsrust, and the scars of the 1899 to 1902 war. Much of the mountain is private or club land, so arrange access before you go.",
    "find": [
     {
      "title": "Kloofs and pools",
@@ -66,7 +70,7 @@
     },
     {
      "title": "Just turn up",
-     "text": "Hennops has three marked trails with bridge and cable-car river crossings, and needs no booking for day visitors. Danielsrust has marked farm trails with plains game and an honesty box."
+     "text": "Hennops has three trails with bridge and cable-car river crossings, and needs no booking for day visitors. Danielsrust has marked farm trails with plains game and an honesty box."
     },
     {
      "title": "War history",
@@ -104,7 +108,7 @@
    "sources": [
     {
      "title": "Upper Tonquani - MCSA Magaliesberg",
-     "url": "https://magaliesberg.mcsa.org.za/properties/upper_tonquani/"
+     "url": "https://magaliesberg.mcsa.org.za/venues/upper_tonquani/"
     },
     {
      "title": "Grootkloof - MCSA Johannesburg",
@@ -112,11 +116,11 @@
     },
     {
      "title": "Dome Pools - MCSA Magaliesberg",
-     "url": "https://magaliesberg.mcsa.org.za/properties/dome-pools/"
+     "url": "https://magaliesberg.mcsa.org.za/venues/dome-pools/"
     },
     {
      "title": "Castle Gorge - MCSA Magaliesberg",
-     "url": "https://magaliesberg.mcsa.org.za/properties/castle-gorge/"
+     "url": "https://magaliesberg.mcsa.org.za/venues/castle-gorge/"
     },
     {
      "title": "Hiking trail - Hennops",

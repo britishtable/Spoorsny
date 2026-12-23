@@ -64,7 +64,7 @@
    "kind": "camp",
    "lon": 27.49842,
    "lat": -25.8476,
-   "text": "The Upper Tonquani property of the Mountain Club of South Africa: a kloof of high cliffs, waterfalls, clear pools and old trees, with water all year. Camping is on the cliffs above, with no water or other facilities, and not in the kloof; put food in the monkey cages. Members and their guests may visit; others need a permit from the MCSA Johannesburg Section. Expect black eagles, and watch the polished, hazardous traverse above the Help-Help Pool to Lower Tonquani.",
+   "text": "The Upper Tonquani property of the Mountain Club of South Africa: a kloof of high cliffs, waterfalls, clear pools and old trees, with water all year. Camping is on the cliffs above, with no water or other facilities, and not in the kloof; put food in the monkey cages. Members and their guests may visit; others need a permit from the MCSA Johannesburg Section. Expect black eagles, and the traverse above the Help-Help Pool to Lower Tonquani: it is over polished rock and hazardous to inexperienced parties.",
    "sources": [
     {
      "title": "Upper Tonquani - MCSA Magaliesberg",
@@ -110,7 +110,7 @@
    "kind": "trailhead",
    "lon": 27.613,
    "lat": -25.82621,
-   "text": "A difficult, self-guided hike to waterfalls, clear pools and weathered rock. Non-members buy a permit from the Johannesburg Hiking Club at least three days ahead: the club says \"NO PERMIT MEANS NO ENTRY.\" Carry water for the climb in. The rocks above and below the falls are slippery, there have been accidents, ticks are common and fires are banned.",
+   "text": "A difficult, self-guided hike to waterfalls, clear pools and weathered rock. Non-members buy a permit from the Johannesburg Hiking Club at least three days ahead: the club says \"NO PERMIT MEANS NO ENTRY.\" Carry water for the climb in. The rocks above and below the falls are slippery, there have been accidents, there are ticks on the way up and fires are banned.",
    "sources": [
     {
      "title": "Castle Gorge - Johannesburg Hiking Club",
@@ -146,7 +146,7 @@
    "kind": "trailhead",
    "lon": 27.98706,
    "lat": -25.79743,
-   "text": "A trail centre on the Hennops River with three marked day trails: Dassie, Zebra (5 km) and Krokodilberg (10 km, 400 m of climbing). Two suspension bridges and a cable car cross the river. The way passes an underground cave where \"Pruimpie\" lived, traces of old settlements, old dolomite mines and lime ovens. There is no water on the trails. Register at reception before 13:00; closed on 25 December.",
+   "text": "A trail centre on the Hennops River with three day trails: Dassie, Zebra (5 km) and Krokodilberg (10 km, 400 m of climbing). Two suspension bridges and a cable car cross the river. The way passes an underground cave where \"Pruimpie\" lived, traces of old settlements, old dolomite mines and lime ovens. There is no water on the trails. Register at reception before 13:00; closed on 25 December.",
    "sources": [
     {
      "title": "Hiking trail - Hennops",
@@ -196,7 +196,7 @@
    "kind": "history",
    "lon": 27.62083,
    "lat": -25.91733,
-   "text": "A British blockhouse built in 1901 near the Hekpoort pass, single-storeyed with crenellated walls and an unusual arrowhead plan; '9-1901' is cut into the parapet. It takes its name from Lieutenant-General Barton and was part of the war's chain of blockhouses. OpenStreetMap marks the site as private: ask before going up to it.",
+   "text": "A British blockhouse built in 1901 near the Hekpoort pass, single-storeyed with crenellated walls and an unusual arrowhead plan; '9-1901' is cut into the parapet. It is named after General Barton and was part of the war's chain of blockhouses. OpenStreetMap marks the site as private: ask before going up to it.",
    "sources": [
     {
      "title": "Britain's last castles - Military History Journal",
@@ -218,7 +218,7 @@
    "kind": "kloof",
    "lon": 27.40238,
    "lat": -25.84986,
-   "text": "The way the Mountain Club advises for getting down into Grootkloof. The walk in goes through the camp site and Ysterhoutkloof, mostly uphill. The other way in, Grootkloof Gully, is steep and includes a grade 8 climbing move. A Mountain Club permit is needed.",
+   "text": "The way the Mountain Club advises for getting down into Grootkloof. The walk in goes through the camp site and Ysterhoutkloof, mostly uphill. The other way in, Grootkloof Gully, is steep and includes a grade 8 climbing move. Non-members need a Mountain Club permit.",
    "sources": [
     {
      "title": "Grootkloof - MCSA Johannesburg",
@@ -282,7 +282,7 @@
    "kind": "pass",
    "lon": 27.31612,
    "lat": -25.83134,
-   "text": "One of the two ways the Johannesburg Hiking Club names from its Foothold property up to the Magaliesberg escarpment. Foothold is open to club and Mountain Club members only.",
+   "text": "One of the ways the Johannesburg Hiking Club names from its Foothold property up to the Magaliesberg escarpment. Foothold is open to club and Mountain Club members only.",
    "sources": [
     {
      "title": "Foothold and Hiker's Haven - Johannesburg Hiking Club",

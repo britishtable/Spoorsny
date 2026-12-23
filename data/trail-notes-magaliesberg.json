@@ -47,7 +47,7 @@
     {
       "osmWay": 664856685,
       "name": "Krokodilberg Route",
-      "text": "The hardest of the Hennops trails: 10 km, 3 to 5 hours, with 400 m of climbing, from Hadeda Camp. It crosses the river by suspension bridge and cable car and passes viewpoints and old dolomite mines. No water on the way; not for under-12s or the unfit. Register before 13:00.",
+      "text": "The hardest of the Hennops trails: 10 km, 3 to 5 hours (the FAQ page says 3 to 4), with 400 m of climbing, from Hadeda Camp. It crosses the river by suspension bridge and cable car and passes viewpoints and old dolomite mines. No water on the way; not recommended for under-12s or unfit adults. Register before 13:00.",
       "sources": [
         {
           "title": "Hiking trail - Hennops",
@@ -103,7 +103,7 @@
     {
       "osmWay": 998961722,
       "name": "Split to Trig Beacon",
-      "text": "The upper path from the split above Foothold to the trig beacon, which OpenStreetMap grades as demanding mountain hiking. It is reached through Foothold, for members only.",
+      "text": "The upper path from the split above Foothold to the trig beacon, which OpenStreetMap grades as demanding mountain hiking. Foothold, below it, is for club and Mountain Club members only.",
       "sources": [
         {
           "title": "Foothold and Hiker's Haven - Johannesburg Hiking Club",
