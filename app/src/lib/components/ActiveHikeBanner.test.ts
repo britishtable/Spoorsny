@@ -93,6 +93,7 @@ describe('ActiveHikeBanner', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Finish the hike' }));
     await vi.waitFor(() => expect(get(activeHike)).toBeNull());
     expect(get(hikes).get(h.id)!.finishedAt).toBe(end.toISOString());
+    await vi.waitFor(() => expect(get(hikes).get(h.id)!.summary).toBeTruthy());
   });
 
   it("\"I'm still on it\" puts the question away until the same time has passed again", async () => {
@@ -126,6 +127,7 @@ describe('ActiveHikeBanner', () => {
       expect(when.value).toBe(value);
       await fireEvent.click(screen.getByRole('button', { name: 'Finish the hike' }));
       await vi.waitFor(() => expect(get(hikes).get(h.id)!.finishedAt).toBe(end.toISOString()));
+      await vi.waitFor(() => expect(get(hikes).get(h.id)!.summary).toBeTruthy());
     } finally {
       vi.useRealTimers();
     }
@@ -183,5 +185,7 @@ describe('ActiveHikeBanner', () => {
     await vi.waitFor(() => expect(h.stopTrack).toHaveBeenCalled());
     expect(get(hikes).get(hike.id)!.finishedAt).not.toBeNull();
     expect(get(hikeSession)).toBeNull();
+    // Summarised from the saved session's plan.
+    await vi.waitFor(() => expect(get(hikes).get(hike.id)!.summary?.planned).toBeTruthy());
   });
 });

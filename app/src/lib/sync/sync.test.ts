@@ -837,6 +837,21 @@ describe('hike summary', () => {
 		expect(get(hikes).get('h1')).toMatchObject({ notes: 'other phone', summary, pending: false });
 	});
 
+	it('loses its ends when a pulled hike has them hidden and no summary', async () => {
+		await signInAs('a');
+		const shown: HikeSummary = {
+			...summary, shape: [[[18.4, -33.9], [18.41, -33.91]]], routeLine: [[18.4, -33.9], [18.42, -33.92]],
+			profile: [{ distanceM: 0, elevationM: 100 }], passed: [{ name: 'Gate', kind: 'gate', at: 1 }]
+		};
+		await replaceAll({ hikes: [{ ...mine(), routeId: null, title: 'Walk', summary: shown }], routeNotes: [] });
+		server.store('user-a', 'h1', write({ routeId: null, title: 'Walk', hideEnds: true, updatedAt: '2026-11-18T11:00:00.000Z' }));
+		await syncNow();
+		expect(get(hikes).get('h1')).toMatchObject({
+			hideEnds: true, pending: false,
+			summary: { shape: [], profile: null, routeLine: null, passed: [{ name: 'Gate', kind: 'gate', at: null }] }
+		});
+	});
+
 	it('goes when the pulled hike is deleted', async () => {
 		await signInAs('a');
 		await replaceAll({ hikes: [{ ...mine(), summary }], routeNotes: [] });

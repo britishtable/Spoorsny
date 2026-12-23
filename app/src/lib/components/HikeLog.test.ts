@@ -86,6 +86,7 @@ describe('HikeLog', () => {
     await startViaSheet('Finish that hike and start here');
     await waitFor(() => expect(get(activeHike)?.routeId).toBe('r1'));
     expect(get(visibleHikes).find((h) => h.id === old.id)!.finishedAt).not.toBeNull();
+    await waitFor(() => expect(get(visibleHikes).find((h) => h.id === old.id)!.summary).toBeTruthy());
   });
 
   it('an active hike with no route is named, with no route to go to', async () => {

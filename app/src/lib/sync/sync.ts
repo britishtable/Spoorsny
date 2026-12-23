@@ -5,6 +5,7 @@ import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, onLocalWrite, now } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
+import { summaryAfterHideEnds } from '$lib/hike/summary-view';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
 import { applyServerTrack, loadTracks, onTrackWrite, trackRecords } from '$lib/tracks/store';
 import { pullTracks, pushTracks } from '$lib/tracks/sync';
@@ -71,7 +72,8 @@ const canonical = (iso: string) => new Date(iso).toISOString();
 
 /**
  * `local` is this phone's copy. A live hike that comes without a summary (the server has none, or
- * is from before summaries) keeps the local one, and is not queued again for it.
+ * is from before summaries) keeps the local one, and is not queued again for it; ends hidden
+ * since it was made here are taken out of it.
  */
 function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike {
 	const h: Hike = {
@@ -85,7 +87,10 @@ function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike
 	// Jackson may write absent legs as null; the device never stores them so.
 	if (s.plan) h.plan = cleanPlan(s.plan);
 	if (s.review) h.review = cleanReview(s.review);
-	const summary = s.deleted ? undefined : asSummary(s.summary) ?? local?.summary;
+	let summary = s.deleted ? undefined : asSummary(s.summary);
+	if (!summary && !s.deleted && local?.summary) {
+		summary = h.hideEnds && !local.hideEnds ? summaryAfterHideEnds(h, local.summary, null)! : local.summary;
+	}
 	if (summary) h.summary = summary;
 	return h;
 }

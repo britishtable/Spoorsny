@@ -1,15 +1,22 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Point3 } from '../map/profile';
+import 'fake-indexeddb/auto';
 
 const h = vi.hoisted(() => ({
   native: true,
   begin: vi.fn(async (_plan: unknown, _opts: unknown) => 'hike-1'),
   candidates: vi.fn(async (..._a: unknown[]): Promise<unknown[]> => []),
-  goto: vi.fn(async (_url: string) => {})
+  goto: vi.fn(async (_url: string) => {}),
+  session: null as unknown,
+  summarise: vi.fn(async (_id: string, _done: unknown) => {})
 }));
 vi.mock('$lib/native/flag', () => ({ get NATIVE() { return h.native; } }));
-vi.mock('$lib/hike/session.svelte', () => ({ beginHike: (p: unknown, o: unknown) => h.begin(p, o) }));
+vi.mock('$lib/hike/session.svelte', () => ({
+  beginHike: (p: unknown, o: unknown) => h.begin(p, o),
+  hikeSession: { subscribe: (run: (s: unknown) => void) => (run(h.session), () => {}) }
+}));
+vi.mock('$lib/hike/summary-view', () => ({ summariseFinished: (id: string, done: unknown) => h.summarise(id, done) }));
 vi.mock('$lib/hike/notables', () => ({
   hikeCandidates: (...a: unknown[]) => h.candidates(...a),
   archiveTileFetch: () => async () => null
@@ -17,7 +24,7 @@ vi.mock('$lib/hike/notables', () => ({
 vi.mock('$app/navigation', () => ({ goto: (url: string) => h.goto(url) }));
 
 import StartHikeSheet from './StartHikeSheet.svelte';
-import { ActiveHikeError } from '../journal/store';
+import { ActiveHikeError, replaceAll, startHike } from '../journal/store';
 
 // Skeleton Gorge goes up; Nursery Ravine starts beside it and tops out 300 m from its top.
 const skeleton: Point3[] = [[18.432, -33.987, 100], [18.425, -33.982, 500], [18.418, -33.978, 700]];
@@ -26,7 +33,10 @@ const route = { id: 'skeleton-gorge', title: 'Skeleton Gorge' };
 const candidates = [{ id: 'nursery-ravine', title: 'Nursery Ravine', coords: nursery }];
 
 let network: unknown;
-beforeEach(() => {
+beforeEach(async () => {
+  await replaceAll({ hikes: [], routeNotes: [] });
+  h.session = null;
+  h.summarise.mockClear();
   h.native = true;
   network = null;
   h.begin.mockReset().mockResolvedValue('hike-1');
@@ -177,6 +187,30 @@ describe('StartHikeSheet', () => {
     await waitFor(() => expect(h.begin).toHaveBeenCalled());
     expect(plan().shape).toBe('one-way');
     expect(opts().endOpen).toBe(true);
+  });
+
+  it('finishing the hike left open elsewhere summarises it from its session, read before the new one', async () => {
+    const old = await startHike('other');
+    const passed = [{ id: 'p', name: 'Gate', kind: 'gate', at: 1, alongM: 0 }];
+    h.session = { hikeId: old.id, plan: { label: 'Old' }, notices: { passed } };
+    // beginHike saves the new hike's session over the old one.
+    h.begin.mockImplementationOnce(async () => {
+      h.session = { hikeId: 'hike-1', plan: { label: 'New' }, notices: { passed: [] } };
+      return 'hike-1';
+    });
+    show({ endOpen: true });
+    await fireEvent.click(hikingMode());
+    await fireEvent.click(start());
+    await waitFor(() => expect(h.summarise).toHaveBeenCalledWith(old.id, { passed, plan: { label: 'Old' } }));
+  });
+
+  it("with no session for the hike left open, it is still summarised; another hike's session is not used", async () => {
+    const old = await startHike('other');
+    h.session = { hikeId: 'another', plan: { label: 'X' }, notices: { passed: [{}] } };
+    show({ endOpen: true });
+    await fireEvent.click(hikingMode());
+    await fireEvent.click(start());
+    await waitFor(() => expect(h.summarise).toHaveBeenCalledWith(old.id, { passed: [], plan: null }));
   });
 
   it('says so, and does not navigate, when a hike is already open', async () => {

@@ -157,7 +157,11 @@
     try {
       const v = visit;
       const closing = endOpen ? active?.id : undefined;
-      if (closing) await finishAnyHike(closing);
+      if (closing) {
+        const done = await finishAnyHike(closing);
+        // Not waited for: the new start must not wait on the old hike's track and route.
+        void summariseFinished(closing, done);
+      }
       const hike = await startHike(routeId, plan, { endOpen });
       if (hasLocation && v === visit) liveToken = startLive();
       if (NATIVE && recording) await record(hike.id);

@@ -4,8 +4,6 @@
  * apart, and no other line or map is drawn: nothing on the card says more about where the hiker
  * started than the summary does. Colours are the app's tokens, passed in by the page.
  */
-import { Directory, Filesystem } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
 import { NATIVE } from '../native/flag';
 
 export interface ShareCardInput {
@@ -136,27 +134,34 @@ function base64(blob: Blob): Promise<string> {
   });
 }
 
+// The phone's share sheet, loaded in the app only. Kept out of any try block: the bundler
+// leaves code inside one alone, and the website's bundle would then carry the phone's code.
+async function shareOnPhone(blob: Blob, title: string): Promise<boolean> {
+  if (NATIVE) {
+    const { shareImage } = await import('$lib/native/export');
+    await shareImage(FILE, await base64(blob), title);
+    return true;
+  }
+  return false;
+}
+
 /**
  * Hands the image on: the phone's share sheet in the app, the browser's where it takes files, a
  * download otherwise. Closing a share sheet is not a failure.
  */
 export async function shareHike(blob: Blob, title: string): Promise<void> {
+  if (await shareOnPhone(blob, title)) return;
   try {
-    if (NATIVE) {
-      const { uri } = await Filesystem.writeFile({ path: FILE, data: await base64(blob), directory: Directory.Cache });
-      await Share.share({ title, files: [uri] });
-      return;
-    }
     const files = [new File([blob], FILE, { type: 'image/png' })];
     if (navigator.canShare?.({ files })) {
       await navigator.share({ files, title });
       return;
     }
   } catch (e) {
-    // Android rejects a dismissed sheet with "Share canceled", a browser with an AbortError.
-    const { name, message } = e as { name?: string; message?: string };
-    if (name === 'AbortError' || /cancel/i.test(message ?? '')) return;
-    throw e;
+    const { name } = e as { name?: string };
+    if (name === 'AbortError') return;
+    // Drawing the image can use up the tap the share sheet needs: download it instead.
+    if (name !== 'NotAllowedError') throw e;
   }
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: FILE });

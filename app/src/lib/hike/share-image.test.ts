@@ -127,6 +127,18 @@ describe('shareHike', () => {
     await expect(shareHike(blob, 'T')).rejects.toThrow('broke');
   });
 
+  it('downloads when the browser refuses the share (the tap was used up drawing the image)', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('no gesture', 'NotAllowedError'));
+    vi.stubGlobal('navigator', { share, canShare: () => true });
+    await shareHike(blob, 'T');
+    expect(clicked).toEqual([{ download: 'spoorsny-hike.png', href: 'blob:card' }]);
+  });
+
+  it('on the web only an AbortError is a cancel, whatever another error says', async () => {
+    vi.stubGlobal('navigator', { share: vi.fn().mockRejectedValue(new Error('canceled by policy')), canShare: () => true });
+    await expect(shareHike(blob, 'T')).rejects.toThrow('canceled by policy');
+  });
+
   it('on the phone writes the PNG to the cache and shares that file', async () => {
     h.native = true;
     await shareHike(blob, 'Table Mountain');

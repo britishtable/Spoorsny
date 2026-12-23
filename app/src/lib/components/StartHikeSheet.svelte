@@ -5,13 +5,15 @@
    */
   import { onDestroy, onMount, type Snippet } from 'svelte';
   import { goto } from '$app/navigation';
+  import { get } from 'svelte/store';
   import { base } from '$app/paths';
   import type { JournalPlan, RouteEntry } from '../data/types';
   import { hikeCandidates, archiveTileFetch } from '../hike/notables';
   import { joinableRoutes, planFor, type StartChoice } from '../hike/plan';
-  import { beginHike } from '../hike/session.svelte';
+  import { beginHike, hikeSession } from '../hike/session.svelte';
   import { inferShape } from '../hike/shape';
-  import { ActiveHikeError } from '../journal/store';
+  import { summariseFinished } from '../hike/summary-view';
+  import { activeHike, ActiveHikeError } from '../journal/store';
   import type { Landmark } from '../map/landmarks';
   import type { Point3 } from '../map/profile';
   import { regionAt } from '../map/region';
@@ -141,7 +143,15 @@
       const found = await landmarks(plan.coords, regionId, own, names);
       // Cancelled, or the page left, while the map was being read.
       if (gone) return;
+      // Read now: the new hike's session takes the place of the one being closed.
+      const closing = endOpen ? get(activeHike)?.id : undefined;
+      const prev = get(hikeSession);
       const id = await beginHike(plan, { routeId: route.id, record, candidates: found, journalPlan, endOpen });
+      if (closing) {
+        void summariseFinished(closing, prev?.hikeId === closing
+          ? { passed: prev.notices.passed, plan: prev.plan }
+          : { passed: [], plan: null });
+      }
       await goto(`${base}/?hike=${encodeURIComponent(id)}`);
     } catch (e) {
       problem = e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
