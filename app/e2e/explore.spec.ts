@@ -70,7 +70,7 @@ async function pickExplore(page: Page): Promise<void> {
   await expect(page).toHaveURL(/for=explore/);
 }
 
-test('picking Explore lists the region\'s write-ups by kind, history first, draws them, and pins no routes', async ({ page }) => {
+test('picking Explore lists the region\'s places, then its write-ups by kind, history first, draws them, and pins no routes', async ({ page }) => {
   await ready(page);
   await pickExplore(page);
   await expect(chipButton(page)).toBeVisible();
@@ -78,7 +78,9 @@ test('picking Explore lists the region\'s write-ups by kind, history first, draw
   await expect(areasHeading(page)).toHaveCount(0);
   await expect(page.getByTestId('route-link')).toHaveCount(0);
   const groups = page.getByRole('heading', { level: 3 });
-  await expect(groups.first()).toHaveText('History');
+  // Its parks, forests and gardens first of all (ExploreView), then the write-ups, history first.
+  await expect(groups.first()).toHaveText('Places');
+  await expect(groups.nth(1)).toHaveText('History');
   // Every write-up is a row, and the heading counts them.
   const count = await listed(page);
   expect(count).toBeGreaterThan(50);

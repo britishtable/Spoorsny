@@ -60,20 +60,23 @@ test('the Sphinx Route is a Cape Winelands multi-day hike: listed, opened by day
 });
 
 const CIRCUIT = 'Central Cederberg Circuit';
+const NOTICE = 'Partially open · Notice of December 2026';
 
-test("the Central Cederberg Circuit says CapeNature's closure notice first, on its row and in its panel, and its days in the article's words", { tag: '@core' }, async ({ page }) => {
+test("the Central Cederberg Circuit says CapeNature's notice first, on its row and in its panel, and its days in the article's words", { tag: '@core' }, async ({ page }) => {
   await ready(page, '?for=multi-day', 'cederberg');
   await expect(page.getByRole('heading', { name: /^Multi-day hikes in / })).toHaveText('Multi-day hikes in Cederberg · 1');
   const row = rows(page).filter({ hasText: CIRCUIT });
   await expect(row).toContainText('5 days · 71.1 km · 4 nights');
-  await expect(row).toContainText('Closure notice of 27 May 2026');
+  // CapeNature's December 2026 update, which replaced the flood notice of 27 May 2026: the trails
+  // 'PARTIALLY OPEN', in its word.
+  await expect(row).toContainText(NOTICE);
 
   await row.click();
   await expect(day(page, 1)).toBeVisible({ timeout: 20_000 });
-  const closure = preview(page).getByRole('note', { name: 'Closure notice of 27 May 2026' });
+  const closure = preview(page).getByRole('note', { name: NOTICE });
   await expect(closure).toBeVisible();
-  await expect(closure).toContainText("Area B and Area C: 'Closed for day and overnight hiking until December 2026.'");
-  await expect(closure.getByRole('link')).toHaveAttribute('href', /capenature\.co\.za\/uploads\/files\/Cederberg_Post-Flood-Access-Updates_May-2026\.pdf$/);
+  await expect(closure).toContainText("Hiking trails: 'PARTIALLY OPEN', 'Hiking trails in Areas A, B and C are open, except for the following closed trails: Van der Merwe, Skeurkrans, Die Gat'");
+  await expect(closure.getByRole('link')).toHaveAttribute('href', /capenature\.co\.za\/uploads\/files\/Cederberg-Visitor-Information-Dec-2026\.pdf$/);
   // The notice comes before the days.
   const first = await preview(page).evaluate((el) => {
     const note = el.querySelector('[role="note"]');
@@ -96,17 +99,17 @@ test("the Central Cederberg Circuit says CapeNature's closure notice first, on i
   await expect.poll(() => drawnDays(page), { timeout: 30_000 }).toEqual(['1', '2', '3', '4', '5']);
 });
 
-test("with no purpose on, the circuit's closure notice is on its row in the Cederberg's routes, in search and on its page", async ({ page }) => {
+test("with no purpose on, the circuit's notice is on its row in the Cederberg's routes, in search and on its page", async ({ page }) => {
   await ready(page, '', 'cederberg');
   const row = rows(page).filter({ hasText: CIRCUIT });
   await expect(row).toHaveCount(1);
-  await expect(row.locator('.caveat')).toHaveText('Closure notice of 27 May 2026');
+  await expect(row.locator('.caveat')).toHaveText(NOTICE);
 
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByRole('combobox', { name: 'Search' }).fill('Central Cederberg');
-  await expect(page.getByRole('option', { name: /^Central Cederberg Circuit/ })).toContainText('Closure notice of 27 May 2026');
+  await expect(page.getByRole('option', { name: /^Central Cederberg Circuit/ })).toContainText(NOTICE);
 
   await page.goto('route/cederberg--central-cederberg-circuit');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(CIRCUIT);
-  await expect(page.getByTestId('route-closure')).toHaveText('Closure notice of 27 May 2026');
+  await expect(page.getByTestId('route-closure')).toHaveText(NOTICE);
 });
