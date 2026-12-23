@@ -5,8 +5,9 @@
  *
  * A hike that hides its ends never shows where its track starts or ends: the line and profile
  * lose every point within HIDDEN_END_M of either end, wherever in the walk, and a place passed
- * there loses its time. The
- * figures (how far, how long) are the whole walk's: they say how much, not where.
+ * there loses its time. A followed track (a GPX file or an earlier recording) may start at home
+ * too: its own line is not drawn, and a place near either end of it loses its time. The figures
+ * (how far, how long) are the whole walk's: they say how much, not where.
  */
 import { profilePoints, totalAscentM, totalDistanceM, type Point3 } from '../map/profile';
 import { haversineM } from '../map/snap';
@@ -32,7 +33,10 @@ export interface HikeSummary {
    * end splits it, so no line is drawn across either.
    */
   shape: [number, number][][];
-  /** The plan line, simplified; the line out of an out-and-back. */
+  /**
+   * The plan line, simplified; the line out of an out-and-back. Null for a free walk, and for a
+   * followed track when the ends are hidden.
+   */
   routeLine: [number, number][] | null;
   profile: { distanceM: number; elevationM: number }[] | null;
 }
@@ -148,30 +152,36 @@ export function buildSummary(input: {
   const { plan, track, passes, startedAt, finishedAt, hideEnds } = input;
   const elapsedS = Math.max(0, Math.round((finishedAt - startedAt) / 1000));
   const planned = plannedOf(plan);
-  const routeLine = planned ? linesOf([plan!.coords.map((p): TrackPt => [p[0], p[1], null, null])])[0] : null;
+  // A followed track is the hiker's own line, not a published route: hidden whole, since trimming
+  // it would still draw the way to its ends.
+  const ownLine = plan?.source === 'track';
+  const routeLine =
+    planned && !(hideEnds && ownLine) ? linesOf([plan!.coords.map((p): TrackPt => [p[0], p[1], null, null])])[0] : null;
 
   const points = (track?.segments ?? []).map((s, si) =>
     s.map((p, i): TrackPt => [p[0], p[1], track!.mapHeights?.[si]?.[i] ?? p[2], p[3]])
   );
   const recorded = points.reduce((n, s) => n + s.length, 0) >= 2;
-  const kept = recorded && hideEnds ? trimEnds(points, HIDDEN_END_M) : points;
+  const inEnd = inHiddenEnd(points, HIDDEN_END_M);
+  const kept = recorded && hideEnds ? trimEnds(points, HIDDEN_END_M, inEnd) : points;
 
   // A place's time is hidden when it was passed in a hidden end: the point recorded nearest it in
   // time was dropped, or it is before the first point kept or after the last. Without a recording,
-  // when it is within HIDDEN_END_M of an end of the plan line.
+  // or on a followed track, when it is within HIDDEN_END_M of an end of the plan line.
+  const lengthM = planned ? totalDistanceM(plan!.coords) : 0;
+  const nearLineEnd = (p: Pass) => !planned || p.alongM < HIDDEN_END_M || p.alongM > lengthM - HIDDEN_END_M;
   let hidden = (_: Pass) => false;
   if (hideEnds && recorded) {
     const times = kept.flat().flatMap((p) => (p[3] === null ? [] : [p[3]]));
     const first = times.reduce((m, t) => Math.min(m, t), Infinity);
     const last = times.reduce((m, t) => Math.max(m, t), -Infinity);
-    const inEnd = inHiddenEnd(points, HIDDEN_END_M);
     const timed = points.flat().filter((p) => p[3] !== null);
     const nearestInTime = (at: number) =>
       timed.reduce((best, p) => (Math.abs(p[3]! - at) < Math.abs(best[3]! - at) ? p : best));
-    hidden = (p) => times.length === 0 || p.at < first || p.at > last || inEnd(nearestInTime(p.at));
+    hidden = (p) =>
+      times.length === 0 || p.at < first || p.at > last || inEnd(nearestInTime(p.at)) || (ownLine && nearLineEnd(p));
   } else if (hideEnds) {
-    const lengthM = planned ? totalDistanceM(plan!.coords) : 0;
-    hidden = (p) => !planned || p.alongM < HIDDEN_END_M || p.alongM > lengthM - HIDDEN_END_M;
+    hidden = nearLineEnd;
   }
   const passed = passes.map((p) => ({ name: p.name, kind: p.kind, at: hidden(p) ? null : p.at }));
 

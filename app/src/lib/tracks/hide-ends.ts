@@ -1,7 +1,10 @@
 import { haversineM } from '$lib/map/snap';
 import type { TrackPt } from './gpx';
 
-/** How much of each end of a track is hidden when a hike hides its ends, in metres walked. */
+/**
+ * The radius hidden around each end of a track when a hike hides its ends: metres in a straight
+ * line from the first point and from the last.
+ */
 export const HIDDEN_END_M = 300;
 
 /**
@@ -36,10 +39,13 @@ export function inHiddenEnd(segments: TrackPt[][], m: number): (p: TrackPt) => b
  * first point or the last, wherever in the walk it falls (a walk that passes its start again
  * halfway loses those points too). What is left comes as runs: a dropped stretch splits a
  * segment, so nothing joins the two sides of a hidden zone. A walk that never gets `m` from both
- * ends keeps nothing.
+ * ends keeps nothing. `hidden` is inHiddenEnd(segments, m), passed in by a caller that has it.
  */
-export function trimEnds(segments: TrackPt[][], m: number): TrackPt[][] {
-  const hidden = inHiddenEnd(segments, m);
+export function trimEnds(
+  segments: TrackPt[][],
+  m: number,
+  hidden: (p: TrackPt) => boolean = inHiddenEnd(segments, m)
+): TrackPt[][] {
   const runs: TrackPt[][] = [];
   for (const s of segments) {
     let run: TrackPt[] = [];

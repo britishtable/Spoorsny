@@ -241,6 +241,28 @@ describe('buildSummary: hidden ends', () => {
     const s = buildSummary({ plan: plan('one-way'), track: null, passes, startedAt: T0, finishedAt: T0 + 9, hideEnds: true });
     expect(s.passed.map((p) => p.at)).toEqual([null, T0 + 2, null]);
   });
+
+  it("a followed track's own line is not drawn when the ends are hidden: it may start at home", () => {
+    // All passed mid-walk, so only where they are on the followed line decides.
+    const mid = T0 + 2_000_000;
+    const passes = [pass('a', mid, 150), pass('b', mid, 2500), pass('c', mid, 4800)];
+    const { segments, finishedAt } = walkWithStop(0);
+    for (const track of [null, { segments }]) {
+      const s = buildSummary({ plan: plan('one-way', line, 'track'), track, passes, startedAt: T0, finishedAt, hideEnds: true });
+      expect(s.routeLine).toBeNull();
+      // Still the plan's figures: how far, not where.
+      expect(s.planned!.distanceM).toBe(Math.round(totalDistanceM(line)));
+      // A place near either end of the followed line keeps its name, not its time.
+      expect(s.passed.map((p) => p.at)).toEqual([null, mid, null]);
+    }
+    const shown = buildSummary({ plan: plan('one-way', line, 'track'), track: null, passes, startedAt: T0, finishedAt, hideEnds: false });
+    expect(shown.routeLine!.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('a published route stays drawn whole when the ends are hidden', () => {
+    const s = buildSummary({ plan: plan('one-way'), track: null, passes: [], startedAt: T0, finishedAt: T0, hideEnds: true });
+    expect(s.routeLine![0]).toEqual([Number(line[0][0].toFixed(5)), Number(line[0][1].toFixed(5))]);
+  });
 });
 
 describe('buildSummary: size', () => {
