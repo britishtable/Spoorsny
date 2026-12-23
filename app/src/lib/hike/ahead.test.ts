@@ -189,3 +189,13 @@ describe('stepNotices', () => {
     expect(stepNotices(state, items, next, next, 0, { burst: false }).notice).toBeNull();
   });
 });
+
+describe('a loop whose way round is not yet known', () => {
+  it('has nothing ahead and gives no notice: what is ahead depends on the way round', () => {
+    const items = aheadItems(line, [place('Bench', 100)]);
+    const settling = { ...stepProgress(null, fix(0), plan, 0), alongM: 0, netM: 10 } as HikeProgress;
+    expect(nextAhead(items, settling)).toEqual([]);
+    expect(stepNotices(fresh(), items, settling, settling, 0, { burst: false }).notice).toBeNull();
+  });
+});
+

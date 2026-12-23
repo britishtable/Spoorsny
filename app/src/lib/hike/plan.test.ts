@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { haversineM } from '../map/snap';
 import { totalDistanceM, type Point3 } from '../map/profile';
-import { JOIN_M, TOP_LINK_M, joinableRoutes, joinLines, planFor, planForLine } from './plan';
+import { JOIN_M, TOP_LINK_M, joinableRoutes, joinLines, planFor, planForLine, reversedPlan } from './plan';
 import ravines from './fixtures/newlands-ravines.json';
 
 // Every fifth point of the two drawn lines in data/route-lines.geojson. Both go UP from the Rycroft Gate.
@@ -199,5 +199,15 @@ describe('planForLine', () => {
   it('makes a track a loop only when it closes', () => {
     expect(planForLine('track', 'a', [skeleton[0], skeleton[30], skeleton[0]], 'cape-town').shape).toBe('loop');
     expect(planForLine('track', 'b', skeleton, 'cape-town').shape).toBe('one-way');
+  });
+});
+
+describe('reversedPlan', () => {
+  it('turns the line round, and an up-one-down-the-other label with it', () => {
+    const joined = planFor(SKELETON, skeleton, { joinRouteId: 'nursery' }, 'cape', { ...NURSERY, coords: nursery, atM: totalDistanceM(skeleton) });
+    const back = reversedPlan(joined);
+    expect(back.coords[0]).toEqual(joined.coords[joined.coords.length - 1]);
+    expect(back.label).toBe('Up Nursery Ravine, down Skeleton Gorge');
+    expect(reversedPlan(planFor(SKELETON, skeleton, 'back-same-way', 'cape')).label).toBe('Skeleton Gorge');
   });
 });

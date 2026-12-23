@@ -160,6 +160,8 @@ export function onFixes(fixes: Fix[], now: number): void {
       // A loop walked against its drawing: from here on the line and its landmarks go the way walked.
       plan = reversedPlan(plan);
       items = aheadItems(plan.coords, items);
+      // Said once: kept, a later step that hands it back unchanged would turn the plan again.
+      progress = { ...progress, reversedNow: false };
       before = { ...progress, alongM: progress.joinedAtM, furthestM: progress.joinedAtM ?? 0 };
     }
     turned ||= progress.turnedNow;

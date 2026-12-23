@@ -210,11 +210,29 @@ describe('stepProgress', () => {
       near(on.s.leftM, 1700);
     });
 
+    it('does not settle the way round on a rough fix that jumps further than DIR_M', () => {
+      let s = stepProgress(null, against(0), loop, 0);
+      s = stepProgress(s, { ...against(40), accuracy: 60 }, loop, 0);
+      expect(s.reversedNow).toBe(false);
+      expect(s.netM).not.toBeNull();
+      s = stepProgress(s, against(70), loop, 0);
+      expect(s.reversedNow).toBe(true);
+    });
+
+    it('says nothing of what is left, or which side the line is, until the way round is known', () => {
+      let s = stepProgress(null, against(0), loop, 0);
+      s = stepProgress(s, against(10), loop, 0);
+      expect(s.leftM).toBeNull();
+      const [lon, lat] = pointAtDistance(square, total - 10);
+      s = stepProgress(s, { lon, lat: lat - 60 / M_PER_DEG, accuracy: 10, at: 0 }, loop, 0);
+      expect(s.off).toBe(true);
+      expect(s.toRoute).toBeNull();
+    });
+
     it('waits for the first metres to settle which way round it is', () => {
       const { s } = round([against(0), against(10)]);
       expect(s.reversedNow).toBe(false);
       near(s.doneM, 10);
-      near(s.leftM, total - 10);
     });
   });
 

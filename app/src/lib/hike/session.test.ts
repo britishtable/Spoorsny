@@ -306,6 +306,23 @@ describe('a loop walked against its drawing', () => {
     // Saved turned round, for a reload.
     expect(JSON.parse(localStorage.getItem(s.HIKE_SESSION_KEY)!).plan.coords[1]).toEqual(corner(0, 500));
   });
+
+  it('turns the plan round once only, whatever fixes follow', async () => {
+    const s = await load();
+    await s.beginHike(square, { ...opts, candidates: [bench] });
+    const at = (m: number, sec: number, accuracy = 8) => {
+      vi.setSystemTime(T0 + sec * 1000);
+      s.onFix({ lon: east(m), lat: north(0), accuracy, at: T0 + sec * 1000 }, Date.now());
+    };
+    at(0, 0);
+    at(60, 30);
+    at(70, 40, 300);
+    at(80, 50);
+    const h = get(s.hikeSession)!;
+    expect(h.plan.coords[1]).toEqual(corner(0, 500));
+    expect(h.progress!.reversedNow).toBe(false);
+    expect(h.progress!.doneM).toBeCloseTo(80, -1);
+  });
 });
 
 describe('onFixes', () => {

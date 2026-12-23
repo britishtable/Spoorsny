@@ -112,7 +112,12 @@ export function joinLines(
 
 /** The same hike walked the other way round: a loop the hiker is going round against its drawing. */
 export function reversedPlan(plan: HikePlan): HikePlan {
-  return { ...plan, coords: reverseCoords(plan.coords) };
+  const upDown = plan.source === 'joined' ? /^Up (.+), down (.+)$/.exec(plan.label) : null;
+  return {
+    ...plan,
+    label: upDown ? `Up ${upDown[2]}, down ${upDown[1]}` : plan.label,
+    coords: reverseCoords(plan.coords)
+  };
 }
 
 /** A followed track or trip day as a hike. A day ends where its line ends, even one that comes back. */

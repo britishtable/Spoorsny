@@ -38,7 +38,7 @@ export interface HikeProgress {
   /**
    * On a loop just joined, the metres walked round from joinedAtM, forward as drawn or (negative)
    * against it, until DIR_M settles which way round; null from then on, and on any other walk.
-   * Until then alongM stays at joinedAtM.
+   * Until then alongM stays at joinedAtM, and leftM and toRoute are null.
    */
   netM?: number | null;
   /**
@@ -183,7 +183,8 @@ export function stepProgress(
     return {
       ...START,
       phase: 'out',
-      leftM: total,
+      // What is left depends on the way round, not yet known.
+      leftM: null,
       leftLabel: 'to the end',
       alongM: status.alongM,
       furthestM: status.alongM,
@@ -225,15 +226,13 @@ function settleWayRound(
 ): HikeProgress {
   const { coords } = plan;
   if (status.kind === 'off') {
-    const p: [number, number] = [fix.lon, fix.lat];
-    const nearest = nearestOnLine(coords, p)!;
-    const side = otherSide(sideOfLine(coords, status.alongM, p));
-    return { ...before, off: true, offM: status.offM, toRoute: { point: nearest.point, side }, status, reversedNow: false };
+    // Which side the line is depends on the way round, not yet known.
+    return { ...before, off: true, offM: status.offM, toRoute: null, status, reversedNow: false };
   }
   const netM = (before.netM as number) + wrap(status.alongM - fromM, round);
-  if (Math.abs(netM) < DIR_M) {
-    const walked = Math.abs(netM);
-    return { ...before, doneM: walked, leftM: total - walked, off: false, offM: status.offM, toRoute: null, status, netM, reversedNow: false };
+  // A rough fix's jump is not walking: it settles nothing.
+  if (Math.abs(netM) < Math.max(DIR_M, fix.accuracy)) {
+    return { ...before, doneM: Math.abs(netM), off: false, offM: status.offM, toRoute: null, status, netM, reversedNow: false };
   }
   // Settled. Against the drawing, the rest of the walk is along the line turned round.
   const back = netM < 0;

@@ -83,7 +83,8 @@ export function aheadItems(coords: Point3[], candidates: Candidate[]): AheadItem
 /** Every item still in front of the hiker, nearest first. */
 function inFront(items: AheadItem[], p: HikeProgress): { item: AheadItem; inM: number }[] {
   const { alongM } = p;
-  if (alongM === null) return [];
+  // On a loop whose way round is not yet known, nothing is known to be in front.
+  if (alongM === null || p.netM != null) return [];
   if (p.phase !== 'back') {
     return items.filter((i) => i.alongM > alongM).map((item) => ({ item, inM: item.alongM - alongM }));
   }
