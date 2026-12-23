@@ -103,6 +103,28 @@ public class AlertPayloadTest {
     }
 
     @Test
+    public void keepsALoopsWayRoundThroughTheStoredFile() throws Exception {
+        AlertPayload p = AlertPayload.parse(payload(LINE, ITEMS).replace("\"outAndBack\":true", "\"outAndBack\":false,\"loop\":true"));
+        assertTrue(p.loop());
+        assertFalse(AlertPayload.parse(payload(LINE, ITEMS)).loop());
+        AlertPlanner.State state = new AlertPlanner.State(List.of(), null, false, 30.0, 30.0, 10.0, "out", 0, 0, 30.0, 0,
+                null, true, null);
+        AlertPlanner.State settling = new AlertPlanner.State(List.of(), null, false, 10.0, 10.0, 10.0, "out", 0, 0, 22.0, 0,
+                -12.0, false, null);
+        File file = new File(tmp.newFolder(), "alerts.json");
+        for (AlertPlanner.State st : List.of(state, settling)) {
+            AlertPayload.save(file, p, st);
+            AlertPayload.Stored got = AlertPayload.load(file);
+            assertEquals(p, got.payload());
+            assertEquals(st, got.state());
+        }
+        AlertPayload seeded = AlertPayload.parse(seeded(SEED.replace("\"lastNoticeAtWalkedM\":120", "\"lastNoticeAtWalkedM\":120,\"backM\":140")));
+        assertEquals(Double.valueOf(140), seeded.seed().backM());
+        assertEquals(Double.valueOf(140), seeded.planner(null).state().backM());
+        assertEquals(seeded, AlertPayload.parse(seeded.toJson().toString()));
+    }
+
+    @Test
     public void aRestoredPlannerCarriesOnFromItsState() throws Exception {
         AlertPayload p = AlertPayload.parse(payload(LINE, ITEMS));
         AlertPlanner first = p.planner(null);

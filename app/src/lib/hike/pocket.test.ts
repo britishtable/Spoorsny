@@ -90,7 +90,9 @@ describe('alertPayload', () => {
     // Own landmarks first, then by kind, unknown kinds last.
     expect(p.items[1].rank).toBeLessThan(p.items[0].rank);
     expect(p.items[0].rank).toBeLessThan(p.items[2].rank);
+    expect(p.loop).toBe(false);
     expect(alertPayload('hike-1', { ...plan, shape: 'loop' }, items).outAndBack).toBe(false);
+    expect(alertPayload('hike-1', { ...plan, shape: 'loop' }, items).loop).toBe(true);
   });
 });
 
@@ -128,6 +130,16 @@ describe('alertSeed', () => {
     });
     expect(alertPayload('hike-1', plan, items, progress({ phase: 'out', off: true }), { shownIds: [], lastNoticeAtWalkedM: null }).seed)
       .toEqual({ phase: 'out', alongM: 600, furthestM: 1000, joinedAtM: 100, off: true, shownIds: [], lastNoticeAtWalkedM: null });
+  });
+
+  it("carries a loop's unsettled way round, and the nearest to the start on the way back", async () => {
+    const { alertPayload } = await load();
+    const loop = { ...plan, shape: 'loop' as const };
+    expect(alertPayload('hike-1', loop, items, progress({ phase: 'out', alongM: 100, netM: -12 }), notices).seed)
+      .toMatchObject({ phase: 'out', alongM: 100, netM: -12 });
+    expect(alertPayload('hike-1', plan, items, progress({ backM: 550 }), notices).seed).toMatchObject({ backM: 550 });
+    expect(alertPayload('hike-1', plan, items, progress({ phase: 'out', netM: null, backM: null }), notices).seed)
+      .not.toHaveProperty('netM');
   });
 
   it('is left out before the hiker is on the line, on a free walk, or with no progress', async () => {

@@ -22,11 +22,11 @@ import org.json.JSONObject;
  * on alerting where it was. Pure: JSON in and out, and a file.
  *
  * <pre>
- * { hikeId: string, line: [lon, lat][], outAndBack: boolean,
+ * { hikeId: string, line: [lon, lat][], outAndBack: boolean, loop?: boolean,
  *   items: { id, name, alongM, side: 'left'|'right', rank: int }[],
  *   settings: { noticeNearM, noticeFarM, spacingM, offRouteM, backOnM, turnEndM, turnFallM },
  *   seed?: { phase: 'out'|'back', alongM, furthestM, joinedAtM, off: boolean, shownIds: string[],
- *            lastNoticeAtWalkedM: number|null } }
+ *            lastNoticeAtWalkedM: number|null, netM?: number|null, backM?: number|null } }
  * </pre>
  *
  * The seed is where the page's hiking mode already is, for alerts turned on mid-hike: the service
@@ -41,6 +41,7 @@ public final class AlertPayload {
     private final String hikeId;
     private final double[][] line;
     private final boolean outAndBack;
+    private final boolean loop;
     private final List<AlertPlanner.Item> items;
     private final AlertPlanner.Settings settings;
     private final AlertPlanner.Seed seed;
@@ -52,6 +53,13 @@ public final class AlertPayload {
 
     public AlertPayload(String hikeId, double[][] line, boolean outAndBack, List<AlertPlanner.Item> items,
             AlertPlanner.Settings settings, AlertPlanner.Seed seed) {
+        this(hikeId, line, outAndBack, false, items, settings, seed);
+    }
+
+    /** `loop` is the page's plan.shape === 'loop'. */
+    public AlertPayload(String hikeId, double[][] line, boolean outAndBack, boolean loop, List<AlertPlanner.Item> items,
+            AlertPlanner.Settings settings, AlertPlanner.Seed seed) {
+        this.loop = loop;
         this.seed = seed;
         this.hikeId = hikeId;
         this.line = line;
@@ -72,6 +80,10 @@ public final class AlertPayload {
         return outAndBack;
     }
 
+    public boolean loop() {
+        return loop;
+    }
+
     public List<AlertPlanner.Item> items() {
         return items;
     }
@@ -90,10 +102,27 @@ public final class AlertPayload {
      * seed when there is one, else from the start.
      */
     public AlertPlanner planner(AlertPlanner.State state) {
-        AlertPlanner p = new AlertPlanner(line, outAndBack, items, settings);
+        AlertPlanner p = new AlertPlanner(line, outAndBack, loop, items, settings);
         if (state != null) p.restore(state);
         else if (seed != null) p.restore(seed.toState());
         return p;
+    }
+
+    /**
+     * The planner state of `old` that `next`, for the same hike, carries on from, or null when
+     * the next should start from its own seed. The page sends a loop it has found walked against
+     * its drawing turned round, while the planner may have turned its own line round already (or
+     * not yet): the state is then kept with which way round it is follows `next`'s line.
+     */
+    public static AlertPlanner.State carried(AlertPayload old, AlertPlanner.State state, AlertPayload next) {
+        if (old == null || state == null || !old.hikeId.equals(next.hikeId)) return null;
+        if (Arrays.deepEquals(old.line, next.line)) return state;
+        double[][] turned = new double[old.line.length][];
+        for (int i = 0; i < turned.length; i++) turned[i] = old.line[turned.length - 1 - i];
+        if (!Arrays.deepEquals(turned, next.line)) return null;
+        return new AlertPlanner.State(state.shownIds(), state.lastAlertWalkedM(), state.off(), state.along(),
+                state.furthest(), state.joinedAt(), state.phase(), state.fallCount(), state.lastFall(),
+                state.locatedAlong(), state.offFixes(), state.netM(), !state.reversed(), state.backM());
     }
 
     /** @throws IllegalArgumentException when the JSON is not a payload */
@@ -128,7 +157,7 @@ public final class AlertPayload {
                 setting(s, "noticeNearM"), setting(s, "noticeFarM"), setting(s, "spacingM"),
                 setting(s, "offRouteM"), setting(s, "backOnM"), setting(s, "turnEndM"), setting(s, "turnFallM"));
         AlertPlanner.Seed seed = o.has("seed") && !o.isNull("seed") ? seedFrom(o.getJSONObject("seed")) : null;
-        return new AlertPayload(hikeId, line, o.getBoolean("outAndBack"), items, settings, seed);
+        return new AlertPayload(hikeId, line, o.getBoolean("outAndBack"), o.optBoolean("loop", false), items, settings, seed);
     }
 
     private static AlertPlanner.Seed seedFrom(JSONObject o) throws JSONException {
@@ -138,7 +167,12 @@ public final class AlertPayload {
         Double last = o.isNull("lastNoticeAtWalkedM") ? null : finite(o.getDouble("lastNoticeAtWalkedM"), "lastNoticeAtWalkedM");
         return new AlertPlanner.Seed(o.getString("phase"), finite(o.getDouble("alongM"), "alongM"),
                 finite(o.getDouble("furthestM"), "furthestM"), finite(o.getDouble("joinedAtM"), "joinedAtM"),
-                o.getBoolean("off"), shown, last);
+                o.getBoolean("off"), shown, last, optional(o, "netM"), optional(o, "backM"));
+    }
+
+    /** A number that may be missing or null. */
+    private static Double optional(JSONObject o, String key) throws JSONException {
+        return !o.has(key) || o.isNull(key) ? null : finite(o.getDouble(key), key);
     }
 
     private static double setting(JSONObject s, String key) throws JSONException {
@@ -166,12 +200,15 @@ public final class AlertPayload {
                     .put("phase", seed.phase()).put("alongM", seed.alongM()).put("furthestM", seed.furthestM())
                     .put("joinedAtM", seed.joinedAtM()).put("off", seed.off())
                     .put("shownIds", new JSONArray(seed.shownIds()))
-                    .put("lastNoticeAtWalkedM", orNull(seed.lastNoticeAtWalkedM())));
+                    .put("lastNoticeAtWalkedM", orNull(seed.lastNoticeAtWalkedM()))
+                    .put("netM", orNull(seed.netM()))
+                    .put("backM", orNull(seed.backM())));
         }
         return out
                 .put("hikeId", hikeId)
                 .put("line", points)
                 .put("outAndBack", outAndBack)
+                .put("loop", loop)
                 .put("items", list)
                 .put("settings", new JSONObject()
                         .put("noticeNearM", s.noticeNearM()).put("noticeFarM", s.noticeFarM())
@@ -191,7 +228,10 @@ public final class AlertPayload {
                 .put("fallCount", st.fallCount())
                 .put("lastFall", st.lastFall())
                 .put("locatedAlong", orNull(st.locatedAlong()))
-                .put("offFixes", st.offFixes());
+                .put("offFixes", st.offFixes())
+                .put("netM", orNull(st.netM()))
+                .put("reversed", st.reversed())
+                .put("backM", orNull(st.backM()));
     }
 
     private static AlertPlanner.State stateFrom(JSONObject o) throws JSONException {
@@ -205,7 +245,8 @@ public final class AlertPayload {
         int offFixes = o.optInt("offFixes", off ? AlertPlanner.OFF_FIXES : 0);
         return new AlertPlanner.State(Collections.unmodifiableList(shown), nullable(o, "lastAlertWalkedM"),
                 off, nullable(o, "along"), o.getDouble("furthest"), nullable(o, "joinedAt"), phase,
-                o.getInt("fallCount"), o.getDouble("lastFall"), nullable(o, "locatedAlong"), offFixes);
+                o.getInt("fallCount"), o.getDouble("lastFall"), nullable(o, "locatedAlong"), offFixes,
+                optional(o, "netM"), o.optBoolean("reversed", false), optional(o, "backM"));
     }
 
     private static Object orNull(Double v) {
@@ -271,18 +312,18 @@ public final class AlertPayload {
     public boolean equals(Object other) {
         if (!(other instanceof AlertPayload)) return false;
         AlertPayload p = (AlertPayload) other;
-        return hikeId.equals(p.hikeId) && Arrays.deepEquals(line, p.line) && outAndBack == p.outAndBack
+        return hikeId.equals(p.hikeId) && Arrays.deepEquals(line, p.line) && outAndBack == p.outAndBack && loop == p.loop
                 && items.equals(p.items) && settings.equals(p.settings) && Objects.equals(seed, p.seed);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(hikeId, Arrays.deepHashCode(line), outAndBack, items, settings, seed);
+        return Objects.hash(hikeId, Arrays.deepHashCode(line), outAndBack, loop, items, settings, seed);
     }
 
     @Override
     public String toString() {
-        return "AlertPayload{hikeId=" + hikeId + ", points=" + line.length + ", outAndBack=" + outAndBack
+        return "AlertPayload{hikeId=" + hikeId + ", points=" + line.length + ", outAndBack=" + outAndBack + ", loop=" + loop
                 + ", items=" + items.size() + (seed == null ? "" : ", seed=" + seed.phase()) + "}";
     }
 }

@@ -51,6 +51,10 @@ export interface AlertSeed {
 	off: boolean;
 	shownIds: string[];
 	lastNoticeAtWalkedM: number | null;
+	/** On a loop whose way round is not settled yet, the metres walked round (negative against its drawing). */
+	netM?: number;
+	/** On the way back, the nearest to the start reached since the turn. */
+	backM?: number;
 }
 
 /** One hike's pocket alerts. `line` is [lon, lat], two points or more. Every key is needed but `seed`. */
@@ -58,6 +62,8 @@ export interface AlertsPayload {
 	hikeId: string;
 	line: [number, number][];
 	outAndBack: boolean;
+	/** The plan is a loop: its way round is settled from the first metres walked, as on screen. */
+	loop: boolean;
 	items: AlertItem[];
 	settings: AlertSettings;
 	seed?: AlertSeed;

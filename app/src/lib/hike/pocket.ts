@@ -56,7 +56,9 @@ export function alertSeed(progress: HikeProgress | null | undefined, notices: Sh
     joinedAtM: progress.joinedAtM,
     off: progress.off,
     shownIds: [...(notices?.shownIds ?? [])],
-    lastNoticeAtWalkedM: notices?.lastNoticeAtWalkedM ?? null
+    lastNoticeAtWalkedM: notices?.lastNoticeAtWalkedM ?? null,
+    ...(progress.netM != null ? { netM: progress.netM } : {}),
+    ...(progress.phase === 'back' && progress.backM != null ? { backM: progress.backM } : {})
   };
 }
 
@@ -77,6 +79,7 @@ export function alertPayload(
     hikeId,
     line: plan.coords.map(([lon, lat]) => [lon, lat] as [number, number]),
     outAndBack: plan.shape === 'out-and-back',
+    loop: plan.shape === 'loop',
     items: items.map((i) => ({ id: i.id, name: i.name, alongM: i.alongM, side: i.side, rank: noticeRank(i) })),
     settings: {
       noticeNearM: NOTICE_NEAR_M,

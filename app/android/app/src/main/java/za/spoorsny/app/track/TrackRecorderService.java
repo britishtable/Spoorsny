@@ -113,9 +113,9 @@ public class TrackRecorderService extends Service {
 
     /**
      * The page's alerts for the hike it is walking: the running service takes them now, and any
-     * that starts later reads them from the file. The same hike carries on where it was (what has
-     * been alerted, the way back); another starts from the page's seed when it sends one (alerts
-     * turned on mid-hike), else afresh.
+     * that starts later reads them from the file. The same hike along the same line, or that line
+     * turned round, carries on where it was (what has been alerted, the way back); anything else
+     * starts from the page's seed when it sends one (alerts turned on mid-hike), else afresh.
      *
      * @throws IOException when the file could not be written: a running service alerts all the
      *     same, but one restarted would not
@@ -127,10 +127,10 @@ public class TrackRecorderService extends Service {
             TrackRecorderService s = running;
             AlertPlanner.State state = null;
             if (s != null) {
-                if (s.planner != null && s.alertPayload.hikeId().equals(payload.hikeId())) state = s.planner.state();
+                if (s.planner != null) state = AlertPayload.carried(s.alertPayload, s.planner.state(), payload);
             } else {
                 AlertPayload.Stored old = loadAlerts(file, log);
-                if (old != null && old.payload().hikeId().equals(payload.hikeId())) state = old.state();
+                if (old != null) state = AlertPayload.carried(old.payload(), old.state(), payload);
             }
             AlertPlanner planner = payload.planner(state);
             if (s != null) {
