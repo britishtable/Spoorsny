@@ -1,0 +1,282 @@
+{
+ "region": "drakensberg-south",
+ "checked": "2026-12-23",
+ "comment": "Multi-day hikes in the region, hand-kept. tools/multi-day/build.py cuts each line into days. Facts come only from the listed sources, read in full on the checked date. Ezemvelo's 2009 guide and its 2026/27 tariffs were read on copies hosted by a third party. The line is the Giant's Cup Trail's OpenStreetMap relation, with the path named Giant's Cup Trail where the relation has a gap on day 3 and the short link in tools/network/drakensberg-south-multi-day-routes.json.",
+ "hikes": [
+  {
+   "id": "giants-cup-trail",
+   "name": "Giant's Cup Trail",
+   "basis": "osm",
+   "route": "osm-2616770",
+   "line": [
+    {
+     "network": "osm-2616770-1"
+    },
+    {
+     "network": "osm-way-101560371-2"
+    },
+    {
+     "network": "osm-2616770"
+    },
+    {
+     "network": "osm-2616770-3",
+     "from": [
+      29.3018,
+      -29.744
+     ]
+    },
+    {
+     "network": "osm-2616770-7",
+     "from": [
+      29.299782,
+      -29.750676
+     ],
+     "to": [
+      29.304903,
+      -29.758872
+     ]
+    },
+    {
+     "network": "osm-2616770-5",
+     "from": [
+      29.304889,
+      -29.758897
+     ],
+     "to": [
+      29.2117,
+      -29.75241
+     ]
+    },
+    {
+     "network": "osm-2616770-5",
+     "from": [
+      29.2117,
+      -29.75241
+     ],
+     "to": [
+      29.218197,
+      -29.758595
+     ]
+    },
+    {
+     "network": "osm-2616770-6"
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Trailhead on the Sani Pass road",
+      "lon": 29.4077,
+      "lat": -29.62874
+     },
+     "to": {
+      "name": "Pholela Hut",
+      "lon": 29.41338,
+      "lat": -29.70297
+     },
+     "sleep": {
+      "name": "Pholela Hut",
+      "lon": 29.41338,
+      "lat": -29.70297,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 13300,
+      "source": {
+       "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+       "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+      }
+     },
+     "note": {
+      "text": "Ezemvelo's 2009 guide (may have changed): 13.3 km, about 4½ to 6 hours with a few rests. It passes Ngenwa Pool at 4.5 km. Report to the Cobham office, about 500 m from the hut.",
+      "source": {
+       "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+       "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Pholela Hut",
+      "lon": 29.41338,
+      "lat": -29.70297
+     },
+     "to": {
+      "name": "Mzimkhulwana Hut",
+      "lon": 29.35613,
+      "lat": -29.70658
+     },
+     "sleep": {
+      "name": "Mzimkhulwana Hut",
+      "lon": 29.35613,
+      "lat": -29.70658,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 9000,
+      "source": {
+       "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+       "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+      }
+     },
+     "note": {
+      "text": "Ezemvelo's 2009 guide (may have changed): 9 km, a short day, with time for the pool on the Siphongweni River.",
+      "source": {
+       "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+       "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Mzimkhulwana Hut",
+      "lon": 29.35613,
+      "lat": -29.70658
+     },
+     "to": {
+      "name": "Winterhoek Hut",
+      "lon": 29.30494,
+      "lat": -29.7592
+     },
+     "sleep": {
+      "name": "Winterhoek Hut",
+      "lon": 29.30494,
+      "lat": -29.7592,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 12200,
+      "source": {
+       "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+       "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+      }
+     },
+     "note": {
+      "text": "Ezemvelo's 2009 guide (may have changed): 12.2 km, over the Bamboo Mountains past Crane Tarn, crossing private land and following the tar road for a stretch near the end. Parts of the drawn line here may differ from the marked route.",
+      "source": {
+       "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+       "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Winterhoek Hut",
+      "lon": 29.30494,
+      "lat": -29.7592
+     },
+     "to": {
+      "name": "Swiman Hut",
+      "lon": 29.2117,
+      "lat": -29.75241
+     },
+     "sleep": {
+      "name": "Swiman Hut",
+      "lon": 29.2117,
+      "lat": -29.75241,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 12800,
+      "source": {
+       "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+       "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+      }
+     },
+     "note": {
+      "text": "Ezemvelo's 2009 guide (may have changed): 12.8 km along Garden Castle, over Black Eagle Pass, mostly on a plateau where you should not rely on finding water.",
+      "source": {
+       "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+       "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Swiman Hut",
+      "lon": 29.2117,
+      "lat": -29.75241
+     },
+     "to": {
+      "name": "Bushman's Nek Hut",
+      "lon": 29.20731,
+      "lat": -29.8359
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 12000,
+      "source": {
+       "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+       "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+      }
+     },
+     "note": {
+      "text": "Ezemvelo's 2009 guide (may have changed): 12 km. Go back 1 km to a stone sign, then cross the Mzimude River and pass Langalibalele Cave, where sleeping is forbidden.",
+      "source": {
+       "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+       "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+      }
+     }
+    }
+   ],
+   "waypoints": [
+    {
+     "name": "Giant's Cup",
+     "lon": 29.28716,
+     "lat": -29.61894,
+     "note": "The saddle the trail is named for, seen from the first day."
+    },
+    {
+     "name": "Ngenwa Pool",
+     "lon": 29.40666,
+     "lat": -29.65207
+    },
+    {
+     "name": "Crane Tarn",
+     "lon": 29.32176,
+     "lat": -29.71149
+    },
+    {
+     "name": "Black Eagle Pass",
+     "lon": 29.27351,
+     "lat": -29.77114
+    }
+   ],
+   "text": "Ezemvelo KZN Wildlife's trail from below Sani Pass to Bushman's Nek: in its words 'a five-day, four-night odyssey' of 60 km in five sections with overnight huts, with daily distances of 8 to 13 km (September 2025). Its 2009 guide gives the days used here, which add to 59.3 km, though its introduction says over 70 km. The guide says: tents are not permitted, walk only in the marked direction, in groups of at least three, and stay only in the huts provided. Its tariffs for November 2026 to October 2027 list one 30-bed trail hut at Cobham and three at Garden Castle, fewer than the five huts the guide describes, so ask which huts are in use when you book. Summer afternoons often bring thunderstorms, so try to reach the hut soon after lunch.",
+   "sources": [
+    {
+     "title": "Cobham Nature Reserve: A hiker's paradise within the Southern Maloti-Drakensberg Park (17 September 2025) - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/news/cobham-nature-reserve-a-hikers-paradise-within-the-southern-maloti-drakensberg-p"
+    },
+    {
+     "title": "Cobham Nature Reserve - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/cobham-nature-reserve"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
+    }
+   ],
+   "permits": [
+    {
+     "who": "Ezemvelo KZN Wildlife reservations",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf",
+     "phone": "+27 33 845 1000",
+     "email": "bookings@kznwildlife.com",
+     "note": "Book ahead. The 2009 guide takes written applications up to nine months ahead and asks for at least two huts per booking (may have changed). The 2026/27 tariffs give R130 per person per night and, for overnight hiking booked direct, 033 702 0171 (Cobham) and 033 701 1823 (Garden Castle). Fill in the Mountain Rescue Register and sign back in when you finish."
+    }
+   ],
+   "variants": {
+    "text": "The trail can also be started at Cobham, as a four-day walk, or started or ended at Swiman Hut.",
+    "source": {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,136 @@
+{
+ "region": "drakensberg-south",
+ "checked": "2026-12-23",
+ "overviews": {
+  "multi-day": {
+   "intro": "The southern Drakensberg has one well-known hut-to-hut trail, Ezemvelo's Giant's Cup Trail: five days and four nights from below Sani Pass to Bushman's Nek, through Cobham and Garden Castle.",
+   "find": [
+    {
+     "title": "The terrain",
+     "text": "Grassland, sandstone and river valleys below the high escarpment, on a marked path. Ezemvelo's daily distances run from 8 to 13 km."
+    },
+    {
+     "title": "Nights",
+     "text": "Trail huts, not tents. There are river pools near several of the stops, and the trail passes Ngenwa Pool and Crane Tarn."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-2616770",
+     "why": "Five days and 60 km, by Ezemvelo's account. Its Cobham reserve manager says you don't have to be a seasoned hiker if you come prepared."
+    }
+   ],
+   "how": [
+    {
+     "title": "Booking",
+     "text": "Book through Ezemvelo reservations, 033 845 1000. Trail huts are R130 per person per night (November 2026 to October 2027). Ask which huts are in use."
+    },
+    {
+     "title": "Rules",
+     "text": "Walk in the marked direction, in a group of at least three, and fill in the Mountain Rescue Register (2009 guide, may have changed)."
+    },
+    {
+     "title": "Weather",
+     "text": "Summer afternoons often bring thunderstorms, so aim to reach the hut soon after lunch. Snow can fall in any month."
+    },
+    {
+     "title": "Transport",
+     "text": "The trail is not a loop, so arrange how you get back from Bushman's Nek."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Cobham Nature Reserve: A hiker's paradise within the Southern Maloti-Drakensberg Park (17 September 2025) - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/news/cobham-nature-reserve-a-hikers-paradise-within-the-southern-maloti-drakensberg-p"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "Ezemvelo's parks here run from Giant's Castle and Highmoor in the north to Cobham, Garden Castle and Bushman's Nek in the south. Come for San rock art, river pools, caves you can sleep in and paths towards the escarpment.",
+   "find": [
+    {
+     "title": "Rock art",
+     "text": "Guided visits to Game Pass Shelter at Kamberg. The Main Caves Museum at Giant's Castle is temporarily closed after fire damage (undated, may have changed)."
+    },
+    {
+     "title": "Caves and huts",
+     "text": "Bookable caves at Highmoor and Garden Castle, and mountain huts in the Giant's Castle section."
+    },
+    {
+     "title": "Water",
+     "text": "Pools on the streams along the Giant's Cup, and trout waters at several reserves."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Game Pass Shelter",
+     "why": "A guided walk of about three hours to some of the most significant San rock art in southern Africa."
+    },
+    {
+     "place": "Rhino Peak",
+     "why": "A long day from Garden Castle over Mashai Pass."
+    },
+    {
+     "place": "Aasvoëlkrans Cave",
+     "why": "An easy 4 km to a cave you can book for the night."
+    }
+   ],
+   "how": [
+    {
+     "title": "Before you walk",
+     "text": "Fill in the Mountain Rescue Register and fill it in again when you get back. Weather changes quickly, so carry warm clothing."
+    },
+    {
+     "title": "Group size",
+     "text": "Ezemvelo strongly advises three or more at Highmoor and four or more at Lotheni."
+    },
+    {
+     "title": "Caves",
+     "text": "Book before you sleep in one. Make no fires, and carry in your food and water."
+    },
+    {
+     "title": "Booking",
+     "text": "Ezemvelo reservations: 033 845 1000."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Giants Castle - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/giants-castle"
+    },
+    {
+     "title": "Highmoor Nature Reserve - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/highmoor-nature-reserve"
+    },
+    {
+     "title": "Kamberg Nature Reserve - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/kamberg-nature-reserve"
+    },
+    {
+     "title": "Lotheni Nature Reserve - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/lotheni-nature-reserve"
+    },
+    {
+     "title": "Our Activities - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-activities"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
+    }
+   ]
+  }
+ }
+}
