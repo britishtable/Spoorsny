@@ -4,6 +4,7 @@ import {
   cumulativeDistanceM,
   locateOnLine,
   pointAtDistance,
+  reverseCoords,
   totalDistanceM,
   type Point3
 } from '../map/profile';
@@ -107,6 +108,11 @@ export function joinLines(
   const line = [...up, ...(connect?.(from, down[0]) ?? [])];
   // The same point twice would put a zero-length step in the profile.
   return [...line, ...(metres(line[line.length - 1], down[0]) === 0 ? down.slice(1) : down)];
+}
+
+/** The same hike walked the other way round: a loop the hiker is going round against its drawing. */
+export function reversedPlan(plan: HikePlan): HikePlan {
+  return { ...plan, coords: reverseCoords(plan.coords) };
 }
 
 /** A followed track or trip day as a hike. A day ends where its line ends, even one that comes back. */

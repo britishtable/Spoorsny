@@ -1,4 +1,4 @@
-import { locateOnLine, totalDistanceM, type Point3 } from '../map/profile';
+import { locateOnLine, totalDistanceM, type Located, type Point3 } from '../map/profile';
 import { haversineM } from '../map/snap';
 import type { Fix } from './source';
 
@@ -20,8 +20,10 @@ export function routeStatus(input: {
   pin: { lon: number; lat: number } | null;
   prev: RouteStatus | null;
   now: number;
+  /** Where the fix sits on the line, in place of locateOnLine from the last status's alongM. */
+  locate?: (p: [number, number]) => Located | null;
 }): RouteStatus {
-  const { fix, lineCoords, pin, prev, now } = input;
+  const { fix, lineCoords, pin, prev, now, locate } = input;
   const ageS = Math.max(0, Math.floor((now - fix.at) / 1000));
   // The last status that was not rough: a rough fix never changes it.
   const good = prev?.kind === 'rough' ? prev.prevGood : prev;
@@ -34,7 +36,7 @@ export function routeStatus(input: {
   }
 
   const prevAlong = good && (good.kind === 'on' || good.kind === 'off') ? good.alongM : null;
-  const loc = locateOnLine(lineCoords, [fix.lon, fix.lat], prevAlong);
+  const loc = locate ? locate([fix.lon, fix.lat]) : locateOnLine(lineCoords, [fix.lon, fix.lat], prevAlong);
   if (!loc) return { kind: 'noline', toPinM: null, ageS };
 
   const wasOff = good?.kind === 'off';

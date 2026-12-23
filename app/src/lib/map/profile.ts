@@ -241,7 +241,7 @@ export function pointAtDistance(coords: Point3[], distanceM: number): Point {
 /** How much farther than the nearest projection a candidate leg may be and still be preferred for continuity. */
 const CONTINUITY_SLACK_M = 25;
 
-type Located = { alongM: number; offM: number; point: [number, number] };
+export type Located = { alongM: number; offM: number; point: [number, number] };
 
 /**
  * Every segment's projection of `p`, each with its distance along the line and its true distance
@@ -289,22 +289,30 @@ const BACKWARD_COST = 3;
 export function locateOnLine(
   coords: Point3[], p: [number, number], prevAlongM?: number | null
 ): Located | null {
-  if (coords.length < 2) return null;
-  const hits = projectOnSegments(coords, p);
-  let bestOff = Infinity;
-  for (const h of hits) if (h.offM < bestOff) bestOff = h.offM;
   const cost = (alongM: number) =>
     prevAlongM == null
       ? alongM
       : alongM >= prevAlongM ? alongM - prevAlongM : BACKWARD_COST * (prevAlongM - alongM);
   let chosen: Located | null = null;
-  hits.forEach((h, i) => {
-    if (h.offM > bestOff + CONTINUITY_SLACK_M) return;
-    if (i > 0 && h.offM > hits[i - 1].offM) return;
-    if (i < hits.length - 1 && h.offM >= hits[i + 1].offM) return;
-    if (!chosen || cost(h.alongM) < cost(chosen.alongM)) chosen = h;
-  });
+  for (const h of linePasses(coords, p)) if (!chosen || cost(h.alongM) < cost(chosen.alongM)) chosen = h;
   return chosen;
+}
+
+/**
+ * The candidates locateOnLine chooses among, in order along the line: one projection of `p` per
+ * pass of the line, each a local minimum of offM against its neighbouring segments and no more than
+ * 25 m farther than the nearest. Empty for fewer than two points.
+ */
+export function linePasses(coords: Point3[], p: [number, number]): Located[] {
+  if (coords.length < 2) return [];
+  const hits = projectOnSegments(coords, p);
+  let bestOff = Infinity;
+  for (const h of hits) if (h.offM < bestOff) bestOff = h.offM;
+  return hits.filter((h, i) =>
+    h.offM <= bestOff + CONTINUITY_SLACK_M &&
+    !(i > 0 && h.offM > hits[i - 1].offM) &&
+    !(i < hits.length - 1 && h.offM >= hits[i + 1].offM)
+  );
 }
 
 /** The nearest point on any segment of the line to `p`, with its distance in metres, or null for fewer than two points. */

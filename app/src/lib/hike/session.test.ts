@@ -277,6 +277,37 @@ describe('onFix', () => {
   });
 });
 
+describe('a loop walked against its drawing', () => {
+  // 1 km north, 500 m east, back south and west to the start: 3 km round, drawn north first.
+  const corner = (n: number, e: number) => [east(e), north(n), 0] as [number, number, number];
+  const square: HikePlan = {
+    ...plan,
+    shape: 'loop',
+    coords: [corner(0, 0), corner(1000, 0), corner(1000, 500), corner(0, 500), corner(0, 0)]
+  };
+  // On the south side, 200 m east of the start: 2.8 km round the drawing, 200 m going east first.
+  const bench: Candidate = { id: 'b', name: 'Bench', kind: 'viewpoint', own: false, lon: east(200), lat: north(0) };
+
+  it('turns the plan and its landmarks round, so done, left and what is ahead go the way walked', async () => {
+    const s = await load();
+    await s.beginHike(square, { ...opts, candidates: [bench] });
+    const fixEast = (m: number, sec: number) => {
+      vi.setSystemTime(T0 + sec * 1000);
+      s.onFix({ lon: east(m), lat: north(0), accuracy: 8, at: T0 + sec * 1000 }, Date.now());
+    };
+    fixEast(0, 0);
+    fixEast(60, 30);
+    const h = get(s.hikeSession)!;
+    expect(h.plan.coords[1]).toEqual(corner(0, 500));
+    expect(h.items[0].alongM).toBeCloseTo(200, -1);
+    expect(h.progress!.doneM).toBeCloseTo(60, -1);
+    expect(h.progress!.leftM).toBeCloseTo(2940, -1);
+    expect(h.notice).toMatchObject({ kind: 'close', item: { id: 'b' } });
+    // Saved turned round, for a reload.
+    expect(JSON.parse(localStorage.getItem(s.HIKE_SESSION_KEY)!).plan.coords[1]).toEqual(corner(0, 500));
+  });
+});
+
 describe('onFixes', () => {
   it('steps the whole batch and gives one notice, keeping the turn', async () => {
     const s = await load();

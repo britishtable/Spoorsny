@@ -2,11 +2,13 @@
  * How far a hike has come and how far it has to go, one fix at a time. Pure: all that carries from
  * one fix to the next is in HikeProgress, which is plain JSON so that it survives a reload.
  */
-import { nearestOnLine, pointAtDistance, totalDistanceM, type Point3 } from '../map/profile';
+import { linePasses, nearestOnLine, pointAtDistance, totalDistanceM, type Located, type Point3 } from '../map/profile';
+import { haversineM } from '../map/snap';
 import { compassPoint, pointReadout } from '../map/guidance';
 import { OFF_ROUTE_M, routeStatus, type RouteStatus } from '../position/route-status';
 import type { Fix } from '../position/source';
 import type { HikePlan } from './plan';
+import { LOOP_CLOSE_M } from './shape';
 
 export type Phase = 'to-start' | 'out' | 'back' | 'free';
 export type Side = 'left' | 'right';
@@ -33,6 +35,17 @@ export interface HikeProgress {
   status: RouteStatus | null;
   /** On-route fixes in a row, each further short of the furthest point than the one before. */
   fallCount: number;
+  /**
+   * On a loop just joined, the metres walked round from joinedAtM, forward as drawn or (negative)
+   * against it, until DIR_M settles which way round; null from then on, and on any other walk.
+   * Until then alongM stays at joinedAtM.
+   */
+  netM?: number | null;
+  /**
+   * True on the one step a loop is found to be walked against its drawing. This progress is then
+   * along the line turned round (reversedPlan), and the caller must walk on with that plan.
+   */
+  reversedNow?: boolean;
 }
 
 /** The turnaround is reached this close to the far end, */
@@ -40,8 +53,12 @@ export const TURN_END_M = 50;
 /** or after falling back this far from the furthest point. */
 export const TURN_FALL_M = 150;
 const TURN_FALL_FIXES = 3;
+/** A loop's way round is settled once the hiker is this far round it from where they joined. */
+export const DIR_M = 25;
 /** GPS wander: a fix less than this short of the furthest point is not a fall. */
 const JITTER_M = 30;
+
+type OnOrOff = Extract<RouteStatus, { kind: 'on' | 'off' }>;
 
 export const otherSide = (side: Side): Side => (side === 'left' ? 'right' : 'left');
 
@@ -71,8 +88,43 @@ const START: HikeProgress = {
   toRoute: null,
   turnedNow: false,
   status: null,
-  fallCount: 0
+  fallCount: 0,
+  netM: null,
+  reversedNow: false
 };
+
+/** The length once round a line that ends within LOOP_CLOSE_M of its start, or null for any other. */
+function roundM(coords: Point3[], total: number): number | null {
+  const [a, b] = [coords[0], coords[coords.length - 1]];
+  const gap = haversineM([a[0], a[1]], [b[0], b[1]]);
+  return gap <= LOOP_CLOSE_M ? total + gap : null;
+}
+
+/** `m` metres round a loop of length `round`, as the shorter way: between -round/2 and round/2. */
+function wrap(m: number, round: number): number {
+  const r = ((m % round) + round) % round;
+  return r > round / 2 ? r - round : r;
+}
+
+/**
+ * Choosing between passes of the line, a metre off one counts as this many metres along it: a fix
+ * on one pass is not put on another nearer along it just for being nearer along.
+ */
+const OFF_WEIGHT = 5;
+
+/**
+ * Where the fix is on a loop whose way round is not yet known: the pass nearest round the loop
+ * from `fromM`, either way, a metre off it counting OFF_WEIGHT metres round.
+ */
+function roundAbout(coords: Point3[], p: [number, number], fromM: number, round: number): Located | null {
+  let chosen: Located | null = null;
+  let cost = Infinity;
+  for (const h of linePasses(coords, p)) {
+    const c = Math.abs(wrap(h.alongM - fromM, round)) + OFF_WEIGHT * h.offM;
+    if (c < cost) [chosen, cost] = [h, c];
+  }
+  return chosen;
+}
 
 export function stepProgress(
   prev: HikeProgress | null,
@@ -107,6 +159,85 @@ export function stepProgress(
   }
 
   const total = totalDistanceM(coords);
+  const round = plan.shape === 'loop' ? roundM(coords, total) : null;
+  if (joined && round !== null && before.netM != null) {
+    return settleWayRound(before, fix, plan, now, total, round);
+  }
+  if (!joined && round !== null) {
+    // Just on a loop: which way round is not known yet.
+    return {
+      ...START,
+      phase: 'out',
+      leftM: total,
+      leftLabel: 'to the end',
+      alongM: status.alongM,
+      furthestM: status.alongM,
+      joinedAtM: status.alongM,
+      offM: status.offM,
+      status,
+      netM: 0
+    };
+  }
+  return onTheWay(before, status, fix, plan, total);
+}
+
+/** A step on a loop not yet known to be walked as drawn or against it. */
+function settleWayRound(
+  before: HikeProgress,
+  fix: Fix,
+  plan: HikePlan,
+  now: number,
+  total: number,
+  round: number
+): HikeProgress {
+  const { coords } = plan;
+  const joinedAtM = before.joinedAtM as number;
+  const fromM = joinedAtM + (before.netM as number);
+  const status = routeStatus({
+    fix,
+    lineCoords: coords,
+    pin: null,
+    prev: before.status,
+    now,
+    locate: (p) => roundAbout(coords, p, fromM, round)
+  });
+  if (status.kind === 'rough') return { ...before, turnedNow: false, status };
+  if (status.kind === 'noline') return before;
+  if (status.kind === 'off') {
+    const p: [number, number] = [fix.lon, fix.lat];
+    const nearest = nearestOnLine(coords, p)!;
+    const side = otherSide(sideOfLine(coords, status.alongM, p));
+    return { ...before, off: true, offM: status.offM, toRoute: { point: nearest.point, side }, status, reversedNow: false };
+  }
+  const netM = (before.netM as number) + wrap(status.alongM - fromM, round);
+  if (Math.abs(netM) < DIR_M) {
+    const walked = Math.abs(netM);
+    return { ...before, doneM: walked, leftM: total - walked, off: false, offM: status.offM, toRoute: null, status, netM, reversedNow: false };
+  }
+  // Settled. Against the drawing, the rest of the walk is along the line turned round.
+  const back = netM < 0;
+  const alongM = back ? total - status.alongM : status.alongM;
+  const settled: HikeProgress = {
+    ...before,
+    alongM,
+    furthestM: alongM,
+    joinedAtM: Math.max(0, alongM - Math.abs(netM)),
+    netM: null,
+    status: back ? { ...status, alongM, doneM: alongM, remainingM: total - alongM } : status
+  };
+  return { ...onTheWay(settled, settled.status as OnOrOff, fix, plan, total), reversedNow: back };
+}
+
+/** A step on the line once the hiker is on it and going the way it is drawn. */
+function onTheWay(
+  before: HikeProgress,
+  status: OnOrOff,
+  fix: Fix,
+  plan: HikePlan,
+  total: number
+): HikeProgress {
+  const { coords } = plan;
+  const joined = before.joinedAtM !== null;
   const off = joined && status.kind === 'off';
   const joinedAtM = before.joinedAtM ?? status.alongM;
   const alongM = off ? (before.alongM as number) : status.alongM;
@@ -155,6 +286,8 @@ export function stepProgress(
     toRoute,
     turnedNow: back && before.phase !== 'back',
     status,
-    fallCount
+    fallCount,
+    netM: null,
+    reversedNow: false
   };
 }
