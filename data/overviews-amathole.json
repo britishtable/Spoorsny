@@ -40,6 +40,10 @@
     {
      "title": "Water",
      "text": "There is water along most of the way. Day two is the exception: fill 2 to 3 litres at the first stream."
+    },
+    {
+     "title": "Food drops",
+     "text": "The agent can deliver food boxes to Gwili Gwili, Dontsa, Cata and Zingcuka. It does not carry anything out."
     }
    ],
    "sources": [
@@ -50,35 +54,39 @@
    ]
   },
   "explore": {
-   "intro": "Hogsback is a mountain village in indigenous forest, with waterfalls below it and the Hogs and Gaika's Kop above. South-east of it, the Pirie Forest holds Maden Dam, where the Amatola Trail starts.",
+   "intro": "Hogsback is a mountain village in indigenous forest, with waterfalls below it and the Hogs and Gaika's Kop above. South-east, the Amatola Trail starts at Maden Dam in the Pirie Forest.",
    "find": [
     {
      "title": "Forest and falls",
-     "text": "Short walks from the village go down to the waterfalls. Expect roots, mud and wet rock, and a climb back out."
+     "text": "Easy walks to 39 Steps and Swallowtail, a short steep path to Madonna and Child, and a Big Tree estimated at 800 years old. Expect roots, mud and wet rock."
+    },
+    {
+     "title": "Birds and animals",
+     "text": "The forests are one of the last strongholds of the endangered Cape parrot, and have samango monkeys and blue duiker."
     },
     {
      "title": "Higher ground",
-     "text": "The Hogs and Gaika's Kop are a bigger undertaking than the forest paths. These, Tor Doone and other routes onto forestry or high ground may need permits."
+     "text": "Tor Doone, the Hogs and Gaika's Kop, at 1963 m the highest of the range, are bigger days than the forest paths."
     }
    ],
    "picks": [
     {
+     "route": "osm-way-663832282",
+     "why": "Easy, about 1 km there and back, with a view over the Tyume Valley. Keep back from the edge."
+    },
+    {
      "place": "39 Steps Waterfall",
-     "why": "With the Arboretum, a gentler introduction to the forest."
+     "why": "An easy 1.3 km among the Arboretum's big trees."
     },
     {
      "place": "Madonna and Child Falls",
-     "why": "A well-known waterfall walk. Read the note about its walkway first."
-    },
-    {
-     "place": "Gaika’s Kop",
-     "why": "A mountain day. Check access before you go."
+     "why": "The village's largest waterfall. Read the note about its walkway first."
     }
    ],
    "how": [
     {
      "title": "Access",
-     "text": "Access varies between village paths, forestry land and the higher mountains. For forestry or high mountain ground, ask at the AFC kiosk about current access and permits."
+     "text": "Visit Hogsback says the 39 Steps, Swallowtail and Madonna and Child walks need no permit. For forestry or high mountain ground, ask at the AFC kiosk about access and permits."
     },
     {
      "title": "Weather and signal",
@@ -97,6 +105,34 @@
     {
      "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
      "url": "https://amatolatrails.co.za/"
+    },
+    {
+     "title": "Visit Hogsback: 39 Steps & Arboretum",
+     "url": "https://visithogsback.co.za/explore/39-steps-and-arboretum"
+    },
+    {
+     "title": "Visit Hogsback: Madonna & Child",
+     "url": "https://visithogsback.co.za/explore/madonna-and-child"
+    },
+    {
+     "title": "Visit Hogsback: Swallowtail Falls",
+     "url": "https://visithogsback.co.za/explore/swallowtail-falls"
+    },
+    {
+     "title": "Visit Hogsback: Big Tree",
+     "url": "https://visithogsback.co.za/places/big-tree"
+    },
+    {
+     "title": "Visit Hogsback: Our history, our story",
+     "url": "https://visithogsback.co.za/site/home-2/hogsback-history/"
+    },
+    {
+     "title": "Wikipedia: Amathole Mountains",
+     "url": "https://en.wikipedia.org/wiki/Amathole_Mountains"
+    },
+    {
+     "title": "BirdLife South Africa (GoBirding): Amathole Forest Complex",
+     "url": "https://gobirding.birdlife.org.za/amathole-mountains-route-amathole-forest-complex/"
     }
    ]
   }
