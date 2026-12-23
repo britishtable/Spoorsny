@@ -49,16 +49,16 @@ import { routesInArea } from '$lib/data/area-map';
  */
 export const REGIONS: Region[] = [
   // The 133 Table Mountain and peninsula routes plus a ~6 km margin.
-  // Declination: 25.2 deg W for 2026 (WMM-2025, online-compass.com's Cape Town table).
-  { id: 'cape-town', label: 'Cape Town', bbox: { west: 18.27, south: -34.37, east: 18.51, north: -33.89 }, declination: -25, forecastHeightM: 1000 },
+  // Declination: 27.0 deg W (WMM-2025 for 2027.0 at the bbox centre, pygeomag).
+  { id: 'cape-town', label: 'Cape Town', bbox: { west: 18.27, south: -34.37, east: 18.51, north: -33.89 }, declination: -27, forecastHeightM: 1000 },
   // The whole Hex River range, for navigating between huts, peaks and passes.
   {
     id: 'hex-river', label: 'Hex River',
     bbox: { west: 19.15, south: -33.75, east: 20.1, north: -33.1 },
     // Waaihoek to Milner and Thomas Hut: the huts and most of the route network.
     focus: { west: 19.27, south: -33.56, east: 19.48, north: -33.41 },
-    // About 25 deg W, as the emergency sheet tells hikers with a baseplate compass.
-    declination: -25, forecastHeightM: 1700
+    // 26.9 deg W (WMM-2025 for 2027.0 at the focus centre).
+    declination: -27, forecastHeightM: 1700
   },
   // The Stellenbosch, Franschhoek and Du Toits Kloof mountains: Sir Lowry's Pass to Bainskloof. It ends
   // where the Overberg's map begins, so no route is on both.
@@ -67,8 +67,8 @@ export const REGIONS: Region[] = [
     bbox: { west: 18.78, south: -34.15, east: 19.3, north: -33.5 },
     // Every hiking area's wash, Helderberg to Bainskloof, without the empty farmland at the edges.
     focus: { west: 18.8, south: -34.13, east: 19.26, north: -33.55 },
-    // About 25 deg W, as for Cape Town 40 km to the west.
-    declination: -25, forecastHeightM: 1500
+    // 27.1 deg W (WMM-2025 for 2027.0 at the focus centre).
+    declination: -27, forecastHeightM: 1500
   },
   // The Cederberg from Pakhuis Pass to south of Kromrivier, Algeria to Matjiesrivier.
   {
@@ -76,8 +76,8 @@ export const REGIONS: Region[] = [
     bbox: { west: 18.93, south: -32.72, east: 19.45, north: -32.1 },
     // Algeria to Sanddrif and Kromrivier: the central range, where the huts and best-known walks are.
     focus: { west: 19.0, south: -32.6, east: 19.36, north: -32.3 },
-    // About 24.5 deg W (WMM-2025 for Clanwilliam), rounded as the other regions are.
-    declination: -25, forecastHeightM: 1700
+    // 25.7 deg W (WMM-2025 for 2027.0 at the focus centre).
+    declination: -26, forecastHeightM: 1700
   },
   // The coast and its mountains from Steenbras and Kogelberg to Hermanus, Stanford and De Kelders.
   {
@@ -86,8 +86,8 @@ export const REGIONS: Region[] = [
     // Steenbras to Hangklip and Kleinmond, where most of the guide's walks are. Out to Hermanus as well,
     // a phone opened on mostly sea.
     focus: { west: 18.8, south: -34.39, east: 19.05, north: -34.17 },
-    // As for Cape Town and the Winelands beside it, rounded as the other regions are.
-    declination: -25, forecastHeightM: 900
+    // 27.5 deg W (WMM-2025 for 2027.0 at the focus centre).
+    declination: -27, forecastHeightM: 900
   },
   // The regions below: declination from WMM-2025 for 2027.0 at the focus centre (pygeomag),
   // rounded to a degree. Their boxes are chosen for their hiking and download size (spec
