@@ -12,18 +12,35 @@
       "lz": 9,
       "managedBy": "SANParks",
       "about": "A national park around Langebaan Lagoon, with flat walks through strandveld, along the shore and past bird hides. Spring flowers in August and September are the busiest time.",
-      "gettingIn": "Two gates: West Coast Gate on the R27 in the south and Langebaan Gate at Langebaan in the north. Day visitors pay a conservation fee at the gate. Times can change: phone the park on 022 772 2144.",
-      "rules": "No fires or alcohol on the beaches. The lagoon has three zones; Zone C is closed to the public. Cycling and mountain biking start at Langebaan Gate.",
-      "facilities": "Information centres at Geelbek and Preekstoel. Picnic and braai sites; bring your own wood. No fuel or ATM in the park.",
+      "gettingIn": "Two gates: West Coast Gate on the R27 in the south and Langebaan Gate at Langebaan in the north. Day visitors pay a conservation fee at the gate. Times can change: phone the park on 022 772 2144. SANParks gate times: September to March 07:00–19:00, last vehicle in at 18:30; April to August 07:00–18:00, last vehicle in at 17:30. SANParks: \"Entry and exit times may change without notice.\" Hand in the gate registration and indemnity form with your ID; in flower season fill it in beforehand, expect long gate queues on sunny days, and come on a weekday if you can.",
+      "rules": "SANParks: \"No pets allowed\". Do not pick flowers, remove anything or pick up tortoises. No litter. \"No fires on the beach\". Speed limit 50 km/h. No fires or alcohol on the beaches. The lagoon has three zones; Zone C is closed to the public. Cycling and mountain biking start at Langebaan Gate.",
+      "facilities": "Information centres at Geelbek and Preekstoel. Picnic and braai sites; bring your own wood. No fuel or ATM in the park. A replica of Eve's footprint is at the Geelbek Information Centre.",
       "safety": "No lifeguards. Currents on both sides of Schaapen Island can be strong and change quickly. Watch for tortoises and snakes on the roads.",
       "trails": [
         "Geelbek day walks (7 km and 9 km)",
         "Bakoor Trail (4.6 km)",
-        "Eve's Trail (guided)",
-        "Steenbok Trail (August and September)",
-        "Postberg Trail (August and September)"
+        "Strandveld Trail (2 days)",
+        "Eve's Trail (30 km over 2.5 days, portered and catered; booked through the Cape West Coast Biosphere Reserve)",
+        "Steenbok Trail (August and September only)",
+        "Postberg Hiking Trail (2 days, August and September only)"
       ],
       "sources": [
+        {
+          "title": "SANParks, West Coast NP, Hikes, Walks & Trails",
+          "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "SANParks, West Coast NP, Entrance Gates",
+          "url": "https://www.sanparks.org/parks/west-coast/travel/entrance-gates"
+        },
+        {
+          "title": "SANParks, West Coast NP, Flower Season",
+          "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/flower-season"
+        },
+        {
+          "title": "SANParks, West Coast NP, Eve's Footprint & Trail",
+          "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/eves-footprint-trail"
+        },
         {
           "title": "West Coast National Park activities (independent guide, not SANParks), undated",
           "url": "https://westcoastnationalpark.co.za/activities-and-facilities/"
@@ -50,14 +67,26 @@
       "lz": 11,
       "managedBy": "SANParks (the land is privately owned)",
       "about": "A section of the park west of the lagoon that opens only in the spring flower season. Walkers come for the wild flowers on the Steenbok day trail and the two-day Postberg trail.",
-      "gettingIn": "Open in August and September only. Enter through a park gate and drive on to Postberg. Book the trails ahead.",
+      "gettingIn": "SANParks: Postberg is \"only open to the public during Flower Season\", August and September. In 2026 it was open from 1 August to 30 September. Enter through a park gate and drive on to Postberg. Book the trails ahead.",
       "rules": "Hiker numbers on the trails are limited each day.",
       "facilities": "A kiosk operates in flower season.",
       "trails": [
-        "Steenbok Trail (day)",
-        "Postberg Trail (two days, one night)"
+        "Steenbok Trail (day, August and September only)",
+        "Postberg Hiking Trail (2 days, August and September only)"
       ],
       "sources": [
+        {
+          "title": "SANParks, West Coast NP, Flower Season",
+          "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/flower-season"
+        },
+        {
+          "title": "SANParks, West Coast National Park Welcomes Visitors to the 2026 Wildflower Season (7 August 2026)",
+          "url": "https://www.sanparks.org/news/west-coast-national-park-welcomes-visitors-to-the-2026-wildflower-season"
+        },
+        {
+          "title": "SANParks, West Coast NP, Hikes, Walks & Trails",
+          "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+        },
         {
           "title": "West Coast National Park activities (independent guide, not SANParks), undated",
           "url": "https://westcoastnationalpark.co.za/activities-and-facilities/"

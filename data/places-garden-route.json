@@ -2,6 +2,77 @@
   "region": "garden-route",
   "places": [
     {
+      "osmId": "r3158347",
+      "name": "Garden Route National Park",
+      "kind": "national_park",
+      "centre": [
+        23.842392,
+        -33.937094
+      ],
+      "lz": 9,
+      "managedBy": "SANParks",
+      "about": "A national park in three sections along the Garden Route: Wilderness, Knysna and Tsitsikamma. Walkers come for forest and coastal walks and the five-day Otter Trail.",
+      "gettingIn": [
+        "Storms River Village: since 1 December 2025 a daily entry fee is charged at the Plaatbos and Goesa gates; one daily permit covers Plaatbos, the Goesa forest trails and the Tsitsikamma Big Tree. The gates are staffed daily, September to April 07:00–18:00 and May to August 08:00–17:00: \"No entry outside these hours.\" Card payment only, no cash (SANParks notice, 12 August 2026).",
+        "The fees for 1 December 2025 to 31 October 2026 were R27 adult and R13.50 child (2 to 11) for South Africans with ID, R45 and R22.50 for SADC, R96 and R48 international. That period has ended, so they may have changed.",
+        "Tsitsikamma office: 042 281 1607 or 021 741 2044.",
+        "Otter Trail: book with SANParks, reservations@sanparks.org or 012 428 9111. Hikers must be 12 to 65. Hand in SANParks' medical questionnaire, signed and stamped by a doctor, at Storms River Mouth reception when you arrive, with the disclaimer and indemnity form."
+      ],
+      "safety": [
+        "Otter Trail: six escape routes, with forest huts to rest in. After the May 2026 storms SANParks advised hikers \"to make use of escape routes should river levels become unsafe\" (12 May 2026; may have changed)."
+      ],
+      "alerts": [
+        {
+          "text": "SANParks notice: \"Closure of Millwood Hut – Wilderness Section\" (only the title was read).",
+          "date": "2025-07-09"
+        }
+      ],
+      "trails": [
+        "Otter Trail, Storms River Mouth Rest Camp to Nature's Valley (42 km, 5 days)",
+        "Dolphin Trail (17 km, 2 days)",
+        "Waterfall Trail (6 km, 3 h)",
+        "Mouth Trail (2 km, 1 h)",
+        "Blue Duiker (3.7 km, 2 h)",
+        "Loerie (1 km, 1 h)",
+        "Witelspeak Captain Harrison (9 km, 4 h)",
+        "Salt River via Keurpad (15.1 km)",
+        "Grootriver (6 km)",
+        "Stinkhoutkloof (8 km)",
+        "Goesa (2 km)",
+        "Plaatbos walks",
+        "Harkerville Coastal Trail",
+        "Perdekop (9.5 km)",
+        "Elephant Trail (18 km)",
+        "Terblanche (6.5 km)",
+        "Kranshoek (9 km)",
+        "Garden of Eden (800 m)",
+        "Outeniqua Overnight Trail (7 days)",
+        "Millwood Overnight Trail (30.5 km, 2 days)",
+        "Half-collared & Giant Kingfisher (7 km, 3.5 h)",
+        "Brown-hooded Kingfisher",
+        "Woodville Big Tree circular walk (45 min)"
+      ],
+      "sources": [
+        {
+          "title": "SANParks, Garden Route NP notifications (Plaatbos and Goesa fees notice, 12 August 2026)",
+          "url": "https://www.sanparks.org/parks/garden-route/notifications"
+        },
+        {
+          "title": "SANParks, Garden Route NP, Otter Trail",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+        },
+        {
+          "title": "SANParks, Garden Route NP, Hikes, Walks & Trails",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "SANParks, Garden Route National Park Operations Amid Ongoing Severe Weather (12 May 2026)",
+          "url": "https://www.sanparks.org/news/garden-route-national-park-operations-amid-ongoing-severe-weather"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
       "osmId": "w1376751665",
       "name": "Knysna forest: Goudveld (Jubilee Creek and Krisjan-se-Nek)",
       "kind": "forest",
