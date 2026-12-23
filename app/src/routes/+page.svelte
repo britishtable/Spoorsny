@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from 'svelte';
-  import { get } from 'svelte/store';
+  import { derived, get } from 'svelte/store';
   import { browser } from '$app/environment';
   import { base } from '$app/paths';
   import { afterNavigate, goto } from '$app/navigation';
@@ -543,6 +543,8 @@
   }
   // A reload, or Android killing the page, comes back to the same walk; a hike not saved here is planning.
   let restoredFor: string | null = null;
+  let destroyed = false;
+  onDestroy(() => (destroyed = true));
   $effect(() => {
     const id = hikeParam;
     untrack(() => {
@@ -553,7 +555,7 @@
       void hydrate()
         .catch((e) => console.warn('hike: journal', e))
         .then(() => {
-          if (restoredFor === id && !restoreHike(id)) void leaveHikeUrl();
+          if (!destroyed && restoredFor === id && !restoreHike(id)) void leaveHikeUrl();
         });
     });
   });
@@ -562,18 +564,24 @@
   $effect(() => {
     if (sessionLive) return feedHike();
   });
-  // The whole map, for a moment: back after 30 s without a touch, never while a card is open.
+  // The whole map, for a moment: back after 30 s without a touch, never while something tapped
+  // on it is open (a card, a What's here list, a route's preview).
+  const tappedOpen = derived([infoCard, whatsHere, selection], ([c, w, s]) => c !== null || w !== null || s.selectedId !== null);
   let peekTimer: ReturnType<typeof peekReturn> | null = null;
   $effect(() => {
     if (!peeking) return;
     const timer = peekReturn(() => setPeek(false));
     peekTimer = timer;
-    const off = infoCard.subscribe((c) => timer.card(c !== null));
+    const off = tappedOpen.subscribe((open) => timer.card(open));
     return () => {
       off();
       timer.stop();
       peekTimer = null;
     };
+  });
+  // A route picked during the peek is the peek's: the hike's own screen lets it go.
+  $effect(() => {
+    if (hiking && !peeking) untrack(() => get(selection).selectedId !== null && clearSelection());
   });
   // What is coming up, tapped: its card, short, over the bar.
   let aheadShown = $state.raw<Card | null>(null);
@@ -593,7 +601,7 @@
     }
     closeCard();
     // W6 replaces this with the hike's summary.
-    if (s.plan.routeIds.length) await goto(`${base}/route/${s.plan.routeIds[0]}`);
+    if (s.plan.routeIds.length) await goto(`${base}/route/${s.plan.routeIds[0]}`, { replaceState: true });
     else await leaveHikeUrl();
   }
 </script>
@@ -667,6 +675,8 @@
         </div>
       {:else if $infoCard || $whatsHere}
         <div class="hike-card"><InfoCard /></div>
+      {:else if peeking && selectedId}
+        <div class="hike-card preview-card"><RoutePreview routeId={selectedId} onclose={clearSelection} onplace={goToPlace} /></div>
       {:else}
         <HikeNotice onread={openAhead} />
       {/if}
@@ -811,6 +821,9 @@
     border-radius: var(--ks-radius-card); background: var(--ks-surface); color: var(--ks-ink);
     box-shadow: var(--ks-shadow-pop);
   }
+  /* The preview fills a panel of its own; here it takes its height and the card scrolls it. */
+  .preview-card :global(.preview) { height: auto; }
+  .preview-card :global(.preview .body) { overflow: visible; }
   .hike-card-head { display: flex; align-items: flex-start; gap: 0.5rem; }
   .hike-card-head > div { flex: 1; }
   .hike-card h2 { margin: 0; font-size: var(--ks-text-lg); }

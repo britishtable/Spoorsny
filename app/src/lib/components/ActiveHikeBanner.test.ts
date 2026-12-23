@@ -4,21 +4,31 @@ import { emergencyOpen } from '../map/emergency';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 
+// The real hike session, with the recorder and live position faked: it is what a restart leaves.
 const h = vi.hoisted(() => ({
-  session: null as unknown as import('svelte/store').Writable<{ hikeId: string } | null>,
-  finishAnyHike: vi.fn(async (_id: string) => ({ passed: [] })),
+  stopTrack: vi.fn(async () => {}),
   page: { url: new URL('http://localhost/') }
 }));
-vi.mock('../hike/session.svelte', async () => {
-  const { writable } = await import('svelte/store');
-  h.session = writable(null);
-  return { hikeSession: h.session, finishAnyHike: h.finishAnyHike };
+vi.mock('../track/recorder', async () => {
+  const { readable } = await import('svelte/store');
+  return { trackState: readable({ recording: true, points: [], problem: null }), startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack };
 });
+vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
 vi.mock('$app/state', () => ({ page: h.page }));
 
 import ActiveHikeBanner from './ActiveHikeBanner.svelte';
 import { replaceAll, startHike, setClockForTests, hikes, activeHike, FORGOTTEN_AFTER_MS } from '../journal/store';
 import type { Hike } from '../data/types';
+import { HIKE_SESSION_KEY, finishAnyHike, hikeSession, restoreHike } from '../hike/session.svelte';
+import { RECORDING_KEY } from '../hike/recording';
+
+/** A hike session saved on the phone, as hiking mode leaves it when Android kills the page. */
+const storeSession = (hikeId: string) =>
+  localStorage.setItem(HIKE_SESSION_KEY, JSON.stringify({
+    hikeId, plan: { source: 'route', routeIds: ['r9'], label: 'R9', shape: 'one-way', coords: [[18.4, -34, 0], [18.4, -33.9, 0]], regionId: 'cape-town' },
+    record: true, startedAt: Date.now(), progress: null, items: [], crumbs: [], peek: false, notice: null,
+    notices: { shownIds: [], lastNoticeAtWalkedM: null, passed: [] }, lastFixAt: null, startedRecording: true
+  }));
 
 const offRoute = (title: string): Hike => ({
   id: 'h1', routeId: null, title, description: '', hideEnds: false, trackId: 't1',
@@ -27,7 +37,7 @@ const offRoute = (title: string): Hike => ({
   deleted: false, owner: null, pending: true
 });
 
-beforeEach(async () => { h.session.set(null); h.finishAnyHike.mockClear(); h.page.url = new URL('http://localhost/'); setClockForTests(null); localStorage.clear(); await replaceAll({ hikes: [], routeNotes: [] }); });
+beforeEach(async () => { const live = get(hikeSession); if (live) await finishAnyHike(live.hikeId); h.stopTrack.mockClear(); h.page.url = new URL('http://localhost/'); setClockForTests(null); localStorage.clear(); await replaceAll({ hikes: [], routeNotes: [] }); });
 
 describe('ActiveHikeBanner', () => {
   it('hidden with no active hike; links to the route when active', async () => {
@@ -123,7 +133,8 @@ describe('ActiveHikeBanner', () => {
 
   it('with a hike session live, it is the way back to the hike', async () => {
     const hike = await startHike('r9');
-    h.session.set({ hikeId: hike.id });
+    storeSession(hike.id);
+    expect(restoreHike(hike.id)).toBe(true);
     render(ActiveHikeBanner);
     const back = await screen.findByRole('link', { name: 'Back to your hike' });
     expect(back.getAttribute('href')).toBe(`/?hike=${hike.id}`);
@@ -131,9 +142,27 @@ describe('ActiveHikeBanner', () => {
     expect(screen.getByRole('button', { name: 'Emergency' })).toBeTruthy();
   });
 
+  it('after a restart, a session only saved on the phone still leads back into hiking mode', async () => {
+    const hike = await startHike('r9');
+    storeSession(hike.id);
+    render(ActiveHikeBanner);
+    const back = await screen.findByRole('link', { name: 'Back to your hike' });
+    expect(back.getAttribute('href')).toBe(`/?hike=${hike.id}`);
+    expect(get(hikeSession)).toBeNull();
+  });
+
+  it("a saved session for some other hike is not this one's way back", async () => {
+    await startHike('r9');
+    storeSession('another');
+    render(ActiveHikeBanner);
+    await screen.findByText('Hike in progress');
+    expect(screen.queryByRole('link', { name: 'Back to your hike' })).toBeNull();
+  });
+
   it('is not shown on the hike it leads back to', async () => {
     const hike = await startHike('r9');
-    h.session.set({ hikeId: hike.id });
+    storeSession(hike.id);
+    restoreHike(hike.id);
     h.page.url = new URL(`http://localhost/?hike=${hike.id}`);
     render(ActiveHikeBanner);
     await Promise.resolve();
@@ -141,27 +170,18 @@ describe('ActiveHikeBanner', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('finishing a forgotten hike that has a session ends the session too', async () => {
+  it('finishing a forgotten hike ends its saved session and the recording it started', async () => {
     const started = Date.parse('2026-12-20T06:00:00.000Z');
     setClockForTests(() => new Date(started).toISOString());
     const hike = await startHike('r9');
-    h.session.set({ hikeId: hike.id });
+    storeSession(hike.id);
+    localStorage.setItem(RECORDING_KEY, hike.id);
     setClockForTests(() => new Date(started + FORGOTTEN_AFTER_MS + 3600_000).toISOString());
     render(ActiveHikeBanner);
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish the hike' }));
-    await vi.waitFor(() => expect(h.finishAnyHike).toHaveBeenCalledWith(hike.id));
+    await vi.waitFor(() => expect(localStorage.getItem(HIKE_SESSION_KEY)).toBeNull());
+    await vi.waitFor(() => expect(h.stopTrack).toHaveBeenCalled());
     expect(get(hikes).get(hike.id)!.finishedAt).not.toBeNull();
-  });
-
-  it('finishing one with no session leaves sessions alone', async () => {
-    const started = Date.parse('2026-12-20T06:00:00.000Z');
-    setClockForTests(() => new Date(started).toISOString());
-    const hike = await startHike('r9');
-    h.session.set({ hikeId: 'another' });
-    setClockForTests(() => new Date(started + FORGOTTEN_AFTER_MS + 3600_000).toISOString());
-    render(ActiveHikeBanner);
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish the hike' }));
-    await vi.waitFor(() => expect(get(hikes).get(hike.id)!.finishedAt).not.toBeNull());
-    expect(h.finishAnyHike).not.toHaveBeenCalled();
+    expect(get(hikeSession)).toBeNull();
   });
 });

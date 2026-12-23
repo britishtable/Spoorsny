@@ -49,6 +49,8 @@ vi.mock('$lib/hike/turnaround', () => ({ turnaroundLine: () => null }));
 import Page from './+page.svelte';
 import { closeCard, infoCard, showCard } from '$lib/map/info-card';
 import { currentRegion, regionById } from '$lib/map/region';
+import { clearSelection, selection, setSelected } from '$lib/map/selection';
+import { whatsHere } from '$lib/map/whats-here';
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -94,7 +96,10 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   closeCard();
+  clearSelection();
+  whatsHere.set(null);
 });
 
 describe('home page in hiking mode', () => {
@@ -179,6 +184,63 @@ describe('home page in hiking mode', () => {
     expect(h.setPeek).toHaveBeenLastCalledWith(false);
   });
 
+  it("a What's here list open at 30 s holds the peek too", async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    at('/?hike=h1');
+    render(Page, { data: { entries, areas } });
+    await screen.findByRole('navigation', { name: 'Hike' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Whole map' }));
+    whatsHere.set({ hits: [], at: [18.4, -34], open: () => {} });
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(get(h.session)?.peek).toBe(true);
+    whatsHere.set(null);
+    await tick();
+    expect(h.setPeek).toHaveBeenLastCalledWith(false);
+  });
+
+  it('a route tapped during the peek shows its preview, holds the return, and is let go after', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: async () => ({
+      ...entries[0], multiDay: undefined, sections: { Overview: 'A gully.' }, description: 'Overview:\nA gully.',
+      related: [], attachments: [], photoCount: 0, sourceUrl: 'https://example.invalid/r', segments: [], lineStats: null
+    }) }));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    at('/?hike=h1');
+    render(Page, { data: { entries, areas } });
+    await screen.findByRole('navigation', { name: 'Hike' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Whole map' }));
+    setSelected('tm-aw-blind-gully');
+    await tick();
+    expect(screen.getByRole('region', { name: 'Route preview' })).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(get(h.session)?.peek).toBe(true);
+    await fireEvent.click(screen.getByRole('button', { name: 'Close preview' }));
+    await tick();
+    expect(get(selection).selectedId).toBeNull();
+    expect(h.setPeek).toHaveBeenLastCalledWith(false);
+  });
+
+  it('a route still selected when the peek ends is let go', async () => {
+    at('/?hike=h1');
+    render(Page, { data: { entries, areas } });
+    await screen.findByRole('navigation', { name: 'Hike' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Whole map' }));
+    setSelected('tm-aw-blind-gully');
+    await tick();
+    await fireEvent.click(screen.getByRole('button', { name: 'Back to hike' }));
+    await tick();
+    expect(get(selection).selectedId).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Route preview' })).toBeNull();
+  });
+
+  it('entering hiking mode lets go of a route selected while planning', async () => {
+    setSelected('tm-aw-blind-gully');
+    at('/?hike=h1');
+    render(Page, { data: { entries, areas } });
+    await screen.findByRole('navigation', { name: 'Hike' });
+    await tick();
+    expect(get(selection).selectedId).toBeNull();
+  });
+
   it("an ahead item tapped shows its card short, over the bar, until closed", async () => {
     at('/?hike=h1');
     render(Page, { data: { entries, areas } });
@@ -196,7 +258,7 @@ describe('home page in hiking mode', () => {
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
     await waitFor(() => expect(h.finishAnyHike).toHaveBeenCalledWith('h1'));
-    await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/route/tm-aw-blind-gully'));
+    await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/route/tm-aw-blind-gully', expect.objectContaining({ replaceState: true })));
   });
 
   it('Finish on a hike with no route stays home, in planning, without ?hike', async () => {

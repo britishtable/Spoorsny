@@ -12,26 +12,41 @@ import { hikeSession, onFixes } from './session.svelte';
 
 export function feedHike(): () => void {
   let lastAt = -Infinity;
+  let stopped = false;
   const take = (fixes: Fix[]) => {
     const s = get(hikeSession);
-    if (!s) return;
+    if (!s || stopped) return;
     const fresh = fixes.filter((f) => f.at > lastAt && f.at >= s.startedAt);
     if (!fresh.length) return;
-    lastAt = Math.max(...fresh.map((f) => f.at));
+    for (const f of fresh) lastAt = Math.max(lastAt, f.at);
     onFixes(fresh, Date.now());
   };
   const recorded = () => take(get(trackState).points);
+  const visible = () => document.visibilityState === 'visible';
 
   recorded();
   const offLive = livePosition.subscribe((p) => {
     if (p.fix) take([p.fix]);
   });
+  // The recorder's late batch may land after the screen came on: points that arrive together are
+  // read once they have all arrived, as one batch.
+  let queued = false;
+  const offTrack = trackState.subscribe(() => {
+    if (queued || !visible()) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      recorded();
+    });
+  });
   const onVisibility = () => {
-    if (document.visibilityState === 'visible') recorded();
+    if (visible()) recorded();
   };
   document.addEventListener('visibilitychange', onVisibility);
   return () => {
+    stopped = true;
     offLive();
+    offTrack();
     document.removeEventListener('visibilitychange', onVisibility);
   };
 }

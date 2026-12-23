@@ -66,6 +66,11 @@ function saved(): Saved | null {
   }
 }
 
+/** The hike whose session is saved on the phone, live or not. Reads only; changes nothing. */
+export function savedHikeId(): string | null {
+  return saved()?.hikeId ?? null;
+}
+
 /**
  * Starts the journal hike, live position and, in the Android app, the recording. With a hike still
  * open the journal refuses (ActiveHikeError) unless `endOpen`.

@@ -72,6 +72,26 @@ describe('feedHike', () => {
     stop();
   });
 
+  it('a batch the recorder delivers after the screen came on still goes in, as one', async () => {
+    const stop = feedHike();
+    f.live.set({ on: true, fix: fix(10), problem: null });
+    visibility = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    visibility = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(f.onFixes).toHaveBeenCalledTimes(1);
+    const late = Array.from({ length: 30 }, (_, i) => fix(30 + i * 20));
+    let points = [fix(5)];
+    for (const p of late) {
+      points = [...points, p];
+      f.track.set({ recording: true, points, problem: null });
+    }
+    await Promise.resolve();
+    expect(f.onFixes).toHaveBeenCalledTimes(2);
+    expect(f.onFixes.mock.calls[1][0]).toEqual(late);
+    stop();
+  });
+
   it("on start, the recorder's points since the hike began go in one batch (a reload mid-hike)", () => {
     f.track.set({ recording: true, points: [fix(-5), fix(5), fix(25)], problem: null });
     const stop = feedHike();
