@@ -1,6 +1,10 @@
 {
-  "comment": "A route's shape, where its write-up says it: loop, out-and-back or one-way. A route not listed has its shape read from its line (app/src/lib/hike/shape.ts), which never says one-way, so list a route here when its write-up says it ends somewhere other than the start. swartkops-traverse: 'Cars have to be parked at both ends unless a taxi is arranged to ferry there or back.'",
+  "comment": "A route's shape, where its write-up says it: loop, out-and-back or one-way. A route not listed has its shape read from its line (app/src/lib/hike/shape.ts), which never says one-way, so list a route here when its write-up says it ends somewhere other than the start. swartkops-traverse: 'Cars have to be parked at both ends unless a taxi is arranged to ferry there or back.' rockhopper (Mountain Meanders): 'Because it is a linear trail, you will need a vehicle at the start and another at the finish.' osm-way-1429252759, -764, -769, the Duiwelsgat trail to De Kelders in pieces (its trail note, after SA-Venues and Xplorio Gansbaai): 'It runs one way, so arrange a car at the De Kelders end.'",
   "shapes": {
-    "peninsula--simonstown--swartkops-traverse": "one-way"
+    "peninsula--simonstown--swartkops-traverse": "one-way",
+    "cape-country--winelands--du-toits-kloof-klein-drakenstein--rockhopper": "one-way",
+    "osm-way-1429252759": "one-way",
+    "osm-way-1429252764": "one-way",
+    "osm-way-1429252769": "one-way"
   }
 }

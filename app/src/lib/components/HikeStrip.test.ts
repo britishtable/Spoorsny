@@ -69,9 +69,31 @@ describe('HikeStrip line 1', () => {
     expect(line1()).toBe('Off route by 60 m · the route is to your right');
     expect(screen.getByRole('status').getAttribute('data-tone')).toBe('warn');
   });
-  it('says only what is done on a free walk', () => {
-    show(progress({ phase: 'free', alongM: null, leftM: null, leftLabel: null }));
-    expect(line1()).toBe('2.1 km done');
+  it('says what is done and for how long on a free walk', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.parse('2026-12-23T10:00:00Z'));
+    h.session.set(session(progress({ phase: 'free', alongM: null, leftM: null, leftLabel: null }), {
+      plan: { ...plan, source: 'free', shape: null, coords: [] },
+      startedAt: Date.parse('2026-12-23T08:55:00Z')
+    }));
+    render(HikeStrip, { onopen: vi.fn() });
+    expect(line1()).toBe('2.1 km done · 1 h 05');
+  });
+
+  it('on a free walk, names the landmarks nearest the hiker, and the turn back from when it began', () => {
+    const startedAt = Date.parse('2026-12-23T08:55:00Z');
+    h.live.set({ on: true, fix: { lon: 18.4, lat: -34, accuracy: 5, at: 0 }, problem: null });
+    const near = { ...item('n', 'Bench', 0), lat: -34 + 300 / 111_195 };
+    const far = { ...item('f', 'Far Peak', 0), lat: -34 + 9000 / 111_195 };
+    h.session.set(session(progress({ phase: 'free', alongM: null, leftM: null, leftLabel: null }), {
+      plan: { ...plan, source: 'free', shape: null, coords: [] },
+      items: [far, near],
+      startedAt
+    }));
+    render(HikeStrip, { onopen: vi.fn() });
+    expect(screen.getByRole('button', { name: 'Bench 300 m N' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Far Peak/ })).toBeNull();
+    expect(h.turn).toHaveBeenCalledWith(expect.objectContaining({ startedAt }));
   });
   it('waits before there is any progress', () => {
     show(null);

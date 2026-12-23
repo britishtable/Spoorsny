@@ -1,5 +1,6 @@
 /** The landmarks along a hike's line: what is coming up, and the notices for close and passed. */
 import { locateOnLine, nearestOnLine, type Point3 } from '../map/profile';
+import { compassPoint, pointReadout } from '../map/guidance';
 import { haversineM } from '../map/snap';
 import { otherSide, sideOfLine, type HikeProgress, type Side } from './progress';
 
@@ -80,10 +81,35 @@ export function aheadItems(coords: Point3[], candidates: Candidate[]): AheadItem
   return kept.sort((a, b) => a.alongM - b.alongM);
 }
 
+/** A free walk's landmarks: all of them, there being no line to be near. */
+export function freeItems(candidates: Candidate[]): AheadItem[] {
+  return candidates.map((c) => ({ ...c, alongM: 0, offM: 0, side: 'left' }));
+}
+
+/** The `n` items nearest `at`, within `withinM`, nearest first, with how far and which way. */
+export function nearby(
+  items: AheadItem[],
+  at: [number, number],
+  n = 3,
+  withinM = 2000
+): { item: AheadItem; metres: number; bearing: string }[] {
+  return items
+    .map((item) => ({ item, metres: haversineM(at, [item.lon, item.lat]) }))
+    .filter((x) => x.metres <= withinM)
+    .sort((a, b) => a.metres - b.metres)
+    .slice(0, n)
+    .map(({ item, metres }) => ({
+      item,
+      metres,
+      bearing: compassPoint(pointReadout({ lon: at[0], lat: at[1] }, { lon: item.lon, lat: item.lat }).deg)
+    }));
+}
+
 /** Every item still in front of the hiker, nearest first. */
 function inFront(items: AheadItem[], p: HikeProgress): { item: AheadItem; inM: number }[] {
   const { alongM } = p;
-  if (alongM === null) return [];
+  // On a loop whose way round is not yet known, nothing is known to be in front.
+  if (alongM === null || p.netM != null) return [];
   if (p.phase !== 'back') {
     return items.filter((i) => i.alongM > alongM).map((item) => ({ item, inM: item.alongM - alongM }));
   }

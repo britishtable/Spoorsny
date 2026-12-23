@@ -87,6 +87,17 @@ public class TrackLogTest {
     }
 
     @Test
+    public void countsAFullPhoneOnAPowerBankAsCharging() {
+        // BatteryManager.BATTERY_PLUGGED_USB: plugged in, though a full battery says it is not charging.
+        assertTrue(TrackLog.onPower(2, false));
+        assertTrue(TrackLog.onPower(0, true));
+        assertEquals(false, TrackLog.onPower(0, false));
+        // No battery broadcast to read: the phone's own answer.
+        assertTrue(TrackLog.onPower(-1, true));
+        assertEquals(false, TrackLog.onPower(-1, false));
+    }
+
+    @Test
     public void writesAMarkAsItsNameAndWholeMilliseconds() throws Exception {
         File dir = tmp.newFolder();
         new TrackLog(dir).event("mark", TrackLog.markDetail("map-first-idle", 1234.6, true));

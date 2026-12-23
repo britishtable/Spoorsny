@@ -11,6 +11,13 @@ import { FULL_RANGE } from '$lib/data/purposes';
 import { goto } from '$app/navigation';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
+const fw = vi.hoisted(() => ({ start: vi.fn(), session: null as unknown as import('svelte/store').Writable<unknown> }));
+vi.mock('$lib/hike/free-walk', () => ({ startFreeWalk: fw.start }));
+vi.mock('$lib/hike/session.svelte', async () => {
+  const { writable } = await import('svelte/store');
+  fw.session = writable(null);
+  return { hikeSession: fw.session };
+});
 
 beforeEach(() => currentRegion.set(regionById('cape-town')));
 
@@ -48,6 +55,32 @@ describe('MapToolbar', () => {
     render(MapToolbar);
     expect(screen.getByRole('button', { name: '3D' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
+  });
+
+  it('starts hiking mode with no route only when asked, from the menu', async () => {
+    vi.mocked(goto).mockClear();
+    fw.start.mockReset().mockResolvedValue({ hikeId: 'hike-9' });
+    render(MapToolbar);
+    expect(fw.start).not.toHaveBeenCalled();
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    await fireEvent.click(screen.getByRole('menuitem', { name: 'Free walk in hiking mode' }));
+    await vi.waitFor(() => expect(vi.mocked(goto)).toHaveBeenCalledWith(expect.stringMatching(/\/\?hike=hike-9$/)));
+  });
+
+  it('offers no free walk while a hike is under way in hiking mode', async () => {
+    fw.session.set({ hikeId: 'h' });
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.queryByRole('menuitem', { name: 'Free walk in hiking mode' })).toBeNull();
+    fw.session.set(null);
+  });
+
+  it('says why a free walk could not start', async () => {
+    fw.start.mockReset().mockResolvedValue({ error: "You're already on a hike." });
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    await fireEvent.click(screen.getByRole('menuitem', { name: 'Free walk in hiking mode' }));
+    expect((await screen.findByRole('alert')).textContent).toBe("You're already on a hike.");
   });
 
   it('opens Emergency first from the menu', async () => {

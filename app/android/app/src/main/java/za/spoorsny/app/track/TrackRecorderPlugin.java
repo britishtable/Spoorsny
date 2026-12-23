@@ -183,7 +183,13 @@ public class TrackRecorderPlugin extends Plugin {
             call.reject("The battery level could not be read");
             return;
         }
-        call.resolve(new JSObject().put("level", level).put("charging", bm.isCharging()));
+        int plugged;
+        try {
+            plugged = TrackRecorderService.plugged(getContext());
+        } catch (RuntimeException e) {
+            plugged = -1; // the phone's own answer, then
+        }
+        call.resolve(new JSObject().put("level", level).put("charging", TrackLog.onPower(plugged, bm.isCharging())));
     }
 
     @PluginMethod

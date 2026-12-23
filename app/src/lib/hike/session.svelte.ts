@@ -14,8 +14,8 @@ import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
 import { startTrack, trackState } from '../track/recorder';
 import { acceptFix, trackDistanceM, type TrackPoint } from '../track/track';
-import { aheadItems, crossedBetween, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
-import type { HikePlan } from './plan';
+import { aheadItems, crossedBetween, freeItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
+import { reversedPlan, type HikePlan } from './plan';
 import { claimRecording, fileRecording, recordingOwner, releaseRecording } from './recording';
 import { stepProgress, type HikeProgress } from './progress';
 
@@ -103,7 +103,7 @@ export async function beginHike(
     record,
     startedAt: Date.now(),
     progress: null,
-    items: aheadItems(plan.coords, opts.candidates),
+    items: plan.source === 'free' ? freeItems(opts.candidates) : aheadItems(plan.coords, opts.candidates),
     notices: { shownIds: [], lastNoticeAtWalkedM: null, passed: [] },
     notice: null,
     crumbs: [],
@@ -145,6 +145,7 @@ export function onFixes(fixes: Fix[], now: number): void {
   let lastFixAt = s.lastFixAt;
   let progress = s.progress;
   let crumbs = s.crumbs;
+  let { plan, items } = s;
   let turned = false;
   // When each landmark was gone by: the fix that went past it, not the batch's arrival.
   const crossedAt = new Map<string, number>();
@@ -153,10 +154,18 @@ export function onFixes(fixes: Fix[], now: number): void {
     lastFixAt = fix.at;
     const point = { lon: fix.lon, lat: fix.lat, at: fix.at, accuracy: fix.accuracy };
     if (acceptFix(crumbs, point)) crumbs = [...crumbs, point];
-    const before = progress;
-    progress = stepProgress(progress, fix, s.plan, now, s.plan.source === 'free' ? trackDistanceM(crumbs) : 0);
+    let before = progress;
+    progress = stepProgress(progress, fix, plan, now, plan.source === 'free' ? trackDistanceM(crumbs) : 0);
+    if (progress.reversedNow) {
+      // A loop walked against its drawing: from here on the line and its landmarks go the way walked.
+      plan = reversedPlan(plan);
+      items = aheadItems(plan.coords, items);
+      // Said once: kept, a later step that hands it back unchanged would turn the plan again.
+      progress = { ...progress, reversedNow: false };
+      before = { ...progress, alongM: progress.joinedAtM, furthestM: progress.joinedAtM ?? 0 };
+    }
     turned ||= progress.turnedNow;
-    for (const item of crossedBetween(s.items, before, progress)) if (!crossedAt.has(item.id)) crossedAt.set(item.id, fix.at);
+    for (const item of crossedBetween(items, before, progress)) if (!crossedAt.has(item.id)) crossedAt.set(item.id, fix.at);
   }
   if (lastFixAt === s.lastFixAt || !progress) return;
   progress = { ...progress, turnedNow: turned };
@@ -164,12 +173,16 @@ export function onFixes(fixes: Fix[], now: number): void {
   // The battery saver's fixes are further apart than a gap, with the screen on all along.
   const gap = Math.max(BURST_GAP_MS, 2 * liveIntervalMs(get(batterySaver)));
   const burst = s.lastFixAt !== null && lastFixAt! - s.lastFixAt > gap;
-  let step = stepNotices(s.notices, s.items, s.progress, progress, now, { burst, crossedAt: (id) => crossedAt.get(id) });
+  // Turned round, the progress before the batch is along the line the other way.
+  const from = plan === s.plan ? s.progress : { ...progress, alongM: progress.joinedAtM, furthestM: progress.joinedAtM ?? 0 };
+  let step = stepNotices(s.notices, items, from, progress, now, { burst, crossedAt: (id) => crossedAt.get(id) });
   // Nothing was missed worth naming: what is close ahead of the newest fix is still news.
-  if (burst && !step.notice) step = stepNotices(step.state, s.items, progress, progress, now, { burst: false });
+  if (burst && !step.notice) step = stepNotices(step.state, items, progress, progress, now, { burst: false });
 
   save({
     ...s,
+    plan,
+    items,
     progress,
     crumbs,
     lastFixAt,

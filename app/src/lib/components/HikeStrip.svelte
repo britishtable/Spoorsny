@@ -4,11 +4,11 @@
    * Read at arm's length, so it has the app's largest type.
    */
   import { onDestroy, onMount } from 'svelte';
-  import { nextAhead, type AheadItem } from '$lib/hike/ahead';
+  import { nearby, nextAhead, type AheadItem } from '$lib/hike/ahead';
   import { hikeSession } from '$lib/hike/session.svelte';
   import { turnaroundLine } from '$lib/hike/turnaround';
   import { formatDistance } from '$lib/map/profile';
-  import { paceFactor } from '$lib/map/trip-progress';
+  import { formatDuration, paceFactor } from '$lib/map/trip-progress';
   import { livePosition } from '$lib/position/live';
   import { textScale } from '$lib/text-scale';
   import { trackState } from '$lib/track/recorder';
@@ -18,7 +18,21 @@
   const HEADING_BACK_MS = 30_000;
 
   let progress = $derived($hikeSession?.progress ?? null);
-  let ahead = $derived($hikeSession && progress ? nextAhead($hikeSession.items, progress, 3) : []);
+  let free = $derived($hikeSession?.plan.source === 'free');
+  // Where the hiker is: the fix, or (just reloaded) the last crumb.
+  let here = $derived.by((): [number, number] | null => {
+    const fix = $livePosition.fix;
+    if (fix) return [fix.lon, fix.lat];
+    const last = $hikeSession?.crumbs?.at(-1);
+    return last ? [last.lon, last.lat] : null;
+  });
+  // On a free walk nothing is ahead, only near: the nearest landmarks, with which way they are.
+  let ahead = $derived.by(() => {
+    const s = $hikeSession;
+    if (!s || !progress) return [];
+    if (!free) return nextAhead(s.items, progress, 3).map(({ item, inM }) => ({ item, label: formatDistance(inM) }));
+    return here ? nearby(s.items, here, 3).map(({ item, metres, bearing }) => ({ item, label: `${formatDistance(metres)} ${bearing}` })) : [];
+  });
 
   // "Heading back" is said on the turn, and stays long enough to be read.
   let turned = $derived(progress?.turnedNow ?? false);
@@ -47,33 +61,37 @@
         : 'Waiting for a better GPS fix';
     }
     const done = `${formatDistance(p.doneM)} done`;
+    if (free && $hikeSession) return `${done} · ${formatDuration((now - $hikeSession.startedAt) / 1000)}`;
     return p.leftM === null ? done : `${done} · ${formatDistance(p.leftM)} ${p.leftLabel}`;
   });
 
-  // The turn-back time runs on the clock, with or without a new fix.
-  let minute = $state(0);
+  // The turn-back time, and a free walk's time out, run on the clock, with or without a new fix.
+  let now = $state(Date.now());
   onMount(() => {
-    const clock = setInterval(() => minute++, 60_000);
-    return () => clearInterval(clock);
+    const tickNow = () => (now = Date.now());
+    const clock = setInterval(tickNow, 60_000);
+    // Back from the background the clock may have been frozen.
+    const shown = () => document.visibilityState === 'visible' && tickNow();
+    document.addEventListener('visibilitychange', shown);
+    return () => {
+      clearInterval(clock);
+      document.removeEventListener('visibilitychange', shown);
+    };
   });
 
   let turnaround = $derived.by(() => {
-    void minute;
     const s = $hikeSession;
     if (!s?.progress) return null;
-    const fix = $livePosition.fix;
     // With no fix (just reloaded) the start of the line is near enough for the sunset.
-    const at: [number, number] | null = fix
-      ? [fix.lon, fix.lat]
-      : s.plan.coords.length ? [s.plan.coords[0][0], s.plan.coords[0][1]] : null;
+    const at: [number, number] | null = here ?? (s.plan.coords.length ? [s.plan.coords[0][0], s.plan.coords[0][1]] : null);
     if (!at) return null;
-    const now = Date.now();
     return turnaroundLine({
       plan: s.plan,
       progress: s.progress,
       now: new Date(now),
       pace: paceFactor($trackState.points, now),
-      at
+      at,
+      startedAt: s.startedAt
     });
   });
 
@@ -93,9 +111,9 @@
     <div class="line1" role="status" aria-live="polite" data-tone={off ? 'warn' : 'normal'}>{line}</div>
     {#if ahead.length}
       <div class="ahead">
-        {#each ahead as { item, inM }, i (item.id)}
+        {#each ahead as { item, label }, i (item.id)}
           {#if i}<span aria-hidden="true">·</span>{/if}
-          <button type="button" onclick={() => onopen(item)}>{item.name} {formatDistance(inM)}</button>
+          <button type="button" onclick={() => onopen(item)}>{item.name} {label}</button>
         {/each}
       </div>
     {/if}
