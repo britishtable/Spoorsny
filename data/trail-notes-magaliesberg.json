@@ -1,0 +1,119 @@
+{
+  "region": "magaliesberg",
+  "checked": "2026-12-23",
+  "comment": "Notes for named OpenStreetMap routes, written only from the listed sources.",
+  "trails": [
+    {
+      "osmWay": 534759465,
+      "name": "Peglarae Hiking Trail",
+      "text": "A day walk of about 5.5 km in Kgaswane Mountain Reserve, over fairly steep and rocky ground. Reserve entry fees apply.",
+      "sources": [
+        {
+          "title": "Kgaswane Mountain Reserve - Parks North West",
+          "url": "https://www.parksnorthwest.co.za/kgaswane-mountain-reserve"
+        }
+      ]
+    },
+    {
+      "osmRelation": 13439650,
+      "name": "Blue Route",
+      "text": "A loop at Danielsrust Game Farm in the Cradle of Humankind, marked blue; OpenStreetMap gives 10 km. Danielsrust says its trails are clearly marked, through open grassland and wooded thickets with a stream and plains game. Open daily 06:00 to 18:00; put the entry fee (R50 an adult, R25 a primary-school child, undated) in the honesty box.",
+      "sources": [
+        {
+          "title": "Hikes and Trail runs - Danielsrust Game Farm",
+          "url": "https://danielsrust.co.za/welcome-to-danielsrust/hikes-and-trail-runs"
+        },
+        {
+          "title": "OpenStreetMap relation 13439650",
+          "url": "https://www.openstreetmap.org/relation/13439650"
+        }
+      ]
+    },
+    {
+      "osmRelation": 13439651,
+      "name": "Red Route",
+      "text": "A loop at Danielsrust Game Farm in the Cradle of Humankind, marked red; OpenStreetMap gives 15 km. Danielsrust says its trails are clearly marked, through open grassland and wooded thickets with a stream and plains game. Open daily 06:00 to 18:00; put the entry fee (R50 an adult, R25 a primary-school child, undated) in the honesty box.",
+      "sources": [
+        {
+          "title": "Hikes and Trail runs - Danielsrust Game Farm",
+          "url": "https://danielsrust.co.za/welcome-to-danielsrust/hikes-and-trail-runs"
+        },
+        {
+          "title": "OpenStreetMap relation 13439651",
+          "url": "https://www.openstreetmap.org/relation/13439651"
+        }
+      ]
+    },
+    {
+      "osmWay": 664856685,
+      "name": "Krokodilberg Route",
+      "text": "The hardest of the Hennops trails: 10 km, 3 to 5 hours, with 400 m of climbing, from Hadeda Camp. It crosses the river by suspension bridge and cable car and passes viewpoints and old dolomite mines. No water on the way; not for under-12s or the unfit. Register before 13:00.",
+      "sources": [
+        {
+          "title": "Hiking trail - Hennops",
+          "url": "https://www.hennopstrails.co.za/hiking-trail/"
+        },
+        {
+          "title": "Hiking trail FAQs - Hennops",
+          "url": "https://www.hennopstrails.co.za/hiking-trail-faqs/"
+        }
+      ]
+    },
+    {
+      "osmWay": 961604054,
+      "name": "Grootkloof Gate to Main Gully",
+      "text": "The way into the Mountain Club's Grootkloof, mostly uphill, from parking at the Bartlett farm, where you sign the register and pay the landowner. Non-members need a permit, and none are given for the first full weekend of a month. The club warns of robberies: go in a group.",
+      "sources": [
+        {
+          "title": "Grootkloof - MCSA Johannesburg",
+          "url": "https://mcsajohannesburg.org/properties/north-west/grootkloof"
+        }
+      ]
+    },
+    {
+      "osmWay": 985732263,
+      "name": "Castle Gorge Hike to Piranha Pool",
+      "text": "A self-guided hike into Castle Gorge; the Johannesburg Hiking Club calls it difficult and sends a map and suggested routes with each permit. Book at least three days ahead. Bring water, and take care on slippery rock.",
+      "sources": [
+        {
+          "title": "Castle Gorge - Johannesburg Hiking Club",
+          "url": "https://jhbhiking.co.za/castle-gorge"
+        },
+        {
+          "title": "Castle Gorge - MCSA Magaliesberg",
+          "url": "https://magaliesberg.mcsa.org.za/venues/castle-gorge/"
+        }
+      ]
+    },
+    {
+      "osmWay": 998961721,
+      "name": "Foothold to Split",
+      "text": "A mountain path up from the Johannesburg Hiking Club's Foothold property towards the escarpment. Foothold is for club and Mountain Club members only.",
+      "sources": [
+        {
+          "title": "Foothold and Hiker's Haven - Johannesburg Hiking Club",
+          "url": "https://jhbhiking.co.za/foothold-and-hiker-s-haven"
+        },
+        {
+          "title": "OpenStreetMap way 998961721",
+          "url": "https://www.openstreetmap.org/way/998961721"
+        }
+      ]
+    },
+    {
+      "osmWay": 998961722,
+      "name": "Split to Trig Beacon",
+      "text": "The upper path from the split above Foothold to the trig beacon, which OpenStreetMap grades as demanding mountain hiking. It is reached through Foothold, for members only.",
+      "sources": [
+        {
+          "title": "Foothold and Hiker's Haven - Johannesburg Hiking Club",
+          "url": "https://jhbhiking.co.za/foothold-and-hiker-s-haven"
+        },
+        {
+          "title": "OpenStreetMap way 998961722",
+          "url": "https://www.openstreetmap.org/way/998961722"
+        }
+      ]
+    }
+  ]
+}
