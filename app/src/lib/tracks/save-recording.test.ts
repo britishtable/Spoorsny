@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { get } from 'svelte/store';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TrackPoint } from '$lib/track/track';
 
 let rec: typeof import('$lib/track/recorder');
@@ -12,6 +12,17 @@ let emit: (f: TrackPoint) => void;
 const p = (lat: number, at: number): TrackPoint => ({ lon: 19.32, lat, at, accuracy: 5, alt: 800 });
 const input = (name: string, more: Partial<Parameters<typeof save.saveRecording>[0]> = {}) =>
   ({ name, asHike: false, routeId: null, visibility: 'FRIENDS' as const, hideEnds: false, ...more });
+
+// Svelte's store runtime and idb hold nothing of a test's: a mocked module is kept across
+// resetModules, so each test evaluates only the modules under test, not those again as well.
+vi.mock('svelte/store', (original) => original());
+vi.mock('idb', (original) => original());
+
+// Pays the one-off transform of the modules under test before the first test, so a loaded machine
+// cannot spend a test's hook on it.
+beforeAll(async () => {
+  await Promise.all([import('$lib/track/recorder'), import('./store'), import('./save-recording'), import('$lib/journal/store')]);
+}, 30_000);
 
 beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory();
