@@ -78,7 +78,7 @@
       ],
       "geology": [
         "Part of the Cape Fold Mountains, mainly rocks of the Table Mountain group, with some Bokkeveld and Cango rocks.",
-        "The Swartberg Pass and Meiringspoort show the folding well. At the north end of the pass, quartzite cliffs about 700 m high stand tilted on end."
+        "The Swartberg Pass and Meiringspoort show these rocks well. At the north end of the pass, quartzite cliffs about 700 m high stand tilted on end."
       ],
       "routes": [
         "little-karoo--swartberg-hiking-trail",
@@ -133,7 +133,7 @@
       "checked": "2026-12-23",
       "nature": [
         "Fynbos, succulent Karoo, subtropical thicket and evergreen forest; the short day trails run through succulent Karoo and thicket.",
-        "Cape mountain zebra, up from 5 in 1976 to about 40 to 50. Also leopard, honey badger, eland, kudu, klipspringer and baboon.",
+        "Cape mountain zebra. CapeNature's reserve page says a herd of just five in 1976 is now 40 to 50. Also leopard, honey badger, eland, kudu, klipspringer and baboon.",
         "Watch for puff adder, boomslang, Cape cobra and coral snake."
       ],
       "history": [
@@ -143,7 +143,7 @@
       ],
       "geology": [
         "A lone mountain of plateau cut by deep ravines.",
-        "The rock is quartzite and shale of the Table Mountain group, with Bokkeveld beds of sandstone and shale that hold fossils of sea creatures without backbones."
+        "The rock is quartzite and shale of the Table Mountain group, with Bokkeveld sandstone and shale. The reserve also has fossils of early sea creatures without backbones."
       ],
       "routes": [
         "osm-way-230026715",
@@ -160,9 +160,9 @@
       ],
       "lz": 9,
       "managedBy": "CapeNature",
-      "about": "Towerkop's split peak, above Ladismith. CapeNature says the reserve is not open to the public (undated, may have changed).",
+      "about": "Towerkop's split peak, above Ladismith. CapeNature says the reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed).",
       "gettingIn": [
-        "CapeNature: Towerkop and Gamkapoort reserves 'are not open to the public but are managed in conjunction with Swartberg.' (undated, may have changed)",
+        "CapeNature: Towerkop and Gamkapoort reserves 'are not open to the public but are managed in conjunction with Swartberg.' (undated, checked 23 Dec 2026; may have changed)",
         "The Mountain Club of South Africa is part owner of a Towerkop property and takes bookings through its area convener (club report of 2019; may have changed). Ask the club before you go."
       ],
       "nature": "Managed with Swartberg and Gamkapoort as one area of about 180,000 ha, which protects mountain catchments and water supply.",
@@ -190,8 +190,7 @@
       ],
       "checked": "2026-12-23",
       "trails": [
-        "Towerkop approach to Nel's Cave (through the Mountain Club)",
-        "Seweweekspoort Peak approach from Broad Acres farm, 8 to 9 hours to the cave (experienced mountaineers)"
+        "Towerkop approach to Nel's Cave (through the Mountain Club)"
       ]
     }
   ]

@@ -6,7 +6,7 @@
   {
    "osmWay": 206372588,
    "name": "Platberg Circle Route",
-   "text": "A moderate circle of 8.4 km, about 4 hours, near the top of the Swartberg Pass, with views of the Swartberg and its rock formations. No water on the route or at the start. Book before you come; groups of at least 3. CapeNature's latest start is 10h30.",
+   "text": "A moderate circle of 8.4 km, about 4 hours, with views of the Swartberg and its rock formations. No water on the route or at the start. Book before you come; groups of at least 3. CapeNature's latest start is 10h30.",
    "sources": [
     {
      "title": "Info Sheet Swartberg Nature Reserve 2026 (PDF) - CapeNature",
@@ -28,7 +28,7 @@
   {
    "osmWay": 440462381,
    "name": "Grootkloof Hiking Trail",
-   "text": "An interpretation trail in Gamkaskloof, 6.3 km and about 3 hours, with 26 stops on nature and history. CapeNature says: 'Gamkaskloof is unfortunately closed until further notice due to safety concerns.' (undated, may have changed).",
+   "text": "An interpretation trail in Gamkaskloof, 6.3 km and about 3 hours, with 26 stops on nature and history. CapeNature says: 'Gamkaskloof is unfortunately closed until further notice due to safety concerns.' (undated, checked 23 Dec 2026; may have changed).",
    "sources": [
     {
      "title": "Swartberg brochure 2025 (PDF) - CapeNature",
@@ -47,7 +47,7 @@
   {
    "osmWay": 440462382,
    "name": "Koningsgat Trail",
-   "text": "A short trail in Gamkaskloof, 1.4 km, from the bush camp to a swimming hole. CapeNature says: 'Gamkaskloof is unfortunately closed until further notice due to safety concerns.' (undated, may have changed).",
+   "text": "A short trail in Gamkaskloof, 1.4 km, from the bush camp to a swimming hole. CapeNature says: 'Gamkaskloof is unfortunately closed until further notice due to safety concerns.' (undated, checked 23 Dec 2026; may have changed).",
    "sources": [
     {
      "title": "Swartberg brochure 2025 (PDF) - CapeNature",
@@ -66,7 +66,7 @@
   {
    "osmWay": 866614919,
    "name": "The Ladder",
-   "text": "Die Leer in Afrikaans: a steep path at the western end of Gamkaskloof, which OpenStreetMap marks as needing a permit. A popular story says the valley got the name Die Hel after an inspector came in by this route in the 1940s. The map places it in Towerkop Nature Reserve, which CapeNature says is not open to the public (undated, may have changed), and the valley is closed until further notice (undated, may have changed).",
+   "text": "Die Leer in Afrikaans: a difficult route into Gamkaskloof, which OpenStreetMap marks as needing a permit. A popular story says the valley got the name Die Hel after an inspector came in by this route in the 1940s. The map places most of it in Towerkop Nature Reserve. CapeNature says Towerkop Nature Reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed). CapeNature also says: 'Gamkaskloof is unfortunately closed until further notice due to safety concerns.' (undated, checked 23 Dec 2026; may have changed).",
    "sources": [
     {
      "title": "Gamkaskloof - Wikipedia",
@@ -89,7 +89,7 @@
   {
    "osmWay": 551410601,
    "name": "Towerkop Approach",
-   "text": "The walk in from the south to a tin shelter halfway up Towerkop (1,425 m) and on to Nel's Cave. A Mountain Club party took about 4 hours to the shelter with packs and 3 more to the cave, with some scrambling. Fill water bottles before you start, as the party did. CapeNature says the reserve is not open to the public (undated, may have changed): arrange access through the Mountain Club first (2019 arrangements, may have changed).",
+   "text": "The walk in from the south to a tin shelter halfway up Towerkop (1,425 m) and on to Nel's Cave. A Mountain Club party took about 4 hours to the shelter with packs and 3 more to the cave, with some scrambling. Fill water bottles before you start, as the party did. CapeNature says the reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed): arrange access through the Mountain Club first (2019 arrangements, may have changed).",
    "sources": [
     {
      "title": "Towerkop tin shelter basecamp, October 2019 - Mountain Club of South Africa, Southern Cape",
@@ -108,7 +108,7 @@
   {
    "osmWay": 579340392,
    "name": "Seweweekspoort Approach",
-   "text": "The long climb to the cave on Seweweekspoort Peak: the Mountain Club describes a beaconed route of 8 to 9 hours from Broad Acres farm, with a shelter about a third of the way up. For experienced mountaineers, preferably with a leader who knows the area. OpenStreetMap rates the path hard to follow. Arrange access first.",
+   "text": "The long climb to the cave on Seweweekspoort Peak: the Mountain Club describes a beaconed route of 8 to 9 hours from Broad Acres farm, with a shelter about a third of the way up. For experienced mountaineers, preferably with a leader who knows the area. OpenStreetMap rates the path hard to follow.",
    "sources": [
     {
      "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
@@ -117,10 +117,6 @@
     {
      "title": "OpenStreetMap way 579340392 (path tags)",
      "url": "https://www.openstreetmap.org/way/579340392"
-    },
-    {
-     "title": "Swartberg brochure 2025 (PDF) - CapeNature",
-     "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
     }
    ]
   }

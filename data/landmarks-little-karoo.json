@@ -184,7 +184,7 @@
    "kind": "kloof",
    "lon": 22.550872,
    "lat": -33.414563,
-   "text": "A river gorge through the Swartberg between De Rust and Klaarstroom, where the N12 crosses the same river 25 times. The road through it opened on 3 March 1858. The Western Cape Government says it is open from 12 December 2026 to 11 January 2027, with stop/go controls in places, and that the section past the parking area to the pedestrian bridge is closed until further notice (notice of 11 December 2026). Flood repairs start again on 11 January 2027.",
+   "text": "A river gorge through the Swartberg between De Rust and Klaarstroom, where the N12 crosses the same river 25 times. The road through it opened on 3 March 1858. The Western Cape Government says it is open from 12 December 2026 to 11 January 2027, with stop/go controls in places, and that the section off the parking area where there is a pedestrian bridge is closed until further notice (notice of 11 December 2026). Flood repairs start again on 11 January 2027.",
    "sources": [
     {
      "title": "Meiringspoort is open from 12 December 2026 to 11 January 2027 - Western Cape Government",
@@ -215,7 +215,7 @@
    "kind": "peak",
    "lon": 21.36773,
    "lat": -33.39823,
-   "text": "The highest point in the Western Cape, at 2,325 m, in the Klein Swartberg. The Mountain Club of South Africa describes a beaconed route of 8 to 9 hours from Broad Acres farm to a cave on the peak, for experienced mountaineers, with a shelter about a third of the way up. CapeNature says Towerkop Nature Reserve is not open to the public (undated, may have changed), and the map places the summit inside it, so arrange access first.",
+   "text": "The highest point in the Western Cape, at 2,325 m, in the Klein Swartberg. The Mountain Club of South Africa describes a beaconed route of 8 to 9 hours from Broad Acres farm to a cave on the peak, for experienced mountaineers, with a shelter about a third of the way up.",
    "sources": [
     {
      "title": "Seweweekspoort Peak - Wikipedia",
@@ -224,10 +224,6 @@
     {
      "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
      "url": "https://www.mcsacapetown.co.za/klein-swartberg/"
-    },
-    {
-     "title": "Swartberg brochure 2025 (PDF) - CapeNature",
-     "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
     },
     {
      "title": "OpenStreetMap way 579340392 (approach route)",
@@ -277,7 +273,7 @@
    "kind": "peak",
    "lon": 21.20641,
    "lat": -33.42169,
-   "text": "A 2,189 m peak with a split summit above Ladismith. Legend says a spell and a lightning bolt split it. The Mountain Club of South Africa describes a hike to a shelter halfway up, and on to Nel's Cave at the foot of the summit. CapeNature says Towerkop Nature Reserve is not open to the public (undated, may have changed). Arrange access through the club first (2019 club report; may have changed).",
+   "text": "A 2,189 m peak with a split summit above Ladismith. Legend says a spell and a lightning bolt split it. The Mountain Club of South Africa describes a hike to a shelter halfway up, and on to Nel's Cave at the foot of the summit. CapeNature says Towerkop Nature Reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed). Arrange access through the club first (2019 club report; may have changed).",
    "sources": [
     {
      "title": "Swartberg - Wikipedia",
@@ -290,6 +286,10 @@
     {
      "title": "Swartberg brochure 2025 (PDF) - CapeNature",
      "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
+    },
+    {
+     "title": "Towerkop tin shelter basecamp, October 2019 - Mountain Club of South Africa, Southern Cape",
+     "url": "https://southcape.mcsa.org.za/2019/11/13/towerkop-tin-shelter-basecamp-25-27-oct-2019/"
     }
    ],
    "checked": "2026-12-23"
@@ -299,7 +299,7 @@
    "kind": "cave",
    "lon": 21.20712,
    "lat": -33.42345,
-   "text": "Nel's Cave, at about 1,990 m under the summit cliffs of Towerkop, where climbers usually spend the night. A Mountain Club party took about 3 hours to reach it from the tin shelter, some 2.5 km and 560 m of climbing (2019).",
+   "text": "Nel's Cave, at about 1,990 m under the summit cliffs of Towerkop, where climbers usually spend the night. A Mountain Club party took about 3 hours to reach it from the tin shelter, some 2.5 km and 560 m of climbing (2019). CapeNature says Towerkop Nature Reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed).",
    "sources": [
     {
      "title": "Towerkop tin shelter basecamp, October 2019 - Mountain Club of South Africa, Southern Cape",
@@ -312,6 +312,10 @@
     {
      "title": "OpenStreetMap way 551410601 (approach route)",
      "url": "https://www.openstreetmap.org/way/551410601"
+    },
+    {
+     "title": "Swartberg brochure 2025 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
     }
    ],
    "checked": "2026-12-23"
@@ -321,7 +325,7 @@
    "kind": "shelter",
    "lon": 21.20302,
    "lat": -33.43705,
-   "text": "A tin shelter about halfway up Towerkop, at 1,425 m. A Mountain Club party took about 4 hours to reach it with heavy packs, roughly 6 km and 800 m of climbing from Bo-Buffleskloof farm (2019). Camping space is very limited and rocky. Bookings go through the club's Towerkop convener (as of 2019).",
+   "text": "A tin shelter about halfway up Towerkop, at 1,425 m. A Mountain Club party took about 4 hours to reach it with heavy packs, roughly 6 km and 800 m of climbing from Bo-Buffleskloof farm (2019). Camping space is very limited and rocky. Bookings go through the club's Towerkop convener (as of 2019). CapeNature says Towerkop Nature Reserve is 'not open to the public' (undated, checked 23 Dec 2026; may have changed).",
    "sources": [
     {
      "title": "Towerkop tin shelter basecamp, October 2019 - Mountain Club of South Africa, Southern Cape",
@@ -330,6 +334,10 @@
     {
      "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
      "url": "https://www.mcsacapetown.co.za/klein-swartberg/"
+    },
+    {
+     "title": "Swartberg brochure 2025 (PDF) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf"
     }
    ],
    "checked": "2026-12-23"
@@ -379,7 +387,7 @@
    "kind": "peak",
    "lon": 21.25541,
    "lat": -33.42917,
-   "text": "A 2,127 m peak, marked Toringberg on some old maps. The Mountain Club of South Africa says it is not often climbed, but is worth it for the views of the gorge between it and Towerkop.",
+   "text": "A 2,127 m peak, marked Toringberg on the map. The Mountain Club of South Africa says it is not often climbed, but is worth it for the views of the gorge between it and Towerkop.",
    "sources": [
     {
      "title": "Klein Swartberg - Mountain Club of South Africa, Cape Town",
