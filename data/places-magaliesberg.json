@@ -85,7 +85,7 @@
         "Mountain Club kloofs need membership or a permit."
       ],
       "rules": "Fires are not allowed, including candles (Mountain Club of South Africa).",
-      "safety": "Mountain rescue (MCSA): 074 125 1385 or 074 163 3952; say it is a Mountain Rescue Emergency.",
+      "safety": "MCSA's emergency page gives 074 125 1385 or 074 163 3952; the MCSA Johannesburg home page gives 074 125 3385 for the first. Say it is a Mountain Rescue Emergency.",
       "routes": [
         "osm-way-961604054",
         "osm-way-972530219",
@@ -129,6 +129,14 @@
         {
           "title": "Mountain rescue emergency numbers - MCSA",
           "url": "https://mcsa.org.za/activities/mountain-rescue/emergency-phone-numbers/"
+        },
+        {
+          "title": "MCSA Johannesburg home page",
+          "url": "https://mcsajohannesburg.org/?p=5212"
+        },
+        {
+          "title": "Battles in the Magaliesberg - The Heritage Portal",
+          "url": "https://www.theheritageportal.co.za/article/battles-magaliesberg"
         }
       ],
       "checked": "2026-12-23"
@@ -146,7 +154,7 @@
       "about": "A private nature reserve of grassland and rivers between Pretoria and Johannesburg, next to the Cradle of Humankind.",
       "nature": [
         "One of the last pieces of Egoli Granite Grassland, an endangered vegetation type.",
-        "More than 300 bird species; the reserve also lists baboons, jackals and blesbok."
+        "More than 300 bird species."
       ],
       "history": "Began as the Rhenosterspruit Conservancy, run by residents and landowners, and became a nature reserve in 2019.",
       "geology": "A geological seam runs through it, with dolomite on one side and granite on the other. The Crocodile, Hennops and Jukskei rivers flow through.",

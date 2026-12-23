@@ -62,7 +62,7 @@
    "find": [
     {
      "title": "Kloofs and pools",
-     "text": "Tonquani, Cedarberg and Grootkloof are Mountain Club kloofs with high cliffs and water. Dome Pools is about 4 km each way to some of the biggest rock pools in the range. Castle Gorge has waterfalls and pools, and is a hard day."
+     "text": "Tonquani, Cedarberg and Grootkloof are Mountain Club kloofs with high cliffs and water. Dome Pools is about 4 km each way to large, deep rock pools. Castle Gorge has waterfalls and pools, and is a hard day."
     },
     {
      "title": "Just turn up",
@@ -90,7 +90,7 @@
    "how": [
     {
      "title": "Permits",
-     "text": "Mountain Club properties need membership or a permit, and none are issued to non-members for the first full weekend of a month. Castle Gorge permits come from the Johannesburg Hiking Club."
+     "text": "Mountain Club properties need membership or a permit, and none are issued to non-members for the first full weekend of a month at Tonquani, Cedarberg and Grootkloof. Castle Gorge permits come from the Johannesburg Hiking Club."
     },
     {
      "title": "Fires and dogs",
@@ -98,7 +98,7 @@
     },
     {
      "title": "Mountain rescue",
-     "text": "The Mountain Club's rescue numbers are 074 125 1385 and 074 163 3952. Say it is a Mountain Rescue Emergency."
+     "text": "MCSA's emergency page gives 074 125 1385 or 074 163 3952; the MCSA Johannesburg home page gives 074 125 3385 for the first. Say it is a Mountain Rescue Emergency."
     }
    ],
    "sources": [
@@ -149,6 +149,10 @@
     {
      "title": "Hiking trail FAQs - Hennops",
      "url": "https://www.hennopstrails.co.za/hiking-trail-faqs/"
+    },
+    {
+     "title": "MCSA Johannesburg home page",
+     "url": "https://mcsajohannesburg.org/?p=5212"
     }
    ]
   }
