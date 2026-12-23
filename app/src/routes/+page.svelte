@@ -629,7 +629,7 @@
              reader with scripts off and for search engines. On the website only. -->
         {#if !NATIVE && data.areaPages?.length}
           <nav class="by-area" aria-labelledby="by-area-head">
-            <h2 class="list-head" id="by-area-head">All routes by area</h2>
+            <h2 class="list-head" id="by-area-head">Browse by area</h2>
             <ul>
               {#each data.areaPages as a (a.id)}<li><a href="{base}/area/{a.id}">{a.name}</a></li>{/each}
             </ul>

@@ -12,7 +12,7 @@ export function GET(): Response {
   const paths = [
     '/',
     ...read<AreaLink[]>('area-pages.json').map((a) => `/area/${a.id}`),
-    ...read<RouteIndexEntry[]>('routes-index.json').map((r) => `/route/${r.id}`),
+    ...read<RouteIndexEntry[]>('routes-index.json').map((r) => `/route/${r.slug ?? r.id}`),
     '/privacy'
   ];
   const xml =

@@ -78,6 +78,39 @@ describe('a route page for a search engine', () => {
   });
 });
 
+describe('a readable address', () => {
+  const slugsOf = (routes: RouteContent[]) => Object.fromEntries(buildSeo(routes, areas, regions).slugs);
+
+  it("is the route's name, for a route whose id is an OpenStreetMap number", () => {
+    expect(slugsOf([
+      route('osm-way-75481531', "Elephant's Eye Trail", ['cape-town']),
+      route('osm-123', 'Lion’s Head Arête', ['Table-Mountain', 'devils-peak']),
+      route('peninsula--silvermine--kalk-bay-peak', 'Kalk Bay Peak', ['peninsula', 'silvermine'])
+    ])).toEqual({ 'osm-way-75481531': 'elephants-eye-trail', 'osm-123': 'lions-head-arete' });
+  });
+
+  it('never gives a shared name bare: each adds its area, or its number where the area is shared too', () => {
+    expect(slugsOf([
+      route('osm-1', 'Contour Path', ['Table-Mountain', 'devils-peak']),
+      route('osm-way-2', 'Contour Path', ['peninsula', 'silvermine']),
+      route('osm-way-3', 'Cliff Path', ['cape-town']),
+      route('osm-way-4', 'Cliff Path', ['cape-town'])
+    ])).toEqual({ 'osm-1': 'contour-path-devils-peak', 'osm-way-2': 'contour-path-silvermine', 'osm-way-3': 'cliff-path-3', 'osm-way-4': 'cliff-path-4' });
+  });
+
+  it("is never another route's id", () => {
+    expect(slugsOf([
+      route('skeleton-gorge', 'Skeleton Gorge', ['Table-Mountain', 'newlands-east']),
+      route('osm-way-9', 'Skeleton Gorge', ['Table-Mountain', 'newlands-east'])
+    ])).toEqual({ 'osm-way-9': 'skeleton-gorge-newlands' });
+  });
+
+  it('is what an area page links by', () => {
+    const { areas: pages } = buildSeo([route('osm-way-75481531', "Elephant's Eye Trail", ['peninsula', 'silvermine'])], areas, regions);
+    expect(pages[0].groups[0].routes[0]).toEqual({ id: 'osm-way-75481531', slug: 'elephants-eye-trail', title: "Elephant's Eye Trail", distanceKm: '2.9' });
+  });
+});
+
 describe('an area page', () => {
   it('lists every route once, under the sides of Table Mountain, areas in the order of areas.json', () => {
     const { areas: pages } = buildSeo([

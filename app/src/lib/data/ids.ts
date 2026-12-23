@@ -5,6 +5,11 @@ export function slugify(s: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** The last part of a route page's address: its readable slug where it has one, else its id. */
+export function routeSlug(route: { id: string; slug?: string }): string {
+  return route.slug ?? route.id;
+}
+
 export function routeId(area: string[], slug: string): string {
   // Slugify each segment, then join with '--'. A slugified segment can never
   // contain '--' (slugify collapses runs of non-alphanumerics to a single '-'),

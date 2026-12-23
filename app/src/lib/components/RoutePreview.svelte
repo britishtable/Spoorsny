@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
   import { humanizeArea } from '../data/areas';
+  import { routeSlug } from '../data/ids';
   import type { RouteContent } from '../data/types';
   import StatsStrip from './StatsStrip.svelte';
   import ProvenanceNote from './ProvenanceNote.svelte';
@@ -97,7 +98,7 @@
       {/if}
     </div>
     <!-- Outside the scrolling body, so the way on is always in reach. -->
-    <div class="on"><a class="ks-btn ks-btn-primary ks-btn-wide" href="{base}/route/{r.id}">Open full route</a></div>
+    <div class="on"><a class="ks-btn ks-btn-primary ks-btn-wide" href="{base}/route/{routeSlug(r)}">Open full route</a></div>
   {/if}
 </section>
 

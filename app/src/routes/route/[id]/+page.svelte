@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
   import { humanizeArea } from '$lib/data/areas';
+  import { routeSlug } from '$lib/data/ids';
   import StatsStrip from '$lib/components/StatsStrip.svelte';
   import PageMeta from '$lib/components/PageMeta.svelte';
   import RouteReviews from '$lib/components/RouteReviews.svelte';
@@ -225,7 +226,7 @@
 
   {#if r.sharesPath?.length}
     <h2>Shares its path with</h2>
-    <ul>{#each r.sharesPath as other}<li><a href="{base}/route/{other.id}">{other.title}</a></li>{/each}</ul>
+    <ul>{#each r.sharesPath as other}<li><a href="{base}/route/{routeSlug(other)}">{other.title}</a></li>{/each}</ul>
   {/if}
 
   {#if r.related.length}
@@ -233,11 +234,11 @@
     {#if r.related.length > 6}
       <details class="related">
         <summary>Related routes ({r.related.length})</summary>
-        <ul>{#each r.related as rel}<li><a href="{base}/route/{rel.id}">{rel.title}</a></li>{/each}</ul>
+        <ul>{#each r.related as rel}<li><a href="{base}/route/{routeSlug(rel)}">{rel.title}</a></li>{/each}</ul>
       </details>
     {:else}
       <h2>Related</h2>
-      <ul>{#each r.related as rel}<li><a href="{base}/route/{rel.id}">{rel.title}</a></li>{/each}</ul>
+      <ul>{#each r.related as rel}<li><a href="{base}/route/{routeSlug(rel)}">{rel.title}</a></li>{/each}</ul>
     {/if}
   {/if}
 

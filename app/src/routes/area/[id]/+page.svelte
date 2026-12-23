@@ -2,6 +2,7 @@
   import { base } from '$app/paths';
   import PageMeta from '$lib/components/PageMeta.svelte';
   import { inPlace } from '$lib/seo/seo';
+  import { routeSlug } from '$lib/data/ids';
   import type { PageData } from './$types';
   let { data }: { data: PageData } = $props();
   let area = $derived(data.page);
@@ -19,7 +20,7 @@
     {#if group.name}<h2>{group.name}</h2>{:else if area.groups.length > 1}<h2>Elsewhere {inPlace(area.name)}</h2>{/if}
     <ul class="routes">
       {#each group.routes as route (route.id)}
-        <li><a href="{base}/route/{route.id}">{route.title}</a>{#if route.distanceKm}<span class="km">{route.distanceKm} km</span>{/if}</li>
+        <li><a href="{base}/route/{routeSlug(route)}">{route.title}</a>{#if route.distanceKm}<span class="km">{route.distanceKm} km</span>{/if}</li>
       {/each}
     </ul>
   {/each}

@@ -1,5 +1,6 @@
 import { areaIdOf, type AreaDef } from '../data/area-map';
 import { humanizeArea } from '../data/areas';
+import { slugify } from '../data/ids';
 import type { RouteContent, RouteIndexEntry } from '../data/types';
 
 /**
@@ -28,7 +29,7 @@ export interface RouteSeo {
   area: { id: string; name: string; side: string | null };
 }
 
-export interface AreaPageRoute { id: string; title: string; distanceKm: string | null }
+export interface AreaPageRoute { id: string; slug?: string; title: string; distanceKm: string | null }
 
 /** One hiking area's page: every route in it, under its sides where it has them. */
 export interface AreaPage {
@@ -86,6 +87,37 @@ function regionOf(coords: { lat: number; lon: number } | null, regions: SeoRegio
 
 const km = (m: number) => (m / 1000).toFixed(1);
 
+/** "Elephant's Eye Trail" -> "elephants-eye-trail", "Arête" -> "arete". */
+const nameSlug = (s: string) => slugify(s.normalize('NFD').replace(/[\u0300-\u036f'’‘]/g, ''));
+
+/**
+ * A readable address for each route whose id is an OpenStreetMap number ("osm-way-75481531"), from
+ * its name. A guide route's id already reads as words and stays its address.
+ *
+ * A name used by one route is its slug. A name several routes share ("Contour Path") is never
+ * given bare to any of them: each adds its side of the mountain or its area, and where two still
+ * match, its OpenStreetMap number. So a slug never moves from one route to another, and none is
+ * ever the same as another route's id or slug.
+ */
+function slugsFor(content: RouteContent[], filed: Map<string, Filed>): Map<string, string> {
+  const taken = new Set(content.map((r) => r.id));
+  const named = content.filter((r) => r.id.startsWith('osm-') && nameSlug(r.title));
+  const count = (slugs: string[]) => { const n = new Map<string, number>(); for (const s of slugs) n.set(s, (n.get(s) ?? 0) + 1); return n; };
+  const plain = count(named.map((r) => nameSlug(r.title)));
+  const withArea = (r: RouteContent) => `${nameSlug(r.title)}-${nameSlug(filed.get(r.id)!.side ?? filed.get(r.id)!.name)}`;
+  const areas = count(named.filter((r) => plain.get(nameSlug(r.title))! > 1).map(withArea));
+  const out = new Map<string, string>();
+  for (const r of named) {
+    const base = nameSlug(r.title);
+    const number = r.id.split('-').pop();
+    const choices = plain.get(base) === 1 ? [base, withArea(r)] : areas.get(withArea(r)) === 1 ? [withArea(r)] : [];
+    const slug = [...choices, `${base}-${number}`].find((s) => !taken.has(s))!;
+    taken.add(slug);
+    out.set(r.id, slug);
+  }
+  return out;
+}
+
 function routeTitle(name: string, r: RouteContent, place: string): string {
   // A multi-day hike's figures are its days': the whole line's distance is not the walk's.
   const kind = r.multiDay ? 'multi-day hike' : r.lineStats ? `${km(r.lineStats.distanceM)} km hike` : 'hike';
@@ -108,8 +140,9 @@ function routeDescription(r: RouteContent, place: string): string {
  * area do not already tell the two apart, the side of the mountain is added to the name; where
  * even that is the same, the route's own id is, so a title is never a duplicate by accident.
  */
-export function buildSeo(content: RouteContent[], areas: AreaDef[], regions: SeoRegion[]): { routes: Map<string, RouteSeo>; areas: AreaPage[] } {
+export function buildSeo(content: RouteContent[], areas: AreaDef[], regions: SeoRegion[]): { routes: Map<string, RouteSeo>; areas: AreaPage[]; slugs: Map<string, string> } {
   const filed = new Map(content.map((r) => [r.id, fileUnder(r, areas, regions)]));
+  const slugs = slugsFor(content, filed);
   // An area is in the region most of its located routes are in; its unlocated routes go with it.
   const votes = new Map<string, Map<string, number>>();
   for (const r of content) {
@@ -156,7 +189,7 @@ export function buildSeo(content: RouteContent[], areas: AreaDef[], regions: Seo
     }
     let group = page.groups.find((g) => g.name === f.side);
     if (!group) page.groups.push((group = { name: f.side, routes: [] }));
-    group.routes.push({ id: r.id, title: r.title, distanceKm: r.lineStats && !r.multiDay ? km(r.lineStats.distanceM) : null });
+    group.routes.push({ id: r.id, ...(slugs.has(r.id) ? { slug: slugs.get(r.id) } : {}), title: r.title, distanceKm: r.lineStats && !r.multiDay ? km(r.lineStats.distanceM) : null });
     page.count++;
   }
   // Areas in the order data/areas.json gives them, then the rest by name; sides in that order too.
@@ -170,7 +203,7 @@ export function buildSeo(content: RouteContent[], areas: AreaDef[], regions: Seo
     page.title = `Hiking routes ${inPlace(page.place)}: ${n} with maps | Spoorsny`;
     page.description = `${n} ${inPlace(page.place)}, each with a map, an elevation profile where the line is drawn, and trail reports from other hikers on Spoorsny.`;
   }
-  return { routes, areas: list };
+  return { routes, areas: list, slugs };
 }
 
 export const areaLinks = (pages: AreaPage[]): AreaLink[] => pages.map(({ id, name, count }) => ({ id, name, count }));

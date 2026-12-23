@@ -377,6 +377,13 @@ async function main() {
   const allLines = { ...trails.allLines, features: multiDay.lines };
   const areaProblems = validateAreas(index, areasFile, areaShapes);
   if (areaProblems.length) throw new Error(`Area data is inconsistent:\n${areaProblems.join('\n')}`);
+  // What search engines read: each route's title, description and readable address, and the area
+  // pages that link to every route. Before the index is written: a list row links by the slug.
+  const seo = buildSeo(content, areasFile.areas, REGIONS);
+  for (const e of [...index, ...content]) {
+    const slug = seo.slugs.get(e.id);
+    if (slug) e.slug = slug;
+  }
   const out = resolve(here, '../static/data');
   await mkdir(resolve(out, 'routes'), { recursive: true });
   await writeFile(resolve(out, 'routes-index.json'), JSON.stringify(index));
@@ -389,14 +396,23 @@ async function main() {
   if (existsSync(sharesPath)) withSharedPaths(content, JSON.parse(readFileSync(sharesPath, 'utf-8')).pairs);
   const summariesPath = resolve(dataDir, 'route-summaries.json');
   if (existsSync(summariesPath)) withSummaries(content, JSON.parse(readFileSync(summariesPath, 'utf-8')).summaries);
-  // What search engines read: each route's title and description, and the area pages that link to every route.
-  const seo = buildSeo(content, areasFile.areas, REGIONS);
-  for (const c of content) c.seo = seo.routes.get(c.id);
+  for (const c of content) {
+    c.seo = seo.routes.get(c.id);
+    // A link to another route goes straight to its readable address, not by way of the id's.
+    for (const other of [...c.related, ...(c.sharesPath ?? [])]) {
+      const slug = seo.slugs.get(other.id);
+      if (slug) other.slug = slug;
+    }
+  }
   const links = areaLinks(seo.areas);
   await mkdir(resolve(out, 'area-pages'), { recursive: true });
   await writeFile(resolve(out, 'area-pages.json'), JSON.stringify(links));
   for (const page of seo.areas) await writeFile(resolve(out, `area-pages/${page.id}.json`), JSON.stringify({ page, all: links }));
-  for (const c of content) await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
+  for (const c of content) {
+    await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
+    // The route page loads its route by what is in the address, so the file answers to the slug too.
+    if (c.slug) await writeFile(resolve(out, `routes/${c.slug}.json`), JSON.stringify(c));
+  }
   // Every region gets a network file, empty or not, so the map's source never 404s.
   const routeIds = new Set(index.map((e) => e.id));
   for (const id of regionIds) {

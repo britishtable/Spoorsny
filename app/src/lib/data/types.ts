@@ -46,7 +46,14 @@ export type RouteLocation = PreciseLocation | ApproximateLocation;
 
 /** What every route entry carries, on the index and in its content alike. */
 export interface RouteEntry {
+  /** The route's identity: the key its hikes, notes, reviews and reports are stored under. Never changes. */
   id: string;
+  /**
+   * The last part of the route page's address, where that is not the id: a name a person can read
+   * ("elephants-eye-trail") for a route whose id is an OpenStreetMap number (src/lib/seo/seo.ts).
+   * The id's own address still answers, and forwards here. Read it through `routeSlug`.
+   */
+  slug?: string;
   title: string;
   area: string[];
   coords: Coords | null;
@@ -118,9 +125,9 @@ export interface RouteLineStats {
 export interface RouteContent extends RouteEntry {
   sections: Record<string, string>;
   description: string;
-  related: { id: string; title: string }[];
+  related: { id: string; slug?: string; title: string }[];
   /** Different outings that walk much of the same ground (data/route-shares-path.json). */
-  sharesPath?: { id: string; title: string }[];
+  sharesPath?: { id: string; slug?: string; title: string }[];
   attachments: string[];
   photoCount: number;
   sourceUrl: string;
