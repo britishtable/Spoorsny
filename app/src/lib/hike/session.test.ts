@@ -465,8 +465,10 @@ describe('finishAnyHike', () => {
     walk(first, 410, 25);
     f.startLive.mockClear();
     const s = await load();
-    const { passed } = await s.finishAnyHike('hike-1');
-    expect(passed.map((p) => p.id)).toEqual(['w']);
+    const done = await s.finishAnyHike('hike-1');
+    expect(done.passed.map((p) => p.id)).toEqual(['w']);
+    // The session is forgotten: its plan is handed on for the summary.
+    expect(done.plan).toEqual(plan);
     expect(f.finishHike).toHaveBeenCalledWith('hike-1');
     expect(f.stopTrack).toHaveBeenCalledTimes(1);
     expect(f.startLive).not.toHaveBeenCalled();
@@ -478,7 +480,7 @@ describe('finishAnyHike', () => {
     const s = await load();
     await s.beginHike(plan, opts);
     f.journal.set('other', { id: 'other', finishedAt: null, deleted: false });
-    await s.finishAnyHike('other');
+    expect((await s.finishAnyHike('other')).plan).toBeNull();
     expect(f.finishHike).toHaveBeenCalledWith('other');
     expect(get(s.hikeSession)!.hikeId).toBe('hike-1');
     expect(localStorage.getItem(s.HIKE_SESSION_KEY)).not.toBeNull();

@@ -4,16 +4,19 @@
  * summary made afterwards for a hike that has none, and one put right when its ends are hidden
  * or shown again.
  */
+import { get } from 'svelte/store';
 import { base } from '$app/paths';
 import { currentRouteId } from '../data/former-ids';
 import { assemble, planSegments, resolvePlan } from '../data/plan';
 import type { Coords, Hike, RouteIndexEntry } from '../data/types';
+import { hikes, setSummary } from '../journal/store';
 import type { Chip } from '../map/info-card';
 import { formatDistance, type Point3 } from '../map/profile';
 import { regionAt } from '../map/region';
 import { loadRouteLines } from '../map/route-lines-data';
 import { formatDuration } from '../map/trip-progress';
-import type { SavedTrack } from '../tracks/store';
+import { loadTracks, trackRecords, type SavedTrack } from '../tracks/store';
+import type { Pass } from './ahead';
 import { planFor, type HikePlan } from './plan';
 import { inferShape } from './shape';
 import { buildSummary, type HikeSummary } from './summary';
@@ -102,12 +105,12 @@ export function trackOf(hike: Hike, tracks: SavedTrack[]): SavedTrack | null {
 type TrackTimes = Pick<SavedTrack, 'segments' | 'startedAt' | 'endedAt'> & { mapHeights?: SavedTrack['mapHeights'] };
 
 /** When the hike started and finished, else when its track did. */
-function timesOf(hike: Hike, track: TrackTimes): { startedAt: number; finishedAt: number } {
+function timesOf(hike: Hike, track: TrackTimes | null): { startedAt: number; finishedAt: number } {
   const ms = (iso: string | null, fallback: number | null) => {
     const t = iso === null ? NaN : Date.parse(iso);
     return Number.isNaN(t) ? (fallback ?? 0) : t;
   };
-  return { startedAt: ms(hike.startedAt, track.startedAt), finishedAt: ms(hike.finishedAt, track.endedAt) };
+  return { startedAt: ms(hike.startedAt, track?.startedAt ?? null), finishedAt: ms(hike.finishedAt, track?.endedAt ?? null) };
 }
 
 /** A route's name from the route list, or null when it cannot be had. */
@@ -156,6 +159,29 @@ export async function makeSummary(hike: Hike, track: TrackTimes): Promise<HikeSu
     ...timesOf(hike, track),
     hideEnds: hike.hideEnds
   });
+}
+
+/**
+ * Builds and stores the summary of a hike just finished, from what finishing it handed back and
+ * its recording, if it has one. Never throws: the hike is finished either way, and its summary
+ * page can make one later.
+ */
+export async function summariseFinished(hikeId: string, done: { passed: Pass[]; plan: HikePlan | null }): Promise<void> {
+  try {
+    const hike = get(hikes).get(hikeId);
+    if (!hike || hike.deleted) return;
+    await loadTracks();
+    const track = trackOf(hike, get(trackRecords));
+    await setSummary(hikeId, buildSummary({
+      plan: done.plan ?? (await routePlan(hike)),
+      track: track && { segments: track.segments, mapHeights: track.mapHeights },
+      passes: done.passed,
+      ...timesOf(hike, track),
+      hideEnds: hike.hideEnds
+    }));
+  } catch (e) {
+    console.warn('hike: summary', e);
+  }
 }
 
 /**

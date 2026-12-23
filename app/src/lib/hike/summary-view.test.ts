@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildSummary, type HikeSummary } from './summary';
 import {
-  clockTime, hikeDay, hikeSummaryHref, makeSummary, mapLines, profileLine, routePlan, summaryAfterHideEnds, summaryChips
+  clockTime, hikeDay, hikeSummaryHref, makeSummary, mapLines, profileLine, routePlan, summaryAfterHideEnds, summaryChips, summariseFinished
 } from './summary-view';
+import 'fake-indexeddb/auto';
+import { get } from 'svelte/store';
+import { replaceAll, visibleHikes } from '../journal/store';
+import { addTracks, resetTracksForTests } from '../tracks/store';
 import { resetRouteLinesForTests } from '../map/route-lines-data';
 import { totalDistanceM } from '../map/profile';
 import type { Hike } from '../data/types';
@@ -157,6 +161,9 @@ describe('making a summary afterwards', () => {
     expect(plan).toMatchObject({ source: 'route', routeIds: ['r1'], label: 'Kloof', shape: 'out-and-back' });
     expect(plan.coords).toEqual(line);
     const s = await makeSummary(hike({ routeId: 'r1' }), track);
+    await replaceAll({ hikes: [hike({ routeId: 'r1', trackId: null })], routeNotes: [] });
+    await summariseFinished('h1', { passed: [], plan: null });
+    expect(get(visibleHikes)[0].summary!.planned).toEqual(s.planned);
     expect(s.planned!.distanceM).toBeGreaterThan(2 * 5500);
   });
 
@@ -175,5 +182,39 @@ describe('making a summary afterwards', () => {
   it('links to the summary page by query, so the page is one file on the website too', () => {
     expect(hikeSummaryHref('', 'a b')).toBe('/hike?id=a%20b');
     expect(hikeSummaryHref('/app', 'h1')).toBe('/app/hike?id=h1');
+  });
+});
+
+describe('summarising a hike just finished', () => {
+  const free = { source: 'free' as const, routeIds: [], label: 'Walk', shape: null, coords: [], regionId: 'cape-town' };
+  const stored = async (over: Partial<Hike> = {}) => replaceAll({ hikes: [hike(over)], routeNotes: [] });
+  const summaryOf = () => get(visibleHikes)[0].summary;
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await resetTracksForTests();
+  });
+
+  it("is built from the hike's track, the passes and the hike's times, and stored on the hike", async () => {
+    const [t] = await addTracks([{ name: 'Walk', segments, marks: [] }], 'recorded');
+    await stored({ trackId: t.id });
+    await summariseFinished('h1', { passed: passes, plan: free });
+    expect(summaryOf()).toEqual(
+      buildSummary({ plan: free, track: { segments }, passes, startedAt: T0, finishedAt: track.endedAt, hideEnds: false })
+    );
+  });
+
+  it('without a recording it still has the passes and the time taken', async () => {
+    await stored({ trackId: null });
+    await summariseFinished('h1', { passed: passes, plan: null });
+    expect(summaryOf()!.passed.map((p) => p.name)).toEqual(['Gate', 'Breakfast Rock']);
+    expect(summaryOf()!.actual).toMatchObject({ distanceM: null, elapsedS: 3600 });
+  });
+
+  it('a failure is logged, not thrown, and nothing is stored', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await stored({ trackId: null });
+    await expect(summariseFinished('h1', { passed: null as never, plan: null })).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+    expect(summaryOf()).toBeFalsy();
   });
 });

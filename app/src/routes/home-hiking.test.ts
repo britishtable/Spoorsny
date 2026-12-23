@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   stored: null as Record<string, unknown> | null,
   restoreHike: vi.fn(),
   setPeek: vi.fn(),
-  finishAnyHike: vi.fn(async (_id: string) => ({ passed: [] }))
+  finishAnyHike: vi.fn(async (_id: string): Promise<{ passed: unknown[]; plan: unknown }> => ({ passed: [], plan: null }))
 }));
 
 vi.mock('$app/state', () => ({ page: h.page }));
@@ -31,8 +31,9 @@ vi.mock('$lib/hike/session.svelte', async () => {
     if (s) h.session.set({ ...s, peek: on });
   });
   h.finishAnyHike.mockImplementation(async () => {
+    const plan = get(h.session)?.plan;
     h.session.set(null);
-    return { passed: [] };
+    return { passed: [{ id: 'b', name: 'Breakfast Rock', kind: 'viewpoint', at: Date.now(), alongM: 2420 }], plan };
   });
   return {
     hikeSession: h.session,
@@ -51,6 +52,7 @@ import { closeCard, infoCard, showCard } from '$lib/map/info-card';
 import { currentRegion, regionById } from '$lib/map/region';
 import { clearSelection, selection, setSelected } from '$lib/map/selection';
 import { whatsHere } from '$lib/map/whats-here';
+import { replaceAll, visibleHikes } from '$lib/journal/store';
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -252,26 +254,26 @@ describe('home page in hiking mode', () => {
     expect(get(infoCard)).toBeNull();
   });
 
-  it('Finish ends the hike, then goes to the route page', async () => {
-    at('/?hike=h1');
-    render(Page, { data: { entries, areas } });
-    await screen.findByRole('navigation', { name: 'Hike' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
-    await waitFor(() => expect(h.finishAnyHike).toHaveBeenCalledWith('h1'));
-    await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/route/tm-aw-blind-gully', expect.objectContaining({ replaceState: true })));
+  const openHike = () => replaceAll({
+    hikes: [{ id: 'h1', routeId: null, title: 'Walk', description: '', hideEnds: false, trackId: null, date: '2026-12-21',
+      notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE', startedAt: '2026-12-21T08:00:00.000Z',
+      finishedAt: '2026-12-21T09:00:00.000Z', updatedAt: '', deleted: false, owner: null, pending: false }],
+    routeNotes: []
   });
 
-  it('Finish on a hike with no route stays home, in planning, without ?hike', async () => {
-    h.stored = stored({ plan: { source: 'free', routeIds: [], label: 'Walk', shape: null, coords: [], regionId: 'cape-town' } });
+  it("Finish ends the hike, stores its summary and goes to it", async () => {
+    await openHike();
     at('/?hike=h1');
     render(Page, { data: { entries, areas } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
-    await waitFor(() => expect(h.finishAnyHike).toHaveBeenCalledWith('h1'));
-    await waitFor(() => expect(h.goto).toHaveBeenCalled());
-    const [url, opts] = h.goto.mock.calls.at(-1)!;
-    expect(url).not.toMatch(/hike=/);
-    expect(opts).toMatchObject({ replaceState: true });
+    await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/hike?id=h1', expect.objectContaining({ replaceState: true })));
+    expect(h.finishAnyHike).toHaveBeenCalledWith('h1');
+    const summary = get(visibleHikes).find((x) => x.id === 'h1')!.summary!;
+    expect(summary.passed.map((p) => p.name)).toEqual(['Breakfast Rock']);
+    expect(summary.planned).not.toBeNull();
+    // Nothing else navigates away from it: hiking mode's own exit stays out of the way.
+    expect(h.goto).toHaveBeenCalledTimes(1);
   });
 });
 

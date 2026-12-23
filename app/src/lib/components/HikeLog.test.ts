@@ -67,6 +67,9 @@ describe('HikeLog', () => {
     await screen.findByText('Hike finished. Nice one.');
     expect(get(activeHike)).toBeNull();
     expect(screen.getByRole('button', { name: 'Start hike' })).toBeTruthy();
+    const [hike] = get(visibleHikes);
+    expect(screen.getByRole('link', { name: 'See the summary' }).getAttribute('href')).toBe(`/hike?id=${hike.id}`);
+    await waitFor(() => expect(get(visibleHikes)[0].summary).toBeTruthy());
   });
 
   it('active hike elsewhere shows Go to it instead of Start', async () => {
