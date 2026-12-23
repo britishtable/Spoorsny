@@ -40,6 +40,11 @@ export interface MultiDayHikeSpec {
   variants?: { text: string; source: MultiDaySource | null };
   /** A closure or restriction, in the managing body's words, with its notice's date. */
   closure?: MultiDayClosure;
+  /**
+   * Route entries that are this hike under another name (OSM's day relations, a second relation of
+   * the same trail): taken off the list, lines and all, so the hike is listed once.
+   */
+  folds?: string[];
 }
 export interface MultiDayFile { region: string; hikes: MultiDayHikeSpec[] }
 
@@ -142,6 +147,14 @@ export function withMultiDay(args: {
         index[at] = { ...index[at], multiDay: summaryOf(hike) } as RouteIndexEntry;
         // Its numbers are the hike's, days summed, not those of the longest stretch of the route's line.
         content[c] = { ...content[c], lineStats: { distanceM: hike.distanceM, ascentM: hike.ascentM }, multiDay: hike } as RouteContent;
+        if (!index[at].hasLine) {
+          // A guide entry with no line of its own (the Otter): the hike's days are its line.
+          const segmentId = `${id}/main/main`;
+          const basis = mine.some((d) => d.properties.basis === 'approximate') ? 'approximate' : 'mapped';
+          index[at] = { ...index[at], hasLine: true } as RouteIndexEntry;
+          content[c] = { ...content[c], hasLine: true, segments: [{ segmentId, role: 'main', name: null, note: null }] } as RouteContent;
+          lines.push({ type: 'Feature', properties: { routeId: id, segmentId, role: 'main', basis }, geometry: { type: 'LineString', coordinates: joinDays(mine) } });
+        }
       } else {
         if (at >= 0) throw new Error(`multi-day ${spec.id}: the id ${id} is taken`);
         const whole = joinDays(mine);
@@ -172,5 +185,20 @@ export function withMultiDay(args: {
     }
     dayLines.set(regionId, { type: 'FeatureCollection', features: out });
   }
-  return { index, content, lines, dayLines };
+  const folded = new Set<string>();
+  for (const { regionId, file } of args.regions) {
+    for (const spec of file.hikes) {
+      const own = spec.route ?? `${regionId}--${spec.id}`;
+      for (const id of spec.folds ?? []) {
+        if (id === own || !index.some((e) => e.id === id)) throw new Error(`multi-day ${spec.id}: cannot fold ${id}: it is the hike itself or not a listed route`);
+        folded.add(id);
+      }
+    }
+  }
+  return {
+    index: index.filter((e) => !folded.has(e.id)),
+    content: content.filter((e) => !folded.has(e.id)),
+    lines: lines.filter((l) => !folded.has(l.properties.routeId)),
+    dayLines
+  };
 }

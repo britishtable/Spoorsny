@@ -1,0 +1,133 @@
+{
+ "region": "mpumalanga-escarpment",
+ "checked": "2026-12-23",
+ "overviews": {
+  "explore": {
+   "intro": "The escarpment drops to the Lowveld here. There are big views over the Blyde River Canyon, a string of waterfalls around Sabie and Graskop, and two old passes. Most of the famous sights are a short walk from the car.",
+   "find": [
+    {
+     "title": "Canyon and cliffs",
+     "text": "The Three Rondavels viewpoint and Bourke's Luck Potholes are on the Blyde River Canyon. God's Window and The Pinnacle Rock are near Graskop, at the reserve's southern end."
+    },
+    {
+     "title": "Waterfalls",
+     "text": "Lisbon and Berlin Falls are stops on the Panorama Route. Mac Mac Falls and Forest Falls are near Sabie. Lone Creek, Bridal Veil and Horseshoe Falls are near Sabie."
+    },
+    {
+     "title": "The Fanie Botha huts",
+     "text": "A multi-day trail with huts runs between Sabie and Graskop. It is not shown here as a multi-day hike, because SAFCOL publishes no days or trail status. Ask SAFCOL before you plan on it."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Three Rondavels Viewpoint",
+     "why": "The canyon view: three round peaks above the Blyde River."
+    },
+    {
+     "place": "Lone Creek Falls",
+     "why": "68 m of water, and a 60 m walk through forest to the foot of it."
+    },
+    {
+     "place": "Forest Falls",
+     "why": "A real walk: 3.2 km through pine plantation to a waterfall wider than it is high."
+    }
+   ],
+   "how": [
+    {
+     "title": "Check what is open",
+     "text": "MTPA closed God's Window, The Pinnacle and Bourke's Luck Potholes after heavy rain: it \"has decided to temporarily close\" them (13 January 2026). On 23 January 2026 MP Mirror reported that MTPA \"has opened all attraction sites managed by the agency\", without naming God's Window or The Pinnacle in its text. We found no MTPA reopening notice for these three sites (checked 23 December 2026; may have changed). Phone MTPA on 013 065 0859."
+    },
+    {
+     "title": "Fees",
+     "text": "MTPA charges a levy per person per day at its sites, and SAFCOL charges at its waterfalls and picnic sites. Each entry here gives the adult price for South Africans where one is published."
+    },
+    {
+     "title": "Water",
+     "text": "Rivers rise after heavy rain. Lowvelder reported in December 2025 that SAFCOL asked visitors not to approach the water or swim at Mac Mac Pools and Lone Creek Falls (may have changed)."
+    },
+    {
+     "title": "Permits",
+     "text": "The Forest Falls walk needs a permit. Ask the SAFCOL office in Sabie: 013 754 2724."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Blyde River Canyon Nature Reserve - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Blyde_River_Canyon_Nature_Reserve"
+    },
+    {
+     "title": "MTPA General Schedule of Tariffs, effective 1 November 2026",
+     "url": "https://www.mpumalanga.com/files/files/MTPA-General-Schedule-of-Tariffs-2026-2027-Jul-2026.pdf"
+    },
+    {
+     "title": "MTPA: temporary closure of additional sites due to heavy rains (13 January 2026)",
+     "url": "https://www.mpumalanga.com/press-media/news/temporary-closure-of-additional-sites-managed-by-mtpa-due-to-heavy-rains"
+    },
+    {
+     "title": "MP Mirror: Tourist attraction sites open (23 January 2026)",
+     "url": "https://mpmirroronline.co.za/tourist-attraction-sites-open/"
+    },
+    {
+     "title": "SA-Venues: Pinnacle Rock",
+     "url": "https://www.sa-venues.com/attractionsmpl/pinnacle-rock.php"
+    },
+    {
+     "title": "Mpumalanga Tourism: The top ten natural attractions",
+     "url": "https://www.mpumalanga.com/press-media/blog/the-top-ten-natural-attractions"
+    },
+    {
+     "title": "Mariepskop - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Mariepskop"
+    },
+    {
+     "title": "SAFCOL: Berlin Falls",
+     "url": "https://safcol.co.za/berlin-falls/"
+    },
+    {
+     "title": "SAFCOL Ecotourism (tariffs effective 1 April 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "South African Tourism: The Sabie waterfalls route",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-sabie-waterfalls-route-mpumalanga-a-watery-wonderland"
+    },
+    {
+     "title": "SAFCOL: Lisbon Falls",
+     "url": "https://safcol.co.za/lisbon-falls/"
+    },
+    {
+     "title": "SAFCOL: Mac Mac Falls",
+     "url": "https://safcol.co.za/mac-mac-falls/"
+    },
+    {
+     "title": "SAFCOL: Lone Creek Falls",
+     "url": "https://safcol.co.za/lone-creek-falls/"
+    },
+    {
+     "title": "Lowvelder: SAFCOL warns against swimming at Mac Mac Pools and Lone Creek Falls (23 December 2025)",
+     "url": "https://www.citizen.co.za/lowvelder/news-headlines/local-news/2025/12/23/safcol-warns-against-swimming-at-mac-mac-pools-and-lone-creek-falls/"
+    },
+    {
+     "title": "SAFCOL: Bridal Veil Falls",
+     "url": "https://safcol.co.za/bridal-veil-falls/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "SAFCOL: Picnic sites",
+     "url": "https://safcol.co.za/picnic-sites/"
+    },
+    {
+     "title": "Anvie Ventures: Fanie Botha Hiking Trail",
+     "url": "https://anvieventures.co.za/fanie-botha/"
+    },
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    }
+   ]
+  }
+ }
+}

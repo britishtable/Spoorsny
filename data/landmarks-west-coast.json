@@ -1,0 +1,165 @@
+{
+ "region": "west-coast",
+ "checked": "2026-12-23",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date (the SANParks pages as the owner pasted or saved them that day). A landmark with nothing published about it has no entry. Positions are from OpenStreetMap.",
+ "landmarks": [
+  {
+   "name": "Geelbek",
+   "kind": "place",
+   "lon": 18.12558,
+   "lat": -33.1945,
+   "text": "The West Coast National Park's visitor centre at the south end of Langebaan Lagoon, and the start of the Strandveld Trail. Trail maps are available here, and there is a replica of Eve's footprints. The restaurant building is a national monument with AvB and the date 1860 on its front gable; the homestead is thought to have been built by Alexander van Breda. SANParks' visitor map says the name comes from the yellowbill duck, not the geelbek fish.",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "Eve's Footprint & Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/eves-footprint-trail"
+    }
+   ]
+  },
+  {
+   "name": "Kraalbaai",
+   "kind": "place",
+   "lon": 18.0264,
+   "lat": -33.14169,
+   "text": "A bay on Langebaan Lagoon, for picnics, with braai facilities at Preekstoel nearby. Fossil human footprints were found here in 1995, said to belong to a young woman who lived some 117 000 years ago. The originals are in the Iziko South African Museum in Cape Town; a replica is at the Geelbek visitor centre.",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "Eve's Footprint & Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/eves-footprint-trail"
+    }
+   ]
+  },
+  {
+   "name": "Seeberg Viewpoint",
+   "kind": "viewpoint",
+   "lon": 18.07754,
+   "lat": -33.12244,
+   "text": "A viewpoint that SANParks says offers the best vistas of the park. The Bakoor Trail, a short walk of 4.6 km, leads here from the Langebaan Gate.",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "West Coast National Park: Hikes, Walks & Trails - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+    }
+   ]
+  },
+  {
+   "name": "Atlantic Viewpoint",
+   "kind": "viewpoint",
+   "lon": 18.08924,
+   "lat": -33.2085,
+   "text": "A viewpoint on the Atlantic side of the park. SANParks' visitor map says that on a clear day you can see Table Mountain National Park from here.",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Langebaan Gate",
+   "kind": "trailhead",
+   "lon": 18.05513,
+   "lat": -33.11765,
+   "text": "The park's gate at Langebaan, and the start of the Bakoor Trail to the Seeberg Viewpoint. Gates open 07:00 to 19:00 from September to March (last entry 18:30) and 07:00 to 18:00 from April to August (last entry 17:30). SANParks says these times may change without notice. No pets are allowed in the park.",
+   "sources": [
+    {
+     "title": "West Coast National Park: Entrance Gates - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/travel/entrance-gates"
+    },
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Postberg Entrance Gate",
+   "kind": "trailhead",
+   "lon": 18.00379,
+   "lat": -33.14448,
+   "text": "The way into the Postberg section, which SANParks says is \"only open to the public during Flower Season\", August and September. The visitor map (undated) gives 09:00 to 17:00, last entry 16:30. The Steenbok one-day trail is 13.9 km, about five hours without breaks, for up to 20 people. No cycling or motorcycles in Postberg.",
+   "sources": [
+    {
+     "title": "West Coast National Park: Flower Season - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/flower-season"
+    },
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Plankiesbaai",
+   "kind": "camp",
+   "lon": 17.9727,
+   "lat": -33.13146,
+   "text": "A bay on the Atlantic side of Postberg, with a picnic area. The two-day Postberg Hiking Trail stays overnight here. SANParks' visitor map gives 15.5 km (6 hours) for day 1 and 11.8 km (3.5 hours) for day 2, for at most 12 people. The trail runs \"only during August and September\".",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "West Coast National Park: Hikes, Walks & Trails - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+    }
+   ]
+  },
+  {
+   "name": "Uitkyk",
+   "kind": "picnic",
+   "lon": 18.00601,
+   "lat": -33.10747,
+   "text": "A picnic area in the north of the Postberg section, which is open to the public only during the flower season, in August and September.",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "West Coast National Park: Flower Season - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/flower-season"
+    }
+   ]
+  },
+  {
+   "name": "Tsaarsbank",
+   "kind": "picnic",
+   "lon": 18.00179,
+   "lat": -33.14839,
+   "text": "A place to picnic or braai by the sea, with rock pools to explore. SANParks' visitor map calls it a wonderful whale watching spot between August and October, and marks a 1.8 km trail along the beach to the original site of the wreck of the Pantelis A. Lemos (1978).",
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Fossil dig",
+   "kind": "history",
+   "lon": 18.11094,
+   "lat": -32.96135,
+   "text": "The open dig site of the West Coast Fossil Park, on the R45 at Langebaanweg. The fossils are about 5.2 million years old and include bears, sabre-toothed cats and short-necked giraffes. The park is open Tuesday to Sunday, with guided tours.",
+   "sources": [
+    {
+     "title": "West Coast Fossil Park",
+     "url": "https://www.fossilpark.org.za/"
+    }
+   ]
+  }
+ ]
+}

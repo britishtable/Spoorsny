@@ -1,0 +1,328 @@
+{
+ "region": "amathole",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "39 Steps Waterfall",
+   "kind": "waterfall",
+   "lon": 26.93282,
+   "lat": -32.58974
+  },
+  {
+   "name": "Amatole",
+   "kind": "stream",
+   "lon": 27.01584,
+   "lat": -32.7261
+  },
+  {
+   "name": "Bridal Veils Fall",
+   "kind": "waterfall",
+   "lon": 26.95749,
+   "lat": -32.60328
+  },
+  {
+   "name": "Buffalo River",
+   "kind": "river",
+   "lon": 27.35356,
+   "lat": -32.76492
+  },
+  {
+   "name": "Cata",
+   "kind": "river",
+   "lon": 27.12154,
+   "lat": -32.60521
+  },
+  {
+   "name": "Cata Hut",
+   "kind": "hut",
+   "lon": 27.10307,
+   "lat": -32.56538
+  },
+  {
+   "name": "Chrismas Day War Memorial",
+   "kind": "history",
+   "lon": 26.89271,
+   "lat": -32.66931
+  },
+  {
+   "name": "Cwengcwe River",
+   "kind": "stream",
+   "lon": 27.37092,
+   "lat": -32.74365
+  },
+  {
+   "name": "Elandsberg",
+   "kind": "peak",
+   "lon": 26.88,
+   "lat": -32.4942,
+   "ele": 2012.8992
+  },
+  {
+   "name": "eRhamnyiba River",
+   "kind": "stream",
+   "lon": 27.34377,
+   "lat": -32.79377
+  },
+  {
+   "name": "Gaika’s Kop",
+   "kind": "peak",
+   "lon": 26.95057,
+   "lat": -32.54783,
+   "ele": 1963.1
+  },
+  {
+   "name": "Gubu Dam Camp Site",
+   "kind": "camp",
+   "lon": 27.27241,
+   "lat": -32.6034
+  },
+  {
+   "name": "Gwiligwili Hut",
+   "kind": "shelter",
+   "lon": 27.2609,
+   "lat": -32.69085
+  },
+  {
+   "name": "Gxulu",
+   "kind": "river",
+   "lon": 27.11563,
+   "lat": -32.65986
+  },
+  {
+   "name": "Hobbiton on Hogsback",
+   "kind": "camp",
+   "lon": 26.95913,
+   "lat": -32.59778
+  },
+  {
+   "name": "Hogrock Falls",
+   "kind": "waterfall",
+   "lon": 26.91452,
+   "lat": -32.57384
+  },
+  {
+   "name": "Hogsback Mountain",
+   "kind": "peak",
+   "lon": 26.99954,
+   "lat": -32.61382,
+   "ele": 1836.1
+  },
+  {
+   "name": "Hogsback Pass",
+   "kind": "pass",
+   "lon": 26.91848,
+   "lat": -32.6129
+  },
+  {
+   "name": "iZele River",
+   "kind": "stream",
+   "lon": 27.39097,
+   "lat": -32.76149
+  },
+  {
+   "name": "James Stewart Monument",
+   "kind": "history",
+   "lon": 26.86517,
+   "lat": -32.78321
+  },
+  {
+   "name": "Kat River",
+   "kind": "river",
+   "lon": 26.7558,
+   "lat": -32.57741
+  },
+  {
+   "name": "Keiskammarivier",
+   "kind": "river",
+   "lon": 27.11349,
+   "lat": -32.70843
+  },
+  {
+   "name": "Klipplaatrivier",
+   "kind": "river",
+   "lon": 26.97547,
+   "lat": -32.51809
+  },
+  {
+   "name": "Klipplaatrivier",
+   "kind": "stream",
+   "lon": 27.05547,
+   "lat": -32.52384
+  },
+  {
+   "name": "Kubusi",
+   "kind": "peak",
+   "lon": 27.2767,
+   "lat": -32.5575,
+   "ele": 1653.8448
+  },
+  {
+   "name": "KuNomadolo",
+   "kind": "river",
+   "lon": 26.94803,
+   "lat": -32.65494
+  },
+  {
+   "name": "Little-Thomas River",
+   "kind": "river",
+   "lon": 27.29079,
+   "lat": -32.47632
+  },
+  {
+   "name": "Lushington River",
+   "kind": "river",
+   "lon": 26.8126,
+   "lat": -32.61176
+  },
+  {
+   "name": "Madonna and Child Falls",
+   "kind": "waterfall",
+   "lon": 26.9628,
+   "lat": -32.60704
+  },
+  {
+   "name": "Menziesberg",
+   "kind": "peak",
+   "lon": 26.8708,
+   "lat": -32.6117,
+   "ele": 1638.9
+  },
+  {
+   "name": "Mgqakwebe River",
+   "kind": "river",
+   "lon": 27.27702,
+   "lat": -32.79611
+  },
+  {
+   "name": "Michel's Pass",
+   "kind": "pass",
+   "lon": 26.85918,
+   "lat": -32.56173
+  },
+  {
+   "name": "Microwave Tower",
+   "kind": "peak",
+   "lon": 26.86143,
+   "lat": -32.58711,
+   "ele": 1540
+  },
+  {
+   "name": "Mount Kempt",
+   "kind": "peak",
+   "lon": 27.26047,
+   "lat": -32.67957,
+   "ele": 1440
+  },
+  {
+   "name": "Ndlovini",
+   "kind": "river",
+   "lon": 27.19228,
+   "lat": -32.62621
+  },
+  {
+   "name": "Nyatela River",
+   "kind": "stream",
+   "lon": 27.39456,
+   "lat": -32.77872
+  },
+  {
+   "name": "Old Thomas River",
+   "kind": "camp",
+   "lon": 27.26991,
+   "lat": -32.45919
+  },
+  {
+   "name": "Redcliff Waterfall",
+   "kind": "waterfall",
+   "lon": 26.9636,
+   "lat": -32.62311
+  },
+  {
+   "name": "Sandile's Grave",
+   "kind": "history",
+   "lon": 27.2979,
+   "lat": -32.67395
+  },
+  {
+   "name": "Swallowtail Country Estate",
+   "kind": "camp",
+   "lon": 26.93698,
+   "lat": -32.60099
+  },
+  {
+   "name": "The Hogsback",
+   "kind": "peak",
+   "lon": 27.0242,
+   "lat": -32.595,
+   "ele": 1936.9
+  },
+  {
+   "name": "Thomas River",
+   "kind": "river",
+   "lon": 27.23968,
+   "lat": -32.45387
+  },
+  {
+   "name": "Toise River",
+   "kind": "river",
+   "lon": 27.39411,
+   "lat": -32.45725
+  },
+  {
+   "name": "Tor Doone",
+   "kind": "peak",
+   "lon": 26.93702,
+   "lat": -32.58119,
+   "ele": 1564.9
+  },
+  {
+   "name": "Twezana River",
+   "kind": "stream",
+   "lon": 27.3348,
+   "lat": -32.79619
+  },
+  {
+   "name": "Tyhume River",
+   "kind": "river",
+   "lon": 26.86938,
+   "lat": -32.73138
+  },
+  {
+   "name": "Tyume Peak",
+   "kind": "peak",
+   "lon": 26.8041,
+   "lat": -32.67452,
+   "ele": 1466
+  },
+  {
+   "name": "Tyusha",
+   "kind": "stream",
+   "lon": 27.30269,
+   "lat": -32.7441
+  },
+  {
+   "name": "Wattle Chop Accommodation",
+   "kind": "camp",
+   "lon": 27.3699,
+   "lat": -32.5455
+  },
+  {
+   "name": "Zingcuka",
+   "kind": "river",
+   "lon": 27.04343,
+   "lat": -32.66226
+  },
+  {
+   "name": "Zingcuka Hut",
+   "kind": "hut",
+   "lon": 27.00431,
+   "lat": -32.65092
+  },
+  {
+   "name": "Zingcuka River",
+   "kind": "river",
+   "lon": 27.06846,
+   "lat": -32.68765
+  }
+ ]
+}

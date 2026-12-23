@@ -1,0 +1,441 @@
+{
+ "region": "mpumalanga-escarpment",
+ "checked": "2026-12-23",
+ "comment": "Each text is written only from the listed pages, read on the 'checked' date. A landmark with nothing published about it has no entry. Positions are the OpenStreetMap ones in map-names-mpumalanga-escarpment.json; Bourke's Luck Potholes uses the 'View point' at the potholes, and Mac Mac Pools the picnic site.",
+ "landmarks": [
+  {
+   "name": "God's Window",
+   "kind": "viewpoint",
+   "lon": 30.88906,
+   "lat": -24.87644,
+   "text": "A lookout on the escarpment near Graskop, at the southern end of the Blyde River Canyon reserve. Cliffs drop more than 700 m to the Lowveld, and on a clear day the view reaches over the Kruger National Park towards the Lebombo Mountains. The levy from 1 November 2026 is R38 for a South African adult. MTPA closed it after heavy rain: it \"has decided to temporarily close God's Window, The Pinnacle and Bourke's Luck Potholes\" (notice of 13 January 2026), with \"Further communication will be issued once the situation improves and the sites are deemed safe for access.\" On 23 January 2026 MP Mirror reported that MTPA \"has opened all attraction sites managed by the agency\"; the report's text does not name this site. We found no MTPA reopening notice for it (checked 23 December 2026; may have changed). Ask MTPA before you go: 013 065 0859.",
+   "sources": [
+    {
+     "title": "Blyde River Canyon Nature Reserve - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Blyde_River_Canyon_Nature_Reserve"
+    },
+    {
+     "title": "MTPA General Schedule of Tariffs, effective 1 November 2026",
+     "url": "https://www.mpumalanga.com/files/files/MTPA-General-Schedule-of-Tariffs-2026-2027-Jul-2026.pdf"
+    },
+    {
+     "title": "MTPA: temporary closure of additional sites due to heavy rains (13 January 2026)",
+     "url": "https://www.mpumalanga.com/press-media/news/temporary-closure-of-additional-sites-managed-by-mtpa-due-to-heavy-rains"
+    },
+    {
+     "title": "MP Mirror: Tourist attraction sites open (23 January 2026)",
+     "url": "https://mpmirroronline.co.za/tourist-attraction-sites-open/"
+    }
+   ]
+  },
+  {
+   "name": "The Pinnacle Rock",
+   "kind": "viewpoint",
+   "lon": 30.85415,
+   "lat": -24.91161,
+   "text": "A free-standing quartzite column about 30 m tall, rising above the forest of Driekop Gorge about 5 km from Graskop. The levy from 1 November 2026 is R33 for a South African adult. MTPA closed it after heavy rain: it \"has decided to temporarily close God's Window, The Pinnacle and Bourke's Luck Potholes\" (notice of 13 January 2026), with \"Further communication will be issued once the situation improves and the sites are deemed safe for access.\" On 23 January 2026 MP Mirror reported that MTPA \"has opened all attraction sites managed by the agency\"; the report's text does not name this site. We found no MTPA reopening notice for it (checked 23 December 2026; may have changed). Ask MTPA before you go: 013 065 0859.",
+   "sources": [
+    {
+     "title": "SA-Venues: Pinnacle Rock",
+     "url": "https://www.sa-venues.com/attractionsmpl/pinnacle-rock.php"
+    },
+    {
+     "title": "MTPA General Schedule of Tariffs, effective 1 November 2026",
+     "url": "https://www.mpumalanga.com/files/files/MTPA-General-Schedule-of-Tariffs-2026-2027-Jul-2026.pdf"
+    },
+    {
+     "title": "MTPA: temporary closure of additional sites due to heavy rains (13 January 2026)",
+     "url": "https://www.mpumalanga.com/press-media/news/temporary-closure-of-additional-sites-managed-by-mtpa-due-to-heavy-rains"
+    },
+    {
+     "title": "MP Mirror: Tourist attraction sites open (23 January 2026)",
+     "url": "https://mpmirroronline.co.za/tourist-attraction-sites-open/"
+    }
+   ]
+  },
+  {
+   "name": "Bourke's Luck Potholes",
+   "kind": "river",
+   "lon": 30.8092,
+   "lat": -24.67348,
+   "text": "Round potholes worn into the rock by swirling water where the Treur and Blyde rivers meet, at the start of the Blyde River Canyon. Footbridges link the viewpoints. They are named after a prospector, Bourke. The levy from 1 November 2026 is R83 for a South African adult. MTPA closed it after heavy rain: it \"has decided to temporarily close God's Window, The Pinnacle and Bourke's Luck Potholes\" (notice of 13 January 2026), with \"Further communication will be issued once the situation improves and the sites are deemed safe for access.\" On 23 January 2026 MP Mirror reported that MTPA \"has opened all attraction sites managed by the agency\"; the report's text does not name this site. We found no MTPA reopening notice for it (checked 23 December 2026; may have changed). Ask MTPA before you go: 013 065 0859.",
+   "sources": [
+    {
+     "title": "Blyde River Canyon Nature Reserve - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Blyde_River_Canyon_Nature_Reserve"
+    },
+    {
+     "title": "Mpumalanga Tourism: The top ten natural attractions",
+     "url": "https://www.mpumalanga.com/press-media/blog/the-top-ten-natural-attractions"
+    },
+    {
+     "title": "MTPA General Schedule of Tariffs, effective 1 November 2026",
+     "url": "https://www.mpumalanga.com/files/files/MTPA-General-Schedule-of-Tariffs-2026-2027-Jul-2026.pdf"
+    },
+    {
+     "title": "MTPA: temporary closure of additional sites due to heavy rains (13 January 2026)",
+     "url": "https://www.mpumalanga.com/press-media/news/temporary-closure-of-additional-sites-managed-by-mtpa-due-to-heavy-rains"
+    },
+    {
+     "title": "MP Mirror: Tourist attraction sites open (23 January 2026)",
+     "url": "https://mpmirroronline.co.za/tourist-attraction-sites-open/"
+    }
+   ]
+  },
+  {
+   "name": "Three Rondavels Viewpoint",
+   "kind": "viewpoint",
+   "lon": 30.79891,
+   "lat": -24.57375,
+   "text": "The view over the Three Rondavels: three round, grass-covered tops with pointed peaks above the Blyde River Canyon. They are named for the three wives of Chief Maripe, a 19th-century leader whose people took refuge on Mariepskop nearby. The flat-topped peak beside them is Mapjaneng. The levy from 1 November 2026 is R50 for a South African adult.",
+   "sources": [
+    {
+     "title": "Blyde River Canyon Nature Reserve - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Blyde_River_Canyon_Nature_Reserve"
+    },
+    {
+     "title": "Mariepskop - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Mariepskop"
+    },
+    {
+     "title": "MTPA General Schedule of Tariffs, effective 1 November 2026",
+     "url": "https://www.mpumalanga.com/files/files/MTPA-General-Schedule-of-Tariffs-2026-2027-Jul-2026.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Kadishi Tufa Waterfall",
+   "kind": "waterfall",
+   "lon": 30.7955,
+   "lat": -24.56601,
+   "text": "A tufa waterfall over dolomite rock that drops into the Blydepoort Dam. Mpumalanga Tourism calls it the second tallest tufa waterfall in the world. It looks like a face, which gives it the name 'the weeping face of nature'.",
+   "sources": [
+    {
+     "title": "Mpumalanga Tourism: The top ten natural attractions",
+     "url": "https://www.mpumalanga.com/press-media/blog/the-top-ten-natural-attractions"
+    }
+   ]
+  },
+  {
+   "name": "Mariepskop",
+   "kind": "peak",
+   "lon": 30.87143,
+   "lat": -24.53898,
+   "text": "The highest of the mountains around the Blyde River Canyon, 1,947 m. In the 19th century Pulana people under Chief Maripe took refuge on its plateau, and in 1864 its defenders rolled boulders down on attackers. A road to the summit was finished in 1957, and a military radar station there was abandoned in 2003. We found no published rules for visiting or walking on it.",
+   "sources": [
+    {
+     "title": "Mariepskop - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Mariepskop"
+    },
+    {
+     "title": "Blyde River Canyon Nature Reserve - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Blyde_River_Canyon_Nature_Reserve"
+    }
+   ]
+  },
+  {
+   "name": "Berlin Falls",
+   "kind": "waterfall",
+   "lon": 30.84251,
+   "lat": -24.84367,
+   "text": "A national monument on the Panorama Route, where the water drops into a deep, bushy gorge. SAFCOL gives the height as 45 m; South African Tourism gives 80 m. It is named after a sawmill that once worked here, and a short walk from the parking leads to viewing platforms. The SAFCOL fee from 1 April 2026 is R28 for a South African with ID.",
+   "sources": [
+    {
+     "title": "SAFCOL: Berlin Falls",
+     "url": "https://safcol.co.za/berlin-falls/"
+    },
+    {
+     "title": "SAFCOL Ecotourism (tariffs effective 1 April 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "South African Tourism: The Sabie waterfalls route",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-sabie-waterfalls-route-mpumalanga-a-watery-wonderland"
+    }
+   ]
+  },
+  {
+   "name": "Lisbon Falls",
+   "kind": "waterfall",
+   "lon": 30.83553,
+   "lat": -24.86074,
+   "text": "Mpumalanga's highest waterfall, 90 m, falling in tiers off the escarpment into a gorge. It is named after the capital of Portugal: SAFCOL says by early settlers, South African Tourism by Portuguese miners. SAFCOL says the volume and mist are best in late summer and autumn. The SAFCOL fee from 1 April 2026 is R28 for a South African with ID.",
+   "sources": [
+    {
+     "title": "SAFCOL: Lisbon Falls",
+     "url": "https://safcol.co.za/lisbon-falls/"
+    },
+    {
+     "title": "SAFCOL Ecotourism (tariffs effective 1 April 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "South African Tourism: The Sabie waterfalls route",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-sabie-waterfalls-route-mpumalanga-a-watery-wonderland"
+    }
+   ]
+  },
+  {
+   "name": "Mac Mac Falls",
+   "kind": "waterfall",
+   "lon": 30.8161,
+   "lat": -25.00052,
+   "text": "A twin waterfall 65 m high near Sabie, on the Panorama Route. It was a single fall until gold miners in the 19th century used dynamite to divert the river. There is a viewing platform at the top of the gorge, with curio stalls beside it. The SAFCOL fee from 1 April 2026 is R28 for a South African with ID.",
+   "sources": [
+    {
+     "title": "SAFCOL: Mac Mac Falls",
+     "url": "https://safcol.co.za/mac-mac-falls/"
+    },
+    {
+     "title": "SAFCOL Ecotourism (tariffs effective 1 April 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    }
+   ]
+  },
+  {
+   "name": "Mac Mac Pools",
+   "kind": "picnic",
+   "lon": 30.83091,
+   "lat": -25.01422,
+   "text": "SAFCOL's picnic site about 10 km from Sabie on the R532, with braai areas, toilets and lawns, and the start of the Secretary Bird Walk, a 3 km loop through grassland and patches of forest with little shade. The SAFCOL fee from 1 April 2026 is R55 for a South African with ID. Lowvelder reported on 23 December 2025, after heavy rain, that SAFCOL asked visitors to stay in the designated picnic areas and not to approach the water or swim (may have changed).",
+   "sources": [
+    {
+     "title": "SAFCOL: Picnic sites",
+     "url": "https://safcol.co.za/picnic-sites/"
+    },
+    {
+     "title": "SAFCOL Ecotourism (tariffs effective 1 April 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "Lowvelder: SAFCOL warns against swimming at Mac Mac Pools and Lone Creek Falls (23 December 2025)",
+     "url": "https://www.citizen.co.za/lowvelder/news-headlines/local-news/2025/12/23/safcol-warns-against-swimming-at-mac-mac-pools-and-lone-creek-falls/"
+    }
+   ]
+  },
+  {
+   "name": "Lone Creek Falls",
+   "kind": "waterfall",
+   "lon": 30.70922,
+   "lat": -25.10219,
+   "text": "A national monument near Sabie, where the water drops 68 m into a pool lined with ferns. A 60 m walk through indigenous forest reaches the foot of the falls, and there is a picnic area with braai places. The SAFCOL fee from 1 April 2026 is R55 for a South African with ID. Lowvelder reported on 23 December 2025, after heavy rain, that SAFCOL asked visitors to stay in the designated picnic areas and not to approach the water or swim (may have changed).",
+   "sources": [
+    {
+     "title": "SAFCOL: Lone Creek Falls",
+     "url": "https://safcol.co.za/lone-creek-falls/"
+    },
+    {
+     "title": "SAFCOL Ecotourism (tariffs effective 1 April 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "Lowvelder: SAFCOL warns against swimming at Mac Mac Pools and Lone Creek Falls (23 December 2025)",
+     "url": "https://www.citizen.co.za/lowvelder/news-headlines/local-news/2025/12/23/safcol-warns-against-swimming-at-mac-mac-pools-and-lone-creek-falls/"
+    }
+   ]
+  },
+  {
+   "name": "Bridal Veil Falls",
+   "kind": "waterfall",
+   "lon": 30.72375,
+   "lat": -25.08191,
+   "text": "A wide, thin curtain of water near Sabie, reached by a 750 m walk through indigenous forest that SAFCOL calls easy enough for families. It is at its best after the summer rains. The SAFCOL fee from 1 April 2026 is R28 for a South African with ID.",
+   "sources": [
+    {
+     "title": "SAFCOL: Bridal Veil Falls",
+     "url": "https://safcol.co.za/bridal-veil-falls/"
+    },
+    {
+     "title": "SAFCOL Ecotourism (tariffs effective 1 April 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    }
+   ]
+  },
+  {
+   "name": "Horseshoe Falls",
+   "kind": "waterfall",
+   "lon": 30.69332,
+   "lat": -25.13098,
+   "text": "A waterfall near Sabie that curves in an almost perfect horseshoe as it comes down the mountainside.",
+   "sources": [
+    {
+     "title": "South African Tourism: The Sabie waterfalls route",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-sabie-waterfalls-route-mpumalanga-a-watery-wonderland"
+    }
+   ]
+  },
+  {
+   "name": "Forest Falls",
+   "kind": "waterfall",
+   "lon": 30.81733,
+   "lat": -24.97378,
+   "text": "The only waterfall in the Sabie area that is wider than it is high. A 3.2 km loop through pine plantation starts and ends at the Green Heritage picnic site, 15 to 16 km from Sabie on the R532, and needs a permit. SAFCOL's picnic page asks R50 for a South African adult at the site; its tariff table says R55.",
+   "sources": [
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "SAFCOL: Picnic sites",
+     "url": "https://safcol.co.za/picnic-sites/"
+    },
+    {
+     "title": "SAFCOL Ecotourism (tariffs effective 1 April 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    }
+   ]
+  },
+  {
+   "name": "Mount Moodie",
+   "kind": "peak",
+   "lon": 30.7375,
+   "lat": -25.0375,
+   "text": "Also spelt Mount Moody. The Fanie Botha trail's leg from Stables Hut to Mac Mac Hut follows the edge of the plantations and winds up it for wide views over the Sabie valley, then drops to the hut.",
+   "sources": [
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "Anvie Ventures: Fanie Botha Hiking Trail",
+     "url": "https://anvieventures.co.za/fanie-botha/"
+    }
+   ]
+  },
+  {
+   "name": "Ceylon Hut",
+   "kind": "hut",
+   "lon": 30.73992,
+   "lat": -25.09402,
+   "text": "A Fanie Botha trail hut on the Ceylon plantation near Sabie, and one of the three places where trail hikers may park. The hut has 24 bunk beds, an undercover braai area, firewood and toilets, and no cooking pots. SAFCOL takes the bookings (013 754 2724, ecotour@safcol.co.za); ask about the hut's condition and the trail when you book, as SAFCOL publishes neither.",
+   "sources": [
+    {
+     "title": "Anvie Ventures: Fanie Botha Hiking Trail",
+     "url": "https://anvieventures.co.za/fanie-botha/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Maritzbos Hut",
+   "kind": "hut",
+   "lon": 30.68134,
+   "lat": -25.09995,
+   "text": "A Fanie Botha trail hut on the edge of the indigenous forest, reached from Ceylon past Lone Creek Falls. From here the trail climbs through the forest to the Hartebeesvlakte. The hut has 24 bunk beds, an undercover braai area, firewood and toilets, and no cooking pots. SAFCOL takes the bookings (013 754 2724, ecotour@safcol.co.za); ask about the hut's condition and the trail when you book, as SAFCOL publishes neither.",
+   "sources": [
+    {
+     "title": "Anvie Ventures: Fanie Botha Hiking Trail",
+     "url": "https://anvieventures.co.za/fanie-botha/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Mac Mac Hut",
+   "kind": "hut",
+   "lon": 30.78053,
+   "lat": -24.98583,
+   "text": "A Fanie Botha trail hut about 6 km from the President Burger Hut. It has no shower. The hut has 24 bunk beds, an undercover braai area, firewood and toilets, and no cooking pots. SAFCOL takes the bookings (013 754 2724, ecotour@safcol.co.za); ask about the hut's condition and the trail when you book, as SAFCOL publishes neither.",
+   "sources": [
+    {
+     "title": "Anvie Ventures: Fanie Botha Hiking Trail",
+     "url": "https://anvieventures.co.za/fanie-botha/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    }
+   ]
+  },
+  {
+   "name": "President Burger Hut",
+   "kind": "hut",
+   "lon": 30.81155,
+   "lat": -24.99318,
+   "text": "A Fanie Botha trail hut at the Mac Mac Forest Retreat, 15 km from Sabie on the Graskop road, and one of the three places where trail hikers may park. It has electricity and hot water. The hut has 24 bunk beds, an undercover braai area, firewood and toilets, and no cooking pots. SAFCOL takes the bookings (013 754 2724, ecotour@safcol.co.za); ask about the hut's condition and the trail when you book, as SAFCOL publishes neither.",
+   "sources": [
+    {
+     "title": "Anvie Ventures: Fanie Botha Hiking Trail",
+     "url": "https://anvieventures.co.za/fanie-botha/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Graskop Hut",
+   "kind": "hut",
+   "lon": 30.8301,
+   "lat": -24.94643,
+   "text": "The Fanie Botha trail hut near the town of Graskop, and one of the three places where trail hikers may park. The longer routes end here, so arrange transport back. The hut has 24 bunk beds, an undercover braai area, firewood and toilets, and no cooking pots. SAFCOL takes the bookings (013 754 2724, ecotour@safcol.co.za); ask about the hut's condition and the trail when you book, as SAFCOL publishes neither.",
+   "sources": [
+    {
+     "title": "Anvie Ventures: Fanie Botha Hiking Trail",
+     "url": "https://anvieventures.co.za/fanie-botha/"
+    },
+    {
+     "title": "Sabie.co.za: walks and hikes",
+     "url": "https://www.sabie.co.za/about/hiking/"
+    },
+    {
+     "title": "SAFCOL: Fanie Botha Trail",
+     "url": "https://safcol.co.za/fanie-botha-hiking-trail/"
+    }
+   ]
+  },
+  {
+   "name": "Long Tom Pass",
+   "kind": "pass",
+   "lon": 30.61956,
+   "lat": -25.14127,
+   "text": "The R37 pass between Lydenburg and Sabie, topping out at about 2,150 m and often in mist. It is named after the Long Tom, a 155 mm Creusot cannon, and a monument about 21 km from Sabie marks where the Boers last used their Long Tom guns in the South African War.",
+   "sources": [
+    {
+     "title": "Long Tom Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Long_Tom_Pass"
+    }
+   ]
+  },
+  {
+   "name": "Abel Erasmus Pass",
+   "kind": "pass",
+   "lon": 30.61329,
+   "lat": -24.45241,
+   "text": "An 11 km pass on the R36 between Ohrigstad and Tzaneen, crossing the Limpopo Drakensberg and roughly following a coach road of the late 19th century. The road goes through the 133 m J.G. Strijdom Tunnel, open since 1959.",
+   "sources": [
+    {
+     "title": "Abel Erasmus Pass - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Abel_Erasmus_Pass"
+    }
+   ]
+  }
+ ]
+}

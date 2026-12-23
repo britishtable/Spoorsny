@@ -1,0 +1,372 @@
+{
+ "region": "groot-winterhoek",
+ "checked": "2026-12-23",
+ "comment": "Multi-day hikes in the region, hand-kept (docs/superpowers/specs/2026-12-16-purposes-and-multi-day-design.md). tools/multi-day/build.py cuts each line into days and writes multi-day-groot-winterhoek.geojson. Facts come only from the listed sources, read in full on the checked date. The lines are OpenStreetMap relations already in the network, walked out and back. The night at De Tronk or Perdevlei is where CapeNature says walkers overnight; the huts notice is undated. CapeNature gives no day split for these walks beyond the advice to rest at De Tronk before Die Hel.",
+ "hikes": [
+  {
+   "id": "de-tronk",
+   "name": "De Tronk overnight (by the river)",
+   "basis": "osm",
+   "route": "osm-12264831",
+   "closure": {
+    "text": "“All overnight huts are closed for repairs. Overnight hiking, wilderness camping & day hiking activities are permitted. It is important to note that there are no overnight facilities at the beginning of the hiking trails.” Undated notice, checked 23 December 2026 (may have changed).",
+    "source": {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    "date": "undated",
+    "status": "Huts closed"
+   },
+   "line": [
+    {
+     "network": "osm-12264831-1"
+    },
+    {
+     "network": "osm-12264831-1",
+     "from": [
+      19.090717,
+      -33.066814
+     ],
+     "to": [
+      19.059304,
+      -32.997772
+     ]
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Parking area at the reserve office",
+      "lon": 19.059304,
+      "lat": -32.997772
+     },
+     "to": {
+      "name": "De Tronk",
+      "lon": 19.09105,
+      "lat": -33.06671
+     },
+     "sleep": {
+      "name": "De Tronk",
+      "lon": 19.09105,
+      "lat": -33.06671,
+      "kind": "camp"
+     },
+     "published": {
+      "distanceM": 13000,
+      "source": {
+       "title": "Groot Winterhoek brochure (undated) - CapeNature",
+       "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+      }
+     },
+     "note": {
+      "text": "The route follows the Kliphuis River to the low-water bridge and then the jeep track. There is plenty of water and many swimming pools. CapeNature warns that the Groot Kliphuis River is difficult and very dangerous to cross in winter. The reserve page gives 26 km there and back.",
+      "source": {
+       "title": "Groot Winterhoek Wilderness Area - CapeNature",
+       "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "De Tronk",
+      "lon": 19.09105,
+      "lat": -33.06671
+     },
+     "to": {
+      "name": "Parking area at the reserve office",
+      "lon": 19.059304,
+      "lat": -32.997772
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 13000,
+      "source": {
+       "title": "Groot Winterhoek brochure (undated) - CapeNature",
+       "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+      }
+     },
+     "note": {
+      "text": "Back the same way, with a slight climb.",
+      "source": {
+       "title": "Groot Winterhoek Wilderness Area - CapeNature",
+       "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+      }
+     }
+    }
+   ],
+   "permits": [
+    {
+     "who": "CapeNature bookings",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area",
+     "phone": "+27 87 087 8250",
+     "note": "Book ahead and carry your permit. With the huts closed, CapeNature's tariffs list no separate De Tronk overnight fee: ask when you book."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    },
+    {
+     "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+    },
+    {
+     "title": "Groot Winterhoek tariffs - CapeNature",
+     "url": "https://www.capenature.co.za/groot-winterhoek-wilderness-area-tariffs"
+    }
+   ],
+   "waypoints": [],
+   "text": "If heavy rain falls during the hike, CapeNature's info sheet advises returning by the De Tronk jeep track, as rivers may be flooded. Its brochure gives that track as 14 km and otherwise says not to walk back by it."
+  },
+  {
+   "id": "die-hel",
+   "name": "Die Hel via De Tronk",
+   "basis": "osm",
+   "closure": {
+    "text": "“All overnight huts are closed for repairs. Overnight hiking, wilderness camping & day hiking activities are permitted. It is important to note that there are no overnight facilities at the beginning of the hiking trails.” Undated notice, checked 23 December 2026 (may have changed).",
+    "source": {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    "date": "undated",
+    "status": "Huts closed"
+   },
+   "line": [
+    {
+     "network": "osm-12264831-1"
+    },
+    {
+     "network": "osm-12269034-1"
+    },
+    {
+     "network": "osm-12269034-1",
+     "from": [
+      19.087294,
+      -33.08893
+     ],
+     "to": [
+      19.090717,
+      -33.066814
+     ]
+    },
+    {
+     "network": "osm-12264831-1",
+     "from": [
+      19.090717,
+      -33.066814
+     ],
+     "to": [
+      19.059304,
+      -32.997772
+     ]
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Parking area at the reserve office",
+      "lon": 19.059304,
+      "lat": -32.997772
+     },
+     "to": {
+      "name": "De Tronk",
+      "lon": 19.09105,
+      "lat": -33.06671
+     },
+     "sleep": {
+      "name": "De Tronk",
+      "lon": 19.09105,
+      "lat": -33.06671,
+      "kind": "camp"
+     },
+     "published": {
+      "distanceM": 13000,
+      "source": {
+       "title": "Groot Winterhoek brochure (undated) - CapeNature",
+       "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+      }
+     },
+     "note": {
+      "text": "“It is advisable to rest at De Tronk and proceed with the hike to Die Hel pool the next day.”",
+      "source": {
+       "title": "Groot Winterhoek Wilderness Area - CapeNature",
+       "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "De Tronk",
+      "lon": 19.09105,
+      "lat": -33.06671
+     },
+     "to": {
+      "name": "Parking area at the reserve office",
+      "lon": 19.059304,
+      "lat": -32.997772
+     },
+     "sleep": null,
+     "note": {
+      "text": "Down to Die Hel and then all the way out. The reserve page gives De Tronk to Die Hel as 8 km there and back, and the whole walk from the parking area as 36 km there and back. The descent is very steep and difficult, and the return is considered difficult for general and inexperienced hikers. This is a long day: CapeNature does not say where to sleep on the way out, so plan with the reserve if you want a second night.",
+      "source": {
+       "title": "Groot Winterhoek Wilderness Area - CapeNature",
+       "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+      }
+     }
+    }
+   ],
+   "permits": [
+    {
+     "who": "CapeNature bookings",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area",
+     "phone": "+27 87 087 8250",
+     "note": "Book and pay ahead and carry your permit. CapeNature's tariffs list “Die Hel and Perdevlei (overnight)” at R190 per person per night."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    },
+    {
+     "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+    },
+    {
+     "title": "Groot Winterhoek tariffs - CapeNature",
+     "url": "https://www.capenature.co.za/groot-winterhoek-wilderness-area-tariffs"
+    }
+   ],
+   "waypoints": [],
+   "text": "CapeNature's brochure gives De Tronk to Die Hel as 5 km, and calls the descent into the gorge very steep, difficult and dangerous."
+  },
+  {
+   "id": "perdevlei",
+   "name": "Perdevlei overnight (by Groot Kliphuis and the river)",
+   "basis": "osm",
+   "closure": {
+    "text": "“All overnight huts are closed for repairs. Overnight hiking, wilderness camping & day hiking activities are permitted. It is important to note that there are no overnight facilities at the beginning of the hiking trails.” Undated notice, checked 23 December 2026 (may have changed).",
+    "source": {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    "date": "undated",
+    "status": "Huts closed"
+   },
+   "line": [
+    {
+     "network": "osm-12270049-1"
+    },
+    {
+     "network": "osm-12271393-1"
+    },
+    {
+     "network": "osm-12271393-1",
+     "from": [
+      19.153746,
+      -33.057911
+     ],
+     "to": [
+      19.131199,
+      -33.028756
+     ]
+    },
+    {
+     "network": "osm-12270049-1",
+     "from": [
+      19.131199,
+      -33.028756
+     ],
+     "to": [
+      19.059304,
+      -32.997772
+     ]
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Parking area at the reserve office",
+      "lon": 19.059304,
+      "lat": -32.997772
+     },
+     "to": {
+      "name": "Perdevlei Shelter",
+      "lon": 19.15379,
+      "lat": -33.05797
+     },
+     "sleep": {
+      "name": "Perdevlei Shelter",
+      "lon": 19.15379,
+      "lat": -33.05797,
+      "kind": "shelter"
+     },
+     "note": {
+      "text": "By Groot Kliphuis, then south to the Klein Kliphuis River and up the Kliphuis valley to the historic Perdevlei shelter. CapeNature gives 30 km and 12 hours for the walk there and back. Water is plentiful to Groot Kliphuis, but in winter the streams can be difficult to cross.",
+      "source": {
+       "title": "Groot Winterhoek Wilderness Area - CapeNature",
+       "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Perdevlei Shelter",
+      "lon": 19.15379,
+      "lat": -33.05797
+     },
+     "to": {
+      "name": "Parking area at the reserve office",
+      "lon": 19.059304,
+      "lat": -32.997772
+     },
+     "sleep": null,
+     "note": {
+      "text": "“The return from the Klein Kliphuis intersection towards Groot Kliphuis is extremely difficult.”",
+      "source": {
+       "title": "Groot Winterhoek Wilderness Area - CapeNature",
+       "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+      }
+     }
+    }
+   ],
+   "permits": [
+    {
+     "who": "CapeNature bookings",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area",
+     "phone": "+27 87 087 8250",
+     "note": "Book and pay ahead and carry your permit. CapeNature's tariffs list “Die Hel and Perdevlei (overnight)” at R190 per person per night."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    },
+    {
+     "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+    },
+    {
+     "title": "Groot Winterhoek tariffs - CapeNature",
+     "url": "https://www.capenature.co.za/groot-winterhoek-wilderness-area-tariffs"
+    }
+   ],
+   "waypoints": [],
+   "text": "Two days with the night at the Perdevlei shelter is our split: CapeNature prices a Perdevlei overnight but gives no days. Its huts notice does not say whether the Perdevlei shelter is included: carry a tent."
+  }
+ ]
+}

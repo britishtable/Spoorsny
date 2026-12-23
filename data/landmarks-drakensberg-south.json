@@ -1,0 +1,284 @@
+{
+ "region": "drakensberg-south",
+ "checked": "2026-12-23",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's; those not in map-names-drakensberg-south.json are Winterhoek Hut (way 126434014), Swiman Hut (centre of way 126434019, named Swaiman Hut), Ngenwa Pool (way 449007953) and Crane Tarn (way 128068540).",
+ "landmarks": [
+  {
+   "name": "Pholela Hut",
+   "kind": "hut",
+   "lon": 29.41338,
+   "lat": -29.70297,
+   "text": "The first night on the Giant's Cup Trail, at Cobham. Ezemvelo's 2009 guide describes an old farmhouse with 30 bunks in four rooms, showers and a covered braai area, about 500 m from the Cobham office, where hikers report on arrival (may have changed).",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Mzimkhulwana Hut",
+   "kind": "hut",
+   "lon": 29.35613,
+   "lat": -29.70658,
+   "text": "The second night on the Giant's Cup Trail, reached by a bridge over the Mzimkhulwana River. Ezemvelo's 2009 guide describes five rooms side by side with three bunks in each, an open kitchen between them, cold showers, and a pool in the Siphongweni River just below the bridge (may have changed).",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Winterhoek Hut",
+   "kind": "hut",
+   "lon": 29.30494,
+   "lat": -29.7592,
+   "text": "The third night on the Giant's Cup Trail, at the foot of Garden Castle. Ezemvelo's 2009 guide describes eight rondavels under oak trees: five with three bunks each, one for a kitchen and one for a bathroom with cold showers (may have changed).",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Swiman Hut",
+   "kind": "hut",
+   "lon": 29.2117,
+   "lat": -29.75241,
+   "text": "The fourth night on the Giant's Cup Trail, at Garden Castle. Ezemvelo's 2009 guide describes an old forestry house with electricity, hot showers, a kitchen, a lounge with a fireplace and rooms with four, four and six bunks. The Garden Castle office is close by, and the trail can be started or ended here (may have changed).",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Bushman's Nek Hut",
+   "kind": "hut",
+   "lon": 29.20731,
+   "lat": -29.8359,
+   "text": "The hut at the southern end of the Giant's Cup Trail. Ezemvelo's 2009 guide describes five rooms side by side with toilets and cold showers between them, about a 15 minute walk above the police station and parking (may have changed).",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Cobham",
+   "kind": "camp",
+   "lon": 29.41484,
+   "lat": -29.70221,
+   "text": "Ezemvelo's reserve on the Pholela River, reached via Underberg and Himeville, with an office, a rustic campsite and day and overnight hikes. The Giant's Cup Trail passes through. Fly fishing needs a daily rod fee from the office.",
+   "sources": [
+    {
+     "title": "Cobham Nature Reserve - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/cobham-nature-reserve"
+    }
+   ]
+  },
+  {
+   "name": "Sani Pass",
+   "kind": "pass",
+   "lon": 29.28702,
+   "lat": -29.5852,
+   "text": "The road pass into Lesotho. The Giant's Cup Trail starts beside the road below it. Ezemvelo's 2009 guide says that past the South African border post only 4x4 vehicles may go up to the Lesotho post, and that you need a passport (may have changed).",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Giant's Cup",
+   "kind": "saddle",
+   "lon": 29.28716,
+   "lat": -29.61894,
+   "text": "The saddle between the two Hodgson's Peaks that gives the Giant's Cup Trail its name. Ezemvelo's 2009 guide says there is a good view of it on the first day, about 3.7 km from the start.",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Ngenwa Pool",
+   "kind": "water",
+   "lon": 29.40666,
+   "lat": -29.65207,
+   "text": "A small natural pool on the Gxalingenwa stream, about 4.5 km into the first day of the Giant's Cup Trail, down a short steep path. Ezemvelo's 2009 guide recommends it for a rest and a swim.",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Crane Tarn",
+   "kind": "water",
+   "lon": 29.32176,
+   "lat": -29.71149,
+   "text": "A small mountain lake between the two Bamboo Mountains, about 4.5 km into the third day of the Giant's Cup Trail. Ezemvelo's 2009 guide calls it a good rest spot where you may be lucky enough to see cranes.",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Black Eagle Pass",
+   "kind": "pass",
+   "lon": 29.27351,
+   "lat": -29.77114,
+   "text": "Below the jagged peaks of Garden Castle, about 2 km into the fourth day of the Giant's Cup Trail, after a climb of about 300 m, with a wide view to the escarpment.",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Rhino Peak",
+   "kind": "peak",
+   "lon": 29.17167,
+   "lat": -29.71263,
+   "text": "A day walk from Garden Castle. Ezemvelo's 2009 guide gives a path over Mashai Pass, about 9 km and 6 to 8 hours, by way of Pillar Cave and Mashai Shelter (may have changed).",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Sleeping Beauty Cave",
+   "kind": "cave",
+   "lon": 29.1764,
+   "lat": -29.74888,
+   "text": "A cave that can be booked for the night at Garden Castle. Ezemvelo's 2009 guide says it sleeps 12, and gives it as a day walk from Swiman Hut on the way to the Monk. Book before sleeping in it (may have changed).",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Engagement Cave",
+   "kind": "cave",
+   "lon": 29.17635,
+   "lat": -29.74715,
+   "text": "A small cave at Garden Castle that can be booked for the night. Ezemvelo's 2009 guide says it sleeps 6 (may have changed).",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Caracal Cave",
+   "kind": "cave",
+   "lon": 29.5997,
+   "lat": -29.28892,
+   "text": "An overnight cave for up to 12 people, about 3.5 km from the Highmoor camp office. Book it at the reception office. No fires: carry in your gear, food and water.",
+   "sources": [
+    {
+     "title": "Highmoor Nature Reserve - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/highmoor-nature-reserve"
+    },
+    {
+     "title": "Our Activities - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-activities"
+    }
+   ]
+  },
+  {
+   "name": "Aasvoëlkrans Cave",
+   "kind": "cave",
+   "lon": 29.62927,
+   "lat": -29.2968,
+   "text": "An overnight cave for up to 12 people, about 4 km from the Highmoor camp office. Ezemvelo calls it an easy hike that suits beginners and families. Book it at the reception office.",
+   "sources": [
+    {
+     "title": "Highmoor Nature Reserve - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/highmoor-nature-reserve"
+    }
+   ]
+  },
+  {
+   "name": "Bannerman Hut",
+   "kind": "hut",
+   "lon": 29.44252,
+   "lat": -29.25102,
+   "text": "An eight-bed mountain hut in the Giant's Castle section, listed in Ezemvelo's 2026/27 tariffs. Book through Ezemvelo.",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Meander Hut",
+   "kind": "hut",
+   "lon": 29.55787,
+   "lat": -29.27604,
+   "text": "A mountain hut in the Giant's Castle section, listed in Ezemvelo's 2026/27 tariffs. Book through Ezemvelo.",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Main Caves",
+   "kind": "history",
+   "lon": 29.51558,
+   "lat": -29.28051,
+   "text": "One of the best collections of San rock art in South Africa, near the Giant's Castle camp, visited on a guided tour. Ezemvelo says the Main Caves Museum is 'currently temporarily closed due to fire damage' (undated, may have changed; checked 23 December 2026). Ask before you go.",
+   "sources": [
+    {
+     "title": "Giants Castle - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/giants-castle"
+    }
+   ]
+  },
+  {
+   "name": "Game Pass Shelter",
+   "kind": "shelter",
+   "lon": 29.64629,
+   "lat": -29.39489,
+   "text": "Some of the most significant San rock art in southern Africa, at Kamberg. You visit with a trained guide, booked in advance at reception, on a walk Ezemvelo puts at about three hours.",
+   "sources": [
+    {
+     "title": "Kamberg Nature Reserve - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/kamberg-nature-reserve"
+    }
+   ]
+  },
+  {
+   "name": "Thabana Ntlenyana",
+   "kind": "peak",
+   "lon": 29.26917,
+   "lat": -29.46818,
+   "text": "At 3 482 m the highest peak in southern Africa, across the border in Lesotho. Ezemvelo's 2009 Giant's Cup guide mentions it as a day's walk and an interesting detour. You need a passport to enter Lesotho.",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
+    }
+   ]
+  }
+ ]
+}

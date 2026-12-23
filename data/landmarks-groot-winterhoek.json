@@ -1,0 +1,181 @@
+{
+ "region": "groot-winterhoek",
+ "checked": "2026-12-23",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. Positions are from OpenStreetMap: the map tiles' names, way 374489768 (De Tronk), way 374489763 (Die Hel), way 548571004 (Perdevlei Shelter), ways 903378933 and 903387943 (Protea and Disa Pool) and node 5299504550 (Groot Kliphuis). A landmark with nothing published about it has no entry.",
+ "landmarks": [
+  {
+   "name": "Groot Winterhoek Office",
+   "kind": "trailhead",
+   "lon": 19.05663,
+   "lat": -32.99862,
+   "text": "CapeNature's reserve office and parking area, on top of the mountain at the head of the Dasklip Pass, about 33 km from Porterville. Every walk starts here: check in at reception before you hike, and leave your car in the parking area. The gate is open 07:30 to 18:00. Overnight hikers check in from 14:00 to 16:00 and check out by 10:00. There is no shop.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+    }
+   ]
+  },
+  {
+   "name": "De Tronk",
+   "kind": "camp",
+   "lon": 19.09105,
+   "lat": -33.06671,
+   "text": "The overnight spot in the south of the wilderness, with four basic hiker huts for eight people each. CapeNature's undated notice says all overnight huts are closed for repairs, and that overnight hiking and wilderness camping are permitted (may have changed): take a tent. The way in is 13 km by the river or 14 km by the jeep track, in the brochure's figures. The path to Die Hel starts here.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    },
+    {
+     "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Die Hel",
+   "kind": "water",
+   "lon": 19.08728,
+   "lat": -33.08864,
+   "text": "A very deep pool in a gorge south of De Tronk, one of the largest in the Western Cape. The path is fairly easy until the gorge; the descent is very steep, difficult and dangerous. Rock art is on an overhang left of the path where it starts to drop: do not damage it. Only competent swimmers should use the pool. No sleeping or fires at the pool or overhang, and CapeNature warns that the caves around the pool may carry diseases.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Perdevlei Shelter",
+   "kind": "shelter",
+   "lon": 19.15379,
+   "lat": -33.05797,
+   "text": "A primitive shelter in the east of the wilderness that cannot be booked, reached by way of Groot Kliphuis and the Klein Kliphuis River. CapeNature prices the Perdevlei overnight trail per person per night. Its undated notice says all overnight huts are closed for repairs and does not say whether this shelter is affected (may have changed), so carry a tent.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+    },
+    {
+     "title": "Groot Winterhoek tariffs - CapeNature",
+     "url": "https://www.capenature.co.za/groot-winterhoek-wilderness-area-tariffs"
+    }
+   ]
+  },
+  {
+   "name": "Protea Pool",
+   "kind": "water",
+   "lon": 19.07101,
+   "lat": -33.00353,
+   "text": "A small, refreshing pool 3 km there and back from the parking area, on easy, flat going: about an hour and a half. The water gets low in the dry season. Red disas flower from December to February.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Disa Pool",
+   "kind": "water",
+   "lon": 19.07745,
+   "lat": -33.00699,
+   "text": "An easy, popular day walk from the parking area over flat ground: 5.2 km there and back, about two hours.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    }
+   ]
+  },
+  {
+   "name": "Groot Kliphuis",
+   "kind": "rock",
+   "lon": 19.13247,
+   "lat": -33.02884,
+   "text": "Where the river route from the office, 19 km there and back, reaches the rock formations of the eastern side, passing a swimming pool as it comes into the koppies. The ways to Perdevlei split here: by the river, or by an old jeep track that CapeNature lists as temporarily closed for maintenance (undated, may have changed). Streams can be hard to cross in winter.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Klein-Kliphuisrivier",
+   "kind": "river",
+   "lon": 19.10141,
+   "lat": -33.05629,
+   "text": "The Klein Kliphuis River runs through the eastern side. The route from Perdevlei to De Tronk, 12 km one way, follows it past many swimming pools before joining the jeep track. CapeNature calls parts of its valley true wilderness, with no trace of human work.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Weltevrede",
+   "kind": "history",
+   "lon": 19.0657,
+   "lat": -33.04709,
+   "text": "A landmark on the jeep track to De Tronk: there is no water on that route for the first 11 km from the parking area, until here. Tracks made by early settlers, who used animals to carry produce and supplies between Porterville and Saron, can still be seen above Weltevrede.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    }
+   ]
+  },
+  {
+   "name": "Groot-Winterhoekpiek",
+   "kind": "peak",
+   "lon": 19.14599,
+   "lat": -33.1062,
+   "text": "The highest point of the range, 2,077 m. Mountain Meanders says the old way in to Sneeugat from the Tulbagh side is not open, which makes this peak and Klein Winterhoek a much more arduous undertaking, with access through the CapeNature office.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Groot_Winterhoek"
+    },
+    {
+     "title": "Groot Winterhoek - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/groot-winterhoek"
+    }
+   ]
+  }
+ ]
+}

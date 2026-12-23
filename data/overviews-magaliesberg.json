@@ -1,0 +1,132 @@
+{
+ "region": "magaliesberg",
+ "checked": "2026-12-23",
+ "overviews": {
+  "multi-day": {
+   "intro": "One hike is mapped here: the Kgaswane Summit Route, two days and 25.3 km in the reserve above Rustenburg, with a night in a hut.",
+   "find": [
+    {
+     "title": "The way",
+     "text": "A loop around the reserve's central basin, through grassland near the top, bushveld lower down and forest in the sheltered kloofs. The highest point is just under 1,700 m."
+    },
+    {
+     "title": "The second Kgaswane trail",
+     "text": "The reserve also lists the Baviaanskrans Route, 19.5 km overnight, past Waterfall View and the Garden of Remembrance. Its line is not mapped yet, so it is not drawn here. Ask the reserve."
+    }
+   ],
+   "picks": [
+    {
+     "route": "magaliesberg--kgaswane-summit",
+     "why": "Two days with a hut at night. Parks North West says the overnight trails are very popular, so book early."
+    }
+   ],
+   "how": [
+    {
+     "title": "Booking",
+     "text": "Book with the reserve on 014 533 2050 or kgaswane@mweb.co.za. Entry and hiking fees are charged."
+    },
+    {
+     "title": "Huts",
+     "text": "The trails have amenities for 12 hikers. SA-Venues says the Summit Route's Naga Camp has a bucket shower; Hiking South Africa says neither Summit Route hut has proper showers."
+    },
+    {
+     "title": "Water and phone",
+     "text": "Hiking South Africa found no stream near either Summit Route hut. The reserve's undated brochure says there is no cellphone reception at the camp sites, but there is on the plateau."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Kgaswane Mountain Reserve - Parks North West",
+     "url": "https://www.parksnorthwest.co.za/kgaswane-mountain-reserve"
+    },
+    {
+     "title": "Kgaswane Nature Reserve brochure - North West Parks and Tourism Board (undated)",
+     "url": "http://www.parksnorthwest.co.za/kgaswane/Kgaswane%20brochure.pdf"
+    },
+    {
+     "title": "Kgaswane Summit Trail - Hiking South Africa (5 March 2018)",
+     "url": "https://www.hikingsouthafrica.co.za/kgaswane-summit-trail/"
+    },
+    {
+     "title": "Summit Trail, Kgaswane Reserve - SA-Venues",
+     "url": "https://www.sa-venues.com/things-to-do/northwest/summit-trail/"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "Deep kloofs with clear pools on one side, the scars of the 1899 to 1902 war on the other. Much of the mountain is private or club land, so arrange access before you go.",
+   "find": [
+    {
+     "title": "Kloofs and pools",
+     "text": "Tonquani and Grootkloof are Mountain Club kloofs with water and high cliffs. Dome Pools is a walk of about 4 km to rock pools. Castle Gorge has waterfalls and pools, and is a hard day."
+    },
+    {
+     "title": "War history",
+     "text": "Silkaatsnek was fought over twice in 1900. A blockhouse overlooks Kommandonek and Hartbeespoort Dam, and Barton's Folly still stands near Hekpoort."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Castle Gorge",
+     "why": "Waterfalls and pools, self-guided. A permit from the Johannesburg Hiking Club is needed."
+    },
+    {
+     "place": "Hennops Hiking Trail",
+     "why": "Marked trails with river crossings by cable car and bridge. No booking for day visitors."
+    },
+    {
+     "place": "Dome Pools",
+     "why": "A kloof walk to rock pools, with an MCSA permit."
+    }
+   ],
+   "how": [
+    {
+     "title": "Permits",
+     "text": "Mountain Club properties need membership or a permit, and no non-member permits are issued for the first full weekend of a month at Tonquani and Grootkloof. Castle Gorge permits come from the Johannesburg Hiking Club."
+    },
+    {
+     "title": "Fires and dogs",
+     "text": "Fires are banned in these kloofs. Rules on dogs differ from place to place: ask when you book."
+    },
+    {
+     "title": "Mountain rescue",
+     "text": "The Mountain Club's rescue numbers are 074 125 1385 and 074 163 3952. Say it is a Mountain Rescue Emergency."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Upper Tonquani - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/properties/upper_tonquani/"
+    },
+    {
+     "title": "Grootkloof - MCSA Johannesburg",
+     "url": "https://mcsajohannesburg.org/properties/north-west/grootkloof"
+    },
+    {
+     "title": "Dome Pools - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/properties/dome-pools/"
+    },
+    {
+     "title": "Castle Gorge - MCSA Magaliesberg",
+     "url": "https://magaliesberg.mcsa.org.za/properties/castle-gorge/"
+    },
+    {
+     "title": "Hiking trail - Hennops",
+     "url": "https://www.hennopstrails.co.za/hiking-trail/"
+    },
+    {
+     "title": "Battles in the Magaliesberg - The Heritage Portal",
+     "url": "https://www.theheritageportal.co.za/article/battles-magaliesberg"
+    },
+    {
+     "title": "Mountain rescue emergency numbers - MCSA",
+     "url": "https://mcsa.org.za/activities/mountain-rescue/emergency-phone-numbers/"
+    },
+    {
+     "title": "Blockhouse in Hekpoort - South African History Online",
+     "url": "https://sahistory.org.za/ts/place/blockhouse-hekpoort-krugersdorp"
+    }
+   ]
+  }
+ }
+}

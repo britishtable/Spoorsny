@@ -1,0 +1,136 @@
+{
+ "region": "groot-winterhoek",
+ "checked": "2026-12-23",
+ "overviews": {
+  "multi-day": {
+   "intro": "Three overnight walks from the office on top of the Dasklip Pass, each two days here. The huts are closed for repairs, so plan to camp.",
+   "find": [
+    {
+     "title": "South: De Tronk and Die Hel",
+     "text": "Along the Kliphuis River and the jeep track to De Tronk, with swimming pools on the way. Die Hel, a deep pool in a gorge, is further south."
+    },
+    {
+     "title": "East: Perdevlei",
+     "text": "Through the rock formations to Groot Kliphuis, then up the Klein Kliphuis valley to a primitive shelter."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-12264831",
+     "why": "13 km each way by the river, with plenty of water and swimming pools."
+    },
+    {
+     "route": "groot-winterhoek--die-hel",
+     "why": "The deep pool below De Tronk, with a steep and difficult way down. The second day is long."
+    },
+    {
+     "route": "groot-winterhoek--perdevlei",
+     "why": "The eastern side. CapeNature gives 30 km there and back, and the return from the Klein Kliphuis turn is extremely difficult."
+    }
+   ],
+   "how": [
+    {
+     "title": "Huts closed",
+     "text": "CapeNature's undated notice says all overnight huts are closed for repairs, and that overnight hiking and wilderness camping are permitted (may have changed). There are no designated campsites and nowhere to sleep at the start of the trails."
+    },
+    {
+     "title": "Booking",
+     "text": "Book ahead on 087 087 8250. Check in at reception from 14:00 to 16:00 and check out by 10:00. No more than 12 people a day on a trail, and do not hike alone."
+    },
+    {
+     "title": "Finding the way",
+     "text": "The paths are unmarked, with a few signs and small cairns. Carry a map."
+    },
+    {
+     "title": "Weather and water",
+     "text": "Winters are cold and wet, with frost and snow, and rivers can be dangerous to cross. No fires. There are no toilets on the trails: bury waste."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    },
+    {
+     "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+    },
+    {
+     "title": "Groot Winterhoek tariffs - CapeNature",
+     "url": "https://www.capenature.co.za/groot-winterhoek-wilderness-area-tariffs"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "A sandstone wilderness above Porterville: river pools, strange rock formations and rock art. The short pool walks from the office are the easy place to start.",
+   "find": [
+    {
+     "title": "Pools",
+     "text": "Protea Pool and Disa Pool are short, flat walks. Die Hel is the big one, and the way down to it is steep and dangerous."
+    },
+    {
+     "title": "Rock",
+     "text": "Table Mountain sandstone weathered into exceptional shapes. The river route to Groot Kliphuis winds through them."
+    },
+    {
+     "title": "Peaks",
+     "text": "Groot-Winterhoekpiek, 2,077 m, is the highest, and hard to reach from the office side."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Protea Pool",
+     "why": "3 km there and back on flat ground."
+    },
+    {
+     "place": "Groot Kliphuis",
+     "why": "19 km there and back by the river, through the rock formations."
+    },
+    {
+     "place": "Die Hel",
+     "why": "One of the largest pools in the Western Cape. Best done with a night at De Tronk."
+    }
+   ],
+   "how": [
+    {
+     "title": "Permits",
+     "text": "Check in at reception before you walk. Day visitors check in from 07:30 to 14:00 and out by 16:00."
+    },
+    {
+     "title": "When to go",
+     "text": "Red disas flower in summer. In winter it is cold and wet and streams can be hard to cross."
+    },
+    {
+     "title": "Rock art",
+     "text": "San and Khoi paintings are in overhangs and caves. They are protected by law: do not damage them, and make no fires near them."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    },
+    {
+     "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+    },
+    {
+     "title": "Groot Winterhoek - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Groot_Winterhoek"
+    },
+    {
+     "title": "Groot Winterhoek - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/groot-winterhoek"
+    }
+   ]
+  }
+ }
+}

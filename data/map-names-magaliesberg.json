@@ -1,0 +1,586 @@
+{
+ "region": "magaliesberg",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "Aasvoel Gully",
+   "kind": "kloof",
+   "lon": 27.30957,
+   "lat": -25.83156
+  },
+  {
+   "name": "Aasvoëlkrans",
+   "kind": "peak",
+   "lon": 27.2,
+   "lat": -25.7542,
+   "ele": 1697.736
+  },
+  {
+   "name": "Avon More Hut",
+   "kind": "hut",
+   "lon": 27.23525,
+   "lat": -25.74993
+  },
+  {
+   "name": "Barton's Folly Blockhouse and Fort Anglo Boer War",
+   "kind": "history",
+   "lon": 27.62083,
+   "lat": -25.91733
+  },
+  {
+   "name": "Bergheim Resort",
+   "kind": "camp",
+   "lon": 27.32013,
+   "lat": -25.79517
+  },
+  {
+   "name": "Breakfast Pool",
+   "kind": "kloof",
+   "lon": 27.40763,
+   "lat": -25.8442
+  },
+  {
+   "name": "Breedt's Nek Fort Ruins Anglo Boer War",
+   "kind": "history",
+   "lon": 27.44645,
+   "lat": -25.86658
+  },
+  {
+   "name": "Breedt's Nek Pass",
+   "kind": "pass",
+   "lon": 27.44319,
+   "lat": -25.86547
+  },
+  {
+   "name": "Breedtsnek Cave",
+   "kind": "cave",
+   "lon": 27.44296,
+   "lat": -25.86664
+  },
+  {
+   "name": "Broederstroom Fort - Anglo Boer War",
+   "kind": "history",
+   "lon": 27.86154,
+   "lat": -25.78446
+  },
+  {
+   "name": "Broederstroom Fot",
+   "kind": "history",
+   "lon": 27.86144,
+   "lat": -25.78465
+  },
+  {
+   "name": "Building 5100",
+   "kind": "history",
+   "lon": 27.91886,
+   "lat": -25.8081
+  },
+  {
+   "name": "Bum-slide exit",
+   "kind": "kloof",
+   "lon": 27.40714,
+   "lat": -25.84562
+  },
+  {
+   "name": "Buttress Gorge",
+   "kind": "kloof",
+   "lon": 27.2897,
+   "lat": -25.82573
+  },
+  {
+   "name": "Calabash Parking",
+   "kind": "trailhead",
+   "lon": 27.49918,
+   "lat": -25.80714
+  },
+  {
+   "name": "Camp Gully",
+   "kind": "pass",
+   "lon": 27.31796,
+   "lat": -25.81323
+  },
+  {
+   "name": "Candelabra",
+   "kind": "kloof",
+   "lon": 27.40496,
+   "lat": -25.84897
+  },
+  {
+   "name": "Castle Gorge",
+   "kind": "trailhead",
+   "lon": 27.613,
+   "lat": -25.82621
+  },
+  {
+   "name": "Castle Gorge Camp Site",
+   "kind": "camp",
+   "lon": 27.57645,
+   "lat": -25.81151
+  },
+  {
+   "name": "Cedarberg Camp Site",
+   "kind": "camp",
+   "lon": 27.48373,
+   "lat": -25.84475
+  },
+  {
+   "name": "Chain Ladder",
+   "kind": "pass",
+   "lon": 27.31612,
+   "lat": -25.83134
+  },
+  {
+   "name": "Chosspile",
+   "kind": "camp",
+   "lon": 27.84454,
+   "lat": -25.71799
+  },
+  {
+   "name": "Crocodile River",
+   "kind": "river",
+   "lon": 27.90396,
+   "lat": -25.80857
+  },
+  {
+   "name": "De Rust",
+   "kind": "camp",
+   "lon": 27.83394,
+   "lat": -25.76128
+  },
+  {
+   "name": "DeWildt",
+   "kind": "trailhead",
+   "lon": 27.9257,
+   "lat": -25.67707
+  },
+  {
+   "name": "Diepsloot River",
+   "kind": "river",
+   "lon": 27.99906,
+   "lat": -25.94872
+  },
+  {
+   "name": "Dome Pools Parking",
+   "kind": "trailhead",
+   "lon": 27.54291,
+   "lat": -25.79243
+  },
+  {
+   "name": "Easy Gully",
+   "kind": "kloof",
+   "lon": 27.40238,
+   "lat": -25.84986
+  },
+  {
+   "name": "Explorer Hut",
+   "kind": "hut",
+   "lon": 27.2146,
+   "lat": -25.71216
+  },
+  {
+   "name": "Fern Kloof",
+   "kind": "kloof",
+   "lon": 27.30616,
+   "lat": -25.8095
+  },
+  {
+   "name": "Foothold",
+   "kind": "trailhead",
+   "lon": 27.31842,
+   "lat": -25.84476
+  },
+  {
+   "name": "Footloose Gully",
+   "kind": "pass",
+   "lon": 27.31364,
+   "lat": -25.83116
+  },
+  {
+   "name": "General Hendrik Schoeman",
+   "kind": "history",
+   "lon": 27.92327,
+   "lat": -25.76128
+  },
+  {
+   "name": "Gifkoppie",
+   "kind": "peak",
+   "lon": 27.26728,
+   "lat": -25.81608,
+   "ele": 1331
+  },
+  {
+   "name": "Gil-Ifafi",
+   "kind": "camp",
+   "lon": 27.88492,
+   "lat": -25.74858
+  },
+  {
+   "name": "Grootkloof",
+   "kind": "kloof",
+   "lon": 27.40367,
+   "lat": -25.84918
+  },
+  {
+   "name": "Grootkloof",
+   "kind": "trailhead",
+   "lon": 27.4019,
+   "lat": -25.83424
+  },
+  {
+   "name": "Grootkloof Camp Site",
+   "kind": "camp",
+   "lon": 27.40704,
+   "lat": -25.84194
+  },
+  {
+   "name": "Hennops",
+   "kind": "river",
+   "lon": 27.98196,
+   "lat": -25.82244
+  },
+  {
+   "name": "Hennops Eco Trail Braai spot",
+   "kind": "picnic",
+   "lon": 27.98229,
+   "lat": -25.79682
+  },
+  {
+   "name": "Hennops Hiking",
+   "kind": "trailhead",
+   "lon": 27.98706,
+   "lat": -25.79743
+  },
+  {
+   "name": "Hex River",
+   "kind": "river",
+   "lon": 27.29816,
+   "lat": -25.7165
+  },
+  {
+   "name": "Hexriver",
+   "kind": "stream",
+   "lon": 27.26979,
+   "lat": -25.82797
+  },
+  {
+   "name": "Hexrivier",
+   "kind": "river",
+   "lon": 27.54563,
+   "lat": -25.73936
+  },
+  {
+   "name": "Hexrivier",
+   "kind": "river",
+   "lon": 27.55077,
+   "lat": -25.7016
+  },
+  {
+   "name": "Hexrivier",
+   "kind": "river",
+   "lon": 27.55101,
+   "lat": -25.71825
+  },
+  {
+   "name": "Hexrivier",
+   "kind": "stream",
+   "lon": 27.54818,
+   "lat": -25.72388
+  },
+  {
+   "name": "Hole in the Wall",
+   "kind": "pass",
+   "lon": 27.29275,
+   "lat": -25.83197
+  },
+  {
+   "name": "Hospitaalgrot",
+   "kind": "cave",
+   "lon": 27.99057,
+   "lat": -25.80101
+  },
+  {
+   "name": "Indian Kloof",
+   "kind": "kloof",
+   "lon": 27.29592,
+   "lat": -25.80115
+  },
+  {
+   "name": "Jukskei River",
+   "kind": "river",
+   "lon": 27.94074,
+   "lat": -25.9063
+  },
+  {
+   "name": "Kareespruit",
+   "kind": "stream",
+   "lon": 27.6822,
+   "lat": -25.61825
+  },
+  {
+   "name": "Kees se Uitkykpunt",
+   "kind": "viewpoint",
+   "lon": 27.98709,
+   "lat": -25.80506
+  },
+  {
+   "name": "Kgaswane Mountain Nature Reserve Campsite",
+   "kind": "camp",
+   "lon": 27.19384,
+   "lat": -25.71693
+  },
+  {
+   "name": "Kings Landing Crag",
+   "kind": "cliff",
+   "lon": 27.88521,
+   "lat": -25.71302
+  },
+  {
+   "name": "Kommando Nek Fort",
+   "kind": "history",
+   "lon": 27.83047,
+   "lat": -25.73794
+  },
+  {
+   "name": "Kommando Nek Fort Anglo Boer War",
+   "kind": "history",
+   "lon": 27.81589,
+   "lat": -25.73168
+  },
+  {
+   "name": "Kommando Nek Fort Anglo Boer War",
+   "kind": "history",
+   "lon": 27.8225,
+   "lat": -25.73335
+  },
+  {
+   "name": "Kona",
+   "kind": "camp",
+   "lon": 27.3088,
+   "lat": -25.87006
+  },
+  {
+   "name": "Konka",
+   "kind": "camp",
+   "lon": 27.30892,
+   "lat": -25.86999
+  },
+  {
+   "name": "Kosmos Mountain Fort Anglo Boer War",
+   "kind": "history",
+   "lon": 27.83737,
+   "lat": -25.73793
+  },
+  {
+   "name": "Krokodilrivier",
+   "kind": "river",
+   "lon": 27.78952,
+   "lat": -25.65392
+  },
+  {
+   "name": "Krokodilrivier",
+   "kind": "river",
+   "lon": 27.90538,
+   "lat": -25.907
+  },
+  {
+   "name": "Kudu kloof",
+   "kind": "kloof",
+   "lon": 27.64613,
+   "lat": -25.91753
+  },
+  {
+   "name": "Langrand",
+   "kind": "peak",
+   "lon": 27.5608,
+   "lat": -25.6417,
+   "ele": 1278.9
+  },
+  {
+   "name": "Leewen",
+   "kind": "stream",
+   "lon": 27.86372,
+   "lat": -25.78296
+  },
+  {
+   "name": "limestone kiln",
+   "kind": "history",
+   "lon": 27.86353,
+   "lat": -25.83087
+  },
+  {
+   "name": "Magalies",
+   "kind": "river",
+   "lon": 27.67148,
+   "lat": -25.84051
+  },
+  {
+   "name": "Main Gully",
+   "kind": "kloof",
+   "lon": 27.40408,
+   "lat": -25.84805
+  },
+  {
+   "name": "Maretlwane",
+   "kind": "stream",
+   "lon": 27.5181,
+   "lat": -25.6321
+  },
+  {
+   "name": "Maretlwane",
+   "kind": "stream",
+   "lon": 27.57603,
+   "lat": -25.77247
+  },
+  {
+   "name": "MCSA Parking",
+   "kind": "trailhead",
+   "lon": 27.48217,
+   "lat": -25.83148
+  },
+  {
+   "name": "Mhlabatini Kloof",
+   "kind": "kloof",
+   "lon": 27.31767,
+   "lat": -25.81332
+  },
+  {
+   "name": "Millennium Koppie",
+   "kind": "peak",
+   "lon": 27.31657,
+   "lat": -25.83685
+  },
+  {
+   "name": "Mooinooi Superspar parking",
+   "kind": "trailhead",
+   "lon": 27.55767,
+   "lat": -25.75369
+  },
+  {
+   "name": "Mountain top",
+   "kind": "peak",
+   "lon": 27.63973,
+   "lat": -25.91684
+  },
+  {
+   "name": "Mountain Viewpoint",
+   "kind": "peak",
+   "lon": 27.43072,
+   "lat": -25.86909
+  },
+  {
+   "name": "Nadia's Peak",
+   "kind": "peak",
+   "lon": 27.75802,
+   "lat": -25.74845,
+   "ele": 1660
+  },
+  {
+   "name": "Naga Hikers Camp",
+   "kind": "camp",
+   "lon": 27.18198,
+   "lat": -25.73328
+  },
+  {
+   "name": "Naga Hut",
+   "kind": "hut",
+   "lon": 27.18205,
+   "lat": -25.73326
+  },
+  {
+   "name": "Paddle Power and Riverside pub",
+   "kind": "trailhead",
+   "lon": 27.89341,
+   "lat": -25.79466
+  },
+  {
+   "name": "Pick-up/Drop-off Zone",
+   "kind": "trailhead",
+   "lon": 27.92482,
+   "lat": -25.93524
+  },
+  {
+   "name": "Picnic & braai sites",
+   "kind": "picnic",
+   "lon": 27.77921,
+   "lat": -25.94656
+  },
+  {
+   "name": "Redcliff Kloof",
+   "kind": "kloof",
+   "lon": 27.27927,
+   "lat": -25.79253
+  },
+  {
+   "name": "Rustenburg Cross",
+   "kind": "viewpoint",
+   "lon": 27.23011,
+   "lat": -25.70518
+  },
+  {
+   "name": "Rustenburg Kloof",
+   "kind": "waterfall",
+   "lon": 27.18762,
+   "lat": -25.69065
+  },
+  {
+   "name": "Silkaatsnek Pass",
+   "kind": "pass",
+   "lon": 27.89852,
+   "lat": -25.70202
+  },
+  {
+   "name": "Sleepy River Caravan Park",
+   "kind": "camp",
+   "lon": 27.58974,
+   "lat": -25.93731
+  },
+  {
+   "name": "Sterkfontein, Swartkrans, Kromdraai, and Environs",
+   "kind": "history",
+   "lon": 27.78585,
+   "lat": -25.93683
+  },
+  {
+   "name": "Sterkstroom",
+   "kind": "stream",
+   "lon": 27.48064,
+   "lat": -25.7125
+  },
+  {
+   "name": "Tented Camp",
+   "kind": "camp",
+   "lon": 27.57186,
+   "lat": -25.79193
+  },
+  {
+   "name": "Tierbos Uitkykpunt",
+   "kind": "viewpoint",
+   "lon": 27.9788,
+   "lat": -25.81269
+  },
+  {
+   "name": "Tonquani Camp",
+   "kind": "camp",
+   "lon": 27.49842,
+   "lat": -25.8476
+  },
+  {
+   "name": "Woodpecker Gully",
+   "kind": "kloof",
+   "lon": 27.4093,
+   "lat": -25.84644
+  },
+  {
+   "name": "Woody Gully",
+   "kind": "kloof",
+   "lon": 27.40364,
+   "lat": -25.8505
+  },
+  {
+   "name": "Ysterhout Kloof",
+   "kind": "kloof",
+   "lon": 27.40239,
+   "lat": -25.84579
+  }
+ ]
+}

@@ -1,0 +1,997 @@
+{
+ "region": "garden-route",
+ "checked": "2026-12-23",
+ "comment": "Multi-day hikes in the region, hand-kept (docs/superpowers/specs/2026-12-16-purposes-and-multi-day-design.md). tools/multi-day/build.py cuts each line into days and writes multi-day-garden-route.geojson. Facts about a hike come only from its listed sources, read in full on the checked date (SANParks pages as pasted by the owner). The lines are OpenStreetMap route relations already in the region's network, with the joins added from tools/network/garden-route-multi-day-routes.json.",
+ "hikes": [
+  {
+   "id": "otter-trail",
+   "name": "Otter Trail",
+   "basis": "osm",
+   "route": "cape-country--garden-route-little-karoo--otter-trail",
+   "line": [
+    {
+     "network": "osm-22110373"
+    },
+    {
+     "network": "osm-22110374"
+    },
+    {
+     "network": "osm-22110375"
+    },
+    {
+     "network": "osm-22110376"
+    },
+    {
+     "network": "osm-22110377"
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Storms River Mouth",
+      "lon": 23.86894,
+      "lat": -34.01128
+     },
+     "to": {
+      "name": "Ngubu Hut",
+      "lon": 23.84202,
+      "lat": -34.01748
+     },
+     "sleep": {
+      "name": "Ngubu Hut",
+      "lon": 23.84202,
+      "lat": -34.01748,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 4800,
+      "source": {
+       "title": "Otter Trail - SANParks",
+       "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Ngubu Hut",
+      "lon": 23.84202,
+      "lat": -34.01748
+     },
+     "to": {
+      "name": "Scott Hut",
+      "lon": 23.78619,
+      "lat": -34.00625
+     },
+     "sleep": {
+      "name": "Scott Hut",
+      "lon": 23.78619,
+      "lat": -34.00625,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 7900,
+      "source": {
+       "title": "Otter Trail - SANParks",
+       "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+      }
+     },
+     "note": {
+      "text": "“water from the Kleinbos River is not suitable for drinking”",
+      "source": {
+       "title": "Otter Trail - SANParks",
+       "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Scott Hut",
+      "lon": 23.78619,
+      "lat": -34.00625
+     },
+     "to": {
+      "name": "Oakhurst Hut",
+      "lon": 23.73418,
+      "lat": -33.99535
+     },
+     "sleep": {
+      "name": "Oakhurst Hut",
+      "lon": 23.73418,
+      "lat": -33.99535,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 7700,
+      "source": {
+       "title": "Otter Trail - SANParks",
+       "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Oakhurst Hut",
+      "lon": 23.73418,
+      "lat": -33.99535
+     },
+     "to": {
+      "name": "Huts after the Bloukrans crossing",
+      "lon": 23.61783,
+      "lat": -33.97901
+     },
+     "sleep": {
+      "name": "Huts after the Bloukrans crossing",
+      "lon": 23.61783,
+      "lat": -33.97901,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 13800,
+      "source": {
+       "title": "Otter Trail - SANParks",
+       "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+      }
+     },
+     "note": {
+      "text": "The Bloukrans River crossing is about 10 km (4.5 hours) from Oakhurst Hut and “best crossed during low tide”; then about 3.8 km to the next hut. If you cannot cross, take escape route E6 up to the plateau. “Do not attempt to walk to the N2.”",
+      "source": {
+       "title": "Otter Trail - SANParks",
+       "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Huts after the Bloukrans crossing",
+      "lon": 23.61783,
+      "lat": -33.97901
+     },
+     "to": {
+      "name": "Nature's Valley",
+      "lon": 23.56224,
+      "lat": -33.97067
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 10800,
+      "source": {
+       "title": "Otter Trail - SANParks",
+       "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+      }
+     }
+    }
+   ],
+   "waypoints": [],
+   "text": "Five days and four nights along the Tsitsikamma coast, from Storms River Mouth Rest Camp to Nature's Valley. SANParks gives 42 km in its introduction and 45 km in its day list. Every hiker must be 12 to 65 years old and hand in a doctor-signed medical questionnaire and an indemnity form. Get tide tables for the Elandsbos and Bloukrans rivers. There is no cellphone reception on the trail, only at the top of the escape routes; SANParks rangers are on 072 917 5079 (days 1 to 4) and 072 917 4474 (days 5 to 6). Check out at De Vasselot Rest Camp.",
+   "sources": [
+    {
+     "title": "Otter Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+    }
+   ],
+   "permits": [
+    {
+     "who": "SANParks reservations",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail",
+     "phone": "+27 12 428 9111",
+     "note": "Booked in advance; medical questionnaire and indemnity form required."
+    }
+   ],
+   "folds": [
+    "osm-22110373",
+    "osm-22110374",
+    "osm-22110375",
+    "osm-22110376",
+    "osm-22110377"
+   ]
+  },
+  {
+   "id": "tsitsikamma-trail",
+   "name": "Tsitsikamma Hiking Trail",
+   "basis": "osm",
+   "line": [
+    {
+     "network": "osm-22075563"
+    },
+    {
+     "network": "osm-22075564"
+    },
+    {
+     "network": "osm-22075565"
+    },
+    {
+     "network": "osm-22075566"
+    },
+    {
+     "network": "osm-22075567"
+    },
+    {
+     "network": "osm-22075568"
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Nature's Valley",
+      "lon": 23.56224,
+      "lat": -33.97067
+     },
+     "to": {
+      "name": "Kalander Hut",
+      "lon": 23.57256,
+      "lat": -33.98069
+     },
+     "sleep": {
+      "name": "Kalander Hut",
+      "lon": 23.57256,
+      "lat": -33.98069,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 3400,
+      "source": {
+       "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+       "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Kalander Hut",
+      "lon": 23.57256,
+      "lat": -33.98069
+     },
+     "to": {
+      "name": "Bloukrans Hut",
+      "lon": 23.63822,
+      "lat": -33.91857
+     },
+     "sleep": {
+      "name": "Bloukrans Hut",
+      "lon": 23.63822,
+      "lat": -33.91857,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 14700,
+      "source": {
+       "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+       "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Bloukrans Hut",
+      "lon": 23.63822,
+      "lat": -33.91857
+     },
+     "to": {
+      "name": "Keurbos Hut",
+      "lon": 23.72874,
+      "lat": -33.9073
+     },
+     "sleep": {
+      "name": "Keurbos Hut",
+      "lon": 23.72874,
+      "lat": -33.9073,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 13400,
+      "source": {
+       "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+       "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Keurbos Hut",
+      "lon": 23.72874,
+      "lat": -33.9073
+     },
+     "to": {
+      "name": "Heuningbos Hut",
+      "lon": 23.82214,
+      "lat": -33.93472
+     },
+     "sleep": {
+      "name": "Heuningbos Hut",
+      "lon": 23.82214,
+      "lat": -33.93472,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 13400,
+      "source": {
+       "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+       "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Heuningbos Hut",
+      "lon": 23.82214,
+      "lat": -33.93472
+     },
+     "to": {
+      "name": "Sleepkloof Hut",
+      "lon": 23.91567,
+      "lat": -33.95001
+     },
+     "sleep": {
+      "name": "Sleepkloof Hut",
+      "lon": 23.91567,
+      "lat": -33.95001,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 14200,
+      "source": {
+       "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+       "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Sleepkloof Hut",
+      "lon": 23.91567,
+      "lat": -33.95001
+     },
+     "to": {
+      "name": "Paul Sauer Bridge, Storms River",
+      "lon": 23.93006,
+      "lat": -33.9667
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 3000,
+      "source": {
+       "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+       "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+      }
+     },
+     "note": {
+      "text": "MTO's booking page gives this last leg to Storms River Bridge as 3.4 km, its route page as 3 km to Paul Sauer Bridge. The day can instead end at Storms River Village, about 3 km more. The line here goes to the bridge.",
+      "source": {
+       "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
+       "url": "https://mtotrails.activitar.com/services/13664"
+      }
+     }
+    }
+   ],
+   "waypoints": [],
+   "text": "MTO's six-day, one-way trail through forest, mountain fynbos and river gorges, from Nature's Valley to Storms River, 62.3 km. MTO's booking page gives 'all year round' for the full trail and shows shorter versions of it as available to book (checked 23 December 2026). Each of the five huts has its own access route with safe parking, so two to five day versions can be booked. Huts sleep 24, with bunks, mattresses, cooking pots, braai grids, showers and toilets; porterage can be arranged except to the first hut. The minimum age is 12. Rivers are crossed on several days.",
+   "sources": [
+    {
+     "title": "Tsitsikamma Hiking Trail - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail"
+    },
+    {
+     "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+    },
+    {
+     "title": "Full Tsitsikamma 6 Day 5 Night Trail - MTO Forestry booking page",
+     "url": "https://mtotrails.activitar.com/services/13664"
+    }
+   ],
+   "permits": [
+    {
+     "who": "MTO Trails",
+     "url": "https://mtotrails.activitar.com/services/13664",
+     "note": "Booked online."
+    }
+   ],
+   "folds": [
+    "osm-22075563",
+    "osm-22075564",
+    "osm-22075565",
+    "osm-22075566",
+    "osm-22075567",
+    "osm-22075568"
+   ]
+  },
+  {
+   "id": "outeniqua-trail",
+   "name": "Outeniqua Hiking Trail",
+   "basis": "osm",
+   "route": "osm-10827587",
+   "closure": {
+    "text": "“Closure of Millwood Hut – Wilderness Section”: “the Millwood Hut on the Outeniqua Trail ... has been removed from the booking system due to a recent fire incident.” Enquiries: 044 302 5600. Notice of 9 July 2025, checked 23 December 2026 (may have changed).",
+    "source": {
+     "title": "Notifications, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/notifications"
+    },
+    "date": "2025-07-09",
+    "status": "Millwood Hut closed"
+   },
+   "line": [
+    {
+     "network": "outeniqua-links-1"
+    },
+    {
+     "network": "osm-10827587-10",
+     "from": [
+      22.7267949,
+      -33.9244743
+     ],
+     "to": [
+      22.7998666,
+      -33.8680043
+     ]
+    },
+    {
+     "network": "osm-10827587-10",
+     "from": [
+      22.7998666,
+      -33.8680043
+     ],
+     "to": [
+      22.8892046,
+      -33.869478
+     ]
+    },
+    {
+     "network": "outeniqua-links-2"
+    },
+    {
+     "network": "osm-10827587-7",
+     "from": [
+      22.8911036,
+      -33.8777778
+     ],
+     "to": [
+      22.882491,
+      -33.8825454
+     ]
+    },
+    {
+     "network": "outeniqua-links-3"
+    },
+    {
+     "network": "outeniqua-links-4"
+    },
+    {
+     "network": "osm-10827587-7",
+     "from": [
+      22.882491,
+      -33.8825454
+     ],
+     "to": [
+      22.8862875,
+      -33.8814292
+     ]
+    },
+    {
+     "network": "osm-10827587-6",
+     "from": [
+      22.8862875,
+      -33.8814292
+     ],
+     "to": [
+      22.9005277,
+      -33.8883887
+     ]
+    },
+    {
+     "network": "outeniqua-links-5"
+    },
+    {
+     "network": "osm-10827587-8",
+     "from": [
+      22.906991,
+      -33.886969
+     ],
+     "to": [
+      22.9415091,
+      -33.8891861
+     ]
+    },
+    {
+     "network": "outeniqua-links-6"
+    },
+    {
+     "network": "osm-10827587-9",
+     "from": [
+      22.942676,
+      -33.887789
+     ],
+     "to": [
+      22.963049,
+      -33.887308
+     ]
+    },
+    {
+     "network": "outeniqua-links-7"
+    },
+    {
+     "network": "outeniqua-links-8"
+    },
+    {
+     "network": "osm-10827587-2",
+     "from": [
+      23.005742,
+      -33.915298
+     ],
+     "to": [
+      23.0314732,
+      -33.9374331
+     ]
+    },
+    {
+     "network": "osm-10827587-3",
+     "from": [
+      23.0314732,
+      -33.9374331
+     ],
+     "to": [
+      23.0652612,
+      -33.9203488
+     ]
+    },
+    {
+     "network": "outeniqua-links-9"
+    },
+    {
+     "network": "osm-10827587-4",
+     "from": [
+      23.0655886,
+      -33.9203159
+     ],
+     "to": [
+      23.068078,
+      -33.933177
+     ]
+    },
+    {
+     "network": "osm-10827587-1",
+     "from": [
+      23.068078,
+      -33.933177
+     ],
+     "to": [
+      23.156371,
+      -33.9493911
+     ]
+    },
+    {
+     "network": "osm-10827587-1",
+     "from": [
+      23.156371,
+      -33.9493911
+     ],
+     "to": [
+      23.2251319,
+      -34.0047643
+     ]
+    },
+    {
+     "network": "outeniqua-links-10"
+    },
+    {
+     "network": "outeniqua-links-11"
+    },
+    {
+     "network": "osm-10827587-1",
+     "from": [
+      23.2251319,
+      -34.0047643
+     ],
+     "to": [
+      23.2199659,
+      -34.0043608
+     ]
+    },
+    {
+     "network": "osm-10827587-5",
+     "from": [
+      23.2199659,
+      -34.0043608
+     ],
+     "to": [
+      23.2280848,
+      -34.050975
+     ]
+    },
+    {
+     "network": "osm-way-193479849",
+     "from": [
+      23.2280848,
+      -34.050975
+     ],
+     "to": [
+      23.2308073,
+      -34.0474192
+     ]
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Beervlei Hut",
+      "lon": 22.72641,
+      "lat": -33.92456
+     },
+     "to": {
+      "name": "Windmeulnek Hut",
+      "lon": 22.79996,
+      "lat": -33.86806
+     },
+     "sleep": {
+      "name": "Windmeulnek Hut",
+      "lon": 22.79996,
+      "lat": -33.86806,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 16000,
+      "source": {
+       "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+       "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Windmeulnek Hut",
+      "lon": 22.79996,
+      "lat": -33.86806
+     },
+     "to": {
+      "name": "Platbos Hut",
+      "lon": 22.8824,
+      "lat": -33.88284
+     },
+     "sleep": {
+      "name": "Platbos Hut",
+      "lon": 22.8824,
+      "lat": -33.88284,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 17000,
+      "source": {
+       "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+       "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Platbos Hut",
+      "lon": 22.8824,
+      "lat": -33.88284
+     },
+     "to": {
+      "name": "Millwood Hut",
+      "lon": 22.99701,
+      "lat": -33.88989
+     },
+     "sleep": {
+      "name": "Millwood Hut",
+      "lon": 22.99701,
+      "lat": -33.88989,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 15500,
+      "source": {
+       "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+       "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+      }
+     },
+     "note": {
+      "text": "Millwood Hut, this day's end, “has been removed from the booking system due to a recent fire incident” (notice of 9 July 2025; may have changed).",
+      "source": {
+       "title": "Notifications, Garden Route National Park - SANParks",
+       "url": "https://www.sanparks.org/parks/garden-route/notifications"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Millwood Hut",
+      "lon": 22.99701,
+      "lat": -33.88989
+     },
+     "to": {
+      "name": "Rondebossie Hut",
+      "lon": 23.06581,
+      "lat": -33.92023
+     },
+     "sleep": {
+      "name": "Rondebossie Hut",
+      "lon": 23.06581,
+      "lat": -33.92023,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 17000,
+      "source": {
+       "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+       "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Rondebossie Hut",
+      "lon": 23.06581,
+      "lat": -33.92023
+     },
+     "to": {
+      "name": "Diepwalle Hut",
+      "lon": 23.15654,
+      "lat": -33.94939
+     },
+     "sleep": {
+      "name": "Diepwalle Hut",
+      "lon": 23.15654,
+      "lat": -33.94939,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 13000,
+      "source": {
+       "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+       "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Diepwalle Hut",
+      "lon": 23.15654,
+      "lat": -33.94939
+     },
+     "to": {
+      "name": "Fisantehoek Hut",
+      "lon": 23.22692,
+      "lat": -34.00456
+     },
+     "sleep": {
+      "name": "Fisantehoek Hut",
+      "lon": 23.22692,
+      "lat": -34.00456,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 16000,
+      "source": {
+       "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+       "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Fisantehoek Hut",
+      "lon": 23.22692,
+      "lat": -34.00456
+     },
+     "to": {
+      "name": "Harkerville Hut",
+      "lon": 23.23062,
+      "lat": -34.04731
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 12000,
+      "source": {
+       "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+       "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+      }
+     }
+    }
+   ],
+   "waypoints": [],
+   "text": "Seven days through the Knysna forests and the foothills of the Outeniqua mountains, from Beervlei to Harkerville, sleeping in rustic huts. It can also be walked as day walks. Stream water is brown from forest tannins; local guides say it is drinkable. Rivers can be hard or impossible to cross after heavy rain. The day distances are the Garden Route Adventure Guide's; they add to 106.5 km, though it gives 108 km for the whole trail.",
+   "sources": [
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "Notifications, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/notifications"
+    },
+    {
+     "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+     "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+    },
+    {
+     "title": "Outeniqua Trail hiking guide - Stingy Nomads (updated 12 March 2026)",
+     "url": "https://stingynomads.com/outeniqua-trail-hiking-guide-garden-route/"
+    }
+   ],
+   "permits": [
+    {
+     "who": "SANParks Knysna",
+     "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/",
+     "phone": "+27 44 302 5600",
+     "note": "Permits from the SANParks office on Thesen Island, Knysna."
+    }
+   ]
+  },
+  {
+   "id": "harkerville-coast",
+   "name": "Harkerville Coast Hiking Trail",
+   "basis": "osm",
+   "closure": {
+    "text": "“a recent safety assessment of the Harkerville Coastal Trail has identified sections that are currently unsafe and require maintenance. As a precautionary measure, the trail will be temporarily rerouted, with the coastal section closed until the necessary work has been completed.” Hikers “will not have access to the coastal section and will be required to follow the designated alternative route”. Notice of 12 January 2026, checked 23 December 2026 (may have changed). Day 2 on this map follows the mapped coast path, which is likely the closed coastal section; follow SANParks' markers for the reroute.",
+    "source": {
+     "title": "Notifications, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/notifications"
+    },
+    "date": "2026-01-12",
+    "status": "Coastal section closed"
+   },
+   "line": [
+    {
+     "network": "osm-way-193479849",
+     "from": [
+      23.2308073,
+      -34.0474192
+     ],
+     "to": [
+      23.2207683,
+      -34.0560401
+     ]
+    },
+    {
+     "network": "harkerville-links-1"
+    },
+    {
+     "network": "osm-way-448787118-1",
+     "from": [
+      23.1985744,
+      -34.0814318
+     ],
+     "to": [
+      23.1908195,
+      -34.0797688
+     ]
+    },
+    {
+     "network": "osm-way-448787118-1",
+     "from": [
+      23.1908195,
+      -34.0797688
+     ],
+     "to": [
+      23.2184927,
+      -34.0879732
+     ]
+    },
+    {
+     "network": "harkerville-links-2"
+    },
+    {
+     "network": "osm-way-448787118-1",
+     "from": [
+      23.2187384,
+      -34.0875585
+     ],
+     "to": [
+      23.2260268,
+      -34.0871263
+     ]
+    },
+    {
+     "network": "osm-way-1378717099",
+     "from": [
+      23.2260268,
+      -34.0871263
+     ],
+     "to": [
+      23.2278536,
+      -34.0786498
+     ]
+    },
+    {
+     "network": "harkerville-links-3"
+    },
+    {
+     "network": "osm-way-456659292",
+     "from": [
+      23.2277879,
+      -34.0785316
+     ],
+     "to": [
+      23.2319082,
+      -34.0526483
+     ]
+    },
+    {
+     "network": "harkerville-links-4"
+    },
+    {
+     "network": "osm-way-193479849",
+     "from": [
+      23.2311324,
+      -34.0495945
+     ],
+     "to": [
+      23.2308073,
+      -34.0474192
+     ]
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Harkerville Hut",
+      "lon": 23.23062,
+      "lat": -34.04731
+     },
+     "to": {
+      "name": "Sinclair Hut",
+      "lon": 23.19083,
+      "lat": -34.07967
+     },
+     "sleep": {
+      "name": "Sinclair Hut",
+      "lon": 23.19083,
+      "lat": -34.07967,
+      "kind": "hut"
+     },
+     "note": {
+      "text": "“First 7.5km joins the old red route towards Sinclair hut”",
+      "source": {
+       "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+       "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Sinclair Hut",
+      "lon": 23.19083,
+      "lat": -34.07967
+     },
+     "to": {
+      "name": "Harkerville Hut",
+      "lon": 23.23062,
+      "lat": -34.04731
+     },
+     "sleep": null,
+     "note": {
+      "text": "SANParks' notice says ocean views remain “along the route between Sinclair Hut and the Kranshoek Picnic Area”.",
+      "source": {
+       "title": "Notifications, Garden Route National Park - SANParks",
+       "url": "https://www.sanparks.org/parks/garden-route/notifications"
+      }
+     }
+    }
+   ],
+   "waypoints": [],
+   "text": "Two days from the Harkerville forest station, through high forest, coastal fynbos and along sea cliffs, with a night at Sinclair hut. SANParks gives 24 km on one page and 26 km on another. The line measures about 21 km, shorter than SANParks' 24 and 26 km. It calls the trail difficult: not for people with vertigo or a fear of heights, weak upper bodies or poor fitness, and no children under 12. Stream water on both days is seasonal and brownish. The trail can be closed at short notice for floods, fires and high seas.",
+   "sources": [
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "Harkerville Forest - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
+    },
+    {
+     "title": "Notifications, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/notifications"
+    }
+   ],
+   "permits": [
+    {
+     "who": "Forestry Regional Office, Knysna",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest",
+     "phone": "+27 44 382 5863",
+     "note": "Book the Harkerville and Sinclair huts with the Forestry Regional Office in Knysna."
+    }
+   ]
+  }
+ ]
+}

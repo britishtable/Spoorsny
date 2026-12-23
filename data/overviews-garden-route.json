@@ -1,0 +1,144 @@
+{
+ "region": "garden-route",
+ "checked": "2026-12-23",
+ "overviews": {
+  "multi-day": {
+   "intro": "Four overnight trails: the Otter along the Tsitsikamma coast, the Tsitsikamma trail through the mountains behind it, the Outeniqua through the Knysna forests, and two days at Harkerville. All are walked from hut to hut. Book first, and read each one's notices.",
+   "find": [
+    {
+     "title": "Coast",
+     "text": "The Otter is five days of cliffs, forest and river mouths. Harkerville is two days of high forest, fynbos and sea cliffs."
+    },
+    {
+     "title": "Mountain and forest",
+     "text": "The Tsitsikamma trail has six days of fynbos ridges, gorges and indigenous forest. The Outeniqua has seven days, mostly in forest."
+    }
+   ],
+   "picks": [
+    {
+     "route": "cape-country--garden-route-little-karoo--otter-trail",
+     "why": "Five days on the coast from Storms River Mouth to Nature's Valley, with river crossings that depend on the tide."
+    },
+    {
+     "route": "garden-route--tsitsikamma-trail",
+     "why": "Six days, or shorter versions: every hut has its own way in with parking."
+    },
+    {
+     "route": "garden-route--harkerville-coast",
+     "why": "Two days with one night out. Its coastal section was closed by a notice of January 2026 (may have changed)."
+    }
+   ],
+   "how": [
+    {
+     "title": "Booking",
+     "text": "SANParks books the Otter, Outeniqua and Harkerville. MTO books the Tsitsikamma trail online."
+    },
+    {
+     "title": "Closures",
+     "text": "A SANParks notice of 9 July 2025 took Millwood Hut, on the Outeniqua, off the booking system after a fire. A notice of 12 January 2026 closed Harkerville's coastal section. Both may have changed; checked 23 December 2026."
+    },
+    {
+     "title": "Tides and rivers",
+     "text": "On the Otter, carry tide tables for the Elandsbos and Bloukrans rivers. On the forest trails, rivers can be hard to cross after heavy rain."
+    },
+    {
+     "title": "Age and fitness",
+     "text": "The Otter is for ages 12 to 65, with a doctor's certificate. Harkerville does not take children under 12."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Otter Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+    },
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "Harkerville Forest - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
+    },
+    {
+     "title": "Notifications, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/notifications"
+    },
+    {
+     "title": "Tsitsikamma Hiking Trail - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail"
+    },
+    {
+     "title": "Tsitsikamma Hiking Trail Route Details - MTO Trails",
+     "url": "https://www.mtotrails.com/tsitsikamma-hiking-trail-route-details"
+    },
+    {
+     "title": "Outeniqua Hiking Trail - Garden Route Adventure Guide",
+     "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/overnight-hikes/outeniqua-hiking-trail/"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "Big trees, sea cliffs and a peninsula with seals. Most of these are a short walk from a car.",
+   "find": [
+    {
+     "title": "Forests",
+     "text": "An 800-year-old yellowwood at Woodville, and the labelled trees of the Garden of Eden beside the N2."
+    },
+    {
+     "title": "Coast",
+     "text": "The cliffs at Kranshoek, and the Robberg peninsula at Plettenberg Bay with its seals and cave."
+    },
+    {
+     "title": "Water and birds",
+     "text": "A bird hide on Rondevlei, in the Wilderness lakes."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Robberg",
+     "why": "Three circular walks of 2.1 to 9.2 km around a peninsula with a seal colony."
+    },
+    {
+     "place": "Woodville Big Tree",
+     "why": "An easy 45-minute walk to a yellowwood about 800 years old."
+    },
+    {
+     "place": "Kranshoek View Point",
+     "why": "A cliff-top view and picnic site, and the start of a fairly tough 9 km coast walk."
+    }
+   ],
+   "how": [
+    {
+     "title": "Permits and fees",
+     "text": "SANParks charges daily fees that differ by section. Robberg needs a CapeNature permit."
+    },
+    {
+     "title": "On the cliffs",
+     "text": "At Robberg, do not stand near the edge, especially in strong wind."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Pocket guide: Hiking Trails in Garden Route Park, Wilderness (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+    },
+    {
+     "title": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "Harkerville Forest - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/harkerville-forest"
+    },
+    {
+     "title": "Robberg Nature Reserve - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+    },
+    {
+     "title": "Rates & Entry Fees, Garden Route National Park - SANParks",
+     "url": "https://www.sanparks.org/parks/garden-route/rates-entry-fees"
+    }
+   ]
+  }
+ }
+}

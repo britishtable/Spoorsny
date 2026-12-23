@@ -1,0 +1,104 @@
+{
+ "region": "amathole",
+ "checked": "2026-12-23",
+ "overviews": {
+  "multi-day": {
+   "intro": "The Amathole has one big hut trail and a short version of it. The six-day trail runs from the Pirie Forest to Hogsback; the loop starts and ends in Hogsback. Both are self-guided, and both are booked as packages.",
+   "find": [
+    {
+     "title": "The country",
+     "text": "Indigenous forest, mountain grassland, waterfalls, river valleys and high ridges. The six-day trail goes over Geju Peak, 1880 m by the booking agent's figure."
+    },
+    {
+     "title": "The huts",
+     "text": "Five basic wooden huts with bunks and mattresses, for up to 24 people each. There is no electricity. Hot water, where there is any, comes from a fire under a donkey boiler."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-10777063",
+     "why": "The six-day Amatola Trail, from Maden Dam to the edge of Hogsback. Long, steep days."
+    },
+    {
+     "route": "amathole--zingcuka-loop",
+     "why": "Two days from Hogsback with a night at Zingcuka Hut. Shorter, and still hard."
+    }
+   ],
+   "how": [
+    {
+     "title": "Booking",
+     "text": "Amatola Trails is an independent booking agent and sells full packages only. The DFFE permit fee is paid to the department, one month before the hike."
+    },
+    {
+     "title": "Season",
+     "text": "The agent says the trails are open from 1 September to 31 May and closed for June, July and August."
+    },
+    {
+     "title": "Group",
+     "text": "At least four hikers, and nobody under 15."
+    },
+    {
+     "title": "Water",
+     "text": "There is water along most of the way. Day two is the exception: fill 2 to 3 litres at the first stream."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "Hogsback is a mountain village in indigenous forest, with waterfalls below it and the Hogs and Gaika's Kop above. South-east of it, the Pirie Forest holds Maden Dam, where the Amatola Trail starts.",
+   "find": [
+    {
+     "title": "Forest and falls",
+     "text": "Short walks from the village go down to the waterfalls. Expect roots, mud and wet rock, and a climb back out."
+    },
+    {
+     "title": "Higher ground",
+     "text": "The Hogs and Gaika's Kop are a bigger undertaking than the forest paths. These, Tor Doone and other routes onto forestry or high ground may need permits."
+    }
+   ],
+   "picks": [
+    {
+     "place": "39 Steps Waterfall",
+     "why": "With the Arboretum, a gentler introduction to the forest."
+    },
+    {
+     "place": "Madonna and Child Falls",
+     "why": "A well-known waterfall walk. Read the note about its walkway first."
+    },
+    {
+     "place": "Gaika’s Kop",
+     "why": "A mountain day. Check access before you go."
+    }
+   ],
+   "how": [
+    {
+     "title": "Access",
+     "text": "Access varies between village paths, forestry land and the higher mountains. For forestry or high mountain ground, ask at the AFC kiosk about current access and permits."
+    },
+    {
+     "title": "Weather and signal",
+     "text": "Mist and rain can follow a clear morning, and rain makes the paths slippery. Do not count on cellphone reception."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Visit Hogsback: Walking and hiking",
+     "url": "https://visithogsback.co.za/site/walking-hiking-in-around-hogsback/"
+    },
+    {
+     "title": "BackaBuddy: Help us restore the Madonna & Child walkway",
+     "url": "https://www.backabuddy.co.za/campaign/help-us-restore-the-madonna-child-walkway"
+    },
+    {
+     "title": "Amatolatrails.co.za – Servicing the Amatola Hiking Trail (booking agent)",
+     "url": "https://amatolatrails.co.za/"
+    }
+   ]
+  }
+ }
+}
