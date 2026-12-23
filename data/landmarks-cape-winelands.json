@@ -1,1052 +1,1172 @@
 {
- "region": "cape-winelands",
- "checked": "2026-12-16",
- "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry.",
- "landmarks": [
-  {
-   "name": "Agtertafelberg Hut",
-   "kind": "hut",
-   "lon": 19.15742,
-   "lat": -33.78669,
-   "text": "A wooden hut of the MCSA Cape Town Section in the Du Toit's Kloof Mountains, set above the Elandspad River among high peaks, with a deck looking over a kloof. In 1965 Elizabeth Visser gave the club 21.5 ha in memory of her husband Gerrit, on condition that a hut was built there, and it went up in 1967. It sleeps 12 and can be booked by qualifying MCSA members only. The walk in is about 1.5 hours (6 km) from the Fizantakraal parking or 2.5 to 3 hours (9 km) from Du Toit's Kloof Hut; going beyond the hut needs a CapeNature permit.",
-   "sources": [
+  "region": "cape-winelands",
+  "checked": "2026-12-16",
+  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry.",
+  "landmarks": [
     {
-     "title": "Agtertafelberg Hut - MCSA Cape Town",
-     "url": "https://www.mcsacapetown.co.za/access-properties/agtertafelberg-hut/"
+      "name": "Agtertafelberg Hut",
+      "kind": "hut",
+      "lon": 19.15742,
+      "lat": -33.78669,
+      "text": "A wooden hut of the MCSA Cape Town Section in the Du Toit's Kloof Mountains, set above the Elandspad River among high peaks, with a deck looking over a kloof. In 1965 Elizabeth Visser gave the club 21.5 ha in memory of her husband Gerrit, on condition that a hut was built there, and it went up in 1967. It sleeps 12 and can be booked by qualifying MCSA members only. The walk in is about 1.5 hours (6 km) from the Fizantakraal parking or 2.5 to 3 hours (9 km) from Du Toit's Kloof Hut; going beyond the hut needs a CapeNature permit.",
+      "sources": [
+        {
+          "title": "Agtertafelberg Hut - MCSA Cape Town",
+          "url": "https://www.mcsacapetown.co.za/access-properties/agtertafelberg-hut/"
+        },
+        {
+          "title": "Solitude at Agtertafelberg hut - Ralph Pina (2019)",
+          "url": "https://ralphpina.com/2019/10/solitude-at-agtertafelberg-hut/"
+        }
+      ]
     },
     {
-     "title": "Solitude at Agtertafelberg hut - Ralph Pina (2019)",
-     "url": "https://ralphpina.com/2019/10/solitude-at-agtertafelberg-hut/"
-    }
-   ]
-  },
-  {
-   "name": "Du Toitskloof Hut",
-   "kind": "hut",
-   "lon": 19.12941,
-   "lat": -33.7353,
-   "text": "The MCSA's Du Toit's Kloof Memorial Hut, close to the N1 and about 100 m from the car. After the Second World War the club decided to build a hut in memory of members killed in the war, and in 1947 chose this kloof, then wild and remote, while the pass was still being built. Landowner Hennie de Wet donated the ground and the hut opened in 1949; the bronze plaque of names above the main fireplace has since been stolen. It sleeps 12, with levelled campsites outside. The Cape Town Section owns it and the Worcester Section has managed it since 1 December 2024: MCSA members book through the hut convenor at least four working days ahead, and walking in the surrounding area needs a CapeNature permit.",
-   "sources": [
-    {
-     "title": "Du Toit's Kloof Hut - MCSA Cape Town",
-     "url": "https://www.mcsacapetown.co.za/access-properties/du-toits-kloof-hut/"
+      "name": "Du Toitskloof Hut",
+      "kind": "hut",
+      "lon": 19.12941,
+      "lat": -33.7353,
+      "text": "The MCSA's Du Toit's Kloof Memorial Hut, close to the N1 and about 100 m from the car. After the Second World War the club decided to build a hut in memory of members killed in the war, and in 1947 chose this kloof, then wild and remote, while the pass was still being built. Landowner Hennie de Wet donated the ground and the hut opened in 1949; the bronze plaque of names above the main fireplace has since been stolen. It sleeps 12, with levelled campsites outside. The Cape Town Section owns it and the Worcester Section has managed it since 1 December 2024: MCSA members book through the hut convenor at least four working days ahead, and walking in the surrounding area needs a CapeNature permit.",
+      "sources": [
+        {
+          "title": "Du Toit's Kloof Hut - MCSA Cape Town",
+          "url": "https://www.mcsacapetown.co.za/access-properties/du-toits-kloof-hut/"
+        },
+        {
+          "title": "Du Toit's Kloof Hut - MCSA Worcester",
+          "url": "https://worcester.mcsa.org.za/properties/du-toits-kloof-hut/"
+        }
+      ]
     },
     {
-     "title": "Du Toit's Kloof Hut - MCSA Worcester",
-     "url": "https://worcester.mcsa.org.za/properties/du-toits-kloof-hut/"
-    }
-   ]
-  },
-  {
-   "name": "Krom River Hut",
-   "kind": "hut",
-   "lon": 19.11414,
-   "lat": -33.69517,
-   "text": "A hut with a loft in the Limietberg Nature Reserve, in the mountains north of Du Toitskloof Pass, close to the Krom River and its rock pools. The MCSA Paarl/Wellington Section built it on Forestry land in 1953; its 50 members raised the money in four months and opened the hut on 23 May. It sleeps 12 and the walk in takes 35 to 40 minutes. The section manages the hut and CapeNature the reserve around it: camping is not allowed, and hiking away from the hut needs a CapeNature permit.",
-   "sources": [
-    {
-     "title": "Krom River Hut (Paarl/Wellington Section) - MCSA Cape Town",
-     "url": "https://www.mcsacapetown.co.za/krom-river-hut/"
-    }
-   ]
-  },
-  {
-   "name": "Johnson Hut",
-   "kind": "hut",
-   "lon": 18.95581,
-   "lat": -34.05598,
-   "text": "The MCSA Hottentots Holland Section's hut at the foot of the Hottentots Holland Mountains on the Vergelegen estate, bordered by the Landdroskloof and Langklippies rivers. Commander Kenneth Johnson and his wife, then owners of the estate, gave permission in the spring of 1960. Members spent four years on an access road and then wheelbarrowed in some 13,000 bricks, 25 at a time, over the last 600 m; Commander Johnson opened the hut on 16 December 1964. It sleeps 15. Access across the estate is strictly controlled, and the MCSA Cape Town page says there is currently no access to the hut until further notice.",
-   "sources": [
-    {
-     "title": "Johnson Hut (Hottentots Holland Section) - MCSA Cape Town",
-     "url": "https://www.mcsacapetown.co.za/johnson-hut/"
-    }
-   ]
-  },
-  {
-   "name": "Landroskop Hut",
-   "kind": "hut",
-   "lon": 19.00963,
-   "lat": -34.04908,
-   "text": "One of two CapeNature overnight huts at Landdroskop on the Boland Hiking Trail in the Hottentots Holland Nature Reserve. It sleeps 30 in bunk rooms around a central boma with a fireplace. The usual way in is the Sphinx Route from Nuweberg: 12 km, 3 to 4 hours, with no starts after 13:00. The hut is basic, with beds and mattresses, an eco-toilet and a braai area but no shower, and CapeNature's 2025 info sheet warns that the tank water is not safe to drink. Overnight trails need a booked permit and are closed to children under 12; the onward route to Boesmanskloof is listed as closed.",
-   "sources": [
-    {
-     "title": "Hottentots Holland Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
+      "name": "Krom River Hut",
+      "kind": "hut",
+      "lon": 19.11414,
+      "lat": -33.69517,
+      "text": "A hut with a loft in the Limietberg Nature Reserve, in the mountains north of Du Toitskloof Pass, close to the Krom River and its rock pools. The MCSA Paarl/Wellington Section built it on Forestry land in 1953; its 50 members raised the money in four months and opened the hut on 23 May. It sleeps 12 and the walk in takes 35 to 40 minutes. The section manages the hut and CapeNature the reserve around it: camping is not allowed, and hiking away from the hut needs a CapeNature permit.",
+      "sources": [
+        {
+          "title": "Krom River Hut (Paarl/Wellington Section) - MCSA Cape Town",
+          "url": "https://www.mcsacapetown.co.za/krom-river-hut/"
+        }
+      ]
     },
     {
-     "title": "Info Sheet Overnight Hottentots Holland 2025 - CapeNature",
-     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf"
-    }
-   ]
-  },
-  {
-   "name": "Shamrock Lodge",
-   "kind": "hut",
-   "lon": 19.01024,
-   "lat": -34.05,
-   "text": "The second CapeNature overnight hut at Landdroskop, next to the Landroskop hut. Despite the name it is a basic hiking hut: three rooms of triple bunks sleeping 30, each room with a fireplace, an eco-toilet and no shower. It is reached by the Sphinx Route from Nuweberg, 12 km and 3 to 4 hours, with no starts after 13:00. CapeNature's 2025 info sheet warns that the tank water at the huts is not safe to drink, so hikers carry their own. Overnight trails need a booked permit.",
-   "sources": [
-    {
-     "title": "Hottentots Holland Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
+      "name": "Johnson Hut",
+      "kind": "hut",
+      "lon": 18.95581,
+      "lat": -34.05598,
+      "text": "The MCSA Hottentots Holland Section's hut at the foot of the Hottentots Holland Mountains on the Vergelegen estate, bordered by the Landdroskloof and Langklippies rivers. Commander Kenneth Johnson and his wife, then owners of the estate, gave permission in the spring of 1960. Members spent four years on an access road and then wheelbarrowed in some 13,000 bricks, 25 at a time, over the last 600 m; Commander Johnson opened the hut on 16 December 1964. It sleeps 15. Access across the estate is strictly controlled, and the MCSA Cape Town page says there is currently no access to the hut until further notice.",
+      "sources": [
+        {
+          "title": "Johnson Hut (Hottentots Holland Section) - MCSA Cape Town",
+          "url": "https://www.mcsacapetown.co.za/johnson-hut/"
+        }
+      ]
     },
     {
-     "title": "Info Sheet Overnight Hottentots Holland 2025 - CapeNature",
-     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf"
+      "name": "Landroskop Hut",
+      "kind": "hut",
+      "lon": 19.00963,
+      "lat": -34.04908,
+      "text": "One of two CapeNature overnight huts at Landdroskop on the Boland Hiking Trail in the Hottentots Holland Nature Reserve. It sleeps 30 in bunk rooms around a central boma with a fireplace. The usual way in is the Sphinx Route from Nuweberg: 12 km, 3 to 4 hours, with no starts after 13:00. The hut is basic, with beds and mattresses, an eco-toilet and a braai area but no shower, and CapeNature's 2025 info sheet warns that the tank water is not safe to drink. Overnight trails need a booked permit and are closed to children under 12; the onward route to Boesmanskloof is listed as closed.",
+      "sources": [
+        {
+          "title": "Hottentots Holland Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
+        },
+        {
+          "title": "Info Sheet Overnight Hottentots Holland 2025 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf"
+        }
+      ]
     },
     {
-     "title": "Deep into Hottentots Holland Nature Reserve - Ralph Pina (2020)",
-     "url": "https://ralphpina.com/2020/11/deep-into-hottentots-holland-nature-reserve/"
-    }
-   ]
-  },
-  {
-   "name": "Boesmanskloof Huts",
-   "kind": "hut",
-   "lon": 19.10853,
-   "lat": -34.00365,
-   "text": "The Boesmanskloof overnight site of the Boland Hiking Trail in the Hottentots Holland Nature Reserve. CapeNature's 2025 info sheet lists two huts here, Boesmanskloof and Aloe Ridge, each with three rooms sleeping 30, and marks Aloe Ridge as closed. The way in is the Orchard route from Nuweberg, 14 km and rated moderate, with no starts after 12:00; CapeNature's web page gives 4 to 5 hours and its info sheet 6 to 7. The longer routes over Pofaddernek and Noordekloof, including the link to Landdroskop, are listed as closed until further notice.",
-   "sources": [
-    {
-     "title": "Hottentots Holland Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
+      "name": "Shamrock Lodge",
+      "kind": "hut",
+      "lon": 19.01024,
+      "lat": -34.05,
+      "text": "The second CapeNature overnight hut at Landdroskop, next to the Landroskop hut. Despite the name it is a basic hiking hut: three rooms of triple bunks sleeping 30, each room with a fireplace, an eco-toilet and no shower. It is reached by the Sphinx Route from Nuweberg, 12 km and 3 to 4 hours, with no starts after 13:00. CapeNature's 2025 info sheet warns that the tank water at the huts is not safe to drink, so hikers carry their own. Overnight trails need a booked permit.",
+      "sources": [
+        {
+          "title": "Hottentots Holland Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
+        },
+        {
+          "title": "Info Sheet Overnight Hottentots Holland 2025 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf"
+        },
+        {
+          "title": "Deep into Hottentots Holland Nature Reserve - Ralph Pina (2020)",
+          "url": "https://ralphpina.com/2020/11/deep-into-hottentots-holland-nature-reserve/"
+        }
+      ]
     },
     {
-     "title": "Info Sheet Overnight Hottentots Holland 2025 - CapeNature",
-     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf"
-    }
-   ]
-  },
-  {
-   "name": "Assegaaibosch Manor House",
-   "kind": "history",
-   "lon": 18.9236,
-   "lat": -33.96665,
-   "text": "The old Assegaaibosch farmstead in the Jonkershoek valley, which CapeNature dates to around 1792 and describes as a national monument. The valley's first freeholds were granted by Simon van der Stel in 1692. The big oaks were planted by Wouter Eduard Wium, to whom Lord Charles Somerset granted the land in 1817 on the express condition that he plant oaks. The farm had become run down by the early twentieth century; the Cape Provincial Administration bought it in 1960 and renovated the house. A stone trout hatchery, begun on the neighbouring land in 1893, still stands nearby.",
-   "sources": [
-    {
-     "title": "Assegaaibosch Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/assegaaibosch-nature-reserve"
+      "name": "Boesmanskloof Huts",
+      "kind": "hut",
+      "lon": 19.10853,
+      "lat": -34.00365,
+      "text": "The Boesmanskloof overnight site of the Boland Hiking Trail in the Hottentots Holland Nature Reserve. CapeNature's 2025 info sheet lists two huts here, Boesmanskloof and Aloe Ridge, each with three rooms sleeping 30, and marks Aloe Ridge as closed. The way in is the Orchard route from Nuweberg, 14 km and rated moderate, with no starts after 12:00; CapeNature's web page gives 4 to 5 hours and its info sheet 6 to 7. The longer routes over Pofaddernek and Noordekloof, including the link to Landdroskop, are listed as closed until further notice.",
+      "sources": [
+        {
+          "title": "Hottentots Holland Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
+        },
+        {
+          "title": "Info Sheet Overnight Hottentots Holland 2025 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf"
+        }
+      ]
     },
     {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+      "name": "Assegaaibosch Manor House",
+      "kind": "history",
+      "lon": 18.9236,
+      "lat": -33.96665,
+      "text": "The old Assegaaibosch farmstead in the Jonkershoek valley, which CapeNature dates to around 1792 and describes as a national monument. The valley's first freeholds were granted by Simon van der Stel in 1692. The big oaks were planted by Wouter Eduard Wium, to whom Lord Charles Somerset granted the land in 1817 on the express condition that he plant oaks. The farm had become run down by the early twentieth century; the Cape Provincial Administration bought it in 1960 and renovated the house. A stone trout hatchery, begun on the neighbouring land in 1893, still stands nearby.",
+      "sources": [
+        {
+          "title": "Assegaaibosch Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/assegaaibosch-nature-reserve"
+        },
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        },
+        {
+          "title": "Jonkershoek Nature Reserve - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Jonkershoek_Nature_Reserve"
+        }
+      ]
     },
     {
-     "title": "Jonkershoek Nature Reserve - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Jonkershoek_Nature_Reserve"
-    }
-   ]
-  },
-  {
-   "name": "Signal cannons, Gantouw",
-   "kind": "history",
-   "lon": 18.93986,
-   "lat": -34.13948,
-   "text": "Signal cannons on a short path above the crest of the Gantouw, the old wagon pass over the Hottentots Holland that Sir Lowry's Pass replaced in 1830. The Heritage Portal links them to the call-up signal system the Dutch East India Company introduced in 1734, which grew to 54 cannons reaching as far as Citrusdal, Worcester and Swellendam; each had a gunner living nearby who fired the next cannon in the chain. In July 1795, 168 mounted men from Swellendam answered the call and rode down through the kloof. The system was last used in January 1806, when the British landed at Blaauwberg. On the pass itself, the grooves cut into the rock by locked wagon wheels can still be seen; they were declared a national monument in 1958.",
-   "sources": [
-    {
-     "title": "History of the Old and New Grabouw Passes - The Heritage Portal",
-     "url": "https://www.theheritageportal.co.za/article/history-old-and-new-grabouw-passes"
+      "name": "Signal cannons, Gantouw",
+      "kind": "history",
+      "lon": 18.93986,
+      "lat": -34.13948,
+      "text": "Signal cannons on a short path above the crest of the Gantouw, the old wagon pass over the Hottentots Holland that Sir Lowry's Pass replaced in 1830. The Heritage Portal links them to the call-up signal system the Dutch East India Company introduced in 1734, which grew to 54 cannons reaching as far as Citrusdal, Worcester and Swellendam; each had a gunner living nearby who fired the next cannon in the chain. In July 1795, 168 mounted men from Swellendam answered the call and rode down through the kloof. The system was last used in January 1806, when the British landed at Blaauwberg. On the pass itself, the grooves cut into the rock by locked wagon wheels can still be seen; they were declared a national monument in 1958.",
+      "sources": [
+        {
+          "title": "History of the Old and New Grabouw Passes - The Heritage Portal",
+          "url": "https://www.theheritageportal.co.za/article/history-old-and-new-grabouw-passes"
+        },
+        {
+          "title": "Sir Lowry's Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sir_Lowry%27s_Pass"
+        },
+        {
+          "title": "Gantouw Pass - Ralph Pina (2019)",
+          "url": "https://ralphpina.com/2019/05/gantouw-pass/"
+        }
+      ]
     },
     {
-     "title": "Sir Lowry's Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Sir_Lowry%27s_Pass"
+      "name": "Nelson Mandela statue",
+      "kind": "history",
+      "lon": 19.01641,
+      "lat": -33.8439,
+      "text": "A statue of Nelson Mandela just outside the gates of the Drakenstein Correctional Centre, formerly Victor Verster Prison, between Paarl and Franschhoek. Mandela was moved here from Pollsmoor on 9 December 1988 and lived in a private house inside the prison grounds for the last 14 months of his imprisonment, until his release on 11 February 1990. The house has been declared a national heritage site.",
+      "sources": [
+        {
+          "title": "Drakenstein Correctional Centre - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Drakenstein_Correctional_Centre"
+        }
+      ]
     },
     {
-     "title": "Gantouw Pass - Ralph Pina (2019)",
-     "url": "https://ralphpina.com/2019/05/gantouw-pass/"
-    }
-   ]
-  },
-  {
-   "name": "Nelson Mandela statue",
-   "kind": "history",
-   "lon": 19.01641,
-   "lat": -33.8439,
-   "text": "A statue of Nelson Mandela just outside the gates of the Drakenstein Correctional Centre, formerly Victor Verster Prison, between Paarl and Franschhoek. Mandela was moved here from Pollsmoor on 9 December 1988 and lived in a private house inside the prison grounds for the last 14 months of his imprisonment, until his release on 11 February 1990. The house has been declared a national heritage site.",
-   "sources": [
-    {
-     "title": "Drakenstein Correctional Centre - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Drakenstein_Correctional_Centre"
-    }
-   ]
-  },
-  {
-   "name": "First Waterfall",
-   "kind": "waterfall",
-   "lon": 18.9827,
-   "lat": -33.99953,
-   "text": "Eerste Waterval in the Jonkershoek Nature Reserve, passed on an easy walk along the Eerste River on CapeNature's Tweede Waterval trail (6.4 km, about 2 hours). The Panorama Circuit also comes down past it from Kurktrekkersnek. CapeNature allows no access to the waterfall trails after 14:00, and the path is slippery when wet.",
-   "sources": [
-    {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Second Waterfall",
-   "kind": "waterfall",
-   "lon": 18.99176,
-   "lat": -34.00681,
-   "text": "Tweede Waterval in the Jonkershoek Nature Reserve. The trail to it (6.4 km, about 2 hours) follows the Eerste River past the First Waterfall and then climbs steeply along a gorge to the foot of the fall. The Swartboskloof Trail and the Panorama Circuit both descend past it from Kurktrekkersnek. CapeNature allows no access to the waterfall trails after 14:00, and the path is slippery when wet.",
-   "sources": [
-    {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+      "name": "First Waterfall",
+      "kind": "waterfall",
+      "lon": 18.9827,
+      "lat": -33.99953,
+      "text": "Eerste Waterval in the Jonkershoek Nature Reserve, passed on an easy walk along the Eerste River on CapeNature's Tweede Waterval trail (6.4 km, about 2 hours). The Panorama Circuit also comes down past it from Kurktrekkersnek. CapeNature allows no access to the waterfall trails after 14:00, and the path is slippery when wet.",
+      "sources": [
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        }
+      ]
     },
     {
-     "title": "Jonkershoek Panorama Route - Ralph Pina (2011)",
-     "url": "https://ralphpina.com/2011/10/jonkershoek-panorama-route/"
-    }
-   ]
-  },
-  {
-   "name": "Krom River second waterfall",
-   "kind": "waterfall",
-   "lon": 19.10857,
-   "lat": -33.71205,
-   "text": "The second and larger of the two waterfalls on CapeNature's Krom River Trail in the Limietberg Nature Reserve, with a large plunge pool. The path to the first fall is about 2.5 km, the last part through indigenous riverine forest. Climbing between the first and second waterfalls can be tricky, and CapeNature suggests carrying a rope. The river can be dangerous or impossible to cross after heavy winter rain.",
-   "sources": [
-    {
-     "title": "Limietberg Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Hellfire Crags",
-   "kind": "cliff",
-   "lon": 19.17198,
-   "lat": -33.73163,
-   "text": "A climbing area of hard, compact sandstone in Du Toitskloof, about 40 minutes' walk up a ridge from the road. The South African climbing wiki counts about 145 trad routes and 35 sport routes, mostly one or two pitches. The crag faces north, so it is best in the cooler months. It lies in the Limietberg Nature Reserve and climbers must have a CapeNature permit.",
-   "sources": [
-    {
-     "title": "Hellfire - South Africa Rock Climbing Routes Wiki",
-     "url": "https://www.climbing.co.za/wiki/Hellfire"
+      "name": "Second Waterfall",
+      "kind": "waterfall",
+      "lon": 18.99176,
+      "lat": -34.00681,
+      "text": "Tweede Waterval in the Jonkershoek Nature Reserve. The trail to it (6.4 km, about 2 hours) follows the Eerste River past the First Waterfall and then climbs steeply along a gorge to the foot of the fall. The Swartboskloof Trail and the Panorama Circuit both descend past it from Kurktrekkersnek. CapeNature allows no access to the waterfall trails after 14:00, and the path is slippery when wet.",
+      "sources": [
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        },
+        {
+          "title": "Jonkershoek Panorama Route - Ralph Pina (2011)",
+          "url": "https://ralphpina.com/2011/10/jonkershoek-panorama-route/"
+        }
+      ]
     },
     {
-     "title": "Hellfire - 27 Crags",
-     "url": "https://27crags.com/crags/hellfire/description"
-    }
-   ]
-  },
-  {
-   "name": "Yellowwood Amphitheatre",
-   "kind": "cliff",
-   "lon": 19.20845,
-   "lat": -33.7267,
-   "text": "A big-wall trad climbing venue on the south side of the N1 in Du Toitskloof, on the Worcester side of the Huguenot Tunnel. A cairned path climbs the right-hand side of Yellowwood Ravine to the foot of the wall; the walk in is steep and takes about two hours. Local climbers ask visitors to keep to a strict ethic of minimal fixed gear, with no power drills. A drip near the base gives water only from about June to December, and not reliably.",
-   "sources": [
-    {
-     "title": "Yellowwood Amphitheatre - South Africa Rock Climbing Routes Wiki",
-     "url": "https://www.climbing.co.za/wiki/Yellowwood_Amphitheatre"
-    }
-   ]
-  },
-  {
-   "name": "Slanghoek Amphitheatre",
-   "kind": "cliff",
-   "lon": 19.17558,
-   "lat": -33.67389,
-   "text": "The massive amphitheatre walls on the north side of Slanghoek Peak, one of the highlights of Springstygbeugel, the 1,299 ha mountain property between Bain's Kloof and Du Toit's Kloof in which the MCSA Cape Town Section owns a three-quarter share.",
-   "sources": [
-    {
-     "title": "Springstygbeugel - MCSA Cape Town",
-     "url": "https://www.mcsacapetown.co.za/springstygbeugel/"
-    }
-   ]
-  },
-  {
-   "name": "Sir Lowry's Pass Viewpoint",
-   "kind": "viewpoint",
-   "lon": 18.92765,
-   "lat": -34.14906,
-   "text": "The viewpoint at the summit of Sir Lowry's Pass, also used as a paragliding launch; baboons are often seen here. The top of the pass was once the start of the Boland Hiking Trail, but that section was closed after hikers died in bad conditions. The old Gantouw wagon pass is an easy walk of a couple of kilometres from here, though Ralph Pina warns that crossing the N2 at this point is hazardous.",
-   "sources": [
-    {
-     "title": "Sir Lowry's Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Sir_Lowry%27s_Pass"
+      "name": "Krom River second waterfall",
+      "kind": "waterfall",
+      "lon": 19.10857,
+      "lat": -33.71205,
+      "text": "The second and larger of the two waterfalls on CapeNature's Krom River Trail in the Limietberg Nature Reserve, with a large plunge pool. The path to the first fall is about 2.5 km, the last part through indigenous riverine forest. Climbing between the first and second waterfalls can be tricky, and CapeNature suggests carrying a rope. The river can be dangerous or impossible to cross after heavy winter rain.",
+      "sources": [
+        {
+          "title": "Limietberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+        }
+      ]
     },
     {
-     "title": "Gantouw Pass - Ralph Pina (2019)",
-     "url": "https://ralphpina.com/2019/05/gantouw-pass/"
-    }
-   ]
-  },
-  {
-   "name": "Bain's Kloof Pass",
-   "kind": "pass",
-   "lon": 19.11,
-   "lat": -33.60278,
-   "text": "The pass on the R301 between Wellington and the Breede valley, built by Andrew Geddes Bain with convict labour. Work began in 1849; sources give the opening as 1853 or 1854. It was the main road north until the Du Toitskloof Pass opened in 1949, and is a declared national monument. Near the top the road joins the Witte River, which drops down the northern side through a steep cleft of rapids, waterfalls and pools. After roadworks that began in 2018 the pass reopened in June 2022.",
-   "sources": [
-    {
-     "title": "Bainskloof Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Bainskloof_Pass"
+      "name": "Hellfire Crags",
+      "kind": "cliff",
+      "lon": 19.17198,
+      "lat": -33.73163,
+      "text": "A climbing area of hard, compact sandstone in Du Toitskloof, about 40 minutes' walk up a ridge from the road. The South African climbing wiki counts about 145 trad routes and 35 sport routes, mostly one or two pitches. The crag faces north, so it is best in the cooler months. It lies in the Limietberg Nature Reserve and climbers must have a CapeNature permit.",
+      "sources": [
+        {
+          "title": "Hellfire - South Africa Rock Climbing Routes Wiki",
+          "url": "https://www.climbing.co.za/wiki/Hellfire"
+        },
+        {
+          "title": "Hellfire - 27 Crags",
+          "url": "https://27crags.com/crags/hellfire/description"
+        }
+      ]
     },
     {
-     "title": "Bainskloofpas - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Bainskloofpas"
+      "name": "Yellowwood Amphitheatre",
+      "kind": "cliff",
+      "lon": 19.20845,
+      "lat": -33.7267,
+      "text": "A big-wall trad climbing venue on the south side of the N1 in Du Toitskloof, on the Worcester side of the Huguenot Tunnel. A cairned path climbs the right-hand side of Yellowwood Ravine to the foot of the wall; the walk in is steep and takes about two hours. Local climbers ask visitors to keep to a strict ethic of minimal fixed gear, with no power drills. A drip near the base gives water only from about June to December, and not reliably.",
+      "sources": [
+        {
+          "title": "Yellowwood Amphitheatre - South Africa Rock Climbing Routes Wiki",
+          "url": "https://www.climbing.co.za/wiki/Yellowwood_Amphitheatre"
+        }
+      ]
     },
     {
-     "title": "Historical Introduction - Bainskloof.com",
-     "url": "https://bainskloof.com/history/history-1/index.html"
-    }
-   ]
-  },
-  {
-   "name": "Bain's Kloof Pass",
-   "kind": "pass",
-   "lon": 19.11034,
-   "lat": -33.61045,
-   "text": "The pass on the R301 between Wellington and the Breede valley, built by Andrew Geddes Bain with convict labour. Work began in 1849; sources give the opening as 1853 or 1854. It was the main road north until the Du Toitskloof Pass opened in 1949, and is a declared national monument. Near the top the road joins the Witte River, which drops down the northern side through a steep cleft of rapids, waterfalls and pools. After roadworks that began in 2018 the pass reopened in June 2022.",
-   "sources": [
-    {
-     "title": "Bainskloof Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Bainskloof_Pass"
+      "name": "Slanghoek Amphitheatre",
+      "kind": "cliff",
+      "lon": 19.17558,
+      "lat": -33.67389,
+      "text": "The massive amphitheatre walls on the north side of Slanghoek Peak, one of the highlights of Springstygbeugel, the 1,299 ha mountain property between Bain's Kloof and Du Toit's Kloof in which the MCSA Cape Town Section owns a three-quarter share.",
+      "sources": [
+        {
+          "title": "Springstygbeugel - MCSA Cape Town",
+          "url": "https://www.mcsacapetown.co.za/springstygbeugel/"
+        }
+      ]
     },
     {
-     "title": "Bainskloofpas - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Bainskloofpas"
+      "name": "Sir Lowry's Pass Viewpoint",
+      "kind": "viewpoint",
+      "lon": 18.92765,
+      "lat": -34.14906,
+      "text": "The viewpoint at the summit of Sir Lowry's Pass, also used as a paragliding launch; baboons are often seen here. The top of the pass was once the start of the Boland Hiking Trail, but that section was closed after hikers died in bad conditions. The old Gantouw wagon pass is an easy walk of a couple of kilometres from here, though Ralph Pina warns that crossing the N2 at this point is hazardous.",
+      "sources": [
+        {
+          "title": "Sir Lowry's Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sir_Lowry%27s_Pass"
+        },
+        {
+          "title": "Gantouw Pass - Ralph Pina (2019)",
+          "url": "https://ralphpina.com/2019/05/gantouw-pass/"
+        }
+      ]
     },
     {
-     "title": "Historical Introduction - Bainskloof.com",
-     "url": "https://bainskloof.com/history/history-1/index.html"
-    }
-   ]
-  },
-  {
-   "name": "Du Toitskloof Pass",
-   "kind": "pass",
-   "lon": 19.07403,
-   "lat": -33.6963,
-   "text": "The old road over the mountains between Paarl and Worcester, climbing to 820 m. It is named after Francois du Toit, a 17th-century Huguenot who settled in the foothills. Work started in the summer of 1941/42, at first with Italian prisoners of war, and Prime Minister D.F. Malan opened the pass in March 1949. Since the Huguenot Tunnel opened in 1988 it has no longer been part of the N1 and is numbered R101.",
-   "sources": [
-    {
-     "title": "Du Toitskloof Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Du_Toitskloof_Pass"
+      "name": "Bain's Kloof Pass",
+      "kind": "pass",
+      "lon": 19.11,
+      "lat": -33.60278,
+      "text": "The pass on the R301 between Wellington and the Breede valley, built by Andrew Geddes Bain with convict labour. Work began in 1849; sources give the opening as 1853 or 1854. It was the main road north until the Du Toitskloof Pass opened in 1949, and is a declared national monument. Near the top the road joins the Witte River, which drops down the northern side through a steep cleft of rapids, waterfalls and pools. After roadworks that began in 2018 the pass reopened in June 2022.",
+      "sources": [
+        {
+          "title": "Bainskloof Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Bainskloof_Pass"
+        },
+        {
+          "title": "Bainskloofpas - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Bainskloofpas"
+        },
+        {
+          "title": "Historical Introduction - Bainskloof.com",
+          "url": "https://bainskloof.com/history/history-1/index.html"
+        }
+      ]
     },
     {
-     "title": "Du Toitskloofpas - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Du_Toitskloofpas"
+      "name": "Bain's Kloof Pass",
+      "kind": "pass",
+      "lon": 19.11034,
+      "lat": -33.61045,
+      "text": "The pass on the R301 between Wellington and the Breede valley, built by Andrew Geddes Bain with convict labour. Work began in 1849; sources give the opening as 1853 or 1854. It was the main road north until the Du Toitskloof Pass opened in 1949, and is a declared national monument. Near the top the road joins the Witte River, which drops down the northern side through a steep cleft of rapids, waterfalls and pools. After roadworks that began in 2018 the pass reopened in June 2022.",
+      "sources": [
+        {
+          "title": "Bainskloof Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Bainskloof_Pass"
+        },
+        {
+          "title": "Bainskloofpas - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Bainskloofpas"
+        },
+        {
+          "title": "Historical Introduction - Bainskloof.com",
+          "url": "https://bainskloof.com/history/history-1/index.html"
+        }
+      ]
     },
     {
-     "title": "Huguenot Tunnel - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Huguenot_Tunnel"
-    }
-   ]
-  },
-  {
-   "name": "Du Toitskloof Pass",
-   "kind": "pass",
-   "lon": 19.07278,
-   "lat": -33.72139,
-   "text": "The old road over the mountains between Paarl and Worcester, climbing to 820 m. It is named after Francois du Toit, a 17th-century Huguenot who settled in the foothills. Work started in the summer of 1941/42, at first with Italian prisoners of war, and Prime Minister D.F. Malan opened the pass in March 1949. Since the Huguenot Tunnel opened in 1988 it has no longer been part of the N1 and is numbered R101.",
-   "sources": [
-    {
-     "title": "Du Toitskloof Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Du_Toitskloof_Pass"
+      "name": "Du Toitskloof Pass",
+      "kind": "pass",
+      "lon": 19.07403,
+      "lat": -33.6963,
+      "text": "The old road over the mountains between Paarl and Worcester, climbing to 820 m. It is named after Francois du Toit, a 17th-century Huguenot who settled in the foothills. Work started in the summer of 1941/42, at first with Italian prisoners of war, and Prime Minister D.F. Malan opened the pass in March 1949. Since the Huguenot Tunnel opened in 1988 it has no longer been part of the N1 and is numbered R101.",
+      "sources": [
+        {
+          "title": "Du Toitskloof Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Du_Toitskloof_Pass"
+        },
+        {
+          "title": "Du Toitskloofpas - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Du_Toitskloofpas"
+        },
+        {
+          "title": "Huguenot Tunnel - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Huguenot_Tunnel"
+        }
+      ]
     },
     {
-     "title": "Du Toitskloofpas - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Du_Toitskloofpas"
+      "name": "Du Toitskloof Pass",
+      "kind": "pass",
+      "lon": 19.07278,
+      "lat": -33.72139,
+      "text": "The old road over the mountains between Paarl and Worcester, climbing to 820 m. It is named after Francois du Toit, a 17th-century Huguenot who settled in the foothills. Work started in the summer of 1941/42, at first with Italian prisoners of war, and Prime Minister D.F. Malan opened the pass in March 1949. Since the Huguenot Tunnel opened in 1988 it has no longer been part of the N1 and is numbered R101.",
+      "sources": [
+        {
+          "title": "Du Toitskloof Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Du_Toitskloof_Pass"
+        },
+        {
+          "title": "Du Toitskloofpas - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Du_Toitskloofpas"
+        },
+        {
+          "title": "Huguenot Tunnel - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Huguenot_Tunnel"
+        }
+      ]
     },
     {
-     "title": "Huguenot Tunnel - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Huguenot_Tunnel"
-    }
-   ]
-  },
-  {
-   "name": "Franschhoek Pass",
-   "kind": "pass",
-   "lon": 19.15697,
-   "lat": -33.90714,
-   "text": "The pass on the R45 between Franschhoek and Villiersdorp, with its summit at about 733 m and a notably steep maximum gradient of 1:9. Elephants crossed these mountains by a seasonal track known as the Olifantspad. S.J. Cats finished a first, narrow road in 1819, and in the 1820s Lord Charles Somerset had soldiers of the Royal African Corps build a better one, completed in 1825. Its stone bridge at Jan Joubertsgat, built in 1823, is described as the oldest bridge in the country still in use. The present road dates from 1933 and was tarred in the 1960s.",
-   "sources": [
-    {
-     "title": "Franschhoek Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Franschhoek_Pass"
+      "name": "Franschhoek Pass",
+      "kind": "pass",
+      "lon": 19.15697,
+      "lat": -33.90714,
+      "text": "The pass on the R45 between Franschhoek and Villiersdorp, with its summit at about 733 m and a notably steep maximum gradient of 1:9. Elephants crossed these mountains by a seasonal track known as the Olifantspad. S.J. Cats finished a first, narrow road in 1819, and in the 1820s Lord Charles Somerset had soldiers of the Royal African Corps build a better one, completed in 1825. Its stone bridge at Jan Joubertsgat, built in 1823, is described as the oldest bridge in the country still in use. The present road dates from 1933 and was tarred in the 1960s.",
+      "sources": [
+        {
+          "title": "Franschhoek Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Franschhoek_Pass"
+        },
+        {
+          "title": "Franschhoekpas - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Franschhoekpas"
+        }
+      ]
     },
     {
-     "title": "Franschhoekpas - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Franschhoekpas"
-    }
-   ]
-  },
-  {
-   "name": "Sir Lowry's Pass",
-   "kind": "pass",
-   "lon": 18.92856,
-   "lat": -34.14864,
-   "text": "The N2 pass over the Hottentots Holland Mountains between Somerset West and the Elgin valley, with its summit at about 450 to 460 m. It replaced the Gantouw or Eland's Pass, a Khoi stock route about 2 km to the north that wagons had used since the 1660s; by 1821 some 4,500 wagons a year crossed there, and about one in five was damaged. Major Charles Michell built the new road with convict labour for the governor, Sir Lowry Cole, and it opened on 6 July 1830. It was widened and tarred in the 1930s, improved in the 1950s, and its upper part made four lanes in 1984.",
-   "sources": [
-    {
-     "title": "Sir Lowry's Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Sir_Lowry%27s_Pass"
+      "name": "Sir Lowry's Pass",
+      "kind": "pass",
+      "lon": 18.92856,
+      "lat": -34.14864,
+      "text": "The N2 pass over the Hottentots Holland Mountains between Somerset West and the Elgin valley, with its summit at about 450 to 460 m. It replaced the Gantouw or Eland's Pass, a Khoi stock route about 2 km to the north that wagons had used since the 1660s; by 1821 some 4,500 wagons a year crossed there, and about one in five was damaged. Major Charles Michell built the new road with convict labour for the governor, Sir Lowry Cole, and it opened on 6 July 1830. It was widened and tarred in the 1930s, improved in the 1950s, and its upper part made four lanes in 1984.",
+      "sources": [
+        {
+          "title": "Sir Lowry's Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sir_Lowry%27s_Pass"
+        },
+        {
+          "title": "Sir Lowryspas - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Sir_Lowryspas"
+        },
+        {
+          "title": "History of the Old and New Grabouw Passes - The Heritage Portal",
+          "url": "https://www.theheritageportal.co.za/article/history-old-and-new-grabouw-passes"
+        }
+      ]
     },
     {
-     "title": "Sir Lowryspas - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Sir_Lowryspas"
+      "name": "Helshoogte",
+      "kind": "pass",
+      "lon": 18.91035,
+      "lat": -33.92225,
+      "text": "The pass on the R310 east of Stellenbosch, built in 1854 over the neck between Simonsberg and the mountains to the south. Its summit is at 378 m and its steepest gradient is 1:10. The origin of the name is uncertain: some sources trace it to the dark, steep kloof the old wagon road went through, others to the steepness of the road itself.",
+      "sources": [
+        {
+          "title": "Helshoogte - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Helshoogte"
+        },
+        {
+          "title": "Groot-Drakensteinberge - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Groot-Drakensteinberge"
+        }
+      ]
     },
     {
-     "title": "History of the Old and New Grabouw Passes - The Heritage Portal",
-     "url": "https://www.theheritageportal.co.za/article/history-old-and-new-grabouw-passes"
-    }
-   ]
-  },
-  {
-   "name": "Helshoogte",
-   "kind": "pass",
-   "lon": 18.91035,
-   "lat": -33.92225,
-   "text": "The pass on the R310 east of Stellenbosch, built in 1854 over the neck between Simonsberg and the mountains to the south. Its summit is at 378 m and its steepest gradient is 1:10. The origin of the name is uncertain: some sources trace it to the dark, steep kloof the old wagon road went through, others to the steepness of the road itself.",
-   "sources": [
-    {
-     "title": "Helshoogte - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Helshoogte"
+      "name": "Viljoen's Pass",
+      "kind": "pass",
+      "lon": 19.04891,
+      "lat": -34.09789,
+      "text": "The pass on the R321 between Grabouw and Villiersdorp, crossing the Groenlandberg where the Palmiet River flows; it reaches 524 m with a maximum gradient of 1:16. Nuweberg, the entrance to the Hottentots Holland Nature Reserve, is high in the pass.",
+      "sources": [
+        {
+          "title": "Viljoenspas - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Viljoenspas"
+        },
+        {
+          "title": "Groenlandberg - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Groenlandberg"
+        },
+        {
+          "title": "Hottentots Holland Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
+        }
+      ]
     },
     {
-     "title": "Groot-Drakensteinberge - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Groot-Drakensteinberge"
-    }
-   ]
-  },
-  {
-   "name": "Viljoen's Pass",
-   "kind": "pass",
-   "lon": 19.04891,
-   "lat": -34.09789,
-   "text": "The pass on the R321 between Grabouw and Villiersdorp, crossing the Groenlandberg where the Palmiet River flows; it reaches 524 m with a maximum gradient of 1:16. Nuweberg, the entrance to the Hottentots Holland Nature Reserve, is high in the pass.",
-   "sources": [
-    {
-     "title": "Viljoenspas - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Viljoenspas"
+      "name": "Stokoe's Pass",
+      "kind": "pass",
+      "lon": 18.9965,
+      "lat": -34.07498,
+      "text": "A seldom-walked route between Landdroskop and Nuweberg in the Hottentots Holland Nature Reserve. A party that took it in 2020 found the trail barely discernible in places, through thick, tall vegetation, with young pines spreading up the valley near the Wesselsgat River. Ralph Pina's account ties the route to T.P. Stokoe, who arrived in Cape Town from England in 1911 aged 43 and over the next 40 years made 245 botanical collecting trips, gathering nearly 20,000 specimens, 130 of them new to science. He died in 1959.",
+      "sources": [
+        {
+          "title": "Deep into Hottentots Holland Nature Reserve - Ralph Pina (2020)",
+          "url": "https://ralphpina.com/2020/11/deep-into-hottentots-holland-nature-reserve/"
+        }
+      ]
     },
     {
-     "title": "Groenlandberg - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Groenlandberg"
+      "name": "Bergriviernek",
+      "kind": "pass",
+      "lon": 19.01227,
+      "lat": -33.99699,
+      "text": "A nek on the Panorama Circuit in the Jonkershoek Nature Reserve, reached by a contour path below the Banhoek peaks after a steep climb. It looks down Assegaaiboskloof towards Franschhoek. From here the trail crosses the Dwarsberg plateau to Kurktrekkersnek.",
+      "sources": [
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        },
+        {
+          "title": "Jonkershoek Panorama Route - Ralph Pina (2011)",
+          "url": "https://ralphpina.com/2011/10/jonkershoek-panorama-route/"
+        }
+      ]
     },
     {
-     "title": "Hottentots Holland Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Stokoe's Pass",
-   "kind": "pass",
-   "lon": 18.9965,
-   "lat": -34.07498,
-   "text": "A seldom-walked route between Landdroskop and Nuweberg in the Hottentots Holland Nature Reserve. A party that took it in 2020 found the trail barely discernible in places, through thick, tall vegetation, with young pines spreading up the valley near the Wesselsgat River. Ralph Pina's account ties the route to T.P. Stokoe, who arrived in Cape Town from England in 1911 aged 43 and over the next 40 years made 245 botanical collecting trips, gathering nearly 20,000 specimens, 130 of them new to science. He died in 1959.",
-   "sources": [
-    {
-     "title": "Deep into Hottentots Holland Nature Reserve - Ralph Pina (2020)",
-     "url": "https://ralphpina.com/2020/11/deep-into-hottentots-holland-nature-reserve/"
-    }
-   ]
-  },
-  {
-   "name": "Bergriviernek",
-   "kind": "pass",
-   "lon": 19.01227,
-   "lat": -33.99699,
-   "text": "A nek on the Panorama Circuit in the Jonkershoek Nature Reserve, reached by a contour path below the Banhoek peaks after a steep climb. It looks down Assegaaiboskloof towards Franschhoek. From here the trail crosses the Dwarsberg plateau to Kurktrekkersnek.",
-   "sources": [
-    {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+      "name": "Kurktrekkersnek",
+      "kind": "pass",
+      "lon": 19.0005,
+      "lat": -34.01132,
+      "text": "The nek at the head of the Jonkershoek valley where the Swartboskloof Trail and the Panorama Circuit meet before descending about 2.5 km past the Second and First Waterfalls. CapeNature describes a short detour from here to Guardian Peak (1,227 m), with views from Table Mountain to Cape Hangklip. At the junction a path also turns south down Boegoekloof to Nuweberg.",
+      "sources": [
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        },
+        {
+          "title": "Boegoekloof Circuit Boland Trail - Ralph Pina (2013)",
+          "url": "https://ralphpina.com/2013/04/boegoekloof-circuit-boland-trail/"
+        }
+      ]
     },
     {
-     "title": "Jonkershoek Panorama Route - Ralph Pina (2011)",
-     "url": "https://ralphpina.com/2011/10/jonkershoek-panorama-route/"
-    }
-   ]
-  },
-  {
-   "name": "Kurktrekkersnek",
-   "kind": "pass",
-   "lon": 19.0005,
-   "lat": -34.01132,
-   "text": "The nek at the head of the Jonkershoek valley where the Swartboskloof Trail and the Panorama Circuit meet before descending about 2.5 km past the Second and First Waterfalls. CapeNature describes a short detour from here to Guardian Peak (1,227 m), with views from Table Mountain to Cape Hangklip. At the junction a path also turns south down Boegoekloof to Nuweberg.",
-   "sources": [
-    {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+      "name": "Simonsberg",
+      "kind": "peak",
+      "lon": 18.92721,
+      "lat": -33.88393,
+      "text": "A prominent mountain of about 1,390 m standing apart from the other ranges between Stellenbosch, Paarl and Franschhoek, named after Simon van der Stel, an early governor of the Cape. The hiking path starts from a wine estate on its slopes: Ralph Pina's 2021 account describes a relentlessly steep, well-worn path up a ridge with slight scrambles, starting at the Tokara estate gate, where hikers sign in and must be back by 16:00. On the Pniel side are the shafts and tunnels of old silver mines that never produced any silver. In the early years of the Cape Colony the mountain was a hideaway for escaped slaves.",
+      "sources": [
+        {
+          "title": "Simonsberg - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Simonsberg"
+        },
+        {
+          "title": "Simonsberg - Ralph Pina (2021)",
+          "url": "https://ralphpina.com/2021/07/simonsberg/"
+        }
+      ]
     },
     {
-     "title": "Boegoekloof Circuit Boland Trail - Ralph Pina (2013)",
-     "url": "https://ralphpina.com/2013/04/boegoekloof-circuit-boland-trail/"
-    }
-   ]
-  },
-  {
-   "name": "Simonsberg",
-   "kind": "peak",
-   "lon": 18.92721,
-   "lat": -33.88393,
-   "text": "A prominent mountain of about 1,390 m standing apart from the other ranges between Stellenbosch, Paarl and Franschhoek, named after Simon van der Stel, an early governor of the Cape. The hiking path starts from a wine estate on its slopes: Ralph Pina's 2021 account describes a relentlessly steep, well-worn path up a ridge with slight scrambles, starting at the Tokara estate gate, where hikers sign in and must be back by 16:00. On the Pniel side are the shafts and tunnels of old silver mines that never produced any silver. In the early years of the Cape Colony the mountain was a hideaway for escaped slaves.",
-   "sources": [
-    {
-     "title": "Simonsberg - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Simonsberg"
+      "name": "Victoria Peak",
+      "kind": "peak",
+      "lon": 19.03555,
+      "lat": -34.01234,
+      "text": "The highest summit of the Jonkershoek range, at about 1,590 m. From its grassy dome the view takes in Table Mountain beyond Stellenbosch Mountain and Haelkop, the Groenland mountains and Theewaterskloof Dam, Franschhoek to the east and Simonsberg to the north. There is a solar-powered weather station on top. It is usually the first Jonkershoek peak to carry snow in winter, and the wind is often fierce.",
+      "sources": [
+        {
+          "title": "A pristine winter's day on Victoria Peak - Ralph Pina (2019)",
+          "url": "https://ralphpina.com/2019/09/a-pristine-winters-day-on-victoria-peak/"
+        }
+      ]
     },
     {
-     "title": "Simonsberg - Ralph Pina (2021)",
-     "url": "https://ralphpina.com/2021/07/simonsberg/"
-    }
-   ]
-  },
-  {
-   "name": "Victoria Peak",
-   "kind": "peak",
-   "lon": 19.03555,
-   "lat": -34.01234,
-   "text": "The highest summit of the Jonkershoek range, at about 1,590 m. From its grassy dome the view takes in Table Mountain beyond Stellenbosch Mountain and Haelkop, the Groenland mountains and Theewaterskloof Dam, Franschhoek to the east and Simonsberg to the north. There is a solar-powered weather station on top. It is usually the first Jonkershoek peak to carry snow in winter, and the wind is often fierce.",
-   "sources": [
-    {
-     "title": "A pristine winter's day on Victoria Peak - Ralph Pina (2019)",
-     "url": "https://ralphpina.com/2019/09/a-pristine-winters-day-on-victoria-peak/"
-    }
-   ]
-  },
-  {
-   "name": "Twins north peak",
-   "kind": "peak",
-   "lon": 18.9727,
-   "lat": -33.96514,
-   "text": "One of Jonkershoek's Twin Peaks, known locally as Die Pieke. The easiest of the routes goes up Langrivierkloof and down Nerinakloof, with steep scrambles and some exposed ground around Vensterkloof. Ralph Pina's 2010 account gives a round trip of about 15 km and 1,200 m of climbing from the reserve gate, taking the best part of a day.",
-   "sources": [
-    {
-     "title": "Climbing Twin Peaks, Jonkershoek - Ralph Pina (2010)",
-     "url": "https://ralphpina.com/2010/04/climbing-twin-peaks-jonkershoek/"
-    }
-   ]
-  },
-  {
-   "name": "Twins south peak",
-   "kind": "peak",
-   "lon": 18.97175,
-   "lat": -33.96797,
-   "text": "One of Jonkershoek's Twin Peaks, known locally as Die Pieke. The easiest of the routes goes up Langrivierkloof and down Nerinakloof, with steep scrambles and some exposed ground around Vensterkloof. Ralph Pina's 2010 account gives a round trip of about 15 km and 1,200 m of climbing from the reserve gate, taking the best part of a day.",
-   "sources": [
-    {
-     "title": "Climbing Twin Peaks, Jonkershoek - Ralph Pina (2010)",
-     "url": "https://ralphpina.com/2010/04/climbing-twin-peaks-jonkershoek/"
-    }
-   ]
-  },
-  {
-   "name": "Haelkop",
-   "kind": "peak",
-   "lon": 18.92948,
-   "lat": -33.99796,
-   "text": "One of the higher peaks on the rim of the Jonkershoek valley, given as 1,384 m or 1,390 m. The walk up to the watershed north of the peak is fairly easy but relentlessly uphill, steepening near the top, with panoramic views from the summit; an MCSA party in 2010 took more than 10 hours over a 16 km round trip that came down Sosyskloof. Ernst Lotz's guide to the Jonkershoek mountains treats Guardian Peak as another name for Haelkop, though an old Boland Trail map puts that name on Sterrekykerskop.",
-   "sources": [
-    {
-     "title": "Climbing Haelkop, Jonkershoek - Ralph Pina (2010)",
-     "url": "https://ralphpina.com/2010/05/climbing-haelkop-jonkershoek/"
+      "name": "Twins north peak",
+      "kind": "peak",
+      "lon": 18.9727,
+      "lat": -33.96514,
+      "text": "One of Jonkershoek's Twin Peaks, known locally as Die Pieke. The easiest of the routes goes up Langrivierkloof and down Nerinakloof, with steep scrambles and some exposed ground around Vensterkloof. Ralph Pina's 2010 account gives a round trip of about 15 km and 1,200 m of climbing from the reserve gate, taking the best part of a day.",
+      "sources": [
+        {
+          "title": "Climbing Twin Peaks, Jonkershoek - Ralph Pina (2010)",
+          "url": "https://ralphpina.com/2010/04/climbing-twin-peaks-jonkershoek/"
+        }
+      ]
     },
     {
-     "title": "Boegoekloof Circuit Boland Trail - Ralph Pina (2013)",
-     "url": "https://ralphpina.com/2013/04/boegoekloof-circuit-boland-trail/"
+      "name": "Twins south peak",
+      "kind": "peak",
+      "lon": 18.97175,
+      "lat": -33.96797,
+      "text": "One of Jonkershoek's Twin Peaks, known locally as Die Pieke. The easiest of the routes goes up Langrivierkloof and down Nerinakloof, with steep scrambles and some exposed ground around Vensterkloof. Ralph Pina's 2010 account gives a round trip of about 15 km and 1,200 m of climbing from the reserve gate, taking the best part of a day.",
+      "sources": [
+        {
+          "title": "Climbing Twin Peaks, Jonkershoek - Ralph Pina (2010)",
+          "url": "https://ralphpina.com/2010/04/climbing-twin-peaks-jonkershoek/"
+        }
+      ]
     },
     {
-     "title": "Hottentots Holland Mountains - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Hottentots_Holland_Mountains"
-    }
-   ]
-  },
-  {
-   "name": "Sterrekykerskop",
-   "kind": "peak",
-   "lon": 18.9961,
-   "lat": -34.01209,
-   "text": "A peak above the head of the Jonkershoek valley whose name means roughly 'stargazers' peak', with a panoramic view of the valley. An old Boland Trail map calls it Guardian Peak, and CapeNature describes Guardian Peak (1,227 m) as a short detour from Kurktrekkersnek; Ernst Lotz's guide and older MCSA members hold that Guardian Peak is really another name for Haelkop.",
-   "sources": [
-    {
-     "title": "Boegoekloof Circuit Boland Trail - Ralph Pina (2013)",
-     "url": "https://ralphpina.com/2013/04/boegoekloof-circuit-boland-trail/"
+      "name": "Haelkop",
+      "kind": "peak",
+      "lon": 18.92948,
+      "lat": -33.99796,
+      "text": "One of the higher peaks on the rim of the Jonkershoek valley, given as 1,384 m or 1,390 m. The walk up to the watershed north of the peak is fairly easy but relentlessly uphill, steepening near the top, with panoramic views from the summit; an MCSA party in 2010 took more than 10 hours over a 16 km round trip that came down Sosyskloof. Ernst Lotz's guide to the Jonkershoek mountains treats Guardian Peak as another name for Haelkop, though an old Boland Trail map puts that name on Sterrekykerskop.",
+      "sources": [
+        {
+          "title": "Climbing Haelkop, Jonkershoek - Ralph Pina (2010)",
+          "url": "https://ralphpina.com/2010/05/climbing-haelkop-jonkershoek/"
+        },
+        {
+          "title": "Boegoekloof Circuit Boland Trail - Ralph Pina (2013)",
+          "url": "https://ralphpina.com/2013/04/boegoekloof-circuit-boland-trail/"
+        },
+        {
+          "title": "Hottentots Holland Mountains - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hottentots_Holland_Mountains"
+        }
+      ]
     },
     {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Somerset-Sneeukop",
-   "kind": "peak",
-   "lon": 18.98464,
-   "lat": -34.03594,
-   "text": "At about 1,590 m, one of the highest peaks of the Hottentots Holland, dominating the Helderberg basin; snow is not unusual on it in winter. An MCSA party reached it in 2013 from a camp above Swartboskloof on the way to Sterrekykerskop. That approach is not a recognised trail and camping there is prohibited; the club had special permission.",
-   "sources": [
-    {
-     "title": "Somerset-Sneeukop, a birthday surprise - Ralph Pina (2013)",
-     "url": "https://ralphpina.com/2013/08/somerset-sneeukop-a-birthday-surprise/"
+      "name": "Sterrekykerskop",
+      "kind": "peak",
+      "lon": 18.9961,
+      "lat": -34.01209,
+      "text": "A peak above the head of the Jonkershoek valley whose name means roughly 'stargazers' peak', with a panoramic view of the valley. An old Boland Trail map calls it Guardian Peak, and CapeNature describes Guardian Peak (1,227 m) as a short detour from Kurktrekkersnek; Ernst Lotz's guide and older MCSA members hold that Guardian Peak is really another name for Haelkop.",
+      "sources": [
+        {
+          "title": "Boegoekloof Circuit Boland Trail - Ralph Pina (2013)",
+          "url": "https://ralphpina.com/2013/04/boegoekloof-circuit-boland-trail/"
+        },
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        }
+      ]
     },
     {
-     "title": "Hottentots Holland Mountains - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Hottentots_Holland_Mountains"
-    }
-   ]
-  },
-  {
-   "name": "Helderberg Dome",
-   "kind": "peak",
-   "lon": 18.88033,
-   "lat": -34.03133,
-   "text": "The highest point of the Helderberg, at 1,137 m. The mountain's name is Afrikaans for 'clear mountain', after the way its western side is lit in the evenings. The route starts in the Helderberg Nature Reserve, goes up to Disa Gorge, gains a neck and follows a contour path on the northern side before a steep kloof, which can be tricky when wet, and a ridge to the Dome. Ralph Pina measured it at about 12.5 km with 1,160 m of climbing.",
-   "sources": [
-    {
-     "title": "Helderberg - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Helderberg"
+      "name": "Somerset-Sneeukop",
+      "kind": "peak",
+      "lon": 18.98464,
+      "lat": -34.03594,
+      "text": "At about 1,590 m, one of the highest peaks of the Hottentots Holland, dominating the Helderberg basin; snow is not unusual on it in winter. An MCSA party reached it in 2013 from a camp above Swartboskloof on the way to Sterrekykerskop. That approach is not a recognised trail and camping there is prohibited; the club had special permission.",
+      "sources": [
+        {
+          "title": "Somerset-Sneeukop, a birthday surprise - Ralph Pina (2013)",
+          "url": "https://ralphpina.com/2013/08/somerset-sneeukop-a-birthday-surprise/"
+        },
+        {
+          "title": "Hottentots Holland Mountains - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hottentots_Holland_Mountains"
+        }
+      ]
     },
     {
-     "title": "Helderberg hike - Ralph Pina (2007)",
-     "url": "https://ralphpina.com/2007/04/helderberg-hike/"
-    }
-   ]
-  },
-  {
-   "name": "Stellenbosch Mountain",
-   "kind": "peak",
-   "lon": 18.90078,
-   "lat": -33.96978,
-   "text": "The mountain that stands over Stellenbosch, also called Die Groteberg; its height is given variously as 1,156 m and 1,163 m. The Blaauwklippen River rises near the peak. Most of its northern and eastern slopes lie on the private Coetsenburg Estate, founded by Dirk Coetsee in 1682, which is not open to the public; other parts fall in the Jonkershoek and Assegaaibosch nature reserves. The MCSA Stellenbosch Section held its first club meet here in October 1893.",
-   "sources": [
-    {
-     "title": "Stellenbosch Mountain - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Stellenbosch_Mountain"
+      "name": "Helderberg Dome",
+      "kind": "peak",
+      "lon": 18.88033,
+      "lat": -34.03133,
+      "text": "The highest point of the Helderberg, at 1,137 m. The mountain's name is Afrikaans for 'clear mountain', after the way its western side is lit in the evenings. The route starts in the Helderberg Nature Reserve, goes up to Disa Gorge, gains a neck and follows a contour path on the northern side before a steep kloof, which can be tricky when wet, and a ridge to the Dome. Ralph Pina measured it at about 12.5 km with 1,160 m of climbing.",
+      "sources": [
+        {
+          "title": "Helderberg - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Helderberg"
+        },
+        {
+          "title": "Helderberg hike - Ralph Pina (2007)",
+          "url": "https://ralphpina.com/2007/04/helderberg-hike/"
+        }
+      ]
     },
     {
-     "title": "Stellenboschberg - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Stellenboschberg"
+      "name": "Stellenbosch Mountain",
+      "kind": "peak",
+      "lon": 18.90078,
+      "lat": -33.96978,
+      "text": "The mountain that stands over Stellenbosch, also called Die Groteberg; its height is given variously as 1,156 m and 1,163 m. The Blaauwklippen River rises near the peak. Most of its northern and eastern slopes lie on the private Coetsenburg Estate, founded by Dirk Coetsee in 1682, which is not open to the public; other parts fall in the Jonkershoek and Assegaaibosch nature reserves. The MCSA Stellenbosch Section held its first club meet here in October 1893.",
+      "sources": [
+        {
+          "title": "Stellenbosch Mountain - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stellenbosch_Mountain"
+        },
+        {
+          "title": "Stellenboschberg - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Stellenboschberg"
+        },
+        {
+          "title": "History - MCSA Stellenbosch",
+          "url": "https://stellenbosch.mcsa.org.za/en/about/history/"
+        }
+      ]
     },
     {
-     "title": "History - MCSA Stellenbosch",
-     "url": "https://stellenbosch.mcsa.org.za/en/about/history/"
-    }
-   ]
-  },
-  {
-   "name": "Botmaskop",
-   "kind": "peak",
-   "lon": 18.92404,
-   "lat": -33.93583,
-   "text": "A flat-topped peak of about 910 m rimmed by sandstone ramparts, shaped like the prow of a ship, with views over the Jonkershoek and Banghoek valleys to Groot Drakenstein and Simonsberg. The name is a corruption of Bootmanskop, 'Boatman's Peak': lookouts here watched for ships entering Table Bay, 50 km away, so that farmers could be alerted. The walk takes about two hours, up a spur through municipal plantation and then steeply through fynbos to a gully with a slight scramble. Writing in 2018, Ralph Pina noted that hikers and cyclists had been attacked in the plantation.",
-   "sources": [
-    {
-     "title": "Botmaskop - Ralph Pina (2018)",
-     "url": "https://ralphpina.com/2018/11/botmaskop/"
-    }
-   ]
-  },
-  {
-   "name": "Paarl Rock",
-   "kind": "peak",
-   "lon": 18.94946,
-   "lat": -33.7403,
-   "text": "One of the three great granite domes on Paarl Mountain, with Gordon Rock and Bretagne Rock; their age is put at about 500 million years. The Khoikhoi knew the mountain as Skilpadberg (Tortoise Mountain). On 22 October 1657 a Dutch East India Company party under Abraham Gabbema named the domes Paarlberg and Diamantberg because of the way they glistened in the sun. An old Company signal cannon on Paarl Rock was fired for Queen Victoria's jubilee in 1897 and again for the founding of the Union of South Africa in 1910.",
-   "sources": [
-    {
-     "title": "Paarlberg - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Paarlberg"
-    }
-   ]
-  },
-  {
-   "name": "Du Toits Peak",
-   "kind": "peak",
-   "lon": 19.18819,
-   "lat": -33.75401,
-   "text": "The highest point of the Du Toitskloof Mountains and of the Limietberg Nature Reserve, at about 1,995 m. Wikipedia calls it the highest seaward-facing peak in the Cape Fold Belt, that is, the highest peak in the Western Cape in direct sight of the ocean. The MCSA lists it among the peaks climbed from Agtertafelberg Hut. The high peaks here carry snow in winter and the weather can turn dangerous quickly.",
-   "sources": [
-    {
-     "title": "Du Toitskloof Mountains - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Du_Toitskloof_Mountains"
+      "name": "Botmaskop",
+      "kind": "peak",
+      "lon": 18.92404,
+      "lat": -33.93583,
+      "text": "A flat-topped peak of about 910 m rimmed by sandstone ramparts, shaped like the prow of a ship, with views over the Jonkershoek and Banghoek valleys to Groot Drakenstein and Simonsberg. The name is a corruption of Bootmanskop, 'Boatman's Peak': lookouts here watched for ships entering Table Bay, 50 km away, so that farmers could be alerted. The walk takes about two hours, up a spur through municipal plantation and then steeply through fynbos to a gully with a slight scramble. Writing in 2018, Ralph Pina noted that hikers and cyclists had been attacked in the plantation.",
+      "sources": [
+        {
+          "title": "Botmaskop - Ralph Pina (2018)",
+          "url": "https://ralphpina.com/2018/11/botmaskop/"
+        }
+      ]
     },
     {
-     "title": "Limietberg Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+      "name": "Paarl Rock",
+      "kind": "peak",
+      "lon": 18.94946,
+      "lat": -33.7403,
+      "text": "One of the three great granite domes on Paarl Mountain, with Gordon Rock and Bretagne Rock; their age is put at about 500 million years. The Khoikhoi knew the mountain as Skilpadberg (Tortoise Mountain). On 22 October 1657 a Dutch East India Company party under Abraham Gabbema named the domes Paarlberg and Diamantberg because of the way they glistened in the sun. An old Company signal cannon on Paarl Rock was fired for Queen Victoria's jubilee in 1897 and again for the founding of the Union of South Africa in 1910.",
+      "sources": [
+        {
+          "title": "Paarlberg - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Paarlberg"
+        }
+      ]
     },
     {
-     "title": "Agtertafelberg Hut - MCSA Cape Town",
-     "url": "https://www.mcsacapetown.co.za/access-properties/agtertafelberg-hut/"
-    }
-   ]
-  },
-  {
-   "name": "Huguenot Peak",
-   "kind": "peak",
-   "lon": 19.08069,
-   "lat": -33.74576,
-   "text": "A 1,318 m peak reached by the Miaspoort trail from the old Du Toitskloof Pass road, a strenuous climb of about 860 m up a steep gully to the poort and then by a clear, gentler path. Slightly below the summit to the west, overlooking the Paarl valley, stands a large stainless steel cross. Four Italian prisoners of war put up the first, wooden cross on 2 February 1945 in memory of those who built the pass; the present cross is the fourth replacement, erected by the people of Paarl in October 1984.",
-   "sources": [
-    {
-     "title": "Miaspoort Trail to Huguenot Peak - Ralph Pina (2023)",
-     "url": "https://ralphpina.com/2023/01/miaspoort-trail-to-huguenot-peak/"
-    }
-   ]
-  },
-  {
-   "name": "Witteberg",
-   "kind": "peak",
-   "lon": 19.14879,
-   "lat": -33.70206,
-   "text": "A 1,736 m peak above the Krom River, with a radio tower on top. The MCSA gives 3 to 5 hours for the ascent from Krom River Hut. Its summit is one corner of the club's Springstygbeugel property, and the ridge from here over Grassy Dome to Slanghoek Peak is one of that property's highlights.",
-   "sources": [
-    {
-     "title": "Krom River Hut (Paarl/Wellington Section) - MCSA Cape Town",
-     "url": "https://www.mcsacapetown.co.za/krom-river-hut/"
+      "name": "Du Toits Peak",
+      "kind": "peak",
+      "lon": 19.18819,
+      "lat": -33.75401,
+      "text": "The highest point of the Du Toitskloof Mountains and of the Limietberg Nature Reserve, at about 1,995 m. Wikipedia calls it the highest seaward-facing peak in the Cape Fold Belt, that is, the highest peak in the Western Cape in direct sight of the ocean. The MCSA lists it among the peaks climbed from Agtertafelberg Hut. The high peaks here carry snow in winter and the weather can turn dangerous quickly.",
+      "sources": [
+        {
+          "title": "Du Toitskloof Mountains - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Du_Toitskloof_Mountains"
+        },
+        {
+          "title": "Limietberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+        },
+        {
+          "title": "Agtertafelberg Hut - MCSA Cape Town",
+          "url": "https://www.mcsacapetown.co.za/access-properties/agtertafelberg-hut/"
+        }
+      ]
     },
     {
-     "title": "Springstygbeugel - MCSA Cape Town",
-     "url": "https://www.mcsacapetown.co.za/springstygbeugel/"
+      "name": "Huguenot Peak",
+      "kind": "peak",
+      "lon": 19.08069,
+      "lat": -33.74576,
+      "text": "A 1,318 m peak reached by the Miaspoort trail from the old Du Toitskloof Pass road, a strenuous climb of about 860 m up a steep gully to the poort and then by a clear, gentler path. Slightly below the summit to the west, overlooking the Paarl valley, stands a large stainless steel cross. Four Italian prisoners of war put up the first, wooden cross on 2 February 1945 in memory of those who built the pass; the present cross is the fourth replacement, erected by the people of Paarl in October 1984.",
+      "sources": [
+        {
+          "title": "Miaspoort Trail to Huguenot Peak - Ralph Pina (2023)",
+          "url": "https://ralphpina.com/2023/01/miaspoort-trail-to-huguenot-peak/"
+        }
+      ]
     },
     {
-     "title": "Hawekwaberge - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Hawekwaberge"
-    }
-   ]
-  },
-  {
-   "name": "Slanghoek Peak",
-   "kind": "peak",
-   "lon": 19.18355,
-   "lat": -33.67722,
-   "text": "The peak at the eastern end of the MCSA's Springstygbeugel property, with massive amphitheatre walls on its north side. An MCSA party in 2011 walked 12.5 km up the Witte River valley from Eerste Tol on Bainskloof Pass to camp on the saddle below it, and climbed the peak the next morning; the round trip was about 30 km through some 1,100 m of height. The farm name Springstygbeugel is said to recall a stirrup hung on a thong, which farm workers walking between Worcester and Wellington had to jump for to swing across a crack on the route.",
-   "sources": [
-    {
-     "title": "Springstygbeugel - MCSA Cape Town",
-     "url": "https://www.mcsacapetown.co.za/springstygbeugel/"
+      "name": "Witteberg",
+      "kind": "peak",
+      "lon": 19.14879,
+      "lat": -33.70206,
+      "text": "A 1,736 m peak above the Krom River, with a radio tower on top. The MCSA gives 3 to 5 hours for the ascent from Krom River Hut. Its summit is one corner of the club's Springstygbeugel property, and the ridge from here over Grassy Dome to Slanghoek Peak is one of that property's highlights.",
+      "sources": [
+        {
+          "title": "Krom River Hut (Paarl/Wellington Section) - MCSA Cape Town",
+          "url": "https://www.mcsacapetown.co.za/krom-river-hut/"
+        },
+        {
+          "title": "Springstygbeugel - MCSA Cape Town",
+          "url": "https://www.mcsacapetown.co.za/springstygbeugel/"
+        },
+        {
+          "title": "Hawekwaberge - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Hawekwaberge"
+        }
+      ]
     },
     {
-     "title": "Slanghoek Peak via Witte River - Ralph Pina (2011)",
-     "url": "https://ralphpina.com/2011/01/slanghoek-peak-via-witte-river/"
-    }
-   ]
-  },
-  {
-   "name": "Drakenstein Peak",
-   "kind": "peak",
-   "lon": 18.99936,
-   "lat": -33.92964,
-   "text": "At about 1,490 m, the highest peak of the Groot Drakenstein Mountains, the range between the Banghoek and the Franschhoek valley.",
-   "sources": [
-    {
-     "title": "Groot-Drakensteinberge - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Groot-Drakensteinberge"
-    }
-   ]
-  },
-  {
-   "name": "Hutchinson's Peak",
-   "kind": "peak",
-   "lon": 18.99469,
-   "lat": -33.91443,
-   "text": "A 1,324 m peak of the Groot Drakenstein Mountains, named after George Hutchinson, a teacher at Simondium.",
-   "sources": [
-    {
-     "title": "Groot-Drakensteinberge - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Groot-Drakensteinberge"
-    }
-   ]
-  },
-  {
-   "name": "Stettyns Peak",
-   "kind": "peak",
-   "lon": 19.29496,
-   "lat": -33.86381,
-   "text": "At about 1,820 m, one of the high peaks of the Stettyns Mountains, the range running north to south between the Worcester and Villiersdorp districts. In 1963 an Avro Shackleton of the South African Air Force crashed in these mountains, killing 13.",
-   "sources": [
-    {
-     "title": "Stettynsberge - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Stettynsberge"
-    }
-   ]
-  },
-  {
-   "name": "Babilonstoring",
-   "kind": "peak",
-   "lon": 18.93171,
-   "lat": -33.82941,
-   "text": "A solitary cone-shaped hill, 253 m high, in the Drakenstein valley on the slopes of Simonsberg. At its foot lies Babylonstoren, one of the oldest farms in the Boland: Simon van der Stel granted land here to Pieter van der Byl in 1692, and Van der Byl planted the first vineyard. The name comes from the Tower of Babel in Genesis 11.",
-   "sources": [
-    {
-     "title": "Babilonstoring - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Babilonstoring"
-    }
-   ]
-  },
-  {
-   "name": "Papegaaiberg",
-   "kind": "peak",
-   "lon": 18.84428,
-   "lat": -33.93339,
-   "text": "The hill overlooking Stellenbosch and the Eerste River valley. Simon van der Stel used to celebrate his birthday in Stellenbosch, and from 1686 the fair included a shooting contest at a wooden target shaped like a parrot (papegaai); marksmen practised on this hill, first called Hagelsberg. In 1706 the Dutch East India Company banned parrot shooting in its territories. D.F. Malan, Danie Craven and other well-known South Africans are buried in the Papegaaiberg cemetery.",
-   "sources": [
-    {
-     "title": "Papegaaiberg - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Papegaaiberg"
-    }
-   ]
-  },
-  {
-   "name": "Tweede Tol",
-   "kind": "camp",
-   "lon": 19.13808,
-   "lat": -33.56936,
-   "text": "CapeNature's campsite and picnic site in the Limietberg Nature Reserve, at the original tollgate of Bainskloof Pass. Camping is the only accommodation, with hot showers and no power points. Campers have the Wolwekloof River pools to themselves, and the reserve's hiking trails are for campers and permit holders, not picnickers. Day visitors use the Witte River pools at the picnic site; numbers are capped and gates are open 08:00 to 18:00. CapeNature notes that the campsite takes cash only, the entrance has a 3.4 m height limit, and day visitors may not bring alcohol.",
-   "sources": [
-    {
-     "title": "Tweede Tol - CapeNature",
-     "url": "https://www.capenature.co.za/accommodation/tweede-tol"
+      "name": "Slanghoek Peak",
+      "kind": "peak",
+      "lon": 19.18355,
+      "lat": -33.67722,
+      "text": "The peak at the eastern end of the MCSA's Springstygbeugel property, with massive amphitheatre walls on its north side. An MCSA party in 2011 walked 12.5 km up the Witte River valley from Eerste Tol on Bainskloof Pass to camp on the saddle below it, and climbed the peak the next morning; the round trip was about 30 km through some 1,100 m of height. The farm name Springstygbeugel is said to recall a stirrup hung on a thong, which farm workers walking between Worcester and Wellington had to jump for to swing across a crack on the route.",
+      "sources": [
+        {
+          "title": "Springstygbeugel - MCSA Cape Town",
+          "url": "https://www.mcsacapetown.co.za/springstygbeugel/"
+        },
+        {
+          "title": "Slanghoek Peak via Witte River - Ralph Pina (2011)",
+          "url": "https://ralphpina.com/2011/01/slanghoek-peak-via-witte-river/"
+        }
+      ]
     },
     {
-     "title": "Limietberg Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Jonkershoek Nature Reserve",
-   "kind": "trailhead",
-   "lon": 18.93437,
-   "lat": -33.96858,
-   "text": "The gate to CapeNature's Jonkershoek Nature Reserve, about 9 km from Stellenbosch on the Jonkershoek valley road. The reserve covers about 9,800 ha of the Jonkershoek Mountains, where the Eerste, Berg, Lourens and Riviersonderend rivers all rise. Its trails run from short walks to the 17 km Panorama Circuit and 18 km Swartboskloof Trail, each with a daily cut-off: no starts after 10:00 for those two, 12:00 for Sosyskloof and 14:00 for the waterfalls. Only 20 cars are let onto the circular road, first come first served, and everyone must be out by 18:00. Permits are sold through MTO, on its website or at the gate.",
-   "sources": [
-    {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Limietberg trailhead, Du Toitskloof",
-   "kind": "trailhead",
-   "lon": 19.12114,
-   "lat": -33.733,
-   "text": "The start of CapeNature's Krom River and Eland River trails in the Limietberg Nature Reserve, just after the Worcester exit of the Huguenot Tunnel. Permit holders park about 700 m beyond the tunnel on the left; the trails head back towards the tunnel, where a sign beneath the two bridges shows the way. Each trail is about 7 km and 5 hours. CapeNature warns against leaving valuables in cars, and the Krom River can be dangerous to cross after heavy winter rain.",
-   "sources": [
-    {
-     "title": "Limietberg Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Nuweberg, Hottentots Holland Nature Reserve",
-   "kind": "trailhead",
-   "lon": 19.04925,
-   "lat": -34.07055,
-   "text": "Nuweberg, the entrance and office of CapeNature's Hottentots Holland Nature Reserve, high in Viljoen's Pass between Grabouw and Villiersdorp. The Boland Hiking Trail routes to the Landdroskop and Boesmanskloof huts start and end at the parking area beside the office. The reserve also has the 6 km Palmiet Trail and the Suicide Gorge and Riviersonderend kloofing routes, which are open only from 1 November to 30 April. Gates are open 07:30 to 16:00. The reserve covers about 70,000 ha between 500 m and 1,590 m, and CapeNature warns that its weather is unpredictable and can be dangerous.",
-   "sources": [
-    {
-     "title": "Hottentots Holland Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
+      "name": "Drakenstein Peak",
+      "kind": "peak",
+      "lon": 18.99936,
+      "lat": -33.92964,
+      "text": "At about 1,490 m, the highest peak of the Groot Drakenstein Mountains, the range between the Banghoek and the Franschhoek valley.",
+      "sources": [
+        {
+          "title": "Groot-Drakensteinberge - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Groot-Drakensteinberge"
+        }
+      ]
     },
     {
-     "title": "Info Sheet Overnight Hottentots Holland 2025 - CapeNature",
-     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf"
-    }
-   ]
-  },
-  {
-   "name": "Helderberg Nature Reserve",
-   "kind": "trailhead",
-   "lon": 18.87367,
-   "lat": -34.0637,
-   "text": "The car park of the Helderberg Nature Reserve, a 398 ha reserve on the southern slopes of the Helderberg above Somerset West. About 600 plant species have been recorded in its fynbos and forest patches, including many proteas, and over 170 bird species. It has a picnic area and an environmental education centre. Routes to Disa Gorge and the Helderberg Dome start here.",
-   "sources": [
-    {
-     "title": "Helderberg Nature Reserve - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Helderberg_Nature_Reserve"
+      "name": "Hutchinson's Peak",
+      "kind": "peak",
+      "lon": 18.99469,
+      "lat": -33.91443,
+      "text": "A 1,324 m peak of the Groot Drakenstein Mountains, named after George Hutchinson, a teacher at Simondium.",
+      "sources": [
+        {
+          "title": "Groot-Drakensteinberge - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Groot-Drakensteinberge"
+        }
+      ]
     },
     {
-     "title": "Helderberg hike - Ralph Pina (2007)",
-     "url": "https://ralphpina.com/2007/04/helderberg-hike/"
-    }
-   ]
-  },
-  {
-   "name": "Paarl Mountain",
-   "kind": "trailhead",
-   "lon": 18.94272,
-   "lat": -33.7327,
-   "text": "Paarl Mountain is a free-standing mountain beside Paarl, rising to about 650 m; on a clear day Table Mountain can be seen from it. On top are the Afrikaans Language Monument, the Meulwater botanical garden and three huge granite domes: Paarl Rock, Gordon Rock and Bretagne Rock. The road on the mountain is named after Jan Phillips, a wagon builder of the town who campaigned for it. The mountain was declared a monument in 1963.",
-   "sources": [
-    {
-     "title": "Paarlberg - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Paarlberg"
-    }
-   ]
-  },
-  {
-   "name": "Assegaaibosch picnic site",
-   "kind": "picnic",
-   "lon": 18.92445,
-   "lat": -33.9666,
-   "text": "The picnic area of CapeNature's Assegaaibosch Nature Reserve, a 204 ha reserve between the Eerste River and the north-eastern slope of Stellenbosch Mountain. Visitors are admitted first come, first served, up to 60 people a day, and no alcohol is allowed. Gate times are 08:00 to 16:30.",
-   "sources": [
-    {
-     "title": "Assegaaibosch Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/assegaaibosch-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Witte River",
-   "kind": "river",
-   "lon": 19.12614,
-   "lat": -33.59338,
-   "text": "The river that Bainskloof Pass follows down the northern side of the mountains, through a steep cleft with rapids, waterfalls and natural pools. CapeNature's Rockhopper Trail follows its boulder-strewn bed for 8 km from Eerste Tol to the Tweede Tol picnic site, with rock hopping, swimming and at least one pool that has to be waded; it is closed when the river is too full. The Happy Valley Trail passes a monument to the Witte River disaster of 1895 and ends at Junction Pools, where two rivers meet. Both trails need a permit and a gate code from CapeNature.",
-   "sources": [
-    {
-     "title": "Limietberg Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+      "name": "Stettyns Peak",
+      "kind": "peak",
+      "lon": 19.29496,
+      "lat": -33.86381,
+      "text": "At about 1,820 m, one of the high peaks of the Stettyns Mountains, the range running north to south between the Worcester and Villiersdorp districts. In 1963 an Avro Shackleton of the South African Air Force crashed in these mountains, killing 13.",
+      "sources": [
+        {
+          "title": "Stettynsberge - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Stettynsberge"
+        }
+      ]
     },
     {
-     "title": "Bainskloof Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Bainskloof_Pass"
-    }
-   ]
-  },
-  {
-   "name": "Eerste River",
-   "kind": "river",
-   "lon": 18.83904,
-   "lat": -33.94971,
-   "text": "A short river, about 40 km long, that rises on the Dwarsberg at the head of the Jonkershoek valley and reaches False Bay at Macassar. Of the four rivers that start in the Jonkershoek Mountains it is the only one that runs through the valley itself. The Berg River redfin, an endangered local fish, was once found in it but may now be extinct in this river system.",
-   "sources": [
-    {
-     "title": "Eerste River - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Eerste_River"
+      "name": "Babilonstoring",
+      "kind": "peak",
+      "lon": 18.93171,
+      "lat": -33.82941,
+      "text": "A solitary cone-shaped hill, 253 m high, in the Drakenstein valley on the slopes of Simonsberg. At its foot lies Babylonstoren, one of the oldest farms in the Boland: Simon van der Stel granted land here to Pieter van der Byl in 1692, and Van der Byl planted the first vineyard. The name comes from the Tower of Babel in Genesis 11.",
+      "sources": [
+        {
+          "title": "Babilonstoring - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Babilonstoring"
+        }
+      ]
     },
     {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Bobbejaans River",
-   "kind": "river",
-   "lon": 19.13316,
-   "lat": -33.62057,
-   "text": "A tributary of the Witte River in the Limietberg Nature Reserve. CapeNature's Bobbejaans River Trail (8 km, about 6 hours) starts at the Bainskloof Corner Lodge parking area, reaches mountain pools after about 3.5 km and ends with a steep climb to a three-tiered waterfall. The trail must be booked 48 hours ahead and needs a gate code from CapeNature; the Witte River crossing is difficult after heavy winter rain.",
-   "sources": [
-    {
-     "title": "Limietberg Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Krom River",
-   "kind": "river",
-   "lon": 19.10949,
-   "lat": -33.71601,
-   "text": "The river that drops from the small bowl holding the MCSA's Krom River Hut down a steep kloof to Du Toitskloof near the old tunnel. CapeNature's Krom River Trail (7 km, about 5 hours) follows its lower reaches through riverine forest to two waterfalls. The upper kloof is an abseiling descent done by MCSA parties in wetsuits, ending with a double-pitch drop of about 100 m down a waterfall into a deep pool.",
-   "sources": [
-    {
-     "title": "Limietberg Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+      "name": "Papegaaiberg",
+      "kind": "peak",
+      "lon": 18.84428,
+      "lat": -33.93339,
+      "text": "The hill overlooking Stellenbosch and the Eerste River valley. Simon van der Stel used to celebrate his birthday in Stellenbosch, and from 1686 the fair included a shooting contest at a wooden target shaped like a parrot (papegaai); marksmen practised on this hill, first called Hagelsberg. In 1706 the Dutch East India Company banned parrot shooting in its territories. D.F. Malan, Danie Craven and other well-known South Africans are buried in the Papegaaiberg cemetery.",
+      "sources": [
+        {
+          "title": "Papegaaiberg - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Papegaaiberg"
+        }
+      ]
     },
     {
-     "title": "Kromrivier Kloof: bucket list stuff - Ralph Pina (2020)",
-     "url": "https://ralphpina.com/2020/02/kromrivier-kloof-bucket-list-stuff/"
-    }
-   ]
-  },
-  {
-   "name": "Lourens River",
-   "kind": "river",
-   "lon": 18.87548,
-   "lat": -34.08103,
-   "text": "The largest river of the Helderberg basin, about 20 km long. It rises in the Diepgat ravine in the Hottentots Holland Mountains, is joined by streams from Landdroskloof and Sneeukopkloof, and flows between the Helderberg and Schapenberg through Somerset West and Strand to False Bay. Van Riebeeck's outriders called it the Tweede Rivier; it was renamed in 1673 after Laurens Visser, commander of the Company outpost, who is said to have drowned in it.",
-   "sources": [
-    {
-     "title": "Helderberg - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Helderberg"
-    }
-   ]
-  },
-  {
-   "name": "Swartboskloof",
-   "kind": "kloof",
-   "lon": 18.96275,
-   "lat": -34.00022,
-   "text": "A steep kloof in the Jonkershoek Nature Reserve. CapeNature's Swartboskloof Trail (18 km, about 6 hours) climbs it to above 900 m in the first 4.5 km, then runs fairly level to Kurktrekkersnek and descends past the waterfalls; no starts are allowed after 10:00. A shorter, easy trail climbs its western slopes for about 2 km through a patch of indigenous forest and follows a contour to Sosyskloof.",
-   "sources": [
-    {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Sosyskloof",
-   "kind": "kloof",
-   "lon": 18.94926,
-   "lat": -33.99032,
-   "text": "A kloof in the Jonkershoek Nature Reserve reached by an easy trail from Swartboskloof, 5.3 km, or 6.9 km with the longer route to a lookout point, taking 2 to 2.5 hours. No starts are allowed after 12:00, and the path is slippery when wet.",
-   "sources": [
-    {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "Boegoekloof",
-   "kind": "kloof",
-   "lon": 19.02111,
-   "lat": -34.02927,
-   "text": "A kloof on the Boland Trail running south from the Kurktrekker junction down to Nuweberg, a steady downhill walk with a number of rock pools. An MCSA party used it in 2013 to close a 31 km circuit from Nuweberg over Landdroskop and the Jonkershoek watershed.",
-   "sources": [
-    {
-     "title": "Boegoekloof Circuit Boland Trail - Ralph Pina (2013)",
-     "url": "https://ralphpina.com/2013/04/boegoekloof-circuit-boland-trail/"
-    }
-   ]
-  },
-  {
-   "name": "Wolwekloof",
-   "kind": "kloof",
-   "lon": 19.1301,
-   "lat": -33.5645,
-   "text": "The kloof beside CapeNature's Tweede Tol campsite in the Limietberg Nature Reserve. The pools of the Wolwekloof River are for campers only; a valid permit is needed, and eating, drinking and diving are not allowed at the swimming holes.",
-   "sources": [
-    {
-     "title": "Tweede Tol - CapeNature",
-     "url": "https://www.capenature.co.za/accommodation/tweede-tol"
+      "name": "Tweede Tol",
+      "kind": "camp",
+      "lon": 19.13808,
+      "lat": -33.56936,
+      "text": "CapeNature's campsite and picnic site in the Limietberg Nature Reserve, at the original tollgate of Bainskloof Pass. Camping is the only accommodation, with hot showers and no power points. Campers have the Wolwekloof River pools to themselves, and the reserve's hiking trails are for campers and permit holders, not picnickers. Day visitors use the Witte River pools at the picnic site; numbers are capped and gates are open 08:00 to 18:00. CapeNature notes that the campsite takes cash only, the entrance has a 3.4 m height limit, and day visitors may not bring alcohol.",
+      "sources": [
+        {
+          "title": "Tweede Tol - CapeNature",
+          "url": "https://www.capenature.co.za/accommodation/tweede-tol"
+        },
+        {
+          "title": "Limietberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+        }
+      ]
     },
     {
-     "title": "Limietberg Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
-    }
-   ]
-  },
-  {
-   "name": "POW shelter",
-   "kind": "hut",
-   "lon": 19.09493,
-   "lat": -33.75351,
-   "text": "A tiny shelter built into a rocky cleft in the mountains near Huguenot Peak, with a small fireplace and chimney, a doorway and a window opening, and room for two people. A notebook kept inside says it was built by the Italian prisoners of war who worked on the Du Toitskloof Pass between 1942 and 1945, and that Pim Stalling and friends kept it in repair from the late 1960s to the early 1980s. It is almost impossible to see until you are standing above it. Ralph Pina, who described it in 2023, withheld his track because of signs of vandalism.",
-   "sources": [
-    {
-     "title": "Miaspoort Trail to Huguenot Peak - Ralph Pina",
-     "url": "https://ralphpina.com/2023/01/miaspoort-trail-to-huguenot-peak/"
+      "name": "Jonkershoek Nature Reserve",
+      "kind": "trailhead",
+      "lon": 18.93437,
+      "lat": -33.96858,
+      "text": "The gate to CapeNature's Jonkershoek Nature Reserve, about 9 km from Stellenbosch on the Jonkershoek valley road. The reserve covers about 9,800 ha of the Jonkershoek Mountains, where the Eerste, Berg, Lourens and Riviersonderend rivers all rise. Its trails run from short walks to the 17 km Panorama Circuit and 18 km Swartboskloof Trail, each with a daily cut-off: no starts after 10:00 for those two, 12:00 for Sosyskloof and 14:00 for the waterfalls. Only 20 cars are let onto the circular road, first come first served, and everyone must be out by 18:00. Permits are sold through MTO, on its website or at the gate. Leopard, honey badger, baboon and klipspringer live here, and hikers should watch for berg adders, puff adders, boomslang and Cape cobras.",
+      "sources": [
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        },
+        {
+          "title": "Jonkershoek Nature Reserve brochure 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Jonkershoek-2025.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
     },
     {
-     "title": "Huguenot Tunnel - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Huguenot_Tunnel"
+      "name": "Limietberg trailhead, Du Toitskloof",
+      "kind": "trailhead",
+      "lon": 19.12114,
+      "lat": -33.733,
+      "text": "The start of CapeNature's Krom River and Eland River trails in the Limietberg Nature Reserve, just after the Worcester exit of the Huguenot Tunnel. Permit holders park about 700 m beyond the tunnel on the left; the trails head back towards the tunnel, where a sign beneath the two bridges shows the way. Each trail is about 7 km and 5 hours. CapeNature warns against leaving valuables in cars, and the Krom River can be dangerous to cross after heavy winter rain.",
+      "sources": [
+        {
+          "title": "Limietberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+        }
+      ]
+    },
+    {
+      "name": "Nuweberg, Hottentots Holland Nature Reserve",
+      "kind": "trailhead",
+      "lon": 19.04925,
+      "lat": -34.07055,
+      "text": "Nuweberg, the entrance and office of CapeNature's Hottentots Holland Nature Reserve, high in Viljoen's Pass between Grabouw and Villiersdorp. The Boland Hiking Trail routes to the Landdroskop and Boesmanskloof huts start and end at the parking area beside the office. The reserve also has the 6 km Palmiet Trail and the Suicide Gorge and Riviersonderend kloofing routes, which are open only from 1 November to 30 April. Gates are open 07:30 to 16:00. The reserve covers about 70,000 ha between 500 m and 1,590 m, and CapeNature warns that its weather is unpredictable and can be dangerous. Nuweberg was a railway-owned plantation before the Department of Forestry took it over; the reserve was proclaimed in 1979.",
+      "sources": [
+        {
+          "title": "Hottentots Holland Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
+        },
+        {
+          "title": "Info Sheet Overnight Hottentots Holland 2025 - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf"
+        },
+        {
+          "title": "Hottentots Holland Nature Reserve brochure 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Hottentots-Holland-2025.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "name": "Helderberg Nature Reserve",
+      "kind": "trailhead",
+      "lon": 18.87367,
+      "lat": -34.0637,
+      "text": "The car park of the Helderberg Nature Reserve, a 398 ha reserve on the southern slopes of the Helderberg above Somerset West. About 600 plant species have been recorded in its fynbos and forest patches, including many proteas, and over 170 bird species. It has a picnic area and an environmental education centre. Routes to Disa Gorge and the Helderberg Dome start here. It was proclaimed in 1960, after the Rotary Club of Somerset West proposed it, and the City of Cape Town manages it.",
+      "sources": [
+        {
+          "title": "Helderberg Nature Reserve - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Helderberg_Nature_Reserve"
+        },
+        {
+          "title": "Helderberg hike - Ralph Pina (2007)",
+          "url": "https://ralphpina.com/2007/04/helderberg-hike/"
+        },
+        {
+          "title": "About - Helderberg Nature Reserve",
+          "url": "https://helderbergnaturereserve.co.za/about/"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "name": "Paarl Mountain",
+      "kind": "trailhead",
+      "lon": 18.94272,
+      "lat": -33.7327,
+      "text": "Paarl Mountain is a free-standing mountain beside Paarl, rising to about 650 m; on a clear day Table Mountain can be seen from it. On top are the Afrikaans Language Monument, the Meulwater botanical garden and three huge granite domes: Paarl Rock, Gordon Rock and Bretagne Rock. The road on the mountain is named after Jan Phillips, a wagon builder of the town who campaigned for it. The mountain was declared a monument in 1963.",
+      "sources": [
+        {
+          "title": "Paarlberg - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Paarlberg"
+        }
+      ]
+    },
+    {
+      "name": "Assegaaibosch picnic site",
+      "kind": "picnic",
+      "lon": 18.92445,
+      "lat": -33.9666,
+      "text": "The picnic area of CapeNature's Assegaaibosch Nature Reserve, a 204 ha reserve between the Eerste River and the north-eastern slope of Stellenbosch Mountain. Visitors are admitted first come, first served, up to 60 people a day, and no alcohol is allowed. Gate times are 08:00 to 16:30. CapeNature's 2025 brochure lists a 3 km walk and a 5.5 km trail here, with braai areas and toilets.",
+      "sources": [
+        {
+          "title": "Assegaaibosch Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/assegaaibosch-nature-reserve"
+        },
+        {
+          "title": "Jonkershoek Nature Reserve brochure 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Jonkershoek-2025.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "name": "Witte River",
+      "kind": "river",
+      "lon": 19.12614,
+      "lat": -33.59338,
+      "text": "The river that Bainskloof Pass follows down the northern side of the mountains, through a steep cleft with rapids, waterfalls and natural pools. CapeNature's Rockhopper Trail follows its boulder-strewn bed for 8 km from Eerste Tol to the Tweede Tol picnic site, with rock hopping, swimming and at least one pool that has to be waded; it is closed when the river is too full. The Happy Valley Trail passes a monument to the Witte River disaster of 1895 and ends at Junction Pools, where two rivers meet. Both trails need a permit and a gate code from CapeNature.",
+      "sources": [
+        {
+          "title": "Limietberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+        },
+        {
+          "title": "Bainskloof Pass - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Bainskloof_Pass"
+        }
+      ]
+    },
+    {
+      "name": "Eerste River",
+      "kind": "river",
+      "lon": 18.83904,
+      "lat": -33.94971,
+      "text": "A short river, about 40 km long, that rises on the Dwarsberg at the head of the Jonkershoek valley and reaches False Bay at Macassar. Of the four rivers that start in the Jonkershoek Mountains it is the only one that runs through the valley itself. The Berg River redfin, an endangered local fish, was once found in it but may now be extinct in this river system.",
+      "sources": [
+        {
+          "title": "Eerste River - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Eerste_River"
+        },
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        }
+      ]
+    },
+    {
+      "name": "Bobbejaans River",
+      "kind": "river",
+      "lon": 19.13316,
+      "lat": -33.62057,
+      "text": "A tributary of the Witte River in the Limietberg Nature Reserve. CapeNature's Bobbejaans River Trail (8 km, about 6 hours) starts at the Bainskloof Corner Lodge parking area, reaches mountain pools after about 3.5 km and ends with a steep climb to a three-tiered waterfall. The trail must be booked 48 hours ahead and needs a gate code from CapeNature; the Witte River crossing is difficult after heavy winter rain.",
+      "sources": [
+        {
+          "title": "Limietberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+        }
+      ]
+    },
+    {
+      "name": "Krom River",
+      "kind": "river",
+      "lon": 19.10949,
+      "lat": -33.71601,
+      "text": "The river that drops from the small bowl holding the MCSA's Krom River Hut down a steep kloof to Du Toitskloof near the old tunnel. CapeNature's Krom River Trail (7 km, about 5 hours) follows its lower reaches through riverine forest to two waterfalls. The upper kloof is an abseiling descent done by MCSA parties in wetsuits, ending with a double-pitch drop of about 100 m down a waterfall into a deep pool.",
+      "sources": [
+        {
+          "title": "Limietberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+        },
+        {
+          "title": "Kromrivier Kloof: bucket list stuff - Ralph Pina (2020)",
+          "url": "https://ralphpina.com/2020/02/kromrivier-kloof-bucket-list-stuff/"
+        }
+      ]
+    },
+    {
+      "name": "Lourens River",
+      "kind": "river",
+      "lon": 18.87548,
+      "lat": -34.08103,
+      "text": "The largest river of the Helderberg basin, about 20 km long. It rises in the Diepgat ravine in the Hottentots Holland Mountains, is joined by streams from Landdroskloof and Sneeukopkloof, and flows between the Helderberg and Schapenberg through Somerset West and Strand to False Bay. Van Riebeeck's outriders called it the Tweede Rivier; it was renamed in 1673 after Laurens Visser, commander of the Company outpost, who is said to have drowned in it.",
+      "sources": [
+        {
+          "title": "Helderberg - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Helderberg"
+        }
+      ]
+    },
+    {
+      "name": "Swartboskloof",
+      "kind": "kloof",
+      "lon": 18.96275,
+      "lat": -34.00022,
+      "text": "A steep kloof in the Jonkershoek Nature Reserve. CapeNature's Swartboskloof Trail (18 km, about 6 hours) climbs it to above 900 m in the first 4.5 km, then runs fairly level to Kurktrekkersnek and descends past the waterfalls; no starts are allowed after 10:00. A shorter, easy trail climbs its western slopes for about 2 km through a patch of indigenous forest and follows a contour to Sosyskloof.",
+      "sources": [
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        }
+      ]
+    },
+    {
+      "name": "Sosyskloof",
+      "kind": "kloof",
+      "lon": 18.94926,
+      "lat": -33.99032,
+      "text": "A kloof in the Jonkershoek Nature Reserve reached by an easy trail from Swartboskloof, 5.3 km, or 6.9 km with the longer route to a lookout point, taking 2 to 2.5 hours. No starts are allowed after 12:00, and the path is slippery when wet.",
+      "sources": [
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        }
+      ]
+    },
+    {
+      "name": "Boegoekloof",
+      "kind": "kloof",
+      "lon": 19.02111,
+      "lat": -34.02927,
+      "text": "A kloof on the Boland Trail running south from the Kurktrekker junction down to Nuweberg, a steady downhill walk with a number of rock pools. An MCSA party used it in 2013 to close a 31 km circuit from Nuweberg over Landdroskop and the Jonkershoek watershed.",
+      "sources": [
+        {
+          "title": "Boegoekloof Circuit Boland Trail - Ralph Pina (2013)",
+          "url": "https://ralphpina.com/2013/04/boegoekloof-circuit-boland-trail/"
+        }
+      ]
+    },
+    {
+      "name": "Wolwekloof",
+      "kind": "kloof",
+      "lon": 19.1301,
+      "lat": -33.5645,
+      "text": "The kloof beside CapeNature's Tweede Tol campsite in the Limietberg Nature Reserve. The pools of the Wolwekloof River are for campers only; a valid permit is needed, and eating, drinking and diving are not allowed at the swimming holes.",
+      "sources": [
+        {
+          "title": "Tweede Tol - CapeNature",
+          "url": "https://www.capenature.co.za/accommodation/tweede-tol"
+        },
+        {
+          "title": "Limietberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+        }
+      ]
+    },
+    {
+      "name": "POW shelter",
+      "kind": "hut",
+      "lon": 19.09493,
+      "lat": -33.75351,
+      "text": "A tiny shelter built into a rocky cleft in the mountains near Huguenot Peak, with a small fireplace and chimney, a doorway and a window opening, and room for two people. A notebook kept inside says it was built by the Italian prisoners of war who worked on the Du Toitskloof Pass between 1942 and 1945, and that Pim Stalling and friends kept it in repair from the late 1960s to the early 1980s. It is almost impossible to see until you are standing above it. Ralph Pina, who described it in 2023, withheld his track because of signs of vandalism.",
+      "sources": [
+        {
+          "title": "Miaspoort Trail to Huguenot Peak - Ralph Pina",
+          "url": "https://ralphpina.com/2023/01/miaspoort-trail-to-huguenot-peak/"
+        },
+        {
+          "title": "Huguenot Tunnel - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Huguenot_Tunnel"
+        }
+      ]
+    },
+    {
+      "name": "Perdekop",
+      "kind": "peak",
+      "lon": 19.19872,
+      "lat": -33.87278,
+      "text": "At 1,575 m, the highest point in the Mont Rochelle Nature Reserve, marked by a large stone cairn. The reserve's circuit to it is about 13 km and 7 hours, moderate to difficult, with a very steep drop into the Du Toit's River gorge and a climb back out. It looks over the Wemmershoek valley, and is one of the easier places to reach snow in winter.",
+      "sources": [
+        {
+          "title": "Perdekop Trail - Mont Rochelle",
+          "url": "https://montrochellehiking.co.za/2020/11/10/perdekop-trail/"
+        },
+        {
+          "title": "Perdekop - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/franschoek-wemmershoek/perdekop"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "name": "Du Toitskop",
+      "kind": "peak",
+      "lon": 19.15003,
+      "lat": -33.88275,
+      "text": "A 1,407 m peak in the Mont Rochelle Nature Reserve. The reserve's out-and-back trail from the entrance gate is about 13 km and 5 hours, rated moderate. It branches off at Breakfast Rock and looks over the Franschhoek valley on the way up.",
+      "sources": [
+        {
+          "title": "DuToitskop Trail - Mont Rochelle",
+          "url": "https://montrochellehiking.co.za/2020/11/11/dutoitskop-trail/"
+        },
+        {
+          "title": "Du Toit's Kop - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/franschoek-wemmershoek/du-toits-kop"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "name": "Uitkyk",
+      "kind": "viewpoint",
+      "lon": 19.16165,
+      "lat": -33.88041,
+      "text": "A lookout at about 1,093 m over the Wemmershoek valley and dam, the end of the reserve's Uitkyk Trail: about 6 km, 2 to 4 hours, moderate and well marked. The reserve says parts of the trail were damaged by fire in early 2026, so watch your footing (may have changed).",
+      "sources": [
+        {
+          "title": "Uitkyk Trail - Mont Rochelle",
+          "url": "https://montrochellehiking.co.za/2020/11/10/uitkyk-trail/"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "name": "Hugo's Rest",
+      "kind": "history",
+      "lon": 19.10791,
+      "lat": -33.64353,
+      "text": "The ruin of an old house in the Limietberg Nature Reserve, the end of CapeNature's easy Murasie walk from Eerste Tol (7 km there and back, about 3 hours). The way passes a memorial to four people who drowned in 1895 trying to save a student from the flooding river. There are swimming pools along the way.",
+      "sources": [
+        {
+          "title": "Info Sheet, Day Visitors, Limietberg 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Limietberg-2025.pdf"
+        },
+        {
+          "title": "Limietberg hiking trails map (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/new-Limietberg-Hiking-Trails-Map-10-08-2022.pdf"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "name": "West Peak",
+      "kind": "peak",
+      "lon": 18.86942,
+      "lat": -34.03853,
+      "text": "The western summit of the Helderberg. It lies outside the Helderberg Nature Reserve, which says the route to it is for experienced hikers only. Mountain Meanders goes up the Protea Trail, west along Woodies Walk under the main rock band, then up the ridge.",
+      "sources": [
+        {
+          "title": "Walking trails - Helderberg Nature Reserve",
+          "url": "https://helderbergnaturereserve.co.za/the-reserve/walking-trails/"
+        },
+        {
+          "title": "Helderberg West Peak - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/hottents-holland/helderberg-west-peak"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "name": "Pic-sans-nom",
+      "kind": "peak",
+      "lon": 18.96646,
+      "lat": -34.01685,
+      "text": "A summit in Jonkershoek above the Klipspringer Vlakte. Mountain Meanders suggests it as an extra scramble from its Klipspringer route, for the view over the Hottentots Holland.",
+      "sources": [
+        {
+          "title": "Klipspringer - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/jonkershoek/klipspringer"
+        }
+      ],
+      "checked": "2026-12-23"
     }
-   ]
-  }
- ]
+  ]
 }

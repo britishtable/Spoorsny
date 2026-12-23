@@ -1,198 +1,86 @@
 {
  "region": "cape-winelands",
- "checked": "2026-12-20",
+ "checked": "2026-12-23",
  "overviews": {
   "scrambles": {
    "intro": "Most of the graded routes here are in Jonkershoek above Stellenbosch and in Du Toitskloof. About half are walks; most of the rest are grade 3 or 4 ridges and kloofs, usually off the path.",
    "find": [
-    {
-     "title": "The terrain",
-     "text": "Long ridges, cross-country most of the way: Swartboskam is exposed but mainly clear of bush. Up the Krom River gorge the scrambling starts beyond the first waterfall."
-    },
-    {
-     "title": "The scenery",
-     "text": "Pinnacles, rock formations and pools on the Klipspringer Vlakte above Jonkershoek. Pools and waterfalls up the Krom River gorge. From Victoria Peak, one of the two highest points of the range, the view is outstanding."
-    }
+    { "title": "The terrain", "text": "Long ridges, cross-country most of the way: Swartboskam is exposed but mainly clear of bush. Up the Krom River gorge the scrambling starts beyond the first waterfall." },
+    { "title": "The scenery", "text": "Pinnacles, rock formations and pools on the Klipspringer Vlakte above Jonkershoek. Pools and waterfalls up the Krom River gorge. From Victoria Peak, one of the two highest points of the range, the view is outstanding." }
    ],
    "picks": [
-    {
-     "route": "cape-country--winelands--jonkershoek--victoria-peak",
-     "why": "Grade 1: no technical difficulty, but a long and strenuous day."
-    },
-    {
-     "route": "cape-country--winelands--du-toits-kloof-klein-drakenstein--krom-river-du-toits",
-     "why": "Easy to the first waterfall and pools. Beyond it, grade 3: difficult, exposed scrambling."
-    },
-    {
-     "route": "cape-country--winelands--jonkershoek--swartboskam",
-     "why": "Grade 3. A long, exposed ridge beside Swartboskloof."
-    }
+    { "route": "cape-country--winelands--jonkershoek--victoria-peak", "why": "Grade 1: no technical difficulty, but a long and strenuous day." },
+    { "route": "cape-country--winelands--du-toits-kloof-klein-drakenstein--krom-river-du-toits", "why": "Easy to the first waterfall and pools. Beyond it, grade 3: difficult, exposed scrambling." },
+    { "route": "cape-country--winelands--jonkershoek--swartboskam", "why": "Grade 3. A long, exposed ridge beside Swartboskloof." }
    ],
    "how": [
-    {
-     "title": "What the grades mean",
-     "text": "The guide's numbers run from 1, easy hiking, to 4, difficult scrambling. 5 is technical rock climbing. A route takes the grade of its hardest section, and the grade says nothing about how long it is. The stars are how enjoyable the guide found it."
-    },
-    {
-     "title": "Before a grade 3",
-     "text": "The guide says not to try grade 3 or higher unless you are experienced on exposed rock, or are with an experienced leader."
-    },
-    {
-     "title": "Jonkershoek's hours",
-     "text": "CapeNature lets no one start the Panorama Circuit or Swartboskloof after 10:00, and everyone must be out by 18:00. Only 20 cars are let in, first come first served. Permits are sold through MTO, online or at the gate."
-    },
-    {
-     "title": "The Krom River",
-     "text": "CapeNature says the climb between the two waterfalls can be tricky and suggests carrying a rope. After heavy winter rain the river can be dangerous or impossible to cross."
-    },
-    {
-     "title": "Winter",
-     "text": "The high peaks carry snow in winter, and the weather can turn dangerous quickly."
-    }
+    { "title": "What the grades mean", "text": "The guide's numbers run from 1, easy hiking, to 4, difficult scrambling. 5 is technical rock climbing. A route takes the grade of its hardest section, and the grade says nothing about how long it is. The stars are how enjoyable the guide found it." },
+    { "title": "Before a grade 3", "text": "The guide says not to try grade 3 or higher unless you are experienced on exposed rock, or are with an experienced leader." },
+    { "title": "Jonkershoek's hours", "text": "CapeNature lets no one start the Panorama Circuit or Swartboskloof after 10:00, and everyone must be out by 18:00. Only 20 cars are let in, first come first served. Permits are sold through MTO, online or at the gate." },
+    { "title": "The Krom River", "text": "CapeNature says the climb between the two waterfalls can be tricky and suggests carrying a rope. After heavy winter rain the river can be dangerous or impossible to cross." },
+    { "title": "Winter", "text": "The high peaks carry snow in winter, and the weather can turn dangerous quickly." }
    ],
    "sources": [
-    {
-     "title": "Route grading - Mountain Meanders",
-     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/introduction/route-grading"
-    },
-    {
-     "title": "Victoria Peak - Mountain Meanders",
-     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/jonkershoek/victoria-peak"
-    },
-    {
-     "title": "Krom River - Mountain Meanders",
-     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/du-toits-kloof--klein-drakenstein/krom-river-du-toits"
-    },
-    {
-     "title": "Swartboskam - Mountain Meanders",
-     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/jonkershoek/swartboskam"
-    },
-    {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
-    },
-    {
-     "title": "Limietberg Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
-    }
+    { "title": "Route grading - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/introduction/route-grading" },
+    { "title": "Victoria Peak - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/jonkershoek/victoria-peak" },
+    { "title": "Krom River - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/du-toits-kloof--klein-drakenstein/krom-river-du-toits" },
+    { "title": "Swartboskam - Mountain Meanders", "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/jonkershoek/swartboskam" },
+    { "title": "Jonkershoek Nature Reserve - CapeNature", "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve" },
+    { "title": "Limietberg Nature Reserve - CapeNature", "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve" }
    ]
   },
   "multi-day": {
    "intro": "One hike: the Sphinx Route of CapeNature's Boland Hiking Trail, two days out of Nuweberg in the Hottentots Holland. It is a night in a big hut, not a long expedition.",
    "find": [
-    {
-     "title": "The way",
-     "text": "The first day is 12 km, three to four hours, from Nuweberg to Landdroskop. The second is 8 km back."
-    },
-    {
-     "title": "The hut",
-     "text": "Landdroskop sleeps 30 in bunk rooms around a central boma with a fireplace. It is basic: beds and mattresses, an eco-toilet and a braai area, but no shower."
-    }
+    { "title": "The way", "text": "The first day is 12 km, three to four hours, from Nuweberg to Landdroskop. The second is 8 km back." },
+    { "title": "The hut", "text": "Landdroskop sleeps 30 in bunk rooms around a central boma with a fireplace. It is basic: beds and mattresses, an eco-toilet and a braai area, but no shower." }
    ],
    "picks": [
-    {
-     "route": "cape-winelands--boland-sphinx",
-     "why": "Two days and one night, with the hut booked through CapeNature."
-    }
+    { "route": "cape-winelands--boland-sphinx", "why": "Two days and one night, with the hut booked through CapeNature." }
    ],
    "how": [
-    {
-     "title": "Permits",
-     "text": "A permit is required, best booked ahead to secure a place: at most 30 people a day. No one may set off after 13:00."
-    },
-    {
-     "title": "Water",
-     "text": "The huts have water tanks, but the water is not safe to drink: bring your own."
-    },
-    {
-     "title": "Who can go",
-     "text": "Children under 12 may not hike the overnight trails, and anyone from 12 to 18 must be with a supervising adult. Trails may close at short notice in extreme weather."
-    },
-    {
-     "title": "What is closed",
-     "text": "CapeNature lists the routes to Boesmanskloof over Pofaddernek and Noordekloof, including the link from Landdroskop, as closed until further notice."
-    }
+    { "title": "Permits", "text": "A permit is required, best booked ahead to secure a place: at most 30 people a day. No one may set off after 13:00." },
+    { "title": "Water", "text": "The huts have water tanks, but the water is not safe to drink: bring your own." },
+    { "title": "Who can go", "text": "Children under 12 may not hike the overnight trails, and anyone from 12 to 18 must be with a supervising adult. Trails may close at short notice in extreme weather." },
+    { "title": "What is closed", "text": "CapeNature lists the routes to Boesmanskloof over Pofaddernek and Noordekloof, including the link from Landdroskop, as closed until further notice." }
    ],
    "sources": [
-    {
-     "title": "Hottentots Holland Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
-    },
-    {
-     "title": "Info Sheet, Overnight, Hottentots Holland 2025 (PDF) - CapeNature",
-     "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf"
-    },
-    {
-     "title": "Hottentots Holland Nature Reserve brochure 2025 (PDF) - CapeNature",
-     "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Hottentots-Holland-2025.pdf"
-    }
+    { "title": "Hottentots Holland Nature Reserve - CapeNature", "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve" },
+    { "title": "Info Sheet, Overnight, Hottentots Holland 2025 (PDF) - CapeNature", "url": "https://www.capenature.co.za/uploads/files/Info-Sheet_Overnight_Hottentots-Holland-2025.pdf" },
+    { "title": "Hottentots Holland Nature Reserve brochure 2025 (PDF) - CapeNature", "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Hottentots-Holland-2025.pdf" }
    ]
   },
   "explore": {
-   "intro": "Mountain passes and the people who built them, granite domes over Paarl, and waterfalls in Jonkershoek. The peaks here include the highest in the Western Cape that can see the sea.",
+   "intro": "Mountain passes and the people who built them, granite domes over Paarl, waterfalls in Jonkershoek and lookouts above Franschhoek. Du Toits Peak is the highest seaward-facing peak in the Cape Fold Belt.",
    "find": [
-    {
-     "title": "Passes",
-     "text": "Eleven passes are written up here. Sir Lowry's replaced the old Gantouw, a Khoi stock route that wagons used from the 1660s. Bain's Kloof, built with convict labour from 1849, is a national monument."
-    },
-    {
-     "title": "Peaks",
-     "text": "Paarl Rock is one of three granite domes, named in 1657 for the way they glistened in the sun. Du Toits Peak, about 1,995 m, is the highest seaward-facing peak in the Cape Fold Belt."
-    },
-    {
-     "title": "Waterfalls and history",
-     "text": "Jonkershoek's First and Second Waterfalls are on an easy walk up the Eerste River. Nearby, the old Assegaaibosch farmstead dates from around 1792."
-    }
+    { "title": "Passes", "text": "Eleven passes are written up here. Sir Lowry's replaced the old Gantouw, a Khoi stock route that wagons used from the 1660s. Bain's Kloof, built with convict labour from 1849, is a national monument." },
+    { "title": "Peaks", "text": "Paarl Rock is one of three granite domes, named in 1657 for the way they glistened in the sun. Du Toits Peak, about 1,995 m, is the highest seaward-facing peak in the Cape Fold Belt." },
+    { "title": "Waterfalls and history", "text": "Jonkershoek's First and Second Waterfalls are on an easy walk up the Eerste River. Nearby, the old Assegaaibosch farmstead dates from around 1792." },
+    { "title": "Reserves", "text": "Fynbos everywhere, with disas and giant proteas by the Bobbejaans River in summer. Hottentots Holland has about 1,300 plant species; Helderberg has yellowwood forest in Disa Gorge." }
    ],
    "picks": [
-    {
-     "place": "First Waterfall",
-     "why": "An easy walk along the Eerste River, about two hours there and back to the Second Waterfall."
-    },
-    {
-     "place": "Paarl Rock",
-     "why": "A granite dome where an old signal cannon was fired for Queen Victoria's jubilee in 1897."
-    },
-    {
-     "place": "Bain's Kloof Pass",
-     "why": "Near the top, the Witte River drops through rapids, waterfalls and pools."
-    }
+    { "place": "First Waterfall", "why": "An easy walk along the Eerste River, about two hours there and back to the Second Waterfall." },
+    { "place": "Paarl Rock", "why": "A granite dome where an old signal cannon was fired for Queen Victoria's jubilee in 1897." },
+    { "place": "Bain's Kloof Pass", "why": "Near the top, the Witte River drops through rapids, waterfalls and pools." }
    ],
    "how": [
-    {
-     "title": "Waterfall hours",
-     "text": "CapeNature lets no one onto the Jonkershoek waterfall trails after 14:00, and the path is slippery when wet."
-    },
-    {
-     "title": "Getting in",
-     "text": "Jonkershoek admits only 20 cars, first come first served, and everyone must be out by 18:00. Permits are sold through MTO, online or at the gate."
-    }
+    { "title": "Waterfall hours", "text": "CapeNature lets no one onto the Jonkershoek waterfall trails after 14:00, and the path is slippery when wet." },
+    { "title": "Getting in", "text": "Jonkershoek admits only 20 cars, first come first served, and everyone must be out by 18:00. Permits are sold through MTO, online or at the gate." },
+    { "title": "Permits and dogs", "text": "Each reserve sells its own permits, and Wild Cards are not accepted at Mont Rochelle. Dogs are not allowed in the CapeNature reserves, Mont Rochelle or on Paarl Mountain." }
    ],
    "sources": [
-    {
-     "title": "Sir Lowry's Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Sir_Lowry%27s_Pass"
-    },
-    {
-     "title": "Bainskloof Pass - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Bainskloof_Pass"
-    },
-    {
-     "title": "Paarlberg - Afrikaans Wikipedia",
-     "url": "https://af.wikipedia.org/wiki/Paarlberg"
-    },
-    {
-     "title": "Du Toitskloof Mountains - Wikipedia",
-     "url": "https://en.wikipedia.org/wiki/Du_Toitskloof_Mountains"
-    },
-    {
-     "title": "Jonkershoek Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
-    },
-    {
-     "title": "Assegaaibosch Nature Reserve - CapeNature",
-     "url": "https://www.capenature.co.za/reserves/assegaaibosch-nature-reserve"
-    }
+    { "title": "Sir Lowry's Pass - Wikipedia", "url": "https://en.wikipedia.org/wiki/Sir_Lowry%27s_Pass" },
+    { "title": "Bainskloof Pass - Wikipedia", "url": "https://en.wikipedia.org/wiki/Bainskloof_Pass" },
+    { "title": "Paarlberg - Afrikaans Wikipedia", "url": "https://af.wikipedia.org/wiki/Paarlberg" },
+    { "title": "Du Toitskloof Mountains - Wikipedia", "url": "https://en.wikipedia.org/wiki/Du_Toitskloof_Mountains" },
+    { "title": "Jonkershoek Nature Reserve - CapeNature", "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve" },
+    { "title": "Assegaaibosch Nature Reserve - CapeNature", "url": "https://www.capenature.co.za/reserves/assegaaibosch-nature-reserve" },
+    { "title": "Limietberg Nature Reserve - CapeNature", "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve" },
+    { "title": "Hottentots Holland Nature Reserve - CapeNature", "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve" },
+    { "title": "Hottentots Holland Nature Reserve brochure 2025 (PDF) - CapeNature", "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Hottentots-Holland-2025.pdf" },
+    { "title": "Flora - Helderberg Nature Reserve", "url": "https://helderbergnaturereserve.co.za/biodiversity/flora/" },
+    { "title": "Plan your visit - Mont Rochelle Nature Reserve", "url": "https://montrochellehiking.co.za/plan-your-visit/" },
+    { "title": "Paarl Mountain Nature Reserve - Drakenstein Municipality", "url": "https://www.drakenstein.gov.za/sites/dw/SitePages/Paarl%20Mountain%20Nature%20Reserve.aspx" }
    ]
   }
  }

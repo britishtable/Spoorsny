@@ -1,0 +1,335 @@
+{
+  "region": "cape-winelands",
+  "places": [
+    {
+      "osmId": "w573626188",
+      "name": "Jonkershoek Nature Reserve",
+      "kind": "reserve",
+      "managedBy": "CapeNature",
+      "about": "Mountains and deep kloofs above Stellenbosch, with waterfalls, rock pools and hikes from 5.3 km to 18 km.",
+      "nature": [
+        "Mountain fynbos with more than 1,100 plant species, and pockets of old forest in moist kloofs.",
+        "Leopard, honey badger, baboon and klipspringer; black eagles overhead.",
+        "Berg adder, puff adder, boomslang and Cape cobra are fairly common."
+      ],
+      "history": [
+        "In 1935 the Department of Forestry bought much of the valley and set up a research station on mountain ecosystems.",
+        "Amateur naturalists objected to fynbos being cleared for timber, and small reserves followed."
+      ],
+      "gettingIn": "About 9 km from Stellenbosch on the Jonkershoek valley road. Permits are sold by MTO, online or at its gate. Only 20 cars are let onto the circular drive.",
+      "rules": [
+        "No starts after 10:00 on the Panorama and Swartboskloof trails, or after 14:00 on the waterfall trails.",
+        "No pets and no fires."
+      ],
+      "safety": "Weather high up can differ from the valley and turn dangerous quickly. Snow is not unusual on the peaks in winter, and summer south-easters bring a serious fire risk.",
+      "routes": [
+        "osm-7144288",
+        "osm-10601178",
+        "cape-country--winelands--jonkershoek--panorama-route",
+        "cape-country--winelands--jonkershoek--swartboskam",
+        "osm-way-139733186",
+        "osm-way-375921550",
+        "cape-country--winelands--jonkershoek--victoria-peak",
+        "cape-country--winelands--jonkershoek--klipspringer",
+        "cape-country--winelands--jonkershoek--sentralekloof"
+      ],
+      "sources": [
+        {
+          "title": "Jonkershoek Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve"
+        },
+        {
+          "title": "Jonkershoek Nature Reserve brochure 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Jonkershoek-2025.pdf"
+        }
+      ],
+      "checked": "2026-12-23",
+      "centre": [
+        18.946,
+        -33.97
+      ],
+      "lz": 10
+    },
+    {
+      "osmId": "r2526508",
+      "name": "Assegaaibosch Nature Reserve",
+      "kind": "reserve",
+      "managedBy": "CapeNature",
+      "about": "A small reserve on the Eerste River near Stellenbosch: short walks, a picnic site and an old farmstead.",
+      "nature": "204 ha between the Eerste River and Stellenbosch Mountain. Oaks, not indigenous, are kept for their historical value.",
+      "history": [
+        "The homestead was built around 1792. Wouter Eduard Wium planted the big oaks in 1817.",
+        "The stone trout hatching house dates from a hatchery set up in 1893 and is a national monument.",
+        "The province bought the property in 1960."
+      ],
+      "facilities": "Parking, picnic and braai areas and toilets.",
+      "rules": "No alcohol. Picnicking is first come, first served, for up to 60 people a day.",
+      "routes": [
+        "osm-10601177"
+      ],
+      "sources": [
+        {
+          "title": "Assegaaibosch Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/assegaaibosch-nature-reserve"
+        },
+        {
+          "title": "Jonkershoek Nature Reserve brochure 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Jonkershoek-2025.pdf"
+        }
+      ],
+      "checked": "2026-12-23",
+      "centre": [
+        18.9236,
+        -33.9689
+      ],
+      "lz": 12
+    },
+    {
+      "osmId": "r2526509",
+      "name": "Hottentots Holland Nature Reserve",
+      "kind": "reserve",
+      "managedBy": "CapeNature",
+      "about": "High, wet mountains above Grabouw, with overnight huts, day walks and two kloofing gorges.",
+      "nature": [
+        "About 1,300 fynbos species, some rare and found only here.",
+        "About 110 bird species. Cape mountain zebra, eland, bontebok and red hartebeest were reintroduced; leopards are seldom seen.",
+        "Rain reaches 3,300 mm on the Dwarsberg plateau."
+      ],
+      "history": [
+        "Scattered forestry-era reserves were joined and proclaimed in 1979, the only nature reserve declared under South Africa's Forest Act.",
+        "It became part of the Cape Floral Region World Heritage Site in 2004."
+      ],
+      "gettingIn": "The entrance and office are at Nuweberg, 11 km from Grabouw on the R321. All trails start there. The 2025 brochure gives gate times of 07:30 to 16:00.",
+      "facilities": "Changing rooms at the Nuweberg parking, picnic sites, and huts on the overnight routes.",
+      "rules": [
+        "No pets, music, alcohol or firearms. Children under 12 may not hike the overnight trails.",
+        "Kloofing is open from November to the end of April."
+      ],
+      "safety": "Weather can be unpredictable and dangerous, with strong winds. Trails may close for severe weather or flooding rivers.",
+      "alerts": [
+        {
+          "text": "CapeNature lists the routes to Boesmanskloof over Pofaddernek and Noordekloof as temporarily closed until further notice (undated, may have changed).",
+          "date": "2026-12-23"
+        }
+      ],
+      "routes": [
+        "cape-winelands--boland-sphinx",
+        "osm-way-311779181",
+        "osm-way-449690121"
+      ],
+      "sources": [
+        {
+          "title": "Hottentots Holland Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/hottentots-holland-nature-reserve"
+        },
+        {
+          "title": "Hottentots Holland Nature Reserve brochure 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Hottentots-Holland-2025.pdf"
+        }
+      ],
+      "checked": "2026-12-23",
+      "centre": [
+        19.0371,
+        -34.028
+      ],
+      "lz": 10
+    },
+    {
+      "osmId": "r2527934",
+      "name": "Limietberg Nature Reserve",
+      "kind": "reserve",
+      "managedBy": "CapeNature",
+      "about": "Rugged mountains around Du Toitskloof and Bainskloof, with river walks, waterfalls and deep pools.",
+      "nature": [
+        "Mountain fynbos; disas and giant proteas flower in summer along the Bobbejaans River.",
+        "Small antelope, baboon, and now and then caracal or leopard; Cape sugarbird, protea canary and black eagle.",
+        "Three endemic fish are threatened by trout."
+      ],
+      "history": [
+        "\"Limietberg\" means boundary mountain: the range long marked the northern edge of the Cape Colony.",
+        "San and Khoi rock paintings, between 300 and 6,000 years old, are protected by law.",
+        "There are graves of convicts who helped build Bainskloof Pass."
+      ],
+      "geology": "Part of the Cape Fold Belt; the Du Toitskloof range is mostly hard Table Mountain sandstone.",
+      "gettingIn": "Trails start at Eerste Tol in Bainskloof Pass and beside the Huguenot Tunnel in Du Toitskloof. Tweede Tol has the campsite and picnic site. A permit is needed.",
+      "rules": "No pets, no alcohol for day visitors, no fires on the trails.",
+      "safety": "No water or cellphone reception on the trails. Trails may close at short notice; winter rivers can be too full to cross.",
+      "routes": [
+        "cape-country--winelands--du-toits-kloof-klein-drakenstein--bobbejaanskloof",
+        "cape-country--winelands--du-toits-kloof-klein-drakenstein--elandspad-at-du-toits",
+        "cape-country--winelands--du-toits-kloof-klein-drakenstein--happy-valley",
+        "cape-country--winelands--du-toits-kloof-klein-drakenstein--krom-river-du-toits",
+        "cape-country--winelands--du-toits-kloof-klein-drakenstein--rockhopper",
+        "cape-country--winelands--du-toits-kloof-klein-drakenstein--du-toits-peak",
+        "osm-way-452698590"
+      ],
+      "sources": [
+        {
+          "title": "Limietberg Nature Reserve - CapeNature",
+          "url": "https://www.capenature.co.za/reserves/limietberg-nature-reserve"
+        },
+        {
+          "title": "Info Sheet, Day Visitors, Limietberg 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Limietberg-2025.pdf"
+        },
+        {
+          "title": "Limietberg hiking trails map (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/new-Limietberg-Hiking-Trails-Map-10-08-2022.pdf"
+        },
+        {
+          "title": "Du Toitskloof Mountains - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Du_Toitskloof_Mountains"
+        }
+      ],
+      "checked": "2026-12-23",
+      "centre": [
+        19.1211,
+        -33.733
+      ],
+      "lz": 10
+    },
+    {
+      "osmId": "r2527935",
+      "name": "Mont Rochelle Nature Reserve",
+      "kind": "reserve",
+      "managedBy": "Mont Rochelle Nature Reserve",
+      "about": "The mountains above Franschhoek, reached from the pass, with walks from an hour to a full day.",
+      "nature": "Mountain fynbos with little shelter from wind or sun; sunbirds, sugarbirds and klipspringer are seen. Streams run strongly in winter and are mostly dry in summer.",
+      "gettingIn": "The entrance is on the Franschhoek Pass (R45). A permit is needed; Wild Cards are not accepted, and the gate takes no cash.",
+      "rules": "No dogs, camping, drones or open fires. Stay on marked trails.",
+      "safety": "The reserve says not to hike alone. Fires swept the area in early 2026.",
+      "alerts": [
+        {
+          "text": "Winelands and Cats' Path trails closed until further notice for roadworks on the Franschhoek Pass (may have changed; the home page now names only Cats' Path).",
+          "date": "2026-04-09"
+        }
+      ],
+      "routes": [
+        "cape-country--winelands--franschoek-wemmershoek--du-toits-kop",
+        "cape-country--winelands--franschoek-wemmershoek--perdekop",
+        "osm-way-303371342",
+        "osm-way-548733005"
+      ],
+      "sources": [
+        {
+          "title": "About us - Mont Rochelle Nature Reserve",
+          "url": "https://montrochellehiking.co.za/about-us/"
+        },
+        {
+          "title": "Mont Rochelle Nature Reserve",
+          "url": "https://montrochellehiking.co.za/"
+        },
+        {
+          "title": "Plan your visit - Mont Rochelle Nature Reserve",
+          "url": "https://montrochellehiking.co.za/plan-your-visit/"
+        },
+        {
+          "title": "Trails - Mont Rochelle Nature Reserve",
+          "url": "https://montrochellehiking.co.za/trails/"
+        },
+        {
+          "title": "Temporary closure of Winelands and Cats' Path trails - Mont Rochelle",
+          "url": "https://montrochellehiking.co.za/2026/04/09/temporary-closure-of-winelands-and-cats-path-trails/"
+        },
+        {
+          "title": "Perdekop Trail - Mont Rochelle",
+          "url": "https://montrochellehiking.co.za/2020/11/10/perdekop-trail/"
+        },
+        {
+          "title": "Uitkyk Trail - Mont Rochelle",
+          "url": "https://montrochellehiking.co.za/2020/11/10/uitkyk-trail/"
+        }
+      ],
+      "checked": "2026-12-23",
+      "centre": [
+        19.168,
+        -33.901
+      ],
+      "lz": 11
+    },
+    {
+      "osmId": "w89472146",
+      "name": "Helderberg Nature Reserve",
+      "kind": "reserve",
+      "managedBy": "City of Cape Town",
+      "about": "Fynbos and forest on the Helderberg above Somerset West, with eight walking trails and views over False Bay.",
+      "nature": [
+        "Proteas in the fynbos, critically endangered renosterveld on the lowest slopes and yellowwood forest in Disa Gorge.",
+        "Duiker, baboon, caracal, genet and leopard."
+      ],
+      "history": [
+        "Proclaimed in 1960 as the Land-en-Zeezicht Nature Reserve, proposed by the Somerset West Rotary Club.",
+        "Friends of the reserve help maintain it; CapeNature manages the peaks above."
+      ],
+      "facilities": "Visitor centre, gift shop, picnic area and restaurant.",
+      "rules": "No fires under any circumstances.",
+      "safety": "Avoid walking alone and take warm clothing: the weather changes quickly up high.",
+      "routes": [
+        "osm-way-449103060",
+        "osm-way-355237216",
+        "osm-way-1097696498",
+        "osm-way-449161537",
+        "cape-country--winelands--hottents-holland--helderberg-dome",
+        "cape-country--winelands--hottents-holland--helderberg-west-peak"
+      ],
+      "sources": [
+        {
+          "title": "About - Helderberg Nature Reserve",
+          "url": "https://helderbergnaturereserve.co.za/about/"
+        },
+        {
+          "title": "Flora - Helderberg Nature Reserve",
+          "url": "https://helderbergnaturereserve.co.za/biodiversity/flora/"
+        },
+        {
+          "title": "Mammals - Helderberg Nature Reserve",
+          "url": "https://helderbergnaturereserve.co.za/biodiversity/fauna/mammals/"
+        },
+        {
+          "title": "Walking trails - Helderberg Nature Reserve",
+          "url": "https://helderbergnaturereserve.co.za/the-reserve/walking-trails/"
+        }
+      ],
+      "checked": "2026-12-23",
+      "centre": [
+        18.8755,
+        -34.0467
+      ],
+      "lz": 12
+    },
+    {
+      "osmId": "w187745114",
+      "name": "Paarl Mountain Nature Reserve",
+      "kind": "reserve",
+      "managedBy": "Drakenstein Municipality",
+      "about": "A mountain of granite domes above Paarl, for walking, climbing, mountain biking and picnics.",
+      "nature": "Fynbos, with many proteas in the Mill Water wild flower garden.",
+      "history": [
+        "The Khoikhoi called it Tortoise Mountain. In 1657 Abraham Gabbema's party named the glistening domes Paarlberg and Diamantberg.",
+        "The mountain was declared a national monument in 1963."
+      ],
+      "geology": "Three of the largest granite domes known in South Africa: Paarl Rock, Gordon Rock and Bretagne Rock, thought to be about 500 million years old.",
+      "gettingIn": "From Paarl's main road up Jan Phillips Mountain Drive; about 6 km to the Meulwater picnic site.",
+      "rules": [
+        "No dogs, horses, off-road motorbikes, quads or music.",
+        "Fires only in the braai areas: the fire risk is high."
+      ],
+      "sources": [
+        {
+          "title": "Paarl Mountain Nature Reserve - Drakenstein Municipality",
+          "url": "https://www.drakenstein.gov.za/sites/dw/SitePages/Paarl%20Mountain%20Nature%20Reserve.aspx"
+        },
+        {
+          "title": "Paarlberg - Afrikaans Wikipedia",
+          "url": "https://af.wikipedia.org/wiki/Paarlberg"
+        }
+      ],
+      "checked": "2026-12-23",
+      "centre": [
+        18.9304,
+        -33.7335
+      ],
+      "lz": 11
+    }
+  ]
+}

@@ -734,6 +734,42 @@
         }
       ],
       "checked": "2026-12-16"
+    },
+    {
+      "osmWay": 554969004,
+      "name": "Springstygbeugel",
+      "text": "A line towards Springstygbeugel, a 1,299 ha mountain property between Bain's Kloof and Du Toit's Kloof, three-quarters owned by the MCSA Cape Town Section. The club gives a walk-in of two and a half hours and says no permit is needed. There is camping, climbing and kloofing up there.",
+      "sources": [
+        {
+          "title": "Springstygbeugel - MCSA Cape Town",
+          "url": "https://www.mcsacapetown.co.za/springstygbeugel/"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmWay": 448499547,
+      "name": "Langrivierkloof",
+      "text": "A kloof in Jonkershoek below the Twin Peaks. Mountain Meanders calls it the most obvious way down after climbing Sentralekloof, a scrambling route, and not a walk for beginners.",
+      "sources": [
+        {
+          "title": "Sentralekloof - Mountain Meanders",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/Winelands/jonkershoek/sentralekloof"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmWay": 449397899,
+      "name": "Boegoekloof",
+      "text": "A kloof on the Boland Trail south of the Kurktrekker junction, leading down to Nuweberg: a steady downhill walk with rock pools, as Ralph Pina described it in 2013. A comment on his page in 2023 says it had become very overgrown.",
+      "sources": [
+        {
+          "title": "Boegoekloof circuit, Boland Trail - Ralph Pina (2013)",
+          "url": "https://ralphpina.com/2013/04/boegoekloof-circuit-boland-trail/"
+        }
+      ],
+      "checked": "2026-12-23"
     }
   ]
 }
