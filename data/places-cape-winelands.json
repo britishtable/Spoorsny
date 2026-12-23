@@ -19,7 +19,7 @@
       "gettingIn": "About 9 km from Stellenbosch on the Jonkershoek valley road. Permits are sold by MTO, online or at its gate. Only 20 cars are let onto the circular drive.",
       "rules": [
         "No starts after 10:00 on the Panorama and Swartboskloof trails, or after 14:00 on the waterfall trails.",
-        "No pets and no fires."
+        "No dogs or other pets, and no fires on the trails."
       ],
       "safety": "Weather high up can differ from the valley and turn dangerous quickly. Snow is not unusual on the peaks in winter, and summer south-easters bring a serious fire risk.",
       "routes": [
@@ -41,6 +41,14 @@
         {
           "title": "Jonkershoek Nature Reserve brochure 2025 (PDF) - CapeNature",
           "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Jonkershoek-2025.pdf"
+        },
+        {
+          "title": "Hottentots Holland Nature Reserve brochure 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Hottentots-Holland-2025.pdf"
+        },
+        {
+          "title": "Info Sheet, Day Visitors, Jonkershoek 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Jonkershoek-2025.pdf"
         }
       ],
       "checked": "2026-12-23",
@@ -63,7 +71,7 @@
         "The province bought the property in 1960."
       ],
       "facilities": "Parking, picnic and braai areas and toilets.",
-      "rules": "No alcohol. Picnicking is first come, first served, for up to 60 people a day.",
+      "rules": "No pets and no alcohol. Picnicking is first come, first served, for up to 60 people a day.",
       "routes": [
         "osm-10601177"
       ],
@@ -75,6 +83,10 @@
         {
           "title": "Jonkershoek Nature Reserve brochure 2025 (PDF) - CapeNature",
           "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Jonkershoek-2025.pdf"
+        },
+        {
+          "title": "Info Sheet, Day Visitors, Assegaaibosch 2025 (PDF) - CapeNature",
+          "url": "https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Assegaaibosch-2025.pdf"
         }
       ],
       "checked": "2026-12-23",
@@ -108,7 +120,7 @@
       "safety": "Weather can be unpredictable and dangerous, with strong winds. Trails may close for severe weather or flooding rivers.",
       "alerts": [
         {
-          "text": "CapeNature lists the routes to Boesmanskloof over Pofaddernek and Noordekloof as temporarily closed until further notice (undated, may have changed).",
+          "text": "CapeNature lists the routes between Nuweberg, Boesmanskloof and Landdroskop over Pofaddernek and Noordekloof as temporarily closed until further notice (undated, may have changed).",
           "date": "2026-12-23"
         }
       ],
