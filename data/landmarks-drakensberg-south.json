@@ -243,10 +243,6 @@
      "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
     },
     {
-     "title": "Giants Castle - Ezemvelo KZN Wildlife",
-     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/giants-castle"
-    },
-    {
      "title": "Bannerman Pass hike - Drakensberg Hikes",
      "url": "https://drakensberghikes.com/directory/hikes/bannerman-pass-hike"
     }
@@ -258,15 +254,11 @@
    "kind": "hut",
    "lon": 29.55787,
    "lat": -29.27604,
-   "text": "A four-bed mountain hut in the Giant's Castle section. Bring your own sleeping bag, and book through Ezemvelo.",
+   "text": "A mountain hut in the Giant's Castle section, listed in Ezemvelo's 2026/27 tariffs. Book through Ezemvelo.",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife Fees & Charges, 1 November 2026 - 31 October 2027, copy hosted by drakensberghikes.com",
      "url": "https://drakensberghikes.com/images/downloads/EKZNW_2026_2027.pdf"
-    },
-    {
-     "title": "Giants Castle - Ezemvelo KZN Wildlife",
-     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/giants-castle"
     }
    ],
    "checked": "2026-12-23"
@@ -358,7 +350,7 @@
    "kind": "peak",
    "lon": 29.30328,
    "lat": -29.77523,
-   "text": "A peak of about 2 359 m that gives the reserve its name. Winterhoek Hut on the Giant's Cup Trail sits at its foot under oak trees, and day 4 of the trail runs along it below jagged rock.",
+   "text": "A peak of about 2 360 m. Winterhoek Hut on the Giant's Cup Trail sits at its foot under oak trees, and day 4 of the trail runs along it below jagged rock.",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
@@ -418,15 +410,15 @@
    "kind": "cave",
    "lon": 29.1503,
    "lat": -29.83193,
-   "text": "A shallow overhang on the north side of Thamathu Ridge, facing north-east and exposed in strong wind. A guide site gives about 6.9 km one way from the Bushman's Nek office. Book through Ezemvelo if you mean to sleep there.",
+   "text": "A shallow overhang on the north side of Thamathu Ridge, facing north-east and exposed in strong wind. A guide site gives about 6.9 km one way from the Bushman's Nek office. Ezemvelo's 2009 guide says caves must be booked before you sleep in them (may have changed).",
    "sources": [
     {
      "title": "Thamathu Cave hike - Drakensberg Hikes",
      "url": "https://drakensberghikes.com/directory/hikes/thamathu-cave-hike"
     },
     {
-     "title": "Our Activities - Ezemvelo KZN Wildlife",
-     "url": "https://www.kznwildlife.com/#/explore/our-activities"
+     "title": "Ezemvelo KZN Wildlife Giant's Cup Hiking Trail Visitors Guide (February 2009), copy hosted by drakensberghikes.com",
+     "url": "https://drakensberghikes.com/images/downloads/EKZNW_Giants_Cup_Trail.pdf"
     }
    ],
    "checked": "2026-12-23"
@@ -436,7 +428,7 @@
    "kind": "cave",
    "lon": 29.13834,
    "lat": -29.83562,
-   "text": "A cave below the upper part of Lammergeier Pass, reached from Bushman's Nek. A guide site gives about 9.5 km one way, steep after the valley, with the path fading in places. Book an overnight stay through Ezemvelo.",
+   "text": "A cave below the upper part of Lammergeier Pass, reached from Bushman's Nek. A guide site gives about 9.5 km one way, steep after the valley, with the path fading in places. Ezemvelo's 2009 guide says caves must be booked before you sleep in them (may have changed).",
    "sources": [
     {
      "title": "Lammergeier Cave hike - Drakensberg Hikes",
