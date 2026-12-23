@@ -1,4 +1,5 @@
 import { withSharedPaths } from './shares-path';
+import { areaLinks, buildSeo } from '../src/lib/seo/seo';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -218,6 +219,19 @@ export function transform(
   return { index, content };
 }
 
+/**
+ * Puts each written summary on its route (data/route-summaries.json). A summary for a route that
+ * does not exist is an error: the id was mistyped, or the route has gone.
+ */
+export function withSummaries(routes: { id: string; summary?: string }[], summaries: Record<string, string>): void {
+  const byId = new Map(routes.map((r) => [r.id, r]));
+  for (const [id, text] of Object.entries(summaries)) {
+    const route = byId.get(id);
+    if (!route) throw new Error(`route-summaries.json names a route that does not exist: ${id}`);
+    if (text.trim()) route.summary = text.trim();
+  }
+}
+
 /** A region's route network from data/, or an empty collection when it has none. */
 export function readNetwork(dataDir: string, regionId: string): { type: 'FeatureCollection'; features: unknown[] } {
   return readRegionData(dataDir, 'network', regionId);
@@ -373,6 +387,15 @@ async function main() {
   await writeFile(resolve(out, 'areas.geojson'), JSON.stringify(areaShapes));
   const sharesPath = resolve(dataDir, 'route-shares-path.json');
   if (existsSync(sharesPath)) withSharedPaths(content, JSON.parse(readFileSync(sharesPath, 'utf-8')).pairs);
+  const summariesPath = resolve(dataDir, 'route-summaries.json');
+  if (existsSync(summariesPath)) withSummaries(content, JSON.parse(readFileSync(summariesPath, 'utf-8')).summaries);
+  // What search engines read: each route's title and description, and the area pages that link to every route.
+  const seo = buildSeo(content, areasFile.areas, REGIONS);
+  for (const c of content) c.seo = seo.routes.get(c.id);
+  const links = areaLinks(seo.areas);
+  await mkdir(resolve(out, 'area-pages'), { recursive: true });
+  await writeFile(resolve(out, 'area-pages.json'), JSON.stringify(links));
+  for (const page of seo.areas) await writeFile(resolve(out, `area-pages/${page.id}.json`), JSON.stringify({ page, all: links }));
   for (const c of content) await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
   // Every region gets a network file, empty or not, so the map's source never 404s.
   const routeIds = new Set(index.map((e) => e.id));

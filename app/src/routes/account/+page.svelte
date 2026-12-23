@@ -121,6 +121,8 @@
   }
 </script>
 
+<svelte:head><title>Account · Spoorsny</title></svelte:head>
+
 <div class="ks-page">
   <h1>Account</h1>
 

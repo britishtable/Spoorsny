@@ -3,6 +3,10 @@
   import { get } from 'svelte/store';
   import { browser } from '$app/environment';
   import { base } from '$app/paths';
+  import PageMeta from '$lib/components/PageMeta.svelte';
+  import SiteCredit from '$lib/components/SiteCredit.svelte';
+  import { HOME_TITLE, HOME_DESCRIPTION } from '$lib/seo/seo';
+  import { NATIVE } from '$lib/native/flag';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { filterEntries, type FilterOptions } from '$lib/data/filter';
@@ -494,6 +498,8 @@
   let hoveredArea = $derived(canHover ? $areaState.hoveredAreaId : ($areaState.cardAreaId ?? $areaState.hoveredAreaId));
 </script>
 
+<PageMeta title={HOME_TITLE} description={HOME_DESCRIPTION} />
+
 <h1 class="visually-hidden">Spoorsny</h1>
 
 <div class="split">
@@ -619,6 +625,17 @@
             <RouteRow {route} done={doneIds.has(route.id)} />
           {/each}
         {/if}
+        <!-- Every area's own page, as plain links: the way to every route without the map, for a
+             reader with scripts off and for search engines. On the website only. -->
+        {#if !NATIVE && data.areaPages?.length}
+          <nav class="by-area" aria-labelledby="by-area-head">
+            <h2 class="list-head" id="by-area-head">All routes by area</h2>
+            <ul>
+              {#each data.areaPages as a (a.id)}<li><a href="{base}/area/{a.id}">{a.name}</a></li>{/each}
+            </ul>
+          </nav>
+          <SiteCredit />
+        {/if}
       {:else if level.kind === 'sides' && tableMountain}
         <button type="button" class="back" onclick={() => leaveTo(null)}>← All areas</button>
         <AreaCard area={tableMountain} entries={regional} {titleOf} explore={false} onexplore={() => {}} choosable {doneIds} />
@@ -734,6 +751,8 @@
   .back:hover, .back:focus-visible { background: color-mix(in srgb, currentColor 8%, transparent); }
   .back:active { background: color-mix(in srgb, currentColor 14%, transparent); }
 
+  .by-area ul { list-style: none; margin: 0; padding: 0 var(--ks-inset, 0.5rem); display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  .by-area a { display: inline-block; padding: 0.45rem 0; font-size: 0.9rem; color: var(--ks-link); }
   .list-head {
     margin: 0.75rem 0 0.25rem;
     padding-inline: var(--ks-inset, 0.5rem);

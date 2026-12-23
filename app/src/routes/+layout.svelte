@@ -16,6 +16,8 @@
   import { NATIVE } from '$lib/native/flag';
   import ActiveHikeBanner from '$lib/components/ActiveHikeBanner.svelte';
   import UpgradeBanner from '$lib/components/UpgradeBanner.svelte';
+  import SiteCredit from '$lib/components/SiteCredit.svelte';
+  import { SITE, SHARE_IMAGE } from '$lib/seo/seo';
   import type { LayoutProps } from './$types';
   let { children }: LayoutProps = $props();
   const FRIENDS_REFRESH_MS = 60_000;
@@ -66,6 +68,18 @@
   });
 </script>
 
+<!-- Every page's address for search engines and shared links. The title is each page's own: one set
+     here as well would win over the map page's. The Android app is not a website and has none of this. -->
+<svelte:head>
+  {#if !NATIVE}
+    <link rel="canonical" href="{SITE}{page.url.pathname}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Spoorsny" />
+    <meta property="og:url" content="{SITE}{page.url.pathname}" />
+    <meta property="og:image" content={SHARE_IMAGE} />
+  {/if}
+</svelte:head>
+
 <!-- The map page has its own bar (MapToolbar), so it keeps the whole screen. Every other page
      is one step off the map, and its bar is the way back to it. -->
 {#if page.route.id !== '/'}
@@ -78,7 +92,11 @@
 {/if}
 <UpgradeBanner />
 <ActiveHikeBanner />
-<main>{@render children()}</main>
+<main>
+  {@render children()}
+  <!-- The map fills its page; its credit is at the foot of its list. -->
+  {#if !NATIVE && page.route.id !== '/'}<SiteCredit />{/if}
+</main>
 
 <style>
   /* The pages' bar: one round control, the map's own kind, that goes back to the map. */

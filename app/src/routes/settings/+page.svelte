@@ -174,6 +174,8 @@
   }
 </script>
 
+<svelte:head><title>Settings · Spoorsny</title></svelte:head>
+
 <div class="ks-page">
   <h1>Settings</h1>
 

@@ -1,0 +1,176 @@
+import { areaIdOf, type AreaDef } from '../data/area-map';
+import { humanizeArea } from '../data/areas';
+import type { RouteContent, RouteIndexEntry } from '../data/types';
+
+/**
+ * What a search engine reads: each page's title and description, and the area pages that make
+ * every route reachable through plain links. Built once, by scripts/transform.ts, so a route's
+ * page, its area's page and the sitemap can never disagree.
+ */
+export const SITE = 'https://spoorsny.app';
+export const HOME_TITLE = 'Spoorsny – Hiking routes and offline maps for Cape Town and the Western Cape';
+export const HOME_DESCRIPTION =
+  'Hiking routes for Cape Town and the Western Cape on a detailed trail map, with elevation profiles, offline maps and trail reports from other hikers.';
+/** The picture a shared link shows. */
+export const SHARE_IMAGE = `${SITE}/icons/icon-512.png`;
+
+export interface SeoRegion {
+  id: string;
+  label: string;
+  bbox: { west: number; south: number; east: number; north: number };
+}
+
+/** A route's own title and description, and the area page it belongs to. */
+export interface RouteSeo {
+  title: string;
+  description: string;
+  /** The area page's id and name; `side` is the part of it the route is filed under (a side of Table Mountain). */
+  area: { id: string; name: string; side: string | null };
+}
+
+export interface AreaPageRoute { id: string; title: string; distanceKm: string | null }
+
+/** One hiking area's page: every route in it, under its sides where it has them. */
+export interface AreaPage {
+  id: string;
+  name: string;
+  /** The name as a place: "Silvermine, Cape Town". */
+  place: string;
+  title: string;
+  description: string;
+  overview: string;
+  count: number;
+  groups: { name: string | null; routes: AreaPageRoute[] }[];
+}
+
+/** What a list of area pages needs of each. */
+export interface AreaLink { id: string; name: string; count: number }
+
+// Guide areas that data/areas.json does not define, where the path's last part is not the name.
+const NAMES: Record<string, string> = {
+  peninsula: 'Cape Peninsula',
+  'other-areas': 'Other areas',
+  'cape-country--garden-route-little-karoo': 'Garden Route and Little Karoo'
+};
+// Names that read as "in the Cederberg", not "in Cederberg".
+const WITH_THE = new Set(['Cederberg', 'Overberg', 'Cape Winelands', 'Cape Peninsula', 'Cape Karoo', 'Garden Route and Little Karoo', 'Hex River']);
+
+/** "in Silvermine, Cape Town", "in the Cederberg", "in the Hex River mountains". */
+export function inPlace(place: string): string {
+  return `in ${WITH_THE.has(place) ? 'the ' : ''}${place}${place === 'Hex River' ? ' mountains' : ''}`;
+}
+
+/** "a 2.9 km route", "an 8.0 km route", "an 11.4 km route". */
+const aKm = (distance: string) => `${/^(8|11\.|18\.)/.test(distance) ? 'an' : 'a'} ${distance} km`;
+
+interface Filed { id: string; name: string; side: string | null; overview: string }
+
+/** The area page a route is listed on: its top-level area, or the region for a route filed under none. */
+function fileUnder(entry: Pick<RouteIndexEntry, 'area'>, areas: AreaDef[], regions: SeoRegion[]): Filed {
+  const id = areaIdOf(entry);
+  const def = areas.find((a) => a.id === id);
+  if (def) {
+    const top = (def.parent && areas.find((a) => a.id === def.parent)) || def;
+    return { id: top.id, name: top.short, side: top === def ? null : def.short, overview: top.overview };
+  }
+  const name = regions.find((r) => r.id === id)?.label ?? NAMES[id] ?? humanizeArea(id.split('--').pop() ?? id);
+  // The guide's "Cederberg" chapter and the Cederberg region's own routes are one place, so one page.
+  const region = regions.find((r) => r.label === name);
+  return { id: region?.id ?? id, name, side: null, overview: '' };
+}
+
+function regionOf(coords: { lat: number; lon: number } | null, regions: SeoRegion[]): SeoRegion | null {
+  if (!coords) return null;
+  return regions.find((r) => coords.lon >= r.bbox.west && coords.lon <= r.bbox.east && coords.lat >= r.bbox.south && coords.lat <= r.bbox.north) ?? null;
+}
+
+const km = (m: number) => (m / 1000).toFixed(1);
+
+function routeTitle(name: string, r: RouteContent, place: string): string {
+  // A multi-day hike's figures are its days': the whole line's distance is not the walk's.
+  const kind = r.multiDay ? 'multi-day hike' : r.lineStats ? `${km(r.lineStats.distanceM)} km hike` : 'hike';
+  return `${name}: ${kind} ${inPlace(place)} | Spoorsny`;
+}
+
+function routeDescription(r: RouteContent, place: string): string {
+  const where = inPlace(place);
+  if (r.multiDay) return `${r.title} is a multi-day hike ${where}. Each day's map, elevation profile and trail reports on Spoorsny.`;
+  if (!r.lineStats) return `${r.title} is a hiking route ${where}. Route notes, map and trail reports on Spoorsny.`;
+  // No ascent figure for a line with no heights, or for one that is flat to the metre.
+  const ascent = r.lineStats.ascentM ? ` with ${r.lineStats.ascentM} m of ascent` : '';
+  return `${r.title} is ${aKm(km(r.lineStats.distanceM))} route${ascent} ${where}. Map, elevation profile and trail reports on Spoorsny.`;
+}
+
+/**
+ * Every route's title and description, and every area's page.
+ *
+ * No two routes share a title. Where a name is used twice ("Contour Path") and the distance and
+ * area do not already tell the two apart, the side of the mountain is added to the name; where
+ * even that is the same, the route's own id is, so a title is never a duplicate by accident.
+ */
+export function buildSeo(content: RouteContent[], areas: AreaDef[], regions: SeoRegion[]): { routes: Map<string, RouteSeo>; areas: AreaPage[] } {
+  const filed = new Map(content.map((r) => [r.id, fileUnder(r, areas, regions)]));
+  // An area is in the region most of its located routes are in; its unlocated routes go with it.
+  const votes = new Map<string, Map<string, number>>();
+  for (const r of content) {
+    const region = regionOf(r.coords, regions);
+    if (!region) continue;
+    const tally = votes.get(filed.get(r.id)!.id) ?? new Map<string, number>();
+    tally.set(region.label, (tally.get(region.label) ?? 0) + 1);
+    votes.set(filed.get(r.id)!.id, tally);
+  }
+  const placeOf = (f: Filed): string => {
+    const region = [...(votes.get(f.id) ?? [])].sort((a, b) => b[1] - a[1])[0]?.[0];
+    // "Overberg coast" already says the Overberg.
+    return region && !f.name.includes(region) ? `${f.name}, ${region}` : f.name;
+  };
+
+  const routes = new Map<string, RouteSeo>();
+  for (const r of content) {
+    const f = filed.get(r.id)!;
+    const place = placeOf(f);
+    routes.set(r.id, { title: routeTitle(r.title, r, place), description: routeDescription(r, place), area: { id: f.id, name: f.name, side: f.side } });
+  }
+  const clashes = () => {
+    const byTitle = new Map<string, RouteContent[]>();
+    for (const r of content) byTitle.set(routes.get(r.id)!.title, [...(byTitle.get(routes.get(r.id)!.title) ?? []), r]);
+    return [...byTitle.values()].filter((group) => group.length > 1);
+  };
+  for (const group of clashes()) {
+    const sides = group.map((r) => filed.get(r.id)!.side);
+    if (sides.some((s) => s === null) || new Set(sides).size !== sides.length) continue;
+    for (const r of group) routes.get(r.id)!.title = routeTitle(`${r.title} (${filed.get(r.id)!.side})`, r, placeOf(filed.get(r.id)!));
+  }
+  for (const group of clashes()) {
+    for (const r of group) routes.get(r.id)!.title = routeTitle(`${r.title} (${r.id.split('--').pop()})`, r, placeOf(filed.get(r.id)!));
+  }
+
+  const pages = new Map<string, AreaPage>();
+  const byTitle = (a: AreaPageRoute, b: AreaPageRoute) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
+  for (const r of content) {
+    const f = filed.get(r.id)!;
+    let page = pages.get(f.id);
+    if (!page) {
+      page = { id: f.id, name: f.name, place: placeOf(f), title: '', description: '', overview: f.overview, count: 0, groups: [] };
+      pages.set(f.id, page);
+    }
+    let group = page.groups.find((g) => g.name === f.side);
+    if (!group) page.groups.push((group = { name: f.side, routes: [] }));
+    group.routes.push({ id: r.id, title: r.title, distanceKm: r.lineStats && !r.multiDay ? km(r.lineStats.distanceM) : null });
+    page.count++;
+  }
+  // Areas in the order data/areas.json gives them, then the rest by name; sides in that order too.
+  const order = (id: string) => { const i = areas.findIndex((a) => a.id === id); return i < 0 ? areas.length : i; };
+  const sideOrder = (name: string | null) => { const i = areas.findIndex((a) => a.short === name); return name === null ? areas.length : i; };
+  const list = [...pages.values()].sort((a, b) => order(a.id) - order(b.id) || a.name.localeCompare(b.name));
+  for (const page of list) {
+    page.groups.sort((a, b) => sideOrder(a.name) - sideOrder(b.name));
+    for (const g of page.groups) g.routes.sort(byTitle);
+    const n = `${page.count} ${page.count === 1 ? 'route' : 'routes'}`;
+    page.title = `Hiking routes ${inPlace(page.place)}: ${n} with maps | Spoorsny`;
+    page.description = `${n} ${inPlace(page.place)}, each with a map, an elevation profile where the line is drawn, and trail reports from other hikers on Spoorsny.`;
+  }
+  return { routes, areas: list };
+}
+
+export const areaLinks = (pages: AreaPage[]): AreaLink[] => pages.map(({ id, name, count }) => ({ id, name, count }));

@@ -1,6 +1,7 @@
 import type { SegmentRole } from './segments';
 import type { components } from '../api/schema';
 import type { MultiDayHike, MultiDaySummary } from './multi-day';
+import type { RouteSeo } from '../seo/seo';
 
 export interface Coords { lat: number; lon: number; zoom: number; }
 
@@ -135,6 +136,13 @@ export interface RouteContent extends RouteEntry {
   trail?: TrailExtra;
   /** The whole hike, days and all, when the route is a multi-day hike. */
   multiDay?: MultiDayHike;
+  /**
+   * Two or three sentences of Spoorsny's own about the route: where it starts, the ground, what it is
+   * known for. From data/route-summaries.json; absent until someone writes one. Never the guide's text.
+   */
+  summary?: string;
+  /** The page's title and description for search engines, and its area page (src/lib/seo/seo.ts). */
+  seo?: RouteSeo;
 }
 
 /** A network route's own facts, beyond the guide's. */

@@ -34,6 +34,13 @@ describe('the built site', () => {
     expect(existsSync(resolve(build, 'friends.html'))).toBe(true);
   });
 
+  it('ships what a search engine asks for first, and a page for every hiking area', () => {
+    if (!existsSync(build)) return;
+    expect(existsSync(resolve(build, 'sitemap.xml'))).toBe(true);
+    expect(existsSync(resolve(build, 'robots.txt'))).toBe(true);
+    expect(existsSync(resolve(build, 'area', 'table-mountain.html'))).toBe(true);
+  });
+
   it('ships assetlinks.json, which lets Android open invite links in the app', () => {
     if (!existsSync(build)) return;
     expect(existsSync(resolve(build, '.well-known', 'assetlinks.json'))).toBe(true);

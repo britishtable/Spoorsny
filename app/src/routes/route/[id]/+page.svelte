@@ -2,6 +2,7 @@
   import { base } from '$app/paths';
   import { humanizeArea } from '$lib/data/areas';
   import StatsStrip from '$lib/components/StatsStrip.svelte';
+  import PageMeta from '$lib/components/PageMeta.svelte';
   import RouteReviews from '$lib/components/RouteReviews.svelte';
   import RouteReports from '$lib/components/RouteReports.svelte';
   import HikeLog from '$lib/components/HikeLog.svelte';
@@ -155,14 +156,23 @@
   }
 </script>
 
+<PageMeta title={r.seo?.title ?? `${r.title} · Spoorsny`} description={r.seo?.description} />
+
 <div class="page">
-  <p class="crumb">{r.area.map(humanizeArea).join(' / ')}</p>
+  <!-- The hiking area by name, linked to its page of routes; the side of the mountain after it. -->
+  {#if r.seo}
+    <p class="crumb"><a href="{base}/area/{r.seo.area.id}">{r.seo.area.name}</a>{#if r.seo.area.side}{' / '}{r.seo.area.side}{/if}</p>
+  {:else}
+    <p class="crumb">{r.area.map(humanizeArea).join(' / ')}</p>
+  {/if}
 
   <h1>{r.title}</h1>
   <!-- A hike under a closure notice says so under its name, before its figures: the notice itself
        is the first thing in the hike's facts below. -->
   {#if r.multiDay?.closure}<p class="closure-line" data-testid="route-closure">{closureLabel(r.multiDay.closure)}</p>{/if}
   <StatsStrip route={r} hasPlan={!!plan.choice.main} />
+  <!-- Spoorsny's own few sentences about the route, once someone has written them (data/route-summaries.json). -->
+  {#if r.summary}<p class="summary" data-testid="route-summary">{r.summary}</p>{/if}
 
   <!-- Two groups in reading order: what is looked at (map, plan, profile) and what is read.
        On a wide screen they stand side by side; a route with no map keeps the one column. -->
@@ -269,6 +279,8 @@
   .closure-line { margin: 0 0 0.5rem; font-weight: 700; color: var(--ks-error); }
   .page { padding: 0.5rem 1rem 3rem; max-width: 60rem; margin: 0 auto; }
   .crumb { margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--ks-page-muted); }
+  .crumb a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .summary { max-width: 68ch; margin: 0.9rem 0 0; line-height: 1.55; }
   h1 { margin: 0.2rem 0 0.9rem; font-size: clamp(1.55rem, 1.25rem + 1.4vw, 2rem); line-height: 1.15; letter-spacing: -0.01em; }
   h2 { margin: 1.75rem 0 0.4rem; font-size: 1.2rem; line-height: 1.25; }
   /* Prose keeps a reading measure: the page is as wide as its map and profile, but a line of
