@@ -70,3 +70,24 @@ export const LIVE_SERVER = 'https://api.spoorsny.app';
 export function nativeEnv(env) {
   return { ...env, VITE_API_BASE_URL: LIVE_SERVER, BASE_PATH: '', VITE_KS_NATIVE: '1' };
 }
+
+/**
+ * Deletes every source map under the built app, so none goes into the APK. Sentry's plugin
+ * already deletes the maps it uploads; this also catches any it left, and any a build without
+ * the token made some other way.
+ * @param {string} dir
+ * @returns {string[]} the paths deleted
+ */
+export function removeSourceMaps(dir) {
+  if (!existsSync(dir)) return [];
+  const gone = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) gone.push(...removeSourceMaps(p));
+    else if (e.name.endsWith('.map')) {
+      rmSync(p, { force: true });
+      gone.push(p);
+    }
+  }
+  return gone;
+}

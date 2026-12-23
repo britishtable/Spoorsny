@@ -81,7 +81,10 @@ function sentryDsn(): string | null {
 	}
 }
 
-/** On the phone, the same name the native side gives its crashes, so both land in one release. */
+/**
+ * On the phone, the same name the native side gives its crashes, so both land in one release.
+ * The source maps are uploaded under these names (scripts/sentry-upload.mjs, whose test reads this).
+ */
 async function release(): Promise<string> {
 	if (!NATIVE) return 'spoorsny-web';
 	const { App } = await import('@capacitor/app');

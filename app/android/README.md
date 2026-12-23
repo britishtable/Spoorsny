@@ -77,6 +77,15 @@ The version code is the number of commits, so each build installs over the last 
 on a phone: a high number blocks every later normal build, and the only way out, uninstalling, deletes
 the hikes.
 
+## Readable crash reports
+
+Crash reports from the app's web code are minified unless Sentry has the build's source maps. A
+build run with `SENTRY_AUTH_TOKEN` set (a Sentry token with release and source-map rights for
+`student-trove/spoorsny`) makes them, uploads them to Sentry's EU region under the release the app
+reports, `za.spoorsny.app@0.1.<n>+<n>`, and deletes them, so none goes into the APK. Without the token
+nothing is uploaded, which is the normal local build. Upload from the build you install or send: a
+build numbered with `-PversionCodeOverride` reports another release, and its maps will not match.
+
 ## The track recorder is the app's own
 
 Recording does not go through a Capacitor community plugin. `app/src/main/java/za/spoorsny/app/track/`

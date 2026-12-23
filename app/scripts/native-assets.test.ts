@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { missingAssets, nativeEnv, keepOnlyBackdrop } from './native-assets.mjs';
+import { missingAssets, nativeEnv, keepOnlyBackdrop, removeSourceMaps } from './native-assets.mjs';
 
 let dir: string;
 const MB = 1024 * 1024;
@@ -100,5 +100,23 @@ describe('keepOnlyBackdrop', () => {
 
   it('is quiet about a folder that is not there', () => {
     expect(() => keepOnlyBackdrop(join(dir, 'tiles'))).not.toThrow();
+  });
+});
+
+describe('removeSourceMaps', () => {
+  it('deletes every .map file at any depth and nothing else', () => {
+    put('_app/immutable/chunks/a.js');
+    put('_app/immutable/chunks/a.js.map');
+    put('_app/immutable/entry/start.js.map');
+    put('index.html');
+    const gone = removeSourceMaps(dir);
+    expect(gone).toHaveLength(2);
+    expect(readdirSync(join(dir, '_app/immutable/chunks'))).toEqual(['a.js']);
+    expect(readdirSync(join(dir, '_app/immutable/entry'))).toEqual([]);
+    expect(readdirSync(dir).sort()).toEqual(['_app', 'index.html']);
+  });
+
+  it('is quiet about a folder that is not there', () => {
+    expect(removeSourceMaps(join(dir, 'nothing'))).toEqual([]);
   });
 });

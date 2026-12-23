@@ -3,7 +3,8 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { keepOnlyBackdrop, missingAssets, nativeEnv } from './native-assets.mjs';
+import { keepOnlyBackdrop, missingAssets, nativeEnv, removeSourceMaps } from './native-assets.mjs';
+import { nativeRelease } from './sentry-upload.mjs';
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -27,7 +28,29 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-run(process.execPath, [resolve(app, 'node_modules/vite/bin/vite.js'), 'build'], nativeEnv(process.env));
+/**
+ * The release the app being built will report (src/lib/errors/report.ts), for its source maps:
+ * android/app/build.gradle numbers the build with the commit count, as here. Only asked for when
+ * SENTRY_AUTH_TOKEN is set, since only then are maps uploaded. A build Gradle numbers with
+ * -PversionCodeOverride (emulators only) reports another release, and its maps will not match.
+ */
+function sentryRelease() {
+  if (!process.env.SENTRY_AUTH_TOKEN?.trim()) return {};
+  const r = spawnSync('git', ['rev-list', '--count', 'HEAD'], { cwd: app, encoding: 'utf-8' });
+  const count = Number(r.stdout?.trim());
+  if (r.status !== 0 || !Number.isInteger(count) || count < 1) {
+    console.warn('Source maps not uploaded: the commit count, which names the release, could not be read.');
+    return {};
+  }
+  const release = nativeRelease(count);
+  console.log(`Uploading source maps to Sentry as ${release}`);
+  return { KS_SENTRY_RELEASE: release };
+}
+
+run(process.execPath, [resolve(app, 'node_modules/vite/bin/vite.js'), 'build'], { ...nativeEnv(process.env), ...sentryRelease() });
+
+// No source map goes into the APK: Capacitor copies all of build-native/.
+removeSourceMaps(resolve(app, 'build-native'));
 
 // The app carries no region's map: it reads them from tiles.spoorsny.app, or the regions its user
 // downloaded (src/lib/map/region-packs.ts). Vite copies all of static/, so they are taken

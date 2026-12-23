@@ -31,6 +31,11 @@ describe('the native build', () => {
     for (const f of maps) expect(statSync(resolve(native, f)).size, f).toBeGreaterThan(1024 * 1024);
   });
 
+  it('carries no source maps: they go to Sentry, never into the APK', () => {
+    if (!existsSync(native)) return;
+    expect(files(native).filter((f) => f.endsWith('.map'))).toEqual([]);
+  });
+
   it('has no route editor and no prerendered route pages', () => {
     if (!existsSync(native)) return;
     expect(existsSync(resolve(native, 'draw'))).toBe(false);
