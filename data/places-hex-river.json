@@ -1,0 +1,321 @@
+{
+ "region": "hex-river",
+ "places": [
+  {
+   "osmId": "r16454728",
+   "name": "Karoo Desert National Botanical Garden",
+   "kind": "garden",
+   "centre": [
+    19.44673,
+    -33.59642
+   ],
+   "lz": 11,
+   "managedBy": "SANBI (South African National Biodiversity Institute)",
+   "about": "SANBI's garden of desert and semi-desert plants at Worcester. Come for the spring vygies and short trails under the Hex mountains.",
+   "nature": [
+    "154 hectares: 11 cultivated, the rest natural vegetation. A large succulent collection; vygies flower from late July to late September.",
+    "Dassies, small grey mongoose, scrub hare, Cape grysbok, caracal, porcupine and tortoises live here; 95 bird species are recorded."
+   ],
+   "history": [
+    "Began in 1921 as the Logan Memorial Garden at White Hill near Matjiesfontein, the second national botanical garden after Kirstenbosch.",
+    "Water shortage and a rerouted road moved it: it reopened at Worcester on 15 August 1945, and took its present name in 2001."
+   ],
+   "geology": "The main rock is Malmesbury shale, which gives the Shale Trail its name.",
+   "gettingIn": "Roux Road, Panorama, Worcester. Open daily 07:00 to 18:00, last entry 17:00, all year.",
+   "rules": [
+    "Take nothing: no stones, plants or animals. Do not feed animals.",
+    "No braais, fires or stoves; picnic baskets are fine.",
+    "There are no bins: take your litter home."
+   ],
+   "facilities": "A restaurant (wheelchair accessible), and guided tours booked in advance.",
+   "safety": [
+    "Walk at your own risk, in groups of two or more, and watch for loose rocks.",
+    "Summer can reach 43°C: start early and carry water."
+   ],
+   "alerts": [
+    {
+     "text": "SANBI's wildlife page calls the Grysbokkie Trail 'currently closed' (page undated, read on this date; may have changed).",
+     "date": "2026-12-23"
+    }
+   ],
+   "trails": [
+    "Shale Trail: about 1 km, 30 minutes",
+    "Grysbokkie Trail: 3.4 km (see the closure note)",
+    "Heuweltjie Trail"
+   ],
+   "routes": [
+    "osm-16454822",
+    "osm-16454821",
+    "osm-16454820"
+   ],
+   "sources": [
+    {
+     "title": "Karoo Desert NBG: visitor information - SANBI",
+     "url": "https://www.sanbi.org/gardens/karoo-desert/visitor-information/information/"
+    },
+    {
+     "title": "Karoo Desert NBG: history - SANBI",
+     "url": "https://www.sanbi.org/gardens/karoo-desert/history/"
+    },
+    {
+     "title": "Karoo Desert NBG: biodiversity and wildlife - SANBI",
+     "url": "https://www.sanbi.org/gardens/karoo-desert/garden-information/biodiversity-wildlife/"
+    },
+    {
+     "title": "Karoo Desert NBG: rules and safety - SANBI",
+     "url": "https://www.sanbi.org/gardens/karoo-desert/visitor-information/rules-safety/"
+    },
+    {
+     "title": "Karoo Desert Shale Trail - SANBI",
+     "url": "https://www.sanbi.org/gardens/karoo-desert/information-6/karoo-desert-shale-trail/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "osmId": "w187731002",
+   "name": "Fonteintjiesberg Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    19.37435,
+    -33.53254
+   ],
+   "lz": 11,
+   "managedBy": "CapeNature",
+   "about": "CapeNature mountain reserve north of Worcester: high peaks, kloofs, and the Mountain Club's Perry Refuge.",
+   "nature": [
+    "Mountain fynbos, mainly restios with proteas; ericas become common higher up. Western altimontane fynbos grows on the summits above about 1,800 m.",
+    "The Jan du Toits River rises here, with indigenous fishes and introduced rainbow trout.",
+    "Verreaux's eagle is recorded here. Leopard, grey rhebuck and Cape clawless otter are among the mammals of the Hex complex."
+   ],
+   "history": [
+    "Fine-line and finger rock paintings survive in the kloofs.",
+    "Part of the Cape Floral Region World Heritage extension of 2015."
+   ],
+   "geology": "Quartzitic sandstone of the Table Mountain Group, folded into the Cape Fold Belt about 280 to 215 million years ago.",
+   "gettingIn": "The main entrance is at Somarso Farm: a 4x4 to cross private land, then on foot.",
+   "facilities": "No CapeNature buildings or visitor facilities (2021 plan). Perry Refuge is looked after by the Mountain Club.",
+   "routes": [
+    "hex-river--hex-traverse",
+    "hex-river--perry-sentinel",
+    "hex-river--perry-pulpit",
+    "hex-river--pulpit-thomas",
+    "hex-river--sentinel-buffelshoek",
+    "hex-river--pells-perry",
+    "hex-river--perry-adderley"
+   ],
+   "sources": [
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
+    },
+    {
+     "title": "Overview of the Hexriver Complex Plan - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/protected-area-management-plans/Overview_of_the_HexRiver_Complex_Plan-1.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "osmId": "w187730998",
+   "name": "Ben Etive Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    19.45933,
+    -33.44692
+   ],
+   "lz": 11,
+   "managedBy": "CapeNature",
+   "about": "CapeNature mountain reserve on the Ceres side of the Hex, under Milner Peak's high ground.",
+   "nature": [
+    "Mountain fynbos, mainly restios with proteas; ericas become common higher up.",
+    "The headwaters of the Titus River and its tributary the Vals River are here; sundews grow by the streams.",
+    "Verreaux's eagle is recorded here. Leopard, grey rhebuck and Cape clawless otter are among the mammals of the Hex complex."
+   ],
+   "history": [
+    "Declared in 1977.",
+    "Part of the Cape Floral Region World Heritage extension of 2015."
+   ],
+   "geology": "Quartzitic sandstone of the Table Mountain Group, folded into the Cape Fold Belt about 280 to 215 million years ago.",
+   "gettingIn": "The main entrance is at Ezelfontein farm: a 4x4 to cross private land, park on the reserve, then on foot.",
+   "facilities": "No CapeNature buildings or visitor facilities (2021 plan).",
+   "routes": [
+    "hex-river--eselfontein-milner-vlakte",
+    "hex-river--milner-vlakte-milner-peak",
+    "hex-river--milner-vlakte-buffelshoek",
+    "hex-river--adderley-milner-vlakte",
+    "hex-river--adderley-street"
+   ],
+   "sources": [
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
+    },
+    {
+     "title": "Overview of the Hexriver Complex Plan - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/protected-area-management-plans/Overview_of_the_HexRiver_Complex_Plan-1.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "osmId": "w187731000",
+   "name": "Bokkeriviere Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    19.75935,
+    -33.34143
+   ],
+   "lz": 11,
+   "managedBy": "CapeNature",
+   "about": "CapeNature's eastern Hex reserve, on the slopes by Matroosberg, where snow lies in winter.",
+   "nature": [
+    "Mountain fynbos, mainly restios with proteas; ericas become common higher up. Renosterveld grows lower down.",
+    "Matroosberg's peaks shelter rare flightless stag beetles (Colophon), threatened by illegal collecting.",
+    "Verreaux's eagle is recorded here. Leopard, grey rhebuck and Cape clawless otter are among the mammals of the Hex complex."
+   ],
+   "history": [
+    "San groups moving between the Karoo and the western valleys crossed here; paintings are in rock shelters.",
+    "A canal built to take Bok River water about 30 km to Touws River for steam trains is still in use.",
+    "In September 1901 a Boer commando escaped British forces down a steep gorge at Karbonaatjieskraal, now part of the reserve."
+   ],
+   "geology": [
+    "Quartzitic sandstone of the Table Mountain Group, folded into the Cape Fold Belt about 280 to 215 million years ago.",
+    "The eastern part is Bokkeveld Group sandstone and mudstone; marine fossils, trilobites among them, occur in the Hex River Valley region."
+   ],
+   "rules": "The 4x4 route from the private Matroosberg reserve beyond its look-out onto this reserve was made illegally, CapeNature says (2021 plan). Book any 4x4 access with the private reserve.",
+   "routes": [
+    "hex-river--matroosberg-track",
+    "hex-river--matroosberg-south"
+   ],
+   "sources": [
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
+    },
+    {
+     "title": "Overview of the Hexriver Complex Plan - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/protected-area-management-plans/Overview_of_the_HexRiver_Complex_Plan-1.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "osmId": "r2527952",
+   "name": "Wittebrug Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    19.26626,
+    -33.44654
+   ],
+   "lz": 11,
+   "managedBy": "CapeNature",
+   "about": "CapeNature reserve around Michell's Pass at Ceres, with the Breede River and part of an old wagon road.",
+   "nature": [
+    "Mountain fynbos, mainly restios with proteas; ericas become common higher up.",
+    "A section of the upper Breede River runs through the pass; the Witels River joins the Breede system."
+   ],
+   "history": [
+    "About 2 km of the Mostertshoek wagon pass of the 1760s lies in the reserve. Michell's Pass, built by convicts under Andrew Geddes Bain, opened in 1848.",
+    "Part of the Cape Floral Region World Heritage extension of 2015."
+   ],
+   "geology": [
+    "Quartzitic sandstone of the Table Mountain Group, folded into the Cape Fold Belt about 280 to 215 million years ago.",
+    "Older Malmesbury Group rocks underlie parts of it."
+   ],
+   "gettingIn": "The tar road through the pass gives open access at several points.",
+   "safety": "CapeNature reports illegal braai fires by the rivers in summer: make no fire.",
+   "routes": [
+    "hex-river--hoare-mostertshoek"
+   ],
+   "sources": [
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
+    },
+    {
+     "title": "Overview of the Hexriver Complex Plan - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/protected-area-management-plans/Overview_of_the_HexRiver_Complex_Plan-1.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "osmId": "w1237328314",
+   "name": "Matroosberg Mountain Catchment Area",
+   "kind": "reserve",
+   "centre": [
+    19.53039,
+    -33.46264
+   ],
+   "lz": 10,
+   "managedBy": "Mountain catchment land with several owners; CapeNature manages nature reserves next to it",
+   "about": "The high Hex River Mountains, a water source for the Cape. Much is private or club land: arrange access before you walk.",
+   "nature": [
+    "The Hex catchments feed the Breede, Berg and Olifants/Doring rivers, and so Cape Town and many towns."
+   ],
+   "geology": "Quartzitic sandstone of the Table Mountain Group, folded into the Cape Fold Belt about 280 to 215 million years ago.",
+   "rules": [
+    "Zuurberg (UCT): MCSA members may cross with membership cards; the Witels River is closed to them from November to April, and entry needs a permit.",
+    "Milner Peak: permission from the UCT Mountain and Ski Club.",
+    "Matroosberg reserve (private, Erfdeel farm): book by info@matroosberg.com."
+   ],
+   "sources": [
+    {
+     "title": "Overview of the Hexriver Complex Plan - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/protected-area-management-plans/Overview_of_the_HexRiver_Complex_Plan-1.pdf"
+    },
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
+    },
+    {
+     "title": "Zuurberg (University of Cape Town) - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/zuurberg/"
+    },
+    {
+     "title": "Milner Peak - SummitPost",
+     "url": "https://www.summitpost.org/milner-peak/151995"
+    },
+    {
+     "title": "Matroosberg Private Nature Reserve",
+     "url": "https://matroosberg.com/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "osmId": "w187731892",
+   "name": "Dassieshoek Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    19.8927,
+    -33.7431
+   ],
+   "lz": 11,
+   "managedBy": "Langeberg Municipality",
+   "about": "Municipal reserve above Robertson, in the Langeberg. Come for the two-day Arangieskop trail and its summit hut.",
+   "facilities": "Two cottages of 20 beds: Dassieshoek at the start, with electricity, fridge and stove, and Arangieskop near the summit, with hot water and solar light. Bring cooking things and bedding.",
+   "rules": [
+    "Walk the trail only in the marked direction. No more than 20 hikers a day."
+   ],
+   "permit": "Book and pay in advance: trailbookings@langeberg.gov.za, 023 626 8200.",
+   "safety": [
+    "Weather changes quickly: carry water, a warm layer and a rain jacket."
+   ],
+   "trails": [
+    "Arangieskop Hiking Trail: two days, about 21 km"
+   ],
+   "routes": [
+    "osm-14139322"
+   ],
+   "sources": [
+    {
+     "title": "Arangieskop Hiking Trail - Robertson Tourism",
+     "url": "https://www.robertsonr62.com/product-page/arangieskop-hiking-trail"
+    }
+   ],
+   "checked": "2026-12-23"
+  }
+ ]
+}

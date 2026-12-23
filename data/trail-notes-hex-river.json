@@ -1,7 +1,7 @@
 {
   "region": "hex-river",
   "checked": "2026-12-15",
-  "comment": "Notes on the region's named OpenStreetMap routes (data/network-hex-river.geojson), keyed by OSM relation. Each text is written only from the listed pages, read in full on the 'checked' date; points the pages disagree on are left out. A route with nothing published about it has no entry.",
+  "comment": "Notes on the region's named OpenStreetMap routes (data/network-hex-river.geojson), keyed by OSM relation or way. Each text is written only from the listed pages, read in full on the 'checked' date; points the pages disagree on are left out. A route with nothing published about it has no entry.",
   "trails": [
     {
       "osmRelation": 14139322,
@@ -42,7 +42,7 @@
     {
       "osmRelation": 16454821,
       "name": "Grysbokkie Trail",
-      "text": "The longest trail in the Karoo Desert National Botanical Garden at Worcester: 3.4 km, two to three hours. It starts from the vygie beds, following poles marked with white paint, and begins with a steep climb up a kloof, rising from Robertson Karoo vegetation onto the higher renosterveld. It reaches Beacon Hill, at 526 m the highest point in the garden, with a view over the Breede River Valley, then wanders near the garden's eastern boundary and ends at the Shale Trail; it can also be walked from that side. The drier north-facing slopes carry Aloe microstigma, euphorbias, vygies and crassulas, and the round patches called heuweltjies, little hills, are made mainly by termites. Heavy rain damaged the trail in November 2013, and the garden asks walkers to check with its office that the route is open. Keep to the path and carry water and sun protection.",
+      "text": "The longest trail in the Karoo Desert National Botanical Garden at Worcester: 3.4 km, two to three hours. It starts from the vygie beds, following poles marked with white paint, and begins with a steep climb up a kloof, rising from Robertson Karoo vegetation onto the higher renosterveld. It reaches Beacon Hill, at 526 m the highest point in the garden, with a view over the Breede River Valley, then wanders near the garden's eastern boundary and ends at the Shale Trail; it can also be walked from that side. The drier north-facing slopes carry Aloe microstigma, euphorbias, vygies and crassulas, and the round patches called heuweltjies, little hills, are made mainly by termites. SANBI's wildlife page calls the trail 'currently closed' (page undated, read December 2026; may have changed), so ask at the garden office first. Keep to the path and carry water and sun protection.",
       "sources": [
         {
           "title": "Grysbokkie trail - SANBI",
@@ -51,9 +51,57 @@
         {
           "title": "#SecretSeason: Winter at Karoo Desert National Botanical Gardens - The Botanical Society of South Africa",
           "url": "https://botanicalsociety.org.za/secretseason-winter-at-karoo-desert-national-botanical-gardens/"
+        },
+        {
+          "title": "Karoo Desert NBG: biodiversity and wildlife - SANBI",
+          "url": "https://www.sanbi.org/gardens/karoo-desert/garden-information/biodiversity-wildlife/"
         }
       ],
-      "checked": "2026-12-15"
+      "checked": "2026-12-23"
+    },
+    {
+      "osmRelation": 16454820,
+      "name": "Heuweltjie Trail",
+      "text": "One of three walking trails in the natural vegetation of the Karoo Desert National Botanical Garden at Worcester. SANBI says the larger wild animals are best looked for on these trails, early in the morning or late in the afternoon. Garden entry applies; carry water and watch for loose rocks.",
+      "sources": [
+        {
+          "title": "Karoo Desert NBG: visitor information - SANBI",
+          "url": "https://www.sanbi.org/gardens/karoo-desert/visitor-information/information/"
+        },
+        {
+          "title": "Karoo Desert NBG: biodiversity and wildlife - SANBI",
+          "url": "https://www.sanbi.org/gardens/karoo-desert/garden-information/biodiversity-wildlife/"
+        },
+        {
+          "title": "Karoo Desert NBG: rules and safety - SANBI",
+          "url": "https://www.sanbi.org/gardens/karoo-desert/visitor-information/rules-safety/"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmWay": 513319141,
+      "name": "Christie Prins Trail",
+      "text": "A walk in the Skurweberg near Prince Alfred Hamlet, begun as a local primary school's eco-tourism project and named after a local conservationist. There is a two-hour and a four-hour option. Ceres Tourism has maps and descriptions (023 316 1287).",
+      "sources": [
+        {
+          "title": "Christie Prins Hiking Trail - SA-Venues",
+          "url": "https://www.sa-venues.com/things-to-do/westerncape/christie-prins-hiking-trail/"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    {
+      "osmWay": 1079408404,
+      "name": "Ceres Peak Trail",
+      "text": "An out-and-back climb of about 8.7 km to Ceres Peak (1,204 m) in the Ceres Mountain Fynbos Nature Reserve. It is steep, with loose rock. The top looks over Ceres and the Koekedouw Dam.",
+      "sources": [
+        {
+          "title": "Ceres Mountain Fynbos Nature Reserve - PeakVisor",
+          "url": "https://peakvisor.com/park/ceres-mountain-fynbos-nature-reserve.html"
+        }
+      ],
+      "checked": "2026-12-23"
     }
   ]
 }

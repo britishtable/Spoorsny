@@ -8,26 +8,40 @@
    "kind": "hut",
    "lon": 19.40529,
    "lat": -33.54942,
-   "text": "A one-room hut at about 1,395 m on the north-eastern flanks of Brandwacht Peak, north of Worcester. It was built in 1930 by founding members of the Ski Club of South Africa and the MCSA Worcester Section, and is named after McL Thomas, who loaned the building funds. MCSA members book through the Hut Convenor at least four working days ahead; outside fires are not allowed. Its kitchen has running water except during droughts.",
+   "text": "A one-room hut at about 1,395 m on Brandwacht Peak, built in 1930-31 by the Ski Club of South Africa and the MCSA Worcester Section and named after McL Thomas, who funded it. The path up was first a bridle trail for donkeys carrying building material; the walk in takes about three and a half hours and climbs about 1,000 m. It has mattresses, a kitchen with running water (except in droughts), a toilet and a cold shower. MCSA members book through the Hut Convenor at least four working days ahead. Outside fires are not allowed.",
    "sources": [
     {
      "title": "Thomas Hut - MCSA Worcester",
      "url": "https://worcester.mcsa.org.za/properties/thomas-hut/"
+    },
+    {
+     "title": "Thomas Hut - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/thomas-hut/"
+    },
+    {
+     "title": "Fonteintjiesberg - Ralph Pina (2024)",
+     "url": "https://ralphpina.com/2024/07/fonteintjiesberg/"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Perry Refuge",
    "kind": "hut",
    "lon": 19.38486,
    "lat": -33.49599,
-   "text": "A small steel A-frame emergency shelter in one of the most remote reaches of the Hex River Mountains, with perennial water and a small dipping pool. It stands on the old Sentinel Camp, where a storm flattened an MCSA party's camp in September 1956; the Cape Town Section built the refuge in December 1957. It burned down in 2006 and was rebuilt in 2009.",
+   "text": "A small steel A-frame emergency shelter in Fonteintjiesberg Nature Reserve, with perennial water and a small dipping pool. It stands on the old Sentinel Camp, where a storm flattened an MCSA party's camp in September 1956; the club built the refuge in 1957 in memory of a member who died on the mountain the year before. It burned down in 2006 and was rebuilt in 2009. The Mountain Club maintains it.",
    "sources": [
     {
      "title": "Perry Refuge - MCSA Cape Town",
      "url": "https://www.mcsacapetown.co.za/perry-refuge/"
+    },
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Pells Hut",
@@ -115,7 +129,7 @@
    "kind": "peak",
    "lon": 19.66868,
    "lat": -33.38185,
-   "text": "The highest peak in the Hex River Mountains, at about 2,249 m. The name is Afrikaans for 'Sailor Mountain', after a rock formation below the summit that looks like a sailor beside his ship when seen from the south. It is a strenuous hike from the De Doorns side (about 1,750 m of ascent) or a 4x4 track from the Ceres side.",
+   "text": "The highest peak in the Hex River Mountains, about 2,249 m, often under snow in winter. It is named 'Sailor Mountain' for a rock below the summit that looks, from the south, like a sailor beside his ship. The private Matroosberg reserve's trail starts at about 1,250 m and takes 8 to 10 hours; from De Doorns the climb is strenuous, about 1,750 m. Two flightless stag beetles of the peaks, Colophon haughtoni and C. kawaii, live only here.",
    "sources": [
     {
      "title": "Matroosberg - Wikipedia",
@@ -128,8 +142,17 @@
     {
      "title": "Matroosberg climbing notes - Mountain-Forecast",
      "url": "https://www.mountain-forecast.com/peaks/Matroosberg/climbing-notes"
+    },
+    {
+     "title": "Hiking - Matroosberg Private Nature Reserve",
+     "url": "https://matroosberg.com/hiking/"
+    },
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Buffelshoekpiek",
@@ -234,7 +257,7 @@
    "kind": "peak",
    "lon": 19.31511,
    "lat": -33.47197,
-   "text": "About 1,948 m, at one corner of Zuurberg, the 8,000 ha property owned by the University of Cape Town on the edge of the Hex River Mountains. The UCT Mountain and Ski Club calls it home and has built ski tows there. A steep 3-to-5-hour non-technical hike gains about 1,300 m from the trailhead; non-members need a permit and pay a small daily fee. From November to April, water must be carried from the bottom.",
+   "text": "About 1,948 m, on Zuurberg, the University of Cape Town's mountain property. A steep, non-technical 3-to-5-hour hike gains about 1,300 m from the trailhead; non-members need a permit and pay a small daily fee. From November to April, water must be carried from the bottom. SummitPost warns that cars at the usual trailhead have been broken into.",
    "sources": [
     {
      "title": "Waaihoek - Wikipedia",
@@ -248,7 +271,8 @@
      "title": "Mostertshoek Twins - SummitPost",
      "url": "https://www.summitpost.org/mostertshoek-twins/151638"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Buffels Dome",
@@ -307,7 +331,7 @@
    "kind": "peak",
    "lon": 19.3988,
    "lat": -33.52374,
-   "text": "Given as about 1,950 m (MCSA South Cape) or 1,989 m (SummitPost). A faint, cairned path climbs about 600 m above Thomas Hut; the descent from it towards Pulpit Nek is very hard, cliff-broken ground.",
+   "text": "Given as 1,989 m (CapeNature, SummitPost) or about 1,950 m (MCSA South Cape), in the CapeNature reserve named after it. A faint, cairned path climbs about 600 m above Thomas Hut. The descent towards Pulpit Nek is very hard, cliff-broken ground.",
    "sources": [
     {
      "title": "Fonteintjiesberg - Thomas Hut - MCSA South Cape (2024)",
@@ -320,8 +344,13 @@
     {
      "title": "Buffelshoek Peak - SummitPost",
      "url": "https://www.summitpost.org/buffelshoek-peak/151481"
+    },
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Brandwagpiek",
@@ -438,13 +467,18 @@
    "kind": "pass",
    "lon": 19.29826,
    "lat": -33.37861,
-   "text": "The pass on the R46 approaching Ceres from the south-west, built in 1848 by Andrew Geddes Bain; its summit is at 490 m.",
+   "text": "The way into Ceres along the upper Breede River. A route through here existed by 1722, and a farmer's wagon road with a toll house followed in 1765. Convicts began the new pass in 1846 under Andrew Geddes Bain; it opened on 1 December 1848, named after the surveyor-general, Colonel Charles Mitchell. Its summit is at 490 m. About 2 km of the old Mostertshoek pass lies in Wittebrug Nature Reserve.",
    "sources": [
     {
      "title": "Michell's Pass - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Michell%27s_Pass"
+    },
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Gydo Pass",
@@ -464,26 +498,32 @@
    "kind": "pass",
    "lon": 19.8024,
    "lat": -33.39544,
-   "text": "The pass on the N1 between De Doorns and Touws River.",
+   "text": "The pass on the N1 between De Doorns and Touws River. The railway from Worcester to Matjiesfontein came through in 1877, and British troops guarded its bridges, cuttings and tunnel during the Boer War.",
    "sources": [
     {
      "title": "Hex River Pass - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Hex_River_Pass"
+    },
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Zuurberg",
    "kind": "place",
    "lon": 19.28966,
    "lat": -33.4997,
-   "text": "An 8,000 ha property in the western Hex River Mountains owned by the University of Cape Town and managed by the UCT Mountain & Ski Club. MCSA members may cross it under a servitude that excludes the Witels River from November to April; cars at the Waaihoek base must show a parking permit.",
+   "text": "An 8,000 ha property in the western Hex River Mountains, bought by the University of Cape Town in 1961 and managed by the UCT Mountain & Ski Club. MCSA members may cross it under a servitude that excludes the Witels River from November to April. Cars at the Waaihoek base must show a UCT club parking permit.",
    "sources": [
     {
      "title": "Zuurberg (University of Cape Town) - MCSA Cape Town",
      "url": "https://www.mcsacapetown.co.za/zuurberg/"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Mount Superior",
@@ -518,6 +558,62 @@
      "url": "https://southcape.mcsa.org.za/2017/10/26/arangieskop-weekend-trail-25-to-27-august-2017/"
     }
    ]
+  },
+  {
+   "name": "Ski Club Hut",
+   "kind": "hut",
+   "lon": 19.6615,
+   "lat": -33.37073,
+   "text": "A ski club hut high on Matroosberg. The Ski Club of South Africa was allowed to build here, with a cable to carry ski gear up and down. CapeNature's 2021 plan says a newer hut and toilet turned out to stand on its Bokkeriviere reserve, and the club was willing to move its huts to the neighbouring property. The club manages the hut.",
+   "sources": [
+    {
+     "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Reports/Hexrivier-Complex-PAMP.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Ceres Peak",
+   "kind": "peak",
+   "lon": 19.27859,
+   "lat": -33.38091,
+   "text": "About 1,204 m, in the Ceres Mountain Fynbos Nature Reserve above the town. The trail is an out-and-back of about 8.7 km, steep with loose rock. The summit looks down on Ceres and the Koekedouw Dam.",
+   "sources": [
+    {
+     "title": "Ceres Mountain Fynbos Nature Reserve - PeakVisor",
+     "url": "https://peakvisor.com/park/ceres-mountain-fynbos-nature-reserve.html"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Dome Kloof",
+   "kind": "kloof",
+   "lon": 19.4331,
+   "lat": -33.48615,
+   "text": "A kloof in the Buffels Dome area with a clear stream, pools and shade. A Mountain Club party that visited in 2023 found the valley privately owned: entry was arranged with the owner, for six outsiders with a chaperone, with time limits and out-of-bounds areas.",
+   "sources": [
+    {
+     "title": "Hex River Mountains hike, 10 to 12 November - MCSA South Cape (2023)",
+     "url": "https://southcape.mcsa.org.za/2023/12/07/hex-river-mountains-hike-10-to-12-november/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Boesmansberg",
+   "kind": "peak",
+   "lon": 19.30918,
+   "lat": -33.5195,
+   "text": "A 1,735 m summit on Waaihoeksberg, the Mountain Club's property in a rugged south-facing valley, together with the Camel and Mount Superior. The property has four indigenous forests, a river with clear pools and a buchu pickers' cave on a beaconed track. A parking permit is needed.",
+   "sources": [
+    {
+     "title": "Waaihoeksberg - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/waaihoeksberg/"
+    }
+   ],
+   "checked": "2026-12-23"
   }
  ]
 }
