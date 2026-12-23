@@ -92,6 +92,59 @@ describe('feedHike', () => {
     stop();
   });
 
+  it("the first live fix after screen-on waits for the recorder's late batch, and goes in with it", async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const stop = feedHike();
+      f.live.set({ on: true, fix: fix(10), problem: null });
+      visibility = 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+      f.live.set({ on: true, fix: null, problem: null });
+      visibility = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      // Live position restarts on the flip: its first fix is stamped now, after the whole batch.
+      f.live.set({ on: true, fix: fix(1000), problem: null });
+      expect(f.onFixes).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1500);
+      const late = Array.from({ length: 30 }, (_, i) => fix(30 + i * 20));
+      let points = [fix(5)];
+      for (const p of late) {
+        points = [...points, p];
+        f.track.set({ recording: true, points, problem: null });
+      }
+      await Promise.resolve();
+      expect(f.onFixes).toHaveBeenCalledTimes(2);
+      expect(f.onFixes.mock.calls[1][0]).toEqual([...late, fix(1000)]);
+      // Then as ever: each live fix as it comes.
+      f.live.set({ on: true, fix: fix(1010), problem: null });
+      expect(f.onFixes.mock.calls[2][0]).toEqual([fix(1010)]);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('with no batch from the recorder, the held live fix goes in after 3 s', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const stop = feedHike();
+      f.live.set({ on: true, fix: fix(10), problem: null });
+      visibility = 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+      visibility = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      f.live.set({ on: true, fix: fix(1000), problem: null });
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(f.onFixes).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(f.onFixes).toHaveBeenCalledTimes(2);
+      expect(f.onFixes.mock.calls[1][0]).toEqual([fix(1000)]);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("on start, the recorder's points since the hike began go in one batch (a reload mid-hike)", () => {
     f.track.set({ recording: true, points: [fix(-5), fix(5), fix(25)], problem: null });
     const stop = feedHike();
