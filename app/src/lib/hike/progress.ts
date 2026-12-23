@@ -46,6 +46,8 @@ export interface HikeProgress {
    * along the line turned round (reversedPlan), and the caller must walk on with that plan.
    */
   reversedNow?: boolean;
+  /** On the way back, the nearest to the start reached; null before the turn. */
+  backM?: number | null;
 }
 
 /** The turnaround is reached this close to the far end, */
@@ -53,10 +55,17 @@ export const TURN_END_M = 50;
 /** or after falling back this far from the furthest point. */
 export const TURN_FALL_M = 150;
 const TURN_FALL_FIXES = 3;
+/** Going back on themselves costs a hiker this many times going on, choosing between passes. */
+const BACKWARD_COST = 3;
 /** A loop's way round is settled once the hiker is this far round it from where they joined. */
 export const DIR_M = 25;
 /** GPS wander: a fix less than this short of the furthest point is not a fall. */
 const JITTER_M = 30;
+/**
+ * Done and left hold at the furthest point reached until the hiker is this far back from it, so
+ * that GPS wander, or a fix put on the switchback below, never counts back.
+ */
+export const HOLD_M = TURN_FALL_M / 2;
 
 type OnOrOff = Extract<RouteStatus, { kind: 'on' | 'off' }>;
 
@@ -90,7 +99,8 @@ const START: HikeProgress = {
   status: null,
   fallCount: 0,
   netM: null,
-  reversedNow: false
+  reversedNow: false,
+  backM: null
 };
 
 /** The length once round a line that ends within LOOP_CLOSE_M of its start, or null for any other. */
@@ -139,16 +149,25 @@ export function stepProgress(
   }
   const before = prev ?? START;
   const joined = before.joinedAtM !== null;
+  const total = totalDistanceM(coords);
+  const round = plan.shape === 'loop' ? roundM(coords, total) : null;
+  const settling = joined && round !== null && before.netM != null;
+  const fromM = settling ? (before.joinedAtM as number) + (before.netM as number) : (before.alongM ?? 0);
   // Until the hiker is on the line there is nothing to be continuous with, nor to be off.
   const status = routeStatus({
     fix,
     lineCoords: coords,
     pin: null,
     prev: joined ? before.status : null,
-    now
+    now,
+    locate: !joined
+      ? undefined
+      : settling
+        ? (p) => roundAbout(coords, p, fromM, round!)
+        : (p) => onward(coords, p, fromM, before.phase === 'back' ? -1 : 1)
   });
   if (status.kind === 'rough') {
-    return { ...before, turnedNow: false, status: joined ? status : before.status };
+    return { ...before, turnedNow: false, reversedNow: false, status: joined ? status : before.status };
   }
   if (status.kind === 'noline') return before;
 
@@ -158,11 +177,7 @@ export function stepProgress(
     return { ...START, offM: status.offM, toStart: { metres, bearing: compassPoint(deg), deg }, status };
   }
 
-  const total = totalDistanceM(coords);
-  const round = plan.shape === 'loop' ? roundM(coords, total) : null;
-  if (joined && round !== null && before.netM != null) {
-    return settleWayRound(before, fix, plan, now, total, round);
-  }
+  if (settling) return settleWayRound(before, status, fix, plan, total, fromM, round!);
   if (!joined && round !== null) {
     // Just on a loop: which way round is not known yet.
     return {
@@ -181,28 +196,34 @@ export function stepProgress(
   return onTheWay(before, status, fix, plan, total);
 }
 
+/**
+ * Where the fix is on the line, going on from `fromM` the way the hiker walks (`dir` 1 as drawn, -1
+ * back): the pass cheapest to reach, going on costing its metres, going back BACKWARD_COST times
+ * them, and each metre off it OFF_WEIGHT. In a zigzag a fix on the next switchback up is not put
+ * on the one below just for being fewer metres on.
+ */
+function onward(coords: Point3[], p: [number, number], fromM: number, dir: 1 | -1): Located | null {
+  let chosen: Located | null = null;
+  let cost = Infinity;
+  for (const h of linePasses(coords, p)) {
+    const on = dir * (h.alongM - fromM);
+    const c = (on >= 0 ? on : BACKWARD_COST * -on) + OFF_WEIGHT * h.offM;
+    if (c < cost) [chosen, cost] = [h, c];
+  }
+  return chosen;
+}
+
 /** A step on a loop not yet known to be walked as drawn or against it. */
 function settleWayRound(
   before: HikeProgress,
+  status: OnOrOff,
   fix: Fix,
   plan: HikePlan,
-  now: number,
   total: number,
+  fromM: number,
   round: number
 ): HikeProgress {
   const { coords } = plan;
-  const joinedAtM = before.joinedAtM as number;
-  const fromM = joinedAtM + (before.netM as number);
-  const status = routeStatus({
-    fix,
-    lineCoords: coords,
-    pin: null,
-    prev: before.status,
-    now,
-    locate: (p) => roundAbout(coords, p, fromM, round)
-  });
-  if (status.kind === 'rough') return { ...before, turnedNow: false, status };
-  if (status.kind === 'noline') return before;
   if (status.kind === 'off') {
     const p: [number, number] = [fix.lon, fix.lat];
     const nearest = nearestOnLine(coords, p)!;
@@ -260,6 +281,12 @@ function onTheWay(
     }
   }
   const back = phase === 'back';
+  // Nearest the start since the turn: on the turn, where the hiker turned.
+  const backM = !back ? null : off ? (before.backM ?? alongM) : Math.min(before.backM ?? alongM, alongM);
+  // Where done and left are counted from: the furthest reached either way, short of HOLD_M back.
+  const countM = back
+    ? (alongM - (backM as number) < HOLD_M ? (backM as number) : alongM)
+    : furthestM - alongM < HOLD_M ? furthestM : alongM;
 
   let toRoute: HikeProgress['toRoute'] = null;
   if (off) {
@@ -273,9 +300,9 @@ function onTheWay(
   return {
     phase,
     doneM: back
-      ? furthestM - joinedAtM + (furthestM - alongM)
-      : Math.max(0, alongM - joinedAtM),
-    leftM: Math.max(0, back ? alongM : total - alongM),
+      ? furthestM - joinedAtM + (furthestM - countM)
+      : Math.max(0, countM - joinedAtM),
+    leftM: Math.max(0, back ? countM : total - countM),
     leftLabel: back ? 'to the start' : plan.shape === 'out-and-back' ? 'to the turnaround' : 'to the end',
     alongM,
     furthestM,
@@ -288,6 +315,7 @@ function onTheWay(
     status,
     fallCount,
     netM: null,
-    reversedNow: false
+    reversedNow: false,
+    backM
   };
 }

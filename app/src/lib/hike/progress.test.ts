@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pointAtDistance, totalDistanceM, type Point3 } from '../map/profile';
 import type { Fix } from '../position/source';
@@ -214,6 +215,54 @@ describe('stepProgress', () => {
       expect(s.reversedNow).toBe(false);
       near(s.doneM, 10);
       near(s.leftM, total - 10);
+    });
+  });
+
+  describe('the zigzags below the top of Skeleton Gorge', () => {
+    // The real line, from data/route-lines.geojson: just below the top it doubles back on itself
+    // in switchbacks a few metres apart.
+    const lines = JSON.parse(readFileSync('../data/route-lines.geojson', 'utf-8')) as {
+      features: { properties: { routeId: string }; geometry: { coordinates: Point3[] } }[];
+    };
+    const gorge = lines.features.find((f) => f.properties.routeId === 'table-mountain--newlands-east--skeleton-gorge')!
+      .geometry.coordinates;
+    const total = totalDistanceM(gorge);
+    const up = plan('out-and-back', gorge);
+    /** A fix `m` metres up the line, moved `north` and `east` metres by GPS error. */
+    const onGorge = (m: number, north = 0, east = 0): Fix => {
+      const [lon, lat] = pointAtDistance(gorge, m);
+      return {
+        lon: lon + east / (M_PER_DEG * Math.cos((lat * Math.PI) / 180)),
+        lat: lat + north / M_PER_DEG,
+        accuracy: 10,
+        at: 0
+      };
+    };
+    /** Walks up with a fix every `step` metres, checking done never falls and left never grows. */
+    function climb(step: number, from: number, noise = 0) {
+      let s: HikeProgress | null = null;
+      let worst = 0;
+      for (let m = from, i = 0; m < total - 60; m += step, i++) {
+        const before = s;
+        s = stepProgress(s, onGorge(m, noise * Math.sin(i * 1.3), noise * Math.cos(i * 2.1)), up, 0);
+        if (!before || before.joinedAtM === null) continue;
+        expect(s.doneM, `done at ${m} m`).toBeGreaterThanOrEqual(before.doneM);
+        expect(s.leftM!, `left at ${m} m`).toBeLessThanOrEqual(before.leftM!);
+        if (!noise) worst = Math.max(worst, Math.abs((s.alongM as number) - m));
+      }
+      return worst;
+    }
+
+    it('puts a fix on the switchback it is on, however far apart the fixes', () => {
+      for (const step of [20, 40, 60, 100, 150]) {
+        for (const from of [0, 7, 13]) {
+          expect(climb(step, from), `fixes every ${step} m from ${from} m`).toBeLessThan(5);
+        }
+      }
+    });
+
+    it('never counts back for GPS wander between switchbacks', () => {
+      for (const step of [10, 30, 60]) climb(step, 0, 8);
     });
   });
 });
