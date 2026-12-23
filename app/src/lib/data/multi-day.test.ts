@@ -76,4 +76,12 @@ describe('a multi-day hike in words', () => {
     expect(closureLabel({ text: "'PARTIALLY OPEN'", date: '2026-12', source, status: 'Partially open' }, today))
       .toBe('Partially open · Notice of December 2026');
   });
+  it('says an undated notice is undated and may have changed, never giving it a date', () => {
+    const source = { title: 'Notice - CapeNature', url: 'https://example.org/n' };
+    const today = new Date('2026-12-23T10:00:00Z');
+    const label = closureLabel({ text: "'closed until further notice'", date: 'undated', source, status: 'Hut closed' }, today);
+    expect(label).toMatch(/^Hut closed · Notice/);
+    expect(label).toMatch(/\(may have changed\)$/);
+    expect(label).not.toMatch(/\d{4}/);
+  });
 });

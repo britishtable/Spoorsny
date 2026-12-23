@@ -44,7 +44,7 @@ what a list row reads ("4 days - 26.1 km - 3 nights": `days`, `distanceM`, `slee
 | `basis` | `walked` (a line someone walked), `osm` (mapped OpenStreetMap ways) or `approximate`. |
 | `walked` | `YYYY-MM` for a walked line, else `null`. Show it as "walked December 2026", never the dates. |
 | `publishedDistancesM` | Each day's `published.distanceM`, in order, when every day has one, else `null`. Shown in place of `distanceM` as "9.5 + 11.4 km published": never summed, since a sum of published figures is not itself published. A climb beside them is said as approximate ("↑ ≈1,245 m"). |
-| `closure` | `{text, source: {title, url}, date}` or `null`: a closure or restriction in the managing body's own words, with the date (`YYYY-MM-DD`) of the notice that says it. The list row says "Closure notice of 27 May 2026" as a warning, and the hike's panel shows the whole text first, before the summary and the days. |
+| `closure` | `{text, source: {title, url}, date}` or `null`: a closure or restriction in the managing body's own words, with the date (`YYYY-MM-DD`, `YYYY-MM` or `YYYY`) of the notice that says it, or `"undated"` when the notice gives none: that one reads "Notice, undated (may have changed)", never a date. The list row says "Closure notice of 27 May 2026" as a warning, and the hike's panel shows the whole text first, before the summary and the days. |
 | `sleepKind` | The `kind` every night's place shares (`hut`), else `null`: the row says "3 huts" or "3 nights". The traverse's is `null`: Perry Refuge is a `shelter`, as its write-up says. A day's `sleep` is taken from the hand-kept file, not from its copy on the built line. |
 
 A standalone hike's `coords` are its line's halfway point; `area` is the smallest area shape holding that point, else
