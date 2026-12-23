@@ -1,7 +1,7 @@
 {
  "region": "groot-winterhoek",
  "checked": "2026-12-23",
- "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. Positions are from OpenStreetMap: the map tiles' names, way 374489768 (De Tronk), way 374489763 (Die Hel), way 548571004 (Perdevlei Shelter), ways 903378933 and 903387943 (Protea and Disa Pool) and node 5299504550 (Groot Kliphuis). A landmark with nothing published about it has no entry.",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. Positions are from OpenStreetMap: the map tiles' names, and the OSM elements for the huts, pools, pass and camp. A landmark with nothing published about it has no entry.",
  "landmarks": [
   {
    "name": "Groot Winterhoek Office",
@@ -25,7 +25,7 @@
    "kind": "camp",
    "lon": 19.09105,
    "lat": -33.06671,
-   "text": "The overnight spot in the south of the wilderness, with four basic hiker huts for eight people each. CapeNature's undated notice says all overnight huts are closed for repairs, and that overnight hiking and wilderness camping are permitted (may have changed): take a tent. The way in is 13 km by the river or 14 km by the jeep track, in the brochure's figures. The path to Die Hel starts here.",
+   "text": "The overnight spot in the south of the wilderness, with four basic hiker huts for eight people each: Ribbok, Disa, Klipspringer and Suikerbekkie. CapeNature's undated notice says all overnight huts are closed for repairs, and that overnight hiking and wilderness camping are permitted (may have changed): take a tent. The way in is 13 km by the river or 14 km by the jeep track, in the brochure's figures. The path to Die Hel starts here, leading south under oak trees and over a small footbridge.",
    "sources": [
     {
      "title": "Groot Winterhoek Wilderness Area - CapeNature",
@@ -39,7 +39,8 @@
      "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
      "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Die Hel",
@@ -84,7 +85,7 @@
    "kind": "water",
    "lon": 19.07101,
    "lat": -33.00353,
-   "text": "A small, refreshing pool 3 km there and back from the parking area, on easy, flat going: about an hour and a half. The water gets low in the dry season. Red disas flower from December to February.",
+   "text": "A small, refreshing pool 3 km there and back from the parking area, on easy, flat going: about an hour and a half. You can explore a tributary of the Groot Kliphuis River from here. The water gets low in the dry season. Red disas flower from December to February.",
    "sources": [
     {
      "title": "Groot Winterhoek Wilderness Area - CapeNature",
@@ -94,7 +95,8 @@
      "title": "Groot Winterhoek brochure (undated) - CapeNature",
      "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Disa Pool",
@@ -114,7 +116,7 @@
    "kind": "rock",
    "lon": 19.13247,
    "lat": -33.02884,
-   "text": "Where the river route from the office, 19 km there and back, reaches the rock formations of the eastern side, passing a swimming pool as it comes into the koppies. The ways to Perdevlei split here: by the river, or by an old jeep track that CapeNature lists as temporarily closed for maintenance (undated, may have changed). Streams can be hard to cross in winter.",
+   "text": "The river route from the office, 19 km there and back, winds through exceptional rock formations and passes a swimming pool as it comes into the koppies. Ericas and disas grow along the way. The ways to Perdevlei split here: by the river, or by an old jeep track that CapeNature lists as temporarily closed for maintenance (undated, may have changed). Streams can be hard to cross in winter.",
    "sources": [
     {
      "title": "Groot Winterhoek Wilderness Area - CapeNature",
@@ -124,7 +126,8 @@
      "title": "Groot Winterhoek brochure (undated) - CapeNature",
      "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Klein-Kliphuisrivier",
@@ -148,7 +151,7 @@
    "kind": "history",
    "lon": 19.0657,
    "lat": -33.04709,
-   "text": "A landmark on the jeep track to De Tronk: there is no water on that route for the first 11 km from the parking area, until here. Tracks made by early settlers, who used animals to carry produce and supplies between Porterville and Saron, can still be seen above Weltevrede.",
+   "text": "A point on the jeep track to De Tronk, where OpenStreetMap maps ruins. There is no water on that route for the first 11 km from the parking area, until here. Tracks made by early settlers, who used animals to carry produce and supplies between Porterville and Saron, can still be seen above Weltevrede.",
    "sources": [
     {
      "title": "Groot Winterhoek Wilderness Area - CapeNature",
@@ -157,15 +160,20 @@
     {
      "title": "Groot Winterhoek brochure (undated) - CapeNature",
      "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    },
+    {
+     "title": "OpenStreetMap node 8384778186",
+     "url": "https://www.openstreetmap.org/node/8384778186"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
   },
   {
    "name": "Groot-Winterhoekpiek",
    "kind": "peak",
    "lon": 19.14599,
    "lat": -33.1062,
-   "text": "The highest point of the range, 2,077 m. Mountain Meanders says the old way in to Sneeugat from the Tulbagh side is not open, which makes this peak and Klein Winterhoek a much more arduous undertaking, with access through the CapeNature office.",
+   "text": "The highest point of the range, 2,077 m, just north of Tulbagh, in mountains made mostly of Table Mountain sandstone. Mountain Meanders says the old way in to Sneeugat from the Tulbagh side is not open, which makes this peak and Klein Winterhoek a much more arduous undertaking, with access through the CapeNature office.",
    "sources": [
     {
      "title": "Groot Winterhoek - Wikipedia",
@@ -175,7 +183,306 @@
      "title": "Groot Winterhoek - Mountain Meanders",
      "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/groot-winterhoek"
     }
-   ]
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Ribbok Hut",
+   "kind": "hut",
+   "lon": 19.09086,
+   "lat": -33.0669,
+   "text": "One of the four De Tronk huts, for up to eight people in four bedrooms, with a kitchen table and sink, a flush toilet and a cold shower. No electricity, hot water or bedding, and no fires. CapeNature's undated notice says all overnight huts are closed for repairs (may have changed).",
+   "sources": [
+    {
+     "title": "Ribbok hut - CapeNature",
+     "url": "https://www.capenature.co.za/accommodation/ribbok"
+    },
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "OpenStreetMap way 374489767",
+     "url": "https://www.openstreetmap.org/way/374489767"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Disa Hut",
+   "kind": "hut",
+   "lon": 19.0903,
+   "lat": -33.065,
+   "text": "One of the four De Tronk huts, sleeping up to eight: two rooms with bunk beds, and an extra room with a table for cooking. A freestanding dry toilet, no electricity or bedding, and no fires. CapeNature's undated notice says all overnight huts are closed for repairs (may have changed).",
+   "sources": [
+    {
+     "title": "Disa hut - CapeNature",
+     "url": "https://www.capenature.co.za/accommodation/disa"
+    },
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "OpenStreetMap way 374489769",
+     "url": "https://www.openstreetmap.org/way/374489769"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Klipspringer Hut",
+   "kind": "hut",
+   "lon": 19.09284,
+   "lat": -33.06976,
+   "text": "One of the four De Tronk huts, sleeping up to eight: two bedrooms with bunk beds, and an extra room with a table for cooking. A freestanding dry toilet, no electricity or bedding, and no fires. CapeNature's undated notice says all overnight huts are closed for repairs (may have changed).",
+   "sources": [
+    {
+     "title": "Klipspringer hut - CapeNature",
+     "url": "https://www.capenature.co.za/accommodation/klipspringer"
+    },
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "OpenStreetMap way 374489764",
+     "url": "https://www.openstreetmap.org/way/374489764"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Suikerbekkie Hut",
+   "kind": "hut",
+   "lon": 19.10041,
+   "lat": -33.0739,
+   "text": "One of the four De Tronk huts, sleeping up to eight: two bedrooms with bunk beds, and an extra room with a table for cooking. A freestanding dry toilet, no electricity or bedding, and no fires. CapeNature's undated notice says all overnight huts are closed for repairs (may have changed).",
+   "sources": [
+    {
+     "title": "Suikerbekkie hut - CapeNature",
+     "url": "https://www.capenature.co.za/accommodation/suikerbekkie"
+    },
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "OpenStreetMap way 903263921",
+     "url": "https://www.openstreetmap.org/way/903263921"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Dasklip Pass",
+   "kind": "pass",
+   "lon": 19.03398,
+   "lat": -32.90047,
+   "text": "The steep dirt road up the mountain from the Porterville side. It leads to the plateau, the turn-off to Beaverlac and, further on, the CapeNature office.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Groot_Winterhoek"
+    },
+    {
+     "title": "Groot Winterhoek - Mountain Meanders",
+     "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/groot-winterhoek"
+    },
+    {
+     "title": "OpenStreetMap way 16926527",
+     "url": "https://www.openstreetmap.org/way/16926527"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Groot-Kliphuisrivier",
+   "kind": "river",
+   "lon": 19.07216,
+   "lat": -33.01199,
+   "text": "The river that the walk to De Tronk follows as far as the low-water bridge, with swimming pools along the way. CapeNature warns that it is \"difficult and very dangerous to cross in winter\" (undated).",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Drostersberg",
+   "kind": "peak",
+   "lon": 19.16557,
+   "lat": -33.03539,
+   "text": "A peak of 1,734 m in the east of the wilderness.",
+   "sources": [
+    {
+     "title": "OpenStreetMap node 6151074748",
+     "url": "https://www.openstreetmap.org/node/6151074748"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Groen",
+   "kind": "peak",
+   "lon": 19.1483,
+   "lat": -33.01592,
+   "text": "A peak of about 1,668 m in the east of the wilderness.",
+   "sources": [
+    {
+     "title": "OpenStreetMap node 6243601632",
+     "url": "https://www.openstreetmap.org/node/6243601632"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Beaverlac",
+   "kind": "camp",
+   "lon": 19.06684,
+   "lat": -32.90801,
+   "text": "A private campsite and cabins on Grootfontein farm, in a valley of about 5,000 ha with the Ratel and Olifants rivers. Booked overnight guests only: no day visitors. A small shop sells wood, ice, bread and snacks. Cash only, and no cellphone reception.",
+   "sources": [
+    {
+     "title": "Beaverlac: home",
+     "url": "https://www.beaverlac.co.za/"
+    },
+    {
+     "title": "Beaverlac: keep in mind",
+     "url": "https://www.beaverlac.co.za/keep-in-mind/"
+    },
+    {
+     "title": "OpenStreetMap node 175495967",
+     "url": "https://www.openstreetmap.org/node/175495967"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Main Pool",
+   "kind": "water",
+   "lon": 19.07033,
+   "lat": -32.9105,
+   "text": "A mountain pool with a waterfall on the Ratel River, five minutes' walk from the Beaverlac camp, with many more pools upstream. Keep away from the pipeline above it: it is under pressure and very dangerous. No glass or soap at the pools.",
+   "sources": [
+    {
+     "title": "Beaverlac: home",
+     "url": "https://www.beaverlac.co.za/"
+    },
+    {
+     "title": "Beaverlac: rock pools description (PDF, uploaded 2021)",
+     "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B_1-Pools-se-beskrywing.pdf"
+    },
+    {
+     "title": "Beaverlac: rules",
+     "url": "https://www.beaverlac.co.za/rules/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Secret Pool",
+   "kind": "water",
+   "lon": 19.06954,
+   "lat": -32.90192,
+   "text": "A pool on the Ratel River about ten minutes' walk from the Beaverlac camp. Head along the farm road towards the Olifants River, turn left before the cement bridge and follow the path for five minutes. For Beaverlac overnight guests.",
+   "sources": [
+    {
+     "title": "Beaverlac: rock pools description (PDF, uploaded 2021)",
+     "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B_1-Pools-se-beskrywing.pdf"
+    },
+    {
+     "title": "Beaverlac: map of camp site and nearest rock pools (PDF, uploaded 2021)",
+     "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B-Staproete-kaart.pdf"
+    },
+    {
+     "title": "Beaverlac: home",
+     "url": "https://www.beaverlac.co.za/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Totem Pool",
+   "kind": "water",
+   "lon": 19.06979,
+   "lat": -32.92152,
+   "text": "Pools and waterfalls one to one and a half hours' uphill walk up the Leopard Trail from the Beaverlac camp. Keep right: paths to the left drop back into the river bed. For Beaverlac overnight guests.",
+   "sources": [
+    {
+     "title": "Beaverlac: rock pools description (PDF, uploaded 2021)",
+     "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B_1-Pools-se-beskrywing.pdf"
+    },
+    {
+     "title": "Beaverlac: home",
+     "url": "https://www.beaverlac.co.za/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Bumslide",
+   "kind": "water",
+   "lon": 19.06629,
+   "lat": -32.91808,
+   "text": "A long flat slab of rock with a pool above it, 30 to 45 minutes along the Leopard Trail, about halfway to Totem Pool. You can slide on the rock if the water is high enough. For Beaverlac overnight guests.",
+   "sources": [
+    {
+     "title": "Beaverlac: rock pools description (PDF, uploaded 2021)",
+     "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B_1-Pools-se-beskrywing.pdf"
+    },
+    {
+     "title": "Beaverlac: home",
+     "url": "https://www.beaverlac.co.za/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Flat Rock",
+   "kind": "water",
+   "lon": 19.07456,
+   "lat": -32.89306,
+   "text": "Rock pools and flat rocks for lying in the sun, 2 km from the Beaverlac camp on easy going: about half an hour by the farm road, or 45 minutes by the Yellowfish trail. For Beaverlac overnight guests.",
+   "sources": [
+    {
+     "title": "Beaverlac: rock pools description (PDF, uploaded 2021)",
+     "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B_1-Pools-se-beskrywing.pdf"
+    },
+    {
+     "title": "Beaverlac: home",
+     "url": "https://www.beaverlac.co.za/"
+    }
+   ],
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Africa Hut",
+   "kind": "hut",
+   "lon": 19.08433,
+   "lat": -32.87199,
+   "text": "A Beaverlac hut on the Ratel River, 6 km from the campsite, with four single beds, a table and chairs and no electricity. You carry everything in, including over the river. Booked through Beaverlac.",
+   "sources": [
+    {
+     "title": "Beaverlac: cabins",
+     "url": "https://www.beaverlac.co.za/cabins/"
+    },
+    {
+     "title": "OpenStreetMap way 1239106539",
+     "url": "https://www.openstreetmap.org/way/1239106539"
+    }
+   ],
+   "checked": "2026-12-23"
   }
  ]
 }

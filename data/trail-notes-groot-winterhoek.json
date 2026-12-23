@@ -1,0 +1,139 @@
+{
+ "region": "groot-winterhoek",
+ "checked": "2026-12-23",
+ "comment": "Write-ups for named OSM routes, each written only from the listed pages, read in full on the 'checked' date. Times and distances are the managing body's.",
+ "trails": [
+  {
+   "osmRelation": 12269788,
+   "name": "Parking Area to Protea Pool",
+   "text": "A short, easy walk from the parking area at the reserve office across one of the few flat parts of the reserve: 1.5 km each way, about 40 minutes. It ends at a small pool that gets low in the dry season. Check in at reception first.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    },
+    {
+     "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+    }
+   ]
+  },
+  {
+   "osmRelation": 12262868,
+   "name": "Parking Area to De Tronk via Jeep Track",
+   "text": "The jeep track from the office to De Tronk, 14 km, about three and a half hours, past tolbos, erica and very large waboom trees. There is no water for the first 11 km, until Weltevrede. CapeNature calls it fairly easy going down and tough and steep coming back; its brochure says not to return this way, but its info sheet advises it after heavy rain, when rivers may be flooded.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    },
+    {
+     "title": "Groot Winterhoek Info Sheet (10 June 2025) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/Groot-Winterhoek-Info-Sheet_2025-06-19-221759_ntun.pdf"
+    }
+   ]
+  },
+  {
+   "osmRelation": 12269034,
+   "name": "De Tronk to De Hel",
+   "text": "From De Tronk the path leads south under oak trees and over a small footbridge to Die Hel, a very deep pool. It is fairly easy until the gorge, where the descent is very steep, difficult and dangerous; rock art is on an overhang to the left there. CapeNature's brochure gives 5 km and about an hour and a half; its web page gives 8 km there and back, about three hours.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    }
+   ]
+  },
+  {
+   "osmRelation": 12270049,
+   "name": "Parking Area to Groot Kliphuis via River",
+   "text": "An easy route of 9.5 km from the office that follows the Kliphuis River for a short way, then swings east through exceptional rock formations. A swimming pool lies where it enters the koppies. Water is plentiful, with ericas and disas, but streams can be hard to cross in winter. No route markers: carry a map.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    }
+   ]
+  },
+  {
+   "osmRelation": 12271393,
+   "name": "Groot Kliphuis to Perdevlei via River",
+   "text": "South from Groot Kliphuis to the Klein Kliphuis River, then left up the Kliphuis valley to the old Perdevlei shelter: 6 km, about an hour and a half. The river usually has water. CapeNature warns that the return from the Klein Kliphuis turn to Groot Kliphuis is extremely difficult.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    }
+   ]
+  },
+  {
+   "osmRelation": 12271450,
+   "name": "Groot Kliphuis to Perdevlei via Jeep Track",
+   "text": "An old jeep track, 7 km and about two hours, fairly demanding, with fine views and many proteas. Water only at the start and end. CapeNature says the \"trail is temporarily closed due to maintenance\" (undated; may have changed).",
+   "sources": [
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    },
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    }
+   ]
+  },
+  {
+   "osmRelation": 12271552,
+   "name": "Perdevlei to De Tronk",
+   "text": "A route of 12 km, about two and a half hours, that follows the Klein Kliphuis River and joins the jeep track to De Tronk. There are many swimming pools on the way. No route markers: carry a map.",
+   "sources": [
+    {
+     "title": "Groot Winterhoek brochure (undated) - CapeNature",
+     "url": "https://www.capenature.co.za/uploads/files/CapeNature-GrootWinterhoek-2025.pdf"
+    },
+    {
+     "title": "Groot Winterhoek Wilderness Area - CapeNature",
+     "url": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area"
+    }
+   ]
+  },
+  {
+   "osmWay": 661611119,
+   "name": "Leopard Trail",
+   "text": "Beaverlac's trail up the Ratel River from the camp, keeping close to the river valley. The Bumslide rock is about halfway to Totem Pool, which is one to one and a half hours up. Keep right. For booked overnight guests only.",
+   "sources": [
+    {
+     "title": "Beaverlac: rock pools description (PDF, uploaded 2021)",
+     "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B_1-Pools-se-beskrywing.pdf"
+    },
+    {
+     "title": "Beaverlac: home",
+     "url": "https://www.beaverlac.co.za/"
+    },
+    {
+     "title": "Beaverlac: map of camp site and nearest rock pools (PDF, uploaded 2021)",
+     "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B-Staproete-kaart.pdf"
+    }
+   ]
+  }
+ ]
+}

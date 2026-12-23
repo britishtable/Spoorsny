@@ -3,15 +3,15 @@
  "checked": "2026-12-23",
  "overviews": {
   "multi-day": {
-   "intro": "Three overnight walks from the office on top of the Dasklip Pass, each two days here. The huts are closed for repairs, so plan to camp.",
+   "intro": "Three overnight walks from the office on top of the Dasklip Pass, each two days here. The four De Tronk huts are closed for repairs, so plan to camp.",
    "find": [
     {
      "title": "South: De Tronk and Die Hel",
-     "text": "Along the Kliphuis River and the jeep track to De Tronk, with swimming pools on the way. Die Hel, a deep pool in a gorge, is further south."
+     "text": "Along the Kliphuis River and the jeep track to De Tronk, with swimming pools on the way. Die Hel, a very deep pool in a gorge, is further south."
     },
     {
      "title": "East: Perdevlei",
-     "text": "Through the rock formations to Groot Kliphuis, then up the Klein Kliphuis valley to a primitive shelter."
+     "text": "Through sandstone formations to Groot Kliphuis, then up the Klein Kliphuis valley to a primitive shelter that cannot be booked."
     }
    ],
    "picks": [
@@ -66,11 +66,15 @@
    ]
   },
   "explore": {
-   "intro": "A sandstone wilderness above Porterville: river pools, strange rock formations and rock art. The short pool walks from the office are the easy place to start.",
+   "intro": "A sandstone wilderness above Porterville: river pools, strange rock formations and rock art. The short pool walks from the office are the easy place to start. Beaverlac, a private camp to the north, has its own pools.",
    "find": [
     {
      "title": "Pools",
      "text": "Protea Pool and Disa Pool are short, flat walks. Die Hel is the big one, and the way down to it is steep and dangerous."
+    },
+    {
+     "title": "Beaverlac",
+     "text": "Main Pool is five minutes from camp. The Leopard Trail leads to the Bumslide and Totem Pool. Booked overnight guests only."
     },
     {
      "title": "Rock",
@@ -79,6 +83,10 @@
     {
      "title": "Peaks",
      "text": "Groot-Winterhoekpiek, 2,077 m, is the highest, and hard to reach from the office side."
+    },
+    {
+     "title": "Plants and animals",
+     "text": "Mountain fynbos, red disas and ericas. Klipspringer, grey rhebok, Cape rockjumpers and black eagles."
     }
    ],
    "picks": [
@@ -107,6 +115,10 @@
     {
      "title": "Rock art",
      "text": "San and Khoi paintings are in overhangs and caves. They are protected by law: do not damage them, and make no fires near them."
+    },
+    {
+     "title": "Beaverlac",
+     "text": "Book camping or a cabin first: there are no day visitors. Bring cash. There is no cellphone reception."
     }
    ],
    "sources": [
@@ -129,6 +141,18 @@
     {
      "title": "Groot Winterhoek - Mountain Meanders",
      "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/groot-winterhoek"
+    },
+    {
+     "title": "Beaverlac: home",
+     "url": "https://www.beaverlac.co.za/"
+    },
+    {
+     "title": "Beaverlac: rock pools description (PDF, uploaded 2021)",
+     "url": "https://www.beaverlac.co.za/wp-content/uploads/2021/10/Template-B_1-Pools-se-beskrywing.pdf"
+    },
+    {
+     "title": "Beaverlac: keep in mind",
+     "url": "https://www.beaverlac.co.za/keep-in-mind/"
     }
    ]
   }
