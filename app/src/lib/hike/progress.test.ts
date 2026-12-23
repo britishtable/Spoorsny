@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import type { Point3 } from '../map/profile';
+import type { Fix } from '../position/source';
+import type { HikePlan } from './plan';
+import type { RouteShape } from './shape';
+import { stepProgress, type HikeProgress } from './progress';
+
+const LON = 18.4;
+const LAT = -34;
+const M_PER_DEG = (6371000 * Math.PI) / 180;
+/** A point `north` metres along the fixture line and `east` metres to the side of it. */
+const at = (north: number, east = 0): [number, number] => [
+  LON + east / (M_PER_DEG * Math.cos((LAT * Math.PI) / 180)),
+  LAT + north / M_PER_DEG
+];
+const line: Point3[] = [at(0), at(2000)];
+const plan = (shape: RouteShape | null, coords = line): HikePlan => ({
+  source: shape ? 'route' : 'free',
+  routeIds: [],
+  label: 'Test',
+  shape,
+  coords,
+  regionId: 'cape'
+});
+const fix = (north: number, east = 0, accuracy = 10): Fix => {
+  const [lon, lat] = at(north, east);
+  return { lon, lat, accuracy, at: 0 };
+};
+const near = (actual: number | null | undefined, expected: number) => {
+  expect(actual).not.toBeNull();
+  expect(Math.abs((actual as number) - expected)).toBeLessThan(3);
+};
+/** Fixes along the line, each step given what the one before left, through JSON as a reload would. */
+function walk(p: HikePlan, alongs: number[], from: HikeProgress | null = null): HikeProgress {
+  let s = from;
+  for (const a of alongs) s = stepProgress(s && JSON.parse(JSON.stringify(s)), fix(a), p, 0);
+  return s as HikeProgress;
+}
+const oab = plan('out-and-back');
+
+describe('stepProgress', () => {
+  it('heads to the start from a car park off the line', () => {
+    const s = stepProgress(null, fix(283, 283), oab, 0);
+    expect(s.phase).toBe('to-start');
+    near(s.toStart?.metres, 400);
+    expect(s.toStart?.bearing).toBe('SW');
+    expect(s.off).toBe(false);
+    expect(s.doneM).toBe(0);
+  });
+
+  it('gives the compass point from the fix to the start', () => {
+    expect(stepProgress(null, fix(-283, -283), oab, 0).toStart?.bearing).toBe('NE');
+  });
+
+  it('joins only within 40 m, then counts done from there', () => {
+    let s = stepProgress(null, fix(1000, 45), oab, 0);
+    expect(s.phase).toBe('to-start');
+    s = stepProgress(s, fix(1000, 35), oab, 0);
+    expect(s.phase).toBe('out');
+    near(s.joinedAtM, 1000);
+    near(s.doneM, 0);
+    near(walk(oab, [1300], s).doneM, 300);
+  });
+
+  it('counts an out-and-back down to the turnaround, then turns once', () => {
+    let s = walk(oab, [0, 1200]);
+    expect(s.phase).toBe('out');
+    near(s.leftM, 800);
+    expect(s.leftLabel).toBe('to the turnaround');
+    s = walk(oab, [1980], s);
+    expect(s.phase).toBe('back');
+    expect(s.turnedNow).toBe(true);
+    s = walk(oab, [1980], s);
+    expect(s.turnedNow).toBe(false);
+  });
+
+  it('counts both legs on the way back', () => {
+    const s = walk(oab, [0, 1980, 500]);
+    near(s.doneM, 1980 + 1480);
+    near(s.leftM, 500);
+    expect(s.leftLabel).toBe('to the start');
+  });
+
+  it('turns back early after a steady fall of 150 m', () => {
+    let s = walk(oab, [0, 1500, 1400, 1360]);
+    expect(s.phase).toBe('out');
+    s = walk(oab, [1340], s);
+    expect(s.phase).toBe('back');
+    expect(s.turnedNow).toBe(true);
+    near(s.doneM, 1500 + 160);
+  });
+
+  it('is not turned by jitter at the furthest point, or by one wild fix after resting there', () => {
+    expect(walk(oab, [0, 1500, 1470, 1510]).phase).toBe('out');
+    expect(walk(oab, [0, 1500, 1475, 1525, 1495, 1500, 1320]).phase).toBe('out');
+  });
+
+  it('is not turned by one outlier after resting just short of the furthest point', () => {
+    // Two resting fixes 31 m short, then a wild one 180 m short.
+    expect(walk(oab, [0, 1500, 1469, 1469, 1320]).phase).toBe('out');
+    // Three small growing falls are not 150 m of steady walking back either.
+    expect(walk(oab, [0, 1500, 1469, 1465, 1460, 1320]).phase).toBe('out');
+    // Walking on back from there is.
+    expect(walk(oab, [0, 1500, 1469, 1469, 1320, 1300, 1280]).phase).toBe('back');
+  });
+
+  it('keeps the fall count through an off-route fix', () => {
+    const s = walk(oab, [0, 1500, 1400, 1360]);
+    const off = stepProgress(s, fix(1350, 60), oab, 0);
+    expect(off.off).toBe(true);
+    expect(walk(oab, [1340], off).phase).toBe('back');
+  });
+
+  it('changes nothing on a rough fix', () => {
+    const s = walk(oab, [0, 1500, 1400, 1360]);
+    const rough = stepProgress(s, fix(200, 0, 300), oab, 0);
+    expect({ ...rough, status: null }).toEqual({ ...s, status: null });
+    expect(walk(oab, [1340], rough).phase).toBe('back');
+  });
+
+  it('has no turnaround on a loop or one-way walk', () => {
+    for (const shape of ['one-way', 'loop'] as const) {
+      const s = walk(plan(shape), [0, 1990, 1700, 1600, 1500]);
+      expect(s.phase).toBe('out');
+      expect(s.leftLabel).toBe('to the end');
+      near(s.leftM, 500);
+    }
+  });
+
+  it('counts the breadcrumb on a free walk', () => {
+    const s = stepProgress(null, fix(10), plan(null, []), 0, 640);
+    expect(s).toMatchObject({ phase: 'free', doneM: 640, leftM: null, leftLabel: null, alongM: null });
+  });
+
+  it('says which side the route is when off it, as the hiker walks', () => {
+    const s = walk(oab, [0, 500]);
+    const off = stepProgress(s, fix(600, 60), oab, 0);
+    expect(off.off).toBe(true);
+    near(off.offM, 60);
+    // East of a north-going line, walking north: the route is to the west, on the left.
+    expect(off.toRoute?.side).toBe('left');
+    near((off.toRoute!.point[1] - LAT) * M_PER_DEG, 600);
+    // The position along the line holds at the last one on it.
+    near(off.alongM, 500);
+    // Hysteresis: 35 m is still off, 20 m is back on.
+    expect(stepProgress(off, fix(600, 35), oab, 0).off).toBe(true);
+    expect(stepProgress(off, fix(600, 20), oab, 0).off).toBe(false);
+  });
+
+  it('flips that side on the way back', () => {
+    const s = walk(oab, [0, 1980, 1500]);
+    expect(stepProgress(s, fix(1400, 60), oab, 0).toRoute?.side).toBe('right');
+  });
+});

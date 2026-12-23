@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   import { apiBaseUrl } from '$lib/api/config';
   import {
-    activeHike, hikesForRoute, visibleRouteNotes, setRouteNotes, startHike, finishHike,
+    activeHike, hikesForRoute, visibleRouteNotes, setRouteNotes, startHike,
     logHike, updateHike, deleteHike, ActiveHikeError, viewer, isLocked, ownTitle,
     setReview, canReview, localDate, ReviewNotAllowedError, InvalidReviewError, LockedHikeError
   } from '../journal/store';
@@ -19,13 +19,27 @@
   import { formatAge } from '../reports/age';
   import type { Answer, PublicReport } from '../reports/types';
   import { startLive, stopLive } from '../position/live';
+  import { get } from 'svelte/store';
+  import StartHikeSheet from './StartHikeSheet.svelte';
+  import { finishAnyHike } from '../hike/session.svelte';
+  import { claimRecording } from '../hike/recording';
+  import { NATIVE } from '../native/flag';
+  import { startTrack, trackState } from '../track/recorder';
+  import { loadRouteLines } from '../map/route-lines-data';
+  import { isPoint3, type Point3 } from '../map/profile';
+  import { isRole } from '../data/segments';
+  import { assemble, resolvePlan, type PlanSegment } from '../data/plan';
+  import type { RouteEntry, RouteIndexEntry } from '../data/types';
 
-  let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport }: {
+  let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [] }: {
     routeId: string; plan?: JournalPlan; graded?: boolean; gradeLevel?: string | null;
     /** The page shows this route on a map. Without one, Start hike must not run the GPS unseen. */
     hasLocation?: boolean;
     /** Opens the page's report form; the form itself lives on the page, beside the map it can pick from. */
     onreport?: () => void;
+    /** For the start sheet: the route's name and shape, and the chosen plan's line. */
+    route?: Pick<RouteEntry, 'id' | 'title' | 'shape' | 'aliases'>;
+    coords?: Point3[];
   } = $props();
 
   let hikes = $derived(hikesForRoute(routeId));
@@ -71,21 +85,78 @@
   $effect(() => {
     void here;
     return () => {
+      sheet = null;
       visit++;
       if (liveToken) stopLive(liveToken);
       liveToken = undefined;
     };
   });
 
-  /** `endOpen`: the hiker chose to finish the hike left open elsewhere and start this one. */
-  async function start(endOpen = false): Promise<void> {
+  // ---- the start sheet ----
+  /** Open while not null; `endOpen`: the hiker chose to finish the hike left open elsewhere. */
+  let sheet = $state<{ endOpen: boolean } | null>(null);
+  /** The other routes' lines, kept for the route they were read for. */
+  let others = $state.raw<{ routeId: string; list: { id: string; title: string; coords: Point3[] }[] }>({ routeId: '', list: [] });
+  let loadingFor: string | null = null;
+  function openSheet(endOpen = false): void {
+    error = '';
+    sheet = { endOpen };
+  }
+
+  /** Every other route's default line, so the sheet can offer to join one. */
+  async function loadOthers(): Promise<void> {
+    const id = routeId;
+    if (others.routeId === id || loadingFor === id) return;
+    loadingFor = id;
+    try {
+      const [lines, res] = await Promise.all([loadRouteLines(), fetch(`${base}/data/routes-index.json`)]);
+      if (!res.ok) throw new Error(`HTTP ${res.status} for the route list`);
+      const titles = new Map(((await res.json()) as RouteIndexEntry[]).map((r) => [r.id, r.title]));
+      const byRoute = new Map<string, PlanSegment[]>();
+      for (const { properties: p, geometry } of lines.features) {
+        if (p.routeId === id || !isRole(p.role)) continue;
+        const list = byRoute.get(p.routeId) ?? [];
+        list.push({ segmentId: p.segmentId, role: p.role, name: null, note: null, coords: geometry.coordinates.filter(isPoint3) });
+        byRoute.set(p.routeId, list);
+      }
+      const list = [...byRoute].flatMap(([other, segments]) => {
+        const title = titles.get(other);
+        return title ? [{ id: other, title, coords: assemble(resolvePlan(segments).chosen, false) }] : [];
+      });
+      if (id === routeId) others = { routeId: id, list };
+    } catch {
+      /* no join on offer; the hike still starts, and the next tick tries again */
+    } finally {
+      if (loadingFor === id) loadingFor = null;
+    }
+  }
+
+  async function record(hikeId: string): Promise<void> {
+    try {
+      // A recording the hiker started themselves is theirs to stop.
+      const ours = !get(trackState).recording;
+      await startTrack();
+      if (ours) claimRecording(hikeId);
+    } catch (e) {
+      // The hike is under way either way; the recorder shows its own problem.
+      console.warn('hike: recording', e);
+    }
+  }
+
+  /** The ordinary start, without hiking mode. */
+  async function start(recording: boolean): Promise<void> {
+    const endOpen = sheet?.endOpen ?? false;
+    sheet = null;
     error = '';
     finished = false;
     finishedId = null;
     try {
       const v = visit;
-      await startHike(routeId, plan, { endOpen });
+      const closing = endOpen ? active?.id : undefined;
+      if (closing) await finishAnyHike(closing);
+      const hike = await startHike(routeId, plan, { endOpen });
       if (hasLocation && v === visit) liveToken = startLive();
+      if (NATIVE && recording) await record(hike.id);
     } catch (e) {
       error = e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
     }
@@ -98,7 +169,8 @@
       // Asked only if the hike began today or yesterday, as for a logged hike.
       const began = active.startedAt ? localDate(new Date(active.startedAt)) : null;
       const v = visit;
-      await finishHike(id);
+      // Ends a hiking-mode session and the recording Start hike switched on, too.
+      await finishAnyHike(id);
       if (v === visit) stopLive();
       finishedId = id;
       finished = true;
@@ -297,17 +369,22 @@
     {/if}
   {:else if activeElsewhere && active?.routeId === null}
     <p class="since">You're on another hike: {ownTitle(active)}.</p>
-    <button type="button" class="wide" onclick={() => start(true)}>Finish that hike and start here</button>
+    <button type="button" class="wide" onclick={() => openSheet(true)}>Finish that hike and start here</button>
   {:else if activeElsewhere && active}
     <p class="since">You're on a hike on another route.</p>
     <a class="btn wide" href="{base}/route/{active.routeId}">Go to it</a>
-    <button type="button" class="wide" onclick={() => start(true)}>Finish that hike and start here</button>
+    <button type="button" class="wide" onclick={() => openSheet(true)}>Finish that hike and start here</button>
   {:else}
     {#if finished}<p class="since" role="status">Hike finished. Nice one.</p>{/if}
     {#if finishedHike && !finishedHike.review && !isLocked(finishedHike, $viewer) && formFor === null && canReview(finishedHike, today)}
       <button type="button" class="wide" onclick={() => openReview(finishedHike)}>Review the route</button>
     {/if}
-    <button type="button" class="wide primary" onclick={() => start()}>Start hike</button>
+    <button type="button" class="wide primary" onclick={() => openSheet()}>Start hike</button>
+  {/if}
+  {#if sheet}
+    <StartHikeSheet route={route ?? { id: routeId, title: '' }} {coords} candidates={others.routeId === routeId ? others.list : []}
+      onhiking={() => void loadOthers()}
+      journalPlan={plan} endOpen={sheet.endOpen} onstart={(r) => void start(r)} onclose={() => (sheet = null)} />
   {/if}
   {#if stillThere.length}
     <section class="still" aria-labelledby="hl-still">

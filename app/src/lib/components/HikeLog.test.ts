@@ -14,6 +14,13 @@ vi.mock('../reports/outbox', async (original) => ({
   answerReport: (id: string, a: string) => rep.answer(id, a)
 }));
 
+const nav = vi.hoisted(() => ({ native: false, startTrack: vi.fn(async () => {}), stopTrack: vi.fn(async () => {}) }));
+vi.mock('$lib/native/flag', () => ({ get NATIVE() { return nav.native; } }));
+vi.mock('$lib/track/recorder', async (original) => ({
+  ...(await original<typeof import('../track/recorder')>()),
+  startTrack: () => nav.startTrack(),
+  stopTrack: () => nav.stopTrack()
+}));
 const cfg = vi.hoisted(() => ({ url: 'http://srv' as string | null }));
 vi.mock('$lib/api/config', () => ({ apiBaseUrl: () => cfg.url }));
 
@@ -22,6 +29,7 @@ import { configureSession, restoreSession } from '../account/session';
 import {
   activeHike, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer, newHikeVisibility
 } from '../journal/store';
+import { resetRouteLinesForTests } from '../map/route-lines-data';
 import type { Hike } from '../data/types';
 import { livePosition, setSource, startLive, stopLive } from '../position/live';
 import { webSource } from '../position/source';
@@ -32,13 +40,19 @@ const stored = (id: string, over: Partial<Hike> = {}): Hike => ({
   owner: null, pending: false, ...over
 });
 
+/** Start hike opens the sheet; its Start starts. */
+async function startViaSheet(open = 'Start hike'): Promise<void> {
+  await fireEvent.click(screen.getByRole('button', { name: open }));
+  await fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+}
+
 beforeEach(async () => { cfg.url = 'http://srv'; await replaceAll({ hikes: [], routeNotes: [] }); });
 afterEach(() => { setClockForTests(null); });
 
 describe('HikeLog', () => {
   it('Start hike creates an active hike and shows Finish hike', async () => {
     render(HikeLog, { routeId: 'r1' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await startViaSheet();
     await screen.findByRole('button', { name: 'Finish hike' });
     expect(get(activeHike)?.routeId).toBe('r1');
     expect(screen.getByText(/Hike in progress since \d\d:\d\d/)).toBeTruthy();
@@ -47,7 +61,7 @@ describe('HikeLog', () => {
 
   it('Finish hike ends it and shows the finished line', async () => {
     render(HikeLog, { routeId: 'r1' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await startViaSheet();
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
     await screen.findByText('Hike finished. Nice one.');
     expect(get(activeHike)).toBeNull();
@@ -65,7 +79,7 @@ describe('HikeLog', () => {
   it('a new Start offers to finish the hike left open elsewhere, and starts here', async () => {
     const old = await startHike('other');
     render(HikeLog, { routeId: 'r1' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Finish that hike and start here' }));
+    await startViaSheet('Finish that hike and start here');
     await waitFor(() => expect(get(activeHike)?.routeId).toBe('r1'));
     expect(get(visibleHikes).find((h) => h.id === old.id)!.finishedAt).not.toBeNull();
   });
@@ -237,7 +251,7 @@ describe('HikeLog', () => {
   it('start attaches the plan prop', async () => {
     const plan = { main: 'r1/main/main', reversed: false };
     render(HikeLog, { routeId: 'r1', plan });
-    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await startViaSheet();
     await waitFor(() => expect(get(activeHike)?.plan).toEqual(plan));
   });
 
@@ -291,7 +305,7 @@ describe('HikeLog', () => {
 
   it('after Finish, Review the route opens the form for that hike and saving stores it', async () => {
     render(HikeLog, { routeId: 'r1', graded: true, gradeLevel: '3' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await startViaSheet();
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
     await fireEvent.click(await screen.findByRole('button', { name: 'Review the route' }));
     expect(screen.getByText('Compared with grade 3:')).toBeTruthy();
@@ -312,7 +326,7 @@ describe('HikeLog', () => {
 
   it('a finished hike that is locked to another account offers no review', async () => {
     render(HikeLog, { routeId: 'r1' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await startViaSheet();
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
     const id = get(visibleHikes)[0].id;
     await screen.findByRole('button', { name: 'Review the route' });
@@ -472,7 +486,7 @@ describe('HikeLog: Still there?', () => {
   afterEach(() => { configureSession(); });
 
   async function finishAHike() {
-    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await startViaSheet();
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
   }
 
@@ -606,7 +620,7 @@ describe('HikeLog and live position', () => {
 
   it('Start hike starts live position and Finish stops it', async () => {
     render(HikeLog, { routeId: 'r1', hasLocation: true });
-    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await startViaSheet();
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
     await screen.findByText('Hike finished. Nice one.');
     expect(watches).toBe(1);
@@ -625,14 +639,14 @@ describe('HikeLog and live position', () => {
 
   it('a route with no map position never starts the GPS', async () => {
     render(HikeLog, { routeId: 'r1', hasLocation: false });
-    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await startViaSheet();
     await screen.findByRole('button', { name: 'Finish hike' });
     expect(watches).toBe(0);
   });
 
   it('leaving the page stops a live position Start hike turned on', async () => {
     const { unmount } = render(HikeLog, { routeId: 'r1', hasLocation: true });
-    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await startViaSheet();
     await screen.findByRole('button', { name: 'Finish hike' });
     await waitFor(() => expect(get(livePosition).on).toBe(true));
     unmount();
@@ -642,7 +656,7 @@ describe('HikeLog and live position', () => {
 
   it('moving to another route stops it too', async () => {
     const { rerender } = render(HikeLog, { routeId: 'r1', hasLocation: true });
-    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await startViaSheet();
     await waitFor(() => expect(get(livePosition).on).toBe(true));
     await rerender({ routeId: 'r2', hasLocation: true });
     expect(get(livePosition).on).toBe(false);
@@ -650,10 +664,113 @@ describe('HikeLog and live position', () => {
 
   it('leaving while the start is still saving never turns the GPS on', async () => {
     const { unmount } = render(HikeLog, { routeId: 'r1', hasLocation: true });
-    void fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    void fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     unmount();
     await waitFor(() => expect(get(activeHike)?.routeId).toBe('r1'));
     await new Promise((r) => setTimeout(r, 20));
     expect(watches).toBe(0);
+  });
+});
+
+describe('HikeLog: the start sheet', () => {
+  beforeEach(() => {
+    nav.native = false;
+    nav.startTrack.mockClear();
+    nav.stopTrack.mockClear();
+    localStorage.clear();
+  });
+  afterEach(() => { nav.native = false; vi.unstubAllGlobals(); });
+
+  it('Start hike opens the sheet and starts nothing by itself', async () => {
+    render(HikeLog, { routeId: 'r1' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(get(activeHike)).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(get(activeHike)).toBeNull();
+  });
+
+  it('in the app, Start records, and Finish stops that recording', async () => {
+    nav.native = true;
+    render(HikeLog, { routeId: 'r1' });
+    await startViaSheet();
+    await waitFor(() => expect(nav.startTrack).toHaveBeenCalled());
+    await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await waitFor(() => expect(nav.stopTrack).toHaveBeenCalled());
+  });
+
+  it("Don't record starts the hike without the recorder", async () => {
+    nav.native = true;
+    render(HikeLog, { routeId: 'r1' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await fireEvent.click(screen.getByRole('checkbox', { name: "Don't record" }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await screen.findByRole('button', { name: 'Finish hike' });
+    expect(nav.startTrack).not.toHaveBeenCalled();
+  });
+
+  it('on the website nothing records', async () => {
+    render(HikeLog, { routeId: 'r1' });
+    await startViaSheet();
+    await screen.findByRole('button', { name: 'Finish hike' });
+    expect(nav.startTrack).not.toHaveBeenCalled();
+  });
+
+  const savedSession = (hikeId: string) => JSON.stringify({
+    hikeId, plan: { coords: [] }, items: [], crumbs: [], notices: { shownIds: [], passed: [] }
+  });
+
+  it('after a reload, Finish ends the saved session and stops its recording', async () => {
+    const hike = await startHike('r1');
+    localStorage.setItem('ks-hike-session', savedSession(hike.id));
+    localStorage.setItem('ks-hike-recording', hike.id);
+    render(HikeLog, { routeId: 'r1' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Finish hike' }));
+    await screen.findByText('Hike finished. Nice one.');
+    await waitFor(() => expect(nav.stopTrack).toHaveBeenCalled());
+    expect(localStorage.getItem('ks-hike-session')).toBeNull();
+    expect(localStorage.getItem('ks-hike-recording')).toBeNull();
+    expect(get(activeHike)).toBeNull();
+  });
+
+  it('Finish that hike and start here ends the old one and takes a new recording', async () => {
+    nav.native = true;
+    const old = await startHike('other');
+    localStorage.setItem('ks-hike-session', savedSession(old.id));
+    localStorage.setItem('ks-hike-recording', old.id);
+    render(HikeLog, { routeId: 'r1' });
+    await startViaSheet('Finish that hike and start here');
+    await waitFor(() => expect(nav.startTrack).toHaveBeenCalled());
+    expect(nav.stopTrack).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('ks-hike-session')).toBeNull();
+    await waitFor(() => expect(localStorage.getItem('ks-hike-recording')).toBe(get(activeHike)!.id));
+    expect(get(activeHike)?.routeId).toBe('r1');
+  });
+
+  it("gives the sheet the other routes' lines to join", async () => {
+    resetRouteLinesForTests();
+    const line = (routeId: string, coordinates: number[][]) => ({
+      type: 'Feature', properties: { routeId, segmentId: `${routeId}/main/main`, role: 'main' }, geometry: { type: 'LineString', coordinates }
+    });
+    const up = [[18.432, -33.987, 100], [18.418, -33.978, 700]] as [number, number, number][];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => String(url).endsWith('routes-index.json')
+        ? [{ id: 'r2', title: 'Nursery Ravine' }]
+        : { type: 'FeatureCollection', features: [line('r2', [[18.4322, -33.9871, 100], [18.418, -33.9807, 700]])] }
+    })));
+    render(HikeLog, { routeId: 'r1', route: { id: 'r1', title: 'Skeleton Gorge' }, coords: up });
+    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await fireEvent.click(screen.getByRole('checkbox', { name: /^Hiking mode/ }));
+    expect(await screen.findByRole('radio', { name: 'Nursery Ravine' })).toBeTruthy();
+    // Read once, however often the sheet is opened.
+    const reads = vi.mocked(fetch).mock.calls.length;
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
+    await fireEvent.click(screen.getByRole('checkbox', { name: /^Hiking mode/ }));
+    expect(screen.getByRole('radio', { name: 'Nursery Ravine' })).toBeTruthy();
+    expect(vi.mocked(fetch).mock.calls.length).toBe(reads);
   });
 });

@@ -24,6 +24,7 @@ test('a started and finished hike, and a past hike with no date, persist across 
   await page.getByRole('link', { name: /full route/i }).click();
 
   await page.getByRole('button', { name: 'Start hike' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Finish hike' }).click();
   // The store persists to IndexedDB asynchronously; wait for the settled UI
   // (the finished line) before reloading.

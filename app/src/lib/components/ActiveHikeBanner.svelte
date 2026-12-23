@@ -1,8 +1,17 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { base } from '$app/paths';
+  import { page } from '$app/state';
   import { activeHike, finishHike, isForgotten, now, ownTitle } from '../journal/store';
+  import { finishAnyHike, hikeSession, savedHikeId } from '../hike/session.svelte';
   import { emergencyOpen } from '../map/emergency';
+
+  // A hike in hiking mode: the banner is the way back to it, except on its own screen. After a
+  // restart the session is only saved on the phone, until the way back opens it again.
+  let backTo = $derived(
+    $hikeSession?.hikeId ?? ($activeHike && savedHikeId() === $activeHike.id ? $activeHike.id : null)
+  );
+  let onHikePage = $derived(backTo !== null && page.url?.searchParams.get('hike') === backTo);
 
   // A hike started and never finished is asked about after a while, never ended by itself:
   // a multi-day hike must not be cut short, and a forgotten one must not count as walked.
@@ -52,8 +61,11 @@
       error = 'Pick a time after the start and not later than now.';
       return;
     }
+    const id = $activeHike.id;
     try {
-      await finishHike($activeHike.id, new Date(t).toISOString());
+      await finishHike(id, new Date(t).toISOString());
+      // Hiking mode for this hike ends with it, saved or on screen, and any recording it started.
+      await finishAnyHike(id);
     } catch {
       error = "Couldn't save that on this device.";
     }
@@ -65,7 +77,12 @@
   }
 </script>
 
-{#if $activeHike}
+{#if backTo !== null && !onHikePage}
+  <div class="banner" role="status">
+    <span><a class="back" href="{base}/?hike={encodeURIComponent(backTo)}">Back to your hike</a></span>
+    <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
+  </div>
+{:else if $activeHike && !onHikePage}
   <div class="banner" role="status">
     {#if $activeHike.routeId === null}
       <span>Hike in progress: {ownTitle($activeHike)}</span>
@@ -75,6 +92,8 @@
     {/if}
     <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </div>
+{/if}
+{#if $activeHike}
   {#if forgotten}
     <div class="ask" role="group" aria-labelledby="ahb-ask">
       <p id="ahb-ask"><strong>Still on this hike?</strong> You started it {startedWords} and haven't finished it.</p>
@@ -101,6 +120,7 @@
   }
   a:focus-visible, .sos:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
   span { flex: 1; }
+  .back { justify-content: flex-start; }
   .sos {
     min-height: 40px; padding: 0 0.9rem; border: 0; border-radius: 999px; font: inherit; font-weight: 650;
     background: #fdecea; color: #8c1d18; cursor: pointer;

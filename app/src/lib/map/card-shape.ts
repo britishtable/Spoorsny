@@ -4,6 +4,7 @@ import type { PlaceEntry } from './places';
 import { summariseGrade } from '../data/grade';
 import type { PlanStats } from '../data/plan';
 import type { RouteEntry } from '../data/types';
+import type { RouteShape } from '../hike/shape';
 import { ESTIMATE_NOTE, estimatedTime } from '../data/estimate';
 import { activeNoticesFor, noticeLabel, type Notice } from '../data/notices';
 
@@ -67,6 +68,8 @@ export function placeChips(e: PlaceEntry, now: Date): Chip[] {
   return facts.flatMap(([label, value, tone]) => (value ? [{ label, value, ...(tone && { tone }) }] : []));
 }
 
+const SHAPE_WORDS: Record<RouteShape, string> = { loop: 'Loop', 'out-and-back': 'Out and back', 'one-way': 'One way' };
+
 /** A grade with no level to read is a chip only when it is this short. */
 const GRADE_CHARS = 24;
 
@@ -100,7 +103,7 @@ function gainOf(text: string | null): string | null {
 export function routeChips(
   r: Pick<RouteEntry, 'grade' | 'time' | 'heightGain'> & {
     gradeSource?: RouteEntry['gradeSource'];
-    shape?: string;
+    shape?: RouteShape;
     publishedTime?: boolean;
   },
   stats?: Pick<PlanStats, 'distanceM' | 'ascentM'> | null,
@@ -132,7 +135,7 @@ export function routeChips(
       ...(prose && { title: 'Inferred from prose, not a labelled field' })
     });
   }
-  add('Shape', r.shape);
+  add('Shape', r.shape && SHAPE_WORDS[r.shape]);
   return chips;
 }
 

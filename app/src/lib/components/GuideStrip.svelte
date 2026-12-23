@@ -5,6 +5,7 @@
    */
   import { onDestroy } from 'svelte';
   import { bearingDeg, guideStripHeight, guidance, pointReadout } from '$lib/map/guidance';
+  import type { GuideInfo } from '$lib/map/view/guide.svelte';
   import type { Fix } from '$lib/position/source';
 
   let { fix, mapBearing = 0, facing = null, info = null }: {
@@ -12,9 +13,26 @@
     mapBearing?: number;
     /** Which way the phone faces, degrees true, when known. */
     facing?: number | null;
-    /** What the route or the day's progress says, and the point the arrow aims at. */
-    info?: { headline: string; detail: string; aim: { lon: number; lat: number } } | null;
+    /** What the route or the day's progress says, the point the arrow aims at, and hiking mode. */
+    info?: GuideInfo | null;
   } = $props();
+
+  // Why the last tap on Hiking mode came to nothing, for the guidance it was tapped on.
+  let problem = $state.raw<{ of: unknown; text: string } | null>(null);
+  // The guidance whose hike is being got ready.
+  let starting = $state.raw<unknown>(null);
+  let busy = $derived(!!$guidance && starting === $guidance);
+  let gone = false;
+  onDestroy(() => (gone = true));
+  async function hikingMode(): Promise<void> {
+    const of = $guidance;
+    if (busy || !info?.hike) return;
+    problem = null;
+    starting = of;
+    const text = await info.hike(() => gone);
+    if (starting === of) starting = null;
+    if (text) problem = { of, text };
+  }
 
   // With nothing worked out yet (no network, no day line), a point is guided to straight.
   let target = $derived($guidance?.kind === 'point' ? { lon: $guidance.lon, lat: $guidance.lat } : null);
@@ -45,13 +63,18 @@
       <div class="name">{$guidance.kind === 'point' ? $guidance.name : $guidance.label}</div>
       {#if !fix}
         <div class="sub">Waiting for your position…</div>
-      {:else if info}
+      {:else if info?.headline}
         <div class="big">{info.headline}</div>
         {#if info.detail}<div class="sub">{info.detail}</div>{/if}
       {:else if read}
         <div class="big">{read.distance} <span class="brg">{read.bearing}</span></div>
       {/if}
       {#if fix && staleMin >= 2}<div class="stale">position {staleMin} min old</div>{/if}
+      {#if info?.hike && $guidance.kind !== 'point'}
+        <button type="button" class="hike" aria-busy={busy} aria-disabled={busy} onclick={() => void hikingMode()}>Hiking mode</button>
+        {#if busy}<div class="sub" role="status">Getting the map ready…</div>{/if}
+        {#if problem?.of === $guidance}<div class="stale">{problem.text}</div>{/if}
+      {/if}
     </div>
     <button type="button" class="x ks-hit" aria-label="Stop guiding" onclick={() => guidance.set(null)}>
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
@@ -85,6 +108,7 @@
   .brg { font-size: var(--ks-text-sm); font-weight: 500; opacity: 0.8; margin-left: 0.3rem; }
   .sub { font-size: var(--ks-text-xs); opacity: 0.85; }
   .stale { font-size: var(--ks-text-xs); color: #ffcf8a; }
+  .hike { display: block; min-height: 44px; margin-top: 0.35rem; padding: 0 0.9rem; border: 0; border-radius: 22px; background: rgb(255 255 255 / 0.12); color: #fff; font: inherit; font-size: var(--ks-text-sm); font-weight: 600; }
   /* 36 px to look at; .ks-hit makes it 44 to tap. */
   .x { position: relative; flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: #fff; display: grid; place-items: center; }
 </style>

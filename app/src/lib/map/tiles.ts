@@ -42,6 +42,9 @@ const found = new Promise<void>((resolve) => {
   else resolve();
 });
 
+/** Resolves once maps may read: a reader that opens an archive itself waits for this first. */
+export const whenArchivesFound = (): Promise<void> => found;
+
 /** Start-up has registered every region that is on the phone: maps may read now. */
 export function archivesFound(): void {
   markFound();

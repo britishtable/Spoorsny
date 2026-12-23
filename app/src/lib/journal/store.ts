@@ -293,14 +293,16 @@ export async function setReview(hikeId: string, review: Review | null): Promise<
 
 /**
  * Starts a hike on the route. With one still open this refuses, unless `endOpen`: the hiker chose
- * to finish the open one (now) and start this.
+ * to finish the open one (now) and start this. A hike with no route needs a `title`.
  */
-export async function startHike(routeId: string, plan?: JournalPlan, opts?: { endOpen?: boolean }): Promise<Hike> {
+export async function startHike(
+  routeId: string | null, plan?: JournalPlan, opts?: { endOpen?: boolean; title?: string }
+): Promise<Hike> {
   const open = get(activeHike);
   if (open && !opts?.endOpen) throw new ActiveHikeError();
   if (open) await finishHike(open.id);
   const hike: Hike = {
-    id: crypto.randomUUID(), routeId, title: '', description: '', hideEnds: false, trackId: null,
+    id: crypto.randomUUID(), routeId, title: opts?.title ?? '', description: '', hideEnds: false, trackId: null,
     date: localDate(), notes: '',
     // A planned hike is never shown to others: the server only shows finished ones.
     visibility: get(newHikeVisibility), notesVisibility: 'PRIVATE',

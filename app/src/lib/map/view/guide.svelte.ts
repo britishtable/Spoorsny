@@ -1,10 +1,17 @@
 import { untrack } from 'svelte';
-import { fromStore } from 'svelte/store';
+import { fromStore, get } from 'svelte/store';
+import { goto } from '$app/navigation';
+import { base } from '$app/paths';
 import type { GeoJSONSource } from 'maplibre-gl';
-import { guidance } from '$lib/map/guidance';
+import { archiveTileFetch, hikeCandidates } from '$lib/hike/notables';
+import { planForLine } from '$lib/hike/plan';
+import { beginHike } from '$lib/hike/session.svelte';
+import { ActiveHikeError } from '$lib/journal/store';
+import { guidance, type Guidance } from '$lib/map/guidance';
 import { closeCard } from '$lib/map/info-card';
+import type { Landmark } from '$lib/map/landmarks';
 import { type Point3 } from '$lib/map/profile';
-import { currentRegion } from '$lib/map/region';
+import { currentRegion, isInRegion, regionAt } from '$lib/map/region';
 import { haversineM } from '$lib/map/snap';
 import { hhmm, sunset } from '$lib/map/sun';
 import { AIM_AHEAD_M, aimPoint, pointGuide, routeToTarget, type TrailNet, type TrailRoute } from '$lib/map/trail-route';
@@ -23,6 +30,78 @@ export interface TripData { features: { properties: Record<string, unknown>; geo
 export interface GuideData {
   readonly trip: TripData | null;
   readonly trailNetwork: { id: string; net: TrailNet } | null;
+}
+
+/** What the strip shows beside the name. Without a fix there may be only the way into hiking mode. */
+export interface GuideInfo {
+  headline?: string;
+  detail?: string;
+  aim?: { lon: number; lat: number };
+  /**
+   * A followed day or track only: walk it in hiking mode instead. Resolves to why it could not,
+   * or null. `cancelled` is asked after the map has been read.
+   */
+  hike?: (cancelled?: () => boolean) => Promise<string | null>;
+}
+
+/** Weak signal must not hold up a start. */
+function within<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('too slow')), ms)));
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+/** The app's own landmarks and the map's along the line; whatever cannot be read soon is left out. */
+async function lineCandidates(coords: Point3[], regionId: string) {
+  let own: Landmark[] = [];
+  try {
+    const read = fetch(`${base}/data/landmarks-${regionId}.json`).then(async (r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return ((await r.json()) as { landmarks: Landmark[] }).landmarks;
+    });
+    own = await within(read, 3000);
+  } catch {
+    /* the hike goes on without the app's own landmarks */
+  }
+  try {
+    return await within(hikeCandidates(coords, archiveTileFetch(regionId), own, []), 4000);
+  } catch (e) {
+    console.warn('hike: landmarks', e);
+    return hikeCandidates(coords, async () => null, own, []).catch(() => []);
+  }
+}
+
+/**
+ * Leaves the guidance strip for hiking mode on the line being followed. The recorder is not
+ * started: it has its own button. Nothing happens if the guiding was stopped or changed meanwhile.
+ */
+async function hikeFromGuidance(
+  g: Extract<Guidance, { kind: 'day' | 'track' }>,
+  coords: Point3[],
+  cancelled: () => boolean
+): Promise<string | null> {
+  let id: string;
+  try {
+    const from = { lon: coords[0][0], lat: coords[0][1] };
+    // Outside every region, the one on the map is the better guess than regionAt's default.
+    const found = regionAt(from);
+    const regionId = (isInRegion(from, found) ? found : get(currentRegion)).id;
+    const plan = planForLine(g.kind, g.label, coords, regionId);
+    const candidates = await lineCandidates(coords, regionId);
+    if (cancelled() || get(guidance) !== g) return null;
+    id = await beginHike(plan, { routeId: null, record: false, candidates });
+  } catch (e) {
+    console.error('hike: could not start from the guidance', e);
+    return e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
+  }
+  guidance.set(null);
+  try {
+    await goto(`${base}/?hike=${encodeURIComponent(id)}`);
+  } catch (e) {
+    // The hike is under way; only the move to it failed.
+    console.error('hike: could not open the hike', e);
+  }
+  return null;
 }
 
 /** Navigate here, and following a trip day or a saved track: the strip's words and the line still to go. */
@@ -158,10 +237,26 @@ export function guideOn(host: MapHost, data: GuideData) {
     (host.map.getSource('guide') as GeoJSONSource | undefined)?.setData(guideLine() as never);
   });
 
+  // One tap, one hike: the map takes a moment to read. A change of guidance is a new tap.
+  let starting: { of: Guidance; work: Promise<string | null> } | null = null;
+  let hike = $derived.by((): GuideInfo['hike'] => {
+    const g = guide.current;
+    const coords = followedLine;
+    if (!g || g.kind === 'point' || !coords || coords.length < 2) return undefined;
+    return (cancelled = () => false) => {
+      if (starting?.of === g) return starting.work;
+      const work = hikeFromGuidance(g, coords, cancelled).finally(() => {
+        if (starting?.work === work) starting = null;
+      });
+      starting = { of: g, work };
+      return work;
+    };
+  });
+
   return {
     followTrack, followDay, navigateTo, guideLine,
-    /** What the strip says, or null with nothing to say. */
-    get info() { return dayInfo ?? pointInfo; },
+    /** What the strip says and offers, or null with neither. */
+    get info(): GuideInfo | null { return hike ? { ...dayInfo, hike } : (dayInfo ?? pointInfo); },
     /** How far along the day (by id) or the track being followed forwards the hiker is, for a profile's marker. */
     along(kind: 'day' | 'track', id: string): number | null {
       const g = guide.current;

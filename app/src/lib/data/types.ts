@@ -1,4 +1,5 @@
 import type { SegmentRole } from './segments';
+import type { RouteShape } from '../hike/shape';
 import type { components } from '../api/schema';
 import type { MultiDayHike, MultiDaySummary } from './multi-day';
 
@@ -70,6 +71,8 @@ export interface RouteEntry {
    * docs/superpowers/specs/2026-08-17-drawn-route-lines-design.md.
    */
   hasLine: boolean;
+  /** From data/route-shapes.json, where a write-up says it; otherwise read from the line (inferShape). */
+  shape?: RouteShape;
   /** Other names this route is known by (the OpenStreetMap name of a merged guide route). Absent when none. */
   aliases?: string[];
   grade: string | null;
