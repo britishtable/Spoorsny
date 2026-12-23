@@ -28,11 +28,19 @@ export const STRONG_KMH = 35,
 const SOUTH_EASTER = 'south-easter';
 const NORTH_WESTER = 'north-wester';
 
-/** The Cape's two named winds, from the direction they blow from. */
+/** Cape Town's two named winds, from the direction they blow from. Used only for Cape Town's routes. */
 export function windName(fromDeg: number): string | null {
 	if (fromDeg >= 100 && fromDeg <= 170) return SOUTH_EASTER;
 	if (fromDeg >= 280 && fromDeg <= 340) return NORTH_WESTER;
 	return null;
+}
+
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+
+/** The compass point a wind blows from, as a plain word ('south-east'). */
+export function compassPoint(fromDeg: number): string {
+	const deg = ((fromDeg % 360) + 360) % 360;
+	return COMPASS[Math.round(deg / 45) % 8];
 }
 
 // South African time is UTC+2 all year.
@@ -50,17 +58,20 @@ function walkingHours(hours: Hour[], day: string): LocalHour[] {
 		.sort((a, b) => a.at - b.at);
 }
 
-function windLine(hours: LocalHour[], exposure?: Exposure): string | null {
+function windLine(hours: LocalHour[], exposure?: Exposure, localNames = false): string | null {
 	const worst = hours.reduce((a, b) => (b.windKmh > a.windKmh ? b : a));
 	const kmh = Math.round(worst.windKmh);
 	if (kmh <= STRONG_KMH) return null;
 
-	const name = windName(worst.windFromDeg);
+	// Exposure is marked against the two named winds, by the same bands, wherever the route is.
+	const named = windName(worst.windFromDeg);
 	const exposed =
-		(name === SOUTH_EASTER && exposure?.se) || (name === NORTH_WESTER && exposure?.nw);
+		(named === SOUTH_EASTER && exposure?.se) || (named === NORTH_WESTER && exposure?.nw);
 	const where = exposed && exposure?.note ? `: ${exposure.note}` : '';
 	const strength = kmh > DANGEROUS_KMH ? 'Dangerous' : 'Strong';
-	return `${strength} ${name ?? 'wind'}, ${kmh} km/h at the top${where}.`;
+	// The south-easter and the north-wester are Cape Town's names; elsewhere the wind is its compass point.
+	const wind = localNames ? (named ?? 'wind') : `${compassPoint(worst.windFromDeg)} wind`;
+	return `${strength} ${wind}, ${kmh} km/h at the top${where}.`;
 }
 
 function mistLine(hours: LocalHour[], topM: number): string | null {
@@ -91,13 +102,19 @@ function heatLine(hours: LocalHour[]): string | null {
 export function conditionLines(
 	hours: Hour[],
 	day: string,
-	opts: { exposure?: Exposure; topM: number; landmarkName?: string }
+	opts: {
+		exposure?: Exposure;
+		topM: number;
+		landmarkName?: string;
+		/** The route is in Cape Town, where the south-easter and the north-wester are said by name. */
+		localWindNames?: boolean;
+	}
 ): string[] {
 	const walking = walkingHours(hours, day);
 	if (walking.length === 0) return [];
 
 	const lines = [
-		windLine(walking, opts.exposure),
+		windLine(walking, opts.exposure, opts.localWindNames),
 		mistLine(walking, opts.topM),
 		heatLine(walking)
 	].filter((line): line is string => line !== null);
