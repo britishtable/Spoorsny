@@ -1,0 +1,33 @@
+{
+  "region": "amathole",
+  "places": [
+    {
+      "osmId": "w1377397011",
+      "name": "Auckland Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        26.94672,
+        -32.60872
+      ],
+      "lz": 11,
+      "about": "Forest reserve at Hogsback. The Amatola+ finish of the Amatola Trail runs through it, past the Madonna and Child Falls and the Big Tree.",
+      "gettingIn": "An older listing says walks in the State Forest and Auckland Nature Reserve (3 to 20 km) need a permit from the Government Forester at the Hogsback Plantation (undated, may have changed). Check locally.",
+      "trails": [
+        "Amatola+ route",
+        "Big Tree",
+        "Madonna and Child Falls"
+      ],
+      "sources": [
+        {
+          "title": "Amatola Trails (an independent booking agent, not the managing body; DFFE issues the permits)",
+          "url": "https://amatolatrails.co.za/wp/"
+        },
+        {
+          "title": "Places.co.za: Hogsback Walks and Hikes (undated)",
+          "url": "https://www.places.co.za/info/hiking-trail/hogsback-walks-hikes.html"
+        }
+      ],
+      "checked": "2026-12-22"
+    }
+  ]
+}

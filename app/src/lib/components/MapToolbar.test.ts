@@ -109,6 +109,30 @@ describe('MapToolbar', () => {
     vi.unstubAllEnvs();
   });
 
+  it("names the height the shown forecast was asked at, and never shows one asked at another height", async () => {
+    // Review Focus 3: saved at 1,700 m before Cape Town moved to 1,000 m. The key holds the height,
+    // so that one is not Cape Town's forecast now.
+    currentRegion.set(regionById('cape-town'));
+    const old = regionForecastKey({ ...regionById('cape-town'), forecastHeightM: 1700 });
+    localStorage.setItem(`kaapspoor.forecast.${old}`, JSON.stringify({ key: old, fetchedAt: Date.now() - 3600_000, altitudeM: 1700, hours: [],
+      days: [{ date: '2099-01-01', minC: 1, maxC: 2, rainMm: 0, maxWindKmh: 1 }] }));
+    const key = regionForecastKey(regionById('cape-town'));
+    expect(key).not.toBe(old);
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const f = screen.getByRole('region', { name: 'Forecast' });
+    expect(f.textContent).toContain('Cape Town, at about 1,000 m');
+    expect(within(f).queryByRole('table')).toBeNull();
+  });
+
+  it("with no saved forecast, names the region's own height", async () => {
+    currentRegion.set(regionById('cape-town'));
+    localStorage.removeItem('kaapspoor.forecast.cape-town');
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByRole('region', { name: 'Forecast' }).textContent).toContain('Cape Town, at about 1,000 m');
+  });
+
   it('says when an update fails, and keeps the saved forecast', async () => {
     localStorage.clear();
     save(3600_000, [{ date: '2020-01-01', minC: 1, maxC: 2, rainMm: 0, maxWindKmh: 1 },

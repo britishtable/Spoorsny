@@ -1,0 +1,181 @@
+{
+  "region": "west-coast",
+  "places": [
+    {
+      "osmId": "r2515179",
+      "name": "West Coast National Park",
+      "kind": "national_park",
+      "centre": [
+        18.12813,
+        -33.19503
+      ],
+      "lz": 9,
+      "managedBy": "SANParks",
+      "about": "A national park around Langebaan Lagoon, with flat walks through strandveld, along the shore and past bird hides. Spring flowers in August and September are the busiest time.",
+      "gettingIn": "Two gates: West Coast Gate on the R27 in the south and Langebaan Gate at Langebaan in the north. Day visitors pay a conservation fee at the gate. Times can change: phone the park on 022 772 2144. SANParks gate times: September to March 07:00–19:00, last vehicle in at 18:30; April to August 07:00–18:00, last vehicle in at 17:30. SANParks: \"Entry and exit times may change without notice.\" Hand in the gate registration and indemnity form with your ID; in flower season fill it in beforehand, expect long gate queues on sunny days, and come on a weekday if you can.",
+      "rules": "SANParks: \"No pets allowed\". Do not pick flowers, remove anything or pick up tortoises. No litter. \"No fires on the beach\". Speed limit 50 km/h. No fires or alcohol on the beaches. The lagoon has three zones; Zone C is closed to the public. Cycling and mountain biking start at Langebaan Gate.",
+      "facilities": "Information centres at Geelbek and Preekstoel. Picnic and braai sites; bring your own wood. No fuel or ATM in the park. A replica of Eve's footprint is at the Geelbek Information Centre.",
+      "safety": "No lifeguards. Currents on both sides of Schaapen Island can be strong and change quickly. Watch for tortoises and snakes on the roads.",
+      "trails": [
+        "Geelbek day walks (7 km and 9 km)",
+        "Bakoor Trail (4.6 km)",
+        "Strandveld Trail (2 days)",
+        "Eve's Trail (30 km over 2.5 days, portered and catered; booked through the Cape West Coast Biosphere Reserve)",
+        "Steenbok Trail (August and September only)",
+        "Postberg Hiking Trail (2 days, August and September only)"
+      ],
+      "sources": [
+        {
+          "title": "SANParks, West Coast NP, Hikes, Walks & Trails",
+          "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "SANParks, West Coast NP, Entrance Gates",
+          "url": "https://www.sanparks.org/parks/west-coast/travel/entrance-gates"
+        },
+        {
+          "title": "SANParks, West Coast NP, Flower Season",
+          "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/flower-season"
+        },
+        {
+          "title": "SANParks, West Coast NP, Eve's Footprint & Trail",
+          "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/eves-footprint-trail"
+        },
+        {
+          "title": "West Coast National Park activities (independent guide, not SANParks), undated",
+          "url": "https://westcoastnationalpark.co.za/activities-and-facilities/"
+        },
+        {
+          "title": "West Coast National Park gate times (independent guide, not SANParks), 2026",
+          "url": "https://westcoastnationalpark.co.za/gate-times/"
+        },
+        {
+          "title": "Roxanne Reid, West Coast National Park guide (2021, updated 2025)",
+          "url": "https://www.roxannereid.co.za/blog/west-coast-national-park-the-ultimate-guide"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "osmId": "r19065659",
+      "name": "Postberg (West Coast National Park)",
+      "kind": "national_park",
+      "centre": [
+        17.97054,
+        -33.10937
+      ],
+      "lz": 11,
+      "managedBy": "SANParks (the land is privately owned)",
+      "about": "A section of the park west of the lagoon that opens only in the spring flower season. Walkers come for the wild flowers on the Steenbok day trail and the two-day Postberg trail.",
+      "gettingIn": "SANParks: Postberg is \"only open to the public during Flower Season\", August and September. In 2026 it was open from 1 August to 30 September. Enter through a park gate and drive on to Postberg. Book the trails ahead.",
+      "rules": "Hiker numbers on the trails are limited each day.",
+      "facilities": "A kiosk operates in flower season.",
+      "trails": [
+        "Steenbok Trail (day, August and September only)",
+        "Postberg Hiking Trail (2 days, August and September only)"
+      ],
+      "sources": [
+        {
+          "title": "SANParks, West Coast NP, Flower Season",
+          "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/flower-season"
+        },
+        {
+          "title": "SANParks, West Coast National Park Welcomes Visitors to the 2026 Wildflower Season (7 August 2026)",
+          "url": "https://www.sanparks.org/news/west-coast-national-park-welcomes-visitors-to-the-2026-wildflower-season"
+        },
+        {
+          "title": "SANParks, West Coast NP, Hikes, Walks & Trails",
+          "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "West Coast National Park activities (independent guide, not SANParks), undated",
+          "url": "https://westcoastnationalpark.co.za/activities-and-facilities/"
+        },
+        {
+          "title": "West Coast National Park gate times (independent guide, not SANParks), 2026",
+          "url": "https://westcoastnationalpark.co.za/gate-times/"
+        },
+        {
+          "title": "Hiking South Africa, Steenbok Flower Trail (2017)",
+          "url": "https://hikingsouthafrica.co.za/blogs/trails/the-steenbok-flower-trail"
+        },
+        {
+          "title": "Roxanne Reid, West Coast National Park guide (2021, updated 2025)",
+          "url": "https://www.roxannereid.co.za/blog/west-coast-national-park-the-ultimate-guide"
+        },
+        {
+          "title": "Mountain Meanders wiki, Postberg Flower trail (fee dated 2011)",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/postberg-flower-trail"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "osmId": "r2528313",
+      "name": "Koeberg Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        18.4306,
+        -33.64721
+      ],
+      "lz": 9,
+      "managedBy": "Eskom",
+      "about": "Eskom's reserve around Koeberg power station, about 30 km north of Cape Town on the R27. Flat hiking through strandveld and dunes, a bird hide and mountain bike trails.",
+      "gettingIn": "Entry is free, but every visitor needs an Owner Controlled Area (OCA) permit, applied for in advance at the Security Office in the FFD Centre with a copy of your ID or passport and an ID-sized photo. Scan in at the boom gate on arrival and scan out when you leave. These rules are from Eskom's December 2024 notice (may have changed). Ask Koeberg Security, 021 550 4600, for permit office times and opening hours.",
+      "rules": "Carry your permit and ID at all times. Entering without a permit or without scanning is treated as trespass. Eskom security may refuse entry at any time.",
+      "safety": "For emergencies or anything unusual in the reserve, Eskom says to call 021 550 4600.",
+      "trails": [
+        "Dikkop Hiking Trail",
+        "Grysbok Hiking Trail",
+        "Mountain bike trails"
+      ],
+      "sources": [
+        {
+          "title": "Eskom, Koeberg Nature Reserve Notice, December 2024",
+          "url": "https://www.eskom.co.za/wp-content/uploads/2024/12/Koeberg-Nature-Reserve-Notice_December2024.pdf"
+        },
+        {
+          "title": "Eskom, Koeberg Private Nature Reserve page (modified 2026-09-04)",
+          "url": "https://www.eskom.co.za/eskom-divisions/gx/visitor-centres/koeberg-private-nature-reserve/"
+        },
+        {
+          "title": "Mountain Meanders wiki, Koeberg",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/cape-country/west-coast/kooeberg-2"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "osmId": "r16901035",
+      "name": "SAS Saldanha Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        17.90874,
+        -33.03169
+      ],
+      "lz": 11,
+      "managedBy": "South African National Defence Force (SAS Saldanha naval base)",
+      "about": "A coastal reserve on military land at Saldanha, with four colour-marked routes of 4 to 14.5 km over granite hills and past Second World War buildings.",
+      "gettingIn": "Reached through the military property. Approval is needed on entry and groups must book (may have changed). Park only at the North Gate area, at your own risk.",
+      "rules": "Walking and cycling only, no cars. Stay on existing trails and do not pick flowers. No entry when red flags fly at the gates.",
+      "safety": "Red flags mean military training or shooting. Gates close daily at sunset. The navy and SANDF accept no liability for loss, damage or injury.",
+      "trails": [
+        "Red (14.5 km)",
+        "Yellow (11 km)",
+        "Green (9.6 km)",
+        "Blue (4 km)"
+      ],
+      "sources": [
+        {
+          "title": "saldanhanature.co.za, Hiking Trails in the Military Nature Reserve (undated; comments from 2021)",
+          "url": "https://saldanhanature.co.za/hiking_trails_in_the_military_nature_reserve/"
+        },
+        {
+          "title": "Cape West Coast Biosphere Reserve, Tourism page (undated)",
+          "url": "https://cwcbr.co.za/?page_id=1053"
+        }
+      ],
+      "checked": "2026-12-22"
+    }
+  ]
+}

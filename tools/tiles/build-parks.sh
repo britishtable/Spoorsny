@@ -26,7 +26,7 @@ mkdir -p "$OUT"
 # smart: an area crossing the bbox edge is kept whole, so it still assembles and its size
 # is its real size. By default smart completes only multipolygon relations; parks are often
 # type=boundary, so both are named. clip-archive.sh cuts the finished tiles at the box.
-osmium extract --overwrite -s smart -S types=multipolygon,boundary --bbox "$W,$S,$E,$N" "$WORK/downloads/region.osm.pbf" -o "$OUT/region.osm.pbf"
+osmium extract --overwrite -s smart -S types=multipolygon,boundary --bbox "$W,$S,$E,$N" "$(./osm-extract.sh "$REGION")" -o "$OUT/region.osm.pbf"
 osmium tags-filter --overwrite "$OUT/region.osm.pbf" \
   nwr/boundary=national_park,protected_area \
   wr/leisure=nature_reserve,garden,park \

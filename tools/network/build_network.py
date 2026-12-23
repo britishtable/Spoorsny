@@ -36,6 +36,14 @@ MX = 111320 * math.cos(LAT0)  # metres per degree of longitude here
 MY = 110540
 
 
+def set_latitude(lat):
+    """Measure at this latitude: main() calls it with the region's bbox centre, so a region far
+    from the Cape (the Magaliesberg at 25.8 S) is not measured with the Cape's degree of longitude."""
+    global LAT0, MX
+    LAT0 = math.radians(lat)
+    MX = 111320 * math.cos(LAT0)
+
+
 def metres(a, b):
     return math.hypot((a[0] - b[0]) * MX, (a[1] - b[1]) * MY)
 
@@ -420,6 +428,7 @@ def main():
         # OSM routes appended to a network as it is, without rebuilding its hand-built lines
         # (a rebuild redraws the approximate ones over whatever DEM grid it is given).
         path, spec, dem, W, S, E, N = sys.argv[2:9]
+        set_latitude((float(S) + float(N)) / 2)
         fc = json.load(open(path, encoding='utf-8'))
         fc = add_routes(fc, json.load(open(spec, encoding='utf-8'))['routes'], Dem(dem, float(W), float(S), float(E), float(N)))
         for fid, which, c in unjoined_ends(fc, 25):
@@ -430,6 +439,7 @@ def main():
     if sys.argv[1] == '--replace-legs':
         # Named legs made again from the spec (a walked line replacing a guess), the rest untouched.
         path, spec, dem, W, S, E, N, ids = sys.argv[2:10]
+        set_latitude((float(S) + float(N)) / 2)
         fc = json.load(open(path, encoding='utf-8'))
         routes = json.load(open(spec, encoding='utf-8'))['routes']
         fc = replace_legs(fc, routes, ids.split(','), Dem(dem, float(W), float(S), float(E), float(N)))
@@ -441,10 +451,12 @@ def main():
     if sys.argv[1] == '--heights-only':
         # The existing lines as they are, given heights: no OSM, no re-routing.
         path, dem, W, S, E, N = sys.argv[2:8]
+        set_latitude((float(S) + float(N)) / 2)
         fc = json.load(open(path, encoding='utf-8'))
         write_network(fc, Dem(dem, float(W), float(S), float(E), float(N)), path)
         return
     spec, osm, dem, W, S, E, N, out = sys.argv[1:9]
+    set_latitude((float(S) + float(N)) / 2)
     trip_spec, trip_out = (sys.argv[9], sys.argv[10]) if len(sys.argv) > 10 else (None, None)
     # Several specs may be given, comma-separated: the hand-written one, then osm_relations.py's.
     routes = [r for path in spec.split(',') for r in json.load(open(path, encoding='utf-8'))['routes']]

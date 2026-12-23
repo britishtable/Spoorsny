@@ -1,3 +1,4 @@
+import { REGIONS } from '$lib/map/region';
 import { describe, expect, it } from 'vitest';
 import { loadPlaces, routeAndAreaSources } from './search-sources';
 import { search } from './search';
@@ -16,7 +17,7 @@ const entries = [
   entry('tm-aw-a', 'Blind Gully', ['Table-Mountain', 'atlantic-west'], { lat: -33.97, lon: 18.39 }),
   entry('tm-aw-b', 'Nowhere Gully', ['Table-Mountain', 'atlantic-west'], null, null),
   { ...entry('hex-1', 'Pells Hut – Waaihoek Peak', ['hex-river'], { lat: -33.4, lon: 19.6 }, null), aliases: ['Waaihoek'] },
-  entry('cc-1', 'Swartberg Gully', ['cape-country', 'cape-karoo'], { lat: -33.35, lon: 22.05 })
+  entry('cc-1', 'Anysberg', ['cape-country', 'cape-karoo'], { lat: -33.47, lon: 20.7 })
 ];
 const areas = [area('table-mountain', 'Table Mountain', null), area('table-mountain--atlantic-west', 'Atlantic (West)', 'table-mountain'), area('peninsula--empty', 'Empty', null)];
 
@@ -58,7 +59,7 @@ describe('routeAndAreaSources', () => {
       { id: 'table-mountain--atlantic-west', name: 'Atlantic (West)', regionId: 'cape-town', detail: 'Table Mountain · 2 routes' }
     ]);
   });
-  it('lists every region', () => expect(got.regions.map((r) => r.id).sort()).toEqual(['cape-town', 'cape-winelands', 'cederberg', 'hex-river', 'overberg']));
+  it('lists every region', () => expect(got.regions.map((r) => r.id).sort()).toEqual(REGIONS.map((r) => r.id).sort()));
 });
 
 describe('loadPlaces', () => {
@@ -72,11 +73,10 @@ describe('loadPlaces', () => {
   it('asks under the base path', async () => {
     const asked: string[] = [];
     await loadPlaces((async (url: string) => { asked.push(url); return file('x'); }) as unknown as typeof fetch, '/KaapSpoor');
-    expect(asked.sort()).toEqual([
-      '/KaapSpoor/data/landmarks-cape-town.json', '/KaapSpoor/data/landmarks-cape-winelands.json', '/KaapSpoor/data/landmarks-cederberg.json', '/KaapSpoor/data/landmarks-hex-river.json', '/KaapSpoor/data/landmarks-overberg.json',
-      '/KaapSpoor/data/map-names-cape-town.json', '/KaapSpoor/data/map-names-cape-winelands.json', '/KaapSpoor/data/map-names-cederberg.json', '/KaapSpoor/data/map-names-hex-river.json', '/KaapSpoor/data/map-names-overberg.json',
-      '/KaapSpoor/data/places-cape-town.json', '/KaapSpoor/data/places-cape-winelands.json', '/KaapSpoor/data/places-cederberg.json', '/KaapSpoor/data/places-hex-river.json', '/KaapSpoor/data/places-overberg.json'
-    ]);
+    // Three files per region in REGIONS, which region.test.ts pins to tools/tiles/regions.json.
+    expect(asked.sort()).toEqual(
+      ['landmarks', 'map-names', 'places'].flatMap((k) => REGIONS.map((r) => `/KaapSpoor/data/${k}-${r.id}.json`)).sort()
+    );
   });
 
   describe('with the parks, forests and gardens', () => {
@@ -144,12 +144,20 @@ describe('loadPlaces', () => {
     it('still gives the written-up places when the names file is missing', async () => {
       const fetchFn = (async (url: string) =>
         url.includes('map-names') ? { ok: false, status: 404 } : file('MCSA Hut')) as unknown as typeof fetch;
-      expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(5).fill('MCSA Hut'));
+      expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(REGIONS.length).fill('MCSA Hut'));
     });
+  });
+  it('lists a park once when it is written up in both halves of a region group', async () => {
+    // The uKhahlamba Drakensberg Park card is in both Drakensberg files; search shows it once.
+    const park = { osmId: 'r1443024', name: 'uKhahlamba Drakensberg Park', kind: 'national_park', about: 'a', centre: [29.2, -29.0], sources: [], checked: '2026-12-23' };
+    const fetchFn = (async (url: string) =>
+      /places-drakensberg-(north|south)\.json$/.test(url) ? { ok: true, json: async () => ({ places: [park] }) } : { ok: false, status: 404 }) as unknown as typeof fetch;
+    const got = (await loadPlaces(fetchFn, '')).filter((p) => p.name === 'uKhahlamba Drakensberg Park');
+    expect(got.map((p) => p.regionId)).toEqual(['drakensberg-north']);
   });
   it('skips a file that is not there, and keeps the rest', async () => {
     const fetchFn = (async (url: string) => (url.includes('hex-river') ? { ok: false, status: 404 } : file('MCSA Hut'))) as unknown as typeof fetch;
-    expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(4).fill('MCSA Hut'));
+    expect((await loadPlaces(fetchFn, '')).map((p) => p.name)).toEqual(Array(REGIONS.length - 1).fill('MCSA Hut'));
   });
   it('is empty, not an error, with no connection', async () => {
     const fetchFn = (async () => { throw new TypeError('offline'); }) as unknown as typeof fetch;

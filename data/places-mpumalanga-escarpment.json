@@ -1,0 +1,84 @@
+{
+  "region": "mpumalanga-escarpment",
+  "places": [
+    {
+      "osmId": "w883717243",
+      "name": "Blyde River Canyon Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        30.88428,
+        -24.67853
+      ],
+      "lz": 9,
+      "managedBy": "Mpumalanga Tourism and Parks Agency",
+      "about": "A canyon reserve of about 29 000 ha along the Mpumalanga escarpment. Walkers come for the views, the Blyde and Ohrigstad river gorges and the trails.",
+      "gettingIn": "Bring ID or passport. Levy per person per day from 1 November 2026. All-access (adult/child): SA residents R161/R91, SADC R203/R102, foreign R385/R190. Swadini only: SA R50/R33, SADC R56/R38 (R54 adult in high season, September-April), foreign R108/R71. Trail fees: Blyderivierspoort trail with huts R550 per adult per night, Swadini Hiking Trail R60 per adult. MTPA reservations: reservations@mtpa.co.za, 013 065 0859 or 013 065 0888.",
+      "facilities": "MTPA lists picnic areas, braai facilities and an interpretation centre. Resorts at Blyde and Swadini.",
+      "safety": "Emergency: 112 from a cellphone, or 10111 (police) and 10177 (ambulance). Mountain rescue: MCSA 074 125 1385 or 074 163 3952.",
+      "trails": [
+        "Blyderivierspoort Hiking Trail",
+        "Belvedere Day Walk",
+        "Swadini Hiking Trail"
+      ],
+      "alerts": [
+        {
+          "text": "MTPA \"has decided to temporarily close God's Window, The Pinnacle and Bourke's Luck Potholes\"; \"Further communication will be issued once the situation improves\" (may have changed).",
+          "date": "2026-01-13"
+        }
+      ],
+      "sources": [
+        {
+          "title": "MTPA General Schedule of Tariffs, effective 1 November 2026",
+          "url": "https://www.mpumalanga.com/files/files/MTPA-General-Schedule-of-Tariffs-2026-2027-Jul-2026.pdf"
+        },
+        {
+          "title": "MTPA: Blyde River Canyon Nature Reserve",
+          "url": "https://www.mpumalanga.com/our-provincial-parks/blyde-river-canyon-nature-reserve"
+        },
+        {
+          "title": "Wikipedia: Blyde River Canyon Nature Reserve",
+          "url": "https://en.wikipedia.org/wiki/Blyde_River_Canyon_Nature_Reserve"
+        },
+        {
+          "title": "MTPA notice: temporary closure of additional sites due to heavy rains (13 January 2026)",
+          "url": "https://www.mpumalanga.com/press-media/news/temporary-closure-of-additional-sites-managed-by-mtpa-due-to-heavy-rains"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "osmId": "r18154290",
+      "name": "Mount Sheba",
+      "kind": "reserve",
+      "centre": [
+        30.70988,
+        -24.9512
+      ],
+      "lz": 11,
+      "managedBy": "Mount Sheba resort (private)",
+      "about": "A rainforest reserve around a private resort near Pilgrim's Rest, with marked walks through indigenous forest.",
+      "gettingIn": "Arrange the visit first: 066 140 4292 or 066 131 3169, info@mountsheba.com. Booking agent's day visitor fee: R100 per person, or R80 each for 12 or more, plus a once-off R65 admin fee per reservation (season not stated).",
+      "facilities": "Resort accommodation and free trail maps.",
+      "safety": "Emergency: 112 from a cellphone, or 10111 (police) and 10177 (ambulance). Mountain rescue: MCSA 074 125 1385 or 074 163 3952.",
+      "trails": [
+        "Waterfall Trail",
+        "Lookout",
+        "Trout Pools Trail",
+        "Old Digging Trail",
+        "Lost Trail",
+        "Maros Mantle Trail"
+      ],
+      "sources": [
+        {
+          "title": "Fagala Voet: Mount Sheba",
+          "url": "https://fagalavoet.co.za/mount-sheba-rainforest-hotel-and-resort/"
+        },
+        {
+          "title": "Mount Sheba official site",
+          "url": "https://www.mtsheba.co.za/"
+        }
+      ],
+      "checked": "2026-12-22"
+    }
+  ]
+}

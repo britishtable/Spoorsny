@@ -1,8 +1,8 @@
 <script lang="ts">
   /** What to say and who to call: where you are, the nearest shelter and way out, rescue. */
   import { onDestroy, tick as nextTick } from 'svelte';
-  import { ageOf, emergencyOpen, nearest, smsHref, toDMS } from '$lib/map/emergency';
-  import { declinationWords, rescueFor } from '$lib/map/rescue';
+  import { ageOf, declinationText, emergencyOpen, nearest, smsHref, toDMS } from '$lib/map/emergency';
+  import { rescueAt } from '$lib/map/rescue';
   import { currentRegion, REGIONS, regionContaining } from '$lib/map/region';
   import type { Fix } from '$lib/position/source';
 
@@ -34,7 +34,7 @@
   // not be given the Western Cape's rescue line.
   let where = $derived(regionId !== undefined ? regionId
     : fix ? regionContaining(fix.lon, fix.lat)?.id ?? null : $currentRegion.id);
-  let rescue = $derived(rescueFor(where));
+  let rescue = $derived(rescueAt(where));
   let declination = $derived(REGIONS.find((r) => r.id === where)?.declination ?? null);
 
   let sheetEl = $state<HTMLElement>();
@@ -82,20 +82,24 @@
 
       <section>
         <h3>Call for help</h3>
-        {#each rescue.lines as r (r.number)}
-          <a class="call" href="tel:{r.number.replace(/\s/g, '')}">
-            <!-- The number on a line of its own, never broken: it is read aloud and dialled by hand. -->
-            <span class="num">{r.number}</span>{' '}<span class="who">{r.name}</span>
-          </a>
+        {#each rescue as set (set.country)}
+          <!-- A region reaching into two countries names each; one country goes unnamed. -->
+          {#if rescue.length > 1}<h4>{set.countryName}</h4>{/if}
+          {#each set.lines as r (r.number)}
+            <a class="call" href="tel:{r.number.replace(/\s/g, '')}">
+              <!-- The number on a line of its own, never broken: it is read aloud and dialled by hand. -->
+              <span class="num">{r.number}</span>{' '}<span class="who">{r.name}</span>
+            </a>
+          {/each}
+          {#if set.note}<p class="muted small">{set.note}</p>{/if}
         {/each}
-        {#if rescue.note}<p class="muted small">{rescue.note}</p>{/if}
       </section>
 
       {#if shelter || exit}
         <section>
           <h3>Nearest, as the crow flies</h3>
           {#if shelter}<p><strong>{shelter.name}</strong> · {shelter.distance} {shelter.bearing}</p>{/if}
-          {#if shelter || exit}<p class="muted small">Bearings are true.{#if declination !== null} {declinationWords(declination)}{/if}</p>{/if}
+          {#if shelter || exit}<p class="muted small">Bearings are true.{#if declination !== null} {declinationText(declination)}{/if}</p>{/if}
           {#if exit}<p><strong>{exit.name}</strong> · {exit.distance} {exit.bearing}{#if exit.note}<br /><span class="muted small">{exit.note}</span>{/if}</p>{/if}
         </section>
       {/if}
@@ -113,6 +117,7 @@
   }
   .head { display: flex; align-items: center; justify-content: space-between; padding-top: 0.4rem; }
   h2 { margin: 0; font-size: var(--ks-text-lg); color: var(--ks-danger-fill); }
+  h4 { margin: 0.8rem 0 0; font-size: var(--ks-text-sm); font-weight: 700; color: var(--ks-ink, #1b2420); }
   h3 { margin: 0.9rem 0 0.3rem; font-size: var(--ks-text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ks-muted, #5d6862); }
   p { margin: 0.2rem 0; font-size: var(--ks-text-sm); line-height: 1.4; }
   .big { font-size: var(--ks-text-xl); font-weight: 650; font-variant-numeric: tabular-nums; }

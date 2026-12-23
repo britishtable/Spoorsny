@@ -1,69 +1,170 @@
 /**
- * Who to call, per area: the emergency sheet reads the lines for where the hiker is, so a region
+ * Who to call, per region: the emergency sheet reads the region the hiker is in, so a region
  * outside the Western Cape never shows the Western Cape's rescue number.
  *
- * An area is a country, or a province within one. The shape has room for Lesotho (country 'LS')
- * for when its regions come: give it an area here and map its regions to it. Every number is
- * sourced and dated; one that has not been checked against its source does not go in.
+ * A region has one set per country it reaches: the two Drakensberg regions take in the Lesotho
+ * plateau and give both countries' numbers, South Africa's first (which one goes first by where the
+ * hiker stands is a later step). Every line is sourced and dated. The new nine regions' numbers come
+ * only from the reviewed research (KaapSpoor-reviews places-research regions-2026-12-22
+ * <region>.reviewed.json); a number that file lists under `conflicts` is left out.
  */
-export interface RescueLine { name: string; number: string }
-export interface RescueArea {
-  id: string;
+export interface RescueSource { title: string; url: string }
+export interface RescueLine { name: string; number: string; source: RescueSource }
+export interface RescueSet {
   country: 'ZA' | 'LS';
-  /** The province, for an area narrower than its country. */
-  province?: string;
+  /** Shown above the set when a region has more than one country. */
+  countryName: string;
   lines: RescueLine[];
   /** One short line under the numbers, e.g. that rescue is free. */
-  note?: string;
-  /** Where the numbers were checked, and when (YYYY-MM-DD). */
-  source: string;
+  note: string | null;
+  /** When the numbers were last read at their sources (YYYY-MM-DD). */
   checked: string;
 }
 
-const CELL_112: RescueLine = { name: 'Emergency, from any cell phone', number: '112' };
+const WC_GOV: RescueSource = {
+  title: 'Western Cape Government, "Know who you can call in an emergency"',
+  url: 'https://www.westerncape.gov.za/local-government/know-who-you-can-call-emergency'
+};
+const SANEWS: RescueSource = {
+  title: 'SAnews, travel tips for local and international visitors',
+  url: 'https://www.sanews.gov.za/south-africa/travel-tips-local-international-visitors'
+};
+const NSRI_EOC: RescueSource = {
+  title: 'NSRI, Emergency Operations Centre',
+  url: 'https://www.nsri.org.za/rescue/emergency-operations-centre/'
+};
+const MCSA_V28: RescueSource = {
+  title: 'MCSA, Search and Rescue teams v28 (correct as of August 2026)',
+  url: 'https://southcape.mcsa.org.za/wp-content/uploads/2026/09/MCSA-Search-and-rescue-teams-v28.pdf'
+};
+const FS_HEALTH: RescueSource = {
+  title: 'Free State Department of Health, EMS pamphlet',
+  url: 'https://www.health.fs.gov.za/files/publications/emergency-medical-service/EMS%20Pamphlet%20(English).pdf'
+};
+const LMPS: RescueSource = { title: 'Lesotho Mounted Police Service, Contact us', url: 'https://lmps.org.ls/contact-us-2/' };
 
-export const RESCUE_AREAS: Record<string, RescueArea> = {
-  // Checked 2026-12-06 against the Western Cape Government's "Know who you can call in an
-  // emergency" page: Wilderness Search and Rescue, and 112 from any cell phone.
-  'za-wc': {
-    id: 'za-wc', country: 'ZA', province: 'Western Cape',
-    lines: [{ name: 'Wilderness Search and Rescue (Western Cape)', number: '021 937 0300' }, CELL_112],
-    note: 'Wilderness rescue in the Western Cape is free.',
-    source: 'Western Cape Government, "Know who you can call in an emergency"',
-    checked: '2026-12-06'
-  },
-  // Anywhere in South Africa without a province of its own here yet: 112 from a cell phone works
-  // country-wide. The province's mountain rescue line (and, once checked against its source, the
-  // national ambulance line) goes in, sourced, before that province's regions ship.
-  za: {
-    id: 'za', country: 'ZA',
-    lines: [CELL_112],
-    source: 'Western Cape Government, "Know who you can call in an emergency" (112 from any cell phone)',
-    checked: '2026-12-06'
-  }
+const POLICE: RescueLine = { name: 'Police', number: '10111', source: SANEWS };
+const AMBULANCE: RescueLine = { name: 'Ambulance and fire', number: '10177', source: SANEWS };
+const MCSA_GAUTENG: RescueLine[] = [
+  { name: 'Mountain rescue, MCSA Gauteng (standby 1). Say "Mountain Rescue Emergency".', number: '074 125 1385', source: MCSA_V28 },
+  { name: 'Mountain rescue, MCSA Gauteng (standby 2)', number: '074 163 3952', source: MCSA_V28 }
+];
+
+/**
+ * The Western Cape's set, re-read 2026-12-22 for the Garden Route's research: Wilderness Search
+ * and Rescue, and 112 from any cell phone.
+ */
+const WESTERN_CAPE: RescueSet = {
+  country: 'ZA', countryName: 'South Africa',
+  lines: [
+    { name: 'Wilderness Search and Rescue (Western Cape)', number: '021 937 0300', source: WC_GOV },
+    { name: 'Emergency, from any cell phone', number: '112', source: WC_GOV }
+  ],
+  note: 'Wilderness rescue in the Western Cape is free.',
+  checked: '2026-12-22'
 };
 
-/** Each region's area. A region missing here gets its country's national lines. */
-const REGION_AREA: Record<string, string> = {
-  'cape-town': 'za-wc',
-  'hex-river': 'za-wc',
-  'cape-winelands': 'za-wc',
-  cederberg: 'za-wc',
-  overberg: 'za-wc'
+/** Anywhere in South Africa outside every region: the national lines. */
+export const NATIONAL: RescueSet = {
+  country: 'ZA', countryName: 'South Africa',
+  lines: [{ name: 'Emergency, from any cell phone', number: '112', source: WC_GOV }, POLICE, AMBULANCE],
+  note: null,
+  checked: '2026-12-22'
 };
 
-export function rescueFor(regionId: string | null | undefined): RescueArea {
-  return RESCUE_AREAS[REGION_AREA[regionId ?? ''] ?? 'za'];
+/** Lesotho, from the police's own page (undated). The two Drakensberg regions reach into it. */
+const LESOTHO: RescueSet = {
+  country: 'LS', countryName: 'Lesotho',
+  lines: [
+    { name: 'Police, toll free', number: '112', source: LMPS },
+    { name: 'Police Headquarters', number: '+266 2232 2099', source: LMPS },
+    { name: 'Police Response Team', number: '+266 6303 5900', source: LMPS },
+    { name: 'Fire and Rescue', number: '+266 2231 7163', source: LMPS }
+  ],
+  note: 'The Government of Canada (15 Oct 2026) says there is no reliable mountain rescue service in Lesotho.',
+  checked: '2026-12-22'
+};
+
+const KZN_DUTY: RescueLine = {
+  name: 'Mountain rescue, KwaZulu-Natal EMS duty cell. Say it is a mountain rescue.', number: '072 139 4091', source: MCSA_V28
+};
+
+export const RESCUE: Record<string, RescueSet[]> = {
+  'cape-town': [WESTERN_CAPE],
+  'hex-river': [WESTERN_CAPE],
+  'cape-winelands': [WESTERN_CAPE],
+  cederberg: [WESTERN_CAPE],
+  overberg: [WESTERN_CAPE],
+  'garden-route': [WESTERN_CAPE],
+  'little-karoo': [WESTERN_CAPE],
+  'groot-winterhoek': [WESTERN_CAPE],
+  'west-coast': [{
+    ...WESTERN_CAPE,
+    lines: [...WESTERN_CAPE.lines, { name: 'NSRI sea rescue', number: '087 094 9774', source: WC_GOV }]
+  }],
+  magaliesberg: [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [
+      ...MCSA_GAUTENG, POLICE, AMBULANCE,
+      { name: 'Kgaswane Mountain Reserve, after hours (the reserve only)', number: '084 619 8845',
+        source: { title: 'Parks North West, Kgaswane Mountain Reserve', url: 'https://www.parksnorthwest.co.za/kgaswane-mountain-reserve' } }
+    ],
+    note: null,
+    checked: '2026-12-22'
+  }],
+  'mpumalanga-escarpment': [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [...MCSA_GAUTENG, POLICE, AMBULANCE, { name: 'Emergency, from a cell phone', number: '112', source: FS_HEALTH }],
+    note: 'The Gauteng mountain rescue team also covers Mpumalanga, and may refer a call to a closer team.',
+    checked: '2026-12-22'
+  }],
+  amathole: [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [
+      { name: 'Mountain rescue, MCSA Eastern Province (Gqeberha). Say "Mountain Rescue Emergency".', number: '041 585 1555', source: MCSA_V28 },
+      { name: 'Mountain rescue standby, MCSA Eastern Province', number: '073 755 2250', source: MCSA_V28 },
+      { name: 'Ambulance and fire (also mountain rescue)', number: '10177', source: SANEWS },
+      POLICE,
+      { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC }
+    ],
+    note: null,
+    checked: '2026-12-22'
+  }],
+  'drakensberg-north': [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [
+      KZN_DUTY,
+      { name: 'Monks Cowl emergency, Ezemvelo (Monks Cowl only)', number: '036 468 1103',
+        source: { title: 'Ezemvelo, Monks Cowl Walks & Hikes Guide', url: 'https://cdra.co.za/wp-content/uploads/2023/06/MONKS-COWL-VISITOR-GUIDE.pdf' } },
+      { ...MCSA_GAUTENG[0], name: 'Mountain rescue, MCSA Gauteng (standby 1), for the Free State side' },
+      MCSA_GAUTENG[1],
+      { name: 'Free State ambulance (billed)', number: '051 407 6000', source: FS_HEALTH },
+      POLICE, AMBULANCE,
+      { name: 'Emergency, from a cell phone', number: '112', source: FS_HEALTH }
+    ],
+    note: null,
+    checked: '2026-12-22'
+  }, LESOTHO],
+  'drakensberg-south': [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [KZN_DUTY, POLICE, AMBULANCE, { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC }],
+    note: null,
+    checked: '2026-12-22'
+  }, LESOTHO]
+};
+
+/** A region's sets, South Africa's first. Throws for a region with none, which a test catches. */
+export function rescueFor(regionId: string): RescueSet[] {
+  const sets = RESCUE[regionId];
+  if (!sets) throw new Error(`no rescue numbers for region ${regionId}`);
+  return sets;
 }
 
 /**
- * How to turn the sheet's true bearings into compass ones, from the region's declination
- * (east positive: true = magnetic + declination).
+ * What the sheet shows: the region's own sets, or the national lines outside every region (or
+ * for an id this build does not know, e.g. one stored by a newer version). Never throws: it is
+ * read in an emergency.
  */
-export function declinationWords(declination: number): string {
-  const d = Math.round(Math.abs(declination));
-  if (d === 0) return 'Compass and true bearings agree here to within a degree.';
-  return declination < 0
-    ? `On a compass, add about ${d}° (declination here is about ${d}° west).`
-    : `On a compass, subtract about ${d}° (declination here is about ${d}° east).`;
+export function rescueAt(regionId: string | null): RescueSet[] {
+  return (regionId && RESCUE[regionId]) || [NATIONAL];
 }

@@ -23,6 +23,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools' / 'network'))
+import build_network  # noqa: E402
 from build_network import Dem, densify_3d, gpx_track, metres  # noqa: E402
 
 # A day's end further than this from the place it names is a mistake in the file, not a cut.
@@ -156,6 +157,7 @@ def main():
     else:
         box = next(r['bbox'] for r in json.load(open(ROOT / 'tools/tiles/regions.json', encoding='utf-8'))['regions'] if r['id'] == region)
         W, S, E, N = box['west'], box['south'], box['east'], box['north']
+    build_network.set_latitude((S + N) / 2)  # metres() at the region's own latitude
     fc = build(region, Dem(dem, W, S, E, N))
     out = ROOT / f'data/multi-day-{region}.geojson'
     json.dump(fc, open(out, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)

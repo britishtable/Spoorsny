@@ -134,6 +134,251 @@
      "sha256": "4f04529f3df624118e9870e349e88ad03ebe6666da65129d68e472a9caad567d"
     }
    ]
+  },
+  {
+   "id": "garden-route",
+   "bytes": 45379211,
+   "version": "5b290f3785ff3836",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 5225814,
+     "sha256": "3105ab9e62b488f32a375abc6026d649735a05dff609c4cbb79287219baf5e60"
+    },
+    {
+     "name": "contours",
+     "bytes": 15217082,
+     "sha256": "f7daee7c5b1c4f240d5a861a8488ed27a087b200f360aa81fb1fc04aec943b94"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 15716874,
+     "sha256": "45d90347dcc9ec0b50d74aa988a355fe81b05aa03eedd08fd141c68556c3b18e"
+    },
+    {
+     "name": "terrain",
+     "bytes": 9219441,
+     "sha256": "b7aac8bf7ef5ea56fb011fc693a5cb61012a55bca7b65720ce1e13ddbd201de6"
+    }
+   ]
+  },
+  {
+   "id": "little-karoo",
+   "bytes": 65959886,
+   "version": "4fac22309651f257",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 2224517,
+     "sha256": "ddac2573221425f423e780ee259e283590d7ba27bfde1fd64553bdc928b18040"
+    },
+    {
+     "name": "contours",
+     "bytes": 24671097,
+     "sha256": "5d2fe9cc981539a4b9505225f50526e7f32738f11e80bc051fe02b24db95f4cd"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 24977202,
+     "sha256": "29a7ca63edad25919d7c27e5226aa8fe4a099e569cca4108c1438e212e992ea6"
+    },
+    {
+     "name": "terrain",
+     "bytes": 14087070,
+     "sha256": "e2a9246d74001e7c94498c65fd281c9decf4b8982a77d0e59d917570c9fd2f73"
+    }
+   ]
+  },
+  {
+   "id": "magaliesberg",
+   "bytes": 22292811,
+   "version": "7da86555031901a2",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 3196158,
+     "sha256": "3cd8abe8ad09a61ea84de2b7f02f2998a9390446244632ffdfbdc56cd713dd99"
+    },
+    {
+     "name": "contours",
+     "bytes": 3633431,
+     "sha256": "7515792f8969d52881641a1a83a5f47e419ea03bdc10dac9815df36e10fbc167"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 10903292,
+     "sha256": "e1c81c9d4e2b93d8f1e5c89b2259d9c6c755a3215b60b88e513e000443b19bd7"
+    },
+    {
+     "name": "terrain",
+     "bytes": 4559930,
+     "sha256": "a604d400e549a6146078675b3988ade5fb7b33c428f3ecf7de50208fa9440799"
+    }
+   ]
+  },
+  {
+   "id": "drakensberg-north",
+   "bytes": 47580168,
+   "version": "7edd53e1356fc0e4",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 6203540,
+     "sha256": "51376c21195d6fc52fbd6040d5d340cf6019c8eb22af68fc64eefb584e0e6e28"
+    },
+    {
+     "name": "contours",
+     "bytes": 15410063,
+     "sha256": "0c0b3f6143e955f502b12151cdd311787d1607917c01afa4a8a82d9134a40428"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 16204458,
+     "sha256": "a9f72615a6ea98fcec86bf0dea13f8830a428cd14a65c23fcd539ed23db90acf"
+    },
+    {
+     "name": "terrain",
+     "bytes": 9762107,
+     "sha256": "543fa8af71ecb7fc29e8bf8328eb43a7858c6c6e0f12c398a066fb82d3c36db7"
+    }
+   ],
+   "group": "drakensberg"
+  },
+  {
+   "id": "drakensberg-south",
+   "bytes": 55825244,
+   "version": "3ba16fd6a27b297e",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 6211565,
+     "sha256": "6e6ea3cfa52a8d27698ad3ce18bf09fa41eae6d9ddd93ee50bd26b6acf555d14"
+    },
+    {
+     "name": "contours",
+     "bytes": 18423906,
+     "sha256": "054c3dbd1b49fcb74d998309912ded24a74b1576770ab2ed54067c62ba563f97"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 19515963,
+     "sha256": "54298d7c2b5944b5c66c5d44e1b3b8860e0e00eff35dc3dfc63676dbb9a4fbd8"
+    },
+    {
+     "name": "terrain",
+     "bytes": 11673810,
+     "sha256": "030cc9e4bac9f3bb5364a699b5a93cc60f6a7dcf7dcd21be42597e6ac467dc30"
+    }
+   ],
+   "group": "drakensberg"
+  },
+  {
+   "id": "mpumalanga-escarpment",
+   "bytes": 36854702,
+   "version": "80c92a40cdaea104",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 3502041,
+     "sha256": "985eae4c7b5625a1c4b4b0271575d90c8783962d40851cb9bbd4f5e9ea03deb1"
+    },
+    {
+     "name": "contours",
+     "bytes": 11771708,
+     "sha256": "069fd71f8b80835ae7517a9e7d055b7e2e3dfa0943d825dcdf1fb52e342c03dd"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 14020487,
+     "sha256": "b5442865ae6602fdd08a4f9a98ef4953b2198862bd35d47b697f8aba24af5d71"
+    },
+    {
+     "name": "terrain",
+     "bytes": 7560466,
+     "sha256": "267cb2a0d00caf14aecc43200089af035ea1cdd66dc38f3a4951cda55179d4af"
+    }
+   ]
+  },
+  {
+   "id": "amathole",
+   "bytes": 16806035,
+   "version": "0c6dd249b74ac9fe",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 1013502,
+     "sha256": "ce5db92e92d4ccd5005a740e30d21f1ef6520e59734a90f67db9041f045c6750"
+    },
+    {
+     "name": "contours",
+     "bytes": 4566223,
+     "sha256": "3bdc197d0704739b193efd5028e40e1d25f3d122a0776e286b2dd903674695a3"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 7025862,
+     "sha256": "d38d89179cd35770aadd33e2f06919c56f4071d790cc04305348de00eaa832a3"
+    },
+    {
+     "name": "terrain",
+     "bytes": 4200448,
+     "sha256": "e4848f07ea8875808d23c4736f238ffe8bb29604dc361bb3b9f565067e3c072d"
+    }
+   ]
+  },
+  {
+   "id": "west-coast",
+   "bytes": 16760482,
+   "version": "92fc4a0f5245c610",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 1658994,
+     "sha256": "af635af2b0c7986837a9ca6d6e3fa3c91ab58ad6c638471b21e146bdf9d44cf4"
+    },
+    {
+     "name": "contours",
+     "bytes": 1229711,
+     "sha256": "492e79029a66e3892b894009afc9f14a7bc1da811bbfee7dc1a0b47ab292c347"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 10822044,
+     "sha256": "587cd5e4635ff66c018cb36b305775dc19885c7d5685c584723d27d888729ff3"
+    },
+    {
+     "name": "terrain",
+     "bytes": 3049733,
+     "sha256": "deb4dd7a7623c40d0f547936dde61bf078057f7cb4d00f9686e2295c5ff21185"
+    }
+   ]
+  },
+  {
+   "id": "groot-winterhoek",
+   "bytes": 16097816,
+   "version": "cfc4add230c5cb2e",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 1560217,
+     "sha256": "d7288b6c841a36f6c66825f7d68fc41f4ecd8b0f5bfbb771e94efee4efdae001"
+    },
+    {
+     "name": "contours",
+     "bytes": 4808821,
+     "sha256": "0d0dbd564b222d979fed457ea0505bb911470aaaedc2dba919f01295030dc95d"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 6452675,
+     "sha256": "b843e7ab99cf536ea67117db2a4e5e2d6c4eb990a89c64747f6318255015d0a2"
+    },
+    {
+     "name": "terrain",
+     "bytes": 3276103,
+     "sha256": "902077239647274cce157a1bc1610447497d6f6efa9086661e18f61aafa98e66"
+    }
+   ]
   }
  ],
  "country": [

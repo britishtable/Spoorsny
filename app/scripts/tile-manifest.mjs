@@ -18,13 +18,13 @@ export const COUNTRY_NAMES = ['backdrop', 'backdrop-relief'];
 
 /**
  * @typedef {{ name: string, bytes: number, sha256: string }} ManifestFile
- * @typedef {{ id: string, bytes: number, version: string, files: ManifestFile[] }} ManifestRegion
+ * @typedef {{ id: string, bytes: number, version: string, files: ManifestFile[], group?: string }} ManifestRegion
  * @typedef {{ regions: ManifestRegion[], country: ManifestFile[] }} TileList
  */
 
 /**
  * @param {string} tilesDir where the .pmtiles files are
- * @param {string[]} regionIds
+ * @param {(string | { id: string, group?: string })[]} regionIds each region, with its group (regions.json) if it has one
  * @returns {Promise<TileList>}
  */
 export async function buildManifest(tilesDir, regionIds) {
@@ -35,7 +35,8 @@ export async function buildManifest(tilesDir, regionIds) {
   };
   /** @type {ManifestRegion[]} */
   const regions = [];
-  for (const id of regionIds) {
+  for (const r of regionIds) {
+    const { id, group } = typeof r === 'string' ? { id: r, group: undefined } : r;
     const absent = TILE_NAMES.map((name) => pathOf(name, id)).filter((p) => !existsSync(p));
     if (absent.length > 0) {
       console.warn(`tile manifest: ${id} left out, missing ${absent.map((p) => p.split(/[\\/]/).pop()).join(', ')}`);
@@ -48,7 +49,8 @@ export async function buildManifest(tilesDir, regionIds) {
       id,
       bytes: files.reduce((n, f) => n + f.bytes, 0),
       version: createHash('sha256').update(files.map((f) => f.sha256).join('')).digest('hex').slice(0, 16),
-      files
+      files,
+      ...(group ? { group } : {})
     });
   }
   /** @type {ManifestFile[]} */
@@ -60,7 +62,10 @@ export async function buildManifest(tilesDir, regionIds) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   if (process.argv[2] === 'list') {
-    const ids = JSON.parse(readFileSync(resolve(app, '../tools/tiles/regions.json'), 'utf-8')).regions.map((/** @type {{ id: string }} */ r) => r.id);
+    /** @type {{ id: string, group?: string }[]} */
+    const ids = JSON.parse(readFileSync(resolve(app, '../tools/tiles/regions.json'), 'utf-8')).regions.map(
+      (/** @type {{ id: string, group?: string }} */ r) => ({ id: r.id, ...(r.group ? { group: r.group } : {}) })
+    );
     const list = await buildManifest(TILES_DIR, ids);
     if (list.regions.length < ids.length || list.country.length < COUNTRY_NAMES.length) {
       console.error('tile list: not rewritten. Every region and both country archives must be in static/tiles.');

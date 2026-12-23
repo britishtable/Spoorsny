@@ -11,8 +11,6 @@ import { regionById, type Region } from './region';
 export interface ForecastDay { date: string; minC: number; maxC: number; rainMm: number; maxWindKmh: number }
 export interface Forecast { key: string; fetchedAt: number; altitudeM: number; hours: Hour[]; days: ForecastDay[] }
 
-/** The height the region's forecast is asked for: up on the mountains, not at their foot. */
-const REGION_ALT_M = 1700;
 const PREFIX = 'kaapspoor.forecast.';
 const STORE = (key: string) => PREFIX + key;
 const KEEP = 30;
@@ -162,6 +160,11 @@ export function routeForecast(lat: number, lon: number, topM: number): Readable<
   return { ...store, asking };
 }
 
+/** A height as the forecast names it: 1,700 m. */
+export function heightText(m: number): string {
+  return `${Math.round(m).toLocaleString('en-US')} m`;
+}
+
 export function shouldAutoRefresh(fetchedAt: number | null, now: number, connection: string | undefined): boolean {
   if (connection !== 'wifi') return false;
   return fetchedAt == null || now - fetchedAt > 3 * 3600_000;
@@ -181,7 +184,8 @@ export const forecast = writable<Forecast | null>(null);
 /** Where the region's forecast is for: the middle of what the map shows, not the hiker. */
 function regionPoint(region: Region): [number, number, number] {
   const b = region.focus ?? region.bbox;
-  return [(b.south + b.north) / 2, (b.west + b.east) / 2, REGION_ALT_M];
+  // The region's own height: up on its mountains, not at their foot.
+  return [(b.south + b.north) / 2, (b.west + b.east) / 2, region.forecastHeightM];
 }
 
 export const regionForecastKey = (region: Region): string => forecastKey(...regionPoint(region));

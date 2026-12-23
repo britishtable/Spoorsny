@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SHIPPED_REGION, REGIONS, regionById, isInRegion, readStoredRegion, entriesInRegion, regionForView, viewMayChangeRegion, lookingAtRegion, regionTapped, regionOfArea } from './region';
+import { SHIPPED_REGION, REGIONS, regionById, groupOf, isInRegion, readStoredRegion, entriesInRegion, regionForView, viewMayChangeRegion, lookingAtRegion, regionTapped, regionOfArea } from './region';
 import type { RouteIndexEntry } from '$lib/data/types';
 import regions from '../../../../tools/tiles/regions.json';
 
@@ -49,10 +49,9 @@ describe('entriesInRegion', () => {
     lat: -33.97, lon: 18.39
   });
   const peninsula = entry('cape-point', ['peninsula', 'south'], { lat: -34.3, lon: 18.47 });
-  // Ladismith, ~250 km east: real data has 50 such routes, and the camera is
-  // clamped to the region, so they can never be reached on the map.
-  const capeCountry = entry('elandsberg', ['cape-country', 'cape-karoo'], {
-    lat: -33.49, lon: 21.27
+  // Anysberg, ~230 km east and outside every region's box (Ladismith is in the Little Karoo now).
+  const capeCountry = entry('anysberg', ['cape-country', 'cape-karoo'], {
+    lat: -33.47, lon: 20.7
   });
 
   it('keeps the routes the shipped region actually covers', () => {
@@ -133,6 +132,25 @@ describe('declination', () => {
   it('every region carries one, so the facing cone points to true north', async () => {
     const { REGIONS } = await import('./region');
     for (const r of REGIONS) expect(Number.isFinite(r.declination)).toBe(true);
+  });
+});
+
+describe('forecastHeightM', () => {
+  it('every region forecasts at a height of its own, within the country', async () => {
+    const { REGIONS } = await import('./region');
+    for (const r of REGIONS) {
+      expect(r.forecastHeightM, r.id).toBeGreaterThan(0);
+      expect(r.forecastHeightM, r.id).toBeLessThanOrEqual(3500);
+    }
+  });
+  it("is the owner's height for the live five and the plan's for the new nine", () => {
+    const want: Record<string, number> = {
+      'cape-town': 1000, 'hex-river': 1700, 'cape-winelands': 1500, cederberg: 1700, overberg: 900,
+      'garden-route': 1000, 'little-karoo': 1500, magaliesberg: 1500, 'drakensberg-north': 3000,
+      'drakensberg-south': 3000, 'mpumalanga-escarpment': 1700, amathole: 1600, 'west-coast': 300,
+      'groot-winterhoek': 1500
+    };
+    for (const [id, m] of Object.entries(want)) expect(regionById(id).forecastHeightM, id).toBe(m);
   });
 });
 
@@ -265,5 +283,18 @@ describe('regionTapped: which region a tap on the country view goes to', () => {
     expect(regionTapped(inBoth, 7, capeTown, free)?.id).toBe('cape-winelands');
     // Still inside both, up in the Winelands' north-east corner: the Hex River's middle is nearer.
     expect(regionTapped({ lon: 19.28, lat: -33.52 }, 7, capeTown, free)?.id).toBe('hex-river');
+  });
+});
+
+describe('groupOf', () => {
+  it("the Drakensberg's two halves are one group", () => {
+    expect(groupOf(regionById('drakensberg-north'))).toBe('drakensberg');
+    expect(groupOf(regionById('drakensberg-south'))).toBe('drakensberg');
+  });
+  it('a region with no group is its own', () => {
+    expect(groupOf(regionById('cape-town'))).toBe('cape-town');
+  });
+  it('carries the groups tools/tiles/regions.json builds', () => {
+    for (const r of regions.regions as { id: string; group?: string }[]) expect(regionById(r.id).group, r.id).toBe(r.group);
   });
 });

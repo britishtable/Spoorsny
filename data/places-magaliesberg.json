@@ -1,0 +1,38 @@
+{
+  "region": "magaliesberg",
+  "places": [
+    {
+      "osmId": "w76833328",
+      "name": "Kgaswane Mountain Reserve",
+      "kind": "reserve",
+      "centre": [
+        27.18567,
+        -25.70991
+      ],
+      "lz": 9,
+      "managedBy": "North West Parks and Tourism Board",
+      "about": "About 5,300 ha on the northern slopes of the Magaliesberg above Rustenburg. Walkers come for short vlei and hill walks and two overnight trails.",
+      "gettingIn": "Boekenhout Road, west out of Rustenburg, then signs to the main gate. Listed fees (undated, may have changed): adult R30, child (2-12) R15, pensioner R15, car R10, bicycle R5, plus camping if you stay. Gate times: ask, sources disagree. Be out before the time on your entry permit. Gate 014 533 0808; administration 014 533 2050.",
+      "rules": "Stay in designated areas. 40 km/h. Do not pick up firewood in the veld. No music. No driving at night. Do not feed or disturb animals. No day visitors in the camp site.",
+      "facilities": "Visitor centre (photo caption on the official page), picnic and braai area, 22 camp sites, a cottage, a group camp, and two overnight huts for hikers (brochure, undated). No shop or pool.",
+      "safety": "After hours: 084 619 8845 or 014 533 0950. No cellphone reception at the camp sites; there is reception on the plateau (undated brochure, may have changed). The Peglarae Trail is fairly steep and rocky.",
+      "trails": [
+        "Vlei Ramble, 2 km",
+        "Peglarae Trail, about 5.5 km",
+        "Baviaanskrans Route, 19.5 km, overnight",
+        "Summit Route, 25.3 km, overnight"
+      ],
+      "sources": [
+        {
+          "title": "Parks North West, Kgaswane Mountain Reserve",
+          "url": "https://www.parksnorthwest.co.za/kgaswane-mountain-reserve"
+        },
+        {
+          "title": "Kgaswane brochure, North West Parks (undated)",
+          "url": "http://www.parksnorthwest.co.za/kgaswane/Kgaswane%20brochure.pdf"
+        }
+      ],
+      "checked": "2026-12-22"
+    }
+  ]
+}

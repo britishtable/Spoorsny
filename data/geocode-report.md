@@ -2,16 +2,16 @@
 
 **OSM extract date:** 2026-08-17
 
-Located **182 / 184** routes; **2** remain unlocated.
+Located **184 / 184** routes; **0** remain unlocated.
 
 ## Tier mix
 
 | Source | Routes |
 |---|---|
-| `curated` | 12 |
+| `curated` | 16 |
 | `crawl` | 125 |
 | `osm-match` | 13 |
-| `area-approx` | 32 |
+| `area-approx` | 30 |
 
 ## OSM matches
 
@@ -42,7 +42,6 @@ match was claimed. These fell through to `area-approx`.
 
 | Route | Candidate | Features |
 |---|---|---|
-| `cape-country--garden-route-little-karoo--swartberg` | Swartberg | 2 |
 | `table-mountain--newlands-east--newlands-ravine` | Newlands Ravine | 3 |
 
 ## Orphaned overrides — routeId matches nothing in this crawl
@@ -55,15 +54,12 @@ None.
 
 ## Still unlocated
 
-- `cape-country--garden-route-little-karoo--donkey-trail-1`
-- `cape-country--garden-route-little-karoo--swartberg`
+None.
 
 ## Area-approximate
 
 | Route | Accuracy (m) |
 |---|---|
-| `cape-country--cape-karoo--elandsberg-stanley-s-light-trail` | 2000 |
-| `cape-country--cape-karoo--gamkaberg` | 2000 |
 | `cape-country--winelands--du-toits-kloof-klein-drakenstein--elandspad-at-du-toits` | 8585 |
 | `peninsula--chapmans-peak-drive-noordhoek--blackburn-buttress` | 2000 |
 | `peninsula--chapmans-peak-drive-noordhoek--noordhoek-peak-gully` | 2000 |

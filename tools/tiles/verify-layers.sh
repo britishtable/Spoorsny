@@ -59,14 +59,17 @@ fi
 if [ "$target" = all ] || [ "$target" = trails ]; then
   check "$TILES/trails-$REGION.pmtiles" paths roads water peaks landcover places pois waterways parks parks_label
   # The landmarks are joined in by build-pois.sh: a join that lost them, or a classifier
-  # that kept nothing, would still pass the layer-name check, so look for two kinds by value.
-  for want in hut trailhead; do
-    if (set +o pipefail; tippecanoe-decode "$TILES/trails-$REGION.pmtiles" 2>/dev/null | grep -q "\"kind\": *\"$want\""); then
-      echo "pois carry kind $want."
-    else
-      echo "  MISSING: no $want in pois" >&2; fail=1
-    fi
-  done
+  # that kept nothing, would still pass the layer-name check, so look for landmark kinds by
+  # value. Not every region has a hut or a trailhead in OSM (Amathole has no trailhead), so
+  # what is required is at least two of the landmark kinds; the parks layer's kinds do not count.
+  KINDS=$(set +o pipefail; tippecanoe-decode "$TILES/trails-$REGION.pmtiles" 2>/dev/null \
+    | grep -o '"kind": *"[a-z_]*"' | sed 's/.*"\([a-z_]*\)"$/\1/' | sort -u \
+    | grep -v -x -E 'national_park|reserve|garden|park|forest' | tr '\n' ' ')
+  if [ "$(wc -w <<<"$KINDS")" -ge 2 ]; then
+    echo "pois carry kinds: $KINDS"
+  else
+    echo "  MISSING: fewer than two landmark kinds in pois ($KINDS)" >&2; fail=1
+  fi
 fi
 
 # Nothing may lie outside the region's own box: the app draws each region on the country

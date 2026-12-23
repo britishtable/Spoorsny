@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toDMS, nearest, smsHref, RESCUE, ageOf, bestSheetFix } from './emergency';
+import { toDMS, nearest, smsHref, declinationText, ageOf, bestSheetFix } from './emergency';
 
 describe('toDMS', () => {
   it('writes a position as degrees, minutes and seconds with hemispheres', () => {
@@ -35,9 +35,14 @@ describe('smsHref', () => {
   });
 });
 
-describe('RESCUE', () => {
-  it('lists the Western Cape wilderness rescue line and 112', () => {
-    expect(RESCUE.map((r) => r.number)).toEqual(['021 937 0300', '112']);
+describe('declinationText', () => {
+  it('west declination says add, east says subtract, rounded to the degree', () => {
+    expect(declinationText(-25)).toBe('On a compass, add about 25° (declination here is about 25° west).');
+    expect(declinationText(-25.2)).toBe('On a compass, add about 25° (declination here is about 25° west).');
+    expect(declinationText(3)).toBe('On a compass, subtract about 3° (declination here is about 3° east).');
+  });
+  it('under half a degree needs no correction', () => {
+    expect(declinationText(0.2)).toBe('Compass and true bearings agree here to within a degree.');
   });
 });
 

@@ -44,8 +44,7 @@ const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-
  * A page point for a tap: `kind` 'path' finds a stretch of a path named like `name` inside the
  * place named `inside`, with nothing else tappable near it; 'label' finds a point on a place's name,
  * its anchor first (inside the text's own box), where nothing that answers before a name (a line, a
- * pin, a landmark) is under or beside the finger; paths may be, as the name answers first; 'ground'
- * finds open ground inside `inside` with nothing tappable within 20 px; 'path-by-place' finds a plain
+ * pin, a landmark) is under or beside the finger; paths may be, as the name answers first; 'path-by-place' finds a plain
  * path (no route drawn on it) inside a place and within the tap's 8 px of that place's outline, with
  * no place's name under the point itself (a name there answers first), so the outline could answer too.
  */
@@ -61,6 +60,43 @@ async function idle(page: Page) {
         else map.once('idle', () => done());
       })
   );
+}
+
+// The Back Table, and open ground on it inside the national park with nothing tappable within 28 px,
+// checked on 2026-12-23 over three settles of the map at z15 on a desktop and a phone. A fixed point,
+// not searched for: a spot found under a time limit could sit beside a name placed a moment later.
+const BACK_TABLE = [18.405, -33.975] as const;
+const CLOSE_GROUND = [18.405, -33.9725] as const;
+
+/**
+ * The page point of a fixed patch of open ground, once the map is idle. It fails, rather than searches,
+ * if the ground is not inside the national park alone, anything tappable is within 28 px, or something
+ * on the page (a card) covers it.
+ */
+async function groundAt(page: Page, [lon, lat]: readonly [number, number]): Promise<{ x: number; y: number }> {
+  await idle(page);
+  const got = await page.evaluate(
+    ({ lon, lat, tappable }) => {
+      const el = document.querySelector('[data-testid="map"]') as MapEl;
+      const map = el.__maplibreMap!;
+      const r = el.getBoundingClientRect();
+      const p = map.project([lon, lat]);
+      const fills = map
+        .queryRenderedFeatures([p.x, p.y], { layers: ['parks-fill', 'own-places-fill'].filter((l) => map.getLayer(l)) })
+        .map((f) => String(f.properties?.name));
+      const near = map
+        .queryRenderedFeatures([[p.x - 28, p.y - 28], [p.x + 28, p.y + 28]])
+        .filter((f) => new RegExp(tappable).test(f.layer.id))
+        .map((f) => f.layer.id);
+      const onMap = !!document.elementFromPoint(r.left + p.x, r.top + p.y)?.closest('[data-testid="map"]');
+      return { x: r.left + p.x, y: r.top + p.y, fills, near, onMap };
+    },
+    { lon, lat, tappable: TAPPABLE.source }
+  );
+  expect(got.fills, 'the fixed ground is inside the national park alone').toEqual(['Table Mountain National Park']);
+  expect(got.near, 'nothing tappable within 28 px of the fixed ground').toEqual([]);
+  expect(got.onMap, 'nothing on the page covers the fixed ground').toBe(true);
+  return { x: got.x, y: got.y };
 }
 
 /**
@@ -82,7 +118,7 @@ async function spotWhenIdle(page: Page, what: string, ...args: Parameters<typeof
   return found!;
 }
 
-async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label' | 'ground', name: string, inside = '') {
+async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label', name: string, inside = '') {
   return page.evaluate(
     ({ kind, name, inside, tappable }) => {
       const el = document.querySelector('[data-testid="map"]') as MapEl;
@@ -157,11 +193,6 @@ async function spot(page: Page, kind: 'path' | 'path-by-place' | 'label' | 'grou
           }
         }
         return null;
-      }
-      for (let y = 140; y < r.height - 80; y += 23) {
-        for (let x = 60; x < r.width - 60; x += 23) {
-          if (inPlace(x, y) && !tappableNear(x, y, 20, null)) return { x: r.left + x, y: r.top + y, name: '', osmId: '' };
-        }
       }
       return null;
     },
@@ -247,11 +278,16 @@ test("a place's name opens its card, with the write-up when it has one", async (
 });
 
 test('a tap on open ground inside the national park opens nothing, and puts a card away', async ({ page }) => {
+  // Two map moves and a card: more than the default 30 s when the machine is busy.
+  test.slow();
   await openAt(page, KIRSTENBOSCH, 14);
   const label = await spotWhenIdle(page, "Kirstenbosch's name on the map", 'label', 'Kirstenbosch');
   await page.mouse.click(label.x, label.y);
   await expect(page.getByRole('dialog')).toBeVisible();
-  const at = await spotWhenIdle(page, 'open ground inside Table Mountain National Park', 'ground', '', 'Table Mountain National Park');
+  // Up to the Back Table, where there is open ground close in; moving the map leaves the card open.
+  await page.evaluate(([lon, lat]) => (document.querySelector('[data-testid="map"]') as MapEl).__maplibreMap!.jumpTo({ center: [lon, lat], zoom: 15 }), BACK_TABLE);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const at = await groundAt(page, CLOSE_GROUND);
   await page.mouse.click(at.x, at.y);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

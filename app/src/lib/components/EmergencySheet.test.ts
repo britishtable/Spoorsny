@@ -88,6 +88,25 @@ describe('EmergencySheet', () => {
     expect(d.textContent).not.toContain('25° west');
   });
 
+  it('gives the Overberg the Western Cape line and its note', () => {
+    render(EmergencySheet, { fix, regionId: 'overberg', shelters, exits });
+    expect(screen.getByRole('link', { name: /021 937 0300/ })).toBeTruthy();
+    expect(screen.getByRole('dialog').textContent).toContain('Wilderness rescue in the Western Cape is free.');
+  });
+
+  it('in the Drakensberg shows both countries, each under its name, South Africa first', () => {
+    render(EmergencySheet, { fix: null, regionId: 'drakensberg-north', shelters: [], exits: [] });
+    const names = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
+    expect(names).toEqual(['South Africa', 'Lesotho']);
+    expect(screen.getByRole('link', { name: /072 139 4091/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /\+266 2232 2099/ }).getAttribute('href')).toBe('tel:+26622322099');
+  });
+
+  it('a region with one country does not name it', () => {
+    render(EmergencySheet, { fix: null, regionId: 'amathole', shelters: [], exits: [] });
+    expect(screen.queryAllByRole('heading', { level: 4 })).toEqual([]);
+  });
+
   it('with no position yet, the map\'s region decides', () => {
     render(EmergencySheet, { fix: null, shelters, exits });
     expect(screen.getByRole('link', { name: /021 937 0300/ })).toBeTruthy();

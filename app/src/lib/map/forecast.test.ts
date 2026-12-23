@@ -4,7 +4,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ageText, fetchForecast, forecast, forecastKey, loadSavedForecast, regionForecastKey, routeForecast, savedForecast,
-  shouldAutoRefresh, upcoming, updateForecast
+  shouldAutoRefresh, upcoming, updateForecast, heightText
 } from './forecast';
 import { regionById } from './region';
 
@@ -206,6 +206,20 @@ describe('region forecast', () => {
   it('shows only today and later from a saved forecast', () => {
     const days = [{ ...body.days[0], date: '2026-12-09' }, { ...body.days[0], date: '2026-12-10' }];
     expect(upcoming(days, new Date(2026, 11, 10, 8)).map((d) => d.date)).toEqual(['2026-12-10']);
+  });
+
+  it("asks at the region's own height", async () => {
+    const f = ok();
+    vi.stubGlobal('fetch', f);
+    await updateForecast(regionById('overberg'));
+    await updateForecast(regionById('cape-town'));
+    expect(f.mock.calls.map(([url]) => new URL(url).searchParams.get('alt'))).toEqual(['900', '1000']);
+    expect(regionForecastKey(regionById('overberg')).endsWith(',900')).toBe(true);
+  });
+
+  it('writes a height with a thousands separator', () => {
+    expect(heightText(1700)).toBe('1,700 m');
+    expect(heightText(900)).toBe('900 m');
   });
 });
 

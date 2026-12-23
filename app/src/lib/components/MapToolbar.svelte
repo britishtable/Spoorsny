@@ -27,7 +27,7 @@
   import { livePosition } from '$lib/position/live';
   import { trackState } from '$lib/track/recorder';
   import { incomingCount } from '$lib/friends/friends';
-  import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey } from '$lib/map/forecast';
+  import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey, heightText } from '$lib/map/forecast';
 
   // The saved forecast for the region on screen; refreshed by itself only on Wi-Fi when stale.
   let updating = $state(false);
@@ -163,7 +163,8 @@
           <button type="button" role="menuitem" class="sos" onclick={() => { emergencyOpen.set(true); menu = false; }}>Emergency</button>
           <section class="fc" aria-label="Forecast">
             <h2 class="fch">Forecast</h2>
-            <p class="fcat">{$currentRegion.label}, at about 1,700 m</p>
+            <!-- The height the shown numbers were asked at; the key holds it, so it is the region's. -->
+            <p class="fcat">{$currentRegion.label}, at about {heightText(shown ? shown.altitudeM : $currentRegion.forecastHeightM)}</p>
             {#if shown && days.length}
               <table>
                 <thead><tr><th scope="col">Day</th><th scope="col">Temp</th><th scope="col">Rain</th><th scope="col">Wind</th></tr></thead>

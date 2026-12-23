@@ -1,0 +1,225 @@
+{
+  "region": "garden-route",
+  "places": [
+    {
+      "osmId": "r3158347",
+      "name": "Garden Route National Park",
+      "kind": "national_park",
+      "centre": [
+        23.842392,
+        -33.937094
+      ],
+      "lz": 9,
+      "managedBy": "SANParks",
+      "about": "A national park in three sections along the Garden Route: Wilderness, Knysna and Tsitsikamma. Walkers come for forest and coastal walks and the five-day Otter Trail.",
+      "gettingIn": [
+        "Storms River Village: daily fees apply at the Plaatbos and Goesa gates; one daily permit covers Plaatbos, the Goesa forest trails and the Tsitsikamma Big Tree. The gates are staffed daily, September to April 07:00–18:00 and May to August 08:00–17:00: \"No entry outside these hours.\" Card payment only, no cash (SANParks notice, 12 August 2026).",
+        "Tsitsikamma office: 042 281 1607 or 021 741 2044.",
+        "Otter Trail: book with SANParks, reservations@sanparks.org or 012 428 9111. Hikers must be 12 to 65. Hand in SANParks' medical questionnaire, signed and stamped by a doctor, at Storms River Mouth reception when you arrive, with the disclaimer and indemnity form. At check-in your bag is weighed and you watch the 20-minute Otter Trail DVD in the Otter Room next to Storms River reception. Check-out at De Vasselot Rest Camp is compulsory."
+      ],
+      "safety": [
+        "Otter Trail: \"There is no cellphone reception along the Otter Trail\"; there is reception at the top of the escape routes.",
+        "Otter Trail escape routes E1 to E6 are \"only to be taken in the case of an emergency\". Call the rangers from the top, then wait at the escape route's entrance. SANParks rangers: 072 917 5079 (days 1 to 4), 072 917 4474 (days 5 to 6). Storms River police 10111. Park headquarters 042 281 1607.",
+        "Otter Trail tides: \"It is the hiker's responsibility to obtain tide tables\", for the Elandsbos and Bloukrans crossings. The Bloukrans crossing (day 4) is about 10 km and 4.5 hours from Oakhurst Hut and is \"best crossed during low tide\"; the next hut is about 3.8 km and 2.5 hours further. If you cannot cross, take escape route E6 up to the plateau. \"Do not attempt to walk to the N2.\"",
+        "Otter Trail water: streams and springs along the way, but \"water from the Kleinbos River is not suitable for drinking (2nd day of trail)\". Purify water from the Coldstream/Witels River (day 4, at 3.6 km) and the Lottering River (day 4, at 7.5 km), where they pass communities.",
+        "After the May 2026 storms SANParks advised Otter hikers \"to make use of escape routes should river levels become unsafe\" (12 May 2026; may have changed)."
+      ],
+      "alerts": [
+        {
+          "text": "SANParks, \"Harkerville Coastal Trail Update\": \"the trail will be temporarily rerouted, with the coastal section closed until the necessary work has been completed.\" Hikers \"will be required to follow the designated alternative route\". (Notice 12 Jan 2026, checked 23 Dec 2026; may have changed.)",
+          "date": "2026-01-12"
+        },
+        {
+          "text": "SANParks, \"Closure of Millwood Hut – Wilderness Section\": \"the Millwood Hut on the Outeniqua Trail ... has been removed from the booking system due to a recent fire incident.\" Enquiries 044 302 5600. (Notice 9 Jul 2025, checked 23 Dec 2026; may have changed.)",
+          "date": "2025-07-09"
+        },
+        {
+          "text": "SANParks, \"Update to Daily Conservation Fees in the Tsitsikamma Section\" (26 Nov 2025) and \"Daily entry fees in effect for Plaatbos & Goesa Forest Trails in Storms River Village\" (12 Aug 2026): daily fees apply at the Plaatbos and Goesa gates. The two notices give different start dates, so neither is given here. (Checked 23 Dec 2026; may have changed.)",
+          "date": "2026-08-12"
+        }
+      ],
+      "trails": [
+        "Otter Trail, Storms River Mouth Rest Camp to Nature's Valley, 5 days and 4 nights. SANParks gives 42 km in its introduction and 45 km in its day list (days of 4.8, 7.9, 7.7, 13.8 and 10.8 km)",
+        "Dolphin Trail (17 km, 2 days)",
+        "Waterfall Trail (6 km, 3 h)",
+        "Mouth Trail (2 km, 1 h)",
+        "Blue Duiker (3.7 km, 2 h)",
+        "Loerie (1 km, 1 h)",
+        "Witelspeak Captain Harrison (9 km, 4 h)",
+        "Salt River via Keurpad (15.1 km)",
+        "Grootriver (6 km)",
+        "Stinkhoutkloof (8 km)",
+        "Goesa (2 km)",
+        "Plaatbos walks",
+        "Harkerville Coastal Trail",
+        "Perdekop (9.5 km)",
+        "Elephant Trail (18 km)",
+        "Terblanche (6.5 km)",
+        "Kranshoek (9 km)",
+        "Garden of Eden (800 m)",
+        "Outeniqua Overnight Trail (7 days)",
+        "Millwood Overnight Trail (30.5 km, 2 days)",
+        "Half-collared & Giant Kingfisher (7 km, 3.5 h)",
+        "Brown-hooded Kingfisher",
+        "Woodville Big Tree circular walk (45 min)"
+      ],
+      "sources": [
+        {
+          "title": "SANParks, Garden Route NP notifications (four notices, 9 Jul 2025 to 12 Aug 2026)",
+          "url": "https://www.sanparks.org/parks/garden-route/notifications"
+        },
+        {
+          "title": "SANParks, Garden Route NP, Rates & Entry Fees (1 Nov 2026 – 31 Oct 2027)",
+          "url": "https://www.sanparks.org/parks/garden-route/rates-entry-fees"
+        },
+        {
+          "title": "SANParks, Garden Route NP, Otter Trail (page modified 2026-01-16)",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/otter-trail"
+        },
+        {
+          "title": "SANParks, Garden Route NP, Hikes, Walks & Trails",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "SANParks, Garden Route National Park Operations Amid Ongoing Severe Weather (12 May 2026)",
+          "url": "https://www.sanparks.org/news/garden-route-national-park-operations-amid-ongoing-severe-weather"
+        }
+      ],
+      "checked": "2026-12-23",
+      "fee": {
+        "chip": "From R54 SA adults",
+        "prices": [
+          {
+            "who": "Knysna, adult (SA / SADC / international)",
+            "price": "R54 / R111 / R254"
+          },
+          {
+            "who": "Knysna, child",
+            "price": "R27 / R55 / R126"
+          },
+          {
+            "who": "Nature's Valley, adult",
+            "price": "R76 / R81 / R190"
+          },
+          {
+            "who": "Nature's Valley, child",
+            "price": "R38 / R40 / R94"
+          },
+          {
+            "who": "Storms River Mouth, adult",
+            "price": "R85 / R179 / R422"
+          },
+          {
+            "who": "Storms River Mouth, child",
+            "price": "R43 / R90 / R211"
+          },
+          {
+            "who": "Wilderness, adult",
+            "price": "R63 / R133 / R270"
+          },
+          {
+            "who": "Wilderness, child",
+            "price": "R32 / R67 / R136"
+          }
+        ],
+        "note": "SANParks' daily conservation fees per section, 1 November 2026 to 31 October 2027. Adults are 12 and older, children 2 to 11. Plaatbos and Goesa are not in this table: their 2025-26 fees were R27 adult and R13.50 child for South Africans with ID, R45 and R22.50 SADC, R96 and R48 international (may have changed)."
+      },
+      "facilities": [
+        "Otter Trail huts: two huts and one toilet at each stop. Each hut has 6 beds with mattresses; bring your own bedding, gas stove and pots. A braai with a grid; firewood is provided but may be wet. Rainwater tanks at each hut may be low."
+      ]
+    },
+    {
+      "osmId": "w1376751665",
+      "name": "Knysna forest: Goudveld (Jubilee Creek and Krisjan-se-Nek)",
+      "kind": "forest",
+      "centre": [
+        22.94769,
+        -33.89749
+      ],
+      "lz": 11,
+      "managedBy": "SANParks",
+      "about": "Forest of the old gold diggings north-west of Knysna. Walkers come for Circles in the Forest and Jubilee Creek.",
+      "gettingIn": "From the N2 take the Rheenendal turn-off, then the Bibby's Hoek / Millwood turn. Permits at the entrance boom at Bibby's Hoek; a local guide says it is sometimes open and unmanned out of season. Krisjan-se-Nek picnic site is about 4 km past the boom. SANParks Knysna: 044 302 5600.",
+      "facilities": "Picnic and braai space at Krisjan-se-Nek. Picnic area at Jubilee Creek.",
+      "trails": [
+        "Circles in the Forest, about 3 km or 9 km, easy to moderate",
+        "Jubilee Creek"
+      ],
+      "sources": [
+        {
+          "title": "SANParks pocket guide, Hiking Trails in Garden Route Park: Wilderness (owner-supplied PDF, created January 2024)",
+          "url": "https://www.sanparks.org/wp-content/uploads/2025/01/GRNP-Wilderness-Hiking-Trails.pdf"
+        },
+        {
+          "title": "SANParks, Hikes, Walks & Trails, Garden Route NP (owner-saved copy; page modified 2025-01-31)",
+          "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "SANParks, Garden Route contact (owner-saved copy in sanparks-tmnp-and-contacts-2026-12-22.md; page modified 2026-12-07)",
+          "url": "https://www.sanparks.org/parks/garden-route/contact"
+        },
+        {
+          "title": "Garden Route Adventure Guide, Circles in the Forest (local guide, undated, footer 2009-2025)",
+          "url": "https://gardenrouteadventureguide.com/choose-your-adventure/hiking/day-hikes/circles-in-the-forest-hiking-trail/"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "osmId": "w1309698832",
+      "name": "Featherbed Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        23.05378,
+        -34.0774
+      ],
+      "lz": 12,
+      "managedBy": "Featherbed Company (private)",
+      "about": "A private reserve on the western head at Knysna, reached only by ferry. The visit is a guided outing with an optional 2.2 km nature walk to sea caves.",
+      "gettingIn": "Book with the operator (bookings@featherbed.co.za). Leave from the Featherbed Ferry Terminus at the Cruise Cafe. The outing lasts about 3 hours and includes the ferry and a 4x4 drive up the head. Runs daily except Christmas Day, subject to availability. The version with lunch was listed at R1,375 (undated).",
+      "facilities": "Restaurant at the ferry terminus.",
+      "trails": [
+        "Guided nature walk, 2.2 km (optional)"
+      ],
+      "sources": [
+        {
+          "title": "Featherbed Eco Experience booking page (undated)",
+          "url": "https://featherbed.activitar.com/services/3009"
+        }
+      ],
+      "checked": "2026-12-22"
+    },
+    {
+      "osmId": "r3016892",
+      "name": "Robberg Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        23.39642,
+        -34.10441
+      ],
+      "lz": 12,
+      "managedBy": "CapeNature",
+      "about": "A rocky peninsula south of Plettenberg Bay, part of a World Heritage Site, with seals and the Nelson Bay Cave. Walkers come for three circular routes.",
+      "gettingIn": "About 8 km from Plettenberg Bay. Permit required; book at capenature.co.za or buy at the gate. Enquiries: 087 087 3937.",
+      "rules": "No pets, littering or hunting. Fires only in set places. Drones only with prior approval. Only rock and surf angling, with a permit; no bait collecting, boat fishing or spearfishing.",
+      "facilities": "Viewing decks with picnic spots and water points, Nelson Bay Cave information centre, Fountain Shack overnight hut (booked).",
+      "safety": "CapeNature: beware of freak waves and strong currents at all times. Keep to the marked route, carry water, wear hiking shoes and a hat, and expect sudden weather changes. Emergencies: NSRI 082 990 5975, Metro Rescue 044 805 5070 or 10177, Police 10111.",
+      "trails": [
+        "Gap Circuit, 2.1 km, about 30 minutes",
+        "Witsand Circuit, 5.5 km, about 2 hours",
+        "Point Circuit, 9.2 km, about 4 hours, fairly strenuous"
+      ],
+      "sources": [
+        {
+          "title": "CapeNature Robberg reserve page (undated)",
+          "url": "https://www.capenature.co.za/reserves/robberg-nature-reserve"
+        },
+        {
+          "title": "CapeNature Robberg map leaflet (11/2024)",
+          "url": "https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Robberg-2025.pdf"
+        }
+      ],
+      "checked": "2026-12-22"
+    }
+  ]
+}

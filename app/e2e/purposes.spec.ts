@@ -239,19 +239,18 @@ test('a hand-edited address does not break the page', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('a purpose with nothing in the region says so and points to the region that has some', async ({ page }) => {
+test('a purpose with nothing in the region and no overview is not shown', async ({ page }) => {
   await ready(page, '', 'hex-river');
   await expect(page.getByRole('button', { name: 'Region: Hex River' })).toBeVisible();
-  await card(page, /^Scrambles, None here yet$/).click();
-  await expect(page.getByText('No scrambles in Hex River yet.')).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Grade' })).toHaveCount(0);
-  const elsewhere = page.getByRole('button', { name: /^See the \d+ in Cape Town/ });
-  await expect(elsewhere).toBeVisible();
-  await elsewhere.click();
-  await expect(page).toHaveURL(/for=scrambles/);
-  await expect(page.getByRole('button', { name: /^Region: Cape Town/ })).toBeVisible();
-  await expect(chipButton(page)).toBeVisible();
-  await expect(listHeading(page)).toHaveText(/^Scrambles in Cape Town/);
+  // Multi-day has hikes here and stays a way in; Scrambles has nothing, so there is no card for it.
+  await expect(card(page, /^Multi-day hikes, \d+ hikes?$/)).toBeVisible();
+  await expect(card(page, /^Scrambles/)).toHaveCount(0);
+});
+
+test('a link to a purpose with nothing in its region lands on the region without it', async ({ page }) => {
+  await ready(page, '?for=scrambles', 'hex-river');
+  await expect(page).not.toHaveURL(/for=scrambles/, { timeout: 30_000 });
+  await expect(card(page, /^Scrambles/)).toHaveCount(0);
 });
 
 test('search wins over the purpose: picking a trail leaves it and opens the route', async ({ page }) => {

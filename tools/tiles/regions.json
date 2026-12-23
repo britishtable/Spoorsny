@@ -1,5 +1,5 @@
 {
-  "comment": "Each region is a standalone map, not a tile of a continuous surface. Its bbox is the extent of the routes whose area path starts with one of `areas`, plus a ~6 km margin, so a route near the edge still has terrain around it at close zoom. Adding a region is an entry here plus a build run; the app ships one region and has no picker.",
+  "comment": "Each region is a standalone map, not a tile of a continuous surface. Its bbox is chosen for its hiking and its download size. `areas` lists the guide's area prefixes inside it, and is empty for a region the guide does not cover. `extract` is the OSM extract it is built from: za (South Africa, the default) or za+ls (South Africa with Lesotho, for the Drakensberg; see osm-extract.sh). Regions with the same `group` count as one for the free offline region. Adding a region is an entry here plus a build run.",
   "regions": [
     {
       "id": "cape-town",
@@ -68,6 +68,109 @@
       "areas": [
         "cape-country/overberg"
       ]
+    },
+    {
+      "id": "garden-route",
+      "label": "Garden Route",
+      "bbox": {
+        "west": 22.35,
+        "south": -34.12,
+        "east": 24.0,
+        "north": -33.75
+      },
+      "areas": []
+    },
+    {
+      "id": "little-karoo",
+      "label": "Little Karoo",
+      "bbox": {
+        "west": 21.2,
+        "south": -33.75,
+        "east": 22.7,
+        "north": -33.25
+      },
+      "areas": []
+    },
+    {
+      "id": "magaliesberg",
+      "label": "Magaliesberg",
+      "bbox": {
+        "west": 27.1,
+        "south": -25.95,
+        "east": 28.0,
+        "north": -25.6
+      },
+      "areas": []
+    },
+    {
+      "id": "drakensberg-north",
+      "label": "Northern Drakensberg",
+      "bbox": {
+        "west": 28.78,
+        "south": -29.22,
+        "east": 29.62,
+        "north": -28.58
+      },
+      "areas": [],
+      "extract": "za+ls",
+      "group": "drakensberg"
+    },
+    {
+      "id": "drakensberg-south",
+      "label": "Southern Drakensberg",
+      "bbox": {
+        "west": 29.0,
+        "south": -29.95,
+        "east": 29.85,
+        "north": -29.22
+      },
+      "areas": [],
+      "extract": "za+ls",
+      "group": "drakensberg"
+    },
+    {
+      "id": "mpumalanga-escarpment",
+      "label": "Mpumalanga Escarpment",
+      "bbox": {
+        "west": 30.55,
+        "south": -25.25,
+        "east": 31.05,
+        "north": -24.4
+      },
+      "areas": []
+    },
+    {
+      "id": "amathole",
+      "label": "Amathole",
+      "bbox": {
+        "west": 26.75,
+        "south": -32.8,
+        "east": 27.4,
+        "north": -32.45
+      },
+      "areas": []
+    },
+    {
+      "id": "west-coast",
+      "label": "West Coast",
+      "bbox": {
+        "west": 17.85,
+        "south": -33.7,
+        "east": 18.5,
+        "north": -32.95
+      },
+      "areas": []
+    },
+    {
+      "id": "groot-winterhoek",
+      "label": "Groot Winterhoek",
+      "bbox": {
+        "west": 18.95,
+        "south": -33.25,
+        "east": 19.4,
+        "north": -32.85
+      },
+      "areas": []
     }
   ]
 }
