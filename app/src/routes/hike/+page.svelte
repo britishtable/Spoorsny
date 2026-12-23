@@ -15,14 +15,18 @@
     clockTime, hikeDay, makeSummary, mapLines, profileLine, routeTitle, summaryChips, trackOf
   } from '$lib/hike/summary-view';
 
-  let { data }: { data: { id: string } } = $props();
-
+  // The hike named in the address (?id=), read in the browser: the page is prerendered as one shell.
+  let id = $state<string | null>(null);
   let tracksRead = $state(false);
   onMount(() => {
+    const read = () => (id = new URLSearchParams(location.search).get('id') ?? '');
+    read();
+    window.addEventListener('popstate', read);
     void loadTracks().catch(() => {}).finally(() => (tracksRead = true));
+    return () => window.removeEventListener('popstate', read);
   });
 
-  let hike = $derived($visibleHikes.find((h) => h.id === data.id) ?? null);
+  let hike = $derived(id ? ($visibleHikes.find((h) => h.id === id) ?? null) : null);
   let summary = $derived(hike?.summary ?? null);
   let track = $derived(hike && tracksRead ? trackOf(hike, $trackRecords) : null);
 
@@ -68,7 +72,7 @@
 <div class="ks-page">
   <button type="button" class="ks-btn ks-btn-small ks-btn-quiet back" onclick={back}>‹ Back</button>
   {#if !hike}
-    {#if !$journalLoaded}
+    {#if id === null || (id && !$journalLoaded)}
       <p class="ks-muted" role="status">Loading…</p>
     {:else}
       <h1>Hike</h1>

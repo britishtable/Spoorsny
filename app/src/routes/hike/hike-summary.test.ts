@@ -34,7 +34,7 @@ vi.mock('$lib/hike/summary', async (real) => {
   return { ...mod, buildSummary: vi.fn(mod.buildSummary) };
 });
 
-import Page from './[id]/+page.svelte';
+import Page from './+page.svelte';
 import { buildSummary, type HikeSummary } from '$lib/hike/summary';
 import { hikes, journalLoaded, logHike, viewer } from '$lib/journal/store';
 import { addTracks, applyServerTrack, loadTracks, trackRecords } from '$lib/tracks/store';
@@ -64,6 +64,12 @@ async function hikeWith(over: Partial<Parameters<typeof logHike>[0]> = {}, s?: H
   return hk;
 }
 
+/** The page as a link opens it: /hike?id=<id>. */
+function open(id: string | null) {
+  history.replaceState(null, '', id === null ? '/hike' : `/hike?id=${encodeURIComponent(id)}`);
+  return render(Page);
+}
+
 function routesIndex(entries: { id: string; title: string }[]) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) =>
     String(url).endsWith('routes-index.json')
@@ -89,7 +95,7 @@ beforeEach(async () => {
 describe('The hike summary page', () => {
   it('shows the figures as chips', async () => {
     const hk = await hikeWith({}, summary());
-    const { container } = render(Page, { data: { id: hk.id } });
+    const { container } = open(hk.id);
     await waitFor(() => expect(container.querySelector('.chips')).toBeTruthy());
     expect([...container.querySelectorAll('.chips li')].map((li) => norm(li.textContent))).toEqual([
       'Distance 5.2 km of 5.6 km planned',
@@ -101,7 +107,7 @@ describe('The hike summary page', () => {
 
   it("is titled by the hike's own name with no route, and dated", async () => {
     const hk = await hikeWith({}, summary());
-    render(Page, { data: { id: hk.id } });
+    open(hk.id);
     expect(norm((await screen.findByRole('heading', { level: 1 })).textContent)).toBe('Table Mountain');
     expect(screen.getByText('21 Dec 2026')).toBeTruthy();
   });
@@ -109,13 +115,13 @@ describe('The hike summary page', () => {
   it("is titled by the route's name when the hike is on one", async () => {
     routesIndex([{ id: 'platteklip', title: 'Platteklip Gorge' }]);
     const hk = await hikeWith({ routeId: 'platteklip', title: '' }, summary());
-    render(Page, { data: { id: hk.id } });
+    open(hk.id);
     await waitFor(() => expect(norm(screen.getByRole('heading', { level: 1 }).textContent)).toBe('Platteklip Gorge'));
   });
 
   it('lists the landmarks passed with their times, and only the name where the time is hidden', async () => {
     const hk = await hikeWith({}, summary());
-    const { container } = render(Page, { data: { id: hk.id } });
+    const { container } = open(hk.id);
     await waitFor(() => expect(container.querySelector('.passed')).toBeTruthy());
     expect(screen.getByRole('heading', { name: 'Landmarks passed' })).toBeTruthy();
     expect([...container.querySelectorAll('.passed li')].map((li) => norm(li.textContent))).toEqual([
@@ -126,7 +132,7 @@ describe('The hike summary page', () => {
 
   it('draws the track over the route line on the small map, each run its own line, with no pin', async () => {
     const hk = await hikeWith({}, summary());
-    render(Page, { data: { id: hk.id } });
+    open(hk.id);
     await waitFor(() => expect(h.calls.some((c) => c.name === 'addSource' && c.args[0] === 'summary-track')).toBe(true));
     const source = (id: string) => h.calls.find((c) => c.name === 'addSource' && c.args[0] === id)!.args[1] as { data: unknown };
     expect(source('summary-track').data).toMatchObject({ geometry: { type: 'MultiLineString', coordinates: summary().shape } });
@@ -144,7 +150,7 @@ describe('The hike summary page', () => {
       actual: { distanceM: null, ascentM: null, elapsedS: 7200, movingS: null, stoppedS: null },
       pace: null, shape: [], profile: null, routeLine: null
     }));
-    const { container } = render(Page, { data: { id: hk.id } });
+    const { container } = open(hk.id);
     await waitFor(() => expect(container.querySelector('.chips')).toBeTruthy());
     expect([...container.querySelectorAll('.chips li')].map((li) => norm(li.textContent))).toEqual([
       'Distance 5.6 km planned', 'Climb 350 m planned', 'Time 2 h'
@@ -155,20 +161,25 @@ describe('The hike summary page', () => {
 
   it('has no photos section when the hike has none', async () => {
     const hk = await hikeWith({}, summary());
-    const { container } = render(Page, { data: { id: hk.id } });
+    const { container } = open(hk.id);
     await waitFor(() => expect(container.querySelector('.chips')).toBeTruthy());
     expect(screen.queryByText(/photos/i)).toBeNull();
     expect(container.querySelector('.photos')).toBeNull();
   });
 
   it('says so for a hike that is not on this device, or was deleted', async () => {
-    render(Page, { data: { id: 'nope' } });
+    open('nope');
+    expect(await screen.findByText("This hike isn't on this device.")).toBeTruthy();
+  });
+
+  it('says so for a link with no hike in it', async () => {
+    open(null);
     expect(await screen.findByText("This hike isn't on this device.")).toBeTruthy();
   });
 
   it('waits for the journal before saying a hike is missing', async () => {
     journalLoaded.set(false);
-    render(Page, { data: { id: 'nope' } });
+    open('nope');
     expect(screen.queryByText("This hike isn't on this device.")).toBeNull();
     expect(screen.getByText('Loading…')).toBeTruthy();
   });
@@ -179,7 +190,7 @@ describe('The hike summary page', () => {
       segments: [Array.from({ length: 21 }, (_, i) => [18.4, -33.95 + i * 0.00125, 100 + i * 5, at(8, 0) + i * 90_000] as [number, number, number, number])]
     }], 'recorded');
     const hk = await hikeWith({ trackId: t.id, hideEnds: true });
-    const { container } = render(Page, { data: { id: hk.id } });
+    const { container } = open(hk.id);
     await fireEvent.click(await screen.findByRole('button', { name: 'Make a summary' }));
     await waitFor(() => expect(get(hikes).get(hk.id)!.summary).toBeTruthy());
     expect(buildSummary).toHaveBeenCalledOnce();
@@ -191,7 +202,7 @@ describe('The hike summary page', () => {
   it('a hike on a route whose line cannot be had still makes a summary, without a plan', async () => {
     const [t] = await addTracks([{ name: 'Walk', marks: [], segments: [[[18.4, -33.95, 100, 1_000], [18.4, -33.94, 200, 900_000]]] }], 'recorded');
     const hk = await hikeWith({ trackId: t.id, routeId: 'gone', title: '' });
-    render(Page, { data: { id: hk.id } });
+    open(hk.id);
     await fireEvent.click(await screen.findByRole('button', { name: 'Make a summary' }));
     await waitFor(() => expect(get(hikes).get(hk.id)!.summary).toBeTruthy());
     expect(get(hikes).get(hk.id)!.summary!.planned).toBeNull();
@@ -199,7 +210,7 @@ describe('The hike summary page', () => {
 
   it('a hike with no track and no summary offers nothing to make', async () => {
     const hk = await hikeWith();
-    render(Page, { data: { id: hk.id } });
+    open(hk.id);
     expect(await screen.findByText('This hike has no summary.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Make a summary' })).toBeNull();
   });

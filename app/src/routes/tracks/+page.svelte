@@ -17,7 +17,7 @@
   import {
     HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, logHike, setSummary, SHARE_WITH, updateHike, viewer, visibleHikes
   } from '$lib/journal/store';
-  import { makeSummary, summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
+  import { hikeSummaryHref, makeSummary, summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
   import { defaultHikeVisibility } from '$lib/account/session';
   import { saDate } from '$lib/tracks/save-recording';
   import type { Hike, Visibility } from '$lib/data/types';
@@ -86,13 +86,16 @@
     try {
       if (openHike) {
         const before = openHike;
-        await updateHike(before.id, fields);
         // Its summary follows: hiding the ends takes them out of it, and showing them puts back the
-        // line, though never a time once hidden.
-        if (before.summary && before.hideEnds !== fields.hideEnds) {
-          const next = summaryAfterHideEnds({ ...before, ...fields }, before.summary, trackOf(before, [open]));
-          if (next) await setSummary(before.id, next);
-        }
+        // line, though never a time once hidden. Worked out before anything is saved, and when
+        // hiding, saved first: a failure then leaves the hike as it was, never hidden with its
+        // summary still showing the ends.
+        const next = before.summary && before.hideEnds !== fields.hideEnds
+          ? summaryAfterHideEnds({ ...before, ...fields }, before.summary, trackOf(before, [open]))
+          : null;
+        if (next && fields.hideEnds) await setSummary(before.id, next);
+        await updateHike(before.id, fields);
+        if (next && !fields.hideEnds) await setSummary(before.id, next);
       } else {
         const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
         await logHike({
@@ -283,8 +286,8 @@
     {/if}
     {#if openHike && !editing}
       {#if openHike.summary}
-        <a class="ks-btn ks-btn-small summary" href="{base}/hike/{openHike.id}">Summary</a>
-      {:else if !waiting}
+        <a class="ks-btn ks-btn-small summary" href={hikeSummaryHref(base, openHike.id)}>Summary</a>
+      {:else if trackOf(openHike, [open])}
         <button type="button" class="ks-btn ks-btn-small summary" disabled={summarising} onclick={() => void summarise()}>{summarising ? 'Making…' : 'Make a summary'}</button>
       {/if}
     {/if}

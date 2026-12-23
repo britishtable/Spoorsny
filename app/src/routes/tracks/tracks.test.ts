@@ -415,7 +415,7 @@ describe('My tracks', () => {
 
     it('with one, links to it', async () => {
       const { hk } = await hikeOn(false, true);
-      expect(screen.getByRole('link', { name: 'Summary' }).getAttribute('href')).toBe(`/hike/${hk.id}`);
+      expect(screen.getByRole('link', { name: 'Summary' }).getAttribute('href')).toBe(`/hike?id=${hk.id}`);
       expect(screen.queryByRole('button', { name: 'Make a summary' })).toBeNull();
     });
 
@@ -434,7 +434,7 @@ describe('My tracks', () => {
       await setHide(true);
       await waitFor(() => expect(summaryOf(hk.id).shape.flat()).not.toContainEqual(first));
       expect(summaryOf(hk.id).passed.map((p) => p.at)).toEqual([null, passed[1].at]);
-      expect(get(hikes).get(hk.id)!.hideEnds).toBe(true);
+      await waitFor(() => expect(get(hikes).get(hk.id)!.hideEnds).toBe(true));
     });
 
     it('showing the ends again puts the line back, but not a time once hidden', async () => {
@@ -443,6 +443,27 @@ describe('My tracks', () => {
       await setHide(false);
       await waitFor(() => expect(summaryOf(hk.id).shape.flat()).toContainEqual(first));
       expect(summaryOf(hk.id).passed.map((p) => p.at)).toEqual([null, passed[1].at]);
+    });
+
+    it('hiding the ends: if the summary cannot be saved, the hike is not saved hidden with its ends shown', async () => {
+      const { hk } = await hikeOn(false, true);
+      const journal = await import('$lib/journal/store');
+      const boom = vi.spyOn(journal, 'setSummary').mockRejectedValue(new Error('disk full'));
+      await setHide(true);
+      expect(await screen.findByText("Couldn't save the hike. Try again.")).toBeTruthy();
+      const stored = get(hikes).get(hk.id)!;
+      expect(stored.hideEnds && stored.summary!.shape.flat().some((p) => p[0] === first[0] && p[1] === first[1])).toBe(false);
+      expect(stored.hideEnds).toBe(false);
+      boom.mockRestore();
+    });
+
+    it('a track with too few points to summarise offers no summary to make', async () => {
+      const [t] = await addTracks([{ name: 'Blip', marks: [], segments: [[[18.4, -33.95, 100, T0]]] }], 'recorded');
+      await logHike({ routeId: null, date: '2026-12-21', notes: '', title: 'Blip', trackId: t.id });
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: /^Blip/ }));
+      expect(screen.getByText('Hike · Friends')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Make a summary' })).toBeNull();
     });
 
     it('hiding the ends of a track not on this device yet clears the line and every time', async () => {

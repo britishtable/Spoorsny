@@ -87,6 +87,11 @@ export function mapLines(
   };
 }
 
+/** The summary page of a hike: one page, reading the hike from ?id=. */
+export function hikeSummaryHref(base: string, id: string): string {
+  return `${base}/hike?id=${encodeURIComponent(id)}`;
+}
+
 /** The hike's track when its points are on this device, else null. */
 export function trackOf(hike: Hike, tracks: SavedTrack[]): SavedTrack | null {
   const t = tracks.find((x) => x.id === hike.trackId);
@@ -98,7 +103,10 @@ type TrackTimes = Pick<SavedTrack, 'segments' | 'startedAt' | 'endedAt'> & { map
 
 /** When the hike started and finished, else when its track did. */
 function timesOf(hike: Hike, track: TrackTimes): { startedAt: number; finishedAt: number } {
-  const ms = (iso: string | null, fallback: number | null) => (iso === null ? fallback : Date.parse(iso)) ?? 0;
+  const ms = (iso: string | null, fallback: number | null) => {
+    const t = iso === null ? NaN : Date.parse(iso);
+    return Number.isNaN(t) ? (fallback ?? 0) : t;
+  };
   return { startedAt: ms(hike.startedAt, track.startedAt), finishedAt: ms(hike.finishedAt, track.endedAt) };
 }
 

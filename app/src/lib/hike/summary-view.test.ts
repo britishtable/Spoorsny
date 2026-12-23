@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildSummary, type HikeSummary } from './summary';
-import { clockTime, hikeDay, mapLines, profileLine, summaryAfterHideEnds, summaryChips } from './summary-view';
+import {
+  clockTime, hikeDay, hikeSummaryHref, makeSummary, mapLines, profileLine, routePlan, summaryAfterHideEnds, summaryChips
+} from './summary-view';
+import { resetRouteLinesForTests } from '../map/route-lines-data';
 import { totalDistanceM } from '../map/profile';
 import type { Hike } from '../data/types';
 import type { TrackPt } from '../tracks/gpx';
@@ -127,5 +130,50 @@ describe('summaryAfterHideEnds', () => {
 
   it('turned off without the track: left as it is', () => {
     expect(summaryAfterHideEnds(hike({ hideEnds: false }), summary(), null)).toBeNull();
+  });
+});
+
+describe('making a summary afterwards', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetRouteLinesForTests();
+  });
+
+  function serve(index: unknown, lines: unknown) {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      String(url).endsWith('routes-index.json') ? new Response(JSON.stringify(index))
+        : String(url).endsWith('route-lines.geojson') ? new Response(JSON.stringify(lines))
+          : new Response('', { status: 404 })
+    ));
+  }
+  const line = Array.from({ length: 11 }, (_, i) => [18.4, -33.95 + i * 0.005, 100 + i * 20]);
+
+  it("a route whose line loads gives the hike's plan: walked back the same way", async () => {
+    serve([{ id: 'r1', title: 'Kloof' }], {
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', properties: { routeId: 'r1', segmentId: 'r1-a', role: 'main' }, geometry: { type: 'LineString', coordinates: line } }]
+    });
+    const plan = (await routePlan(hike({ routeId: 'r1' })))!;
+    expect(plan).toMatchObject({ source: 'route', routeIds: ['r1'], label: 'Kloof', shape: 'out-and-back' });
+    expect(plan.coords).toEqual(line);
+    const s = await makeSummary(hike({ routeId: 'r1' }), track);
+    expect(s.planned!.distanceM).toBeGreaterThan(2 * 5500);
+  });
+
+  it('a route not in the list, or no list, gives no plan', async () => {
+    serve([], { type: 'FeatureCollection', features: [] });
+    expect(await routePlan(hike({ routeId: 'r1' }))).toBeNull();
+    expect(await routePlan(hike({ routeId: null }))).toBeNull();
+  });
+
+  it("times from the track where the hike's own cannot be read", async () => {
+    serve([], { type: 'FeatureCollection', features: [] });
+    const s = await makeSummary(hike({ startedAt: 'not a time', finishedAt: null }), track);
+    expect(s.actual.elapsedS).toBe(3600);
+  });
+
+  it('links to the summary page by query, so the page is one file on the website too', () => {
+    expect(hikeSummaryHref('', 'a b')).toBe('/hike?id=a%20b');
+    expect(hikeSummaryHref('/app', 'h1')).toBe('/app/hike?id=h1');
   });
 });
