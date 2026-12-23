@@ -589,16 +589,39 @@
     aheadShown = aheadCard(item, Object.values(writeUps ?? {}).flat());
     showInfoCard(aheadShown);
   }
+  // Finish could not be saved: said over the bar, until the next try or a few seconds on.
+  let finishError = $state<string | null>(null);
+  let finishErrorTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(finishErrorTimer));
+  // Finishing from here leaves by its own way; ended anywhere else (the banner), the page drops
+  // ?hike, so that a reload does not ask for a hike that is over.
+  let finishingHere = false;
+  let wasHiking = false;
+  $effect(() => {
+    const now = hiking;
+    const live = $hikeSession !== null;
+    untrack(() => {
+      if (wasHiking && !now && !live && hikeParam !== null && !finishingHere) void leaveHikeUrl();
+      wasHiking = now;
+    });
+  });
   async function finishWalk() {
     const s = get(hikeSession);
     if (!s) return;
+    clearTimeout(finishErrorTimer);
+    finishError = null;
+    finishingHere = true;
     try {
       await finishAnyHike(s.hikeId);
     } catch (e) {
       // Not saved: the hike goes on, to be finished again.
       console.warn('hike: finish', e);
+      finishingHere = false;
+      finishError = "Couldn't finish the hike. It's still going: try Finish again.";
+      finishErrorTimer = setTimeout(() => (finishError = null), 8000);
       return;
     }
+    finishingHere = false;
     closeCard();
     // W6 replaces this with the hike's summary.
     if (s.plan.routeIds.length) await goto(`${base}/route/${s.plan.routeIds[0]}`, { replaceState: true });
@@ -679,6 +702,9 @@
         <div class="hike-card preview-card"><RoutePreview routeId={selectedId} onclose={clearSelection} onplace={goToPlace} /></div>
       {:else}
         <HikeNotice onread={openAhead} />
+      {/if}
+      {#if finishError}
+        <p class="hike-error" role="alert" data-testid="hike-finish-error">{finishError}</p>
       {/if}
       <HikeBar
         peeking={peeking}
@@ -813,6 +839,24 @@
   }
   /* Hiking mode has no panel: the map takes the screen. */
   .split.hiking { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+
+  /* The map's own buttons (Locate, and on the phone the recorder) above the bar, not under it.
+     The bar has its own Mark this spot, so the map's is not shown twice. */
+  .split.hiking :global(.locate-slot) { bottom: calc(8px + var(--ks-hike-bar-h, 64px) + 8px); }
+  .split.hiking :global(.locate-slot .mark) { display: none; }
+  /* Where the pane is too narrow for the notice or card to clear those buttons, they make room. */
+  @media (max-width: 40rem) {
+    .split.hiking .hike-card,
+    .split.hiking .hike-error,
+    .split.hiking :global([data-testid='hike-notice']) { right: 68px; }
+  }
+  /* Finish not saved: in the warn tone, over whatever sits above the bar. */
+  .hike-error {
+    position: absolute; left: 8px; right: 8px; bottom: calc(8px + var(--ks-hike-bar-h, 64px) + 8px); z-index: 4;
+    max-width: 30rem; margin: 0 auto; padding: 0.6rem 0.8rem;
+    border-radius: var(--ks-radius-card); background: var(--ks-danger-tint); color: var(--ks-danger-ink);
+    box-shadow: var(--ks-shadow-pop); font-size: var(--ks-text-md); font-weight: 600;
+  }
 
   /* A card over the map, where the notice sits: just above the bar. */
   .hike-card {

@@ -130,7 +130,7 @@ test('a Skeleton Gorge out-and-back in hiking mode', async ({ context, page }) =
 
   await startHike(page, true);
   await expect(page).toHaveURL(/\?hike=/, { timeout: 30_000 });
-  const strip = page.locator('.strip [role="status"]');
+  const strip = page.getByTestId('hike-strip').locator('[role="status"]');
   const notice = page.getByTestId('hike-notice');
   await walkTo(context, page, line, 0);
   await walkTo(context, page, line, 200);
@@ -192,13 +192,13 @@ test('a Skeleton Gorge out-and-back in hiking mode', async ({ context, page }) =
     }
     await bar.getByRole('button', { name: 'Back to hike' }).click();
     await expect(bar.getByRole('button', { name: 'Whole map' })).toBeVisible();
-    const drawn = await drawnAt(page, ['pins', 'pins-cluster']);
-    expect(drawn).toEqual({ pins: 0, 'pins-cluster': 0 });
+    // The layers are hidden on the next map update, not at the click.
+    await expect.poll(() => drawnAt(page, ['pins', 'pins-cluster'])).toEqual({ pins: 0, 'pins-cluster': 0 });
   });
 
   await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'Finish' }).click();
   await expect(page).toHaveURL(new RegExp(`route/${ROUTE}`));
-  await expect(page.locator('.strip')).toHaveCount(0);
+  await expect(page.getByTestId('hike-strip')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start hike' })).toBeVisible();
   expect(await session(page)).toBeNull();
 });
@@ -209,6 +209,6 @@ test('Start with Hiking mode unticked stays on the route page', async ({ context
   await startHike(page, false);
   await expect(page.getByRole('button', { name: 'Finish hike' })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`route/${ROUTE}$`));
-  await expect(page.locator('.strip')).toHaveCount(0);
+  await expect(page.getByTestId('hike-strip')).toHaveCount(0);
   expect(await session(page)).toBeNull();
 });

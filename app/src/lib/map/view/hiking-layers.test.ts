@@ -10,6 +10,8 @@ import {
   HIDDEN_WHEN_HIKING,
   HIKE_OFF_SOURCE,
   HIKE_ROUTE_SOURCE,
+  FRAME_PADDING,
+  GUIDE_LAYERS,
   createHikingLayers,
   splitHike
 } from './hiking-layers';
@@ -63,7 +65,10 @@ function stubMap(layers: Partial<Layer>[]) {
       add({ ...spec, layout: { ...(spec.layout ?? {}) }, paint: { ...(spec.paint ?? {}) } });
     },
     hasImage: (id: string) => images.has(id),
-    addImage: (id: string) => void images.add(id)
+    addImage: (id: string) => void images.add(id),
+    fitBounds(box: unknown, opts: unknown) {
+      calls.push(['fitBounds', box, opts]);
+    }
   };
   return map;
 }
@@ -248,8 +253,35 @@ describe('hiking layers', () => {
     createHikingLayers(map as never).update('hiking', session({ alongM: 400 }), null);
     const paints = JSON.stringify(['hike-line-done', 'hike-line-togo', 'hike-line-off'].map((id) => map.byId.get(id)!.paint)).toLowerCase();
     expect(paints).toContain('#3f7a66');
-    expect(paints).toContain('#96560a');
+    // The warn tone, as the strip's off-route line: --ks-danger-ink.
+    expect(paints).toContain('#8c1d18');
     expect(paints).not.toContain('#c2410c');
     expect(paints).not.toContain('#c1663f');
+  });
+
+  it("hides Navigate here's guide line", () => {
+    const map = stubMap(GUIDE_LAYERS.map((id) => ({ id })));
+    const layers = createHikingLayers(map as never);
+    layers.update('hiking', session(null), null);
+    for (const id of GUIDE_LAYERS) expect(map.byId.get(id)!.layout.visibility).toBe('none');
+    layers.update('planning', session(null), null);
+    for (const id of GUIDE_LAYERS) expect(map.byId.get(id)!.layout.visibility).toBe('visible');
+  });
+
+  it('frames the hike and the hiker once per hike: not on updates, nor back from the peek', () => {
+    const map = stubMap([]);
+    const layers = createHikingLayers(map as never);
+    const fits = () => map.calls.filter((c) => c[0] === 'fitBounds');
+    layers.update('planning', session(null), null);
+    expect(fits()).toEqual([]);
+    layers.update('hiking', session({ alongM: 400 }), [0.004, 0.002]);
+    expect(fits()).toEqual([['fitBounds', [[0, 0], [0.009, 0.002]], expect.objectContaining({ padding: FRAME_PADDING })]]);
+    layers.update('hiking', session({ alongM: 500 }), [0.005, 0]);
+    layers.update('planning', session({ alongM: 500 }), null);
+    layers.update('hiking', session({ alongM: 500 }), null);
+    expect(fits()).toHaveLength(1);
+    // Another hike is framed afresh.
+    layers.update('hiking', { ...session(null), hikeId: 'h2' }, null);
+    expect(fits()).toHaveLength(2);
   });
 });

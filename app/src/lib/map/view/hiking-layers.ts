@@ -23,10 +23,13 @@ import { BASE_LANDMARK_LAYERS } from './tap-gather';
 
 export type MapMode = 'planning' | 'hiking';
 
+/** Navigate here's (or a followed line's) way to go, from trip-layers' addGuideLayers. */
+export const GUIDE_LAYERS: readonly string[] = ['guide-casing', 'guide-solid', 'guide-approx', 'guide-straight', 'guide-straight-label'];
+
 /**
  * Hidden while hiking: the planning map's route pins and clusters, the area washes and their trail
  * lines, the place tints, Explore's places, My tracks, the multi-day hike drawn whole or by day,
- * the trip, and the selected route's own line (the hiked line takes its place). A multi-day hike's
+ * the trip, the guide line, and the selected route's own line (the hiked line takes its place). A multi-day hike's
  * warnings and nights stay: they are about the ground being walked.
  */
 export const HIDDEN_WHEN_HIKING: readonly string[] = [
@@ -39,6 +42,7 @@ export const HIDDEN_WHEN_HIKING: readonly string[] = [
   'hike-all-casing', 'hike-all-line', 'hike-all-name',
   ...HIKE_LINE_LAYERS, 'hike-day-badge', 'hike-day-number',
   'trip-line', 'trip-badge', 'trip-label',
+  ...GUIDE_LAYERS,
   'route-line-casing', 'route-line', 'route-line-active', 'route-line-arrows'
 ];
 
@@ -74,8 +78,8 @@ export const HIKE_OFF_SOURCE = 'hike-off-route';
 const TOGO_COLOUR = '#3f7a66';
 /** color-mix(in srgb, var(--ks-accent) 45%, var(--ks-surface)): the way already walked, quieter. */
 const DONE_COLOUR = '#a6c0b6';
-/** --ks-caveat: the warn tone, for the way back to the line. */
-const WARN_COLOUR = '#96560a';
+/** --ks-danger-ink: the warn tone (as the strip's off-route line), for the way back to the line. */
+const WARN_COLOUR = '#8c1d18';
 /** The edge between the hike line and the ground: --ks-surface. */
 const CASING_COLOUR = '#fafaf7';
 
@@ -139,8 +143,23 @@ export function splitHike(coords: Point3[], progress: HikeProgress | null): { do
 type MapLike = Pick<
   MapLibreMap,
   | 'getLayer' | 'getLayoutProperty' | 'setLayoutProperty' | 'getPaintProperty' | 'setPaintProperty'
-  | 'getFilter' | 'setFilter' | 'getSource' | 'addSource' | 'addLayer' | 'hasImage' | 'addImage'
+  | 'getFilter' | 'setFilter' | 'getSource' | 'addSource' | 'addLayer' | 'hasImage' | 'addImage' | 'fitBounds'
 >;
+
+/** Room for the strip at the top, the bar at the bottom and the map's buttons at the right. */
+export const FRAME_PADDING = { top: 150, bottom: 110, left: 40, right: 70 };
+
+/** The box around the plan's line and the hiker, if there is anything to frame. */
+export function hikeBounds(coords: Point3[], here: [number, number] | null): [[number, number], [number, number]] | null {
+  const pts: Position[] = here ? [...coords, here] : coords;
+  if (!pts.length) return null;
+  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [lon, lat] of pts) {
+    w = Math.min(w, lon); e = Math.max(e, lon);
+    s = Math.min(s, lat); n = Math.max(n, lat);
+  }
+  return [[w, s], [e, n]];
+}
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -155,6 +174,8 @@ export function createHikingLayers(map: MapLike) {
   const paints = new Map<string, unknown>();
   const filters = new Map<string, { before: unknown; ours: unknown }>();
   let drawn: { progress: unknown; plan: unknown; here: unknown } | null = null;
+  // The hike the camera was put on: once per hike, never again on an update or after the peek.
+  let framed: string | null = null;
 
   const has = (id: string) => !!map.getLayer(id);
 
@@ -268,6 +289,13 @@ export function createHikingLayers(map: MapLike) {
       if (added || !drawn || drawn.progress !== key.progress || drawn.plan !== key.plan || !same(drawn.here, key.here)) {
         draw(s, here);
         drawn = key;
+      }
+      if (s && framed !== s.hikeId) {
+        const box = hikeBounds(s.plan.coords, here);
+        if (box) {
+          map.fitBounds(box, { padding: FRAME_PADDING, maxZoom: 16, animate: false });
+          framed = s.hikeId;
+        }
       }
     }
   };

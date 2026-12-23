@@ -89,7 +89,7 @@
 </script>
 
 {#if $hikeSession}
-  <div class="strip" class:peek={$hikeSession.peek}>
+  <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip">
     <div class="line1" role="status" aria-live="polite" data-tone={off ? 'warn' : 'normal'}>{line}</div>
     {#if ahead.length}
       <div class="ahead">
