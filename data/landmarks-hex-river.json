@@ -8,7 +8,7 @@
    "kind": "hut",
    "lon": 19.40529,
    "lat": -33.54942,
-   "text": "A one-room hut at about 1,395 m on Brandwacht Peak, built in 1930-31 by the Ski Club of South Africa and the MCSA Worcester Section and named after McL Thomas, who funded it. The path up was first a bridle trail for donkeys carrying building material; the walk in takes about three and a half hours and climbs about 1,000 m. It has mattresses, a kitchen with running water (except in droughts), a toilet and a cold shower. MCSA members book through the Hut Convenor at least four working days ahead. Outside fires are not allowed.",
+   "text": "A one-room hut at about 1,395 m on Brandwacht Peak, built by the Ski Club of South Africa and the MCSA Worcester Section in 1930, opened in August 1931 and named after McL Thomas, who funded it. The path up was first a bridle trail for donkeys carrying building material; the walk in takes about three and a half hours and climbs about 1,000 m. It has mattresses, a kitchen with running water (except in droughts), a toilet and a cold shower. MCSA members book through the Hut Convenor at least four working days ahead. Outside fires are not allowed.",
    "sources": [
     {
      "title": "Thomas Hut - MCSA Worcester",
@@ -257,19 +257,15 @@
    "kind": "peak",
    "lon": 19.31511,
    "lat": -33.47197,
-   "text": "About 1,948 m, on Zuurberg, the University of Cape Town's mountain property. A steep, non-technical 3-to-5-hour hike gains about 1,300 m from the trailhead; non-members need a permit and pay a small daily fee. From November to April, water must be carried from the bottom. SummitPost warns that cars at the usual trailhead have been broken into (undated, may have changed).",
+   "text": "A peak at one corner of Zuurberg, the University of Cape Town's remote 8,000 ha mountain property. It is home ground of the UCT Mountain and Ski Club, which has two huts nearby. Snow often falls in winter and can lie for weeks between July and September. Cars at the Waaihoek base must show a UCT club parking permit.",
    "sources": [
     {
      "title": "Waaihoek - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Waaihoek"
     },
     {
-     "title": "Waaihoek - SummitPost",
-     "url": "https://www.summitpost.org/waaihoek/150667"
-    },
-    {
-     "title": "Mostertshoek Twins - SummitPost",
-     "url": "https://www.summitpost.org/mostertshoek-twins/151638"
+     "title": "Zuurberg (University of Cape Town) - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/zuurberg/"
     }
    ],
    "checked": "2026-12-23"
@@ -331,7 +327,7 @@
    "kind": "peak",
    "lon": 19.3988,
    "lat": -33.52374,
-   "text": "Given as 1,989 m (CapeNature, SummitPost) or about 1,950 m (MCSA South Cape), in the CapeNature reserve named after it. A faint, cairned path climbs about 600 m above Thomas Hut. The descent towards Pulpit Nek is very hard, cliff-broken ground.",
+   "text": "Given as 1,989 m (CapeNature) or about 1,950 m (MCSA South Cape), in the CapeNature reserve named after it. A faint, cairned path climbs about 600 m above Thomas Hut. The descent towards Pulpit Nek is very hard, cliff-broken ground.",
    "sources": [
     {
      "title": "Fonteintjiesberg - Thomas Hut - MCSA South Cape (2024)",
@@ -340,10 +336,6 @@
     {
      "title": "Cape Trip days 9 to 11: Hex Mountains - Ghaznavid Hiking",
      "url": "https://jonathantheghaznavid.com/2021/10/22/cape-trip-days-9-to-11-hex-mountains/"
-    },
-    {
-     "title": "Buffelshoek Peak - SummitPost",
-     "url": "https://www.summitpost.org/buffelshoek-peak/151481"
     },
     {
      "title": "Hexriver Complex: Protected Area Management Plan 2021-2031 - CapeNature",

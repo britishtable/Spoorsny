@@ -86,7 +86,7 @@
    "find": [
     {
      "title": "Huts",
-     "text": "Thomas Hut dates from 1930. On Zuurberg, the UCT club's land, Hoare Hut sleeps twenty and Pells Hut is the older, smaller one. Perry Refuge is a small steel shelter."
+     "text": "Thomas Hut dates from 1930. On Zuurberg, the UCT club's land, Hoare Hut is the newer, larger one and Pells Hut the older, smaller one. Perry Refuge is a small steel shelter."
     },
     {
      "title": "Peaks",
@@ -118,7 +118,7 @@
    "how": [
     {
      "title": "Permits",
-     "text": "Much of the high ground is private or club land. Milner Peak and Zuurberg need the UCT Mountain and Ski Club; Thomas Hut is booked through the MCSA; the private Matroosberg reserve takes bookings."
+     "text": "Much of the high ground is private or club land. The UCT Mountain and Ski Club manages Zuurberg, and MCSA members may cross it with their membership cards. Thomas Hut is booked through the MCSA; the private Matroosberg reserve takes bookings."
     },
     {
      "title": "Getting to the reserves",
@@ -126,7 +126,7 @@
     },
     {
      "title": "Water",
-     "text": "Carry water up Waaihoek Peak from November to April. Milner Peak has none except snow or ice in winter."
+     "text": "Milner Peak has no water except snow or ice in winter."
     }
    ],
    "sources": [
@@ -141,10 +141,6 @@
     {
      "title": "Waaihoek - Wikipedia",
      "url": "https://en.wikipedia.org/wiki/Waaihoek"
-    },
-    {
-     "title": "Waaihoek - SummitPost",
-     "url": "https://www.summitpost.org/waaihoek/150667"
     },
     {
      "title": "Matroosberg - Wikipedia",
@@ -169,6 +165,14 @@
     {
      "title": "Hiking - Matroosberg Private Nature Reserve",
      "url": "https://matroosberg.com/hiking/"
+    },
+    {
+     "title": "Matroosberg Private Nature Reserve",
+     "url": "https://matroosberg.com/"
+    },
+    {
+     "title": "Zuurberg (University of Cape Town) - MCSA Cape Town",
+     "url": "https://www.mcsacapetown.co.za/zuurberg/"
     },
     {
      "title": "Karoo Desert NBG: visitor information - SANBI",

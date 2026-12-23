@@ -13,7 +13,7 @@
    "managedBy": "SANBI (South African National Biodiversity Institute)",
    "about": "SANBI's garden of desert and semi-desert plants at Worcester. Come for the spring vygies and short trails under the Hex mountains.",
    "nature": [
-    "154 hectares: 11 cultivated, the rest natural vegetation. A large succulent collection; vygies flower from late July to late September.",
+    "154 hectares: 11 cultivated, the rest natural vegetation. A large succulent collection. Spring flowers, vygies among them, are best from late July to late September.",
     "Dassies, small grey mongoose, scrub hare, Cape grysbok, caracal, porcupine and tortoises live here; 95 bird species are recorded."
    ],
    "history": [
@@ -34,13 +34,13 @@
    ],
    "alerts": [
     {
-     "text": "SANBI's wildlife page lists the Grysbokkie Trail as 'currently closed'.",
+     "text": "SANBI's wildlife page lists the Grysbokkie Trail as 'currently closed', but its Shale Trail page says both trails are 'open to all our visitors'. Ask at the garden.",
      "date": "undated"
     }
    ],
    "trails": [
     "Shale Trail: about 1 km, 30 minutes",
-    "Grysbokkie Trail: 3.4 km (see the closure note)",
+    "Grysbokkie Trail: 3.4 km (see the alert)",
     "Heuweltjie Trail"
    ],
    "routes": [
@@ -68,6 +68,10 @@
     {
      "title": "Karoo Desert Shale Trail - SANBI",
      "url": "https://www.sanbi.org/gardens/karoo-desert/information-6/karoo-desert-shale-trail/"
+    },
+    {
+     "title": "Grysbokkie trail - SANBI",
+     "url": "https://www.sanbi.org/gardens/karoo-desert/information-6/grysbokkie-trail/"
     }
    ],
    "checked": "2026-12-23"
@@ -85,7 +89,7 @@
    "about": "CapeNature mountain reserve north of Worcester: high peaks, kloofs, and the Mountain Club's Perry Refuge.",
    "nature": [
     "Mountain fynbos, mainly restios with proteas; ericas become common higher up. Western altimontane fynbos grows on the summits above about 1,800 m.",
-    "The Jan du Toits River rises here, with indigenous fishes and introduced rainbow trout.",
+    "The Jan du Toits River rises here. Introduced rainbow trout dominate it, and its indigenous fishes are few or absent.",
     "Verreaux's eagle is recorded here. Leopard, grey rhebuck and Cape clawless otter are among the mammals of the Hex complex."
    ],
    "history": [
@@ -126,7 +130,7 @@
    ],
    "lz": 11,
    "managedBy": "CapeNature",
-   "about": "CapeNature mountain reserve on the Ceres side of the Hex, under Milner Peak's high ground.",
+   "about": "CapeNature mountain reserve in the central Hex River Mountains.",
    "nature": [
     "Mountain fynbos, mainly restios with proteas; ericas become common higher up.",
     "The headwaters of the Titus River and its tributary the Vals River are here; sundews grow by the streams.",
@@ -177,7 +181,7 @@
    "history": [
     "San groups moving between the Karoo and the western valleys crossed here; paintings are in rock shelters.",
     "A canal built to take Bok River water about 30 km to Touws River for steam trains is still in use.",
-    "In September 1901 a Boer commando escaped British forces down a steep gorge at Karbonaatjieskraal, now part of the reserve."
+    "In September 1901 a Boer commando escaped British forces down a steep gorge from Karbonaatjieskraal, now part of the reserve."
    ],
    "geology": [
     "Quartzitic sandstone of the Table Mountain Group, folded into the Cape Fold Belt about 280 to 215 million years ago.",
@@ -223,7 +227,7 @@
     "Quartzitic sandstone of the Table Mountain Group, folded into the Cape Fold Belt about 280 to 215 million years ago.",
     "Older Malmesbury Group rocks underlie parts of it."
    ],
-   "gettingIn": "The tar road through the pass gives open access at several points.",
+   "gettingIn": "A provincial tar road crosses the reserve, giving easy, uncontrolled access at several points.",
    "safety": "CapeNature reports illegal braai fires by the rivers in summer: make no fire.",
    "routes": [
     "hex-river--hoare-mostertshoek"
@@ -257,7 +261,6 @@
    "geology": "Quartzitic sandstone of the Table Mountain Group, folded into the Cape Fold Belt about 280 to 215 million years ago.",
    "rules": [
     "Zuurberg (UCT): MCSA members may cross with valid membership cards, but not the Witels River from November to April. Cars at the Waaihoek base need a UCT club parking permit.",
-    "Milner Peak: permission from the UCT Mountain and Ski Club.",
     "Matroosberg reserve (private, Erfdeel farm): book by info@matroosberg.com."
    ],
    "sources": [
@@ -272,10 +275,6 @@
     {
      "title": "Zuurberg (University of Cape Town) - MCSA Cape Town",
      "url": "https://www.mcsacapetown.co.za/zuurberg/"
-    },
-    {
-     "title": "Milner Peak - SummitPost",
-     "url": "https://www.summitpost.org/milner-peak/151995"
     },
     {
      "title": "Matroosberg Private Nature Reserve",
@@ -294,8 +293,8 @@
    ],
    "lz": 11,
    "managedBy": "Langeberg Municipality",
-   "about": "Municipal reserve above Robertson, in the Langeberg. Come for the two-day Arangieskop trail and its summit hut.",
-   "facilities": "Two cottages of 20 beds: Dassieshoek at the start, with electricity, fridge and stove, and Arangieskop near the summit, with hot water and solar light. Bring cooking things and bedding.",
+   "about": "A reserve just outside Robertson. Come for the two-day Arangieskop trail and its summit hut.",
+   "facilities": "Two cottages of 20 beds: Dassieshoek at the start, with electricity, fridge and stove, and Arangieskop near the summit, with hot water and solar light. Bring your own cooking things to both, and bedding to Dassieshoek.",
    "rules": [
     "Walk the trail only in the marked direction. No more than 20 hikers a day."
    ],
