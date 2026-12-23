@@ -1,0 +1,186 @@
+{
+ "region": "west-coast",
+ "checked": "2026-12-23",
+ "comment": "Multi-day hikes in the region, hand-kept. tools/multi-day/build.py cuts each line into days and writes multi-day-west-coast.geojson. Facts come only from the listed SANParks sources. The lines are OpenStreetMap relations 21444266 and 21444265 already in network-west-coast.geojson. OpenStreetMap's day numbers are the other way round from SANParks' map: its 'Day 2' is SANParks' Day 1. The walking direction follows the arrows on SANParks' map.",
+ "hikes": [
+  {
+   "id": "strandveld",
+   "name": "Strandveld Trail",
+   "basis": "osm",
+   "line": [
+    {
+     "network": "osm-21444266-5",
+     "from": [
+      18.126169,
+      -33.195383
+     ],
+     "to": [
+      18.138335,
+      -33.195123
+     ]
+    },
+    {
+     "network": "osm-21444266-1",
+     "from": [
+      18.138527,
+      -33.195101
+     ],
+     "to": [
+      18.145325,
+      -33.193195
+     ]
+    },
+    {
+     "network": "osm-21444266-2",
+     "from": [
+      18.145325,
+      -33.193195
+     ],
+     "to": [
+      18.155792,
+      -33.172092
+     ]
+    },
+    {
+     "network": "osm-21444266-4",
+     "from": [
+      18.155792,
+      -33.172092
+     ],
+     "to": [
+      18.143845,
+      -33.170853
+     ]
+    },
+    {
+     "network": "osm-21444266-5",
+     "from": [
+      18.143845,
+      -33.170853
+     ],
+     "to": [
+      18.126169,
+      -33.195383
+     ]
+    },
+    {
+     "network": "osm-21444265-2",
+     "from": [
+      18.126169,
+      -33.195383
+     ],
+     "to": [
+      18.129372,
+      -33.20454
+     ]
+    },
+    {
+     "network": "osm-21444265-1"
+    },
+    {
+     "network": "osm-21444265-3",
+     "from": [
+      18.131252,
+      -33.216669
+     ],
+     "to": [
+      18.13045,
+      -33.229819
+     ]
+    },
+    {
+     "network": "osm-21444265-3",
+     "from": [
+      18.130479,
+      -33.230053
+     ],
+     "to": [
+      18.112727,
+      -33.215154
+     ]
+    },
+    {
+     "network": "osm-21444265-2",
+     "from": [
+      18.112727,
+      -33.215154
+     ],
+     "to": [
+      18.126169,
+      -33.195383
+     ]
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Geelbek",
+      "lon": 18.126169,
+      "lat": -33.195383
+     },
+     "to": {
+      "name": "Geelbek",
+      "lon": 18.126169,
+      "lat": -33.195383
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 14000,
+      "source": {
+       "title": "West Coast National Park visitor's map (PDF) - SANParks",
+       "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+      }
+     },
+     "note": {
+      "text": "\"Day 1 takes you through about 14km of Strandveld.\" It starts and ends at Geelbek.",
+      "source": {
+       "title": "West Coast National Park visitor's map (PDF) - SANParks",
+       "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Geelbek",
+      "lon": 18.126169,
+      "lat": -33.195383
+     },
+     "to": {
+      "name": "Geelbek",
+      "lon": 18.126169,
+      "lat": -33.195383
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 14000,
+      "source": {
+       "title": "West Coast National Park visitor's map (PDF) - SANParks",
+       "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+      }
+     },
+     "note": {
+      "text": "\"Day 2 is 14km long.\" It starts and ends at Geelbek.",
+      "source": {
+       "title": "West Coast National Park visitor's map (PDF) - SANParks",
+       "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+      }
+     }
+    }
+   ],
+   "waypoints": [],
+   "text": "A two-day hike in the West Coast National Park, made of two loops of about 14 km that both start and end at Geelbek. The first goes east round the dunes, the second south towards Sixteen Mile Beach. SANParks' visitor map names no overnight place on the trail.",
+   "variants": null,
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "West Coast National Park: Hikes, Walks & Trails - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+    }
+   ],
+   "permits": []
+  }
+ ]
+}

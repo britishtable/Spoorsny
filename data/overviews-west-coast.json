@@ -1,0 +1,140 @@
+{
+ "region": "west-coast",
+ "checked": "2026-12-23",
+ "overviews": {
+  "multi-day": {
+   "intro": "The hiking here is through strandveld and along the coast in the West Coast National Park. The Strandveld Trail is two days from Geelbek. The park also has a two-day trail in Postberg, in flower season only, and a guided trail of two and a half days.",
+   "find": [
+    {
+     "title": "The Strandveld Trail",
+     "text": "Two loops of about 14 km from Geelbek. Day 1 goes round the dunes to the east. Day 2 goes south, towards Sixteen Mile Beach."
+    },
+    {
+     "title": "The Postberg Hiking Trail",
+     "text": "Two days, with a night at Plankiesbaai: 15.5 km and then 11.8 km, for at most 12 people. SANParks says it runs \"only during August and September\". Its route is not drawn here."
+    },
+    {
+     "title": "Eve's Trail",
+     "text": "30 km over two and a half days, guided, fully portered and catered. It is not drawn here."
+    }
+   ],
+   "picks": [
+    {
+     "route": "west-coast--strandveld",
+     "why": "Two days of about 14 km each, both from Geelbek, one round the dunes and one towards Sixteen Mile Beach."
+    }
+   ],
+   "how": [
+    {
+     "title": "Where to sleep",
+     "text": "SANParks' map names no overnight place on the Strandveld Trail, so arrange your own. It does show the Steytler and Van Breda cottages at Geelbek, where both days start, and the Duinepos chalets nearby. The Postberg trail stays overnight at Plankiesbaai."
+    },
+    {
+     "title": "Booking",
+     "text": "Eve's Trail is booked through the Cape West Coast Biosphere Reserve. For the park, SANParks gives 022 772 2144."
+    },
+    {
+     "title": "Maps",
+     "text": "Trail maps are available at the Geelbek visitor centre."
+    },
+    {
+     "title": "Rules",
+     "text": "No pets. Walking is restricted to the hiking trails."
+    }
+   ],
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "West Coast National Park: Hikes, Walks & Trails - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "Eve's Footprint & Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/eves-footprint-trail"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "Most of the places to see here are around Langebaan Lagoon: viewpoints, picnic bays and the story of some very old footprints. Postberg, on the far side, opens only for the spring flowers. To the north there is a fossil dig.",
+   "find": [
+    {
+     "title": "Viewpoints",
+     "text": "Seeberg has what SANParks calls the best vistas of the park. From the Atlantic Viewpoint you can see Table Mountain National Park on a clear day."
+    },
+    {
+     "title": "The lagoon and the sea",
+     "text": "Picnics on the lagoon at Kraalbaai, and rock pools and whale watching at Tsaarsbank."
+    },
+    {
+     "title": "History",
+     "text": "Fossil human footprints found at Kraalbaai, with a replica at Geelbek, and fossils about 5.2 million years old at the West Coast Fossil Park."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Seeberg Viewpoint",
+     "why": "A 4.6 km walk from the Langebaan Gate to the park's best view."
+    },
+    {
+     "place": "Geelbek",
+     "why": "Eve's footprints in replica, trail maps and an old homestead."
+    },
+    {
+     "place": "Tsaarsbank",
+     "why": "Rock pools, whales from August to October and a beach walk to a wreck site."
+    }
+   ],
+   "how": [
+    {
+     "title": "When to go",
+     "text": "The flower season is August and September. Expect long queues at the gates on sunny days; weekdays are quieter."
+    },
+    {
+     "title": "Gate times",
+     "text": "07:00 to 19:00 from September to March, 07:00 to 18:00 from April to August. Last entry is half an hour before closing. Times may change without notice."
+    },
+    {
+     "title": "Postberg",
+     "text": "Open only during the flower season. SANParks' news of 7 August 2026 gave 1 August to 30 September for that year."
+    },
+    {
+     "title": "Rules",
+     "text": "No pets, no picking flowers and no fires on the beaches."
+    }
+   ],
+   "sources": [
+    {
+     "title": "West Coast National Park visitor's map (PDF) - SANParks",
+     "url": "https://www.sanparks.org/wp-content/uploads/2021/10/wcnp-visitor-map.pdf"
+    },
+    {
+     "title": "West Coast National Park: Hikes, Walks & Trails - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "West Coast National Park: Flower Season - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/flower-season"
+    },
+    {
+     "title": "West Coast National Park Welcomes Visitors to the 2026 Wildflower Season - SANParks",
+     "url": "https://www.sanparks.org/news/west-coast-national-park-welcomes-visitors-to-the-2026-wildflower-season"
+    },
+    {
+     "title": "West Coast National Park: Entrance Gates - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/travel/entrance-gates"
+    },
+    {
+     "title": "Eve's Footprint & Trail - SANParks",
+     "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/eves-footprint-trail"
+    },
+    {
+     "title": "West Coast Fossil Park",
+     "url": "https://www.fossilpark.org.za/"
+    }
+   ]
+  }
+ }
+}
