@@ -1,0 +1,113 @@
+{
+ "region": "drakensberg-north",
+ "checked": "2026-12-23",
+ "overviews": {
+  "explore": {
+   "intro": "This is the high Drakensberg, from the Amphitheatre in the north to Injisuthi in the south. Most walks start from a gate in a valley and go up towards the escarpment. There are waterfalls and forest for a short day, and big passes and caves for those with more time and experience.",
+   "find": [
+    {
+     "title": "Royal Natal",
+     "text": "The Amphitheatre above the Tugela valley. Walk up Tugela Gorge or out to Policeman's Helmet, or take a shorter walk to Fairy Glen or Lookout Rock."
+    },
+    {
+     "title": "The top of the Amphitheatre",
+     "text": "A different road, through Witsieshoek, leads to the Sentinel Car Park. From there the chain ladders take you up to Tugela Falls."
+    },
+    {
+     "title": "Cathedral Peak and Monks Cowl",
+     "text": "Gorges and waterfalls around Didima. From Monks Cowl, day walks climb the Little Berg under Cathkin Peak and Champagne Castle."
+    },
+    {
+     "title": "Mnweni and Injisuthi",
+     "text": "The Mnweni valley starts at a community hiking centre. Injisuthi is remote, with overnight caves and the guided walk to the paintings at Battle Cave."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Tugela Gorge",
+     "why": "A full day up the valley, right under the Amphitheatre."
+    },
+    {
+     "place": "Chain Ladders",
+     "why": "The way to the top: about 12 km there and back, exposed and dependent on the weather."
+    },
+    {
+     "place": "Doreen Falls",
+     "why": "Easy: about 4.2 km there and back to a shaded pool."
+    }
+   ],
+   "how": [
+    {
+     "title": "Register",
+     "text": "Fill in the Mountain Rescue Register before you walk and sign out when you return. Ezemvelo's undated Monks Cowl guide suggests groups of at least three; its Injisuthi page strongly recommends four or more."
+    },
+    {
+     "title": "Weather and rivers",
+     "text": "The weather can change within minutes. Summer storms build in the afternoon, so start early. Rain higher up can raise a river quickly."
+    },
+    {
+     "title": "Staying out",
+     "text": "Chalets, campsites and caves are booked through Ezemvelo (central reservations 033 845 1000) or the reserve office. No set multi-day trail with day stages is listed here: on an overnight trip you plan your own route and confirm it with the reserve."
+    },
+    {
+     "title": "Rock art",
+     "text": "Ezemvelo's undated Monks Cowl guide says rock art sites may only be visited with a Community Guide. Ezemvelo directs visitors to Battle Cave on a guided walk from Injisuthi."
+    },
+    {
+     "title": "Check before you go",
+     "text": "Ezemvelo's Cathedral Peak page says the Didima Rock Art Centre and Community Campsite are temporarily closed (undated, may have changed). Drakensberg Hikes, a guide site (information updated 2 November 2026), says 'Injisuthi access remains closed, subject to restrictions following bridge damage' (may have changed)."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Royal Natal - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/royal-natal-thendele-and-mahai-and-rugged-glen"
+    },
+    {
+     "title": "Cathedral Peak - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
+    },
+    {
+     "title": "Injisuthi - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-injesuthi"
+    },
+    {
+     "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
+     "url": "https://cdra.co.za/wp-content/uploads/2023/06/MONKS-COWL-VISITOR-GUIDE.pdf"
+    },
+    {
+     "title": "Drakensberg - Witsieshoek Mountain Lodge",
+     "url": "https://witsieshoek.co.za/drakensberg/"
+    },
+    {
+     "title": "Marble Baths after the floods (2 November 2026) - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/blog/marble-baths-flood-damage-injisuthi-access-2026"
+    },
+    {
+     "title": "Tugela Gorge Chain Ladder Hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/tugela-gorge-chain-ladder-hike"
+    },
+    {
+     "title": "Fairy Glen Hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/fairy-glen-hike"
+    },
+    {
+     "title": "Gudu Bush, Lookout Rock and Cascades - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/gudu-bush-lookout-rock-and-cascades-circular-route"
+    },
+    {
+     "title": "Policeman's Helmet Hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/policemans-helmet-hike"
+    },
+    {
+     "title": "Doreen Falls Hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/doreen-falls-hike"
+    },
+    {
+     "title": "Mnweni Pools Hike - Drakensberg Hikes",
+     "url": "https://drakensberghikes.com/directory/hikes/mnweni-pools-hike"
+    }
+   ]
+  }
+ }
+}
