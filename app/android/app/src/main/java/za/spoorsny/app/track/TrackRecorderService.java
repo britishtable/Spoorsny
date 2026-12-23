@@ -114,7 +114,8 @@ public class TrackRecorderService extends Service {
     /**
      * The page's alerts for the hike it is walking: the running service takes them now, and any
      * that starts later reads them from the file. The same hike carries on where it was (what has
-     * been alerted, the way back); another starts afresh.
+     * been alerted, the way back); another starts from the page's seed when it sends one (alerts
+     * turned on mid-hike), else afresh.
      *
      * @throws IOException when the file could not be written: a running service alerts all the
      *     same, but one restarted would not
@@ -137,7 +138,8 @@ public class TrackRecorderService extends Service {
                 s.planner = planner;
             }
             log.event("alerts", "set hikeId=" + payload.hikeId() + " items=" + payload.items().size()
-                    + (state == null ? " fresh" : " kept") + (s == null ? " service=off" : ""));
+                    + (state != null ? " kept" : payload.seed() != null ? " seeded phase=" + payload.seed().phase() : " fresh")
+                + (s == null ? " service=off" : ""));
             try {
                 AlertPayload.save(file, payload, planner.state());
             } catch (IOException e) {
@@ -154,10 +156,21 @@ public class TrackRecorderService extends Service {
             if (s != null) {
                 s.alertPayload = null;
                 s.planner = null;
+                s.shownKind = null;
             }
             alertsFile(context).delete();
         }
+        cancelAlert(context);
         new TrackLog(dir(context)).event("alerts", "cleared");
+    }
+
+    /** Takes down the alert on show, if any. Quietly: no notification to cancel is nothing to do. */
+    private static void cancelAlert(Context context) {
+        try {
+            NotificationManagerCompat.from(context).cancel(ALERT_ID);
+        } catch (RuntimeException ignored) {
+            // nothing shown, or no notifications: nothing to take down
+        }
     }
 
     /** The stored alerts, or null; a file that can't be read as them is deleted. */
@@ -194,6 +207,11 @@ public class TrackRecorderService extends Service {
     /** The pocket alerts of the hike being walked, or null for none. Both guarded by ALERTS. */
     private AlertPayload alertPayload;
     private AlertPlanner planner;
+    /** The kind of the alert last shown ("close" or "off"), or null. Only the recorder thread sets it. */
+    private volatile String shownKind;
+
+    /** What one batch gave the alerts: what to raise, and whether it came back on the route. */
+    private record Fed(List<AlertPlanner.Alert> alerts, boolean backOn) {}
 
     private final LocationCallback callback = new LocationCallback() {
         @Override
@@ -372,7 +390,14 @@ public class TrackRecorderService extends Service {
         }
         // After the points are safe: an alert that fails must never cost the track.
         try {
-            raise(feedAlerts(fixes));
+            Fed fed = feedAlerts(fixes);
+            // Back on the route: an off-route alert still showing is out of date, so it goes quietly.
+            if (fed.backOn() && "off".equals(shownKind)) {
+                cancelAlert(this);
+                shownKind = null;
+                log.event("alert", "cancelled by=back-on");
+            }
+            raise(fed.alerts());
         } catch (RuntimeException e) {
             log.event("alert-failed", e.getClass().getSimpleName() + ": " + e.getMessage());
         }
@@ -380,12 +405,14 @@ public class TrackRecorderService extends Service {
 
     /**
      * Every fix of the batch to the planner, oldest first, whether or not the track kept it.
-     * The planner's state is written only when an alert fires or the way turns back.
+     * The planner's state is written only when an alert fires or the way turns back. An off-route
+     * alert is dropped when the same batch has come back on the route by its end.
      */
-    private List<AlertPlanner.Alert> feedAlerts(List<Location> fixes) {
+    private Fed feedAlerts(List<Location> fixes) {
         synchronized (ALERTS) {
-            if (planner == null) return List.of();
+            if (planner == null) return new Fed(List.of(), false);
             String phase = planner.state().phase();
+            boolean wasOff = planner.isOff();
             List<AlertPlanner.Alert> alerts = new ArrayList<>();
             RuntimeException failed = null;
             int failures = 0;
@@ -401,6 +428,15 @@ public class TrackRecorderService extends Service {
             if (failed != null) {
                 log.event("alert-failed", "fixes=" + failures + " " + failed.getClass().getSimpleName() + ": " + failed.getMessage());
             }
+            boolean onNow = !planner.isOff();
+            if (onNow) {
+                for (int i = alerts.size() - 1; i >= 0; i--) {
+                    if ("off".equals(alerts.get(i).kind())) {
+                        AlertPlanner.Alert dropped = alerts.remove(i);
+                        log.event("alert", TrackLog.alertDetail(dropped.kind(), dropped.text()) + " dropped by=back-on");
+                    }
+                }
+            }
             AlertPlanner.State state = planner.state();
             if (!alerts.isEmpty() || !state.phase().equals(phase)) {
                 try {
@@ -409,7 +445,7 @@ public class TrackRecorderService extends Service {
                     log.event("alerts-save-failed", String.valueOf(e.getMessage()));
                 }
             }
-            return alerts;
+            return new Fed(alerts, wasOff && onNow);
         }
     }
 
@@ -430,6 +466,7 @@ public class TrackRecorderService extends Service {
             log.event("alert-failed", "notify " + e.getClass().getSimpleName() + ": " + e.getMessage());
             shown = false;
         }
+        if (shown) shownKind = newest.kind();
         log.event("alert", TrackLog.alertDetail(newest.kind(), newest.text()) + (shown ? "" : " notifications=off"));
     }
 
@@ -474,6 +511,8 @@ public class TrackRecorderService extends Service {
             // The hike's alerts end with its recording.
             if (alertsFile(this).delete()) log.event("alerts", "cleared by=stop");
         }
+        cancelAlert(this);
+        shownKind = null;
         logBattery();
         log.event("stop", "points=" + store.count());
         stopForeground(true);

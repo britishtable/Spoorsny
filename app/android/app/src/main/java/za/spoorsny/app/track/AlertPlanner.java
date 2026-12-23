@@ -39,7 +39,8 @@ public final class AlertPlanner {
 
     /**
      * What carries between fixes. `along` is held at the last fix on the line; `locatedAlong` is
-     * where the last fix located, on or off, which the next one is continuous with.
+     * where the last fix located, on or off, which the next one is continuous with; `offFixes` is
+     * how many good fixes in a row have been off route, up to {@link #OFF_FIXES}.
      */
     public record State(
             List<String> shownIds,
@@ -51,9 +52,51 @@ public final class AlertPlanner {
             String phase,
             int fallCount,
             double lastFall,
-            Double locatedAlong) {}
+            Double locatedAlong,
+            int offFixes) {}
+
+    /**
+     * Where the page's hiking mode already is when the alerts are turned on mid-hike, so the
+     * planner starts from there and not afresh: which way it is going, where on the line, and
+     * what has been shown. From the page's HikeProgress and NoticeState; only once joined, on
+     * 'out' or 'back'.
+     */
+    public record Seed(
+            String phase,
+            double alongM,
+            double furthestM,
+            double joinedAtM,
+            boolean off,
+            List<String> shownIds,
+            Double lastNoticeAtWalkedM) {
+        public Seed {
+            if (!"out".equals(phase) && !"back".equals(phase)) {
+                throw new IllegalArgumentException("seed phase must be out or back, not " + phase);
+            }
+            for (double v : new double[] {alongM, furthestM, joinedAtM}) {
+                if (!Double.isFinite(v) || v < 0) throw new IllegalArgumentException("seed distance is " + v);
+            }
+            if (lastNoticeAtWalkedM != null && !Double.isFinite(lastNoticeAtWalkedM)) {
+                throw new IllegalArgumentException("seed lastNoticeAtWalkedM is " + lastNoticeAtWalkedM);
+            }
+            for (String id : shownIds) if (id == null) throw new IllegalArgumentException("seed shown id is null");
+            shownIds = Collections.unmodifiableList(new ArrayList<>(shownIds));
+        }
+
+        /**
+         * The planner state it stands for. What the page does not keep is taken as plainly as it
+         * can be: the last fix located where the hiker is held, no fall under way, and an off
+         * route already said (the screen shows it), so the pocket does not buzz for it again.
+         */
+        public State toState() {
+            return new State(shownIds, lastNoticeAtWalkedM, off, alongM, Math.max(furthestM, alongM), joinedAtM, phase,
+                    0, Math.max(0, furthestM - alongM), alongM, off ? OFF_FIXES : 0);
+        }
+    }
 
     public static final double ROUGH_FIX_M = 100;
+    /** Good fixes in a row off route before it is said: one stray fix is GPS wander, not a wrong turn. */
+    public static final int OFF_FIXES = 2;
     private static final double HYSTERESIS_M = 10;
     /** GPS wander: a fix less than this short of the furthest point is not a fall. */
     private static final double JITTER_M = 30;
@@ -78,6 +121,7 @@ public final class AlertPlanner {
     private int fallCount = 0;
     private double lastFall = 0;
     private Double locatedAlong = null;
+    private int offFixes = 0;
 
     public AlertPlanner(double[][] line, boolean outAndBack, List<Item> items, Settings s) {
         this.line = line;
@@ -102,7 +146,8 @@ public final class AlertPlanner {
                 back ? "back" : "out",
                 fallCount,
                 lastFall,
-                locatedAlong);
+                locatedAlong,
+                offFixes);
     }
 
     public void restore(State st) {
@@ -116,11 +161,17 @@ public final class AlertPlanner {
         fallCount = st.fallCount();
         lastFall = st.lastFall();
         locatedAlong = st.locatedAlong();
+        offFixes = st.offFixes();
+    }
+
+    /** Whether the hiker is off route just now (the on-screen rule, not whether it was said yet). */
+    public boolean isOff() {
+        return off;
     }
 
     /** Feeds one fix; returns the alerts to raise now (at most one). `at` is the fix's time. */
     public List<Alert> onFix(double lon, double lat, double accuracyM, long at) {
-        if (!(accuracyM <= ROUGH_FIX_M) || Double.isNaN(lon) || Double.isNaN(lat) || line.length < 2) {
+        if (!(accuracyM <= ROUGH_FIX_M) || !Double.isFinite(lon) || !Double.isFinite(lat) || line.length < 2) {
             return List.of();
         }
         boolean joined = joinedAt != null;
@@ -141,8 +192,12 @@ public final class AlertPlanner {
                 : offM > Math.max(s.offRouteM(), accuracyM));
         if (off) {
             // Along and furthest are held, and an off-route fix says nothing about falling back.
-            return wasOff ? List.of() : List.of(new Alert("off", "Off route by " + distance(offM)));
+            // Said once, on the second good fix in a row off route, with that fix's distance.
+            if (offFixes >= OFF_FIXES) return List.of();
+            offFixes++;
+            return offFixes < OFF_FIXES ? List.of() : List.of(new Alert("off", "Off route by " + distance(offM)));
         }
+        offFixes = 0;
 
         double total = cumulative[cumulative.length - 1];
         along = locAlong;

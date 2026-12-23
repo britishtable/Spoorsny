@@ -119,7 +119,13 @@ public class TrackRecorderPlugin extends Plugin {
         try {
             TrackRecorderService.stop(getContext());
         } catch (RuntimeException ignored) {
-            // The service is not running: the recording is already off.
+            // The service is not running: the recording is already off. Its alerts go all the
+            // same, so a recording started later is not armed with them.
+            try {
+                TrackRecorderService.clearAlerts(getContext());
+            } catch (RuntimeException alsoIgnored) {
+                // nothing more to be done: Stop still answers
+            }
         }
         call.resolve();
     }

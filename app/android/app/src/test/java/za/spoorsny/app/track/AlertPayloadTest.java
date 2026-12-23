@@ -82,7 +82,7 @@ public class AlertPayloadTest {
     public void roundTripsThroughTheStoredFileWithThePlannerState() throws Exception {
         AlertPayload p = AlertPayload.parse(payload(LINE, ITEMS));
         AlertPlanner.State state = new AlertPlanner.State(List.of("v1", "w1"), 412.25, true, 380.5, 455.0, 12.0,
-                "back", 2, 160.0, 371.75);
+                "back", 2, 160.0, 371.75, 2);
         File file = new File(tmp.newFolder(), "alerts.json");
         AlertPayload.save(file, p, state);
         AlertPayload.Stored got = AlertPayload.load(file);
@@ -112,6 +112,65 @@ public class AlertPayloadTest {
         AlertPayload.save(file, p, first.state());
         AlertPayload.Stored got = AlertPayload.load(file);
         assertEquals(first.state(), got.payload().planner(got.state()).state());
+    }
+
+    private static final String SEED = "\"seed\":{\"phase\":\"back\",\"alongM\":150,\"furthestM\":290,"
+            + "\"joinedAtM\":0,\"off\":false,\"shownIds\":[\"v1\"],\"lastNoticeAtWalkedM\":120}";
+
+    private static String seeded(String seed) {
+        return payload(LINE, ITEMS).replace(SETTINGS, SETTINGS + "," + seed);
+    }
+
+    @Test
+    public void parsesTheSeedIntoTheStartingState() throws Exception {
+        AlertPayload p = AlertPayload.parse(seeded(SEED));
+        assertEquals(new AlertPlanner.Seed("back", 150, 290, 0, false, List.of("v1"), 120.0), p.seed());
+        AlertPlanner.State st = p.planner(null).state();
+        assertEquals("back", st.phase());
+        assertEquals(Double.valueOf(150), st.along());
+        assertEquals(Double.valueOf(150), st.locatedAlong());
+        assertEquals(290, st.furthest(), 0);
+        assertEquals(Double.valueOf(0), st.joinedAt());
+        assertEquals(List.of("v1"), st.shownIds());
+        assertEquals(Double.valueOf(120), st.lastAlertWalkedM());
+        assertEquals(0, st.fallCount());
+        assertEquals(140, st.lastFall(), 0);
+        // A state of its own wins over the seed.
+        AlertPlanner.State own = AlertPayload.parse(payload(LINE, ITEMS)).planner(null).state();
+        assertEquals(own, p.planner(own).state());
+        // No seed, or a null one, is none.
+        assertNull(AlertPayload.parse(payload(LINE, ITEMS)).seed());
+        assertNull(AlertPayload.parse(seeded("\"seed\":null")).seed());
+        // And it goes through the stored file.
+        File file = new File(tmp.newFolder(), "alerts.json");
+        AlertPayload.save(file, p, null);
+        assertEquals(p, AlertPayload.load(file).payload());
+    }
+
+    @Test
+    public void refusesABadSeed() {
+        assertThrows(IllegalArgumentException.class, () -> AlertPayload.parse(seeded(SEED.replace("\"back\"", "\"to-start\""))));
+        assertThrows(IllegalArgumentException.class, () -> AlertPayload.parse(seeded(SEED.replace("\"back\"", "\"free\""))));
+        assertThrows(IllegalArgumentException.class, () -> AlertPayload.parse(seeded(SEED.replace("\"alongM\":150,", ""))));
+        assertThrows(IllegalArgumentException.class, () -> AlertPayload.parse(seeded(SEED.replace("150", "-150"))));
+        assertThrows(IllegalArgumentException.class, () -> AlertPayload.parse(seeded(SEED.replace("[\"v1\"]", "\"v1\""))));
+        assertThrows(IllegalArgumentException.class, () -> AlertPayload.parse(seeded(SEED.replace(",\"off\":false", ""))));
+        assertThrows(IllegalArgumentException.class, () -> AlertPayload.parse(seeded("\"seed\":\"back\"")));
+    }
+
+    @Test
+    public void aStoredStateFromBeforeOffFixesReadsOffAsAlreadySaid() throws Exception {
+        File file = new File(tmp.newFolder(), "alerts.json");
+        AlertPayload p = AlertPayload.parse(payload(LINE, ITEMS));
+        AlertPlanner.State st = new AlertPlanner.State(List.of(), null, true, 10.0, 10.0, 0.0, "out", 0, 0, 10.0, 2);
+        AlertPayload.save(file, p, st);
+        org.json.JSONObject json = new org.json.JSONObject(
+                new String(java.nio.file.Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+        json.getJSONObject("state").remove("offFixes");
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(json.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        assertEquals(st, AlertPayload.load(file).state());
     }
 
     @Test

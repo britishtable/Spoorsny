@@ -24,8 +24,13 @@ import org.json.JSONObject;
  * <pre>
  * { hikeId: string, line: [lon, lat][], outAndBack: boolean,
  *   items: { id, name, alongM, side: 'left'|'right', rank: int }[],
- *   settings: { noticeNearM, noticeFarM, spacingM, offRouteM, backOnM, turnEndM, turnFallM } }
+ *   settings: { noticeNearM, noticeFarM, spacingM, offRouteM, backOnM, turnEndM, turnFallM },
+ *   seed?: { phase: 'out'|'back', alongM, furthestM, joinedAtM, off: boolean, shownIds: string[],
+ *            lastNoticeAtWalkedM: number|null } }
  * </pre>
+ *
+ * The seed is where the page's hiking mode already is, for alerts turned on mid-hike: the service
+ * starts the planner from it only when it holds no state of its own for this hike.
  *
  * The stored file is { payload: that, state: planner state or null }.
  */
@@ -38,9 +43,16 @@ public final class AlertPayload {
     private final boolean outAndBack;
     private final List<AlertPlanner.Item> items;
     private final AlertPlanner.Settings settings;
+    private final AlertPlanner.Seed seed;
 
     public AlertPayload(String hikeId, double[][] line, boolean outAndBack, List<AlertPlanner.Item> items,
             AlertPlanner.Settings settings) {
+        this(hikeId, line, outAndBack, items, settings, null);
+    }
+
+    public AlertPayload(String hikeId, double[][] line, boolean outAndBack, List<AlertPlanner.Item> items,
+            AlertPlanner.Settings settings, AlertPlanner.Seed seed) {
+        this.seed = seed;
         this.hikeId = hikeId;
         this.line = line;
         this.outAndBack = outAndBack;
@@ -68,10 +80,19 @@ public final class AlertPayload {
         return settings;
     }
 
-    /** A planner for this hike, carrying on from `state` when there is one. */
+    /** Where the page already was, or null. */
+    public AlertPlanner.Seed seed() {
+        return seed;
+    }
+
+    /**
+     * A planner for this hike, carrying on from `state` when there is one, else from the page's
+     * seed when there is one, else from the start.
+     */
     public AlertPlanner planner(AlertPlanner.State state) {
         AlertPlanner p = new AlertPlanner(line, outAndBack, items, settings);
         if (state != null) p.restore(state);
+        else if (seed != null) p.restore(seed.toState());
         return p;
     }
 
@@ -106,7 +127,18 @@ public final class AlertPayload {
         AlertPlanner.Settings settings = new AlertPlanner.Settings(
                 setting(s, "noticeNearM"), setting(s, "noticeFarM"), setting(s, "spacingM"),
                 setting(s, "offRouteM"), setting(s, "backOnM"), setting(s, "turnEndM"), setting(s, "turnFallM"));
-        return new AlertPayload(hikeId, line, o.getBoolean("outAndBack"), items, settings);
+        AlertPlanner.Seed seed = o.has("seed") && !o.isNull("seed") ? seedFrom(o.getJSONObject("seed")) : null;
+        return new AlertPayload(hikeId, line, o.getBoolean("outAndBack"), items, settings, seed);
+    }
+
+    private static AlertPlanner.Seed seedFrom(JSONObject o) throws JSONException {
+        JSONArray ids = o.getJSONArray("shownIds");
+        List<String> shown = new ArrayList<>();
+        for (int i = 0; i < ids.length(); i++) shown.add(ids.getString(i));
+        Double last = o.isNull("lastNoticeAtWalkedM") ? null : finite(o.getDouble("lastNoticeAtWalkedM"), "lastNoticeAtWalkedM");
+        return new AlertPlanner.Seed(o.getString("phase"), finite(o.getDouble("alongM"), "alongM"),
+                finite(o.getDouble("furthestM"), "furthestM"), finite(o.getDouble("joinedAtM"), "joinedAtM"),
+                o.getBoolean("off"), shown, last);
     }
 
     private static double setting(JSONObject s, String key) throws JSONException {
@@ -128,7 +160,15 @@ public final class AlertPayload {
                     .put("side", i.side()).put("rank", i.rank()));
         }
         AlertPlanner.Settings s = settings;
-        return new JSONObject()
+        JSONObject out = new JSONObject();
+        if (seed != null) {
+            out.put("seed", new JSONObject()
+                    .put("phase", seed.phase()).put("alongM", seed.alongM()).put("furthestM", seed.furthestM())
+                    .put("joinedAtM", seed.joinedAtM()).put("off", seed.off())
+                    .put("shownIds", new JSONArray(seed.shownIds()))
+                    .put("lastNoticeAtWalkedM", orNull(seed.lastNoticeAtWalkedM())));
+        }
+        return out
                 .put("hikeId", hikeId)
                 .put("line", points)
                 .put("outAndBack", outAndBack)
@@ -150,7 +190,8 @@ public final class AlertPayload {
                 .put("phase", st.phase())
                 .put("fallCount", st.fallCount())
                 .put("lastFall", st.lastFall())
-                .put("locatedAlong", orNull(st.locatedAlong()));
+                .put("locatedAlong", orNull(st.locatedAlong()))
+                .put("offFixes", st.offFixes());
     }
 
     private static AlertPlanner.State stateFrom(JSONObject o) throws JSONException {
@@ -159,9 +200,12 @@ public final class AlertPayload {
         for (int i = 0; i < ids.length(); i++) shown.add(ids.getString(i));
         String phase = o.getString("phase");
         if (!"out".equals(phase) && !"back".equals(phase)) throw new IllegalArgumentException("phase is " + phase);
+        boolean off = o.getBoolean("off");
+        // A file from before offFixes was kept: off then meant the alert was said.
+        int offFixes = o.optInt("offFixes", off ? AlertPlanner.OFF_FIXES : 0);
         return new AlertPlanner.State(Collections.unmodifiableList(shown), nullable(o, "lastAlertWalkedM"),
-                o.getBoolean("off"), nullable(o, "along"), o.getDouble("furthest"), nullable(o, "joinedAt"), phase,
-                o.getInt("fallCount"), o.getDouble("lastFall"), nullable(o, "locatedAlong"));
+                off, nullable(o, "along"), o.getDouble("furthest"), nullable(o, "joinedAt"), phase,
+                o.getInt("fallCount"), o.getDouble("lastFall"), nullable(o, "locatedAlong"), offFixes);
     }
 
     private static Object orNull(Double v) {
@@ -228,17 +272,17 @@ public final class AlertPayload {
         if (!(other instanceof AlertPayload)) return false;
         AlertPayload p = (AlertPayload) other;
         return hikeId.equals(p.hikeId) && Arrays.deepEquals(line, p.line) && outAndBack == p.outAndBack
-                && items.equals(p.items) && settings.equals(p.settings);
+                && items.equals(p.items) && settings.equals(p.settings) && Objects.equals(seed, p.seed);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(hikeId, Arrays.deepHashCode(line), outAndBack, items, settings);
+        return Objects.hash(hikeId, Arrays.deepHashCode(line), outAndBack, items, settings, seed);
     }
 
     @Override
     public String toString() {
         return "AlertPayload{hikeId=" + hikeId + ", points=" + line.length + ", outAndBack=" + outAndBack
-                + ", items=" + items.size() + "}";
+                + ", items=" + items.size() + (seed == null ? "" : ", seed=" + seed.phase()) + "}";
     }
 }
