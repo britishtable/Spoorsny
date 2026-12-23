@@ -283,7 +283,7 @@
    "kind": "camp",
    "lon": 29.40611,
    "lat": -29.04796,
-   "text": "Ezemvelo's office, campsite and gate below Cathkin Peak and Champagne Castle. Gates are open 06:00 to 18:00; the tea garden by the campsite is open daily 08:00 to 15:30. Seven recognised day walks start here. Ezemvelo says overnight hiking must be booked in advance; complete the Mountain Rescue Register and sign out when you return.",
+   "text": "Ezemvelo's office, campsite and tea garden below Cathkin Peak and Champagne Castle. Seven recognised day walks start here. Ezemvelo's park page says overnight hiking must be booked in advance; its undated walks guide says only caves need booking. Complete the Mountain Rescue Register and sign out when you return.",
    "sources": [
     {
      "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
@@ -501,7 +501,7 @@
    "kind": "cave",
    "lon": 29.18082,
    "lat": -28.93477,
-   "text": "A sleeping cave listed for 10 people, booked through the Didima office (036 488 8000). Drakensberg Hikes gives the walk from the Cathedral Peak Hotel as about 7.3 km there and back, about 3.5 hours, with a sustained climb towards Cathedral Peak.",
+   "text": "About 7.3 km there and back from the Cathedral Peak Hotel, about 3.5 hours, with a sustained climb towards Cathedral Peak. Drakensberg Hikes, a guide site, lists it for 10 people, booked through the Didima office. Confirm with Ezemvelo that it is open.",
    "sources": [
     {
      "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
@@ -519,7 +519,7 @@
    "kind": "cave",
    "lon": 29.18574,
    "lat": -28.93515,
-   "text": "Barker's Chalet is a sandstone overhang reached by a short uphill walk from the Cathedral Peak Hotel: 5.2 km there and back, about 2.5 hours. It is also listed as a sleeping cave for 5 people, booked through the Didima office (036 488 8000).",
+   "text": "Barker's Chalet is a sandstone overhang, a short climb of 5.2 km there and back from the Cathedral Peak Hotel, about 2.5 hours. Drakensberg Hikes, a guide site, lists it for 5 sleepers. Confirm with Ezemvelo that it is open.",
    "sources": [
     {
      "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
@@ -537,15 +537,11 @@
    "kind": "cave",
    "lon": 29.13133,
    "lat": -28.92825,
-   "text": "A sleeping cave in the Cathedral Peak area. Drakensberg Hikes, a guide site, lists it for 5 people, booked through the Didima office (036 488 8000). Confirm with Ezemvelo that it is open before you go, and complete the Mountain Rescue Register.",
+   "text": "A sleeping cave in the Cathedral Peak area. Drakensberg Hikes, a guide site, lists it for 5 people, booked through the Didima office (036 488 8000).",
    "sources": [
     {
      "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
      "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
-    },
-    {
-     "title": "Cathedral Peak - Ezemvelo KZN Wildlife",
-     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
     }
    ],
    "checked": "2026-12-23"
@@ -555,15 +551,11 @@
    "kind": "cave",
    "lon": 29.11305,
    "lat": -28.95075,
-   "text": "A sleeping cave in the Cathedral Peak area. Drakensberg Hikes, a guide site, lists it for 12 people, booked through the Didima office (036 488 8000). It is reached by the Mlambonja Pass route, a separate outing from the Cathedral Peak summit. Confirm with Ezemvelo that it is open before you go, and complete the Mountain Rescue Register.",
+   "text": "A sleeping cave reached by the Mlambonja Pass route, a separate outing from the Cathedral Peak summit. Drakensberg Hikes, a guide site, lists it for 12 people.",
    "sources": [
     {
      "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
      "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
-    },
-    {
-     "title": "Cathedral Peak - Ezemvelo KZN Wildlife",
-     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
     },
     {
      "title": "Cathedral Peak Nature Reserve (Didima) - Drakensberg Hikes",
@@ -577,15 +569,11 @@
    "kind": "cave",
    "lon": 29.16481,
    "lat": -28.9673,
-   "text": "A sleeping cave in the Cathedral Peak area. Drakensberg Hikes, a guide site, lists it for 12 people, booked through the Didima office (036 488 8000). It is also called Kwaliqenu. Confirm with Ezemvelo that it is open before you go, and complete the Mountain Rescue Register.",
+   "text": "Also called Kwaliqenu. Drakensberg Hikes, a guide site, lists it for 12 people.",
    "sources": [
     {
      "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
      "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
-    },
-    {
-     "title": "Cathedral Peak - Ezemvelo KZN Wildlife",
-     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
     }
    ],
    "checked": "2026-12-23"
@@ -595,15 +583,11 @@
    "kind": "cave",
    "lon": 29.25548,
    "lat": -29.02257,
-   "text": "A sleeping cave in the Cathedral Peak area. Drakensberg Hikes, a guide site, lists it for 8 people, booked through the Didima office (036 488 8000). Confirm with Ezemvelo that it is open before you go, and complete the Mountain Rescue Register.",
+   "text": "Drakensberg Hikes, a guide site, lists it for 8 sleepers; bookings go through the Didima office.",
    "sources": [
     {
      "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
      "url": "https://drakensberghikes.com/caves-that-can-be-booked-with-ezemvelo-kzn-wildlife"
-    },
-    {
-     "title": "Cathedral Peak - Ezemvelo KZN Wildlife",
-     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-cathedral-peak"
     }
    ],
    "checked": "2026-12-23"
@@ -613,7 +597,7 @@
    "kind": "cave",
    "lon": 29.20025,
    "lat": -28.97017,
-   "text": "A sleeping cave listed for 6 people, booked through the Didima office (036 488 8000). Drakensberg Hikes gives the walk to Ribbon Cave and Falls as about 7 km there and back from the Cathedral Peak Hotel, 3.5 to 4 hours, up a steep rocky spur with a short ladder.",
+   "text": "The walk to Ribbon Cave and Falls is about 7 km there and back from the Cathedral Peak Hotel, 3.5 to 4 hours, up a steep rocky spur with a short ladder. Drakensberg Hikes, a guide site, lists it for 6 people. Confirm with Ezemvelo that it is open.",
    "sources": [
     {
      "title": "Caves that can be booked with Ezemvelo KZN Wildlife - Drakensberg Hikes",
@@ -771,7 +755,7 @@
    "kind": "cave",
    "lon": 29.36317,
    "lat": -28.99709,
-   "text": "A sleeping cave in the lower Berg at Monks Cowl, listed for 12 people. Book ahead through the Monks Cowl office (036 468 1103). Use a gas cooker only; open fires are not allowed.",
+   "text": "A sleeping cave in the lower Berg at Monks Cowl, listed for 12 people by Drakensberg Hikes, a guide site. Book through the Monks Cowl office (036 468 1103). Ezemvelo allows gas cookers only here, no open fires.",
    "sources": [
     {
      "title": "Monks Cowl - Ezemvelo KZN Wildlife",
@@ -789,7 +773,7 @@
    "kind": "cave",
    "lon": 29.34999,
    "lat": -29.02587,
-   "text": "A sleeping cave in the lower Berg at Monks Cowl, listed for 12 people. Book ahead through the Monks Cowl office (036 468 1103). Use a gas cooker only; open fires are not allowed.",
+   "text": "A sleeping cave in the lower Berg at Monks Cowl, listed for 12 people by Drakensberg Hikes, a guide site. Book through the Monks Cowl office (036 468 1103). Ezemvelo allows gas cookers only here, no open fires.",
    "sources": [
     {
      "title": "Monks Cowl - Ezemvelo KZN Wildlife",
@@ -861,11 +845,15 @@
    "kind": "water",
    "lon": 29.40104,
    "lat": -29.0018,
-   "text": "A pool in the Cathkin valley on a walk that starts at the Drakensberg Sun resort, not at the Monks Cowl gate, so arrange access with the property. The climb from the pool towards Barry's Grave is steep, mostly in forest shade.",
+   "text": "A pool in the Cathkin valley on a walk from the Drakensberg Sun resort, not the Monks Cowl gate. Ezemvelo's undated guide allows entry to the park by that hotel's trails if entrance fees are paid beforehand. The climb from the pool towards Barry's Grave is steep, mostly in forest shade.",
    "sources": [
     {
      "title": "Monks Cowl Nature Reserve - Drakensberg Hikes",
      "url": "https://drakensberghikes.com/directory/regions/monks-cowl-nature-reserve"
+    },
+    {
+     "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
+     "url": "https://cdra.co.za/wp-content/uploads/2023/06/MONKS-COWL-VISITOR-GUIDE.pdf"
     }
    ],
    "checked": "2026-12-23"
@@ -945,24 +933,6 @@
    "checked": "2026-12-23"
   },
   {
-   "name": "Silent Woman",
-   "kind": "history",
-   "lon": 28.9656,
-   "lat": -28.62083,
-   "text": "A monument near The Cavern resort; The Cavern's notes call the spot the Silent Lady. About 30 m upstream, the sandstone cliff shows cross-bedding, the slanting layers left by an ancient river.",
-   "sources": [
-    {
-     "title": "Geological Story - The Cavern Drakensberg Resort",
-     "url": "https://www.cavern.co.za/conservation/geological-story/"
-    },
-    {
-     "title": "Silent Woman - OpenStreetMap node 13904012385",
-     "url": "https://www.openstreetmap.org/node/13904012385"
-    }
-   ],
-   "checked": "2026-12-23"
-  },
-  {
    "name": "Rockeries Pass",
    "kind": "pass",
    "lon": 29.02857,
@@ -1009,7 +979,7 @@
    "kind": "cave",
    "lon": 29.03022,
    "lat": -28.89098,
-   "text": "A mountain shelter used on escarpment trips from Mnweni. Confirm with the hiking centre where you may stay, and have a fallback in case it is occupied.",
+   "text": "A mountain shelter on escarpment trips from Mnweni. Confirm with the hiking centre where you may stay.",
    "sources": [
     {
      "title": "Amangwane Traditional Authority Area (Mnweni) - Drakensberg Hikes",
@@ -1023,7 +993,7 @@
    "kind": "cave",
    "lon": 29.01512,
    "lat": -28.88183,
-   "text": "Ledges Cave, a mountain shelter used on escarpment trips from Mnweni. Confirm with the hiking centre where you may stay, and have a fallback in case it is occupied.",
+   "text": "Drakensberg Hikes calls it Ledges Cave: a shelter for escarpment trips from the Mnweni side. Have a fallback in case it is occupied.",
    "sources": [
     {
      "title": "Amangwane Traditional Authority Area (Mnweni) - Drakensberg Hikes",
