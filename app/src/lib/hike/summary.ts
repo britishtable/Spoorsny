@@ -4,14 +4,15 @@
  * kept as it is, so it stays small (whole metres, five decimals, a few hundred points).
  *
  * A hike that hides its ends never shows where its track starts or ends: the line and profile
- * lose the first and last HIDDEN_END_M walked, and a place passed there loses its time. The
+ * lose every point within HIDDEN_END_M of either end, wherever in the walk, and a place passed
+ * there loses its time. The
  * figures (how far, how long) are the whole walk's: they say how much, not where.
  */
 import { profilePoints, totalAscentM, totalDistanceM, type Point3 } from '../map/profile';
 import { haversineM } from '../map/snap';
 import { naismithS } from '../map/trip-progress';
 import type { TrackPt } from '../tracks/gpx';
-import { HIDDEN_END_M, trimEnds } from '../tracks/hide-ends';
+import { HIDDEN_END_M, inHiddenEnd, trimEnds } from '../tracks/hide-ends';
 import { simplify } from '../tracks/simplify';
 import type { Pass } from './ahead';
 import type { HikePlan } from './plan';
@@ -26,8 +27,11 @@ export interface HikeSummary {
   pace: number | null;
   /** `at` null when hidden. */
   passed: { name: string; kind: string; at: number | null }[];
-  /** The track, simplified (at most 300 points), its ends trimmed when hidden. */
-  shape: [number, number][];
+  /**
+   * The track, simplified (at most 300 points in all), as runs: a gap in the recording or a hidden
+   * end splits it, so no line is drawn across either.
+   */
+  shape: [number, number][][];
   /** The plan line, simplified; the line out of an out-and-back. */
   routeLine: [number, number][] | null;
   profile: { distanceM: number; elevationM: number }[] | null;
@@ -51,11 +55,11 @@ const metres = (a: TrackPt, b: TrackPt) => haversineM([a[0], a[1]], [b[0], b[1]]
 const coordsOf = (segment: TrackPt[]): Point3[] =>
   segment.map((p): Point3 => (p[2] === null ? [p[0], p[1]] : [p[0], p[1], p[2]]));
 
-/** A line for drawing: at most MAX_LINE_POINTS, five decimals. Segments follow one another. */
-function lineOf(segments: TrackPt[][]): [number, number][] {
-  return simplify(segments, 5, MAX_LINE_POINTS)
-    .flat()
-    .map(([lon, lat]): [number, number] => [round5(lon), round5(lat)]);
+/** Runs of a line for drawing: at most MAX_LINE_POINTS in all, five decimals. */
+function linesOf(segments: TrackPt[][]): [number, number][][] {
+  return simplify(segments, 5, MAX_LINE_POINTS).map((run) =>
+    run.map(([lon, lat]): [number, number] => [round5(lon), round5(lat)])
+  );
 }
 
 /**
@@ -144,7 +148,7 @@ export function buildSummary(input: {
   const { plan, track, passes, startedAt, finishedAt, hideEnds } = input;
   const elapsedS = Math.max(0, Math.round((finishedAt - startedAt) / 1000));
   const planned = plannedOf(plan);
-  const routeLine = planned ? lineOf([plan!.coords.map((p): TrackPt => [p[0], p[1], null, null])]) : null;
+  const routeLine = planned ? linesOf([plan!.coords.map((p): TrackPt => [p[0], p[1], null, null])])[0] : null;
 
   const points = (track?.segments ?? []).map((s, si) =>
     s.map((p, i): TrackPt => [p[0], p[1], track!.mapHeights?.[si]?.[i] ?? p[2], p[3]])
@@ -152,14 +156,19 @@ export function buildSummary(input: {
   const recorded = points.reduce((n, s) => n + s.length, 0) >= 2;
   const kept = recorded && hideEnds ? trimEnds(points, HIDDEN_END_M) : points;
 
-  // A place's time is hidden when it was passed on a hidden end: before the first point kept or
-  // after the last. Without a recording, when it is within HIDDEN_END_M of an end of the plan line.
+  // A place's time is hidden when it was passed in a hidden end: the point recorded nearest it in
+  // time was dropped, or it is before the first point kept or after the last. Without a recording,
+  // when it is within HIDDEN_END_M of an end of the plan line.
   let hidden = (_: Pass) => false;
   if (hideEnds && recorded) {
     const times = kept.flat().flatMap((p) => (p[3] === null ? [] : [p[3]]));
     const first = times.reduce((m, t) => Math.min(m, t), Infinity);
     const last = times.reduce((m, t) => Math.max(m, t), -Infinity);
-    hidden = (p) => times.length === 0 || p.at < first || p.at > last;
+    const inEnd = inHiddenEnd(points, HIDDEN_END_M);
+    const timed = points.flat().filter((p) => p[3] !== null);
+    const nearestInTime = (at: number) =>
+      timed.reduce((best, p) => (Math.abs(p[3]! - at) < Math.abs(best[3]! - at) ? p : best));
+    hidden = (p) => times.length === 0 || p.at < first || p.at > last || inEnd(nearestInTime(p.at));
   } else if (hideEnds) {
     const lengthM = planned ? totalDistanceM(plan!.coords) : 0;
     hidden = (p) => !planned || p.alongM < HIDDEN_END_M || p.alongM > lengthM - HIDDEN_END_M;
@@ -192,7 +201,7 @@ export function buildSummary(input: {
     actual: { distanceM, ascentM, elapsedS, movingS: walk.movingS, stoppedS: walk.stoppedS },
     pace,
     passed,
-    shape: lineOf(kept),
+    shape: linesOf(kept),
     routeLine,
     profile: profileOf(kept)
   };

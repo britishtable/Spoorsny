@@ -179,8 +179,9 @@ describe('buildSummary: hidden ends', () => {
       { name: 'Place middle', kind: 'viewpoint', at: T0 + 1_000_000 },
       { name: 'Place near-end', kind: 'viewpoint', at: null }
     ]);
-    expect(along(s.shape[0])).toBeGreaterThanOrEqual(300);
-    expect(along(s.shape.at(-1)!)).toBeLessThanOrEqual(5000 - 300);
+    expect(s.shape).toHaveLength(1);
+    expect(along(s.shape[0][0])).toBeGreaterThanOrEqual(300);
+    expect(along(s.shape[0].at(-1)!)).toBeLessThanOrEqual(5000 - 300);
     expect(s.profile![0].distanceM).toBe(0);
     // The figures are the whole walk's: they say how far, not where.
     expect(Math.abs(s.actual.distanceM! - 5000) / 5000).toBeLessThan(0.02);
@@ -191,7 +192,40 @@ describe('buildSummary: hidden ends', () => {
     const t150 = T0 + Math.round((150 / SPEED) * 1000);
     const s = buildSummary({ plan: plan('one-way'), track: { segments }, passes: [pass('a', t150, 150)], startedAt: T0, finishedAt, hideEnds: false });
     expect(s.passed[0].at).toBe(t150);
-    expect(along(s.shape[0])).toBeLessThan(1);
+    expect(along(s.shape[0][0])).toBeLessThan(1);
+  });
+
+  it('hides every point within 300 m of the start or the end, wherever in the walk', () => {
+    // North 1000 m, back south to 100 m from the start, then east 1500 m: the walk comes back
+    // within 300 m of where it began halfway through.
+    const pts: TrackPt[] = [];
+    let t = T0;
+    const step = SPEED * STEP_S;
+    let passAt = 0;
+    for (let d = 0; d <= 1000; d += step, t += STEP_S * 1000) pts.push([...at(d), 100, t]);
+    for (let d = 1000; d >= 100; d -= step, t += STEP_S * 1000) {
+      if (passAt === 0 && d <= 150) passAt = t;
+      pts.push([...at(d), 100, t]);
+    }
+    for (let e = 0; e <= 1500; e += step, t += STEP_S * 1000) pts.push([...at(100, e), 100, t]);
+    const finishedAt = pts.at(-1)![3]!;
+    const end = at(100, 1500);
+    const middle = T0 + 400_000;
+    const s = buildSummary({
+      plan: null, track: { segments: [pts] }, passes: [pass('back-near-start', passAt, 0), pass('far', middle, 0)],
+      startedAt: T0, finishedAt, hideEnds: true
+    });
+    const flat = s.shape.flat();
+    expect(flat.length).toBeGreaterThan(2);
+    for (const p of flat) {
+      expect(along(p)).toBeGreaterThan(299);
+      expect(haversineM(end, p)).toBeGreaterThan(299);
+    }
+    // No straight line is drawn across the hidden stretch: the shape is two runs.
+    expect(s.shape).toHaveLength(2);
+    expect(s.passed.map((p) => p.at)).toEqual([null, middle]);
+    // The figures are still the whole walk's.
+    expect(Math.abs(s.actual.distanceM! - 3400)).toBeLessThan(60);
   });
 
   it('a walk shorter than both hidden ends shows no line and no times', () => {
@@ -216,11 +250,11 @@ describe('buildSummary: size', () => {
     const pts: TrackPt[] = Array.from({ length: 20_000 }, (_, i) => [...at(i, rand() * 30), 100 + Math.sin(i / 500) * 200, T0 + i * 1000]);
     const long: Point3[] = pts.map((p) => [p[0], p[1], p[2]!]);
     const s = buildSummary({ plan: plan('loop', long), track: { segments: [pts] }, passes: [], startedAt: T0, finishedAt: T0 + 20_000_000, hideEnds: false });
-    expect(s.shape.length).toBeLessThanOrEqual(300);
+    expect(s.shape.flat().length).toBeLessThanOrEqual(300);
     expect(s.routeLine!.length).toBeLessThanOrEqual(300);
     expect(s.profile!.length).toBeLessThanOrEqual(200);
     expect(s.profile!.at(-1)!.distanceM).toBeGreaterThan(19_000);
-    for (const [lon, lat] of s.shape) {
+    for (const [lon, lat] of s.shape.flat()) {
       expect(lon).toBe(Number(lon.toFixed(5)));
       expect(lat).toBe(Number(lat.toFixed(5)));
     }
