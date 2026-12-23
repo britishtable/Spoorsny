@@ -1,4 +1,5 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import { at, lengthOf, metres, pointAt, routeLine, walkTo, type LonLat } from './walk';
 
 /**
  * Hiking mode from end to end: Skeleton Gorge walked up and back the same way, on a phone, with
@@ -9,7 +10,6 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const ROUTE = 'table-mountain--newlands-east--skeleton-gorge';
 
-type LonLat = [number, number];
 type MapEl = HTMLElement & { __maplibreMap?: import('maplibre-gl').Map };
 type Item = { name: string; alongM: number };
 type Session = {
@@ -17,34 +17,6 @@ type Session = {
   items: Item[];
   notices: { shownIds: string[] };
 };
-
-const metres = (a: LonLat, b: LonLat) => Math.hypot((a[0] - b[0]) * 92_300, (a[1] - b[1]) * 111_320);
-
-/** The route's main line, as the build serves it. */
-async function routeLine(page: Page): Promise<LonLat[]> {
-  await page.goto('');
-  return page.evaluate(async (id) => {
-    const lines = (await (await fetch('data/route-lines.geojson')).json()) as {
-      features: { properties: { routeId: string; role: string }; geometry: { coordinates: number[][] } }[];
-    };
-    const main = lines.features.find((f) => f.properties.routeId === id && f.properties.role === 'main')!;
-    return main.geometry.coordinates.map((c): [number, number] => [c[0], c[1]]);
-  }, ROUTE);
-}
-
-const lengthOf = (line: LonLat[]) => line.slice(1).reduce((sum, p, i) => sum + metres(line[i], p), 0);
-
-/** The point `m` metres along the line. */
-function pointAt(line: LonLat[], m: number): LonLat {
-  let left = Math.max(0, m);
-  for (let i = 1; i < line.length; i++) {
-    const [a, b] = [line[i - 1], line[i]];
-    const d = metres(a, b);
-    if (left <= d && d > 0) return [a[0] + ((b[0] - a[0]) * left) / d, a[1] + ((b[1] - a[1]) * left) / d];
-    left -= d;
-  }
-  return line[line.length - 1];
-}
 
 /** A point beside the line near `m`, about `off` metres from every part of it. */
 function beside(line: LonLat[], m: number, off: number): LonLat {
@@ -59,18 +31,8 @@ function beside(line: LonLat[], m: number, off: number): LonLat {
   return round.reduce((best, p) => (clear(p) > clear(best) ? p : best));
 }
 
-const at = (p: LonLat) => ({ longitude: p[0], latitude: p[1], accuracy: 8 });
-
 const session = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('ks-hike-session') ?? 'null') as Session | null);
-
-/** Moves the phone to `m` metres along the line and waits until the hike has taken that fix. */
-async function walkTo(context: BrowserContext, page: Page, line: LonLat[], m: number) {
-  await context.setGeolocation(at(pointAt(line, m)));
-  await expect
-    .poll(async () => Math.abs(((await session(page))?.progress?.alongM ?? -1e9) - m), { timeout: 15_000 })
-    .toBeLessThan(25);
-}
 
 /**
  * Moves the map to a view of Table Mountain with pins and other routes' lines in planning, waits until it is drawn and still, and counts
@@ -124,7 +86,7 @@ test.beforeEach(async ({ context, page }) => {
 
 test('a Skeleton Gorge out-and-back in hiking mode', async ({ context, page }) => {
   test.setTimeout(240_000);
-  const line = await routeLine(page);
+  const line = await routeLine(page, ROUTE);
   const total = lengthOf(line);
   await context.setGeolocation(at(line[0]));
 
@@ -197,14 +159,16 @@ test('a Skeleton Gorge out-and-back in hiking mode', async ({ context, page }) =
   });
 
   await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'Finish' }).click();
-  await expect(page).toHaveURL(new RegExp(`route/${ROUTE}`));
+  // Finish opens the hike's summary (e2e/hike-summary.spec.ts); the route page then offers a new start.
+  await expect(page).toHaveURL(/\/hike\?id=/);
   await expect(page.getByTestId('hike-strip')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Start hike' })).toBeVisible();
   expect(await session(page)).toBeNull();
+  await page.goto(`route/${ROUTE}`);
+  await expect(page.getByRole('button', { name: 'Start hike' })).toBeVisible();
 });
 
 test('Start with Hiking mode unticked stays on the route page', async ({ context, page }) => {
-  const line = await routeLine(page);
+  const line = await routeLine(page, ROUTE);
   await context.setGeolocation(at(line[0]));
   await startHike(page, false);
   await expect(page.getByRole('button', { name: 'Finish hike' })).toBeVisible();
