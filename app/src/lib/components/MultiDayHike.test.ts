@@ -69,15 +69,16 @@ describe('MultiDayHike: the Hex traverse', () => {
   it("gives each night's whole write-up, so a lock, a key or a booking is never cut off, with its sources", async () => {
     mount(traverse, 'hex-river--hex-traverse');
     await screen.findByRole('button', { name: 'Hoare Hut' });
-    expect(screen.getByText(/It is locked; the key comes with a permit from the Zuurberg convenor\./)).toBeTruthy();
+    // The write-up's last sentence: nothing after the first is cut off.
+    expect(screen.getByText(/It sleeps 20 or more and is known for its 'loo with a view'\./)).toBeTruthy();
     expect(screen.getByText(/MCSA members book through the Hut Convenor at least four working days ahead/)).toBeTruthy();
-    const hoare = screen.getByText(/It is locked/).closest('.sleep')!;
+    const hoare = screen.getByText(/loo with a view/).closest('.sleep')!;
     expect(hoare.querySelectorAll('a[href^="http"]').length).toBeGreaterThan(0);
   });
 
   it('gives the whole write-up on the page too', async () => {
     render(MultiDayHike, { props: { hike: traverse, routeId: 'hex-river--hex-traverse' } });
-    await waitFor(() => expect(screen.getByText(/It is locked; the key comes with a permit/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/known for its 'loo with a view'\./)).toBeTruthy());
   });
 
   it("puts the walker's waypoints in walking order, as written, and marks the warnings as warnings", () => {
