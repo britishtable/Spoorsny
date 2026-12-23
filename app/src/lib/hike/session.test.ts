@@ -594,31 +594,40 @@ describe('endHike', () => {
 
 describe('alerts in your pocket', () => {
   const on = () => localStorage.setItem('ks-pocket-alerts', '1');
+  /** The recorder plugin is imported when first used, so its calls land a moment later. */
+  const sent = () => vi.dynamicImportSettled();
 
   it('are handed to the recorder once the hike is recording, with this hike and its landmarks', async () => {
     on();
     const s = await load();
     f.startTrack.mockImplementation(async () => expect(f.setAlerts).not.toHaveBeenCalled());
     await s.beginHike(plan, opts);
+    await sent();
     expect(f.setAlerts).toHaveBeenCalledOnce();
-    const sent = f.setAlerts.mock.calls[0][0];
-    expect(sent.hikeId).toBe('hike-1');
-    expect(sent.items.map((i: { id: string }) => i.id)).toEqual(['w', 'c']);
-    expect(sent.outAndBack).toBe(false);
+    const payload = f.setAlerts.mock.calls[0][0];
+    expect(payload.hikeId).toBe('hike-1');
+    expect(payload.items.map((i: { id: string }) => i.id)).toEqual(['w', 'c']);
+    expect(payload.outAndBack).toBe(false);
   });
 
   it('are not set when the switch is off, the hike does not record, or on the web', async () => {
     let s = await load();
     await s.beginHike(plan, opts);
+    await sent();
     await s.endHike();
+    await sent();
     on();
     s = await load();
     await s.beginHike(plan, { ...opts, record: false });
+    await sent();
     await s.endHike();
+    await sent();
     f.native = false;
     s = await load();
     await s.beginHike(plan, opts);
+    await sent();
     await s.endHike();
+    await sent();
     expect(f.setAlerts).not.toHaveBeenCalled();
   });
 
@@ -626,16 +635,21 @@ describe('alerts in your pocket', () => {
     const s = await load();
     const { pocketAlerts } = await import('./pocket');
     await s.beginHike(plan, opts);
+    await sent();
     expect(f.setAlerts).not.toHaveBeenCalled();
     pocketAlerts.set(true);
+    await sent();
     expect(f.setAlerts).toHaveBeenCalledOnce();
     f.clearAlerts.mockClear();
     pocketAlerts.set(false);
+    await sent();
     expect(f.clearAlerts).toHaveBeenCalledOnce();
     await s.endHike();
+    await sent();
     f.setAlerts.mockClear();
     f.clearAlerts.mockClear();
     pocketAlerts.set(true);
+    await sent();
     expect(f.setAlerts).not.toHaveBeenCalled();
     expect(f.clearAlerts).not.toHaveBeenCalled();
   });
@@ -644,9 +658,11 @@ describe('alerts in your pocket', () => {
     on();
     const first = await load();
     await first.beginHike(plan, opts);
+    await sent();
     f.setAlerts.mockClear();
     const s = await load();
     expect(s.restoreHike('hike-1')).toBe(true);
+    await sent();
     expect(f.setAlerts).toHaveBeenCalledOnce();
     expect(f.setAlerts.mock.calls[0][0].hikeId).toBe('hike-1');
   });
@@ -654,14 +670,18 @@ describe('alerts in your pocket', () => {
   it('are cleared when the hike ends, recorded or not, even with the switch off', async () => {
     let s = await load();
     await s.beginHike(plan, { ...opts, record: false });
+    await sent();
     f.clearAlerts.mockClear();
     await s.endHike();
+    await sent();
     expect(f.clearAlerts).toHaveBeenCalled();
     on();
     s = await load();
     await s.beginHike(plan, opts);
+    await sent();
     f.clearAlerts.mockClear();
     await s.endHike();
+    await sent();
     expect(f.clearAlerts).toHaveBeenCalled();
   });
 
@@ -669,14 +689,17 @@ describe('alerts in your pocket', () => {
     on();
     const first = await load();
     await first.beginHike(plan, opts);
+    await sent();
     f.journal.set('other', { id: 'other', finishedAt: null, deleted: false });
     f.clearAlerts.mockClear();
     await first.finishAnyHike('other');
+    await sent();
     expect(f.clearAlerts).not.toHaveBeenCalled();
 
     f.journal.get('hike-1')!.finishedAt = '2026-12-22T09:00:00Z';
     const s = await load();
     expect(s.restoreHike('hike-1')).toBe(false);
+    await sent();
     expect(f.clearAlerts).toHaveBeenCalled();
   });
 
@@ -684,17 +707,20 @@ describe('alerts in your pocket', () => {
     on();
     const first = await load();
     await first.beginHike(plan, opts);
+    await sent();
     f.journal.set('other', { id: 'other', finishedAt: null, deleted: false });
     // A reload: nothing on screen, hike-1 only saved on the phone.
     const s = await load();
     f.clearAlerts.mockClear();
     await s.finishAnyHike('other');
+    await sent();
     expect(f.clearAlerts).not.toHaveBeenCalled();
     expect(s.savedHikeId()).toBe('hike-1');
     // With nothing saved at all, finishing a hike still clears whatever the recorder holds.
     localStorage.removeItem(s.HIKE_SESSION_KEY);
     f.journal.set('third', { id: 'third', finishedAt: null, deleted: false });
     await s.finishAnyHike('third');
+    await sent();
     expect(f.clearAlerts).toHaveBeenCalledOnce();
   });
 
@@ -702,14 +728,16 @@ describe('alerts in your pocket', () => {
     const s = await load();
     const { pocketAlerts } = await import('./pocket');
     await s.beginHike(plan, opts);
+    await sent();
     walk(s, 300, 10);
     walk(s, 410, 25);
     pocketAlerts.set(true);
+    await sent();
     expect(f.setAlerts).toHaveBeenCalledOnce();
-    const sent = f.setAlerts.mock.calls[0][0];
-    expect(sent.seed).toMatchObject({ phase: 'out', joinedAtM: expect.any(Number), off: false });
-    expect(sent.seed.alongM).toBeCloseTo(410, 0);
-    expect(sent.seed.shownIds).toEqual(get(s.hikeSession)!.notices.shownIds);
+    const payload = f.setAlerts.mock.calls[0][0];
+    expect(payload.seed).toMatchObject({ phase: 'out', joinedAtM: expect.any(Number), off: false });
+    expect(payload.seed.alongM).toBeCloseTo(410, 0);
+    expect(payload.seed.shownIds).toEqual(get(s.hikeSession)!.notices.shownIds);
   });
 
   it('never stop a hike when the recorder refuses them', async () => {

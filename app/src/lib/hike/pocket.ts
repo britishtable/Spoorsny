@@ -5,7 +5,7 @@
  */
 import { get, writable, type Writable } from 'svelte/store';
 import { NATIVE } from '../native/flag';
-import { TrackRecorder, type AlertSeed, type AlertsPayload } from '../native/track-recorder-plugin';
+import type { AlertSeed, AlertsPayload } from '../native/track-recorder-plugin';
 import { BACK_ON_M, OFF_ROUTE_M } from '../position/route-status';
 import { NOTICE_FAR_M, NOTICE_NEAR_M, NOTICE_SPACING_M, noticeRank, type AheadItem, type NoticeState } from './ahead';
 import type { HikePlan } from './plan';
@@ -90,6 +90,12 @@ export function alertPayload(
   };
 }
 
+/** The plugin is loaded only in the app, so that the web build has no Capacitor in it. */
+async function recorderPlugin() {
+  if (NATIVE) return import('../native/track-recorder-plugin');
+  throw new Error('no recorder on the web');
+}
+
 /**
  * Sets the recorder's alerts for a recorded hike along a line when `on`; otherwise clears them.
  * Only in the Android app. Never throws: an alert must never stop a hike.
@@ -107,6 +113,8 @@ export async function syncPocketAlerts(
 ): Promise<void> {
   if (!NATIVE) return;
   try {
+    // The module is awaited, never the plugin itself, as that answers to `then`.
+    const { TrackRecorder } = await recorderPlugin();
     // A free walk has no line of its own to alert along.
     if (on && session?.record && session.plan.source !== 'free' && session.plan.coords.length >= 2) {
       await TrackRecorder.setAlerts(
