@@ -466,6 +466,13 @@
               "null"
             ]
           },
+          "summary" : {
+            "additionalProperties" : true,
+            "type" : [
+              "object",
+              "null"
+            ]
+          },
           "title" : {
             "type" : "string"
           },
@@ -620,6 +627,14 @@
             "format" : "date-time",
             "type" : [
               "string",
+              "null"
+            ]
+          },
+          "summary" : {
+            "additionalProperties" : true,
+            "description" : "At most 64 KB; omitted or null keeps the stored one",
+            "type" : [
+              "object",
               "null"
             ]
           },

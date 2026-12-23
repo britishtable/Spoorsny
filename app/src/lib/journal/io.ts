@@ -3,7 +3,7 @@ import {
   SAFETY_ANSWERS, WATER_ANSWERS,
   type Hike, type JournalPlan, type Review, type RouteNotes, type Visibility
 } from '../data/types';
-import { cleanPlan, cleanReview, convertJournal, isPlan } from './convert';
+import { asSummary, cleanPlan, cleanReview, convertJournal, isPlan } from './convert';
 import { restoreTrack, trackGpx, type SavedTrack } from '../tracks/store';
 import { parseGpx } from '../tracks/gpx';
 import { canReview, localDate, now, reviewProblem } from './store';
@@ -163,6 +163,8 @@ function toHike(x: unknown, version: 2 | 3): Hike | null {
     updatedAt: h.updatedAt, deleted: h.deleted, owner: null, pending: true
   };
   if (h.plan) hike.plan = cleanPlan(h.plan as JournalPlan);
+  const summary = asSummary(h.summary);
+  if (summary) hike.summary = summary;
   if (h.review) {
     const review = cleanReview(h.review as Review);
     // Unknown keys are dropped like any junk field.
@@ -269,6 +271,7 @@ function tombstone(h: Hike, now: string): Hike {
   };
   delete t.plan;
   delete t.review;
+  delete t.summary;
   delete t.syncError;
   return t;
 }

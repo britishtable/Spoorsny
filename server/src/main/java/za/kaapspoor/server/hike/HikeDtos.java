@@ -1,5 +1,6 @@
 package za.kaapspoor.server.hike;
 
+import static io.swagger.v3.oas.annotations.media.Schema.AdditionalPropertiesValue.TRUE;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -7,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import za.kaapspoor.server.hike.ReviewAnswers.Difficulty;
 import za.kaapspoor.server.hike.ReviewAnswers.Navigation;
@@ -48,7 +50,9 @@ public final class HikeDtos {
             @Schema(types = {"string", "null"}, format = "date-time") Instant finishedAt,
             @Schema(requiredMode = REQUIRED) Instant updatedAt,
             @Schema(requiredMode = REQUIRED) boolean deleted,
-            Review review) {}
+            Review review,
+            @Schema(types = {"object", "null"}, additionalProperties = TRUE, description = "At most 64 KB; omitted or null keeps the stored one")
+                    Map<String, Object> summary) {}
 
     /** The server's current state of one hike. Always carries every field; the nullable ones are null, not absent. */
     public record Hike(
@@ -68,7 +72,8 @@ public final class HikeDtos {
             @Schema(requiredMode = REQUIRED) Instant updatedAt,
             @Schema(requiredMode = REQUIRED) boolean deleted,
             @Schema(requiredMode = REQUIRED) long revision,
-            @Schema(requiredMode = REQUIRED) Review review) {}
+            @Schema(requiredMode = REQUIRED) Review review,
+            @Schema(types = {"object", "null"}, additionalProperties = TRUE) Map<String, Object> summary) {}
 
     public record HikeChanges(
             @Schema(requiredMode = REQUIRED) List<Hike> hikes,

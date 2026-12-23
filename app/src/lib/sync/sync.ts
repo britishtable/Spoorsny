@@ -4,7 +4,7 @@ import type { Hike } from '$lib/data/types';
 import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, onLocalWrite, now } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
-import { cleanPlan, cleanReview } from '$lib/journal/convert';
+import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
 import { applyServerTrack, loadTracks, onTrackWrite, trackRecords } from '$lib/tracks/store';
 import { pullTracks, pushTracks } from '$lib/tracks/sync';
@@ -60,14 +60,20 @@ function toWrite(h: Hike): HikeWrite {
 		routeId: h.routeId, title: h.title, description: h.description, hideEnds: h.hideEnds, trackId: h.trackId,
 		date: h.date, notes: h.notes, visibility: h.visibility,
 		notesVisibility: 'PRIVATE', plan: h.plan ?? null, review: h.review ?? null, startedAt: h.startedAt,
-		finishedAt: h.finishedAt, updatedAt: h.updatedAt, deleted: h.deleted
+		finishedAt: h.finishedAt, updatedAt: h.updatedAt, deleted: h.deleted,
+		// Left out when there is none: the server keeps what it has.
+		summary: h.summary as HikeWrite['summary']
 	};
 }
 
 /** Canonical ISO form, so instants stored locally all compare and sort the same way. */
 const canonical = (iso: string) => new Date(iso).toISOString();
 
-function fromServer(s: ServerHike, owner: string): Hike {
+/**
+ * `local` is this phone's copy. A live hike that comes without a summary (the server has none, or
+ * is from before summaries) keeps the local one, and is not queued again for it.
+ */
+function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike {
 	const h: Hike = {
 		id: s.id, routeId: s.routeId, title: s.title, description: s.description, hideEnds: s.hideEnds,
 		trackId: s.trackId, date: s.date, notes: s.notes, visibility: s.visibility,
@@ -79,6 +85,8 @@ function fromServer(s: ServerHike, owner: string): Hike {
 	// Jackson may write absent legs as null; the device never stores them so.
 	if (s.plan) h.plan = cleanPlan(s.plan);
 	if (s.review) h.review = cleanReview(s.review);
+	const summary = s.deleted ? undefined : asSummary(s.summary) ?? local?.summary;
+	if (summary) h.summary = summary;
 	return h;
 }
 
@@ -98,7 +106,7 @@ async function push(client: Client, me: string): Promise<void> {
 		if (res.data) {
 			// The server now holds this hike under `me`. Record that even if the user signed out
 			// meanwhile, or it would stay unowned and show up for the next person on this phone.
-			if (current === sent) await applyServerHike(fromServer(res.data, me));
+			if (current === sent) await applyServerHike(fromServer(res.data, me, current));
 			// Edited while in flight: the server's answer is already stale. Claim it and keep it queued.
 			else if (current) await applyServerHike({ ...current, owner: me });
 			stillSignedInAs(me);
@@ -125,7 +133,7 @@ async function pull(client: Client, me: string): Promise<void> {
 		for (const s of res.data.hikes) {
 			const local = get(hikes).get(s.id);
 			if (!local || !local.pending || time(s.updatedAt) >= time(local.updatedAt)) {
-				await applyServerHike(fromServer(s, me));
+				await applyServerHike(fromServer(s, me, local));
 			}
 		}
 		since = res.data.next;

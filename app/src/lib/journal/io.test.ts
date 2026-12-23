@@ -4,6 +4,7 @@ import { get } from 'svelte/store';
 import { serialize, parse, merge, exportableHikes, exportableNotes, collectTracks, replaceEffect } from './io';
 import type { SavedTrack } from '../tracks/store';
 import type { Hike } from '../data/types';
+import type { HikeSummary } from '../hike/summary';
 
 const h = (id: string, over: Partial<Hike> = {}): Hike => ({
   id, routeId: 'a--b--c', title: '', description: '', hideEnds: false, trackId: null,
@@ -366,5 +367,34 @@ describe('import of tracks', () => {
     const { io } = await load();
     expect(await io.importTracks(io.serialize({ hikes: [], routeNotes: [] }))).toEqual({ restored: 0, skipped: 0 });
     expect(await io.importTracks(JSON.stringify({ version: 1, entries: [] }))).toEqual({ restored: 0, skipped: 0 });
+  });
+});
+
+describe('hike summary', () => {
+  const summary: HikeSummary = {
+    version: 1, planned: null, pace: null, passed: [], shape: [[[18.4, -33.9], [18.41, -33.91]]],
+    routeLine: null, profile: null,
+    actual: { distanceM: 5120, ascentM: 310, elapsedS: 7200, movingS: 6100, stoppedS: 1100 }
+  };
+
+  it('export then import round-trips it', () => {
+    const json = serialize({ hikes: [h('1', { summary })], routeNotes: [] });
+    expect(parse(json).hikes[0].summary).toEqual(summary);
+  });
+
+  it('a summary that is not a version 1 object is dropped, the hike kept', () => {
+    for (const bad of [null, 'x', 7, [], {}, { ...summary, version: 2 }]) {
+      const json = serialize({ hikes: [h('1', { summary: bad as unknown as HikeSummary })], routeNotes: [] });
+      const [out] = parse(json).hikes;
+      expect(out.id).toBe('1');
+      expect(out).not.toHaveProperty('summary');
+    }
+  });
+
+  it('a hike Replace removes from the account keeps no summary', () => {
+    const current = { hikes: [h('1', { summary })], routeNotes: [] };
+    const [gone] = merge(current, { hikes: [], routeNotes: [] }, 'replace', 'u1').hikes;
+    expect(gone.deleted).toBe(true);
+    expect(gone).not.toHaveProperty('summary');
   });
 });

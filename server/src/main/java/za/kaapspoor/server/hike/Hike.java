@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -57,6 +58,11 @@ public class Hike {
     @Column(columnDefinition = "jsonb")
     private HikePlan plan;
 
+    /** Opaque: the app owns its shape. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> summary;
+
     @Embedded
     private HikeReview review;
 
@@ -97,6 +103,7 @@ public class Hike {
     public Visibility getVisibility() { return visibility; }
     public Visibility getNotesVisibility() { return notesVisibility; }
     public HikePlan getPlan() { return plan; }
+    public Map<String, Object> getSummary() { return summary; }
     public HikeReview getReview() { return review; }
     public Instant getStartedAt() { return startedAt; }
     public Instant getFinishedAt() { return finishedAt; }
@@ -110,7 +117,8 @@ public class Hike {
      * Overwrites every client-settable field; the caller has already validated and clamped.
      * A build from before titles and tracks sends none of title, description and hideEnds (newer
      * builds always send title and hideEnds): its write keeps the stored title, description,
-     * hideEnds and trackId rather than wiping them.
+     * hideEnds and trackId rather than wiping them. A write without a summary, from any build,
+     * keeps the stored one.
      */
     void apply(HikeDtos.HikeWrite w, Instant effectiveUpdatedAt, long revision, Instant now) {
         boolean oldClient = w.title() == null && w.description() == null && w.hideEnds() == null;
@@ -139,6 +147,7 @@ public class Hike {
             this.title = "";
             this.description = "";
             this.plan = null;
+            this.summary = null;
             this.review = null;
         } else {
             this.notes = w.notes();
@@ -147,6 +156,9 @@ public class Hike {
                 this.description = w.description() == null ? "" : w.description();
             }
             this.plan = w.plan();
+            if (w.summary() != null) {
+                this.summary = w.summary();
+            }
             HikeDtos.Review r = w.review();
             this.review = r == null ? null : new HikeReview(r.difficulty(), r.enjoyment(), r.safety(),
                     r.safetyNote(), r.navigation(), r.water(), r.note());

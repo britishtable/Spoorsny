@@ -3,6 +3,7 @@ import {
   REVIEW_NOTE_MAX, REVIEW_SAFETY_NOTE_MAX,
   type Hike, type JournalPlan, type Review, type RouteNotes, type Visibility
 } from '../data/types';
+import type { HikeSummary } from '../hike/summary';
 import { getAllHikes, getAllRouteNotes, putHike, putRouteNotes, replaceAllData } from './db';
 import { currentRouteId } from '../data/former-ids';
 
@@ -274,6 +275,7 @@ export async function deleteHike(id: string): Promise<void> {
   };
   delete next.plan;
   delete next.review;
+  delete next.summary;
   await localWriteHike(next);
 }
 
@@ -289,6 +291,15 @@ export async function setReview(hikeId: string, review: Review | null): Promise<
   if (review) next.review = review;
   else delete next.review;
   return localWriteHike(next);
+}
+
+/**
+ * Keeps what the hike came to with it. Like finishing, which it goes with, this works on an
+ * account's hike signed out. A deleted hike stays scrubbed.
+ */
+export async function setSummary(hikeId: string, summary: HikeSummary): Promise<Hike> {
+  const h = requireHike(hikeId);
+  return h.deleted ? h : localWriteHike({ ...h, summary });
 }
 
 /**

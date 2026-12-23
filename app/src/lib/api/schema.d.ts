@@ -771,6 +771,9 @@ export interface components {
             routeId: string | null;
             /** Format: date-time */
             startedAt: string | null;
+            summary?: {
+                [key: string]: unknown;
+            } | null;
             title: string;
             /** Format: uuid */
             trackId: string | null;
@@ -808,6 +811,10 @@ export interface components {
             routeId?: string | null;
             /** Format: date-time */
             startedAt?: string | null;
+            /** @description At most 64 KB; omitted or null keeps the stored one */
+            summary?: {
+                [key: string]: unknown;
+            } | null;
             /** @description Up to 120 characters; defaults to empty */
             title?: string;
             /** Format: uuid */
