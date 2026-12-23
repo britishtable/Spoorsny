@@ -53,10 +53,12 @@ export type Notice =
   | { kind: 'passed'; item: AheadItem; text: string; until: number }
   | { kind: 'passed-while-off'; items: AheadItem[]; text: string };
 
-const rank = (c: Candidate) => {
+/** Where a landmark stands in NOTICE_ORDER, lower is better. The recorder's pocket alerts use it too. */
+export const noticeRank = (c: Candidate): number => {
   const i = NOTICE_ORDER.indexOf(c.own ? 'own' : c.kind);
   return i === -1 ? NOTICE_ORDER.length : i;
 };
+const rank = noticeRank;
 
 export function aheadItems(coords: Point3[], candidates: Candidate[]): AheadItem[] {
   const near: AheadItem[] = [];

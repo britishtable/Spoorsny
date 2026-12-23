@@ -18,7 +18,9 @@ const f = vi.hoisted(() => ({
   stopTrack: vi.fn(),
   points: [] as unknown[],
   saveRecording: vi.fn(),
-  markOnce: vi.fn()
+  markOnce: vi.fn(),
+  setAlerts: vi.fn(),
+  clearAlerts: vi.fn()
 }));
 
 // Svelte's runtime is the same for every test, and evaluating it afresh after each resetModules
@@ -48,6 +50,9 @@ vi.mock('../track/recorder', () => ({
   startTrack: f.startTrack,
   stopTrack: f.stopTrack,
   flushTrack: async () => {}
+}));
+vi.mock('../native/track-recorder-plugin', () => ({
+  TrackRecorder: { setAlerts: f.setAlerts, clearAlerts: f.clearAlerts }
 }));
 vi.mock('../perf/marks', () => ({ markOnce: f.markOnce }));
 vi.mock('../tracks/save-recording', () => ({ HikeNotSavedError: class extends Error {}, saveRecording: f.saveRecording }));
@@ -107,6 +112,8 @@ beforeEach(() => {
   f.journal = new Map();
   f.points = [];
   for (const fn of [f.startHike, f.hydrate, f.finishHike, f.startLive, f.stopLive, f.startTrack, f.stopTrack, f.saveRecording, f.markOnce]) fn.mockReset();
+  f.setAlerts.mockReset().mockResolvedValue(undefined);
+  f.clearAlerts.mockReset().mockResolvedValue(undefined);
   // As the real Save does: the track is filed, the recorder emptied, the open hike finished.
   f.saveRecording.mockImplementation(async (input: { activeHikeId: string | null }) => {
     f.points = [];
@@ -582,5 +589,103 @@ describe('endHike', () => {
     await s.beginHike(plan, { ...opts, endOpen: true });
     await s.endHike();
     expect(f.stopTrack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('alerts in your pocket', () => {
+  const on = () => localStorage.setItem('ks-pocket-alerts', '1');
+
+  it('are handed to the recorder once the hike is recording, with this hike and its landmarks', async () => {
+    on();
+    const s = await load();
+    f.startTrack.mockImplementation(async () => expect(f.setAlerts).not.toHaveBeenCalled());
+    await s.beginHike(plan, opts);
+    expect(f.setAlerts).toHaveBeenCalledOnce();
+    const sent = f.setAlerts.mock.calls[0][0];
+    expect(sent.hikeId).toBe('hike-1');
+    expect(sent.items.map((i: { id: string }) => i.id)).toEqual(['w', 'c']);
+    expect(sent.outAndBack).toBe(false);
+  });
+
+  it('are not set when the switch is off, the hike does not record, or on the web', async () => {
+    let s = await load();
+    await s.beginHike(plan, opts);
+    await s.endHike();
+    on();
+    s = await load();
+    await s.beginHike(plan, { ...opts, record: false });
+    await s.endHike();
+    f.native = false;
+    s = await load();
+    await s.beginHike(plan, opts);
+    await s.endHike();
+    expect(f.setAlerts).not.toHaveBeenCalled();
+  });
+
+  it('follow the switch while the hike is on, and not after it ends', async () => {
+    const s = await load();
+    const { pocketAlerts } = await import('./pocket');
+    await s.beginHike(plan, opts);
+    expect(f.setAlerts).not.toHaveBeenCalled();
+    pocketAlerts.set(true);
+    expect(f.setAlerts).toHaveBeenCalledOnce();
+    f.clearAlerts.mockClear();
+    pocketAlerts.set(false);
+    expect(f.clearAlerts).toHaveBeenCalledOnce();
+    await s.endHike();
+    f.setAlerts.mockClear();
+    f.clearAlerts.mockClear();
+    pocketAlerts.set(true);
+    expect(f.setAlerts).not.toHaveBeenCalled();
+    expect(f.clearAlerts).not.toHaveBeenCalled();
+  });
+
+  it('are sent again after a reload', async () => {
+    on();
+    const first = await load();
+    await first.beginHike(plan, opts);
+    f.setAlerts.mockClear();
+    const s = await load();
+    expect(s.restoreHike('hike-1')).toBe(true);
+    expect(f.setAlerts).toHaveBeenCalledOnce();
+    expect(f.setAlerts.mock.calls[0][0].hikeId).toBe('hike-1');
+  });
+
+  it('are cleared when the hike ends, recorded or not, even with the switch off', async () => {
+    let s = await load();
+    await s.beginHike(plan, { ...opts, record: false });
+    f.clearAlerts.mockClear();
+    await s.endHike();
+    expect(f.clearAlerts).toHaveBeenCalled();
+    on();
+    s = await load();
+    await s.beginHike(plan, opts);
+    f.clearAlerts.mockClear();
+    await s.endHike();
+    expect(f.clearAlerts).toHaveBeenCalled();
+  });
+
+  it('are cleared for a saved hike that turns out to be finished, but not for another hike', async () => {
+    on();
+    const first = await load();
+    await first.beginHike(plan, opts);
+    f.journal.set('other', { id: 'other', finishedAt: null, deleted: false });
+    f.clearAlerts.mockClear();
+    await first.finishAnyHike('other');
+    expect(f.clearAlerts).not.toHaveBeenCalled();
+
+    f.journal.get('hike-1')!.finishedAt = '2026-12-22T09:00:00Z';
+    const s = await load();
+    expect(s.restoreHike('hike-1')).toBe(false);
+    expect(f.clearAlerts).toHaveBeenCalled();
+  });
+
+  it('never stop a hike when the recorder refuses them', async () => {
+    on();
+    f.setAlerts.mockRejectedValue({ code: 'BAD_ALERTS' });
+    f.clearAlerts.mockRejectedValue(new Error('gone'));
+    const s = await load();
+    await expect(s.beginHike(plan, opts)).resolves.toBe('hike-1');
+    await expect(s.endHike()).resolves.toMatchObject({ hikeId: 'hike-1' });
   });
 });

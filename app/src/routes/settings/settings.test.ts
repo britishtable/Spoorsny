@@ -449,3 +449,29 @@ describe('settings: larger text', () => {
     largerText.set(false);
   });
 });
+
+describe('settings: alerts in your pocket', () => {
+  const norm = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+  it('is not offered on the website', () => {
+    render(Page);
+    expect(screen.queryByRole('switch', { name: 'Alerts in your pocket' })).toBeNull();
+  });
+
+  it('shows the row under Track recording with its line, off by default, and the switch turns it on', async () => {
+    native.on = true;
+    const { pocketAlerts } = await import('$lib/hike/pocket');
+    // Nothing was stored when the module was read, so it starts off.
+    expect(localStorage.getItem('ks-pocket-alerts')).toBeNull();
+    render(Page);
+    const box = screen.getByRole('switch', { name: 'Alerts in your pocket' }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(screen.getAllByText((_, el) => el?.tagName === 'P' &&
+      norm(el.textContent) === "Vibrates and shows a notification near a landmark or when you leave the route. Uses the recording's notification.")).toHaveLength(1);
+    await fireEvent.click(box);
+    expect(get(pocketAlerts)).toBe(true);
+    expect(localStorage.getItem('ks-pocket-alerts')).toBe('1');
+    pocketAlerts.set(false);
+    localStorage.removeItem('ks-pocket-alerts');
+  });
+});

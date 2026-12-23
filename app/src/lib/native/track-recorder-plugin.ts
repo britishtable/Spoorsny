@@ -18,6 +18,35 @@ export interface RecorderHealth {
 	location: 'granted' | 'denied';
 }
 
+/** A landmark for the recorder's close-to alerts. `side` is as the line is drawn; `rank` lower is better. */
+export interface AlertItem {
+	id: string;
+	name: string;
+	alongM: number;
+	side: 'left' | 'right';
+	rank: number;
+}
+
+/** The distances the recorder's alerts go by: the same as hiking mode's on screen. */
+export interface AlertSettings {
+	noticeNearM: number;
+	noticeFarM: number;
+	spacingM: number;
+	offRouteM: number;
+	backOnM: number;
+	turnEndM: number;
+	turnFallM: number;
+}
+
+/** One hike's pocket alerts. `line` is [lon, lat], two points or more. Every key is needed. */
+export interface AlertsPayload {
+	hikeId: string;
+	line: [number, number][];
+	outAndBack: boolean;
+	items: AlertItem[];
+	settings: AlertSettings;
+}
+
 interface Handle {
 	remove: () => Promise<void>;
 }
@@ -40,6 +69,9 @@ export interface TrackRecorderPlugin {
 	openBatterySettings(): Promise<void>;
 	shareLog(): Promise<void>;
 	mark(options: { name: string; ms: number }): Promise<void>;
+	/** Rejects with BAD_ALERTS for a payload it cannot read. The service raises the alerts itself. */
+	setAlerts(options: AlertsPayload): Promise<void>;
+	clearAlerts(): Promise<void>;
 	addListener(event: 'points', fn: (data: { lastSeq: number }) => void): Promise<Handle>;
 	addListener(event: 'problem', fn: (data: { message: string }) => void): Promise<Handle>;
 	addListener(event: 'stopped', fn: () => void): Promise<Handle>;
