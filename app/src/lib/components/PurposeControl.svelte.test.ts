@@ -131,6 +131,22 @@ describe('PurposeControl', () => {
   });
 });
 
+describe('PurposeControl with Day hikes', () => {
+  it('lists it first under Everything, with its line and its count', async () => {
+    mount({ counts: { 'day-hikes': 124, 'multi-day': 2, scrambles: 97, explore: 67 } });
+    await open();
+    const labels = screen.getAllByRole('menuitemradio').map((r) => r.querySelector('.label')?.textContent);
+    expect(labels).toEqual(['Everything', 'Day hikes', 'Multi-day hikes', 'Scrambles', 'Explore']);
+    expect(screen.getByText('Walks and paths for a day out, by how far you want')).toBeTruthy();
+    expect(screen.getByText('124')).toBeTruthy();
+  });
+
+  it('closed with it chosen, says its name', () => {
+    mount({ value: 'day-hikes' satisfies PurposeId, counts: { 'day-hikes': 124 } });
+    expect(toggle().textContent?.trim()).toBe('Day hikes');
+  });
+});
+
 describe('PurposeControl from the keyboard', () => {
   const items = () => [...screen.getByRole('menu').querySelectorAll<HTMLElement>('button')];
   const key = (k: string) => fireEvent.keyDown(document.activeElement!, { key: k });

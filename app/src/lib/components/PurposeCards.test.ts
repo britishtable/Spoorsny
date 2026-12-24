@@ -34,3 +34,12 @@ it('purposeOpen: open with something to list or an overview; unknown while loadi
   expect(purposeOpen(0, false)).toBe(false);
   expect(purposeOpen(undefined, false)).toBe(null);
 });
+
+it('lists Day hikes first, with its routes counted', async () => {
+  const onchoose = vi.fn();
+  render(PurposeCards, { props: { counts: { 'day-hikes': 124, 'multi-day': 0, scrambles: 97, explore: 67 }, regionName: 'Cape Town', onchoose } });
+  const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+  expect(names).toEqual(['Day hikes, 124 routes', 'Scrambles, 97 routes', 'Explore, 67 places']);
+  await fireEvent.click(screen.getByRole('button', { name: 'Day hikes, 124 routes' }));
+  expect(onchoose).toHaveBeenCalledWith('day-hikes');
+});

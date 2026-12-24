@@ -3,16 +3,21 @@ import { entry } from '../components/area-fixtures.test-helpers';
 import type { RouteIndexEntry } from './types';
 import type { Landmark } from '$lib/map/landmarks';
 import {
+  FULL_LENGTH,
   FULL_RANGE,
+  LENGTH_BANDS,
   PURPOSES,
   homeHref,
+  inLength,
+  isDayHike,
   isScramble,
   purposeCount,
   purposeElsewhere,
   purposeFromUrl,
   purposeRows,
   stepUp,
-  toggleGrade
+  toggleGrade,
+  toggleLength
 } from './purposes';
 
 function r(
@@ -97,13 +102,13 @@ describe('toggleGrade', () => {
 describe('purposeElsewhere', () => {
   const region = (id: string, entries: RouteIndexEntry[]) => ({ id, label: id.toUpperCase(), entries });
   it('offers nothing when no other region has a match', () =>
-    expect(purposeElsewhere([region('here', []), region('there', [r('a', null)])], 'here')).toEqual({}));
+    expect(purposeElsewhere([region('here', []), region('there', [r('a', null)])], 'here').scrambles).toBeUndefined());
   it('offers the one other region with matches, and how many', () =>
-    expect(purposeElsewhere([region('here', []), region('there', [r('a', '2'), r('b', '3'), r('c', null)])], 'here'))
-      .toEqual({ scrambles: { regionId: 'there', regionName: 'THERE', count: 2 } }));
+    expect(purposeElsewhere([region('here', []), region('there', [r('a', '2'), r('b', '3'), r('c', null)])], 'here').scrambles)
+      .toEqual({ regionId: 'there', regionName: 'THERE', count: 2 }));
   it('never offers the open region, even with the most', () =>
-    expect(purposeElsewhere([region('here', [r('a', '1'), r('b', '2'), r('c', '3')]), region('there', [r('d', '4')])], 'here'))
-      .toEqual({ scrambles: { regionId: 'there', regionName: 'THERE', count: 1 } }));
+    expect(purposeElsewhere([region('here', [r('a', '1'), r('b', '2'), r('c', '3')]), region('there', [r('d', '4')])], 'here').scrambles)
+      .toEqual({ regionId: 'there', regionName: 'THERE', count: 1 }));
   it('of several, offers the one with the most', () =>
     expect(purposeElsewhere([region('here', []), region('a', [r('x', '1')]), region('b', [r('y', '1'), r('z', '2')])], 'here').scrambles?.regionId)
       .toBe('b'));
@@ -177,8 +182,8 @@ describe('multi-day hikes', () => {
   const at = (q: string) => purposeFromUrl(new URL(`https://x.test/${q}`));
   const def = PURPOSES.find((p) => p.id === 'multi-day')!;
 
-  it('comes first in the picker, as the design lists it', () =>
-    expect(PURPOSES.map((p) => p.id)).toEqual(['multi-day', 'scrambles', 'explore']));
+  it('comes after Day hikes in the picker, ahead of the other two', () =>
+    expect(PURPOSES.map((p) => p.id)).toEqual(['day-hikes', 'multi-day', 'scrambles', 'explore']));
   it('is named and described as the design sketches it', () =>
     expect([def.label, def.blurb]).toEqual(['Multi-day hikes', 'Hut-to-hut and overnight routes']));
   it('is a purpose in the address, with nothing else to it', () => {
@@ -206,5 +211,140 @@ describe('multi-day hikes', () => {
     expect(def.landmarks).toEqual({ keep: ['hut', 'shelter', 'camp', 'water', 'pass', 'peak', 'place'] });
     expect(PURPOSES.find((p) => p.id === 'explore')!.landmarks).toEqual({ keep: [] });
     expect(PURPOSES.find((p) => p.id === 'scrambles')!.landmarks).toBeNull();
+  });
+});
+
+describe('day hikes', () => {
+  const md = (id: string): RouteIndexEntry => ({
+    ...r(id, null, 'kaapspoor'),
+    multiDay: { hike: id, days: 2, distanceM: 1000, ascentM: 10, sleeps: 1, basis: 'walked', walked: null, publishedDistancesM: null, sleepKind: 'hut', closure: null }
+  });
+  /** A route with a line of `m` metres (none when undefined). */
+  const long = (id: string, m: number | undefined, source: RouteIndexEntry['source'] = 'openstreetmap', title = id): RouteIndexEntry =>
+    entry(id, [], { source, title, hasLine: m !== undefined, ...(m === undefined ? {} : { distanceM: m }) });
+  const at = (q: string) => purposeFromUrl(new URL(`https://x.test/${q}`));
+  const def = PURPOSES.find((p) => p.id === 'day-hikes')!;
+  const all = { id: 'day-hikes' as const, grades: FULL_RANGE, lengths: FULL_LENGTH };
+  const ids = (rows: RouteIndexEntry[]) => rows.map((e) => e.id);
+
+  it('is first in the picker: it is what most people come for', () => expect(PURPOSES[0].id).toBe('day-hikes'));
+  it('is named, and described in one line', () =>
+    expect([def.label, def.blurb]).toEqual(['Day hikes', 'Walks and paths for a day out, by how far you want']));
+
+  describe('which routes', () => {
+    it.each(['1', '1*: Quick & easy but not spectacular.', '1 **'])('a route graded %s throughout is an ordinary path', (g) =>
+      expect(isDayHike(r('a', g))).toBe(true));
+    it.each(['1/2', '1-2', '2', '3', '3-4', '5 ***'])('a route whose grade reaches 2 or more (%s) is only a scramble', (g) =>
+      expect(isDayHike(r('a', g))).toBe(false));
+    it('a route with no grade is a day hike, whatever OpenStreetMap says of it', () => {
+      expect(isDayHike(r('a', null))).toBe(true);
+      const osm: RouteIndexEntry = { ...r('a', null, 'openstreetmap'), difficulty: 'Demanding alpine hiking (SAC T5)' };
+      expect(isDayHike(osm)).toBe(true);
+    });
+    it.each(['0*: If kept to the jeep track 1**: Direct footpath', 'No Stars'])('a grade that is no scramble level (%s) is a day hike', (g) =>
+      expect(isDayHike(r('a', g))).toBe(true));
+    it('a climbing letter grade is not', () => expect(isDayHike(r('a', 'B'))).toBe(false));
+    it('a multi-day hike never is', () => expect(isDayHike(md('a'))).toBe(false));
+    it('a grade-1 path is still a scramble at grade 1', () => {
+      const es = [r('a', '1')];
+      expect(ids(purposeRows(es, all))).toEqual(['a']);
+      expect(ids(purposeRows(es, { id: 'scrambles', grades: { lo: 1, hi: 1 } }))).toEqual(['a']);
+    });
+  });
+
+  describe('the order', () => {
+    it('puts written guides before paths only OpenStreetMap knows', () => {
+      const rows = purposeRows([long('osm', 900, 'openstreetmap', 'Aardvark path'), r('mm', null, 'mountain-meanders', 'Zebra walk'), r('own', null, 'kaapspoor', 'Yak leg')], all);
+      expect(ids(rows)).toEqual(['own', 'mm', 'osm']);
+    });
+    it('among guides, those drawn on the map first, then by name', () => {
+      const rows = purposeRows([
+        r('b', null, 'mountain-meanders', 'Ant ridge'),
+        long('d', 3000, 'mountain-meanders', 'Zebra kloof'),
+        long('c', 4000, 'kaapspoor', 'Buck path'),
+        r('a', '1', 'mountain-meanders', 'Aloe walk')
+      ], all);
+      expect(ids(rows)).toEqual(['c', 'd', 'a', 'b']);
+    });
+    it('paths by name', () =>
+      expect(ids(purposeRows([long('b', 500, 'openstreetmap', 'Pipe Track'), long('a', 9000, 'openstreetmap', 'Contour Path')], all))).toEqual(['a', 'b']));
+    it('leaves out scrambles and multi-day hikes', () =>
+      expect(ids(purposeRows([r('s', '3'), md('m'), r('h', null)], all))).toEqual(['h']));
+  });
+
+  describe('the length', () => {
+    it('has four bands, at 2, 5 and 10 km', () =>
+      expect(LENGTH_BANDS.map((b) => b.label)).toEqual(['Under 2 km', '2–5 km', '5–10 km', 'Over 10 km']));
+    it.each([
+      [0, 1], [1999, 1], [2000, 2], [4999, 2], [5000, 3], [9999, 3], [10000, 4], [54100, 4]
+    ])('a line of %i m is in band %i only', (m, band) => {
+      for (const b of [1, 2, 3, 4]) expect(inLength(long('a', m), { lo: b, hi: b }), `band ${b}`).toBe(b === band);
+    });
+    it('a range of bands takes everything between its ends', () => {
+      expect(inLength(long('a', 7000), { lo: 2, hi: 3 })).toBe(true);
+      expect(inLength(long('a', 1000), { lo: 2, hi: 3 })).toBe(false);
+      expect(inLength(long('a', 12000), { lo: 2, hi: 3 })).toBe(false);
+    });
+    it('a route with no measured length is listed at the full range and left out of a narrower one', () => {
+      expect(inLength(long('a', undefined), FULL_LENGTH)).toBe(true);
+      expect(inLength(long('a', undefined), { lo: 1, hi: 3 })).toBe(false);
+      expect(ids(purposeRows([r('g', null), long('p', 3000)], all))).toEqual(['g', 'p']);
+      expect(ids(purposeRows([r('g', null), long('p', 3000)], { ...all, lengths: { lo: 2, hi: 2 } }))).toEqual(['p']);
+    });
+    it('counts over every length', () =>
+      expect(purposeCount([r('g', null), long('p', 3000), r('s', '4')], 'day-hikes')).toBe(2));
+    it('is toggled as grades are', () => {
+      expect(toggleLength({ lo: 1, hi: 3 }, 1)).toEqual({ lo: 2, hi: 3 });
+      expect(toggleLength({ lo: 2, hi: 2 }, 4)).toEqual({ lo: 2, hi: 4 });
+      expect(toggleLength({ lo: 2, hi: 4 }, 2)).toEqual({ lo: 3, hi: 4 });
+      expect(toggleLength({ lo: 2, hi: 2 }, 2)).toEqual({ lo: 2, hi: 2 });
+      expect(toggleLength({ lo: 2, hi: 3 }, 5)).toEqual({ lo: 2, hi: 3 });
+      expect(toggleLength({ lo: 2, hi: 3 }, 0)).toEqual({ lo: 2, hi: 3 });
+    });
+    it.each([1, 2, 3, 4])('with every length shown, pressing band %i asks for it alone', (b) =>
+      expect(toggleLength(FULL_LENGTH, b)).toEqual({ lo: b, hi: b }));
+    it('with every length shown, a press that is no band changes nothing', () =>
+      expect(toggleLength(FULL_LENGTH, 7)).toEqual(FULL_LENGTH));
+    it('leaves the grades as they toggled before', () => expect(toggleGrade({ lo: 1, hi: 4 }, 5)).toEqual({ lo: 1, hi: 5 }));
+  });
+
+  describe('the address', () => {
+    it('is a purpose in the address, every length by default', () => expect(at('?for=day-hikes')).toEqual(all));
+    it.each([
+      ['2-10', { lo: 2, hi: 3 }], ['0-2', { lo: 1, hi: 1 }], ['10-', { lo: 4, hi: 4 }], ['5-', { lo: 3, hi: 4 }], ['0-10', { lo: 1, hi: 3 }], ['2-5', { lo: 2, hi: 2 }]
+    ])('reads km=%s', (km, lengths) => expect(at(`?for=day-hikes&km=${km}`).lengths).toEqual(lengths));
+    it.each(['', 'abc', '3-7', '5-2', '2-2', '-2', '2', '0-', '2-10-20', '10-0'])('km=%s is every length', (km) =>
+      expect(at(`?for=day-hikes&km=${km}`)).toEqual(all));
+    it('ignores grades and kinds, and other purposes ignore km', () => {
+      expect(at('?for=day-hikes&grades=2-3&hide=cave')).toEqual(all);
+      expect(at('?for=scrambles&km=2-5')).toEqual({ id: 'scrambles', grades: FULL_RANGE });
+      expect(at('?for=multi-day&km=2-5')).toEqual({ id: 'multi-day', grades: FULL_RANGE });
+    });
+    it('writes the length in kilometres, and nothing for every length', () => {
+      expect(homeHref('', { area: null, purpose: all })).toBe('/?for=day-hikes');
+      expect(homeHref('', { area: null, purpose: { id: 'day-hikes', grades: FULL_RANGE } })).toBe('/?for=day-hikes');
+      expect(homeHref('', { area: 'a', purpose: { ...all, lengths: { lo: 2, hi: 3 } } })).toBe('/?area=a&for=day-hikes&km=2-10');
+      expect(homeHref('', { area: null, purpose: { ...all, lengths: { lo: 4, hi: 4 } } })).toBe('/?for=day-hikes&km=10-');
+      expect(homeHref('', { area: null, purpose: { ...all, lengths: { lo: 1, hi: 1 } } })).toBe('/?for=day-hikes&km=0-2');
+    });
+    it.each([{ lo: 1, hi: 1 }, { lo: 2, hi: 3 }, { lo: 3, hi: 4 }, { lo: 1, hi: 4 }])('round-trips %o', (lengths) => {
+      const p = { ...all, lengths };
+      expect(purposeFromUrl(new URL('https://x.test' + homeHref('', { area: null, purpose: p })))).toEqual(p);
+    });
+  });
+
+  it('lists no places and leaves the map\'s landmarks as the reader has them', () => {
+    expect(def.listsPlaces).toBe(false);
+    expect(def.landmarks).toBeNull();
+  });
+  it('says there are none, and says so differently when a length is chosen', () => {
+    expect(def.empty('Cape Town', all)).toBe('No day hikes in Cape Town yet.');
+    expect(def.empty('Cape Town', { id: 'day-hikes', grades: FULL_RANGE })).toBe('No day hikes in Cape Town yet.');
+    expect(def.empty('Cape Town', { ...all, lengths: { lo: 4, hi: 4 } })).toBe('No day hikes of this length in Cape Town.');
+  });
+  it('offers the region with the most when the open one has none', () => {
+    const region = (id: string, entries: RouteIndexEntry[]) => ({ id, label: id.toUpperCase(), entries });
+    expect(purposeElsewhere([region('here', [r('s', '4')]), region('a', [r('x', null)]), region('b', [r('y', null), r('z', '1')])], 'here')['day-hikes'])
+      .toEqual({ regionId: 'b', regionName: 'B', count: 2 });
   });
 });

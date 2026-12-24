@@ -358,6 +358,13 @@
   // level) included, which `insideArea` leaves out.
   let purposeArea = $derived(level.kind === 'top' || areaId === null ? null : (byId.get(areaId) ?? null));
   let purposeList = $derived(purposeArea ? routesInArea(purposeShown, purposeArea.id) : purposeShown);
+  // The same with the purpose's own control at its widest: its view tells "none here" from "none at
+  // what was chosen" by it, and Day hikes counts the routes a chosen length leaves out.
+  let purposeWidest = $derived.by(() => {
+    if (purpose.id === null) return [];
+    const widest = purposeRows(shown, { id: purpose.id, grades: FULL_RANGE });
+    return purposeArea ? routesInArea(widest, purposeArea.id) : widest;
+  });
 
   // An entered area narrows a purpose of places to those inside its shape: they are not filed under
   // areas as routes are. The shapes are read when first needed (the map has them in its cache).
@@ -451,7 +458,7 @@
     if (place) goToPlace(place);
   }
 
-  /** One of the three choices: its page is what was asked for, so the phone's sheet opens on it. */
+  /** One of the choices at the top of the panel: its page is what was asked for, so the phone's sheet opens on it. */
   function chooseCard(id: PurposeId) {
     choosePurpose(id);
     sheetFolded = false;
@@ -804,6 +811,7 @@
         <View
           {purpose}
           routes={purposeList}
+          widest={purposeWidest}
           places={purposePlaceList}
           parks={purposeParks}
           centre={listCentre}

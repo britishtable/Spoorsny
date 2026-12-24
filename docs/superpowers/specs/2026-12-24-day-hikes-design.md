@@ -40,8 +40,12 @@ One rule, `isDayHike` in `app/src/lib/data/purposes.ts`, on the index entry alon
 
 OpenStreetMap's SAC rating plays no part, as it plays none in Scrambles.
 
-On the index built today that is 534 of 668 routes: 68 Mountain Meanders guides (33 of them grade 1),
-17 of the app's own routes and 449 OpenStreetMap paths.
+On the index built today that is 533 of 668 routes: 67 Mountain Meanders guides (33 of them grade 1),
+17 of the app's own routes and 449 OpenStreetMap paths. By region, with the written guides in
+brackets: Cape Town 124 (32), Hex River 25 (17), Cape Winelands 54 (11), Cederberg 34 (6), Overberg
+59 (6), Garden Route 72 (1), Little Karoo 11 (4), Magaliesberg 33 (0), Northern Drakensberg 48 (0),
+Southern Drakensberg 27 (0), Mpumalanga Escarpment 24 (0), Amathole 3 (0), West Coast 8 (4), Groot
+Winterhoek 11 (1). (A route on a border counts in both regions.)
 
 ### The list
 
@@ -68,7 +72,7 @@ is toggled the same way:
 |---|---|---|
 | Under 2 km | less than 2 km | 216 |
 | 2–5 km | 2 km up to 5 | 167 |
-| 5–10 km | 5 km up to 10 | 83 |
+| 5–10 km | 5 km up to 10 | 82 |
 | Over 10 km | 10 km and more | 31 |
 
 In the address it reads in kilometres: `?for=day-hikes&km=2-10`, `km=10-` for over 10, `km=0-2` for
@@ -76,7 +80,7 @@ under 2; nothing when every button is pressed. A value that is not a run of thes
 
 37 day hikes, all Mountain Meanders guides, have no line and so no measured length. With every
 button pressed they are listed. With the range narrowed they are left out, and a line under the
-buttons says so: "12 guides here have no measured length and are not shown."
+buttons says so: "21 routes here have no measured length and are not shown."
 
 ### The map
 
@@ -107,7 +111,7 @@ fit a row.
    some routes would be a guess.
 2. **Bands from the data, at round numbers.** Half of all measured day hikes are under 2.4 km (the
    OpenStreetMap paths are short: median 2.1 km) while the guides' median is about 4 km. 2, 5 and 10
-   km split the set 216 / 167 / 83 / 31, and each band has guides in it.
+   km split the set 216 / 167 / 82 / 31, and each band has guides in it (3 / 27 / 14 / 3).
 3. **Routes with no measured length are left out when the range is narrowed**, and counted in one
    line. Listing them in every band would make each band's promise false.
 4. **`distanceM` joins the route index** (about 10 KB). The index did not carry a length before.

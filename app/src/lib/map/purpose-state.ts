@@ -10,8 +10,12 @@ export const purposeState: Readable<PurposeState> = { subscribe: state.subscribe
 
 const sameKinds = (a: string[] = [], b: string[] = []) => a.length === b.length && a.every((k, i) => k === b[i]);
 
+const sameRange = (a?: PurposeState['lengths'], b?: PurposeState['lengths']) => a?.lo === b?.lo && a?.hi === b?.hi;
+
 export function setPurposeState(p: PurposeState): void {
-  state.update((s) => (s.id === p.id && s.grades.lo === p.grades.lo && s.grades.hi === p.grades.hi && sameKinds(s.hidden, p.hidden) ? s : p));
+  state.update((s) =>
+    s.id === p.id && sameRange(s.grades, p.grades) && sameKinds(s.hidden, p.hidden) && sameRange(s.lengths, p.lengths) ? s : p
+  );
 }
 
 /** Back to Everything: the home page calls this as it goes, so no purpose waits in the store for its next render. */

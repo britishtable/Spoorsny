@@ -1,4 +1,4 @@
-import { scrambleRange, type GradeRange } from './grade';
+import { scrambleRange, summariseGrade, type GradeRange } from './grade';
 import type { RouteIndexEntry } from './types';
 import type { Landmark } from '$lib/map/landmarks';
 
@@ -6,9 +6,22 @@ import type { Landmark } from '$lib/map/landmarks';
  * What a reader came for. Adding one: its id here, its entry in PURPOSES, and its view in
  * components/purpose-views.ts (the type there wants one for every id).
  */
-export type PurposeId = 'multi-day' | 'scrambles' | 'explore';
+export type PurposeId = 'day-hikes' | 'multi-day' | 'scrambles' | 'explore';
 
 export const FULL_RANGE: GradeRange = { lo: 1, hi: 5 };
+
+/**
+ * Day hikes' lengths: the drawn line's measured length (the index's `distanceM`), from `fromKm` up
+ * to but not `toKm`. Numbered from 1, as the grades are, so a run of them is a range.
+ */
+export const LENGTH_BANDS: { label: string; fromKm: number; toKm: number | null }[] = [
+  { label: 'Under 2 km', fromKm: 0, toKm: 2 },
+  { label: '2–5 km', fromKm: 2, toKm: 5 },
+  { label: '5–10 km', fromKm: 5, toKm: 10 },
+  { label: 'Over 10 km', fromKm: 10, toKm: null }
+];
+/** Every length: the bands' numbers, first to last. */
+export const FULL_LENGTH: GradeRange = { lo: 1, hi: LENGTH_BANDS.length };
 
 export interface PurposeState {
   id: PurposeId | null;
@@ -16,6 +29,8 @@ export interface PurposeState {
   grades: GradeRange;
   /** Explore's kinds turned off, sorted; absent for any other purpose. */
   hidden?: string[];
+  /** Day hikes' run of length bands (LENGTH_BANDS, numbered from 1); absent is every length. */
+  lengths?: GradeRange;
 }
 
 export interface PurposeDef {
@@ -54,13 +69,60 @@ function scrambleRoutes(entries: RouteIndexEntry[], p: PurposeState): RouteIndex
     .sort((a, b) => key(a).lo - key(b).lo || key(a).hi - key(b).hi || a.title.localeCompare(b.title));
 }
 
+/**
+ * A day hike is an ordinary path: no multi-day hike, and no scramble beyond grade 1. A guide grade of
+ * 1 on its whole range is a path (Platteklip Gorge), so it is one, and stays a scramble at grade 1
+ * too; one that reaches 2 ("1/2", "3") is only a scramble; a climbing letter ("B") is neither. No
+ * grade, or one that is no level ("0*"), is a day hike. OSM difficulty plays no part, as in Scrambles.
+ */
+export function isDayHike(e: Pick<RouteIndexEntry, 'grade' | 'multiDay'>): boolean {
+  if (e.multiDay) return false;
+  const g = scrambleRange(e.grade);
+  if (g) return g.hi === 1;
+  return !/^[A-H]{1,2}$/.test(summariseGrade(e.grade).level ?? '');
+}
+
+const fullLength = (r: GradeRange | undefined): boolean => !r || (r.lo <= FULL_LENGTH.lo && r.hi >= FULL_LENGTH.hi);
+
+/**
+ * Whether a route's measured length falls in the run of bands. Every length takes every route; a
+ * narrower run leaves out a route with no measured length, which cannot be said to be in it.
+ */
+export function inLength(e: Pick<RouteIndexEntry, 'distanceM'>, lengths: GradeRange | undefined): boolean {
+  if (fullLength(lengths)) return true;
+  if (e.distanceM === undefined) return false;
+  const to = LENGTH_BANDS[lengths!.hi - 1].toKm;
+  return e.distanceM >= LENGTH_BANDS[lengths!.lo - 1].fromKm * 1000 && (to === null || e.distanceM < to * 1000);
+}
+
+/** Written guides (the guide's and the app's own) before paths only OpenStreetMap knows. */
+export const isGuide = (e: Pick<RouteIndexEntry, 'source'>): boolean => e.source !== 'openstreetmap';
+
+/** Guides first, those drawn on the map ahead of the rest, then by name; the mapped paths by name. */
+function dayHikeRoutes(entries: RouteIndexEntry[], p: PurposeState): RouteIndexEntry[] {
+  const rank = (e: RouteIndexEntry) => (isGuide(e) ? (e.hasLine ? 0 : 1) : 2);
+  return entries
+    .filter((e) => isDayHike(e) && inLength(e, p.lengths))
+    .sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));
+}
+
 /** A multi-day hike is a route entry that carries `multiDay` (scripts/multi-day.ts). */
 const multiDayRoutes = (entries: RouteIndexEntry[]): RouteIndexEntry[] =>
   entries.filter((e) => e.multiDay).sort((a, b) => a.title.localeCompare(b.title));
 
 export const PURPOSES: PurposeDef[] = [
   {
-    // First, as the design's picker lists it. Its own map (the days, nights and waypoints of the hike
+    // First: it is what most people come for (docs/superpowers/specs/2026-12-24-day-hikes-design.md).
+    id: 'day-hikes', label: 'Day hikes', blurb: 'Walks and paths for a day out, by how far you want',
+    routes: dayHikeRoutes,
+    listsPlaces: false,
+    places: () => [],
+    empty: (where, p) => (fullLength(p.lengths) ? `No day hikes in ${where} yet.` : `No day hikes of this length in ${where}.`),
+    // A day walker wants the parking, the water and the viewpoints: nothing is quieted.
+    landmarks: null
+  },
+  {
+    // Its own map (the days, nights and waypoints of the hike
     // opened) is drawn by MapView from the open hike, not from here.
     id: 'multi-day', label: 'Multi-day hikes', blurb: 'Hut-to-hut and overnight routes',
     routes: multiDayRoutes,
@@ -108,11 +170,21 @@ function parseHidden(raw: string | null): string[] {
   return [...new Set(kinds)].sort();
 }
 
+/** A run of length bands from its ends in kilometres ("2-10", "10-" for no upper end); every length otherwise. */
+function parseKm(raw: string | null): GradeRange {
+  const m = raw?.match(/^(\d+)-(\d*)$/);
+  if (!m) return FULL_LENGTH;
+  const lo = LENGTH_BANDS.findIndex((b) => b.fromKm === Number(m[1])) + 1;
+  const hi = LENGTH_BANDS.findIndex((b) => (m[2] === '' ? b.toKm === null : b.toKm === Number(m[2]))) + 1;
+  return lo >= 1 && hi >= lo ? { lo, hi } : FULL_LENGTH;
+}
+
 export function purposeFromUrl(url: URL): PurposeState {
   const id = PURPOSES.find((p) => p.id === url.searchParams.get('for'))?.id ?? null;
   if (!id) return { id: null, grades: FULL_RANGE };
   if (id === 'explore') return { id, grades: FULL_RANGE, hidden: parseHidden(url.searchParams.get('hide')) };
   if (id === 'scrambles') return { id, grades: parseGrades(url.searchParams.get('grades')) };
+  if (id === 'day-hikes') return { id, grades: FULL_RANGE, lengths: parseKm(url.searchParams.get('km')) };
   return { id, grades: FULL_RANGE };
 }
 
@@ -124,6 +196,8 @@ export function homeHref(base: string, at: { area: string | null; purpose: Purpo
     const { lo, hi } = at.purpose.grades;
     if (lo !== FULL_RANGE.lo || hi !== FULL_RANGE.hi) q.set('grades', lo === hi ? String(lo) : `${lo}-${hi}`);
     if (at.purpose.hidden?.length) q.set('hide', at.purpose.hidden.join(','));
+    const km = at.purpose.lengths;
+    if (km && !fullLength(km)) q.set('km', `${LENGTH_BANDS[km.lo - 1].fromKm}-${LENGTH_BANDS[km.hi - 1].toKm ?? ''}`);
   }
   const query = q.toString();
   return `${base}/${query ? `?${query}` : ''}`;
@@ -172,15 +246,27 @@ export function purposeElsewhere(
   return out;
 }
 
-export function toggleGrade(range: GradeRange, g: number): GradeRange {
-  // Only the five grades there are: anything else leaves the range as it was.
-  if (!Number.isInteger(g) || g < FULL_RANGE.lo || g > FULL_RANGE.hi) return range;
+/** One button of a row whose pressed ones are a range: `g` pressed within `full`. */
+function toggleInRange(range: GradeRange, g: number, full: GradeRange): GradeRange {
+  // Only the buttons there are: anything else leaves the range as it was.
+  if (!Number.isInteger(g) || g < full.lo || g > full.hi) return range;
   if (g < range.lo) return { lo: g, hi: range.hi };
   if (g > range.hi) return { lo: range.lo, hi: g };
   if (range.lo === range.hi) return range;
   if (g === range.lo) return { lo: range.lo + 1, hi: range.hi };
   if (g === range.hi) return { lo: range.lo, hi: range.hi - 1 };
   return { lo: g, hi: g };
+}
+
+export const toggleGrade = (range: GradeRange, g: number): GradeRange => toggleInRange(range, g, FULL_RANGE);
+/**
+ * Day hikes' length buttons toggle as Scrambles' grades do, but for the first press: with every
+ * length shown, pressing one asks for that length alone, the end ones too ("Under 2 km" pressed
+ * means under 2 km, not everything but).
+ */
+export function toggleLength(range: GradeRange, band: number): GradeRange {
+  if (!fullLength(range)) return toggleInRange(range, band, FULL_LENGTH);
+  return Number.isInteger(band) && band >= FULL_LENGTH.lo && band <= FULL_LENGTH.hi ? { lo: band, hi: band } : range;
 }
 
 export function stepUp(done: RouteIndexEntry[]): GradeRange | null {

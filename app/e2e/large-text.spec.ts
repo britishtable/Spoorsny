@@ -153,9 +153,9 @@ test('home: the toolbar, the folded sheet and the choices hold', async ({ page }
   expect(await overflowing(page, SHEET)).toEqual([]);
   expect(await short(page, `${TOOLBAR}, ${SHEET}`)).toEqual([]);
   // The choices are still in sight under the bar. Cape Town has no multi-day hike, and a purpose
-  // with nothing in the region is not shown: Scrambles and Explore.
+  // with nothing in the region is not shown: Day hikes, Scrambles and Explore.
   const choices = page.getByRole('group', { name: 'What are you here for?' }).getByRole('button');
-  await expect(choices).toHaveCount(2);
+  await expect(choices).toHaveCount(3);
   for (const c of await choices.all()) await expect(c).toBeInViewport();
 });
 
@@ -166,6 +166,21 @@ test('home: the open sheet and its list hold', async ({ page }, testInfo) => {
   await expect(page.getByRole('heading', { name: 'Hiking areas' })).toBeVisible();
   await shot(page, testInfo, 'home-open');
   expect(await overflowing(page, SHEET)).toEqual([]);
+  expect(await short(page, SHEET)).toEqual([]);
+});
+
+test('home: Day hikes chip, its length buttons and its list hold', async ({ page }, testInfo) => {
+  await largerText(page);
+  await mapReady(page);
+  await page.getByRole('group', { name: 'What are you here for?' }).getByRole('button', { name: /^Day hikes/ }).click();
+  await expect(page.getByRole('button', { name: 'Leave Day hikes, show everything' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Line length' })).toBeVisible();
+  await page.getByRole('group', { name: 'Line length' }).getByRole('button', { name: '2–5 km' }).click();
+  await expect(page.getByText(/no measured length/)).toBeVisible();
+  await shot(page, testInfo, 'home-day-hikes');
+  expect(await overflowing(page, TOOLBAR)).toEqual([]);
+  expect(await overflowing(page, SHEET)).toEqual([]);
+  expect(await overflowing(page, '.purpose-chip')).toEqual([]);
   expect(await short(page, SHEET)).toEqual([]);
 });
 

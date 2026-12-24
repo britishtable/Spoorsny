@@ -10,6 +10,7 @@ import type { Elsewhere, PurposeId, PurposeState } from '$lib/data/purposes';
 import type { RouteIndexEntry } from '$lib/data/types';
 import type { Landmark } from '$lib/map/landmarks';
 import type { ListedPlace } from '$lib/data/explore';
+import DayHikesView from './DayHikesView.svelte';
 import ScramblesView from './ScramblesView.svelte';
 import ExploreView from './ExploreView.svelte';
 import MultiDayView from './MultiDayView.svelte';
@@ -18,6 +19,11 @@ export interface PurposeViewProps {
   purpose: PurposeState;
   /** The purpose's routes in its order, narrowed to the area entered. */
   routes: RouteIndexEntry[];
+  /**
+   * The same with the purpose's own control at its widest (every grade, every length): what tells
+   * "none here" from "none at what was chosen". The routes themselves without it.
+   */
+  widest?: RouteIndexEntry[];
   /** The write-ups of the region, or of the area entered, before the purpose's own choice; null while loading. */
   places: Landmark[] | null;
   /** The parks, forests and gardens of the region, or of the area entered, as rows (Explore's). */
@@ -43,6 +49,7 @@ export interface PurposeViewProps {
 }
 
 export const PURPOSE_VIEWS: Record<PurposeId, Component<PurposeViewProps>> = {
+  'day-hikes': DayHikesView,
   'multi-day': MultiDayView,
   scrambles: ScramblesView,
   explore: ExploreView

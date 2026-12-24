@@ -21,4 +21,17 @@ describe('purposeState', () => {
     expect(get(purposeState).hidden).toEqual([]);
     resetPurposeState();
   });
+
+  it("takes a change in Day hikes' lengths, and keeps the same state for the same lengths", () => {
+    const grades = { lo: 1, hi: 5 };
+    setPurposeState({ id: 'day-hikes', grades, lengths: { lo: 1, hi: 4 } });
+    const first = get(purposeState);
+    setPurposeState({ id: 'day-hikes', grades, lengths: { lo: 1, hi: 4 } });
+    expect(get(purposeState)).toBe(first);
+    setPurposeState({ id: 'day-hikes', grades, lengths: { lo: 3, hi: 3 } });
+    expect(get(purposeState).lengths).toEqual({ lo: 3, hi: 3 });
+    setPurposeState({ id: 'day-hikes', grades });
+    expect(get(purposeState).lengths).toBeUndefined();
+    resetPurposeState();
+  });
 });
