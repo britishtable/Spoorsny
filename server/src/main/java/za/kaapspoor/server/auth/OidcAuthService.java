@@ -43,7 +43,7 @@ public class OidcAuthService {
     }
 
     public SignIn signIn(AuthRequests.Oidc request) {
-        VerifiedIdentity identity = verifier.verify(request.provider(), request.idToken());
+        VerifiedIdentity identity = verifier.verify(request.provider(), request.idToken(), request.nonce());
         try {
             return tx.execute(status -> resolve(identity, request.displayName()));
         } catch (DataIntegrityViolationException raced) {

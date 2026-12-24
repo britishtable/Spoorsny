@@ -1043,6 +1043,12 @@
             "minLength" : 1,
             "type" : "string"
           },
+          "nonce" : {
+            "description" : "Required for APPLE: the random value whose SHA-256 (lower-case hex) the provider was given as the nonce",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
           "provider" : {
             "enum" : [
               "GOOGLE",

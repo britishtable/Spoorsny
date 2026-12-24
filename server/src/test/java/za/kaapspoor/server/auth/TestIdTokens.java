@@ -42,6 +42,21 @@ final class TestIdTokens {
 
     static String sign(RSAKey key, JWSAlgorithm alg, String issuer, String audience, String subject, String email,
             boolean emailVerified, String name, Instant iat, Instant exp) {
+        return sign(key, alg, issuer, audience, subject, email, emailVerified, name, iat, exp, null);
+    }
+
+    /** The random value behind {@link #apple}'s nonce, and its SHA-256 as `printf raw-nonce | sha256sum` gives it. */
+    static final String NONCE = "raw-nonce";
+    static final String NONCE_HASH = "2c5d107938053a2275f022c153c9a71f65ee07754b8bca543ee97a0c3cc66990";
+
+    /** An Apple token good for five minutes, with the given nonce claim (none when null). */
+    static String apple(String subject, String email, String nonceClaim) {
+        return sign(KEY, JWSAlgorithm.RS256, APPLE_ISSUER, APPLE_AUDIENCE, subject, email, email != null, null,
+                Instant.now(), Instant.now().plusSeconds(300), nonceClaim);
+    }
+
+    private static String sign(RSAKey key, JWSAlgorithm alg, String issuer, String audience, String subject,
+            String email, boolean emailVerified, String name, Instant iat, Instant exp, String nonce) {
         JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
                 .issuer(issuer)
                 .audience(audience)
@@ -51,6 +66,9 @@ final class TestIdTokens {
                 .expirationTime(Date.from(exp));
         if (email != null) {
             claims.claim("email", email);
+        }
+        if (nonce != null) {
+            claims.claim("nonce", nonce);
         }
         if (name != null) {
             claims.claim("name", name);

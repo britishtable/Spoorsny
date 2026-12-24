@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static za.kaapspoor.server.auth.TestIdTokens.APPLE_AUDIENCE;
 import static za.kaapspoor.server.auth.TestIdTokens.APPLE_ISSUER;
 import static za.kaapspoor.server.auth.TestIdTokens.GOOGLE_AUDIENCE;
 import static za.kaapspoor.server.auth.TestIdTokens.GOOGLE_ISSUER;
@@ -80,11 +79,18 @@ class OidcAuthFlowTest {
     }
 
     private MvcResult oidc(String provider, String idToken, String displayName) throws Exception {
+        return oidc(provider, idToken, displayName, provider.equals("APPLE") ? TestIdTokens.NONCE : null);
+    }
+
+    private MvcResult oidc(String provider, String idToken, String displayName, String nonce) throws Exception {
         Map<String, Object> body = new HashMap<>();
         body.put("provider", provider);
         body.put("idToken", idToken);
         if (displayName != null) {
             body.put("displayName", displayName);
+        }
+        if (nonce != null) {
+            body.put("nonce", nonce);
         }
         return mvc.perform(post("/api/v1/auth/oidc")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -170,7 +176,7 @@ class OidcAuthFlowTest {
                 new OidcProperties.Provider(google.issuers(), google.jwksUri(), List.of()), properties.apple());
         IdTokenVerifier verifier =
                 new IdTokenVerifier(noAudiences, Clock.systemUTC(), provider -> TestIdTokens.jwkSource());
-        assertThatThrownBy(() -> verifier.verify(OidcProvider.GOOGLE, google("g-1", null, false, null)))
+        assertThatThrownBy(() -> verifier.verify(OidcProvider.GOOGLE, google("g-1", null, false, null), null))
                 .isInstanceOf(InvalidTokenException.class);
     }
 
@@ -216,8 +222,7 @@ class OidcAuthFlowTest {
     void linkToVerifiedAccountKeepsItsSessions() throws Exception {
         MvcResult first = oidc("GOOGLE", google("g-1", "thandi@example.com", true, "Thandi"), null);
         assertThat(first.getResponse().getStatus()).isEqualTo(201);
-        String appleToken = TestIdTokens.sign(APPLE_ISSUER, APPLE_AUDIENCE, "a-1", "thandi@example.com", true, null,
-                now(), now().plus(Duration.ofMinutes(5)));
+        String appleToken = TestIdTokens.apple("a-1", "thandi@example.com", TestIdTokens.NONCE_HASH);
         MvcResult apple = oidc("APPLE", appleToken, null);
         assertThat(apple.getResponse().getStatus()).isEqualTo(200);
         assertThat(me(apple).get("id").asText()).isEqualTo(me(first).get("id").asText());
@@ -243,17 +248,35 @@ class OidcAuthFlowTest {
 
     @Test
     void appleWithoutNameUsesRequestThenHiker() throws Exception {
-        String withRequestName = TestIdTokens.sign(APPLE_ISSUER, APPLE_AUDIENCE, "a-1", null, false, null,
-                now(), now().plus(Duration.ofMinutes(5)));
+        String withRequestName = TestIdTokens.apple("a-1", null, TestIdTokens.NONCE_HASH);
         MvcResult named = oidc("APPLE", withRequestName, "Thandi");
         assertThat(named.getResponse().getStatus()).isEqualTo(201);
         assertThat(me(named).get("displayName").asText()).isEqualTo("Thandi");
 
-        String noName = TestIdTokens.sign(APPLE_ISSUER, APPLE_AUDIENCE, "a-2", null, false, null,
-                now(), now().plus(Duration.ofMinutes(5)));
+        String noName = TestIdTokens.apple("a-2", null, TestIdTokens.NONCE_HASH);
         MvcResult hiker = oidc("APPLE", noName, null);
         assertThat(hiker.getResponse().getStatus()).isEqualTo(201);
         assertThat(me(hiker).get("displayName").asText()).isEqualTo("Hiker");
+    }
+
+    @Test
+    void anAppleTokenNeedsTheNonceItWasMadeFor() throws Exception {
+        String token = TestIdTokens.apple("a-1", null, TestIdTokens.NONCE_HASH);
+        assertThat(oidc("APPLE", token, null, null).getResponse().getStatus()).isEqualTo(401);
+        assertThat(oidc("APPLE", token, null, "another").getResponse().getStatus()).isEqualTo(401);
+        // The claim itself, which anyone holding the token can read, is not the value behind it.
+        assertThat(oidc("APPLE", token, null, TestIdTokens.NONCE_HASH).getResponse().getStatus()).isEqualTo(401);
+        String without = TestIdTokens.apple("a-1", null, null);
+        assertThat(oidc("APPLE", without, null, TestIdTokens.NONCE).getResponse().getStatus()).isEqualTo(401);
+        assertThat(oidc("APPLE", without, null, null).getResponse().getStatus()).isEqualTo(401);
+        assertThat(oidc("APPLE", token, null, TestIdTokens.NONCE).getResponse().getStatus()).isEqualTo(201);
+    }
+
+    @Test
+    void aGoogleTokensNonceIsCheckedOnlyWhenOneIsSent() throws Exception {
+        String token = google("g-1", null, false, "Sam");
+        assertThat(oidc("GOOGLE", token, null, "any").getResponse().getStatus()).isEqualTo(401);
+        assertThat(oidc("GOOGLE", token, null, null).getResponse().getStatus()).isEqualTo(201);
     }
 
     @Test
@@ -267,7 +290,7 @@ class OidcAuthFlowTest {
                 String token = google("g-race", "race@example.com", true, "Racer");
                 Callable<OidcAuthService.SignIn> call = () -> {
                     start.await();
-                    return oidcAuth.signIn(new AuthRequests.Oidc(OidcProvider.GOOGLE, token, null));
+                    return oidcAuth.signIn(new AuthRequests.Oidc(OidcProvider.GOOGLE, token, null, null));
                 };
                 results.add(pool.submit(call));
             }

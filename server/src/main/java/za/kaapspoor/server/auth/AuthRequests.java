@@ -47,11 +47,16 @@ public final class AuthRequests {
         }
     }
 
-    /** displayName is a fallback for providers (Apple) that omit the name from the token. */
+    /**
+     * displayName is a fallback for providers (Apple) that omit the name from the token. nonce is the random
+     * value the app made for this one sign-in; the provider was given its SHA-256, in lower-case hex.
+     */
     public record Oidc(
             @Schema(requiredMode = REQUIRED) @NotNull OidcProvider provider,
             @Schema(requiredMode = REQUIRED) @NotBlank String idToken,
-            String displayName) {
+            String displayName,
+            @Schema(description = "Required for APPLE: the random value whose SHA-256 (lower-case hex) the provider was given as the nonce")
+            @Size(max = 200) String nonce) {
 
         @Override
         public String toString() {
