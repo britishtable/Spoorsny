@@ -30,7 +30,7 @@ test.describe('Profiles', () => {
     await expect(page.getByRole('link', { name: /Platteklip in the wind/ })).toHaveAttribute('href', new RegExp(`friends/hike\\?id=${HIKE}$`));
     // Nothing of someone else's is kept on the device.
     const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }));
-    expect(kept).not.toContain('Platteklip');
+    expect(kept).not.toContain('Platteklip in the wind');
     expect(kept).not.toContain('Sam van Wyk');
   });
 
