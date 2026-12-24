@@ -89,6 +89,8 @@ test('Day hikes lists Durban\'s trails as mapped paths, with no written guide an
   await expect(rows(page).filter({ hasText: 'Mpithi Trail' })).toHaveCount(1);
   await expect(rows(page).filter({ hasText: 'Beacon Trail' })).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'Mapped paths' })).toBeVisible();
+  // A path named only "Trail" is drawn and not listed. A row's text runs on into its length ("Trail0.7 km").
+  await expect(rows(page).locator('.title').filter({ hasText: /^Trail(?! )/ })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Written guides' })).toHaveCount(0);
 });
 

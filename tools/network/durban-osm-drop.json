@@ -11,5 +11,9 @@
   }
  ],
  "dropWays": [
+  {
+   "way": 978734065,
+   "why": "0.7 km in the north-west corner, named only \"Trail\" (OpenStreetMap describes it as \"Trail from tops of routes\"): the name tells a reader nothing."
+  }
  ]
 }
