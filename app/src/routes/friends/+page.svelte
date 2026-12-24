@@ -1,16 +1,20 @@
 <script lang="ts">
   /**
-   * Friends: find people by name, answer requests, and see who you're friends with. Needs an account
-   * and a signal; with none, it shows what it last knew.
+   * Friends, in two tabs. Hikes: what your friends have finished and shared, newest first. People: find
+   * people by name, answer requests, and see who you're friends with. Needs an account and a signal;
+   * with none, it shows what it last knew.
    */
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { base } from '$app/paths';
   import { friendsIntroSeen, loadAccountSettings, session } from '$lib/account/session';
   import {
     acceptRequest, blockPerson, cancelRequest, declineRequest, friendsOffline, FriendsError, overview, refreshFriends, removeFriend, searchPeople, sendRequest,
     type Person, type Relation
   } from '$lib/friends/friends';
+  import { forgetHikesOf, friendsHikes, loadFriendsHikes, loadMoreFriendsHikes } from '$lib/friends/hikes';
+  import { loadRouteTitles } from '$lib/friends/route-titles';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import FriendHikeRow from '$lib/components/FriendHikeRow.svelte';
   import InviteCard from '$lib/components/InviteCard.svelte';
   import FriendsIntro from '$lib/components/FriendsIntro.svelte';
   import PersonMenu from '$lib/components/PersonMenu.svelte';
@@ -26,6 +30,90 @@
     void loadAccountSettings();
     void refreshFriends();
   });
+
+  // The tab: the one the address names (?tab=people), else People when there is nobody yet or someone is
+  // waiting for an answer, else Hikes. Decided once; after that it only changes when the reader changes it.
+  type Tab = 'hikes' | 'people';
+  const TABS: { id: Tab; label: string }[] = [{ id: 'hikes', label: 'Hikes' }, { id: 'people', label: 'People' }];
+  let tab = $state<Tab | null>(null);
+  let addressRead = $state(false);
+  const named = (): Tab | null => {
+    const t = new URLSearchParams(location.search).get('tab');
+    return t === 'hikes' || t === 'people' ? t : null;
+  };
+  onMount(() => {
+    const read = () => { const t = named(); if (t) tab = t; };
+    read();
+    addressRead = true;
+    window.addEventListener('popstate', read);
+    return () => window.removeEventListener('popstate', read);
+  });
+  $effect(() => {
+    if (!addressRead || tab !== null) return;
+    const o = $overview;
+    if (o) tab = o.friends.length === 0 || o.incoming.length > 0 ? 'people' : 'hikes';
+    // Nothing known and no signal: the Hikes tab says so, and offers to try again.
+    else if ($friendsOffline) tab = 'hikes';
+  });
+  function choose(t: Tab) {
+    tab = t;
+    const u = new URL(location.href);
+    u.searchParams.set('tab', t);
+    history.replaceState(history.state, '', `${u.pathname}${u.search}${u.hash}`);
+  }
+  let tablist = $state<HTMLElement>();
+  /** The ARIA tab pattern: arrows, Home and End move to a tab and show it. */
+  function onTabKey(e: KeyboardEvent) {
+    const at = TABS.findIndex((t) => t.id === tab);
+    const to = e.key === 'ArrowRight' ? (at + 1) % TABS.length
+      : e.key === 'ArrowLeft' ? (at - 1 + TABS.length) % TABS.length
+      : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    choose(TABS[to].id);
+    void tick().then(() => tablist?.querySelector<HTMLElement>(`#friends-tab-${TABS[to].id}`)?.focus());
+  }
+  let waiting = $derived($overview?.incoming.length ?? 0);
+  let peopleLabel = $derived(waiting > 0 ? `People, ${waiting} new ${waiting === 1 ? 'request' : 'requests'}` : undefined);
+
+  // Friends' hikes: asked for when the Hikes tab shows, and again by "Try again".
+  let hikesState = $state<'loading' | 'ready' | 'offline'>('loading');
+  let hikesProblem = $state<string | null>(null);
+  let hikesAsk = 0;
+  async function loadHikes() {
+    const mine = ++hikesAsk;
+    hikesProblem = null;
+    if (!$friendsHikes.loaded) hikesState = 'loading';
+    try {
+      await loadFriendsHikes();
+      if (mine === hikesAsk) hikesState = 'ready';
+    } catch (e) {
+      if (mine !== hikesAsk) return;
+      // The server answered and said no (an address not yet confirmed): its words. Anything else is no signal.
+      if (e instanceof FriendsError && e.status && e.status < 500) { hikesProblem = e.message; hikesState = 'ready'; }
+      else hikesState = 'offline';
+    }
+  }
+  let noFriends = $derived($overview !== null && $overview.friends.length === 0);
+  $effect(() => {
+    if (!$session || tab !== 'hikes' || noFriends) return;
+    void loadRouteTitles();
+    // Asked once each time the tab shows: what the load itself reads and writes must not ask again.
+    untrack(() => void loadHikes());
+  });
+  let loadingMore = $state(false);
+  async function showMore() {
+    if (loadingMore) return;
+    loadingMore = true;
+    hikesProblem = null;
+    try {
+      await loadMoreFriendsHikes();
+    } catch (e) {
+      hikesProblem = e instanceof FriendsError ? e.message : 'Something went wrong. Try again.';
+    } finally {
+      loadingMore = false;
+    }
+  }
 
   let problem = $state<string | null>(null);
   let busy = $state(false);
@@ -141,6 +229,7 @@
         <button type="button" class="ks-btn ks-btn-small ks-btn-danger" disabled={busy}
           onclick={() => void act(async () => {
             if (block) { await blockPerson(p.id); forget(p); } else await removeFriend(p.id);
+            forgetHikesOf(p.id);
             await settle(where);
           })}>{block ? 'Block' : 'Remove'}</button>
       </div>
@@ -156,7 +245,51 @@
     <p class="ks-muted" role="status">Loading…</p>
   {:else if $friendsIntroSeen === false}
     <FriendsIntro />
+  {:else if tab === null}
+    <p class="ks-muted" role="status">Loading…</p>
   {:else}
+    <!-- svelte-ignore a11y_interactive_supports_focus -->
+    <div class="tabs" role="tablist" aria-label="Friends" bind:this={tablist} onkeydown={onTabKey}>
+      {#each TABS as t (t.id)}
+        <button type="button" role="tab" id="friends-tab-{t.id}" aria-controls="friends-panel-{t.id}" aria-selected={tab === t.id}
+          tabindex={tab === t.id ? 0 : -1} aria-label={t.id === 'people' ? peopleLabel : undefined} onclick={() => choose(t.id)}>
+          {t.label}{#if t.id === 'people' && waiting > 0}<span class="dot" aria-hidden="true"></span>{/if}
+        </button>
+      {/each}
+    </div>
+
+    {#if tab === 'hikes'}
+    <div class="panel" role="tabpanel" id="friends-panel-hikes" aria-labelledby="friends-tab-hikes">
+      {#if noFriends}
+        <EmptyState text="Add a friend to see their hikes." action={{ label: 'Add a friend', run: () => choose('people') }} />
+      {:else if hikesState === 'offline' && !$friendsHikes.loaded}
+        <EmptyState text="Friends' hikes need signal." action={{ label: 'Try again', run: () => void loadHikes() }} />
+      {:else if !$friendsHikes.loaded && hikesProblem}
+        <p class="error" role="alert">{hikesProblem}</p>
+      {:else if !$friendsHikes.loaded}
+        <p class="ks-muted" role="status">Loading…</p>
+      {:else}
+        {#if hikesState === 'offline'}
+          <p class="ks-muted offline" role="status">Showing what we last knew. Friends' hikes need signal.
+            <button type="button" class="ks-btn ks-btn-small" onclick={() => void loadHikes()}>Try again</button></p>
+        {/if}
+        {#if $friendsHikes.hikes.length === 0}
+          <EmptyState text="No hikes from your friends yet. When a friend finishes a hike and shares it, you'll see it here." />
+        {:else}
+          <ul class="ks-group" aria-label="Friends' hikes">
+            {#each $friendsHikes.hikes as h (h.id)}
+              <li><FriendHikeRow hike={h} /></li>
+            {/each}
+          </ul>
+          {#if hikesProblem}<p class="error" role="alert">{hikesProblem}</p>{/if}
+          {#if $friendsHikes.next}
+            <button type="button" class="ks-btn more" disabled={loadingMore} onclick={() => void showMore()}>Show more</button>
+          {/if}
+        {/if}
+      {/if}
+    </div>
+    {:else}
+    <div class="panel" role="tabpanel" id="friends-panel-people" aria-labelledby="friends-tab-people">
     {#if $friendsOffline}<p class="ks-muted offline" role="status">{$overview ? 'Showing what we last knew. Friends need signal.' : 'Friends need signal.'}</p>{/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
 
@@ -245,16 +378,30 @@
         </section>
       {/if}
     {/if}
+    </div>
+    {/if}
   {/if}
 </div>
 
 {#if reporting}
   <ReportDialog target={{ type: 'USER', id: reporting.person.id, label: reporting.person.displayName }} blockUserId={reporting.person.id}
-    onclose={() => void closeReport()} onsent={({ blocked }) => { if (blocked && reporting) forget(reporting.person); }} />
+    onclose={() => void closeReport()} onsent={({ blocked }) => { if (blocked && reporting) { forget(reporting.person); forgetHikesOf(reporting.person.id); } }} />
 {/if}
 
 <style>
   ul { margin: 0; }
+  /* Two tabs across the page: the one showing is underlined in the page's own ink. */
+  .tabs { display: flex; gap: 0.25rem; margin: 0.5rem 0 1rem; border-bottom: 1px solid var(--ks-page-line); }
+  .tabs [role='tab'] {
+    flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.4rem 0.75rem; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none;
+    font: inherit; font-weight: 600; color: var(--ks-page-muted); cursor: pointer;
+  }
+  .tabs [role='tab'][aria-selected='true'] { color: var(--ks-page-ink); border-bottom-color: var(--ks-accent-text); }
+  .tabs [role='tab']:focus-visible { outline: 2px solid var(--ks-focus); outline-offset: -2px; border-radius: var(--ks-radius-row); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ks-mark); flex: none; }
+  .more { margin-top: 0.75rem; width: 100%; }
+  .offline .ks-btn { margin-left: 0.5rem; }
   .offline, .note { margin: 0.5rem 0; font-size: var(--ks-text-md); line-height: 1.4; }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
   .results { margin-top: 0.75rem; }

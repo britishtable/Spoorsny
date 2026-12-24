@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import { configureSession, restoreSession, type StoredSession, type TokenStorage } from '$lib/account/session';
 import type { Overview, Person } from '$lib/friends/friends';
+import type { FriendHike } from '$lib/friends/hikes';
 
 import Page from './+page.svelte';
 
@@ -22,6 +23,9 @@ interface Server {
 	searches: string[];
 	calls: string[];
 	posted: unknown[];
+	/** The pages of friends' hikes, in order; and how the list endpoint answers when not 200. */
+	hikePages: FriendHike[][];
+	hikesStatus?: { status: number; detail: string };
 }
 let server: Server;
 
@@ -41,6 +45,11 @@ function signIn() {
 		}
 		if (p === '/api/v1/friends/invites' && req.method === 'POST') return json({ token: 'T'.repeat(43), expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() });
 		if (p === '/api/v1/friends') return json(server.overview);
+		if (p === '/api/v1/friends/hikes') {
+			if (server.hikesStatus) return json({ detail: server.hikesStatus.detail }, server.hikesStatus.status);
+			const at = Number(url.searchParams.get('before') ?? 0);
+			return json({ hikes: server.hikePages[at] ?? [], next: at + 1 < server.hikePages.length ? String(at + 1) : null });
+		}
 		if (p === '/api/v1/people/search') { server.searches.push(url.searchParams.get('q') ?? ''); return json(server.search); }
 		const block = p.match(/^\/api\/v1\/blocks\/([^/]+)$/);
 		if (block && req.method === 'PUT') {
@@ -54,6 +63,11 @@ function signIn() {
 		if (accept) {
 			const r = server.overview.incoming.find((x) => x.id === accept[1])!;
 			server.overview = { ...server.overview, incoming: server.overview.incoming.filter((x) => x !== r), friends: [...server.overview.friends, { ...r.person, relation: 'FRIEND' }] };
+			return new Response(null, { status: 204 });
+		}
+		const decline = p.match(/^\/api\/v1\/friends\/requests\/([^/]+)\/decline$/);
+		if (decline) {
+			server.overview = { ...server.overview, incoming: server.overview.incoming.filter((x) => x.id !== decline[1]) };
 			return new Response(null, { status: 204 });
 		}
 		if (p === '/api/v1/friends/requests' && req.method === 'POST') {
@@ -84,10 +98,19 @@ beforeEach(() => {
 	server = {
 		overview: { friends: [], incoming: [], outgoing: [] },
 		me: { searchable: false, friendsIntroSeen: true },
-		search: [], online: true, searches: [], calls: [], posted: []
+		search: [], online: true, searches: [], calls: [], posted: [], hikePages: []
 	};
+	// The tests of what was the whole page read it under its tab.
+	history.replaceState(null, '', '/friends?tab=people');
 });
-afterEach(() => { vi.useRealTimers(); configureSession({ baseUrl: null }); });
+afterEach(() => { vi.useRealTimers(); configureSession({ baseUrl: null }); history.replaceState(null, '', '/'); });
+
+const sam = person('p1', 'Sam van Wyk', 'FRIEND');
+const hike = (id: string, title: string, over: Partial<FriendHike> = {}): FriendHike => ({
+	id, person: sam, title, routeId: null, date: '2026-07-14', distanceM: 12400, ascentM: 860, durationS: 15000,
+	photoCount: 0, firstPhotos: [], ...over
+});
+const tabNamed = (name: string | RegExp) => screen.findByRole('tab', { name });
 
 async function typeSearch(value: string) {
 	await fireEvent.input(screen.getByRole('searchbox', { name: 'Search by name' }), { target: { value } });
@@ -455,5 +478,187 @@ describe('Friends page: block and report', () => {
 		await fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'More about Sam' }));
+	});
+});
+
+describe('Friends page: the tabs', () => {
+	beforeEach(() => history.replaceState(null, '', '/friends'));
+
+	it('with a friend and nobody waiting, Hikes opens, and lists their hikes', async () => {
+		server.overview.friends = [sam];
+		server.hikePages = [[hike('h1', 'Sunday loop'), hike('h2', 'Kasteelspoort')]];
+		signIn();
+		render(Page);
+		expect((await tabNamed('Hikes')).getAttribute('aria-selected')).toBe('true');
+		expect((await tabNamed('People')).getAttribute('aria-selected')).toBe('false');
+		expect(await screen.findByText('Sunday loop')).toBeTruthy();
+		expect(screen.getByText('Kasteelspoort')).toBeTruthy();
+		const panel = screen.getByRole('tabpanel');
+		expect(panel.getAttribute('aria-labelledby')).toBe((await tabNamed('Hikes')).id);
+		expect((await tabNamed('Hikes')).getAttribute('aria-controls')).toBe(panel.id);
+		expect(screen.queryByRole('searchbox')).toBeNull();
+		expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/friends/hike?id=h1', '/friends/hike?id=h2']);
+	});
+
+	it('with no friends, People opens', async () => {
+		signIn();
+		render(Page);
+		expect((await tabNamed('People')).getAttribute('aria-selected')).toBe('true');
+		expect(screen.getByRole('searchbox', { name: 'Search by name' })).toBeTruthy();
+		expect(server.calls).not.toContain('GET /api/v1/friends/hikes');
+	});
+
+	it('with a request waiting, People opens, and its tab says so', async () => {
+		server.overview.friends = [sam];
+		server.overview.incoming = [request('r1', person('p2', 'Zola', 'REQUEST_RECEIVED')), request('r2', person('p3', 'Ayesha', 'REQUEST_RECEIVED'))];
+		signIn();
+		render(Page);
+		const people = await tabNamed('People, 2 new requests');
+		expect(people.getAttribute('aria-selected')).toBe('true');
+		expect(people.querySelector('.dot')?.getAttribute('aria-hidden')).toBe('true');
+		expect(screen.getByRole('heading', { name: 'Requests' })).toBeTruthy();
+	});
+
+	it('one request waiting is "1 new request", and none leaves the tab plain', async () => {
+		server.overview.incoming = [request('r1', person('p2', 'Zola', 'REQUEST_RECEIVED'))];
+		signIn();
+		render(Page);
+		const people = await tabNamed('People, 1 new request');
+		await fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+		await waitFor(() => expect(people.getAttribute('aria-label')).toBeNull());
+		expect(people.querySelector('.dot')).toBeNull();
+		// Answering the request does not move the reader to another tab.
+		expect(people.getAttribute('aria-selected')).toBe('true');
+	});
+
+	it('?tab=people shows the People tab whatever else is so, and ?tab=hikes the Hikes tab', async () => {
+		server.overview.friends = [sam];
+		history.replaceState(null, '', '/friends?tab=people');
+		signIn();
+		const first = render(Page);
+		expect((await tabNamed('People')).getAttribute('aria-selected')).toBe('true');
+		expect(await screen.findByRole('heading', { name: 'Your friends' })).toBeTruthy();
+		first.unmount();
+
+		server.overview.incoming = [request('r1', person('p2', 'Zola', 'REQUEST_RECEIVED'))];
+		history.replaceState(null, '', '/friends?tab=hikes');
+		render(Page);
+		expect((await tabNamed('Hikes')).getAttribute('aria-selected')).toBe('true');
+	});
+
+	it('choosing a tab shows it and keeps it in the address', async () => {
+		server.overview.friends = [sam];
+		server.hikePages = [[hike('h1', 'Sunday loop')]];
+		signIn();
+		render(Page);
+		await screen.findByText('Sunday loop');
+		await fireEvent.click(await tabNamed('People'));
+		expect(location.search).toBe('?tab=people');
+		expect(screen.getByRole('searchbox')).toBeTruthy();
+		expect(screen.queryByText('Sunday loop')).toBeNull();
+		await fireEvent.click(await tabNamed('Hikes'));
+		expect(location.search).toBe('?tab=hikes');
+		expect(await screen.findByText('Sunday loop')).toBeTruthy();
+	});
+
+	it('arrow keys move between the tabs, and only the one showing is in the tab order', async () => {
+		server.overview.friends = [sam];
+		signIn();
+		render(Page);
+		const hikes = await tabNamed('Hikes');
+		const people = await tabNamed('People');
+		expect(hikes.tabIndex).toBe(0);
+		expect(people.tabIndex).toBe(-1);
+		hikes.focus();
+		await fireEvent.keyDown(hikes, { key: 'ArrowRight' });
+		await waitFor(() => expect(document.activeElement).toBe(people));
+		expect(people.getAttribute('aria-selected')).toBe('true');
+		expect(people.tabIndex).toBe(0);
+		await fireEvent.keyDown(people, { key: 'ArrowRight' });
+		await waitFor(() => expect(document.activeElement).toBe(hikes));
+		await fireEvent.keyDown(hikes, { key: 'End' });
+		await waitFor(() => expect(people.getAttribute('aria-selected')).toBe('true'));
+		await fireEvent.keyDown(people, { key: 'Home' });
+		await waitFor(() => expect(hikes.getAttribute('aria-selected')).toBe('true'));
+	});
+
+	it('friends with nothing shared: says so', async () => {
+		server.overview.friends = [sam];
+		signIn();
+		render(Page);
+		expect(await screen.findByText("No hikes from your friends yet. When a friend finishes a hike and shares it, you'll see it here.")).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+	});
+
+	it('no friends, on the Hikes tab: a way to the People tab', async () => {
+		history.replaceState(null, '', '/friends?tab=hikes');
+		signIn();
+		render(Page);
+		expect(await screen.findByText('Add a friend to see their hikes.')).toBeTruthy();
+		await fireEvent.click(screen.getByRole('button', { name: 'Add a friend' }));
+		expect((await tabNamed('People')).getAttribute('aria-selected')).toBe('true');
+		expect(screen.getByRole('searchbox')).toBeTruthy();
+	});
+
+	it('no signal: says hikes need signal, and Try again asks again', async () => {
+		server.overview.friends = [sam];
+		server.hikePages = [[hike('h1', 'Sunday loop')]];
+		server.online = false;
+		signIn();
+		render(Page);
+		expect(await screen.findByText("Friends' hikes need signal.")).toBeTruthy();
+		expect((await tabNamed('Hikes')).getAttribute('aria-selected')).toBe('true');
+		server.online = true;
+		await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+		expect(await screen.findByText('Sunday loop')).toBeTruthy();
+		expect(screen.queryByText("Friends' hikes need signal.")).toBeNull();
+	});
+
+	it('an account whose address is not confirmed is told so, in the server\u2019s words', async () => {
+		server.overview.friends = [sam];
+		server.hikesStatus = { status: 403, detail: 'Confirm your email address first.' };
+		signIn();
+		render(Page);
+		expect((await screen.findByRole('alert')).textContent).toBe('Confirm your email address first.');
+	});
+
+	it('Show more appends the next page, and goes when there is no more', async () => {
+		server.overview.friends = [sam];
+		server.hikePages = [[hike('h1', 'Sunday loop')], [hike('h2', 'Kasteelspoort')]];
+		signIn();
+		render(Page);
+		await screen.findByText('Sunday loop');
+		expect(screen.queryByText('Kasteelspoort')).toBeNull();
+		await fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+		expect(await screen.findByText('Kasteelspoort')).toBeTruthy();
+		expect(screen.getByText('Sunday loop')).toBeTruthy();
+		await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+		expect(server.calls.filter((c) => c === 'GET /api/v1/friends/hikes')).toHaveLength(2);
+	});
+
+	it('blocking a friend takes their hikes off the Hikes tab', async () => {
+		server.overview.friends = [sam];
+		server.hikePages = [[hike('h1', 'Sunday loop')]];
+		signIn();
+		render(Page);
+		await screen.findByText('Sunday loop');
+		server.hikePages = [[]];
+		await fireEvent.click(await tabNamed('People'));
+		await fireEvent.click(await screen.findByRole('button', { name: 'More about Sam van Wyk' }));
+		await fireEvent.click(screen.getByRole('menuitem', { name: 'Block' }));
+		await fireEvent.click(within(screen.getByRole('group', { name: 'Block Sam van Wyk' })).getByRole('button', { name: 'Block' }));
+		await waitFor(() => expect(screen.queryByText('Sam van Wyk')).toBeNull());
+		await fireEvent.click(await tabNamed('Hikes'));
+		expect(await screen.findByText('Add a friend to see their hikes.')).toBeTruthy();
+		expect(screen.queryByText('Sunday loop')).toBeNull();
+	});
+
+	it('the first-visit intro still comes before either tab', async () => {
+		server.me.friendsIntroSeen = false;
+		server.overview.friends = [sam];
+		signIn();
+		render(Page);
+		await waitFor(() => expect(document.querySelector('.ks-page')?.textContent).not.toContain('Loading'));
+		expect(screen.queryByRole('tablist')).toBeNull();
 	});
 });
