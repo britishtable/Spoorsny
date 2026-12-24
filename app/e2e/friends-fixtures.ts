@@ -37,6 +37,9 @@ function byDefault(method: string, path: string): Answer {
     return { json: { ...ME, defaultHikeVisibility: 'FRIENDS', searchable: true, friendsIntroSeen: true, emailVerified: true } };
   }
   if (path === '/api/v1/friends') return { json: { friends: [], incoming: [], outgoing: [] } };
+  if (method === 'GET' && path === '/api/v1/activity') return { json: [] };
+  if (method === 'GET' && /^\/api\/v1\/hikes\/[^/]+\/comments$/.test(path)) return { json: [] };
+  if (method === 'GET' && /^\/api\/v1\/hikes\/[^/]+\/reactions$/.test(path)) return { json: { count: 0, mine: false, people: [] } };
   if (path === '/api/v1/friends/hikes') return { json: { hikes: [], next: null } };
   if (method === 'GET' && ['/api/v1/hikes', '/api/v1/tracks', '/api/v1/photos', '/api/v1/route-notes', '/api/v1/reports/mine', '/api/v1/blocks'].includes(path)) {
     return { json: [] };

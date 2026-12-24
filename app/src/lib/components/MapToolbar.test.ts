@@ -279,15 +279,17 @@ describe('MapToolbar friends row', () => {
   const request = (n: number) => ({ id: `r${n}`, sentAt: '2026-12-21T10:00:00Z',
     person: { id: `p${n}`, displayName: `P${n}`, initials: 'P', mutualFriends: 0, relation: 'REQUEST_RECEIVED' as const } });
   // The overview as the server gives it, through the real friends store.
-  async function load(body: unknown) {
+  async function load(body: unknown, news: unknown[] = []) {
     const { configureSession, restoreSession } = await import('$lib/account/session');
     const { refreshFriends } = await import('$lib/friends/friends');
+    const { refreshNews } = await import('$lib/friends/news');
     const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
     const saved = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user };
     configureSession({ storage: { load: () => saved, save: () => {}, clear: () => {} }, baseUrl: 'http://srv',
-      fetch: (async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch });
+      fetch: (async (r: Request) => new Response(JSON.stringify(r.url.endsWith('/activity') ? news : body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch });
     restoreSession();
     await refreshFriends();
+    await refreshNews();
   }
   const rows = (incoming: ReturnType<typeof request>[]) => ({ friends: [], incoming, outgoing: [] });
 
@@ -320,5 +322,15 @@ describe('MapToolbar friends row', () => {
     expect(friends.querySelector('.dot')).not.toBeNull();
     await load(rows([request(1)]));
     expect(await screen.findByRole('menuitem', { name: 'Friends, 1 new request' })).toBeTruthy();
+  });
+
+  it('shows the dot for news on your hikes too, and says so', async () => {
+    const news = (n: number) => ({ hikeId: `h${n}`, title: 'Tokai loop', routeId: null, newReactions: 1, newComments: 0, names: ['Sam'] });
+    await load(rows([]), [news(1)]);
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByRole('menuitem', { name: 'Friends, news on 1 hike' }).querySelector('.dot')).not.toBeNull();
+    await load(rows([request(1), request(2)]), [news(1), news(2)]);
+    expect(await screen.findByRole('menuitem', { name: 'Friends, 2 new requests, news on 2 hikes' })).toBeTruthy();
   });
 });

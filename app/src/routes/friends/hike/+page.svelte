@@ -15,6 +15,8 @@
   import { loadRouteTitles, routeTitles } from '$lib/friends/route-titles';
   import { routeLine } from '$lib/hike/summary-view';
   import { answerWords } from '$lib/reviews/reviews';
+  import Comments from '$lib/components/Comments.svelte';
+  import WellDone from '$lib/components/WellDone.svelte';
   import CardBody from '$lib/components/CardBody.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
@@ -106,6 +108,13 @@
   // Block: asked first, in the words the Friends page uses.
   let confirming = $state(false);
   let busy = $state(false);
+  /** Counts blocks made from the comments, so that who said well done is asked again. */
+  let blocks = $state(0);
+  async function onblocked(personId: string) {
+    forgetHikesOf(personId);
+    if (personId === hike?.person.id) await goto(list);
+    else blocks++;
+  }
   let problem = $state<string | null>(null);
   async function block() {
     if (!hike || busy) return;
@@ -199,6 +208,8 @@
     {#if chips.length}<CardBody card={{ title: heading, chips }} short />{/if}
     {#if hike.endsHidden}<p class="ends">Where the track starts and ends is left off, and the figures are for the part shown.</p>{/if}
 
+    {#key blocks}<WellDone target={{ type: 'HIKE', id: hike.id }} canReact={!hike.mine && hike.person.relation === 'FRIEND'} />{/key}
+
     {#if hike.description}<p class="description">{hike.description}</p>{/if}
 
     {#if hasReview && hike.review}
@@ -212,6 +223,9 @@
     {/if}
 
     <SharedPhotos {photos} reportable={!hike.mine} bind:open={openPhoto} onreported={(photoId) => (reported = [...reported, photoId])} />
+
+    <Comments target={{ type: 'HIKE', id: hike.id }} canComment={hike.mine || hike.person.relation === 'FRIEND'} ownerName={firstName}
+      onblocked={(personId) => void onblocked(personId)} />
   {/if}
 </div>
 

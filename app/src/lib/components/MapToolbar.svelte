@@ -30,6 +30,7 @@
   import { hikeSession } from '$lib/hike/session.svelte';
   import type { Landmark } from '$lib/map/landmarks';
   import { incomingCount } from '$lib/friends/friends';
+  import { newsCount } from '$lib/friends/news';
   import { NATIVE } from '$lib/native/flag';
   import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey, heightText } from '$lib/map/forecast';
 
@@ -240,8 +241,9 @@
             {#if walkError}<p class="info" role="alert">{walkError}</p>{/if}
           {/if}
           <a class="ks-row" role="menuitem" href="{base}/friends"
-            aria-label={$incomingCount > 0 ? `Friends, ${$incomingCount} new ${$incomingCount === 1 ? 'request' : 'requests'}` : undefined}>
-            Friends{#if $incomingCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
+            aria-label={['Friends', ...($incomingCount > 0 ? [`${$incomingCount} new ${$incomingCount === 1 ? 'request' : 'requests'}`] : []),
+              ...($newsCount > 0 ? [`news on ${$newsCount} ${$newsCount === 1 ? 'hike' : 'hikes'}`] : [])].join(', ')}>
+            Friends{#if $incomingCount > 0 || $newsCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
           </a>
           <a class="ks-row" role="menuitem" href="{base}/tracks">My tracks</a>
           <a class="ks-row" role="menuitem" href="{base}/been">Places you've been</a>
@@ -365,7 +367,7 @@
   @media (prefers-reduced-motion: reduce) { .tog::after { transition: none; } }
   .tog.on { background: #2f7d4f; }
   .tog.on::after { left: 14px; }
-  /* A friend request is waiting: the waymark yellow, as on the trail. */
+  /* A friend request is waiting, or something new was said on a hike: the waymark yellow, as on the trail. */
   .dot { width: 10px; height: 10px; margin-left: auto; border-radius: 50%; background: var(--ks-mark); flex: none; }
   /* The game: set apart from the app's own rows by a line, with its description in the quiet tone. */
   .pop .extra { border-top: 1px solid var(--ks-line); }

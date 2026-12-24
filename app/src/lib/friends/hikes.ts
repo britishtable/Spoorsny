@@ -19,8 +19,10 @@ export interface SharedPhoto {
 export interface FriendHike {
 	id: string; person: Person; title: string; routeId: string | null; date: string | null;
 	distanceM: number | null; ascentM: number | null; durationS: number | null; photoCount: number; firstPhotos: SharedPhoto[];
+	/** What was said on it, as the reader sees it. Absent from a server that does not count them yet. */
+	reactionCount?: number; commentCount?: number; reacted?: boolean;
 }
-export interface SharedHike extends Omit<FriendHike, 'photoCount' | 'firstPhotos'> {
+export interface SharedHike extends Omit<FriendHike, 'photoCount' | 'firstPhotos' | 'reactionCount' | 'commentCount' | 'reacted'> {
 	description: string; review: Review | null; line: [number, number][][] | null; bbox: [number, number, number, number] | null;
 	photos: SharedPhoto[]; mine: boolean;
 	/** The line leaves off where the track starts and ends, and the figures are for the part it shows. */
@@ -128,6 +130,14 @@ export function sharedDay(iso: string): string {
 	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
 	const date = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
 	return date && !Number.isNaN(date.getTime()) ? dayFmt.format(date) : iso;
+}
+
+/** "3 well done · 2 comments", from the parts above zero. */
+export function saidLine(h: Pick<FriendHike, 'reactionCount' | 'commentCount'>): string {
+	const parts: string[] = [];
+	if (h.reactionCount) parts.push(`${h.reactionCount} well done`);
+	if (h.commentCount) parts.push(`${h.commentCount} ${h.commentCount === 1 ? 'comment' : 'comments'}`);
+	return parts.join(' · ');
 }
 
 type Figures = Pick<FriendHike, 'distanceM' | 'ascentM' | 'durationS'>;

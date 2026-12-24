@@ -1,13 +1,14 @@
 <script lang="ts">
   /** A friend's hike in the list: who, which hike, its figures and its first photos. The whole row opens it. */
   import { base } from '$app/paths';
-  import { figuresLine, hikeName, type FriendHike } from '$lib/friends/hikes';
+  import { figuresLine, hikeName, saidLine, type FriendHike } from '$lib/friends/hikes';
   import { routeTitles } from '$lib/friends/route-titles';
 
   let { hike }: { hike: FriendHike } = $props();
 
   let name = $derived(hikeName(hike, $routeTitles));
   let figures = $derived(figuresLine(hike));
+  let said = $derived(saidLine(hike));
   let shown = $derived(hike.firstPhotos.slice(0, 3));
   let more = $derived(hike.photoCount - shown.length);
 </script>
@@ -19,6 +20,7 @@
   </span>
   <span class="name">{name}</span>
   {#if figures}<span class="figures">{figures}</span>{/if}
+  {#if said}<span class="figures">{said}</span>{/if}
   {#if shown.length}
     <span class="thumbs">
       {#each shown as p (p.id)}

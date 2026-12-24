@@ -121,8 +121,8 @@ export async function removeFriend(userId: string): Promise<void> {
 }
 
 export type ReportReason = 'SPAM' | 'ABUSE' | 'PHOTO' | 'LOCATION' | 'OTHER';
-/** What is being reported: a person, a hike (or its review), or a photo. `label` is how the dialog names it. */
-export interface ReportTarget { type: 'USER' | 'HIKE' | 'PHOTO'; id: string; label: string }
+/** What is being reported: a person, a hike (or its review), a photo or a comment. `label` is how the dialog names it. */
+export interface ReportTarget { type: 'USER' | 'HIKE' | 'PHOTO' | 'COMMENT'; id: string; label: string }
 export interface BlockedPerson { id: string; displayName: string; initials: string }
 
 /** The reasons, in the words the report dialog and the admin page both use. */

@@ -92,6 +92,8 @@ function signIn() {
       if (server.status) return json({ detail: server.status.detail }, server.status.status);
       return server.hike ? json(server.hike) : json({ detail: "We couldn't find that hike." }, 404);
     }
+    if (/\/reactions$/.test(p)) return json({ count: 1, mine: false, people: [{ ...sam, id: 'p2', displayName: 'Zola Ndlovu' }] });
+    if (/\/comments$/.test(p)) return json([]);
     if (/^\/api\/v1\/photos\/[^/]+\/file$/.test(p)) return json({ url: `https://media.test${p}`, headers: {}, expiresAt: '2026-12-24T12:00:00Z' });
     if (p === '/api/v1/content-reports') { server.posted.push(await req.json()); return new Response(null, { status: 204 }); }
     if (/^\/api\/v1\/blocks\//.test(p) && req.method === 'PUT') return new Response(null, { status: 204 });
@@ -343,5 +345,35 @@ describe("a friend's hike", () => {
     await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
     expect(setItem.mock.calls.filter(([, v]) => String(v).includes('Sunday loop') || String(v).includes('18.4'))).toEqual([]);
     setItem.mockRestore();
+  });
+});
+
+describe('well done and comments', () => {
+  const stranger = { ...sam, relation: 'NONE' as const };
+
+  it('a friend can do both', async () => {
+    signIn();
+    render(Page);
+    expect(await screen.findByText('Zola said well done')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Well done' })).toBeTruthy();
+    expect(await screen.findByRole('textbox', { name: 'Write a comment' })).toBeTruthy();
+  });
+
+  it('a stranger on an Everyone hike can read, and add nothing', async () => {
+    server.hike = full({ person: stranger });
+    signIn();
+    render(Page);
+    expect(await screen.findByText('Zola said well done')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Well done' })).toBeNull();
+    expect(await screen.findByText("Only Sam's friends can comment.")).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Write a comment' })).toBeNull();
+  });
+
+  it('on your own you can comment, and not say well done', async () => {
+    server.hike = full({ person: { ...stranger, id: 'u1' }, mine: true });
+    signIn();
+    render(Page);
+    expect(await screen.findByRole('textbox', { name: 'Write a comment' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Well done' })).toBeNull();
   });
 });

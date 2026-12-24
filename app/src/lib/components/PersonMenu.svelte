@@ -1,20 +1,25 @@
 <script lang="ts">
   /**
-   * The "…" menu on a person: Block and Report, and Remove friend when it is given. It only asks the
+   * The "…" menu on a person, or on something they wrote: the choices it is given, of Edit, Delete, Remove
+   * friend, Block and Report. It only asks the
    * page to act; the page asks "are you sure?" and does the work. Each choice is handed the "…" button,
    * so focus can go back to it afterwards.
    */
   import { tick } from 'svelte';
   import type { Person } from '$lib/friends/friends';
 
-  let { person, onremove, onblock, onreport, blockLabel = 'Block', reportLabel = 'Report' }: {
+  let { person, onedit, ondelete, onremove, onblock, onreport, about = person.displayName, blockLabel = 'Block', reportLabel = 'Report' }: {
     person: Person;
     /** What the two choices say, where the menu is about more than the person (a hike of theirs). */
     blockLabel?: string;
     reportLabel?: string;
+    /** What the menu is about, as a screen reader hears it: the person, unless it is something of theirs. */
+    about?: string;
+    onedit?: (opener: HTMLElement) => void;
+    ondelete?: (opener: HTMLElement) => void;
     onremove?: (opener: HTMLElement) => void;
-    onblock: (opener: HTMLElement) => void;
-    onreport: (opener: HTMLElement) => void;
+    onblock?: (opener: HTMLElement) => void;
+    onreport?: (opener: HTMLElement) => void;
   } = $props();
 
   let open = $state(false);
@@ -50,13 +55,15 @@
 <svelte:window onclick={outside} />
 
 <div class="menu-wrap" bind:this={wrap}>
-  <button type="button" class="ks-btn ks-btn-small ks-btn-quiet more" bind:this={trigger} aria-label="More about {person.displayName}"
+  <button type="button" class="ks-btn ks-btn-small ks-btn-quiet more" bind:this={trigger} aria-label="More about {about}"
     aria-haspopup="menu" aria-expanded={open} onclick={() => void toggle()}>…</button>
   {#if open}
-    <div class="menu" role="menu" tabindex="-1" aria-label="About {person.displayName}" {onkeydown}>
+    <div class="menu" role="menu" tabindex="-1" aria-label="About {about}" {onkeydown}>
+      {#if onedit}<button type="button" role="menuitem" onclick={() => choose(onedit)}>Edit</button>{/if}
+      {#if ondelete}<button type="button" role="menuitem" onclick={() => choose(ondelete)}>Delete</button>{/if}
       {#if onremove}<button type="button" role="menuitem" onclick={() => choose(onremove)}>Remove friend</button>{/if}
-      <button type="button" role="menuitem" onclick={() => choose(onblock)}>{blockLabel}</button>
-      <button type="button" role="menuitem" onclick={() => choose(onreport)}>{reportLabel}</button>
+      {#if onblock}<button type="button" role="menuitem" onclick={() => choose(onblock)}>{blockLabel}</button>{/if}
+      {#if onreport}<button type="button" role="menuitem" onclick={() => choose(onreport)}>{reportLabel}</button>{/if}
     </div>
   {/if}
 </div>

@@ -6,10 +6,14 @@
    */
   import { onMount, untrack } from 'svelte';
   import { base } from '$app/paths';
+  import Comments from '$lib/components/Comments.svelte';
+  import WellDone from '$lib/components/WellDone.svelte';
+  import { markSeen } from '$lib/friends/news';
+  import { firstName } from '$lib/friends/social';
   import CardBody from '$lib/components/CardBody.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
   import RouteProfile from '$lib/components/RouteProfile.svelte';
-  import { session } from '$lib/account/session';
+  import { session, verified } from '$lib/account/session';
   import { renderShareCard, shareHike } from '$lib/hike/share-image';
   import { cutOf, hidesEnds, pictureNote, pictureOf, type Cut } from '$lib/hike/share-picture';
   import { journalLoaded, ownTitle, setSummary, visibleHikes } from '$lib/journal/store';
@@ -118,6 +122,17 @@
     }
   }
 
+  // What friends said on it: for a finished hike of the reader's own that the account has. An account that has
+  // not confirmed its address has no friends yet.
+  let onAccount = $derived(!!hike && !!hike.finishedAt && !!$session && hike.owner === $session.id && !hike.pending);
+  let looking = $derived(onAccount ? hike!.id : null);
+  $effect(() => {
+    const id = looking;
+    if (id !== null) untrack(() => void markSeen(id));
+  });
+  /** Counts blocks made from the comments, so that who said well done is asked again. */
+  let blocks = $state(0);
+
   function back(): void {
     if (history.length > 1) history.back();
     else location.assign(`${base}/`);
@@ -171,6 +186,18 @@
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     {:else if tracksRead}
       <p>This hike has no summary.</p>
+    {/if}
+    {#if onAccount && $verified !== false}
+      <section class="friends" aria-labelledby="friends-title">
+        <h2 class="ks-group-title" id="friends-title">From your friends</h2>
+        {#if hike.visibility === 'PRIVATE'}
+          <p class="note">Only you can see this hike.</p>
+        {:else}
+          {#key blocks}<WellDone target={{ type: 'HIKE', id: hike.id }} canReact={false} />{/key}
+          <Comments target={{ type: 'HIKE', id: hike.id }} canComment ownerName={firstName($session?.displayName ?? '')}
+            onblocked={() => blocks++} />
+        {/if}
+      </section>
     {/if}
   {/if}
 </div>

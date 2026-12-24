@@ -23,6 +23,15 @@ describe('FriendHikeRow', () => {
 		expect(screen.getByText('14 July 2026 · 12.4 km · 860 m up · 4 h 10')).toBeTruthy();
 	});
 
+	it('what was said on it, each part only above zero', async () => {
+		const { rerender } = render(FriendHikeRow, { hike: hike({ reactionCount: 3, commentCount: 2, reacted: true }) });
+		expect(screen.getByText('3 well done · 2 comments')).toBeTruthy();
+		await rerender({ hike: hike({ reactionCount: 0, commentCount: 1 }) });
+		expect(screen.getByText('1 comment')).toBeTruthy();
+		await rerender({ hike: hike({ reactionCount: 0, commentCount: 0 }) });
+		expect(document.body.textContent).not.toMatch(/well done|comment/);
+	});
+
 	it('none present: the date only', () => {
 		render(FriendHikeRow, { hike: hike({ distanceM: null, ascentM: null, durationS: null }) });
 		expect(screen.getByText('14 July 2026')).toBeTruthy();

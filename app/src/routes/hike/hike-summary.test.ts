@@ -375,3 +375,64 @@ describe('The hike summary page', () => {
     expect(norm((await screen.findByRole('alert')).textContent)).toBe("Couldn't share the image. Try again.");
   });
 });
+
+describe('From your friends', () => {
+  let calls: string[] = [];
+  function signIn() {
+    calls = [];
+    const saved = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r',
+      user: { id: 'u1', displayName: 'Thandi Nkosi', initials: 'TN', role: 'USER' as const } };
+    configureSession({
+      storage: { load: () => saved, save: () => {}, clear: () => {} }, baseUrl: 'http://srv',
+      fetch: (async (r: Request) => {
+        const p = new URL(r.url).pathname;
+        calls.push(`${r.method} ${p}`);
+        const body = p.endsWith('/reactions') ? { count: 0, mine: false, people: [] } : p.endsWith('/comments') ? [] : null;
+        return body ? new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } }) : new Response(null, { status: 204 });
+      }) as typeof fetch
+    });
+    restoreSession();
+  }
+  afterEach(() => configureSession({ baseUrl: null }));
+
+  const onAccount = async (over: Record<string, unknown> = {}) => {
+    const hk = await hikeWith({}, summary());
+    hikes.update((m) => new Map(m).set(hk.id, { ...m.get(hk.id)!, owner: 'u1', pending: false, visibility: 'FRIENDS',
+      startedAt: '2026-12-21T06:00:00Z', finishedAt: '2026-12-21T10:00:00Z', ...over }));
+    return hk;
+  };
+
+  it('shows the comments on a hike the account has, with no "Well done" to press, and marks it seen once', async () => {
+    signIn();
+    const hk = await onAccount();
+    open(hk.id);
+    expect(await screen.findByRole('heading', { name: 'From your friends' })).toBeTruthy();
+    expect(await screen.findByRole('textbox', { name: 'Write a comment' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Well done' })).toBeNull();
+    await waitFor(() => expect(calls.filter((c) => c === `POST /api/v1/hikes/${hk.id}/activity/seen`)).toHaveLength(1));
+  });
+
+  it('says a Just me hike is only yours', async () => {
+    signIn();
+    open((await onAccount({ visibility: 'PRIVATE' })).id);
+    expect(await screen.findByText('Only you can see this hike.')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Comments' })).toBeNull();
+  });
+
+  it.each([['not finished', { finishedAt: null }], ['not sent yet', { pending: true }], ['another account’s', { owner: null }]])(
+    'is not there for a hike that is %s', async (_, over) => {
+      signIn();
+      const hk = await onAccount(over);
+      open(hk.id);
+      await screen.findByRole('button', { name: 'Share' });
+      expect(screen.queryByText('From your friends')).toBeNull();
+      expect(calls.some((c) => c.includes('activity'))).toBe(false);
+    });
+
+  it('is not there signed out', async () => {
+    configureSession({ baseUrl: null });
+    open((await onAccount()).id);
+    await screen.findByRole('button', { name: 'Share' });
+    expect(screen.queryByText('From your friends')).toBeNull();
+  });
+});
