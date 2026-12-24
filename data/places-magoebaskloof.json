@@ -1,0 +1,133 @@
+{
+ "region": "magoebaskloof",
+ "places": [
+  {
+   "osmId": "r15762314",
+   "name": "Wolkberg Wilderness Area",
+   "kind": "reserve",
+   "centre": [
+    30.0644,
+    -24.0325
+   ],
+   "lz": 10,
+   "about": "The high country south of Haenertsburg, where the Drakensberg meets the Strydpoort Mountains: quartzite cliffs, deep forested ravines and open grassland. Magoebaskloof Tourism and South African Tourism give it as 22,000 hectares, the Mountain Club as 24,000. It was proclaimed in 1977.\nWe found no page by the body that manages it. The Mountain Club reports its hut bookings to LEDET, Limpopo's environment department, which had no page on it on 24 December 2026. So this card gives no permit, fee or gate hours: ask before you go.",
+   "trails": [
+    "Serala Trail",
+    "Serala-The Horns",
+    "Kruger's Nose",
+    "Nose to Wonderwoud Camp Site",
+    "Wonderwoud Trail"
+   ],
+   "gettingIn": [
+    "Magoebaskloof Tourism: \"Access to the reserve entrance at Serala Forest station requires a high clearance vehicle.\"",
+    "South African Tourism describes another way in: from Tzaneen on the Old Coach Road, right after 12 km at the New Agatha Plantation sign, and the entrance gate 3 km along. Wikipedia puts the office, parking and camping site at the Klipdraai forest station.",
+    "The two published pages we read disagree about paths here. Magoebaskloof Tourism says \"There are no trails and hiking should only be undertaken by experienced hikers.\" South African Tourism says \"There are marked trails, but you can walk anywhere you want\".",
+    "The Mountain Club's Wolkberg Hut is for its members and their guests only."
+   ],
+   "safety": [
+    "The Mountain Club: \"Wolkberg is a big mountain and sudden weather changes are common, including thick mist rolling in, thunderstorms resulting in flash floods, so be prepared for all weather conditions.\"",
+    "The Mountain Club: \"In winter no open fires are permitted as it is a very high fire risk area.\"",
+    "The Mountain Club: \"There is no official hiking guide available.\" It advises bringing your own map."
+   ],
+   "nature": [
+    "Klipspringer, grey rhebok, duiker, bushbuck and mountain reedbuck, with monkeys, baboons, otters and genets.",
+    "Bat hawk, black eagle and crowned eagle.",
+    "The Letaba, Thabina, Letsitele and Mohlapitse rivers rise here, by South African Tourism's account."
+   ],
+   "routes": [
+    "osm-way-345650872",
+    "osm-way-278365333",
+    "osm-way-278472737",
+    "osm-way-961939983",
+    "osm-way-798641897"
+   ],
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    },
+    {
+     "title": "South African Tourism: The Wolkberg Wilderness (undated)",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-wolkberg-wilderness"
+    },
+    {
+     "title": "Mountain Club of South Africa, Johannesburg Section: Wolkberg (undated; read 24 December 2026)",
+     "url": "https://mcsajohannesburg.org/properties/limpopo/wolkberg"
+    },
+    {
+     "title": "Wikipedia: Wolkberg Wilderness Area (read 24 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Wolkberg_Wilderness_Area"
+    },
+    {
+     "title": "LEDET (Limpopo Economic Development, Environment and Tourism): home page (read 24 December 2026)",
+     "url": "https://www.ledet.gov.za/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "r19470060",
+   "name": "Woodbush State Forest",
+   "kind": "forest",
+   "centre": [
+    29.985,
+    -23.835
+   ],
+   "lz": 11,
+   "about": "Mist-belt forest and plantation above the Magoebaskloof Pass. Magoebaskloof Tourism calls it \"the largest indigenous forest in Limpopo Province\". Four of the overnight huts of SAFCOL's Magoebaskloof Hiking Trail (Woodbush, Seepsteen, Waterfall and Broederstroom) and most of the trail's second day are in it.\nA stand of gum trees planted here in 1906 holds the tallest tree measured in Africa: the Fourth Kin, 83.7 m when climbers taped it in November 2021. The Letaba Herald says a hiking trail winds through the stand.",
+   "trails": [
+    "Magoebaskloof Hiking Trail (SAFCOL, 2 to 5 nights, booked ahead)"
+   ],
+   "gettingIn": [
+    "Magoebaskloof Tourism: \"Access to the Woodbush Forest is by public road which is the Forest Drive.\" The first section from the top is \"usually doable by sedan car\"; with a high-clearance vehicle you can go on down to Debengeni Falls.",
+    "The Letaba Herald (18 December 2025) speaks of a 55 km \"Woodbush Reserve Trail from Debengeni Falls, with a R50 permit\". We found no such permit on SAFCOL's pages, which book the trail by the night."
+   ],
+   "nature": [
+    "Cape parrot, black-fronted bush-shrike, orange ground-thrush, Narina trogon and crowned eagle.",
+    "For the dawn chorus in summer, Magoebaskloof Tourism says to be there at first light."
+   ],
+   "history": [
+    "A.J. O'Connor, a pioneer of planting conifers, had his headquarters at Woodbush for many years. His monument is in the forest."
+   ],
+   "routes": [
+    "magoebaskloof--magoebaskloof-hiking-trail",
+    "osm-123311"
+   ],
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    },
+    {
+     "title": "Magoebaskloof Tourism: Woodbush Forest Reserve (undated)",
+     "url": "https://magoebasklooftourism.co.za/directory/woodbush-forest-reserve/"
+    },
+    {
+     "title": "SAFCOL: Magoebaskloof Hiking Trail (modified 6 September 2026)",
+     "url": "https://safcol.co.za/magoebaskloof-hiking-trail/"
+    },
+    {
+     "title": "Letaba Herald: Tree height records broken during climb in Magoebas (2 January 2022)",
+     "url": "https://citizen.co.za/letaba-herald/?p=107776"
+    },
+    {
+     "title": "South African Government: Sydney gum tree crowned as the tallest tree in Africa (26 August 2011)",
+     "url": "https://www.gov.za/news/media-statements/sydney-gum-tree-crowned-tallest-tree-africa-26-aug-2011"
+    },
+    {
+     "title": "Letaba Herald: Haenertsburg, a festive hiking haven (18 December 2025)",
+     "url": "https://www.citizen.co.za/letaba-herald/news-headlines/local-news/2025/12/18/haenertsburg-a-festive-hiking-haven/"
+    },
+    {
+     "title": "BirdLife South Africa: Woodbush Forest Drive (2022)",
+     "url": "https://gobirding.birdlife.org.za/northern-escarpment-woodbush-forest-drive/"
+    },
+    {
+     "title": "Magoebaskloof Tourism: O'Connor Monument (25 March 2023)",
+     "url": "https://magoebasklooftourism.co.za/2023/03/25/oconnor-monument/"
+    }
+   ],
+   "checked": "2026-12-24"
+  }
+ ]
+}

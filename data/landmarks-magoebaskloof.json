@@ -1,0 +1,324 @@
+{
+ "region": "magoebaskloof",
+ "checked": "2026-12-24",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's: Debengeni Falls node 2410589457 ('Debegeni Falls' there), Seepsteen node 386850469, Waterfall way 1434525912, Dokolewa Pools node 387801954, Woodbush node 386850814, Broederstroom way 1434525899, De Hoek node 386039103, Wolkberg Hut way 309508197, Iron Crown Peak node 4412023412, Serala Peak node 1011187308, The Three Matrons node 13185368916 (the gazette's own coordinates agree), O'Connor Monument node 13183538833, Long Tom way-side memorial node 5233271521, Haenertsburg Village Hall way 313036762. The John Buchan Monument is at the coordinates on Magoebaskloof Tourism's page. FroHG's own site, which Magoebaskloof Tourism's pages name, was not there on 24 December 2026 and is not cited.",
+ "landmarks": [
+  {
+   "id": "magoebaskloof/debengeni-falls",
+   "name": "Debengeni Falls",
+   "kind": "waterfall",
+   "lon": 30.02912,
+   "lat": -23.81391,
+   "text": "A picnic and swimming place below a waterfall in the forest. SAFCOL, which runs it, gives the name as \"the place of big pots\", after the deep round pools the water has cut in the rock. BirdLife South Africa says the Ramadipha River falls 90 m here. SAFCOL warns: \"Smooth rocks and strong currents - swim with care.\" and \"Please observe the safety signs\". From 1 April 2026 it charges R55 per person for South African citizens with an ID and R86 for visitors from other countries. SAFCOL gives no opening hours: ask its ecotourism office (013 754 2724).",
+   "sources": [
+    {
+     "title": "SAFCOL: Debengeni Falls (modified 6 September 2026)",
+     "url": "https://safcol.co.za/debengeni-falls/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism, tariffs effective 1 April 2026 (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "BirdLife South Africa: Debengeni Falls (2022)",
+     "url": "https://gobirding.birdlife.org.za/northern-escarpment-debengeni-falls/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/seepsteen-hut",
+   "name": "Seepsteen Hut",
+   "kind": "hut",
+   "lon": 29.9948,
+   "lat": -23.845,
+   "text": "One of the overnight huts of SAFCOL's Magoebaskloof Hiking Trail. SA-Venues calls it Seepsteen Stables and says some hikers rate it as a highlight; SA Places calls it the Seepsteen Mule Stables, 1.5 km from Woodbush Hut. It is booked through SAFCOL, on its Selah App or at the ecotourism office (013 754 2724); overnight hiking trails are R245 per person from 1 April 2026.",
+   "sources": [
+    {
+     "title": "SAFCOL: Magoebaskloof Hiking Trail (modified 6 September 2026)",
+     "url": "https://safcol.co.za/magoebaskloof-hiking-trail/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism, tariffs effective 1 April 2026 (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SA-Venues: Magoebaskloof Hiking Trail (undated; not the managing body)",
+     "url": "https://www.sa-venues.com/things-to-do/limpopo/magoebaskloof-hiking-trail"
+    },
+    {
+     "title": "SA Places: Magoebaskloof Hiking Trail (undated; not the managing body)",
+     "url": "https://www.places.co.za/info/hiking-trail/magoebaskloof-hiking-trail.html"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/waterfall-hut",
+   "name": "Waterfall Hut",
+   "kind": "hut",
+   "lon": 29.97187,
+   "lat": -23.80468,
+   "text": "One of the overnight huts of SAFCOL's Magoebaskloof Hiking Trail. SA Places says it overlooks the Dap Naude Dam. It is booked through SAFCOL, on its Selah App or at the ecotourism office (013 754 2724); overnight hiking trails are R245 per person from 1 April 2026.",
+   "sources": [
+    {
+     "title": "SAFCOL: Magoebaskloof Hiking Trail (modified 6 September 2026)",
+     "url": "https://safcol.co.za/magoebaskloof-hiking-trail/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism, tariffs effective 1 April 2026 (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SA Places: Magoebaskloof Hiking Trail (undated; not the managing body)",
+     "url": "https://www.places.co.za/info/hiking-trail/magoebaskloof-hiking-trail.html"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/dokolewa-pools-hut",
+   "name": "Dokolewa Pools Hut",
+   "kind": "hut",
+   "lon": 30.0199,
+   "lat": -23.8062,
+   "text": "One of the overnight huts of SAFCOL's Magoebaskloof Hiking Trail, which SA-Venues says lies in a beautiful setting. SA Places puts it 1.5 km from De Hoek Hut. It is booked through SAFCOL, on its Selah App or at the ecotourism office (013 754 2724); overnight hiking trails are R245 per person from 1 April 2026.",
+   "sources": [
+    {
+     "title": "SAFCOL: Magoebaskloof Hiking Trail (modified 6 September 2026)",
+     "url": "https://safcol.co.za/magoebaskloof-hiking-trail/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism, tariffs effective 1 April 2026 (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SA-Venues: Magoebaskloof Hiking Trail (undated; not the managing body)",
+     "url": "https://www.sa-venues.com/things-to-do/limpopo/magoebaskloof-hiking-trail"
+    },
+    {
+     "title": "SA Places: Magoebaskloof Hiking Trail (undated; not the managing body)",
+     "url": "https://www.places.co.za/info/hiking-trail/magoebaskloof-hiking-trail.html"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/woodbush-hut",
+   "name": "Woodbush Hut",
+   "kind": "hut",
+   "lon": 29.9875,
+   "lat": -23.8426,
+   "text": "One of the overnight huts of SAFCOL's Magoebaskloof Hiking Trail, and one of the three places SA Places says the trail can start from. It is close to an old avenue of gum trees. It is booked through SAFCOL, on its Selah App or at the ecotourism office (013 754 2724); overnight hiking trails are R245 per person from 1 April 2026.",
+   "sources": [
+    {
+     "title": "SAFCOL: Magoebaskloof Hiking Trail (modified 6 September 2026)",
+     "url": "https://safcol.co.za/magoebaskloof-hiking-trail/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism, tariffs effective 1 April 2026 (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SA Places: Magoebaskloof Hiking Trail (undated; not the managing body)",
+     "url": "https://www.places.co.za/info/hiking-trail/magoebaskloof-hiking-trail.html"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/broederstroom-hut",
+   "name": "Broederstroom Hut",
+   "kind": "hut",
+   "lon": 29.9807,
+   "lat": -23.7999,
+   "text": "One of the overnight huts of SAFCOL's Magoebaskloof Hiking Trail, close to the Dap Naude Dam. SA Places says the trail can start here. It is booked through SAFCOL, on its Selah App or at the ecotourism office (013 754 2724); overnight hiking trails are R245 per person from 1 April 2026.",
+   "sources": [
+    {
+     "title": "SAFCOL: Magoebaskloof Hiking Trail (modified 6 September 2026)",
+     "url": "https://safcol.co.za/magoebaskloof-hiking-trail/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism, tariffs effective 1 April 2026 (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SA Places: Magoebaskloof Hiking Trail (undated; not the managing body)",
+     "url": "https://www.places.co.za/info/hiking-trail/magoebaskloof-hiking-trail.html"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/de-hoek-hut",
+   "name": "De Hoek Hut",
+   "kind": "hut",
+   "lon": 30.0204,
+   "lat": -23.8117,
+   "text": "One of the overnight huts of SAFCOL's Magoebaskloof Hiking Trail, and one of its starts. SA Places gives the road in as a gravel road past Debengeni Falls for about 7 km. It is booked through SAFCOL, on its Selah App or at the ecotourism office (013 754 2724); overnight hiking trails are R245 per person from 1 April 2026.",
+   "sources": [
+    {
+     "title": "SAFCOL: Magoebaskloof Hiking Trail (modified 6 September 2026)",
+     "url": "https://safcol.co.za/magoebaskloof-hiking-trail/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism, tariffs effective 1 April 2026 (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SA Places: Magoebaskloof Hiking Trail (undated; not the managing body)",
+     "url": "https://www.places.co.za/info/hiking-trail/magoebaskloof-hiking-trail.html"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/wolkberg-hut",
+   "name": "Wolkberg Hut",
+   "kind": "hut",
+   "lon": 30.0644,
+   "lat": -24.0025,
+   "text": "A hut of the Mountain Club of South Africa's Johannesburg Section, beside a stream with a small waterfall and a pool, looking towards Serala. The club says it \"is available for MCSA Members ONLY\", with up to four guests for each member, booked through the section. It is about 7 km uphill on foot from the turn-off at the bottom of the mountain. The Mountain Club warns that \"sudden weather changes are common, including thick mist rolling in, thunderstorms resulting in flash floods\". \"In winter no open fires are permitted as it is a very high fire risk area.\"",
+   "sources": [
+    {
+     "title": "Mountain Club of South Africa, Johannesburg Section: Wolkberg (undated; read 24 December 2026)",
+     "url": "https://mcsajohannesburg.org/properties/limpopo/wolkberg"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/iron-crown",
+   "name": "Iron Crown",
+   "kind": "peak",
+   "lon": 29.946,
+   "lat": -23.9992,
+   "text": "The high point above Haenertsburg. Magoebaskloof Tourism gives it as 2,126 m; the Letaba Herald, which calls it Limpopo's highest peak, as 2,124 m, with views of the Wolkberg and Ebenezer Dam. The walks to it that we found published are guided ones, by The Mountain Company and by Magoebaskloof Nature Walks. We found nothing published on whose land the path crosses, so ask in Haenertsburg before walking it on your own.",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    },
+    {
+     "title": "Letaba Herald: Haenertsburg, a festive hiking haven (18 December 2025)",
+     "url": "https://www.citizen.co.za/letaba-herald/news-headlines/local-news/2025/12/18/haenertsburg-a-festive-hiking-haven/"
+    },
+    {
+     "title": "Magoebaskloof Tourism: Magoebaskloof Nature Walks (undated)",
+     "url": "https://magoebasklooftourism.co.za/directory/magoebaskloof-nature-walks/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/serala-peak",
+   "name": "Serala Peak",
+   "kind": "peak",
+   "lon": 30.0739,
+   "lat": -24.0118,
+   "text": "The peak that stands over the Mountain Club's Wolkberg Hut: 2,050 m, by both the club and Magoebaskloof Tourism. The two published pages we read disagree about paths here. Magoebaskloof Tourism says \"There are no trails and hiking should only be undertaken by experienced hikers.\" South African Tourism says \"There are marked trails, but you can walk anywhere you want\". The Mountain Club warns that \"sudden weather changes are common, including thick mist rolling in, thunderstorms resulting in flash floods\".",
+   "sources": [
+    {
+     "title": "Mountain Club of South Africa, Johannesburg Section: Wolkberg (undated; read 24 December 2026)",
+     "url": "https://mcsajohannesburg.org/properties/limpopo/wolkberg"
+    },
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    },
+    {
+     "title": "South African Tourism: The Wolkberg Wilderness (undated)",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-wolkberg-wilderness"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/the-three-matrons",
+   "name": "The Three Matrons",
+   "kind": "place",
+   "lon": 29.98419,
+   "lat": -23.84319,
+   "text": "Three giant Mexican pines, protected as champion trees. When they were climbed in 2011 the tallest measured over 50 m, with trunks just under five metres round. The sources differ on what they are: the government's 2011 statement calls them Pinus oocarpa, the 2013 gazette Pinus pseudostrobus, planted in 1914.",
+   "sources": [
+    {
+     "title": "South African Government: Sydney gum tree crowned as the tallest tree in Africa (26 August 2011)",
+     "url": "https://www.gov.za/news/media-statements/sydney-gum-tree-crowned-tallest-tree-africa-26-aug-2011"
+    },
+    {
+     "title": "Government Gazette 36371, champion trees (2013)",
+     "url": "https://www.gov.za/sites/default/files/gcis_document/201409/36371gen383.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/oconnor-monument",
+   "name": "O'Connor Monument",
+   "kind": "history",
+   "lon": 29.98932,
+   "lat": -23.85034,
+   "text": "A monument to Alexander James O'Connor (1884 to 1957), a forester who for many years had his headquarters at Woodbush, where he was a pioneer of planting conifers. He was South Africa's director of forestry from 1942 to 1944. The tree Ochna oconnorii is named after him.",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: O'Connor Monument (25 March 2023)",
+     "url": "https://magoebasklooftourism.co.za/2023/03/25/oconnor-monument/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/long-tom-view-site",
+   "name": "Long Tom View Site",
+   "kind": "history",
+   "lon": 29.95882,
+   "lat": -23.88576,
+   "text": "A picnic spot with tables and benches, made by Rotary Haenertsburg, looking to the Iron Crown. Magoebaskloof Tourism says the Boers' last Long Tom gun was blown up here at the end of the Anglo-Boer War. A history of the war from 1910 tells it: Lieutenant Du Toit, left almost alone, fired until the attack was within 3,000 yards, then \"blew the weapon to fragments with dynamite cartridges and made his escape\".",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: Long Tom View Site (undated)",
+     "url": "https://magoebasklooftourism.co.za/directory/long-tom-view-site/"
+    },
+    {
+     "title": "Magoebaskloof Tourism: The Long Tom in Haenertsburg (6 March 2023), quoting Maurice and Grant, 1910",
+     "url": "https://magoebasklooftourism.co.za/2023/03/06/the-long-tom-in-haenertsburg/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/john-buchan-monument",
+   "name": "John Buchan Monument",
+   "kind": "history",
+   "lon": 29.95978,
+   "lat": -23.96641,
+   "text": "A block of local granite with a plaque, to the writer of The Thirty-nine Steps and Prester John, who came to South Africa in 1901 and wrote of this country: \"I resolved to go back in my old age, build a dwelling, and leave my bones there.\" It overlooks Ebenezer Dam, with the Wood Bush on one side and the Iron Crown on the other. The position is the one Magoebaskloof Tourism gives.",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: Who is John Buchan? (2 March 2023)",
+     "url": "https://magoebasklooftourism.co.za/2023/03/02/who-is-john-buchan/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "magoebaskloof/haenertsburg-village-hall",
+   "name": "Haenertsburg Village Hall",
+   "kind": "trailhead",
+   "lon": 29.939,
+   "lat": -23.9426,
+   "text": "On the main road of Haenertsburg. BirdLife South Africa's page starts the Louis Changuion Trail here and says to follow the yellow markers. The village began in the gold rush and was proclaimed in 1887.",
+   "sources": [
+    {
+     "title": "BirdLife South Africa: Louis Changuion Trail and Haenertsburg grasslands (8 September 2022)",
+     "url": "https://gobirding.birdlife.org.za/northern-escarpment-louis-changuion-trail-haenertsburg-grasslands/"
+    },
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    }
+   ],
+   "checked": "2026-12-24"
+  }
+ ]
+}

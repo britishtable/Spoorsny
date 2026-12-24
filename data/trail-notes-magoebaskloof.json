@@ -1,0 +1,178 @@
+{
+ "region": "magoebaskloof",
+ "checked": "2026-12-24",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. The Magoebaskloof Hiking Trail's Routes 1 to 3 are folded into the multi-day hike and have no note of their own. No page by the managing body of the Wolkberg Wilderness Area could be found: the five notes there say so.",
+ "trails": [
+  {
+   "osmWay": 241277840,
+   "name": "Louis Changuion Trail",
+   "text": "A loop from Haenertsburg village through the Woodbush Granite Grassland and patches of indigenous forest. Magoebaskloof Tourism says it is well marked, with a walk of about 5 km (white footprints) and one of 10 km (yellow footprints), and that hikers who stop to look often take 4 to 5 hours over the longer one. The line here is OpenStreetMap's: 7.9 km, and it stops 1.2 km short of closing the loop, so follow the footprints. \"Ensure to take drinking water.\" \"Note that smoking and the lighting of fires are strictly prohibited.\" Volunteers, the Friends of the Haenertsburg Grasslands, look after the trail and live on donations; there are boxes at The Tin Roof and the Foodzone in the village.",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: Louis Changuion Trail (modified 28 September 2022)",
+     "url": "https://magoebasklooftourism.co.za/directory/louis-changuion-trail/"
+    },
+    {
+     "title": "Magoebaskloof Tourism: Hiking (undated)",
+     "url": "https://magoebasklooftourism.co.za/magoebaskloof-activities/hiking/"
+    },
+    {
+     "title": "BirdLife South Africa: Louis Changuion Trail and Haenertsburg grasslands (8 September 2022)",
+     "url": "https://gobirding.birdlife.org.za/northern-escarpment-louis-changuion-trail-haenertsburg-grasslands/"
+    }
+   ]
+  },
+  {
+   "osmWay": 1200862921,
+   "name": "Swartbos Trail",
+   "text": "A trail through the indigenous forest at the top of the Magoebaskloof Pass. It starts across the road from Sandford Heights Nursery, next to the Magoebaskloof Hotel, and Magoebaskloof Tourism says both have maps. On the way are the Cathedral Tree, a strangler vine that has joined several trees, a 19th-century woodcutters' saw pit, and a knoll with a view down the valley to the Tzaneen Dam. How hard it is depends on the source: Magoebaskloof Tourism says it goes \"very gently\" and also calls it \"a medium to difficult trail\"; the Letaba Herald (18 December 2025) has 4.5 km, \"an easy, pet-friendly rainforest walk\". OpenStreetMap, whose lines these are, spells the name \"Swartbos Hikking Trail\".",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: Hiking (undated)",
+     "url": "https://magoebasklooftourism.co.za/magoebaskloof-activities/hiking/"
+    },
+    {
+     "title": "Magoebaskloof Tourism: Swartbos Trail (undated)",
+     "url": "https://magoebasklooftourism.co.za/directory/swartbos-trail/"
+    },
+    {
+     "title": "Letaba Herald: Haenertsburg, a festive hiking haven (18 December 2025)",
+     "url": "https://www.citizen.co.za/letaba-herald/news-headlines/local-news/2025/12/18/haenertsburg-a-festive-hiking-haven/"
+    }
+   ]
+  },
+  {
+   "osmWay": 313041389,
+   "name": "Iron Crown Trail",
+   "text": "A path up the slopes of the Iron Crown, above Haenertsburg. The line OpenStreetMap has stops at about 1,940 m, some 800 m short of the summit, which Magoebaskloof Tourism gives as 2,126 m. The walks to the top that we found published are guided ones, by The Mountain Company and by Magoebaskloof Nature Walks. We found nothing published on whose land the path crosses, so ask in Haenertsburg before walking it on your own.",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    },
+    {
+     "title": "Letaba Herald: Haenertsburg, a festive hiking haven (18 December 2025)",
+     "url": "https://www.citizen.co.za/letaba-herald/news-headlines/local-news/2025/12/18/haenertsburg-a-festive-hiking-haven/"
+    },
+    {
+     "title": "Magoebaskloof Tourism: Magoebaskloof Nature Walks (undated)",
+     "url": "https://magoebasklooftourism.co.za/directory/magoebaskloof-nature-walks/"
+    }
+   ]
+  },
+  {
+   "osmRelation": 123311,
+   "name": "Magoebaskloof Hiking Trail Route 4",
+   "text": "Part of SAFCOL's overnight Magoebaskloof Hiking Trail, from Woodbush Hut past Seepsteen Hut and down through the forest to De Hoek Hut. SAFCOL books the trail by the night, \"from 2 to 5 nights\", through its Selah App or its ecotourism office (013 754 2724); its pages give no permit for walking part of it in a day. The Letaba Herald (18 December 2025) speaks of a \"55 km Woodbush Reserve Trail from Debengeni Falls, with a R50 permit\": ask SAFCOL. SAFCOL says the trail is well marked and passes near the Debengeni Falls picnic site. OpenStreetMap's own note on this route says it is unfinished.",
+   "sources": [
+    {
+     "title": "SAFCOL: Magoebaskloof Hiking Trail (modified 6 September 2026)",
+     "url": "https://safcol.co.za/magoebaskloof-hiking-trail/"
+    },
+    {
+     "title": "Letaba Herald: Haenertsburg, a festive hiking haven (18 December 2025)",
+     "url": "https://www.citizen.co.za/letaba-herald/news-headlines/local-news/2025/12/18/haenertsburg-a-festive-hiking-haven/"
+    },
+    {
+     "title": "OpenStreetMap: relation 123311 (extract of 16 December 2026)",
+     "url": "https://www.openstreetmap.org/relation/123311"
+    }
+   ]
+  },
+  {
+   "osmWay": 278365333,
+   "name": "Serala-The Horns",
+   "text": "A path in the Wolkberg Wilderness Area between the Serala side and The Horns, a wilderness camp site on OpenStreetMap. The two published pages we read disagree about paths here. Magoebaskloof Tourism says \"There are no trails and hiking should only be undertaken by experienced hikers.\" South African Tourism says \"There are marked trails, but you can walk anywhere you want\". The Mountain Club warns that \"sudden weather changes are common, including thick mist rolling in, thunderstorms resulting in flash floods\". We found no page by the body that manages the wilderness area, so we cannot say what permit or fee applies: ask before you go.",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    },
+    {
+     "title": "South African Tourism: The Wolkberg Wilderness (undated)",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-wolkberg-wilderness"
+    },
+    {
+     "title": "Mountain Club of South Africa, Johannesburg Section: Wolkberg (undated; read 24 December 2026)",
+     "url": "https://mcsajohannesburg.org/properties/limpopo/wolkberg"
+    }
+   ]
+  },
+  {
+   "osmWay": 278472737,
+   "name": "Kruger's Nose",
+   "text": "A short path in the Wolkberg Wilderness Area to the viewpoint OpenStreetMap calls Kruger's Nose. The two published pages we read disagree about paths here. Magoebaskloof Tourism says \"There are no trails and hiking should only be undertaken by experienced hikers.\" South African Tourism says \"There are marked trails, but you can walk anywhere you want\". The Mountain Club warns that \"sudden weather changes are common, including thick mist rolling in, thunderstorms resulting in flash floods\". We found no page by the body that manages the wilderness area, so we cannot say what permit or fee applies: ask before you go.",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    },
+    {
+     "title": "South African Tourism: The Wolkberg Wilderness (undated)",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-wolkberg-wilderness"
+    },
+    {
+     "title": "Mountain Club of South Africa, Johannesburg Section: Wolkberg (undated; read 24 December 2026)",
+     "url": "https://mcsajohannesburg.org/properties/limpopo/wolkberg"
+    }
+   ]
+  },
+  {
+   "osmWay": 345650872,
+   "name": "Serala Trail",
+   "text": "A path that climbs to Serala Peak, 2,050 m, at the edge of the Wolkberg Wilderness Area. The two published pages we read disagree about paths here. Magoebaskloof Tourism says \"There are no trails and hiking should only be undertaken by experienced hikers.\" South African Tourism says \"There are marked trails, but you can walk anywhere you want\". The Mountain Club warns that \"sudden weather changes are common, including thick mist rolling in, thunderstorms resulting in flash floods\". We found no page by the body that manages the wilderness area, so we cannot say what permit or fee applies: ask before you go.",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    },
+    {
+     "title": "South African Tourism: The Wolkberg Wilderness (undated)",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-wolkberg-wilderness"
+    },
+    {
+     "title": "Mountain Club of South Africa, Johannesburg Section: Wolkberg (undated; read 24 December 2026)",
+     "url": "https://mcsajohannesburg.org/properties/limpopo/wolkberg"
+    }
+   ]
+  },
+  {
+   "osmWay": 798641897,
+   "name": "Wonderwoud Trail",
+   "text": "A path in the Wonderwoud, a forest in the Wolkberg Wilderness Area. The Mountain Club counts the Wonderwoud among the \"longer and more strenuous walks for fitter visitors\" from its hut; this line is only a small part of one. The two published pages we read disagree about paths here. Magoebaskloof Tourism says \"There are no trails and hiking should only be undertaken by experienced hikers.\" South African Tourism says \"There are marked trails, but you can walk anywhere you want\". The Mountain Club warns that \"sudden weather changes are common, including thick mist rolling in, thunderstorms resulting in flash floods\". We found no page by the body that manages the wilderness area, so we cannot say what permit or fee applies: ask before you go.",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    },
+    {
+     "title": "South African Tourism: The Wolkberg Wilderness (undated)",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-wolkberg-wilderness"
+    },
+    {
+     "title": "Mountain Club of South Africa, Johannesburg Section: Wolkberg (undated; read 24 December 2026)",
+     "url": "https://mcsajohannesburg.org/properties/limpopo/wolkberg"
+    }
+   ]
+  },
+  {
+   "osmWay": 961939983,
+   "name": "Nose to Wonderwoud Camp Site",
+   "text": "A path in the Wolkberg Wilderness Area, down from Kruger's Nose towards the Wonderwoud. South African Tourism says there is \"some serious rock climbing\" on the way from the Serala plateau over the Nose and through the Wonderwoud. The two published pages we read disagree about paths here. Magoebaskloof Tourism says \"There are no trails and hiking should only be undertaken by experienced hikers.\" South African Tourism says \"There are marked trails, but you can walk anywhere you want\". The Mountain Club warns that \"sudden weather changes are common, including thick mist rolling in, thunderstorms resulting in flash floods\". We found no page by the body that manages the wilderness area, so we cannot say what permit or fee applies: ask before you go.",
+   "sources": [
+    {
+     "title": "Magoebaskloof Tourism: About the area (modified 11 November 2026)",
+     "url": "https://magoebasklooftourism.co.za/about-the-area/"
+    },
+    {
+     "title": "South African Tourism: The Wolkberg Wilderness (undated)",
+     "url": "https://www.southafrica.net/gl/en/travel/article/the-wolkberg-wilderness"
+    },
+    {
+     "title": "Mountain Club of South Africa, Johannesburg Section: Wolkberg (undated; read 24 December 2026)",
+     "url": "https://mcsajohannesburg.org/properties/limpopo/wolkberg"
+    }
+   ]
+  }
+ ]
+}
