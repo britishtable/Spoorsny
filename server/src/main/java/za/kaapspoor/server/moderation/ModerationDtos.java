@@ -12,7 +12,7 @@ public final class ModerationDtos {
 
     private ModerationDtos() {}
 
-    /** VISIT, PHOTO and COMMENT exist for later; reporting them is refused for now. */
+    /** VISIT and COMMENT exist for later; reporting them is refused for now. */
     public enum TargetType { USER, HIKE, VISIT, PHOTO, COMMENT }
 
     public enum Reason { SPAM, ABUSE, PHOTO, LOCATION, OTHER }
@@ -27,7 +27,9 @@ public final class ModerationDtos {
 
     /**
      * One report as the admin sees it. {@code targetUserId} is the reported person (a hike's owner).
-     * {@code excerpt} is the review's note for a hike and empty for a person.
+     * {@code excerpt} is, for a hike, its title, the start of its description and its review's note, each on
+     * its own line; for a photo its description; and empty for a person. {@code photoThumbUrl} is a signed link
+     * to a reported photo's thumbnail, and null for anything else.
      */
     public record AdminReport(
             @Schema(requiredMode = REQUIRED) UUID id,
@@ -42,5 +44,6 @@ public final class ModerationDtos {
             @Schema(types = {"string", "null"}) Instant resolvedAt,
             @Schema(types = {"string", "null"}) Resolution resolution,
             @Schema(requiredMode = REQUIRED) int reportsOnTarget,
-            @Schema(requiredMode = REQUIRED) String excerpt) {}
+            @Schema(requiredMode = REQUIRED) String excerpt,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String photoThumbUrl) {}
 }

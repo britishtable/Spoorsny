@@ -42,7 +42,8 @@ import za.kaapspoor.server.mail.RecordingMailerConfig.RecordingMailer;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class})
+@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class,
+        za.kaapspoor.server.media.InMemoryMediaStoreConfig.class})
 @ActiveProfiles("test")
 class ContentReportApiTest {
 
@@ -257,10 +258,208 @@ class ContentReportApiTest {
         report(a, "HIKE", plainHike(b), "ABUSE", null).andExpect(status().isNotFound());
     }
 
+    private final za.kaapspoor.server.hike.ShareFixtures share() {
+        return new za.kaapspoor.server.hike.ShareFixtures(jdbc);
+    }
+
+    private void befriend(User a, User b) {
+        share().befriend(a.id(), b.id());
+    }
+
+    private JsonNode sharedHike(User viewer, UUID hike) throws Exception {
+        return json.readTree(mvc.perform(get("/api/v1/hikes/" + hike + "/shared").header("Authorization", auth(viewer)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    private JsonNode friendsHikes(User viewer) throws Exception {
+        return json.readTree(mvc.perform(get("/api/v1/friends/hikes").header("Authorization", auth(viewer)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("hikes");
+    }
+
     @Test
-    void notYetReportableKindsAre400() throws Exception {
+    void reportAFriendsHikeWithNoReviewStoresAndEmails() throws Exception {
         User a = user("Annie");
-        for (String kind : List.of("VISIT", "PHOTO", "COMMENT")) {
+        User b = user("Bobby");
+        befriend(a, b);
+        UUID hike = share().hike(b.id(), "FRIENDS", null);
+        report(a, "HIKE", hike, "LOCATION", "This shows where I live").andExpect(status().isNoContent());
+        assertEquals(1, count("content_report"));
+        assertEquals(b.id(), jdbc.queryForObject("select target_user_id from content_report", UUID.class));
+        assertEquals(1, mailer.sent.size());
+        assertEquals("Spoorsny report: LOCATION (HIKE)", mailer.sent.get(0).subject());
+        assertTrue(mailer.sent.get(0).text().contains("This shows where I live"));
+        // Asking again is the same quiet answer, and one row.
+        report(a, "HIKE", hike, "LOCATION", null).andExpect(status().isNoContent());
+        assertEquals(1, count("content_report"));
+    }
+
+    @Test
+    void aReportedHikeIsGoneForItsReporterAndNobodyElse() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User c = user("Cathy");
+        befriend(a, b);
+        befriend(c, b);
+        UUID hike = share().hike(b.id(), "FRIENDS", null);
+        assertEquals(1, friendsHikes(a).size());
+        report(a, "HIKE", hike, "SPAM", null).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/hikes/" + hike + "/shared").header("Authorization", auth(a)))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value("We couldn't find that hike."));
+        assertEquals(0, friendsHikes(a).size());
+        assertEquals(1, friendsHikes(c).size());
+        sharedHike(c, hike);
+        sharedHike(b, hike);
+    }
+
+    @Test
+    void reportAHikeICannotSeeIs404() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        UUID friendsOnly = share().hike(b.id(), "FRIENDS", null);
+        UUID justMe = share().hike(b.id(), "PRIVATE", null);
+        UUID unfinished = share().hike(b.id(), "PUBLIC", null, null);
+        for (UUID hike : List.of(friendsOnly, justMe, unfinished)) {
+            report(a, "HIKE", hike, "ABUSE", null).andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.detail").value(NOT_FOUND));
+        }
+        UUID photo = share().photo(b.id(), friendsOnly, null, 60);
+        report(a, "PHOTO", photo, "PHOTO", null).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value(NOT_FOUND));
+        report(a, "PHOTO", UUID.randomUUID(), "PHOTO", null).andExpect(status().isNotFound());
+        // Blocked either way, an Everyone hike and its photos can't be reported either: nothing says they exist.
+        UUID everyone = share().hike(b.id(), "PUBLIC", null);
+        UUID onEveryone = share().photo(b.id(), everyone, null, 60);
+        share().block(b.id(), a.id());
+        report(a, "HIKE", everyone, "ABUSE", null).andExpect(status().isNotFound());
+        report(a, "PHOTO", onEveryone, "PHOTO", null).andExpect(status().isNotFound());
+        assertEquals(0, count("content_report"));
+        assertTrue(mailer.sent.isEmpty());
+    }
+
+    @Test
+    void reportMyOwnPhotoIs404() throws Exception {
+        User a = user("Annie");
+        UUID hike = share().hike(a.id(), "PUBLIC", null);
+        UUID photo = share().photo(a.id(), hike, null, 60);
+        report(a, "PHOTO", photo, "PHOTO", null).andExpect(status().isNotFound());
+        report(a, "HIKE", hike, "SPAM", null).andExpect(status().isNotFound());
+        assertEquals(0, count("content_report"));
+    }
+
+    @Test
+    void reportAPhotoHidesItFromTheReporterOnly() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User c = user("Cathy");
+        befriend(a, b);
+        befriend(c, b);
+        UUID hike = share().hike(b.id(), "FRIENDS", null);
+        UUID bad = share().photo(b.id(), hike, null, 600);
+        share().photo(b.id(), hike, null, 500);
+        assertEquals(2, sharedHike(a, hike).get("photos").size());
+        report(a, "PHOTO", bad, "PHOTO", "Not for here").andExpect(status().isNoContent());
+        assertEquals("Spoorsny report: PHOTO (PHOTO)", mailer.sent.get(0).subject());
+        assertEquals(b.id(), jdbc.queryForObject("select target_user_id from content_report", UUID.class));
+        JsonNode mine = sharedHike(a, hike);
+        assertEquals(1, mine.get("photos").size());
+        assertFalse(mine.toString().contains(bad.toString()));
+        JsonNode row = friendsHikes(a).get(0);
+        assertEquals(1, row.get("photoCount").asInt());
+        assertEquals(1, row.get("firstPhotos").size());
+        assertEquals(2, sharedHike(c, hike).get("photos").size());
+        assertEquals(2, sharedHike(b, hike).get("photos").size());
+        assertEquals(2, friendsHikes(c).get(0).get("photoCount").asInt());
+    }
+
+    @Test
+    void hideAPhotoTakesItFromEveryoneButItsOwnerAndResolvesItsReports() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User c = user("Cathy");
+        User admin = admin();
+        befriend(a, b);
+        befriend(c, b);
+        UUID hike = share().hike(b.id(), "FRIENDS", null);
+        UUID bad = share().photo(b.id(), hike, null, 600);
+        report(a, "PHOTO", bad, "PHOTO", null).andExpect(status().isNoContent());
+        report(c, "PHOTO", bad, "ABUSE", null).andExpect(status().isNoContent());
+        adminPost(admin, reportIdAbout(bad, a), "hide").andExpect(status().isNoContent());
+        assertEquals(0, adminList(admin, "?open=true").size());
+        assertEquals(2, adminList(admin, "?open=false").size());
+        // A fourth person, who never reported it, no longer gets it either; its owner still does.
+        User d = user("Dudu");
+        befriend(d, b);
+        assertEquals(0, sharedHike(d, hike).get("photos").size());
+        assertEquals(0, friendsHikes(d).get(0).get("photoCount").asInt());
+        mvc.perform(get("/api/v1/photos/" + bad + "/file").header("Authorization", auth(d)))
+                .andExpect(status().isNotFound());
+        assertEquals(1, sharedHike(b, hike).get("photos").size());
+        mvc.perform(get("/api/v1/photos/" + bad + "/file").header("Authorization", auth(b)))
+                .andExpect(status().isOk());
+        // The hike itself is untouched.
+        assertEquals(0, jdbc.queryForObject("select count(*) from hike where hidden_at is not null", Integer.class));
+    }
+
+    @Test
+    void unhideAPhotoBringsItBack() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User c = user("Cathy");
+        User admin = admin();
+        befriend(c, b);
+        UUID hike = share().hike(b.id(), "PUBLIC", null);
+        UUID bad = share().photo(b.id(), hike, null, 600);
+        report(a, "PHOTO", bad, "PHOTO", null).andExpect(status().isNoContent());
+        String id = reportIdAbout(bad, a);
+        adminPost(admin, id, "hide").andExpect(status().isNoContent());
+        assertEquals(0, sharedHike(c, hike).get("photos").size());
+        adminPost(admin, id, "unhide").andExpect(status().isNoContent());
+        assertEquals(1, sharedHike(c, hike).get("photos").size());
+    }
+
+    @Test
+    void adminGetsAThumbnailLinkForAReportedPhoto() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User admin = admin();
+        befriend(a, b);
+        UUID hike = share().hike(b.id(), "FRIENDS", null);
+        jdbc.update("update hike set description = ?, review_note = 'Steep but worth it' where id = ?", "d".repeat(300), hike);
+        UUID photo = share().photo(b.id(), hike, null, 600);
+        report(a, "PHOTO", photo, "PHOTO", null).andExpect(status().isNoContent());
+        report(a, "HIKE", hike, "SPAM", null).andExpect(status().isNoContent());
+        report(a, "USER", b.id(), "SPAM", null).andExpect(status().isNoContent());
+        // The link is given whatever the hike's visibility has since become.
+        jdbc.update("update hike set visibility = 'PRIVATE' where id = ?", hike);
+        JsonNode list = adminList(admin, "");
+        assertEquals(3, list.size());
+        for (JsonNode r : list) {
+            switch (r.get("targetType").asText()) {
+                case "PHOTO" -> {
+                    assertTrue(r.get("photoThumbUrl").asText().endsWith("/photos/" + b.id() + "/" + photo + "/thumb"));
+                    assertEquals("The view", r.get("excerpt").asText());
+                }
+                case "HIKE" -> {
+                    assertTrue(r.get("photoThumbUrl").isNull());
+                    assertEquals("Tokai loop\n" + "d".repeat(200) + "\nSteep but worth it", r.get("excerpt").asText());
+                }
+                default -> {
+                    assertTrue(r.get("photoThumbUrl").isNull());
+                    assertEquals("", r.get("excerpt").asText());
+                }
+            }
+        }
+        // A photo that has since been deleted has no file to link to.
+        jdbc.update("update photo set deleted_at = now() where id = ?", photo);
+        for (JsonNode r : adminList(admin, "")) {
+            assertTrue(r.get("photoThumbUrl").isNull());
+        }
+    }
+
+    @Test
+    void visitsAndCommentsAreStillNotReportable() throws Exception {
+        User a = user("Annie");
+        for (String kind : List.of("VISIT", "COMMENT")) {
             report(a, kind, UUID.randomUUID(), "ABUSE", null).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.detail").value("That can't be reported yet."));
         }

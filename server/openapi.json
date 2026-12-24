@@ -17,6 +17,12 @@
           "note" : {
             "type" : "string"
           },
+          "photoThumbUrl" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
           "reason" : {
             "enum" : [
               "SPAM",
@@ -81,6 +87,7 @@
           "excerpt",
           "id",
           "note",
+          "photoThumbUrl",
           "reason",
           "reporterName",
           "reportsOnTarget",
@@ -348,6 +355,99 @@
           "time",
           "windFromDeg",
           "windKmh"
+        ],
+        "type" : "object"
+      },
+      "FriendHike" : {
+        "properties" : {
+          "ascentM" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "date" : {
+            "format" : "date",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "distanceM" : {
+            "format" : "double",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "durationS" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "firstPhotos" : {
+            "description" : "At most three, with no pins",
+            "items" : {
+              "$ref" : "#/components/schemas/SharedPhoto"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/Person"
+          },
+          "photoCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "routeId" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "ascentM",
+          "date",
+          "distanceM",
+          "durationS",
+          "firstPhotos",
+          "id",
+          "person",
+          "photoCount",
+          "routeId",
+          "title"
+        ],
+        "type" : "object"
+      },
+      "FriendHikePage" : {
+        "properties" : {
+          "hikes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FriendHike"
+            },
+            "type" : "array"
+          },
+          "next" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "hikes",
+          "next"
         ],
         "type" : "object"
       },
@@ -1763,6 +1863,180 @@
         ],
         "type" : "object"
       },
+      "SharedHike" : {
+        "properties" : {
+          "ascentM" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "bbox" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "date" : {
+            "format" : "date",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "distanceM" : {
+            "format" : "double",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "durationS" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "line" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "items" : {
+                    "items" : {
+                      "format" : "double",
+                      "type" : "number"
+                    },
+                    "type" : "array"
+                  },
+                  "type" : "array"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/Person"
+          },
+          "photos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SharedPhoto"
+            },
+            "type" : "array"
+          },
+          "review" : {
+            "oneOf" : [
+              {
+                "$ref" : "#/components/schemas/Review"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "routeId" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "ascentM",
+          "bbox",
+          "date",
+          "description",
+          "distanceM",
+          "durationS",
+          "id",
+          "line",
+          "mine",
+          "person",
+          "photos",
+          "review",
+          "routeId",
+          "title"
+        ],
+        "type" : "object"
+      },
+      "SharedPhoto" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "pin" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "takenAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "thumbUrl" : {
+            "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "description",
+          "height",
+          "id",
+          "pin",
+          "takenAt",
+          "thumbUrl",
+          "width"
+        ],
+        "type" : "object"
+      },
       "Signed" : {
         "properties" : {
           "expiresAt" : {
@@ -2708,6 +2982,46 @@
         ]
       }
     },
+    "/api/v1/friends/hikes" : {
+      "get" : {
+        "operationId" : "friendsHikes",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "before",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "default" : 20,
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FriendHikePage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "shared-hike-controller"
+        ]
+      }
+    },
     "/api/v1/friends/invites" : {
       "delete" : {
         "operationId" : "reset",
@@ -2974,6 +3288,37 @@
         },
         "tags" : [
           "hike-controller"
+        ]
+      }
+    },
+    "/api/v1/hikes/{id}/shared" : {
+      "get" : {
+        "operationId" : "sharedHike",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SharedHike"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "shared-hike-controller"
         ]
       }
     },

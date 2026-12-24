@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/friends/hikes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["friendsHikes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/friends/invites": {
         parameters: {
             query?: never;
@@ -413,6 +429,22 @@ export interface paths {
         };
         get?: never;
         put: operations["put_5"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hikes/{id}/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sharedHike"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -783,6 +815,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             note: string;
+            photoThumbUrl: string | null;
             /** @enum {string} */
             reason: "SPAM" | "ABUSE" | "PHOTO" | "LOCATION" | "OTHER";
             reporterName: string;
@@ -882,6 +915,29 @@ export interface components {
             windFromDeg: number;
             /** Format: double */
             windKmh: number;
+        };
+        FriendHike: {
+            /** Format: int32 */
+            ascentM: number | null;
+            /** Format: date */
+            date: string | null;
+            /** Format: double */
+            distanceM: number | null;
+            /** Format: int32 */
+            durationS: number | null;
+            /** @description At most three, with no pins */
+            firstPhotos: components["schemas"]["SharedPhoto"][];
+            /** Format: uuid */
+            id: string;
+            person: components["schemas"]["Person"];
+            /** Format: int32 */
+            photoCount: number;
+            routeId: string | null;
+            title: string;
+        };
+        FriendHikePage: {
+            hikes: components["schemas"]["FriendHike"][];
+            next: string | null;
         };
         FriendRequest: {
             /** Format: uuid */
@@ -1284,6 +1340,40 @@ export interface components {
         SendRequest: {
             /** Format: uuid */
             userId: string;
+        };
+        SharedHike: {
+            /** Format: int32 */
+            ascentM: number | null;
+            bbox: number[] | null;
+            /** Format: date */
+            date: string | null;
+            description: string;
+            /** Format: double */
+            distanceM: number | null;
+            /** Format: int32 */
+            durationS: number | null;
+            /** Format: uuid */
+            id: string;
+            line: number[][][] | null;
+            mine: boolean;
+            person: components["schemas"]["Person"];
+            photos: components["schemas"]["SharedPhoto"][];
+            review: components["schemas"]["Review"] | null;
+            routeId: string | null;
+            title: string;
+        };
+        SharedPhoto: {
+            description: string;
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            id: string;
+            pin: number[] | null;
+            /** Format: date-time */
+            takenAt: string | null;
+            thumbUrl: string;
+            /** Format: int32 */
+            width: number;
         };
         Signed: {
             /** Format: date-time */
@@ -1807,6 +1897,29 @@ export interface operations {
             };
         };
     };
+    friendsHikes: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendHikePage"];
+                };
+            };
+        };
+    };
     create: {
         parameters: {
             query?: never;
@@ -2018,6 +2131,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Hike"];
+                };
+            };
+        };
+    };
+    sharedHike: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedHike"];
                 };
             };
         };

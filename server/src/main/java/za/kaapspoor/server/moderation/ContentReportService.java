@@ -7,6 +7,8 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,17 +20,21 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.account.AccountDeletionService;
+import za.kaapspoor.server.hike.HikeAccess;
 import za.kaapspoor.server.mail.Mailer;
 import za.kaapspoor.server.moderation.ModerationDtos.AdminReport;
 import za.kaapspoor.server.moderation.ModerationDtos.ContentReportWrite;
 import za.kaapspoor.server.moderation.ModerationDtos.Reason;
 import za.kaapspoor.server.moderation.ModerationDtos.Resolution;
 import za.kaapspoor.server.moderation.ModerationDtos.TargetType;
+import za.kaapspoor.server.photo.PhotoAccess;
+import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.web.BadRequestException;
 
 /**
- * People report a person or a review; each new report is emailed to the developer and listed for the admin,
- * who can hide the reported thing. A report changes nothing for anyone else until the admin acts.
+ * People report a person, a review, a hike or a photo; each new report is emailed to the developer and
+ * listed for the admin, who can hide the reported thing. A report changes nothing for anyone else until the
+ * admin acts. Only what the reporter may see can be reported: anything else answers as if it did not exist.
  */
 @Service
 public class ContentReportService {
@@ -50,9 +56,15 @@ public class ContentReportService {
     private final Mailer mailer;
     private final Clock clock;
     private final String reportTo;
+    private final HikeAccess hikes;
+    private final PhotoAccess photos;
+    private final PhotoService photoFiles;
 
-    ContentReportService(JdbcTemplate jdbc, Mailer mailer, Clock clock,
-            @Value("${kaapspoor.moderation.report-to}") String reportTo) {
+    ContentReportService(JdbcTemplate jdbc, Mailer mailer, Clock clock, HikeAccess hikes, PhotoAccess photos,
+            PhotoService photoFiles, @Value("${kaapspoor.moderation.report-to}") String reportTo) {
+        this.hikes = hikes;
+        this.photos = photos;
+        this.photoFiles = photoFiles;
         this.jdbc = jdbc;
         this.mailer = mailer;
         this.clock = clock;
@@ -61,14 +73,18 @@ public class ContentReportService {
 
     @Transactional
     public void report(UUID me, ContentReportWrite w) {
-        if (w.targetType() != TargetType.USER && w.targetType() != TargetType.HIKE) {
-            throw new BadRequestException(NOT_YET);
-        }
         UUID targetUser = switch (w.targetType()) {
             case USER -> first("select id from app_user where id = ? and deleted_at is null", w.targetId());
-            // A review kept after its author deleted the account still shows, as "Former member", so it can be reported.
-            default -> first("select h.user_id from hike h"
-                    + " where h.id = ? and h.deleted_at is null and " + REVIEWED, w.targetId());
+            // A hike the reporter may see, or one whose review is public on a route page. A review kept after
+            // its author deleted the account still shows, as "Former member", so it can be reported.
+            case HIKE -> hikes.canView(me, w.targetId())
+                    ? first("select user_id from hike where id = ?", w.targetId())
+                    : first("select h.user_id from hike h"
+                            + " where h.id = ? and h.deleted_at is null and " + REVIEWED, w.targetId());
+            case PHOTO -> photos.canView(me, w.targetId())
+                    ? first("select user_id from photo where id = ?", w.targetId()) : null;
+            // Visits and comments come with later plans.
+            default -> throw new BadRequestException(NOT_YET);
         };
         if (targetUser == null || targetUser.equals(me)) {
             throw notFound();
@@ -125,11 +141,13 @@ public class ContentReportService {
                   r.reason, r.note, r.created_at, r.resolved_at, r.resolution,
                   (select count(*) from content_report x
                     where x.target_type = r.target_type and x.target_id = r.target_id) as on_target,
-                  h.review_note
+                  h.title, left(h.description, 200) as description, h.review_note,
+                  p.description as photo_description, p.user_id as photo_owner, p.deleted_at is null as photo_live
                 from content_report r
                 left join app_user tu on tu.id = r.target_user_id
                 left join app_user rep on rep.id = r.reporter_id
                 left join hike h on r.target_type = 'HIKE' and h.id = r.target_id
+                left join photo p on r.target_type = 'PHOTO' and p.id = r.target_id
                 """ + filter + " order by r.created_at desc, r.id limit " + MAX_LISTED, (rs, i) -> {
             String resolution = rs.getString("resolution");
             OffsetDateTime resolved = rs.getObject("resolved_at", OffsetDateTime.class);
@@ -137,14 +155,22 @@ public class ContentReportService {
                     ? AccountDeletionService.FORMER_MEMBER : rs.getString("reporter_name");
             String target = rs.getString("target_name") == null || rs.getTimestamp("target_deleted") != null
                     ? AccountDeletionService.FORMER_MEMBER : rs.getString("target_name");
-            String excerpt = rs.getString("review_note");
-            return new AdminReport(rs.getObject("id", UUID.class), TargetType.valueOf(rs.getString("target_type")),
-                    rs.getObject("target_id", UUID.class), rs.getObject("target_user_id", UUID.class), target, reporter,
+            TargetType type = TargetType.valueOf(rs.getString("target_type"));
+            UUID targetId = rs.getObject("target_id", UUID.class);
+            String excerpt = type == TargetType.PHOTO ? rs.getString("photo_description")
+                    : Stream.of(rs.getString("title"), rs.getString("description"), rs.getString("review_note"))
+                            .filter(part -> part != null && !part.isEmpty()).collect(Collectors.joining("\n"));
+            // The admin may look at a reported photo whatever its hike's visibility; a deleted one has no file.
+            UUID photoOwner = rs.getObject("photo_owner", UUID.class);
+            String photoThumbUrl = type == TargetType.PHOTO && photoOwner != null && rs.getBoolean("photo_live")
+                    ? photoFiles.thumbUrl(photoOwner, targetId) : null;
+            return new AdminReport(rs.getObject("id", UUID.class), type,
+                    targetId, rs.getObject("target_user_id", UUID.class), target, reporter,
                     Reason.valueOf(rs.getString("reason")), rs.getString("note"),
                     rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                     resolved == null ? null : resolved.toInstant(),
                     resolution == null ? null : Resolution.valueOf(resolution),
-                    rs.getInt("on_target"), excerpt == null ? "" : excerpt);
+                    rs.getInt("on_target"), excerpt == null ? "" : excerpt, photoThumbUrl);
         });
     }
 
@@ -173,14 +199,18 @@ public class ContentReportService {
 
     private record Target(String type, UUID id) {
         String table() {
-            return "USER".equals(type) ? "app_user" : "hike";
+            return switch (type) {
+                case "USER" -> "app_user";
+                case "PHOTO" -> "photo";
+                default -> "hike";
+            };
         }
     }
 
     private Target target(UUID reportId) {
         List<Target> found = jdbc.query("select target_type, target_id from content_report where id = ?",
                 (rs, i) -> new Target(rs.getString("target_type"), rs.getObject("target_id", UUID.class)), reportId);
-        if (found.isEmpty() || !List.of("USER", "HIKE").contains(found.get(0).type())) {
+        if (found.isEmpty() || !List.of("USER", "HIKE", "PHOTO").contains(found.get(0).type())) {
             throw notFound();
         }
         return found.get(0);

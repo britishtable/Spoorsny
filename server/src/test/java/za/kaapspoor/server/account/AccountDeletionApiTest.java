@@ -146,6 +146,30 @@ class AccountDeletionApiTest {
     }
 
     @Test
+    void aDeletedAccountsHikesAreInNoFriendsList() throws Exception {
+        Member sam = register("sam@example.com", "Sam van Wyk");
+        Member thandi = register("thandi@example.com", "Thandi");
+        jdbc.update("insert into friendship (user_a, user_b, created_at)"
+                + " values (least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now())", sam.id(), thandi.id(), sam.id(), thandi.id());
+        UUID reviewed = hike(sam.id(), true);
+        UUID plain = hike(sam.id(), false);
+        String before = mvc.perform(get("/api/v1/friends/hikes").header("Authorization", "Bearer " + thandi.access()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(before).get("hikes").size()).isEqualTo(2);
+
+        // The reviews are kept; the hikes that carry them are no longer anyone's hike to look at.
+        assertThat(delete(sam, "correct-horse", false)).isEqualTo(204);
+        assertThat(count("select count(*) from hike where id = ?", reviewed)).isEqualTo(1);
+        String after = mvc.perform(get("/api/v1/friends/hikes").header("Authorization", "Bearer " + thandi.access()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(after).get("hikes").size()).isZero();
+        for (UUID id : new UUID[] {reviewed, plain}) {
+            mvc.perform(get("/api/v1/hikes/" + id + "/shared").header("Authorization", "Bearer " + thandi.access()))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
     void aWrongPasswordChangesNothing() throws Exception {
         Member m = register("sam@example.com", "Sam van Wyk");
         hike(m.id(), true);

@@ -25,7 +25,7 @@ public class SharedHikeController {
 
     /** One hike as the caller may see it; 404 when they may not, in the same words as an unknown id. */
     @GetMapping("/hikes/{id}/shared")
-    public SharedHike shared(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    public SharedHike sharedHike(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return service.hike(UUID.fromString(jwt.getSubject()), id);
     }
 

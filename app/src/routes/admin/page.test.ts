@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) =>
 const report = (id: string, over: Partial<AdminReport> = {}): AdminReport => ({
 	id, targetType: 'HIKE', targetId: `t-${id}`, targetUserId: 'p1', targetUserName: 'Sam van Wyk', reporterName: 'Thandi',
 	reason: 'SPAM', note: 'selling boots', createdAt: '2026-12-20T10:30:00Z', resolvedAt: null, resolution: null,
-	reportsOnTarget: 3, excerpt: 'Great route, buy my boots', ...over
+	reportsOnTarget: 3, excerpt: 'Great route, buy my boots', photoThumbUrl: null, ...over
 });
 
 let open: AdminReport[];
@@ -97,6 +97,21 @@ describe('admin page', () => {
 		render(Page);
 		expect(await screen.findByText('Great route, buy my boots')).toBeTruthy();
 		expect(screen.queryByText(notAdmin)).toBeNull();
+	});
+
+	it('shows a reported photo with its thumbnail, and no picture for anything else', async () => {
+		open = [
+			report('p', { targetType: 'PHOTO', excerpt: 'The view', photoThumbUrl: 'https://media.test/get/photos/p1/ph1/thumb' }),
+			report('h', { createdAt: '2026-12-19T10:30:00Z' })
+		];
+		signIn();
+		render(Page);
+		const img = await screen.findByAltText('What was reported') as HTMLImageElement;
+		expect(img.src).toBe('https://media.test/get/photos/p1/ph1/thumb');
+		const rows = screen.getAllByRole('listitem');
+		expect(within(rows[0]).getByText(/^Photo/)).toBeTruthy();
+		expect(within(rows[1]).queryByRole('img')).toBeNull();
+		expect(within(rows[1]).getByText(/^Hike/)).toBeTruthy();
 	});
 
 	it('lists open reports newest first, with who, what, the reason, the note, the excerpt and the count', async () => {

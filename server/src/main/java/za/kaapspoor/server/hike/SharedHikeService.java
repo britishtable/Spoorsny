@@ -95,7 +95,7 @@ public class SharedHikeService {
 
     /**
      * The live photos of some hikes, as :me gets them. Anyone but the owner is not given a photo an admin
-     * has hidden, and gets a pin only when it is shown to lie outside the hidden ends: with no track of the
+     * has hidden or one they reported themselves, and gets a pin only when it is shown to lie outside the hidden ends: with no track of the
      * owner's own there is nothing to measure against, so no pin is sent.
      */
     private static final String PHOTOS = """
@@ -111,7 +111,9 @@ public class SharedHikeService {
             join hike h on h.id = p.hike_id and h.user_id = p.user_id
             left join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null
             where p.hike_id in (:hikes) and p.deleted_at is null
-              and (h.user_id = :me or p.hidden_at is null)
+              and (h.user_id = :me or (p.hidden_at is null and not exists (
+                    select 1 from content_report cr
+                    where cr.reporter_id = :me and cr.target_type = 'PHOTO' and cr.target_id = p.id)))
             order by p.hike_id, p.taken_at nulls last, p.id
             """.formatted(HiddenEnds.insideSql("p.pin", "t.line"));
 
@@ -148,7 +150,7 @@ public class SharedHikeService {
             // Asked before anything about the hike is: an unverified account learns nothing from the answer.
             verification.require(me);
         }
-        if (found.isEmpty() || !access.canView(me, id)) {
+        if (found.isEmpty() || !access.canView(me, id) || (!mine && reportedByMe(me, id))) {
             throw notFound();
         }
         Row r = found.get();
@@ -311,6 +313,12 @@ public class SharedHikeService {
             }
         }
         return west > east ? null : new double[] {west, south, east, north};
+    }
+
+    /** A hike its reporter reported is not shown to them again, as a reported review is not. */
+    private boolean reportedByMe(UUID me, UUID hikeId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from content_report"
+                + " where reporter_id = ? and target_type = 'HIKE' and target_id = ?)", Boolean.class, me, hikeId));
     }
 
     /** The caller as a person, for their own hike: the search query never returns the caller. */

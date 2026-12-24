@@ -9,7 +9,7 @@
   import { loadReports, resolveReport, type AdminReport } from '$lib/friends/admin';
 
   const NOT_ADMIN = "This page is for Spoorsny's admins.";
-  const WHAT: Record<string, string> = { USER: 'Person', HIKE: 'Review', VISIT: 'Visit', PHOTO: 'Photo', COMMENT: 'Comment' };
+  const WHAT: Record<string, string> = { USER: 'Person', HIKE: 'Hike', VISIT: 'Visit', PHOTO: 'Photo', COMMENT: 'Comment' };
   const reasonWords = (r: string) => REPORT_REASONS.find((x) => x.value === r)?.label ?? r;
   const when = (iso: string) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
   const newestFirst = (a: AdminReport, b: AdminReport) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
@@ -92,6 +92,7 @@
     <p class="what">{WHAT[r.targetType] ?? r.targetType}{' '}by <strong>{r.targetUserName}</strong></p>
     <p class="reason">{reasonWords(r.reason)}</p>
     {#if r.note}<p class="note">{r.note}</p>{/if}
+    {#if r.photoThumbUrl}<img class="thumb" src={r.photoThumbUrl} alt="What was reported" loading="lazy" />{/if}
     {#if r.excerpt}<p class="excerpt">{r.excerpt}</p>{/if}
     <p class="ks-muted count">{r.reportsOnTarget} {r.reportsOnTarget === 1 ? 'report' : 'reports'} on this</p>
     {#if isOpen}
@@ -145,6 +146,7 @@
   .reason { font-weight: 600; }
   .note, .excerpt { white-space: pre-wrap; max-width: 65ch; }
   .excerpt { padding-left: 0.6rem; border-left: 3px solid var(--ks-chip); }
+  .thumb { width: 8rem; height: 8rem; object-fit: cover; border-radius: var(--ks-radius-row); background: var(--ks-chip); }
   .count { font-size: var(--ks-text-md); }
   .acts { display: flex; gap: 0.6rem; margin-top: 0.3rem; }
   .error { color: var(--ks-error); }
