@@ -28,7 +28,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Invite links (https://spoorsny.app/f#t=...) open the app when it is installed.
+            <!-- Invite links (https://spoorsny.app/f#t=...) and the two emailed links, to confirm an
+                 address and to set a new password, open the app when it is installed. Which of
+                 them the app acts on is decided in src/lib/native/links.ts; keep the two in step.
                  Android checks https://spoorsny.app/.well-known/assetlinks.json (static/.well-known)
                  against the signing key; until that verifies, the link opens the website. -->
             <intent-filter android:autoVerify="true">
@@ -36,6 +38,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="spoorsny.app" android:path="/f" />
+                <data android:scheme="https" android:host="spoorsny.app" android:path="/verify-email" />
+                <data android:scheme="https" android:host="spoorsny.app" android:path="/reset-password" />
             </intent-filter>
 
             <!-- GPX tracks opened or shared from Files, a chat or an email become tracks in My

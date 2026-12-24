@@ -45,6 +45,42 @@ describe('pathForLink', () => {
 	});
 });
 
+describe('pathForLink, the emailed links', () => {
+	// 32 random bytes in URL-safe base64, as the server makes them (EmailVerificationService, PasswordResetService).
+	const EMAILED = 'q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j7k8l9z0x1c';
+
+	it('maps the verification link to its page, token kept', () => {
+		expect(pathForLink(`https://spoorsny.app/verify-email#token=${EMAILED}`)).toBe(`/verify-email#token=${EMAILED}`);
+		expect(pathForLink(`https://spoorsny.app/verify-email/#token=${EMAILED}`)).toBe(`/verify-email#token=${EMAILED}`);
+	});
+
+	it('maps the password reset link to its page, token kept', () => {
+		expect(pathForLink(`https://spoorsny.app/reset-password#token=${EMAILED}`)).toBe(`/reset-password#token=${EMAILED}`);
+	});
+
+	it.each([
+		['an invite fragment on the verification page', `https://spoorsny.app/verify-email#t=${EMAILED}`],
+		['an emailed fragment on the invite page', `https://spoorsny.app/f#token=${EMAILED}`],
+		['no token', 'https://spoorsny.app/verify-email'],
+		['a short token', `https://spoorsny.app/verify-email#token=${'a'.repeat(19)}`],
+		['extra fragment content', `https://spoorsny.app/reset-password#token=${EMAILED}&next=//evil.example`],
+		['a query', `https://spoorsny.app/reset-password?next=/account#token=${EMAILED}`],
+		['another host', `https://evil.example/verify-email#token=${EMAILED}`],
+		['a longer path', `https://spoorsny.app/verify-email/x#token=${EMAILED}`]
+	])('refuses %s', (_name, url) => {
+		expect(pathForLink(url)).toBeNull();
+	});
+});
+
+describe('the manifest', () => {
+	it('claims each address the app will act on, and no other', () => {
+		const manifest = readFileSync(resolve(process.cwd(), 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+		const filter = manifest.slice(manifest.indexOf('android:autoVerify="true"'));
+		const claimed = [...filter.slice(0, filter.indexOf('</intent-filter>')).matchAll(/android:path="([^"]+)"/g)].map((m) => m[1]);
+		expect(claimed.sort()).toEqual(['/f', '/reset-password', '/verify-email']);
+	});
+});
+
 describe('assetlinks.json', () => {
 	it('names the package and the one signing key, in the form Android wants', () => {
 		const file = JSON.parse(readFileSync(resolve(process.cwd(), 'static/.well-known/assetlinks.json'), 'utf8'));
