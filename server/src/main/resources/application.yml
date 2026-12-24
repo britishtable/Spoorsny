@@ -72,3 +72,11 @@ kaapspoor:
   met:
     user-agent: "Spoorsny/1.0 https://spoorsny.app"
     base-url: https://api.met.no/weatherapi/locationforecast/2.0/complete
+  # Premium. The mode is deployment config (KAAPSPOOR_PREMIUM_MODE): OFF, TESTERS or ON. Unset it is OFF,
+  # and then nobody is premium whatever the tables say. The defaults, for reference:
+  # premium:
+  #   mode: "OFF"
+  #   free-photos-per-hike: 20
+  #   premium-photos-per-hike: 100
+  #   free-photo-bytes: 500000000
+  #   premium-photo-bytes: 5000000000

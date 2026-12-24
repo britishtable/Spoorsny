@@ -1,0 +1,183 @@
+package za.kaapspoor.server.premium;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+/**
+ * The one place that decides whether an account is premium. It reads the database each time, so a refund
+ * or a revoked grant takes effect at once.
+ *
+ * <p>An account is premium when the mode is not {@code OFF} and it has either a subscription in a state
+ * that gives premium, not past its date, and which counts; or a grant that is neither revoked nor ended.
+ * A test (sandbox) subscription counts only for an admin or an account with a live {@code TESTER} grant.
+ */
+@Service
+@EnableConfigurationProperties(PremiumProperties.class)
+public class PremiumService {
+
+    private final JdbcTemplate jdbc;
+    private final Clock clock;
+    private final PremiumProperties properties;
+
+    PremiumService(JdbcTemplate jdbc, Clock clock, PremiumProperties properties) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+        this.properties = properties;
+    }
+
+    public PremiumMode mode() {
+        return properties.mode();
+    }
+
+    public boolean isPremium(UUID userId) {
+        return entitlement(userId).premium();
+    }
+
+    /**
+     * When several things give premium, this reports the subscription with the latest period end, and
+     * {@code until} is the latest end of all of them (null if an open grant applies). An account that is
+     * not premium but has a live subscription (on hold, say) still has that subscription reported.
+     */
+    public Entitlement entitlement(UUID userId) {
+        Standing s = standing(userId);
+        if (s == null) {
+            return Entitlement.NONE;
+        }
+        boolean premium = false;
+        boolean open = false;
+        boolean paid = false;
+        Instant until = null;
+        Sub shown = null;
+        for (Sub sub : s.counting) {
+            if (sub.gives(s.now)) {
+                premium = true;
+                until = later(until, sub.end());
+                paid |= sub.state != SubState.TRIAL && !sub.trial;
+                shown = shown == null || sub.periodEnd.isAfter(shown.periodEnd) ? sub : shown;
+            }
+        }
+        for (Instant endsAt : s.grantEnds) {
+            premium = true;
+            if (endsAt == null) {
+                open = true;
+            } else {
+                until = later(until, endsAt);
+            }
+        }
+        if (shown == null) {
+            for (Sub sub : s.counting) {
+                if (sub.live(s.now) && (shown == null || sub.periodEnd.isAfter(shown.periodEnd))) {
+                    shown = sub;
+                }
+            }
+        }
+        if (!premium && shown == null) {
+            return Entitlement.NONE;
+        }
+        return new Entitlement(
+                premium, premium && !open ? until : null,
+                shown == null ? null : shown.state, shown == null ? null : shown.plan,
+                shown == null ? null : shown.source,
+                shown != null && shown.willRenew, shown != null && (shown.trial || shown.state == SubState.TRIAL),
+                shown == null ? null : shown.graceEndsAt, paid);
+    }
+
+    /** True while any counting subscription is in TRIAL, ACTIVE, CANCELLED (before its period end), GRACE or ON_HOLD. */
+    public boolean hasLiveSubscription(UUID userId) {
+        Standing s = standing(userId);
+        return s != null && s.counting.stream().anyMatch(sub -> sub.live(s.now));
+    }
+
+    /**
+     * The account's live subscriptions that count, whatever the mode: what the duplicate rule looks at.
+     * Empty when there is no such account.
+     */
+    List<LiveSubscription> liveSubscriptions(UUID userId) {
+        Standing s = holdings(userId);
+        if (s == null) {
+            return List.of();
+        }
+        return s.counting.stream().filter(sub -> sub.live(s.now))
+                .map(sub -> new LiveSubscription(sub.id, sub.source, sub.reference)).toList();
+    }
+
+    record LiveSubscription(UUID id, Source source, String reference) {}
+
+    /** What the account holds that could count, or null when nothing can: the mode is OFF, or there is no such account. */
+    private Standing standing(UUID userId) {
+        return properties.mode() == PremiumMode.OFF ? null : holdings(userId);
+    }
+
+    /** As {@link #standing}, without looking at the mode. */
+    private Standing holdings(UUID userId) {
+        List<String> roles = jdbc.queryForList(
+                "select role from app_user where id = ? and deleted_at is null", String.class, userId);
+        if (roles.isEmpty()) {
+            return null;
+        }
+        Instant now = clock.instant();
+        List<Grant> grants = jdbc.query(
+                "select reason, ends_at from premium_grant"
+                        + " where user_id = ? and revoked_at is null and (ends_at is null or ends_at >= ?)",
+                (rs, i) -> new Grant(rs.getString("reason"), instant(rs.getObject("ends_at", OffsetDateTime.class))),
+                userId, now.atOffset(ZoneOffset.UTC));
+        boolean sandboxCounts = "ADMIN".equals(roles.get(0)) || grants.stream().anyMatch(g -> "TESTER".equals(g.reason));
+        List<Sub> counting = jdbc.query(
+                        "select id, reference, source, plan, state, period_end, will_renew, trial, grace_ends_at, sandbox"
+                                + " from subscription where user_id = ?",
+                        (rs, i) -> new Sub(
+                                rs.getObject("id", UUID.class), rs.getString("reference"),
+                                Source.valueOf(rs.getString("source")), Plan.valueOf(rs.getString("plan")),
+                                SubState.valueOf(rs.getString("state")),
+                                instant(rs.getObject("period_end", OffsetDateTime.class)),
+                                rs.getBoolean("will_renew"), rs.getBoolean("trial"),
+                                instant(rs.getObject("grace_ends_at", OffsetDateTime.class)), rs.getBoolean("sandbox")),
+                        userId)
+                .stream().filter(sub -> !sub.sandbox || sandboxCounts).toList();
+        return new Standing(now, counting, grants.stream().map(Grant::endsAt).toList());
+    }
+
+    private record Standing(Instant now, List<Sub> counting, List<Instant> grantEnds) {}
+
+    private record Grant(String reason, Instant endsAt) {}
+
+    private record Sub(
+            UUID id, String reference, Source source, Plan plan, SubState state, Instant periodEnd, boolean willRenew, boolean trial,
+            Instant graceEndsAt, boolean sandbox) {
+
+        /** The last instant this subscription gives premium, if its state does. */
+        Instant end() {
+            return state == SubState.GRACE && graceEndsAt != null ? graceEndsAt : periodEnd;
+        }
+
+        boolean gives(Instant now) {
+            return switch (state) {
+                case TRIAL, ACTIVE, CANCELLED, GRACE -> !now.isAfter(end());
+                case ON_HOLD, EXPIRED, REVOKED -> false;
+            };
+        }
+
+        boolean live(Instant now) {
+            return switch (state) {
+                case TRIAL, ACTIVE, GRACE, ON_HOLD -> true;
+                case CANCELLED -> !now.isAfter(periodEnd);
+                case EXPIRED, REVOKED -> false;
+            };
+        }
+    }
+
+    private static Instant later(Instant a, Instant b) {
+        return a == null || b.isAfter(a) ? b : a;
+    }
+
+    private static Instant instant(OffsetDateTime t) {
+        return t == null ? null : t.toInstant();
+    }
+}

@@ -1,0 +1,72 @@
+package za.kaapspoor.server.premium;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static za.kaapspoor.server.premium.PremiumFixtures.grant;
+import static za.kaapspoor.server.premium.PremiumFixtures.sub;
+import static za.kaapspoor.server.premium.PremiumFixtures.user;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import za.kaapspoor.server.MutableClock;
+import za.kaapspoor.server.TestClockConfig;
+import za.kaapspoor.server.TestData;
+import za.kaapspoor.server.TestcontainersConfig;
+import za.kaapspoor.server.mail.RecordingMailerConfig;
+import za.kaapspoor.server.premium.PremiumApi.User;
+
+/** The mode left at its default, as it is everywhere until the owner sets it: nothing counts. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class})
+@ActiveProfiles("test")
+class PremiumModeOffTest {
+
+    @Autowired PremiumService premium;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired MutableClock clock;
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+
+    private PremiumApi api;
+
+    @BeforeEach
+    void clean() {
+        clock.reset();
+        TestData.wipe(jdbc);
+        api = new PremiumApi(mvc, json, jdbc);
+    }
+
+    @Test
+    void theDefaultModeIsOff() {
+        assertThat(premium.mode()).isEqualTo(PremiumMode.OFF);
+    }
+
+    @Test
+    void modeOffBeatsEverything() {
+        UUID user = user(jdbc);
+        grant(jdbc, user, "OWNER", null);
+        sub(jdbc, user, Source.WEB, SubState.ACTIVE, clock.instant().plus(Duration.ofDays(30)));
+
+        assertThat(premium.isPremium(user)).isFalse();
+        assertThat(premium.entitlement(user)).isEqualTo(Entitlement.NONE);
+        assertThat(premium.hasLiveSubscription(user)).isFalse();
+    }
+
+}

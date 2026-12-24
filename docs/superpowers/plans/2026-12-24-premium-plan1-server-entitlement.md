@@ -23,7 +23,7 @@
 
 ## Global Constraints
 
-- **The migration's number is assigned at merge time.** Release 2 will take V18 to V22, and four social plans written on 2026-12-24 claim V23 to V26 (`docs/superpowers/plans/2026-12-24-accounts-friends-photos-remaining-index.md` on branch `social-plans`). This plan writes its file as `V<NN>__premium.sql`. Task 1, Step 0 fixes `<NN>` against `origin/main`. Before merging, look again: if `origin/main` has since gained a migration with that number or a higher one, rename the file to one above the highest, and change nothing else. Flyway refuses a lower number after a higher one has run.
+- **The migration's number is assigned at merge time.** Release 2 will take V18 to V22, and four social plans written on 2026-12-24 claim V23 to V26 (`docs/superpowers/plans/2026-12-24-accounts-friends-photos-remaining-index.md` on branch `social-plans`). This plan writes its file as `V<NN>__premium.sql`. Task 1, Step 0 fixes `<NN>` against `origin/main`. **As built (2026-12-24): `V27__premium.sql`.** `origin/main` ends at V17, but V18 to V26 are spoken for as above, so the file takes the first number after them. It must be rechecked against `origin/main` when this is merged. Before merging, look again: if `origin/main` has since gained a migration with that number or a higher one, rename the file to one above the highest, and change nothing else. Flyway refuses a lower number after a higher one has run.
 - **`PremiumService` is the only place that decides.** No controller, job or query works out premium for itself.
 - **Mode `OFF` wins over everything:** with it, `isPremium` is false for every account and `GET /me/premium` says so, even for an account with a grant.
 - **Nothing a client sends is believed.** No endpoint in this plan lets an account make itself premium; only an admin's grant, a tester code, or a cashier's report can.
@@ -47,7 +47,7 @@
 ### Task 1: Tables, the setting, and the one rule
 
 **Files:**
-- Create: `server/src/main/resources/db/migration/V<NN>__premium.sql`
+- Create: `server/src/main/resources/db/migration/V27__premium.sql`
 - Create: `server/src/main/java/za/kaapspoor/server/premium/PremiumProperties.java`, `PremiumMode.java`, `Source.java`, `Plan.java`, `SubState.java`, `PremiumService.java`, `Entitlement.java`
 - Modify: `server/src/main/resources/application.yml` (a commented `premium:` block with the defaults)
 - Modify: `server/src/test/java/za/kaapspoor/server/TestData.java` (wipe the new tables before `app_user`)
