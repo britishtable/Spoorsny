@@ -103,9 +103,17 @@ public class AccountDeletionService {
         jdbc.update("delete from friend_invite where user_id = ?", userId);
         jdbc.update("update content_report set reporter_id = null where reporter_id = ?", userId);
 
+        // Premium given by hand ends with the account, and a tester code's place is free again. Subscription
+        // and billing rows stay, tied to this marker row and no name, for as long as tax records must be kept.
+        Timestamp now = Timestamp.from(clock.instant());
+        jdbc.update("update premium_grant set revoked_at = ? where user_id = ? and revoked_at is null", now, userId);
+        jdbc.update("delete from tester_code_use where user_id = ?", userId);
+
+        // trial_used_at is kept: it is a date and no more, and the subscription rows that stay explain it.
         jdbc.update("update app_user set email = null, email_verified = false, password_hash = null,"
-                        + " searchable = false, display_name = ?, deleted_at = ? where id = ?",
-                FORMER_MEMBER, Timestamp.from(clock.instant()), userId);
+                        + " searchable = false, founding_tester = false, free_region_group = null,"
+                        + " free_region_chosen_at = null, display_name = ?, deleted_at = ? where id = ?",
+                FORMER_MEMBER, now, userId);
     }
 
     /**

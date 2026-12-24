@@ -100,6 +100,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/premium/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/premium/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["give"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/premium/grants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/premium/tester-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["codes"];
+        put?: never;
+        post: operations["makeCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/premium/tester-codes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["closeCode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reports/{id}/clear": {
         parameters: {
             query?: never;
@@ -676,6 +756,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/premium": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/premium/tester-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["use"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/reactions-and-comments": {
         parameters: {
             query?: never;
@@ -1032,6 +1144,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminAccount: {
+            displayName: string;
+            email: string;
+            entitlement: components["schemas"]["Entitlement"];
+            foundingTester: boolean;
+            grants: components["schemas"]["Grant"][];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            mode: "OFF" | "TESTERS" | "ON";
+            subscriptions: components["schemas"]["AdminSubscription"][];
+            /** Format: date-time */
+            trialUsedAt?: string | null;
+        };
         AdminReport: {
             avatarUrl: string | null;
             /** Format: date-time */
@@ -1057,6 +1183,21 @@ export interface components {
             /** Format: uuid */
             targetUserId?: string | null;
             targetUserName: string;
+        };
+        AdminSubscription: {
+            duplicate: boolean;
+            /** Format: date-time */
+            periodEnd: string;
+            /** @enum {string} */
+            plan: "MONTHLY" | "YEARLY" | "YEARLY_TESTER";
+            /** @description The last 6 characters of the cashier's reference */
+            referenceEnd: string;
+            sandbox: boolean;
+            /** @enum {string} */
+            source: "PLAY" | "WEB";
+            /** @enum {string} */
+            state: "TRIAL" | "ACTIVE" | "CANCELLED" | "GRACE" | "ON_HOLD" | "EXPIRED" | "REVOKED";
+            willRenew: boolean;
         };
         AreaCount: {
             /** Format: int32 */
@@ -1128,6 +1269,22 @@ export interface components {
         };
         EmailVerificationConfirm: {
             token: string;
+        };
+        Entitlement: {
+            /** Format: date-time */
+            graceEndsAt?: string | null;
+            paid: boolean;
+            /** @enum {string|null} */
+            plan?: "MONTHLY" | "YEARLY" | "YEARLY_TESTER" | null;
+            premium: boolean;
+            /** @enum {string|null} */
+            source?: "PLAY" | "WEB" | null;
+            /** @enum {string|null} */
+            state?: "TRIAL" | "ACTIVE" | "CANCELLED" | "GRACE" | "ON_HOLD" | "EXPIRED" | "REVOKED" | null;
+            trial: boolean;
+            /** Format: date-time */
+            until?: string | null;
+            willRenew: boolean;
         };
         Forecast: {
             /** Format: int32 */
@@ -1218,6 +1375,28 @@ export interface components {
             friends: components["schemas"]["Person"][];
             incoming: components["schemas"]["FriendRequest"][];
             outgoing: components["schemas"]["FriendRequest"][];
+        };
+        Grant: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            endsAt?: string | null;
+            /** Format: uuid */
+            id: string;
+            note: string;
+            /** @enum {string} */
+            reason: "TESTER" | "SUPPORT" | "OWNER";
+            /** Format: date-time */
+            revokedAt?: string | null;
+        };
+        GrantWrite: {
+            /** Format: date-time */
+            endsAt?: string | null;
+            note?: string | null;
+            /** @enum {string} */
+            reason: "TESTER" | "SUPPORT" | "OWNER";
+            /** Format: uuid */
+            userId: string;
         };
         Hike: {
             /** Format: date */
@@ -1531,6 +1710,36 @@ export interface components {
             /** Format: double */
             lon: number;
         };
+        PremiumLimits: {
+            /** Format: int64 */
+            photoBytes: number;
+            /** Format: int32 */
+            photosPerHike: number;
+        };
+        PremiumResponse: {
+            /** Format: date-time */
+            asOf: string;
+            canBuy: boolean;
+            foundingTester: boolean;
+            /** Format: date-time */
+            freeRegionChangeFrom?: string | null;
+            freeRegionGroup?: string | null;
+            /** Format: date-time */
+            graceEndsAt?: string | null;
+            limits: components["schemas"]["PremiumLimits"];
+            /** @enum {string|null} */
+            plan?: "MONTHLY" | "YEARLY" | "YEARLY_TESTER" | null;
+            premium: boolean;
+            /** @enum {string|null} */
+            source?: "PLAY" | "WEB" | null;
+            /** @enum {string|null} */
+            state?: "TRIAL" | "ACTIVE" | "CANCELLED" | "GRACE" | "ON_HOLD" | "EXPIRED" | "REVOKED" | null;
+            trial: boolean;
+            trialAvailable: boolean;
+            /** Format: date-time */
+            until?: string | null;
+            willRenew: boolean;
+        };
         Profile: {
             /** @description The reader's own profile */
             mine: boolean;
@@ -1742,6 +1951,30 @@ export interface components {
             placesThisYear: number;
             /** Format: int32 */
             placesTotal: number;
+        };
+        TesterCode: {
+            code: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            grantEndsAt: string;
+            label: string;
+            /** Format: int32 */
+            maxUses: number;
+            /** Format: int32 */
+            used: number;
+        };
+        TesterCodeUse: {
+            code: string;
+        };
+        TesterCodeWrite: {
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            grantEndsAt: string;
+            label: string;
+            /** Format: int32 */
+            maxUses: number;
         };
         TokenPair: {
             /** Format: date-time */
@@ -1966,6 +2199,136 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    account: {
+        parameters: {
+            query: {
+                email: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccount"];
+                };
+            };
+        };
+    };
+    give: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantWrite"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Grant"];
+                };
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    codes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TesterCode"][];
+                };
+            };
+        };
+    };
+    makeCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TesterCodeWrite"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TesterCode"];
+                };
+            };
+        };
+    };
+    closeCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
             };
             cookie?: never;
         };
@@ -2926,6 +3289,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumResponse"];
+                };
+            };
+        };
+    };
+    use: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TesterCodeUse"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumResponse"];
+                };
             };
         };
     };

@@ -25,6 +25,7 @@ import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 import za.kaapspoor.server.media.MediaSweep;
+import za.kaapspoor.server.premium.TesterCodeService;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -37,6 +38,7 @@ class AccountDeletionApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired InMemoryMediaStore store;
     @Autowired MediaSweep sweep;
+    @Autowired TesterCodeService testerCodes;
 
     @BeforeEach
     void clean() {
@@ -534,5 +536,79 @@ class AccountDeletionApiTest {
         store.put("avatars/" + m.id() + "/" + avatar, 10, java.time.Instant.now());
         assertThat(delete(m, "correct-horse", true)).isEqualTo(204);
         assertThat(store.keys()).isEmpty();
+    }
+
+    private void testerCode(String code, int maxUses) {
+        jdbc.update("insert into tester_code (code, label, max_uses, expires_at, grant_ends_at, created_at)"
+                + " values (?, 'Club', ?, now() + interval '30 days', now() + interval '60 days', now())", code, maxUses);
+    }
+
+    private void useCode(String code, UUID user) {
+        jdbc.update("insert into tester_code_use (code, user_id, used_at) values (?, ?, now())", code, user);
+        jdbc.update("update app_user set founding_tester = true where id = ?", user);
+        jdbc.update("insert into premium_grant (id, user_id, reason, ends_at, created_at)"
+                + " values (?, ?, 'TESTER', now() + interval '60 days', now())", UUID.randomUUID(), user);
+    }
+
+    @Test
+    void deletionRevokesGrantsAndForgetsTheTesterMark() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        Member other = register("thandi@example.com", "Thandi");
+        testerCode("ABCDEFGHJK", 5);
+        useCode("ABCDEFGHJK", m.id());
+        useCode("ABCDEFGHJK", other.id());
+        jdbc.update("insert into premium_grant (id, user_id, reason, created_at) values (?, ?, 'OWNER', now())",
+                UUID.randomUUID(), m.id());
+        jdbc.update("update app_user set free_region_group = 'drakensberg', free_region_chosen_at = now(),"
+                + " trial_used_at = now() where id = ?", m.id());
+
+        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+
+        // The grants stay as rows (they hold no name) and are ended.
+        assertThat(count("select count(*) from premium_grant where user_id = ?", m.id())).isEqualTo(2);
+        assertThat(count("select count(*) from premium_grant where user_id = ? and revoked_at is null", m.id())).isZero();
+        assertThat(jdbc.queryForMap("select founding_tester, free_region_group, free_region_chosen_at,"
+                + " trial_used_at is not null as trial_kept from app_user where id = ?", m.id()))
+                .containsEntry("founding_tester", false).containsEntry("free_region_group", null)
+                .containsEntry("free_region_chosen_at", null).containsEntry("trial_kept", true);
+        // Nobody else's are touched.
+        assertThat(count("select count(*) from premium_grant where user_id = ? and revoked_at is null", other.id()))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("select founding_tester from app_user where id = ?", Boolean.class, other.id()))
+                .isTrue();
+        mvc.perform(get("/api/v1/me/premium").header("Authorization", "Bearer " + m.access()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void deletionKeepsSubscriptionAndEventRows() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        jdbc.update("insert into subscription (id, user_id, source, reference, plan, state, period_end, will_renew,"
+                + " started_at, updated_at, checked_at) values (?, ?, 'WEB', 'SUB_keep', 'YEARLY', 'ACTIVE',"
+                + " now() + interval '200 days', true, now(), now(), now())", UUID.randomUUID(), m.id());
+        jdbc.update("insert into billing_event (source, event_id, type, user_id, received_at)"
+                + " values ('WEB', 'evt-keep', 'charge.success', ?, now())", m.id());
+
+        assertThat(delete(m, "correct-horse", true)).isEqualTo(204);
+
+        assertThat(count("select count(*) from subscription where user_id = ? and state = 'ACTIVE'", m.id())).isEqualTo(1);
+        assertThat(count("select count(*) from billing_event where user_id = ?", m.id())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select display_name from app_user where id = ?", String.class, m.id()))
+                .isEqualTo("Former member");
+    }
+
+    @Test
+    void aCodeUsedByADeletedAccountHasItsPlaceBack() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        Member other = register("thandi@example.com", "Thandi");
+        testerCode("ABCDEFGHJK", 2);
+        useCode("ABCDEFGHJK", m.id());
+        useCode("ABCDEFGHJK", other.id());
+        assertThat(testerCodes.list().get(0).used()).isEqualTo(2);
+
+        assertThat(delete(m, "correct-horse", true)).isEqualTo(204);
+
+        assertThat(testerCodes.list().get(0).used()).isEqualTo(1);
+        assertThat(count("select count(*) from tester_code_use where user_id = ?", other.id())).isEqualTo(1);
     }
 }

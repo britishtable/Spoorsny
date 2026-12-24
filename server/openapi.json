@@ -1,6 +1,64 @@
 {
   "components" : {
     "schemas" : {
+      "AdminAccount" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "entitlement" : {
+            "$ref" : "#/components/schemas/Entitlement"
+          },
+          "foundingTester" : {
+            "type" : "boolean"
+          },
+          "grants" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Grant"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mode" : {
+            "enum" : [
+              "OFF",
+              "TESTERS",
+              "ON"
+            ],
+            "type" : "string"
+          },
+          "subscriptions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdminSubscription"
+            },
+            "type" : "array"
+          },
+          "trialUsedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "displayName",
+          "email",
+          "entitlement",
+          "foundingTester",
+          "grants",
+          "id",
+          "mode",
+          "subscriptions"
+        ],
+        "type" : "object"
+      },
       "AdminReport" : {
         "properties" : {
           "avatarUrl" : {
@@ -102,6 +160,65 @@
           "targetId",
           "targetType",
           "targetUserName"
+        ],
+        "type" : "object"
+      },
+      "AdminSubscription" : {
+        "properties" : {
+          "duplicate" : {
+            "type" : "boolean"
+          },
+          "periodEnd" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "plan" : {
+            "enum" : [
+              "MONTHLY",
+              "YEARLY",
+              "YEARLY_TESTER"
+            ],
+            "type" : "string"
+          },
+          "referenceEnd" : {
+            "description" : "The last 6 characters of the cashier's reference",
+            "type" : "string"
+          },
+          "sandbox" : {
+            "type" : "boolean"
+          },
+          "source" : {
+            "enum" : [
+              "PLAY",
+              "WEB"
+            ],
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [
+              "TRIAL",
+              "ACTIVE",
+              "CANCELLED",
+              "GRACE",
+              "ON_HOLD",
+              "EXPIRED",
+              "REVOKED"
+            ],
+            "type" : "string"
+          },
+          "willRenew" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "duplicate",
+          "periodEnd",
+          "plan",
+          "referenceEnd",
+          "sandbox",
+          "source",
+          "state",
+          "willRenew"
         ],
         "type" : "object"
       },
@@ -332,6 +449,79 @@
         },
         "required" : [
           "token"
+        ],
+        "type" : "object"
+      },
+      "Entitlement" : {
+        "properties" : {
+          "graceEndsAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "paid" : {
+            "type" : "boolean"
+          },
+          "plan" : {
+            "enum" : [
+              "MONTHLY",
+              "YEARLY",
+              "YEARLY_TESTER"
+            ],
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "premium" : {
+            "type" : "boolean"
+          },
+          "source" : {
+            "enum" : [
+              "PLAY",
+              "WEB"
+            ],
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "state" : {
+            "enum" : [
+              "TRIAL",
+              "ACTIVE",
+              "CANCELLED",
+              "GRACE",
+              "ON_HOLD",
+              "EXPIRED",
+              "REVOKED"
+            ],
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "trial" : {
+            "type" : "boolean"
+          },
+          "until" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "willRenew" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "paid",
+          "premium",
+          "trial",
+          "willRenew"
         ],
         "type" : "object"
       },
@@ -625,6 +815,85 @@
           "friends",
           "incoming",
           "outgoing"
+        ],
+        "type" : "object"
+      },
+      "Grant" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [
+              "TESTER",
+              "SUPPORT",
+              "OWNER"
+            ],
+            "type" : "string"
+          },
+          "revokedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "createdAt",
+          "id",
+          "note",
+          "reason"
+        ],
+        "type" : "object"
+      },
+      "GrantWrite" : {
+        "properties" : {
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "note" : {
+            "maxLength" : 200,
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "reason" : {
+            "enum" : [
+              "TESTER",
+              "SUPPORT",
+              "OWNER"
+            ],
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "reason",
+          "userId"
         ],
         "type" : "object"
       },
@@ -1702,6 +1971,126 @@
         ],
         "type" : "object"
       },
+      "PremiumLimits" : {
+        "properties" : {
+          "photoBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "photosPerHike" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "photoBytes",
+          "photosPerHike"
+        ],
+        "type" : "object"
+      },
+      "PremiumResponse" : {
+        "properties" : {
+          "asOf" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "canBuy" : {
+            "type" : "boolean"
+          },
+          "foundingTester" : {
+            "type" : "boolean"
+          },
+          "freeRegionChangeFrom" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "freeRegionGroup" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "graceEndsAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "limits" : {
+            "$ref" : "#/components/schemas/PremiumLimits"
+          },
+          "plan" : {
+            "enum" : [
+              "MONTHLY",
+              "YEARLY",
+              "YEARLY_TESTER"
+            ],
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "premium" : {
+            "type" : "boolean"
+          },
+          "source" : {
+            "enum" : [
+              "PLAY",
+              "WEB"
+            ],
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "state" : {
+            "enum" : [
+              "TRIAL",
+              "ACTIVE",
+              "CANCELLED",
+              "GRACE",
+              "ON_HOLD",
+              "EXPIRED",
+              "REVOKED"
+            ],
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "trial" : {
+            "type" : "boolean"
+          },
+          "trialAvailable" : {
+            "type" : "boolean"
+          },
+          "until" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "willRenew" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "asOf",
+          "canBuy",
+          "foundingTester",
+          "limits",
+          "premium",
+          "trial",
+          "trialAvailable",
+          "willRenew"
+        ],
+        "type" : "object"
+      },
       "Profile" : {
         "properties" : {
           "mine" : {
@@ -2522,6 +2911,82 @@
         ],
         "type" : "object"
       },
+      "TesterCode" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "grantEndsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "maxUses" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "used" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "code",
+          "expiresAt",
+          "grantEndsAt",
+          "label",
+          "maxUses",
+          "used"
+        ],
+        "type" : "object"
+      },
+      "TesterCodeUse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "code"
+        ],
+        "type" : "object"
+      },
+      "TesterCodeWrite" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "grantEndsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "label" : {
+            "maxLength" : 60,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "maxUses" : {
+            "format" : "int32",
+            "maximum" : 500,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "expiresAt",
+          "grantEndsAt",
+          "label",
+          "maxUses"
+        ],
+        "type" : "object"
+      },
       "TokenPair" : {
         "properties" : {
           "accessExpiresAt" : {
@@ -3109,6 +3574,164 @@
         },
         "tags" : [
           "admin-content-report-controller"
+        ]
+      }
+    },
+    "/api/v1/admin/premium/accounts" : {
+      "get" : {
+        "operationId" : "account",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "email",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAccount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "admin-premium-controller"
+        ]
+      }
+    },
+    "/api/v1/admin/premium/grants" : {
+      "post" : {
+        "operationId" : "give",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GrantWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Grant"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [
+          "admin-premium-controller"
+        ]
+      }
+    },
+    "/api/v1/admin/premium/grants/{id}" : {
+      "delete" : {
+        "operationId" : "revoke",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "admin-premium-controller"
+        ]
+      }
+    },
+    "/api/v1/admin/premium/tester-codes" : {
+      "get" : {
+        "operationId" : "codes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TesterCode"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "admin-premium-controller"
+        ]
+      },
+      "post" : {
+        "operationId" : "makeCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TesterCodeWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TesterCode"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [
+          "admin-premium-controller"
+        ]
+      }
+    },
+    "/api/v1/admin/premium/tester-codes/{code}" : {
+      "delete" : {
+        "operationId" : "closeCode",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "code",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "admin-premium-controller"
         ]
       }
     },
@@ -4286,6 +4909,55 @@
         },
         "tags" : [
           "me-controller"
+        ]
+      }
+    },
+    "/api/v1/me/premium" : {
+      "get" : {
+        "operationId" : "get_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PremiumResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "premium-controller"
+        ]
+      }
+    },
+    "/api/v1/me/premium/tester-code" : {
+      "post" : {
+        "operationId" : "use",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TesterCodeUse"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PremiumResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "tester-code-controller"
         ]
       }
     },
