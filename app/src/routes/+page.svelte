@@ -21,6 +21,7 @@
   import AreaCard from '$lib/components/AreaCard.svelte';
   import AreaPanel from '$lib/components/AreaPanel.svelte';
   import RouteRow from '$lib/components/RouteRow.svelte';
+  import { holdPageZoom } from '$lib/page-zoom';
   import FilterControl from '$lib/components/FilterControl.svelte';
   import { searchCatalog } from '$lib/data/search-sources';
   import MapView from '$lib/components/MapView.svelte';
@@ -177,6 +178,9 @@
   let tableMountain = $derived(byId.get('table-mountain') ?? null);
   // Table Mountain's routes that belong to no side (the Back Table).
   let sideless = $derived(routesInArea(shown, 'table-mountain').filter((e) => areaIdOf(e) === 'table-mountain'));
+
+  // A pinch here zooms the map, never the page.
+  onMount(() => holdPageZoom());
 
   // Hover on a computer, tap on a phone. Read on mount, not at prerender,
   // where there is no pointer to ask about.
