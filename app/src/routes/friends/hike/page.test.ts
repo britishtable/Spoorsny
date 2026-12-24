@@ -128,7 +128,7 @@ describe("a friend's hike", () => {
     expect((sourceData('summary-track')!.geometry as GeoJSON.MultiLineString).coordinates).toEqual(server.hike!.line);
     expect((sourceData('summary-route')!.geometry as GeoJSON.LineString).coordinates).toEqual([]);
     expect(h.calls.find((c) => c.name === 'fitBounds')!.args[0]).toEqual([[18.4, -33.97], [18.44, -33.95]]);
-    expect(screen.queryByText(/didn't record a track/)).toBeNull();
+    expect(screen.queryByText(/The route's line/)).toBeNull();
     // No pin for the place, and no position to copy: the line is all that is shown of where.
     expect(h.calls.some((c) => c.name === 'marker')).toBe(false);
     expect(screen.queryByRole('button', { name: 'Copy position' })).toBeNull();
@@ -181,10 +181,20 @@ describe("a friend's hike", () => {
     signIn();
     render(Page);
     await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
-    expect(await screen.findByText("The route's line. Sam didn't record a track.")).toBeTruthy();
+    // True whether Sam recorded no track or all of it lies in the hidden ends: it does not say which.
+    expect(await screen.findByText("The route's line, not Sam's own track.")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/didn't record|no track|hidden/i);
     expect(h.routeLine).toHaveBeenCalledWith('skeleton-gorge');
     expect((sourceData('summary-route')!.geometry as GeoJSON.LineString).coordinates).toEqual([[18.43, -33.98], [18.44, -33.97], [18.45, -33.96]]);
     expect((sourceData('summary-track')!.geometry as GeoJSON.MultiLineString).coordinates).toEqual([]);
+  });
+
+  it("the owner's own trackless hike says the line is not their own track", async () => {
+    server.hike = full({ mine: true, line: null, bbox: null, routeId: 'skeleton-gorge', photos: [] });
+    h.routeLine.mockResolvedValue([[18.43, -33.98], [18.44, -33.97]]);
+    signIn();
+    render(Page);
+    expect(await screen.findByText("The route's line, not your own track.")).toBeTruthy();
   });
 
   it('no map when the route has no line either', async () => {
@@ -194,7 +204,7 @@ describe("a friend's hike", () => {
     await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
     await waitFor(() => expect(h.routeLine).toHaveBeenCalled());
     expect(screen.queryByTestId('locator-map')).toBeNull();
-    expect(screen.queryByText(/didn't record a track/)).toBeNull();
+    expect(screen.queryByText(/The route's line/)).toBeNull();
   });
 
   const GONE = "This hike isn't available. It may have been removed, or it isn't shared with you.";

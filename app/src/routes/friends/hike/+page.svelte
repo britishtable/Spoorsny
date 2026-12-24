@@ -75,6 +75,7 @@
   let openPhoto = $state<string | null>(null);
 
   // With no track sent, the route's own line, when the hike is on a route that has one.
+  // No line is sent both when there is no track and when all of it lies in the hidden ends: the caption says neither.
   let theirRoute = $state<[number, number][] | null>(null);
   $effect(() => {
     const h = hike;
@@ -191,7 +192,7 @@
         {#key map.routeOnly}
           <LocatorMap coords={map.coords} title={heading} routeId="" lines={map.lines} {pins} onpin={(photoId) => (openPhoto = photoId)} />
         {/key}
-        {#if map.routeOnly}<p class="caption">The route's line. {firstName} didn't record a track.</p>{/if}
+        {#if map.routeOnly}<p class="caption">The route's line, not {hike.mine ? 'your' : `${firstName}'s`} own track.</p>{/if}
       </div>
     {/if}
 

@@ -137,6 +137,25 @@ test.describe('Friends', () => {
     await expect(page.locator('[data-testid="locator-map"]')).toHaveCount(0);
   });
 
+  test("a hike with no line to show draws its route's line, and does not say why", async ({ page }) => {
+    const ROUTE = 'table-mountain--newlands-east--skeleton-gorge';
+    await signedIn(page, ({ path }) =>
+      path === `/api/v1/hikes/${HIKE}/shared`
+        ? { json: { ...shared, title: '', routeId: ROUTE, line: null, bbox: null, photos: [] } }
+        : undefined);
+    await page.goto(`friends/hike?id=${HIKE}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Skeleton Gorge' })).toBeVisible();
+    await expect(page.getByText("The route's line, not Sam's own track.")).toBeVisible();
+    await expect(page.locator('[data-testid="locator-map"] canvas')).toBeAttached({ timeout: 30_000 });
+    const drawn = () => page.evaluate(() => {
+      const map = (document.querySelector('[data-testid="locator-map"]') as unknown as MapHandle | null)?.__maplibreMap;
+      const get = (id: string) => (map?.getSource(id) as { serialize(): { data: GeoJSON.Feature<GeoJSON.LineString | GeoJSON.MultiLineString> } } | undefined)?.serialize().data.geometry.coordinates.length;
+      return map && map.isSourceLoaded('summary-route') ? { route: get('summary-route') ?? 0, track: get('summary-track') ?? 0 } : null;
+    });
+    await expect.poll(async () => ((await drawn())?.route ?? 0) > 1, { timeout: 30_000 }).toBe(true);
+    expect((await drawn())?.track).toBe(0);
+  });
+
   test('Show more appends a second page', async ({ page }) => {
     await signedIn(page, ({ path, query }) => {
       if (path === '/api/v1/friends') return { json: { friends: [SAM], incoming: [], outgoing: [] } };
