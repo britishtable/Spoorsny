@@ -106,6 +106,14 @@ describe('routeChips', () => {
       { label: 'Shape', value: 'Loop' }
     ]);
   });
+  it('says a line drawn in pieces is what is mapped, and gives the walk no time', () => {
+    const r = { ...none, publishedTime: false };
+    expect(routeChips(r, { distanceM: 3507, ascentM: 62, pieces: 'apart' })).toEqual([
+      { label: 'Distance', value: '3.5 km mapped' },
+      { label: 'Climb', value: '≈ 62 m mapped' }
+    ]);
+    expect(routeChips(r, { distanceM: 3507, ascentM: 62 }).map((c) => c.label)).toEqual(['Distance', 'Climb', 'Time']);
+  });
   it('leaves out what it does not know', () => {
     expect(routeChips(none)).toEqual([]);
     expect(routeChips({ ...none, time: 'N/A', heightGain: 'N/A' }, null)).toEqual([]);

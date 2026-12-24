@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trailRoutes, type NetworkInput } from './trails';
+import { piecesOf, trailRoutes, type NetworkInput } from './trails';
 import type { RouteIndexEntry } from '../src/lib/data/types';
 import type { TrailNote } from '../src/lib/map/trail-notes';
 
@@ -89,18 +89,30 @@ describe('trailRoutes', () => {
     expect(run().entries.filter((e) => e.id === 'osm-1')).toHaveLength(1);
   });
 
-  it('measures the longest connected stretch, the one a walker follows', () => {
+  it('measures every piece of a line drawn in several, never the longest alone, and says how they lie', () => {
     const c = run().content.find((x) => x.id === 'osm-1')!;
-    expect(c.lineStats!.ascentM).toBe(50);
-    expect(c.lineStats!.distanceM).toBeGreaterThan(250);
-    expect(c.lineStats!.distanceM).toBeLessThan(300);
+    // 92 m and 277 m, with a gap of 369 m between them that is not counted.
+    expect(c.lineStats!.ascentM).toBe(100);
+    expect(c.lineStats!.distanceM).toBeGreaterThan(360);
+    expect(c.lineStats!.distanceM).toBeLessThan(380);
+    expect(c.lineStats!.pieces).toBe('apart');
     expect(c.segments).toEqual([{ segmentId: 'osm-1/main/main', role: 'main', name: null, note: null }]);
   });
 
   it('joins pieces that meet end to end into one stretch', () => {
     const c = run().content.find((x) => x.id === 'hex-river--pells-perry')!;
     expect(c.lineStats!.ascentM).toBe(100);
+    expect('pieces' in c.lineStats!).toBe(false);
     expect(run().lines.filter((l) => l.properties.routeId === 'hex-river--pells-perry')).toHaveLength(1);
+  });
+
+  it("adds up the climbing of an OSM route's pieces each walked uphill, as its main stretch is", () => {
+    const net: NetworkInput = { regionId: 'cape-town', features: [
+      osm(9, 'Two Climbs', [[18.42, -33.96, 100], [18.43, -33.96, 300]]),
+      osm(9, 'Two Climbs', [[18.45, -33.96, 400], [18.455, -33.96, 300]])
+    ] };
+    const { lineStats } = trailRoutes({ networks: [net], shapes, guides, sameAs: {}, notes }).content[0];
+    expect(lineStats).toMatchObject({ ascentM: 300, descentM: 0, pieces: 'apart' });
   });
 
   it('files a route in the smallest area holding its midpoint, in the guide area names', () => {
@@ -279,5 +291,25 @@ describe('trailRoutes: which way an OSM line is walked', () => {
     expect(() => run(up, { keep: { 'osm-7': 'x' }, reverse: {} })).toThrow('osm-7');
     expect(() => run(down, { keep: {}, reverse: { 'osm-7': 'x' } })).toThrow('osm-7');
     expect(() => run(up, { keep: { 'osm-8': 'x' }, reverse: {} })).toThrow('osm-8');
+  });
+});
+
+describe('piecesOf', () => {
+  // About 92 m for each 0.001 degree of longitude here.
+  const main = [[18.4, -34], [18.405, -34], [18.41, -34]];
+  const branch = [[18.405, -34], [18.405, -33.995]];
+  const beyond = [[18.42, -34], [18.425, -34]];
+  const scrap = [[18.42, -34], [18.4205, -34]];
+
+  it('is null for one line', () => expect(piecesOf([main], true)).toBeNull());
+  it('is joined for a side branch, and for a branch of the branch', () => {
+    expect(piecesOf([main, branch], true)).toBe('joined');
+    expect(piecesOf([main, [[18.405, -33.995], [18.41, -33.995]], branch], true)).toBe('joined');
+  });
+  it('is apart where a piece touches none of the others', () => expect(piecesOf([main, branch, beyond], true)).toBe('apart'));
+  it("takes no notice of an OSM line's scraps", () => expect(piecesOf([main, scrap], true)).toBeNull());
+  it("is always apart for the app's own routes, whose legs are in walking order", () => {
+    expect(piecesOf([main, scrap], false)).toBe('apart');
+    expect(piecesOf([main, branch], false)).toBe('apart');
   });
 });

@@ -14,9 +14,12 @@
 
   import { estimatedTime, estimateNote } from '$lib/data/estimate';
 
-  /** `estimate`: no source gives the route a time, so the plan's figures carry one, for ground as `rough` as the route. */
-  let { plan, onchange, estimate = false, rough = null }:
-    { plan: ResolvedPlan; onchange: (c: PlanChoice) => void; estimate?: boolean; rough?: number | null } = $props();
+  /**
+   * `estimate`: no source gives the route a time, so the plan's figures carry one, for ground as `rough` as the route.
+   * `pieces`: the line is drawn in several pieces and the plan has only the longest, which is said, and given no time.
+   */
+  let { plan, onchange, estimate = false, rough = null, pieces = false }:
+    { plan: ResolvedPlan; onchange: (c: PlanChoice) => void; estimate?: boolean; rough?: number | null; pieces?: boolean } = $props();
 
   // Reversed, the walk starts where the exit is drawn. The DATA keeps its
   // canonical labels; only these words flip.
@@ -46,7 +49,7 @@
   });
 
   let total = $derived(planStats(assemble(plan.chosen, plan.choice.reversed)));
-  let time = $derived(estimate ? estimatedTime(total, rough) : null);
+  let time = $derived(estimate && !pieces ? estimatedTime(total, rough) : null);
 
   const km = (m: number) => `${(m / 1000).toFixed(1)} km`;
 
@@ -61,6 +64,7 @@
 
 {#if plan.choice.main}
   <section class="plan">
+    {#if pieces}<p class="pieces">This route is drawn in more than one piece. The figures and the profile below are for the longest piece only.</p>{/if}
     <header>
       <span class="total">{km(total.distanceM)}</span>
       {#if total.ascentM !== null}<span class="total">↑ {Math.round(total.ascentM)} m</span>{/if}
@@ -107,6 +111,7 @@
 
 <style>
   .plan { margin: 0.75rem 0; }
+  .pieces { margin: 0 0 0.4rem; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); }
   header { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
   .total { font-weight: 600; font-variant-numeric: tabular-nums; }
   /* Reckoned, not published: lighter than the measured figures beside it. */

@@ -120,13 +120,22 @@ const fullLength = (r: GradeRange | undefined): boolean => !r || (r.lo <= FULL_L
 
 /**
  * Whether a route's measured length falls in the run of bands. Every length takes every route; a
- * narrower run leaves out a route with no measured length, which cannot be said to be in it.
+ * narrower run leaves out a route with no measured length, which cannot be said to be in it. A line
+ * with gaps is at least as long as what is drawn, so only a run with no upper end can hold it.
  */
-export function inLength(e: Pick<RouteIndexEntry, 'distanceM'>, lengths: GradeRange | undefined): boolean {
+export function inLength(e: Pick<RouteIndexEntry, 'distanceM' | 'pieces'>, lengths: GradeRange | undefined): boolean {
   if (fullLength(lengths)) return true;
   if (e.distanceM === undefined) return false;
   const to = LENGTH_BANDS[lengths!.hi - 1].toKm;
+  if (e.pieces === 'apart' && to !== null) return false;
   return e.distanceM >= LENGTH_BANDS[lengths!.lo - 1].fromKm * 1000 && (to === null || e.distanceM < to * 1000);
+}
+
+/** Whether a line with gaps is left out of the run of bands though the whole walk may be in it. */
+export function mayBeInLength(e: Pick<RouteIndexEntry, 'distanceM' | 'pieces'>, lengths: GradeRange | undefined): boolean {
+  if (e.pieces !== 'apart' || e.distanceM === undefined || inLength(e, lengths)) return false;
+  const to = LENGTH_BANDS[lengths!.hi - 1].toKm;
+  return to === null || e.distanceM < to * 1000;
 }
 
 /** Group by group; in a group of guides those drawn on the map come first; then by name. */

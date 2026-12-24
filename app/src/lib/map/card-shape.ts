@@ -3,7 +3,7 @@ import type { CardSection, Chip } from './info-card';
 import type { PlaceEntry } from './places';
 import { summariseGrade } from '../data/grade';
 import type { PlanStats } from '../data/plan';
-import type { RouteEntry } from '../data/types';
+import type { LinePieces, RouteEntry } from '../data/types';
 import type { RouteShape } from '../hike/shape';
 import { estimatedTime, estimateNote } from '../data/estimate';
 import { roughness } from './walking-time';
@@ -99,7 +99,8 @@ function gainOf(text: string | null): string | null {
 /**
  * A route's key facts, those it has: Distance, Climb, Time, Grade, Shape. `stats` measures the
  * drawn line (the chosen plan's on the route page). The guide's height gain outranks the computed
- * climb, which stands in only where the guide gives no figure.
+ * climb, which stands in only where the guide gives no figure. A line drawn in pieces gives their
+ * sum, said as "mapped", and no estimated time: the whole walk's is not known from it.
  */
 export function routeChips(
   r: Pick<RouteEntry, 'grade' | 'time' | 'heightGain'> & {
@@ -108,7 +109,7 @@ export function routeChips(
     publishedTime?: boolean;
     difficulty?: string | null;
   },
-  stats?: (Pick<PlanStats, 'distanceM' | 'ascentM'> & { descentM?: number | null }) | null,
+  stats?: (Pick<PlanStats, 'distanceM' | 'ascentM'> & { descentM?: number | null; pieces?: LinePieces }) | null,
   // The route page leaves the estimate to RoutePlan once there is a plan, since a pick changes it.
   opts: { estimate?: boolean } = {}
 ): Chip[] {
@@ -116,13 +117,14 @@ export function routeChips(
   const add = (label: string, value: string | null | undefined) => {
     if (value) chips.push({ label, value });
   };
-  add('Distance', stats ? `${(stats.distanceM / 1000).toFixed(1)} km` : null);
+  const mapped = stats?.pieces ? ' mapped' : '';
+  add('Distance', stats ? `${(stats.distanceM / 1000).toFixed(1)} km${mapped}` : null);
   // "≈": the elevation model is 30 m and the line follows simplified tile geometry.
-  add('Climb', gainOf(r.heightGain) ?? (stats && stats.ascentM !== null ? `≈ ${Math.round(stats.ascentM)} m` : null));
+  add('Climb', gainOf(r.heightGain) ?? (stats && stats.ascentM !== null ? `≈ ${Math.round(stats.ascentM)} m${mapped}` : null));
   add('Time', timeOf(r.time));
   // Only where no source gives a time (publishedTime, set by the data build): the app's own,
   // for the line as drawn, said as an estimate, never beside a guide's own time.
-  const estimate = !r.time && r.publishedTime === false && stats && opts.estimate !== false
+  const estimate = !r.time && r.publishedTime === false && stats && !stats.pieces && opts.estimate !== false
     ? estimatedTime(stats, roughness(r)) : null;
   if (estimate) chips.push({ label: 'Time', value: estimate, tone: 'muted', title: estimateNote(roughness(r)) });
   const { level, stars } = summariseGrade(r.grade);

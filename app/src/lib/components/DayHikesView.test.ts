@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { cleanup, render, screen, fireEvent } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import DayHikesView from './DayHikesView.svelte';
 import { entry } from './area-fixtures.test-helpers';
@@ -65,6 +65,18 @@ describe('DayHikesView', () => {
     mount({ ...every, lengths: { lo: 2, hi: 3 } });
     expect(rows()).toEqual(['Platteklip Gorge2.1 km', 'Pipe Track6.2 km', 'Fountain Ledges3.1 km']);
     expect(screen.getByText('1 route here has no measured length and is not shown.')).toBeTruthy();
+  });
+
+  it('a line drawn in pieces is said to be what is mapped; with gaps it is left out of a narrowed length, and that is said', () => {
+    const gaps = [...ALL, entry('bisley', ['kzn-midlands'], { ...at, title: 'Bisley Hiking Trail', source: 'kaapspoor', basis: 'osm', hasLine: true, distanceM: 3507, pieces: 'apart' })];
+    const narrowed = { ...every, lengths: { lo: 2, hi: 2 } };
+    mount(every, { routes: purposeRows(gaps, every), widest: purposeRows(gaps, every) });
+    expect(rows()).toContain('Bisley Hiking Trail3.5 km mapped');
+    expect(screen.queryByText(/mapped only in part/)).toBeNull();
+    cleanup();
+    mount(narrowed, { routes: purposeRows(gaps, narrowed), widest: purposeRows(gaps, every) });
+    expect(rows().join()).not.toContain('Bisley');
+    expect(screen.getByText('1 route here is mapped only in part, so its whole length is not known, and it is not shown.')).toBeTruthy();
   });
 
   it('counts several', () => {

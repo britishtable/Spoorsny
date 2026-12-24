@@ -11,6 +11,7 @@ import {
   PURPOSES,
   homeHref,
   inLength,
+  mayBeInLength,
   isDayHike,
   isScramble,
   purposeCount,
@@ -354,6 +355,20 @@ describe('day hikes', () => {
       expect(ids(purposeRows([r('g', '1'), r('n', null), long('p', 3000)], all))).toEqual(['g', 'p', 'n']);
       expect(ids(purposeRows([r('g', '1'), r('n', null), long('p', 3000)], { ...all, lengths: { lo: 2, hi: 2 } }))).toEqual(['p']);
     });
+    it('a line with gaps is longer than it is drawn, so it is never put in a run with an upper end', () => {
+      const gaps = (m: number) => ({ ...long('b', m), pieces: 'apart' as const });
+      expect(inLength(gaps(3507), FULL_LENGTH)).toBe(true);
+      expect(inLength(gaps(3507), { lo: 2, hi: 2 })).toBe(false);
+      expect(inLength(gaps(3507), { lo: 3, hi: 3 })).toBe(false);
+      expect(inLength(gaps(12000), { lo: 4, hi: 4 })).toBe(true);
+      // Left out, but it may belong: the panel says so. 12 km drawn is not under 10 km whatever the gap.
+      expect([[2, 2], [3, 3], [4, 4], [1, 1]].map(([lo, hi]) => mayBeInLength(gaps(3507), { lo, hi }))).toEqual([true, true, true, false]);
+      expect(mayBeInLength(gaps(12000), { lo: 1, hi: 3 })).toBe(false);
+      expect(mayBeInLength(gaps(3507), FULL_LENGTH)).toBe(false);
+      expect(mayBeInLength(long('p', 3507), { lo: 3, hi: 3 })).toBe(false);
+    });
+    it('a line in pieces that touch is all drawn, so its length is its band', () =>
+      expect(inLength({ ...long('b', 3507), pieces: 'joined' }, { lo: 2, hi: 2 })).toBe(true));
     it('counts over every length', () =>
       expect(purposeCount([r('g', null), long('p', 3000), r('s', '4')], 'day-hikes')).toBe(2));
     it('is toggled as grades are', () => {

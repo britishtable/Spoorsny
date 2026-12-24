@@ -107,6 +107,8 @@ export interface RouteIndexEntry extends RouteEntry {
    * Absent with no line, and for a multi-day hike, whose days say it.
    */
   distanceM?: number;
+  /** Set with `distanceM` when the line is drawn in several pieces, whose sum it then is. */
+  pieces?: LinePieces;
   /**
    * For one of the app's own routes (source `kaapspoor`), what its line rests on, as `trail.basis` on
    * its page: 'osm' when the whole line is on mapped paths, 'approximate' or 'mixed' when any of it
@@ -139,7 +141,17 @@ export interface RouteLineStats {
   ascentM: number | null;
   /** For the time estimate; absent from files built before it was kept. */
   descentM?: number | null;
+  /** Set when the line is drawn in several pieces: the figures are then the pieces' sum. */
+  pieces?: LinePieces;
 }
+
+/**
+ * How a line drawn in several pieces lies. `joined`: they touch, so all of it is drawn, but in what
+ * order it is walked is not known (a side branch, a loop on a stem). `apart`: there is a gap, so the
+ * walk is longer than what is drawn, by an unknown amount. Either way the sum is said as "mapped",
+ * and no walking time is worked out from it.
+ */
+export type LinePieces = 'joined' | 'apart';
 
 /** A route's own file. Not an index entry spread over: its `multiDay` is the whole hike, not the summary. */
 export interface RouteContent extends RouteEntry {

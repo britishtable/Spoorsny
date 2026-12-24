@@ -29,7 +29,7 @@ export interface RouteSeo {
   area: { id: string; name: string; side: string | null };
 }
 
-export interface AreaPageRoute { id: string; slug?: string; title: string; distanceKm: string | null }
+export interface AreaPageRoute { id: string; slug?: string; title: string; distanceKm: string | null; mapped?: true }
 
 /** One hiking area's page: every route in it, under its sides where it has them. */
 export interface AreaPage {
@@ -121,8 +121,9 @@ function slugsFor(content: RouteContent[], filed: Map<string, Filed>): Map<strin
 }
 
 function routeTitle(name: string, r: RouteContent, place: string): string {
-  // A multi-day hike's figures are its days': the whole line's distance is not the walk's.
-  const kind = r.multiDay ? 'multi-day hike' : r.lineStats ? `${km(r.lineStats.distanceM)} km hike` : 'hike';
+  // A multi-day hike's figures are its days': the whole line's distance is not the walk's. Nor is
+  // that of a line drawn in pieces.
+  const kind = r.multiDay ? 'multi-day hike' : r.lineStats && !r.lineStats.pieces ? `${km(r.lineStats.distanceM)} km hike` : 'hike';
   return `${name}: ${kind} ${inPlace(place)} | Spoorsny`;
 }
 
@@ -130,6 +131,7 @@ function routeDescription(r: RouteContent, place: string): string {
   const where = inPlace(place);
   if (r.multiDay) return `${r.title} is a multi-day hike ${where}. Each day's map, elevation profile and trail reports on Spoorsny.`;
   if (!r.lineStats) return `${r.title} is a hiking route ${where}. Route notes, map and trail reports on Spoorsny.`;
+  if (r.lineStats.pieces) return `${r.title} is a hiking route ${where}, with ${km(r.lineStats.distanceM)} km of it mapped. Map, elevation profile and trail reports on Spoorsny.`;
   // No ascent figure for a line with no heights, or for one that is flat to the metre.
   const ascent = r.lineStats.ascentM ? ` with ${r.lineStats.ascentM} m of ascent` : '';
   return `${r.title} is ${aKm(km(r.lineStats.distanceM))} route${ascent} ${where}. Map, elevation profile and trail reports on Spoorsny.`;
@@ -191,7 +193,7 @@ export function buildSeo(content: RouteContent[], areas: AreaDef[], regions: Seo
     }
     let group = page.groups.find((g) => g.name === f.side);
     if (!group) page.groups.push((group = { name: f.side, routes: [] }));
-    group.routes.push({ id: r.id, ...(slugs.has(r.id) ? { slug: slugs.get(r.id) } : {}), title: r.title, distanceKm: r.lineStats && !r.multiDay ? km(r.lineStats.distanceM) : null });
+    group.routes.push({ id: r.id, ...(slugs.has(r.id) ? { slug: slugs.get(r.id) } : {}), title: r.title, distanceKm: r.lineStats && !r.multiDay ? km(r.lineStats.distanceM) : null, ...(r.lineStats?.pieces && !r.multiDay ? { mapped: true as const } : {}) });
     page.count++;
   }
   // Areas in the order data/areas.json gives them, then the rest by name; sides in that order too.

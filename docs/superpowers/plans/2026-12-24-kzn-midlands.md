@@ -78,6 +78,8 @@ It would take out 6% of the foot mapping, in 189 short pieces: the longest is 53
 10. **Ezemvelo's https certificate has expired.** It was not bypassed; its plain http address was read, and is the link given.
 11. **Sizes differ between bodies and OpenStreetMap** (uMngeni Valley 900 and 670 ha, Bisley 350 and 300, Karkloof 3,655 and 1,760). Both are given.
 
+**Changed when the two regions were joined (`regions-wave3`):** a route drawn in several pieces gives their sum, said as "mapped", with no estimated time; before, it gave the longest piece alone. Bisley's hiking trail reads 3.5 km mapped, not 1.8 km.
+
 ## Checks
 
 Results are in the hand-over report; logs and screenshots are in `C:\Users\keega\Documents\kzn-midlands-check\`. All 16 quotations in the content were matched by script against the saved pages.

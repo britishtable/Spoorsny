@@ -50,9 +50,10 @@
   let lineCoords = $derived(assemble(plan.chosen, plan.choice.reversed));
 
   // The figures, as chips. Distance and climb are the chosen plan's, so they agree with the plan's
-  // own header after a pick. A multi-day hike's are its days' (below), not the whole line's.
+  // own header after a pick. A multi-day hike's are its days' (below), not the whole line's; a line
+  // drawn in pieces gives their sum, where the plan has only the longest.
   let chips = $derived(
-    routeChips(r, r.multiDay ? null : plan.choice.main ? planStats(lineCoords) : r.lineStats, { estimate: !plan.choice.main })
+    routeChips(r, r.multiDay ? null : plan.choice.main && !r.lineStats?.pieces ? planStats(lineCoords) : r.lineStats, { estimate: !plan.choice.main })
   );
   // Under the name: the guide's sentence about the grade, where its warnings are, or a grade too
   // long for a chip.
@@ -244,7 +245,7 @@
   <!-- A multi-day hike's figures and profiles are its days' (below): the whole line's plan and
        profile would give one distance for a walk of several, and contradict a published one. -->
   {#if !r.multiDay}
-    <RoutePlan {plan} onchange={choose} estimate={r.publishedTime === false} rough={roughness(r)} />
+    <RoutePlan {plan} onchange={choose} estimate={r.publishedTime === false} rough={roughness(r)} pieces={!!r.lineStats?.pieces} />
     {#if r.hasLine}
       <RouteProfile coords={lineCoords} onscrub={(d) => (scrubDistanceM = d)} {positionM} />
     {/if}

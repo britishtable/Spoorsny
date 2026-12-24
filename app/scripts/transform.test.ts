@@ -847,6 +847,14 @@ describe('withDistance', () => {
     expect('distanceM' in index[1]).toBe(false);
     expect('distanceM' in index[2]).toBe(false);
   });
+  it('says on the index how a line drawn in pieces lies', () => {
+    const { index, content } = transform(dataset([{ slug: 'x' }, { slug: 'y' }]));
+    content[0].lineStats = { distanceM: 3507, ascentM: 60, pieces: 'apart' };
+    content[1].lineStats = { distanceM: 900, ascentM: 60 };
+    withDistance(index, content);
+    expect(index[0]).toMatchObject({ distanceM: 3507, pieces: 'apart' });
+    expect('pieces' in index[1]).toBe(false);
+  });
 });
 
 describe('withBasis', () => {

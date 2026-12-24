@@ -50,6 +50,15 @@ describe('a route page for a search engine', () => {
     expect(routes.get('b')!.description).toMatch(/^Unmeasured is a 1\.5 km route in Silvermine/);
   });
 
+  it('gives no whole distance for a line drawn in pieces, only what of it is mapped', () => {
+    const { routes, areas: pages } = buildSeo([
+      route('a', 'Bisley', ['peninsula', 'silvermine'], { lineStats: { distanceM: 3507, ascentM: 60, pieces: 'apart' } })
+    ], areas, regions);
+    expect(routes.get('a')!.title).toBe('Bisley: hike in Silvermine, Cape Town | Spoorsny');
+    expect(routes.get('a')!.description).toMatch(/^Bisley is a hiking route in Silvermine, Cape Town, with 3\.5 km of it mapped\./);
+    expect(pages[0].groups[0].routes[0]).toMatchObject({ distanceKm: '3.5', mapped: true });
+  });
+
   it('files a route under no area on its region, and does not say the region twice', () => {
     const { routes, areas: pages } = buildSeo([
       route('osm-1', 'Lone Path', ['cape-town']),

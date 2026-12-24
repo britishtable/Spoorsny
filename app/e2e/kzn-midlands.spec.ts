@@ -81,6 +81,9 @@ test("Bisley's hiking trail says whose map it is from and that two stretches are
   await expect(preview(page)).toContainText('Two stretches are not drawn', { timeout: 20_000 });
   await expect(preview(page)).toContainText('Bisley Nature Reserve map');
   await expect(preview(page)).toContainText('KZN Midlands');
+  // Three pieces are drawn, 3.5 km of the 5 km the reserve gives: never the longest alone, and no time.
+  await expect(preview(page)).toContainText('3.5 km mapped');
+  await expect(preview(page)).not.toContainText('(estimate)');
 });
 
 test("the uMngeni valley's card gives WESSA's levy and its words on closures", { tag: '@core' }, async ({ page }) => {

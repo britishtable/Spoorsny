@@ -267,7 +267,9 @@ export function withDistance(index: RouteIndexEntry[], content: RouteContent[]):
   const stats = new Map(content.map((c) => [c.id, c.lineStats]));
   for (const e of index) {
     const s = stats.get(e.id);
-    if (s && !e.multiDay) e.distanceM = Math.round(s.distanceM);
+    if (!s || e.multiDay) continue;
+    e.distanceM = Math.round(s.distanceM);
+    if (s.pieces) e.pieces = s.pieces;
   }
 }
 

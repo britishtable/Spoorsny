@@ -20,7 +20,7 @@
     {#if group.name}<h2>{group.name}</h2>{:else if area.groups.length > 1}<h2>Elsewhere {inPlace(area.name)}</h2>{/if}
     <ul class="routes">
       {#each group.routes as route (route.id)}
-        <li><a href="{base}/route/{routeSlug(route)}">{route.title}</a>{#if route.distanceKm}<span class="km">{route.distanceKm} km</span>{/if}</li>
+        <li><a href="{base}/route/{routeSlug(route)}">{route.title}</a>{#if route.distanceKm}<span class="km">{route.distanceKm} km{route.mapped ? ' mapped' : ''}</span>{/if}</li>
       {/each}
     </ul>
   {/each}

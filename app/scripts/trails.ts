@@ -8,7 +8,7 @@
  */
 import { inRing, ringArea } from '../src/lib/map/area-at';
 import type { FeatureCollection, Polygon } from 'geojson';
-import type { RouteContent, RouteEntry, RouteIndexEntry, TrailExtra } from '../src/lib/data/types';
+import type { LinePieces, RouteContent, RouteEntry, RouteIndexEntry, RouteLineStats, TrailExtra } from '../src/lib/data/types';
 import { areaIdOf, areaPathOf } from '../src/lib/data/area-map';
 import { REGIONS } from '../src/lib/map/region';
 import { linksOf, sameRouteName, SAC } from '../src/lib/map/network';
@@ -38,7 +38,7 @@ export interface TrailsResult {
   /** Guide id → the network's name for the same route, where it differs from the guide's title: search finds the route by either. */
   aliases: Map<string, string[]>;
   /** Guide id → the OSM line's numbers, for a merged guide route that has no drawn line. */
-  mergedStats: Map<string, { distanceM: number; ascentM: number | null }>;
+  mergedStats: Map<string, RouteLineStats>;
   /** Per region: a network feature's `route` → the route id it opens. */
   routeOf: Map<string, Map<string, string>>;
 }
@@ -133,8 +133,8 @@ export function trailRoutes(args: {
         guides.find((g) => sameRouteName(g.title, name))?.id;
       const id = guideId ?? (rel != null ? `osm-${rel}` : way != null ? `osm-way-${way}` : `${regionId}--${key}`);
       const pieces = group.map((f) => f.geometry.coordinates);
-      // The longest stretch whose pieces meet end to end is the line a walker follows;
-      // the rest (gaps in the relation, side branches) only draw.
+      // The longest stretch whose pieces meet end to end is the line the plan and profile follow;
+      // the rest (gaps in the line, side branches) draw, and count in the figures.
       const stretches = chain(pieces);
       // OSM's way order is not the order anyone walks: the main stretch is turned to be walked as written.
       if (fromOsm) {
@@ -142,10 +142,18 @@ export function trailRoutes(args: {
         stretches[0] = walkingOrder(stretches[0], id, direction);
       }
       const main = stretches[0];
-      const heights = main.every((x) => x.length === 3);
+      const piecesAre = piecesOf(stretches, fromOsm);
+      const measured = !piecesAre ? [main]
+        : fromOsm ? stretches.map((s) => (runsDownhill(s) ? [...s].reverse() : s)) : stretches;
+      const heights = measured.every((s) => s.every((x) => x.length === 3));
       const measure = (fn: (c: Point3[]) => number | null) => {
-        const v = heights ? fn(main.filter(isPoint3)) : null;
-        return v == null ? null : Math.round(v);
+        const each = heights ? measured.map((s) => fn(s.filter(isPoint3))) : [null];
+        return each.some((v) => v == null) ? null : Math.round(each.reduce<number>((sum, v) => sum + v!, 0));
+      };
+      const lineStats: RouteLineStats = {
+        distanceM: Math.round(measured.reduce((sum, s) => sum + lengthM(s), 0)),
+        ascentM: measure(totalAscentM), descentM: measure(totalDescentM),
+        ...(piecesAre ? { pieces: piecesAre } : {})
       };
       const note = noteFor(notes[regionId] ?? [], { osmRelation: rel, osmWay: way });
       const approxLegs = group.map((f) => f.properties.basis === 'approximate');
@@ -156,7 +164,7 @@ export function trailRoutes(args: {
         ...(way != null ? { osmWay: way } : {}),
         difficulty: SAC[String(p.sac)] ?? null,
         basis: String(p.routeBasis ?? p.basis ?? 'osm'),
-        descentM: measure(totalDescentM),
+        descentM: lineStats.descentM ?? null,
         legs: !fromOsm
           ? group.map((f, i) => ({
               from: (f.properties.from as string) ?? null,
@@ -183,7 +191,7 @@ export function trailRoutes(args: {
         if (p.name != null && name.trim().toLowerCase() !== guideEntry.title.trim().toLowerCase()) result.aliases.set(guideId!, [name]);
         if (!guideEntry.hasLine) {
           result.lines.push(...linesOf(guideId!, stretches, basis));
-          result.mergedStats.set(guideId!, statsOf(main, measure(totalAscentM), measure(totalDescentM)));
+          result.mergedStats.set(guideId!, lineStats);
         }
         continue;
       }
@@ -204,7 +212,7 @@ export function trailRoutes(args: {
         ...entry, sections: {}, description: '', related: [], attachments: [], photoCount: 0,
         sourceUrl: rel != null ? `https://www.openstreetmap.org/relation/${rel}` : way != null ? `https://www.openstreetmap.org/way/${way}` : '',
         segments: [{ segmentId: mainSegment(id), role: 'main', name: null, note: null }],
-        lineStats: statsOf(main, measure(totalAscentM), measure(totalDescentM)),
+        lineStats,
         trail: extra
       });
       result.lines.push(...linesOf(id, stretches, basis));
@@ -274,20 +282,42 @@ function linesOf(routeId: string, stretches: number[][][], basis: Basis): TrailL
 
 const gapM = (a: number[], b: number[]) => totalDistanceM([[a[0], a[1]], [b[0], b[1]]]);
 const lengthM = (c: number[][]) => totalDistanceM(c.map((x) => [x[0], x[1]] as Point3));
+/** Ends this close meet. */
+const JOIN_M = 30;
 /** Pieces joined where one ends within 30 m of the next's start or end, longest stretch first. */
 export function chain(pieces: number[][][]): number[][][] {
   const out: number[][][] = [];
   for (const p of pieces) {
     const last = out[out.length - 1];
-    if (last && gapM(last[last.length - 1], p[0]) < 30) last.push(...p.slice(1));
-    else if (last && gapM(last[last.length - 1], p[p.length - 1]) < 30) last.push(...[...p].reverse().slice(1));
+    if (last && gapM(last[last.length - 1], p[0]) < JOIN_M) last.push(...p.slice(1));
+    else if (last && gapM(last[last.length - 1], p[p.length - 1]) < JOIN_M) last.push(...[...p].reverse().slice(1));
     else out.push([...p]);
   }
   return out.sort((a, b) => lengthM(b) - lengthM(a));
 }
 
-function statsOf(main: number[][], ascent: number | null, descent: number | null) {
-  return { distanceM: Math.round(lengthM(main)), ascentM: ascent, descentM: descent };
+/** The rest of an OSM line counts when it is more than this much of the main stretch, as in route-summaries.ts. */
+const SMALL_REST = 0.1;
+
+/**
+ * Whether a line is in pieces worth saying, and how they lie; null for one line. The app's own
+ * routes have their legs in walking order, so two stretches always have a gap between them. An OSM
+ * line's odd scraps are the mapper's, not gaps in a walk, so a small rest leaves it one line.
+ */
+export function piecesOf(stretches: number[][][], fromOsm: boolean): LinePieces | null {
+  const [main, ...rest] = stretches;
+  if (!rest.length) return null;
+  if (!fromOsm) return 'apart';
+  if (rest.reduce((sum, s) => sum + lengthM(s), 0) <= SMALL_REST * lengthM(main)) return null;
+  const endsOn = (a: number[][], b: number[][]) => [a[0], a[a.length - 1]].some((end) => b.some((p) => gapM(end, p) < JOIN_M));
+  const reached = [main];
+  let left = rest;
+  for (;;) {
+    const next = left.filter((s) => reached.some((r) => endsOn(s, r) || endsOn(r, s)));
+    if (!next.length) return left.length ? 'apart' : 'joined';
+    reached.push(...next);
+    left = left.filter((s) => !next.includes(s));
+  }
 }
 
 type Network = { type: 'FeatureCollection'; features: NetFeature[] };
