@@ -93,7 +93,7 @@ test("a Krantzkloof trail says what the reserve's own map says: the Forest Trail
   await expect(preview(page)).toContainText('read 24 December 2026');
 });
 
-test("Explore lists Krantzkloof's written-up places, and the reserve's card gives its gate hours, fee and safety words", { tag: '@core' }, async ({ page }) => {
+test("Explore lists Krantzkloof's written-up places, and Kloof Falls opens with the reserve's own account of it", { tag: '@core' }, async ({ page }) => {
   await ready(page, '?for=explore');
   await expect(page.getByRole('heading', { name: /^Explore in / })).toHaveText(/^Explore in Durban · \d+$/);
   for (const name of ['Kloof Falls', 'Mpithi Falls', 'The Cellar', 'Rumdoodle']) {
