@@ -45,18 +45,39 @@ function foot(p: P3, a: P3, b: P3): { point: P3; t: number } {
  * joins them. Ends already on another line (the graph merges points a metre apart) are left.
  */
 export function joinEnds(lines: P3[][], bases: Basis[], withinM = JOIN_M): { lines: P3[][]; bases: Basis[] } {
+  return finish(joinSteps(lines, bases, withinM));
+}
+
+/** Runs steps to the end at once. */
+function finish<T>(steps: Generator<void, T>): T {
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+function* joinSteps(lines: P3[][], bases: Basis[], withinM: number): Generator<void, { lines: P3[][]; bases: Basis[] }> {
   const out = lines.map((l) => [...l]);
   const outBases = [...bases];
   const n = lines.length;
   for (let i = 0; i < n; i++) {
     for (const end of [lines[i][0], lines[i].at(-1)]) {
       if (!end) continue;
+      yield;
+      // Segments wholly outside this box around the end are too far to join, and are most of them:
+      // measuring every one took seconds on a region the size of Cape Town.
+      const dLat = withinM / 110_000;
+      const dLon = dLat / Math.cos((end[1] * Math.PI) / 180);
+      const [w, e, so, no] = [end[0] - dLon, end[0] + dLon, end[1] - dLat, end[1] + dLat];
       let best: { j: number; seg: number; point: P3; d: number } | null = null;
       for (let j = 0; j < n; j++) {
         if (j === i) continue;
         const l = out[j];
         for (let s = 1; s < l.length; s++) {
-          const f = foot(end, l[s - 1], l[s]);
+          const a = l[s - 1];
+          const b = l[s];
+          if ((a[0] < w && b[0] < w) || (a[0] > e && b[0] > e) || (a[1] < so && b[1] < so) || (a[1] > no && b[1] > no)) continue;
+          const f = foot(end, a, b);
           const d = haversineM(ground(end), ground(f.point));
           if (!best || d < best.d) best = { j, seg: s, point: f.point, d };
         }
@@ -73,9 +94,16 @@ export function joinEnds(lines: P3[][], bases: Basis[], withinM = JOIN_M): { lin
 }
 
 /** The region network, ready to route on: its lines, their bases, their heights, ends joined. */
-export function trailNet(fc: {
+export function trailNet(fc: NetworkFile): TrailNet {
+  return finish(trailNetSteps(fc));
+}
+
+export interface NetworkFile {
   features: { properties: { basis?: string } | null; geometry: { type: string; coordinates: unknown } }[];
-}): TrailNet {
+}
+
+/** The same in steps, for a page that must stay usable meanwhile. */
+export function* trailNetSteps(fc: NetworkFile): Generator<void, TrailNet> {
   const lines: P3[][] = [];
   const bases: Basis[] = [];
   const heights = new Map<string, number>();
@@ -90,9 +118,10 @@ export function trailNet(fc: {
       lines.push(part.map((c) => [c[0], c[1]] as P3));
       bases.push(basis);
       for (const c of part) if (Number.isFinite(c[2])) heights.set(nodeKey([c[0], c[1]]), c[2]);
+      yield;
     }
   }
-  return { heights, ...joinEnds(lines, bases) };
+  return { heights, ...(yield* joinSteps(lines, bases, JOIN_M)) };
 }
 
 function lengthM(coords: P3[]): number {
