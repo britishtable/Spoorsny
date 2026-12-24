@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry.",
  "landmarks": [
   {
+   "id": "cape-town/mcsa-table-mountain-hut",
    "name": "MCSA Table Mountain Hut",
    "kind": "hut",
    "lon": 18.39846,
@@ -17,6 +18,7 @@
    ]
   },
   {
+   "id": "cape-town/overseers-cottage",
    "name": "Overseer's Cottage",
    "kind": "hut",
    "lon": 18.41472,
@@ -34,6 +36,7 @@
    ]
   },
   {
+   "id": "cape-town/scouts-hut",
    "name": "Scouts hut",
    "kind": "hut",
    "lon": 18.39949,
@@ -47,6 +50,7 @@
    ]
   },
   {
+   "id": "cape-town/bos-400-shipwreck",
    "name": "BOS 400 Shipwreck",
    "kind": "history",
    "lon": 18.30841,
@@ -60,6 +64,7 @@
    ]
   },
   {
+   "id": "cape-town/old-manganese-mine",
    "name": "Old manganese mine",
    "kind": "history",
    "lon": 18.36588,
@@ -73,6 +78,7 @@
    ]
   },
   {
+   "id": "cape-town/woodhead-tunnel",
    "name": "Woodhead Tunnel",
    "kind": "history",
    "lon": 18.38983,
@@ -86,6 +92,7 @@
    ]
   },
   {
+   "id": "cape-town/kings-blockhouse",
    "name": "King's Blockhouse",
    "kind": "history",
    "lon": 18.45029,
@@ -103,6 +110,7 @@
    ]
   },
   {
+   "id": "cape-town/s-s-kakapo",
    "name": "S.S. Kakapo",
    "kind": "history",
    "lon": 18.34874,
@@ -120,6 +128,7 @@
    ]
   },
   {
+   "id": "cape-town/noon-gun",
    "name": "Noon Gun",
    "kind": "history",
    "lon": 18.41154,
@@ -133,6 +142,7 @@
    ]
   },
   {
+   "id": "cape-town/lions-head",
    "name": "Lion's Head",
    "kind": "peak",
    "lon": 18.38914,
@@ -146,6 +156,7 @@
    ]
   },
   {
+   "id": "cape-town/devils-peak",
    "name": "Devil's Peak",
    "kind": "peak",
    "lon": 18.44039,
@@ -159,6 +170,7 @@
    ]
   },
   {
+   "id": "cape-town/signal-hill",
    "name": "Signal Hill",
    "kind": "peak",
    "lon": 18.40391,
@@ -172,6 +184,7 @@
    ]
   },
   {
+   "id": "cape-town/chapmans-peak",
    "name": "Chapman's Peak",
    "kind": "peak",
    "lon": 18.35961,
@@ -185,6 +198,7 @@
    ]
   },
   {
+   "id": "cape-town/constantiaberg",
    "name": "Constantiaberg",
    "kind": "peak",
    "lon": 18.38548,
@@ -198,6 +212,7 @@
    ]
   },
   {
+   "id": "cape-town/table-mountain-maclears-beacon",
    "name": "Table Mountain (Maclear's beacon)",
    "kind": "peak",
    "lon": 18.42556,
@@ -211,6 +226,7 @@
    ]
   },
   {
+   "id": "cape-town/constantia-nek",
    "name": "Constantia Nek",
    "kind": "pass",
    "lon": 18.40492,
@@ -224,6 +240,7 @@
    ]
   },
   {
+   "id": "cape-town/little-lions-head",
    "name": "Little Lion's Head",
    "kind": "peak",
    "lon": 18.34347,
@@ -245,6 +262,7 @@
    ]
   },
   {
+   "id": "cape-town/houtbaainek",
    "name": "Houtbaainek",
    "kind": "pass",
    "lon": 18.34947,
@@ -262,6 +280,7 @@
    ]
   },
   {
+   "id": "cape-town/judas-peak",
    "name": "Judas Peak",
    "kind": "peak",
    "lon": 18.36084,
@@ -283,6 +302,7 @@
    ]
   },
   {
+   "id": "cape-town/judas-peak-peak",
    "name": "Judas Peak",
    "kind": "peak",
    "lon": 18.47234,
@@ -300,6 +320,7 @@
    ]
   },
   {
+   "id": "cape-town/paulsberg",
    "name": "Paulsberg",
    "kind": "peak",
    "lon": 18.46315,
@@ -317,6 +338,7 @@
    ]
   },
   {
+   "id": "cape-town/vasco-dagamapiek",
    "name": "Vasco Dagamapiek",
    "kind": "peak",
    "lon": 18.47489,
@@ -334,6 +356,7 @@
    ]
   },
   {
+   "id": "cape-town/suther-peak",
    "name": "Suther Peak",
    "kind": "peak",
    "lon": 18.32761,
@@ -347,6 +370,7 @@
    ]
   },
   {
+   "id": "cape-town/kapteinspiek",
    "name": "Kapteinspiek",
    "kind": "peak",
    "lon": 18.33558,
@@ -368,6 +392,7 @@
    ]
   },
   {
+   "id": "cape-town/kalk-bay-peak",
    "name": "Kalk Bay Peak",
    "kind": "peak",
    "lon": 18.43954,
@@ -385,6 +410,7 @@
    ]
   },
   {
+   "id": "cape-town/muizenberg-peak",
    "name": "Muizenberg Peak",
    "kind": "peak",
    "lon": 18.45911,
@@ -414,6 +440,7 @@
    ]
   },
   {
+   "id": "cape-town/st-james-peak",
    "name": "St. James Peak",
    "kind": "peak",
    "lon": 18.45817,
@@ -427,6 +454,7 @@
    ]
   },
   {
+   "id": "cape-town/lower-steenberg",
    "name": "Lower Steenberg",
    "kind": "peak",
    "lon": 18.44706,
@@ -440,6 +468,7 @@
    ]
   },
   {
+   "id": "cape-town/higher-steenberg",
    "name": "Higher Steenberg",
    "kind": "peak",
    "lon": 18.43619,
@@ -453,6 +482,7 @@
    ]
   },
   {
+   "id": "cape-town/wolfkop",
    "name": "Wolfkop",
    "kind": "peak",
    "lon": 18.4264,
@@ -470,6 +500,7 @@
    ]
   },
   {
+   "id": "cape-town/blokhuiskop",
    "name": "Blokhuiskop",
    "kind": "peak",
    "lon": 18.42401,
@@ -487,6 +518,7 @@
    ]
   },
   {
+   "id": "cape-town/klein-tuinkop",
    "name": "Klein-Tuinkop",
    "kind": "peak",
    "lon": 18.42898,
@@ -508,6 +540,7 @@
    ]
   },
   {
+   "id": "cape-town/trappies-kop",
    "name": "Trappies Kop",
    "kind": "peak",
    "lon": 18.44021,
@@ -533,6 +566,7 @@
    ]
   },
   {
+   "id": "cape-town/simonsberg",
    "name": "Simonsberg",
    "kind": "peak",
    "lon": 18.44058,
@@ -554,6 +588,7 @@
    ]
   },
   {
+   "id": "cape-town/north-peak",
    "name": "North Peak",
    "kind": "peak",
    "lon": 18.43578,
@@ -567,6 +602,7 @@
    ]
   },
   {
+   "id": "cape-town/swartkop",
    "name": "Swartkop",
    "kind": "peak",
    "lon": 18.45069,
@@ -588,6 +624,7 @@
    ]
   },
   {
+   "id": "cape-town/grootkop",
    "name": "Grootkop",
    "kind": "peak",
    "lon": 18.3754,
@@ -609,6 +646,7 @@
    ]
   },
   {
+   "id": "cape-town/grootkop-peak",
    "name": "Grootkop",
    "kind": "peak",
    "lon": 18.39098,
@@ -626,6 +664,7 @@
    ]
   },
   {
+   "id": "cape-town/red-hill",
    "name": "Red Hill",
    "kind": "peak",
    "lon": 18.41899,
@@ -639,6 +678,7 @@
    ]
   },
   {
+   "id": "cape-town/reserve-peak",
    "name": "Reserve Peak",
    "kind": "peak",
    "lon": 18.41052,
@@ -660,6 +700,7 @@
    ]
   },
   {
+   "id": "cape-town/cleft-peak",
    "name": "Cleft Peak",
    "kind": "peak",
    "lon": 18.41268,
@@ -677,6 +718,7 @@
    ]
   },
   {
+   "id": "cape-town/junction-peak",
    "name": "Junction Peak",
    "kind": "peak",
    "lon": 18.41588,
@@ -698,6 +740,7 @@
    ]
   },
   {
+   "id": "cape-town/oppelskop",
    "name": "Oppelskop",
    "kind": "peak",
    "lon": 18.4298,
@@ -715,6 +758,7 @@
    ]
   },
   {
+   "id": "cape-town/minor-peak",
    "name": "Minor Peak",
    "kind": "peak",
    "lon": 18.4406,
@@ -732,6 +776,7 @@
    ]
   },
   {
+   "id": "cape-town/die-saal",
    "name": "Die Saal",
    "kind": "pass",
    "lon": 18.4338,
@@ -753,6 +798,7 @@
    ]
   },
   {
+   "id": "cape-town/separation-buttress",
    "name": "Separation Buttress",
    "kind": "peak",
    "lon": 18.36545,
@@ -770,6 +816,7 @@
    ]
   },
   {
+   "id": "cape-town/slangolie",
    "name": "Slangolie",
    "kind": "cliff",
    "lon": 18.38065,
@@ -795,6 +842,7 @@
    ]
   },
   {
+   "id": "cape-town/noordhoek-peak",
    "name": "Noordhoek Peak",
    "kind": "peak",
    "lon": 18.38016,
@@ -816,6 +864,7 @@
    ]
   },
   {
+   "id": "cape-town/vlakkenberg",
    "name": "Vlakkenberg",
    "kind": "peak",
    "lon": 18.39853,
@@ -841,6 +890,7 @@
    ]
   },
   {
+   "id": "cape-town/skoorsteenberg",
    "name": "Skoorsteenberg",
    "kind": "peak",
    "lon": 18.3714,
@@ -858,6 +908,7 @@
    ]
   },
   {
+   "id": "cape-town/eagles-nest",
    "name": "Eagles' Nest",
    "kind": "peak",
    "lon": 18.40401,
@@ -875,6 +926,7 @@
    ]
   },
   {
+   "id": "cape-town/brakkloofrant",
    "name": "Brakkloofrant",
    "kind": "peak",
    "lon": 18.41148,
@@ -888,6 +940,7 @@
    ]
   },
   {
+   "id": "cape-town/ridge-peak",
    "name": "Ridge Peak",
    "kind": "peak",
    "lon": 18.43986,
@@ -909,6 +962,7 @@
    ]
   },
   {
+   "id": "cape-town/kloof-corner",
    "name": "Kloof Corner",
    "kind": "viewpoint",
    "lon": 18.39885,
@@ -934,6 +988,7 @@
    ]
   },
   {
+   "id": "cape-town/lakeside-pinnacle",
    "name": "Lakeside Pinnacle",
    "kind": "cliff",
    "lon": 18.45617,
@@ -955,6 +1010,7 @@
    ]
   },
   {
+   "id": "cape-town/muizenberg-crag",
    "name": "Muizenberg Crag",
    "kind": "cliff",
    "lon": 18.46117,
@@ -968,6 +1024,7 @@
    ]
   },
   {
+   "id": "cape-town/silvermine-main-crag",
    "name": "Silvermine Main Crag",
    "kind": "cliff",
    "lon": 18.40261,
@@ -989,6 +1046,7 @@
    ]
   },
   {
+   "id": "cape-town/fawlty-towers-crag",
    "name": "Fawlty Towers Crag",
    "kind": "cliff",
    "lon": 18.3964,
@@ -1010,6 +1068,7 @@
    ]
   },
   {
+   "id": "cape-town/wallys-cave",
    "name": "Wally's Cave",
    "kind": "cave",
    "lon": 18.38969,
@@ -1023,6 +1082,7 @@
    ]
   },
   {
+   "id": "cape-town/peers-cave",
    "name": "Peers Cave",
    "kind": "cave",
    "lon": 18.40757,
@@ -1040,6 +1100,7 @@
    ]
   },
   {
+   "id": "cape-town/elephants-eye-cave",
    "name": "Elephant's Eye Cave",
    "kind": "cave",
    "lon": 18.39499,
@@ -1057,6 +1118,7 @@
    ]
   },
   {
+   "id": "cape-town/east-fort",
    "name": "East Fort",
    "kind": "history",
    "lon": 18.36497,
@@ -1074,6 +1136,7 @@
    ]
   },
   {
+   "id": "cape-town/simons-town-martello-tower",
    "name": "Simon's Town Martello Tower",
    "kind": "history",
    "lon": 18.44298,
@@ -1091,6 +1154,7 @@
    ]
   },
   {
+   "id": "cape-town/skeleton-waterfall",
    "name": "Skeleton Waterfall",
    "kind": "waterfall",
    "lon": 18.42382,
@@ -1108,6 +1172,7 @@
    ]
   },
   {
+   "id": "cape-town/woodstock-cave",
    "name": "Woodstock Cave",
    "kind": "cave",
    "lon": 18.44166,
@@ -1125,6 +1190,7 @@
    ]
   },
   {
+   "id": "cape-town/rhodes-memorial",
    "name": "Rhodes Memorial",
    "kind": "history",
    "lon": 18.45892,
@@ -1138,6 +1204,7 @@
    ]
   },
   {
+   "id": "cape-town/former-rhodes-memorial-tea-room",
    "name": "former Rhodes Memorial Tea Room",
    "kind": "history",
    "lon": 18.45853,
@@ -1151,6 +1218,7 @@
    ]
   },
   {
+   "id": "cape-town/divingboard",
    "name": "Divingboard",
    "kind": "viewpoint",
    "lon": 18.39229,
@@ -1164,6 +1232,7 @@
    ]
   },
   {
+   "id": "cape-town/old-cableway",
    "name": "Old Cableway",
    "kind": "viewpoint",
    "lon": 18.39257,
@@ -1181,6 +1250,7 @@
    ]
   },
   {
+   "id": "cape-town/prince-of-wales-blockhouse",
    "name": "Prince of Wales Blockhouse",
    "kind": "history",
    "lon": 18.45325,
@@ -1198,6 +1268,7 @@
    ]
   },
   {
+   "id": "cape-town/karbonkelberg-radar-station-ruins",
    "name": "Karbonkelberg radar station ruins",
    "kind": "history",
    "lon": 18.31981,
@@ -1215,6 +1286,7 @@
    ]
   },
   {
+   "id": "cape-town/thomas-t-tucker",
    "name": "Thomas T. Tucker",
    "kind": "history",
    "lon": 18.38084,
@@ -1228,6 +1300,7 @@
    ]
   },
   {
+   "id": "cape-town/dias-cross",
    "name": "Dias Cross",
    "kind": "history",
    "lon": 18.44821,
@@ -1241,6 +1314,7 @@
    ]
   },
   {
+   "id": "cape-town/da-gama-cross",
    "name": "Da Gama Cross",
    "kind": "history",
    "lon": 18.46026,
@@ -1258,6 +1332,7 @@
    ]
   },
   {
+   "id": "cape-town/kramat-of-mohamed-hassen-ghaibie",
    "name": "Kramat Of Mohamed Hassen Ghaibie",
    "kind": "history",
    "lon": 18.39468,
@@ -1275,6 +1350,7 @@
    ]
   },
   {
+   "id": "cape-town/historical-lime-kiln",
    "name": "Historical Lime Kiln",
    "kind": "history",
    "lon": 18.46168,
@@ -1288,6 +1364,7 @@
    ]
   },
   {
+   "id": "cape-town/the-sentinel",
    "name": "The Sentinel",
    "kind": "peak",
    "lon": 18.33783,
@@ -1301,6 +1378,7 @@
    ]
   },
   {
+   "id": "cape-town/elsies-peak",
    "name": "Elsies Peak",
    "kind": "peak",
    "lon": 18.43561,
@@ -1314,6 +1392,7 @@
    ]
   },
   {
+   "id": "cape-town/india-venster",
    "name": "India Venster",
    "kind": "viewpoint",
    "lon": 18.40387,
@@ -1327,6 +1406,7 @@
    ]
   },
   {
+   "id": "cape-town/castle-of-good-hope",
    "name": "Castle of Good Hope",
    "kind": "history",
    "lon": 18.42771,
@@ -1340,6 +1420,7 @@
    ]
   },
   {
+   "id": "cape-town/groote-schuur-zoo",
    "name": "Groote Schuur Zoo",
    "kind": "history",
    "lon": 18.45954,
@@ -1353,6 +1434,7 @@
    ]
   },
   {
+   "id": "cape-town/battle-of-muizenberg",
    "name": "Battle of Muizenberg",
    "kind": "history",
    "lon": 18.46577,
@@ -1366,6 +1448,7 @@
    ]
   },
   {
+   "id": "cape-town/queens-blockhouse",
    "name": "Queen's Blockhouse",
    "kind": "history",
    "lon": 18.44203,
@@ -1383,6 +1466,7 @@
    ]
   },
   {
+   "id": "cape-town/west-fort",
    "name": "West Fort",
    "kind": "history",
    "lon": 18.34784,
@@ -1404,6 +1488,7 @@
    ]
   },
   {
+   "id": "cape-town/nolloth",
    "name": "Nolloth",
    "kind": "history",
    "lon": 18.3872,
@@ -1417,6 +1502,7 @@
    ]
   },
   {
+   "id": "cape-town/antipolis",
    "name": "Antipolis",
    "kind": "history",
    "lon": 18.35626,
@@ -1434,6 +1520,7 @@
    ]
   },
   {
+   "id": "cape-town/ss-clan-stuart",
    "name": "SS Clan Stuart",
    "kind": "history",
    "lon": 18.43072,
@@ -1451,6 +1538,7 @@
    ]
   },
   {
+   "id": "cape-town/kramat-sheikh-noorul-mubeen",
    "name": "Kramat Sheikh Noorul Mubeen",
    "kind": "history",
    "lon": 18.36729,
@@ -1468,6 +1556,7 @@
    ]
   },
   {
+   "id": "cape-town/kramat-of-sheikh-abdurahman-matebe-shah",
    "name": "Kramat Of Sheikh Abdurahman Matebe Shah",
    "kind": "history",
    "lon": 18.4156,
@@ -1481,6 +1570,7 @@
    ]
   },
   {
+   "id": "cape-town/old-newlands-spring",
    "name": "Old Newlands Spring",
    "kind": "water",
    "lon": 18.46498,
@@ -1498,6 +1588,7 @@
    ]
   },
   {
+   "id": "cape-town/old-lighthouse",
    "name": "Old Lighthouse",
    "kind": "viewpoint",
    "lon": 18.49033,
@@ -1511,6 +1602,7 @@
    ]
   },
   {
+   "id": "cape-town/karbonkelberg",
    "name": "Karbonkelberg",
    "kind": "peak",
    "lon": 18.32433,
@@ -1524,6 +1616,7 @@
    ]
   },
   {
+   "id": "cape-town/het-posthuys",
    "name": "Het Posthuys",
    "kind": "history",
    "lon": 18.46698,
@@ -1545,6 +1638,7 @@
    ]
   },
   {
+   "id": "cape-town/casa-labia",
    "name": "Casa Labia",
    "kind": "history",
    "lon": 18.46633,
@@ -1562,6 +1656,7 @@
    ]
   },
   {
+   "id": "cape-town/rust-en-vrede",
    "name": "Rust-en-Vrede",
    "kind": "history",
    "lon": 18.46449,
@@ -1575,6 +1670,7 @@
    ]
   },
   {
+   "id": "cape-town/admiralty-house",
    "name": "Admiralty House",
    "kind": "history",
    "lon": 18.4265,
@@ -1588,6 +1684,7 @@
    ]
   },
   {
+   "id": "cape-town/old-muizenberg-post-office",
    "name": "Old Muizenberg Post Office",
    "kind": "history",
    "lon": 18.46682,
@@ -1601,6 +1698,7 @@
    ]
   },
   {
+   "id": "cape-town/cecilia-waterfall",
    "name": "Cecilia Waterfall",
    "kind": "waterfall",
    "lon": 18.41669,
@@ -1618,6 +1716,7 @@
    ]
   },
   {
+   "id": "cape-town/admirals-waterfall",
    "name": "Admirals Waterfall",
    "kind": "waterfall",
    "lon": 18.41968,
@@ -1631,6 +1730,7 @@
    ]
   },
   {
+   "id": "cape-town/central-redoubt",
    "name": "Central Redoubt",
    "kind": "history",
    "lon": 18.44173,
@@ -1648,6 +1748,7 @@
    ]
   },
   {
+   "id": "cape-town/het-huis-te-kraaienstjin",
    "name": "Het Huis te Kraaienstjin",
    "kind": "history",
    "lon": 18.36209,
@@ -1661,6 +1762,7 @@
    ]
   },
   {
+   "id": "cape-town/cape-of-good-hope",
    "name": "Cape of Good Hope",
    "kind": "history",
    "lon": 18.47396,
@@ -1674,6 +1776,7 @@
    ]
   },
   {
+   "id": "cape-town/cape-point",
    "name": "Cape Point",
    "kind": "history",
    "lon": 18.48442,
@@ -1691,6 +1794,7 @@
    ]
   },
   {
+   "id": "cape-town/cape-point-viewpoint",
    "name": "Cape Point",
    "kind": "viewpoint",
    "lon": 18.49498,
@@ -1708,6 +1812,7 @@
    ]
   },
   {
+   "id": "cape-town/ww2-radar-station",
    "name": "WW2 Radar Station",
    "kind": "history",
    "lon": 18.47523,
@@ -1725,6 +1830,7 @@
    ]
   },
   {
+   "id": "cape-town/kasteelspoort",
    "name": "Kasteelspoort",
    "kind": "cliff",
    "lon": 18.39067,
@@ -1742,6 +1848,7 @@
    ]
   },
   {
+   "id": "cape-town/woutersen-wessels-vault",
    "name": "Woutersen-Wessels Vault",
    "kind": "history",
    "lon": 18.41258,
@@ -1759,6 +1866,7 @@
    ]
   },
   {
+   "id": "cape-town/die-oog",
    "name": "Die Oog",
    "kind": "water",
    "lon": 18.44745,
@@ -1776,6 +1884,7 @@
    ]
   },
   {
+   "id": "cape-town/paradise",
    "name": "Paradise",
    "kind": "history",
    "lon": 18.44048,
@@ -1793,6 +1902,7 @@
    ]
   },
   {
+   "id": "cape-town/bishop-robert-gray-memorial",
    "name": "Bishop Robert Gray Memorial",
    "kind": "history",
    "lon": 18.41956,
@@ -1810,6 +1920,7 @@
    ]
   },
   {
+   "id": "cape-town/berlin-wall-segment",
    "name": "Berlin Wall segment",
    "kind": "history",
    "lon": 18.41947,
@@ -1823,6 +1934,7 @@
    ]
   },
   {
+   "id": "cape-town/barrier-cave",
    "name": "Barrier Cave",
    "kind": "cave",
    "lon": 18.39334,
@@ -1836,6 +1948,7 @@
    ]
   },
   {
+   "id": "cape-town/block-house-1",
    "name": "Block House 1",
    "kind": "history",
    "lon": 18.4467,
@@ -1849,6 +1962,7 @@
    ]
   },
   {
+   "id": "cape-town/block-house-2",
    "name": "Block House 2",
    "kind": "history",
    "lon": 18.44515,
@@ -1862,6 +1976,7 @@
    ]
   },
   {
+   "id": "cape-town/old-cableway-pylon",
    "name": "Old Cableway Pylon",
    "kind": "history",
    "lon": 18.42702,
@@ -1883,6 +1998,7 @@
    ]
   },
   {
+   "id": "cape-town/ww2-lookout-bunker",
    "name": "WW2 Lookout Bunker",
    "kind": "history",
    "lon": 18.49247,
@@ -1900,6 +2016,7 @@
    ]
   },
   {
+   "id": "cape-town/lower-east-fort-gun-battery",
    "name": "Lower East Fort Gun Battery",
    "kind": "history",
    "lon": 18.36337,
@@ -1913,6 +2030,7 @@
    ]
   },
   {
+   "id": "cape-town/cpmc-hut",
    "name": "CPMC Hut",
    "kind": "hut",
    "lon": 18.39763,
@@ -1930,6 +2048,7 @@
    ]
   },
   {
+   "id": "cape-town/the-peoples-trail-hut",
    "name": "The People's Trail Hut",
    "kind": "hut",
    "lon": 18.39976,
@@ -1947,6 +2066,7 @@
    ]
   },
   {
+   "id": "cape-town/old-silvermine-tented-camp",
    "name": "Old Silvermine tented camp",
    "kind": "camp",
    "lon": 18.40737,
@@ -1960,6 +2080,7 @@
    ]
   },
   {
+   "id": "cape-town/newlands-spring",
    "name": "Newlands Spring",
    "kind": "water",
    "lon": 18.45778,
@@ -1973,6 +2094,7 @@
    ]
   },
   {
+   "id": "cape-town/newlands-spring-water",
    "name": "Newlands Spring",
    "kind": "water",
    "lon": 18.46425,
@@ -1986,6 +2108,7 @@
    ]
   },
   {
+   "id": "cape-town/liesbeeck-river",
    "name": "Liesbeeck River",
    "kind": "river",
    "lon": 18.47429,
@@ -1999,6 +2122,7 @@
    ]
   },
   {
+   "id": "cape-town/liesbeeck-canal",
    "name": "Liesbeeck Canal",
    "kind": "river",
    "lon": 18.47766,
@@ -2012,6 +2136,7 @@
    ]
   },
   {
+   "id": "cape-town/black-river",
    "name": "Black River",
    "kind": "river",
    "lon": 18.48519,
@@ -2029,6 +2154,7 @@
    ]
   },
   {
+   "id": "cape-town/salt-river",
    "name": "Salt River",
    "kind": "river",
    "lon": 18.47864,
@@ -2046,6 +2172,7 @@
    ]
   },
   {
+   "id": "cape-town/silvermine-river",
    "name": "Silvermine River",
    "kind": "river",
    "lon": 18.41851,
@@ -2059,6 +2186,7 @@
    ]
   },
   {
+   "id": "cape-town/keysers-river",
    "name": "Keysers River",
    "kind": "river",
    "lon": 18.46274,
@@ -2076,6 +2204,7 @@
    ]
   },
   {
+   "id": "cape-town/westlake-river",
    "name": "Westlake River",
    "kind": "river",
    "lon": 18.45751,
@@ -2093,6 +2222,7 @@
    ]
   },
   {
+   "id": "cape-town/disa-river",
    "name": "Disa River",
    "kind": "river",
    "lon": 18.38342,
@@ -2106,6 +2236,7 @@
    ]
   },
   {
+   "id": "cape-town/upper-disa-river",
    "name": "Upper Disa River",
    "kind": "river",
    "lon": 18.41233,
@@ -2119,6 +2250,7 @@
    ]
   },
   {
+   "id": "cape-town/platteklip-gorge-parking",
    "name": "Platteklip Gorge parking",
    "kind": "trailhead",
    "lon": 18.41642,
@@ -2138,6 +2270,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/lions-head-parking",
    "name": "Lion's Head parking",
    "kind": "trailhead",
    "lon": 18.3951,
@@ -2161,6 +2294,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/kloof-nek-parking",
    "name": "Kloof Nek parking",
    "kind": "trailhead",
    "lon": 18.39604,
@@ -2184,6 +2318,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/lower-cable-station-parking",
    "name": "Lower Cable Station parking",
    "kind": "trailhead",
    "lon": 18.40218,
@@ -2207,6 +2342,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/saddle-path-parking",
    "name": "Saddle path parking",
    "kind": "trailhead",
    "lon": 18.42402,
@@ -2230,6 +2366,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/rhodes-memorial-parking",
    "name": "Rhodes Memorial parking",
    "kind": "trailhead",
    "lon": 18.45873,
@@ -2249,6 +2386,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/ruyteplaats-gates-parking",
    "name": "Ruyteplaats gates parking",
    "kind": "trailhead",
    "lon": 18.35102,
@@ -2272,6 +2410,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/cecilia-forest-parking",
    "name": "Cecilia Forest parking",
    "kind": "trailhead",
    "lon": 18.42664,
@@ -2291,6 +2430,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/constantia-nek-parking",
    "name": "Constantia Nek parking",
    "kind": "trailhead",
    "lon": 18.40548,
@@ -2314,6 +2454,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/sandy-bay-nek-parking",
    "name": "Sandy Bay Nek parking",
    "kind": "trailhead",
    "lon": 18.34208,
@@ -2337,6 +2478,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/silvermine-dam-parking",
    "name": "Silvermine Dam parking",
    "kind": "trailhead",
    "lon": 18.4014,
@@ -2360,6 +2502,7 @@
    "checked": "2026-12-22"
   },
   {
+   "id": "cape-town/silvermine-south-parking",
    "name": "Silvermine South parking",
    "kind": "trailhead",
    "lon": 18.42291,

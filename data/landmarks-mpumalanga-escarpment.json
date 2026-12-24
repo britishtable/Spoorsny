@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read on the 'checked' date. A landmark with nothing published about it has no entry. Positions are the OpenStreetMap ones in map-names-mpumalanga-escarpment.json; Bourke's Luck Potholes uses the 'View point' at the potholes, and Mac Mac Pools the picnic site.",
  "landmarks": [
   {
+   "id": "mpumalanga-escarpment/gods-window",
    "name": "God's Window",
    "kind": "viewpoint",
    "lon": 30.88906,
@@ -37,6 +38,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/the-pinnacle-rock",
    "name": "The Pinnacle Rock",
    "kind": "viewpoint",
    "lon": 30.85415,
@@ -66,6 +68,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/bourkes-luck-potholes",
    "name": "Bourke's Luck Potholes",
    "kind": "river",
    "lon": 30.8092,
@@ -99,6 +102,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/three-rondavels-viewpoint",
    "name": "Three Rondavels Viewpoint",
    "kind": "viewpoint",
    "lon": 30.79891,
@@ -124,6 +128,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/kadishi-tufa-waterfall",
    "name": "Kadishi Tufa Waterfall",
    "kind": "waterfall",
    "lon": 30.7955,
@@ -145,6 +150,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/mariepskop",
    "name": "Mariepskop",
    "kind": "peak",
    "lon": 30.87143,
@@ -162,6 +168,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/berlin-falls",
    "name": "Berlin Falls",
    "kind": "waterfall",
    "lon": 30.84251,
@@ -183,6 +190,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/lisbon-falls",
    "name": "Lisbon Falls",
    "kind": "waterfall",
    "lon": 30.83553,
@@ -204,6 +212,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/mac-mac-falls",
    "name": "Mac Mac Falls",
    "kind": "waterfall",
    "lon": 30.8161,
@@ -229,6 +238,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/mac-mac-pools",
    "name": "Mac Mac Pools",
    "kind": "picnic",
    "lon": 30.83091,
@@ -254,6 +264,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/lone-creek-falls",
    "name": "Lone Creek Falls",
    "kind": "waterfall",
    "lon": 30.70922,
@@ -275,6 +286,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/bridal-veil-falls",
    "name": "Bridal Veil Falls",
    "kind": "waterfall",
    "lon": 30.72375,
@@ -292,6 +304,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/horseshoe-falls",
    "name": "Horseshoe Falls",
    "kind": "waterfall",
    "lon": 30.69332,
@@ -305,6 +318,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/forest-falls",
    "name": "Forest Falls",
    "kind": "waterfall",
    "lon": 30.81733,
@@ -326,6 +340,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/mount-moodie",
    "name": "Mount Moodie",
    "kind": "peak",
    "lon": 30.7375,
@@ -343,6 +358,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/ceylon-hut",
    "name": "Ceylon Hut",
    "kind": "hut",
    "lon": 30.73992,
@@ -364,6 +380,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/maritzbos-hut",
    "name": "Maritzbos Hut",
    "kind": "hut",
    "lon": 30.68134,
@@ -385,6 +402,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/mac-mac-hut",
    "name": "Mac Mac Hut",
    "kind": "hut",
    "lon": 30.78053,
@@ -406,6 +424,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/president-burger-hut",
    "name": "President Burger Hut",
    "kind": "hut",
    "lon": 30.81155,
@@ -427,6 +446,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/graskop-hut",
    "name": "Graskop Hut",
    "kind": "hut",
    "lon": 30.8301,
@@ -448,6 +468,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/long-tom-pass",
    "name": "Long Tom Pass",
    "kind": "pass",
    "lon": 30.61956,
@@ -461,6 +482,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/abel-erasmus-pass",
    "name": "Abel Erasmus Pass",
    "kind": "pass",
    "lon": 30.61329,
@@ -478,6 +500,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/wonderview",
    "name": "Wonderview",
    "kind": "viewpoint",
    "lon": 30.8967,
@@ -491,6 +514,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/lowveld-view",
    "name": "Lowveld View",
    "kind": "viewpoint",
    "lon": 30.8159,
@@ -504,6 +528,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/lower-viewpoint",
    "name": "Lower Viewpoint",
    "kind": "viewpoint",
    "lon": 30.7841,
@@ -517,6 +542,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/belvedere",
    "name": "Belvedere",
    "kind": "shelter",
    "lon": 30.834,
@@ -530,6 +556,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/natural-bridge",
    "name": "Natural bridge",
    "kind": "viewpoint",
    "lon": 30.8301,
@@ -547,6 +574,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/panorama-falls",
    "name": "Panorama Falls",
    "kind": "viewpoint",
    "lon": 30.8414,
@@ -560,6 +588,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/sabie-falls",
    "name": "Sabie Falls",
    "kind": "waterfall",
    "lon": 30.7779,
@@ -581,6 +610,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/green-heritage-site",
    "name": "Green Heritage Site",
    "kind": "picnic",
    "lon": 30.8128,
@@ -598,6 +628,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/watervalspruit-hut",
    "name": "Watervalspruit Hut",
    "kind": "hut",
    "lon": 30.8963,
@@ -611,6 +642,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/clearstream-hut",
    "name": "Clearstream Hut",
    "kind": "hut",
    "lon": 30.8641,
@@ -624,6 +656,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/new-chum-falls",
    "name": "New Chum Falls",
    "kind": "waterfall",
    "lon": 30.8378,
@@ -637,6 +670,7 @@
    ]
   },
   {
+   "id": "mpumalanga-escarpment/mount-anderson",
    "name": "Mount Anderson",
    "kind": "peak",
    "lon": 30.6499,

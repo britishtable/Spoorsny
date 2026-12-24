@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry.",
  "landmarks": [
   {
+   "id": "cederberg/middelberg-hut",
    "name": "Middelberg Hut",
    "kind": "hut",
    "lon": 19.08455,
@@ -30,6 +31,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "cederberg/crystal-pool-hut",
    "name": "Crystal Pool Hut",
    "kind": "shelter",
    "lon": 19.13486,
@@ -55,6 +57,7 @@
    ]
   },
   {
+   "id": "cederberg/crystal-pools",
    "name": "Crystal Pools",
    "kind": "camp",
    "lon": 19.13267,
@@ -76,6 +79,7 @@
    ]
   },
   {
+   "id": "cederberg/sleeppad-hut",
    "name": "Sleeppad Hut",
    "kind": "shelter",
    "lon": 19.14589,
@@ -97,6 +101,7 @@
    ]
   },
   {
+   "id": "cederberg/sneeukop-hut",
    "name": "Sneeukop Hut",
    "kind": "hut",
    "lon": 19.17037,
@@ -114,6 +119,7 @@
    ]
   },
   {
+   "id": "cederberg/sneeuberg-hut",
    "name": "Sneeuberg Hut",
    "kind": "hut",
    "lon": 19.15217,
@@ -143,6 +149,7 @@
    ]
   },
   {
+   "id": "cederberg/boontjieskloof-hut",
    "name": "Boontjieskloof Hut",
    "kind": "hut",
    "lon": 19.1316,
@@ -168,6 +175,7 @@
    ]
   },
   {
+   "id": "cederberg/heuningvlei-hut",
    "name": "Heuningvlei Hut",
    "kind": "hut",
    "lon": 19.08971,
@@ -189,6 +197,7 @@
    ]
   },
   {
+   "id": "cederberg/c-louis-leipoldts-grave",
    "name": "C. Louis Leipoldt's Grave",
    "kind": "history",
    "lon": 18.99045,
@@ -214,6 +223,7 @@
    ]
   },
   {
+   "id": "cederberg/boer-war-blockhouse",
    "name": "Boer War Blockhouse",
    "kind": "history",
    "lon": 19.02307,
@@ -231,6 +241,7 @@
    ]
   },
   {
+   "id": "cederberg/stadsaal-elephant-paintings",
    "name": "Stadsaal Elephant Paintings",
    "kind": "history",
    "lon": 19.31288,
@@ -260,6 +271,7 @@
    ]
   },
   {
+   "id": "cederberg/die-rif",
    "name": "Die Rif",
    "kind": "history",
    "lon": 19.23119,
@@ -277,6 +289,7 @@
    ]
   },
   {
+   "id": "cederberg/hoogvertoon",
    "name": "Hoogvertoon",
    "kind": "history",
    "lon": 19.15361,
@@ -294,6 +307,7 @@
    ]
   },
   {
+   "id": "cederberg/stadsaal-caves",
    "name": "Stadsaal Caves",
    "kind": "cave",
    "lon": 19.31773,
@@ -315,6 +329,7 @@
    ]
   },
   {
+   "id": "cederberg/stadsaal-caves-parking",
    "name": "Stadsaal Caves parking",
    "kind": "trailhead",
    "lon": 19.3171,
@@ -344,6 +359,7 @@
    ]
   },
   {
+   "id": "cederberg/welbedacht-cave",
    "name": "Welbedacht Cave",
    "kind": "cave",
    "lon": 19.18229,
@@ -369,6 +385,7 @@
    ]
   },
   {
+   "id": "cederberg/spout-cave",
    "name": "Spout Cave",
    "kind": "cave",
    "lon": 19.20728,
@@ -386,6 +403,7 @@
    ]
   },
   {
+   "id": "cederberg/panorama-cave",
    "name": "Panorama Cave",
    "kind": "cave",
    "lon": 19.18234,
@@ -403,6 +421,7 @@
    ]
   },
   {
+   "id": "cederberg/kromrivier-cave",
    "name": "Kromrivier Cave",
    "kind": "cave",
    "lon": 19.22646,
@@ -420,6 +439,7 @@
    ]
   },
   {
+   "id": "cederberg/disa-pool",
    "name": "Disa Pool",
    "kind": "waterfall",
    "lon": 19.20259,
@@ -445,6 +465,7 @@
    ]
   },
   {
+   "id": "cederberg/maltese-cross",
    "name": "Maltese Cross",
    "kind": "rock",
    "lon": 19.1771985,
@@ -496,6 +517,7 @@
    "checked": "2026-12-17"
   },
   {
+   "id": "cederberg/wolfberg-arch",
    "name": "Wolfberg Arch",
    "kind": "rock",
    "lon": 19.2538766,
@@ -543,6 +565,7 @@
    "checked": "2026-12-17"
   },
   {
+   "id": "cederberg/lots-wife",
    "name": "Lot's Wife",
    "kind": "rock",
    "lon": 19.24744,
@@ -578,6 +601,7 @@
    "checked": "2026-12-17"
   },
   {
+   "id": "cederberg/pakhuis-pass",
    "name": "Pakhuis Pass",
    "kind": "pass",
    "lon": 19.02814,
@@ -608,6 +632,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "cederberg/uitkyk-pass",
    "name": "Uitkyk Pass",
    "kind": "pass",
    "lon": 19.10801,
@@ -629,6 +654,7 @@
    ]
   },
   {
+   "id": "cederberg/cederbergpas",
    "name": "Cederbergpas",
    "kind": "pass",
    "lon": 19.09306,
@@ -646,6 +672,7 @@
    ]
   },
   {
+   "id": "cederberg/ou-uitkykpas-old-uitkyk-pass",
    "name": "Ou-uitkykpas (Old Uitkyk Pass)",
    "kind": "pass",
    "lon": 19.10222,
@@ -659,6 +686,7 @@
    ]
   },
   {
+   "id": "cederberg/nieuwoudts-pass",
    "name": "Nieuwoudts Pass",
    "kind": "pass",
    "lon": 19.01314,
@@ -684,6 +712,7 @@
    ]
   },
   {
+   "id": "cederberg/piekenierskloof-pass",
    "name": "Piekenierskloof Pass",
    "kind": "pass",
    "lon": 18.94755,
@@ -705,6 +734,7 @@
    ]
   },
   {
+   "id": "cederberg/grootrivierhoogte",
    "name": "Grootrivierhoogte",
    "kind": "pass",
    "lon": 19.36754,
@@ -722,6 +752,7 @@
    ]
   },
   {
+   "id": "cederberg/blinkberg-pass",
    "name": "Blinkberg Pass",
    "kind": "pass",
    "lon": 19.41647,
@@ -739,6 +770,7 @@
    ]
   },
   {
+   "id": "cederberg/krakadouw-pass",
    "name": "Krakadouw Pass",
    "kind": "pass",
    "lon": 19.06042,
@@ -764,6 +796,7 @@
    ]
   },
   {
+   "id": "cederberg/gabriels-pass",
    "name": "Gabriël's Pass",
    "kind": "pass",
    "lon": 19.23805,
@@ -781,6 +814,7 @@
    ]
   },
   {
+   "id": "cederberg/sneeuberg",
    "name": "Sneeuberg",
    "kind": "peak",
    "lon": 19.15321,
@@ -814,6 +848,7 @@
    ]
   },
   {
+   "id": "cederberg/tafelberg",
    "name": "Tafelberg",
    "kind": "peak",
    "lon": 19.20497,
@@ -839,6 +874,7 @@
    ]
   },
   {
+   "id": "cederberg/the-spout",
    "name": "The Spout",
    "kind": "peak",
    "lon": 19.20891,
@@ -856,6 +892,7 @@
    ]
   },
   {
+   "id": "cederberg/sneeukop",
    "name": "Sneeukop",
    "kind": "peak",
    "lon": 19.16061,
@@ -878,6 +915,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "cederberg/groot-krakadouw",
    "name": "Groot Krakadouw",
    "kind": "peak",
    "lon": 19.06304,
@@ -911,6 +949,7 @@
    ]
   },
   {
+   "id": "cederberg/middel-krakadouw",
    "name": "Middel-Krakadouw",
    "kind": "peak",
    "lon": 19.06111,
@@ -924,6 +963,7 @@
    ]
   },
   {
+   "id": "cederberg/klein-krakadouw",
    "name": "Klein-Krakadouw",
    "kind": "peak",
    "lon": 19.05639,
@@ -937,6 +977,7 @@
    ]
   },
   {
+   "id": "cederberg/cedar-peak",
    "name": "Cedar Peak",
    "kind": "peak",
    "lon": 19.08204,
@@ -950,6 +991,7 @@
    ]
   },
   {
+   "id": "cederberg/pakhuis-peak",
    "name": "Pakhuis Peak",
    "kind": "peak",
    "lon": 19.00994,
@@ -967,6 +1009,7 @@
    ]
   },
   {
+   "id": "cederberg/hoogvertoon-peak",
    "name": "Hoogvertoon Peak",
    "kind": "peak",
    "lon": 19.12735,
@@ -980,6 +1023,7 @@
    ]
   },
   {
+   "id": "cederberg/luna-peak",
    "name": "Luna Peak",
    "kind": "peak",
    "lon": 19.20677,
@@ -997,6 +1041,7 @@
    ]
   },
   {
+   "id": "cederberg/wolfberg",
    "name": "Wolfberg",
    "kind": "peak",
    "lon": 19.25633,
@@ -1026,6 +1071,7 @@
    ]
   },
   {
+   "id": "cederberg/hondverbrand",
    "name": "Hondverbrand",
    "kind": "peak",
    "lon": 19.2908,
@@ -1043,6 +1089,7 @@
    ]
   },
   {
+   "id": "cederberg/algeria",
    "name": "Algeria",
    "kind": "camp",
    "lon": 19.06179,
@@ -1080,6 +1127,7 @@
    ]
   },
   {
+   "id": "cederberg/kliphuis-capenature",
    "name": "Kliphuis (CapeNature)",
    "kind": "camp",
    "lon": 19.00387,
@@ -1101,6 +1149,7 @@
    ]
   },
   {
+   "id": "cederberg/kliphuis-campsite-sanddrif",
    "name": "Kliphuis campsite (Sanddrif)",
    "kind": "camp",
    "lon": 19.22216,
@@ -1118,6 +1167,7 @@
    ]
   },
   {
+   "id": "cederberg/sanddrif",
    "name": "Sanddrif",
    "kind": "camp",
    "lon": 19.26938,
@@ -1147,6 +1197,7 @@
    ]
   },
   {
+   "id": "cederberg/driehoek",
    "name": "Driehoek",
    "kind": "camp",
    "lon": 19.18716,
@@ -1172,6 +1223,7 @@
    ]
   },
   {
+   "id": "cederberg/kromrivier",
    "name": "Kromrivier",
    "kind": "camp",
    "lon": 19.28737,
@@ -1193,6 +1245,7 @@
    ]
   },
   {
+   "id": "cederberg/mount-ceder",
    "name": "Mount Ceder",
    "kind": "camp",
    "lon": 19.41619,
@@ -1214,6 +1267,7 @@
    ]
   },
   {
+   "id": "cederberg/engelsmanskloof",
    "name": "Engelsmanskloof",
    "kind": "kloof",
    "lon": 19.12561,
@@ -1231,6 +1285,7 @@
    ]
   },
   {
+   "id": "cederberg/wolfberg-cracks",
    "name": "Wolfberg Cracks",
    "kind": "kloof",
    "lon": 19.2762,
@@ -1268,6 +1323,7 @@
    ]
   },
   {
+   "id": "cederberg/welbedacht-kloof",
    "name": "Welbedacht Kloof",
    "kind": "kloof",
    "lon": 19.17321,
@@ -1289,6 +1345,7 @@
    ]
   },
   {
+   "id": "cederberg/cederhoutkloof-sederhoutkloof",
    "name": "Cederhoutkloof (Sederhoutkloof)",
    "kind": "kloof",
    "lon": 19.1642,
@@ -1306,6 +1363,7 @@
    ]
   },
   {
+   "id": "cederberg/duiwelsgatkloof",
    "name": "Duiwelsgatkloof",
    "kind": "kloof",
    "lon": 19.1175,
@@ -1327,6 +1385,7 @@
    ]
   },
   {
+   "id": "cederberg/olifants-river",
    "name": "Olifants River",
    "kind": "river",
    "lon": 18.97683,
@@ -1344,6 +1403,7 @@
    ]
   },
   {
+   "id": "cederberg/doring-river",
    "name": "Doring River",
    "kind": "river",
    "lon": 19.43748,
@@ -1365,6 +1425,7 @@
    ]
   },
   {
+   "id": "cederberg/driehoeks-river",
    "name": "Driehoeks River",
    "kind": "river",
    "lon": 19.17289,
@@ -1378,6 +1439,7 @@
    ]
   },
   {
+   "id": "cederberg/breekkrans-river",
    "name": "Breekkrans River",
    "kind": "river",
    "lon": 19.22562,
@@ -1395,6 +1457,7 @@
    ]
   },
   {
+   "id": "cederberg/matjies-river",
    "name": "Matjies River",
    "kind": "river",
    "lon": 19.32778,
@@ -1416,6 +1479,7 @@
    ]
   },
   {
+   "id": "cederberg/truitjieskraal",
    "name": "Truitjieskraal",
    "kind": "rock",
    "lon": 19.3291,
@@ -1443,6 +1507,7 @@
    "position": "https://www.openstreetmap.org/way/501466016"
   },
   {
+   "id": "cederberg/tv-kop",
    "name": "TV-Kop",
    "kind": "peak",
    "lon": 19.29032,
@@ -1461,6 +1526,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "cederberg/de-pakhuys",
    "name": "De Pakhuys",
    "kind": "camp",
    "lon": 19.06832,
@@ -1479,6 +1545,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "cederberg/jamaka",
    "name": "Jamaka",
    "kind": "camp",
    "lon": 19.02328,

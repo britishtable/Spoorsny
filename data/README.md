@@ -15,6 +15,8 @@ which is MIT.
 | `routes.json` | The dataset: route records plus area hierarchy nodes |
 | `coverage-report.md` | Field coverage and extraction failures for the last crawl |
 | `reference/` | The wiki's grading and change-record pages, as plain text |
+| `landmarks-<region>.json` | The described landmarks of a region, each with a permanent `id` |
+| `landmark-ids.lock.json` | Every landmark id ever issued, and those since retired |
 
 ## Notes
 
@@ -38,6 +40,14 @@ which is MIT.
   Official and role contacts (SANParks permit addresses, the reserve's municipal
   address, the public Google Group) are **kept** — they are trip-planning information.
   See `REDACTED_CONTACTS` in `tools/scraper/mm_scraper/text.py`.
+- **A landmark's `id` is permanent.** It is `<region>/<slug of the name>`, and people's ticks
+  ("Been here") are kept against it on their accounts, so it is written once and never changed
+  or reused: not when the landmark is renamed, and not when it moves. After adding landmarks,
+  run `npx tsx scripts/landmark-ids.ts` from `app/`: it gives the new entries their ids and adds
+  them to `landmark-ids.lock.json`. Never write or edit an id by hand. To remove a landmark,
+  delete its entry and add its id to `retired` in the lock (it stays under `ids` too), so that
+  id is never issued again. The app's tests fail if an entry has no id, or if an id in the lock
+  has left the data without being retired.
 - Regenerate with `python -m mm_scraper.cli` from `tools/scraper/`.
 
 Please preserve the attribution if you reuse any of this.

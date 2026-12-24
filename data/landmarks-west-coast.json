@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date (the SANParks pages as the owner pasted or saved them that day). A landmark with nothing published about it has no entry. Positions are from OpenStreetMap.",
  "landmarks": [
   {
+   "id": "west-coast/geelbek",
    "name": "Geelbek",
    "kind": "place",
    "lon": 18.12558,
@@ -22,6 +23,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "west-coast/kraalbaai",
    "name": "Kraalbaai",
    "kind": "place",
    "lon": 18.0264,
@@ -44,6 +46,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "west-coast/seeberg-viewpoint",
    "name": "Seeberg Viewpoint",
    "kind": "viewpoint",
    "lon": 18.07754,
@@ -62,6 +65,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "west-coast/atlantic-viewpoint",
    "name": "Atlantic Viewpoint",
    "kind": "viewpoint",
    "lon": 18.08924,
@@ -75,6 +79,7 @@
    ]
   },
   {
+   "id": "west-coast/langebaan-gate",
    "name": "Langebaan Gate",
    "kind": "trailhead",
    "lon": 18.05513,
@@ -92,6 +97,7 @@
    ]
   },
   {
+   "id": "west-coast/postberg-entrance-gate",
    "name": "Postberg Entrance Gate",
    "kind": "trailhead",
    "lon": 18.00379,
@@ -109,6 +115,7 @@
    ]
   },
   {
+   "id": "west-coast/plankiesbaai",
    "name": "Plankiesbaai",
    "kind": "camp",
    "lon": 17.9727,
@@ -126,6 +133,7 @@
    ]
   },
   {
+   "id": "west-coast/uitkyk",
    "name": "Uitkyk",
    "kind": "picnic",
    "lon": 18.00601,
@@ -143,6 +151,7 @@
    ]
   },
   {
+   "id": "west-coast/tsaarsbank",
    "name": "Tsaarsbank",
    "kind": "picnic",
    "lon": 18.00179,
@@ -156,6 +165,7 @@
    ]
   },
   {
+   "id": "west-coast/fossil-dig",
    "name": "Fossil dig",
    "kind": "history",
    "lon": 18.11094,
@@ -174,6 +184,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "west-coast/geelbek-bird-hide",
    "name": "Geelbek Bird Hide",
    "kind": "viewpoint",
    "lon": 18.12383,
@@ -188,6 +199,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "west-coast/seeberg-bird-hide",
    "name": "Seeberg Bird Hide",
    "kind": "viewpoint",
    "lon": 18.05856,
@@ -202,6 +214,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "west-coast/abrahamskraal-waterhole",
    "name": "Abrahamskraal Waterhole",
    "kind": "water",
    "lon": 18.13608,
@@ -220,6 +233,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "west-coast/preekstoel",
    "name": "Preekstoel",
    "kind": "picnic",
    "lon": 18.02878,
@@ -234,6 +248,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "west-coast/north-head-lighthouse",
    "name": "North Head Lighthouse",
    "kind": "history",
    "lon": 17.91084,

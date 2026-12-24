@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's; those not in map-names-drakensberg-south.json are Winterhoek Hut (way 126434014), Swiman Hut (centre of way 126434019, named Swaiman Hut), Ngenwa Pool (way 449007953) and Crane Tarn (way 128068540). Ezemvelo park page text was read from the site's own data file.",
  "landmarks": [
   {
+   "id": "drakensberg-south/pholela-hut",
    "name": "Pholela Hut",
    "kind": "hut",
    "lon": 29.41338,
@@ -17,6 +18,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/mzimkhulwana-hut",
    "name": "Mzimkhulwana Hut",
    "kind": "hut",
    "lon": 29.35613,
@@ -30,6 +32,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/winterhoek-hut",
    "name": "Winterhoek Hut",
    "kind": "hut",
    "lon": 29.30494,
@@ -43,6 +46,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/swiman-hut",
    "name": "Swiman Hut",
    "kind": "hut",
    "lon": 29.2117,
@@ -56,6 +60,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/bushmans-nek-hut",
    "name": "Bushman's Nek Hut",
    "kind": "hut",
    "lon": 29.20731,
@@ -69,6 +74,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/cobham",
    "name": "Cobham",
    "kind": "camp",
    "lon": 29.41484,
@@ -83,6 +89,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/sani-pass",
    "name": "Sani Pass",
    "kind": "pass",
    "lon": 29.28702,
@@ -101,6 +108,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/giants-cup",
    "name": "Giant's Cup",
    "kind": "saddle",
    "lon": 29.28716,
@@ -114,6 +122,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/ngenwa-pool",
    "name": "Ngenwa Pool",
    "kind": "water",
    "lon": 29.40666,
@@ -127,6 +136,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/crane-tarn",
    "name": "Crane Tarn",
    "kind": "water",
    "lon": 29.32176,
@@ -140,6 +150,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/black-eagle-pass",
    "name": "Black Eagle Pass",
    "kind": "pass",
    "lon": 29.27351,
@@ -153,6 +164,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/rhino-peak",
    "name": "Rhino Peak",
    "kind": "peak",
    "lon": 29.17167,
@@ -171,6 +183,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/sleeping-beauty-cave",
    "name": "Sleeping Beauty Cave",
    "kind": "cave",
    "lon": 29.1764,
@@ -184,6 +197,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/engagement-cave",
    "name": "Engagement Cave",
    "kind": "cave",
    "lon": 29.17635,
@@ -197,6 +211,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/caracal-cave",
    "name": "Caracal Cave",
    "kind": "cave",
    "lon": 29.5997,
@@ -214,6 +229,7 @@
    ]
   },
   {
+   "id": "drakensberg-south/aasvoelkrans-cave",
    "name": "Aasvoëlkrans Cave",
    "kind": "cave",
    "lon": 29.62927,
@@ -232,6 +248,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/bannerman-hut",
    "name": "Bannerman Hut",
    "kind": "hut",
    "lon": 29.44252,
@@ -250,6 +267,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/meander-hut",
    "name": "Meander Hut",
    "kind": "hut",
    "lon": 29.55787,
@@ -264,6 +282,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/main-cave-rock-art-site",
    "name": "Main Cave Rock Art Site",
    "kind": "history",
    "lon": 29.51558,
@@ -278,6 +297,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/game-pass-shelter",
    "name": "Game Pass Shelter",
    "kind": "shelter",
    "lon": 29.64629,
@@ -292,6 +312,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/thabana-ntlenyana",
    "name": "Thabana Ntlenyana",
    "kind": "peak",
    "lon": 29.26917,
@@ -310,6 +331,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/giants-castle",
    "name": "Giant's Castle",
    "kind": "peak",
    "lon": 29.48355,
@@ -328,6 +350,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/popple-peak-khoko-ntsho",
    "name": "Popple Peak (Khoko-Ntsho)",
    "kind": "peak",
    "lon": 29.40637,
@@ -346,6 +369,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/garden-castle",
    "name": "Garden Castle",
    "kind": "peak",
    "lon": 29.30328,
@@ -364,6 +388,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/gladstones-nose",
    "name": "Gladstone's Nose",
    "kind": "peak",
    "lon": 29.68308,
@@ -378,6 +403,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/bannermans-pass",
    "name": "Bannerman's Pass",
    "kind": "pass",
    "lon": 29.42007,
@@ -392,6 +418,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/thamathu-pass",
    "name": "Thamathu Pass",
    "kind": "pass",
    "lon": 29.1331,
@@ -406,6 +433,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/thamathu-cave",
    "name": "Thamathu Cave",
    "kind": "cave",
    "lon": 29.1503,
@@ -424,6 +452,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/lammergeier-cave",
    "name": "Lammergeier Cave",
    "kind": "cave",
    "lon": 29.13834,
@@ -442,6 +471,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/halfway-cave",
    "name": "Halfway Cave",
    "kind": "cave",
    "lon": 29.17461,
@@ -456,6 +486,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/langalbele-cave",
    "name": "Langalbele Cave",
    "kind": "cave",
    "lon": 29.20829,
@@ -470,6 +501,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/ngenwa-cave",
    "name": "Ngenwa Cave",
    "kind": "cave",
    "lon": 29.4064,
@@ -488,6 +520,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/gxalingenwa-cave",
    "name": "Gxalingenwa Cave",
    "kind": "cave",
    "lon": 29.36205,
@@ -502,6 +535,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/pinnacle-rock",
    "name": "Pinnacle Rock",
    "kind": "viewpoint",
    "lon": 29.37971,
@@ -516,6 +550,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/bushmans-river",
    "name": "Bushman's River",
    "kind": "river",
    "lon": 29.48234,
@@ -534,6 +569,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-south/lotheni",
    "name": "Lotheni",
    "kind": "river",
    "lon": 29.54356,

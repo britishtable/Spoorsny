@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry.",
  "landmarks": [
   {
+   "id": "hex-river/thomas-hut",
    "name": "Thomas Hut",
    "kind": "hut",
    "lon": 19.40529,
@@ -26,6 +27,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "hex-river/perry-refuge",
    "name": "Perry Refuge",
    "kind": "hut",
    "lon": 19.38486,
@@ -44,6 +46,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "hex-river/pells-hut",
    "name": "Pells Hut",
    "kind": "hut",
    "lon": 19.31964,
@@ -65,6 +68,7 @@
    ]
   },
   {
+   "id": "hex-river/hoare-hut",
    "name": "Hoare Hut",
    "kind": "hut",
    "lon": 19.32052,
@@ -86,6 +90,7 @@
    ]
   },
   {
+   "id": "hex-river/mamacos-hut",
    "name": "Mamacos Hut",
    "kind": "hut",
    "lon": 19.31793,
@@ -99,6 +104,7 @@
    ]
   },
   {
+   "id": "hex-river/middle-hut",
    "name": "Middle Hut",
    "kind": "hut",
    "lon": 19.31079,
@@ -112,6 +118,7 @@
    ]
   },
   {
+   "id": "hex-river/new-base-hut",
    "name": "New Base Hut",
    "kind": "hut",
    "lon": 19.29749,
@@ -125,6 +132,7 @@
    ]
   },
   {
+   "id": "hex-river/matroosberg",
    "name": "Matroosberg",
    "kind": "peak",
    "lon": 19.66868,
@@ -155,6 +163,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "hex-river/buffelshoekpiek",
    "name": "Buffelshoekpiek",
    "kind": "peak",
    "lon": 19.40538,
@@ -172,6 +181,7 @@
    ]
   },
   {
+   "id": "hex-river/sentinel-peak",
    "name": "Sentinel Peak",
    "kind": "peak",
    "lon": 19.39428,
@@ -189,6 +199,7 @@
    ]
   },
   {
+   "id": "hex-river/milner-peak",
    "name": "Milner Peak",
    "kind": "peak",
    "lon": 19.47333,
@@ -206,6 +217,7 @@
    ]
   },
   {
+   "id": "hex-river/milners-needle",
    "name": "Milner's Needle",
    "kind": "peak",
    "lon": 19.4697,
@@ -223,6 +235,7 @@
    ]
   },
   {
+   "id": "hex-river/milner-amphitheatre",
    "name": "Milner Amphitheatre",
    "kind": "cliff",
    "lon": 19.48052,
@@ -240,6 +253,7 @@
    ]
   },
   {
+   "id": "hex-river/mostertshoek-twins",
    "name": "Mostertshoek Twins",
    "kind": "peak",
    "lon": 19.2787,
@@ -253,6 +267,7 @@
    ]
   },
   {
+   "id": "hex-river/waaihoek-peak",
    "name": "Waaihoek Peak",
    "kind": "peak",
    "lon": 19.31511,
@@ -271,6 +286,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "hex-river/buffels-dome",
    "name": "Buffels Dome",
    "kind": "peak",
    "lon": 19.43571,
@@ -284,6 +300,7 @@
    ]
   },
   {
+   "id": "hex-river/the-shale-peaks",
    "name": "The Shale Peaks",
    "kind": "peak",
    "lon": 19.40896,
@@ -297,6 +314,7 @@
    ]
   },
   {
+   "id": "hex-river/milner-ridge-peak-2nd",
    "name": "Milner Ridge Peak (2nd)",
    "kind": "peak",
    "lon": 19.44346,
@@ -310,6 +328,7 @@
    ]
   },
   {
+   "id": "hex-river/milner-ridge-peak-1st",
    "name": "Milner Ridge Peak (1st)",
    "kind": "peak",
    "lon": 19.445,
@@ -323,6 +342,7 @@
    ]
   },
   {
+   "id": "hex-river/fonteintjiesberg",
    "name": "Fonteintjiesberg",
    "kind": "peak",
    "lon": 19.3988,
@@ -345,6 +365,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "hex-river/brandwagpiek",
    "name": "Brandwagpiek",
    "kind": "peak",
    "lon": 19.39425,
@@ -362,6 +383,7 @@
    ]
   },
   {
+   "id": "hex-river/mount-brodie",
    "name": "Mount Brodie",
    "kind": "peak",
    "lon": 19.3842,
@@ -379,6 +401,7 @@
    ]
   },
   {
+   "id": "hex-river/horseshoe-peak",
    "name": "Horseshoe Peak",
    "kind": "peak",
    "lon": 19.38715,
@@ -396,6 +419,7 @@
    ]
   },
   {
+   "id": "hex-river/pulpit-nek",
    "name": "Pulpit Nek",
    "kind": "saddle",
    "lon": 19.3904,
@@ -413,6 +437,7 @@
    ]
   },
   {
+   "id": "hex-river/milner-vlakte",
    "name": "Milner Vlakte",
    "kind": "place",
    "lon": 19.4287,
@@ -434,6 +459,7 @@
    ]
   },
   {
+   "id": "hex-river/witels",
    "name": "Witels",
    "kind": "river",
    "lon": 19.34333,
@@ -455,6 +481,7 @@
    ]
   },
   {
+   "id": "hex-river/michells-pass",
    "name": "Michell's Pass",
    "kind": "pass",
    "lon": 19.29826,
@@ -473,6 +500,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "hex-river/gydo-pass",
    "name": "Gydo Pass",
    "kind": "pass",
    "lon": 19.32388,
@@ -486,6 +514,7 @@
    ]
   },
   {
+   "id": "hex-river/hex-river-pass",
    "name": "Hex River Pass",
    "kind": "pass",
    "lon": 19.8024,
@@ -504,6 +533,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "hex-river/zuurberg",
    "name": "Zuurberg",
    "kind": "place",
    "lon": 19.28966,
@@ -518,6 +548,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "hex-river/mount-superior",
    "name": "Mount Superior",
    "kind": "peak",
    "lon": 19.34463,
@@ -535,6 +566,7 @@
    ]
   },
   {
+   "id": "hex-river/arangieskop-hut",
    "name": "Arangieskop hut",
    "kind": "hut",
    "lon": 19.87721,
@@ -552,6 +584,7 @@
    ]
   },
   {
+   "id": "hex-river/ski-club-hut",
    "name": "Ski Club Hut",
    "kind": "hut",
    "lon": 19.6615,
@@ -566,6 +599,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "hex-river/dome-kloof",
    "name": "Dome Kloof",
    "kind": "kloof",
    "lon": 19.4331,
@@ -580,6 +614,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "hex-river/boesmansberg",
    "name": "Boesmansberg",
    "kind": "peak",
    "lon": 19.30918,

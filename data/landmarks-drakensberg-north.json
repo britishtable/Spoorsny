@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OSM (the region's map names; Thukela Falls node 1174043787, Sentinel Car Park way 36102818, chain ladder way 34715737, Policeman's Helmet node 5465432616, Mnweni centre way 341167146, Didima Resort node 2416284803, Injesuthi Hutted Camp way 105299757). Tugela Gorge uses the map names' Tunnel viewpoint.",
  "landmarks": [
   {
+   "id": "drakensberg-north/amphitheatre",
    "name": "Amphitheatre",
    "kind": "cliff",
    "lon": 28.91835,
@@ -25,6 +26,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/tugela-falls",
    "name": "Tugela Falls",
    "kind": "waterfall",
    "lon": 28.89462,
@@ -46,6 +48,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/tugela-gorge",
    "name": "Tugela Gorge",
    "kind": "kloof",
    "lon": 28.9143,
@@ -63,6 +66,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/sentinel-car-park",
    "name": "Sentinel Car Park",
    "kind": "trailhead",
    "lon": 28.8909,
@@ -80,6 +84,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/chain-ladders",
    "name": "Chain Ladders",
    "kind": "pass",
    "lon": 28.88006,
@@ -93,6 +98,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/sentinel",
    "name": "Sentinel",
    "kind": "peak",
    "lon": 28.89072,
@@ -106,6 +112,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/mont-aux-sources",
    "name": "Mont-aux-Sources",
    "kind": "peak",
    "lon": 28.8731,
@@ -119,6 +126,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/policemans-helmet",
    "name": "Policeman's Helmet",
    "kind": "rock",
    "lon": 28.92831,
@@ -132,6 +140,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/fairy-glen-falls",
    "name": "Fairy Glen Falls",
    "kind": "waterfall",
    "lon": 28.94998,
@@ -145,6 +154,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/lookout-rock",
    "name": "Lookout Rock",
    "kind": "viewpoint",
    "lon": 28.9308,
@@ -158,6 +168,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/gudu-falls",
    "name": "Gudu Falls",
    "kind": "waterfall",
    "lon": 28.92769,
@@ -179,6 +190,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/the-crack",
    "name": "The Crack",
    "kind": "cliff",
    "lon": 28.92586,
@@ -192,6 +204,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/mnweni-cultural-hiking-centre",
    "name": "Mnweni Cultural & Hiking Centre",
    "kind": "trailhead",
    "lon": 29.10205,
@@ -205,6 +218,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/didima-resort",
    "name": "Didima Resort",
    "kind": "camp",
    "lon": 29.23027,
@@ -218,6 +232,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/cathedral-peak",
    "name": "Cathedral Peak",
    "kind": "peak",
    "lon": 29.13374,
@@ -240,6 +255,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/doreen-falls",
    "name": "Doreen Falls",
    "kind": "waterfall",
    "lon": 29.20277,
@@ -253,6 +269,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/rainbow-gorge",
    "name": "Rainbow gorge",
    "kind": "kloof",
    "lon": 29.21874,
@@ -266,6 +283,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/organ-pipes-pass",
    "name": "Organ Pipes Pass",
    "kind": "pass",
    "lon": 29.18253,
@@ -279,6 +297,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/monks-cowl",
    "name": "Monks Cowl",
    "kind": "camp",
    "lon": 29.40611,
@@ -301,6 +320,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "drakensberg-north/sphinx",
    "name": "Sphinx",
    "kind": "viewpoint",
    "lon": 29.39843,
@@ -314,6 +334,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/blind-mans-corner",
    "name": "Blind Man's Corner",
    "kind": "viewpoint",
    "lon": 29.37236,
@@ -327,6 +348,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/nandi-falls",
    "name": "Nandi Falls",
    "kind": "waterfall",
    "lon": 29.38242,
@@ -340,6 +362,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/sterkhorn",
    "name": "Sterkhorn",
    "kind": "peak",
    "lon": 29.35162,
@@ -353,6 +376,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/champagne-castle",
    "name": "Champagne Castle",
    "kind": "peak",
    "lon": 29.33126,
@@ -370,6 +394,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/cathkin-peak",
    "name": "Cathkin Peak",
    "kind": "peak",
    "lon": 29.35027,
@@ -387,6 +412,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/injesuthi-hutted-camp",
    "name": "Injesuthi Hutted Camp",
    "kind": "camp",
    "lon": 29.44008,
@@ -400,6 +426,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/battle-cave-rock-art-site",
    "name": "Battle Cave (Rock Art Site)",
    "kind": "cave",
    "lon": 29.414,
@@ -417,6 +444,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/grindstone-cave",
    "name": "Grindstone Cave",
    "kind": "cave",
    "lon": 29.41906,
@@ -430,6 +458,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/lower-injasuti-cave",
    "name": "Lower Injasuti Cave",
    "kind": "cave",
    "lon": 29.405,
@@ -443,6 +472,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/marble-baths-cave",
    "name": "Marble Baths Cave",
    "kind": "cave",
    "lon": 29.3978,
@@ -456,6 +486,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/mafadi",
    "name": "Mafadi",
    "kind": "peak",
    "lon": 29.35852,
@@ -473,6 +504,7 @@
    ]
   },
   {
+   "id": "drakensberg-north/shermans-cave",
    "name": "Sherman's Cave",
    "kind": "cave",
    "lon": 29.18082,
@@ -491,6 +523,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/barkers-challet",
    "name": "Barker's Challet",
    "kind": "cave",
    "lon": 29.18574,
@@ -509,6 +542,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/bell-cave",
    "name": "Bell Cave",
    "kind": "cave",
    "lon": 29.13133,
@@ -527,6 +561,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/twins-cave",
    "name": "Twins Cave",
    "kind": "cave",
    "lon": 29.11305,
@@ -545,6 +580,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/xeni-cave",
    "name": "Xeni Cave",
    "kind": "cave",
    "lon": 29.16481,
@@ -559,6 +595,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/schoongezicht-cave",
    "name": "Schoongezicht Cave",
    "kind": "cave",
    "lon": 29.25548,
@@ -577,6 +614,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/ribbon-falls-cave",
    "name": "Ribbon Falls Cave",
    "kind": "cave",
    "lon": 29.20025,
@@ -595,6 +633,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/mushroom-rock",
    "name": "Mushroom rock",
    "kind": "rock",
    "lon": 29.19499,
@@ -609,6 +648,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/neptunes-pool",
    "name": "Neptune's Pool",
    "kind": "water",
    "lon": 29.16178,
@@ -623,6 +663,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/baboon-rock",
    "name": "Baboon Rock",
    "kind": "peak",
    "lon": 29.2054,
@@ -637,6 +678,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/bell",
    "name": "Bell",
    "kind": "peak",
    "lon": 29.12686,
@@ -651,6 +693,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/inner-horn",
    "name": "Inner Horn",
    "kind": "peak",
    "lon": 29.12965,
@@ -665,6 +708,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/outer-horn",
    "name": "Outer Horn",
    "kind": "peak",
    "lon": 29.13059,
@@ -679,6 +723,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/mitre",
    "name": "Mitre",
    "kind": "peak",
    "lon": 29.11683,
@@ -693,6 +738,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/sterkspruit-falls",
    "name": "Sterkspruit Falls",
    "kind": "waterfall",
    "lon": 29.40223,
@@ -707,6 +753,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/crystal-falls",
    "name": "Crystal Falls",
    "kind": "waterfall",
    "lon": 29.39916,
@@ -721,6 +768,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/hlatikulu-nek",
    "name": "Hlatikulu Nek",
    "kind": "viewpoint",
    "lon": 29.36036,
@@ -735,6 +783,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/stable-cave",
    "name": "Stable Cave",
    "kind": "cave",
    "lon": 29.36317,
@@ -753,6 +802,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/zulu-cave",
    "name": "Zulu Cave",
    "kind": "cave",
    "lon": 29.34999,
@@ -771,6 +821,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/cowl-cave",
    "name": "Cowl Cave",
    "kind": "cave",
    "lon": 29.3451,
@@ -793,6 +844,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/inkosazana-cave",
    "name": "iNkosazana Cave",
    "kind": "cave",
    "lon": 29.31985,
@@ -811,6 +863,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/grays-pass",
    "name": "Grays Pass",
    "kind": "pass",
    "lon": 29.32313,
@@ -825,6 +878,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/blue-grotto",
    "name": "Blue Grotto",
    "kind": "water",
    "lon": 29.40104,
@@ -843,6 +897,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/mahai-falls",
    "name": "Mahai Falls",
    "kind": "waterfall",
    "lon": 28.90573,
@@ -857,6 +912,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/tiger-falls",
    "name": "Tiger falls",
    "kind": "waterfall",
    "lon": 28.92979,
@@ -871,6 +927,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/cascades",
    "name": "Cascades",
    "kind": "water",
    "lon": 28.93793,
@@ -889,6 +946,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/rustlers-gap",
    "name": "Rustler's Gap",
    "kind": "pass",
    "lon": 28.95717,
@@ -903,6 +961,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/echo-cave",
    "name": "Echo Cave",
    "kind": "cave",
    "lon": 28.95186,
@@ -917,6 +976,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/rockeries-pass",
    "name": "Rockeries Pass",
    "kind": "pass",
    "lon": 29.02857,
@@ -931,6 +991,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/mnweni-pass",
    "name": "Mnweni Pass",
    "kind": "pass",
    "lon": 29.01304,
@@ -945,6 +1006,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/5-star-cave",
    "name": "5 Star Cave",
    "kind": "cave",
    "lon": 28.99408,
@@ -959,6 +1021,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/mponjwane-cave",
    "name": "Mponjwane Cave",
    "kind": "cave",
    "lon": 29.03022,
@@ -973,6 +1036,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/ledge-cave",
    "name": "Ledg'e Cave",
    "kind": "cave",
    "lon": 29.01512,
@@ -987,6 +1051,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/wonder-valley-cave",
    "name": "Wonder Valley Cave",
    "kind": "cave",
    "lon": 29.42694,
@@ -1001,6 +1066,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "drakensberg-north/injasuti-summit-cave",
    "name": "Injasuti Summit Cave",
    "kind": "cave",
    "lon": 29.37142,

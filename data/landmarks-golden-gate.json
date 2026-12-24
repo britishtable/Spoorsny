@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date; SANParks' two documents are the owner's copies (sanparks.org refuses automated reading). A landmark with nothing published about it has no entry. Positions are OpenStreetMap's: Ribbok Hut is way 207900000 ('Ribok Hut' there), Glen Reenen Rest Camp way 52018605, Brandwag Buttress node 1844903542, Mushroom Rock node 1843258054, Echo Ravine node 1843258053, Boskloof node 663179438, Wodehouse Kop node 6253199228, Cathedral Cave node 13153362407 ('Cathedral Caves'), Ribbokkop node 6149161208.",
  "landmarks": [
   {
+   "id": "golden-gate/ribbok-hut",
    "name": "Ribbok Hut",
    "kind": "hut",
    "lon": 28.5846,
@@ -18,6 +19,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "golden-gate/glen-reenen-rest-camp",
    "name": "Glen Reenen Rest Camp",
    "kind": "camp",
    "lon": 28.61905,
@@ -36,6 +38,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "golden-gate/brandwag-buttress",
    "name": "Brandwag Buttress",
    "kind": "cliff",
    "lon": 28.61385,
@@ -58,6 +61,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "golden-gate/mushroom-rock",
    "name": "Mushroom Rock",
    "kind": "cliff",
    "lon": 28.62342,
@@ -76,6 +80,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "golden-gate/echo-ravine",
    "name": "Echo Ravine",
    "kind": "kloof",
    "lon": 28.62243,
@@ -94,6 +99,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "golden-gate/boskloof",
    "name": "Boskloof",
    "kind": "kloof",
    "lon": 28.61912,
@@ -112,6 +118,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "golden-gate/wodehouse-kop",
    "name": "Wodehouse Kop",
    "kind": "peak",
    "lon": 28.6333,
@@ -130,6 +137,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "golden-gate/cathedral-cave",
    "name": "Cathedral Cave",
    "kind": "cave",
    "lon": 28.57246,
@@ -144,6 +152,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "golden-gate/ribbokkop",
    "name": "Ribbokkop",
    "kind": "peak",
    "lon": 28.6032,

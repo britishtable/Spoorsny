@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry.",
  "landmarks": [
   {
+   "id": "overberg/disa-kloof-waterfall",
    "name": "Disa Kloof Waterfall",
    "kind": "waterfall",
    "lon": 18.92396,
@@ -17,6 +18,7 @@
    ]
   },
   {
+   "id": "overberg/leopards-kloof-waterfall",
    "name": "Leopard's Kloof Waterfall",
    "kind": "waterfall",
    "lon": 18.93494,
@@ -35,6 +37,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/hangklip",
    "name": "Hangklip",
    "kind": "peak",
    "lon": 18.8282,
@@ -57,6 +60,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/maanskynkop",
    "name": "Maanskynkop",
    "kind": "peak",
    "lon": 19.34339,
@@ -70,6 +74,7 @@
    ]
   },
   {
+   "id": "overberg/platberg",
    "name": "Platberg",
    "kind": "peak",
    "lon": 18.92887,
@@ -83,6 +88,7 @@
    ]
   },
   {
+   "id": "overberg/houwhoek-pass",
    "name": "Houwhoek Pass",
    "kind": "pass",
    "lon": 19.17273,
@@ -100,6 +106,7 @@
    ]
   },
   {
+   "id": "overberg/kogelberg",
    "name": "Kogelberg",
    "kind": "peak",
    "lon": 18.88737,
@@ -113,6 +120,7 @@
    ]
   },
   {
+   "id": "overberg/phillipskop",
    "name": "Phillipskop",
    "kind": "peak",
    "lon": 19.52319,
@@ -127,6 +135,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/haarkapper-peak",
    "name": "Haarkapper Peak",
    "kind": "peak",
    "lon": 19.52448,
@@ -145,6 +154,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/phillipskop-cave",
    "name": "Phillipskop Cave",
    "kind": "cave",
    "lon": 19.52881,
@@ -159,6 +169,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/galpinkop",
    "name": "Galpinkop",
    "kind": "peak",
    "lon": 19.27383,
@@ -177,6 +188,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/galpin-hut",
    "name": "Galpin Hut",
    "kind": "shelter",
    "lon": 19.27329,
@@ -195,6 +207,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/hoys-koppie",
    "name": "Hoy's Koppie",
    "kind": "history",
    "lon": 19.2407,
@@ -209,6 +222,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/klip-kop-cave",
    "name": "Klip Kop Cave",
    "kind": "cave",
    "lon": 19.24046,
@@ -223,6 +237,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/aasvoelkop",
    "name": "Aasvoëlkop",
    "kind": "peak",
    "lon": 19.29239,
@@ -237,6 +252,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/three-sisters",
    "name": "Three Sisters",
    "kind": "peak",
    "lon": 19.00967,
@@ -251,6 +267,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/perdeberg-piek-viewpoint",
    "name": "Perdeberg Piek Viewpoint",
    "kind": "viewpoint",
    "lon": 18.99249,
@@ -265,6 +282,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/stony-point",
    "name": "Stony Point",
    "kind": "place",
    "lon": 18.89484,
@@ -283,6 +301,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/klipgat-cave",
    "name": "Klipgat Cave",
    "kind": "cave",
    "lon": 19.37647,
@@ -301,6 +320,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/duiwelsgat-sinkhole",
    "name": "Duiwelsgat Sinkhole",
    "kind": "place",
    "lon": 19.37414,
@@ -315,6 +335,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/harold-porter-memorial-stone",
    "name": "Harold Porter Memorial Stone",
    "kind": "history",
    "lon": 18.92944,
@@ -329,6 +350,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/palmiet-river",
    "name": "Palmiet River",
    "kind": "river",
    "lon": 18.99412,
@@ -351,6 +373,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/steenbras-river",
    "name": "Steenbras River",
    "kind": "river",
    "lon": 18.83606,
@@ -365,6 +388,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/upper-waterfall",
    "name": "Upper Waterfall",
    "kind": "waterfall",
    "lon": 19.64564,
@@ -383,6 +407,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "overberg/perdeberg",
    "name": "Perdeberg",
    "kind": "peak",
    "lon": 19.62746,

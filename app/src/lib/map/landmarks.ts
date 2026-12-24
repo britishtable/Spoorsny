@@ -7,6 +7,11 @@ import type { CardSection, Chip } from './info-card';
  * its popup says so rather than inventing a description.
  */
 export interface Landmark {
+  /**
+   * Its permanent id, '<region>/<slug>' (scripts/landmark-ids.ts): what a hiker's tick is kept
+   * against, so it never changes. A gate the build makes from a place has none.
+   */
+  id?: string;
   name: string;
   kind: string;
   lon: number;

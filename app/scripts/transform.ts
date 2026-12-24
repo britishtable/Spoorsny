@@ -603,6 +603,21 @@ export function gateLandmarks(file: PlacesFile): Landmark[] {
   );
 }
 
+/** One tickable landmark, as the site publishes it for the server and for "Places you've been". */
+export interface LandmarkIndexRow { id: string; region: string; name: string; kind: string; lon: number; lat: number }
+
+/**
+ * Every landmark a hiker can tick ("Been here"), in id order: those with a permanent id whose kind
+ * is not 'trailhead'. The gates the build makes from the places have no id, so they are left out.
+ * The server fills its landmark table from this list (static/data/landmark-index.json).
+ */
+export function landmarkIndex(files: { region: string; landmarks: unknown[] }[]): LandmarkIndexRow[] {
+  return files
+    .flatMap((f) => (f.landmarks as Landmark[]).filter((l) => l.id && l.kind !== 'trailhead')
+      .map((l) => ({ id: l.id!, region: f.region, name: l.name, kind: l.kind, lon: l.lon, lat: l.lat })))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
 /**
  * A point inside the outline for its name: the middle of the widest stretch of it along the line of
  * latitude through its middle, as classify_parks.py places the OSM places' names. A centroid can fall
@@ -783,6 +798,9 @@ async function main() {
     await writeFile(resolve(out, `trip-${id}.geojson`), JSON.stringify(readRegionData(dataDir, 'trip', id)));
     await writeFile(resolve(out, `multi-day-${id}.geojson`), JSON.stringify(multiDay.dayLines.get(id)));
   }
+  // The landmarks a hiker can tick, for the server (it loads this file at start, as it does the routes) and the Been page.
+  const tickable = landmarkIndex(regionIds.map((id) => ({ region: id, landmarks: readLandmarks(dataDir, id).landmarks })));
+  await writeFile(resolve(out, 'landmark-index.json'), JSON.stringify(tickable));
   const bySource = new Map<string, number>();
   for (const e of index) if (e.coordsSource) bySource.set(e.coordsSource, (bySource.get(e.coordsSource) ?? 0) + 1);
   const withPaths = index.filter((e) => e.mentionedPaths.length).length;

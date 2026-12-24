@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read on the 'checked' date. Positions are OpenStreetMap's. A landmark with nothing published about it has no entry.",
  "landmarks": [
   {
+   "id": "magaliesberg/naga-hut",
    "name": "Naga Hut",
    "kind": "hut",
    "lon": 27.18205,
@@ -21,6 +22,7 @@
    ]
   },
   {
+   "id": "magaliesberg/explorer-hut",
    "name": "Explorer Hut",
    "kind": "hut",
    "lon": 27.21461,
@@ -34,6 +36,7 @@
    ]
   },
   {
+   "id": "magaliesberg/avon-more-hut",
    "name": "Avon More Hut",
    "kind": "hut",
    "lon": 27.23525,
@@ -47,6 +50,7 @@
    ]
   },
   {
+   "id": "magaliesberg/kgaswane-mountain-nature-reserve-campsite",
    "name": "Kgaswane Mountain Nature Reserve Campsite",
    "kind": "camp",
    "lon": 27.19384,
@@ -60,6 +64,7 @@
    ]
   },
   {
+   "id": "magaliesberg/tonquani-camp",
    "name": "Tonquani Camp",
    "kind": "camp",
    "lon": 27.49842,
@@ -74,6 +79,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/grootkloof",
    "name": "Grootkloof",
    "kind": "kloof",
    "lon": 27.40367,
@@ -92,6 +98,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/dome-pools",
    "name": "Dome Pools",
    "kind": "kloof",
    "lon": 27.54291,
@@ -106,6 +113,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/castle-gorge",
    "name": "Castle Gorge",
    "kind": "trailhead",
    "lon": 27.613,
@@ -124,6 +132,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/foothold",
    "name": "Foothold",
    "kind": "trailhead",
    "lon": 27.31842,
@@ -142,6 +151,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/hennops-hiking-trail",
    "name": "Hennops Hiking Trail",
    "kind": "trailhead",
    "lon": 27.98706,
@@ -160,6 +170,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/silkaatsnek-pass",
    "name": "Silkaatsnek Pass",
    "kind": "pass",
    "lon": 27.89852,
@@ -174,6 +185,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/kommando-nek-fort",
    "name": "Kommando Nek Fort",
    "kind": "history",
    "lon": 27.83047,
@@ -192,6 +204,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/bartons-folly-blockhouse",
    "name": "Barton's Folly Blockhouse",
    "kind": "history",
    "lon": 27.62083,
@@ -214,6 +227,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/easy-gully",
    "name": "Easy Gully",
    "kind": "kloof",
    "lon": 27.40238,
@@ -228,6 +242,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/ysterhout-kloof",
    "name": "Ysterhout Kloof",
    "kind": "kloof",
    "lon": 27.40239,
@@ -246,6 +261,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/cedarberg-camp-site",
    "name": "Cedarberg Camp Site",
    "kind": "camp",
    "lon": 27.48373,
@@ -260,6 +276,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/castle-gorge-camp-site",
    "name": "Castle Gorge Camp Site",
    "kind": "camp",
    "lon": 27.57645,
@@ -278,6 +295,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/chain-ladder",
    "name": "Chain Ladder",
    "kind": "pass",
    "lon": 27.31612,
@@ -292,6 +310,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "magaliesberg/footloose-gully",
    "name": "Footloose Gully",
    "kind": "pass",
    "lon": 27.31364,

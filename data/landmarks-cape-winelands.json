@@ -4,6 +4,7 @@
   "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry.",
   "landmarks": [
     {
+      "id": "cape-winelands/agtertafelberg-hut",
       "name": "Agtertafelberg Hut",
       "kind": "hut",
       "lon": 19.15742,
@@ -21,6 +22,7 @@
       ]
     },
     {
+      "id": "cape-winelands/du-toitskloof-hut",
       "name": "Du Toitskloof Hut",
       "kind": "hut",
       "lon": 19.12941,
@@ -38,6 +40,7 @@
       ]
     },
     {
+      "id": "cape-winelands/krom-river-hut",
       "name": "Krom River Hut",
       "kind": "hut",
       "lon": 19.11414,
@@ -51,6 +54,7 @@
       ]
     },
     {
+      "id": "cape-winelands/johnson-hut",
       "name": "Johnson Hut",
       "kind": "hut",
       "lon": 18.95581,
@@ -64,6 +68,7 @@
       ]
     },
     {
+      "id": "cape-winelands/landroskop-hut",
       "name": "Landroskop Hut",
       "kind": "hut",
       "lon": 19.00963,
@@ -81,6 +86,7 @@
       ]
     },
     {
+      "id": "cape-winelands/shamrock-lodge",
       "name": "Shamrock Lodge",
       "kind": "hut",
       "lon": 19.01024,
@@ -102,6 +108,7 @@
       ]
     },
     {
+      "id": "cape-winelands/boesmanskloof-huts",
       "name": "Boesmanskloof Huts",
       "kind": "hut",
       "lon": 19.10853,
@@ -119,6 +126,7 @@
       ]
     },
     {
+      "id": "cape-winelands/assegaaibosch-manor-house",
       "name": "Assegaaibosch Manor House",
       "kind": "history",
       "lon": 18.9236,
@@ -140,6 +148,7 @@
       ]
     },
     {
+      "id": "cape-winelands/signal-cannons-gantouw",
       "name": "Signal cannons, Gantouw",
       "kind": "history",
       "lon": 18.93986,
@@ -161,6 +170,7 @@
       ]
     },
     {
+      "id": "cape-winelands/nelson-mandela-statue",
       "name": "Nelson Mandela statue",
       "kind": "history",
       "lon": 19.01641,
@@ -174,6 +184,7 @@
       ]
     },
     {
+      "id": "cape-winelands/first-waterfall",
       "name": "First Waterfall",
       "kind": "waterfall",
       "lon": 18.9827,
@@ -187,6 +198,7 @@
       ]
     },
     {
+      "id": "cape-winelands/second-waterfall",
       "name": "Second Waterfall",
       "kind": "waterfall",
       "lon": 18.99176,
@@ -204,6 +216,7 @@
       ]
     },
     {
+      "id": "cape-winelands/krom-river-second-waterfall",
       "name": "Krom River second waterfall",
       "kind": "waterfall",
       "lon": 19.10857,
@@ -217,6 +230,7 @@
       ]
     },
     {
+      "id": "cape-winelands/hellfire-crags",
       "name": "Hellfire Crags",
       "kind": "cliff",
       "lon": 19.17198,
@@ -234,6 +248,7 @@
       ]
     },
     {
+      "id": "cape-winelands/yellowwood-amphitheatre",
       "name": "Yellowwood Amphitheatre",
       "kind": "cliff",
       "lon": 19.20845,
@@ -247,6 +262,7 @@
       ]
     },
     {
+      "id": "cape-winelands/slanghoek-amphitheatre",
       "name": "Slanghoek Amphitheatre",
       "kind": "cliff",
       "lon": 19.17558,
@@ -260,6 +276,7 @@
       ]
     },
     {
+      "id": "cape-winelands/sir-lowrys-pass-viewpoint",
       "name": "Sir Lowry's Pass Viewpoint",
       "kind": "viewpoint",
       "lon": 18.92765,
@@ -277,6 +294,7 @@
       ]
     },
     {
+      "id": "cape-winelands/bains-kloof-pass",
       "name": "Bain's Kloof Pass",
       "kind": "pass",
       "lon": 19.11,
@@ -298,6 +316,7 @@
       ]
     },
     {
+      "id": "cape-winelands/bains-kloof-pass-pass",
       "name": "Bain's Kloof Pass",
       "kind": "pass",
       "lon": 19.11034,
@@ -319,6 +338,7 @@
       ]
     },
     {
+      "id": "cape-winelands/du-toitskloof-pass",
       "name": "Du Toitskloof Pass",
       "kind": "pass",
       "lon": 19.07403,
@@ -340,6 +360,7 @@
       ]
     },
     {
+      "id": "cape-winelands/du-toitskloof-pass-pass",
       "name": "Du Toitskloof Pass",
       "kind": "pass",
       "lon": 19.07278,
@@ -361,6 +382,7 @@
       ]
     },
     {
+      "id": "cape-winelands/franschhoek-pass",
       "name": "Franschhoek Pass",
       "kind": "pass",
       "lon": 19.15697,
@@ -378,6 +400,7 @@
       ]
     },
     {
+      "id": "cape-winelands/sir-lowrys-pass",
       "name": "Sir Lowry's Pass",
       "kind": "pass",
       "lon": 18.92856,
@@ -399,6 +422,7 @@
       ]
     },
     {
+      "id": "cape-winelands/helshoogte",
       "name": "Helshoogte",
       "kind": "pass",
       "lon": 18.91035,
@@ -416,6 +440,7 @@
       ]
     },
     {
+      "id": "cape-winelands/viljoens-pass",
       "name": "Viljoen's Pass",
       "kind": "pass",
       "lon": 19.04891,
@@ -437,6 +462,7 @@
       ]
     },
     {
+      "id": "cape-winelands/stokoes-pass",
       "name": "Stokoe's Pass",
       "kind": "pass",
       "lon": 18.9965,
@@ -450,6 +476,7 @@
       ]
     },
     {
+      "id": "cape-winelands/bergriviernek",
       "name": "Bergriviernek",
       "kind": "pass",
       "lon": 19.01227,
@@ -467,6 +494,7 @@
       ]
     },
     {
+      "id": "cape-winelands/kurktrekkersnek",
       "name": "Kurktrekkersnek",
       "kind": "pass",
       "lon": 19.0005,
@@ -484,6 +512,7 @@
       ]
     },
     {
+      "id": "cape-winelands/simonsberg",
       "name": "Simonsberg",
       "kind": "peak",
       "lon": 18.92721,
@@ -501,6 +530,7 @@
       ]
     },
     {
+      "id": "cape-winelands/victoria-peak",
       "name": "Victoria Peak",
       "kind": "peak",
       "lon": 19.03555,
@@ -514,6 +544,7 @@
       ]
     },
     {
+      "id": "cape-winelands/twins-north-peak",
       "name": "Twins north peak",
       "kind": "peak",
       "lon": 18.9727,
@@ -527,6 +558,7 @@
       ]
     },
     {
+      "id": "cape-winelands/twins-south-peak",
       "name": "Twins south peak",
       "kind": "peak",
       "lon": 18.97175,
@@ -540,6 +572,7 @@
       ]
     },
     {
+      "id": "cape-winelands/haelkop",
       "name": "Haelkop",
       "kind": "peak",
       "lon": 18.92948,
@@ -561,6 +594,7 @@
       ]
     },
     {
+      "id": "cape-winelands/sterrekykerskop",
       "name": "Sterrekykerskop",
       "kind": "peak",
       "lon": 18.9961,
@@ -578,6 +612,7 @@
       ]
     },
     {
+      "id": "cape-winelands/somerset-sneeukop",
       "name": "Somerset-Sneeukop",
       "kind": "peak",
       "lon": 18.98464,
@@ -595,6 +630,7 @@
       ]
     },
     {
+      "id": "cape-winelands/helderberg-dome",
       "name": "Helderberg Dome",
       "kind": "peak",
       "lon": 18.88033,
@@ -612,6 +648,7 @@
       ]
     },
     {
+      "id": "cape-winelands/stellenbosch-mountain",
       "name": "Stellenbosch Mountain",
       "kind": "peak",
       "lon": 18.90078,
@@ -633,6 +670,7 @@
       ]
     },
     {
+      "id": "cape-winelands/botmaskop",
       "name": "Botmaskop",
       "kind": "peak",
       "lon": 18.92404,
@@ -646,6 +684,7 @@
       ]
     },
     {
+      "id": "cape-winelands/paarl-rock",
       "name": "Paarl Rock",
       "kind": "peak",
       "lon": 18.94946,
@@ -659,6 +698,7 @@
       ]
     },
     {
+      "id": "cape-winelands/du-toits-peak",
       "name": "Du Toits Peak",
       "kind": "peak",
       "lon": 19.18819,
@@ -680,6 +720,7 @@
       ]
     },
     {
+      "id": "cape-winelands/huguenot-peak",
       "name": "Huguenot Peak",
       "kind": "peak",
       "lon": 19.08069,
@@ -693,6 +734,7 @@
       ]
     },
     {
+      "id": "cape-winelands/witteberg",
       "name": "Witteberg",
       "kind": "peak",
       "lon": 19.14879,
@@ -714,6 +756,7 @@
       ]
     },
     {
+      "id": "cape-winelands/slanghoek-peak",
       "name": "Slanghoek Peak",
       "kind": "peak",
       "lon": 19.18355,
@@ -731,6 +774,7 @@
       ]
     },
     {
+      "id": "cape-winelands/drakenstein-peak",
       "name": "Drakenstein Peak",
       "kind": "peak",
       "lon": 18.99936,
@@ -744,6 +788,7 @@
       ]
     },
     {
+      "id": "cape-winelands/hutchinsons-peak",
       "name": "Hutchinson's Peak",
       "kind": "peak",
       "lon": 18.99469,
@@ -757,6 +802,7 @@
       ]
     },
     {
+      "id": "cape-winelands/stettyns-peak",
       "name": "Stettyns Peak",
       "kind": "peak",
       "lon": 19.29496,
@@ -770,6 +816,7 @@
       ]
     },
     {
+      "id": "cape-winelands/babilonstoring",
       "name": "Babilonstoring",
       "kind": "peak",
       "lon": 18.93171,
@@ -783,6 +830,7 @@
       ]
     },
     {
+      "id": "cape-winelands/papegaaiberg",
       "name": "Papegaaiberg",
       "kind": "peak",
       "lon": 18.84428,
@@ -796,6 +844,7 @@
       ]
     },
     {
+      "id": "cape-winelands/tweede-tol",
       "name": "Tweede Tol",
       "kind": "camp",
       "lon": 19.13808,
@@ -813,6 +862,7 @@
       ]
     },
     {
+      "id": "cape-winelands/jonkershoek-nature-reserve",
       "name": "Jonkershoek Nature Reserve",
       "kind": "trailhead",
       "lon": 18.93437,
@@ -831,6 +881,7 @@
       "checked": "2026-12-23"
     },
     {
+      "id": "cape-winelands/limietberg-trailhead-du-toitskloof",
       "name": "Limietberg trailhead, Du Toitskloof",
       "kind": "trailhead",
       "lon": 19.12114,
@@ -844,6 +895,7 @@
       ]
     },
     {
+      "id": "cape-winelands/nuweberg-hottentots-holland-nature-reserve",
       "name": "Nuweberg, Hottentots Holland Nature Reserve",
       "kind": "trailhead",
       "lon": 19.04925,
@@ -866,6 +918,7 @@
       "checked": "2026-12-23"
     },
     {
+      "id": "cape-winelands/helderberg-nature-reserve",
       "name": "Helderberg Nature Reserve",
       "kind": "trailhead",
       "lon": 18.87367,
@@ -888,6 +941,7 @@
       "checked": "2026-12-23"
     },
     {
+      "id": "cape-winelands/paarl-mountain",
       "name": "Paarl Mountain",
       "kind": "trailhead",
       "lon": 18.94272,
@@ -901,6 +955,7 @@
       ]
     },
     {
+      "id": "cape-winelands/assegaaibosch-picnic-site",
       "name": "Assegaaibosch picnic site",
       "kind": "picnic",
       "lon": 18.92445,
@@ -923,6 +978,7 @@
       "checked": "2026-12-23"
     },
     {
+      "id": "cape-winelands/witte-river",
       "name": "Witte River",
       "kind": "river",
       "lon": 19.12614,
@@ -940,6 +996,7 @@
       ]
     },
     {
+      "id": "cape-winelands/eerste-river",
       "name": "Eerste River",
       "kind": "river",
       "lon": 18.83904,
@@ -957,6 +1014,7 @@
       ]
     },
     {
+      "id": "cape-winelands/bobbejaans-river",
       "name": "Bobbejaans River",
       "kind": "river",
       "lon": 19.13316,
@@ -970,6 +1028,7 @@
       ]
     },
     {
+      "id": "cape-winelands/krom-river",
       "name": "Krom River",
       "kind": "river",
       "lon": 19.10949,
@@ -987,6 +1046,7 @@
       ]
     },
     {
+      "id": "cape-winelands/lourens-river",
       "name": "Lourens River",
       "kind": "river",
       "lon": 18.87548,
@@ -1000,6 +1060,7 @@
       ]
     },
     {
+      "id": "cape-winelands/swartboskloof",
       "name": "Swartboskloof",
       "kind": "kloof",
       "lon": 18.96275,
@@ -1013,6 +1074,7 @@
       ]
     },
     {
+      "id": "cape-winelands/sosyskloof",
       "name": "Sosyskloof",
       "kind": "kloof",
       "lon": 18.94926,
@@ -1026,6 +1088,7 @@
       ]
     },
     {
+      "id": "cape-winelands/boegoekloof",
       "name": "Boegoekloof",
       "kind": "kloof",
       "lon": 19.02111,
@@ -1039,6 +1102,7 @@
       ]
     },
     {
+      "id": "cape-winelands/wolwekloof",
       "name": "Wolwekloof",
       "kind": "kloof",
       "lon": 19.1301,
@@ -1056,6 +1120,7 @@
       ]
     },
     {
+      "id": "cape-winelands/pow-shelter",
       "name": "POW shelter",
       "kind": "hut",
       "lon": 19.09493,
@@ -1073,6 +1138,7 @@
       ]
     },
     {
+      "id": "cape-winelands/perdekop",
       "name": "Perdekop",
       "kind": "peak",
       "lon": 19.19872,
@@ -1091,6 +1157,7 @@
       "checked": "2026-12-23"
     },
     {
+      "id": "cape-winelands/du-toitskop",
       "name": "Du Toitskop",
       "kind": "peak",
       "lon": 19.15003,
@@ -1109,6 +1176,7 @@
       "checked": "2026-12-23"
     },
     {
+      "id": "cape-winelands/uitkyk",
       "name": "Uitkyk",
       "kind": "viewpoint",
       "lon": 19.16165,
@@ -1123,6 +1191,7 @@
       "checked": "2026-12-23"
     },
     {
+      "id": "cape-winelands/hugos-rest",
       "name": "Hugo's Rest",
       "kind": "history",
       "lon": 19.10791,
@@ -1141,6 +1210,7 @@
       "checked": "2026-12-23"
     },
     {
+      "id": "cape-winelands/west-peak",
       "name": "West Peak",
       "kind": "peak",
       "lon": 18.86942,
@@ -1159,6 +1229,7 @@
       "checked": "2026-12-23"
     },
     {
+      "id": "cape-winelands/pic-sans-nom",
       "name": "Pic-sans-nom",
       "kind": "peak",
       "lon": 18.96646,

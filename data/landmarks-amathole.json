@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's (map names; Gwili Gwili Hut is where the way 'Day 1: Maden Dam - Gwili Gwili Hut' ends; Dontsa and Mnyameni huts have no hut element, so each is where OpenStreetMap ways 777707091 'Day 2: Gwili Gwili Hut - Dontsa Hut' and 777707085 'Day 4: Cata Hut - Mnyameni Hut' end; Geju Peak is OpenStreetMap node 6253198986, an unnamed peak of 1885 m; Maden Dam is OpenStreetMap way 700655282). Hogsback Big Tree is OpenStreetMap node 5754380967.",
  "landmarks": [
   {
+   "id": "amathole/maden-dam",
    "name": "Maden Dam",
    "kind": "trailhead",
    "lon": 27.29838,
@@ -30,6 +31,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/gwili-gwili-hut",
    "name": "Gwili Gwili Hut",
    "kind": "hut",
    "lon": 27.26089,
@@ -44,6 +46,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/dontsa-hut",
    "name": "Dontsa Hut",
    "kind": "hut",
    "lon": 27.2249,
@@ -58,6 +61,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/cata-hut",
    "name": "Cata Hut",
    "kind": "hut",
    "lon": 27.1031,
@@ -72,6 +76,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/mnyameni-hut",
    "name": "Mnyameni Hut",
    "kind": "hut",
    "lon": 27.04662,
@@ -85,6 +90,7 @@
    ]
   },
   {
+   "id": "amathole/zingcuka-hut",
    "name": "Zingcuka Hut",
    "kind": "hut",
    "lon": 27.00431,
@@ -99,6 +105,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/geju-peak",
    "name": "Geju Peak",
    "kind": "peak",
    "lon": 27.0792,
@@ -113,6 +120,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/hogsback-mountain",
    "name": "Hogsback Mountain",
    "kind": "peak",
    "lon": 26.99954,
@@ -135,6 +143,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/gaikas-kop",
    "name": "Gaika’s Kop",
    "kind": "peak",
    "lon": 26.95057,
@@ -157,6 +166,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/tor-doone",
    "name": "Tor Doone",
    "kind": "peak",
    "lon": 26.93702,
@@ -175,6 +185,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/madonna-and-child-falls",
    "name": "Madonna and Child Falls",
    "kind": "waterfall",
    "lon": 26.9628,
@@ -193,6 +204,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "amathole/39-steps-waterfall",
    "name": "39 Steps Waterfall",
    "kind": "waterfall",
    "lon": 26.93282,
@@ -211,6 +223,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/bridal-veils-fall",
    "name": "Bridal Veils Fall",
    "kind": "waterfall",
    "lon": 26.95749,
@@ -233,6 +246,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/sandiles-grave",
    "name": "Sandile's Grave",
    "kind": "history",
    "lon": 27.2979,
@@ -255,6 +269,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "amathole/hogsback-big-tree",
    "name": "Hogsback Big Tree",
    "kind": "place",
    "lon": 26.94444,

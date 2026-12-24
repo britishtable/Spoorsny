@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { existsSync, readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, withShapes, withDistance, withBasis, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, withExposure, readTrailheads, validateTrailheads, withTrailheads,
+  transform, withShapes, withDistance, withBasis, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, landmarkIndex, withExposure, readTrailheads, validateTrailheads, withTrailheads,
   type RawDataset, type RouteLines,
   withMapSummaries
 } from './transform';
@@ -532,6 +532,29 @@ describe('readLandmarks', () => {
     writeFileSync(join(dir, 'landmarks-hex-river.json'), '{"landmarks":[{"name":"A"}]}');
     expect(readLandmarks(dir, 'hex-river').landmarks).toHaveLength(1);
     expect(readLandmarks(dir, 'cape-town')).toEqual({ landmarks: [] });
+  });
+});
+
+describe('landmarkIndex', () => {
+  const lm = (id: string | undefined, name: string, kind: string) => ({ ...(id ? { id } : {}), name, kind, lon: 18.4, lat: -33.9, text: 't', sources: [] });
+  it('lists each tickable landmark once, in id order: no trailhead, and no gate (a gate has no id)', () => {
+    const got = landmarkIndex([
+      { region: 'b', landmarks: [lm('b/hut', 'Hut', 'hut'), lm('b/start', 'Start', 'trailhead')] },
+      { region: 'a', landmarks: [lm('a/peak', 'Peak', 'peak'), lm(undefined, 'Gate 1', 'park-gate')] }
+    ]);
+    expect(got).toEqual([
+      { id: 'a/peak', region: 'a', name: 'Peak', kind: 'peak', lon: 18.4, lat: -33.9 },
+      { id: 'b/hut', region: 'b', name: 'Hut', kind: 'hut', lon: 18.4, lat: -33.9 }
+    ]);
+  });
+  it('has one row for every landmark in data/ that is not a trailhead', () => {
+    const dir = join(process.cwd(), '../data');
+    const files = readdirSync(dir).filter((f) => /^landmarks-.+\.json$/.test(f)).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf-8')));
+    const all = files.flatMap((f) => f.landmarks as { kind: string }[]);
+    const index = landmarkIndex(files);
+    expect(index).toHaveLength(all.filter((l) => l.kind !== 'trailhead').length);
+    expect(index.some((r) => r.kind === 'trailhead' || r.kind === 'park-gate')).toBe(false);
+    expect(index.length).toBeGreaterThan(500);
   });
 });
 

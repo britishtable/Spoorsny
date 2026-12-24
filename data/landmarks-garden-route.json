@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date (SANParks pages as pasted by the owner). Plain facts such as heights may come from the OpenStreetMap element cited, Wikipedia is used for history and description only. Positions are OpenStreetMap's. A landmark with nothing published about it has no entry.",
  "landmarks": [
   {
+   "id": "garden-route/ngubu-hut",
    "name": "Ngubu Hut",
    "kind": "hut",
    "lon": 23.84202,
@@ -17,6 +18,7 @@
    ]
   },
   {
+   "id": "garden-route/scott-hut",
    "name": "Scott Hut",
    "kind": "hut",
    "lon": 23.78619,
@@ -30,6 +32,7 @@
    ]
   },
   {
+   "id": "garden-route/oakhurst-hut",
    "name": "Oakhurst Hut",
    "kind": "hut",
    "lon": 23.73418,
@@ -43,6 +46,7 @@
    ]
   },
   {
+   "id": "garden-route/sinclair-hut",
    "name": "Sinclair Hut",
    "kind": "hut",
    "lon": 23.19083,
@@ -60,6 +64,7 @@
    ]
   },
   {
+   "id": "garden-route/harkerville-hut",
    "name": "Harkerville Hut",
    "kind": "hut",
    "lon": 23.23062,
@@ -77,6 +82,7 @@
    ]
   },
   {
+   "id": "garden-route/beervlei-hut",
    "name": "Beervlei Hut",
    "kind": "hut",
    "lon": 22.72641,
@@ -91,6 +97,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/windmeulnek-hut",
    "name": "Windmeulnek Hut",
    "kind": "hut",
    "lon": 22.79996,
@@ -108,6 +115,7 @@
    ]
   },
   {
+   "id": "garden-route/platbos-hut",
    "name": "Platbos Hut",
    "kind": "hut",
    "lon": 22.8824,
@@ -125,6 +133,7 @@
    ]
   },
   {
+   "id": "garden-route/millwood-hut",
    "name": "Millwood Hut",
    "kind": "hut",
    "lon": 22.99701,
@@ -143,6 +152,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/rondebossie-hut",
    "name": "Rondebossie Hut",
    "kind": "hut",
    "lon": 23.06581,
@@ -160,6 +170,7 @@
    ]
   },
   {
+   "id": "garden-route/diepwalle-hut",
    "name": "Diepwalle Hut",
    "kind": "hut",
    "lon": 23.15654,
@@ -177,6 +188,7 @@
    ]
   },
   {
+   "id": "garden-route/fisantehoek-hut",
    "name": "Fisantehoek Hut",
    "kind": "hut",
    "lon": 23.22692,
@@ -194,6 +206,7 @@
    ]
   },
   {
+   "id": "garden-route/kalander-hut",
    "name": "Kalander Hut",
    "kind": "hut",
    "lon": 23.57256,
@@ -216,6 +229,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/bloukrans-hut",
    "name": "Bloukrans Hut",
    "kind": "hut",
    "lon": 23.63822,
@@ -234,6 +248,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/keurbos-hut",
    "name": "Keurbos Hut",
    "kind": "hut",
    "lon": 23.72874,
@@ -252,6 +267,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/heuningbos-hut",
    "name": "Heuningbos Hut",
    "kind": "hut",
    "lon": 23.82214,
@@ -270,6 +286,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/sleepkloof-hut",
    "name": "Sleepkloof Hut",
    "kind": "hut",
    "lon": 23.91567,
@@ -288,6 +305,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/woodville-big-tree",
    "name": "Woodville Big Tree",
    "kind": "place",
    "lon": 22.64562,
@@ -301,6 +319,7 @@
    ]
   },
   {
+   "id": "garden-route/rondevlei-bird-hide",
    "name": "Rondevlei Bird Hide",
    "kind": "viewpoint",
    "lon": 22.71618,
@@ -314,6 +333,7 @@
    ]
   },
   {
+   "id": "garden-route/kranshoek-view-point",
    "name": "Kranshoek View Point",
    "kind": "viewpoint",
    "lon": 23.22724,
@@ -331,6 +351,7 @@
    ]
   },
   {
+   "id": "garden-route/garden-of-eden",
    "name": "Garden of Eden",
    "kind": "place",
    "lon": 23.19926,
@@ -348,6 +369,7 @@
    ]
   },
   {
+   "id": "garden-route/fountain-shack",
    "name": "Fountain Shack",
    "kind": "hut",
    "lon": 23.39351,
@@ -370,6 +392,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/nelson-bay-cave",
    "name": "Nelson Bay Cave",
    "kind": "history",
    "lon": 23.37562,
@@ -392,6 +415,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/robberg",
    "name": "Robberg",
    "kind": "place",
    "lon": 23.39947,
@@ -410,6 +434,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/andre-hut",
    "name": "André Hut",
    "kind": "hut",
    "lon": 23.61783,
@@ -427,6 +452,7 @@
    ]
   },
   {
+   "id": "garden-route/sao-goncalo",
    "name": "São Gonçalo",
    "kind": "history",
    "lon": 23.37871,
@@ -449,6 +475,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/grasnek",
    "name": "Grasnek",
    "kind": "saddle",
    "lon": 23.3829,
@@ -463,6 +490,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/cape-seal-lighthouse",
    "name": "Cape Seal Lighthouse",
    "kind": "history",
    "lon": 23.40588,
@@ -485,6 +513,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/dalene-matthee",
    "name": "Dalene Matthee",
    "kind": "history",
    "lon": 22.95796,
@@ -503,6 +532,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/jubilee-creek",
    "name": "Jubilee Creek",
    "kind": "river",
    "lon": 22.96507,
@@ -521,6 +551,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/ebb-and-flow-rest-camp-north",
    "name": "Ebb and Flow Rest Camp - North",
    "kind": "camp",
    "lon": 22.60838,
@@ -535,6 +566,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/touw",
    "name": "Touw",
    "kind": "river",
    "lon": 22.60448,
@@ -549,6 +581,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/the-tsitsikamma-big-tree",
    "name": "The Tsitsikamma Big Tree",
    "kind": "place",
    "lon": 23.89918,
@@ -571,6 +604,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/king-edward-vii-big-tree",
    "name": "King Edward VII Big Tree",
    "kind": "place",
    "lon": 23.15251,
@@ -589,6 +623,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/kranshoek-picnic-site",
    "name": "Kranshoek Picnic Site",
    "kind": "picnic",
    "lon": 23.22776,
@@ -603,6 +638,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/grootdraai",
    "name": "Grootdraai",
    "kind": "picnic",
    "lon": 23.05435,
@@ -617,6 +653,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/agulhas-lookout-point",
    "name": "Agulhas lookout point",
    "kind": "viewpoint",
    "lon": 23.89224,
@@ -635,6 +672,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/blue-duiker-trail-waterfall",
    "name": "Blue Duiker Trail Waterfall",
    "kind": "waterfall",
    "lon": 23.88914,
@@ -657,6 +695,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/jerling-river",
    "name": "Jerling River",
    "kind": "waterfall",
    "lon": 23.85536,
@@ -679,6 +718,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/natures-valley-rest-camp",
    "name": "Nature's Valley Rest Camp",
    "kind": "camp",
    "lon": 23.56273,
@@ -701,6 +741,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/grootrivierpas",
    "name": "Grootrivierpas",
    "kind": "pass",
    "lon": 23.56222,
@@ -715,6 +756,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/douwurmkop",
    "name": "Douwurmkop",
    "kind": "peak",
    "lon": 23.57394,
@@ -729,6 +771,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/bloukransrivier",
    "name": "Bloukransrivier",
    "kind": "river",
    "lon": 23.65644,
@@ -747,6 +790,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/montagu-pass",
    "name": "Montagu Pass",
    "kind": "pass",
    "lon": 22.43122,
@@ -761,6 +805,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/outeniqua-pass",
    "name": "Outeniqua Pass",
    "kind": "pass",
    "lon": 22.39935,
@@ -775,6 +820,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/cradock-peak",
    "name": "Cradock Peak",
    "kind": "peak",
    "lon": 22.46064,
@@ -793,6 +839,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/george-peak",
    "name": "George Peak",
    "kind": "peak",
    "lon": 22.46264,
@@ -811,6 +858,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/skurwekop",
    "name": "Skurwekop",
    "kind": "peak",
    "lon": 22.47385,
@@ -825,6 +873,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/vandalenspiek",
    "name": "Vandalenspiek",
    "kind": "peak",
    "lon": 22.47889,
@@ -839,6 +888,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/tierkop",
    "name": "Tierkop",
    "kind": "peak",
    "lon": 22.51446,
@@ -853,6 +903,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "garden-route/vensterberg",
    "name": "Vensterberg",
    "kind": "peak",
    "lon": 22.3876,

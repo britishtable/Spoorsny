@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. Positions are from OpenStreetMap: the map tiles' names, and the OSM elements for the huts, pools, pass and camp. A landmark with nothing published about it has no entry.",
  "landmarks": [
   {
+   "id": "groot-winterhoek/groot-winterhoek-office",
    "name": "Groot Winterhoek Office",
    "kind": "trailhead",
    "lon": 19.05663,
@@ -21,6 +22,7 @@
    ]
   },
   {
+   "id": "groot-winterhoek/de-tronk",
    "name": "De Tronk",
    "kind": "camp",
    "lon": 19.09105,
@@ -43,6 +45,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/die-hel",
    "name": "Die Hel",
    "kind": "water",
    "lon": 19.08728,
@@ -60,6 +63,7 @@
    ]
   },
   {
+   "id": "groot-winterhoek/perdevlei-shelter",
    "name": "Perdevlei Shelter",
    "kind": "shelter",
    "lon": 19.15379,
@@ -81,6 +85,7 @@
    ]
   },
   {
+   "id": "groot-winterhoek/protea-pool",
    "name": "Protea Pool",
    "kind": "water",
    "lon": 19.07101,
@@ -99,6 +104,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/disa-pool",
    "name": "Disa Pool",
    "kind": "water",
    "lon": 19.07745,
@@ -112,6 +118,7 @@
    ]
   },
   {
+   "id": "groot-winterhoek/groot-kliphuis",
    "name": "Groot Kliphuis",
    "kind": "rock",
    "lon": 19.13247,
@@ -130,6 +137,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/klein-kliphuisrivier",
    "name": "Klein-Kliphuisrivier",
    "kind": "river",
    "lon": 19.10141,
@@ -147,6 +155,7 @@
    ]
   },
   {
+   "id": "groot-winterhoek/weltevrede",
    "name": "Weltevrede",
    "kind": "history",
    "lon": 19.0657,
@@ -169,6 +178,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/groot-winterhoekpiek",
    "name": "Groot-Winterhoekpiek",
    "kind": "peak",
    "lon": 19.14599,
@@ -187,6 +197,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/ribbok-hut",
    "name": "Ribbok Hut",
    "kind": "hut",
    "lon": 19.09086,
@@ -209,6 +220,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/disa-hut",
    "name": "Disa Hut",
    "kind": "hut",
    "lon": 19.0903,
@@ -231,6 +243,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/klipspringer-hut",
    "name": "Klipspringer Hut",
    "kind": "hut",
    "lon": 19.09284,
@@ -253,6 +266,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/suikerbekkie-hut",
    "name": "Suikerbekkie Hut",
    "kind": "hut",
    "lon": 19.10041,
@@ -275,6 +289,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/dasklip-pass",
    "name": "Dasklip Pass",
    "kind": "pass",
    "lon": 19.03398,
@@ -301,6 +316,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/groot-kliphuisrivier",
    "name": "Groot-Kliphuisrivier",
    "kind": "river",
    "lon": 19.07216,
@@ -319,6 +335,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/drostersberg",
    "name": "Drostersberg",
    "kind": "peak",
    "lon": 19.16557,
@@ -333,6 +350,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/groen",
    "name": "Groen",
    "kind": "peak",
    "lon": 19.1483,
@@ -347,6 +365,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/beaverlac",
    "name": "Beaverlac",
    "kind": "camp",
    "lon": 19.06684,
@@ -369,6 +388,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/main-pool",
    "name": "Main Pool",
    "kind": "water",
    "lon": 19.07033,
@@ -391,6 +411,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/secret-pool",
    "name": "Secret Pool",
    "kind": "water",
    "lon": 19.06954,
@@ -413,6 +434,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/totem-pool",
    "name": "Totem Pool",
    "kind": "water",
    "lon": 19.06979,
@@ -431,6 +453,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/bumslide",
    "name": "Bumslide",
    "kind": "water",
    "lon": 19.06629,
@@ -449,6 +472,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/flat-rock",
    "name": "Flat Rock",
    "kind": "water",
    "lon": 19.07456,
@@ -467,6 +491,7 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "groot-winterhoek/africa-hut",
    "name": "Africa Hut",
    "kind": "hut",
    "lon": 19.08433,
