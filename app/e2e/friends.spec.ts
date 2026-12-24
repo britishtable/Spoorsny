@@ -15,7 +15,8 @@ const shared = {
   line: LINE,
   bbox: [18.402, -33.96, 18.41, -33.954],
   photos: [photo(PHOTO, 'The top of the gorge', [18.407, -33.956])],
-  mine: false
+  mine: false,
+  endsHidden: true
 };
 delete (shared as Record<string, unknown>).photoCount;
 delete (shared as Record<string, unknown>).firstPhotos;

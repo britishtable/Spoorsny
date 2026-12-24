@@ -23,6 +23,8 @@ export interface FriendHike {
 export interface SharedHike extends Omit<FriendHike, 'photoCount' | 'firstPhotos'> {
 	description: string; review: Review | null; line: [number, number][][] | null; bbox: [number, number, number, number] | null;
 	photos: SharedPhoto[]; mine: boolean;
+	/** The line leaves off where the track starts and ends, and the figures are for the part it shows. */
+	endsHidden: boolean;
 }
 interface Held { hikes: FriendHike[]; next: string | null; loaded: boolean }
 
@@ -128,7 +130,7 @@ export function sharedDay(iso: string): string {
 }
 
 type Figures = Pick<FriendHike, 'distanceM' | 'ascentM' | 'durationS'>;
-/** The figures a hike has, each with its name, in the words a hike's own summary uses. */
+/** The figures a hike has (for the part of its track the reader is shown), each with its name, in the words a hike's own summary uses. */
 export function figureChips(h: Figures): { label: string; value: string }[] {
 	const chips: { label: string; value: string }[] = [];
 	if (h.distanceM !== null) chips.push({ label: 'Distance', value: formatDistance(h.distanceM) });

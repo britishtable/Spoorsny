@@ -197,6 +197,7 @@
     {/if}
 
     {#if chips.length}<CardBody card={{ title: heading, chips }} short />{/if}
+    {#if hike.endsHidden}<p class="ends">Where the track starts and ends is left off, and the figures are for the part shown.</p>{/if}
 
     {#if hike.description}<p class="description">{hike.description}</p>{/if}
 
@@ -232,6 +233,7 @@
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
   .map { --ks-locator-height: 18rem; }
   .caption { margin: -0.5rem 0 1rem; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
+  .ends { margin: 0.5rem 0 1rem; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
   .description { margin: 1rem 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
   .review { margin: 1rem 0; }
   h2 { font-size: var(--ks-text-lg); margin: 0.25rem 0; }

@@ -135,7 +135,7 @@ describe("friends' hikes", () => {
 	it('sharedHike404IsNull', async () => {
 		const { line } = signedIn((r) => new URL(r.url).pathname.includes('/gone/')
 			? json({ detail: "We couldn't find that hike." }, 404)
-			: json({ ...hike('h1'), description: 'Up', review: null, line: null, bbox: null, photos: [], mine: false }));
+			: json({ ...hike('h1'), description: 'Up', review: null, line: null, bbox: null, photos: [], mine: false, endsHidden: false }));
 		expect(await sharedHike('gone')).toBeNull();
 		expect((await sharedHike('h1'))?.description).toBe('Up');
 		expect(line()).toEqual(['GET /api/v1/hikes/gone/shared', 'GET /api/v1/hikes/h1/shared']);
@@ -164,7 +164,7 @@ describe("friends' hikes", () => {
 
 	it('nothingIsWrittenToStorage', async () => {
 		signedIn((r) => new URL(r.url).pathname.includes('/shared')
-			? json({ ...hike('h1'), description: '', review: null, line: [[[18.4, -33.9], [18.5, -34]]], bbox: [18.4, -34, 18.5, -33.9], photos: [], mine: false })
+			? json({ ...hike('h1'), description: '', review: null, line: [[[18.4, -33.9], [18.5, -34]]], bbox: [18.4, -34, 18.5, -33.9], photos: [], mine: false, endsHidden: false })
 			: json({ hikes: [hike('h1')], next: 'n1' }));
 		const setItem = vi.spyOn(Storage.prototype, 'setItem');
 		const open = vi.spyOn(indexedDB, 'open');

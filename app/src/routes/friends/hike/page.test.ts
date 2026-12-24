@@ -63,6 +63,7 @@ const full = (over: Partial<SharedHike> = {}): SharedHike => ({
   bbox: [18.4, -33.97, 18.44, -33.95],
   photos: [photo('a', 'The saddle', [18.41, -33.955]), photo('b'), photo('c', '', [18.435, -33.965])],
   mine: false,
+  endsHidden: true,
   ...over
 });
 
@@ -136,6 +137,7 @@ describe("a friend's hike", () => {
     // The figures, as chips.
     const chips = [...document.querySelectorAll('.chips li')].map((li) => norm(li.textContent));
     expect(chips).toEqual(['Distance 12.4 km', 'Climb 860 m', 'Time 4 h 10']);
+    expect(screen.getByText('Where the track starts and ends is left off, and the figures are for the part shown.')).toBeTruthy();
 
     expect(screen.getByText(/Up the gorge/).textContent).toBe('Up the gorge\nand down the ravine.');
 
@@ -164,7 +166,7 @@ describe("a friend's hike", () => {
   });
 
   it('a hike with only a date and a name shows no figures, words, review, photos or map', async () => {
-    server.hike = full({ title: '', distanceM: null, ascentM: null, durationS: null, description: '', review: null, line: null, bbox: null, photos: [] });
+    server.hike = full({ title: '', distanceM: null, ascentM: null, durationS: null, description: '', review: null, line: null, bbox: null, photos: [], endsHidden: false });
     signIn();
     render(Page);
     expect(await screen.findByRole('heading', { level: 1, name: 'A hike' })).toBeTruthy();
@@ -190,7 +192,7 @@ describe("a friend's hike", () => {
   });
 
   it("the owner's own trackless hike says the line is not their own track", async () => {
-    server.hike = full({ mine: true, line: null, bbox: null, routeId: 'skeleton-gorge', photos: [] });
+    server.hike = full({ mine: true, endsHidden: false, line: null, bbox: null, routeId: 'skeleton-gorge', photos: [] });
     h.routeLine.mockResolvedValue([[18.43, -33.98], [18.44, -33.97]]);
     signIn();
     render(Page);
@@ -253,7 +255,7 @@ describe("a friend's hike", () => {
   });
 
   it("mine: the owner's line, a way to their own page, and no report or block", async () => {
-    server.hike = full({ mine: true, person: { ...sam, id: 'u1', displayName: 'Thandi', initials: 'T', relation: 'NONE' } });
+    server.hike = full({ mine: true, endsHidden: false, person: { ...sam, id: 'u1', displayName: 'Thandi', initials: 'T', relation: 'NONE' } });
     signIn();
     render(Page);
     await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
