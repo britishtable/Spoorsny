@@ -23,6 +23,8 @@ import za.kaapspoor.server.hike.HikeDtos.HikePlan;
 import za.kaapspoor.server.hike.HikeDtos.HikeWrite;
 import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.route.RouteRepository;
+import za.kaapspoor.server.social.SocialCleanup;
+import za.kaapspoor.server.social.SocialDtos;
 import za.kaapspoor.server.track.TrackRepository;
 import za.kaapspoor.server.visit.VisitTicker;
 import za.kaapspoor.server.web.BadRequestException;
@@ -49,9 +51,11 @@ public class HikeService {
     private final Clock clock;
     private final PhotoService photos;
     private final VisitTicker ticker;
+    private final SocialCleanup social;
 
     HikeService(HikeRepository hikes, RouteRepository routes, TrackRepository tracks, JdbcTemplate jdbc,
-            ObjectMapper json, Clock clock, PhotoService photos, VisitTicker ticker) {
+            ObjectMapper json, Clock clock, PhotoService photos, VisitTicker ticker, SocialCleanup social) {
+        this.social = social;
         this.photos = photos;
         this.ticker = ticker;
         this.hikes = hikes;
@@ -95,8 +99,9 @@ public class HikeService {
         // Flushed, because the ticker reads the hike with SQL.
         HikeDtos.Hike saved = toDto(hikes.saveAndFlush(hike));
         if (w.deleted()) {
-            // The stored hike was live (a stored tombstone returned above): its photos go with it.
+            // The stored hike was live (a stored tombstone returned above): its photos, and what was said on it, go with it.
             photos.tombstoneAllOf(userId, id);
+            social.ofTarget(SocialDtos.TargetType.HIKE, id);
         }
         // The places its track passes: ticked once it is finished, and gone with it when it is deleted.
         ticker.retick(userId, id);

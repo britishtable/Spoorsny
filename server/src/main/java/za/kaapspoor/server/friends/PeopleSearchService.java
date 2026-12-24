@@ -1,7 +1,10 @@
 package za.kaapspoor.server.friends;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -96,6 +99,20 @@ public class PeopleSearchService {
         return jdbc.query(SELECT + " and u.id = :other",
                 new MapSqlParameterSource("me", me).addValue("other", other),
                 (rs, i) -> person(rs)).stream().findFirst();
+    }
+
+    /** Some people as the caller sees them, by id; whoever {@link #person} would leave out, the caller included, is absent. */
+    public Map<UUID, Person> people(UUID me, Collection<UUID> others) {
+        Map<UUID, Person> found = new HashMap<>();
+        if (!others.isEmpty()) {
+            jdbc.query(SELECT + " and u.id in (:others)",
+                    new MapSqlParameterSource("me", me).addValue("others", others),
+                    rs -> {
+                        Person p = person(rs);
+                        found.put(p.id(), p);
+                    });
+        }
+        return found;
     }
 
     private static Person person(java.sql.ResultSet rs) throws java.sql.SQLException {

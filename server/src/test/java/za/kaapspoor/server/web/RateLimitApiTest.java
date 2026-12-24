@@ -262,4 +262,46 @@ class RateLimitApiTest {
                     .isEqualTo(i < RateLimits.Limit.PHOTO_UPLOAD_URL_ACCOUNT.max() ? 200 : 429);
         }
     }
+
+    /** Sam and Thandi, friends, and a finished hike of Thandi's. Returns Sam's access token and the hike's id. */
+    private record Friends(String access, UUID hike) {}
+
+    private Friends friendWithAHike() throws Exception {
+        register("192.0.2.80", "sam@example.com");
+        register("192.0.2.81", "thandi@example.com");
+        jdbc.update("update app_user set email_verified = true");
+        UUID sam = jdbc.queryForObject("select id from app_user where email = 'sam@example.com'", UUID.class);
+        UUID thandi = jdbc.queryForObject("select id from app_user where email = 'thandi@example.com'", UUID.class);
+        za.kaapspoor.server.hike.ShareFixtures share = new za.kaapspoor.server.hike.ShareFixtures(jdbc);
+        share.befriend(sam, thandi);
+        return new Friends(login("192.0.2.80", "sam@example.com"), share.hike(thandi, "FRIENDS", null));
+    }
+
+    @Test
+    void reactionsAreLimited() throws Exception {
+        Friends f = friendWithAHike();
+        for (int i = 0; i <= RateLimits.Limit.REACTION_ACCOUNT.max(); i++) {
+            var res = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .put("/api/v1/hikes/" + f.hike() + "/reaction").header("Authorization", "Bearer " + f.access()))
+                    .andReturn().getResponse();
+            boolean last = i == RateLimits.Limit.REACTION_ACCOUNT.max();
+            assertThat(res.getStatus()).as("reaction %d", i).isEqualTo(last ? 429 : 204);
+            if (last) assertThat(res.getContentAsString()).contains("That's a lot of reactions. Try again in a while.");
+        }
+    }
+
+    @Test
+    void commentsAreLimited() throws Exception {
+        Friends f = friendWithAHike();
+        for (int i = 0; i <= RateLimits.Limit.COMMENT_ACCOUNT.max(); i++) {
+            var res = mvc.perform(post("/api/v1/hikes/" + f.hike() + "/comments").header("Authorization", "Bearer " + f.access())
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"body\":\"Hello " + i + "\"}"))
+                    .andReturn().getResponse();
+            boolean last = i == RateLimits.Limit.COMMENT_ACCOUNT.max();
+            assertThat(res.getStatus()).as("comment %d", i).isEqualTo(last ? 429 : 201);
+            if (last) assertThat(res.getContentAsString()).contains("That's a lot of comments. Try again in a while.");
+        }
+        assertThat(jdbc.queryForObject("select count(*) from comment", Integer.class))
+                .isEqualTo(RateLimits.Limit.COMMENT_ACCOUNT.max());
+    }
 }

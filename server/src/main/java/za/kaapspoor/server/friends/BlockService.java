@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.account.AccountDeletionService;
 import za.kaapspoor.server.account.DisplayNames;
 import za.kaapspoor.server.friends.FriendDtos.BlockedPerson;
+import za.kaapspoor.server.social.SocialCleanup;
 
 /**
  * Blocking is silent for the person blocked: their own request to the blocker is kept and marked declined, so it
@@ -25,8 +26,10 @@ public class BlockService {
     private final JdbcTemplate jdbc;
     private final Relations relations;
     private final Clock clock;
+    private final SocialCleanup social;
 
-    BlockService(JdbcTemplate jdbc, Relations relations, Clock clock) {
+    BlockService(JdbcTemplate jdbc, Relations relations, Clock clock, SocialCleanup social) {
+        this.social = social;
         this.jdbc = jdbc;
         this.relations = relations;
         this.clock = clock;
@@ -68,6 +71,8 @@ public class BlockService {
         // Theirs stays, marked declined, so it still looks waiting to them. An earlier decline keeps its time.
         jdbc.update("update friend_request set declined_at = ? where from_user = ? and to_user = ? and declined_at is null",
                 now, target, me);
+        // What each said on the other's hikes goes, for everyone, and does not come back on unblock.
+        social.betweenBlocked(me, target);
     }
 
     @Transactional

@@ -16,6 +16,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.media.MediaStore;
 import za.kaapspoor.server.photo.PhotoService;
+import za.kaapspoor.server.social.SocialCleanup;
 
 /**
  * Deletes an account at its owner's request.
@@ -34,9 +35,11 @@ public class AccountDeletionService {
     private final JdbcTemplate jdbc;
     private final MediaStore media;
     private final Clock clock;
+    private final SocialCleanup social;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    AccountDeletionService(JdbcTemplate jdbc, MediaStore media, Clock clock) {
+    AccountDeletionService(JdbcTemplate jdbc, MediaStore media, Clock clock, SocialCleanup social) {
+        this.social = social;
         this.jdbc = jdbc;
         this.media = media;
         this.clock = clock;
@@ -75,6 +78,8 @@ public class AccountDeletionService {
         // The places they ticked ("Been here") are theirs alone: they go whatever is decided about the rest,
         // after their photos and before any hike row they point at.
         removeVisits(userId);
+        // What they said on others' hikes, and what was said on theirs, whatever is decided about the rest.
+        social.ofUser(userId);
 
         if (removeContributions) {
             removeHikesAndReports(userId);
@@ -141,6 +146,7 @@ public class AccountDeletionService {
     void removeHikesAndReports(UUID userId) {
         removePhotos(userId);
         removeVisits(userId);
+        social.ofUser(userId);
         jdbc.update("delete from report_confirmation where user_id = ?"
                 + " or report_id in (select id from report where user_id = ?)", userId, userId);
         jdbc.update("delete from report where user_id = ?", userId);

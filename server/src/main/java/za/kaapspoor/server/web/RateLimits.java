@@ -53,7 +53,11 @@ public class RateLimits {
         /** Signed photo upload URLs: each lets at most 3.3 MB in. Enough for a premium hike's 100 in an hour. */
         PHOTO_UPLOAD_URL_ACCOUNT(120, Duration.ofHours(1)),
         /** Friend requests sent, answered or not: asking and cancelling got round the cap of 20 waiting. */
-        FRIEND_REQUEST_ACCOUNT(40, Duration.ofHours(24));
+        FRIEND_REQUEST_ACCOUNT(40, Duration.ofHours(24)),
+        /** "Well done" said, whether or not it was taken back. */
+        REACTION_ACCOUNT(120, Duration.ofHours(1)),
+        /** Comments posted, so that nobody can bury a hike. */
+        COMMENT_ACCOUNT(30, Duration.ofHours(1));
 
         private final int max;
         private final Duration window;
