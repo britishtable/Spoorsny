@@ -18,8 +18,8 @@ test.describe('Photos', () => {
   test('a pinned photo shows on its track on the map, and opens in My tracks', async ({ page }) => {
     // A track, made a hike.
     await page.goto('tracks');
-    // The page is ready (hydrated) once it says what to import; a file set before then is lost.
-    await expect(page.getByText(/Import a GPX file from a watch or another app/)).toBeVisible();
+    // The page is ready (hydrated) once it says there are no tracks; a file set before then is lost.
+    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
     await expect(page.getByLabel('Track name')).toHaveValue('Photo test walk');
     await page.getByRole('button', { name: 'Add as a hike' }).click();
