@@ -3,16 +3,16 @@
   "comment": "Ways out to a road, and shelters, for the emergency card. Points are OSM features (parking, path and track ends, huts). Access to most is over private land or club property.",
   "exits": [
     { "name": "Zuurberg (Waaihoek) parking", "lon": 19.28247, "lat": -33.50124, "note": "UCT MSC parking at the foot of the Waaihoek path" },
-    { "name": "Adderley Street farm road", "lon": 19.41607, "lat": -33.41333, "joins": [[19.289282,-33.363168,15890],[19.325727,-33.258649,25113],[19.325185,-33.257972,25201],[19.318845,-33.254483,26852]], "note": "Where the Adderley Street jeep track meets the farm road (Kweperfontein side)" },
-    { "name": "Eselfontein farm", "lon": 19.45001, "lat": -33.41716, "joins": [[19.450006,-33.41716,0]], "note": "The farm track at the foot of the path up to Milner Vlakte" },
-    { "name": "Fairy Glen", "lon": 19.43132, "lat": -33.57369, "joins": [[19.431317,-33.573686,1],[19.453615,-33.614042,6163],[19.453691,-33.613038,6219],[19.449946,-33.612504,6294]], "note": "Farm tracks at the foot of the Thomas Hut path (Worcester side)" },
-    { "name": "Matroosberg Ski Hut", "lon": 19.62409, "lat": -33.34624, "joins": [[19.622174,-33.346459,203]], "note": "Matroosberg reserve: 4x4 track to the farm Erfdeel" },
-    { "name": "Tweespruit (De Doorns side)", "lon": 19.66567, "lat": -33.4399, "joins": [[19.665672,-33.439897,1],[19.72754,-33.616667,65332],[19.727576,-33.615936,65413],[19.876562,-33.717537,69638],[19.875797,-33.717719,69677],[19.888981,-33.748915,77541]], "note": "Foot of the Matroosberg south path, Hex River valley farms" }
+    { "name": "Adderley Street farm road", "lon": 19.41607, "lat": -33.41333, "joins": [[19.289282,-33.363168,15596],[19.325727,-33.258649,24819],[19.325185,-33.257972,24907],[19.318845,-33.254483,26558]], "note": "Where the Adderley Street jeep track meets the farm road (Kweperfontein side)" },
+    { "name": "Eselfontein farm", "lon": 19.45001, "lat": -33.41716, "note": "The farm track at the foot of the path up to Milner Vlakte" },
+    { "name": "Fairy Glen", "lon": 19.43132, "lat": -33.57369, "joins": [[19.453615,-33.614042,6162],[19.453691,-33.613038,6217],[19.449946,-33.612504,6292]], "note": "Farm tracks at the foot of the Thomas Hut path (Worcester side)" },
+    { "name": "Matroosberg Ski Hut", "lon": 19.62409, "lat": -33.34624, "joins": [[19.622174,-33.346459,180]], "note": "Matroosberg reserve: 4x4 track to the farm Erfdeel" },
+    { "name": "Tweespruit (De Doorns side)", "lon": 19.66567, "lat": -33.4399, "joins": [[19.72754,-33.616667,65306],[19.727576,-33.615936,65388],[19.876562,-33.717537,69612],[19.875797,-33.717719,69651],[19.888981,-33.748915,77516]], "note": "Foot of the Matroosberg south path, Hex River valley farms" }
   ],
   "shelters": [
     { "name": "Conradie Hut", "lon": 19.46569, "lat": -33.49367 },
-    { "name": "Groothoek Hut", "lon": 19.66365, "lat": -33.42411, "joins": [[19.665672,-33.439897,2999],[19.72754,-33.616667,68330],[19.727576,-33.615936,68412],[19.876562,-33.717537,72636],[19.875797,-33.717719,72675],[19.888981,-33.748915,80540]] },
-    { "name": "Ski Club Hut", "lon": 19.66144, "lat": -33.37066, "joins": [[19.665028,-33.374421,677]] },
+    { "name": "Groothoek Hut", "lon": 19.66365, "lat": -33.42411, "joins": [[19.665672,-33.439897,2991],[19.72754,-33.616667,68322],[19.727576,-33.615936,68404],[19.876562,-33.717537,72628],[19.875797,-33.717719,72668],[19.888981,-33.748915,80532]] },
+    { "name": "Ski Club Hut", "lon": 19.66144, "lat": -33.37066, "joins": [[19.665028,-33.374421,670]] },
     { "name": "Perry Refuge", "lon": 19.38486, "lat": -33.49599, "joins": [[19.453615,-33.614042,21222],[19.453691,-33.613038,21277],[19.449946,-33.612504,21352],[19.289282,-33.363168,33327],[19.325727,-33.258649,42550],[19.325185,-33.257972,42638],[19.318845,-33.254483,44289]], "note": "The Mountain Club's small steel A-frame emergency shelter, with water",
       "basis": "landmark", "landmark": "hex-river/perry-refuge", "checked": "2026-12-23",
       "sources": [{ "title": "Perry Refuge - MCSA Cape Town", "url": "https://www.mcsacapetown.co.za/perry-refuge/" }] },

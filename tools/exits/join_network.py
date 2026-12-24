@@ -25,6 +25,8 @@ NO_WALKING = {'motorway', 'motorway_link', 'construction', 'proposed'}
 CLOSED = {'no', 'military'}
 # A place this far from every mapped road and path is not joined to them. Many are the middle of a camp.
 ON_WAY_M = 300
+# Every way this near a place starts from it, not only the nearest: a car park beside two that OpenStreetMap has not joined.
+BESIDE_M = 60
 # On the network's own line: the app finds these for itself (PLACE_LINE_M, app/src/lib/map/ways-out.ts).
 PLACE_LINE_M = 100
 # A join that would shorten the app's walk by less than this is left out.
@@ -72,22 +74,28 @@ class Walks:
                 self.graph.setdefault(b, []).append((a, d, own))
                 self.pieces.append((a, b, own))
 
-    def starts(self, p):
-        """The points a walk from a place begins at: (metres, point, over the network's own line)."""
+    def starts(self, p, by_road):
+        """
+        The points a walk from a place begins at: (metres, point, over the network's own line). A place a car
+        can reach is also taken to be joined to the nearest trail within ON_WAY_M: a trail is often mapped only
+        up to the edge of the camp it starts from.
+        """
         x, y, near = *p, 0.004
-        found = min(((*to_segment(p, a, b), a, b, own) for a, b, own in self.pieces
-                     if min(a[0], b[0]) - near < x < max(a[0], b[0]) + near and min(a[1], b[1]) - near < y < max(a[1], b[1]) + near),
-                    default=None)
-        if not found or found[0] > ON_WAY_M:
-            return []
-        gap, t, a, b, own = found
-        own = own and gap <= PLACE_LINE_M
-        whole = metres(a, b)
-        return [(gap + whole * t, a, own), (gap + whole * (1 - t), b, own)]
+        found = sorted(((*to_segment(p, a, b), a, b, own) for a, b, own in self.pieces
+                     if min(a[0], b[0]) - near < x < max(a[0], b[0]) + near and min(a[1], b[1]) - near < y < max(a[1], b[1]) + near))
+        chosen = [f for i, f in enumerate(found) if f[0] <= (BESIDE_M if i else ON_WAY_M)]
+        if by_road:
+            chosen += [f for f in found if f[4] and f[0] <= ON_WAY_M][:1]
+        out = []
+        for gap, t, a, b, own in chosen:
+            own = own and gap <= PLACE_LINE_M
+            whole = metres(a, b)
+            out += [(gap + whole * t, a, own), (gap + whole * (1 - t), b, own)]
+        return out
 
-    def joins(self, places, cap):
+    def joins(self, places, cap, by_road=True):
         """Per place, where the shortest walks to it leave the network, nearest first."""
-        heap = [(d, not own, k, i) for i, p in enumerate(places) for d, k, own in self.starts((p['lon'], p['lat']))]
+        heap = [(d, not own, k, i) for i, p in enumerate(places) for d, k, own in self.starts((p['lon'], p['lat']), by_road)]
         heapq.heapify(heap)
         done, out = set(), [[] for _ in places]
         # What the app will make of each point with the joins written so far.
@@ -130,7 +138,7 @@ def main():
     file = ROOT / f'data/exits-{region}.json'
     data = json.loads(file.read_text(encoding='utf-8'))
     for kind in ('exits', 'shelters'):
-        for place, found in zip(data[kind], walks.joins(data[kind], CAP_M)):
+        for place, found in zip(data[kind], walks.joins(data[kind], CAP_M, kind == 'exits')):
             place.pop('joins', None)
             if found:
                 place['joins'] = found

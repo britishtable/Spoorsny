@@ -32,6 +32,20 @@ def test_each_trail_goes_to_the_place_nearest_on_foot():
     assert [j[:2] for j in camp] == [[19.0, -34.01]] and [j[:2] for j in other] == [[19.02, -34.01]]
 
 
+def test_a_car_park_beside_two_ways_that_are_not_joined_starts_on_both():
+    street, path = [[19.0101, -34.01], [19.02, -34.01]], [[19.0, -34.01], [19.0098, -34.01]]
+    found, = Walks([TRAIL, OTHER], [street, path]).joins([CAMP], 25_000)
+    assert sorted(j[:2] for j in found) == [[19.0, -34.01], [19.02, -34.01]]
+
+
+def test_a_trail_that_stops_at_the_edge_of_a_camp_starts_there_but_not_at_a_cave():
+    camp = {'name': 'Camp', 'lon': 19.002, 'lat': -34.01}
+    drive = [[19.002, -34.01], [19.004, -34.01]]
+    found, = Walks([TRAIL], [drive]).joins([camp], 25_000)
+    assert found == [[19.0, -34.01, 185]]
+    assert Walks([TRAIL], [drive]).joins([camp], 25_000, by_road=False) == [[]]
+
+
 def test_a_way_that_is_shut_is_closed_and_one_by_permit_or_over_private_land_is_not():
     assert closed({'access': 'no'}) and closed({'access': 'yes', 'foot': 'no'}) and closed({'access': 'military'})
     assert not closed({'access': 'no', 'foot': 'yes'}) and not closed({'access': 'permit'}) and not closed({'access': 'private'}) and not closed({})

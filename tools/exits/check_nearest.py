@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from find_map_exits import ROOT, key, lines, metres  # noqa: E402
-from join_network import open_ways  # noqa: E402
+from join_network import BESIDE_M, open_ways  # noqa: E402
 
 CAP_M = 25_000  # EXIT_CAP_M, app/src/lib/map/ways-out.ts
 
@@ -71,7 +71,9 @@ def main():
                 if d < 150 or f.stem == f'exits-{region}':
                     if d > 150:
                         print(f'  {p["name"]}: {d:.0f} m from any mapped road or path')
-                    out.append((p, walk_from(graph, [(n, d, 0)])))
+                    # Every way beside it starts there, as in join_network.py.
+                    beside = [(k, metres(k, at(p)), 0) for k in nodes if abs(k[1] - p['lat']) < 0.001 and metres(k, at(p)) < BESIDE_M]
+                    out.append((p, walk_from(graph, [(n, d, 0), *beside])))
         return out
 
     exits, shelters = placed('exits'), placed('shelters')
