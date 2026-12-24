@@ -25,8 +25,18 @@ describe('privacy policy', () => {
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(text).toContain("The places you've been. When you finish a hike with a track, we tick the described places its line passes within about 50 metres (100 for peaks and viewpoints). You can also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks are kept with your account. For now only you can see them and the photos you add to them: a friend who opens your hike isn't told which places it ticked. If friends are ever to see the places you've been, this page will say so before that happens.");
 		expect(text).toContain("The places you've been are kept with your account, and only you can see them.");
-		expect(text).toMatch(/Your account, every hike saved to it and the places you've ticked are removed/);
+		expect(text).toMatch(/Your account, every hike saved to it, your profile picture and the places you've ticked are removed/);
 		expect(text).toContain('Last updated 24 December 2026');
+	});
+	it('covers profiles and profile pictures, and still says only you see your places', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toContain('Your profile picture, if you add one. The app makes a small square copy on your phone or in your browser, without the location and camera details the original carries, and only that copy is uploaded.');
+		expect(text).toContain("Any signed-in member who has confirmed their email address and reaches your profile (from a search, if you've switched that on, or from a review you wrote) sees your display name, your picture, and the hikes you've shared with Everyone, with figures added up from those alone. Your friends also see what you've shared with Friends.");
+		expect(text).toContain("Nobody who isn't signed in sees a profile.");
+		expect(text).toContain('or remove a profile picture that does');
+		expect(text).toContain('For now only you can see them');
+		expect(text).toContain('Profiles and profile pictures.');
 	});
 	it('says each hike is shared as you choose, Friends by default, and your notes stay private', () => {
 		const { container } = render(Page);

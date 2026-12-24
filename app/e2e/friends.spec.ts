@@ -49,7 +49,7 @@ test.describe('Friends', () => {
 
     await expect(page.getByRole('tab', { name: 'Hikes' })).toHaveAttribute('aria-selected', 'true');
     const row = page.getByRole('link', { name: /Platteklip in the wind/ });
-    await expect(row).toContainText('Sam van Wyk');
+    await expect(page.getByRole('link', { name: 'Sam van Wyk' })).toHaveAttribute('href', /profile\?id=/);
     await expect(row).toContainText('14 July 2026 · 12.4 km · 860 m up · 4 h 10');
     const thumb = row.getByRole('img', { name: 'The top of the gorge' });
     await expect(thumb).toBeVisible();
@@ -169,11 +169,11 @@ test.describe('Friends', () => {
     });
     await page.goto('friends');
     const list = page.getByRole('list', { name: "Friends' hikes" });
-    await expect(list.getByRole('link')).toHaveCount(1);
+    await expect(list.locator('a[href*="friends/hike"]')).toHaveCount(1);
     await page.getByRole('button', { name: 'Show more' }).click();
-    await expect(list.getByRole('link')).toHaveCount(2);
-    await expect(list.getByRole('link').nth(0)).toContainText('Skeleton Gorge');
-    await expect(list.getByRole('link').nth(1)).toContainText('Kasteelspoort');
+    await expect(list.locator('a[href*="friends/hike"]')).toHaveCount(2);
+    await expect(list.locator('a[href*="friends/hike"]').nth(0)).toContainText('Skeleton Gorge');
+    await expect(list.locator('a[href*="friends/hike"]').nth(1)).toContainText('Kasteelspoort');
     await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
   });
 

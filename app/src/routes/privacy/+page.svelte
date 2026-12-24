@@ -88,6 +88,10 @@
       and its size. Photos are kept where your tracks are kept, and deleted when you delete them, their hike
       or your account; copies on your phone or in your browser stay there until you delete them there. A
       photo is shown to the people who can see its hike.</li>
+    <li><strong>Your profile picture,</strong> if you add one. The app makes a small square copy on your
+      phone or in your browser, without the location and camera details the original carries, and only
+      that copy is uploaded. It is kept where your tracks are kept, and deleted when you change it,
+      remove it or delete your account.</li>
     <li><strong>The places you've been.</strong> When you finish a hike with a track, we tick the
       described places its line passes within about 50 metres (100 for peaks and viewpoints). You can
       also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks
@@ -124,12 +128,19 @@
       which nobody else is shown. We forget the spot when you delete the last track that uses it, and
       the area when you delete your account. They never see your notes, a hike you haven't finished, where you are
       now, the times you set out and got back, or a hike set to Just me.</li>
+    <li><strong>Any signed-in member</strong> who has confirmed their email address and reaches your
+      profile (from a search, if you've switched that on, or from a review you wrote) sees your display
+      name, your picture, and the hikes you've shared with Everyone, with figures added up from those
+      alone. <strong>Your friends</strong> also see what you've shared with Friends. The figures add up what
+      each person is shown of each hike, so they leave out hidden ends too. Nobody who isn't signed in
+      sees a profile. Your picture is also shown beside your name in search results, friends lists and
+      on your hikes. The link the app shows it from works for up to two hours, for anyone who has it.</li>
   </ul>
   <p>Your email address and your notes are never shown to anyone.</p>
 
   <h2>Friends, search and invite links</h2>
   <p>Nobody can find you by name unless you switch that on. It starts off, and you can change it in
-    Settings. If it's on, a signed-in hiker who searches for your name sees your display name and how
+    Settings. If it's on, a signed-in hiker who searches for your name sees your display name, your picture and how
     many friends you have in common, and can ask to be your friend. You choose whether to accept.
     Declining is silent. An invite link makes anyone who opens it and agrees your friend at once, so give it only to
     people you know; it stops working after 7 days or when you reset it. You can remove a friend at
@@ -150,7 +161,7 @@
     review, a hike, a photo or a comment, we receive what you reported, your reason, your note, your display name and the display
     name of the person you reported. It reaches us by email and in an admin list, so we can act. No
     email addresses are included. The person you report isn't told who reported them. We may hide
-    content or an account that breaks the rules.</p>
+    content or an account that breaks the rules, or remove a profile picture that does.</p>
 
   <h2>Where it is kept</h2>
   <p>Account data is stored in Frankfurt, Germany: the server runs on Fly.io and the database is
@@ -185,7 +196,7 @@
     <li><strong>Correct:</strong> write to us to change your display name or email address.</li>
     <li><strong>Delete:</strong> on the <a href="{base}/account">account page</a>, sign in and choose
       "Delete account". This works on the website as well as in the app. Your account, every
-      hike saved to it and the places you've ticked are removed. You choose whether your reviews and reports are removed too; if
+      hike saved to it, your profile picture and the places you've ticked are removed. You choose whether your reviews and reports are removed too; if
       you leave them, they stay for other hikers under the name "Former member", with nothing
       linking them to you except what you wrote in them. Hikes on your device are not touched.
       Deleting your account also removes your friendships, requests, blocks and invite links.
@@ -212,7 +223,7 @@
   <ul>
     <li>{UPDATED}: Friends can now see the hikes you share with them. They can say well
       done and comment on them, and you can on theirs. The places you've been are
-      kept with your account, and only you can see them.</li>
+      kept with your account, and only you can see them. Profiles and profile pictures.</li>
   </ul>
 </div>
 
