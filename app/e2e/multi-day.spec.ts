@@ -123,7 +123,8 @@ test("a night's hut links to its write-up: the card opens on the map", async ({ 
   await preview(page).getByRole('button', { name: 'Hoare Hut', exact: true }).click();
   const card = page.getByRole('dialog', { name: 'Hoare Hut' });
   await expect(card).toBeVisible({ timeout: 20_000 });
-  await expect(card).toContainText('key comes with a permit');
+  // Its whole write-up: the last sentence too, behind More.
+  await expect(card).toContainText("known for its 'loo with a view'");
   await expect(card.getByRole('button', { name: 'Navigate here' })).toBeVisible();
 });
 

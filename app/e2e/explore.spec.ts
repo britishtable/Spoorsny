@@ -174,7 +174,12 @@ test('the Hex River, with few write-ups, lists every one of them', async ({ page
   await expect(page.getByRole('button', { name: 'Region: Hex River' })).toBeVisible();
   await expect(listHeading(page)).toHaveText(/^Explore in Hex River · \d+$/);
   const count = await listed(page);
-  const file = await page.evaluate(async () => ((await (await fetch('data/landmarks-hex-river.json')).json()) as { landmarks: unknown[] }).landmarks.length);
+  // Its landmarks and its place cards (parks, reserves and gardens), every one.
+  const file = await page.evaluate(async () => {
+    const landmarks = ((await (await fetch('data/landmarks-hex-river.json')).json()) as { landmarks: unknown[] }).landmarks.length;
+    const places = ((await (await fetch('data/places-hex-river.json')).json()) as { places: unknown[] }).places.length;
+    return landmarks + places;
+  });
   expect(count).toBe(file);
   expect(count).toBeLessThan(50);
   await expect(placeRows(page)).toHaveCount(count);
