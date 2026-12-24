@@ -39,6 +39,8 @@ import za.kaapspoor.server.hike.SharedHikeDtos.HikeWithoutEnds;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedHike;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedPhoto;
 import za.kaapspoor.server.photo.PhotoService;
+import za.kaapspoor.server.social.SocialCounts;
+import za.kaapspoor.server.social.SocialCounts.Counts;
 import za.kaapspoor.server.web.BadRequestException;
 
 /**
@@ -139,9 +141,11 @@ public class SharedHikeService {
     private final SharedLines lines;
     private final PeopleSearchService people;
     private final Verification verification;
+    private final SocialCounts social;
 
     SharedHikeService(JdbcTemplate jdbc, NamedParameterJdbcTemplate named, PhotoService photoFiles, HikeAccess access,
-            SharedLines lines, PeopleSearchService people, Verification verification) {
+            SharedLines lines, PeopleSearchService people, Verification verification, SocialCounts social) {
+        this.social = social;
         this.jdbc = jdbc;
         this.named = named;
         this.photoFiles = photoFiles;
@@ -211,6 +215,7 @@ public class SharedHikeService {
         boolean more = rows.size() > size;
         List<Row> shown = more ? rows.subList(0, size) : rows;
         Map<UUID, Photos> photos = photos(me, shown.stream().map(Row::id).toList(), false, FIRST_PHOTOS);
+        Map<UUID, Counts> said = social.of(me, shown.stream().map(Row::id).toList());
         Map<UUID, Optional<Person>> owners = new HashMap<>();
         List<FriendHike> hikes = new ArrayList<>();
         for (Row r : shown) {
@@ -219,8 +224,9 @@ public class SharedHikeService {
                 continue;
             }
             Photos of = photos.getOrDefault(r.id(), new Photos());
+            Counts talk = said.getOrDefault(r.id(), Counts.NONE);
             hikes.add(new FriendHike(r.id(), person.get(), r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(),
-                    r.durationS(), of.count, of.first));
+                    r.durationS(), of.count, of.first, talk.reactions(), talk.comments(), talk.reacted()));
         }
         Row last = shown.isEmpty() ? null : shown.get(shown.size() - 1);
         return new FriendHikePage(hikes, more ? new Cursor(last.date(), last.id()).write() : null);

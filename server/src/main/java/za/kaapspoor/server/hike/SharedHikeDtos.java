@@ -76,7 +76,10 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer ascentM,
             @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS,
             @Schema(requiredMode = REQUIRED) int photoCount,
-            @Schema(requiredMode = REQUIRED, description = "At most three, with no pins") List<SharedPhoto> firstPhotos) {}
+            @Schema(requiredMode = REQUIRED, description = "At most three, with no pins") List<SharedPhoto> firstPhotos,
+            @Schema(requiredMode = REQUIRED) int reactionCount,
+            @Schema(requiredMode = REQUIRED) int commentCount,
+            @Schema(requiredMode = REQUIRED, description = "The caller has said well done") boolean reacted) {}
 
     /** A page of friends' hikes, latest day first and in no telling order within a day. next goes back as before for the page after; null on the last page. */
     public record FriendHikePage(

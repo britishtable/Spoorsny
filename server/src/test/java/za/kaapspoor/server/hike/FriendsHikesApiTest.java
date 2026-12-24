@@ -396,6 +396,52 @@ class FriendsHikesApiTest {
         }
     }
 
+    private void reaction(UUID who, UUID hike, UUID owner) {
+        jdbc.update("insert into reaction (id, user_id, target_type, target_id, target_user_id, created_at)"
+                + " values (?, ?, 'HIKE', ?, ?, now())", UUID.randomUUID(), who, hike, owner);
+    }
+
+    private UUID comment(UUID who, UUID hike, UUID owner) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into comment (id, user_id, target_type, target_id, target_user_id, body, created_at)"
+                + " values (?, ?, 'HIKE', ?, ?, 'Hello', now())", id, who, hike, owner);
+        return id;
+    }
+
+    @Test
+    void theListCarriesCountsAndWhetherIReacted() throws Exception {
+        UUID talked = hike(sam, "FRIENDS", 2);
+        hike(sam, "FRIENDS", 1);
+        reaction(me, talked, sam);
+        reaction(thandi, talked, sam);
+        comment(thandi, talked, sam);
+        comment(sam, talked, sam);
+        comment(me, talked, sam);
+        JsonNode first = page("").get("hikes").get(0);
+        assertThat(first.get("reactionCount").asInt()).isEqualTo(2);
+        assertThat(first.get("commentCount").asInt()).isEqualTo(3);
+        assertThat(first.get("reacted").asBoolean()).isTrue();
+        JsonNode second = page("").get("hikes").get(1);
+        assertThat(second.get("reactionCount").asInt()).isZero();
+        assertThat(second.get("commentCount").asInt()).isZero();
+        assertThat(second.get("reacted").asBoolean()).isFalse();
+    }
+
+    @Test
+    void countsLeaveOutPeopleBlockedWithMeAndWhatIsHiddenOrIReported() throws Exception {
+        UUID id = hike(sam, "FRIENDS", 1);
+        reaction(stranger, id, sam);
+        comment(stranger, id, sam);
+        jdbc.update("update comment set hidden_at = now() where id = ?", comment(sam, id, sam));
+        jdbc.update("insert into content_report (id, reporter_id, target_type, target_id, target_user_id, reason, created_at)"
+                + " values (?, ?, 'COMMENT', ?, ?, 'SPAM', now())", UUID.randomUUID(), me, comment(sam, id, sam), sam);
+        assertThat(page("").get("hikes").get(0).get("commentCount").asInt()).isEqualTo(1);
+        f.block(stranger, me);
+        JsonNode h = page("").get("hikes").get(0);
+        assertThat(h.get("reactionCount").asInt()).isZero();
+        assertThat(h.get("commentCount").asInt()).isZero();
+    }
+
     @Test
     void anUnverifiedAccountGetsNoList() throws Exception {
         String unverified = p.registerUnverified("new@example.com");
