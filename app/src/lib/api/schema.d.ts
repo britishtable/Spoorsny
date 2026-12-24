@@ -395,7 +395,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["changes_3"];
+        get: operations["changes_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -412,7 +412,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put_4"];
+        put: operations["put_5"];
         post?: never;
         delete?: never;
         options?: never;
@@ -507,7 +507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["changes_2"];
+        get: operations["changes_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -524,7 +524,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put_3"];
+        put: operations["put_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -588,7 +588,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put_2"];
+        put: operations["put_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -619,7 +619,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["changes_1"];
+        get: operations["changes_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -636,7 +636,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put_1"];
+        put: operations["put_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -683,7 +683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["changes"];
+        get: operations["changes_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -700,7 +700,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put"];
+        put: operations["put_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -734,6 +734,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1040,7 +1072,7 @@ export interface components {
             /** Format: int32 */
             height: number;
             /** Format: uuid */
-            hikeId: string;
+            hikeId: string | null;
             /** Format: uuid */
             id: string;
             pin: number[] | null;
@@ -1054,6 +1086,8 @@ export interface components {
             thumbBytes: number;
             /** Format: date-time */
             updatedAt: string;
+            /** Format: uuid */
+            visitId: string | null;
             /** Format: int32 */
             width: number;
         };
@@ -1073,13 +1107,21 @@ export interface components {
              * @description Bytes of the full photo, 1 to 3,000,000
              */
             fullBytes: number;
-            /** Format: uuid */
-            hikeId: string;
+            /**
+             * Format: uuid
+             * @description The hike it is on; exactly one of hikeId and visitId
+             */
+            hikeId?: string | null;
             /**
              * Format: int64
              * @description Bytes of the thumbnail, 1 to 300,000
              */
             thumbBytes: number;
+            /**
+             * Format: uuid
+             * @description The by-hand visit it is on; exactly one of hikeId and visitId
+             */
+            visitId?: string | null;
         };
         PhotoWrite: {
             deleted: boolean;
@@ -1088,7 +1130,7 @@ export interface components {
             /** Format: int32 */
             height?: number | null;
             /** Format: uuid */
-            hikeId: string;
+            hikeId?: string | null;
             pin?: number[] | null;
             /** Format: double */
             pinAlongM?: number | null;
@@ -1096,6 +1138,8 @@ export interface components {
             takenAt?: string | null;
             /** Format: date-time */
             updatedAt: string;
+            /** Format: uuid */
+            visitId?: string | null;
             /** Format: int32 */
             width?: number | null;
         };
@@ -1321,6 +1365,39 @@ export interface components {
         UploadRequest: {
             /** Format: int64 */
             bytes: number;
+        };
+        Visit: {
+            deleted: boolean;
+            description: string;
+            /** Format: uuid */
+            hikeId: string | null;
+            /** Format: uuid */
+            id: string;
+            landmarkId: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            updatedAt: string;
+            visibility: ("PRIVATE" | "FRIENDS" | "PUBLIC") | null;
+            visitedOn: string | null;
+        };
+        VisitChanges: {
+            hasMore: boolean;
+            /** Format: int64 */
+            next: number;
+            visits: components["schemas"]["Visit"][];
+        };
+        VisitWrite: {
+            deleted: boolean;
+            /** @description Up to 500 characters; defaults to empty */
+            description?: string;
+            /** @description The landmark's id, '<region>/<slug>' */
+            landmarkId: string;
+            /** Format: date-time */
+            updatedAt: string;
+            visibility?: ("PRIVATE" | "FRIENDS" | "PUBLIC") | null;
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD; null when not remembered */
+            visitedOn?: string | null;
         };
     };
     responses: never;
@@ -1896,7 +1973,7 @@ export interface operations {
             };
         };
     };
-    changes_3: {
+    changes_4: {
         parameters: {
             query?: {
                 since?: number;
@@ -1919,7 +1996,7 @@ export interface operations {
             };
         };
     };
-    put_4: {
+    put_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2073,7 +2150,7 @@ export interface operations {
             };
         };
     };
-    changes_2: {
+    changes_3: {
         parameters: {
             query?: {
                 since?: number;
@@ -2096,7 +2173,7 @@ export interface operations {
             };
         };
     };
-    put_3: {
+    put_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2194,7 +2271,7 @@ export interface operations {
             };
         };
     };
-    put_2: {
+    put_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2246,7 +2323,7 @@ export interface operations {
             };
         };
     };
-    changes_1: {
+    changes_2: {
         parameters: {
             query?: {
                 since?: number;
@@ -2269,7 +2346,7 @@ export interface operations {
             };
         };
     };
-    put_1: {
+    put_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2339,7 +2416,7 @@ export interface operations {
             };
         };
     };
-    changes: {
+    changes_1: {
         parameters: {
             query?: {
                 since?: number;
@@ -2362,7 +2439,7 @@ export interface operations {
             };
         };
     };
-    put: {
+    put_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2432,6 +2509,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Signed"];
+                };
+            };
+        };
+    };
+    changes: {
+        parameters: {
+            query?: {
+                since?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitChanges"];
+                };
+            };
+        };
+    };
+    put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Visit"];
                 };
             };
         };

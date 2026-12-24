@@ -270,6 +270,70 @@ class AccountDeletionApiTest {
                 "photos/" + other.id() + "/" + theirs + "/full", "photos/" + other.id() + "/" + theirs + "/thumb");
     }
 
+    private void landmark(String id) {
+        jdbc.update("insert into landmark (id, region, name, kind, location, updated_at) values (?, 'cape-town', ?, 'hut',"
+                + " ST_SetSRID(ST_MakePoint(18.4, -33.97), 4326)::geography, now()) on conflict do nothing", id, id);
+    }
+
+    /** A visit of the landmark: ticked by the hike, or by hand when hikeId is null. */
+    private UUID visit(UUID user, String landmarkId, UUID hikeId) {
+        landmark(landmarkId);
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into visit (id, user_id, landmark_id, hike_id, description, visibility, client_updated_at,"
+                + " revision, received_at) values (?, ?, ?, ?, ?, ?, now(), 1, now())",
+                id, user, landmarkId, hikeId, hikeId == null ? "a cold night" : "", hikeId == null ? "FRIENDS" : null);
+        return id;
+    }
+
+    private UUID visitPhoto(UUID user, UUID visitId) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into photo (id, user_id, visit_id, description, width, height, full_bytes, thumb_bytes,"
+                + " client_updated_at, revision, received_at) values (?, ?, ?, 'door', 1600, 1200, 400000, 40000,"
+                + " now(), 1, now())", id, user, visitId);
+        store.put("photos/" + user + "/" + id + "/full", 400_000, java.time.Instant.now());
+        store.put("photos/" + user + "/" + id + "/thumb", 40_000, java.time.Instant.now());
+        return id;
+    }
+
+    @Test
+    void accountDeletionRemovesVisitsAndTheirPhotos() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        Member other = register("thandi@example.com", "Thandi");
+        // A reviewed hike stays when contributions stay; the visits it ticked go all the same.
+        UUID reviewed = hike(m.id(), true);
+        visit(m.id(), "cape-town/hut", reviewed);
+        visit(m.id(), "cape-town/cave", hike(m.id(), false));
+        UUID byHand = visit(m.id(), "cape-town/hut", null);
+        visitPhoto(m.id(), byHand);
+        // A visit removed earlier is a row too, and goes.
+        jdbc.update("update visit set deleted_at = now() where id = ?", visit(m.id(), "cape-town/peak", null));
+        UUID theirs = visit(other.id(), "cape-town/hut", null);
+        UUID theirPhoto = visitPhoto(other.id(), theirs);
+
+        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+
+        assertThat(count("select count(*) from visit where user_id = ?", m.id())).isZero();
+        assertThat(count("select count(*) from photo where user_id = ?", m.id())).isZero();
+        assertThat(count("select count(*) from hike where id = ?", reviewed)).isEqualTo(1);
+        assertThat(count("select count(*) from visit where id = ?", theirs)).isEqualTo(1);
+        assertThat(count("select count(*) from landmark")).isEqualTo(3);
+        assertThat(store.keys()).containsExactlyInAnyOrder(
+                "photos/" + other.id() + "/" + theirPhoto + "/full", "photos/" + other.id() + "/" + theirPhoto + "/thumb");
+    }
+
+    @Test
+    void removingContributionsTakesTheVisitsToo() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        visit(m.id(), "cape-town/hut", hike(m.id(), true));
+        visitPhoto(m.id(), visit(m.id(), "cape-town/hut", null));
+
+        assertThat(delete(m, "correct-horse", true)).isEqualTo(204);
+
+        assertThat(count("select count(*) from visit")).isZero();
+        assertThat(count("select count(*) from hike")).isZero();
+        assertThat(store.keys()).isEmpty();
+    }
+
     @Test
     void photoDeletionSurvivesStorageBeingDownAndTheSweepFinishesTheJob() throws Exception {
         Member m = register("sam@example.com", "Sam van Wyk");

@@ -995,7 +995,10 @@
           },
           "hikeId" : {
             "format" : "uuid",
-            "type" : "string"
+            "type" : [
+              "string",
+              "null"
+            ]
           },
           "id" : {
             "format" : "uuid",
@@ -1041,6 +1044,13 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "visitId" : {
+            "format" : "uuid",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
           "width" : {
             "format" : "int32",
             "type" : "integer"
@@ -1059,6 +1069,7 @@
           "takenAt",
           "thumbBytes",
           "updatedAt",
+          "visitId",
           "width"
         ],
         "type" : "object"
@@ -1109,18 +1120,29 @@
             "type" : "integer"
           },
           "hikeId" : {
+            "description" : "The hike it is on; exactly one of hikeId and visitId",
             "format" : "uuid",
-            "type" : "string"
+            "type" : [
+              "string",
+              "null"
+            ]
           },
           "thumbBytes" : {
             "description" : "Bytes of the thumbnail, 1 to 300,000",
             "format" : "int64",
             "type" : "integer"
+          },
+          "visitId" : {
+            "description" : "The by-hand visit it is on; exactly one of hikeId and visitId",
+            "format" : "uuid",
+            "type" : [
+              "string",
+              "null"
+            ]
           }
         },
         "required" : [
           "fullBytes",
-          "hikeId",
           "thumbBytes"
         ],
         "type" : "object"
@@ -1143,7 +1165,10 @@
           },
           "hikeId" : {
             "format" : "uuid",
-            "type" : "string"
+            "type" : [
+              "string",
+              "null"
+            ]
           },
           "pin" : {
             "oneOf" : [
@@ -1177,6 +1202,13 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "visitId" : {
+            "format" : "uuid",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
           "width" : {
             "format" : "int32",
             "type" : [
@@ -1187,7 +1219,6 @@
         },
         "required" : [
           "deleted",
-          "hikeId",
           "updatedAt"
         ],
         "type" : "object"
@@ -2047,6 +2078,142 @@
           "bytes"
         ],
         "type" : "object"
+      },
+      "Visit" : {
+        "properties" : {
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "hikeId" : {
+            "format" : "uuid",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "landmarkId" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "visibility" : {
+            "oneOf" : [
+              {
+                "enum" : [
+                  "PRIVATE",
+                  "FRIENDS",
+                  "PUBLIC"
+                ],
+                "type" : "string"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "visitedOn" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "deleted",
+          "description",
+          "hikeId",
+          "id",
+          "landmarkId",
+          "revision",
+          "updatedAt",
+          "visibility",
+          "visitedOn"
+        ],
+        "type" : "object"
+      },
+      "VisitChanges" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "next" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "visits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Visit"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "hasMore",
+          "next",
+          "visits"
+        ],
+        "type" : "object"
+      },
+      "VisitWrite" : {
+        "properties" : {
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "description" : "Up to 500 characters; defaults to empty",
+            "type" : "string"
+          },
+          "landmarkId" : {
+            "description" : "The landmark's id, '<region>/<slug>'",
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "visibility" : {
+            "oneOf" : [
+              {
+                "description" : "Required unless deleted",
+                "enum" : [
+                  "PRIVATE",
+                  "FRIENDS",
+                  "PUBLIC"
+                ],
+                "type" : "string"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "visitedOn" : {
+            "description" : "YYYY, YYYY-MM or YYYY-MM-DD; null when not remembered",
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "deleted",
+          "landmarkId",
+          "updatedAt"
+        ],
+        "type" : "object"
       }
     }
   },
@@ -2729,7 +2896,7 @@
     },
     "/api/v1/hikes" : {
       "get" : {
-        "operationId" : "changes_3",
+        "operationId" : "changes_4",
         "parameters" : [
           {
             "in" : "query",
@@ -2771,7 +2938,7 @@
     },
     "/api/v1/hikes/{id}" : {
       "put" : {
-        "operationId" : "put_4",
+        "operationId" : "put_5",
         "parameters" : [
           {
             "in" : "path",
@@ -2953,7 +3120,7 @@
     },
     "/api/v1/photos" : {
       "get" : {
-        "operationId" : "changes_2",
+        "operationId" : "changes_3",
         "parameters" : [
           {
             "in" : "query",
@@ -2995,7 +3162,7 @@
     },
     "/api/v1/photos/{id}" : {
       "put" : {
-        "operationId" : "put_3",
+        "operationId" : "put_4",
         "parameters" : [
           {
             "in" : "path",
@@ -3149,7 +3316,7 @@
     },
     "/api/v1/reports/{id}" : {
       "put" : {
-        "operationId" : "put_2",
+        "operationId" : "put_3",
         "parameters" : [
           {
             "in" : "path",
@@ -3231,7 +3398,7 @@
     },
     "/api/v1/route-notes" : {
       "get" : {
-        "operationId" : "changes_1",
+        "operationId" : "changes_2",
         "parameters" : [
           {
             "in" : "query",
@@ -3273,7 +3440,7 @@
     },
     "/api/v1/route-notes/{routeId}" : {
       "put" : {
-        "operationId" : "put_1",
+        "operationId" : "put_2",
         "parameters" : [
           {
             "in" : "path",
@@ -3373,7 +3540,7 @@
     },
     "/api/v1/tracks" : {
       "get" : {
-        "operationId" : "changes",
+        "operationId" : "changes_1",
         "parameters" : [
           {
             "in" : "query",
@@ -3415,7 +3582,7 @@
     },
     "/api/v1/tracks/{id}" : {
       "put" : {
-        "operationId" : "put",
+        "operationId" : "put_1",
         "parameters" : [
           {
             "in" : "path",
@@ -3522,6 +3689,89 @@
         },
         "tags" : [
           "track-controller"
+        ]
+      }
+    },
+    "/api/v1/visits" : {
+      "get" : {
+        "operationId" : "changes",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "since",
+            "required" : false,
+            "schema" : {
+              "default" : 0,
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "default" : 500,
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitChanges"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "visit-controller"
+        ]
+      }
+    },
+    "/api/v1/visits/{id}" : {
+      "put" : {
+        "operationId" : "put",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Visit"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "visit-controller"
         ]
       }
     }

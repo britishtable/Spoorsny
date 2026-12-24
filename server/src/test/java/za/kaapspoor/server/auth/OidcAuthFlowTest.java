@@ -333,6 +333,35 @@ class OidcAuthFlowTest {
     }
 
     @Test
+    void claimingAnAccountWithVisitsWorks() throws Exception {
+        java.util.UUID sam = java.util.UUID.fromString(registerSam());
+        jdbc.update("insert into landmark (id, region, name, kind, location, updated_at) values ('cape-town/hut', 'cape-town',"
+                + " 'Hut', 'hut', ST_SetSRID(ST_MakePoint(18.4, -33.97), 4326)::geography, now())");
+        java.util.UUID hike = java.util.UUID.randomUUID();
+        jdbc.update("insert into hike (id, user_id, visibility, notes_visibility, client_updated_at, revision, received_at, title)"
+                + " values (?, ?, 'FRIENDS', 'PRIVATE', now(), 1, now(), 'Planted')", hike, sam);
+        // A visit the hike ticked, and one by hand with a photo.
+        jdbc.update("insert into visit (id, user_id, landmark_id, hike_id, client_updated_at, revision, received_at)"
+                + " values (?, ?, 'cape-town/hut', ?, now(), 1, now())", java.util.UUID.randomUUID(), sam, hike);
+        java.util.UUID byHand = java.util.UUID.randomUUID();
+        jdbc.update("insert into visit (id, user_id, landmark_id, visibility, description, client_updated_at, revision, received_at)"
+                + " values (?, ?, 'cape-town/hut', 'PUBLIC', 'planted words', now(), 2, now())", byHand, sam);
+        jdbc.update("insert into photo (id, user_id, visit_id, width, height, full_bytes, thumb_bytes, client_updated_at,"
+                + " revision, received_at) values (?, ?, ?, 1600, 1200, 10, 10, now(), 1, now())",
+                java.util.UUID.randomUUID(), sam, byHand);
+
+        assertThat(oidc("GOOGLE", google("g-sam", "sam@example.com", true, "Sam G"), null).getResponse().getStatus())
+                .isEqualTo(200);
+
+        for (String sql : List.of(
+                "select count(*) from visit where user_id = ?",
+                "select count(*) from photo where user_id = ?",
+                "select count(*) from hike where user_id = ?")) {
+            assertThat(jdbc.queryForObject(sql, Integer.class, sam)).as(sql).isZero();
+        }
+    }
+
+    @Test
     void providerAccountsCountAsVerified() throws Exception {
         assertThat(me(oidc("GOOGLE", google("g-1", "thandi@example.com", true, "Thandi"), null)).get("verified").asBoolean())
                 .isTrue();

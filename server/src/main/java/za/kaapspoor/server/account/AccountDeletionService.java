@@ -72,6 +72,9 @@ public class AccountDeletionService {
         jdbc.update("delete from route_note where user_id = ?", userId);
         // Photos are private too (for now), and must go before any hike row they point at.
         removePhotos(userId);
+        // The places they ticked ("Been here") are theirs alone: they go whatever is decided about the rest,
+        // after their photos and before any hike row they point at.
+        removeVisits(userId);
 
         if (removeContributions) {
             removeHikesAndReports(userId);
@@ -122,11 +125,21 @@ public class AccountDeletionService {
     }
 
     /**
+     * Deletes every visit of the user, by hand and from hikes, tombstones included. Runs after
+     * {@link #removePhotos} (a photo may point at a visit) and before any of the user's hikes are deleted
+     * (a visit may point at a hike): by account deletion, and by {@link #removeHikesAndReports}.
+     */
+    void removeVisits(UUID userId) {
+        jdbc.update("delete from visit where user_id = ?", userId);
+    }
+
+    /**
      * Deletes every hike (and with it its review) and every report of the user, with the answers to those
      * reports and the user's own answers. Also used when a never-verified account is claimed.
      */
     void removeHikesAndReports(UUID userId) {
         removePhotos(userId);
+        removeVisits(userId);
         jdbc.update("delete from report_confirmation where user_id = ?"
                 + " or report_id in (select id from report where user_id = ?)", userId, userId);
         jdbc.update("delete from report where user_id = ?", userId);
