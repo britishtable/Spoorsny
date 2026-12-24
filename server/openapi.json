@@ -203,6 +203,18 @@
         ],
         "type" : "object"
       },
+      "EmailVerificationConfirm" : {
+        "properties" : {
+          "token" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "token"
+        ],
+        "type" : "object"
+      },
       "Forecast" : {
         "properties" : {
           "altitudeM" : {
@@ -336,18 +348,6 @@
           "time",
           "windFromDeg",
           "windKmh"
-        ],
-        "type" : "object"
-      },
-      "EmailVerificationConfirm" : {
-        "properties" : {
-          "token" : {
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "token"
         ],
         "type" : "object"
       },

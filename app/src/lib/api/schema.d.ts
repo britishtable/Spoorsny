@@ -735,6 +735,9 @@ export interface components {
             /** @description Also delete my reviews, reports and confirmations */
             removeContributions: boolean;
         };
+        EmailVerificationConfirm: {
+            token: string;
+        };
         Forecast: {
             /** Format: int32 */
             altitudeM?: number;
@@ -783,9 +786,6 @@ export interface components {
             windFromDeg: number;
             /** Format: double */
             windKmh: number;
-        };
-        EmailVerificationConfirm: {
-            token: string;
         };
         FriendRequest: {
             /** Format: uuid */
