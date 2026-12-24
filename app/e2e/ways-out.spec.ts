@@ -5,6 +5,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.describe.configure({ timeout: 90_000 });
 
+/** Johnson Hut (data/landmarks-cape-winelands.json). */
+const JOHNSON = { lon: 18.95581, lat: -34.05598 };
+
 async function sheetAt(page: Page, region: string, latitude: number, longitude: number) {
   await page.context().grantPermissions(['geolocation']);
   await page.context().setGeolocation({ latitude, longitude, accuracy: 10 });
@@ -35,4 +38,13 @@ test('in the Cederberg it names a bad-weather hut and a way out, and says when t
   await expect(sheet).toContainText('Sneeuberg Hut', { timeout: 20_000 });
   await expect(sheet).toContainText('Maltese Cross parking');
   await expect(sheet).toContainText('From OpenStreetMap, not checked');
+});
+
+test('on the map a locked club hut is not offered as shelter, however near', { tag: '@core' }, async ({ page }) => {
+  // At Johnson Hut in the Winelands, which is on the map as a hut and may not be used.
+  const sheet = await sheetAt(page, 'cape-winelands', JOHNSON.lat, JOHNSON.lon);
+  await expect(sheet).toContainText('Bearings are true', { timeout: 20_000 });
+  await expect(sheet).not.toContainText('Johnson Hut');
+  const sms = await sheet.getByRole('link', { name: 'Send my location by SMS' }).getAttribute('href');
+  expect(decodeURIComponent(sms!)).not.toContain('Hut');
 });

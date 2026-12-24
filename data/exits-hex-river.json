@@ -12,6 +12,12 @@
   "shelters": [
     { "name": "Conradie Hut", "lon": 19.46569, "lat": -33.49367 },
     { "name": "Groothoek Hut", "lon": 19.66365, "lat": -33.42411 },
-    { "name": "Ski Club Hut", "lon": 19.66144, "lat": -33.37066 }
+    { "name": "Ski Club Hut", "lon": 19.66144, "lat": -33.37066 },
+    { "name": "Perry Refuge", "lon": 19.38486, "lat": -33.49599, "note": "The Mountain Club's small steel A-frame emergency shelter, with water",
+      "basis": "landmark", "landmark": "hex-river/perry-refuge", "checked": "2026-12-23",
+      "sources": [{ "title": "Perry Refuge - MCSA Cape Town", "url": "https://www.mcsacapetown.co.za/perry-refuge/" }] },
+    { "name": "Middle Hut", "lon": 19.31079, "lat": -33.49258, "note": "An emergency bivi shelter on the Waaihoek path, by SummitPost",
+      "basis": "landmark", "landmark": "hex-river/middle-hut", "checked": "2026-12-06",
+      "sources": [{ "title": "Waaihoek - SummitPost", "url": "https://www.summitpost.org/waaihoek/150667" }] }
   ]
 }

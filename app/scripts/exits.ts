@@ -31,7 +31,7 @@ export interface ExitsFile { exits: ExitPlace[]; shelters: ExitPlace[] }
 /** How the note of a place known from the map alone begins, so a hiker is told. */
 export const MAP_ONLY = 'From OpenStreetMap, not checked: ';
 
-/** Its places were made for the first Hex River release, before a source was kept beside each. */
+/** Its first places were made for the Hex River release, before a source was kept beside each. */
 const BEFORE_SOURCES = new Set(['hex-river']);
 
 export function readExits(dataDir: string, regionId: string): ExitsFile {
@@ -53,7 +53,7 @@ export function validateExits(
       if (names.has(p.name)) say('named twice');
       names.add(p.name);
       if (!(p.lon >= bbox.west && p.lon <= bbox.east && p.lat >= bbox.south && p.lat <= bbox.north)) say('outside the region');
-      if (BEFORE_SOURCES.has(regionId)) continue;
+      if (BEFORE_SOURCES.has(regionId) && !p.basis) continue;
       if (!p.basis) say('no basis');
       if (!p.sources?.length || p.sources.some((s) => !s.title || !/^https?:\/\//.test(s.url))) say('no source');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p.checked ?? '')) say('no checked date');

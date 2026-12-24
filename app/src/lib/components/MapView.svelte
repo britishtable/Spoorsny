@@ -549,19 +549,12 @@
     });
   });
 
-  let shelterList = $derived([
-    ...landmarksForSheet(),
-    ...(data.exits.id === $currentRegion.id ? data.exits.shelters : [])
-  ]);
   // What a saved recording's ends are measured against for hiding: the routes this map has and
   // the written places of the region it has loaded. Nothing is fetched for it.
   let knownPoints = $derived<[number, number][]>([
     ...(openingEntries ?? entries).flatMap((e): [number, number][] => (e.coords ? [[e.coords.lon, e.coords.lat]] : [])),
     ...data.landmarks.list.map((l): [number, number] => [l.lon, l.lat])
   ]);
-  function landmarksForSheet() {
-    return data.landmarks.list.filter((l) => l.kind === 'hut').map((l) => ({ name: l.name, lon: l.lon, lat: l.lat }));
-  }
   // The best position there is: the live fix, else a breadcrumb point under two hours old,
   // labelled as such. An older point is never offered as where the hiker is.
   let sheet = $derived(bestSheetFix($livePosition.fix, lastTrackFix(), Date.now()));
@@ -785,7 +778,7 @@
       onbattery={rec.openSettings}
       onrecheck={() => void rec.recheck()} />
   {/if}
-  <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} shelters={shelterList} exits={data.exits.exits} />
+  <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} shelters={data.exits.id === $currentRegion.id ? data.exits.shelters : []} exits={data.exits.id === $currentRegion.id ? data.exits.exits : []} />
   <div class="locate-slot">
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
     {#if NATIVE}

@@ -51,6 +51,11 @@ describe('the committed ways out and shelters', () => {
     }
   });
 
+  it('keeps the shelters the Hex had and adds its two emergency shelters, but not its other club or booked huts', () => {
+    const names = readExits(dataDir, 'hex-river').shelters.map((s) => s.name);
+    expect(names).toEqual(['Conradie Hut', 'Groothoek Hut', 'Ski Club Hut', 'Perry Refuge', 'Middle Hut']);
+  });
+
   it('gives the Otter Trail its escape routes, in SANParks\' words', () => {
     const otter = readExits(dataDir, 'garden-route').exits.filter((e) => e.name.startsWith('Otter Trail escape route'));
     expect(otter.map((e) => e.name.slice(-2))).toEqual(['E1', 'E2', 'E3', 'E4', 'E5', 'E6']);
