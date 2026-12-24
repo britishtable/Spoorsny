@@ -31,3 +31,7 @@ create index comment_user_idx on comment (user_id);
 
 -- When the owner last looked at what their friends said on this hike. The owner's alone, and never sent.
 alter table hike add column activity_seen_at timestamptz;
+
+-- A reported comment's text as it was when reported, so that an admin sees it whatever its author does next. Null for
+-- anything else, once the report is closed, and once the reporter or the author has deleted their account.
+alter table content_report add column reported_text text;

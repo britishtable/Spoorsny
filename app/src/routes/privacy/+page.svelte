@@ -137,10 +137,12 @@
 
   <h2 id="reactions-and-comments">Reactions and comments</h2>
   <p>Your friends can say well done on a hike you've shared and comment on it, and you can on theirs.
-    Everyone who can see that hike can read what was said, under each person's display name. They see
-    the day a comment was written, not the time. You can edit or delete your own comments, and delete
+    Only you and your friends can read what was said on your hikes, under each person's display name,
+    even if a hike is shared with Everyone. They see the day a comment was written, not the time. You can edit or delete your own comments, and delete
     any comment on your own hike. If you block someone, what each of you said on the other's hikes is
-    removed. You can report a comment; the person isn't told who reported it.</p>
+    removed. You can report a comment; the person isn't told who reported it. If a comment is
+    reported, we keep a copy of it as it was, even if it's changed or deleted, until we've dealt with
+    the report or one of the two accounts is deleted.</p>
 
   <h2>Blocking and reporting</h2>
   <p>If you block someone, you stop being friends, neither of you can find the other, and you stop

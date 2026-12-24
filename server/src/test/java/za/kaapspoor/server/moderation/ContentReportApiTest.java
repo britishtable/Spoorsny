@@ -560,6 +560,69 @@ class ContentReportApiTest {
         assertEquals(0, commentsSeenBy(b, hike)); // who reported it
     }
 
+    private String excerpt(User admin, String which) throws Exception {
+        return adminList(admin, which).get(0).get("excerpt").asText();
+    }
+
+    private int copies() {
+        return jdbc.queryForObject("select count(*) from content_report where reported_text is not null", Integer.class);
+    }
+
+    @Test
+    void aReportedCommentIsKeptAsItWasUntilTheReportIsClosed() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User c = user("Cathy");
+        User admin = admin();
+        befriend(a, b);
+        befriend(c, b);
+        UUID hike = share().hike(b.id(), "FRIENDS", null);
+        UUID bad = comment(c, hike, "Something nasty");
+        report(a, "COMMENT", bad, "ABUSE", null).andExpect(status().isNoContent());
+        jdbc.update("update comment set body = 'Something nice', edited_at = now() where id = ?", bad);
+        assertEquals("Something nasty", excerpt(admin, "?open=true"));
+        // A second reporter's report holds what they saw.
+        report(b, "COMMENT", bad, "SPAM", null).andExpect(status().isNoContent());
+        assertEquals(List.of("Something nasty", "Something nice"), jdbc.queryForList(
+                "select reported_text from content_report order by reported_text", String.class));
+        jdbc.update("delete from comment where id = ?", bad);
+        assertEquals(2, copies());
+        // Dismissing closes one report, and its copy goes; hiding closes the rest.
+        List<UUID> ids = jdbc.queryForList("select id from content_report order by reported_text", UUID.class);
+        adminPost(admin, ids.get(0).toString(), "dismiss").andExpect(status().isNoContent());
+        assertEquals(1, copies());
+        assertEquals("Something nice", excerpt(admin, "?open=true"));
+        adminPost(admin, ids.get(1).toString(), "hide").andExpect(status().isNoContent());
+        assertEquals(0, copies());
+        assertEquals("", excerpt(admin, ""));
+        assertEquals(2, count("content_report"));
+    }
+
+    @Test
+    void theCopyOutlivesABlockButNotEitherAccount() throws Exception {
+        for (boolean reporterGoes : List.of(true, false)) {
+            User a = user("Annie" + reporterGoes);
+            User c = user("Cathy" + reporterGoes);
+            befriend(a, c);
+            UUID bad = comment(c, share().hike(a.id(), "FRIENDS", null), "Something nasty");
+            report(a, "COMMENT", bad, "ABUSE", null).andExpect(status().isNoContent());
+            mvc.perform(put("/api/v1/blocks/" + c.id()).header("Authorization", auth(a))).andExpect(status().isNoContent());
+            assertEquals(0, count("comment"));
+            assertEquals(1, copies());
+            mvc.perform(post("/api/v1/me/deletion").header("Authorization", auth(reporterGoes ? a : c))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"password\":\"correct-horse\",\"removeContributions\":false}")).andExpect(status().isNoContent());
+            assertEquals(0, copies());
+        }
+        assertEquals(2, count("content_report"));
+    }
+
+    @Test
+    void onlyACommentIsCopied() throws Exception {
+        report(user("Annie"), "USER", user("Bobby").id(), "ABUSE", null).andExpect(status().isNoContent());
+        assertEquals(0, copies());
+    }
+
     @Test
     void noteOver1000Is400() throws Exception {
         User a = user("Annie");

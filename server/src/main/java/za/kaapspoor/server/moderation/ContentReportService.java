@@ -35,7 +35,8 @@ import za.kaapspoor.server.web.BadRequestException;
 /**
  * People report a person, a review, a hike, a photo or a comment; each new report is emailed to the developer and
  * listed for the admin, who can hide the reported thing. A report changes nothing for anyone else until the
- * admin acts. Only what the reporter may see can be reported: anything else answers as if it did not exist.
+ * admin acts. A reported comment is copied into its report as it was, since its author can still change or delete
+ * it; the copy goes when the report is closed, and with either account. Only what the reporter may see can be reported: anything else answers as if it did not exist.
  */
 @Service
 public class ContentReportService {
@@ -95,7 +96,10 @@ public class ContentReportService {
         }
         // One person's reports are written one at a time, so the daily cap and the repeat check hold. No key
         // update is enough for that, and leaves rows that only reference the person (key share) free to go in.
-        jdbc.queryForList("select id from app_user where id = ? for no key update", me);
+        // Asked again once held: an account deleted meanwhile reports nothing.
+        if (jdbc.queryForList("select id from app_user where id = ? and deleted_at is null for no key update", me).isEmpty()) {
+            throw notFound();
+        }
         boolean repeat = Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists (select 1 from content_report where reporter_id = ? and target_type = ? and target_id = ?)",
                 Boolean.class, me, w.targetType().name(), w.targetId()));
@@ -108,10 +112,12 @@ public class ContentReportService {
         if (recent != null && recent >= MAX_PER_DAY) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, TOO_MANY);
         }
+        String text = w.targetType() == TargetType.COMMENT ? textOf(w.targetId(), targetUser) : null;
         String note = w.note() == null ? "" : w.note();
         jdbc.update("insert into content_report (id, reporter_id, target_type, target_id, target_user_id, reason, note,"
-                        + " created_at) values (?, ?, ?, ?, ?, ?, ?, ?)",
-                UUID.randomUUID(), me, w.targetType().name(), w.targetId(), targetUser, w.reason().name(), note, at(now));
+                        + " created_at, reported_text) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                UUID.randomUUID(), me, w.targetType().name(), w.targetId(), targetUser, w.reason().name(), note, at(now),
+                text);
         String reporterName = name(me);
         String subject = "Spoorsny report: " + w.reason() + " (" + w.targetType() + ")";
         String body = "Reason: " + w.reason() + "\n"
@@ -121,6 +127,16 @@ public class ContentReportService {
                 + "Note: " + note + "\n"
                 + "Time: " + now + "\n";
         sendAfterCommit(subject, body);
+    }
+
+    /**
+     * A comment's text, held as it is until the report is in. Its author is held first, as deleting an account does,
+     * so that the deletion comes wholly before (there is no comment left to report) or wholly after (and takes the copy).
+     */
+    private String textOf(UUID comment, UUID author) {
+        jdbc.queryForList("select id from app_user where id = ? for key share", author);
+        return jdbc.queryForList("select body from comment where id = ? and hidden_at is null for share", String.class, comment)
+                .stream().findFirst().orElseThrow(ContentReportService::notFound);
     }
 
     private void sendAfterCommit(String subject, String body) {
@@ -147,7 +163,7 @@ public class ContentReportService {
                     where x.target_type = r.target_type and x.target_id = r.target_id) as on_target,
                   h.title, left(h.description, 200) as description, h.review_note,
                   p.description as photo_description, p.user_id as photo_owner, p.deleted_at is null as photo_live,
-                  c.body as comment_body
+                  coalesce(r.reported_text, c.body) as comment_body
                 from content_report r
                 left join app_user tu on tu.id = r.target_user_id
                 left join app_user rep on rep.id = r.reporter_id
@@ -186,7 +202,7 @@ public class ContentReportService {
         Target t = target(reportId);
         jdbc.update("update " + t.table() + " set hidden_at = coalesce(hidden_at, ?) where id = ?",
                 at(clock.instant()), t.id());
-        jdbc.update("update content_report set resolved_at = ?, resolution = 'HIDDEN'"
+        jdbc.update("update content_report set resolved_at = ?, resolution = 'HIDDEN', reported_text = null"
                         + " where target_type = ? and target_id = ? and resolved_at is null",
                 at(clock.instant()), t.type(), t.id());
     }
@@ -200,7 +216,8 @@ public class ContentReportService {
     @Transactional
     public void dismiss(UUID reportId) {
         target(reportId);
-        jdbc.update("update content_report set resolved_at = ?, resolution = 'DISMISSED' where id = ? and resolved_at is null",
+        jdbc.update("update content_report set resolved_at = ?, resolution = 'DISMISSED', reported_text = null"
+                        + " where id = ? and resolved_at is null",
                 at(clock.instant()), reportId);
     }
 

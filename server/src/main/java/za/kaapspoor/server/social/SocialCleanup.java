@@ -31,10 +31,13 @@ public class SocialCleanup {
         }
     }
 
-    /** Everything the user said, and everything said on what is theirs. */
+    /** Everything the user said, everything said on what is theirs, and the copies in reports they made or that are about them. */
     public void ofUser(UUID userId) {
         for (String table : TABLES) {
             jdbc.update("delete from " + table + " where user_id = ? or target_user_id = ?", userId, userId);
         }
+        // Last: a report being made holds the comment, so its copy is in by now.
+        jdbc.update("update content_report set reported_text = null where (reporter_id = ? or target_user_id = ?)"
+                + " and reported_text is not null", userId, userId);
     }
 }

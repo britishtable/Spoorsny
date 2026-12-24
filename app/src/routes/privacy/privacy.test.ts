@@ -109,8 +109,9 @@ describe('privacy policy', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(screen.getByRole('heading', { level: 2, name: 'Reactions and comments' })).toBeTruthy();
-		expect(text).toContain("Your friends can say well done on a hike you've shared and comment on it, and you can on theirs. Everyone who can see that hike can read what was said, under each person's display name. They see the day a comment was written, not the time.");
+		expect(text).toContain("Your friends can say well done on a hike you've shared and comment on it, and you can on theirs. Only you and your friends can read what was said on your hikes, under each person's display name, even if a hike is shared with Everyone. They see the day a comment was written, not the time.");
 		expect(text).toContain('delete any comment on your own hike');
+		expect(text).toContain("If a comment is reported, we keep a copy of it as it was, even if it's changed or deleted, until we've dealt with the report or one of the two accounts is deleted.");
 		expect(text).toContain("what each of you said on the other's hikes is removed");
 		expect(text).toContain('Deleting your account removes your comments and reactions, and those on your hikes.');
 		expect(text).toContain("The comments you write and the hikes you've said well done on, and when.");
