@@ -80,6 +80,18 @@ public final class ShareFixtures {
         return id;
     }
 
+    /** A live photo on the hike, pinned at [lon, lat] (or unpinned for null), taken so many seconds ago. */
+    public UUID photo(UUID owner, UUID hike, double[] pin, long takenSecondsAgo) {
+        UUID id = UUID.randomUUID();
+        String wkt = pin == null ? null : String.format(Locale.ROOT, "POINT(%.7f %.7f)", pin[0], pin[1]);
+        jdbc.update("insert into photo (id, user_id, hike_id, description, taken_at, pin, pin_along_m, width, height,"
+                        + " full_bytes, thumb_bytes, client_updated_at, revision, received_at)"
+                        + " values (?, ?, ?, 'The view', now() - make_interval(secs => ?),"
+                        + " case when ?::text is null then null else ST_GeogFromText(?::text) end, ?, 1600, 1200, 1000, 100, now(), 1, now())",
+                id, owner, hike, (double) takenSecondsAgo, wkt, wkt, pin == null ? null : 100.0);
+        return id;
+    }
+
     public void befriend(UUID a, UUID b) {
         jdbc.update("insert into friendship (user_a, user_b, created_at)"
                 + " select least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now() on conflict do nothing", a, b, a, b);

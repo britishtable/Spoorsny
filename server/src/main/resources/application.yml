@@ -34,10 +34,10 @@ kaapspoor:
     per-hike-premium: 100
     # Every live photo's two files, per account: 500 MB, about 150 photos at the largest size.
     account-bytes: 500000000
-    # Owner-only until plan 5: the privacy page says "For now only you can see them".
-    shared: false
-  # "Been here". A visit is its owner's only until plan 5c (places among friends) turns this on; the
-  # privacy page says "For now only you can see them" until then.
+    # A photo is shown to the people who may see its hike. false makes every photo owner-only again.
+    shared: true
+  # "Been here". A visit, and a photo on it, is its owner's only until plan 5c (places among friends) turns
+  # this on; the privacy page says "For now only you can see them" until then.
   visits:
     shared: false
   cors:

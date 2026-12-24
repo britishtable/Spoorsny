@@ -129,6 +129,19 @@ public class PhotoService {
         return media.signGet(key(access.ownerOf(id), id, size), DOWNLOAD_TTL);
     }
 
+    /** Whether people who may see a hike are shown its photos at all ({@code kaapspoor.photos.shared}). */
+    public boolean shared() {
+        return properties.shared();
+    }
+
+    /**
+     * A signed link to a photo's thumbnail, good for an hour. It checks nothing: only for a caller that has
+     * already established the viewer may see the photo (the shared hike and the list of friends' hikes).
+     */
+    public String thumbUrl(UUID ownerId, UUID photoId) {
+        return media.signGet(key(ownerId, photoId, THUMB), DOWNLOAD_TTL).url();
+    }
+
     /**
      * Turns every live photo of a hike into a tombstone, each with its own revision so a changes page can
      * never split them. Called by the hike's own write, in its transaction, which holds the user-row lock.

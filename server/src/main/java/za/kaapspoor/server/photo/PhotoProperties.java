@@ -14,7 +14,7 @@ public record PhotoProperties(
         @DefaultValue("100") int perHikePremium,
         @DefaultValue("500000000") long accountBytes,
         /**
-         * Whether people who may see a hike also get its photos. Off until plan 5 (friends see hikes), which
-         * also has to keep photos inside a hike's hidden ends to its owner. The privacy page says owner-only.
+         * Whether people who may see a hike also get its photos. On in application.yml since friends can see
+         * hikes; kept as the switch that makes every photo owner-only again.
          */
         @DefaultValue("false") boolean shared) {}

@@ -7,11 +7,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,6 +30,8 @@ import za.kaapspoor.server.hike.ReviewAnswers.Navigation;
 import za.kaapspoor.server.hike.ReviewAnswers.Safety;
 import za.kaapspoor.server.hike.ReviewAnswers.Water;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedHike;
+import za.kaapspoor.server.hike.SharedHikeDtos.SharedPhoto;
+import za.kaapspoor.server.photo.PhotoService;
 
 /**
  * Hikes as other people get them. Every read asks {@link HikeAccess} first, and selects only the columns
@@ -51,15 +58,41 @@ public class SharedHikeService {
             where h.id = ? and h.deleted_at is null
             """;
 
+    /**
+     * The live photos of some hikes, as :me gets them. Anyone but the owner is not given a photo an admin
+     * has hidden, and gets a pin only when it is shown to lie outside the hidden ends: with no track of the
+     * owner's own there is nothing to measure against, so no pin is sent.
+     */
+    private static final String PHOTOS = """
+            select p.id, p.hike_id, p.user_id, p.description, p.taken_at, p.width, p.height,
+              h.user_id = :me as mine, ST_X(p.pin::geometry) as lon, ST_Y(p.pin::geometry) as lat,
+              case when p.pin is null then false
+                   when h.user_id = :me then true
+                   when t.line is null then false
+                   when not h.hide_ends then true
+                   when not %s then true
+                   else false end as pinned
+            from photo p
+            join hike h on h.id = p.hike_id and h.user_id = p.user_id
+            left join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null
+            where p.hike_id in (:hikes) and p.deleted_at is null
+              and (h.user_id = :me or p.hidden_at is null)
+            order by p.hike_id, p.taken_at nulls last, p.id
+            """.formatted(HiddenEnds.insideSql("p.pin", "t.line"));
+
     private final JdbcTemplate jdbc;
+    private final NamedParameterJdbcTemplate named;
+    private final PhotoService photoFiles;
     private final HikeAccess access;
     private final SharedLines lines;
     private final PeopleSearchService people;
     private final Verification verification;
 
-    SharedHikeService(JdbcTemplate jdbc, HikeAccess access, SharedLines lines, PeopleSearchService people,
-            Verification verification) {
+    SharedHikeService(JdbcTemplate jdbc, NamedParameterJdbcTemplate named, PhotoService photoFiles, HikeAccess access,
+            SharedLines lines, PeopleSearchService people, Verification verification) {
         this.jdbc = jdbc;
+        this.named = named;
+        this.photoFiles = photoFiles;
         this.access = access;
         this.lines = lines;
         this.people = people;
@@ -87,7 +120,35 @@ public class SharedHikeService {
         Person person = mine ? self(me) : people.person(me, r.owner()).orElseThrow(SharedHikeService::notFound);
         double[][][] line = lines.lineFor(me, id);
         return new SharedHike(id, person, r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(), r.durationS(),
-                r.description(), r.review(), line, bbox(line), List.of(), mine);
+                r.description(), r.review(), line, bbox(line),
+                photos(me, List.of(id), true).getOrDefault(id, List.of()), mine);
+    }
+
+    /**
+     * Each hike's photos in the order they are shown: by when they were taken, a photo with no time last.
+     * The caller has already established that :me may see every hike asked for. With sharing switched off
+     * only a hike's owner gets any.
+     */
+    private Map<UUID, List<SharedPhoto>> photos(UUID me, List<UUID> hikeIds, boolean withPins) {
+        Map<UUID, List<SharedPhoto>> byHike = new HashMap<>();
+        if (hikeIds.isEmpty()) {
+            return byHike;
+        }
+        boolean shared = photoFiles.shared();
+        named.query(PHOTOS, new MapSqlParameterSource("me", me).addValue("hikes", hikeIds), rs -> {
+            boolean mine = rs.getBoolean("mine");
+            if (!mine && !shared) {
+                return;
+            }
+            UUID id = rs.getObject("id", UUID.class);
+            double[] pin = withPins && rs.getBoolean("pinned") ? new double[] {rs.getDouble("lon"), rs.getDouble("lat")} : null;
+            // When a photo was taken says when the hike set out: its owner's only.
+            Instant takenAt = mine ? instant(rs, "taken_at") : null;
+            byHike.computeIfAbsent(rs.getObject("hike_id", UUID.class), k -> new ArrayList<>())
+                    .add(new SharedPhoto(id, rs.getString("description"), takenAt, pin, rs.getInt("width"),
+                            rs.getInt("height"), photoFiles.thumbUrl(rs.getObject("user_id", UUID.class), id)));
+        });
+        return byHike;
     }
 
     private static Row row(ResultSet rs) throws SQLException {

@@ -23,8 +23,9 @@ import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 
-/** The photo settings: the limits, set small here, hold at the numbers set; sharing is off by default. */
-@SpringBootTest(properties = {"kaapspoor.photos.per-hike-free=3", "kaapspoor.photos.account-bytes=1000"})
+/** The photo settings: the limits, set small here, hold at the numbers set; sharing can be switched off again. */
+@SpringBootTest(properties = {"kaapspoor.photos.per-hike-free=3", "kaapspoor.photos.account-bytes=1000",
+        "kaapspoor.photos.shared=false"})
 @AutoConfigureMockMvc
 @Import({TestcontainersConfig.class, TestClockConfig.class, InMemoryMediaStoreConfig.class})
 @ActiveProfiles("test")
@@ -103,7 +104,7 @@ class PhotoSettingsApiTest {
     }
 
     @Test
-    void untilFriendsCanSeeHikesOnlyTheOwnerGetsAPhoto() throws Exception {
+    void withSharingSwitchedOffOnlyTheOwner() throws Exception {
         String a = f.register(A);
         String b = f.register("b@example.com");
         relations.befriend(f.userId(A), f.userId("b@example.com"));
@@ -118,6 +119,13 @@ class PhotoSettingsApiTest {
                                 .get("/api/v1/photos/" + id + "/file?size=" + size).header("Authorization", "Bearer " + a))
                         .andExpect(status().isOk());
             }
+            // The hike itself still opens for a friend, with no photos in it; its owner still gets them.
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .get("/api/v1/hikes/" + hike + "/shared").header("Authorization", "Bearer " + b))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.photos.length()").value(0));
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .get("/api/v1/hikes/" + hike + "/shared").header("Authorization", "Bearer " + a))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.photos.length()").value(1));
         }
     }
 }

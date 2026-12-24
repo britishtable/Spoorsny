@@ -4,76 +4,65 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-import za.kaapspoor.server.friends.Relations;
-import za.kaapspoor.server.hike.Visibility;
+import za.kaapspoor.server.hike.HikeAccess;
 import za.kaapspoor.server.visit.VisitAccess;
 import za.kaapspoor.server.visit.VisitProperties;
 
 /**
- * Who may see a photo: its owner, while neither the photo nor its hike is deleted. With
- * {@code kaapspoor.photos.shared} on (plan 5), also whoever may see its hike, while the hike (or its
- * owner's account) isn't hidden.
+ * Who may see a photo: its owner, while neither the photo nor what it is on (its hike, or the place it was
+ * ticked on by hand) is deleted. Anyone else only while {@code kaapspoor.photos.shared} is on and an admin
+ * has not hidden the photo, and then by the rule of what it is on, asked and never copied here:
  *
- * <p>A photo on a place ticked by hand is its owner's while neither it nor the visit is deleted. Anyone
- * else needs both {@code kaapspoor.photos.shared} and {@code kaapspoor.visits.shared} on, and then
- * {@link VisitAccess#canView}.
+ * <ul>
+ *   <li>on a hike, whoever {@link HikeAccess} lets see the hike;
+ *   <li>on a place ticked by hand, whoever {@link VisitAccess} lets see the visit, and nobody while
+ *       {@code kaapspoor.visits.shared} is off (until plan 5c).
+ * </ul>
  */
 @Component
 public class PhotoAccess {
 
     private final JdbcTemplate jdbc;
-    private final Relations relations;
+    private final HikeAccess hikes;
     private final PhotoProperties properties;
     private final VisitAccess visits;
     private final VisitProperties visitProperties;
 
-    PhotoAccess(JdbcTemplate jdbc, Relations relations, PhotoProperties properties, VisitAccess visits,
+    PhotoAccess(JdbcTemplate jdbc, HikeAccess hikes, PhotoProperties properties, VisitAccess visits,
             VisitProperties visitProperties) {
         this.jdbc = jdbc;
-        this.relations = relations;
+        this.hikes = hikes;
         this.properties = properties;
         this.visits = visits;
         this.visitProperties = visitProperties;
     }
 
-    private record VisitRow(UUID owner, UUID visitId, boolean gone) {}
-
-    private record Row(UUID owner, Visibility visibility, boolean finished, boolean gone, boolean hidden) {}
+    /** Exactly one of hike and visit is set (the photo_one_parent check). */
+    private record Row(UUID owner, UUID hike, UUID visit, boolean gone, boolean hidden) {}
 
     public boolean canView(UUID viewer, UUID photoId) {
-        List<VisitRow> onVisit = jdbc.query("select p.user_id, p.visit_id, p.deleted_at is not null"
-                        + " or v.deleted_at is not null from photo p join visit v on v.id = p.visit_id where p.id = ?",
-                (rs, n) -> new VisitRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getBoolean(3)),
-                photoId);
-        if (!onVisit.isEmpty()) {
-            VisitRow r = onVisit.get(0);
-            if (r.gone()) {
-                return false;
-            }
-            if (viewer != null && viewer.equals(r.owner())) {
-                return true;
-            }
-            return properties.shared() && visitProperties.shared() && visits.canView(viewer, r.visitId());
+        if (viewer == null) {
+            return false;
         }
-        List<Row> rows = jdbc.query("select p.user_id, h.visibility, h.finished_at is not null,"
-                        + " p.deleted_at is not null or h.deleted_at is not null,"
-                        + " h.hidden_at is not null or u.hidden_at is not null"
-                        + " from photo p join hike h on h.id = p.hike_id join app_user u on u.id = p.user_id"
+        List<Row> rows = jdbc.query("select p.user_id, p.hike_id, p.visit_id, p.deleted_at is not null"
+                        + " or h.deleted_at is not null or v.deleted_at is not null, p.hidden_at is not null"
+                        + " from photo p left join hike h on h.id = p.hike_id left join visit v on v.id = p.visit_id"
                         + " where p.id = ?",
-                (rs, n) -> new Row(rs.getObject(1, UUID.class), Visibility.valueOf(rs.getString(2)), rs.getBoolean(3),
-                        rs.getBoolean(4), rs.getBoolean(5)),
+                (rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                        rs.getObject(3, UUID.class), rs.getBoolean(4), rs.getBoolean(5)),
                 photoId);
-        if (rows.isEmpty()) {
+        if (rows.isEmpty() || rows.get(0).gone()) {
             return false;
         }
         Row r = rows.get(0);
-        if (r.gone()) {
-            return false;
-        }
-        if (viewer != null && viewer.equals(r.owner())) {
+        if (viewer.equals(r.owner())) {
             return true;
         }
-        return properties.shared() && !r.hidden() && relations.canSee(viewer, r.owner(), r.visibility(), r.finished());
+        if (!properties.shared() || r.hidden()) {
+            return false;
+        }
+        return r.hike() != null ? hikes.canView(viewer, r.hike())
+                : visitProperties.shared() && visits.canView(viewer, r.visit());
     }
 
     /** The photo's owner, for building its key. Only call once {@link #canView} said yes. */

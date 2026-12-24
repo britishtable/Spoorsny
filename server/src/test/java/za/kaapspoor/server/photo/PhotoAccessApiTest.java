@@ -34,8 +34,8 @@ import za.kaapspoor.server.friends.Relations;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 
-/** The rule friends will get with plan 5, behind its setting: off by default (PhotoSettingsApiTest). */
-@SpringBootTest(properties = "kaapspoor.photos.shared=true")
+/** Who gets a photo's files: whoever may see its hike. The setting that switches this off is in PhotoSettingsApiTest. */
+@SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfig.class, TestClockConfig.class, InMemoryMediaStoreConfig.class})
 @ActiveProfiles("test")
@@ -168,6 +168,44 @@ class PhotoAccessApiTest {
         jdbc.update("update hike set hidden_at = now()");
         file(b, id, "thumb").andExpect(status().isNotFound());
         file(a, id, "thumb").andExpect(status().isOk());
+    }
+
+    @Test
+    void anAdminHiddenPhotoIsOwnerOnly() throws Exception {
+        UUID id = photoOnHike("PUBLIC");
+        befriend();
+        file(b, id, "thumb").andExpect(status().isOk());
+        jdbc.update("update photo set hidden_at = now() where id = ?", id);
+        file(b, id, "thumb").andExpect(status().isNotFound());
+        file(b, id, "full").andExpect(status().isNotFound());
+        file(a, id, "full").andExpect(status().isOk());
+    }
+
+    @Test
+    void hiddenOwnersPhotosAreOwnerOnly() throws Exception {
+        UUID id = photoOnHike("PUBLIC");
+        jdbc.update("update app_user set hidden_at = now() where id = ?", f.userId(A));
+        file(b, id, "thumb").andExpect(status().isNotFound());
+        file(a, id, "thumb").andExpect(status().isOk());
+    }
+
+    @Test
+    void makingTheHikeJustMeStopsNewLinks() throws Exception {
+        UUID id = photoOnHike("FRIENDS");
+        befriend();
+        file(b, id, "full").andExpect(status().isOk());
+        jdbc.update("update hike set visibility = 'PRIVATE'");
+        file(b, id, "full").andExpect(status().isNotFound());
+        file(b, id, "thumb").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void endingTheFriendshipStopsNewLinks() throws Exception {
+        UUID id = photoOnHike("FRIENDS");
+        befriend();
+        file(b, id, "thumb").andExpect(status().isOk());
+        jdbc.update("delete from friendship");
+        file(b, id, "thumb").andExpect(status().isNotFound());
     }
 
     @Test
