@@ -24,8 +24,8 @@ is not a third more than the line's.
 
 - Only 8 of the 41 ways down are for the same way as the climb. The other 33 are "depending on
   route": often another, easier path. They are scored apart and count for a third in the fitting.
-- 102 of the 114 are from Mountain Meanders: Table Mountain, the Peninsula and nearby. The other 12
-  areas of the country have 12 times between them, one or two each.
+- 98 of the 114 are for Mountain Meanders routes: Table Mountain, the Peninsula and nearby. The other
+  16 are for mapped paths, no more than two in any one area away from Cape Town and the Winelands.
 - Of the 48 routes in the earlier study, six are not used as times up. The line of each covers a
   different stretch from the time: Pimple Traverse, Dark Gorge, Kalk Bay Kam, Traverse of the Gods,
   Swartboskam and the Panorama Route. The Panorama Route is used as a whole walk.
@@ -49,7 +49,8 @@ the model was not scored that way.
   T1 and T2 count as 1, T3 as 2, up to T6 as 5. With neither, 2, and the note says it is less sure.
 - **Three numbers are fitted**: 17.4 min a km, 9.6 min per 100 m and × 1.25 a grade. That is the
   middle, too short as often as too long. The first two are then lengthened by a fifth.
-- **Half the way down** was chosen, not fitted: a third scored as well, and half errs longer.
+- **Half the way down** was chosen, not fitted. A third scored the same on climbs and closer on the
+  ways down (38% against 44% for the very way), but half errs longer.
 - **To be safe**, for "Turn back by", "Finish about" and "Back at the start about", it is a quarter
   longer again, and an ungraded route counts as grade 3.
 - **A hiker's own pace** multiplies it. Pace may lengthen a safe time and never shortens one.
@@ -92,7 +93,7 @@ not fitted, so theirs are plain scores.
 - Guide times are rounded to the hour or half hour and often span a factor of two or three
   (Platteklip Gorge is "1-3 hours up"). Every form tried levelled out near 20% on climbs, even
   before lengthening.
-- Two times can disagree for the same kind of ground, by party, stops and ropes.
+- A time also depends on the party, its stops and any ropes, which the sources rarely spell out.
 
 ## Where it is weak
 
