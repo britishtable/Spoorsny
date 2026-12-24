@@ -117,6 +117,55 @@
         ],
         "type" : "object"
       },
+      "Comment" : {
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "canDelete" : {
+            "type" : "boolean"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "edited" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/Person"
+          }
+        },
+        "required" : [
+          "body",
+          "canDelete",
+          "date",
+          "edited",
+          "id",
+          "mine",
+          "person"
+        ],
+        "type" : "object"
+      },
+      "CommentWrite" : {
+        "properties" : {
+          "body" : {
+            "description" : "1 to 1,000 characters",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "body"
+        ],
+        "type" : "object"
+      },
       "ConfirmationWrite" : {
         "properties" : {
           "answer" : {
@@ -367,6 +416,10 @@
               "null"
             ]
           },
+          "commentCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "date" : {
             "format" : "date",
             "type" : [
@@ -406,6 +459,14 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "reacted" : {
+            "description" : "The caller has said well done",
+            "type" : "boolean"
+          },
+          "reactionCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "routeId" : {
             "type" : [
               "string",
@@ -418,6 +479,7 @@
         },
         "required" : [
           "ascentM",
+          "commentCount",
           "date",
           "distanceM",
           "durationS",
@@ -425,6 +487,8 @@
           "id",
           "person",
           "photoCount",
+          "reacted",
+          "reactionCount",
           "routeId",
           "title"
         ],
@@ -649,6 +713,46 @@
           "hasMore",
           "hikes",
           "next"
+        ],
+        "type" : "object"
+      },
+      "HikeNews" : {
+        "properties" : {
+          "hikeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "names" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "newComments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "newReactions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "routeId" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "hikeId",
+          "names",
+          "newComments",
+          "newReactions",
+          "routeId",
+          "title"
         ],
         "type" : "object"
       },
@@ -926,6 +1030,89 @@
         ],
         "type" : "object"
       },
+      "MyComment" : {
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "editedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "hikeBy" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "hikeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "hikeTitle" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "writtenAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "body",
+          "editedAt",
+          "hikeBy",
+          "hikeId",
+          "hikeTitle",
+          "id",
+          "writtenAt"
+        ],
+        "type" : "object"
+      },
+      "MyReaction" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "hikeBy" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "hikeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "hikeTitle" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "kind" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "at",
+          "hikeBy",
+          "hikeId",
+          "hikeTitle",
+          "kind"
+        ],
+        "type" : "object"
+      },
       "MyReport" : {
         "properties" : {
           "category" : {
@@ -1031,6 +1218,27 @@
           "stillThereVotes",
           "unverified",
           "votesNeeded"
+        ],
+        "type" : "object"
+      },
+      "MyWords" : {
+        "properties" : {
+          "comments" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyComment"
+            },
+            "type" : "array"
+          },
+          "reactions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyReaction"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "comments",
+          "reactions"
         ],
         "type" : "object"
       },
@@ -1558,6 +1766,30 @@
           "displayName",
           "month",
           "reviewId"
+        ],
+        "type" : "object"
+      },
+      "Reactions" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "people" : {
+            "description" : "At most 50, without the caller: the caller's friends first, then by name",
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "count",
+          "mine",
+          "people"
         ],
         "type" : "object"
       },
@@ -2549,6 +2781,29 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/activity" : {
+      "get" : {
+        "operationId" : "activity",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HikeNews"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "activity-controller"
+        ]
+      }
+    },
     "/api/v1/admin/content-reports" : {
       "get" : {
         "operationId" : "list_1",
@@ -2943,6 +3198,69 @@
         },
         "tags" : [
           "block-controller"
+        ]
+      }
+    },
+    "/api/v1/comments/{id}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "comment-controller"
+        ]
+      },
+      "patch" : {
+        "operationId" : "edit",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommentWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Comment"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "comment-controller"
         ]
       }
     },
@@ -3347,6 +3665,180 @@
         ]
       }
     },
+    "/api/v1/hikes/{id}/activity/seen" : {
+      "post" : {
+        "operationId" : "seen",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "activity-controller"
+        ]
+      }
+    },
+    "/api/v1/hikes/{id}/comments" : {
+      "get" : {
+        "operationId" : "comments",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Comment"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "hike-social-controller"
+        ]
+      },
+      "post" : {
+        "operationId" : "comment",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommentWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Comment"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [
+          "hike-social-controller"
+        ]
+      }
+    },
+    "/api/v1/hikes/{id}/reaction" : {
+      "delete" : {
+        "operationId" : "unreact",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "hike-social-controller"
+        ]
+      },
+      "put" : {
+        "operationId" : "react",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "hike-social-controller"
+        ]
+      }
+    },
+    "/api/v1/hikes/{id}/reactions" : {
+      "get" : {
+        "operationId" : "reactions",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Reactions"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "hike-social-controller"
+        ]
+      }
+    },
     "/api/v1/hikes/{id}/shared" : {
       "get" : {
         "operationId" : "sharedHike",
@@ -3513,6 +4005,26 @@
         },
         "tags" : [
           "me-controller"
+        ]
+      }
+    },
+    "/api/v1/me/reactions-and-comments" : {
+      "get" : {
+        "operationId" : "mine_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyWords"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "activity-controller"
         ]
       }
     },

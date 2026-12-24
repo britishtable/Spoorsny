@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content-reports": {
         parameters: {
             query?: never;
@@ -228,6 +244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/comments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch: operations["edit"];
+        trace?: never;
+    };
     "/api/v1/content-reports": {
         parameters: {
             query?: never;
@@ -436,6 +468,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hikes/{id}/activity/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["seen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hikes/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["comments"];
+        put?: never;
+        post: operations["comment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hikes/{id}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["react"];
+        post?: never;
+        delete: operations["unreact"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hikes/{id}/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hikes/{id}/shared": {
         parameters: {
             query?: never;
@@ -526,6 +622,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["confirmVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reactions-and-comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine_1"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -855,6 +967,21 @@ export interface components {
             id: string;
             initials: string;
         };
+        Comment: {
+            body: string;
+            canDelete: boolean;
+            /** Format: date */
+            date: string;
+            edited: boolean;
+            /** Format: uuid */
+            id: string;
+            mine: boolean;
+            person: components["schemas"]["Person"];
+        };
+        CommentWrite: {
+            /** @description 1 to 1,000 characters */
+            body: string;
+        };
         ConfirmationWrite: {
             /** @enum {string} */
             answer: "STILL_THERE" | "GONE" | "NOT_SURE";
@@ -935,6 +1062,8 @@ export interface components {
         FriendHike: {
             /** Format: int32 */
             ascentM: number | null;
+            /** Format: int32 */
+            commentCount: number;
             /** Format: date */
             date: string | null;
             /** Format: double */
@@ -948,6 +1077,10 @@ export interface components {
             person: components["schemas"]["Person"];
             /** Format: int32 */
             photoCount: number;
+            /** @description The caller has said well done */
+            reacted: boolean;
+            /** Format: int32 */
+            reactionCount: number;
             routeId: string | null;
             title: string;
         };
@@ -1006,6 +1139,17 @@ export interface components {
             hikes: components["schemas"]["Hike"][];
             /** Format: int64 */
             next: number;
+        };
+        HikeNews: {
+            /** Format: uuid */
+            hikeId: string;
+            names: string[];
+            /** Format: int32 */
+            newComments: number;
+            /** Format: int32 */
+            newReactions: number;
+            routeId: string | null;
+            title: string;
         };
         HikePlan: {
             approach?: string;
@@ -1086,6 +1230,28 @@ export interface components {
             /** @description The email address is proven, or the account signs in with Google or Apple. Until then friends, search, public reviews and reports, and uploads are closed. */
             verified: boolean;
         };
+        MyComment: {
+            body: string;
+            /** Format: date-time */
+            editedAt: string | null;
+            hikeBy: string | null;
+            /** Format: uuid */
+            hikeId: string;
+            hikeTitle: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            writtenAt: string;
+        };
+        MyReaction: {
+            /** Format: date-time */
+            at: string;
+            hikeBy: string | null;
+            /** Format: uuid */
+            hikeId: string;
+            hikeTitle: string | null;
+            kind: string;
+        };
         MyReport: {
             /** @enum {string} */
             category: "OBSTRUCTION" | "TRAIL_DAMAGE" | "CLOSURE" | "FIRE" | "WATER" | "WILDLIFE" | "SAFETY" | "CONDITIONS";
@@ -1121,6 +1287,10 @@ export interface components {
              * @description Answers that count: from verified accounts other than the author, one each. For fire, closure and safety, 3 are needed and a GONE counts for 48 hours; for the rest, 2.
              */
             votesNeeded: number;
+        };
+        MyWords: {
+            comments: components["schemas"]["MyComment"][];
+            reactions: components["schemas"]["MyReaction"][];
         };
         Oidc: {
             displayName?: string;
@@ -1287,6 +1457,13 @@ export interface components {
             safetyNote?: string;
             /** @enum {string} */
             water?: "NONE" | "SEASONAL" | "RELIABLE";
+        };
+        Reactions: {
+            /** Format: int32 */
+            count: number;
+            mine: boolean;
+            /** @description At most 50, without the caller: the caller's friends first, then by name */
+            people: components["schemas"]["Person"][];
         };
         RedeemRequest: {
             token: string;
@@ -1527,6 +1704,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HikeNews"][];
+                };
+            };
+        };
+    };
     list_1: {
         parameters: {
             query?: {
@@ -1860,6 +2057,52 @@ export interface operations {
             };
         };
     };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+        };
+    };
     report: {
         parameters: {
             query?: never;
@@ -2164,6 +2407,136 @@ export interface operations {
             };
         };
     };
+    seen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    comments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"][];
+                };
+            };
+        };
+    };
+    comment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentWrite"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+        };
+    };
+    react: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unreact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reactions"];
+                };
+            };
+        };
+    };
     sharedHike: {
         parameters: {
             query?: never;
@@ -2311,6 +2684,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    mine_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyWords"];
+                };
             };
         };
     };
