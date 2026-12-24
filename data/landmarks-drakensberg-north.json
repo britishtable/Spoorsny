@@ -283,8 +283,12 @@
    "kind": "camp",
    "lon": 29.40611,
    "lat": -29.04796,
-   "text": "Ezemvelo's office, campsite and gate below Cathkin Peak and Champagne Castle, at the end of the R600. Seven recognised day walks start here. Ezemvelo's undated walks guide says overnight hiking needs no booking, but caves (Zulu, Nkosazana, Cowl and Stable) must be booked through the Monks Cowl office. Complete the Mountain Rescue Register and sign out when you return.",
+   "text": "Ezemvelo's office, campsite and gate below Cathkin Peak and Champagne Castle, at the end of the R600. Seven recognised day walks start here. Gates are open daily from 06:00 to 18:00, and the last stretch of road is gravel. Ezemvelo's reserve page says overnight hiking must be booked in advance (its older, undated walks guide said it needed no booking); caves (Zulu, Nkosazana, Cowl and Stable) are booked through the Monks Cowl office. In the wilderness use gas cookers only: open fires are not permitted. Complete the Mountain Rescue Register before you set out and sign out when you return. The tea garden and curio shop by the campsite are open daily from 08:00 to 15:30.",
    "sources": [
+    {
+     "title": "uKhahlamba Drakensberg Park - Monks Cowl - Ezemvelo KZN Wildlife",
+     "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-monks-cowl"
+    },
     {
      "title": "Monks Cowl Walks & Hikes Guide - Ezemvelo (undated, copy on cdra.co.za)",
      "url": "https://cdra.co.za/wp-content/uploads/2023/06/MONKS-COWL-VISITOR-GUIDE.pdf"
@@ -294,7 +298,7 @@
      "url": "https://en.wikipedia.org/wiki/Monk%27s_Cowl"
     }
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-24"
   },
   {
    "name": "Sphinx",

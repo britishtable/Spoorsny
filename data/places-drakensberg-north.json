@@ -14,7 +14,7 @@
       "about": "Ezemvelo KZN Wildlife's mountain park, in the South African part of the Maloti-Drakensberg Park World Heritage Site. Trails run from easy walks to multi-day hikes up to the main escarpment.\nEzemvelo runs it from separate resorts and camps, each with its own page: Royal Natal (Thendele, Mahai and Rugged Glen) below the Amphitheatre, Cathedral Peak (Didima), Injisuthi and Giant's Castle, with Highmoor and Kamberg among the others.",
       "gettingIn": [
         "Entry permits and special-use permissions are issued by Ezemvelo: apply ahead of your visit.",
-        "Monks Cowl: Ezemvelo's undated walks guide says all caves must be booked in advance through the Monks Cowl office.",
+        "Monks Cowl: Ezemvelo's reserve page says overnight hiking must be booked in advance, and the gates are open daily from 06:00 to 18:00. Its undated walks guide says all caves must be booked in advance through the Monks Cowl office.",
         "Overnight stays are booked through Ezemvelo Central Reservations, not the camps: 033 845 1000, bookings@kznwildlife.com or bookings.kznwildlife.com.",
         "Injisuthi's five hiking caves are booked ahead through Central Reservations.",
         "Battle Cave at Injisuthi is seen on guided walks only, booked in advance, 4 to 20 people: 073 353 1459 or 082 216 9974 (the guides Ezemvelo lists)."
@@ -22,13 +22,14 @@
       "rules": [
         "Ezemvelo's general park rules (Government Gazette No. 42967 of 2020) apply in every section, and a section may add its own rules, shown at key places in the park.",
         "In the Injisuthi wilderness area, cook only on portable stoves.",
+        "In the Monks Cowl wilderness area, use gas cookers only: open fires are not permitted (Ezemvelo).",
         "Trout fishing needs a daily rod permit from reception, and only recognised fly-fishing tackle may be used.",
         "Ezemvelo's undated Monks Cowl guide: rock-art sites may only be visited with a Community Guide."
       ],
       "facilities": [
         "Hiking maps at Giant's Castle reception; a map of eight walks from the resort at Didima (Cathedral Peak) reception.",
         "Giant's Castle: self-catering chalets and a lodge, a restaurant and bar. Didima: chalets, self-catering or not, and a campsite. Injisuthi: chalets, a group cabin, safari tents and a campsite without power. Royal Natal: camping and chalets.",
-        "Monks Cowl: campsites with and without power."
+        "Monks Cowl: 18 six-person campsites with power and 15 without, and a tea garden and curio shop by the campsite, open daily 08:00 to 15:30 (Ezemvelo)."
       ],
       "safety": [
         "Fill in the Mountain Rescue Register at reception before every hike or walk, and again when you return. Ezemvelo: it \"may save your life\".",
@@ -118,6 +119,10 @@
         {
           "title": "Drakensberg - Wikipedia",
           "url": "https://en.wikipedia.org/wiki/Drakensberg"
+        },
+        {
+          "title": "uKhahlamba Drakensberg Park - Monks Cowl - Ezemvelo KZN Wildlife",
+          "url": "https://www.kznwildlife.com/#/park/ukhahlamba-drakensberg-park-monks-cowl"
         }
       ],
       "checked": "2026-12-23",
