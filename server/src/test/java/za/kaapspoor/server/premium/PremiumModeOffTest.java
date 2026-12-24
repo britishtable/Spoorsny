@@ -22,6 +22,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import za.kaapspoor.server.MutableClock;
@@ -34,7 +35,7 @@ import za.kaapspoor.server.premium.PremiumApi.User;
 /** The mode left at its default, as it is everywhere until the owner sets it: nothing counts. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class})
+@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class, FakeCashier.Config.class})
 @ActiveProfiles("test")
 class PremiumModeOffTest {
 
@@ -43,12 +44,14 @@ class PremiumModeOffTest {
     @Autowired MutableClock clock;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired @Qualifier("playCashier") FakeCashier play;
 
     private PremiumApi api;
 
     @BeforeEach
     void clean() {
         clock.reset();
+        play.reset();
         TestData.wipe(jdbc);
         api = new PremiumApi(mvc, json, jdbc);
     }

@@ -28,7 +28,7 @@ import za.kaapspoor.server.mail.RecordingMailerConfig;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class})
+@Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class, FakeCashier.Config.class})
 @ActiveProfiles("test")
 @TestPropertySource(properties = "kaapspoor.premium.mode=ON")
 class PremiumServiceTest {
