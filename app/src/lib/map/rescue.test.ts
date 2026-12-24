@@ -42,7 +42,7 @@ describe('rescueFor', () => {
   });
 
   it('a region outside the Western Cape never shows the Western Cape number or note', () => {
-    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south']) {
+    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate']) {
       expect(numbers(id), id).not.toContain('021 937 0300');
       for (const s of rescueFor(id)) expect(s.note ?? '', id).not.toMatch(/Western Cape/);
     }
@@ -56,6 +56,18 @@ describe('rescueFor', () => {
       expect(sets[0].lines.map((l) => l.number), id).toContain('072 139 4091');
       expect(sets[1].lines.map((l) => l.number), id).toContain('+266 2232 2099');
     }
+  });
+
+  it('Golden Gate gives the Free State lines and the park reception, with Lesotho below for the ground south of the Caledon', () => {
+    const sets = rescueFor('golden-gate');
+    expect(sets.map((s) => s.countryName)).toEqual(['South Africa', 'Lesotho']);
+    const za = sets[0].lines.map((l) => l.number);
+    expect(za.slice(0, 2)).toEqual(['074 125 1385', '074 163 3952']);
+    expect(za).toContain('051 407 6000');
+    expect(za).toContain('058 255 1000');
+    // The KZN toll-free line stays out here too: two MCSA lists disagree on it.
+    expect(za).not.toContain('0800 205 334');
+    expect(sets[1].lines.map((l) => l.number)).toContain('+266 2232 2099');
   });
 
   it('leaves out a number the research marked as in conflict', () => {

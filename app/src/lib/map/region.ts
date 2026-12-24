@@ -156,6 +156,16 @@ export const REGIONS: Region[] = [
     bbox: { west: 18.95, south: -33.25, east: 19.4, north: -32.85 },
     focus: { west: 19.0, south: -33.2, east: 19.35, north: -32.9 },
     declination: -26, forecastHeightM: 1500
+  },
+  // Golden Gate Highlands National Park and Clarens, in the eastern Free State, with Lesotho's
+  // Caledon valley south of the river. Its east edge is the Northern Drakensberg's west edge.
+  {
+    id: 'golden-gate', label: 'Golden Gate',
+    bbox: { west: 28.2, south: -28.7, east: 28.78, north: -28.35 },
+    // Clarens and its reserve to Glen Reenen, the Brandwag and the whole Ribbok trail.
+    focus: { west: 28.38, south: -28.6, east: 28.68, north: -28.44 },
+    // 24.7 deg W (WMM-2025 for 2027.0 at the focus centre).
+    declination: -25, forecastHeightM: 2200
   }
 ];
 

@@ -379,6 +379,33 @@
      "sha256": "902077239647274cce157a1bc1610447497d6f6efa9086661e18f61aafa98e66"
     }
    ]
+  },
+  {
+   "id": "golden-gate",
+   "bytes": 17938726,
+   "version": "f2d32e622fa182bd",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 2183064,
+     "sha256": "a824db7f6efeb9add0bc61cd15b338ea9fc2e56dcc5f845f7a3280bd1185cc13"
+    },
+    {
+     "name": "contours",
+     "bytes": 5208823,
+     "sha256": "2a6791ed4092dbeab1d8ede67341dea6a6b77c14997ed1949c0be681a56e489e"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 6922093,
+     "sha256": "b60ab5cc5e18295c9cb31b7a7e04552028d39091edddb3259bb701c6aa0b26c5"
+    },
+    {
+     "name": "terrain",
+     "bytes": 3624746,
+     "sha256": "e3c18c9e0aa7f2ea23b6b1d90aab4f1fe7c00e9b35a6aa065691e767b5199845"
+    }
+   ]
   }
  ],
  "country": [

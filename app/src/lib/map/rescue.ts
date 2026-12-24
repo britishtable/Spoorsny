@@ -72,7 +72,7 @@ export const NATIONAL: RescueSet = {
   checked: '2026-12-22'
 };
 
-/** Lesotho, from the police's own page (undated). The two Drakensberg regions reach into it. */
+/** Lesotho, from the police's own page (undated). The two Drakensberg regions and Golden Gate reach into it. */
 const LESOTHO: RescueSet = {
   country: 'LS', countryName: 'Lesotho',
   lines: [
@@ -149,6 +149,22 @@ export const RESCUE: Record<string, RescueSet[]> = {
     country: 'ZA', countryName: 'South Africa',
     lines: [KZN_DUTY, POLICE, AMBULANCE, { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC }],
     note: null,
+    checked: '2026-12-22'
+  }, LESOTHO],
+  // The Free State lines read for the Northern Drakensberg's Free State side, and the park's own
+  // reception (SANParks' contact page lists no emergency number). South of the Caledon the box
+  // is Lesotho, so its set follows.
+  'golden-gate': [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [
+      ...MCSA_GAUTENG,
+      { name: 'Free State ambulance (billed)', number: '051 407 6000', source: FS_HEALTH },
+      POLICE, AMBULANCE,
+      { name: 'Emergency, from a cell phone', number: '112', source: FS_HEALTH },
+      { name: 'Golden Gate park reception, daily 07:00 to 17:30 (the park only; not an emergency line)', number: '058 255 1000',
+        source: { title: 'SANParks, Golden Gate Highlands National Park, Contact (modified 17 April 2026)', url: 'https://www.sanparks.org/parks/golden-gate-highlands/contact' } }
+    ],
+    note: 'The Gauteng mountain rescue team also assists in the Free State, and may refer a call to a closer team.',
     checked: '2026-12-22'
   }, LESOTHO]
 };

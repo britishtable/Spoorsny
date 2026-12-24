@@ -148,7 +148,7 @@ describe('forecastHeightM', () => {
       'cape-town': 1000, 'hex-river': 1700, 'cape-winelands': 1500, cederberg: 1700, overberg: 900,
       'garden-route': 1000, 'little-karoo': 1500, magaliesberg: 1500, 'drakensberg-north': 3000,
       'drakensberg-south': 3000, 'mpumalanga-escarpment': 1700, amathole: 1600, 'west-coast': 300,
-      'groot-winterhoek': 1500
+      'groot-winterhoek': 1500, 'golden-gate': 2200
     };
     for (const [id, m] of Object.entries(want)) expect(regionById(id).forecastHeightM, id).toBe(m);
   });

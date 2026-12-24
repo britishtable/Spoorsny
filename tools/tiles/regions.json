@@ -171,6 +171,18 @@
         "north": -32.85
       },
       "areas": []
+    },
+    {
+      "id": "golden-gate",
+      "label": "Golden Gate",
+      "bbox": {
+        "west": 28.2,
+        "south": -28.7,
+        "east": 28.78,
+        "north": -28.35
+      },
+      "areas": [],
+      "extract": "za+ls"
     }
   ]
 }

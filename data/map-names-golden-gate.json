@@ -1,0 +1,634 @@
+{
+ "region": "golden-gate",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "'Makalane",
+   "kind": "peak",
+   "lon": 28.56413,
+   "lat": -28.66287,
+   "ele": 2789.8
+  },
+  {
+   "name": "'Malifeane",
+   "kind": "stream",
+   "lon": 28.65619,
+   "lat": -28.64794
+  },
+  {
+   "name": "'Maliphaqane",
+   "kind": "peak",
+   "lon": 28.48381,
+   "lat": -28.64694
+  },
+  {
+   "name": "'Maliphoshoana",
+   "kind": "peak",
+   "lon": 28.50701,
+   "lat": -28.64395
+  },
+  {
+   "name": "Aasvoëlspruit",
+   "kind": "stream",
+   "lon": 28.69617,
+   "lat": -28.39834
+  },
+  {
+   "name": "As River",
+   "kind": "river",
+   "lon": 28.36363,
+   "lat": -28.3955
+  },
+  {
+   "name": "Beginsel",
+   "kind": "peak",
+   "lon": 28.44908,
+   "lat": -28.61188,
+   "ele": 2135
+  },
+  {
+   "name": "Bloenhoek",
+   "kind": "peak",
+   "lon": 28.27887,
+   "lat": -28.60727
+  },
+  {
+   "name": "Bokpoort Bushcamp",
+   "kind": "hut",
+   "lon": 28.51186,
+   "lat": -28.57023
+  },
+  {
+   "name": "Bokpoort Camp Site",
+   "kind": "camp",
+   "lon": 28.47592,
+   "lat": -28.55744
+  },
+  {
+   "name": "Brandwag buttress",
+   "kind": "viewpoint",
+   "lon": 28.61387,
+   "lat": -28.50319
+  },
+  {
+   "name": "Brandwaterrivier",
+   "kind": "river",
+   "lon": 28.25519,
+   "lat": -28.45911
+  },
+  {
+   "name": "Bushman Paintings",
+   "kind": "history",
+   "lon": 28.56521,
+   "lat": -28.50867
+  },
+  {
+   "name": "Caledon River",
+   "kind": "river",
+   "lon": 28.23908,
+   "lat": -28.69636
+  },
+  {
+   "name": "Caledon River",
+   "kind": "river",
+   "lon": 28.30509,
+   "lat": -28.69609
+  },
+  {
+   "name": "Caledon River",
+   "kind": "river",
+   "lon": 28.50803,
+   "lat": -28.61764
+  },
+  {
+   "name": "Caledon River",
+   "kind": "stream",
+   "lon": 28.69771,
+   "lat": -28.61129
+  },
+  {
+   "name": "Dolerite Dyke",
+   "kind": "viewpoint",
+   "lon": 28.65087,
+   "lat": -28.52847
+  },
+  {
+   "name": "Donkerpoort",
+   "kind": "peak",
+   "lon": 28.21894,
+   "lat": -28.60242
+  },
+  {
+   "name": "Drakensberg View Point",
+   "kind": "viewpoint",
+   "lon": 28.64882,
+   "lat": -28.51521
+  },
+  {
+   "name": "Generaalskop",
+   "kind": "peak",
+   "lon": 28.62941,
+   "lat": -28.55147,
+   "ele": 2757
+  },
+  {
+   "name": "Generaalskop Viewpoint",
+   "kind": "viewpoint",
+   "lon": 28.62931,
+   "lat": -28.52928
+  },
+  {
+   "name": "Gladstone Dam Lookout Point",
+   "kind": "viewpoint",
+   "lon": 28.58926,
+   "lat": -28.50365
+  },
+  {
+   "name": "Glen Reenen Rest Camp",
+   "kind": "camp",
+   "lon": 28.61905,
+   "lat": -28.5066
+  },
+  {
+   "name": "Heising",
+   "kind": "peak",
+   "lon": 28.64561,
+   "lat": -28.66796
+  },
+  {
+   "name": "Help-me-kaar",
+   "kind": "peak",
+   "lon": 28.25613,
+   "lat": -28.62965,
+   "ele": 1829
+  },
+  {
+   "name": "Hoenderkop",
+   "kind": "peak",
+   "lon": 28.2025,
+   "lat": -28.66,
+   "ele": 1931.8
+  },
+  {
+   "name": "Hololo river",
+   "kind": "river",
+   "lon": 28.36132,
+   "lat": -28.6973
+  },
+  {
+   "name": "Kaqanyane",
+   "kind": "peak",
+   "lon": 28.53128,
+   "lat": -28.6528
+  },
+  {
+   "name": "Kgotjwane",
+   "kind": "river",
+   "lon": 28.74705,
+   "lat": -28.61542
+  },
+  {
+   "name": "Kgotjwanepiek",
+   "kind": "peak",
+   "lon": 28.73392,
+   "lat": -28.66089,
+   "ele": 3061
+  },
+  {
+   "name": "Khatibe",
+   "kind": "river",
+   "lon": 28.47344,
+   "lat": -28.68966
+  },
+  {
+   "name": "Khoaba-le-Bua",
+   "kind": "peak",
+   "lon": 28.53924,
+   "lat": -28.69203
+  },
+  {
+   "name": "Khubetsoana",
+   "kind": "peak",
+   "lon": 28.6938,
+   "lat": -28.61676
+  },
+  {
+   "name": "Klerk River",
+   "kind": "stream",
+   "lon": 28.66164,
+   "lat": -28.5236
+  },
+  {
+   "name": "Klerkspruit River",
+   "kind": "river",
+   "lon": 28.7407,
+   "lat": -28.36205
+  },
+  {
+   "name": "Koeberg",
+   "kind": "peak",
+   "lon": 28.5133,
+   "lat": -28.4767,
+   "ele": 2469.7944
+  },
+  {
+   "name": "Langkrans",
+   "kind": "peak",
+   "lon": 28.56769,
+   "lat": -28.57306
+  },
+  {
+   "name": "Langtoon Dam Viewpoint",
+   "kind": "viewpoint",
+   "lon": 28.61808,
+   "lat": -28.51369
+  },
+  {
+   "name": "Lehaheng",
+   "kind": "stream",
+   "lon": 28.57625,
+   "lat": -28.69247
+  },
+  {
+   "name": "Lejoe-le-Tseke",
+   "kind": "peak",
+   "lon": 28.63092,
+   "lat": -28.681
+  },
+  {
+   "name": "Libanon se Kop",
+   "kind": "peak",
+   "lon": 28.23,
+   "lat": -28.4117,
+   "ele": 2110.7
+  },
+  {
+   "name": "Likoaeng",
+   "kind": "stream",
+   "lon": 28.65773,
+   "lat": -28.60222
+  },
+  {
+   "name": "Liqhobong River",
+   "kind": "river",
+   "lon": 28.6217,
+   "lat": -28.6015
+  },
+  {
+   "name": "Liqhobong River",
+   "kind": "stream",
+   "lon": 28.6511,
+   "lat": -28.63015
+  },
+  {
+   "name": "Little Caledon",
+   "kind": "river",
+   "lon": 28.4293,
+   "lat": -28.55057
+  },
+  {
+   "name": "Little Caledon",
+   "kind": "stream",
+   "lon": 28.62798,
+   "lat": -28.50797
+  },
+  {
+   "name": "Makhahlela",
+   "kind": "stream",
+   "lon": 28.40374,
+   "lat": -28.68345
+  },
+  {
+   "name": "Malibeng",
+   "kind": "stream",
+   "lon": 28.55077,
+   "lat": -28.61579
+  },
+  {
+   "name": "Maluti Mountains",
+   "kind": "viewpoint",
+   "lon": 28.37366,
+   "lat": -28.62293
+  },
+  {
+   "name": "Manang-Nang",
+   "kind": "stream",
+   "lon": 28.64639,
+   "lat": -28.58725
+  },
+  {
+   "name": "Masuaneng",
+   "kind": "stream",
+   "lon": 28.59255,
+   "lat": -28.68705
+  },
+  {
+   "name": "Matlakeng",
+   "kind": "peak",
+   "lon": 28.59484,
+   "lat": -28.6746
+  },
+  {
+   "name": "Matsoaing River",
+   "kind": "river",
+   "lon": 28.57316,
+   "lat": -28.61521
+  },
+  {
+   "name": "Meiringskloof Nature Park",
+   "kind": "camp",
+   "lon": 28.2245,
+   "lat": -28.60411
+  },
+  {
+   "name": "Meriting Picnic Site",
+   "kind": "picnic",
+   "lon": 28.59361,
+   "lat": -28.50277
+  },
+  {
+   "name": "Metjhatijhane",
+   "kind": "peak",
+   "lon": 28.69666,
+   "lat": -28.63853,
+   "ele": 3013
+  },
+  {
+   "name": "Mosuaneng",
+   "kind": "peak",
+   "lon": 28.5572,
+   "lat": -28.69814
+  },
+  {
+   "name": "Mount Horeb",
+   "kind": "peak",
+   "lon": 28.45585,
+   "lat": -28.50716,
+   "ele": 2450
+  },
+  {
+   "name": "Ngoajane River",
+   "kind": "river",
+   "lon": 28.46558,
+   "lat": -28.67263
+  },
+  {
+   "name": "Ntelle",
+   "kind": "peak",
+   "lon": 28.48902,
+   "lat": -28.68773
+  },
+  {
+   "name": "Ntelle",
+   "kind": "peak",
+   "lon": 28.57463,
+   "lat": -28.65784
+  },
+  {
+   "name": "Nts'o-Lesoba",
+   "kind": "peak",
+   "lon": 28.49197,
+   "lat": -28.63787
+  },
+  {
+   "name": "Phorong",
+   "kind": "stream",
+   "lon": 28.51746,
+   "lat": -28.63267
+  },
+  {
+   "name": "Pitseng River",
+   "kind": "stream",
+   "lon": 28.6204,
+   "lat": -28.6364
+  },
+  {
+   "name": "Potsanyane",
+   "kind": "river",
+   "lon": 28.45454,
+   "lat": -28.62605
+  },
+  {
+   "name": "Protea Corner",
+   "kind": "viewpoint",
+   "lon": 28.66682,
+   "lat": -28.53266
+  },
+  {
+   "name": "Qholaqhoe",
+   "kind": "peak",
+   "lon": 28.44611,
+   "lat": -28.66221,
+   "ele": 2375
+  },
+  {
+   "name": "Qoanikeng",
+   "kind": "peak",
+   "lon": 28.70642,
+   "lat": -28.60918
+  },
+  {
+   "name": "Red Mountains",
+   "kind": "viewpoint",
+   "lon": 28.63939,
+   "lat": -28.51792
+  },
+  {
+   "name": "Ribbokkop",
+   "kind": "peak",
+   "lon": 28.6032,
+   "lat": -28.56556,
+   "ele": 2812
+  },
+  {
+   "name": "Ribok Hut",
+   "kind": "hut",
+   "lon": 28.5846,
+   "lat": -28.5281
+  },
+  {
+   "name": "Rooiberg",
+   "kind": "peak",
+   "lon": 28.6433,
+   "lat": -28.4083,
+   "ele": 2087
+  },
+  {
+   "name": "Rooidraai",
+   "kind": "viewpoint",
+   "lon": 28.62294,
+   "lat": -28.50866
+  },
+  {
+   "name": "Sandstone Valley viewpoint",
+   "kind": "viewpoint",
+   "lon": 28.64937,
+   "lat": -28.52563
+  },
+  {
+   "name": "Skuinskop",
+   "kind": "peak",
+   "lon": 28.7742,
+   "lat": -28.4383,
+   "ele": 1987
+  },
+  {
+   "name": "Snow Hills",
+   "kind": "peak",
+   "lon": 28.5897,
+   "lat": -28.56794
+  },
+  {
+   "name": "Snymanshoekberg",
+   "kind": "peak",
+   "lon": 28.31759,
+   "lat": -28.52232,
+   "ele": 2450
+  },
+  {
+   "name": "Spioenkop",
+   "kind": "peak",
+   "lon": 28.30169,
+   "lat": -28.64287
+  },
+  {
+   "name": "Stoppenbly",
+   "kind": "camp",
+   "lon": 28.37103,
+   "lat": -28.63394
+  },
+  {
+   "name": "Surrender Hill",
+   "kind": "history",
+   "lon": 28.38597,
+   "lat": -28.60933
+  },
+  {
+   "name": "Surrender Hill",
+   "kind": "peak",
+   "lon": 28.38862,
+   "lat": -28.61046
+  },
+  {
+   "name": "Swartkop",
+   "kind": "peak",
+   "lon": 28.55843,
+   "lat": -28.53298,
+   "ele": 2423
+  },
+  {
+   "name": "Thaba Kholo",
+   "kind": "peak",
+   "lon": 28.69948,
+   "lat": -28.62269
+  },
+  {
+   "name": "Thaba Putsoa",
+   "kind": "peak",
+   "lon": 28.67947,
+   "lat": -28.65802,
+   "ele": 3163
+  },
+  {
+   "name": "Thaba-Baroa",
+   "kind": "peak",
+   "lon": 28.46989,
+   "lat": -28.65174
+  },
+  {
+   "name": "Thaba-Chitja",
+   "kind": "peak",
+   "lon": 28.49834,
+   "lat": -28.67645
+  },
+  {
+   "name": "Thaba-Chitja",
+   "kind": "peak",
+   "lon": 28.53078,
+   "lat": -28.64308
+  },
+  {
+   "name": "Thaba-li-Makala",
+   "kind": "peak",
+   "lon": 28.60392,
+   "lat": -28.68027
+  },
+  {
+   "name": "Thaba-Nts'o",
+   "kind": "peak",
+   "lon": 28.55466,
+   "lat": -28.62998
+  },
+  {
+   "name": "Thabaputswa",
+   "kind": "peak",
+   "lon": 28.7083,
+   "lat": -28.6067,
+   "ele": 2566.7
+  },
+  {
+   "name": "Ts'ehlanyane River",
+   "kind": "river",
+   "lon": 28.65005,
+   "lat": -28.68058
+  },
+  {
+   "name": "Ts'ehlanyane River",
+   "kind": "stream",
+   "lon": 28.69728,
+   "lat": -28.65858
+  },
+  {
+   "name": "Uithoek Nature Park",
+   "kind": "camp",
+   "lon": 28.21366,
+   "lat": -28.54269
+  },
+  {
+   "name": "Ventersberg",
+   "kind": "peak",
+   "lon": 28.2575,
+   "lat": -28.59,
+   "ele": 2258.8728
+  },
+  {
+   "name": "Verleisfontein",
+   "kind": "peak",
+   "lon": 28.44496,
+   "lat": -28.59353,
+   "ele": 2135
+  },
+  {
+   "name": "Vulture Hide",
+   "kind": "viewpoint",
+   "lon": 28.6546,
+   "lat": -28.51312
+  },
+  {
+   "name": "Wodehouse Kop",
+   "kind": "peak",
+   "lon": 28.6333,
+   "lat": -28.4925,
+   "ele": 2432.9
+  },
+  {
+   "name": "Zaaihoek",
+   "kind": "peak",
+   "lon": 28.25809,
+   "lat": -28.6172
+  },
+  {
+   "name": "Zaaihoek",
+   "kind": "peak",
+   "lon": 28.36834,
+   "lat": -28.50753,
+   "ele": 2346
+  },
+  {
+   "name": "Zuluhoek lookout point",
+   "kind": "viewpoint",
+   "lon": 28.61828,
+   "lat": -28.5215
+  }
+ ]
+}
