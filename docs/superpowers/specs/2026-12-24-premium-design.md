@@ -1,9 +1,11 @@
 # Premium: subscriptions and the offline-region limit
 
-Step 4 of the launch plan (`2026-12-21-launch-design.md`). Date: 2026-12-24. Status: **revised
-the same day after the owner answered the first draft's nine questions**; three new, smaller
-questions are under "Open, for the owner". Nothing is built from this document until the owner
-approves it. Lines marked *(my call)* are the designer's, for the owner to check.
+Step 4 of the launch plan (`2026-12-21-launch-design.md`). Date: 2026-12-24. Status: **approved by
+the owner on 2026-12-24.** The owner answered the first draft's nine questions and then the three
+that selling on the website raised; all twelve are under "Decided by the owner". Lifetime stays
+undecided until after the closed test, and one piece of set-up (a seller's address and telephone
+number that are not the owner's own) blocks turning sales on. Lines marked *(my call)* are the
+designer's, for the owner to check as each plan is built.
 
 Facts about Google Play, RevenueCat, Paystack, VAT and the law were read on the web on 2026-12-24
 and are listed under "Sources". What could not be confirmed is under "Not verified". The parts
@@ -68,6 +70,19 @@ sign in to, and nothing on a mountain depends on a payment check succeeding.
 8. **Only a paid subscription shows the supporter badge.**
 9. **No lawyer.** The terms of use are written in-house, in plain language. This document sets out
    what they and the purchase screens must contain, from public sources.
+
+### On 2026-12-24 (the three questions the website raised)
+
+A. **The website's free week asks for a card first**, as Google Play does.
+B. **Card subscriptions: a full refund within 7 days of any payment, and the unused whole months
+   of a yearly plan on request.**
+C. **The website shows a seller's address and telephone number that are not the owner's home
+   address or personal phone.** Student Trove's registered details are the owner's personal ones,
+   so they are not published. Which address and number are used instead (for example a
+   virtual-office or registered-address service, and a separate business number) is for the owner
+   to arrange. It is on the set-up list as a **blocker for turning web sales on**. No real address
+   or telephone number is ever written into this repository: the site reads them from deployment
+   settings.
 
 **Still undecided, as agreed:** lifetime, until after the closed test.
 
@@ -266,7 +281,7 @@ mention a discount anyway)*
 
 ### Refunds
 
-- **The promise on the web** *(my recommendation; see Open)*: within 7 days of any payment, a full
+- **The promise on the web** (owner, 2026-12-24): within 7 days of any payment, a full
   refund for the asking; and on a yearly plan cancelled part-way, the unused whole months back on
   request.
 - **How:** the hiker writes to us, or taps "Ask for a refund" on the account page, which emails
@@ -602,7 +617,7 @@ Seven days free on every plan, on both sides, **once per person**.
 **On Google Play** it is Google's offer: a payment method up front, the first charge on day 7
 unless cancelled.
 
-**On the website it works the same way** *(my recommendation; see Open)*:
+**On the website it works the same way** (owner, 2026-12-24: a card first):
 
 1. At the review step the page says "7 days free, then R399 a year. Your card is saved now and
    first charged on 14 March."
@@ -749,7 +764,7 @@ Act's text; the government's own file is a scan that could not be read by machin
 | The Act asks for | Where Spoorsny puts it |
 |---|---|
 | Full name and legal status | Seller block: Student Trove and what kind of business it is |
-| Physical address and telephone number | Seller block *(owner supplies; see Open)* |
+| Physical address and telephone number | Seller block: an address and number that are not the owner's own (decision C; arranged at set-up) |
 | Website and email address | Seller block |
 | Membership of any self-regulatory body; any code of conduct | "None", unless the owner knows otherwise |
 | For a company: registration number, office bearers' names, place of registration | Seller block |
@@ -887,17 +902,77 @@ Added before either purchase screen ships:
 
 ## Set-up, done by the owner
 
-- **Which RevenueCat account and project Spoorsny goes under**, given the owner's existing use of
-  RevenueCat for Student Trove's other apps; then its keys for the server.
-- Google Play: a payments (merchant) profile for Student Trove with its bank account and tax
-  details; the subscription with its base plans and offers; the grace and hold settings; licence
-  testers; the service account and real-time notifications that RevenueCat needs.
-- Paystack: an account for Student Trove as a registered business (CIPC certificate, enterprise
-  number, bank confirmation letter, a director's details); the three plans; live and test keys for
-  the server; the webhook address.
-- The seller's details for the website (see Open, 3), and whether Student Trove is a VAT vendor,
-  with its number if so.
-- The tax adviser's read, already on the list.
+None of this is needed for plan 1, which is built with no outside account. It can all be done
+while plan 1 is being built. In the order the later plans need it:
+
+**First, because two later steps publish it**
+
+1. **A seller's address and telephone number that are not the owner's home or personal phone**
+   (decision C). Student Trove's registered details are the owner's own. Something else is needed:
+   for example a virtual-office or registered-address service for the address, and a separate
+   business number. The address must be one where post and legal documents really do reach the
+   owner. **Web sales are not switched on without it.** It is never written into this repository.
+2. **Check what Google Play already shows, and will show, for the developer account.** Google's
+   help page (read 2026-12-24) says:
+   - for an **organisation** account Google Play displays the legal name, the legal address, the
+     developer email address and the developer phone number, whether or not the developer earns
+     money;
+   - for a **personal** account it displays the legal name, the country and the developer email
+     address, and "if you monetize on Google Play, Google displays your full address";
+   - the legal name and address come from the linked Google payments profile;
+   - the contact email, the contact phone number and an organisation's verification phone number
+     are not shown.
+
+   So setting up payments (item 4) may put the address on the payments profile in front of every
+   visitor to the store page. **Before item 4:** open Play Console, Manage account, Account
+   details, "Developer profile", which lists everything that may be shown publicly, and make sure
+   the address and the developer phone number there are the ones from item 1.
+
+**For plan 2 (buying in the app)**
+
+3. **RevenueCat: decide which account and project Spoorsny goes under**, given the owner's
+   existing use of RevenueCat for Student Trove's other apps. Then add the Android app
+   (`za.spoorsny.app`) to it.
+4. **Google Play Console, payments:** a payments (merchant) profile for Student Trove, with its
+   bank account and tax details, after items 1 and 2. Google's checks on a new profile can take
+   days.
+5. **Google Play Console, the product:** the subscription `premium` with the base plans `monthly`
+   (R49), `yearly` (R399) and `yearly-tester` (R299); a 7-day free-trial offer on each; grace
+   period and account hold left on at their defaults; pause off, resubscribe on. Play Console
+   offers products only after a build containing its billing library has been uploaded, so plan 2
+   begins with a build for the owner to upload to the internal track.
+6. **Google Play Console, licence testers:** the owner's Google account and one or two others, so
+   test cards and fast renewals work.
+7. **Connect the two:** the Google service account and real-time notifications that RevenueCat
+   asks for, following RevenueCat's own steps.
+8. **Hand over for the server:** RevenueCat's secret API key and a webhook secret of the owner's
+   choosing, set as Fly secrets; RevenueCat's public Android key for the app.
+
+**For plan 3 (buying on the website)**
+
+9. **Paystack:** an account for Student Trove as a registered business. Paystack asks for the CIPC
+   registration certificate, the enterprise number, a bank confirmation letter for the business's
+   own account dated within six months, and the details of at least one director.
+10. **Paystack's test keys**, which are all plan 3 needs to begin. The three plans
+    (`premium-monthly` R49, `premium-yearly` R399, `premium-yearly-tester` R299) are made in test
+    mode by the builder and in live mode by the owner.
+11. **Hand over for the server:** Paystack's test and live secret keys as Fly secrets; the webhook
+    address entered in Paystack's dashboard (the builder gives it).
+12. **The rest of the seller's details** for the website's seller block: Student Trove's full
+    registered name and what kind of business it is, its registration number and place of
+    registration, its office bearers' names, and the address and number from item 1. Given to the
+    site as deployment settings, not committed.
+13. **VAT:** whether Student Trove is a VAT vendor, and its number if so.
+
+**For plan 6 (terms, privacy, the store listing, and switching on)**
+
+14. Read and approve the in-house terms of use and the privacy policy changes.
+15. The store listing's wording on what needs a subscription, and the Data safety form.
+16. The tax adviser's read, already on the list (VAT registration, how Play and card income are
+    booked, how long records are kept).
+17. A real card for the one real-money run on each side.
+
+**For plan 7 (watch lists and push), later:** a Firebase project and its `google-services.json`.
 
 ## Meeting the quality bar
 
@@ -990,7 +1065,9 @@ Before any of it, the owner's set-up above.
 
 1. **The entitlement on the server.** The tables, `PremiumService`, `GET /me/premium`, grants and
    tester codes with their admin page, the daily job's frame, the trial rule. Ships dark: nobody is
-   premium, nothing changes for anyone.
+   premium, nothing changes for anyone. Written:
+   `docs/superpowers/plans/2026-12-24-premium-plan1-server-entitlement.md`. It needs no outside
+   account and starts on `origin/main` as it is.
 2. **Buying in the app.** The RevenueCat plugin, its webhook and fetch, the app's Premium page,
    purchase, restore, "Manage in Google Play", the day-5 email. Behind a server switch, on for
    testers only.
@@ -1046,24 +1123,14 @@ best saves a card for a trial.
 
 ## Open, for the owner
 
-The nine questions from the first draft are answered and moved to "Decided by the owner". Selling
-on the website raises three more:
+No questions are open. All twelve are answered and recorded under "Decided by the owner".
 
-1. **Does the website's free week ask for a card first, as Google Play does?**
-   Recommended: **yes.** It matches the app, one card cannot take trial after trial, and the day-5
-   reminder then means the same thing on both sides. The alternative is a free week with no card,
-   after which the hiker is asked to pay: kinder, but anyone could have a new free week with each
-   new account.
-2. **The refund promise for card subscriptions:** a full refund within 7 days of any payment, and
-   the unused whole months of a yearly plan on request.
-   Recommended: **yes.** It is a small cost, it is what the public reading of the law points
-   towards, and it replaces the careful wording a lawyer would otherwise be needed for.
-3. **Which address and telephone number go on the website as the seller's?** The law asks for a
-   physical address, a telephone number and an address for legal documents, shown publicly.
-   Recommended: **Student Trove's registered business address and a business number, not a home
-   address or a personal phone.**
+Two things remain with the owner, neither a design question:
 
-Lifetime stays undecided until after the closed test, as agreed.
+- **A seller's address and telephone number that are not their own** (decision C), needed before
+  web sales are switched on, and worth settling before Google Play shows an address too (set-up
+  item 2).
+- **Lifetime**, after the closed test, as agreed.
 
 ## Sources (read 2026-12-24)
 
@@ -1086,6 +1153,8 @@ Lifetime stays undecided until after the closed test, as agreed.
   https://support.google.com/googleplay/android-developer/answer/13327111
 - "Understanding subscriptions" (base plans, offers, eligibility):
   https://support.google.com/googleplay/android-developer/answer/12154973
+- "Required information to create a Play Console developer account" (what Google Play displays
+  publicly about a developer): https://support.google.com/googleplay/android-developer/answer/13628312
 - Supported locations for developer and merchant registration:
   https://support.google.com/googleplay/android-developer/table/3539140
 - Subscription lifecycle: https://developer.android.com/google/play/billing/lifecycle/subscriptions
@@ -1179,3 +1248,9 @@ Lifetime stays undecided until after the closed test, as agreed.
 - Whether Play income counts towards Student Trove's VAT threshold; whether Student Trove is
   already a vendor; how long tax records must be kept. For the tax adviser.
 - The rand value of $2,500.
+- Whether the Spoorsny developer account is a personal or an organisation account, and so which
+  of Google's two display rules applies; whether Google accepts a virtual-office address as a
+  payments profile's legal address; and whether an address once shown stays shown (a forum report
+  says it does). The owner's check in set-up item 2 settles the first.
+- Whether an address service satisfies the ECT Act's "physical address" and address for legal
+  documents. The design assumes it does if documents sent there reach the owner.
