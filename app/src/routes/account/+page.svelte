@@ -1,7 +1,10 @@
 <script lang="ts">
   import { apiBaseUrl } from '$lib/api/config';
   import { base } from '$app/paths';
-  import { session, verified, signIn, register, signOut, deleteAccount, requestPasswordReset, resendVerification, SessionError } from '$lib/account/session';
+  import { avatarUrl, loadAccountSettings, session, verified, signIn, register, signOut, deleteAccount, requestPasswordReset, resendVerification, SessionError } from '$lib/account/session';
+  import { PICTURE_NEEDS_SIGNAL, removePicture, setPicture } from '$lib/account/avatar';
+  import { PhotoError } from '$lib/photos/prepare';
+  import Avatar from '$lib/components/Avatar.svelte';
   import { syncState } from '$lib/sync/sync';
   import { now } from '$lib/journal/store';
 
@@ -93,6 +96,31 @@
     }
   }
 
+  // Your picture: the link to it is asked for when the page opens, since links stop working after a while.
+  $effect(() => { if ($session?.id) void loadAccountSettings(); });
+  let pictureBusy = $state<'uploading' | 'removing' | null>(null);
+  let pictureError = $state<string | null>(null);
+  async function changePicture(kind: 'uploading' | 'removing', change: () => Promise<void>) {
+    if (pictureBusy) return;
+    pictureError = null;
+    pictureBusy = kind;
+    try {
+      await change();
+    } catch (err) {
+      pictureError = err instanceof SessionError || err instanceof PhotoError ? err.message : 'Something went wrong. Try again.';
+    } finally {
+      pictureBusy = null;
+    }
+  }
+  function choosePicture(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // the same file may be chosen again after a failure
+    if (!file) return;
+    if (navigator.onLine === false) { pictureError = PICTURE_NEEDS_SIGNAL; return; }
+    void changePicture('uploading', () => setPicture(file));
+  }
+
   async function leave() {
     error = null;
     mode = 'signin';
@@ -150,6 +178,23 @@
         <p class="status" role="status">{statusLine}</p>
         {#if $syncState.lastSyncedAt}<p class="ks-row-about">Last synced {relative($syncState.lastSyncedAt)}</p>{/if}
         <p class="ks-row-about">Your hikes stay on this device.</p>
+      </div>
+    </div>
+    <h2 class="ks-group-title">Your picture</h2>
+    <div class="ks-group">
+      <div class="picture">
+        <Avatar person={{ ...$session, avatarUrl: $avatarUrl }} size={96} />
+        <div class="change">
+          <label class="file">
+            <input type="file" accept="image/*" aria-label="Choose a picture" disabled={pictureBusy !== null} onchange={choosePicture} />
+            <span class="ks-btn ks-btn-small">Choose a picture</span>
+          </label>
+          {#if $avatarUrl}<button type="button" class="ks-btn ks-btn-small ks-btn-quiet" disabled={pictureBusy !== null}
+            onclick={() => void changePicture('removing', removePicture)}>Remove picture</button>{/if}
+          <p class="ks-row-about">People who can see your name see your picture.</p>
+          {#if pictureBusy === 'uploading'}<p class="ks-muted" role="status">Uploading…</p>{/if}
+          {#if pictureError}<p class="err" role="alert">{pictureError}</p>{/if}
+        </div>
       </div>
     </div>
     {#if $verified === false}
@@ -236,6 +281,13 @@
   .field { display: grid; gap: 0.35rem; }
   .field label { font-weight: 600; font-size: var(--ks-text-md); }
   .who { margin: 0; font-weight: 700; font-size: var(--ks-text-lg); }
+  .picture { display: flex; align-items: center; gap: 1rem; }
+  .change { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+  .change p { width: 100%; margin: 0; }
+  .file { position: relative; display: inline-flex; }
+  .file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .file input:focus-visible + .ks-btn { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
+  .file input:disabled + .ks-btn { opacity: 0.5; }
   .status, .note { margin: 0; }
   .note { line-height: 1.45; }
   .out { margin-top: 1rem; }

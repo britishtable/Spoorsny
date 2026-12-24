@@ -27,11 +27,15 @@ export interface PreparedPhoto {
   place: { lon: number; lat: number } | null;
 }
 
+/** A square of an image, from its top left corner. */
+export interface Square { x: number; y: number; side: number }
+
 export interface Codec {
   readExif(file: Blob): Promise<Record<string, unknown> | null>;
   /** Upright: EXIF orientation applied. */
   decode(file: Blob): Promise<{ width: number; height: number; close(): void }>;
-  encode(image: { width: number; height: number }, width: number, height: number, quality: number): Promise<Blob>;
+  /** The whole image, or only the square of it that `cut` names. */
+  encode(image: { width: number; height: number }, width: number, height: number, quality: number, cut?: Square): Promise<Blob>;
 }
 
 /** Never enlarges; rounds. */
@@ -99,6 +103,30 @@ export async function preparePhoto(file: Blob, codec: Codec = browserCodec): Pro
   }
 }
 
+/** What the server takes for a profile picture. */
+export const PICTURE_MAX_BYTES = 300_000;
+const SMALLER_QUALITY = 0.6;
+
+/** A small square copy for a profile picture: the largest square at the middle, at most `side` across. */
+export async function prepareSquare(file: Blob, side = 400, codec: Codec = browserCodec): Promise<Blob> {
+  if (file.type && !file.type.startsWith('image/')) throw new PhotoError(NOT_A_PHOTO);
+  let image: { width: number; height: number; close(): void };
+  try {
+    image = await codec.decode(file);
+  } catch {
+    throw new PhotoError(CANT_OPEN);
+  }
+  try {
+    const whole = Math.min(image.width, image.height);
+    const cut = { x: Math.floor((image.width - whole) / 2), y: Math.floor((image.height - whole) / 2), side: whole };
+    const out = Math.min(side, whole);
+    const first = await codec.encode(image, out, out, JPEG_QUALITY, cut);
+    return asJpeg(first.size > PICTURE_MAX_BYTES ? await codec.encode(image, out, out, SMALLER_QUALITY, cut) : first);
+  } finally {
+    image.close();
+  }
+}
+
 export const browserCodec: Codec = {
   async readExif(file) {
     try {
@@ -116,13 +144,16 @@ export const browserCodec: Codec = {
   async decode(file) {
     return createImageBitmap(file, { imageOrientation: 'from-image' });
   },
-  async encode(image, width, height, quality) {
+  async encode(image, width, height, quality, cut) {
     const source = image as unknown as CanvasImageSource;
+    const draw = (ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) => (cut
+      ? ctx.drawImage(source, cut.x, cut.y, cut.side, cut.side, 0, 0, width, height)
+      : ctx.drawImage(source, 0, 0, width, height));
     if (typeof OffscreenCanvas !== 'undefined') {
       const canvas = new OffscreenCanvas(width, height);
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new PhotoError(CANT_OPEN);
-      ctx.drawImage(source, 0, 0, width, height);
+      draw(ctx);
       return canvas.convertToBlob({ type: 'image/jpeg', quality });
     }
     const canvas = document.createElement('canvas');
@@ -130,7 +161,7 @@ export const browserCodec: Codec = {
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new PhotoError(CANT_OPEN);
-    ctx.drawImage(source, 0, 0, width, height);
+    draw(ctx);
     return new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((b) => (b ? resolve(b) : reject(new PhotoError(CANT_OPEN))), 'image/jpeg', quality),
     );

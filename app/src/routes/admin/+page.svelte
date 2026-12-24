@@ -64,7 +64,7 @@
     if (isAdmin && showResolved) untrack(() => void loadResolved());
   });
 
-  async function resolve(r: AdminReport, action: 'hide' | 'dismiss' | 'unhide') {
+  async function resolve(r: AdminReport, action: 'hide' | 'dismiss' | 'unhide' | 'remove-picture') {
     if (busy) return;
     busy = true;
     problem = null;
@@ -93,12 +93,14 @@
     <p class="reason">{reasonWords(r.reason)}</p>
     {#if r.note}<p class="note">{r.note}</p>{/if}
     {#if r.photoThumbUrl}<img class="thumb" src={r.photoThumbUrl} alt="What was reported" loading="lazy" />{/if}
+    {#if r.avatarUrl}<img class="thumb" src={r.avatarUrl} alt="{r.targetUserName}'s picture" loading="lazy" referrerpolicy="no-referrer" />{/if}
     {#if r.excerpt}<p class="excerpt">{r.excerpt}</p>{/if}
     <p class="ks-muted count">{r.reportsOnTarget} {r.reportsOnTarget === 1 ? 'report' : 'reports'} on this</p>
     {#if isOpen}
       <div class="acts">
         <button type="button" class="ks-btn ks-btn-small ks-btn-danger" disabled={busy} onclick={() => void resolve(r, 'hide')}>Hide</button>
         <button type="button" class="ks-btn ks-btn-small" disabled={busy} onclick={() => void resolve(r, 'dismiss')}>Dismiss</button>
+        {#if r.avatarUrl}<button type="button" class="ks-btn ks-btn-small" disabled={busy} onclick={() => void resolve(r, 'remove-picture')}>Remove picture</button>{/if}
       </div>
     {:else}
       <p class="resolution">{r.resolution === 'HIDDEN' ? 'Hidden' : 'Dismissed'}{#if r.resolvedAt}{' '}<time datetime={r.resolvedAt}>{when(r.resolvedAt)}</time>{/if}</p>

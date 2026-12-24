@@ -13,7 +13,7 @@
   import { errorReports } from '$lib/errors/report';
   import {
     api, session, defaultHikeVisibility, setDefaultHikeVisibility, loadAccountSettings, searchable, setSearchable, SessionError,
-    photoBytes
+    photoBytes, avatarUrl
   } from '$lib/account/session';
   import { photosWifiOnly } from '$lib/photos/settings';
   import { loadPhotos, photoRecords } from '$lib/photos/store';
@@ -191,6 +191,15 @@
     return false;
   }
 
+  // Read afresh: the copy a page's picture left in the browser's cache can't be read by a script.
+  async function myPicture(): Promise<Blob> {
+    await loadAccountSettings(); // the link stops working after a while
+    const url = get(avatarUrl);
+    const res = url ? await fetch(url, { cache: 'reload' }) : null;
+    if (!res?.ok) throw new Error('no picture');
+    return res.blob();
+  }
+
   async function exportPhotos() {
     if (exportingPhotos) return;
     exportingPhotos = true;
@@ -200,7 +209,7 @@
       const me = get(session)?.id ?? null;
       const client = api();
       const ensure = me && client ? (id: string) => fullPhoto(client, me, id) : null;
-      const { zip, leftOut } = await collectPhotos(get(viewer), ensure);
+      const { zip, leftOut } = await collectPhotos(get(viewer), ensure, get(avatarUrl) ? myPicture : null);
       photosLeftOut = leftOut;
       const name = `spoorsny-photos-${saDate(Date.now())}.zip`;
       if (!(await sharePhotosOnPhone(name, zip))) {
@@ -290,7 +299,7 @@
           <ul class="blocked">
             {#each blocked as p (p.id)}
               <li>
-                <PersonRow person={{ ...p, mutualFriends: 0, relation: 'NONE' }}>
+                <PersonRow person={{ ...p, mutualFriends: 0, relation: 'NONE' }} linked={false}>
                   <button type="button" class="ks-btn ks-btn-small" aria-label="Unblock {p.displayName}" disabled={unblocking} onclick={() => void unblock(p)}>Unblock</button>
                 </PersonRow>
               </li>
@@ -316,9 +325,9 @@
     </section>
     <section>
       <p class="ks-row-title">Export photos</p>
-      <p class="ks-row-about">A zip of your hikes' photos at full size, with a list of what each one is.</p>
-      <button class="ks-btn ks-btn-small" onclick={exportPhotos} disabled={exportingPhotos || !photosHere}>Export photos</button>
-      {#if !photosHere}<p class="ks-muted">No photos to export yet.</p>{/if}
+      <p class="ks-row-about">A zip of your hikes' photos at full size, with a list of what each one is, and your profile picture if you have one.</p>
+      <button class="ks-btn ks-btn-small" onclick={exportPhotos} disabled={exportingPhotos || !(photosHere || $avatarUrl)}>Export photos</button>
+      {#if !photosHere && !$avatarUrl}<p class="ks-muted">No photos to export yet.</p>{/if}
       {#if photosLeftOut > 0}<p class="ks-muted" role="status">{photosLeftOut === 1
         ? "1 photo wasn't on this device and couldn't be downloaded. Try again with signal."
         : `${photosLeftOut} photos weren't on this device and couldn't be downloaded. Try again with signal.`}</p>{/if}

@@ -44,6 +44,7 @@ function setup() {
 			return body.password === 'a-long-password' ? new Response(null, { status: 204 })
 				: json({ detail: "That password isn't right." }, 403);
 		}
+		if (p === '/api/v1/me/avatar' && req.method === 'DELETE') { meExtra = { avatarUrl: null }; return json({ id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER', ...meExtra }); }
 		if (p === '/api/v1/me/email-verification') return new Response(null, { status: 204 });
 		return json({ id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER', ...meExtra });
 	}) as typeof fetch;
@@ -266,5 +267,39 @@ describe('account page', () => {
 		await fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
 		expect(await screen.findByRole('button', { name: 'Forgot password?' })).toBeTruthy();
 		expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+	});
+
+	it('your picture: initials with none, and one can be chosen', async () => {
+		setup();
+		render(Page);
+		await signInOnPage();
+		expect(screen.getByRole('heading', { name: 'Your picture' })).toBeTruthy();
+		expect(screen.getByText('People who can see your name see your picture.')).toBeTruthy();
+		const input = screen.getByLabelText('Choose a picture') as HTMLInputElement;
+		expect(input.accept).toBe('image/*');
+		expect(screen.queryByRole('button', { name: 'Remove picture' })).toBeNull();
+		await fireEvent.change(input, { target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] } });
+		expect((await screen.findByRole('alert')).textContent).toBe("That file isn't a photo.");
+	});
+
+	it('your picture: shown when there is one, and can be removed', async () => {
+		meExtra = { avatarUrl: 'https://media.test/me' };
+		setup();
+		render(Page);
+		await signInOnPage();
+		await waitFor(() => expect(document.querySelector('img')?.getAttribute('src')).toBe('https://media.test/me'));
+		await fireEvent.click(screen.getByRole('button', { name: 'Remove picture' }));
+		await waitFor(() => expect(document.querySelector('img')).toBeNull());
+		expect(screen.queryByRole('button', { name: 'Remove picture' })).toBeNull();
+	});
+
+	it('your picture: with no signal, says so', async () => {
+		setup();
+		render(Page);
+		await signInOnPage();
+		vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+		await fireEvent.change(screen.getByLabelText('Choose a picture'), { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+		expect((await screen.findByRole('alert')).textContent).toBe('Your picture needs signal.');
+		vi.restoreAllMocks();
 	});
 });

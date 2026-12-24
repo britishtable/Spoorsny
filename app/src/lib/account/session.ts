@@ -4,6 +4,7 @@ import { apiBaseUrl } from '$lib/api/config';
 import { viewer, newHikeVisibility } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { forgetKeptInvite } from '$lib/friends/invite-store';
+import { forgetKeptProfile } from '$lib/friends/profile-store';
 import { FREE_PHOTOS_PER_HIKE, photoLimit } from '$lib/photos/store';
 import type { Visibility } from '$lib/data/types';
 
@@ -81,6 +82,9 @@ export const verified: Readable<boolean | null> = { subscribe: verifiedStore.sub
 /** Bytes this account's photos use (both sizes): null until the server says. */
 const photoBytesStore = writable<number | null>(null);
 export const photoBytes: Readable<number | null> = { subscribe: photoBytesStore.subscribe };
+/** A signed link to this account's picture, good for a while; null with none, and until the server says. */
+const avatarStore = writable<string | null>(null);
+export const avatarUrl: Readable<string | null> = { subscribe: avatarStore.subscribe };
 const visibilityKey = (userId: string) => `defaultHikeVisibility:${userId}`;
 /** The user the value is for; `learned` moves on whenever a fresher value arrives. */
 let visibilityUser: string | null = null;
@@ -96,6 +100,7 @@ function followUser(id: string | null) {
 	introStore.set(null);
 	verifiedStore.set(null);
 	photoBytesStore.set(null);
+	avatarStore.set(null);
 	photoLimit.set(FREE_PHOTOS_PER_HIKE);
 	if (id === null) return;
 	getMeta<unknown>(visibilityKey(id)).then((v) => {
@@ -126,6 +131,12 @@ function learnPhotoSettings(id: string, me: { photoBytes?: unknown; photosPerHik
 	if (id !== visibilityUser || !me) return;
 	if (typeof me.photoBytes === 'number' && Number.isFinite(me.photoBytes)) photoBytesStore.set(me.photoBytes);
 	if (typeof me.photosPerHike === 'number' && me.photosPerHike > 0) photoLimit.set(me.photosPerHike);
+}
+
+/** Keeps the link to the account's picture that the server sent, when it is for the user on screen. */
+export function learnPicture(id: string, me: { avatarUrl?: unknown } | undefined): void {
+	if (id !== visibilityUser || !me) return;
+	if (typeof me.avatarUrl === 'string' || me.avatarUrl === null) avatarStore.set(me.avatarUrl);
 }
 
 function baseUrl(): string | null {
@@ -211,6 +222,7 @@ async function establish(
 		});
 		learnVisibility(me.data.id, me.data.defaultHikeVisibility);
 		learnFriendsSettings(me.data.id, me.data);
+		learnPicture(me.data.id, me.data);
 	} catch (e) {
 		if (e instanceof SessionError) throw e;
 		throw new SessionError(NETWORK_MESSAGE);
@@ -229,7 +241,7 @@ export async function signOut(): Promise<void> {
 	const s = current;
 	// The invite link this browser kept would make whoever opens it a friend: it goes with the sign-in,
 	// signal or not.
-	if (s) forgetKeptInvite(s.user.id);
+	if (s) { forgetKeptInvite(s.user.id); forgetKeptProfile(s.user.id); }
 	dropSession();
 	if (!s || !baseUrl()) return;
 	try {
@@ -306,6 +318,7 @@ export async function deleteAccount(password: string, removeContributions: boole
 	if (!res.response.ok) throw new SessionError(problemDetail(res.error));
 	// The account's invite link is dead on the server: it is not kept here either.
 	forgetKeptInvite(id);
+	forgetKeptProfile(id);
 	dropSession();
 }
 
@@ -325,6 +338,7 @@ export async function loadAccountSettings(): Promise<void> {
 			learnVisibility(id, res.data.defaultHikeVisibility);
 			learnFriendsSettings(id, res.data);
 			learnPhotoSettings(id, res.data);
+			learnPicture(id, res.data);
 		}
 	} catch { /* offline: keep the last known value */ }
 }

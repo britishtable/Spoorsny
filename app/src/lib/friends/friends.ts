@@ -2,7 +2,8 @@ import { derived, get, writable, type Readable } from 'svelte/store';
 import { api, session } from '$lib/account/session';
 
 export type Relation = 'NONE' | 'FRIEND' | 'REQUEST_SENT' | 'REQUEST_RECEIVED';
-export interface Person { id: string; displayName: string; initials: string; mutualFriends: number; relation: Relation }
+/** `avatarUrl` is a link to their picture, good for a while; none when they have no picture. */
+export interface Person { id: string; displayName: string; initials: string; mutualFriends: number; relation: Relation; avatarUrl?: string | null }
 export interface FriendRequest { id: string; person: Person; sentAt: string }
 export interface Overview { friends: Person[]; incoming: FriendRequest[]; outgoing: FriendRequest[] }
 

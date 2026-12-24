@@ -8,11 +8,12 @@ import { zipStored } from './zip';
 /**
  * The viewer's photos (and those on no account) as one zip: each full photo, and photos.json saying
  * what each is: the hike it is on, or the place (its landmark id) for a photo on a place ticked by hand. A full photo not on the device is fetched with `ensure`; one that can't be is left out
- * and counted.
+ * and counted. `picture` fetches the viewer's profile picture, when they have one.
  */
 export async function collectPhotos(
   viewer: string | null,
   ensure: ((id: string) => Promise<Blob | undefined>) | null,
+  picture: (() => Promise<Blob>) | null = null,
 ): Promise<{ zip: Blob; count: number; leftOut: number }> {
   await Promise.all([loadPhotos(), loadVisits()]);
   const all = get(hikes);
@@ -42,6 +43,11 @@ export async function collectPhotos(
         ? { ...entry(p, null, visit?.visitedOn ?? null), place: visit?.landmarkId ?? null }
         : entry(p, h?.title.trim() || h?.routeId || 'Untitled hike', h?.date ?? null),
     );
+  }
+  if (picture) {
+    const copy = await picture().catch(() => null);
+    if (copy) files.push({ name: 'profile-picture.jpg', data: new Uint8Array(await copy.arrayBuffer()) });
+    else leftOut++;
   }
   const json = new TextEncoder().encode(JSON.stringify(listed, null, 2));
   return { zip: zipStored([{ name: 'photos.json', data: json }, ...files]), count: files.length, leftOut };

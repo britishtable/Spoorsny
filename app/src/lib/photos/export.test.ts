@@ -107,4 +107,13 @@ describe('collectPhotos', () => {
     const out = await exp.collectPhotos('me', async () => { throw new Error('offline'); });
     expect(out).toMatchObject({ count: 0, leftOut: 1 });
   });
+
+  it('holds the profile picture when there is one, and counts one it cannot fetch', async () => {
+    const out = await exp.collectPhotos('me', null, async () => jpeg(8, 8));
+    expect(await names(out.zip)).toContain('profile-picture.jpg');
+    expect([...(await file(out.zip, 'profile-picture.jpg'))]).toEqual([8, 8]);
+    expect(out.leftOut).toBe(0);
+    const failed = await exp.collectPhotos('me', null, async () => { throw new Error('offline'); });
+    expect(failed.leftOut).toBe(1);
+  });
 });

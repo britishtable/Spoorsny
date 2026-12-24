@@ -6,6 +6,7 @@ import {
   JPEG_QUALITY,
   PhotoError,
   preparePhoto,
+  prepareSquare,
   type Codec,
 } from './prepare';
 
@@ -112,6 +113,48 @@ describe('preparePhoto', () => {
     const bad = fakeCodec({ encodeFails: true });
     await expect(preparePhoto(jpeg(), bad.codec)).rejects.toThrow();
     expect(bad.close).toHaveBeenCalledOnce();
+  });
+});
+
+describe('prepareSquare', () => {
+  function sized(width: number, height: number, sizes: number[] = [10]) {
+    const asked: unknown[][] = [];
+    const { codec, close } = fakeCodec({ size: { width, height } });
+    codec.encode = async (_image, ...how) => {
+      asked.push(how);
+      return new Blob([new Uint8Array(sizes[asked.length - 1] ?? 10)]);
+    };
+    return { codec, asked, close };
+  }
+
+  it('squareIsCutFromTheMiddle', async () => {
+    const wide = sized(4000, 3000);
+    const blob = await prepareSquare(jpeg(), 400, wide.codec);
+    expect(blob.type).toBe('image/jpeg');
+    expect(wide.asked).toEqual([[400, 400, JPEG_QUALITY, { x: 500, y: 0, side: 3000 }]]);
+    expect(wide.close).toHaveBeenCalledOnce();
+    const tall = sized(3000, 4000);
+    await prepareSquare(jpeg(), 400, tall.codec);
+    expect(tall.asked).toEqual([[400, 400, JPEG_QUALITY, { x: 0, y: 500, side: 3000 }]]);
+  });
+
+  it('is never enlarged', async () => {
+    const { codec, asked } = sized(300, 200);
+    await prepareSquare(jpeg(), 400, codec);
+    expect(asked).toEqual([[200, 200, JPEG_QUALITY, { x: 50, y: 0, side: 200 }]]);
+  });
+
+  it('over 300 KB, it is made again at a lower quality', async () => {
+    const { codec, asked } = sized(4000, 4000, [300_001, 200_000]);
+    expect((await prepareSquare(jpeg(), 400, codec)).size).toBe(200_000);
+    expect(asked.map((a) => a[2])).toEqual([JPEG_QUALITY, 0.6]);
+  });
+
+  it('says what is wrong with a file it cannot use', async () => {
+    const { codec } = fakeCodec({ decodeFails: true });
+    await expect(prepareSquare(new Blob([new Uint8Array([1])], { type: 'image/heic' }), 400, codec))
+      .rejects.toThrow("This photo is in a format we can't open here. Choose a JPEG or PNG instead.");
+    await expect(prepareSquare(new Blob(['x'], { type: 'text/plain' }), 400, codec)).rejects.toThrow("That file isn't a photo.");
   });
 });
 
