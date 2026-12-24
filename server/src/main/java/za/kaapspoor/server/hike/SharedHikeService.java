@@ -35,6 +35,7 @@ import za.kaapspoor.server.hike.ReviewAnswers.Safety;
 import za.kaapspoor.server.hike.ReviewAnswers.Water;
 import za.kaapspoor.server.hike.SharedHikeDtos.FriendHike;
 import za.kaapspoor.server.hike.SharedHikeDtos.FriendHikePage;
+import za.kaapspoor.server.hike.SharedHikeDtos.HikeWithoutEnds;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedHike;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedPhoto;
 import za.kaapspoor.server.photo.PhotoService;
@@ -69,6 +70,12 @@ public class SharedHikeService {
 
     private static final String ONE = "select " + COLUMNS + " from hike h" + OWN_TRACK
             + "where h.id = :id and h.deleted_at is null";
+
+    /** The caller's own hike's track, and how much of it is left without its ends. */
+    private static final String WITHOUT_ENDS = "select t.distance_m, t.ascent_m, t.moving_s, "
+            + HiddenEnds.shownShareSql("t") + " as shown_share"
+            + " from hike h join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null"
+            + " where h.id = ? and h.user_id = ? and h.deleted_at is null and t.line is not null";
 
     /** True when :me has reported the row's hike h: a reported hike is not shown to its reporter again. */
     private static final String REPORTED_BY_ME = "exists (select 1 from content_report cr"
@@ -169,6 +176,20 @@ public class SharedHikeService {
                 r.description(), r.review(), line, bbox(line),
                 photos(me, List.of(id), true, Integer.MAX_VALUE).getOrDefault(id, new Photos()).first,
                 line != null && r.endsHidden(), mine);
+    }
+
+    /** The caller's own hike with its ends always left off, the same line and figures a friend gets when they are hidden. */
+    @Transactional(readOnly = true)
+    public HikeWithoutEnds withoutEnds(UUID me, UUID id) {
+        if (!isActive(me)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        double[][][] line = lines.withoutEnds(id);
+        return jdbc.query(WITHOUT_ENDS, (rs, n) -> {
+            double share = line == null ? 0 : rs.getDouble("shown_share");
+            return new HikeWithoutEnds(line, shown(rs.getDouble("distance_m"), share),
+                    shown((Integer) rs.getObject("ascent_m"), share, 10), shown((Integer) rs.getObject("moving_s"), share, 60));
+        }, id, me).stream().findFirst().orElseThrow(SharedHikeService::notFound);
     }
 
     @Transactional(readOnly = true)

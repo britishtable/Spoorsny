@@ -463,6 +463,63 @@ class SharedHikeApiTest {
         assertThat(sharedOk(a, hike).get("photos").size()).isZero();
     }
 
+    private ResultActions withoutEnds(String token, UUID hike) throws Exception {
+        return mvc.perform(get("/api/v1/hikes/" + hike + "/without-ends").header("Authorization", "Bearer " + token));
+    }
+
+    private JsonNode withoutEndsOk(UUID hike) throws Exception {
+        return json.readTree(withoutEnds(a, hike).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    @Test
+    void theOwnerGetsTheirHikeWithoutItsEndsJustAsAFriendSeesIt() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        JsonNode mine = withoutEndsOk(hike);
+        JsonNode friends = sharedOk(b, hike);
+        assertThat(points(mine.get("line"))).isPositive();
+        for (String field : new String[] {"line", "distanceM", "ascentM", "durationS"}) {
+            assertThat(mine.get(field)).as(field).isEqualTo(friends.get(field));
+        }
+        // Just me too: a picture can be made of any hike.
+        jdbc.update("update hike set visibility = 'PRIVATE' where id = ?", hike);
+        assertThat(withoutEndsOk(hike)).isEqualTo(mine);
+    }
+
+    @Test
+    void theEndsAreCutThereWhateverTheServerHasForHideTheEnds() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        JsonNode hidden = withoutEndsOk(hike);
+        jdbc.update("update hike set hide_ends = false where id = ?", hike);
+        assertThat(withoutEndsOk(hike)).isEqualTo(hidden);
+    }
+
+    @Test
+    void aHikeInsideItsHiddenZoneOrWithoutZonesIsGivenWithNoLineAndNoFigures() throws Exception {
+        UUID small = f.hike(owner, "FRIENDS", f.track(owner, wkt(run(0, 0, 0, 200, 50))));
+        UUID unzoned = hikeWithTrack("FRIENDS");
+        jdbc.update("update track set start_zone_id = null, end_zone_id = null where id ="
+                + " (select track_id from hike where id = ?)", unzoned);
+        for (UUID hike : new UUID[] {small, unzoned}) {
+            JsonNode h = withoutEndsOk(hike);
+            for (String field : new String[] {"line", "distanceM", "ascentM", "durationS"}) {
+                assertThat(h.get(field).isNull()).as(field).isTrue();
+            }
+        }
+    }
+
+    @Test
+    void onlyTheOwnerGetsAHikeWithoutItsEndsAndOnlyOnceItsTrackIsHere() throws Exception {
+        UUID everyones = hikeWithTrack("PUBLIC");
+        withoutEnds(b, everyones).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
+        withoutEnds(a, UUID.randomUUID()).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
+        withoutEnds(a, f.hike(owner, "FRIENDS", null)).andExpect(status().isNotFound());
+        // It names a track that has not been sent yet.
+        withoutEnds(a, f.hike(owner, "FRIENDS", UUID.randomUUID())).andExpect(status().isNotFound());
+        jdbc.update("update hike set deleted_at = now() where id = ?", everyones);
+        withoutEnds(a, everyones).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/hikes/" + everyones + "/without-ends")).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void signedOutIs401() throws Exception {
         UUID hike = hikeWithTrack("PUBLIC");

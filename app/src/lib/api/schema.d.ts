@@ -452,6 +452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hikes/{id}/without-ends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["hikeWithoutEnds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -996,6 +1012,15 @@ export interface components {
             exit?: string;
             main?: string;
             reversed: boolean;
+        };
+        HikeWithoutEnds: {
+            /** Format: int32 */
+            ascentM: number | null;
+            /** Format: double */
+            distanceM: number | null;
+            /** Format: int32 */
+            durationS: number | null;
+            line: number[][][];
         };
         HikeWrite: {
             /** Format: date */
@@ -2155,6 +2180,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SharedHike"];
+                };
+            };
+        };
+    };
+    hikeWithoutEnds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HikeWithoutEnds"];
                 };
             };
         };

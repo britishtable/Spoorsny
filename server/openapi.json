@@ -672,6 +672,51 @@
         ],
         "type" : "object"
       },
+      "HikeWithoutEnds" : {
+        "properties" : {
+          "ascentM" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "distanceM" : {
+            "format" : "double",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "durationS" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "line" : {
+            "items" : {
+              "items" : {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              "type" : "array"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "ascentM",
+          "distanceM",
+          "durationS",
+          "line"
+        ],
+        "type" : "object"
+      },
       "HikeWrite" : {
         "properties" : {
           "date" : {
@@ -3316,6 +3361,37 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SharedHike"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "shared-hike-controller"
+        ]
+      }
+    },
+    "/api/v1/hikes/{id}/without-ends" : {
+      "get" : {
+        "operationId" : "hikeWithoutEnds",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HikeWithoutEnds"
                 }
               }
             },

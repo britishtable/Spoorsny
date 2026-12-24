@@ -23,6 +23,10 @@ public class SharedLines {
             + " from hike h join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null"
             + " where h.id = ?";
 
+    private static final String WITHOUT_ENDS = "select ST_AsText(" + HiddenEnds.trimmedSql("t") + ")"
+            + " from hike h join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null"
+            + " where h.id = ?";
+
     private final JdbcTemplate jdbc;
 
     SharedLines(JdbcTemplate jdbc) {
@@ -31,7 +35,15 @@ public class SharedLines {
 
     /** Segments of [longitude, latitude], or null when there is no line to give. */
     public double[][][] lineFor(UUID viewer, UUID hikeId) {
-        List<String> wkt = jdbc.query(SQL, (rs, n) -> rs.getString(1), viewer, hikeId);
+        return read(jdbc.query(SQL, (rs, n) -> rs.getString(1), viewer, hikeId));
+    }
+
+    /** The same without the hidden ends whoever asks and whatever the hike says; null when nothing is left. */
+    public double[][][] withoutEnds(UUID hikeId) {
+        return read(jdbc.query(WITHOUT_ENDS, (rs, n) -> rs.getString(1), hikeId));
+    }
+
+    private static double[][][] read(List<String> wkt) {
         if (wkt.isEmpty() || wkt.get(0) == null) {
             return null;
         }

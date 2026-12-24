@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import za.kaapspoor.server.hike.SharedHikeDtos.FriendHikePage;
+import za.kaapspoor.server.hike.SharedHikeDtos.HikeWithoutEnds;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedHike;
 
 /** Other people's hikes: read-only, and only what {@link HikeAccess} allows. */
@@ -27,6 +28,15 @@ public class SharedHikeController {
     @GetMapping("/hikes/{id}/shared")
     public SharedHike sharedHike(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return service.hike(UUID.fromString(jwt.getSubject()), id);
+    }
+
+    /**
+     * The caller's own hike without its ends, whatever its "hide the ends" says here: the phone may have just
+     * changed it. 404 for anyone else's hike, and until the hike and its track's line have been sent.
+     */
+    @GetMapping("/hikes/{id}/without-ends")
+    public HikeWithoutEnds hikeWithoutEnds(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return service.withoutEnds(UUID.fromString(jwt.getSubject()), id);
     }
 
     /**

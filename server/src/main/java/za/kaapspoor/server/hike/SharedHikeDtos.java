@@ -54,6 +54,16 @@ public final class SharedHikeDtos {
                     boolean endsHidden,
             @Schema(requiredMode = REQUIRED) boolean mine) {}
 
+    /**
+     * The owner's own hike as others would be shown it with its ends hidden, for a picture they share: the line
+     * without the ends, and the figures for that part. All null when none of the line may be shown.
+     */
+    public record HikeWithoutEnds(
+            @Schema(requiredMode = REQUIRED) double[][][] line,
+            @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double") Double distanceM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer ascentM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS) {}
+
     /** One row of the list of friends' hikes: the figures (for the part of the track the reader is shown) and the
      * first photos, and no line. */
     public record FriendHike(
