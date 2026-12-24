@@ -102,7 +102,8 @@ Set up once:
    database `neondb`, PostGIS switched on, migrations V1 to V6 applied and the routes loaded by a local run
    of the image. The repo is linked with `neon init`; the connection details are in the git-ignored
    `.env.local` at the repo root. The server takes the **unpooled** one (`DATABASE_URL_UNPOOLED`): Flyway's
-   migrations need a real session. Flyway warns that Postgres 18 is newer than it has been tested with.
+   migrations need a real session. Flyway warns that Postgres 18 is newer than it has been tested with; the tests
+   run on 18 too, and every migration passes there.
    `neon.ts` lists services the project has switched on (Neon's own sign-in, a bucket, realtime); the
    server uses none of them, only Postgres.
 2. **Fly:** `fly apps create spoorsny-api`, then
@@ -144,7 +145,8 @@ The default CORS allow-list already includes the dev origin (`http://localhost:5
 
 ## Running the tests
 
-Needs JDK 21 and a running Docker daemon. Testcontainers starts a `postgis/postgis:16-3.4` container.
+Needs JDK 21 and a running Docker daemon. Testcontainers starts `postgis/postgis:18-3.6` containers: Postgres 18, as in
+production. When Neon's major version changes, change `TestcontainersConfig` with it.
 
 ```sh
 ./mvnw verify

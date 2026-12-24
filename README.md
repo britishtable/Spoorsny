@@ -61,7 +61,7 @@ you can trust in the field, with patchy signal, harsh sun, one free hand and a b
    static content   │  route index, pages, tiles             │  user data (JSON/HTTPS)
    (CC BY-SA, free) ▼                                        ▼
         static hosting + tile downloads            server/ (Spring Boot, Java 21)
-                                                     PostgreSQL 16 + PostGIS
+                                                     PostgreSQL 18 + PostGIS
 ```
 
 | Part | Stack | What it does |
