@@ -29,10 +29,11 @@ import za.kaapspoor.server.moderation.ModerationDtos.Resolution;
 import za.kaapspoor.server.moderation.ModerationDtos.TargetType;
 import za.kaapspoor.server.photo.PhotoAccess;
 import za.kaapspoor.server.photo.PhotoService;
+import za.kaapspoor.server.social.CommentService;
 import za.kaapspoor.server.web.BadRequestException;
 
 /**
- * People report a person, a review, a hike or a photo; each new report is emailed to the developer and
+ * People report a person, a review, a hike, a photo or a comment; each new report is emailed to the developer and
  * listed for the admin, who can hide the reported thing. A report changes nothing for anyone else until the
  * admin acts. Only what the reporter may see can be reported: anything else answers as if it did not exist.
  */
@@ -59,10 +60,12 @@ public class ContentReportService {
     private final HikeAccess hikes;
     private final PhotoAccess photos;
     private final PhotoService photoFiles;
+    private final CommentService comments;
 
     ContentReportService(JdbcTemplate jdbc, Mailer mailer, Clock clock, HikeAccess hikes, PhotoAccess photos,
-            PhotoService photoFiles, @Value("${kaapspoor.moderation.report-to}") String reportTo) {
+            PhotoService photoFiles, CommentService comments, @Value("${kaapspoor.moderation.report-to}") String reportTo) {
         this.hikes = hikes;
+        this.comments = comments;
         this.photos = photos;
         this.photoFiles = photoFiles;
         this.jdbc = jdbc;
@@ -83,7 +86,8 @@ public class ContentReportService {
                             + " where h.id = ? and h.deleted_at is null and " + REVIEWED, w.targetId());
             case PHOTO -> photos.canView(me, w.targetId())
                     ? first("select user_id from photo where id = ?", w.targetId()) : null;
-            // Visits and comments come with later plans.
+            case COMMENT -> comments.readableAuthor(me, w.targetId()).orElse(null);
+            // Visits come with a later plan.
             default -> throw new BadRequestException(NOT_YET);
         };
         if (targetUser == null || targetUser.equals(me)) {
@@ -142,12 +146,14 @@ public class ContentReportService {
                   (select count(*) from content_report x
                     where x.target_type = r.target_type and x.target_id = r.target_id) as on_target,
                   h.title, left(h.description, 200) as description, h.review_note,
-                  p.description as photo_description, p.user_id as photo_owner, p.deleted_at is null as photo_live
+                  p.description as photo_description, p.user_id as photo_owner, p.deleted_at is null as photo_live,
+                  c.body as comment_body
                 from content_report r
                 left join app_user tu on tu.id = r.target_user_id
                 left join app_user rep on rep.id = r.reporter_id
                 left join hike h on r.target_type = 'HIKE' and h.id = r.target_id
                 left join photo p on r.target_type = 'PHOTO' and p.id = r.target_id
+                left join comment c on r.target_type = 'COMMENT' and c.id = r.target_id
                 """ + filter + " order by r.created_at desc, r.id limit " + MAX_LISTED, (rs, i) -> {
             String resolution = rs.getString("resolution");
             OffsetDateTime resolved = rs.getObject("resolved_at", OffsetDateTime.class);
@@ -158,6 +164,7 @@ public class ContentReportService {
             TargetType type = TargetType.valueOf(rs.getString("target_type"));
             UUID targetId = rs.getObject("target_id", UUID.class);
             String excerpt = type == TargetType.PHOTO ? rs.getString("photo_description")
+                    : type == TargetType.COMMENT ? rs.getString("comment_body")
                     : Stream.of(rs.getString("title"), rs.getString("description"), rs.getString("review_note"))
                             .filter(part -> part != null && !part.isEmpty()).collect(Collectors.joining("\n"));
             // The admin may look at a reported photo whatever its hike's visibility; a deleted one has no file.
@@ -202,6 +209,7 @@ public class ContentReportService {
             return switch (type) {
                 case "USER" -> "app_user";
                 case "PHOTO" -> "photo";
+                case "COMMENT" -> "comment";
                 default -> "hike";
             };
         }
@@ -210,7 +218,7 @@ public class ContentReportService {
     private Target target(UUID reportId) {
         List<Target> found = jdbc.query("select target_type, target_id from content_report where id = ?",
                 (rs, i) -> new Target(rs.getString("target_type"), rs.getObject("target_id", UUID.class)), reportId);
-        if (found.isEmpty() || !List.of("USER", "HIKE", "PHOTO").contains(found.get(0).type())) {
+        if (found.isEmpty() || !List.of("USER", "HIKE", "PHOTO", "COMMENT").contains(found.get(0).type())) {
             throw notFound();
         }
         return found.get(0);

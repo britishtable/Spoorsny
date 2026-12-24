@@ -457,12 +457,100 @@ class ContentReportApiTest {
     }
 
     @Test
-    void visitsAndCommentsAreStillNotReportable() throws Exception {
+    void visitsAreStillNotReportable() throws Exception {
+        report(user("Annie"), "VISIT", UUID.randomUUID(), "ABUSE", null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("That can't be reported yet."));
+    }
+
+    private UUID comment(User who, UUID hike, String text) throws Exception {
+        return UUID.fromString(json.readTree(mvc.perform(post("/api/v1/hikes/" + hike + "/comments").header("Authorization", auth(who))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("body", text))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asText());
+    }
+
+    private int commentsSeenBy(User who, UUID hike) throws Exception {
+        return json.readTree(mvc.perform(get("/api/v1/hikes/" + hike + "/comments").header("Authorization", auth(who)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).size();
+    }
+
+    @Test
+    void reportACommentStoresEmailsAndHidesItFromTheReporter() throws Exception {
         User a = user("Annie");
-        for (String kind : List.of("VISIT", "COMMENT")) {
-            report(a, kind, UUID.randomUUID(), "ABUSE", null).andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.detail").value("That can't be reported yet."));
+        User b = user("Bobby");
+        User c = user("Cathy");
+        befriend(a, b);
+        befriend(c, b);
+        UUID hike = share().hike(b.id(), "FRIENDS", null);
+        UUID bad = comment(c, hike, "Something nasty");
+        report(a, "COMMENT", bad, "ABUSE", "Please look").andExpect(status().isNoContent());
+        report(a, "COMMENT", bad, "ABUSE", null).andExpect(status().isNoContent());
+        assertEquals(1, count("content_report"));
+        assertEquals(c.id(), jdbc.queryForObject("select target_user_id from content_report", UUID.class));
+        assertEquals(1, mailer.sent.size());
+        assertEquals("Spoorsny report: ABUSE (COMMENT)", mailer.sent.get(0).subject());
+        assertEquals(0, commentsSeenBy(a, hike));
+        assertEquals(0, friendsHikes(a).get(0).get("commentCount").asInt());
+        assertEquals(1, commentsSeenBy(b, hike));
+        assertEquals(1, commentsSeenBy(c, hike));
+    }
+
+    @Test
+    void reportMyOwnCommentIs404() throws Exception {
+        User a = user("Annie");
+        UUID mine = comment(a, share().hike(a.id(), "FRIENDS", null), "Hello");
+        report(a, "COMMENT", mine, "SPAM", null).andExpect(status().isNotFound());
+        assertEquals(0, count("content_report"));
+    }
+
+    @Test
+    void reportACommentICannotSeeIs404() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User c = user("Cathy");
+        befriend(b, c);
+        UUID hidden = comment(b, share().hike(b.id(), "FRIENDS", null), "Friends only");
+        UUID open = share().hike(b.id(), "PUBLIC", null);
+        UUID blocked = comment(c, open, "By someone who blocked me");
+        share().block(c.id(), a.id());
+        UUID gone = comment(b, open, "Hidden by an admin");
+        jdbc.update("update comment set hidden_at = now() where id = ?", gone);
+        for (UUID id : List.of(hidden, blocked, gone, UUID.randomUUID())) {
+            report(a, "COMMENT", id, "ABUSE", null).andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.detail").value(NOT_FOUND));
         }
+        UUID readable = comment(b, open, "For everyone");
+        jdbc.update("update app_user set email_verified = false where id = ?", a.id());
+        report(a, "COMMENT", readable, "ABUSE", null).andExpect(status().isNotFound());
+        assertEquals(0, count("content_report"));
+    }
+
+    @Test
+    void hideACommentTakesItFromEveryoneAndFromTheCountsAndUnhideBringsItBack() throws Exception {
+        User a = user("Annie");
+        User b = user("Bobby");
+        User c = user("Cathy");
+        User admin = admin();
+        befriend(a, b);
+        befriend(c, b);
+        UUID hike = share().hike(b.id(), "FRIENDS", null);
+        UUID bad = comment(c, hike, "Something nasty");
+        report(b, "COMMENT", bad, "ABUSE", null).andExpect(status().isNoContent());
+        JsonNode r = adminList(admin, "?open=true").get(0);
+        assertEquals("COMMENT", r.get("targetType").asText());
+        assertEquals("Something nasty", r.get("excerpt").asText());
+        assertEquals("Cathy", r.get("targetUserName").asText());
+        adminPost(admin, r.get("id").asText(), "hide").andExpect(status().isNoContent());
+        assertEquals(0, adminList(admin, "?open=true").size());
+        for (User who : List.of(a, b, c)) {
+            assertEquals(0, commentsSeenBy(who, hike));
+        }
+        assertEquals(0, friendsHikes(a).get(0).get("commentCount").asInt());
+        // Nothing else was hidden with it.
+        assertEquals(0, jdbc.queryForObject("select count(*) from hike where hidden_at is not null", Integer.class));
+        adminPost(admin, r.get("id").asText(), "unhide").andExpect(status().isNoContent());
+        assertEquals(1, commentsSeenBy(a, hike));
+        assertEquals(1, commentsSeenBy(c, hike));
+        assertEquals(0, commentsSeenBy(b, hike)); // who reported it
     }
 
     @Test
