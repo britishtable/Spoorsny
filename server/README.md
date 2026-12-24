@@ -22,12 +22,31 @@ bind; the table uses the underscore form.
 | `KAAPSPOOR_LANDMARK_INDEX` | `kaapspoor.landmark-index` | no | Path to the app's `build/data/landmark-index.json`: the landmarks a hiker can tick ("Been here"). When set, the `landmark` table is upserted from it at startup, and landmarks missing from it are retired (never deleted: people's visits point at them). An empty index fails startup. Unset, nothing is loaded and no place can be ticked. |
 | `KAAPSPOOR_MAIL_RESEND_API_KEY` | `kaapspoor.mail.resend-api-key` | for password reset | A Resend API key allowed to send from the `kaapspoor.mail.from` address (default `Spoorsny <no-reply@spoorsny.app>`, so `spoorsny.app` must be a verified domain in Resend). Unset, no email can be sent: a reset request still answers 204 and the failure is logged. |
 | `KAAPSPOOR_WEB_BASE_URL` | `kaapspoor.web-base-url` | no | Where emailed links point. Defaults to `https://spoorsny.app`. |
+| `KAAPSPOOR_SENTRY_DSN` | `kaapspoor.sentry.dsn` | no | Turns on error reports; see below. Unset, nothing is sent. |
 | `KAAPSPOOR_MET_USER_AGENT` | `kaapspoor.met.user-agent` | no | The User-Agent sent to MET Norway for the forecast; their terms require the app's name and a contact. Defaults to `Spoorsny/1.0 https://spoorsny.app`. The contact must be a project address, never a personal email. |
 | `KAAPSPOOR_MET_BASE_URL` | `kaapspoor.met.base-url` | no | MET Norway's Locationforecast `complete` endpoint. The default is in `application.yml` and does not normally need changing. |
 | `KAAPSPOOR_CORS_ALLOWED_ORIGINS` | `kaapspoor.cors.allowed-origins` | no | Comma-separated origins. Overrides the default in `application.yml`: the dev server, GitHub Pages and the Capacitor origins. |
 
 The issuer and JWKS URLs for Google and Apple have defaults in `application.yml` and do not normally
 need changing.
+
+### Error reports
+
+With `KAAPSPOOR_SENTRY_DSN` set, whatever the server logs as an error goes to Sentry: every unhandled exception
+(a 500) and every scheduled job that failed, at most 20 an hour. A report holds the exception, where in the code
+it was, and its message with everything personal replaced (`errors/Scrub.java`). Nothing about the request is
+collected: no address, URL, header, cookie, body or user. Warnings aren't sent, and an email that could not be
+sent is a warning. Nor is a server that can't start: Fly's failed health check shows that.
+
+To turn it on, the owner creates a project in Sentry (platform Java, in the **EU region**, separate from the
+app's so that each has its own alerts) and copies its DSN:
+
+```sh
+fly secrets set -a spoorsny-api KAAPSPOOR_SENTRY_DSN="https://<key>@<org>.ingest.de.sentry.io/<project>"
+```
+
+A DSN outside the EU region is refused with a warning in the log, because the privacy page says reports are
+stored in the European Union. `fly secrets unset -a spoorsny-api KAAPSPOOR_SENTRY_DSN` turns it off.
 
 ### Sessions
 
