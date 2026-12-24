@@ -16,6 +16,11 @@ layers:
         min_zoom: 9  # the "Show details" slider can draw paths from z9 (app detail.ts)
         include_when:
           highway: [path, footway, track, steps, bridleway, cycleway]
+        # A pavement is not a trail. In a city box most of the footways are pavements and road
+        # crossings (491 of 983 km in Nelson Mandela Bay), and the roads layer already draws
+        # the street they run along. Only the tagged ones go: an untagged footway stays.
+        exclude_when:
+          footway: [sidewalk, crossing, traffic_island]
         attributes:
           - key: highway
           - key: name

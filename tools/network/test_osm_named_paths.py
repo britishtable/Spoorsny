@@ -26,6 +26,8 @@ w19 v1 Thighway=footway,footway=sidewalk,name=Main%20%Road Nn1,n2
 w20 v1 Thighway=path,name=Waymarked%20%Trail Nn8,n9
 w21 v1 Thighway=path,name=Spruit%20%MTB Nn1,n2
 w22 v1 Thighway=path Nn1,n2
+w23 v1 Thighway=path,name=Permit%20%Peak,access=no,foot=permit Nn1,n2
+w24 v1 Thighway=footway,name=Station%20%Road Nn1,n2
 r100 v1 Ttype=route,route=hiking,name=Waymarked%20%Trail Mw20@
 r101 v1 Ttype=route,route=mtb,name=Bike%20%Loop Mw22@
 """
@@ -73,3 +75,15 @@ def test_a_path_already_a_hiking_route_relation_is_left_out():
 def test_routes_come_in_a_stable_order():
     ids = [x['id'] for x in named_paths(*parse_opl(OPL.splitlines()), BBOX)]
     assert ids == sorted(ids, key=lambda i: int(i.rsplit('-', 1)[1]))
+
+
+def test_a_path_walked_on_a_permit_is_kept():
+    # access=no with foot=permit: a reserve's trail that needs a permit is still a walk.
+    assert 'Permit Peak' in found()
+
+
+def test_a_name_on_the_regions_drop_list_is_left_out():
+    # A footway that carries its street's name and no pavement tag: only a person can tell.
+    assert 'Station Road' in found()
+    kept = {r['name'] for r in named_paths(*parse_opl(OPL.splitlines()), BBOX, drop={'Station Road'})}
+    assert 'Station Road' not in kept and 'Kloof Path' in kept
