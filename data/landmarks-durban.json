@@ -1,0 +1,122 @@
+{
+  "region": "durban",
+  "checked": "2026-12-24",
+  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's for Kloof Falls, Mpithi Falls, Nkonka Falls, Nkonka Crack and the two Nkutu falls; The Cellar, Rumdoodle, Porcupine Falls and the Kloof Falls picnic site are placed where the reserve's own online map puts them (OpenStreetMap has no point by those names; it names a fall at Porcupine Falls' position 'iNgungumbane Falls').",
+  "landmarks": [
+    {
+      "name": "Kloof Falls",
+      "kind": "waterfall",
+      "lon": 30.83215,
+      "lat": -29.77409,
+      "text": "Where the Molweni River drops from the Kloof Falls picnic site into the main gorge: the highest falls in the reserve, by its own account. The Kloof Falls Trail reaches them along the gorge floor, 1 km upstream from route marker 24, with two river crossings the reserve calls tricky after rain.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: General Information (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/general-information/" },
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "name": "Kloof Falls Picnic Site",
+      "kind": "picnic",
+      "lon": 30.8305,
+      "lat": -29.77239,
+      "text": "The reserve's one open entrance, on Kloof Falls Road, and the start of its trails: picnic tables with braais, ablutions and the trail map boards. The entrance fee is paid here, and climbers sign the Climbing Register. The reserve calls it \"a designated quiet area\". No alcohol.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" },
+        { "title": "Krantzkloof Nature Reserve: Picnic Areas (undated)", "url": "https://kknr.org.za/picnic-areas/" },
+        { "title": "Krantzkloof Nature Reserve: Safety Information (undated)", "url": "https://kknr.org.za/safety-information/" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "name": "Mpithi Falls",
+      "kind": "waterfall",
+      "lon": 30.82426,
+      "lat": -29.77068,
+      "text": "On the Mpithi Trail, seen from two places: the bridge that crosses at the top, and the bottom of the falls, at route marker 6.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "name": "Porcupine Falls",
+      "kind": "waterfall",
+      "lon": 30.81518,
+      "lat": -29.76826,
+      "text": "The end of the reserve's Longshadows Trail, 1.9 km each way along a forested valley, following the Molweni River. The reserve calls the falls picturesque and the walk easy.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "name": "The Cellar",
+      "kind": "viewpoint",
+      "lon": 30.85193,
+      "lat": -29.76736,
+      "text": "A viewpoint 250 m off the Beacon Trail, looking across and into the gorge. The reserve says Ipivi (Uve) Falls and iNgolube Falls can be seen from it.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "name": "Rumdoodle",
+      "kind": "viewpoint",
+      "lon": 30.86346,
+      "lat": -29.76524,
+      "text": "A viewing point and climbing site over the lower gorge and Molweni, at the end of the Rumdoodle Trail: in the reserve's words \"a short and easy walk of just over 1km\" from route marker 10.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "name": "Nkonka Crack",
+      "kind": "pass",
+      "lon": 30.83302,
+      "lat": -29.76001,
+      "text": "A crack left where a dolerite intrusion weathered out of the sandstone; the reserve says such cracks are often a few metres wide and up to 50 m deep, and gives this one, on the Forest Trail, as a good example. Its map marked the crack \"CURRENTLY NOT ACCESSIBLE\" on 24 December 2026: that part of the Forest Trail is closed.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: General Information (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/general-information/" },
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "name": "Nkonka Falls",
+      "kind": "waterfall",
+      "lon": 30.83224,
+      "lat": -29.76019,
+      "text": "The reserve's map marked these falls \"CURRENTLY NOT ACCESSIBLE\" on 24 December 2026.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "name": "Upper Nkutu Falls",
+      "kind": "waterfall",
+      "lon": 30.84889,
+      "lat": -29.74817,
+      "text": "On the Nkutu River, the largest of the Molweni's tributaries, which has formed its own gorge. The reserve's map said on 24 December 2026: \"Currently not accessible due to trail closed\".",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" },
+        { "title": "Krantzkloof Nature Reserve: General Information (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/general-information/" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "name": "Lower Nkutu Falls",
+      "kind": "waterfall",
+      "lon": 30.85605,
+      "lat": -29.75703,
+      "text": "The reserve's map said on 24 December 2026: \"Currently not accessible due to trail closed\".",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ],
+      "checked": "2026-12-24"
+    }
+  ]
+}

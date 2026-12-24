@@ -1,0 +1,23 @@
+{
+ "region": "durban",
+ "generated": "2026-12-24",
+ "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
+ "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
+ "summaries": {
+  "osm-way-1424559057": "The line passes near Ronaldskloof Falls and ends near Kloof Falls. The high point, about 420 m, is at one end. It crosses the Molweni River and the Ronaldskloof Stream. It meets Molweni Trail.",
+  "osm-way-1425341170": "The line ends near Rumdoodle. There is little climbing, and the high point, about 400 m, is at one end. It meets Uve Trail and Pumula Trail.",
+  "osm-way-207382020": "The main line passes near Nkonka Falls, Nkonka Crack and iNgolube Falls, and ends near Lower Nkutu Falls. The high point, about 530 m, is at one end. It crosses the Nkonka Stream and the iNgolube Stream. It meets Molweni Trail.",
+  "osm-way-210645365": "The line runs from Upper Nkutu Falls to Kloof Falls Picnic Site, passing near Lower Nkutu Falls and The Wall. Going that way, most of the climbing is in the second half, and the high point, about 450 m, is about a quarter of the way along.",
+  "osm-way-210645366": "The line runs from Upper Nkutu Falls to Lower Nkutu Falls. There is little climbing, and the high point, about 430 m, is about a quarter of the way along. It crosses the Nkutu River. It meets Molweni Trail.",
+  "osm-way-226973865": "A loop, passing near Mpithi Falls. There is little climbing, and the high point, about 500 m, is about halfway round. It crosses the Molweni River and the Mpithi Stream. It meets Long Shadows Trail and Forest Trail.",
+  "osm-way-226973872": "The line passes near Porcupine Falls. The high point, about 520 m, is at one end. It crosses the Molweni River. It meets Mpithi Trail, Forest Trail and Molweni Trail.",
+  "osm-way-464372648": "The line is not a loop. The high point is about 150 m.",
+  "osm-way-505126409": "A loop, passing near Molweni Falls. There is little climbing, and the high point is about 560 m. It crosses the Molweni River. It meets Long Shadows Trail.",
+  "osm-way-566186624": "The line is not a loop. There is little climbing, and the high point is about 10 m.",
+  "osm-way-70755214": "The line is not a loop. There is little climbing, and the high point is about 10 m.",
+  "osm-way-746811419": "The line starts near Uve Road Car Park, passing near Uve Falls. There is little climbing, and the high point, about 420 m, is near the start. It meets Beacon Trail, Pumula Trail and Rumdoodle Trail.",
+  "osm-way-746880508": "The line runs from Ronaldskloof Falls to Uve Road Car Park. Going that way, most of the climbing is in the first half, and the high point, about 500 m, is about halfway along. It crosses the Uve Stream. It meets Molweni Trail and Uve Trail.",
+  "osm-way-747064175": "The high point, about 400 m, is at one end. It meets Molweni Trail, Uve Trail and Rumdoodle Trail.",
+  "osm-way-978734065": "The line is not a loop. The high point, about 460 m, is at one end."
+ }
+}

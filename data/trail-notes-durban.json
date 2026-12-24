@@ -1,0 +1,92 @@
+{
+  "region": "durban",
+  "checked": "2026-12-24",
+  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. Distances, times, difficulty and warnings are the reserve's own, from the online trail map its Trail Info page links as the current one. Where OpenStreetMap's line is longer than the trail the reserve's map shows, the share on that map was measured (a point of our line within 40 m of a line of theirs) and the text says where theirs ends. Nothing here says a trail is open: the reserve says it updates its map as trails open and close.",
+  "trails": [
+    {
+      "osmWay": 226973865,
+      "name": "Mpithi Trail",
+      "text": "A loop the reserve calls \"a very popular short walk starting and ending at the Kloof Falls picnic site\": 1.9 km, 1 to 2 hours for the full loop, moderate. It starts through the pedestrian gate across Kloof Falls Road from the map board, follows the Molweni River through forest, and splits at the top of a hill, at route marker 5, for the bottom or the top of Mpithi Falls.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" },
+        { "title": "Krantzkloof Nature Reserve: Trail Map & Information (undated)", "url": "https://kknr.org.za/trails/" }
+      ]
+    },
+    {
+      "osmWay": 207382020,
+      "name": "Forest Trail",
+      "text": "Most of this line is closed. The reserve's map (read 24 December 2026) shows only \"Forest Trail - Upper\", 1.3 km out and back, about an hour, moderate, and describes it as \"a short (but moderately steep) section of the longer Forest Trail, which is currently closed\". That section climbs about 100 m from the Molweni River, at the A-frame bridge on the Mpithi Trail, to Bridle Road, and returns the same way: the map marks the Bridle Road gate \"closed - no access to or from Bridle Road\". The rest of the line drawn here is not on the reserve's map. The Nkonka Crack, which the reserve's General Information page places on the Forest Trail, is marked \"CURRENTLY NOT ACCESSIBLE\" there.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" },
+        { "title": "Krantzkloof Nature Reserve: General Information (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/general-information/" }
+      ]
+    },
+    {
+      "osmWay": 210645365,
+      "name": "Molweni Trail",
+      "text": "The reserve's map (read 24 December 2026) shows this trail in three sections from the Kloof Falls picnic site, and not the part of the line drawn here that goes on down the gorge to the Nkutu side. Upper: 1.1 km, 45 minutes, easy, along the cliff edge through forest; the reserve warns that it \"passes close to the cliff edge in a number of places\". Descent: 0.5 km, about an hour, advanced, \"Very steep section of trail - 100m descent in 0.5km\" and \"Can be incredibly slippery when wet\". Lower: 2.4 km, about 2 hours, advanced, along the river on the gorge floor, with \"Slippery rocks\" and \"No cell signal in case of emergencies\"; the reserve calls it \"only suitable for experienced hikers with proper equipment, in groups\". Its home page adds: \"For safety reasons trails to the bottom of the gorge will not be open on rainy days.\"",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" },
+        { "title": "Krantzkloof Nature Reserve: home page, conditions of entry (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/" }
+      ]
+    },
+    {
+      "osmWay": 210645366,
+      "name": "Nkutu Trail",
+      "text": "This trail is not on the reserve's own map (read 24 December 2026). That map marks Upper Nkutu Falls and Lower Nkutu Falls \"Currently not accessible due to trail closed\", and the reserve's General Information page says: \"At present, due to temporary staff shortages, only Kloof Falls entrance is open.\" Entering anywhere else is an offence under the reserve's rules.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" },
+        { "title": "Krantzkloof Nature Reserve: General Information (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/general-information/" }
+      ]
+    },
+    {
+      "osmWay": 226973872,
+      "name": "Long Shadows Trail",
+      "text": "The reserve's Longshadows Trail is out and back, 1.9 km each way, about an hour, easy: \"a short and easy walk along a forested valley, following the meanderings of the Molweni river, finally bringing you to the picturesque Porcupine Falls\". The line drawn here goes on past the falls to the reserve's Everton edge, where the reserve's map (read 24 December 2026) says: \"Access to Krantzkloof from Everton Conservancy is not allowed\".",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ]
+    },
+    {
+      "osmWay": 746880508,
+      "name": "Beacon Trail",
+      "text": "2.4 km, 1 to 2 hours, moderate, by the reserve's figures. It turns right at route marker 8A, just past the weir, where the Molweni Trail's descent turns left, and crosses wooded ground and open grassland with views over the valley. The Cellar viewpoint is 250 m off it.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ]
+    },
+    {
+      "osmWay": 1424559057,
+      "name": "Kloof Falls Trail",
+      "text": "On the gorge floor: 1 km each way, about an hour, moderate, upstream along the Molweni River from route marker 24 to Kloof Falls. It crosses the river twice, and the reserve warns of \"Slippery conditions after rain\" and \"Caution required when crossing rivers, especially after heavy rains\". It is reached by the Molweni Trail's steep descent. The reserve's home page says: \"For safety reasons trails to the bottom of the gorge will not be open on rainy days.\"",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" },
+        { "title": "Krantzkloof Nature Reserve: home page, conditions of entry (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/" }
+      ]
+    },
+    {
+      "osmWay": 746811419,
+      "name": "Uve Trail",
+      "text": "1.1 km, 45 minutes to an hour, easy: in the reserve's words, \"a gentle stroll through clifftop grasslands, with gorgeous views down into the valley\". The reserve's only public entrance is the one on Kloof Falls Road.",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ]
+    },
+    {
+      "osmWay": 1425341170,
+      "name": "Rumdoodle Trail",
+      "text": "1.1 km, 45 minutes to an hour, easy, through clifftop grassland to Rumdoodle, which the reserve describes as \"a remarkable viewing point and climbing site, providing breathtaking views over the lower gorge and Molweni\".",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ]
+    },
+    {
+      "osmWay": 747064175,
+      "name": "Pumula Trail",
+      "text": "\"A linking trail from the Uve trail down to the bottom of the valley\": 0.8 km, 20 to 30 minutes or more depending on direction, advanced. The reserve's warning is two words: \"Very steep\". At its lower end the reserve's map (read 24 December 2026) says: \"Trail up The Wall is closed until further notice\".",
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "region": "durban",
+  "checked": "2026-12-24",
+  "overviews": {
+    "explore": {
+      "intro": "Durban's walking is in its gorges and green valleys, not on its streets: this map leaves the street footpaths out. Krantzkloof, in Kloof, is the big reserve with marked trails. Smaller reserves lie between the suburbs, and two promenades follow the beachfront.",
+      "find": [
+        {
+          "title": "The gorge",
+          "text": "Krantzkloof keeps the gorges of the Molweni and Nkutu rivers, with nine major waterfalls by the reserve's count. Its clifftop walks are easy; the trails to the gorge floor are steep, and the reserve grades them advanced."
+        },
+        {
+          "title": "Smaller reserves",
+          "text": "Palmiet follows a river gorge under sandstone cliffs in Westville; Springside is forest, grassland and wetland in Hillcrest; New Germany has grassland, forest and proteas; iPhithi is a dam and swamp forest in Gillitts. So the Kloof Conservancy's fact sheets of 2013 describe them."
+        },
+        {
+          "title": "The beachfront",
+          "text": "Durban's and Umhlanga's promenades are drawn as OpenStreetMap has them."
+        },
+        {
+          "title": "A garden",
+          "text": "The Durban Botanic Gardens, on the Berea, were established in 1849: 15 hectares, with collections of cycads, palms and orchids."
+        }
+      ],
+      "picks": [
+        {
+          "route": "osm-way-226973865",
+          "why": "Krantzkloof's Mpithi Trail, which the reserve calls a very popular short walk: a 1.9 km loop from the picnic site, 1 to 2 hours, moderate."
+        },
+        {
+          "route": "osm-way-746880508",
+          "why": "The Beacon Trail: 2.4 km over wooded ground and grassland above the gorge, 1 to 2 hours, moderate. The Cellar viewpoint is 250 m off it."
+        },
+        {
+          "place": "Porcupine Falls",
+          "why": "The end of the easy Longshadows Trail, 1.9 km each way along the Molweni River."
+        }
+      ],
+      "how": [
+        {
+          "title": "Krantzkloof's gate",
+          "text": "Kloof Falls Road only. Entry from 06h00 to 13h00, subject to space; leave by 18h00. R80 for adults and R40 for children under 12, by card. No bookings."
+        },
+        {
+          "title": "Closed trails",
+          "text": "The reserve: \"some trails may remain closed temporarily\". Its online map is updated as trails open and close, and the reserve recommends opening the latest map for each visit. Respect its No Entry signs."
+        },
+        {
+          "title": "Rain",
+          "text": "The reserve may restrict access on wet days, and the trails to the gorge floor are not open on rainy days. \"Do not attempt to cross any stream in flood.\""
+        },
+        {
+          "title": "Rules at Krantzkloof",
+          "text": "No dogs or other pets, no bicycles, no alcohol."
+        },
+        {
+          "title": "The other reserves",
+          "text": "Their hours, fees and rules are not given here: no page of the body that manages each could be read on 24 December 2026."
+        }
+      ],
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: home page, conditions of entry (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/" },
+        { "title": "Krantzkloof Nature Reserve: General Information (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/general-information/" },
+        { "title": "Krantzkloof Nature Reserve: Safety Information (undated)", "url": "https://kknr.org.za/safety-information/" },
+        { "title": "Krantzkloof Nature Reserve: Trail Map & Information (undated)", "url": "https://kknr.org.za/trails/" },
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" },
+        { "title": "Kloof Conservancy: Nature Reserves Fact Sheets (last updated 15 April 2013; not the managing body of these reserves)", "url": "https://www.kloofconservancy.org.za/local-info/nature-reserves/" },
+        { "title": "Durban Botanic Gardens Trust: Durban Botanic Gardens (page dated 13 June 2018)", "url": "https://durbanbotanicgardens.org.za/about/durban-botanic-gardens/" }
+      ]
+    }
+  }
+}

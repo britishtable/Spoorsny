@@ -1,0 +1,169 @@
+{
+  "region": "durban",
+  "places": [
+    {
+      "osmId": "r10312890",
+      "name": "Krantzkloof Nature Reserve",
+      "kind": "reserve",
+      "centre": [30.86116, -29.75877],
+      "lz": 11,
+      "managedBy": "Ezemvelo KZN Wildlife, with the reserve's Honorary Officers (volunteers)",
+      "about": "The gorges of the Molweni and Nkutu rivers, cut into the sandstone Kloof plateau in Durban's western suburbs: 668 hectares by the Kloof Conservancy's figure. The reserve's own site counts nine major waterfalls, of which Kloof Falls, below the picnic site, is the highest.\nIts self-guided walks are marked with colour-coded route markers. Some stay on the clifftops, in forest and grassland; others go down to the gorge floor, steeply.",
+      "trails": [
+        "Mpithi Trail (1.9 km loop, 1 to 2 hours, moderate)",
+        "Longshadows Trail to Porcupine Falls (1.9 km each way, about 1 hour, easy)",
+        "Molweni Trail, upper section (1.1 km, 45 minutes, easy)",
+        "Beacon Trail (2.4 km, 1 to 2 hours, moderate)",
+        "Uve Trail and Rumdoodle Trail (1.1 km each, easy)",
+        "Molweni Trail, descent (0.5 km, about 1 hour, advanced)",
+        "Kloof Falls Trail (1 km each way on the gorge floor, about 1 hour, moderate)",
+        "Molweni Trail, lower section (2.4 km, about 2 hours, advanced)",
+        "Pumula Trail (0.8 km, advanced)",
+        "Forest Trail, upper section only (1.3 km out and back, about 1 hour, moderate)"
+      ],
+      "gettingIn": [
+        "Entry is by the Kloof Falls Road entrance only (152 Kloof Falls Road, Kloof). The reserve: \"Entry via alternative access points is not permitted and could result in prosecution.\"",
+        "\"Entry to the Reserve is from 06h00 to 13h00 daily and is subject to space availability.\" Visitors must leave by 18h00. No bookings are taken. Open every day of the year, public holidays included.",
+        "R80 for adults (12 and older) and R40 for children under 12, effective 1 November 2026. Debit or credit card, or Ezemvelo's Rhino Card; SANParks' Wild Card is not accepted. Two of the reserve's pages say \"we no longer accept cash\"; its General Information page still lists cash.",
+        "Parking is limited. Parking on the road verge outside is not permitted, \"and no entry will be granted to visitors parked outside the reserve\".",
+        "\"Access may be restricted on wet or rainy days when the trails are deemed unsuitable for access.\"",
+        "Some trails are closed. The reserve: \"While many trails are open, please note that some trails may remain closed temporarily ... Please respect any No Entry signs you may encounter on the trails!\" Its online map is the current word on which; on 24 December 2026 it showed the Forest Trail closed beyond its upper section, the trail to the Nkutu falls closed, \"The Wall\" closed until further notice, the Bridle Road gate closed, and no access from the Everton side."
+      ],
+      "rules": [
+        "No dogs or other pets, on the trails or anywhere in the reserve.",
+        "No bicycles: \"There are no cycle tracks in Krantzkloof and no bicycles are allowed anywhere in the Reserve.\"",
+        "No alcohol may be brought in or drunk in the reserve.",
+        "No overnight stays or camping: it is a venue for day outings only.",
+        "No fires except where the making of a fire is permitted. No fireworks, and no music or noise that disturbs. Flying a drone needs the management's written authorisation.",
+        "Do not pick, cut or remove any plant, or feed or disturb any animal. No litter; the rule names geocaching as litter.",
+        "Rock climbers must pay the entrance fee and complete the Climbing Register at the Kloof Falls picnic site before climbing. Trail running is the one sport the rules allow without written authorisation."
+      ],
+      "facilities": [
+        "Kloof Falls picnic site, reopened in December 2023: picnic tables with braais, and ablutions. The reserve asks for quiet there.",
+        "The Krantzkloof Conference Centre, on Kloof Falls Road, is run by the Honorary Officers."
+      ],
+      "safety": [
+        "The reserve's emergency contact number is 031 941 4070.",
+        "\"Trails are well marked but conditions can vary and some sections are steep and difficult.\" The reserve advises: do not walk on your own, stay on the marked trails, wear good walking shoes, carry sufficient drinking water, wear a hat.",
+        "\"Do not attempt to cross any stream in flood - rather turn back to your starting point.\" In wet weather the paths can be muddy and the rocks very slippery.",
+        "\"Many viewpoints are on unfenced cliff edges - exercise extreme caution and supervise children at all times.\"",
+        "The trails to the gorge floor are not open on rainy days. On the lower Molweni Trail the reserve warns of \"No cell signal in case of emergencies\".",
+        "The reserve: \"Walking in the reserve is safe but isolated incidents can never be excluded as they cannot anywhere in South Africa. Normal precautions when walking in isolated areas apply. Preferably do not walk alone.\"",
+        "\"Swimming is rivers is not recommended due to the possibility of bilharzia, which can be present in inland waters.\""
+      ],
+      "nature": [
+        "Scarp forest, riverine forest and KZN Sandstone Sourveld grassland, which the reserve calls highly threatened.",
+        "The reserve counts 50 mammal, 253 bird, 35 reptile, 150 butterfly and 273 tree species, and over 1,500 plants.",
+        "Crowned and Wahlberg's eagles and lanner and peregrine falcons breed here."
+      ],
+      "geology": [
+        "Three kinds of rock: a granite basement, seen as smooth boulders in the Molweni river bed; Natal sandstone, laid down about 490 million years ago, which forms the cliffs; and dolerite intrusions.",
+        "Where the dolerite has weathered out it has left cracks a few metres wide and up to 50 m deep. The reserve gives the Nkonka Crack on the Forest Trail as an example."
+      ],
+      "routes": [
+        "osm-way-226973865",
+        "osm-way-226973872",
+        "osm-way-210645365",
+        "osm-way-746880508",
+        "osm-way-746811419",
+        "osm-way-1425341170",
+        "osm-way-1424559057",
+        "osm-way-747064175",
+        "osm-way-207382020",
+        "osm-way-210645366"
+      ],
+      "sources": [
+        { "title": "Krantzkloof Nature Reserve: home page, conditions of entry (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/" },
+        { "title": "Krantzkloof Nature Reserve: General Information (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/general-information/" },
+        { "title": "Krantzkloof Nature Reserve: Reserve Rules (undated)", "url": "https://kknr.org.za/reserve-rules/" },
+        { "title": "Krantzkloof Nature Reserve: Safety Information (undated)", "url": "https://kknr.org.za/safety-information/" },
+        { "title": "Krantzkloof Nature Reserve: General Enquiry (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/general-enquiry/" },
+        { "title": "Krantzkloof Nature Reserve: Picnic Areas (undated)", "url": "https://kknr.org.za/picnic-areas/" },
+        { "title": "Krantzkloof Nature Reserve: Trail Map & Information (undated)", "url": "https://kknr.org.za/trails/" },
+        { "title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ" },
+        { "title": "Kloof Conservancy: Krantzkloof Nature Reserve (undated; not the managing body)", "url": "https://www.kloofconservancy.org.za/local-info/krantzkloof-nature-reserve/" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w142115970",
+      "name": "Kenneth Stainbank Nature Reserve",
+      "kind": "reserve",
+      "centre": [30.93762, -29.90923],
+      "lz": 11,
+      "managedBy": "Ezemvelo KZN Wildlife",
+      "about": "One of Ezemvelo KZN Wildlife's day-visit reserves, in the south of Durban. Ezemvelo's register of its protected areas lists picnic facilities and hiking trails here.\nEzemvelo's own page for the reserve had no text on 24 December 2026, so its hours, fee and rules are not given here.",
+      "sources": [
+        { "title": "Ezemvelo KZN Wildlife: park finder data (generated 16 August 2026)", "url": "https://www.kznwildlife.com/" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w654369976",
+      "name": "Palmiet Nature Reserve",
+      "kind": "reserve",
+      "centre": [30.93326, -29.82276],
+      "lz": 12,
+      "managedBy": "eThekwini Municipality (per the Kloof Conservancy's fact sheet of 2013)",
+      "about": "A reserve along the gorge of the Palmiet River in Westville, named for the palmiet reed that once grew along the river. The Kloof Conservancy's fact sheet (last updated 15 April 2013) says it was established in 1972, at the wish of local residents to keep some of the valley from housing, and gives its size as 90 hectares.\nBy that sheet the main trail, the Palmiet Trail, follows the river through coastal scarp forest and passes under high Natal Group sandstone cliffs. The sheet is 13 years old, so its hours, fee and contacts are not repeated here.",
+      "sources": [
+        { "title": "Kloof Conservancy: Nature Reserves Fact Sheet, Palmiet Nature Reserve (last updated 15 April 2013; not the managing body)", "url": "https://www.kloofconservancy.org.za/local-info/nature-reserves/" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w288897753",
+      "name": "Springside Nature Reserve",
+      "kind": "reserve",
+      "centre": [30.77085, -29.77856],
+      "lz": 12,
+      "managedBy": "eThekwini Municipality, supported by the Hillcrest Conservancy (per the Kloof Conservancy's fact sheet of 2013)",
+      "about": "About 20 hectares of forest, grassland and wetland on Springside Road in Hillcrest. The Kloof Conservancy's fact sheet (last updated 15 April 2013) calls it the flagship project of the Hillcrest Conservancy and says it was proclaimed in 1948. Krantzkloof's own site names it as the source of the Molweni River, 4 km above that reserve.\nThe sheet is 13 years old, so its hours, fee and contacts are not repeated here.",
+      "sources": [
+        { "title": "Kloof Conservancy: Nature Reserves Fact Sheet, Springside Nature Reserve (last updated 15 April 2013; not the managing body)", "url": "https://www.kloofconservancy.org.za/local-info/nature-reserves/" },
+        { "title": "Krantzkloof Nature Reserve: General Information (undated; fee effective 1 November 2026)", "url": "https://kknr.org.za/general-information/" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w828475241",
+      "name": "iPhithi Nature Reserve",
+      "kind": "reserve",
+      "centre": [30.80288, -29.78836],
+      "lz": 13,
+      "managedBy": "Iphithi Nature Reserve Volunteer Committee (per the Kloof Conservancy's fact sheet of 2013)",
+      "about": "A small reserve in Gillitts with a dam, swamp forest and wetland. The Kloof Conservancy's fact sheet (last updated 15 April 2013) gives it as 12 hectares and calls it \"testimony to the determination of local residents to preserve their environment\".\nThe sheet is 13 years old, so its hours, fee and contacts are not repeated here.",
+      "sources": [
+        { "title": "Kloof Conservancy: Nature Reserves Fact Sheet, Iphithi Nature Reserve (last updated 15 April 2013; not the managing body)", "url": "https://www.kloofconservancy.org.za/local-info/nature-reserves/" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w544720264",
+      "name": "New Germany Nature Reserve",
+      "kind": "reserve",
+      "centre": [30.88589, -29.81608],
+      "lz": 12,
+      "managedBy": "eThekwini Municipality (per the Kloof Conservancy's fact sheet of 2013)",
+      "about": "Part of the old New Germany Commonage at Pinetown. The Kloof Conservancy's fact sheet (last updated 15 April 2013) says the reserve was formed in 1986 in two parts, a Nature Park north of Mountain Ridge Road and the Nature Reserve south of it, 50 hectares in all.\nBy that sheet the southern part has a long trail across a south-facing slope, through short grassland, a patch of forest and a stand of silver protea. The sheet is 13 years old, so its hours, fee and contacts are not repeated here.",
+      "sources": [
+        { "title": "Kloof Conservancy: Nature Reserves Fact Sheet, New Germany Nature Reserve (last updated 15 April 2013; not the managing body)", "url": "https://www.kloofconservancy.org.za/local-info/nature-reserves/" }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w1168490191",
+      "name": "Durban Botanic Gardens",
+      "kind": "garden",
+      "centre": [31.00664, -29.84694],
+      "lz": 13,
+      "managedBy": "A City of Durban garden, supported by the Durban Botanic Gardens Trust (established 1993)",
+      "about": "A 15-hectare botanic garden on the Berea, established in 1849: by the Trust's account Africa's oldest surviving botanic garden and the city's oldest public institution. It keeps major collections of cycads, palms and orchids.\nThe pages read give no hours or entry rules, so none are given here.",
+      "sources": [
+        { "title": "Durban Botanic Gardens Trust: Durban Botanic Gardens (page dated 13 June 2018)", "url": "https://durbanbotanicgardens.org.za/about/durban-botanic-gardens/" },
+        { "title": "Durban Botanic Gardens Trust: home page (page dated 25 August 2023)", "url": "https://durbanbotanicgardens.org.za/" }
+      ],
+      "checked": "2026-12-24"
+    }
+  ]
+}
