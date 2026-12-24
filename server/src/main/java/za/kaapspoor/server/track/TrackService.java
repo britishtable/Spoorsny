@@ -27,6 +27,7 @@ import za.kaapspoor.server.media.MediaStore;
 import za.kaapspoor.server.media.MediaStore.Signed;
 import za.kaapspoor.server.track.TrackDtos.TrackChanges;
 import za.kaapspoor.server.track.TrackDtos.TrackWrite;
+import za.kaapspoor.server.visit.VisitTicker;
 import za.kaapspoor.server.web.BadRequestException;
 
 @Service
@@ -53,9 +54,12 @@ public class TrackService {
     private final Clock clock;
 
     private final Verification verification;
+    private final VisitTicker ticker;
 
-    TrackService(TrackRepository tracks, MediaStore media, JdbcTemplate jdbc, Clock clock, Verification verification) {
+    TrackService(TrackRepository tracks, MediaStore media, JdbcTemplate jdbc, Clock clock, Verification verification,
+            VisitTicker ticker) {
         this.verification = verification;
+        this.ticker = ticker;
         this.tracks = tracks;
         this.media = media;
         this.jdbc = jdbc;
@@ -160,6 +164,8 @@ public class TrackService {
         track = tracks.saveAndFlush(track);
         jdbc.update("update track set line = case when ?::text is null then null"
                 + " else ST_GeogFromText(?::text) end where id = ?", wkt, wkt, id);
+        // The hikes that follow this track tick the places its line passes now.
+        ticker.retickHikesOf(userId, id);
         if (w.deleted()) {
             deleteObjectAfterCommit(objectKey);
         }

@@ -24,6 +24,7 @@ import za.kaapspoor.server.hike.HikeDtos.HikeWrite;
 import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.route.RouteRepository;
 import za.kaapspoor.server.track.TrackRepository;
+import za.kaapspoor.server.visit.VisitTicker;
 import za.kaapspoor.server.web.BadRequestException;
 
 @Service
@@ -47,10 +48,12 @@ public class HikeService {
     private final ObjectMapper json;
     private final Clock clock;
     private final PhotoService photos;
+    private final VisitTicker ticker;
 
     HikeService(HikeRepository hikes, RouteRepository routes, TrackRepository tracks, JdbcTemplate jdbc,
-            ObjectMapper json, Clock clock, PhotoService photos) {
+            ObjectMapper json, Clock clock, PhotoService photos, VisitTicker ticker) {
         this.photos = photos;
+        this.ticker = ticker;
         this.hikes = hikes;
         this.tracks = tracks;
         this.routes = routes;
@@ -89,11 +92,14 @@ public class HikeService {
                 Long.class, userId);
         Hike hike = found.orElseGet(() -> new Hike(id, userId));
         hike.apply(w, effective, revision, now);
-        HikeDtos.Hike saved = toDto(hikes.save(hike));
+        // Flushed, because the ticker reads the hike with SQL.
+        HikeDtos.Hike saved = toDto(hikes.saveAndFlush(hike));
         if (w.deleted()) {
             // The stored hike was live (a stored tombstone returned above): its photos go with it.
             photos.tombstoneAllOf(userId, id);
         }
+        // The places its track passes: ticked once it is finished, and gone with it when it is deleted.
+        ticker.retick(userId, id);
         return saved;
     }
 
