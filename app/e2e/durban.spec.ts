@@ -51,11 +51,14 @@ const card = (page: Page, name: string) => page.getByRole('dialog', { name });
 test('Durban opens on its own map, Kloof to the beachfront, and lists trails but no street footpath', { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await expect(page.getByRole('button', { name: 'Region: Durban' })).toBeVisible();
-  for (const name of ['Mpithi Trail', 'Beacon Trail', 'Kloof Falls Trail', 'Long Shadows Trail', 'Virginia Bush', 'Durban Promenade']) {
+  for (const name of ['Mpithi Trail', 'Beacon Trail', 'Kloof Falls Trail', 'Long Shadows Trail', 'Virginia Bush']) {
     await expect(rows(page).filter({ hasText: name })).toHaveCount(1);
   }
   // No lane named by its street-register number, no street, and neither of the two relations left out.
   await expect(rows(page).filter({ hasText: /\d{4,6} (Track|Street)|parkrun|uShaka/ })).toHaveCount(0);
+
+  // The two paved beachfront promenades are drawn on the map and not listed as walks.
+  await expect(rows(page).filter({ hasText: 'Promenade' })).toHaveCount(0);
 
   const seen = await onMap(page, (map) => ({
     lon: map.getCenter().lng,
@@ -74,6 +77,10 @@ test('Durban opens on its own map, Kloof to the beachfront, and lists trails but
   expect(seen.lat).toBeLessThan(-29.72);
   expect(seen.paths).toBeGreaterThan(0);
   expect(seen.lanes).toBe(0);
+  const drawn = await onMap(page, (map) =>
+    map.querySourceFeatures('trails', { sourceLayer: 'paths' }).map((f) => String(f.properties?.name ?? ''))
+  );
+  expect(drawn).toContain('Durban Promenade');
 });
 
 test('Day hikes lists Durban\'s trails as mapped paths, with no written guide and no multi-day hike', { tag: '@core' }, async ({ page }) => {
