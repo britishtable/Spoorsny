@@ -1,0 +1,292 @@
+package za.kaapspoor.server.hike;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static za.kaapspoor.server.hike.ShareFixtures.run;
+import static za.kaapspoor.server.hike.ShareFixtures.wkt;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import za.kaapspoor.server.MutableClock;
+import za.kaapspoor.server.TestClockConfig;
+import za.kaapspoor.server.TestData;
+import za.kaapspoor.server.TestcontainersConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
+import za.kaapspoor.server.photo.PhotoFixtures;
+
+/** One hike, as the people it is shared with get it: never the notes, the summary, the clock times or the hidden ends. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import({TestcontainersConfig.class, TestClockConfig.class, InMemoryMediaStoreConfig.class})
+@ActiveProfiles("test")
+class SharedHikeApiTest {
+
+    static final String NOT_FOUND = "We couldn't find that hike.";
+    static final String A = "a@example.com";
+    static final String B = "b@example.com";
+    static final String C = "c@example.com";
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired MutableClock clock;
+    @Autowired InMemoryMediaStore store;
+
+    PhotoFixtures p;
+    ShareFixtures f;
+    String a;
+    String b;
+    String c;
+    UUID owner;
+    UUID friend;
+    UUID stranger;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        clock.reset();
+        wipe();
+        p = new PhotoFixtures(mvc, json, jdbc, store);
+        f = new ShareFixtures(jdbc);
+        a = p.register(A);
+        b = p.register(B);
+        c = p.register(C);
+        owner = p.userId(A);
+        friend = p.userId(B);
+        stranger = p.userId(C);
+        jdbc.update("update app_user set display_name = 'Sam van Wyk' where id = ?", owner);
+        f.befriend(owner, friend);
+        jdbc.update("insert into route (id, title, area, updated_at) values ('share-r', 'R1', '{Cape Town}', now())"
+                + " on conflict do nothing");
+    }
+
+    @AfterEach
+    void tidy() {
+        wipe();
+    }
+
+    private void wipe() {
+        TestData.wipe(jdbc);
+        store.keys().forEach(store::delete);
+    }
+
+    private ResultActions shared(String token, UUID hike) throws Exception {
+        return mvc.perform(get("/api/v1/hikes/" + hike + "/shared").header("Authorization", "Bearer " + token));
+    }
+
+    private JsonNode sharedOk(String token, UUID hike) throws Exception {
+        return json.readTree(shared(token, hike).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    /** A finished hike of the owner's on a track 2 km due north, a vertex every 50 m. */
+    private UUID hikeWithTrack(String visibility) {
+        return f.hike(owner, visibility, f.track(owner, wkt(run(0, 0, 0, 2000, 50))));
+    }
+
+    private static int points(JsonNode line) {
+        int n = 0;
+        for (JsonNode segment : line) {
+            n += segment.size();
+        }
+        return n;
+    }
+
+    @Test
+    void aFriendGetsTheHikeWithItsFigures() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        jdbc.update("update hike set description = 'Up the gorge and down the ravine', hiked_on = '2026-07-14',"
+                + " review_enjoyment = 5, review_note = 'Lovely' where id = ?", hike);
+        JsonNode h = sharedOk(b, hike);
+        assertThat(h.get("id").asText()).isEqualTo(hike.toString());
+        assertThat(h.get("mine").asBoolean()).isFalse();
+        assertThat(h.get("person").get("id").asText()).isEqualTo(owner.toString());
+        assertThat(h.get("person").get("displayName").asText()).isEqualTo("Sam van Wyk");
+        assertThat(h.get("person").get("initials").asText()).isEqualTo("SV");
+        assertThat(h.get("person").get("relation").asText()).isEqualTo("FRIEND");
+        assertThat(h.get("title").asText()).isEqualTo("Tokai loop");
+        assertThat(h.get("routeId").isNull()).isTrue();
+        assertThat(h.get("date").asText()).isEqualTo("2026-07-14");
+        assertThat(h.get("distanceM").asDouble()).isEqualTo(12400);
+        assertThat(h.get("ascentM").asInt()).isEqualTo(860);
+        assertThat(h.get("durationS").asInt()).isEqualTo(15000);
+        assertThat(h.get("description").asText()).isEqualTo("Up the gorge and down the ravine");
+        assertThat(h.get("review").get("enjoyment").asInt()).isEqualTo(5);
+        assertThat(h.get("review").get("note").asText()).isEqualTo("Lovely");
+        assertThat(h.get("line").size()).isEqualTo(1);
+        JsonNode bbox = h.get("bbox");
+        assertThat(bbox.size()).isEqualTo(4);
+        // The box is the sent line's, so it too stops short of where the track starts and ends.
+        JsonNode first = h.get("line").get(0).get(0);
+        JsonNode last = h.get("line").get(0).get(h.get("line").get(0).size() - 1);
+        assertThat(bbox.get(1).asDouble()).isEqualTo(first.get(1).asDouble());
+        assertThat(bbox.get(3).asDouble()).isEqualTo(last.get(1).asDouble());
+        assertThat(h.get("photos").size()).isZero();
+    }
+
+    @Test
+    void theDateIsTheSouthAfricanDayItFinishedWhenNoneWasGiven() throws Exception {
+        UUID hike = f.hike(owner, "FRIENDS", null, java.time.Instant.parse("2026-07-14T22:30:00Z"));
+        assertThat(sharedOk(b, hike).get("date").asText()).isEqualTo("2026-07-15");
+    }
+
+    @Test
+    void theOwnerGetsMineTrue() throws Exception {
+        UUID hike = hikeWithTrack("PRIVATE");
+        JsonNode h = sharedOk(a, hike);
+        assertThat(h.get("mine").asBoolean()).isTrue();
+        assertThat(h.get("person").get("displayName").asText()).isEqualTo("Sam van Wyk");
+        assertThat(points(h.get("line"))).isEqualTo(41);
+    }
+
+    @Test
+    void aStrangerGetsAnEveryoneHikeAndNotAFriendsOne() throws Exception {
+        shared(c, hikeWithTrack("PUBLIC")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.person.relation").value("NONE"));
+        shared(c, hikeWithTrack("FRIENDS")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void notAllowedAndUnknownAreTheSame404() throws Exception {
+        UUID hidden = hikeWithTrack("PRIVATE");
+        UUID unknown = UUID.randomUUID();
+        String notAllowed = shared(b, hidden).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value(NOT_FOUND)).andReturn().getResponse().getContentAsString();
+        String notThere = shared(b, unknown).andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        // The only difference is the address asked for, which the body repeats.
+        assertThat(notAllowed.replace(hidden.toString(), "ID")).isEqualTo(notThere.replace(unknown.toString(), "ID"));
+    }
+
+    @Test
+    void theBodyNeverCarriesNotesOrTheSummary() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        jdbc.update("update hike set notes = 'SECRET-NOTE', route_id = 'share-r',"
+                + " summary = '{\"line\":[[18.4,-33.95]],\"text\":\"SECRET-SUMMARY\"}'::jsonb where id = ?", hike);
+        jdbc.update("insert into route_note (user_id, route_id, notes, client_updated_at, revision, received_at)"
+                + " values (?, 'share-r', 'SECRET-ROUTE-NOTE', now(), 1, now())", owner);
+        for (String token : new String[] {b, a}) {
+            String body = shared(token, hike).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(body).doesNotContain("SECRET-NOTE").doesNotContain("SECRET-SUMMARY").doesNotContain("SECRET-ROUTE-NOTE")
+                    .doesNotContain("\"notes\"").doesNotContain("\"summary\"").doesNotContain("otesVisibility");
+        }
+    }
+
+    @Test
+    void noClockTimesAreSent() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        String body = shared(b, hike).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("startedAt").doesNotContain("finishedAt").doesNotContain("updatedAt")
+                .doesNotContain("endedAt").doesNotContain("addedAt");
+        // Nothing in the body is a moment in time at all: the day is the only date.
+        assertThat(body).doesNotContainPattern("\\d{4}-\\d{2}-\\d{2}T");
+    }
+
+    @Test
+    void aHikeWithNoTrackHasNoLineAndKeepsItsRoute() throws Exception {
+        UUID hike = f.hike(owner, "FRIENDS", null);
+        String route = "share-r";
+        jdbc.update("update hike set route_id = ? where id = ?", route, hike);
+        JsonNode h = sharedOk(b, hike);
+        assertThat(h.get("line").isNull()).isTrue();
+        assertThat(h.get("bbox").isNull()).isTrue();
+        assertThat(h.get("routeId").asText()).isEqualTo(route);
+        assertThat(h.get("distanceM").isNull()).isTrue();
+        assertThat(h.get("ascentM").isNull()).isTrue();
+        // With no track, the time is from when it started to when it finished: five hours in the fixture.
+        assertThat(h.get("durationS").asInt()).isEqualTo(5 * 3600);
+    }
+
+    @Test
+    void aTrackThatIsSomeoneElsesGivesNoLineAndNoFigures() throws Exception {
+        UUID theirs = f.track(stranger, wkt(run(0, 0, 0, 2000, 50)));
+        UUID hike = f.hike(owner, "FRIENDS", theirs);
+        JsonNode h = sharedOk(b, hike);
+        assertThat(h.get("line").isNull()).isTrue();
+        assertThat(h.get("distanceM").isNull()).isTrue();
+        assertThat(h.get("ascentM").isNull()).isTrue();
+    }
+
+    @Test
+    void theLineIsTheTrimmedOne() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        JsonNode mine = sharedOk(a, hike).get("line");
+        JsonNode theirs = sharedOk(b, hike).get("line");
+        assertThat(points(mine)).isEqualTo(41);
+        assertThat(points(theirs)).isLessThan(points(mine));
+        double[][][] line = json.treeToValue(theirs, double[][][].class);
+        assertThat(f.metresFrom(line, ShareFixtures.at(0, 0))).isGreaterThan(299.9);
+        assertThat(f.metresFrom(line, ShareFixtures.at(0, 2000))).isGreaterThan(299.9);
+    }
+
+    @Test
+    void endingTheFriendshipMakesIt404() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        shared(b, hike).andExpect(status().isOk());
+        jdbc.update("delete from friendship");
+        shared(b, hike).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
+    }
+
+    @Test
+    void makingItJustMeMakesIt404() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        shared(b, hike).andExpect(status().isOk());
+        jdbc.update("update hike set visibility = 'PRIVATE' where id = ?", hike);
+        shared(b, hike).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void blockByTheOwnerMakesIt404() throws Exception {
+        UUID hike = hikeWithTrack("PUBLIC");
+        f.block(owner, friend);
+        shared(b, hike).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
+    }
+
+    @Test
+    void blockByTheViewerMakesIt404() throws Exception {
+        UUID hike = hikeWithTrack("PUBLIC");
+        f.block(friend, owner);
+        shared(b, hike).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anUnfinishedOrDeletedOrHiddenHikeIs404ForAFriend() throws Exception {
+        UUID unfinished = f.hike(owner, "FRIENDS", null, null);
+        shared(b, unfinished).andExpect(status().isNotFound());
+        shared(a, unfinished).andExpect(status().isOk()).andExpect(jsonPath("$.date").isEmpty());
+        UUID deleted = hikeWithTrack("FRIENDS");
+        jdbc.update("update hike set deleted_at = now() where id = ?", deleted);
+        shared(b, deleted).andExpect(status().isNotFound());
+        shared(a, deleted).andExpect(status().isNotFound());
+        UUID hidden = hikeWithTrack("FRIENDS");
+        jdbc.update("update hike set hidden_at = now() where id = ?", hidden);
+        shared(b, hidden).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anUnverifiedAccountOpensNobodyElsesHike() throws Exception {
+        UUID hike = hikeWithTrack("PUBLIC");
+        String d = p.registerUnverified("d@example.com");
+        shared(d, hike).andExpect(status().isForbidden());
+        // The same answer for a hike that isn't there, so nothing is learnt from it.
+        shared(d, UUID.randomUUID()).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void signedOutIs401() throws Exception {
+        UUID hike = hikeWithTrack("PUBLIC");
+        mvc.perform(get("/api/v1/hikes/" + hike + "/shared")).andExpect(status().isUnauthorized());
+    }
+}

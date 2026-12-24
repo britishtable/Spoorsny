@@ -1,0 +1,53 @@
+package za.kaapspoor.server.hike;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import za.kaapspoor.server.friends.FriendDtos.Person;
+
+/**
+ * A hike as someone it is shared with gets it. There is no field here for the notes, the phone's summary
+ * or the times it started and finished, so none of them can be sent by mistake.
+ */
+public final class SharedHikeDtos {
+
+    private SharedHikeDtos() {}
+
+    /**
+     * One photo of a shared hike. pin is [longitude, latitude], and null when the photo has none or it lies
+     * in a hidden end. takenAt is sent to the photo's owner only: for anyone else it would say when the
+     * hike set out. thumbUrl is a signed link to the 400 px file, good for an hour.
+     */
+    public record SharedPhoto(
+            @Schema(requiredMode = REQUIRED) UUID id,
+            @Schema(requiredMode = REQUIRED) String description,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date-time") Instant takenAt,
+            @Schema(requiredMode = REQUIRED) double[] pin,
+            @Schema(requiredMode = REQUIRED) int width,
+            @Schema(requiredMode = REQUIRED) int height,
+            @Schema(requiredMode = REQUIRED) String thumbUrl) {}
+
+    /**
+     * One hike in full. The figures are the whole hike's. line is segments of [longitude, latitude], without
+     * the hidden ends for anyone but the owner; bbox is [west, south, east, north] of the line that is sent.
+     */
+    public record SharedHike(
+            @Schema(requiredMode = REQUIRED) UUID id,
+            @Schema(requiredMode = REQUIRED) Person person,
+            @Schema(requiredMode = REQUIRED) String title,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String routeId,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date") LocalDate date,
+            @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double") Double distanceM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer ascentM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS,
+            @Schema(requiredMode = REQUIRED) String description,
+            @Schema(requiredMode = REQUIRED) HikeDtos.Review review,
+            @Schema(requiredMode = REQUIRED) double[][][] line,
+            @Schema(requiredMode = REQUIRED) double[] bbox,
+            @Schema(requiredMode = REQUIRED) List<SharedPhoto> photos,
+            @Schema(requiredMode = REQUIRED) boolean mine) {}
+}
