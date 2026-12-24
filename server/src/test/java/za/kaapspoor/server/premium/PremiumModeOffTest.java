@@ -44,6 +44,7 @@ class PremiumModeOffTest {
     @Autowired MutableClock clock;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired SubscriptionCheck check;
     @Autowired @Qualifier("playCashier") FakeCashier play;
 
     private PremiumApi api;
@@ -88,5 +89,17 @@ class PremiumModeOffTest {
                 .andExpect(jsonPath("$.limits.photosPerHike").value(20))
                 .andExpect(jsonPath("$.limits.photoBytes").value(500_000_000L));
         assertThat(api.premiumOf(api.admin()).get("canBuy").asBoolean()).isFalse();
+    }
+
+    @Test
+    void nothingRunsWhenTheModeIsOff() {
+        UUID user = user(jdbc);
+        String reference = sub(jdbc, user, Source.PLAY, SubState.ACTIVE, clock.instant().minus(Duration.ofDays(3)));
+
+        assertThat(check.runOnce()).isZero();
+
+        assertThat(play.calls.get()).isZero();
+        assertThat(jdbc.queryForObject("select state from subscription where reference = ?", String.class, reference))
+                .isEqualTo("ACTIVE");
     }
 }
