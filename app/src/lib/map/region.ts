@@ -188,6 +188,17 @@ export const REGIONS: Region[] = [
     focus: { west: 25.18, south: -34.06, east: 25.71, north: -33.84 },
     // 30.6 deg W (WMM-2025 for 2027.0 at the focus centre).
     declination: -31, forecastHeightM: 200
+  },
+  // Limpopo's escarpment: Haenertsburg and the Iron Crown, the Woodbush and Grootbosch forests
+  // with SAFCOL's hut trail, Debengeni, Tzaneen, and the Wolkberg south to the Strydpoort.
+  {
+    id: 'magoebaskloof', label: 'Magoebaskloof',
+    bbox: { west: 29.75, south: -24.2, east: 30.25, north: -23.65 },
+    // The hut trail and Debengeni in the north, Haenertsburg, and Serala in the Wolkberg. Tzaneen
+    // and the villages on the Polokwane side are a pan away.
+    focus: { west: 29.89, south: -24.06, east: 30.14, north: -23.77 },
+    // 18.0 deg W (WMM-2025 for 2027.0 at the focus centre).
+    declination: -18, forecastHeightM: 1600
   }
 ];
 

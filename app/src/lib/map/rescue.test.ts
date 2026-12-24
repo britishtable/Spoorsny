@@ -42,7 +42,7 @@ describe('rescueFor', () => {
   });
 
   it('a region outside the Western Cape never shows the Western Cape number or note', () => {
-    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate', 'durban', 'nelson-mandela-bay']) {
+    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate', 'durban', 'nelson-mandela-bay', 'magoebaskloof']) {
       expect(numbers(id), id).not.toContain('021 937 0300');
       for (const s of rescueFor(id)) expect(s.note ?? '', id).not.toMatch(/Western Cape/);
     }
@@ -94,6 +94,17 @@ describe('rescueFor', () => {
     expect(za).toContain('112');
     // A reserve manager's cell phone is a person, not a service: none is listed.
     expect(za.every((n) => !/^08[23] /.test(n))).toBe(true);
+  });
+
+  it('Magoebaskloof gives the Gauteng mountain rescue lines first, which cover Limpopo, and the national lines, in one country', () => {
+    const sets = rescueFor('magoebaskloof');
+    expect(sets.map((s) => s.countryName)).toEqual(['South Africa']);
+    const za = sets[0].lines.map((l) => l.number);
+    expect(za).toEqual(['074 125 1385', '074 163 3952', '10111', '10177', '112']);
+    // The club section's home page prints the first line with one digit different; its rescue page,
+    // its contact page and the MCSA's own list agree on 1385.
+    expect(za).not.toContain('074 125 3385');
+    expect(sets[0].note).toMatch(/Limpopo/);
   });
 
   it('leaves out a number the research marked as in conflict', () => {

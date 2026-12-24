@@ -214,6 +214,17 @@
         "north": -33.75
       },
       "areas": []
+    },
+    {
+      "id": "magoebaskloof",
+      "label": "Magoebaskloof",
+      "bbox": {
+        "west": 29.75,
+        "south": -24.2,
+        "east": 30.25,
+        "north": -23.65
+      },
+      "areas": []
     }
   ]
 }

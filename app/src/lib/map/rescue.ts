@@ -201,6 +201,15 @@ export const RESCUE: Record<string, RescueSet[]> = {
     ],
     note: null,
     checked: '2026-12-24'
+  }],
+  // Limpopo has no mountain rescue team of its own on the MCSA's list, which says the Gauteng team
+  // assists there. No page of the province's own ambulance service could be read, so the national
+  // line stands. All read again on 2026-12-24.
+  magoebaskloof: [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [...MCSA_GAUTENG, POLICE, AMBULANCE, { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC }],
+    note: 'The Gauteng mountain rescue team also assists in Limpopo, and may refer a call to a closer team.',
+    checked: '2026-12-24'
   }]
 };
 

@@ -460,6 +460,33 @@
      "sha256": "9393da871aa051d6b89be895e2b17885375c1566c13f556a55a6c957425cb2d9"
     }
    ]
+  },
+  {
+   "id": "magoebaskloof",
+   "bytes": 24443832,
+   "version": "32b964c592ebd4a2",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 2541963,
+     "sha256": "30a0c5ac2b57f5573905f2306807ca5fd76854870b74e05992dea28210386959"
+    },
+    {
+     "name": "contours",
+     "bytes": 8353909,
+     "sha256": "1034ab7612769a30c6ad86afb19c18256563c807e58f70b4115e580004a305ed"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 8636288,
+     "sha256": "c2632691d06851f55df4c5280f0f6decf2375c7751e336db0e0259ec6940bbed"
+    },
+    {
+     "name": "terrain",
+     "bytes": 4911672,
+     "sha256": "16ac846bc71b11e2c81b49680e4f00448ba34d3330accf6f1c67bc23cb4b00f7"
+    }
+   ]
   }
  ],
  "country": [
