@@ -139,6 +139,11 @@ workflow fetches both files from the live site, so a server deployed before the 
 new landmark would not know it, and one deployed before the site publishes the file at all fails
 at the fetch. If the "Deploy server" run started before the site's deploy finished, run it again.
 
+## Backups
+
+`docs/runbooks/backup-and-restore.md`: what Neon keeps, the nightly backup (written, not yet running), how to
+restore, and a drill to prove it.
+
 ## Running the app against a local server
 
 Start the server (see Configuration), then create `app/.env.local` with:
