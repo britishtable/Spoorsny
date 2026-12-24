@@ -123,6 +123,28 @@ class PhotoAccessApiTest {
     }
 
     @Test
+    void anUnverifiedAccountGetsNoLinkToAnyoneElsesPhotoAndLearnsNothing() throws Exception {
+        UUID shared = photoOnHike("PUBLIC");
+        UUID justMe = photoOnHike("PRIVATE");
+        String d = f.registerUnverified("d@example.com");
+        // The same answer for a photo it could otherwise see, one it could not, and one that never was.
+        for (UUID id : new UUID[] {shared, justMe, UUID.randomUUID()}) {
+            file(d, id, "thumb").andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.detail").value(za.kaapspoor.server.account.Verification.NOT_VERIFIED));
+        }
+        jdbc.update("update app_user set email_verified = true where email = 'd@example.com'");
+        file(d, shared, "thumb").andExpect(status().isOk());
+        file(d, justMe, "thumb").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anOwnerGetsTheirOwnPhotoWhateverTheirAccountsState() throws Exception {
+        UUID id = photoOnHike("PRIVATE");
+        jdbc.update("update app_user set email_verified = false where id = ?", f.userId(A));
+        file(a, id, "full").andExpect(status().isOk());
+    }
+
+    @Test
     void strangerSeesEveryoneHikePhoto() throws Exception {
         UUID id = photoOnHike("PUBLIC");
         file(b, id, "thumb").andExpect(status().isOk());

@@ -117,13 +117,25 @@ public class PhotoService {
                 media.signPut(key(userId, id, THUMB), CONTENT_TYPE, r.thumbBytes(), UPLOAD_TTL));
     }
 
-    /** A signed GET for one size of a photo; 404 for anyone who may not see it, and for any unknown id. */
+    /**
+     * A signed GET for one size of a photo; 404 for anyone who may not see it, and for any unknown id.
+     * Only a verified account gets a link to someone else's photo, as only one may open someone else's hike.
+     */
     @Transactional(readOnly = true)
     public Signed fileUrl(UUID viewer, UUID id, String size) {
         if (!FULL.equals(size) && !THUMB.equals(size)) {
             throw new BadRequestException("size is full or thumb.");
         }
-        if (!isActive(viewer) || !access.canView(viewer, id)) {
+        if (!isActive(viewer)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        boolean mine = Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from photo where id = ? and user_id = ?)", Boolean.class, id, viewer));
+        if (!mine) {
+            // Asked before anything about the photo is: an unverified account learns nothing from the answer.
+            verification.require(viewer);
+        }
+        if (!access.canView(viewer, id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return media.signGet(key(access.ownerOf(id), id, size), DOWNLOAD_TTL);
