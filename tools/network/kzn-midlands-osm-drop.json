@@ -1,0 +1,10 @@
+{
+ "comment": "Named footpaths in the KZN Midlands box that osm_named_paths.py would list and a person would not. Read by that tool when it rebuilds kzn-midlands-osm-paths.json. They stay drawn on the map: only the route list leaves them out.",
+ "drop": [],
+ "dropWays": [
+  {
+   "way": 1331915414,
+   "why": "\"Woodland walk\", 1.9 km of grass path behind the filling station and Linga Lapa at the N3's Nottingham Road junction. No page read says whose land it is on or whether the public may walk it, so it is not listed as a trail."
+  }
+ ]
+}

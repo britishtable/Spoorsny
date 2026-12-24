@@ -1,0 +1,163 @@
+{
+ "comment": "Bisley Valley's two walking trails, for data/network-kzn-midlands.geojson. The reserve's own map draws them; these legs are the OpenStreetMap ways that lie under those lines, found by laying the map over OpenStreetMap on seven shared corners and junctions (they agree to about 50 m). No leg is guessed: where OpenStreetMap has no path under the published line there is no leg, and nothing is drawn.",
+ "routes": [
+  {
+   "id": "bisley-hiking-trail",
+   "name": "Bisley Hiking Trail",
+   "from": "Main entrance",
+   "to": "Main entrance",
+   "source": "Bisley Nature Reserve map (Msunduzi Municipality, Friends of Bisley Nature Reserve, Upper Mpushini Conservancy and UKZN; produced June 2022), read at https://agriculture-science.ukzn.ac.za/bisley-nature-reserve.",
+   "legs": [
+    {
+     "from": "Main entrance",
+     "to": "Junction 24",
+     "osm": [
+      [
+       30.3957289,
+       -29.6568053
+      ],
+      [
+       30.394614,
+       -29.65696
+      ],
+      [
+       30.3936405,
+       -29.6594418
+      ],
+      [
+       30.395697,
+       -29.660476
+      ],
+      [
+       30.3975663,
+       -29.6618751
+      ]
+     ],
+     "note": "The reserve's map gives 5 km. Two stretches are not drawn, because no mapped path lies under them: about 120 m between junctions 24 and 23, and about 800 m between junctions 7 and 8."
+    },
+    {
+     "from": "Junction 23",
+     "to": "Junction 7",
+     "osm": [
+      [
+       30.398665,
+       -29.6619
+      ],
+      [
+       30.3987548,
+       -29.6633726
+      ],
+      [
+       30.398556,
+       -29.6643226
+      ],
+      [
+       30.3983466,
+       -29.6656286
+      ],
+      [
+       30.3960735,
+       -29.6650242
+      ],
+      [
+       30.3954366,
+       -29.6642322
+      ],
+      [
+       30.3915807,
+       -29.6640964
+      ],
+      [
+       30.38985,
+       -29.66527
+      ]
+     ],
+     "note": "Joins the leg before it at junction 24, about 120 m away on the reserve's map."
+    },
+    {
+     "from": "Junction 8",
+     "to": "Junction 4",
+     "osm": [
+      [
+       30.38811,
+       -29.65925
+      ],
+      [
+       30.3882075,
+       -29.6589706
+      ],
+      [
+       30.3892151,
+       -29.6590669
+      ],
+      [
+       30.3895493,
+       -29.6596457
+      ],
+      [
+       30.3918208,
+       -29.661342
+      ],
+      [
+       30.3936212,
+       -29.6600206
+      ]
+     ],
+     "note": "Joins the leg before it at junction 7, about 800 m away on the reserve's map."
+    }
+   ]
+  },
+  {
+   "id": "bisley-birding-trail",
+   "name": "Bisley Birding Trail",
+   "from": "Main entrance",
+   "to": "Main entrance",
+   "source": "Bisley Nature Reserve map (Msunduzi Municipality, Friends of Bisley Nature Reserve, Upper Mpushini Conservancy and UKZN; produced June 2022), read at https://agriculture-science.ukzn.ac.za/bisley-nature-reserve.",
+   "note": "The reserve's map gives 2.4 km. Drawn here is the loop through junctions 1, 2, 4, 5, 11, 10 and 13; the map also marks short spurs by the bird hide and junctions 9, 14 and 15, which are not drawn.",
+   "legs": [
+    {
+     "from": "Main entrance",
+     "to": "Main entrance",
+     "osm": [
+      [
+       30.3957289,
+       -29.6568053
+      ],
+      [
+       30.394614,
+       -29.65696
+      ],
+      [
+       30.3936136,
+       -29.6592173
+      ],
+      [
+       30.3936102,
+       -29.6599795
+      ],
+      [
+       30.3931444,
+       -29.6610799
+      ],
+      [
+       30.3918208,
+       -29.661342
+      ],
+      [
+       30.3895493,
+       -29.6596457
+      ],
+      [
+       30.3904781,
+       -29.6580958
+      ],
+      [
+       30.3936136,
+       -29.6592173
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
