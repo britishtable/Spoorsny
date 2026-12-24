@@ -11,8 +11,9 @@
     acceptRequest, blockPerson, cancelRequest, declineRequest, friendsOffline, FriendsError, overview, refreshFriends, removeFriend, searchPeople, sendRequest,
     type Person, type Relation
   } from '$lib/friends/friends';
-  import { forgetHikesOf, friendsHikes, loadFriendsHikes, loadMoreFriendsHikes } from '$lib/friends/hikes';
-  import { loadRouteTitles } from '$lib/friends/route-titles';
+  import { forgetHikesOf, friendsHikes, hikeName, loadFriendsHikes, loadMoreFriendsHikes } from '$lib/friends/hikes';
+  import { hikeNews, newsLine, refreshNews } from '$lib/friends/news';
+  import { loadRouteTitles, routeTitles } from '$lib/friends/route-titles';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import FriendHikeRow from '$lib/components/FriendHikeRow.svelte';
   import InviteCard from '$lib/components/InviteCard.svelte';
@@ -29,6 +30,10 @@
     if (!$session) return;
     void loadAccountSettings();
     void refreshFriends();
+    void refreshNews();
+  });
+  $effect(() => {
+    if ($hikeNews.length) void loadRouteTitles();
   });
 
   // The tab: the one the address names (?tab=people), else People when there is nobody yet or someone is
@@ -230,6 +235,7 @@
           onclick={() => void act(async () => {
             if (block) { await blockPerson(p.id); forget(p); } else await removeFriend(p.id);
             forgetHikesOf(p.id);
+            void refreshNews();
             await settle(where);
           })}>{block ? 'Block' : 'Remove'}</button>
       </div>
@@ -260,6 +266,16 @@
 
     {#if tab === 'hikes'}
     <div class="panel" role="tabpanel" id="friends-panel-hikes" aria-labelledby="friends-tab-hikes">
+      {#if $hikeNews.length}
+        <section class="news">
+          <h2 class="ks-group-title">On your hikes</h2>
+          <ul class="ks-group" aria-label="On your hikes">
+            {#each $hikeNews as n (n.hikeId)}
+              <li><a href="{base}/hike?id={encodeURIComponent(n.hikeId)}">{newsLine(n, hikeName(n, $routeTitles))}</a></li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
       {#if noFriends}
         <EmptyState text="Add a friend to see their hikes." action={{ label: 'Add a friend', run: () => choose('people') }} />
       {:else if hikesState === 'offline' && !$friendsHikes.loaded}
@@ -400,6 +416,9 @@
   .tabs [role='tab'][aria-selected='true'] { color: var(--ks-page-ink); border-bottom-color: var(--ks-accent-text); }
   .tabs [role='tab']:focus-visible { outline: 2px solid var(--ks-focus); outline-offset: -2px; border-radius: var(--ks-radius-row); }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ks-mark); flex: none; }
+  .news { margin-bottom: 1.25rem; }
+  .news .ks-group-title { margin-top: 0; }
+  .news a { display: flex; align-items: center; min-height: 28px; color: inherit; line-height: 1.4; overflow-wrap: anywhere; }
   .more { margin-top: 0.75rem; width: 100%; }
   .offline .ks-btn { margin-left: 0.5rem; }
   .offline, .note { margin: 0.5rem 0; font-size: var(--ks-text-md); line-height: 1.4; }

@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto';
 import { configureSession, restoreSession, type StoredSession, type TokenStorage } from '$lib/account/session';
 import type { Overview, Person } from '$lib/friends/friends';
 import type { FriendHike } from '$lib/friends/hikes';
+import type { HikeNews } from '$lib/friends/news';
 
 import Page from './+page.svelte';
 
@@ -26,6 +27,7 @@ interface Server {
 	/** The pages of friends' hikes, in order; and how the list endpoint answers when not 200. */
 	hikePages: FriendHike[][];
 	hikesStatus?: { status: number; detail: string };
+	news?: HikeNews[];
 }
 let server: Server;
 
@@ -45,6 +47,7 @@ function signIn() {
 		}
 		if (p === '/api/v1/friends/invites' && req.method === 'POST') return json({ token: 'T'.repeat(43), expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() });
 		if (p === '/api/v1/friends') return json(server.overview);
+		if (p === '/api/v1/activity') return json(server.news ?? []);
 		if (p === '/api/v1/friends/hikes') {
 			if (server.hikesStatus) return json({ detail: server.hikesStatus.detail }, server.hikesStatus.status);
 			const at = Number(url.searchParams.get('before') ?? 0);
@@ -660,5 +663,40 @@ describe('Friends page: the tabs', () => {
 		render(Page);
 		await waitFor(() => expect(document.querySelector('.ks-page')?.textContent).not.toContain('Loading'));
 		expect(screen.queryByRole('tablist')).toBeNull();
+	});
+});
+
+describe('On your hikes', () => {
+	const news = (hikeId: string, over: Partial<HikeNews>): HikeNews =>
+		({ hikeId, title: 'Skeleton Gorge', routeId: null, newReactions: 0, newComments: 0, names: ['Sam van Wyk'], ...over });
+
+	it('lists what friends said, above their hikes, each a link to your own hike', async () => {
+		server.overview.friends = [sam];
+		server.hikePages = [[hike('h1', 'Sunday loop')]];
+		server.news = [
+			news('m1', { newComments: 2, names: ['Sam van Wyk', 'Thandi Nkosi'] }),
+			news('m2', { newReactions: 1 }),
+			news('m3', { newReactions: 1, newComments: 2 })
+		];
+		history.replaceState(null, '', '/friends?tab=hikes');
+		signIn();
+		render(Page);
+		const list = await screen.findByRole('list', { name: 'On your hikes' });
+		const links = within(list).getAllByRole('link');
+		expect(links.map((a) => a.textContent)).toEqual(['Sam and Thandi commented on Skeleton Gorge',
+			'Sam said well done on Skeleton Gorge', '3 new on Skeleton Gorge']);
+		expect(links[0].getAttribute('href')).toMatch(/\/hike\?id=m1$/);
+		const hikes = await screen.findByRole('list', { name: "Friends' hikes" });
+		expect(list.compareDocumentPosition(hikes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it('is not there when nothing is new', async () => {
+		server.overview.friends = [sam];
+		server.hikePages = [[hike('h1', 'Sunday loop')]];
+		history.replaceState(null, '', '/friends?tab=hikes');
+		signIn();
+		render(Page);
+		await screen.findByRole('list', { name: "Friends' hikes" });
+		expect(screen.queryByText('On your hikes')).toBeNull();
 	});
 });

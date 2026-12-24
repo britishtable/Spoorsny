@@ -9,6 +9,7 @@
   import { loadAccountSettings, restoreSession, session } from '$lib/account/session';
   import { apiBaseUrl } from '$lib/api/config';
   import { refreshFriends } from '$lib/friends/friends';
+  import { refreshNews } from '$lib/friends/news';
   import { redeemHeldInvite } from '$lib/friends/invite';
   import { followSessionForFriends } from '$lib/friends/follow-session';
   import { startSync } from '$lib/sync/sync';
@@ -79,6 +80,7 @@
       if (!id || apiBaseUrl() === null || Date.now() - friendsAt < FRIENDS_REFRESH_MS) return;
       friendsAt = Date.now();
       void refreshFriends();
+      void refreshNews();
     }
     // A person who came by an invite link and had to make an account is made friends on sign-in, then
     // shown their friends. Everyone else just gets the refresh (once: it is limited to once a minute).
