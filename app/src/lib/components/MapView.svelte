@@ -163,9 +163,16 @@
   let container: HTMLDivElement;
   let map: MapLibreMap | undefined;
   let loaded = $state(false);
+  /**
+   * The browser has taken the map's WebGL context away (a phone short of memory, a graphics driver
+   * restarting). MapLibre then has no style, and every call that reads one throws; thrown in an
+   * effect, that stops the whole page's updates, the menu and the emergency sheet with them. So
+   * until the context and the style are back the parts below are told there is no map.
+   */
+  let lost = $state(false);
 
   // The parts that keep to themselves (map/view/): each gets the map and draws its own layers.
-  const host: MapHost = { get map() { return map; }, get loaded() { return loaded; }, get region() { return shownRegion; } };
+  const host: MapHost = { get map() { return lost ? undefined : map; }, get loaded() { return loaded; }, get region() { return shownRegion; } };
   const baseMap = baseMapOn(host);
   const data = regionDataOn(host);
   const rec = recording();
@@ -264,7 +271,7 @@
     online = true;
     watch.reset();
     noteReads();
-    if (wasEmpty && map) {
+    if (wasEmpty && map && !lost) {
       loaded = false;
       map.setStyle(buildStyle(basemap, base, shownRegion), { diff: false });
     }
@@ -354,7 +361,25 @@
 
     // Runtime sources and layers live in the style, so a region switch's new
     // style drops them: they are added again on every style load, not once.
-    map.on('style.load', addRuntimeLayers);
+    // Back after a lost context, the style has them in it: only their feature states are gone.
+    map.on('style.load', () => {
+      lost = false;
+      if (!map!.getSource('routes')) return addRuntimeLayers();
+      loaded = true;
+      routes.pinsReplaced();
+    });
+
+    let drawnBefore = false;
+    map.on('webglcontextlost', () => {
+      drawnBefore = loaded;
+      lost = true;
+      loaded = false;
+    });
+    map.on('webglcontextrestored', () => {
+      // MapLibre is putting back the style it had, the app's own layers in it, and `lost` ends when
+      // that has loaded. Lost before the first style was up, it has none to put back.
+      if (!drawnBefore) map!.setStyle(buildStyle(basemap, base, shownRegion), { diff: false });
+    });
 
     registerHandlers();
   });
@@ -623,7 +648,7 @@
   // Only the shown region's archives are read, so only they are held in memory.
   $effect(() => {
     const region = $currentRegion;
-    if (!map || region.id === shownRegion.id) return;
+    if (!map || lost || region.id === shownRegion.id) return;
     const left = shownRegion;
     const stay = keepCamera;
     keepCamera = false;
@@ -745,9 +770,11 @@
      which is the one honest signal an outside test can assert on: WebGL pixels
      are not queryable from Playwright. -->
 <div class="wrap">
-  <div class="map" bind:this={container} data-testid="map" data-map-ready={loaded}></div>
+  <div class="map" class:lost bind:this={container} data-testid="map" data-map-ready={loaded}></div>
   {#if unavailable && onRegion}<MapUnavailable regionName={$currentRegion.label} />{/if}
-  {#if nothingFiner}<p class="no-detail" role="status">No detailed map here yet.</p>{/if}
+  {#if lost}
+    <p class="no-detail stopped" role="status">The map stopped drawing. If it does not come back, reload the page.</p>
+  {:else if nothingFiner}<p class="no-detail" role="status">No detailed map here yet.</p>{/if}
   <GuideStrip fix={$livePosition.fix} {mapBearing} facing={$facing?.deg ?? null} info={guide.info} />
   {#if rec.check}
     <RecordCheck
@@ -788,6 +815,8 @@
 <style>
   .wrap { position: relative; width: 100%; height: 100%; }
   .map { width: 100%; height: 100%; min-height: 20rem; }
+  /* Nothing on a lost map can answer a tap, and MapLibre throws at one. */
+  .map.lost { pointer-events: none; }
   /* Under the toolbar, out of the way of the controls in the corners; it takes no taps. */
   .no-detail {
     position: absolute; left: 50%; top: 5.25rem; transform: translateX(-50%); z-index: 1;
@@ -796,6 +825,7 @@
     background: var(--ks-surface, #fafaf7); color: var(--ks-muted, #5d6862);
     box-shadow: var(--ks-shadow-control, 0 1px 4px rgb(0 0 0 / 0.2));
   }
+  .no-detail.stopped { width: max-content; max-width: calc(100% - 2rem); box-sizing: border-box; white-space: normal; text-align: center; border-radius: 16px; }
   /* Above the compact attribution, where a thumb reaches on a phone. */
   .mark {
     width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
