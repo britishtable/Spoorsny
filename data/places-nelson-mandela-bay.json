@@ -1,0 +1,392 @@
+{
+  "region": "nelson-mandela-bay",
+  "places": [
+    {
+      "osmId": "w444914270",
+      "name": "Van Stadens Wild Flower Reserve",
+      "kind": "reserve",
+      "centre": [
+        25.210254,
+        -33.907715
+      ],
+      "lz": 11,
+      "managedBy": "Nelson Mandela Bay Municipality",
+      "about": "A 500-hectare reserve of fynbos, forest and river gorge, 35 km from Gqeberha by the municipality's figure. The ground is wooded southern slopes, a large plateau and northern river banks, each with its own vegetation. The municipality says the reserve's prime purpose is \"to protect and propagate the unique indigenous flora\".\nAll the roads in the reserve are open to cars, and mountain bikers are welcome on the plateau.",
+      "trails": [
+        "Van Stadens Hike (11 km, 3 hours, experienced hikers: the River, Boulder, Link, Forest and Nymph walks joined in a circuit from the Flower House)",
+        "Forest Walk (4.5 km, 1 hour 30 minutes, circular, through the Van Stadens River forest)",
+        "River Walk (4 km, 1 hour 20 minutes, from near the Arboretum)",
+        "Nymph trail (3 km, moderate, circular)",
+        "Boulder trail (1.9 km, 50 minutes, links the River Walk to the Link Trail)",
+        "3 Dam trail (1.5 km, easy, circular, from behind the conference centre)",
+        "The Link Trail (1 km, 30 minutes, to the Van Stadens bridge)",
+        "The Arboretum (600 m, 20 minutes)",
+        "Fynbos ramble (500 m, 15 minutes, circular)"
+      ],
+      "fee": {
+        "chip": "Free",
+        "note": "The municipality's trail guide: \"No permit required/Free entrance\"."
+      },
+      "dogs": "No dogs",
+      "bikes": "On the plateau",
+      "gettingIn": [
+        "The lengths above are the municipality's listing's. Its printed guide gives shorter figures for some: 7.5 km for the combined Van Stadens Trail, 3.5 km for the River Trail, 2.6 km each for the Forest and Nymph trails, 1.3 km for the Three Dam Trail.",
+        "Hours, as the municipality gives them in three places: its guide says the reserve is open daily, 07h30 to 18h00 in summer and 07h30 to 17h30 in winter; its listing recommends hiking from 07h30 to 16h30 (\"gate closes at 16H30\") and also says the reserve is open daily from 08h00 till 17h00.",
+        "Braai areas are by prior arrangement."
+      ],
+      "rules": [
+        "\"All plant and animal life is protected and must not be disturbed or harmed.\"",
+        "\"Please keep on the trail at all times.\"",
+        "\"Please do not smoke or light fires while on the trail.\"",
+        "\"No dogs allowed.\"",
+        "\"Do not litter.\""
+      ],
+      "safety": [
+        "The municipality: \"A minimum number of two people is recommended as a safety precaution.\"",
+        "\"Carry at least two litres of drinking water per person.\"",
+        "Its listing: \"In case of emergency while on the trail, please contact the Reserve Manager or 10111\", and gives the reserve manager's number as 082 415 5264.",
+        "Its guide's emergency numbers: police 10111, ambulance 10177, and the fire department and search and rescue on 041 585 1555."
+      ],
+      "facilities": [
+        "Picnic areas, a bird hide over a dam, the Flower House at the reception office, and the Arboretum, the old nursery restored as a walk among some of the reserve's oldest trees."
+      ],
+      "nature": [
+        "Proteas and ericas, and the rare Sterculia alexandri. Cyrtanthus stadensis, a bulb, is named for Marthinus van Staden, a pioneering farmer of the area.",
+        "The municipality lists the Narina trogon, sunbirds, the Knysna and olive woodpeckers, the crowned eagle and the chacma baboon."
+      ],
+      "routes": [
+        "osm-way-30180809",
+        "osm-way-689319702"
+      ],
+      "sources": [
+        {
+          "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Van Stadens Wild Flower Reserve (undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/listing/van_stadens_wild_flower_reserve.html"
+        },
+        {
+          "title": "Nelson Mandela Bay Tourism: Van Stadens Wildflower Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/uploads/1/files/doc_van_stadens_wildflower_reserve_hiking_trail_guide_map.pdf"
+        }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w383440097",
+      "name": "Lady's Slipper Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        25.252719,
+        -33.887811
+      ],
+      "lz": 11,
+      "about": "The mountain above the Van Stadens pass: fynbos, rocky cliffs and quartzite outcrops, with the summit of Lady's Slipper, which the municipality's guide puts at 603 m, the highest point of the Van Stadens mountains. The one published trail climbs it from Falcon Rock Adventure Centre. The municipality's guide names the centre for permits.",
+      "trails": [
+        "Lady's Slipper Trail (5.2 km by the green route, 2 to 3 hours, easy to moderate; a shorter, steeper red route)"
+      ],
+      "permit": "At Falcon Rock",
+      "gettingIn": [
+        "The municipality's guide: \"Permit obtainable at Falcon Rock Adventure Centre\". Walkers sign in there. No page read gives the permit's price.",
+        "Hours: the guide says the reserve is open daily, 07h30 to 18h00 in summer and 07h30 to 17h30 in winter; the listing recommends hiking from 08h00 to 16h00 and says the gate closes at 16h00.",
+        "Enquiries: Falcon Rock Adventure Centre, 083 327 3456."
+      ],
+      "rules": [
+        "\"Remain on the trails marked for hiking.\"",
+        "\"No drones allowed.\"",
+        "\"No picking of flowers. Nature reserve laws and fines apply.\"",
+        "\"Do not be excessively loud or play music on the trails.\""
+      ],
+      "safety": [
+        "Of the stretch off the lip of the summit, the municipality says: \"In strong winds, avoid this section and rather double back the way you came.\"",
+        "\"The weather at the mountain can change in a heartbeat.\" It asks for boots or shoes with good grip, layered clothing and a sun hat.",
+        "\"Snakes are easier to spot on a clear trail than in an un-cleared area. Scorpions live under these rocks; avoid lifting them.\"",
+        "\"For emergencies on the trail, please contact Reserve Manager\" at Falcon Rock: 083 327 3456."
+      ],
+      "nature": [
+        "King protea and ericas; Smith's dwarf chameleon, the orange-breasted sunbird, Victorin's warbler, the Cape sugarbird and the protea canary."
+      ],
+      "routes": [
+        "osm-way-844547249"
+      ],
+      "sources": [
+        {
+          "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Lady's Slipper Trail (Falcon Rock) (undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/listing/falcon_rock.html"
+        },
+        {
+          "title": "Nelson Mandela Bay Tourism: Lady's Slipper Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/uploads/1/files/doc_lady_slipper_hiking_trail_guide_map.pdf"
+        }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w466370195",
+      "name": "Maitland Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        25.310113,
+        -33.976339
+      ],
+      "lz": 12,
+      "about": "Dense indigenous coastal forest above the Maitland River mouth, reached by the Seaview Main Road. The municipality gives it as 250 hectares (OpenStreetMap's outline is 116), with abundant birdlife, bushbuck and blue duiker, an old wagon road that leads to the Maitland lead mines, and the giant Maitland sand dunes.\nThe municipality's page gives no hours, fee or rules for the reserve, so none is given here.",
+      "trails": [
+        "De Stades Nature Trail (9 km, with a view of St Francis Bay and the Maitland dunes)",
+        "Igolomi Trail (4 km, through some of the thickest forest)",
+        "Sir Peregrine Maitland Nature Trail (3 km, self-guided, along the old wagon road)"
+      ],
+      "routes": [
+        "osm-way-466356021",
+        "osm-way-587269999",
+        "osm-way-586831400",
+        "osm-way-344267961"
+      ],
+      "sources": [
+        {
+          "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Maitland Nature Reserve (undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/listing/maitland_nature_reserve.html"
+        }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w466034651",
+      "name": "The Island Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        25.352148,
+        -33.987393
+      ],
+      "lz": 11,
+      "managedBy": "Eastern Cape Parks and Tourism Agency (ECPTA)",
+      "about": "480 hectares of indigenous coastal forest on old dunes, about 25 km from Gqeberha on the Seaview road, 6 km from the N2. ECPTA says the reserve was established in 1986 and offers \"a series of interlinked walking trails\": Outeniqua yellow-wood, white and hard pear and white milkwood, with the small blue duiker, bushbuck, bush pigs and vervet monkeys.\nThe walks all start outside the main office. ECPTA's brochure calls them day-walking, well-marked, non-guided trails.",
+      "trails": [
+        "Bushbuck Hiking Trail (16 km)",
+        "Trail 4 (7.6 km, to the trig beacon and lookout)",
+        "Trail 3 (3.95 km)",
+        "Trail 5 (3.4 km)",
+        "Trail 2 (975 m)",
+        "Trail 1 (about 900 m)"
+      ],
+      "gettingIn": [
+        "Gate times, from ECPTA: Monday to Friday 08h00 to 16h30, weekends 08h00 to 16h00.",
+        "The municipality's listing, which ECPTA's brochure gives as the reserve's page, says an entrance fee of R30 is charged at the gate. It is undated, and ECPTA's own page gives no fee.",
+        "The lengths of the five shorter trails are the municipality's listing's. ECPTA's page says only \"Shorter routes (900m to 7,6km)\", and its brochure's figures differ by a few hundred metres.",
+        "A map and a tree list can be asked for at the office. Reserve manager: 041 378 1634."
+      ],
+      "safety": [
+        "The municipality's listing: \"There are ticks on the trails, especially the longer trails, so please ensure that you take the necessary precautions before and after the hike.\"",
+        "ECPTA's brochure, of the Bushbuck Trail: \"Requires endurance in hot weather\"."
+      ],
+      "facilities": [
+        "Picnic sites with fireplaces. The trails are marked with dots and arrows, and many trees carry their national tree list numbers."
+      ],
+      "nature": [
+        "The bird count differs by page: ECPTA's brochure says more than 180 species, the municipality's two pages \"More than fifty\" and \"some 120\". Its listing names the Knysna lourie.",
+        "The municipality says a caracal is often seen along Trail 5."
+      ],
+      "sources": [
+        {
+          "title": "Eastern Cape Parks and Tourism Agency: Island (undated; read 24 December 2026)",
+          "url": "https://visiteasterncape.co.za/parks/island/"
+        },
+        {
+          "title": "Eastern Cape Parks and Tourism Agency: ECPTA Hiking Reserves Brochure (PDF, uploaded May 2024; read 24 December 2026)",
+          "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/ECPTA-Hiking-Reserves-Brochure.pdf"
+        },
+        {
+          "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Island Nature Reserve (undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/listing/island_nature_reserve.html"
+        },
+        {
+          "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Bushbuck Trail (undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/listing/bushbuck_trail.html"
+        }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "r3591024",
+      "name": "Sardinia Bay Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        25.517383,
+        -34.034528
+      ],
+      "lz": 11,
+      "managedBy": "Nelson Mandela Bay Municipality",
+      "about": "The coast between Schoenmakerskop and Sardinia Bay, with the Sacramento Trail through it. The municipality speaks of its seascapes and, in season, \"some remarkable displays of dune vegetation and wild flowers\". Sardinia Bay, between Schoenmakerskop and Seaview, is reached by Sardinia Bay Road; the municipality calls its beach one of the best walking beaches, \"with miles of unspoilt coastline\", and it has picnic facilities.",
+      "trails": [
+        "Sacramento Trail (7.9 km, circular, 3 to 4 hours, easy), from the cannon at Schoenmakerskop or from Sardinia Bay beach",
+        "Beach Walk (405 m) and an alternative route (207 m), on the trail guide's map",
+        "Retha's Trail (710 m), just behind the Sacramento Restaurant at Schoenmakerskop"
+      ],
+      "fee": {
+        "chip": "Free",
+        "note": "The municipality's trail guide: \"No permit required/Free entrance\"."
+      },
+      "gettingIn": [
+        "The trail guide says the trail is open daily from 08h00 to 16h30; the listing recommends hiking from 08h00 to 17h30.",
+        "The listing notes parking for cars and buses."
+      ],
+      "rules": [
+        "\"All plant and animal life is protected and must not be disturbed or harmed.\"",
+        "\"Please keep on the trail at all times.\"",
+        "\"Please do not smoke or light fires while on the trail.\"",
+        "Dogs: the municipality's listing says \"Dogs on a leash are allowed but only on the lower trail\"; its guide says \"Dogs on a leash are allowed only along the beach\".",
+        "\"Fishing is not permitted as the coast has been declared a Marine Reserve, but snorkeling and scuba-diving are very popular.\""
+      ],
+      "safety": [
+        "The municipality: \"A minimum number of three persons is recommended as a safety precaution.\"",
+        "\"Carry at least two litres of drinking water per person.\"",
+        "Its listing: \"In case of emergency while on the trail, please contact the Reserve Manager or 10111\", and gives the reserve manager's number as 082 522 0298.",
+        "Its guide's emergency numbers: police 10111, ambulance 10177, and the fire department and search and rescue on 041 585 1555."
+      ],
+      "nature": [
+        "One of the largest concentrations of tufa stromatolites: layered structures built by microorganisms, here where fresh water seeps out at the sea's edge. A tiny prawn-like burrower, Sinelobus stromatoliticus, was discovered in them.",
+        "The municipality lists the Cape clawless otter, bushbuck and Cape grysbok, whales and dolphins offshore, and the puff adder."
+      ],
+      "history": [
+        "The Portuguese galleon Sacramento ran aground near here on 30 June 1647. Of 72 survivors, nine finished the 1,300 km walk to Delagoa Bay and four reached Portugal.",
+        "Her cannons were salvaged in 1977. One stands at the start of the trail.",
+        "Early holidaymakers camped beside the freshwater seeps, which is how the place came to be settled."
+      ],
+      "routes": [
+        "osm-17784059"
+      ],
+      "sources": [
+        {
+          "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Sacramento Trail (undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/listing/cannon_sacramento_trail.html"
+        },
+        {
+          "title": "Nelson Mandela Bay Tourism: Sacramento Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/uploads/1/files/doc_sacramento_hiking_trail_guide_map.pdf"
+        },
+        {
+          "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Sardinia Bay Nature Reserve (undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/listing/sardinia_bay_nature_reserve.html"
+        }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "r3591028",
+      "name": "Cape Recife Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        25.682521,
+        -34.022431
+      ],
+      "lz": 11,
+      "managedBy": "Nelson Mandela Bay Municipality, assisted by the Cape Recife Conservancy",
+      "about": "The 366-hectare point at the south end of Algoa Bay, proclaimed in 1973: unspoilt beaches, dune vegetation, rocky outcrops, a lighthouse built from 1849 to 1851, an old military observation post and a bird hide. The municipality calls it one of the best bird-watching places around the city. Its entrance is beside Pine Lodge, off Marine Drive in Summerstrand.",
+      "trails": [
+        "Roseate Tern Hiking Trail (9.6 km, circular, 3 to 4 hours, easy), from the entrance gate",
+        "Penguin Educational Walk (600 m), on the trail guide's map"
+      ],
+      "fee": {
+        "chip": "Free on foot",
+        "note": "The trail guide: \"No permit required/Free entrance\". A vehicle past the boom needs a municipal permit from Pine Lodge; an undated listing gives it as R32.10 a week or R163.30 a year, July to June."
+      },
+      "dogs": "No dogs",
+      "gettingIn": [
+        "\"No permit is required for hikers leaving their vehicles outside the entrance gate at Pine Lodge.\"",
+        "\"Vehicle Entry past the boom requires an NMBM vehicle permit, available at Pine Lodge. A pass is required when visiting SANCCOB.\"",
+        "The trail guide says the trail is open daily from 08h00 to 16h30. The reserve's listing gives the best times to visit as 08h00 to 16h00 and says there is \"Visible security in Reserve during daylight hours.\"",
+        "The reserve's listing: \"zero tolerance for diving thus no entry with diving equipment.\""
+      ],
+      "rules": [
+        "\"All plant and animal life is protected and must not be disturbed or harmed.\"",
+        "\"Please keep on the trail at all times.\"",
+        "\"Please do not smoke or light fires while on the trail.\"",
+        "\"No Dogs Allowed.\""
+      ],
+      "safety": [
+        "The municipality: \"A minimum number of three persons is recommended as a safety precaution.\"",
+        "\"Carry at least two litres of drinking water per person.\"",
+        "Its listing: \"In case of emergency while on the trail, please contact the Reserve Manager or 10111\", and gives the reserve manager's number as 082 522 0298.",
+        "Its emergency numbers: police 10111, ambulance 10177, and the fire department and search and rescue on 041 585 1555."
+      ],
+      "nature": [
+        "Terns, among them the roseate and the Damara, freshwater birds and waders, and the African black oystercatcher. The best birding is on the beach round the lighthouse and at the hide on the trail.",
+        "Cape clawless otter, Cape grysbok and blue duiker; whales and dolphins pass offshore."
+      ],
+      "history": [
+        "Stone fish traps here, thought to be 2,000 to 4,500 years old, were built by Khoisan people.",
+        "Bartolomeu Dias rounded the cape late in February 1488. Vasco da Gama named it Cabo do Arricife, the cape of the reef, in December 1497.",
+        "The lighthouse first shone on 1 April 1851, to warn ships off Thunderbolt Reef.",
+        "The Sea Hill military site, with its fortress observation post, was built in the Second World War to protect the bay."
+      ],
+      "sources": [
+        {
+          "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Roseate Tern Hiking Trail (undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/listing/trail_of_the_roseate_tern.html"
+        },
+        {
+          "title": "Nelson Mandela Bay Tourism: Roseate Tern Trail, Cape Recife Nature Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/uploads/1/files/doc_roseate_tern__cape_recife_nature_reserve_hiking_trail_guide_map.pdf"
+        },
+        {
+          "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Cape Recife Nature Reserve (undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/listing/cape_recife_nature_reserve.html"
+        }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w401002583",
+      "name": "Nelson Mandela University Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        25.647824,
+        -34.016998
+      ],
+      "lz": 11,
+      "managedBy": "Nelson Mandela University",
+      "about": "The university's south campus in Summerstrand, declared a private nature reserve in 1983: 830 hectares by the municipality's page, most of it St Francis dune thicket, clumps of thicket in dune fynbos. The Grysbok Trail, laid out in 1995 for teaching and for the public, runs through it past a bird hide over a pond.",
+      "trails": [
+        "Grysbok Trail (3.3 km, circular, 1 to 2 hours, easy), with a 707 m alternative route"
+      ],
+      "fee": {
+        "chip": "Free",
+        "note": "The trail guide: \"No permit required/Free entrance\"."
+      },
+      "dogs": "No dogs",
+      "bikes": "Allowed on roads and paths",
+      "gettingIn": [
+        "The trail guide says the trail is open daily from 08h00 to 16h30.",
+        "\"For safety purposes, you must sign the Visitors' Book at the fence stile at the start of the trail.\"",
+        "Trained guides can lead visitors, booked in advance through the Centre for African Conservation Ecology, 041 504 2316."
+      ],
+      "rules": [
+        "\"All plant and animal life is protected and must not be disturbed or harmed. Please keep on the roads and paths at all times. Mountain bikes allowed.\"",
+        "\"Please do not smoke or light fires while on the trail.\"",
+        "\"No dogs are allowed.\"",
+        "\"Do not litter. Please take your litter with you.\""
+      ],
+      "safety": [
+        "\"Carry at least two litres of drinking water per person. No toilets or water points available.\"",
+        "For emergencies on the trail the page gives NMU Protection Services, 041 504 2482.",
+        "The page says few venomous snakes occur, but that one of them, the puff adder, is common."
+      ],
+      "nature": [
+        "Named for the Cape grysbok, a fynbos antelope often seen on the trail. Springbok, plains zebra, red hartebeest and common duiker are also seen, and 24 mammal species have been recorded.",
+        "128 bird species have been seen, 18 of them breeding. The angulate tortoise is abundant in summer."
+      ],
+      "geology": [
+        "An old marine platform cut by waves about 15 million years ago: hard grey-white quartzite under calcrete, old beach rock and dune sand. The dune field is about 6,000 years old and was artificially stabilised in 1870."
+      ],
+      "sources": [
+        {
+          "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Grysbok Trail (undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/listing/grysbok_reserve.html"
+        },
+        {
+          "title": "Nelson Mandela Bay Tourism: Grysbok Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+          "url": "https://www.nmbt.co.za/uploads/1/files/doc_grysbok_trail_guide_map.pdf"
+        }
+      ],
+      "checked": "2026-12-24"
+    }
+  ]
+}

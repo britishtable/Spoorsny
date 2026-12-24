@@ -1,0 +1,200 @@
+{
+ "region": "nelson-mandela-bay",
+ "checked": "2026-12-24",
+ "overviews": {
+  "day-hikes": {
+   "intro": "The walks here are short ones in the reserves round the city: along the coast at Sardinia Bay and Cape Recife, in coastal forest at Maitland and The Island, among the flowers at Van Stadens, and up one hill, Lady's Slipper. Most of the municipality's own are free, by its guides. The municipality publishes a guide and map for each of its own.",
+   "find": [
+    {
+     "title": "The coast",
+     "text": "The Sacramento Trail runs 7.9 km round the Sardinia Bay reserve, past the memorial to a galleon wrecked in 1647. At Cape Recife the 9.6 km Roseate Tern Trail goes round the point by the lighthouse."
+    },
+    {
+     "title": "Forest",
+     "text": "Maitland has three trails in dense coastal forest above its dunes. The Island, ECPTA's reserve near Seaview, has the 16 km Bushbuck Trail and five shorter loops."
+    },
+    {
+     "title": "Fynbos and a summit",
+     "text": "Van Stadens Wild Flower Reserve has walks from 500 m to 11 km. Lady's Slipper, 603 m by the municipality's guide, is climbed from Falcon Rock, where the permit is issued."
+    },
+    {
+     "title": "In the city",
+     "text": "The Lower Guinea Fowl Trail follows the Baakens River for 7.5 km in a steep valley below the suburbs. The Aloe Trail looks over the Swartkops estuary."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-17784059",
+     "why": "The Sacramento Trail. Only about 3 km of its circuit is drawn here."
+    },
+    {
+     "route": "osm-way-844547249",
+     "why": "Lady's Slipper from Falcon Rock: the one summit, on a permit."
+    },
+    {
+     "route": "osm-way-466356021",
+     "why": "De Stades, the longest of Maitland's forest trails."
+    }
+   ],
+   "how": [
+    {
+     "title": "How many to walk with",
+     "text": "The municipality's guides say, of most of these trails: \"A minimum number of three persons is recommended as a safety precaution.\" At Van Stadens it says two. Of the Aloe Trail it says: \"Be vigilant. It is recommended to hike in groups of eight.\""
+    },
+    {
+     "title": "Hours",
+     "text": "Most of the municipality's guides say open daily from 08h00 to 16h30. Each trail's own text has its hours, and says where two of the municipality's pages differ."
+    },
+    {
+     "title": "Water",
+     "text": "The guides ask each walker to carry two litres. On the Grysbok Trail there are no toilets or water points."
+    },
+    {
+     "title": "The lines on the map",
+     "text": "A trail is drawn only where OpenStreetMap has it by name, which is often less than the whole trail. The distance shown is of the line drawn; the municipality's own length is in the text."
+    },
+    {
+     "title": "Not checked today",
+     "text": "None of the pages read carries a date, a closure notice or a current status. They were read on 24 December 2026. The municipality's tourism office is on 041 585 8884."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Sacramento Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/cannon_sacramento_trail.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Sacramento Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_sacramento_hiking_trail_guide_map.pdf"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Roseate Tern Trail, Cape Recife Nature Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_roseate_tern__cape_recife_nature_reserve_hiking_trail_guide_map.pdf"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Maitland Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/maitland_nature_reserve.html"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Island (undated; read 24 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/island/"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Van Stadens Wild Flower Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/van_stadens_wild_flower_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Lady's Slipper Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_lady_slipper_hiking_trail_guide_map.pdf"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Lower Guinea Fowl Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/guinea_fowl_trail.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Aloe Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_aloe_hiking_trail_guide_map.pdf"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Grysbok Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_grysbok_trail_guide_map.pdf"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "Round Gqeberha the places to see on foot are on the coast and in the municipality's small reserves: a shipwreck's cannon and memorial, a lighthouse of 1851, bird hides, and the starts of trails that have a published guide but no line on this map yet.",
+   "find": [
+    {
+     "title": "A wreck of 1647",
+     "text": "The Sacramento's cannon stands at Schoenmakerskop, pointing at the place she went down. A memorial on the trail marks it."
+    },
+    {
+     "title": "Cape Recife",
+     "text": "The lighthouse, a wartime observation post, Khoisan stone fish traps, and the seabird centre where African penguins are treated."
+    },
+    {
+     "title": "Bird hides",
+     "text": "One over a lily dam at Van Stadens, one over the pond on the Grysbok Trail, one on the Cape Recife trail."
+    },
+    {
+     "title": "Trails with no line",
+     "text": "The Roseate Tern, Coastal Fynbos, Grysbok, Van der Kemp's Kloof and Grootkloof trails are not named in OpenStreetMap. Each is marked at the start co-ordinates the municipality's guide prints."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Sacramento Cannon",
+     "why": "The start of the Sacramento Trail, and the wreck's story."
+    },
+    {
+     "place": "Cape Recife Lighthouse",
+     "why": "On the point, with the reserve's best birding on the beach round it."
+    },
+    {
+     "place": "Lady's Slipper",
+     "why": "The summit, with a direction dial on its boulder."
+    }
+   ],
+   "how": [
+    {
+     "title": "How many to walk with",
+     "text": "The municipality's trail guides say: \"A minimum number of three persons is recommended as a safety precaution.\" Its tourism safety page says: \"It is better to explore in groups: there is safety in numbers\", and: \"Do not walk alone along an isolated beach.\""
+    },
+    {
+     "title": "Cape Recife by car or on foot",
+     "text": "Walkers who park outside the gate at Pine Lodge need no permit. A vehicle past the boom needs a municipal permit from Pine Lodge."
+    },
+    {
+     "title": "Swimming",
+     "text": "The municipality's safety page: \"Only swim in the designated bathing areas patrolled by lifeguards.\""
+    }
+   ],
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Sacramento Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/cannon_sacramento_trail.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Roseate Tern Hiking Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/trail_of_the_roseate_tern.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Roseate Tern Trail, Cape Recife Nature Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_roseate_tern__cape_recife_nature_reserve_hiking_trail_guide_map.pdf"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Cape Recife Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/cape_recife_nature_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Van Stadens Wild Flower Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/van_stadens_wild_flower_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Grysbok Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/grysbok_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Lady's Slipper Trail (Falcon Rock) (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/falcon_rock.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Van der Kemp's Kloof Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_van_der_kemps_kloof_hiking_trail_guide_map.pdf"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Grootkloof Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_grootkloof_hiking_trail_guide_map.pdf"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Coastal Fynbos Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_coastal_fynbos_trail_guide_map.pdf"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Tourism Safety Tips (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/tourism_safety_tips.html"
+    }
+   ]
+  }
+ }
+}

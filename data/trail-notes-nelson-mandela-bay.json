@@ -1,0 +1,126 @@
+{
+ "region": "nelson-mandela-bay",
+ "checked": "2026-12-24",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date: Nelson Mandela Bay Tourism's listings and trail guide PDFs (the municipality's tourism office; undated). Safety, permit, hours and dog rules are in the municipality's words, in quotation marks; where its listing and its guide differ, both are given. A named path with no page about it (the Van Stadens gorge hikes, 'Maitlands Nature Reserve Trails') has no note.",
+ "trails": [
+  {
+   "osmRelation": 17784059,
+   "name": "Sacramento Trail",
+   "text": "The municipality's trail through the Sardinia Bay Nature Reserve: a circular route of 7.9 km, 3 to 4 hours, graded easy, walked from the cannon at Schoenmakerskop or from Sardinia Bay beach. The line drawn here is only what OpenStreetMap has in its Sacramento Trail relation, about 3 km between the two ends, so the distance shown is of one way and not of the circuit.\nThe municipality's guide says the trail is open daily from 08h00 to 16h30 (its listing recommends 08h00 to 17h30), with no permit and free entrance, and: \"A minimum number of three persons is recommended as a safety precaution.\" It asks walkers to keep on the trail and to carry at least two litres of water each. On dogs its two pages differ: the listing says \"Dogs on a leash are allowed but only on the lower trail\", the guide \"Dogs on a leash are allowed only along the beach\".\nThe trail is named for the Portuguese galleon Sacramento, which ran aground here on 30 June 1647. The coast has one of the largest concentrations of tufa stromatolites, layered structures built by microorganisms where fresh water seeps out at the sea's edge.\nThe guide's emergency numbers: police 10111, ambulance 10177, and the fire department and search and rescue on 041 585 1555.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Sacramento Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/cannon_sacramento_trail.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Sacramento Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_sacramento_hiking_trail_guide_map.pdf"
+    }
+   ]
+  },
+  {
+   "osmWay": 27343847,
+   "name": "Guinea Fowl Trail",
+   "text": "The municipality's Lower Guinea Fowl Hiking Trail in the Baakens valley: 7.5 km from the 3rd Avenue dip in Newton Park down to Settlers Park and Brickmakers Kloof, along the edge of the Baakens River flood plain in a steep-sided valley below the city's suburbs. The line drawn here is the 3.4 km that OpenStreetMap names.\nThe municipality says the trail is not circular, so \"arrangements need to be made to collect hikers\" at the Settlers Park entrance on Chelmsford Avenue, off Target Kloof, or at the main parking area off How Avenue, Park Drive. It names wildflowers, trees and blue water lilies, dassies, leguaans, tortoises and lizards, and calls the valley excellent for bird-watching.\nIts page gives no hours, rules or safety advice for this trail, so none is given here.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Lower Guinea Fowl Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/guinea_fowl_trail.html"
+    }
+   ]
+  },
+  {
+   "osmWay": 315501626,
+   "name": "Aloe Trail",
+   "text": "The municipality's Aloe Trail above the Swartkops estuary: a circular route from a gate at the top of Tippers Creek Road, between Amsterdamhoek and Bluewater Bay, along the escarpment and back through valley bushveld on the plateau. Its guide gives 7 km in all, 2 to 3 hours, graded easy, made of a 2 km Pluridens Trail and a 5 km Lineata Trail; the listing calls them a 2 km trail marked with yellow arrows and a 7 km one marked with red.\nThe guide says: \"Be vigilant. It is recommended to hike in groups of eight.\" It also says escape routes are marked with white arrows, that the trail is open daily from 08h00 to 16h30 with no permit and free entrance, and that walkers should carry two litres of water each. On dogs the two pages differ: the guide says \"Dogs on a leash are allowed\", the listing \"NO DOGS are allowed\".\nAloe pluridens flowers at the start of the trail in June and July. The bush-free hollows the trail passes are old elephant wallows.\nThe guide's emergency numbers: police 10111, ambulance 10177, and the fire department and search and rescue on 041 585 1555.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Aloe Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/aloe_trail.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Aloe Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_aloe_hiking_trail_guide_map.pdf"
+    }
+   ]
+  },
+  {
+   "osmWay": 844547249,
+   "name": "Lady Slipper Trail",
+   "text": "The municipality's Lady's Slipper Trail, from Falcon Rock Adventure Centre to the summit of Lady's Slipper: 5.2 km by the green route, 2 to 3 hours, graded easy to moderate. Walkers sign in at Falcon Rock, where the guide says the permit is obtainable. The routes share a start, marked with yellow arrows and yellow dots, then split into a green route, longer and easier, and a red one, shorter and steeper; both reach the plateau, and the last climb goes round the north side to the summit.\nFrom the summit a paw-print marker leads off the lip of the mountain and back under the ridge. The municipality's page says: \"In strong winds, avoid this section and rather double back the way you came.\" Its guide says: \"The weather at the mountain can change in a heartbeat\", and \"Snakes are easier to spot on a clear trail than in an un-cleared area. Scorpions live under these rocks; avoid lifting them.\"\nThe guide gives the reserve as open daily, 07h30 to 18h00 in summer and 07h30 to 17h30 in winter; the listing recommends hiking from 08h00 to 16h00 and says the gate closes at 16h00. For an emergency on the trail the municipality gives Falcon Rock's number, 083 327 3456. OpenStreetMap tags the path as walked on a permit.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Lady's Slipper Trail (Falcon Rock) (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/falcon_rock.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Lady's Slipper Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_lady_slipper_hiking_trail_guide_map.pdf"
+    }
+   ]
+  },
+  {
+   "osmWay": 30180809,
+   "name": "Forest Walk",
+   "text": "One of the walks of the Van Stadens Wild Flower Reserve. The municipality's listing: \"Suitable for intermediate and experienced walkers. 4.5 kilometers / 1 hour 30 minutes.\" It is a circular walk through the Van Stadens River forest, where the local endemics Atalaya capensis and Sterculia alexandri grow among many other trees. The municipality's printed guide gives its Forest Trail as 2.6 km. The reserve's rules and hours are on its card.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Van Stadens Wild Flower Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/van_stadens_wild_flower_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Van Stadens Wildflower Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_van_stadens_wildflower_reserve_hiking_trail_guide_map.pdf"
+    }
+   ]
+  },
+  {
+   "osmWay": 689319702,
+   "name": "Boulder Trail",
+   "text": "One of the walks of the Van Stadens Wild Flower Reserve. The municipality's listing: \"Suitable for intermediate and experienced walkers. 1.9 kilometer / 50 minutes. This scenic trail is for the more adventurous and links the River walk to the link trail.\" The reserve's rules and hours are on its card.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Van Stadens Wild Flower Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/van_stadens_wild_flower_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Van Stadens Wildflower Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_van_stadens_wildflower_reserve_hiking_trail_guide_map.pdf"
+    }
+   ]
+  },
+  {
+   "osmWay": 466356021,
+   "name": "De Stades Trail",
+   "text": "The longest of the three trails of the Maitland Nature Reserve. The municipality gives its De Stades Nature Trail as 9 km, with a \"magnificent view of St Francis Bay and Maitland dunes\". The line drawn here is the 5.7 km that OpenStreetMap names. The municipality's page gives no hours, fee or rules for the reserve, so none is given here.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Maitland Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/maitland_nature_reserve.html"
+    }
+   ]
+  },
+  {
+   "osmWay": 586831400,
+   "name": "Sir Peregrine Maitland Trail",
+   "text": "In the Maitland Nature Reserve. The municipality describes the Sir Peregrine Maitland Nature Trail as \"a 3 km self-guided trail along the old wagon road\", the road that leads to the Maitland lead mines. The line drawn here is the 0.9 km that OpenStreetMap names.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Maitland Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/maitland_nature_reserve.html"
+    }
+   ]
+  },
+  {
+   "osmWay": 587269999,
+   "name": "Iglomi Trail",
+   "text": "In the Maitland Nature Reserve. The municipality spells it Igolomi and describes it as \"a 4km walk passing through some of the thickest sections of the dense forest\". The line drawn here is the 1.3 km that OpenStreetMap names.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Maitland Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/maitland_nature_reserve.html"
+    }
+   ]
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 # Nelson Mandela Bay Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** `nelson-mandela-bay` (Eastern Cape: Gqeberha and its metro, from the Van Stadens gorge to Cape Recife and the Swartkops) as a downloadable region built by the Golden Gate recipe, left ready for the owner to review and publish.
 
@@ -93,7 +93,7 @@ Walkable kilometres inside each reserve outline:
 **Here, two rules.**
 
 1. **Tiles.** A way tagged `footway=sidewalk`, `crossing` or `traffic_island` is not put in the `paths` layer. That removes 491 km (half the box's foot mapping) by the mapper's own word, with no guess. Untagged footways stay: the tag is the only evidence, and a polygon test cannot be made inside Planetiler's YAML profile. The rule is in the shared profile, so each other region loses its tagged pavements when it is next rebuilt; no published archive changes until then.
-2. **Routes.** The list is what `osm_named_paths.py` and `osm_relations.py` make, then read by hand against the classes above. A route stays only if at least half its length is in class 2 or 3, or it is the Sacramento Trail relation, or it is one of the municipality's or ECPTA's own published trails. A route that is a street's name on a footway, or a mountain-bike trail that carries no bike tag, is dropped by adding its name to a short region drop list (see Task 3). What was dropped and why is listed under "Built".
+2. **Routes.** The list is what `osm_named_paths.py` and `osm_relations.py` make, then read by hand against the classes above. A route is dropped when it carries a street's name, or more than half its length is on built ground or tagged pavement (classes 1 and 4), or it is a mountain-bike trail that carries no bike tag. A route mostly in class 5 is looked at on the map before it is kept: in the Van Stadens gorge class 5 is veld with no land use mapped, not street. (As first written this rule asked for half the length in class 2 or 3; that would have dropped the gorge's hikes for want of a mapped outline, so it was reworded before the list was read.) Dropping is done by adding the name to a short region drop list (see Task 3). What was dropped and why is listed under "Built".
 
 ### The numbers settled
 
@@ -141,17 +141,17 @@ The "Tourism Safety Tips" page is general city advice (parking, ATMs, hotel room
 
 **Files:** `tools/tiles/regions.json`, `app/src/lib/map/region.ts`, `app/src/lib/map/rescue.ts`; pins in `region.test.ts`, `rescue.test.ts`, `app/native-build.test.ts`, `app/scripts/native-assets.test.ts`. `seo.ts`'s `WITH_THE` is not touched ("in Nelson Mandela Bay").
 
-- [ ] Pins first, then the entries; `npx vitest run src/lib/map scripts native-build.test.ts`.
-- [ ] Not `.github/actions/map-files/action.yml` and not the root README's region count: both follow the release.
+- [x] Pins first, then the entries; `npx vitest run src/lib/map scripts native-build.test.ts`.
+- [x] Not `.github/actions/map-files/action.yml` and not the root README's region count: both follow the release.
 
 ### Task 3: The pavement rule, the archives and the network
 
-- [ ] `trails-profile.yml`: `exclude_when: footway: [sidewalk, crossing, traffic_island]` on the `paths` layer.
-- [ ] Check no other tile build is running in WSL (the `durban` region is being built on this machine too), then from `tools/tiles`: `JAVA_XMX=3g ./build-trails.sh nelson-mandela-bay`, `./build-contours.sh`, `./build-hillshade.sh`, `./build-terrain.sh`, then `sh tools/network/build-osm-routes.sh nelson-mandela-bay ~/kaapspoor-tiles/work/net-nelson-mandela-bay`. The S34 and S35 E025 height cells are fetched by the build.
-- [ ] Confirm from the built archive that no pavement is in `paths` and compare its kilometres with the count.
-- [ ] Read the generated `nelson-mandela-bay-osm-paths.json` against the classes. Drop what the routes rule drops. If anything must be dropped, `osm_named_paths.py` gains an optional per-region drop list (`tools/network/<region>-osm-drop.json`: names, each with its reason), with a test, so the list survives a rebuild; a hand edit of the generated file would not.
-- [ ] `build_network.py` on the two lists; `npm run names -- nelson-mandela-bay` (then `git checkout --` every other region's names file); `npm run build:data`; `npm run tiles:list`; `npm run tiles:verify`.
-- [ ] Sizes into `tools/tiles/README.md`.
+- [x] `trails-profile.yml`: `exclude_when: footway: [sidewalk, crossing, traffic_island]` on the `paths` layer.
+- [x] Check no other tile build is running in WSL (the `durban` region is being built on this machine too), then from `tools/tiles`: `JAVA_XMX=3g ./build-trails.sh nelson-mandela-bay`, `./build-contours.sh`, `./build-hillshade.sh`, `./build-terrain.sh`, then `sh tools/network/build-osm-routes.sh nelson-mandela-bay ~/kaapspoor-tiles/work/net-nelson-mandela-bay`. The S34 and S35 E025 height cells are fetched by the build.
+- [x] Confirm from the built archive that no pavement is in `paths` and compare its kilometres with the count.
+- [x] Read the generated `nelson-mandela-bay-osm-paths.json` against the classes. Drop what the routes rule drops. If anything must be dropped, `osm_named_paths.py` gains an optional per-region drop list (`tools/network/<region>-osm-drop.json`: names, each with its reason), with a test, so the list survives a rebuild; a hand edit of the generated file would not.
+- [x] `build_network.py` on the two lists; `npm run names -- nelson-mandela-bay` (then `git checkout --` every other region's names file); `npm run build:data`; `npm run tiles:list`; `npm run tiles:verify`.
+- [x] Sizes into `tools/tiles/README.md`.
 
 ### Task 4: Places, landmarks, trail notes, summaries, overviews
 
@@ -165,24 +165,24 @@ No multi-day hike: nothing in the box is one (the Alexandria Trail is outside, b
   - Sardinia Bay Nature Reserve (municipality): the Sacramento Trail, the beach, "Fishing is not permitted as the coast has been declared a Marine Reserve".
   - Cape Recife Nature Reserve (municipality): the Roseate Tern Trail, the vehicle permit from Pine Lodge and that walkers who park outside the gate need none, hours.
   - Nelson Mandela University Nature Reserve: the Grysbok Trail, the Visitors' Book, no dogs.
-  - The Baakens valley (Settlers Park, or the outline OpenStreetMap calls Robert Searle Park, whichever the tiles carry): the Lower Guinea Fowl Trail as the municipality describes it. Its page gives no rule, hours or safety line, so the card has none.
+  - The Baakens valley: no card. The tiles carry Settlers Park and Robert Searle Park, but no page read is about either park; the municipality's Lower Guinea Fowl Trail page is about the trail, so it is that trail's note.
 - **Landmarks**, only where a page says something, positions from OpenStreetMap, and only if OpenStreetMap has the point: the Sacramento cannon and memorial, Cape Recife Lighthouse, the Cape Recife bird hide, Lady's Slipper (peak), Van Stadens Bridge, the Van Stadens bird hide, the Island's trig beacon, the Shell Mill ruins.
 - **Trail notes** for the routes the pages describe and OpenStreetMap names: Sacramento Trail (relation 17784059), and whichever of Aloe Trail, Guinea Fowl Trail, Lady Slipper Trail, De Stades Trail, Sir Peregrine Maitland Trail, Igolomi Trail, Forest Walk, Boulder Trail and the Bushbuck Trail the build lists.
 - **Route summaries**: `npm run summaries -- --tiles static/tiles nelson-mandela-bay`, each read against the sources before it is committed.
 - **Overviews**: Day hikes and Explore. No Multi-day (nothing to show; the card stays closed) and no Scrambles.
-- [ ] Self-check with a copy of the region-content plan's `check-region.py`, then `npm run build:data`.
-- [ ] Check in the browser that the region's routes land in the right Day hikes group (the day-hikes design: written guides ahead of mapped paths).
+- [x] Self-check with a copy of the region-content plan's `check-region.py`, then `npm run build:data`.
+- [x] Check in the browser that the region's routes land in the right Day hikes group (the day-hikes design: written guides ahead of mapped paths).
 
 ### Task 5: Tests
 
-- [ ] `app/e2e/nelson-mandela-bay.spec.ts`, tagged `@core`, modelled on `e2e/golden-gate.spec.ts`: with the stored region the map is ready on its focus; the route list has the Sacramento Trail; Multi-day is closed; a reserve's place card opens with the municipality's group-size sentence in quotation marks; the emergency sheet shows the Eastern Cape lines, the NSRI line and the declination sentence for 31 deg west.
-- [ ] `python -m pytest -q tools/network tools/multi-day`; `npm test`; `npm run check`; `npm run tiles:verify`; then, last, `E2E_PORT=4204 npx playwright test --grep "@core" --workers=2` and the region's spec.
+- [x] `app/e2e/nelson-mandela-bay.spec.ts`, tagged `@core`, modelled on `e2e/golden-gate.spec.ts`: with the stored region the map is ready on its focus; the route list has the Sacramento Trail; Multi-day is closed; a reserve's place card opens with the municipality's group-size sentence in quotation marks; the emergency sheet shows the Eastern Cape lines and the NSRI line. The declination sentence is not asserted there: the sheet says it beside a bearing to a shelter, and no hut or shelter is written up in this region. The declination is pinned in `region.test.ts` instead.
+- [x] `python -m pytest -q tools/network tools/multi-day`; `npm test`; `npm run check`; `npm run tiles:verify`; then, last, `E2E_PORT=4204 npx playwright test --grep "@core" --workers=2` and the region's spec.
 
 `tiles:check` asks tiles.spoorsny.app for every archive, so it fails for this region until the archives are published. It is not run as a gate here.
 
 ### Task 6: Look at it
 
-- [ ] Playwright screenshots, desktop and phone, of the region overview, Day hikes, Explore, a trail card, a place card and the emergency sheet, into `C:\Users\keega\Documents\nelson-mandela-bay-check\`; the four archives copied to `tiles-nelson-mandela-bay-v1\` there.
+- [x] Playwright screenshots, desktop and phone, of the region overview, Day hikes, Explore, a trail card, a place card and the emergency sheet, into `C:\Users\keega\Documents\nelson-mandela-bay-check\`; the four archives copied to `tiles-nelson-mandela-bay-v1\` there.
 
 ### Task 7: Publish (each step needs the owner's yes; none is done here)
 
@@ -196,6 +196,36 @@ No multi-day hike: nothing in the box is one (the Alexandria Trail is outside, b
 
 ---
 
+## Built (2026-12-24)
+
+**Archives** (`app/static/tiles/`, git-ignored; a copy is in `C:\Users\keega\Documents\nelson-mandela-bay-check\tiles-nelson-mandela-bay-v1\`), from a cut of `backdrop-za.osm.pbf` (2026-12-16):
+
+| Archive | Bytes |
+|---|---|
+| `trails-nelson-mandela-bay.pmtiles` | 3,159,947 |
+| `contours-nelson-mandela-bay.pmtiles` | 1,828,291 |
+| `hillshade-nelson-mandela-bay.pmtiles` | 5,193,278 |
+| `terrain-nelson-mandela-bay.pmtiles` | 2,184,760 |
+| In all | 12,366,276 (12.4 MB) |
+
+**The pavement rule in the built tiles.** At zoom 14 the `paths` layer carries 233.4 km of footway (709.6 km counted in the extract, 490.8 km of it tagged pavement), 287.3 km of path, 4.4 km of steps, 963.0 km of track and 89.8 km of cycleway. `verify-layers.sh` passed for trails and contours.
+
+**Routes: 15.** One relation (Sacramento Trail) and 14 named paths. Dropped by the drop list: "Redhouse Road", a paved footway beside the road of that name (ways 1157608524, 1157608525, 1157608528, 1157608529). Left out by the tool's existing rules: the mountain-bike trails (Black Mamba, Main Loop, Puttergill Lane, Bridge View, Dodds Farm to Thomas Road and others), by their bike tags. Added by a change to the tool: the Lady Slipper Trail, tagged `access=no, foot=permit`; `foot=permit` now counts as walkable, with a test.
+
+**Not routes, because OpenStreetMap has no named path for them:** the Roseate Tern, Coastal Fynbos, Grysbok, Van der Kemp's Kloof and Grootkloof trails, and the Bushbuck Trail on The Island. Each of the first five is a trailhead landmark at the start co-ordinates the municipality's guide prints; the Bushbuck Trail is on The Island's card.
+
+**Listed with a line and no note:** Cairn Loop, Trig Beacon Hike, Van Stadens Dam Hike, Room with a View and Forest Hike in the Van Stadens gorge, and "Maitlands Nature Reserve Trails". No page read is about them. The gorge hikes look like one private venue's; who runs them and on what terms is on the wanted list.
+
+**Content:** 7 place cards, 16 landmarks, 9 trail notes, 15 summaries (generated), overviews for Day hikes and Explore. No Multi-day and no Scrambles.
+
+**POI drops** (`pois-nelson-mandela-bay-drops.txt` in the WSL work folder): 5 `hut -> shelter` and 13 `hut -> dropped` ways (buildings tagged as huts with no name, in town or on farms), and 2 `water -> dropped (in town)`. No named mountain hut is in the box, so the emergency sheet has no shelter to point to.
+
+**Planned and not built:** landmarks for Van Stadens Bridge, the Shell Mill ruins and the Cape Recife bird hide (OpenStreetMap had no point to place them on, or the pages gave too little to say).
+
+**Checks (2026-12-24):** `python -m pytest -q tools/network tools/multi-day`: 56 passed. `npm test`: 268 files, 4,876 tests passed. `npm run check`: 0 errors, 0 warnings. `npm run tiles:verify`: all 66 archives match the list. `E2E_PORT=4204 npx playwright test --grep "@core" --workers=2`: 44 passed (4.5 minutes), the region's four among them. The region's spec alone with `--workers=2`: 4 passed. Every quotation in the four content files (97) was searched for in the saved copies of the pages; one, ECPTA's "Requires endurance in hot weather", is split over two lines of the brochure's layout and was read by eye.
+
+**Screenshots:** `C:\Users\keega\Documents\nelson-mandela-bay-check\`, desktop and phone.
+
 ## Wanted from the owner
 
 Listed as each turns up, and repeated in the final report.
@@ -207,3 +237,10 @@ Listed as each turns up, and repeated in the final report.
 5. **A closure or status notice** for any of these trails, if the municipality or ECPTA publishes one: none was found, and the texts say only when the pages were read.
 6. **Any tide or sea-safety wording** from the municipality or the NSRI for the Sacramento and Roseate Tern trails. None was found, so none is written.
 7. **The municipality's emergency numbers page** (nelsonmandelabay.gov.za/emergency-numbers) as a person sees it: the labels are images, so an automated read gets numbers without their names.
+8. **Van Stadens Wild Flower Reserve's landline**: the municipality's listing prints (041) 956 0155, its guide 041 956 1055. Neither is on the card.
+9. **Dogs on the Aloe Trail**: the guide says "Dogs on a leash are allowed", the listing "NO DOGS are allowed". Both are given.
+10. **The Van Stadens gorge hikes** (Cairn Loop, Trig Beacon Hike, Van Stadens Dam Hike, Room with a View, Forest Hike): who runs them, whether the public may walk them and on what terms. vanstadensgorge.co.za did not resolve. They are drawn from OpenStreetMap with no access claim; say if they should be dropped.
+11. **Lady's Slipper's height**: 603 m in the municipality's guide, 571 m in OpenStreetMap. Both are given.
+12. **Maitland Nature Reserve's size and rules**: the municipality says 250 ha, OpenStreetMap's outline is 116 ha; its page has no hours, fee, dog rule or safety line.
+13. **The Island's trail lengths and fee from ECPTA itself**: its brochure and the municipality's listing differ by a few hundred metres, and only the municipality's undated listing gives the R30 fee.
+14. **Grootkloof's walking time**: the guide prints "1 / 2 Hours", the listing "1/2 HOUR". Both are quoted.

@@ -1,0 +1,299 @@
+{
+ "region": "nelson-mandela-bay",
+ "checked": "2026-12-24",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. The pages are Nelson Mandela Bay Tourism's, the municipality's tourism office, and ECPTA's; none carries a date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's where it has the point: the cannon is node 1225538632 ('Sacramento Monument', at the guide's start co-ordinates), the memorial node 12022114327 ('Sacramento'), the lighthouse way 582360679, the seabird centre node 4419185091 ('Samrec Penguin Rescue Station'), the Grysbok bird hide way 316417598, Lady's Slipper node 3558495568, Falcon Rock node 1280357350, the Flower House way 677062782, the Van Stadens bird hide node 10237941109, the Island beacon node 7208718885, the Island picnic area way 466035327. The six trail starts are the start co-ordinates printed in the municipality's own guides, because OpenStreetMap has no named path for those trails.",
+ "landmarks": [
+  {
+   "name": "Sacramento Cannon",
+   "kind": "history",
+   "lon": 25.5339,
+   "lat": -34.04032,
+   "text": "A bronze cannon at the Schoenmakerskop end of the Sacramento Trail, where the municipality's guide starts and ends its circular route. The Portuguese galleon Sacramento ran aground near here on 30 June 1647. Her cargo of cannons lay on the sea floor for over 300 years before being salvaged in 1977; of the 40 bronze cannons retrieved, the municipality says, one is still on display at the start of the trail, \"pointing towards the site of the shipwreck\".",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Sacramento Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/cannon_sacramento_trail.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Sacramento Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_sacramento_hiking_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Sacramento Memorial",
+   "kind": "history",
+   "lon": 25.52614,
+   "lat": -34.03735,
+   "text": "A memorial on the Sacramento Trail \"identifying the point of where the ship went down\", in the municipality's words, with picnic spots. Of the Sacramento's people only 72 reached the shore in 1647. Nine of them finished the 1,300 km walk to Delagoa Bay (Maputo), and four got home to Portugal.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Sacramento Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/cannon_sacramento_trail.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Sacramento Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_sacramento_hiking_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Coastal Fynbos Trail start (Sappershoek)",
+   "kind": "trailhead",
+   "lon": 25.554389,
+   "lat": -34.041167,
+   "text": "Where the municipality's guide starts and ends its Coastal Fynbos Trail: a circular 2.8 km, about an hour, graded easy, inland through coastal fynbos along the top of the ridge above the sea from Sappershoek, which was built in 1962/3 to house retired servicemen. The guide says the trail is open daily from 08h00 to 16h30, with no permit and free entrance, and that dogs on a leash are allowed. It also says: \"A minimum number of three persons is recommended as a safety precaution.\" No path of this name is in OpenStreetMap, so no line is drawn for it here.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Coastal Fynbos Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/coastal_fynbos_trail.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Coastal Fynbos Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_coastal_fynbos_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Cape Recife Lighthouse",
+   "kind": "history",
+   "lon": 25.70065,
+   "lat": -34.02903,
+   "text": "Built from 1849 to 1851 because of the number of shipwrecks; the municipality says its first light shone on 1 April 1851. It warns ships of Thunderbolt Reef, named after HMS Thunderbolt, a Royal Navy sail and paddle frigate. Bartolomeu Dias's three caravels rounded this cape late in February 1488, and Vasco da Gama put it on his charts as Cabo do Arricife, the cape of the reef, in December 1497. The municipality's Roseate Tern Trail passes it.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Roseate Tern Hiking Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/trail_of_the_roseate_tern.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Roseate Tern Trail, Cape Recife Nature Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_roseate_tern__cape_recife_nature_reserve_hiking_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Roseate Tern Trail start (Cape Recife gate, Pine Lodge)",
+   "kind": "trailhead",
+   "lon": 25.688278,
+   "lat": -34.010028,
+   "text": "The entrance gate of the Cape Recife Nature Reserve, beside Pine Lodge, where the municipality's 9.6 km circular Roseate Tern Hiking Trail starts and ends (3 to 4 hours, graded easy). The municipality says: \"No permit is required for hikers leaving their vehicles outside the entrance gate at Pine Lodge\", and \"Vehicle Entry past the boom requires an NMBM vehicle permit, available at Pine Lodge.\" The trail is open daily from 08h00 to 16h30, and no dogs are allowed. Its guide says: \"A minimum number of three persons is recommended as a safety precaution.\" No path of this name is in OpenStreetMap, so no line is drawn for it here.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Roseate Tern Hiking Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/trail_of_the_roseate_tern.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Roseate Tern Trail, Cape Recife Nature Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_roseate_tern__cape_recife_nature_reserve_hiking_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "SANCCOB seabird centre",
+   "kind": "place",
+   "lon": 25.69071,
+   "lat": -34.01345,
+   "text": "The coastal bird rehabilitation centre inside the Cape Recife Nature Reserve, where the endangered African penguin is treated. The municipality says tours run every 30 minutes from 9:30 to 15:30, that a pass is required to visit, and gives 041 583 1830 to book. The trail guide's map marks a 600 m Penguin Educational Walk. OpenStreetMap names the building Samrec, as the municipality's reserve page also does.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Roseate Tern Hiking Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/trail_of_the_roseate_tern.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Roseate Tern Trail, Cape Recife Nature Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_roseate_tern__cape_recife_nature_reserve_hiking_trail_guide_map.pdf"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Cape Recife Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/cape_recife_nature_reserve.html"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Grysbok Trail start",
+   "kind": "trailhead",
+   "lon": 25.665667,
+   "lat": -34.007111,
+   "text": "The start and end of the Grysbok Trail in the Nelson Mandela University Nature Reserve, by the guide's own co-ordinates: a circular 3.3 km of one to two hours, graded easy, open daily from 08h00 to 16h30, with no permit and free entrance. The guide says: \"For safety purposes, you must sign the Visitors' Book at the fence stile at the start of the trail.\" No dogs are allowed, and there are no toilets or water points. No path of this name is in OpenStreetMap, so no line is drawn for it here.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Grysbok Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/grysbok_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Grysbok Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_grysbok_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Grysbok Trail bird hide",
+   "kind": "viewpoint",
+   "lon": 25.65874,
+   "lat": -34.01061,
+   "text": "A bird hide over the pond on the Grysbok Trail. The municipality's page says 128 bird species have been seen in the reserve, 18 of them breeding there, and that a complete bird list can be read at the hide.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Grysbok Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/grysbok_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Grysbok Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_grysbok_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Lady's Slipper",
+   "kind": "peak",
+   "lon": 25.25432,
+   "lat": -33.89172,
+   "text": "The highest point of the Van Stadens mountains: 603 m by the municipality's guide, 571 m in OpenStreetMap. The Lady's Slipper Trail climbs it from Falcon Rock; at the summit is a large boulder with a direction dial fixed to its top. Travellers once used the rock formation as a beacon, the municipality says, and outspanned their wagons here. Of the last stretch off the lip of the mountain its page says: \"In strong winds, avoid this section and rather double back the way you came.\"",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Lady's Slipper Trail (Falcon Rock) (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/falcon_rock.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Lady's Slipper Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_lady_slipper_hiking_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Falcon Rock",
+   "kind": "trailhead",
+   "lon": 25.25228,
+   "lat": -33.8979,
+   "text": "An adventure centre and camp site under Lady's Slipper, where the Lady's Slipper Trail starts and where walkers sign in. The municipality's guide says the trail permit is \"obtainable at Falcon Rock Adventure Centre\" and that the reserve is open daily, 07h30 to 18h00 in summer and 07h30 to 17h30 in winter; its listing recommends hiking from 08h00 to 16h00 and says the gate closes at 16h00. The place is named after a huge quartzite rock on which falcons nested. For enquiries, and for an emergency on the trail, the municipality gives the centre's number, 083 327 3456.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Lady's Slipper Trail (Falcon Rock) (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/falcon_rock.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Lady's Slipper Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_lady_slipper_hiking_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Van Stadens Flower House",
+   "kind": "place",
+   "lon": 25.22019,
+   "lat": -33.91218,
+   "text": "At the reception office of the Van Stadens Wild Flower Reserve: a \"flower house\" of correctly named flowering plant specimens, the municipality says, \"to test your knowledge\". Its Van Stadens Hike, the long circuit of the reserve, starts here.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Van Stadens Wild Flower Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/van_stadens_wild_flower_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Van Stadens Wildflower Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_van_stadens_wildflower_reserve_hiking_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Van Stadens bird hide",
+   "kind": "viewpoint",
+   "lon": 25.21057,
+   "lat": -33.91199,
+   "text": "A hide in the Van Stadens Wild Flower Reserve that looks over a dam with water lilies to Lady's Slipper mountain. The short walk to it starts along the track to the Forest Walk.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Van Stadens Wild Flower Reserve (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/van_stadens_wild_flower_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Van Stadens Wildflower Reserve, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_van_stadens_wildflower_reserve_hiking_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "The Island trig beacon",
+   "kind": "viewpoint",
+   "lon": 25.33821,
+   "lat": -33.9878,
+   "text": "The beacon and lookout on the upper part of The Island Nature Reserve, on the longest of the Bushbuck Trail's shorter loops. The municipality's page says it gives a 360 degree view of the reserve, and that on clear days Jeffreys Bay and Cape St Francis can be seen. ECPTA lists a \"Trig Beacon lookout\" among the reserve's activities. The position is OpenStreetMap's survey point \"ISLAND\" (285.7 m).",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Bushbuck Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/bushbuck_trail.html"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Island (undated; read 24 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/island/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "The Island picnic area",
+   "kind": "picnic",
+   "lon": 25.36902,
+   "lat": -33.98444,
+   "text": "Picnic sites with fireplaces by the entrance of The Island Nature Reserve, where the Bushbuck Trail and its shorter loops start outside the main office. ECPTA gives the gate times as 08h00 to 16h30 from Monday to Friday and 08h00 to 16h00 at weekends.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Bushbuck Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/bushbuck_trail.html"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Island (undated; read 24 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/island/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Van der Kemp's Kloof Trail start (Bethelsdorp)",
+   "kind": "trailhead",
+   "lon": 25.497306,
+   "lat": -33.887611,
+   "text": "The start and end of the municipality's Van der Kemp's Kloof Trail, just past the Van der Kemp's Kloof Church in Bethelsdorp, by the guide's own co-ordinates. The trail goes up the kloof into the nature reserve and comes back along the plateau through grassy fynbos, with views over the Swartkops valley and Algoa Bay. The guide says it is open daily from 08h00 to 16h30, with no permit and free entrance, and: \"A minimum number of three persons is recommended as a safety precaution.\" The municipality's two pages differ on the rest: the guide gives 6.7 km and \"No dogs allowed\", the listing 6.4 km, 2 to 3 hours and \"Dogs allowed on a leash\". Bethelsdorp was founded in June 1803 by Dr Johannes van der Kemp of the London Missionary Society. No path of this name is in OpenStreetMap, so no line is drawn for it here.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Van der Kemp's Kloof Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/van_der_kemps_kloof_nature_reserve.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Van der Kemp's Kloof Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_van_der_kemps_kloof_hiking_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Grootkloof Trail start (Hillside)",
+   "kind": "trailhead",
+   "lon": 25.533,
+   "lat": -33.906222,
+   "text": "The start of the municipality's Grootkloof Trail in the Grootkloof Reserve, Hillside, by the guide's own co-ordinates: a circular 3.1 km, graded easy (the guide prints its time as \"1 / 2 Hours\", the listing as \"1/2 HOUR\"), along the side of a bluff above the little Papenkuil's River and up a steep slope of orange watsonias. The guide says it is open daily from 08h00 to 16h30, with no permit and free entrance, that no dogs are allowed, and: \"Minimum number of three persons is recommended as a safety precaution.\" The reserve opened in 2015. A 1.2 km Dassie Trail is part of it, and a 3.7 km Link Trail joins it to Van der Kemp's Kloof. No path of this name is in OpenStreetMap, so no line is drawn for it here.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Bay Tourism (the municipality's tourism office): Grootkloof Hiking Trail (undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/listing/grootkloof_environmental_centre_and_hiking_trail.html"
+    },
+    {
+     "title": "Nelson Mandela Bay Tourism: Grootkloof Trail, hiking trail guide and map (PDF, undated; read 24 December 2026)",
+     "url": "https://www.nmbt.co.za/uploads/1/files/doc_grootkloof_hiking_trail_guide_map.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  }
+ ]
+}
