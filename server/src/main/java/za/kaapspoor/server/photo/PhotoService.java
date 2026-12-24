@@ -259,6 +259,15 @@ public class PhotoService {
             throw new BadRequestException("A thumbnail can be at most 300 KB.");
         }
 
+        // Other people's browsers load these files as images. Checked when the files are first accepted, and
+        // again if storage now holds different ones.
+        boolean newFiles = found.isEmpty() || found.get().getFullBytes() != full.get().bytes()
+                || found.get().getThumbBytes() != thumb.get().bytes();
+        if (newFiles && !(isJpeg(fullKey) && isJpeg(thumbKey))) {
+            deleteNow(fullKey, thumbKey);
+            throw new BadRequestException(NOT_A_PHOTO);
+        }
+
         if (found.isEmpty()) {
             try {
                 requireRoom(userId, id, full.get().bytes() + thumb.get().bytes());
@@ -346,6 +355,14 @@ public class PhotoService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "That tick has been removed.");
         }
         return (String) row.get("at");
+    }
+
+    static final String NOT_A_PHOTO = "That file isn't a photo.";
+
+    /** Every JPEG starts FF D8 FF. */
+    private boolean isJpeg(String key) {
+        byte[] head = media.firstBytes(key, 3);
+        return head.length == 3 && head[0] == (byte) 0xFF && head[1] == (byte) 0xD8 && head[2] == (byte) 0xFF;
     }
 
     static final String ACCOUNT_FULL = "Your photos fill the space an account can keep. Delete some to add more.";

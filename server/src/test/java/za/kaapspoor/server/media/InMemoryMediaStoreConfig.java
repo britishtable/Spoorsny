@@ -22,8 +22,24 @@ public class InMemoryMediaStoreConfig {
         /** The Content-Length each upload URL was signed for, by key. */
         public final Map<String, Long> signedBytes = new java.util.concurrent.ConcurrentHashMap<>();
 
+        /** How each object starts, by key. A planted object starts as a JPEG does unless a test says otherwise. */
+        private final Map<String, byte[]> heads = new java.util.concurrent.ConcurrentHashMap<>();
+        static final byte[] JPEG_HEAD = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0};
+
         public void put(String key, long bytes, Instant lastModified) {
             objects.put(key, new StoredObject(key, bytes, lastModified));
+            heads.put(key, JPEG_HEAD);
+        }
+
+        /** Says what an already planted object's first bytes are. */
+        public void putHead(String key, byte[] head) {
+            heads.put(key, head);
+        }
+
+        @Override
+        public byte[] firstBytes(String key, int n) {
+            byte[] head = objects.containsKey(key) ? heads.getOrDefault(key, new byte[0]) : new byte[0];
+            return java.util.Arrays.copyOf(head, Math.min(n, head.length));
         }
 
         public Set<String> keys() {
@@ -50,6 +66,7 @@ public class InMemoryMediaStoreConfig {
         public void delete(String key) {
             if (failing) throw new IllegalStateException("media storage is down");
             objects.remove(key);
+            heads.remove(key);
         }
 
         @Override

@@ -22,6 +22,9 @@ public interface MediaStore {
 
     Optional<StoredObject> head(String key);
 
+    /** The first {@code n} bytes of the object (fewer when it is shorter), asked for as a range; empty when it is absent. */
+    byte[] firstBytes(String key, int n);
+
     /** No error when the object is absent. */
     void delete(String key);
 

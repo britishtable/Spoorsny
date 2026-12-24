@@ -112,6 +112,21 @@ public class R2MediaStore implements MediaStore, AutoCloseable {
     }
 
     @Override
+    public byte[] firstBytes(String key, int n) {
+        requireConfigured();
+        try {
+            return client.getObjectAsBytes(GetObjectRequest.builder()
+                    .bucket(properties.bucket()).key(key).range("bytes=0-" + (n - 1)).build()).asByteArray();
+        } catch (NoSuchKeyException e) {
+            return new byte[0];
+        } catch (S3Exception e) {
+            // 404: absent. 416: an empty object has no first byte to give.
+            if (e.statusCode() == 404 || e.statusCode() == 416) return new byte[0];
+            throw e;
+        }
+    }
+
+    @Override
     public void delete(String key) {
         requireConfigured();
         client.deleteObject(DeleteObjectRequest.builder().bucket(properties.bucket()).key(key).build());

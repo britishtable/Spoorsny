@@ -35,6 +35,41 @@ class R2MediaStoreTest {
     }
 
     @Test
+    void firstBytesAsksForARange() throws Exception {
+        java.util.concurrent.atomic.AtomicReference<String> range = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<String> path = new java.util.concurrent.atomic.AtomicReference<>();
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            range.set(exchange.getRequestHeaders().getFirst("Range"));
+            path.set(exchange.getRequestURI().getPath());
+            if (exchange.getRequestURI().getPath().endsWith("/missing")) {
+                byte[] body = "<Error><Code>NoSuchKey</Code></Error>".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/xml");
+                exchange.sendResponseHeaders(404, body.length);
+                exchange.getResponseBody().write(body);
+            } else {
+                byte[] body = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
+                exchange.getResponseHeaders().add("Content-Range", "bytes 0-2/5000");
+                exchange.sendResponseHeaders(206, body.length);
+                exchange.getResponseBody().write(body);
+            }
+            exchange.close();
+        });
+        server.start();
+        try (R2MediaStore local = new R2MediaStore(new MediaProperties(
+                "http://127.0.0.1:" + server.getAddress().getPort(), "spoorsny-media", "AKIDEXAMPLE", "secretexample"))) {
+            byte[] head = local.firstBytes("photos/u/p/thumb", 3);
+
+            assertThat(range.get()).isEqualTo("bytes=0-2");
+            assertThat(path.get()).isEqualTo("/spoorsny-media/photos/u/p/thumb");
+            assertThat(head).containsExactly(0xFF, 0xD8, 0xFF);
+            assertThat(local.firstBytes("photos/u/p/missing", 3)).isEmpty();
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void anUnconfiguredStoreStartsButRefusesEveryCall() {
         R2MediaStore unset = new R2MediaStore(new MediaProperties(null, null, null, null));
 

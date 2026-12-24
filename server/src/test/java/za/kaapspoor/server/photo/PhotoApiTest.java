@@ -205,6 +205,38 @@ class PhotoApiTest {
     }
 
     @Test
+    void aFileThatIsNotAJpegIsRefusedAndRemoved() throws Exception {
+        String t = f.register(A);
+        UUID hike = f.hike(t, "FRIENDS", at(0));
+        UUID me = f.userId(A);
+        for (String bad : new String[] {"thumb", "full"}) {
+            UUID id = UUID.randomUUID();
+            f.plant(me, id, 1000, 100, at(0));
+            store.putHead(key(me, id, bad), "<html><script>".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            f.putPhoto(t, id, f.photoBody(hike, at(0)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("That file isn't a photo."));
+            assertFalse(store.keys().contains(key(me, id, "full")));
+            assertFalse(store.keys().contains(key(me, id, "thumb")));
+        }
+        // Nothing was recorded, and a real photo still goes in.
+        assertEquals(0, f.feed(t, "?since=0").get("photos").size());
+        f.photo(t, A, hike, at(0), 1000, 100);
+        assertEquals(1, f.feed(t, "?since=0").get("photos").size());
+    }
+
+    @Test
+    void aFileTooShortToBeAJpegIsRefused() throws Exception {
+        String t = f.register(A);
+        UUID hike = f.hike(t, "FRIENDS", at(0));
+        UUID me = f.userId(A);
+        UUID id = UUID.randomUUID();
+        f.plant(me, id, 2, 100, at(0));
+        store.putHead(key(me, id, "full"), new byte[] {(byte) 0xFF, (byte) 0xD8});
+        f.putPhoto(t, id, f.photoBody(hike, at(0))).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void hikeNotOnServerYetIs409() throws Exception {
         String t = f.register(A);
         UUID id = UUID.randomUUID();
