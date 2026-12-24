@@ -92,6 +92,27 @@ class PremiumModeOffTest {
     }
 
     @Test
+    void aTesterCodeIs404WhileOff() throws Exception {
+        User admin = api.admin();
+        Instant now = clock.instant();
+        // A code can be made ahead of time, like a grant.
+        JsonNode made = api.read(api.postJson(admin, "/api/v1/admin/premium/tester-codes", Map.of(
+                "label", "Mountain Club", "maxUses", 5,
+                "expiresAt", now.plus(Duration.ofDays(30)).toString(),
+                "grantEndsAt", now.plus(Duration.ofDays(60)).toString())).andExpect(status().isCreated()));
+        User u = api.user("Early");
+
+        api.postJson(u, "/api/v1/me/premium/tester-code", Map.of("code", made.get("code").asText()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("That code isn't valid any more."));
+
+        assertThat(jdbc.queryForObject("select count(*) from tester_code_use", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select founding_tester from app_user where id = ?", Boolean.class, u.id()))
+                .isFalse();
+        assertThat(jdbc.queryForObject("select count(*) from premium_grant", Integer.class)).isZero();
+    }
+
+    @Test
     void aGrantCanBePreparedWhileOffAndTheAdminIsToldItIsOff() throws Exception {
         User admin = api.admin();
         User u = api.user("Waiting");

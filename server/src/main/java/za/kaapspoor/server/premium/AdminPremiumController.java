@@ -1,5 +1,6 @@
 package za.kaapspoor.server.premium;
 
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -17,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import za.kaapspoor.server.premium.PremiumDtos.AdminAccount;
 import za.kaapspoor.server.premium.PremiumDtos.Grant;
 import za.kaapspoor.server.premium.PremiumDtos.GrantWrite;
+import za.kaapspoor.server.premium.PremiumDtos.TesterCode;
+import za.kaapspoor.server.premium.PremiumDtos.TesterCodeWrite;
 
 /** Reached only with the ADMIN role; see SecurityConfig. */
 @RestController
@@ -24,9 +27,11 @@ import za.kaapspoor.server.premium.PremiumDtos.GrantWrite;
 public class AdminPremiumController {
 
     private final GrantService grants;
+    private final TesterCodeService codes;
 
-    AdminPremiumController(GrantService grants) {
+    AdminPremiumController(GrantService grants, TesterCodeService codes) {
         this.grants = grants;
+        this.codes = codes;
     }
 
     /** The account with exactly that email. 404 when there is none. */
@@ -46,6 +51,25 @@ public class AdminPremiumController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void revoke(@PathVariable UUID id) {
         grants.revoke(id);
+    }
+
+    @PostMapping("/tester-codes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TesterCode makeCode(@AuthenticationPrincipal Jwt jwt, @RequestBody TesterCodeWrite body) {
+        return codes.make(body, me(jwt));
+    }
+
+    /** Every code, newest first. */
+    @GetMapping("/tester-codes")
+    public List<TesterCode> codes() {
+        return codes.list();
+    }
+
+    /** Stops new uses of a code now. People who already used it keep what they have. */
+    @DeleteMapping("/tester-codes/{code}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void closeCode(@PathVariable String code) {
+        codes.close(code);
     }
 
     private static UUID me(Jwt jwt) {
