@@ -293,7 +293,7 @@
 - `GrantService.grant(UUID userId, String reason, Instant endsAt, String note, UUID by)` and `revoke(UUID id)`, for Task 6 to reuse.
 - Grants work in every mode (they can be prepared while `OFF`); `OFF` simply ignores them.
 
-- [ ] **Step 1: Write failing tests** (admin made by `update app_user set role = 'ADMIN'`, as `AdminContentReportApiTest` does):
+- [ ] **Step 1: Write failing tests** (admin made by `update app_user set role = 'ADMIN'`, as `ContentReportApiTest` does):
   - `aNonAdminIs403OnEveryPath`, `signedOutIs401`.
   - `findByEmailIgnoresCaseAndSpaces`, `anUnknownOrDeletedEmailIs404`.
   - `aGrantMakesTheAccountPremiumUntilItsDate`, read back through `GET /me/premium` as that account.
