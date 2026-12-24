@@ -4,6 +4,7 @@
  "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. The pages are Nelson Mandela Bay Tourism's, the municipality's tourism office, and ECPTA's; none carries a date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's where it has the point: the cannon is node 1225538632 ('Sacramento Monument', at the guide's start co-ordinates), the memorial node 12022114327 ('Sacramento'), the lighthouse way 582360679, the seabird centre node 4419185091 ('Samrec Penguin Rescue Station'), the Grysbok bird hide way 316417598, Lady's Slipper node 3558495568, Falcon Rock node 1280357350, the Flower House way 677062782, the Van Stadens bird hide node 10237941109, the Island beacon node 7208718885, the Island picnic area way 466035327. The six trail starts are the start co-ordinates printed in the municipality's own guides, because OpenStreetMap has no named path for those trails.",
  "landmarks": [
   {
+   "id": "nelson-mandela-bay/sacramento-cannon",
    "name": "Sacramento Cannon",
    "kind": "history",
    "lon": 25.5339,
@@ -22,6 +23,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/sacramento-memorial",
    "name": "Sacramento Memorial",
    "kind": "history",
    "lon": 25.52614,
@@ -40,6 +42,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/coastal-fynbos-trail-start-sappershoek",
    "name": "Coastal Fynbos Trail start (Sappershoek)",
    "kind": "trailhead",
    "lon": 25.554389,
@@ -58,6 +61,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/cape-recife-lighthouse",
    "name": "Cape Recife Lighthouse",
    "kind": "history",
    "lon": 25.70065,
@@ -76,6 +80,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/roseate-tern-trail-start-cape-recife-gate-pine-lodge",
    "name": "Roseate Tern Trail start (Cape Recife gate, Pine Lodge)",
    "kind": "trailhead",
    "lon": 25.688278,
@@ -94,6 +99,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/sanccob-seabird-centre",
    "name": "SANCCOB seabird centre",
    "kind": "place",
    "lon": 25.69071,
@@ -116,6 +122,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/grysbok-trail-start",
    "name": "Grysbok Trail start",
    "kind": "trailhead",
    "lon": 25.665667,
@@ -134,6 +141,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/grysbok-trail-bird-hide",
    "name": "Grysbok Trail bird hide",
    "kind": "viewpoint",
    "lon": 25.65874,
@@ -152,6 +160,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/ladys-slipper",
    "name": "Lady's Slipper",
    "kind": "peak",
    "lon": 25.25432,
@@ -170,6 +179,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/falcon-rock",
    "name": "Falcon Rock",
    "kind": "trailhead",
    "lon": 25.25228,
@@ -188,6 +198,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/van-stadens-flower-house",
    "name": "Van Stadens Flower House",
    "kind": "place",
    "lon": 25.22019,
@@ -206,6 +217,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/van-stadens-bird-hide",
    "name": "Van Stadens bird hide",
    "kind": "viewpoint",
    "lon": 25.21057,
@@ -224,6 +236,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/the-island-trig-beacon",
    "name": "The Island trig beacon",
    "kind": "viewpoint",
    "lon": 25.33821,
@@ -242,6 +255,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/the-island-picnic-area",
    "name": "The Island picnic area",
    "kind": "picnic",
    "lon": 25.36902,
@@ -260,6 +274,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/van-der-kemps-kloof-trail-start-bethelsdorp",
    "name": "Van der Kemp's Kloof Trail start (Bethelsdorp)",
    "kind": "trailhead",
    "lon": 25.497306,
@@ -278,6 +293,7 @@
    "checked": "2026-12-24"
   },
   {
+   "id": "nelson-mandela-bay/grootkloof-trail-start-hillside",
    "name": "Grootkloof Trail start (Hillside)",
    "kind": "trailhead",
    "lon": 25.533,
