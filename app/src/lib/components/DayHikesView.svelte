@@ -1,12 +1,13 @@
 <script lang="ts">
   /**
    * Day hikes: the length to show, then the written guides ahead of the paths only OpenStreetMap
-   * knows, each group under its heading so the order explains itself. A row gives the line's measured
-   * length where the route has one. With the length narrowed, a route with no measured length is left
-   * out, and a line says how many are.
+   * knows, and last the guides with no grade, each group under its heading so the order explains
+   * itself; the last says to read the guide first. A row gives the line's measured length where the
+   * route has one. With the length narrowed, a route with no measured length is left out, and a line
+   * says how many are.
    */
   import type { PurposeViewProps } from './purpose-views';
-  import { FULL_LENGTH, isGuide, purposeDef } from '../data/purposes';
+  import { DAY_HIKE_GROUPS, FULL_LENGTH, dayHikeGroup, purposeDef } from '../data/purposes';
   import { km } from '../data/multi-day';
   import LengthControl from './LengthControl.svelte';
   import PurposeList from './PurposeList.svelte';
@@ -21,10 +22,8 @@
   let none = $derived(widest.length === 0);
   let unmeasured = $derived(narrowed ? widest.filter((e) => e.distanceM === undefined).length : 0);
   let groups = $derived(
-    [
-      { label: 'Written guides', rows: routes.filter(isGuide) },
-      { label: 'Mapped paths', rows: routes.filter((e) => !isGuide(e)) }
-    ].filter((g) => g.rows.length)
+    DAY_HIKE_GROUPS.map((g) => ({ ...g, note: 'note' in g ? g.note : undefined, rows: routes.filter((e) => dayHikeGroup(e) === g.id) }))
+      .filter((g) => g.rows.length)
   );
 </script>
 
@@ -36,8 +35,9 @@
 {/if}
 <PurposeList label="Day hikes" count={routes.length} empty={purposeDef('day-hikes')!.empty(where, purpose)}
   {area} {regionName} {onback} {onclear} {elsewhere} {onregion}>
-  {#each groups as group (group.label)}
+  {#each groups as group (group.id)}
     <h3 class="group-head">{group.label}</h3>
+    {#if group.note}<p class="group-note">{group.note}</p>{/if}
     {#each group.rows as route (route.id)}
       <RouteRow {route} done={doneIds.has(route.id)} detail={route.distanceM === undefined ? undefined : km(route.distanceM)} />
     {/each}
@@ -52,4 +52,5 @@
     font-size: var(--ks-text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em;
     color: var(--ks-page-muted);
   }
+  .group-note { margin: 0 0 0.35rem; padding-inline: var(--ks-inset, 0.5rem); font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); }
 </style>

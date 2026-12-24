@@ -69,18 +69,49 @@ function scrambleRoutes(entries: RouteIndexEntry[], p: PurposeState): RouteIndex
     .sort((a, b) => key(a).lo - key(b).lo || key(a).hi - key(b).hi || a.title.localeCompare(b.title));
 }
 
+/** A drawn line longer than this is no day's walk, whatever else is known of it. */
+export const DAY_HIKE_MAX_M = 25_000;
+
 /**
- * A day hike is an ordinary path: no multi-day hike, and no scramble beyond grade 1. A guide grade of
- * 1 on its whole range is a path (Platteklip Gorge), so it is one, and stays a scramble at grade 1
- * too; one that reaches 2 ("1/2", "3") is only a scramble; a climbing letter ("B") is neither. No
- * grade, or one that is no level ("0*"), is a day hike. OSM difficulty plays no part, as in Scrambles.
+ * The groups Day hikes lists, in order. The guides with no grade come last and say why: the guide's
+ * page gives none (or the crawl found none), so how hard they are is not known.
  */
-export function isDayHike(e: Pick<RouteIndexEntry, 'grade' | 'multiDay'>): boolean {
-  if (e.multiDay) return false;
-  const g = scrambleRange(e.grade);
-  if (g) return g.hi === 1;
-  return !/^[A-H]{1,2}$/.test(summariseGrade(e.grade).level ?? '');
+export const DAY_HIKE_GROUPS = [
+  { id: 'guides', label: 'Written guides' },
+  { id: 'paths', label: 'Mapped paths' },
+  {
+    id: 'ungraded', label: 'Guides with no grade',
+    note: 'The guide gives these no grade, so how hard they are is not known. Read the guide before choosing one.'
+  }
+] as const satisfies readonly { id: string; label: string; note?: string }[];
+export type DayHikeGroup = (typeof DAY_HIKE_GROUPS)[number]['id'];
+
+/**
+ * Which of Day hikes' groups a route is listed in, or null when it is no day hike. A day hike is
+ * an ordinary path a person can walk in a day:
+ * - never a multi-day hike, and never a line longer than 25 km;
+ * - never a route whose grade reaches 2 ("1/2", "3": only a scramble) or is a climbing letter ("B");
+ * - a path only OpenStreetMap knows, unless OSM rates it T3 ("demanding mountain hiking") or harder.
+ *   That rating never makes a scramble, and it plays no part for a guide's route: the guide decides;
+ * - a guide the guide itself grades 1 on its whole range (Platteklip Gorge), which stays a scramble at
+ *   grade 1 too, or 0 ("if kept to the jeep track"); and the app's own routes;
+ * - a guide with no grade of the guide's own (none found, "No Stars", or one read out of its prose),
+ *   but in a group apart: it must not sit among the walks known to be easy.
+ */
+export function dayHikeGroup(
+  e: Pick<RouteIndexEntry, 'grade' | 'gradeSource' | 'multiDay' | 'source' | 'difficulty' | 'distanceM'>
+): DayHikeGroup | null {
+  if (e.multiDay) return null;
+  if (e.distanceM !== undefined && e.distanceM > DAY_HIKE_MAX_M) return null;
+  const range = scrambleRange(e.grade);
+  const level = summariseGrade(e.grade).level ?? '';
+  if ((range && range.hi > 1) || /^[A-H]{1,2}$/.test(level)) return null;
+  if (e.source === 'openstreetmap') return /\bT[3-6]\b/.test(e.difficulty ?? '') ? null : 'paths';
+  if (e.source !== 'mountain-meanders') return 'guides';
+  return e.gradeSource === 'label' && (range !== null || level === '0') ? 'guides' : 'ungraded';
 }
+
+export const isDayHike = (e: Parameters<typeof dayHikeGroup>[0]): boolean => dayHikeGroup(e) !== null;
 
 const fullLength = (r: GradeRange | undefined): boolean => !r || (r.lo <= FULL_LENGTH.lo && r.hi >= FULL_LENGTH.hi);
 
@@ -95,12 +126,13 @@ export function inLength(e: Pick<RouteIndexEntry, 'distanceM'>, lengths: GradeRa
   return e.distanceM >= LENGTH_BANDS[lengths!.lo - 1].fromKm * 1000 && (to === null || e.distanceM < to * 1000);
 }
 
-/** Written guides (the guide's and the app's own) before paths only OpenStreetMap knows. */
-export const isGuide = (e: Pick<RouteIndexEntry, 'source'>): boolean => e.source !== 'openstreetmap';
-
-/** Guides first, those drawn on the map ahead of the rest, then by name; the mapped paths by name. */
+/** Group by group; in a group of guides those drawn on the map come first; then by name. */
 function dayHikeRoutes(entries: RouteIndexEntry[], p: PurposeState): RouteIndexEntry[] {
-  const rank = (e: RouteIndexEntry) => (isGuide(e) ? (e.hasLine ? 0 : 1) : 2);
+  const order = DAY_HIKE_GROUPS.map((g) => g.id as DayHikeGroup);
+  const rank = (e: RouteIndexEntry) => {
+    const group = dayHikeGroup(e)!;
+    return order.indexOf(group) * 2 + (group !== 'paths' && !e.hasLine ? 1 : 0);
+  };
   return entries
     .filter((e) => isDayHike(e) && inLength(e, p.lengths))
     .sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));

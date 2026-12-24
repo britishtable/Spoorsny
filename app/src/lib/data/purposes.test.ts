@@ -6,6 +6,8 @@ import {
   FULL_LENGTH,
   FULL_RANGE,
   LENGTH_BANDS,
+  DAY_HIKE_GROUPS,
+  dayHikeGroup,
   PURPOSES,
   homeHref,
   inLength,
@@ -26,7 +28,8 @@ function r(
   source: RouteIndexEntry['source'] = 'mountain-meanders',
   title = id
 ): RouteIndexEntry {
-  return entry(id, [], { grade, source, title });
+  // A grade given here is the guide's own label, as the crawl records it.
+  return entry(id, [], { grade, gradeSource: grade === null ? null : 'label', graded: grade !== null, source, title });
 }
 
 describe('the address', () => {
@@ -231,45 +234,96 @@ describe('day hikes', () => {
   it('is named, and described in one line', () =>
     expect([def.label, def.blurb]).toEqual(['Day hikes', 'Walks and paths for a day out, by how far you want']));
 
+  const osm = (id: string, difficulty: string | null, m: number | undefined = 3000, title = id): RouteIndexEntry =>
+    ({ ...long(id, m, 'openstreetmap', title), difficulty });
+  const prose = (id: string, grade: string): RouteIndexEntry => ({ ...r(id, grade), gradeSource: 'prose' });
+
   describe('which routes', () => {
-    it.each(['1', '1*: Quick & easy but not spectacular.', '1 **'])('a route graded %s throughout is an ordinary path', (g) =>
-      expect(isDayHike(r('a', g))).toBe(true));
+    it.each(['1', '1*: Quick & easy but not spectacular.', '1 **'])('a guide graded %s throughout is an ordinary path, among the written guides', (g) =>
+      expect(dayHikeGroup(r('a', g))).toBe('guides'));
+    it('a guide graded 0 ("if kept to the jeep track") is listed with the grade-1 guides', () =>
+      expect(dayHikeGroup(r('a', '0*: If kept to the jeep track 1**: Direct footpath'))).toBe('guides'));
     it.each(['1/2', '1-2', '2', '3', '3-4', '5 ***'])('a route whose grade reaches 2 or more (%s) is only a scramble', (g) =>
       expect(isDayHike(r('a', g))).toBe(false));
-    it('a route with no grade is a day hike, whatever OpenStreetMap says of it', () => {
-      expect(isDayHike(r('a', null))).toBe(true);
-      const osm: RouteIndexEntry = { ...r('a', null, 'openstreetmap'), difficulty: 'Demanding alpine hiking (SAC T5)' };
-      expect(isDayHike(osm)).toBe(true);
+    it('a climbing letter grade is not, from a label or from prose', () => {
+      expect(isDayHike(r('a', 'B'))).toBe(false);
+      expect(isDayHike(prose('a', 'B'))).toBe(false);
     });
-    it.each(['0*: If kept to the jeep track 1**: Direct footpath', 'No Stars'])('a grade that is no scramble level (%s) is a day hike', (g) =>
-      expect(isDayHike(r('a', g))).toBe(true));
-    it('a climbing letter grade is not', () => expect(isDayHike(r('a', 'B'))).toBe(false));
     it('a multi-day hike never is', () => expect(isDayHike(md('a'))).toBe(false));
     it('a grade-1 path is still a scramble at grade 1', () => {
       const es = [r('a', '1')];
       expect(ids(purposeRows(es, all))).toEqual(['a']);
       expect(ids(purposeRows(es, { id: 'scrambles', grades: { lo: 1, hi: 1 } }))).toEqual(['a']);
     });
+
+    it("a guide the crawl has no grade for is a day hike, but in a group of its own: nobody knows how hard it is", () => {
+      expect(dayHikeGroup(r('a', null))).toBe('ungraded');
+      expect(dayHikeGroup(r('a', 'No Stars'))).toBe('ungraded');
+    });
+    it('a grade read out of the guide\'s prose is no grade the guide gave: 1 is ungraded, 2 and up stay scrambles', () => {
+      expect(dayHikeGroup(prose('a', '1'))).toBe('ungraded');
+      expect(dayHikeGroup(prose('a', '2'))).toBeNull();
+      expect(dayHikeGroup(prose('a', '3'))).toBeNull();
+    });
+    it("the app's own routes are written guides", () => expect(dayHikeGroup(r('a', null, 'kaapspoor'))).toBe('guides'));
+
+    it.each([null, 'Hiking (SAC T1)', 'Mountain hiking (SAC T2)'])('a mapped path rated %s is a day hike', (d) =>
+      expect(dayHikeGroup(osm('a', d))).toBe('paths'));
+    it.each(['Demanding mountain hiking (SAC T3)', 'Alpine hiking (SAC T4)', 'Demanding alpine hiking (SAC T5)', 'Difficult alpine hiking (SAC T6)'])(
+      'a mapped path rated "%s" is not, and is no scramble either', (d) => {
+        expect(isDayHike(osm('a', d))).toBe(false);
+        expect(isScramble(osm('a', d), FULL_RANGE)).toBe(false);
+        expect(purposeRows([osm('a', d)], { id: null, grades: FULL_RANGE })).toHaveLength(1);
+      });
+    it("OpenStreetMap's rating of a guide's route changes nothing: the guide's grade decides", () => {
+      expect(dayHikeGroup({ ...r('a', '1'), difficulty: 'Demanding mountain hiking (SAC T3)' })).toBe('guides');
+      expect(dayHikeGroup({ ...r('a', null), difficulty: 'Alpine hiking (SAC T4)' })).toBe('ungraded');
+    });
+
+    it('a line longer than 25 km is no day hike, whoever drew it', () => {
+      expect(isDayHike(osm('a', null, 25000))).toBe(true);
+      expect(isDayHike(osm('a', null, 25001))).toBe(false);
+      expect(isDayHike(long('a', 54105, 'mountain-meanders'))).toBe(false);
+      expect(isDayHike({ ...long('a', 31906, 'kaapspoor') })).toBe(false);
+    });
+    it('a route with no measured length is not ruled out by length', () => expect(isDayHike(r('a', '1'))).toBe(true));
   });
 
   describe('the order', () => {
-    it('puts written guides before paths only OpenStreetMap knows', () => {
-      const rows = purposeRows([long('osm', 900, 'openstreetmap', 'Aardvark path'), r('mm', null, 'mountain-meanders', 'Zebra walk'), r('own', null, 'kaapspoor', 'Yak leg')], all);
-      expect(ids(rows)).toEqual(['own', 'mm', 'osm']);
+    it('names its three groups in the order they are listed, the ungraded guides last with a line of advice', () => {
+      expect(DAY_HIKE_GROUPS.map((g) => [g.id, g.label])).toEqual([
+        ['guides', 'Written guides'], ['paths', 'Mapped paths'], ['ungraded', 'Guides with no grade']
+      ]);
+      expect(DAY_HIKE_GROUPS.map((g) => g.note ?? null)).toEqual([
+        null, null, 'The guide gives these no grade, so how hard they are is not known. Read the guide before choosing one.'
+      ]);
+    });
+    it('puts written guides first, then mapped paths, then the guides with no grade', () => {
+      const rows = purposeRows([
+        r('none', null, 'mountain-meanders', 'Aardvark ridge'),
+        osm('osm', null, 900, 'Bee path'),
+        r('mm', '1', 'mountain-meanders', 'Zebra walk'),
+        r('own', null, 'kaapspoor', 'Yak leg')
+      ], all);
+      expect(ids(rows)).toEqual(['own', 'mm', 'osm', 'none']);
     });
     it('among guides, those drawn on the map first, then by name', () => {
       const rows = purposeRows([
-        r('b', null, 'mountain-meanders', 'Ant ridge'),
-        long('d', 3000, 'mountain-meanders', 'Zebra kloof'),
+        r('b', '1', 'mountain-meanders', 'Ant ridge'),
+        { ...long('d', 3000, 'mountain-meanders', 'Zebra kloof'), grade: '1', gradeSource: 'label' as const },
         long('c', 4000, 'kaapspoor', 'Buck path'),
         r('a', '1', 'mountain-meanders', 'Aloe walk')
       ], all);
       expect(ids(rows)).toEqual(['c', 'd', 'a', 'b']);
     });
+    it('among the guides with no grade too', () => {
+      const rows = purposeRows([r('b', null, undefined, 'Ant ridge'), long('d', 3000, 'mountain-meanders', 'Zebra kloof'), r('a', null, undefined, 'Aloe walk')], all);
+      expect(ids(rows)).toEqual(['d', 'a', 'b']);
+    });
     it('paths by name', () =>
       expect(ids(purposeRows([long('b', 500, 'openstreetmap', 'Pipe Track'), long('a', 9000, 'openstreetmap', 'Contour Path')], all))).toEqual(['a', 'b']));
     it('leaves out scrambles and multi-day hikes', () =>
-      expect(ids(purposeRows([r('s', '3'), md('m'), r('h', null)], all))).toEqual(['h']));
+      expect(ids(purposeRows([r('s', '3'), md('m'), r('h', '1')], all))).toEqual(['h']));
   });
 
   describe('the length', () => {
@@ -288,8 +342,8 @@ describe('day hikes', () => {
     it('a route with no measured length is listed at the full range and left out of a narrower one', () => {
       expect(inLength(long('a', undefined), FULL_LENGTH)).toBe(true);
       expect(inLength(long('a', undefined), { lo: 1, hi: 3 })).toBe(false);
-      expect(ids(purposeRows([r('g', null), long('p', 3000)], all))).toEqual(['g', 'p']);
-      expect(ids(purposeRows([r('g', null), long('p', 3000)], { ...all, lengths: { lo: 2, hi: 2 } }))).toEqual(['p']);
+      expect(ids(purposeRows([r('g', '1'), r('n', null), long('p', 3000)], all))).toEqual(['g', 'p', 'n']);
+      expect(ids(purposeRows([r('g', '1'), r('n', null), long('p', 3000)], { ...all, lengths: { lo: 2, hi: 2 } }))).toEqual(['p']);
     });
     it('counts over every length', () =>
       expect(purposeCount([r('g', null), long('p', 3000), r('s', '4')], 'day-hikes')).toBe(2));

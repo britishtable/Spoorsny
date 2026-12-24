@@ -7,9 +7,14 @@ import { FULL_LENGTH, FULL_RANGE, purposeRows, type PurposeState } from '../data
 const at = { coords: { lat: -33.95, lon: 18.41, zoom: 14 }, coordsSource: 'line' as const };
 const ALL = [
   entry('pipe', ['Table-Mountain'], { ...at, title: 'Pipe Track', source: 'openstreetmap', hasLine: true, distanceM: 6240, difficulty: 'Hiking (SAC T1)' }),
-  entry('platteklip', ['Table-Mountain'], { ...at, title: 'Platteklip Gorge', grade: '1*: Quick & easy.', hasLine: true, distanceM: 2067 }),
-  entry('newlands', ['Table-Mountain'], { ...at, title: 'Newlands Forest', grade: '1' }),
-  entry('india', ['Table-Mountain'], { ...at, title: 'India Venster', grade: '3 ***', hasLine: true, distanceM: 2500 })
+  entry('platteklip', ['Table-Mountain'], { ...at, title: 'Platteklip Gorge', grade: '1*: Quick & easy.', gradeSource: 'label', hasLine: true, distanceM: 2067 }),
+  entry('newlands', ['Table-Mountain'], { ...at, title: 'Newlands Forest', grade: '1', gradeSource: 'label' }),
+  entry('india', ['Table-Mountain'], { ...at, title: 'India Venster', grade: '3 ***', gradeSource: 'label', hasLine: true, distanceM: 2500 }),
+  // No grade from the guide: listed, but apart.
+  entry('fountain', ['Table-Mountain'], { ...at, title: 'Fountain Ledges', hasLine: true, distanceM: 3100 }),
+  // Rated hard by OpenStreetMap, and a line too long for a day: neither is a day hike.
+  entry('ledge', ['Table-Mountain'], { ...at, title: 'Right Face', source: 'openstreetmap', hasLine: true, distanceM: 900, difficulty: 'Alpine hiking (SAC T4)' }),
+  entry('far', ['Table-Mountain'], { ...at, title: 'Sentinel to Cathedral', source: 'openstreetmap', hasLine: true, distanceM: 54105 })
 ];
 const every: PurposeState = { id: 'day-hikes', grades: FULL_RANGE, lengths: FULL_LENGTH };
 
@@ -26,11 +31,24 @@ const rows = () => screen.getAllByTestId('route-link').map((r) => r.querySelecto
 const heads = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
 
 describe('DayHikesView', () => {
-  it('lists the written guides, then the mapped paths, each group under its heading, and no scramble', () => {
+  it('lists the written guides, the mapped paths, then the guides with no grade, each under its heading; no scramble, hard path or over-long line', () => {
     mount();
-    expect(screen.getByRole('heading', { name: 'Day hikes in Cape Town · 3' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Day hikes in Cape Town · 4' })).toBeTruthy();
+    expect(heads()).toEqual(['Written guides', 'Mapped paths', 'Guides with no grade']);
+    expect(rows()).toEqual(['Platteklip Gorge2.1 km', 'Newlands Forest', 'Pipe Track6.2 km', 'Fountain Ledges3.1 km']);
+  });
+
+  it('tells the reader, under the last heading only, to read the guide before choosing', () => {
+    mount();
+    const note = screen.getByText('The guide gives these no grade, so how hard they are is not known. Read the guide before choosing one.');
+    expect(note.previousElementSibling?.textContent).toBe('Guides with no grade');
+    expect(document.querySelectorAll('.group-note')).toHaveLength(1);
+  });
+
+  it('says nothing of ungraded guides where there are none', () => {
+    mount(every, { routes: purposeRows(ALL.slice(0, 3), every) });
     expect(heads()).toEqual(['Written guides', 'Mapped paths']);
-    expect(rows()).toEqual(['Platteklip Gorge2.1 km', 'Newlands Forest', 'Pipe Track6.2 km']);
+    expect(screen.queryByText(/no grade/)).toBeNull();
   });
 
   it('gives a group no heading when it has no rows', () => {
@@ -45,7 +63,7 @@ describe('DayHikesView', () => {
 
   it('with the length narrowed, leaves out the route with no measured length and says how many', () => {
     mount({ ...every, lengths: { lo: 2, hi: 3 } });
-    expect(rows()).toEqual(['Platteklip Gorge2.1 km', 'Pipe Track6.2 km']);
+    expect(rows()).toEqual(['Platteklip Gorge2.1 km', 'Pipe Track6.2 km', 'Fountain Ledges3.1 km']);
     expect(screen.getByText('1 route here has no measured length and is not shown.')).toBeTruthy();
   });
 
@@ -78,6 +96,6 @@ describe('DayHikesView', () => {
 
   it('names the area entered', () => {
     mount(every, { area: { id: 'table-mountain', name: 'Table Mountain', short: 'Table Mountain', parent: null, color: '#000', overview: '', popular: [] } });
-    expect(screen.getByRole('heading', { name: 'Day hikes in Table Mountain · 3' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Day hikes in Table Mountain · 4' })).toBeTruthy();
   });
 });
