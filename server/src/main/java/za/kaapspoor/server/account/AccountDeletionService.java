@@ -70,7 +70,7 @@ public class AccountDeletionService {
         removeTracks(userId);
         // Route notes are private planning notes, like tracks: they go whatever is decided about the rest.
         jdbc.update("delete from route_note where user_id = ?", userId);
-        // Photos are private too (for now), and must go before any hike row they point at.
+        // Photos go too, whoever could see them, and must go before any hike row they point at.
         removePhotos(userId);
         // The places they ticked ("Been here") are theirs alone: they go whatever is decided about the rest,
         // after their photos and before any hike row they point at.

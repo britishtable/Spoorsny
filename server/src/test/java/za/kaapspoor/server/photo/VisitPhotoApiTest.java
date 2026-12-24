@@ -190,6 +190,18 @@ class VisitPhotoApiTest {
     }
 
     @Test
+    void aFileThatIsNotAJpegIsRefusedOnAPlaceToo() throws Exception {
+        UUID visit = v.tick(a, HUT, "FRIENDS", at(0));
+        UUID id = UUID.randomUUID();
+        v.plant(me, id, 10, 10);
+        store.putHead(key(me, id, "full"), "<html>".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        v.putPhoto(a, id, v.visitPhotoBody(visit, at(0)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("That file isn't a photo."));
+        assertTrue(store.keys().stream().noneMatch(k -> k.startsWith("photos/")));
+    }
+
+    @Test
     void theLimitCountsPerVisit() throws Exception {
         v.landmark("cape-town/the-cave", "cave", 900, 900);
         UUID hut = v.tick(a, HUT, "FRIENDS", at(0));
@@ -285,7 +297,7 @@ class VisitPhotoApiTest {
         UUID visit = v.tick(a, HUT, "PUBLIC", at(0));
         UUID id = v.visitPhoto(a, me, visit, at(0), 10, 10);
 
-        // As the server ships, both switches are off: a friend gets a 404, never a 403.
+        // As the server ships, photos are shared and visits are not: a friend gets a 404, never a 403.
         mvc.perform(get("/api/v1/photos/" + id + "/file").header("Authorization", "Bearer " + b))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/photos/" + id + "/file").header("Authorization", "Bearer " + a))

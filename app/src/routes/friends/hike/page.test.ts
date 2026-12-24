@@ -150,7 +150,7 @@ describe("a friend's hike", () => {
     const pins = h.calls.filter((c) => c.name === 'setData' && c.args[0] === 'photo-pins').at(-1)!.args[1] as GeoJSON.FeatureCollection;
     expect(pins.features.map((f) => f.properties?.id)).toEqual(['a', 'c']);
 
-    expect(screen.queryByText('This is how your friends see this hike.')).toBeNull();
+    expect(screen.queryByText(/This is your hike, shown to you whole/)).toBeNull();
   });
 
   it('a tap on a dot opens that photo', async () => {
@@ -257,7 +257,7 @@ describe("a friend's hike", () => {
     signIn();
     render(Page);
     await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
-    expect(screen.getByText('This is how your friends see this hike.')).toBeTruthy();
+    expect(screen.getByText("This is your hike, shown to you whole. If you hide the ends, your friends don't see them.")).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open your hike' }).getAttribute('href')).toBe('/hike?id=h1');
     expect(screen.queryByRole('button', { name: /^More about/ })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Your review' })).toBeTruthy();

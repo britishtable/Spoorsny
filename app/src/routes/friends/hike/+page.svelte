@@ -172,7 +172,7 @@
       {/if}
     </div>
     {#if hike.mine}
-      <p class="mine">This is how your friends see this hike. <a href="{base}/hike?id={encodeURIComponent(hike.id)}">Open your hike</a></p>
+      <p class="mine">This is your hike, shown to you whole. If you hide the ends, your friends don't see them. <a href="{base}/hike?id={encodeURIComponent(hike.id)}">Open your hike</a></p>
     {/if}
     {#if confirming}
       <div class="ks-group confirm" role="group" aria-label="Block {hike.person.displayName}">

@@ -71,5 +71,10 @@ class VisitPhotoSharedApiTest {
         file(stranger, onShared).andExpect(status().isNotFound());
         file(friend, onMine).andExpect(status().isNotFound());
         file(a, onMine).andExpect(status().isOk());
+
+        // One an admin has hidden is its owner's only, as on a hike.
+        jdbc.update("update photo set hidden_at = now() where id = ?", onShared);
+        file(friend, onShared).andExpect(status().isNotFound());
+        file(a, onShared).andExpect(status().isOk());
     }
 }

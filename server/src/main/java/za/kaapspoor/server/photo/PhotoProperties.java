@@ -14,7 +14,7 @@ public record PhotoProperties(
         @DefaultValue("100") int perHikePremium,
         @DefaultValue("500000000") long accountBytes,
         /**
-         * Whether people who may see a hike also get its photos. On in application.yml since friends can see
+         * Whether people who may see a hike also get its photos (a photo on a place also needs visits shared). On in application.yml since friends can see
          * hikes; kept as the switch that makes every photo owner-only again.
          */
         @DefaultValue("false") boolean shared) {}
