@@ -95,6 +95,29 @@ def test_an_approximate_part_makes_the_day_dashed(tmp_path):
     assert f['properties']['basis'] == 'approximate'
 
 
+def test_a_gap_in_the_line_is_not_drawn_and_not_counted(tmp_path):
+    # Two mapped stretches of 1 km with 2 km between them that nobody has mapped: one day over both.
+    a = [[19.01, -33.05], [19.01 + 1000 * M_LON, -33.05]]
+    b = [[19.01 + 3000 * M_LON, -33.05], [19.01 + 4000 * M_LON, -33.05]]
+    network = {'a': net_feature('a', a), 'b': net_feature('b', b)}
+    hike = {'id': 'h', 'line': [{'network': 'a'}, {'gap': 'not mapped'}, {'network': 'b'}],
+            'days': [{'from': place('A', a[0]), 'to': place('B', b[1]), 'sleep': None}]}
+    [f] = build.build_hike(hike, network, ramp_dem(tmp_path), ROOT)
+    p, c = f['properties'], f['geometry']['coordinates']
+    # The stretch between is in neither the distance nor the parts.
+    assert abs(p['distanceM'] - 2000) <= 4
+    assert [(x['network'], abs(x['distanceM'] - 1000) <= 2) for x in p['parts']] == [('a', True), ('b', True)]
+    assert p['basis'] == 'mapped'
+    # One gap, between the last point of the first stretch and the first of the second, and no
+    # point made up in between.
+    [g] = p['gaps']
+    assert c[g][:2] == [round(v, 6) for v in a[1]] and c[g + 1][:2] == [round(v, 6) for v in b[0]]
+    assert all(bn.metres(x, y) < 40 for i, (x, y) in enumerate(zip(c, c[1:])) if i != g)
+    # The climb is that of the two stretches, not of the ground between them.
+    whole = build.build_hike({**hike, 'line': [{'network': 'a'}, {'network': 'b'}]}, network, ramp_dem(tmp_path), ROOT)[0]['properties']
+    assert 'gaps' not in whole and p['ascentM'] < whole['ascentM'] * 0.7
+
+
 def test_a_day_whose_end_the_line_never_reaches_fails(tmp_path):
     line = [[19.01, -33.05], [19.02, -33.05]]
     network = {'r': net_feature('r', line)}

@@ -10,7 +10,7 @@
    * night's place opens its card on the map. The page passes neither: it has no main map.
    */
   import { base } from '$app/paths';
-  import { climb, closureLabel, dayDistance, farFromLine, hikeDistance, walkedLabel, type DayCollection, type MultiDayHike, type MultiDaySource } from '../data/multi-day';
+  import { climb, closureLabel, dayDistance, dayPieces, farFromLine, hikeDistance, walkedLabel, type DayCollection, type MultiDayHike, type MultiDaySource } from '../data/multi-day';
   import type { Landmark } from '../map/landmarks';
   import { dayColour } from '../map/multi-day-layer';
   import { miniProfile } from '../map/mini-profile';
@@ -32,7 +32,8 @@
       `${hike.days} ${hike.days === 1 ? 'day' : 'days'}`,
       hikeDistance(hike),
       climb(hike.ascentM, hike.publishedDistancesM !== null),
-      walked ?? (hike.basis === 'osm' ? 'line mapped on OpenStreetMap' : hike.basis === 'approximate' ? 'line approximate' : null)
+      // A line with a gap is never said to be mapped, whatever its stretches are drawn from.
+      hike.partial ? 'the rest not drawn' : walked ?? (hike.basis === 'osm' ? 'line mapped on OpenStreetMap' : hike.basis === 'approximate' ? 'line approximate' : null)
     ].filter(Boolean).join(' · ')
   );
   // The pages the days' published distances come from, each once.
@@ -68,7 +69,13 @@
         for (const f of c.features) {
           const coords = f.geometry.coordinates;
           if (f.properties.routeId !== id || coords.length < 2 || coords.some((p) => p.length < 3)) continue;
-          out[f.properties.day] = miniProfile(profilePoints(coords as Point3[]), PROFILE_W, PROFILE_H);
+          // Across a gap the profile steps from one stretch's height to the next: no ground is made up.
+          const points: ReturnType<typeof profilePoints> = [];
+          for (const piece of dayPieces(coords as Point3[], f.properties.gaps)) {
+            const from = points.length ? points[points.length - 1].distanceM : 0;
+            points.push(...profilePoints(piece).map((p) => ({ ...p, distanceM: p.distanceM + from })));
+          }
+          out[f.properties.day] = miniProfile(points, PROFILE_W, PROFILE_H);
         }
         profiles = out;
       })
@@ -151,6 +158,7 @@
     </p>
   {/if}
   {#if anyApproximate}<p class="note approx">An approximate line is a guess at the way, drawn dashed on the map.</p>{/if}
+  {#if hike.partial}<p class="note">Part of this hike is not mapped. No line is drawn there, and its distance and climb are not in the figures above.</p>{/if}
 
   {#if hike.waypoints.length}
     <h3>On the ground</h3>

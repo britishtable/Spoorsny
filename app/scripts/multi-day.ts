@@ -70,9 +70,11 @@ export function placeWaypoints(spec: MultiDayHikeSpec, days: DayFeature[]): Mult
     let before = 0;
     for (const d of days) {
       const c = d.geometry.coordinates;
+      const gaps = new Set(d.properties.gaps ?? []);
       let walked = before;
       for (let i = 0; i < c.length; i++) {
-        if (i > 0) walked += gapM(c[i - 1], c[i]);
+        // Nothing is counted across a gap in the line.
+        if (i > 0 && !gaps.has(i - 1)) walked += gapM(c[i - 1], c[i]);
         const off = gapM(c[i], [w.lon, w.lat]);
         if (off < best.off) best = { off, day: d.properties.day, along: walked };
       }
@@ -96,7 +98,8 @@ export function hikeOf(regionId: string, spec: MultiDayHikeSpec, days: DayFeatur
   // The night's place as the file names it: the hand-kept spec, not its copy on the built line.
   const dayList: MultiDayDay[] = days.map(({ properties: p }, i) => ({
     day: p.day, from: p.from, to: p.to, sleep: spec.days[i].sleep, distanceM: p.distanceM, ascentM: p.ascentM,
-    descentM: p.descentM, basis: p.basis, parts: p.parts, published: spec.days[i].published ?? null,
+    descentM: p.descentM, basis: p.basis, parts: p.parts, ...(p.gaps?.length ? { partial: true as const } : {}),
+    published: spec.days[i].published ?? null,
     note: spec.days[i].note ?? null
   }));
   const sum = (k: 'distanceM' | 'ascentM' | 'descentM') => dayList.reduce((a, d) => a + d[k], 0);
@@ -104,6 +107,7 @@ export function hikeOf(regionId: string, spec: MultiDayHikeSpec, days: DayFeatur
   const kinds = [...new Set(dayList.flatMap((d) => (d.sleep ? [d.sleep.kind] : [])))];
   return {
     hike: spec.id, name: spec.name, region: regionId, basis: spec.basis, walked: spec.walked ?? null,
+    ...(dayList.some((d) => d.partial) ? { partial: true as const } : {}),
     days: dayList.length, sleeps: dayList.filter((d) => d.sleep).length,
     distanceM: sum('distanceM'), ascentM: sum('ascentM'), descentM: sum('descentM'),
     publishedDistancesM: published, sleepKind: kinds.length === 1 ? kinds[0] : null, closure: spec.closure ?? null,
@@ -114,6 +118,7 @@ export function hikeOf(regionId: string, spec: MultiDayHikeSpec, days: DayFeatur
 
 const summaryOf = (h: MultiDayHike): MultiDaySummary => ({
   hike: h.hike, days: h.days, distanceM: h.distanceM, ascentM: h.ascentM, sleeps: h.sleeps, basis: h.basis, walked: h.walked,
+  ...(h.partial ? { partial: true as const } : {}),
   publishedDistancesM: h.publishedDistancesM, sleepKind: h.sleepKind, closure: h.closure
 });
 
@@ -148,6 +153,7 @@ export function withMultiDay(args: {
         // Its numbers are the hike's, days summed, not those of the longest stretch of the route's line.
         content[c] = { ...content[c], lineStats: { distanceM: hike.distanceM, ascentM: hike.ascentM }, multiDay: hike } as RouteContent;
         if (!index[at].hasLine) {
+          if (hike.partial) throw new Error(`multi-day ${spec.id}: its line has a gap, so it needs a route with its own line (the days joined into one would draw across the gap)`);
           // A guide entry with no line of its own (the Otter): the hike's days are its line.
           const segmentId = `${id}/main/main`;
           const basis = mine.some((d) => d.properties.basis === 'approximate') ? 'approximate' : 'mapped';
@@ -157,6 +163,7 @@ export function withMultiDay(args: {
         }
       } else {
         if (at >= 0) throw new Error(`multi-day ${spec.id}: the id ${id} is taken`);
+        if (hike.partial) throw new Error(`multi-day ${spec.id}: its line has a gap, so it needs a route with its own line (the days joined into one would draw across the gap)`);
         const whole = joinDays(mine);
         const basis = mine.some((d) => d.properties.basis === 'approximate') ? 'approximate' : 'mapped';
         const mid = midpoint([whole]);

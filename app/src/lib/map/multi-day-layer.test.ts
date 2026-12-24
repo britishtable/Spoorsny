@@ -66,6 +66,16 @@ describe('the day lines', () => {
     expect(dayLineFeatures(days, 'r', 2).features.map((f) => f.properties.emphasis)).toEqual(['other', 'chosen', 'other']));
 
   it('are nothing for no hike', () => expect(dayLineFeatures(days, null, null).features).toEqual([]));
+
+  it('draw nothing across a gap in a day: the day is two lines, both its own', () => {
+    const gapped = day(1, 'g', [[19, -33, 100], [19.01, -33, 200], [19.05, -33, 300], [19.06, -33, 250]]);
+    gapped.properties.gaps = [1];
+    const f = dayLineFeatures({ type: 'FeatureCollection', features: [gapped] }, 'g', null).features;
+    expect(f.map((x) => [x.properties.day, x.geometry.coordinates.map((c) => c[0])])).toEqual([[1, [19, 19.01]], [1, [19.05, 19.06]]]);
+    const all = hikeOverviewFeatures({ type: 'FeatureCollection', features: [gapped] }, ['g'], null, { g: 'Gapped' }).features;
+    expect(all.filter((x) => x.geometry.type === 'LineString').map((x) => (x.geometry.coordinates as number[][]).map((c) => c[0]))).toEqual([[19, 19.01], [19.05, 19.06]]);
+    expect(all.filter((x) => x.geometry.type === 'Point')).toHaveLength(1);
+  });
 });
 
 describe('the points', () => {

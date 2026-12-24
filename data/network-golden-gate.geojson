@@ -15293,11 +15293,11 @@
     "name": "Ribbok Hiking Trail",
     "from": "Glen Reenen Rest Camp",
     "to": "Start of the mapped Ribbok path",
-    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Leg 3: the two ways do not join across the road (109 m); drawn from the height model. Leg 4 (to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 5 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Leg 6: not mapped; a least-time line over the height model from there to the head of way 207309478. It is a guess at the descent, not the trail's own line. Leg 7 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
+    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Not mapped, and not drawn: the 109 m between that way's end on the R712 and the start of the track beyond it. Leg 3 (that track to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 4 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Not mapped, and not drawn: the descent from there to the head of way 207309478. Leg 5 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
     "osmWay": 52021956,
     "sac": "mountain_hiking",
     "basis": "osm",
-    "routeBasis": "mixed"
+    "routeBasis": "osm"
    },
    "geometry": {
     "type": "LineString",
@@ -16333,11 +16333,11 @@
     "name": "Ribbok Hiking Trail",
     "from": "End of the mapped Ribbok path",
     "to": "Road",
-    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Leg 3: the two ways do not join across the road (109 m); drawn from the height model. Leg 4 (to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 5 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Leg 6: not mapped; a least-time line over the height model from there to the head of way 207309478. It is a guess at the descent, not the trail's own line. Leg 7 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
+    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Not mapped, and not drawn: the 109 m between that way's end on the R712 and the start of the track beyond it. Leg 3 (that track to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 4 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Not mapped, and not drawn: the descent from there to the head of way 207309478. Leg 5 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
     "osmWay": 52021956,
     "sac": "mountain_hiking",
     "basis": "osm",
-    "routeBasis": "mixed"
+    "routeBasis": "osm"
    },
    "geometry": {
     "type": "LineString",
@@ -16511,53 +16511,13 @@
     "id": "osm-way-52021956-3",
     "route": "osm-way-52021956",
     "name": "Ribbok Hiking Trail",
-    "from": "Road",
-    "to": "Track to Ribbok Hut",
-    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Leg 3: the two ways do not join across the road (109 m); drawn from the height model. Leg 4 (to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 5 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Leg 6: not mapped; a least-time line over the height model from there to the head of way 207309478. It is a guess at the descent, not the trail's own line. Leg 7 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
-    "osmWay": 52021956,
-    "sac": "mountain_hiking",
-    "basis": "approximate",
-    "routeBasis": "mixed"
-   },
-   "geometry": {
-    "type": "LineString",
-    "coordinates": [
-     [
-      28.582355,
-      -28.501539,
-      1818.6
-     ],
-     [
-      28.582492,
-      -28.501843,
-      1822.1
-     ],
-     [
-      28.582629,
-      -28.502148,
-      1823.8
-     ],
-     [
-      28.582766,
-      -28.502452,
-      1825.8
-     ]
-    ]
-   }
-  },
-  {
-   "type": "Feature",
-   "properties": {
-    "id": "osm-way-52021956-4",
-    "route": "osm-way-52021956",
-    "name": "Ribbok Hiking Trail",
     "from": "Track to Ribbok Hut",
     "to": "Ribbok Hut",
-    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Leg 3: the two ways do not join across the road (109 m); drawn from the height model. Leg 4 (to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 5 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Leg 6: not mapped; a least-time line over the height model from there to the head of way 207309478. It is a guess at the descent, not the trail's own line. Leg 7 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
+    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Not mapped, and not drawn: the 109 m between that way's end on the R712 and the start of the track beyond it. Leg 3 (that track to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 4 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Not mapped, and not drawn: the descent from there to the head of way 207309478. Leg 5 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
     "osmWay": 52021956,
     "sac": "mountain_hiking",
     "basis": "osm",
-    "routeBasis": "mixed"
+    "routeBasis": "osm"
    },
    "geometry": {
     "type": "LineString",
@@ -17218,16 +17178,16 @@
   {
    "type": "Feature",
    "properties": {
-    "id": "osm-way-52021956-5",
+    "id": "osm-way-52021956-4",
     "route": "osm-way-52021956",
     "name": "Ribbok Hiking Trail",
     "from": "Ribbok Hut",
     "to": "End of the mapped climb",
-    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Leg 3: the two ways do not join across the road (109 m); drawn from the height model. Leg 4 (to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 5 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Leg 6: not mapped; a least-time line over the height model from there to the head of way 207309478. It is a guess at the descent, not the trail's own line. Leg 7 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
+    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Not mapped, and not drawn: the 109 m between that way's end on the R712 and the start of the track beyond it. Leg 3 (that track to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 4 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Not mapped, and not drawn: the descent from there to the head of way 207309478. Leg 5 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
     "osmWay": 52021956,
     "sac": "mountain_hiking",
     "basis": "osm",
-    "routeBasis": "mixed"
+    "routeBasis": "osm"
    },
    "geometry": {
     "type": "LineString",
@@ -18808,576 +18768,16 @@
   {
    "type": "Feature",
    "properties": {
-    "id": "osm-way-52021956-6",
-    "route": "osm-way-52021956",
-    "name": "Ribbok Hiking Trail",
-    "from": "End of the mapped climb",
-    "to": "Head of the ridge path",
-    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Leg 3: the two ways do not join across the road (109 m); drawn from the height model. Leg 4 (to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 5 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Leg 6: not mapped; a least-time line over the height model from there to the head of way 207309478. It is a guess at the descent, not the trail's own line. Leg 7 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
-    "osmWay": 52021956,
-    "sac": "mountain_hiking",
-    "basis": "approximate",
-    "routeBasis": "mixed"
-   },
-   "geometry": {
-    "type": "LineString",
-    "coordinates": [
-     [
-      28.626742,
-      -28.54901,
-      2553.9
-     ],
-     [
-      28.626809,
-      -28.548723,
-      2553.5
-     ],
-     [
-      28.626876,
-      -28.548437,
-      2553.5
-     ],
-     [
-      28.626943,
-      -28.54815,
-      2553.4
-     ],
-     [
-      28.62701,
-      -28.547863,
-      2553.9
-     ],
-     [
-      28.627154,
-      -28.547617,
-      2554.2
-     ],
-     [
-      28.627298,
-      -28.547371,
-      2554.3
-     ],
-     [
-      28.627442,
-      -28.547125,
-      2552.9
-     ],
-     [
-      28.62767,
-      -28.546846,
-      2550.5
-     ],
-     [
-      28.627898,
-      -28.546567,
-      2547.6
-     ],
-     [
-      28.628111,
-      -28.546362,
-      2543.9
-     ],
-     [
-      28.628325,
-      -28.546156,
-      2539.4
-     ],
-     [
-      28.628538,
-      -28.545951,
-      2534.9
-     ],
-     [
-      28.628751,
-      -28.545745,
-      2531.4
-     ],
-     [
-      28.628965,
-      -28.54554,
-      2526.8
-     ],
-     [
-      28.629178,
-      -28.545334,
-      2521.8
-     ],
-     [
-      28.629391,
-      -28.545129,
-      2515.0
-     ],
-     [
-      28.629605,
-      -28.544923,
-      2509.1
-     ],
-     [
-      28.629818,
-      -28.544718,
-      2500.8
-     ],
-     [
-      28.630078,
-      -28.544555,
-      2493.3
-     ],
-     [
-      28.630339,
-      -28.544392,
-      2487.0
-     ],
-     [
-      28.630673,
-      -28.544306,
-      2481.5
-     ],
-     [
-      28.631007,
-      -28.544219,
-      2475.9
-     ],
-     [
-      28.631345,
-      -28.543915,
-      2470.6
-     ],
-     [
-      28.631476,
-      -28.543628,
-      2465.1
-     ],
-     [
-      28.631515,
-      -28.543302,
-      2459.9
-     ],
-     [
-      28.631554,
-      -28.542977,
-      2454.2
-     ],
-     [
-      28.631684,
-      -28.542656,
-      2447.7
-     ],
-     [
-      28.631918,
-      -28.5423,
-      2442.2
-     ],
-     [
-      28.632121,
-      -28.54206,
-      2436.2
-     ],
-     [
-      28.632324,
-      -28.541821,
-      2428.1
-     ],
-     [
-      28.632528,
-      -28.541581,
-      2422.1
-     ],
-     [
-      28.632731,
-      -28.541342,
-      2415.5
-     ],
-     [
-      28.632934,
-      -28.541102,
-      2410.9
-     ],
-     [
-      28.633051,
-      -28.540822,
-      2406.8
-     ],
-     [
-      28.633168,
-      -28.540543,
-      2402.6
-     ],
-     [
-      28.633194,
-      -28.540191,
-      2398.8
-     ],
-     [
-      28.632973,
-      -28.539687,
-      2395.1
-     ],
-     [
-      28.632801,
-      -28.53945,
-      2389.1
-     ],
-     [
-      28.632629,
-      -28.539213,
-      2383.6
-     ],
-     [
-      28.632457,
-      -28.538976,
-      2380.2
-     ],
-     [
-      28.632254,
-      -28.538758,
-      2376.4
-     ],
-     [
-      28.632051,
-      -28.538539,
-      2373.9
-     ],
-     [
-      28.631848,
-      -28.538321,
-      2372.8
-     ],
-     [
-      28.631645,
-      -28.538102,
-      2369.7
-     ],
-     [
-      28.631442,
-      -28.537883,
-      2364.6
-     ],
-     [
-      28.631239,
-      -28.537665,
-      2360.0
-     ],
-     [
-      28.631037,
-      -28.537447,
-      2354.0
-     ],
-     [
-      28.630834,
-      -28.537228,
-      2346.3
-     ],
-     [
-      28.630631,
-      -28.537009,
-      2338.3
-     ],
-     [
-      28.630428,
-      -28.536791,
-      2331.3
-     ],
-     [
-      28.630225,
-      -28.536572,
-      2323.0
-     ],
-     [
-      28.630022,
-      -28.536354,
-      2315.3
-     ],
-     [
-      28.629819,
-      -28.536081,
-      2307.3
-     ],
-     [
-      28.629616,
-      -28.535807,
-      2297.6
-     ],
-     [
-      28.629413,
-      -28.535533,
-      2287.4
-     ],
-     [
-      28.62921,
-      -28.53526,
-      2278.3
-     ],
-     [
-      28.629062,
-      -28.535,
-      2268.6
-     ],
-     [
-      28.628915,
-      -28.53474,
-      2260.0
-     ],
-     [
-      28.628792,
-      -28.53441,
-      2256.9
-     ],
-     [
-      28.628669,
-      -28.53408,
-      2254.9
-     ],
-     [
-      28.628546,
-      -28.53375,
-      2251.7
-     ],
-     [
-      28.62852,
-      -28.533414,
-      2248.1
-     ],
-     [
-      28.628494,
-      -28.533078,
-      2244.6
-     ],
-     [
-      28.628468,
-      -28.532741,
-      2237.9
-     ],
-     [
-      28.628442,
-      -28.532405,
-      2231.3
-     ],
-     [
-      28.628366,
-      -28.532018,
-      2224.0
-     ],
-     [
-      28.62829,
-      -28.531632,
-      2217.8
-     ],
-     [
-      28.628138,
-      -28.531311,
-      2210.4
-     ],
-     [
-      28.627986,
-      -28.530989,
-      2203.1
-     ],
-     [
-      28.627834,
-      -28.530668,
-      2195.5
-     ],
-     [
-      28.627609,
-      -28.530415,
-      2188.3
-     ],
-     [
-      28.627384,
-      -28.530161,
-      2181.5
-     ],
-     [
-      28.62716,
-      -28.529908,
-      2175.8
-     ],
-     [
-      28.626935,
-      -28.529654,
-      2171.6
-     ],
-     [
-      28.62671,
-      -28.529401,
-      2168.5
-     ],
-     [
-      28.626558,
-      -28.529154,
-      2165.8
-     ],
-     [
-      28.626493,
-      -28.528898,
-      2163.2
-     ],
-     [
-      28.626181,
-      -28.528455,
-      2161.5
-     ],
-     [
-      28.625963,
-      -28.528218,
-      2158.9
-     ],
-     [
-      28.625744,
-      -28.527981,
-      2156.4
-     ],
-     [
-      28.625526,
-      -28.527744,
-      2154.8
-     ],
-     [
-      28.625308,
-      -28.527508,
-      2153.5
-     ],
-     [
-      28.62509,
-      -28.527271,
-      2152.2
-     ],
-     [
-      28.624871,
-      -28.527034,
-      2150.3
-     ],
-     [
-      28.624653,
-      -28.526797,
-      2148.8
-     ],
-     [
-      28.624496,
-      -28.526543,
-      2146.8
-     ],
-     [
-      28.62434,
-      -28.526289,
-      2144.2
-     ],
-     [
-      28.624271,
-      -28.526004,
-      2141.5
-     ],
-     [
-      28.624201,
-      -28.52572,
-      2139.2
-     ],
-     [
-      28.623941,
-      -28.525343,
-      2134.7
-     ],
-     [
-      28.623628,
-      -28.52505,
-      2127.8
-     ],
-     [
-      28.623316,
-      -28.524757,
-      2121.8
-     ],
-     [
-      28.62303,
-      -28.524601,
-      2113.9
-     ],
-     [
-      28.622795,
-      -28.524557,
-      2105.0
-     ],
-     [
-      28.622431,
-      -28.524323,
-      2096.0
-     ],
-     [
-      28.622188,
-      -28.524097,
-      2089.9
-     ],
-     [
-      28.621944,
-      -28.523872,
-      2082.4
-     ],
-     [
-      28.621701,
-      -28.523646,
-      2076.4
-     ],
-     [
-      28.621473,
-      -28.523385,
-      2071.3
-     ],
-     [
-      28.621244,
-      -28.523124,
-      2066.9
-     ],
-     [
-      28.621015,
-      -28.522862,
-      2061.6
-     ],
-     [
-      28.620787,
-      -28.522601,
-      2056.5
-     ],
-     [
-      28.620599,
-      -28.522329,
-      2050.9
-     ],
-     [
-      28.620411,
-      -28.522056,
-      2045.5
-     ],
-     [
-      28.620223,
-      -28.521784,
-      2040.6
-     ],
-     [
-      28.620035,
-      -28.521511,
-      2036.5
-     ],
-     [
-      28.619847,
-      -28.521239,
-      2033.7
-     ]
-    ]
-   }
-  },
-  {
-   "type": "Feature",
-   "properties": {
-    "id": "osm-way-52021956-7",
+    "id": "osm-way-52021956-5",
     "route": "osm-way-52021956",
     "name": "Ribbok Hiking Trail",
     "from": "Head of the ridge path",
     "to": "Glen Reenen Rest Camp",
-    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Leg 3: the two ways do not join across the road (109 m); drawn from the height model. Leg 4 (to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 5 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Leg 6: not mapped; a least-time line over the height model from there to the head of way 207309478. It is a guess at the descent, not the trail's own line. Leg 7 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
+    "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Not mapped, and not drawn: the 109 m between that way's end on the R712 and the start of the track beyond it. Leg 3 (that track to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 4 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Not mapped, and not drawn: the descent from there to the head of way 207309478. Leg 5 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
     "osmWay": 52021956,
     "sac": "mountain_hiking",
     "basis": "osm",
-    "routeBasis": "mixed"
+    "routeBasis": "osm"
    },
    "geometry": {
     "type": "LineString",

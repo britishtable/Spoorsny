@@ -1,5 +1,5 @@
 {
- "comment": "Hand-kept legs added to data/network-golden-gate.geojson with build_network.py --add, for the Ribbok Hiking Trail (data/multi-day-golden-gate.json). OpenStreetMap names only the trail's first 5.7 km (way 52021956). These legs are the rest of the two-day loop SANParks' Hiking Trail Guide describes, from Glen Reenen and back: the walk over OpenStreetMap ways where there are any (build_network.osm_leg through points on the ways, from the region's OSM export of 2026-12-16), and a least-time line over the height model where there are none. They carry the way's route id, so the trail stays one route.",
+ "comment": "Hand-kept legs added to data/network-golden-gate.geojson with build_network.py --add, for the Ribbok Hiking Trail (data/multi-day-golden-gate.json). OpenStreetMap names only the trail's first 5.7 km (way 52021956). These legs are the rest of what OpenStreetMap has of the two-day loop SANParks' Hiking Trail Guide describes, from Glen Reenen and back: the walk over OpenStreetMap ways (build_network.osm_leg through points on the ways, from the region's OSM export of 2026-12-16). Where no way is mapped there is no leg and nothing is drawn (the owner's decision of 2026-12-24): 109 m where two ways reach the R712 road at different points, and the day 2 descent between the end of the mapped climb and the ridge path above Glen Reenen. The legs carry the way's route id, so the trail stays one route.",
  "routes": [
   {
    "id": "osm-way-52021956",
@@ -10,7 +10,7 @@
     "way": 52021956,
     "sac": "mountain_hiking"
    },
-   "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Leg 3: the two ways do not join across the road (109 m); drawn from the height model. Leg 4 (to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 5 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Leg 6: not mapped; a least-time line over the height model from there to the head of way 207309478. It is a guess at the descent, not the trail's own line. Leg 7 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
+   "source": "SANParks' Golden Gate Hiking Trail Guide describes the line: up Brandwag, along Boskloof, the night at Ribbok Hut, then the Ribbokspruit, the top, and down past the ridge between the Buffelspruit and the stream west of it to the Glen Reenen campsite. Leg 1 (Glen Reenen to the start of the named way): OSM ways 52018614, 173530048, 173530050, 52018907, 173530042, 173530054, 1098857357, which the Wodehouse Trail relation also follows. Leg 2 (from the end of the named way to the road): 207307660, 694102904, 694102905. Not mapped, and not drawn: the 109 m between that way's end on the R712 and the start of the track beyond it. Leg 3 (that track to Ribbok Hut): 207309479, 207309482, 694102668, 694102662, 694102661. Leg 4 (the hut to the end of the mapped climb, at about 2,550 m under Generaalskop): 207897449, 694102664. Not mapped, and not drawn: the descent from there to the head of way 207309478. Leg 5 (the ridge path down to Glen Reenen): 207309478, 52018903, 821744023, 52018901, 821745712, 230237134, 52018612.",
    "legs": [
     {
      "from": "Glen Reenen Rest Camp",
@@ -949,20 +949,6 @@
       [
        28.5823555,
        -28.5015389
-      ]
-     ]
-    },
-    {
-     "from": "Road",
-     "to": "Track to Ribbok Hut",
-     "approx": [
-      [
-       28.5823555,
-       -28.5015389
-      ],
-      [
-       28.5827662,
-       -28.5024518
       ]
      ]
     },
@@ -2603,20 +2589,6 @@
       [
        28.6267421,
        -28.5490099
-      ]
-     ]
-    },
-    {
-     "from": "End of the mapped climb",
-     "to": "Head of the ridge path",
-     "approx": [
-      [
-       28.6267421,
-       -28.5490099
-      ],
-      [
-       28.6198468,
-       -28.5212386
       ]
      ]
     },

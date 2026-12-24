@@ -27,7 +27,7 @@ All of the Garden Route plan's and the region-content plan's (`2026-12-23-region
 
 ## Review Focus
 
-1. **The Ribbok's unmapped descent.** OpenStreetMap has the Ribbok from Glen Reenen to Ribbok Hut and from the hut to about 2,550 m under Generaalskop, and the ridge path above Glen Reenen. About 3 km between them is not mapped. Expected: that stretch is an `approx` leg, drawn dashed, the hike's `basis` is `approximate`, and the text says which part is a guess. It must never read as a mapped path.
+1. **The Ribbok's unmapped descent.** OpenStreetMap has the Ribbok from Glen Reenen to Ribbok Hut and from the hut to about 2,550 m under Generaalskop, and the ridge path above Glen Reenen. About 3 km between them is not mapped. Expected: that stretch is an `approx` leg, drawn dashed, the hike's `basis` is `approximate`, and the text says which part is a guess. It must never read as a mapped path. (Changed by the owner on 2026-12-24: no guess is drawn. Expected now: a gap in the line there, no day dashed, every distance said to be of what is mapped, and the text saying where the line stops and starts again. See "Built".)
 2. **The Lesotho third of the box.** South of the Caledon the box is Lesotho (Butha-Buthe). Expected: the map is not blank there (`extract: za+ls`), and the emergency sheet gives Lesotho's numbers below South Africa's, as the Drakensberg does.
 3. **The shared edge with `drakensberg-north` at 28.78 E.** Expected: no route listed in both; the park outline is cut at the box (the QwaQwa section east of 28.78 E is the Berg's).
 4. **SANParks' two sources on times.** Expected: only the hikes page's durations appear; the guide's "one way" clocks do not.
@@ -169,7 +169,7 @@ The line, down the ladder:
 
 ### Task 8: Publish (each step needs the owner's yes; none is done here)
 
-1. Read the place cards, the overviews and the Ribbok text, and look at the dashed descent on the map.
+1. Read the place cards, the overviews and the Ribbok text, and look at the gap in the Ribbok's line on the map.
 2. `gh release create tiles-golden-gate-v1 --latest=false` with `trails-`, `contours-`, `hillshade-` and `terrain-golden-gate.pmtiles` from `app/static/tiles/`.
 3. Add `golden-gate-v1` to `REGIONS` in `.github/actions/map-files/action.yml` and commit it ("CI map files: Golden Gate's release").
 4. `cd app && npm run tiles:publish`, then `npm run tiles:check`.
@@ -180,29 +180,43 @@ The line, down the ladder:
 
 ## Built (2026-12-24)
 
-**The Ribbok, measured.** Day 1, Glen Reenen Rest Camp to Ribbok Hut: 12.6 km, 529 m up, 555 m down. Day 2, back to Glen Reenen: 13.5 km, 730 m up, 706 m down. Together 26.2 km against SANParks' 28 km (6.5% under). Not mapped, and worked out from the height model: 109 m across the road on day 1 and 3,741 m of the day 2 descent. The app draws a hike with any guessed stretch dashed from end to end, so the whole Ribbok is dashed and its text says why. Day 2 tops out at about 2,560 m on this line; SANParks' guide has a stop "at the top (2800m above sea level)". The line therefore misses the trail's real high ground, and the text says so.
+**The Ribbok, as first built.** Two guessed stretches from the height model joined the mapped ways into one loop: 109 m across the road on day 1 and 3,741 m of the day 2 descent. It measured 26.2 km against SANParks' 28 km, and the app drew the whole hike dashed, because a day with any guessed stretch is dashed from end to end.
+
+**The Ribbok, as it now is (the owner's decision, 2026-12-24): only what is mapped.** Both guessed legs are out of `golden-gate-multi-day-routes.json` and the network. No other region draws a short join across a road as a guess, so the 109 m went with the descent. The hike's line now has two gaps, and nothing is drawn or counted across them:
+
+| Day | Drawn | Up | Down | Gap |
+|---|---|---|---|---|
+| 1, Glen Reenen Rest Camp to Ribbok Hut | 12.5 km | 524 m | 555 m | 109 m at the R712, between the end of the path and the start of the track to the hut |
+| 2, Ribbok Hut to Glen Reenen Rest Camp | 9.8 km (7.4 km up from the hut, then 2.4 km of ridge path to the camp) | 730 m | 179 m | the descent, from about 2,550 m under Generaalskop to the head of the ridge path, 3.1 km away in a straight line |
+
+The list row reads "2 days · 22.3 km mapped · 1 hut", each day's figure reads "km mapped", the panel says "the rest not drawn" where it said "line approximate", and both days are solid lines. SANParks' 28 km stays in the text as SANParks' figure. The text says where the line stops and starts again and that the way between is not known; the "do not rely on it" sentence went with the guess.
+
+**The app could not draw a gap, so it was taught to.** A day was one unbroken line. Now a hike's hand-kept `line` may hold a part `{"gap": "<why>"}`; `tools/multi-day/build.py` gives each unbroken stretch its heights on its own, leaves the step across a gap out of the distance, climb and parts, and writes `gaps` on the day; the transform marks the day and the hike `partial`; the map draws a gapped day as separate lines; the day's small profile steps from one stretch to the next with no ground made up; a waypoint's distance along counts nothing across a gap. A gapped hike must name a route that has its own line, and the transform refuses one that does not (its days joined into one line would be drawn across the gap). Every other hike's built data is unchanged: the new fields are absent unless a line has a gap. The data contract (`2026-12-17-multi-day-data-contract.md`) says so.
+
+The route summaries leave multi-day hikes out, and regenerating them changed nothing. The network is not in the map tiles, so no archive changed.
 
 **The region's routes** (10): Wodehouse Trail (relation 14637471, 9.4 km), Ribbok Hiking Trail (the multi-day hike, on the named way's id), Echo Ravine Trail, Holkrans Trail, and six of OpenStreetMap's named paths with no write-up: Sky Contour, Spruit Walk, Porcupine Trail, Caracal Contour and Titanic Trail at Clarens, and "Trail B" (11 km) by De Ark game reserve, which has a line and nothing said about access.
 
 **A fault found on the way.** `build_network.py --add` stopped with `min()` of an empty list when a guessed leg was added to a route that is one of OpenStreetMap's own paths. Fixed, with a test that failed first (`tools/network/test_network_lines.py`).
 
-**Checks, as run.**
+**Checks, as run after the Ribbok's line was changed** (but for the row that says otherwise).
 
 | Check | Result |
 |---|---|
-| `python -m pytest -q tools/network` | 36 passed |
-| `npm test` | 253 files, 4,607 tests passed |
+| `python -m pytest -q tools/network tools/multi-day` | 54 passed |
+| `npm test` | 253 files, 4,614 tests passed. The run before it had one failure, a 5-second timeout in `src/lib/journal/io.test.ts` ("a file without tracks restores none") while the machine was busy; that file alone then passed (35 tests), and so did the whole suite |
 | `npm run check` | 0 errors, 0 warnings (1,565 files) |
 | `npm run tiles:verify` | all 62 archives at `static/tiles` match the list |
 | `npm run tiles:check` | FAILS, as expected: the four `golden-gate` archives answer 404 at tiles.spoorsny.app until they are published. Nothing else is reported. |
-| `npm run test:core` | 35 passed (the four new `golden-gate.spec.ts` tests among them) |
-| `areas`, `multi-day`, `multi-day-regions`, `places`, `purposes`, `explore`, `backdrop` specs | 138 tests: 137 passed, 1 skipped (a skip the spec declares itself) |
+| `npm run test:core` | 35 passed |
+| `golden-gate`, `multi-day`, `multi-day-regions` specs | 26 passed |
+| `areas`, `places`, `purposes`, `explore`, `backdrop` specs (with the two multi-day specs: 138 tests) | 137 passed, 1 skipped (a skip the spec declares itself); run before the Ribbok's line was changed and not repeated after |
 | `verify-layers.sh` (WSL) | passed for trails and contours; `pois-golden-gate-drops.txt` empty |
 | `report-size.mjs` | not run (WSL has no `node`); hillshade is 6.9 MB against its 30 MB gate |
 
 **Archives.** In `app/static/tiles/` (git-ignored) and copied to `C:\Users\keega\Documents\golden-gate-check\tiles-golden-gate-v1\`: trails 2,183,064 B, contours 5,208,823 B, hillshade 6,922,093 B, terrain 3,624,746 B; 17,938,726 B (17.9 MB) in all. Their hashes are in `tile-regions.json`.
 
-**Screenshots.** `C:\Users\keega\Documents\golden-gate-check\`, desktop and phone: the region, Explore, Multi-day, the Ribbok (days, text, booking and sources, the guessed descent close up), the Wodehouse Trail's card, Brandwag Buttress, the park's place card, the emergency sheet.
+**Screenshots.** `C:\Users\keega\Documents\golden-gate-check\`, desktop and phone: the region, Explore, Multi-day, the Ribbok (days, text, booking and sources, the unmapped descent close up), the Wodehouse Trail's card, Brandwag Buttress, the park's place card, the emergency sheet.
 
 ## Wanted from the owner
 
@@ -211,7 +225,7 @@ Listed as each turns up, and repeated in the final report.
 1. SANParks' Golden Gate "Rates & Entry Fees" page (conservation fees, the Ribbok's tariff, the Cathedral Cave hike's price).
 2. SANParks' own distance for each Ribbok day, if any page gives one. The guide gives none; its map says "18 hours".
 3. The Clarens Village Conservancy's own page or leaflet: permit rule and price, hours, the trail list, dogs and bicycles.
-4. Whether the Ribbok's descent line should stay as a guess from the height model, or wait for a mapped path or a SANParks map to scale. The guess tops out near 2,560 m; SANParks' top is 2,800 m.
+4. Settled 2026-12-24: the Ribbok's guessed stretches are gone and only what is mapped is drawn. Still wanted: a line for the day 2 descent (a mapped path, a GPX, or a SANParks map to scale), which would close the gap; the mapped climb tops out near 2,560 m and SANParks' top is 2,800 m.
 5. A SANParks notice or status for the park's trails, if there is one: the sources read carry none, and the Ribbok's text says so.
 6. Whether SANParks marks the Ribbok on the ground. No source read says, so the text does not.
 7. Figures two sources give differently, left credited to each: Ribbokkop 2,829 m (Wikipedia) or 2,812 m (OpenStreetMap); the Wodehouse trail as "about four hours" (hikes page) while the guide's map words it differently; the Clarens reserve as 800 ha (Greater Clarens Tourism) or 655 ha (OpenStreetMap's outline).
@@ -239,7 +253,7 @@ What follows is the order that worked for Golden Gate.
 - **The box and the focus.** The count's `CUT` flags and one wider test box answer "does the edge cut a park that has paths". Here the park ran past the east edge but only 5 km of path lay beyond it, and the edge is shared with a live region, so it stayed. Durban and Nelson Mandela Bay have the opposite question: how much of the count is on streets, which the per-park kilometres answer.
 - **One country or two.** A box that reaches a border needs the `za+ls` extract and the neighbour's emergency numbers; otherwise the map is blank across the line. Decide from the count on both extracts.
 - **Which rescue set.** From `rescue-numbers.json` in the places research, never from memory. The reserve's office line goes in only labelled as not an emergency line.
-- **The multi-day line.** The ladder: the region's network, then named OSM ways, then the managing body's GPX, then the height model. Read the body's day descriptions against the map before choosing ways. Compare the measured total with the published one, and stop if they differ by more than a quarter. Any guessed leg makes the whole hike dashed, so say in the text which stretches are guesses and what the line misses.
+- **The multi-day line.** The ladder: the region's network, then named OSM ways, then the managing body's GPX, then the height model. Read the body's day descriptions against the map before choosing ways. Compare the measured total with the published one, and stop if they differ by more than a quarter. Any guessed leg makes its whole day dashed. For Golden Gate the owner chose no guess at all: a stretch with no mapped line is a `{"gap": ...}` part, nothing is drawn there, the figures read "km mapped", and the text says where the line stops and starts again.
 - **`--add` with a guessed leg.** Put a mapped leg that overlaps nothing before the first guessed leg in the spec, or the overlap check reads a `line` the guessed leg does not have.
 - **A hike that is one of OSM's named paths.** Give the hand route that path's own id (`osm-way-<id>`) and point the hike's `route` at it, so the list has one row, not two.
 - **What gets a write-up.** Only what a source read in full says something about. A park with no managing-body wording for permits gets a card with no permit line, and the gap goes on the wanted list. A private reserve with a mapped path gets the line and no access claim.

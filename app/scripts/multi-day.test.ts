@@ -60,6 +60,31 @@ describe('multi-day hikes', () => {
     expect(w[1].alongM).toBeGreaterThan(w[0].alongM);
   });
 
+  it('says a hike whose line has a gap is partly mapped, counts nothing across the gap, and marks no other hike', () => {
+    // Day 2 has no line between its second and third points.
+    const gapped = [days[0], day('trek', 2, [[19.01, -33.5, 500], [19.012, -33.5, 450], [19.018, -33.5, 420], [19.02, -33.5, 400]], { gaps: [1] })];
+    const h = hikeOf('hex-river', spec(), gapped);
+    expect(h.partial).toBe(true);
+    expect(h.dayList.map((d) => d.partial)).toEqual([undefined, true]);
+    expect('partial' in hikeOf('hex-river', spec(), days)).toBe(false);
+    // 'Late' is past the gap: its distance along is short of the straight walk by the gap's 560 m or so.
+    const whole = placeWaypoints(spec(), [days[0], day('trek', 2, gapped[1].geometry.coordinates)]).find((w) => w.name === 'Late')!;
+    const cut = placeWaypoints(spec(), gapped).find((w) => w.name === 'Late')!;
+    expect(whole.alongM - cut.alongM).toBeGreaterThan(500);
+    expect(whole.alongM - cut.alongM).toBeLessThan(620);
+  });
+
+  it('refuses a hike with a gap that has no route line of its own, which would be drawn across the gap', () => {
+    const gapped = [days[0], day('trek', 2, [[19.01, -33.5, 500], [19.012, -33.5, 450], [19.018, -33.5, 420], [19.02, -33.5, 400]], { gaps: [1] })];
+    const regions = (route?: string) => [{ regionId: 'hex-river', file: { region: 'hex-river', hikes: [spec(route ? { route } : {})] }, days: { type: 'FeatureCollection' as const, features: gapped } }];
+    expect(() => withMultiDay({ index: [], content: [], lines: [], shapes, regions: regions() })).toThrow(/gap/);
+    const bare = { ...entry('guide-1'), hasLine: false };
+    expect(() => withMultiDay({ index: [bare], content: [contentOf(bare)], lines: [], shapes, regions: regions('guide-1') })).toThrow(/gap/);
+    const osm = entry('osm-1');
+    const got = withMultiDay({ index: [osm], content: [contentOf(osm)], lines: [], shapes, regions: regions('osm-1') });
+    expect((got.index[0] as RouteIndexEntry & { multiDay: { partial?: boolean } }).multiDay.partial).toBe(true);
+  });
+
   it('joins the days into one line, each meeting point once', () => {
     expect(joinDays(days)).toHaveLength(5);
   });

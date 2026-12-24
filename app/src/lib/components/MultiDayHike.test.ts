@@ -180,3 +180,22 @@ describe('MultiDayHike: a closure and what a page says of a day', () => {
     expect(screen.getByRole('link', { name: 'An article' }).getAttribute('href')).toBe(article.url);
   });
 });
+
+describe('MultiDayHike: a hike whose line has a gap (the Ribbok)', () => {
+  const gg = readMultiDay(data, 'golden-gate');
+  const ribbok = hikeOf('golden-gate', gg.file.hikes[0], gg.days.features);
+
+  it('says its distance is of what is mapped, on the hike and on each day, and never calls the line mapped or approximate', () => {
+    mount(ribbok, 'osm-way-52021956');
+    expect(screen.getByText('2 days · 22.3 km mapped · ↑ 1,254 m · the rest not drawn')).toBeTruthy();
+    expect(days().map((d) => d.textContent)).toEqual([expect.stringContaining('12.5 km mapped'), expect.stringContaining('9.8 km mapped')]);
+    expect(screen.getByText(/Part of this hike is not mapped\. No line is drawn there/)).toBeTruthy();
+    expect(screen.queryByText(/approximate/)).toBeNull();
+    expect(screen.queryByText(/line mapped on OpenStreetMap/)).toBeNull();
+  });
+
+  it('says nothing of a gap for a hike that has none', () => {
+    mount(traverse, 'hex-river--hex-traverse');
+    expect(screen.queryByText(/Part of this hike is not mapped/)).toBeNull();
+  });
+});

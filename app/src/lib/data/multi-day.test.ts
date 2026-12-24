@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { climb, closureLabel, dayDistance, farFromLine, hikeLine, km, sleepWord, walkedLabel, type MultiDayDay, type MultiDaySummary } from './multi-day';
+import { climb, closureLabel, dayDistance, dayPieces, farFromLine, hikeLine, km, sleepWord, walkedLabel, type MultiDayDay, type MultiDaySummary } from './multi-day';
 
 const summary = (over: Partial<MultiDaySummary> = {}): MultiDaySummary => ({
   hike: 'hex-traverse', days: 4, distanceM: 26064, ascentM: 2462, sleeps: 3, basis: 'walked', walked: '2026-12',
@@ -49,6 +49,18 @@ describe('a multi-day hike in words', () => {
   it("gives a day's measured distance, or the published one with its source when there is one", () => {
     expect(dayDistance(day())).toEqual({ text: '8.0 km', published: null });
     expect(dayDistance(day({ published: { distanceM: 9500, source: robertson } }))).toEqual({ text: '9.5 km published', published: robertson });
+  });
+
+  it('says a distance is of what is mapped when part of the line is not, on the row and on the day', () => {
+    expect(hikeLine(summary({ days: 2, distanceM: 22314, sleeps: 1, partial: true }))).toBe('2 days · 22.3 km mapped · 1 hut');
+    expect(dayDistance({ distanceM: 9797, published: null, partial: true }).text).toBe('9.8 km mapped');
+    expect(dayDistance({ distanceM: 9797, published: null }).text).toBe('9.8 km');
+  });
+
+  it("cuts a day's line into the stretches that are drawn", () => {
+    expect(dayPieces([1, 2, 3, 4, 5], undefined)).toEqual([[1, 2, 3, 4, 5]]);
+    expect(dayPieces([1, 2, 3, 4, 5], [1])).toEqual([[1, 2], [3, 4, 5]]);
+    expect(dayPieces([1, 2, 3, 4, 5], [3, 1])).toEqual([[1, 2], [3, 4]]);
   });
 
   it('rounds kilometres to one place', () => {

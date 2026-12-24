@@ -21,7 +21,7 @@
    "picks": [
     {
      "route": "osm-way-52021956",
-     "why": "The Ribbok trail. Part of its second day is not mapped, so its line is drawn dashed."
+     "why": "The Ribbok trail. Part of its second day is not mapped and is not drawn."
     }
    ],
    "how": [
@@ -39,7 +39,7 @@
     },
     {
      "title": "The line on the map",
-     "text": "The descent on day two is not in OpenStreetMap. That stretch is worked out from the height model and is not the trail's own line, which is why the trail is drawn dashed. Do not rely on it to find the way."
+     "text": "The descent on day two is not in OpenStreetMap, so no line is drawn for it: the map shows the trail in pieces, and the distances given are of the mapped parts only."
     }
    ],
    "sources": [
@@ -54,7 +54,7 @@
    ]
   },
   "explore": {
-   "intro": "Short marked trails start at Glen Reenen Rest Camp and the hotel, under the sandstone cliffs the park is named for. Clarens, 17 km west, has its own mountain reserve around the village.",
+   "intro": "Short trails start at Glen Reenen Rest Camp and the hotel, under the sandstone cliffs the park is named for. Clarens, 17 km west, has its own mountain reserve around the village.",
    "find": [
     {
      "title": "Sandstone",

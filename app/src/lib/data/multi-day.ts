@@ -38,6 +38,11 @@ export interface MultiDayDay {
   day: number; from: string; to: string; sleep: MultiDaySleep | null;
   distanceM: number; ascentM: number; descentM: number;
   basis: 'mapped' | 'approximate'; parts: DayPart[];
+  /**
+   * Part of the day is not mapped: its line has a gap, and its distance and climb are those of the
+   * mapped stretches only. Absent when the whole day is drawn.
+   */
+  partial?: true;
   /** The published distance, shown in place of the measured one; null when nothing was published. */
   published: DayPublished | null;
   /** What a cited page says about the day, in its words; null when nothing is said. */
@@ -58,6 +63,8 @@ export interface MultiDaySummary {
   /** Nights spent somewhere named: days with a `sleep`. */
   sleeps: number;
   basis: 'walked' | 'osm' | 'approximate'; walked: string | null;
+  /** A day has a stretch that is not mapped: the distance and climb are those of what is drawn. Absent otherwise. */
+  partial?: true;
   /**
    * Each day's published distance, in order, when every day has one; else null. Never summed: a sum
    * of published figures is not itself a published figure.
@@ -88,6 +95,11 @@ export interface DayFeature {
     hike: string; day: number; from: string; to: string; sleep: MultiDaySleep | null;
     distanceM: number; ascentM: number; descentM: number;
     basis: 'mapped' | 'approximate'; parts: DayPart[];
+    /**
+     * Where the line is not known (tools/multi-day/build.py): each the index of a point that the
+     * next point does not follow on from. Nothing is drawn or counted between the two.
+     */
+    gaps?: number[];
     /** Added by the transform: the route entry the hike is, so the map can match a day to the selection. */
     routeId?: string;
   };
@@ -96,6 +108,18 @@ export interface DayFeature {
 export interface DayCollection { type: 'FeatureCollection'; features: DayFeature[] }
 
 export const km = (m: number): string => `${(m / 1000).toFixed(1)} km`;
+
+/** A day's line as the stretches that are drawn: one, unless the day has gaps. */
+export function dayPieces<P>(coords: P[], gaps: number[] | undefined): P[][] {
+  const out: P[][] = [];
+  let start = 0;
+  for (const g of [...(gaps ?? [])].sort((a, b) => a - b)) {
+    out.push(coords.slice(start, g + 1));
+    start = g + 1;
+  }
+  out.push(coords.slice(start));
+  return out.filter((piece) => piece.length > 1);
+}
 
 const PLURAL: Record<string, string> = { hut: 'huts', camp: 'camps', shelter: 'shelters', cave: 'caves' };
 
@@ -107,10 +131,10 @@ export function sleepWord(kind: string | null, n: number): string {
 }
 
 /** The hike's distance: what its line measures, or each day's published figure, said as published. */
-export function hikeDistance(s: Pick<MultiDaySummary, 'distanceM' | 'publishedDistancesM'>): string {
-  return s.publishedDistancesM
-    ? `${s.publishedDistancesM.map((m) => (m / 1000).toFixed(1)).join(' + ')} km published`
-    : km(s.distanceM);
+export function hikeDistance(s: Pick<MultiDaySummary, 'distanceM' | 'publishedDistancesM'> & { partial?: boolean }): string {
+  if (s.publishedDistancesM) return `${s.publishedDistancesM.map((m) => (m / 1000).toFixed(1)).join(' + ')} km published`;
+  // A line with a gap measures less than the hike: the figure is said to be of what is mapped.
+  return s.partial ? `${km(s.distanceM)} mapped` : km(s.distanceM);
 }
 
 /**
@@ -146,10 +170,9 @@ export function walkedLabel(walked: string | null): string | null {
 }
 
 /** A day's distance as shown: the published figure, said as such and with its source, else the measured one. */
-export function dayDistance(d: Pick<MultiDayDay, 'distanceM' | 'published'>): { text: string; published: MultiDaySource | null } {
-  return d.published
-    ? { text: `${km(d.published.distanceM)} published`, published: d.published.source }
-    : { text: km(d.distanceM), published: null };
+export function dayDistance(d: Pick<MultiDayDay, 'distanceM' | 'published'> & { partial?: boolean }): { text: string; published: MultiDaySource | null } {
+  if (d.published) return { text: `${km(d.published.distanceM)} published`, published: d.published.source };
+  return { text: d.partial ? `${km(d.distanceM)} mapped` : km(d.distanceM), published: null };
 }
 
 /** How far off the line a waypoint lies, said only when it is well off it (250 m or more). */

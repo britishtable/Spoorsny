@@ -85,6 +85,10 @@ one waypoint:
   Perry Refuge, Hoare Hut, Arangieskop hut); the card's first sentence and link come from there. `basis` is the
   route-lines meaning: `approximate` draws dashed, `mapped` solid. `parts` says what the day is drawn from, in order:
   `walked` (the hike's GPX), `osm` / `track` / `approximate` (a network feature, id in `network`).
+  A line that is not known for a stretch has a gap (added 2026-12-24, for the Ribbok): the hand-kept `line` has a part
+  `{"gap": "<why>"}`, the day's feature has `gaps` (each the index of a point the next point does not follow on from),
+  nothing is drawn or counted across it, and the day and the hike carry `partial: true`, so their distance reads
+  "9.8 km mapped". Absent on every hike without one. Such a hike must name a `route` that has its own line.
 - `waypoints[]`: in walking order (`alongM`, metres from the hike's start to the nearest point of its line). `name` is
   the walker's own text, as written; `warning: true` marks the two warnings. `note` is `null` for every Hex waypoint
   (the GPX has names only). `offM` is how far the waypoint lies from the line: three of the twenty are far off it

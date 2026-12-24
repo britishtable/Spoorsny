@@ -1,7 +1,8 @@
 /**
  * A multi-day hike on the map, while it is open: each day's line in its own colour, numbered at its
  * middle, a numbered mark where each night is spent, and the walker's waypoints, warnings marked as
- * warnings. A day drawn from a guess is dashed in its colour, as every approximate line is.
+ * warnings. A day drawn from a guess is dashed in its colour, as every approximate line is. Where a
+ * day's line has a gap (a stretch nobody has mapped), nothing is drawn across it: the day is two lines.
  *
  * Colour is never the only cue (the numbers are), and every colour here is map paint, literal: it
  * draws over the light map in either page scheme. Each stands 3:1 against the map's paper and its
@@ -9,7 +10,7 @@
  */
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import type { LayerSpecification, LineLayerSpecification } from 'maplibre-gl';
-import type { DayCollection, MultiDayHike } from '$lib/data/multi-day';
+import { dayPieces, type DayCollection, type MultiDayHike } from '$lib/data/multi-day';
 
 export const HIKE_LINE_SOURCE = 'hike-days';
 export const HIKE_POINT_SOURCE = 'hike-points';
@@ -37,17 +38,16 @@ export function dayLineFeatures(all: DayCollection, routeId: string | null, chos
     type: 'FeatureCollection',
     features: all.features
       .filter((f) => routeId !== null && f.properties.routeId === routeId)
-      .map((f) => {
+      .flatMap((f) => {
         const p = f.properties;
-        return {
-          type: 'Feature',
-          properties: {
-            day: p.day, label: String(p.day), colour: dayColour(p.day), basis: p.basis,
-            from: p.from, to: p.to, distanceM: p.distanceM, ascentM: p.ascentM, descentM: p.descentM,
-            emphasis: chosen === null ? 'none' : chosen === p.day ? 'chosen' : 'other'
-          },
-          geometry: { type: 'LineString', coordinates: f.geometry.coordinates }
+        const properties: DayLineProps = {
+          day: p.day, label: String(p.day), colour: dayColour(p.day), basis: p.basis,
+          from: p.from, to: p.to, distanceM: p.distanceM, ascentM: p.ascentM, descentM: p.descentM,
+          emphasis: chosen === null ? 'none' : chosen === p.day ? 'chosen' : 'other'
         };
+        return dayPieces(f.geometry.coordinates, p.gaps).map((coordinates) => ({
+          type: 'Feature' as const, properties, geometry: { type: 'LineString' as const, coordinates }
+        }));
       })
   };
 }
@@ -128,9 +128,11 @@ export function hikeOverviewFeatures(
   for (const f of all.features) {
     const id = f.properties.routeId;
     if (id === undefined || !listed.has(id) || id === openId) continue;
-    const coordinates = f.geometry.coordinates.map((c) => [c[0], c[1]]);
-    byHike.set(id, [...(byHike.get(id) ?? []), coordinates]);
-    lines.push({ type: 'Feature', properties: { routeId: id, name: names[id] ?? '', basis: f.properties.basis }, geometry: { type: 'LineString', coordinates } });
+    for (const piece of dayPieces(f.geometry.coordinates, f.properties.gaps)) {
+      const coordinates = piece.map((c) => [c[0], c[1]]);
+      byHike.set(id, [...(byHike.get(id) ?? []), coordinates]);
+      lines.push({ type: 'Feature', properties: { routeId: id, name: names[id] ?? '', basis: f.properties.basis }, geometry: { type: 'LineString', coordinates } });
+    }
   }
   const labels: Feature<Point, HikeOverviewProps>[] = [...byHike].map(([id, parts]) => ({
     type: 'Feature', properties: { routeId: id, name: names[id] ?? '', basis: '' },

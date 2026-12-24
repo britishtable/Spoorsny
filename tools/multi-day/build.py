@@ -12,6 +12,10 @@ one line, and the days are cut from it in order: each day starts where the last 
 line's point nearest its `to` from there on. So a line that passes a place twice (an out-and-back spur)
 still cuts where the walk does.
 
+A part `{"gap": "<why>"}` says the line is not known between the part before it and the part after:
+nothing is drawn there and nothing of it is counted. The day keeps one list of points, with `gaps` on
+it: each the index of a point that the next point does not follow on from.
+
 The whole line is given heights once, every ~30 m from the DEM smoothed over five samples
 (build_network.densify_3d, as the network and the trip are), then cut into days. Each day's distance,
 ascent and descent are summed along its own [lon, lat, height] points, so what the app draws as a
@@ -56,14 +60,20 @@ def part_points(part, network, root=ROOT):
 
 
 def hike_line(hike, network, root=ROOT):
-    """The hike's whole line as [(point, (basis, network id)), ...], parts joined in order."""
-    out = []
+    """The hike's whole line as [(point, (basis, network id)), ...], parts joined in order, and the
+    indices of the points a gap follows."""
+    out, gaps = [], set()
     for part in hike['line']:
+        if 'gap' in part:
+            if out:
+                gaps.add(len(out) - 1)
+            continue
         pts, basis, net = part_points(part, network, root)
-        if out and pts and pts[0] == out[-1][0]:
+        if out and pts and pts[0] == out[-1][0] and len(out) - 1 not in gaps:
             pts = pts[1:]
         out += [(p, (basis, net)) for p in pts]
-    return out
+    gaps.discard(len(out) - 1)
+    return out, gaps
 
 
 def day_ranges(points, days):
@@ -84,10 +94,13 @@ def day_ranges(points, days):
     return out
 
 
-def parts_of(tagged):
-    """A day's stretches by what they are drawn from, each with its length."""
+def parts_of(tagged, gaps=()):
+    """A day's stretches by what they are drawn from, each with its length. `gaps` are the indices
+    of the points a gap follows: nothing is counted across one."""
     out = []
-    for (a, _), (b, tag) in zip(tagged, tagged[1:]):
+    for i, ((a, _), (b, tag)) in enumerate(zip(tagged, tagged[1:])):
+        if i in gaps:
+            continue
         if not out or (out[-1]['basis'], out[-1].get('network')) != tag:
             out.append({'basis': tag[0], **({'network': tag[1]} if tag[1] else {}), 'distanceM': 0.0})
         out[-1]['distanceM'] += metres(a, b)
@@ -105,31 +118,41 @@ def densified_index(line, step=30):
     return out
 
 
-def stats(coords):
-    """Distance, ascent and descent along [lon, lat, height] points, in whole metres."""
-    dist = sum(metres(a, b) for a, b in zip(coords, coords[1:]))
-    rises = [b[2] - a[2] for a, b in zip(coords, coords[1:])]
+def stats(coords, gaps=()):
+    """Distance, ascent and descent along [lon, lat, height] points, in whole metres, leaving out
+    the step across each gap."""
+    steps = [(a, b) for i, (a, b) in enumerate(zip(coords, coords[1:])) if i not in gaps]
+    dist = sum(metres(a, b) for a, b in steps)
+    rises = [b[2] - a[2] for a, b in steps]
     return round(dist), round(sum(r for r in rises if r > 0)), round(-sum(r for r in rises if r < 0))
 
 
 def build_hike(hike, network, d, root=ROOT):
     """One feature per day. The whole line is given heights once and then cut, so the days meet on the
     same point and height, and the days' numbers add up to the hike's."""
-    tagged = hike_line(hike, network, root)
+    tagged, gaps = hike_line(hike, network, root)
     points = [p for p, _ in tagged]
-    whole = densify_3d(d, points)
-    at = densified_index(points)
+    # Each unbroken stretch is given its heights on its own, so none is smoothed across a gap.
+    whole, at, whole_gaps, start = [], [], set(), 0
+    for end in sorted(gaps) + [len(points) - 1]:
+        run = points[start:end + 1]
+        at += [len(whole) + i for i in densified_index(run)]
+        whole += densify_3d(d, run)
+        if end in gaps:
+            whole_gaps.add(len(whole) - 1)
+        start = end + 1
     assert at[-1] == len(whole) - 1
     feats = []
     for n, ((s, e), day) in enumerate(zip(day_ranges(points, hike['days']), hike['days']), 1):
         coords = whole[at[s]:at[e] + 1]
-        dist, up, down = stats(coords)
-        parts = parts_of(tagged[s:e + 1])
+        day_gaps = sorted(g - at[s] for g in whole_gaps if at[s] <= g < at[e])
+        dist, up, down = stats(coords, day_gaps)
+        parts = parts_of(tagged[s:e + 1], {g - s for g in gaps if s <= g < e})
         feats.append({'type': 'Feature', 'properties': {
             'hike': hike['id'], 'day': n, 'from': day['from']['name'], 'to': day['to']['name'],
             'sleep': day.get('sleep'), 'distanceM': dist, 'ascentM': up, 'descentM': down,
             'basis': 'approximate' if any(p['basis'] == 'approximate' for p in parts) else 'mapped',
-            'parts': parts},
+            'parts': parts, **({'gaps': day_gaps} if day_gaps else {})},
             'geometry': {'type': 'LineString', 'coordinates': coords}})
         print(f"{hike['id']} day {n}: {day['from']['name']} to {day['to']['name']}, {dist / 1000:.1f} km, +{up} -{down} m")
     return feats

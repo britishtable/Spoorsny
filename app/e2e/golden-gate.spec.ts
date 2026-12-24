@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // Golden Gate (Free State): the first region of "More provinces". Its own map on the Clarens to
-// Glen Reenen focus, SANParks' Ribbok as a two-day hike whose unmapped descent is drawn as a guess,
+// Glen Reenen focus, SANParks' Ribbok as a two-day hike drawn only where it is mapped (its line has gaps),
 // the park's and Clarens' place cards, and the Free State's emergency numbers with Lesotho's below.
 // Real data; selected by role and copy. Every navigation is relative, so it runs under both configs.
 
@@ -71,12 +71,12 @@ test('Golden Gate opens on its own map, Clarens to Glen Reenen, and lists its ma
   expect(seen.paths).toBeGreaterThan(0);
 });
 
-test("the Ribbok is a two-day hike with one hut, in SANParks' words, and says which part of its line is a guess", { tag: '@core' }, async ({ page }) => {
+test("the Ribbok is a two-day hike with one hut, in SANParks' words, drawn only where it is mapped and saying where it is not", { tag: '@core' }, async ({ page }) => {
   await ready(page, '?for=multi-day');
   await expect(page.getByRole('heading', { name: /^Multi-day hikes in / })).toHaveText('Multi-day hikes in Golden Gate · 1');
   const row = rows(page).filter({ hasText: RIBBOK });
-  // Measured, not published: SANParks gives no distance for either day.
-  await expect(row).toContainText('2 days · 26.2 km · 1 hut');
+  // Measured, not published: SANParks gives no distance for either day. And only of what is mapped.
+  await expect(row).toContainText('2 days · 22.3 km mapped · 1 hut');
   await expect(row).not.toContainText('published');
 
   await row.click();
@@ -85,8 +85,15 @@ test("the Ribbok is a two-day hike with one hut, in SANParks' words, and says wh
   await expect(day(page, 2)).toContainText('Ribbok Hut to Glen Reenen Rest Camp');
   await expect(preview(page)).toContainText('The trail starts off with a steep introduction as it ascends up Brandwag.');
   await expect(preview(page)).toContainText('it can take up to 8 hours to complete');
-  // The unmapped descent is said to be a guess, and no closure is claimed either way.
-  await expect(preview(page)).toContainText('That descent is a guess worked out from the height model');
+  // Nothing is guessed: the line is not called approximate, and each day's figure is of what is mapped.
+  await expect(preview(page)).toContainText('2 days · 22.3 km mapped · ↑ 1,254 m · the rest not drawn');
+  await expect(day(page, 1)).toContainText('12.5 km mapped');
+  await expect(day(page, 2)).toContainText('9.8 km mapped');
+  await expect(preview(page)).not.toContainText(/approximate|guess/i);
+  // Where the line stops and starts again, and that the way between is not known. No closure is claimed either way.
+  await expect(preview(page)).toContainText('The descent from there is not mapped and is not drawn. The line starts again about 3 km north in a straight line');
+  await expect(preview(page)).toContainText('We do not know the way the trail takes there.');
+  await expect(preview(page)).toContainText('Part of this hike is not mapped. No line is drawn there');
   await expect(preview(page)).toContainText('carries a closure notice or a current status: ask the park when booking');
   await expect(preview(page).getByRole('note')).toHaveCount(0);
   // Booking, in the guide's words.
@@ -99,6 +106,18 @@ test("the Ribbok is a two-day hike with one hut, in SANParks' words, and says wh
       map.getSource('hike-days') ? [...new Set(map.querySourceFeatures('hike-days').map((f) => String(f.properties?.day)))].sort() : []
     );
   await expect.poll(drawn, { timeout: 30_000 }).toEqual(['1', '2']);
+  // No day line crosses the unmapped descent: nothing is drawn within 800 m of the middle of the gap,
+  // and no day is dashed as a guess.
+  const days = await onMap(page, (map) =>
+    map.querySourceFeatures('hike-days').map((f) => ({
+      basis: String(f.properties?.basis),
+      near: ((f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []) as number[][][])
+        .flat().some(([lon, lat]) => Math.hypot((lon - 28.6233) * 97_800, (lat - -28.5351) * 111_000) < 800)
+    }))
+  );
+  expect(days.length).toBeGreaterThan(0);
+  expect(days.filter((d) => d.near)).toEqual([]);
+  expect(new Set(days.map((d) => d.basis))).toEqual(new Set(['mapped']));
 });
 
 test("Explore lists the park's written-up places, and Brandwag Buttress opens with SANParks' chain warning", { tag: '@core' }, async ({ page }) => {
