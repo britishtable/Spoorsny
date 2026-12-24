@@ -1,5 +1,12 @@
-The data in this directory is extracted from the Mountain Meanders wiki
-(https://sites.google.com/site/mountainmeanderswiki/Home) and is licensed under
+The files in this directory come from three places, and each kind has its own terms. README.md
+lists every file and which kind it is. Where one file holds more than one kind, each part keeps
+its own terms.
+
+
+1. Guide text from Mountain Meanders: CC BY-SA 2.5 ZA
+
+Extracted from the Mountain Meanders wiki
+(https://sites.google.com/site/mountainmeanderswiki/Home) and licensed under
 
     Creative Commons Attribution-ShareAlike 2.5 South Africa (CC BY-SA 2.5 ZA)
 
@@ -10,5 +17,37 @@ You are free to share and adapt this material, including commercially, provided 
   - Attribute Mountain Meanders as the source, and
   - Distribute any derivative work under this same licence.
 
-This licence applies to the contents of this `data/` directory only. The scraper and
-application code in this repository are licensed separately under the MIT licence.
+The text is as the wiki has it, with two exceptions. One private landowner's email address is
+removed (it reads "[contact removed]"). And route-splits.json, itself under this licence, divides
+the page "Nursery Ravine and Skeleton Gorge" into two routes and lists every change of wording that
+makes; the app says on both route pages that they are adapted.
+
+
+2. Map data from OpenStreetMap: ODbL 1.0
+
+    (c) OpenStreetMap contributors (https://www.openstreetmap.org/copyright)
+
+Taken or worked out from OpenStreetMap, and available under the Open Database License
+(ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+
+If you publish a database made from this one, you must credit OpenStreetMap contributors and
+offer your database under the ODbL.
+
+The heights in these files come from the Copernicus DEM GLO-30: produced using Copernicus
+WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under
+COPERNICUS by the European Union and ESA; all rights reserved.
+
+
+3. Spoorsny's own writing and recorded tracks: all rights reserved
+
+Place cards, trail notes, landmark texts, multi-day write-ups, overviews, area descriptions,
+trailhead directions and the like are written for Spoorsny from the sources each entry names, and
+a few lines are its author's own recorded walks. No open licence has been chosen for them. Until
+one is stated here, all rights are reserved: please ask before reusing them
+(https://github.com/britishtable/Spoorsny).
+
+The pages those entries cite belong to their own publishers, and nothing here licenses them.
+
+
+The scraper and application code in this repository are not covered by this file; they are licensed
+separately under the MIT licence.
