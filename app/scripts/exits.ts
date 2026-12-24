@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { haversineM } from '../src/lib/map/snap';
 
 /**
  * Ways out and shelters for the emergency sheet: data/exits-<region>.json, hand-kept.
@@ -20,6 +21,8 @@ export interface ExitPlace {
   lon: number;
   lat: number;
   note?: string;
+  /** Where the shortest walks to it leave the path network, and the metres still to walk from there: tools/exits/join_network.py. */
+  joins?: [lon: number, lat: number, metres: number][];
   /** landmark: a sourced landmark's facts. page: a page that was read. map: OpenStreetMap alone. */
   basis?: ExitBasis;
   landmark?: string;
@@ -53,6 +56,8 @@ export function validateExits(
       if (names.has(p.name)) say('named twice');
       names.add(p.name);
       if (!(p.lon >= bbox.west && p.lon <= bbox.east && p.lat >= bbox.south && p.lat <= bbox.north)) say('outside the region');
+      // A walk is never shorter than its straight line; ten metres for rounding.
+      if (p.joins?.some(([lon, lat, m]) => haversineM([p.lon, p.lat], [lon, lat]) > m * 1.002 + 10)) say('joined to the network by a walk that cannot be right');
       if (BEFORE_SOURCES.has(regionId) && !p.basis) continue;
       if (!p.basis) say('no basis');
       if (!p.sources?.length || p.sources.some((s) => !s.title || !/^https?:\/\//.test(s.url))) say('no source');

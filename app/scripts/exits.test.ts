@@ -32,6 +32,10 @@ describe('validateExits', () => {
     expect(check([place({ basis: 'landmark', landmark: 'x/hut', lon: 19.1 })])[0]).toContain('not where its landmark is');
     expect(check([place({ basis: 'landmark', landmark: 'x/gone' })])[0]).toContain('no landmark');
   });
+  it('refuses a walk to the network shorter than its straight line', () => {
+    expect(check([place({ joins: [[19.01, -34, 1100]] })])).toEqual([]);
+    expect(check([place({ joins: [[19.01, -34, 1100], [19.01, -34, 500]] })])[0]).toContain('cannot be right');
+  });
   it('refuses a place outside the region and a name used twice', () => {
     expect(check([place({ lon: 28 })])[0]).toContain('outside the region');
     expect(check([place(), place()])[0]).toContain('named twice');
