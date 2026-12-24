@@ -1,3 +1,4 @@
+import { readExits, validateExits } from './exits';
 import { withSharedPaths } from './shares-path';
 import { areaLinks, buildSeo } from '../src/lib/seo/seo';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
@@ -684,7 +685,10 @@ async function main() {
     ? (JSON.parse(readFileSync(linesPath, 'utf-8')) as RouteLines)
     : { features: [] };
   const dataDir = resolve(here, '../../data');
-  const regionIds = (JSON.parse(readFileSync(resolve(here, '../../tools/tiles/regions.json'), 'utf-8')).regions as { id: string }[]).map((r) => r.id);
+  const regions = JSON.parse(readFileSync(resolve(here, '../../tools/tiles/regions.json'), 'utf-8')).regions as
+    { id: string; bbox: { west: number; south: number; east: number; north: number } }[];
+  const regionIds = regions.map((r) => r.id);
+  const regionBoxes = new Map(regions.map((r) => [r.id, r.bbox]));
   const guide = transform(raw, locations, pathNames, lines);
   const areasFile = JSON.parse(readFileSync(resolve(here, '../../data/areas.json'), 'utf-8')) as AreasFile;
   const areaShapes = JSON.parse(readFileSync(resolve(here, '../../data/areas.geojson'), 'utf-8')) as
@@ -795,8 +799,10 @@ async function main() {
     await writeFile(resolve(out, `landmarks-${id}.json`), JSON.stringify({ ...landmarks, landmarks: [...landmarks.landmarks, ...gateLandmarks(placesFile)] }));
     await writeFile(resolve(out, `map-names-${id}.json`), JSON.stringify(readMapNames(resolve(here, '../../data'), id)));
     await writeFile(resolve(out, `trail-notes-${id}.json`), JSON.stringify(readTrailNotes(resolve(here, '../../data'), id)));
-    const exitsPath = resolve(here, '../../data', `exits-${id}.json`);
-    await writeFile(resolve(out, `exits-${id}.json`), existsSync(exitsPath) ? readFileSync(exitsPath, 'utf-8') : '{"exits":[],"shelters":[]}');
+    const exits = readExits(dataDir, id);
+    const wrongExits = validateExits(id, exits, regionBoxes.get(id)!, landmarks.landmarks as { id: string; lon: number; lat: number }[]);
+    if (wrongExits.length) throw new Error(`Ways out and shelters are inconsistent:\n${wrongExits.join('\n')}`);
+    await writeFile(resolve(out, `exits-${id}.json`), JSON.stringify(exits));
     await writeFile(resolve(out, `network-${id}.geojson`), JSON.stringify(networks.get(id)));
     await writeFile(resolve(out, `trip-${id}.geojson`), JSON.stringify(readRegionData(dataDir, 'trip', id)));
     await writeFile(resolve(out, `multi-day-${id}.geojson`), JSON.stringify(multiDay.dayLines.get(id)));
