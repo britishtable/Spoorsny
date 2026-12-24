@@ -1,0 +1,61 @@
+{
+ "comment": "Hand-kept links added to data/network-magoebaskloof.geojson with build_network.py --add, for the Magoebaskloof Hiking Trail (data/multi-day-magoebaskloof.json). OpenStreetMap keeps the trail as four relations, Routes 1 to 4. These are the two short stretches of mapped track between them, from the region's OSM export of 2026-12-16, so that the days join. They carry a relation's id, so they add no entry of their own to the route list.",
+ "routes": [
+  {
+   "id": "magoebaskloof-links",
+   "name": "Magoebaskloof Hiking Trail",
+   "from": null,
+   "to": null,
+   "osm": {
+    "relation": 12874358
+   },
+   "source": "OpenStreetMap ways. Link 1: way 33870081, a track, from the end of Route 1 to Route 4 beside the Seepsteen hut. Link 2: 45 m of way 33855645, a track, between the start of Route 4 and the start of Route 2 at the Woodbush hut.",
+   "legs": [
+    {
+     "line": [
+      [
+       29.9931765,
+       -23.8442708
+      ],
+      [
+       29.9930048,
+       -23.844522
+      ],
+      [
+       29.9931593,
+       -23.8448046
+      ],
+      [
+       29.9931936,
+       -23.8452285
+      ]
+     ]
+    },
+    {
+     "line": [
+      [
+       29.9874086,
+       -23.8423866
+      ],
+      [
+       29.9873181,
+       -23.8424815
+      ],
+      [
+       29.9872658,
+       -23.8425845
+      ],
+      [
+       29.9872953,
+       -23.8427035
+      ],
+      [
+       29.9873765,
+       -23.8427905
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

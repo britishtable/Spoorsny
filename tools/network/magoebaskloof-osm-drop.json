@@ -1,0 +1,13 @@
+{
+ "comment": "Named footpaths in the Magoebaskloof box that osm_named_paths.py would list and a person would not. Read by that tool when it rebuilds magoebaskloof-osm-paths.json. They stay drawn on the map: only the route list leaves them out.",
+ "drop": [
+  {
+   "name": "Bramasole Walk",
+   "why": "1.7 km in the grounds of the Bramasole hotel. Its site offers trails to its guests and says nothing of other walkers."
+  },
+  {
+   "name": "River Walk",
+   "why": "0.7 km on the farm of The Herb Cottage, beside its camp site, which OpenStreetMap tags access=private. Nothing published says other walkers may use it."
+  }
+ ]
+}

@@ -1,0 +1,387 @@
+{
+ "region": "magoebaskloof",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "AJ O’Connor Monument",
+   "kind": "history",
+   "lon": 29.98932,
+   "lat": -23.85034
+  },
+  {
+   "name": "Bird HIde",
+   "kind": "shelter",
+   "lon": 30.00273,
+   "lat": -23.8797
+  },
+  {
+   "name": "Bollatshwene",
+   "kind": "peak",
+   "lon": 29.935,
+   "lat": -24.1917,
+   "ele": 1360.9
+  },
+  {
+   "name": "Brandboontjiesrivier",
+   "kind": "stream",
+   "lon": 30.11409,
+   "lat": -23.72913
+  },
+  {
+   "name": "Broederstroom",
+   "kind": "river",
+   "lon": 29.93837,
+   "lat": -23.8803
+  },
+  {
+   "name": "Broederstroom Hut",
+   "kind": "hut",
+   "lon": 29.98067,
+   "lat": -23.79995
+  },
+  {
+   "name": "Broederstroom River",
+   "kind": "river",
+   "lon": 29.97634,
+   "lat": -23.80279
+  },
+  {
+   "name": "Cleopatra",
+   "kind": "waterfall",
+   "lon": 30.0767,
+   "lat": -24.02067
+  },
+  {
+   "name": "Coral Tree Camp",
+   "kind": "camp",
+   "lon": 30.01038,
+   "lat": -23.87901
+  },
+  {
+   "name": "Cypress Point",
+   "kind": "peak",
+   "lon": 30.2375,
+   "lat": -24.1392,
+   "ele": 1687.9824
+  },
+  {
+   "name": "De Hoek Hut",
+   "kind": "hut",
+   "lon": 30.02042,
+   "lat": -23.81165
+  },
+  {
+   "name": "Debegeni Falls",
+   "kind": "picnic",
+   "lon": 30.02925,
+   "lat": -23.81431
+  },
+  {
+   "name": "Debegeni Falls",
+   "kind": "waterfall",
+   "lon": 30.02912,
+   "lat": -23.81391
+  },
+  {
+   "name": "Devil's Knuckles",
+   "kind": "peak",
+   "lon": 30.09,
+   "lat": -24.0358,
+   "ele": 1831.8480000000002
+  },
+  {
+   "name": "Devil's Knuckles",
+   "kind": "peak",
+   "lon": 30.09759,
+   "lat": -24.03507
+  },
+  {
+   "name": "Dokolewa Pools Hut",
+   "kind": "hut",
+   "lon": 30.01985,
+   "lat": -23.80616
+  },
+  {
+   "name": "Feeskop",
+   "kind": "peak",
+   "lon": 29.96,
+   "lat": -23.88525
+  },
+  {
+   "name": "GaMaluka",
+   "kind": "river",
+   "lon": 29.81996,
+   "lat": -24.00404
+  },
+  {
+   "name": "Groot Letaba River",
+   "kind": "river",
+   "lon": 30.09415,
+   "lat": -23.86644
+  },
+  {
+   "name": "Iron Crown Peak",
+   "kind": "peak",
+   "lon": 29.94598,
+   "lat": -23.99919,
+   "ele": 2126
+  },
+  {
+   "name": "Koedoerivier",
+   "kind": "river",
+   "lon": 30.00684,
+   "lat": -23.6882
+  },
+  {
+   "name": "Koningsberg/Schnelkop",
+   "kind": "peak",
+   "lon": 29.94985,
+   "lat": -23.79756
+  },
+  {
+   "name": "Kruger's Nose",
+   "kind": "viewpoint",
+   "lon": 30.08227,
+   "lat": -24.02457
+  },
+  {
+   "name": "Last Long Tom Memorial",
+   "kind": "history",
+   "lon": 29.95882,
+   "lat": -23.88576
+  },
+  {
+   "name": "Lefenepe",
+   "kind": "peak",
+   "lon": 30.1708,
+   "lat": -24.1933,
+   "ele": 1610.9
+  },
+  {
+   "name": "Mafsiagobaba",
+   "kind": "peak",
+   "lon": 30.0658,
+   "lat": -24.1492,
+   "ele": 1610
+  },
+  {
+   "name": "Magoebaskloof Lookout Point",
+   "kind": "viewpoint",
+   "lon": 30.00546,
+   "lat": -23.86648
+  },
+  {
+   "name": "Mahlatsane",
+   "kind": "stream",
+   "lon": 30.04666,
+   "lat": -24.16731
+  },
+  {
+   "name": "Maimele",
+   "kind": "peak",
+   "lon": 30.23,
+   "lat": -23.9683,
+   "ele": 1067.7
+  },
+  {
+   "name": "Makgogwane",
+   "kind": "peak",
+   "lon": 30.0067,
+   "lat": -24.1933,
+   "ele": 1218.9
+  },
+  {
+   "name": "Mashilwane",
+   "kind": "peak",
+   "lon": 30.1192,
+   "lat": -24.1625,
+   "ele": 1254.9
+  },
+  {
+   "name": "Masopalone",
+   "kind": "peak",
+   "lon": 30.0792,
+   "lat": -24.1533,
+   "ele": 1642.9
+  },
+  {
+   "name": "MiniMac Fall",
+   "kind": "waterfall",
+   "lon": 29.98048,
+   "lat": -23.8775
+  },
+  {
+   "name": "Mohlapitse",
+   "kind": "river",
+   "lon": 30.064,
+   "lat": -24.0932
+  },
+  {
+   "name": "Mohlapitse Crag",
+   "kind": "cliff",
+   "lon": 30.00515,
+   "lat": -24.00966
+  },
+  {
+   "name": "Monywaneng",
+   "kind": "river",
+   "lon": 29.80636,
+   "lat": -23.88124
+  },
+  {
+   "name": "Mphogodima",
+   "kind": "river",
+   "lon": 29.76777,
+   "lat": -24.15834
+  },
+  {
+   "name": "Mphogodima",
+   "kind": "river",
+   "lon": 29.77039,
+   "lat": -24.02985
+  },
+  {
+   "name": "Paardevlei",
+   "kind": "stream",
+   "lon": 29.89426,
+   "lat": -24.09356
+  },
+  {
+   "name": "Paul-Kostenbader-Waterfall",
+   "kind": "waterfall",
+   "lon": 30.1216,
+   "lat": -23.94312
+  },
+  {
+   "name": "Piesangkop",
+   "kind": "peak",
+   "lon": 30.1042,
+   "lat": -23.6967,
+   "ele": 1435.9
+  },
+  {
+   "name": "Politsi",
+   "kind": "stream",
+   "lon": 30.07462,
+   "lat": -23.81195
+  },
+  {
+   "name": "Pourivier",
+   "kind": "river",
+   "lon": 29.78491,
+   "lat": -23.88291
+  },
+  {
+   "name": "Pypkop",
+   "kind": "peak",
+   "lon": 30.00441,
+   "lat": -23.78563
+  },
+  {
+   "name": "Ratshipe",
+   "kind": "peak",
+   "lon": 30.1417,
+   "lat": -24.1675,
+   "ele": 1610.9
+  },
+  {
+   "name": "Ribbokkop",
+   "kind": "peak",
+   "lon": 29.8533,
+   "lat": -24.1225,
+   "ele": 2050.9992
+  },
+  {
+   "name": "Sapekoe Tea Estates",
+   "kind": "viewpoint",
+   "lon": 30.07905,
+   "lat": -23.83172
+  },
+  {
+   "name": "Seepsteen Hut",
+   "kind": "hut",
+   "lon": 29.99479,
+   "lat": -23.84498
+  },
+  {
+   "name": "Selokwerivier",
+   "kind": "river",
+   "lon": 30.17719,
+   "lat": -23.74901
+  },
+  {
+   "name": "Serala Peak",
+   "kind": "peak",
+   "lon": 30.07395,
+   "lat": -24.01185,
+   "ele": 2050
+  },
+  {
+   "name": "Serala Peak",
+   "kind": "viewpoint",
+   "lon": 30.07395,
+   "lat": -24.01185,
+   "ele": 2050
+  },
+  {
+   "name": "Sheila Clifford Thompson Memorial",
+   "kind": "history",
+   "lon": 29.95331,
+   "lat": -23.89241
+  },
+  {
+   "name": "The Horns (Wilderness camp site)",
+   "kind": "camp",
+   "lon": 30.07661,
+   "lat": -24.02034
+  },
+  {
+   "name": "The Horns Look-out",
+   "kind": "viewpoint",
+   "lon": 30.07607,
+   "lat": -24.02124
+  },
+  {
+   "name": "The Kids Wik Swim",
+   "kind": "river",
+   "lon": 29.97565,
+   "lat": -23.90964
+  },
+  {
+   "name": "Tongwane",
+   "kind": "river",
+   "lon": 29.91857,
+   "lat": -24.13274
+  },
+  {
+   "name": "Waterfall Hut",
+   "kind": "hut",
+   "lon": 29.97193,
+   "lat": -23.80469
+  },
+  {
+   "name": "Wolkberg Hut",
+   "kind": "hut",
+   "lon": 30.06447,
+   "lat": -24.0025
+  },
+  {
+   "name": "Wonderwoud Camp Site",
+   "kind": "camp",
+   "lon": 30.07413,
+   "lat": -24.03561
+  },
+  {
+   "name": "Woodbush Hut",
+   "kind": "hut",
+   "lon": 29.98746,
+   "lat": -23.8426
+  },
+  {
+   "name": "Zwakala's River Retreat",
+   "kind": "camp",
+   "lon": 29.9335,
+   "lat": -23.90446
+  }
+ ]
+}

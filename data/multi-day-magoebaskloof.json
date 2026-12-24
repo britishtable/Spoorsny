@@ -1,0 +1,204 @@
+{
+ "region": "magoebaskloof",
+ "checked": "2026-12-24",
+ "comment": "Multi-day hikes in the region, hand-kept (docs/superpowers/specs/2026-12-16-purposes-and-multi-day-design.md). tools/multi-day/build.py cuts each line into days. SAFCOL's own page offers the trail for booking and says how long its versions are, but not their stages; the stages and their distances are SA-Venues', credited as such. The line is OpenStreetMap's: three of the trail's four relations and the links in tools/network/magoebaskloof-multi-day-routes.json, no guessed stretch. The hike folds the three relations it walks, so the list has it once; Route 4, of which it walks only the first 1.2 km, stays a row of its own.",
+ "hikes": [
+  {
+   "id": "magoebaskloof-hiking-trail",
+   "name": "Magoebaskloof Hiking Trail: three-day loop",
+   "basis": "osm",
+   "line": [
+    {
+     "network": "osm-12874357"
+    },
+    {
+     "network": "magoebaskloof-links-1"
+    },
+    {
+     "network": "osm-123311",
+     "from": [
+      29.9931936,
+      -23.8452285
+     ],
+     "to": [
+      29.9946184,
+      -23.8450715
+     ]
+    },
+    {
+     "network": "osm-123311",
+     "from": [
+      29.9946184,
+      -23.8450715
+     ],
+     "to": [
+      29.9874086,
+      -23.8423866
+     ]
+    },
+    {
+     "network": "magoebaskloof-links-2"
+    },
+    {
+     "network": "osm-12874358"
+    },
+    {
+     "network": "osm-12874359"
+    },
+    {
+     "network": "osm-12874357",
+     "from": [
+      30.0126706,
+      -23.8106792
+     ],
+     "to": [
+      30.0201376,
+      -23.8062324
+     ]
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Dokolewa Pools Hut",
+      "lon": 30.0199,
+      "lat": -23.8062
+     },
+     "to": {
+      "name": "Seepsteen Hut",
+      "lon": 29.9948,
+      "lat": -23.845
+     },
+     "sleep": {
+      "name": "Seepsteen Hut",
+      "lon": 29.9948,
+      "lat": -23.845,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 9000,
+      "source": {
+       "title": "SA-Venues: Magoebaskloof Hiking Trail (undated; not the managing body)",
+       "url": "https://www.sa-venues.com/things-to-do/limpopo/magoebaskloof-hiking-trail"
+      }
+     },
+     "note": {
+      "text": "SA-Venues: \"Dokolewa Pools to Seepsteen Stables, 9 km\". Some hikers, it says, rate Seepsteen Stables as a highlight.",
+      "source": {
+       "title": "SA-Venues: Magoebaskloof Hiking Trail (undated; not the managing body)",
+       "url": "https://www.sa-venues.com/things-to-do/limpopo/magoebaskloof-hiking-trail"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Seepsteen Hut",
+      "lon": 29.9948,
+      "lat": -23.845
+     },
+     "to": {
+      "name": "Path near Waterfall Hut",
+      "lon": 29.974064,
+      "lat": -23.80623
+     },
+     "sleep": {
+      "name": "Waterfall Hut",
+      "lon": 29.97187,
+      "lat": -23.80468,
+      "kind": "hut"
+     },
+     "published": {
+      "distanceM": 14000,
+      "source": {
+       "title": "SA-Venues: Magoebaskloof Hiking Trail (undated; not the managing body)",
+       "url": "https://www.sa-venues.com/things-to-do/limpopo/magoebaskloof-hiking-trail"
+      }
+     },
+     "note": {
+      "text": "SA-Venues: \"Seepsteen Stables to Waterfall, 14 km\". The line passes Woodbush Hut early in the day. It is drawn to the point on the path nearest Waterfall Hut, about 280 m from the hut: OpenStreetMap has no path between the two.",
+      "source": {
+       "title": "SA-Venues: Magoebaskloof Hiking Trail (undated; not the managing body)",
+       "url": "https://www.sa-venues.com/things-to-do/limpopo/magoebaskloof-hiking-trail"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Path near Waterfall Hut",
+      "lon": 29.974064,
+      "lat": -23.80623
+     },
+     "to": {
+      "name": "Dokolewa Pools Hut",
+      "lon": 30.0199,
+      "lat": -23.8062
+     },
+     "sleep": null,
+     "published": {
+      "distanceM": 18000,
+      "source": {
+       "title": "SA-Venues: Magoebaskloof Hiking Trail (undated; not the managing body)",
+       "url": "https://www.sa-venues.com/things-to-do/limpopo/magoebaskloof-hiking-trail"
+      }
+     },
+     "note": {
+      "text": "SA-Venues: \"Waterfall to Dokolewa Pools, 18 km\". The line passes Broederstroom Hut about 1 km from the start, and ends on the last stretch of day 1's path.",
+      "source": {
+       "title": "SA-Venues: Magoebaskloof Hiking Trail (undated; not the managing body)",
+       "url": "https://www.sa-venues.com/things-to-do/limpopo/magoebaskloof-hiking-trail"
+      }
+     }
+    }
+   ],
+   "permits": [
+    {
+     "who": "SAFCOL Ecotourism (the state forestry company, which runs the trail and its huts)",
+     "url": "https://safcol.co.za/magoebaskloof-hiking-trail/",
+     "email": "ecotour@safcol.co.za",
+     "phone": "+27 13 754 2724",
+     "note": "SAFCOL: \"Book via the Selah App or contact the SAFCOL Ecotourism office directly.\" Its ecotourism page says \"Bookings must be made in advance\" and gives overnight hiking trails at R245 per person from 1 April 2026. The office is open Monday to Friday, 08:00 to 16:30."
+    }
+   ],
+   "text": "Three days and two nights through the indigenous forest and pine plantations of Magoebaskloof, from hut to hut. SAFCOL, which runs the trail, offers it in versions \"from 2 to 5 nights with distances of 20.5 to 60.4 kilometres, all served by overnight huts\", and says all routes are well marked. Its page, modified on 6 September 2026, takes bookings and carries no closure notice. It does not list the stages: the three here are the first three of a five-day example on SA-Venues, which also says some hikers find a three-day version perfect. Ask SAFCOL which huts and stages it is booking. The line is OpenStreetMap's Routes 1, 2 and 3 with the short pieces of mapped track that join them. It measures about a fifth less than SA-Venues' 41 km. SA-Venues has the trail start at De Hoek forest station; the line starts at Dokolewa Pools Hut, which SA Places puts 1.5 km from De Hoek Hut. That walk in is not part of the line. Expect rain: SA Places says it falls mainly between October and March, and to be prepared for it at any time of the year.",
+   "sources": [
+    {
+     "title": "SAFCOL: Magoebaskloof Hiking Trail (modified 6 September 2026)",
+     "url": "https://safcol.co.za/magoebaskloof-hiking-trail/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism, tariffs effective 1 April 2026 (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SA-Venues: Magoebaskloof Hiking Trail (undated; not the managing body)",
+     "url": "https://www.sa-venues.com/things-to-do/limpopo/magoebaskloof-hiking-trail"
+    },
+    {
+     "title": "SA Places: Magoebaskloof Hiking Trail (undated; not the managing body)",
+     "url": "https://www.places.co.za/info/hiking-trail/magoebaskloof-hiking-trail.html"
+    },
+    {
+     "title": "OpenStreetMap: relations 12874357, 12874358 and 12874359, Routes 1 to 3 (extract of 16 December 2026)",
+     "url": "https://www.openstreetmap.org/relation/12874357"
+    }
+   ],
+   "waypoints": [
+    {
+     "name": "Woodbush Hut",
+     "lon": 29.9875,
+     "lat": -23.8426
+    },
+    {
+     "name": "Broederstroom Hut",
+     "lon": 29.9807,
+     "lat": -23.7999
+    }
+   ],
+   "folds": [
+    "osm-12874357",
+    "osm-12874358",
+    "osm-12874359"
+   ]
+  }
+ ]
+}
