@@ -29,6 +29,12 @@ bind; the table uses the underscore form.
 The issuer and JWKS URLs for Google and Apple have defaults in `application.yml` and do not normally
 need changing.
 
+### Sessions
+
+A refresh token works for 60 days. A daily job (`auth/RefreshTokenPrune.java`) deletes a session's tokens once
+the newest has been expired for 30 days, all together, because a spent token of a live session is how a stolen
+one is noticed.
+
 ### Rate limits
 
 Sign-in, registration, password reset, refresh, emailed-link confirmation and invite redemption are
