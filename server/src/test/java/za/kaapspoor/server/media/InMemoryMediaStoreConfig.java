@@ -42,6 +42,15 @@ public class InMemoryMediaStoreConfig {
             return java.util.Arrays.copyOf(head, Math.min(n, head.length));
         }
 
+        /** As long as the planted object says, starting with its first bytes. */
+        @Override
+        public Optional<StoredFile> open(String key) {
+            StoredObject o = objects.get(key);
+            if (o == null) return Optional.empty();
+            byte[] body = java.util.Arrays.copyOf(heads.get(key), (int) o.bytes());
+            return Optional.of(new StoredFile(new java.io.ByteArrayInputStream(body), body.length));
+        }
+
         public Set<String> keys() {
             return Set.copyOf(objects.keySet());
         }

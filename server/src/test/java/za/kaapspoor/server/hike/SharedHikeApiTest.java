@@ -351,7 +351,8 @@ class SharedHikeApiTest {
         assertThat(photos.get(1).get("id").asText()).isEqualTo(late.toString());
         assertThat(photos.get(2).get("id").asText()).isEqualTo(undated.toString());
         for (JsonNode ph : photos) {
-            assertThat(ph.get("thumbUrl").asText()).endsWith("/photos/" + owner + "/" + ph.get("id").asText() + "/thumb");
+            assertThat(ph.get("thumbUrl").asText())
+                    .startsWith("https://api.test/api/v1/photos/" + ph.get("id").asText() + "/shared/thumb?");
             assertThat(ph.get("description").asText()).isEqualTo("The view");
             assertThat(ph.get("width").asInt()).isEqualTo(1600);
             assertThat(ph.get("height").asInt()).isEqualTo(1200);

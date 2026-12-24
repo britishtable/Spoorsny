@@ -22,6 +22,7 @@ bind; the table uses the underscore form.
 | `KAAPSPOOR_LANDMARK_INDEX` | `kaapspoor.landmark-index` | no | Path to the app's `build/data/landmark-index.json`: the landmarks a hiker can tick ("Been here"). When set, the `landmark` table is upserted from it at startup, and landmarks missing from it are retired (never deleted: people's visits point at them). An empty index fails startup. Unset, nothing is loaded and no place can be ticked. |
 | `KAAPSPOOR_MAIL_RESEND_API_KEY` | `kaapspoor.mail.resend-api-key` | for password reset | A Resend API key allowed to send from the `kaapspoor.mail.from` address (default `Spoorsny <no-reply@spoorsny.app>`, so `spoorsny.app` must be a verified domain in Resend). Unset, no email can be sent: a reset request still answers 204 and the failure is logged. |
 | `KAAPSPOOR_WEB_BASE_URL` | `kaapspoor.web-base-url` | no | Where emailed links point. Defaults to `https://spoorsny.app`. |
+| `KAAPSPOOR_API_BASE_URL` | `kaapspoor.api-base-url` | no | Where this server is reached. Links to other people's photos lead back to it. Defaults to `https://api.spoorsny.app`, and to `http://localhost:8080` with the `dev` profile; set it for a local server without that profile, or friends' photos won't load. |
 | `KAAPSPOOR_SENTRY_DSN` | `kaapspoor.sentry.dsn` | no | Turns on error reports; see below. Unset, nothing is sent. |
 | `KAAPSPOOR_MET_USER_AGENT` | `kaapspoor.met.user-agent` | no | The User-Agent sent to MET Norway for the forecast; their terms require the app's name and a contact. Defaults to `Spoorsny/1.0 https://spoorsny.app`. The contact must be a project address, never a personal email. |
 | `KAAPSPOOR_MET_BASE_URL` | `kaapspoor.met.base-url` | no | MET Norway's Locationforecast `complete` endpoint. The default is in `application.yml` and does not normally need changing. |
@@ -47,6 +48,12 @@ fly secrets set -a spoorsny-api KAAPSPOOR_SENTRY_DSN="https://<key>@<org>.ingest
 
 A DSN outside the EU region is refused with a warning in the log, because the privacy page says reports are
 stored in the European Union. `fly secrets unset -a spoorsny-api KAAPSPOOR_SENTRY_DSN` turns it off.
+
+### Other people's photos
+
+An owner's links to their photos lead straight to storage. Anyone else's lead to this server, which hands the
+file on (`photo/PhotoLinks.java`): storage sends `Last-Modified`, the second the photo was uploaded, and can't be
+told not to. At most 16 files pass through at once.
 
 ### Sessions
 

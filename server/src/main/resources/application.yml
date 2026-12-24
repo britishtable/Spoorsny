@@ -18,6 +18,8 @@ management:
 kaapspoor:
   # Where emailed links point: the website.
   web-base-url: https://spoorsny.app
+  # Where this server is reached: links to other people's photos lead back to it (KAAPSPOOR_API_BASE_URL).
+  api-base-url: https://api.spoorsny.app
   # The key is deployment config (KAAPSPOOR_MAIL_RESEND_API_KEY). Unset, no email can be sent.
   mail:
     from: Spoorsny <no-reply@spoorsny.app>

@@ -127,6 +127,20 @@ public class R2MediaStore implements MediaStore, AutoCloseable {
     }
 
     @Override
+    public Optional<StoredFile> open(String key) {
+        requireConfigured();
+        try {
+            var body = client.getObject(GetObjectRequest.builder().bucket(properties.bucket()).key(key).build());
+            return Optional.of(new StoredFile(body, body.response().contentLength()));
+        } catch (NoSuchKeyException e) {
+            return Optional.empty();
+        } catch (S3Exception e) {
+            if (e.statusCode() == 404) return Optional.empty();
+            throw e;
+        }
+    }
+
+    @Override
     public void delete(String key) {
         requireConfigured();
         client.deleteObject(DeleteObjectRequest.builder().bucket(properties.bucket()).key(key).build());

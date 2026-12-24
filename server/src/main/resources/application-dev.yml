@@ -5,3 +5,5 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+kaapspoor:
+  api-base-url: http://localhost:8080

@@ -114,7 +114,7 @@ public class SharedHikeService {
      * pin is sent.
      */
     private static final String PHOTOS = """
-            select p.id, p.hike_id, p.user_id, p.description, p.taken_at, p.width, p.height,
+            select p.id, p.hike_id, p.description, p.taken_at, p.width, p.height,
               h.user_id = :me as mine, ST_X(p.pin::geometry) as lon, ST_Y(p.pin::geometry) as lat,
               case when p.pin is null then false
                    when h.user_id = :me then true
@@ -287,7 +287,7 @@ public class SharedHikeService {
             // When a photo was taken says when the hike set out: its owner's only.
             Instant takenAt = mine ? instant(rs, "taken_at") : null;
             of.first.add(new SharedPhoto(id, rs.getString("description"), takenAt, pin, rs.getInt("width"),
-                    rs.getInt("height"), photoFiles.thumbUrl(rs.getObject("user_id", UUID.class), id)));
+                    rs.getInt("height"), photoFiles.thumbUrl(id)));
         });
         return byHike;
     }

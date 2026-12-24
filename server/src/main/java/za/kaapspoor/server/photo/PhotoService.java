@@ -53,9 +53,11 @@ public class PhotoService {
     private final PhotoProperties properties;
     private final PhotoAccess access;
     private final Verification verification;
+    private final PhotoLinks links;
 
     PhotoService(PhotoRepository photos, MediaStore media, JdbcTemplate jdbc, Clock clock, PhotoProperties properties,
-            PhotoAccess access, Verification verification) {
+            PhotoAccess access, Verification verification, PhotoLinks links) {
+        this.links = links;
         this.verification = verification;
         this.photos = photos;
         this.media = media;
@@ -118,7 +120,8 @@ public class PhotoService {
     }
 
     /**
-     * A signed GET for one size of a photo; 404 for anyone who may not see it, and for any unknown id.
+     * A signed link to one size of a photo, straight to storage for its owner and through this server for
+     * anyone else ({@link PhotoLinks}, which says why); 404 for anyone who may not see it, and for any unknown id.
      * Only a verified account gets a link to someone else's photo, as only one may open someone else's hike.
      */
     @Transactional(readOnly = true)
@@ -138,7 +141,7 @@ public class PhotoService {
         if (!access.canView(viewer, id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return media.signGet(key(access.ownerOf(id), id, size), DOWNLOAD_TTL);
+        return mine ? media.signGet(key(viewer, id, size), DOWNLOAD_TTL) : links.sign(id, size, DOWNLOAD_TTL);
     }
 
     /** Whether people who may see a hike are shown its photos at all ({@code kaapspoor.photos.shared}). */
@@ -147,11 +150,11 @@ public class PhotoService {
     }
 
     /**
-     * A signed link to a photo's thumbnail, good for an hour. It checks nothing: only for a caller that has
+     * A signed link to a photo's thumbnail, good for an hour, through this server whoever asks. It checks nothing: only for a caller that has
      * already established the viewer may see the photo (the shared hike and the list of friends' hikes).
      */
-    public String thumbUrl(UUID ownerId, UUID photoId) {
-        return media.signGet(key(ownerId, photoId, THUMB), DOWNLOAD_TTL).url();
+    public String thumbUrl(UUID photoId) {
+        return links.sign(photoId, THUMB, DOWNLOAD_TTL).url();
     }
 
     /**

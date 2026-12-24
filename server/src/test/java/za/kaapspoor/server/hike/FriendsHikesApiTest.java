@@ -392,7 +392,7 @@ class FriendsHikesApiTest {
             assertThat(ph.get("id").asText()).isEqualTo(made.get(i));
             assertThat(ph.get("pin").isNull()).isTrue();
             assertThat(ph.get("takenAt").isNull()).isTrue();
-            assertThat(ph.get("thumbUrl").asText()).endsWith("/photos/" + sam + "/" + made.get(i) + "/thumb");
+            assertThat(ph.get("thumbUrl").asText()).startsWith("https://api.test/api/v1/photos/" + made.get(i) + "/shared/thumb?");
         }
     }
 

@@ -1,5 +1,6 @@
 package za.kaapspoor.server.media;
 
+import java.io.InputStream;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -11,6 +12,9 @@ public interface MediaStore {
     record Signed(String url, Map<String, String> headers, Instant expiresAt) {}
 
     record StoredObject(String key, long bytes, Instant lastModified) {}
+
+    /** An open file: whoever asked for it closes the body. */
+    record StoredFile(InputStream body, long bytes) {}
 
     /**
      * A PUT that only accepts a body of exactly {@code contentLength} bytes: the length is signed, so storage
@@ -24,6 +28,9 @@ public interface MediaStore {
 
     /** The first {@code n} bytes of the object (fewer when it is shorter), asked for as a range; empty when it is absent. */
     byte[] firstBytes(String key, int n);
+
+    /** The whole object, read as it is consumed; empty when it is absent. */
+    Optional<StoredFile> open(String key);
 
     /** No error when the object is absent. */
     void delete(String key);

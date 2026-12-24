@@ -163,7 +163,7 @@ public class ContentReportService {
             // The admin may look at a reported photo whatever its hike's visibility; a deleted one has no file.
             UUID photoOwner = rs.getObject("photo_owner", UUID.class);
             String photoThumbUrl = type == TargetType.PHOTO && photoOwner != null && rs.getBoolean("photo_live")
-                    ? photoFiles.thumbUrl(photoOwner, targetId) : null;
+                    ? photoFiles.thumbUrl(targetId) : null;
             return new AdminReport(rs.getObject("id", UUID.class), type,
                     targetId, rs.getObject("target_user_id", UUID.class), target, reporter,
                     Reason.valueOf(rs.getString("reason")), rs.getString("note"),

@@ -35,7 +35,7 @@ class R2MediaStoreTest {
     }
 
     @Test
-    void firstBytesAsksForARange() throws Exception {
+    void firstBytesAsksForARangeAndOpenForTheWholeFile() throws Exception {
         java.util.concurrent.atomic.AtomicReference<String> range = new java.util.concurrent.atomic.AtomicReference<>();
         java.util.concurrent.atomic.AtomicReference<String> path = new java.util.concurrent.atomic.AtomicReference<>();
         var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
@@ -64,6 +64,12 @@ class R2MediaStoreTest {
             assertThat(path.get()).isEqualTo("/spoorsny-media/photos/u/p/thumb");
             assertThat(head).containsExactly(0xFF, 0xD8, 0xFF);
             assertThat(local.firstBytes("photos/u/p/missing", 3)).isEmpty();
+
+            MediaStore.StoredFile whole = local.open("photos/u/p/thumb").orElseThrow();
+            assertThat(whole.bytes()).isEqualTo(3);
+            assertThat(whole.body().readAllBytes()).containsExactly(0xFF, 0xD8, 0xFF);
+            assertThat(range.get()).as("the whole file, not a range").isNull();
+            assertThat(local.open("photos/u/p/missing")).isEmpty();
         } finally {
             server.stop(0);
         }

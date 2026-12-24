@@ -436,7 +436,7 @@ class ContentReportApiTest {
         for (JsonNode r : list) {
             switch (r.get("targetType").asText()) {
                 case "PHOTO" -> {
-                    assertTrue(r.get("photoThumbUrl").asText().endsWith("/photos/" + b.id() + "/" + photo + "/thumb"));
+                    assertTrue(r.get("photoThumbUrl").asText().startsWith("https://api.test/api/v1/photos/" + photo + "/shared/thumb?"));
                     assertEquals("The view", r.get("excerpt").asText());
                 }
                 case "HIKE" -> {

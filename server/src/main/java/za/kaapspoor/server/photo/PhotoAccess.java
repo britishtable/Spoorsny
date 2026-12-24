@@ -64,9 +64,4 @@ public class PhotoAccess {
         return r.hike() != null ? hikes.canView(viewer, r.hike())
                 : visitProperties.shared() && visits.canView(viewer, r.visit());
     }
-
-    /** The photo's owner, for building its key. Only call once {@link #canView} said yes. */
-    UUID ownerOf(UUID photoId) {
-        return jdbc.queryForObject("select user_id from photo where id = ?", UUID.class, photoId);
-    }
 }
