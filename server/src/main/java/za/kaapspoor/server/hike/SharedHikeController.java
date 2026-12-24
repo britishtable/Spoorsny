@@ -7,7 +7,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import za.kaapspoor.server.hike.SharedHikeDtos.FriendHikePage;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedHike;
 
 /** Other people's hikes: read-only, and only what {@link HikeAccess} allows. */
@@ -25,5 +27,16 @@ public class SharedHikeController {
     @GetMapping("/hikes/{id}/shared")
     public SharedHike shared(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return service.hike(UUID.fromString(jwt.getSubject()), id);
+    }
+
+    /**
+     * The caller's friends' finished, shared hikes, newest finished first. {@code before} is the {@code next}
+     * of the page before; {@code limit} is at most 50.
+     */
+    @GetMapping("/friends/hikes")
+    public FriendHikePage friendsHikes(@AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) String before,
+            @RequestParam(defaultValue = "20") int limit) {
+        return service.friendsHikes(UUID.fromString(jwt.getSubject()), before, limit);
     }
 }

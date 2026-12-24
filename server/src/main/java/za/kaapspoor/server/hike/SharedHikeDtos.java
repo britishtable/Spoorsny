@@ -50,4 +50,22 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) double[] bbox,
             @Schema(requiredMode = REQUIRED) List<SharedPhoto> photos,
             @Schema(requiredMode = REQUIRED) boolean mine) {}
+
+    /** One row of the list of friends' hikes: the figures and the first photos, and no line. */
+    public record FriendHike(
+            @Schema(requiredMode = REQUIRED) UUID id,
+            @Schema(requiredMode = REQUIRED) Person person,
+            @Schema(requiredMode = REQUIRED) String title,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String routeId,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date") LocalDate date,
+            @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double") Double distanceM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer ascentM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS,
+            @Schema(requiredMode = REQUIRED) int photoCount,
+            @Schema(requiredMode = REQUIRED, description = "At most three, with no pins") List<SharedPhoto> firstPhotos) {}
+
+    /** A page of friends' hikes, newest finished first. next goes back as before for the page after; null on the last page. */
+    public record FriendHikePage(
+            @Schema(requiredMode = REQUIRED) List<FriendHike> hikes,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String next) {}
 }

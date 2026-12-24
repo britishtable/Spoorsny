@@ -1,0 +1,344 @@
+package za.kaapspoor.server.hike;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static za.kaapspoor.server.hike.ShareFixtures.run;
+import static za.kaapspoor.server.hike.ShareFixtures.wkt;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import za.kaapspoor.server.MutableClock;
+import za.kaapspoor.server.TestClockConfig;
+import za.kaapspoor.server.TestData;
+import za.kaapspoor.server.TestcontainersConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
+import za.kaapspoor.server.photo.PhotoFixtures;
+
+/** The list of friends' hikes: friends only, shared and finished only, newest first, a page at a time. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import({TestcontainersConfig.class, TestClockConfig.class, InMemoryMediaStoreConfig.class})
+@ActiveProfiles("test")
+class FriendsHikesApiTest {
+
+    static final String ME = "me@example.com";
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired MutableClock clock;
+    @Autowired InMemoryMediaStore store;
+
+    PhotoFixtures p;
+    ShareFixtures f;
+    String token;
+    UUID me;
+    UUID sam;
+    UUID thandi;
+    UUID stranger;
+    Instant base;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        clock.reset();
+        wipe();
+        p = new PhotoFixtures(mvc, json, jdbc, store);
+        f = new ShareFixtures(jdbc);
+        token = p.register(ME);
+        me = p.userId(ME);
+        sam = f.user("Sam van Wyk");
+        thandi = f.user("Thandi Nkosi");
+        stranger = f.user("A Stranger");
+        f.befriend(me, sam);
+        f.befriend(thandi, me);
+        base = Instant.now().truncatedTo(ChronoUnit.SECONDS).minus(1, ChronoUnit.DAYS);
+    }
+
+    @AfterEach
+    void tidy() {
+        wipe();
+    }
+
+    private void wipe() {
+        TestData.wipe(jdbc);
+        store.keys().forEach(store::delete);
+    }
+
+    private ResultActions list(String query) throws Exception {
+        return mvc.perform(get("/api/v1/friends/hikes" + query).header("Authorization", "Bearer " + token));
+    }
+
+    private JsonNode page(String query) throws Exception {
+        return json.readTree(list(query).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    private static List<String> ids(JsonNode page) {
+        List<String> out = new ArrayList<>();
+        page.get("hikes").forEach(h -> out.add(h.get("id").asText()));
+        return out;
+    }
+
+    /** A finished hike, so many minutes after the base time. */
+    private UUID hike(UUID owner, String visibility, long minutes) {
+        return f.hike(owner, visibility, null, base.plus(minutes, ChronoUnit.MINUTES));
+    }
+
+    @Test
+    void listsFriendsFinishedSharedHikesNewestFirst() throws Exception {
+        UUID oldest = hike(sam, "FRIENDS", 1);
+        UUID middle = hike(thandi, "PUBLIC", 2);
+        UUID newest = f.hike(sam, "FRIENDS", f.track(sam, wkt(run(0, 0, 0, 2000, 50))), base.plus(3, ChronoUnit.MINUTES));
+        jdbc.update("update hike set hiked_on = '2026-07-14' where id = ?", newest);
+        JsonNode page = page("");
+        assertThat(ids(page)).containsExactly(newest.toString(), middle.toString(), oldest.toString());
+        assertThat(page.get("next").isNull()).isTrue();
+        JsonNode first = page.get("hikes").get(0);
+        assertThat(first.get("person").get("id").asText()).isEqualTo(sam.toString());
+        assertThat(first.get("person").get("displayName").asText()).isEqualTo("Sam van Wyk");
+        assertThat(first.get("person").get("relation").asText()).isEqualTo("FRIEND");
+        assertThat(first.get("title").asText()).isEqualTo("Tokai loop");
+        assertThat(first.get("date").asText()).isEqualTo("2026-07-14");
+        assertThat(first.get("distanceM").asDouble()).isEqualTo(12400);
+        assertThat(first.get("ascentM").asInt()).isEqualTo(860);
+        assertThat(first.get("durationS").asInt()).isEqualTo(15000);
+        assertThat(first.get("photoCount").asInt()).isZero();
+        assertThat(first.get("firstPhotos").size()).isZero();
+        // No track: no distance or climb, and the time is start to finish.
+        JsonNode last = page.get("hikes").get(2);
+        assertThat(last.get("distanceM").isNull()).isTrue();
+        assertThat(last.get("durationS").asInt()).isEqualTo(5 * 3600);
+    }
+
+    @Test
+    void theListCarriesNoLineNotesSummaryOrClockTimes() throws Exception {
+        UUID id = f.hike(sam, "FRIENDS", f.track(sam, wkt(run(0, 0, 0, 2000, 50))), base);
+        jdbc.update("update hike set notes = 'SECRET-NOTE', description = 'A story',"
+                + " summary = '{\"text\":\"SECRET-SUMMARY\"}'::jsonb where id = ?", id);
+        f.photo(sam, id, ShareFixtures.at(0, 1000), 600);
+        String body = list("").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(body).contains(id.toString());
+        assertThat(body).doesNotContain("SECRET").doesNotContain("\"notes\"").doesNotContain("\"summary\"")
+                .doesNotContain("\"line\"").doesNotContain("\"bbox\"").doesNotContain("startedAt").doesNotContain("finishedAt");
+        assertThat(body).doesNotContainPattern("\\d{4}-\\d{2}-\\d{2}T");
+    }
+
+    @Test
+    void leavesOutJustMeAndUnfinishedAndDeleted() throws Exception {
+        UUID shown = hike(sam, "FRIENDS", 1);
+        hike(sam, "PRIVATE", 2);
+        f.hike(sam, "FRIENDS", null, null);
+        UUID deleted = hike(sam, "FRIENDS", 3);
+        jdbc.update("update hike set deleted_at = now() where id = ?", deleted);
+        assertThat(ids(page(""))).containsExactly(shown.toString());
+    }
+
+    @Test
+    void aStrangersEveryoneHikeIsNotListed() throws Exception {
+        hike(stranger, "PUBLIC", 1);
+        assertThat(ids(page(""))).isEmpty();
+    }
+
+    @Test
+    void ownHikesAreNotListed() throws Exception {
+        hike(me, "FRIENDS", 1);
+        hike(me, "PUBLIC", 2);
+        assertThat(ids(page(""))).isEmpty();
+    }
+
+    @Test
+    void aBlockedFriendshipIsGoneFromTheList() throws Exception {
+        hike(sam, "PUBLIC", 1);
+        UUID kept = hike(thandi, "FRIENDS", 2);
+        // A block through the API also ends the friendship.
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/blocks/" + sam)
+                .header("Authorization", "Bearer " + token)).andExpect(status().is2xxSuccessful());
+        assertThat(jdbc.queryForObject("select count(*) from friendship", Integer.class)).isEqualTo(1);
+        assertThat(ids(page(""))).containsExactly(kept.toString());
+    }
+
+    @Test
+    void aBlockEitherWayHidesAFriendsHikesEvenWhileTheFriendshipRowStands() throws Exception {
+        hike(sam, "PUBLIC", 1);
+        hike(thandi, "FRIENDS", 2);
+        f.block(sam, me);
+        f.block(me, thandi);
+        assertThat(ids(page(""))).isEmpty();
+    }
+
+    @Test
+    void endingAFriendshipTakesTheirHikesOutAtOnce() throws Exception {
+        hike(sam, "FRIENDS", 1);
+        hike(sam, "PUBLIC", 2);
+        assertThat(ids(page(""))).hasSize(2);
+        jdbc.update("delete from friendship where ? in (user_a, user_b)", sam);
+        assertThat(ids(page(""))).isEmpty();
+    }
+
+    @Test
+    void aHiddenHikeOrPersonIsLeftOut() throws Exception {
+        UUID hidden = hike(sam, "FRIENDS", 1);
+        jdbc.update("update hike set hidden_at = now() where id = ?", hidden);
+        hike(thandi, "FRIENDS", 2);
+        jdbc.update("update app_user set hidden_at = now() where id = ?", thandi);
+        UUID shown = hike(sam, "FRIENDS", 3);
+        assertThat(ids(page(""))).containsExactly(shown.toString());
+    }
+
+    @Test
+    void aHikeIReportedIsLeftOut() throws Exception {
+        UUID reported = hike(sam, "FRIENDS", 1);
+        UUID shown = hike(sam, "FRIENDS", 2);
+        jdbc.update("insert into content_report (id, reporter_id, target_type, target_id, target_user_id, reason, created_at)"
+                + " values (?, ?, 'HIKE', ?, ?, 'SPAM', now())", UUID.randomUUID(), me, reported, sam);
+        assertThat(ids(page(""))).containsExactly(shown.toString());
+        // Someone else's report changes nothing for me.
+        jdbc.update("insert into content_report (id, reporter_id, target_type, target_id, target_user_id, reason, created_at)"
+                + " values (?, ?, 'HIKE', ?, ?, 'SPAM', now())", UUID.randomUUID(), thandi, shown, sam);
+        assertThat(ids(page(""))).containsExactly(shown.toString());
+    }
+
+    @Test
+    void pagesOfTwentyNeitherRepeatNorSkip() throws Exception {
+        Set<String> made = new HashSet<>();
+        for (int i = 0; i < 45; i++) {
+            // Hikes 19, 20 and 21 (counting from the newest) finished at the same second: they straddle the first page's end.
+            long minutes = i >= 24 && i <= 26 ? 25 : i;
+            made.add(hike(i % 2 == 0 ? sam : thandi, i % 3 == 0 ? "PUBLIC" : "FRIENDS", minutes).toString());
+        }
+        JsonNode first = page("");
+        assertThat(first.get("hikes").size()).isEqualTo(20);
+        assertThat(first.get("next").isNull()).isFalse();
+        JsonNode second = page("?before=" + first.get("next").asText());
+        assertThat(second.get("hikes").size()).isEqualTo(20);
+        JsonNode third = page("?before=" + second.get("next").asText());
+        assertThat(third.get("hikes").size()).isEqualTo(5);
+        assertThat(third.get("next").isNull()).isTrue();
+        List<String> all = new ArrayList<>(ids(first));
+        all.addAll(ids(second));
+        all.addAll(ids(third));
+        assertThat(all).hasSize(45).doesNotHaveDuplicates();
+        assertThat(new HashSet<>(all)).isEqualTo(made);
+    }
+
+    @Test
+    void aHikeFinishedWhileIPageDoesNotShiftTheNextPage() throws Exception {
+        for (int i = 0; i < 25; i++) {
+            hike(sam, "FRIENDS", i);
+        }
+        JsonNode first = page("");
+        UUID fresh = hike(thandi, "FRIENDS", 100);
+        JsonNode second = page("?before=" + first.get("next").asText());
+        assertThat(second.get("hikes").size()).isEqualTo(5);
+        List<String> all = new ArrayList<>(ids(first));
+        all.addAll(ids(second));
+        assertThat(all).hasSize(25).doesNotHaveDuplicates().doesNotContain(fresh.toString());
+        assertThat(ids(page("")).get(0)).isEqualTo(fresh.toString());
+    }
+
+    @Test
+    void limitIsCappedAtFifty() throws Exception {
+        for (int i = 0; i < 55; i++) {
+            hike(sam, "FRIENDS", i);
+        }
+        assertThat(page("?limit=500").get("hikes").size()).isEqualTo(50);
+        assertThat(page("?limit=3").get("hikes").size()).isEqualTo(3);
+        list("?limit=0").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aBadBeforeIs400() throws Exception {
+        for (String bad : new String[] {"nonsense", "%21%21", "bm9uc2Vuc2U", ""}) {
+            ResultActions r = list("?before=" + bad);
+            if (bad.isEmpty()) {
+                r.andExpect(status().isOk());
+            } else {
+                r.andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("That page link isn't valid."));
+            }
+        }
+    }
+
+    @Test
+    void firstPhotosAreAtMostThreeAndUnpinned() throws Exception {
+        UUID id = f.hike(sam, "FRIENDS", f.track(sam, wkt(run(0, 0, 0, 2000, 50))), base);
+        List<String> made = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            made.add(f.photo(sam, id, ShareFixtures.at(0, 1000), 5000 - i * 100).toString());
+        }
+        UUID hidden = f.photo(sam, id, ShareFixtures.at(0, 1000), 9000);
+        jdbc.update("update photo set hidden_at = now() where id = ?", hidden);
+        UUID deleted = f.photo(sam, id, ShareFixtures.at(0, 1000), 9500);
+        jdbc.update("update photo set deleted_at = now() where id = ?", deleted);
+        JsonNode h = page("").get("hikes").get(0);
+        assertThat(h.get("photoCount").asInt()).isEqualTo(5);
+        assertThat(h.get("firstPhotos").size()).isEqualTo(3);
+        for (int i = 0; i < 3; i++) {
+            JsonNode ph = h.get("firstPhotos").get(i);
+            assertThat(ph.get("id").asText()).isEqualTo(made.get(i));
+            assertThat(ph.get("pin").isNull()).isTrue();
+            assertThat(ph.get("takenAt").isNull()).isTrue();
+            assertThat(ph.get("thumbUrl").asText()).endsWith("/photos/" + sam + "/" + made.get(i) + "/thumb");
+        }
+    }
+
+    @Test
+    void anUnverifiedAccountGetsNoList() throws Exception {
+        String unverified = p.registerUnverified("new@example.com");
+        mvc.perform(get("/api/v1/friends/hikes").header("Authorization", "Bearer " + unverified))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void signedOutIs401() throws Exception {
+        mvc.perform(get("/api/v1/friends/hikes")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void thirtyFriendsWithFiftyHikesEachAnswersInOneSecond() throws Exception {
+        List<Object[]> users = new ArrayList<>();
+        List<Object[]> friendships = new ArrayList<>();
+        List<Object[]> hikes = new ArrayList<>();
+        for (int u = 0; u < 30; u++) {
+            UUID id = UUID.randomUUID();
+            users.add(new Object[] {id, "friend" + u + "-" + id + "@example.com", "Friend " + u});
+            friendships.add(new Object[] {me, id, me, id});
+            for (int i = 0; i < 50; i++) {
+                hikes.add(new Object[] {UUID.randomUUID(), id, java.sql.Timestamp.from(base.minus(u * 50L + i, ChronoUnit.MINUTES))});
+            }
+        }
+        jdbc.batchUpdate("insert into app_user (id, email, email_verified, display_name, created_at) values (?, ?, true, ?, now())", users);
+        jdbc.batchUpdate("insert into friendship (user_a, user_b, created_at)"
+                + " values (least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now())", friendships);
+        jdbc.batchUpdate("insert into hike (id, user_id, visibility, notes_visibility, title, hide_ends, finished_at,"
+                + " client_updated_at, revision, received_at) values (?, ?, 'FRIENDS', 'PRIVATE', 'A hike', true, ?, now(), 1, now())", hikes);
+        jdbc.execute("analyze hike");
+        page("");
+        long started = System.nanoTime();
+        JsonNode first = page("");
+        JsonNode second = page("?before=" + first.get("next").asText());
+        long tookMs = (System.nanoTime() - started) / 1_000_000;
+        assertThat(first.get("hikes").size()).isEqualTo(20);
+        assertThat(second.get("hikes").size()).isEqualTo(20);
+        assertThat(tookMs).as("two pages took %d ms", tookMs).isLessThan(1000);
+    }
+}

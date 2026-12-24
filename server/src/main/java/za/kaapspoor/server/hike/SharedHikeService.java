@@ -7,6 +7,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
+import java.nio.charset.StandardCharsets;
+import java.sql.Types;
+import java.util.Base64;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -29,9 +34,12 @@ import za.kaapspoor.server.hike.ReviewAnswers.Difficulty;
 import za.kaapspoor.server.hike.ReviewAnswers.Navigation;
 import za.kaapspoor.server.hike.ReviewAnswers.Safety;
 import za.kaapspoor.server.hike.ReviewAnswers.Water;
+import za.kaapspoor.server.hike.SharedHikeDtos.FriendHike;
+import za.kaapspoor.server.hike.SharedHikeDtos.FriendHikePage;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedHike;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedPhoto;
 import za.kaapspoor.server.photo.PhotoService;
+import za.kaapspoor.server.web.BadRequestException;
 
 /**
  * Hikes as other people get them. Every read asks {@link HikeAccess} first, and selects only the columns
@@ -48,15 +56,42 @@ public class SharedHikeService {
      * The track is joined only when it is the hike's owner's and live: hike.track_id has no foreign key.
      * started_at and finished_at are read to work out the day and the time taken, and go no further.
      */
-    private static final String ONE = """
-            select h.user_id, h.title, h.route_id, h.hiked_on, h.started_at, h.finished_at, h.description,
+    private static final String COLUMNS = """
+            h.id, h.user_id, h.title, h.route_id, h.hiked_on, h.started_at, h.finished_at, h.description,
               h.review_difficulty, h.review_enjoyment, h.review_safety, h.review_safety_note,
               h.review_navigation, h.review_water, h.review_note,
               t.id as track_id, t.distance_m, t.ascent_m, t.moving_s
-            from hike h
-            left join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null
-            where h.id = ? and h.deleted_at is null
             """;
+    private static final String OWN_TRACK =
+            " left join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null ";
+
+    private static final String ONE = "select " + COLUMNS + " from hike h" + OWN_TRACK
+            + "where h.id = ? and h.deleted_at is null";
+
+    /** True when :me has reported the row's hike h: a reported hike is not shown to its reporter again. */
+    private static final String REPORTED_BY_ME = "exists (select 1 from content_report cr"
+            + " where cr.reporter_id = :me and cr.target_type = 'HIKE' and cr.target_id = h.id)";
+
+    /**
+     * A page of the hikes of :me's friends, by keyset on (finished_at, id). Who may see each is
+     * {@link HikeAccess#visibleSql}; the join keeps it to friends, so a stranger's Everyone hike and the
+     * caller's own are never here. The pair is compared in SQL: Postgres and Java order uuids differently.
+     */
+    private static final String LIST = "with friend as ("
+            + "select user_b as id from friendship where user_a = :me"
+            + " union all select user_a from friendship where user_b = :me)"
+            + " select " + COLUMNS + " from friend fr join hike h on h.user_id = fr.id"
+            + " join app_user u on u.id = h.user_id" + OWN_TRACK
+            + "where h.finished_at is not null and h.deleted_at is null and " + HikeAccess.visibleSql()
+            + " and not " + REPORTED_BY_ME
+            + " and (cast(:beforeAt as timestamptz) is null"
+            + " or (h.finished_at, h.id) < (cast(:beforeAt as timestamptz), cast(:beforeId as uuid)))"
+            + " order by h.finished_at desc, h.id desc limit :limit";
+
+    static final int DEFAULT_PAGE = 20;
+    static final int MAX_PAGE = 50;
+    static final int FIRST_PHOTOS = 3;
+    static final String BAD_PAGE = "That page link isn't valid.";
 
     /**
      * The live photos of some hikes, as :me gets them. Anyone but the owner is not given a photo an admin
@@ -99,7 +134,7 @@ public class SharedHikeService {
         this.verification = verification;
     }
 
-    private record Row(UUID owner, String title, String routeId, LocalDate date, Double distanceM, Integer ascentM,
+    private record Row(UUID id, UUID owner, Instant finishedAt, String title, String routeId, LocalDate date, Double distanceM, Integer ascentM,
             Integer durationS, String description, HikeDtos.Review review) {}
 
     @Transactional(readOnly = true)
@@ -121,16 +156,78 @@ public class SharedHikeService {
         double[][][] line = lines.lineFor(me, id);
         return new SharedHike(id, person, r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(), r.durationS(),
                 r.description(), r.review(), line, bbox(line),
-                photos(me, List.of(id), true).getOrDefault(id, List.of()), mine);
+                photos(me, List.of(id), true, Integer.MAX_VALUE).getOrDefault(id, new Photos()).first, mine);
+    }
+
+    @Transactional(readOnly = true)
+    public FriendHikePage friendsHikes(UUID me, String before, int limit) {
+        if (!isActive(me)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        verification.require(me);
+        if (limit < 1) {
+            throw new BadRequestException("limit must be at least 1.");
+        }
+        int size = Math.min(limit, MAX_PAGE);
+        Cursor cursor = before == null || before.isEmpty() ? null : Cursor.read(before);
+        List<Row> rows = named.query(LIST, new MapSqlParameterSource("me", me)
+                        .addValue("beforeAt", cursor == null ? null : cursor.finishedAt().atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)
+                        .addValue("beforeId", cursor == null ? null : cursor.id(), Types.OTHER)
+                        .addValue("limit", size + 1),
+                (rs, n) -> row(rs));
+        boolean more = rows.size() > size;
+        List<Row> shown = more ? rows.subList(0, size) : rows;
+        Map<UUID, Photos> photos = photos(me, shown.stream().map(Row::id).toList(), false, FIRST_PHOTOS);
+        Map<UUID, Optional<Person>> owners = new HashMap<>();
+        List<FriendHike> hikes = new ArrayList<>();
+        for (Row r : shown) {
+            Optional<Person> person = owners.computeIfAbsent(r.owner(), id -> people.person(me, id));
+            if (person.isEmpty()) {
+                continue;
+            }
+            Photos of = photos.getOrDefault(r.id(), new Photos());
+            hikes.add(new FriendHike(r.id(), person.get(), r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(),
+                    r.durationS(), of.count, of.first));
+        }
+        Row last = shown.isEmpty() ? null : shown.get(shown.size() - 1);
+        return new FriendHikePage(hikes, more ? new Cursor(last.finishedAt(), last.id()).write() : null);
+    }
+
+    /** Where a page ended: opaque to the app, which hands it back as {@code before}. */
+    private record Cursor(Instant finishedAt, UUID id) {
+
+        String write() {
+            return Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString((finishedAt + "|" + id).getBytes(StandardCharsets.UTF_8));
+        }
+
+        static Cursor read(String text) {
+            try {
+                String[] parts = new String(Base64.getUrlDecoder().decode(text), StandardCharsets.UTF_8).split("\\|");
+                if (parts.length != 2) {
+                    throw new BadRequestException(BAD_PAGE);
+                }
+                return new Cursor(Instant.parse(parts[0]), UUID.fromString(parts[1]));
+            } catch (IllegalArgumentException | DateTimeParseException e) {
+                throw new BadRequestException(BAD_PAGE);
+            }
+        }
+    }
+
+    /** Some of a hike's photos, and how many it has that this viewer may see. */
+    private static final class Photos {
+        final List<SharedPhoto> first = new ArrayList<>();
+        int count;
     }
 
     /**
      * Each hike's photos in the order they are shown: by when they were taken, a photo with no time last.
+     * At most {@code most} of each hike's are built (and their links signed); the rest are only counted.
      * The caller has already established that :me may see every hike asked for. With sharing switched off
      * only a hike's owner gets any.
      */
-    private Map<UUID, List<SharedPhoto>> photos(UUID me, List<UUID> hikeIds, boolean withPins) {
-        Map<UUID, List<SharedPhoto>> byHike = new HashMap<>();
+    private Map<UUID, Photos> photos(UUID me, List<UUID> hikeIds, boolean withPins, int most) {
+        Map<UUID, Photos> byHike = new HashMap<>();
         if (hikeIds.isEmpty()) {
             return byHike;
         }
@@ -140,13 +237,17 @@ public class SharedHikeService {
             if (!mine && !shared) {
                 return;
             }
+            Photos of = byHike.computeIfAbsent(rs.getObject("hike_id", UUID.class), k -> new Photos());
+            of.count++;
+            if (of.first.size() >= most) {
+                return;
+            }
             UUID id = rs.getObject("id", UUID.class);
             double[] pin = withPins && rs.getBoolean("pinned") ? new double[] {rs.getDouble("lon"), rs.getDouble("lat")} : null;
             // When a photo was taken says when the hike set out: its owner's only.
             Instant takenAt = mine ? instant(rs, "taken_at") : null;
-            byHike.computeIfAbsent(rs.getObject("hike_id", UUID.class), k -> new ArrayList<>())
-                    .add(new SharedPhoto(id, rs.getString("description"), takenAt, pin, rs.getInt("width"),
-                            rs.getInt("height"), photoFiles.thumbUrl(rs.getObject("user_id", UUID.class), id)));
+            of.first.add(new SharedPhoto(id, rs.getString("description"), takenAt, pin, rs.getInt("width"),
+                    rs.getInt("height"), photoFiles.thumbUrl(rs.getObject("user_id", UUID.class), id)));
         });
         return byHike;
     }
@@ -163,7 +264,7 @@ public class SharedHikeService {
                 : started != null && finished != null && !finished.isBefore(started)
                         ? (Integer) (int) Math.min(Integer.MAX_VALUE, Duration.between(started, finished).toSeconds())
                         : null;
-        return new Row(rs.getObject("user_id", UUID.class), rs.getString("title"), rs.getString("route_id"), date,
+        return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), finished, rs.getString("title"), rs.getString("route_id"), date,
                 tracked ? (Double) rs.getDouble("distance_m") : null,
                 tracked ? (Integer) rs.getObject("ascent_m") : null,
                 duration, rs.getString("description"), review(rs));
