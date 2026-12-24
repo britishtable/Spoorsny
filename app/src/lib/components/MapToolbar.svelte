@@ -30,6 +30,7 @@
   import { hikeSession } from '$lib/hike/session.svelte';
   import type { Landmark } from '$lib/map/landmarks';
   import { incomingCount } from '$lib/friends/friends';
+  import { NATIVE } from '$lib/native/flag';
   import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey, heightText } from '$lib/map/forecast';
 
   // The saved forecast for the region on screen; refreshed by itself only on Wi-Fi when stale.
@@ -245,6 +246,12 @@
           <a class="ks-row" role="menuitem" href="{base}/tracks">My tracks</a>
           <a class="ks-row" role="menuitem" href="{base}/settings">Settings</a>
           <a class="ks-row" role="menuitem" href="{base}/account">Account</a>
+          <!-- A bonus on the website, not part of the app: the game needs signal and lives beside
+               the site, so the Android build leaves the row out. rel="external" keeps the router
+               and the prerender crawl away from an address the game's own build serves. -->
+          {#if !NATIVE}
+            <a class="ks-row extra" role="menuitem" rel="external" href="{base}/games/contourgolf/">Contour Golf <span class="sub">a map-reading game</span></a>
+          {/if}
         </div>
       {/if}
     </div>
@@ -359,5 +366,8 @@
   .tog.on::after { left: 14px; }
   /* A friend request is waiting: the waymark yellow, as on the trail. */
   .dot { width: 10px; height: 10px; margin-left: auto; border-radius: 50%; background: var(--ks-mark); flex: none; }
+  /* The game: set apart from the app's own rows by a line, with its description in the quiet tone. */
+  .pop .extra { border-top: 1px solid var(--ks-line); }
+  .extra .sub { margin-left: auto; padding-left: 0.75rem; font-size: var(--ks-text-sm); font-weight: 400; color: var(--ks-muted, #5d6862); }
   .pop [aria-checked='true'] { font-weight: 650; background: var(--ks-chip, #e9ece6); }
 </style>
