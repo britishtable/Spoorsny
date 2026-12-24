@@ -462,22 +462,14 @@ class RouteReviewApiTest {
     }
 
     @Test
-    void aSignedInReaderGetsTheAuthorsIdAndASignedOutOneDoesNot() throws Exception {
+    void aReviewSaysTheNameAndNeverWhichAccountItIs() throws Exception {
         String b = register("B");
-        hike(register("A"), "g", "2026-01-01", "PRIVATE", difficulty("EASIER"));
+        hike(register("A"), "g", "2026-01-01", "PUBLIC", difficulty("EASIER"));
         UUID a = jdbc.queryForObject("select id from app_user where display_name = 'A'", UUID.class);
-        assertEquals(a.toString(), readAs(b, "g").get("reviews").get(0).get("userId").asText());
-        assertFalse(raw("g").contains("userId"));
-        assertFalse(raw("g").contains(a.toString()));
-    }
-
-    @Test
-    void aFormerMembersReviewHasNoId() throws Exception {
-        String b = register("B");
-        hike(register("Gone"), "g", "2026-01-01", "PUBLIC", difficulty("EASIER"));
-        jdbc.update("update app_user set deleted_at = now() where display_name = 'Gone'");
-        JsonNode review = readAs(b, "g").get("reviews").get(0);
-        assertEquals("Former member", review.get("displayName").asText());
-        assertFalse(review.has("userId"));
+        assertEquals("A", readAs(b, "g").get("reviews").get(0).get("displayName").asText());
+        for (String body : List.of(raw("g"), readAs(b, "g").toString())) {
+            assertFalse(body.contains("userId"));
+            assertFalse(body.contains(a.toString()));
+        }
     }
 }

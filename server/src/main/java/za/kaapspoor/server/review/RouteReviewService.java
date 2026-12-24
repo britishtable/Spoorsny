@@ -90,9 +90,7 @@ public class RouteReviewService {
             String safety = rs.getString("review_safety");
             String navigation = rs.getString("review_navigation");
             String water = rs.getString("review_water");
-            PublicReview review = new PublicReview(rs.getObject("id", UUID.class),
-                    viewerOrNull == null || rs.getTimestamp("user_deleted_at") != null ? null
-                            : rs.getObject("user_id", UUID.class), name, month, dateRecorded, difficulty, enjoymentOrNull,
+            PublicReview review = new PublicReview(rs.getObject("id", UUID.class), name, month, dateRecorded, difficulty, enjoymentOrNull,
                     safety == null ? null : Safety.valueOf(safety),
                     rs.getString("review_safety_note"),
                     navigation == null ? null : Navigation.valueOf(navigation),

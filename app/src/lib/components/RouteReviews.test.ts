@@ -178,15 +178,4 @@ describe('RouteReviews', () => {
       expect(screen.getByText('Walker 2')).toBeTruthy();
     });
   });
-
-  it("a reviewer's name opens their profile for a signed-in reader, when the review says who they are", async () => {
-    const body = { graded: true, people: 2, summary: empty, reviews: [rev(1, { userId: 'p 1' }), rev(2, { displayName: 'Former member' })] };
-    const s = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user: { id: 'u1', displayName: 'T', initials: 'T', role: 'USER' as const } };
-    configureSession({ baseUrl: 'https://api.test', storage: { load: () => s, save: () => {}, clear: () => {} },
-      fetch: (async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch });
-    restoreSession();
-    render(RouteReviews, { routeId: 'r1' });
-    expect((await screen.findByRole('link', { name: 'Walker 1' })).getAttribute('href')).toBe('/profile?id=p%201');
-    expect(screen.queryByRole('link', { name: 'Former member' })).toBeNull();
-  });
 });
