@@ -2,9 +2,10 @@
   /**
    * The comments on a hike, oldest first, and the box to add one. The text is shown as it was typed, never as
    * HTML. Your own can be edited and deleted; the hike's owner can delete any; anyone else's can be reported.
+   * Shown only to the hike's owner and their friends: nobody else may read it.
    */
   import { tick, untrack } from 'svelte';
-  import { blockPerson, FriendsError, type Person } from '$lib/friends/friends';
+  import { blockPerson, blockQuestion, FriendsError, type Person } from '$lib/friends/friends';
   import { sharedDay } from '$lib/friends/hikes';
   import {
     addComment, COMMENT_MAX, countCodePoints, deleteComment, editComment, firstName, loadComments, type Comment, type SocialTarget
@@ -14,12 +15,8 @@
   import PersonRow from './PersonRow.svelte';
   import ReportDialog from './ReportDialog.svelte';
 
-  let { target, canComment, ownerName, onblocked = undefined }: {
+  let { target, onblocked = undefined }: {
     target: SocialTarget;
-    /** The hike's owner and their friends. Anyone else can read, and is told why they can't add. */
-    canComment: boolean;
-    /** The first name of the hike's owner. */
-    ownerName: string;
     /** Told once somebody has been blocked from here. */
     onblocked?: (personId: string) => void;
   } = $props();
@@ -165,7 +162,7 @@
         <li>
           <PersonRow person={{ ...c.person, mutualFriends: 0 }}>
             <PersonMenu person={c.person} about={c.mine ? 'your comment' : `${c.person.displayName}'s comment`} blockLabel="Block {name}"
-              onedit={c.mine ? start('edit', c) : undefined} ondelete={c.canDelete ? start('delete', c) : undefined}
+              onedit={c.mine && !c.hidden ? start('edit', c) : undefined} ondelete={c.canDelete ? start('delete', c) : undefined}
               onblock={c.mine ? undefined : start('block', c)}
               onreport={c.mine ? undefined : (opener) => { open = null; reporting = { comment: c, opener }; }} />
           </PersonRow>
@@ -183,11 +180,12 @@
             <p class="body">{c.body}</p>
           {/if}
           <p class="when">{sharedDay(c.date)}{c.edited ? ' · edited' : ''}</p>
+          {#if c.hidden}<p class="when">Hidden by Spoorsny. Only you can see it.</p>{/if}
           {#if here && here.kind !== 'edit'}
             {@const blocking = here.kind === 'block'}
             <div class="ask" role="group" aria-label={blocking ? `Block ${c.person.displayName}` : 'Delete comment'}>
               <p>{blocking
-                ? `Block ${c.person.displayName}? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. What each of you said on the other's hikes is removed for good. They won't be told.`
+                ? blockQuestion(c.person.displayName)
                 : c.mine ? 'Delete this comment?' : `Delete this comment? ${name} won't be told.`}</p>
               <div class="pair">
                 <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={cancel}>Cancel</button>
@@ -202,9 +200,7 @@
     </ul>
   {/if}
 
-  {#if !canComment}
-    <p class="ks-muted note">Only {ownerName}'s friends can comment.</p>
-  {:else if view.at === 'here' || view.at === 'offline'}
+  {#if view.at === 'here' || view.at === 'offline'}
     <form class="write" onsubmit={(e) => void send(e)}>
       <textarea class="ks-input" rows="3" aria-label="Write a comment" placeholder="Write a comment" bind:value={draft}></textarea>
       {@render counter(draft)}
@@ -242,6 +238,5 @@
   .ask { margin-top: 0.6rem; }
   .ask p { margin: 0 0 0.6rem; line-height: 1.4; }
   .pair { display: flex; gap: 0.6rem; justify-content: flex-end; }
-  .note { margin: 0.5rem 0; line-height: 1.4; }
   .error { margin: 0.4rem 0 0; color: var(--ks-error); }
 </style>

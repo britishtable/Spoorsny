@@ -6,7 +6,7 @@
 
   let { target, canReact }: {
     target: SocialTarget;
-    /** False on your own hike, and for someone who isn't a friend of its owner: then only the line shows. */
+    /** False on your own hike: then only the line shows. */
     canReact: boolean;
   } = $props();
 

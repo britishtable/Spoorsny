@@ -309,7 +309,7 @@ describe("a friend's hike", () => {
     await fireEvent.click(screen.getByRole('button', { name: 'More about Sam van Wyk' }));
     await fireEvent.click(screen.getByRole('menuitem', { name: 'Block Sam' }));
     const ask = screen.getByRole('group', { name: 'Block Sam van Wyk' });
-    expect(within(ask).getByText("Block Sam van Wyk? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. They won't be told.")).toBeTruthy();
+    expect(within(ask).getByText("Block Sam van Wyk? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. What each of you said on the other's hikes is removed for good. They won't be told.")).toBeTruthy();
     expect(server.calls.some((c) => c.startsWith('PUT /api/v1/blocks/'))).toBe(false);
     await fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('group', { name: 'Block Sam van Wyk' })).toBeNull();
@@ -359,14 +359,15 @@ describe('well done and comments', () => {
     expect(await screen.findByRole('textbox', { name: 'Write a comment' })).toBeTruthy();
   });
 
-  it('a stranger on an Everyone hike can read, and add nothing', async () => {
+  it('a stranger on an Everyone hike sees nothing of it, and nothing is asked', async () => {
     server.hike = full({ person: stranger });
     signIn();
     render(Page);
-    expect(await screen.findByText('Zola said well done')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Well done' })).toBeNull();
-    expect(await screen.findByText("Only Sam's friends can comment.")).toBeTruthy();
-    expect(screen.queryByRole('textbox', { name: 'Write a comment' })).toBeNull();
+    await screen.findByRole('heading', { level: 1 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.body.textContent).not.toMatch(/well done|comment/i);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(server.calls.some((c) => /reaction|comments/.test(c))).toBe(false);
   });
 
   it('on your own you can comment, and not say well done', async () => {

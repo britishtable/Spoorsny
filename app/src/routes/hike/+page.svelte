@@ -9,7 +9,6 @@
   import Comments from '$lib/components/Comments.svelte';
   import WellDone from '$lib/components/WellDone.svelte';
   import { markSeen } from '$lib/friends/news';
-  import { firstName } from '$lib/friends/social';
   import CardBody from '$lib/components/CardBody.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
   import RouteProfile from '$lib/components/RouteProfile.svelte';
@@ -194,8 +193,7 @@
           <p class="note">Only you can see this hike.</p>
         {:else}
           {#key blocks}<WellDone target={{ type: 'HIKE', id: hike.id }} canReact={false} />{/key}
-          <Comments target={{ type: 'HIKE', id: hike.id }} canComment ownerName={firstName($session?.displayName ?? '')}
-            onblocked={() => blocks++} />
+          <Comments target={{ type: 'HIKE', id: hike.id }} onblocked={() => blocks++} />
         {/if}
       </section>
     {/if}

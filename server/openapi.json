@@ -132,6 +132,10 @@
           "edited" : {
             "type" : "boolean"
           },
+          "hidden" : {
+            "description" : "Hidden by an admin: only its author is given it",
+            "type" : "boolean"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -148,6 +152,7 @@
           "canDelete",
           "date",
           "edited",
+          "hidden",
           "id",
           "mine",
           "person"

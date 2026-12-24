@@ -8,7 +8,7 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { session } from '$lib/account/session';
-  import { blockPerson, FriendsError } from '$lib/friends/friends';
+  import { blockPerson, blockQuestion, FriendsError } from '$lib/friends/friends';
   import {
     figureChips, forgetFriendHike, forgetHikesOf, hikeName, sharedDay, sharedHike, type SharedHike
   } from '$lib/friends/hikes';
@@ -108,6 +108,8 @@
   // Block: asked first, in the words the Friends page uses.
   let confirming = $state(false);
   let busy = $state(false);
+  /** What is said on a hike is for its owner and their friends: nobody else is shown it, or told that it is there. */
+  let inCompany = $derived(!!hike && (hike.mine || hike.person.relation === 'FRIEND'));
   /** Counts blocks made from the comments, so that who said well done is asked again. */
   let blocks = $state(0);
   async function onblocked(personId: string) {
@@ -186,7 +188,7 @@
     {#if confirming}
       <div class="ks-group confirm" role="group" aria-label="Block {hike.person.displayName}">
         <div>
-          <p>Block {hike.person.displayName}? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. They won't be told.</p>
+          <p>{blockQuestion(hike.person.displayName)}</p>
           <div class="pair">
             <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (confirming = false)}>Cancel</button>
             <button type="button" class="ks-btn ks-btn-small ks-btn-danger" disabled={busy} onclick={() => void block()}>Block</button>
@@ -208,7 +210,7 @@
     {#if chips.length}<CardBody card={{ title: heading, chips }} short />{/if}
     {#if hike.endsHidden}<p class="ends">Where the track starts and ends is left off, and the figures are for the part shown.</p>{/if}
 
-    {#key blocks}<WellDone target={{ type: 'HIKE', id: hike.id }} canReact={!hike.mine && hike.person.relation === 'FRIEND'} />{/key}
+    {#if inCompany}{#key blocks}<WellDone target={{ type: 'HIKE', id: hike.id }} canReact={!hike.mine} />{/key}{/if}
 
     {#if hike.description}<p class="description">{hike.description}</p>{/if}
 
@@ -224,8 +226,7 @@
 
     <SharedPhotos {photos} reportable={!hike.mine} bind:open={openPhoto} onreported={(photoId) => (reported = [...reported, photoId])} />
 
-    <Comments target={{ type: 'HIKE', id: hike.id }} canComment={hike.mine || hike.person.relation === 'FRIEND'} ownerName={firstName}
-      onblocked={(personId) => void onblocked(personId)} />
+    {#if inCompany}<Comments target={{ type: 'HIKE', id: hike.id }} onblocked={(personId) => void onblocked(personId)} />{/if}
   {/if}
 </div>
 

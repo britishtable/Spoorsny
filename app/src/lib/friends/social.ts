@@ -1,6 +1,7 @@
 /**
  * What people say on each other's hikes: "Well done", and comments. Both need signal, and are held in memory
- * only. Only the hike's owner and their friends can add to it; the server decides, and says so.
+ * only. Only the hike's owner and their friends can read it or add to it, on an Everyone hike too; the server
+ * decides, and says so.
  */
 import { ask, type Person } from './friends';
 
@@ -10,9 +11,9 @@ export const COMMENT_MAX = 1000;
 
 /** `count` includes the reader; `people` (at most 50) does not: `mine` says it for them. */
 export interface Reactions { count: number; mine: boolean; people: Person[] }
-/** `date` is the day it was written ("2026-07-14"): nobody is told the time. */
+/** `date` is the day it was written ("2026-07-14"): nobody is told the time. `hidden` is one of the reader's own that an admin hid. */
 export interface Comment {
-	id: string; person: Person; body: string; date: string; edited: boolean; mine: boolean; canDelete: boolean;
+	id: string; person: Person; body: string; date: string; edited: boolean; mine: boolean; canDelete: boolean; hidden: boolean;
 }
 
 export async function loadReactions(t: SocialTarget): Promise<Reactions> {

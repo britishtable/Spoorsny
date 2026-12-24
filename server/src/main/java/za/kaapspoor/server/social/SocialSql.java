@@ -13,9 +13,9 @@ final class SocialSql {
                 + Relations.blockedSql(u + ".id") + "))";
     }
 
-    /** True when the comment row {@code c} is neither hidden by an admin nor reported by the reader. */
+    /** True when the comment row {@code c} is not hidden by an admin, except from its author, nor reported by the reader. */
     static String commentShown(String c) {
-        return "(" + c + ".hidden_at is null and not exists (select 1 from content_report cr"
+        return "((" + c + ".hidden_at is null or " + c + ".user_id = :me) and not exists (select 1 from content_report cr"
                 + " where cr.reporter_id = :me and cr.target_type = 'COMMENT' and cr.target_id = " + c + ".id))";
     }
 }

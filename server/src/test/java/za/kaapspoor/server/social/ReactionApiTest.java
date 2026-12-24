@@ -103,12 +103,13 @@ class ReactionApiTest {
     }
 
     @Test
-    void aStrangerOnAnEveryoneHikeIs403ButCanRead() throws Exception {
+    void aStrangerOnAnEveryoneHikeIs403AndIsNotToldWhoSaidIt() throws Exception {
         jdbc.update("update hike set visibility = 'PUBLIC' where id = ?", hike);
         f.react(b, hike);
         f.call(c, PUT, "/hikes/" + hike + "/reaction").andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("Only friends can do that."));
-        assertThat(reactions(c).get("count").asInt()).isEqualTo(1);
+        f.call(c, GET, "/hikes/" + hike + "/reactions").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Only friends can do that."));
         assertThat(rows()).isEqualTo(1);
     }
 

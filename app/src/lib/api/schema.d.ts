@@ -973,6 +973,8 @@ export interface components {
             /** Format: date */
             date: string;
             edited: boolean;
+            /** @description Hidden by an admin: only its author is given it */
+            hidden: boolean;
             /** Format: uuid */
             id: string;
             mine: boolean;

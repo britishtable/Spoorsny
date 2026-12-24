@@ -15,9 +15,9 @@ import type { Comment } from '$lib/friends/social';
 const sam = { id: 'p1', displayName: 'Sam van Wyk', initials: 'SV', mutualFriends: 3, relation: 'FRIEND' as const };
 const me = { id: 'u1', displayName: 'Thandi Nkosi', initials: 'TN', mutualFriends: 0, relation: 'NONE' as const };
 const comment = (id: string, over: Partial<Comment> = {}): Comment =>
-	({ id, person: sam, body: 'Lovely day', date: '2026-07-14', edited: false, mine: false, canDelete: false, ...over });
+	({ id, person: sam, body: 'Lovely day', date: '2026-07-14', edited: false, mine: false, canDelete: false, hidden: false, ...over });
 const target = { type: 'HIKE' as const, id: 'h1' };
-const show = (over: Record<string, unknown> = {}) => render(Comments, { props: { target, canComment: true, ownerName: 'Sam', ...over } });
+const show = (over: Record<string, unknown> = {}) => render(Comments, { props: { target, ...over } });
 
 const box = () => screen.getByRole('textbox', { name: 'Write a comment' }) as HTMLTextAreaElement;
 const send = () => screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement;
@@ -174,11 +174,13 @@ describe('Comments', () => {
 		expect(h.report.mock.calls[0].slice(0, 2)).toEqual([{ type: 'COMMENT', id: 'c1', label: "Sam van Wyk's comment" }, 'ABUSE']);
 	});
 
-	it('someone who is not a friend can read, and is told why they cannot add', async () => {
-		h.load.mockResolvedValue([comment('c1')]);
-		show({ canComment: false });
-		await screen.findByText('Lovely day');
-		expect(screen.getByText("Only Sam's friends can comment.")).toBeTruthy();
-		expect(screen.queryByRole('textbox')).toBeNull();
+	it('your own that we hid says so, and can be deleted but not edited', async () => {
+		h.load.mockResolvedValue([comment('c1', { person: me, mine: true, canDelete: true, hidden: true }), comment('c2')]);
+		show();
+		const note = 'Hidden by Spoorsny. Only you can see it.';
+		const [hers, other] = await screen.findAllByRole('listitem');
+		expect(within(hers).getByText(note)).toBeTruthy();
+		expect(within(other).queryByText(note)).toBeNull();
+		expect(await menuOf('your comment')).toEqual(['Delete']);
 	});
 });

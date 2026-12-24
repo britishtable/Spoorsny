@@ -518,7 +518,13 @@ class ContentReportApiTest {
             report(a, "COMMENT", id, "ABUSE", null).andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.detail").value(NOT_FOUND));
         }
-        UUID readable = comment(b, open, "For everyone");
+        // On an Everyone hike too, what was said is for the owner's friends.
+        report(a, "COMMENT", comment(b, open, "Among friends"), "ABUSE", null).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value(NOT_FOUND));
+        UUID hers = share().hike(c.id(), "FRIENDS", null);
+        befriend(a, c);
+        jdbc.update("delete from user_block");
+        UUID readable = comment(c, hers, "For friends");
         jdbc.update("update app_user set email_verified = false where id = ?", a.id());
         report(a, "COMMENT", readable, "ABUSE", null).andExpect(status().isNotFound());
         assertEquals(0, count("content_report"));
@@ -541,9 +547,10 @@ class ContentReportApiTest {
         assertEquals("Cathy", r.get("targetUserName").asText());
         adminPost(admin, r.get("id").asText(), "hide").andExpect(status().isNoContent());
         assertEquals(0, adminList(admin, "?open=true").size());
-        for (User who : List.of(a, b, c)) {
+        for (User who : List.of(a, b)) {
             assertEquals(0, commentsSeenBy(who, hike));
         }
+        assertEquals(1, commentsSeenBy(c, hike)); // who wrote it
         assertEquals(0, friendsHikes(a).get(0).get("commentCount").asInt());
         // Nothing else was hidden with it.
         assertEquals(0, jdbc.queryForObject("select count(*) from hike where hidden_at is not null", Integer.class));

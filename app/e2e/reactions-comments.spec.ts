@@ -21,7 +21,7 @@ function sams(refuse = false): { handler: Handler; said: { reacted: boolean; com
     if (path === `/api/v1/hikes/${HIKE}/reaction`) { said.reacted = method === 'PUT'; return { status: 204 }; }
     if (path === `/api/v1/hikes/${HIKE}/comments`) {
       if (method === 'GET') return { json: said.comments };
-      const made = { id: '00000000-0000-4000-8000-0000000000c1', person, body: (body as { body: string }).body, date: '2026-07-14', edited: false, mine: true, canDelete: true };
+      const made = { id: '00000000-0000-4000-8000-0000000000c1', person, body: (body as { body: string }).body, date: '2026-07-14', edited: false, mine: true, canDelete: true, hidden: false };
       said.comments.push(made);
       return { status: 201, json: made };
     }
@@ -61,7 +61,7 @@ test.describe('Well done and comments', () => {
     await signedIn(page, ({ method, path }) => {
       if (path === `/api/v1/hikes/${HIKE}/shared`) return { json: sharedHike({ person, mine: true }) };
       if (path === `/api/v1/hikes/${HIKE}/comments`) {
-        return { json: there ? [{ id: 'c1', person: SAM, body: 'Slow, were you?', date: '2026-07-14', edited: false, mine: false, canDelete: true }] : [] };
+        return { json: there ? [{ id: 'c1', person: SAM, body: 'Slow, were you?', date: '2026-07-14', edited: false, mine: false, canDelete: true, hidden: false }] : [] };
       }
       if (method === 'DELETE' && path === '/api/v1/comments/c1') { there = false; return { status: 204 }; }
       return undefined;
@@ -73,6 +73,16 @@ test.describe('Well done and comments', () => {
     await page.getByRole('group', { name: 'Delete comment' }).getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByText('No comments yet.')).toBeVisible();
     expect(there).toBe(false);
+  });
+
+  test("on an Everyone hike someone who isn't a friend sees nothing of what was said", async ({ page }) => {
+    const calls = await signedIn(page, ({ path }) =>
+      path === `/api/v1/hikes/${HIKE}/shared` ? { json: sharedHike({ person: { ...SAM, relation: 'NONE' } }) } : undefined);
+    await page.goto(`friends/hike?id=${HIKE}`);
+    await expect(page.getByRole('heading', { name: 'Platteklip in the wind' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Comments' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Well done' })).toHaveCount(0);
+    expect(calls.filter((c) => /reaction|comments/.test(c))).toEqual([]);
   });
 
   test('a refusal says why and keeps the text', async ({ page }) => {

@@ -66,9 +66,11 @@ public class ReactionService {
 
     @Transactional(readOnly = true)
     public Reactions list(UUID me, TargetType type, UUID id) {
+        Target t = access.requireReadable(me, type, id);
+        access.requireFriendOrOwner(me, t);
         Set<UUID> who = new HashSet<>(named.queryForList("select r.user_id from reaction r join app_user u on u.id = r.user_id"
                 + " where r.target_type = :type and r.target_id = :id and " + SocialSql.authorShown("u"),
-                of(me, access.requireReadable(me, type, id)), UUID.class));
+                of(me, t), UUID.class));
         int count = who.size();
         boolean mine = who.remove(me);
         List<Person> shown = people.people(me, who).values().stream()

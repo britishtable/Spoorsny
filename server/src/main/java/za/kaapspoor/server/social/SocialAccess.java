@@ -13,9 +13,10 @@ import za.kaapspoor.server.social.SocialDtos.TargetType;
 import za.kaapspoor.server.web.BadRequestException;
 
 /**
- * Who may read what was said on a hike, and who may add to it. Reading takes a verified account and the right
- * to see the hike ({@link HikeAccess}), which must be finished; adding also takes being its owner's friend, or
- * the owner. Whoever may not read gets the answer an unknown hike gets.
+ * Who may read what was said on a hike, and add to it: a verified account that may see the hike
+ * ({@link HikeAccess}), which must be finished, and is its owner or the owner's friend. Whoever may not see the
+ * hike gets the answer an unknown hike gets. Someone else who may see it (it is shared with Everyone) gets one
+ * answer whether anything was said or not.
  */
 @Component
 public class SocialAccess {
@@ -63,10 +64,10 @@ public class SocialAccess {
         return new Target(type, id, owner.get(0));
     }
 
-    /** {@link #requireReadable} as a question. An account that is gone or not verified can read nothing. */
+    /** Whether they may read what was said on it. An account that is gone or not verified can read nothing. */
     boolean canRead(UUID me, TargetType type, UUID id) {
         try {
-            requireReadable(me, type, id);
+            requireFriendOrOwner(me, requireReadable(me, type, id));
             return true;
         } catch (ResponseStatusException e) {
             return false;

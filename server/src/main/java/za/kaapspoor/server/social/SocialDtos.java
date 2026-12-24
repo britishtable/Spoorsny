@@ -38,7 +38,8 @@ public final class SocialDtos {
             @Schema(requiredMode = REQUIRED) LocalDate date,
             @Schema(requiredMode = REQUIRED) boolean edited,
             @Schema(requiredMode = REQUIRED) boolean mine,
-            @Schema(requiredMode = REQUIRED) boolean canDelete) {}
+            @Schema(requiredMode = REQUIRED) boolean canDelete,
+            @Schema(requiredMode = REQUIRED, description = "Hidden by an admin: only its author is given it") boolean hidden) {}
 
     /** What others said on one of the caller's hikes since the caller last looked. names is at most three, newest first. */
     public record HikeNews(

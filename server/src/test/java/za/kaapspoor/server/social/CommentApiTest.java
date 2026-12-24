@@ -124,13 +124,47 @@ class CommentApiTest {
     }
 
     @Test
-    void aStrangerOnAnEveryoneHikeReadsAndIs403ToAdd() throws Exception {
+    void aStrangerOnAnEveryoneHikeGetsOneAnswerWhetherAnythingWasSaidOrNot() throws Exception {
+        UUID quiet = f.share.hike(a.id(), "PUBLIC", null);
+        f.comment(b, hike, "Said among friends");
+        f.react(b, hike);
         makePublic();
-        f.comment(b, hike, "Well walked");
-        assertThat(f.bodies(c, hike)).containsExactly("Well walked");
+        for (String path : List.of("/comments", "/reactions")) {
+            String said = f.call(c, GET, "/hikes/" + hike + path).andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.detail").value("Only friends can do that."))
+                    .andReturn().getResponse().getContentAsString().replace(hike.toString(), "ID");
+            String none = f.call(c, GET, "/hikes/" + quiet + path).andExpect(status().isForbidden())
+                    .andReturn().getResponse().getContentAsString().replace(quiet.toString(), "ID");
+            assertThat(said).isEqualTo(none);
+        }
         f.say(c, hike, "Hello").andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("Only friends can do that."));
         assertThat(rows()).isEqualTo(1);
+        // The hike itself is open to them, and says nothing of it.
+        String open = f.read(c, "/hikes/" + hike + "/shared").toString();
+        assertThat(open).doesNotContain("Ben Friend").doesNotContainIgnoringCase("comment").doesNotContainIgnoringCase("react");
+        assertThat(f.bodies(d, hike)).containsExactly("Said among friends");
+    }
+
+    @Test
+    void aCommentAnAdminHidIsStillThereForItsAuthorMarkedAndNotToBeEdited() throws Exception {
+        UUID id = f.comment(b, hike, "Something nasty");
+        assertThat(comments(b).get(0).get("hidden").asBoolean()).isFalse();
+        jdbc.update("update comment set hidden_at = now() where id = ?", id);
+        assertThat(comments(b)).hasSize(1);
+        assertThat(comments(b).get(0).get("hidden").asBoolean()).isTrue();
+        assertThat(f.read(b, "/friends/hikes").get("hikes").get(0).get("commentCount").asInt()).isEqualTo(1);
+        for (Hiker other : List.of(a, d)) {
+            assertThat(comments(other)).isEmpty();
+        }
+        assertThat(f.read(d, "/friends/hikes").get("hikes").get(0).get("commentCount").asInt()).isZero();
+        f.call(b, PATCH, "/comments/" + id, Map.of("body", "Something nice")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("This comment is hidden, so it can't be edited."));
+        // The hike's owner is told what an unknown id is told.
+        assertThat(delete(a, id)).isEqualTo(404);
+        assertThat(edit(a, id, "x")).isEqualTo(404);
+        assertThat(delete(b, id)).isEqualTo(204);
+        assertThat(rows()).isZero();
     }
 
     /** Whoever may not see the hike gets one answer, the same as for a hike that never was. */
@@ -252,6 +286,8 @@ class CommentApiTest {
         makePublic();
         assertThat(f.say(b, hike, "More").andReturn().getResponse().getStatus()).isEqualTo(403);
         assertThat(f.react(b, hike)).isEqualTo(403);
+        assertThat(f.status(b, GET, "/hikes/" + hike + "/comments", null)).isEqualTo(403);
+        assertThat(edit(b, id, "Changed")).isEqualTo(403);
         assertThat(comments(a).get(0).get("person").get("displayName").asText()).isEqualTo("Ben Friend");
         assertThat(delete(b, id)).isEqualTo(204);
         assertThat(rows()).isZero();
