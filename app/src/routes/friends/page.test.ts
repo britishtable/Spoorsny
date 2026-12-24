@@ -500,7 +500,7 @@ describe('Friends page: the tabs', () => {
 		expect(panel.getAttribute('aria-labelledby')).toBe((await tabNamed('Hikes')).id);
 		expect((await tabNamed('Hikes')).getAttribute('aria-controls')).toBe(panel.id);
 		expect(screen.queryByRole('searchbox')).toBeNull();
-		expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/friends/hike?id=h1', '/friends/hike?id=h2']);
+		expect(screen.getAllByRole('link').map((a) => a.getAttribute('href')).filter((to) => !to?.startsWith('/profile'))).toEqual(['/friends/hike?id=h1', '/friends/hike?id=h2']);
 	});
 
 	it('with no friends, People opens', async () => {

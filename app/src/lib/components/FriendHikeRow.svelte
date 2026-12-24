@@ -1,10 +1,20 @@
 <script lang="ts">
-  /** A friend's hike in the list: who, which hike, its figures and its first photos. The whole row opens it. */
+  /**
+   * A friend's hike in the list: who, which hike, its figures and its first photos. The name opens their
+   * profile, the rest of the row the hike.
+   */
   import { base } from '$app/paths';
   import { figuresLine, hikeName, saidLine, type FriendHike } from '$lib/friends/hikes';
   import { routeTitles } from '$lib/friends/route-titles';
+  import Avatar from './Avatar.svelte';
 
-  let { hike }: { hike: FriendHike } = $props();
+  let { hike, by = true, href }: {
+    hike: FriendHike;
+    /** Whose it is, left out on that person's own profile. */
+    by?: boolean;
+    /** Where the row leads, when not to the hike as it is shared. */
+    href?: string;
+  } = $props();
 
   let name = $derived(hikeName(hike, $routeTitles));
   let figures = $derived(figuresLine(hike));
@@ -13,11 +23,13 @@
   let more = $derived(hike.photoCount - shown.length);
 </script>
 
-<a class="hike" href="{base}/friends/hike?id={encodeURIComponent(hike.id)}">
-  <span class="by">
-    <span class="avatar" aria-hidden="true">{hike.person.initials}</span>
+{#if by}
+  <a class="by" href="{base}/profile?id={encodeURIComponent(hike.person.id)}">
+    <Avatar person={hike.person} size={28} />
     <span class="person">{hike.person.displayName}</span>
-  </span>
+  </a>
+{/if}
+<a class="hike" href={href ?? `${base}/friends/hike?id=${encodeURIComponent(hike.id)}`}>
   <span class="name">{name}</span>
   {#if figures}<span class="figures">{figures}</span>{/if}
   {#if said}<span class="figures">{said}</span>{/if}
@@ -33,12 +45,9 @@
 
 <style>
   .hike { display: grid; gap: 0.3rem; color: inherit; text-decoration: none; }
-  .hike:focus-visible { outline: 2px solid var(--ks-focus); outline-offset: 4px; border-radius: var(--ks-radius-row); }
-  .by { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-  .avatar {
-    flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%;
-    background: var(--ks-accent-fill); color: #fff; font-weight: 700; font-size: var(--ks-text-xs);
-  }
+  .hike:focus-visible, .by:focus-visible { outline: 2px solid var(--ks-focus); outline-offset: 4px; border-radius: var(--ks-radius-row); }
+  .by { display: flex; align-items: center; gap: 0.5rem; min-width: 0; width: fit-content; min-height: 44px; margin-top: -0.4rem; color: inherit; text-decoration: none; }
+  @media (hover: hover) { .by:hover .person { text-decoration: underline; text-underline-offset: 2px; } }
   .person { font-size: var(--ks-text-sm); color: var(--ks-page-muted); overflow-wrap: anywhere; }
   .name { font-weight: 600; font-size: var(--ks-text-md); line-height: 1.3; overflow-wrap: anywhere; }
   .figures { font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); font-variant-numeric: tabular-nums; }

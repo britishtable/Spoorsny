@@ -385,7 +385,7 @@
           <ul class="ks-group">
             {#each $overview.outgoing as r (r.id)}
               <li>
-                <PersonRow person={r.person}>
+                <PersonRow person={r.person} linked={false}>
                   <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" disabled={busy} onclick={() => void act(() => cancelRequest(r.id))}>Cancel</button>
                 </PersonRow>
               </li>

@@ -333,4 +333,24 @@ describe('MapToolbar friends row', () => {
     await load(rows([request(1), request(2)]), [news(1), news(2)]);
     expect(await screen.findByRole('menuitem', { name: 'Friends, 2 new requests, news on 2 hikes' })).toBeTruthy();
   });
+
+  it('has your profile above Friends, once signed in', async () => {
+    const { configureSession, restoreSession } = await import('$lib/account/session');
+    const { unmount } = render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.queryByRole('menuitem', { name: 'Your profile' })).toBeNull();
+    unmount();
+    const s = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user: { id: 'u1', displayName: 'T', initials: 'T', role: 'USER' as const } };
+    configureSession({ baseUrl: null, storage: { load: () => s, save: () => {}, clear: () => {} } });
+    restoreSession();
+    try {
+      render(MapToolbar);
+      await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+      const items = screen.getAllByRole('menuitem').map((x) => x.textContent?.trim());
+      expect(items.indexOf('Your profile')).toBe(items.indexOf('Friends') - 1);
+      expect(screen.getByRole('menuitem', { name: 'Your profile' }).getAttribute('href')).toBe('/profile');
+    } finally {
+      configureSession({ baseUrl: null });
+    }
+  });
 });

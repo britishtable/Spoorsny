@@ -39,6 +39,7 @@ describe('the built site', () => {
     expect(existsSync(resolve(build, 'f.html'))).toBe(true);
     expect(existsSync(resolve(build, 'friends.html'))).toBe(true);
     expect(existsSync(resolve(build, 'friends', 'hike.html'))).toBe(true);
+    expect(existsSync(resolve(build, 'profile.html'))).toBe(true);
   });
 
   it("ships the page of places you've been, and the list of places the server reads", () => {

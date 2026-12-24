@@ -70,6 +70,13 @@ describe('FriendHikeRow', () => {
 
 	it("the link's address", () => {
 		render(FriendHikeRow, { hike: hike({ id: 'a b' }) });
-		expect(screen.getByRole('link').getAttribute('href')).toBe('/friends/hike?id=a%20b');
+		expect(screen.getByRole('link', { name: /Sunday loop/ }).getAttribute('href')).toBe('/friends/hike?id=a%20b');
+		expect(screen.getByRole('link', { name: 'Sam van Wyk' }).getAttribute('href')).toBe('/profile?id=p1');
+	});
+
+	it('on a profile: no name, and your own hike opens as your own', () => {
+		render(FriendHikeRow, { hike: hike(), by: false, href: '/hike?id=h1' });
+		expect(screen.queryByText('Sam van Wyk')).toBeNull();
+		expect(screen.getByRole('link').getAttribute('href')).toBe('/hike?id=h1');
 	});
 });

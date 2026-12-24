@@ -123,7 +123,8 @@ describe("a friend's hike", () => {
     signIn();
     render(Page);
     expect(await screen.findByRole('heading', { level: 1, name: 'Sunday loop' })).toBeTruthy();
-    expect(screen.getByText('Sam van Wyk · 14 July 2026')).toBeTruthy();
+    expect(norm(document.querySelector('.by')?.textContent)).toContain('Sam van Wyk · 14 July 2026');
+    expect(screen.getByRole('link', { name: 'Sam van Wyk' }).getAttribute('href')).toBe('/profile?id=p1');
     expect(server.calls).toContain('GET /api/v1/hikes/h1/shared');
 
     // The map: the line as it was sent, in a track's layers, and no route line.

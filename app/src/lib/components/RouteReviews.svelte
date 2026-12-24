@@ -2,6 +2,7 @@
   import { fetchRouteReviews, phrase, formatMonth, answerWords } from '../reviews/reviews';
   import type { PublicReview, RouteReviews as Loaded, Question } from '../reviews/reviews';
   import { tick } from 'svelte';
+  import { base } from '$app/paths';
   import { session } from '../account/session';
   import { formatAsOf } from '../reports/age';
   import { hikes, isLocked, viewer } from '../journal/store';
@@ -43,7 +44,7 @@
   let loaded = $derived(typeof result === 'object' && result !== null ? result : null);
   let reviews = $derived(loaded ? loaded.reviews.filter((r) => !reported.has(r.reviewId)) : []);
   let list = $derived(all ? reviews : reviews.slice(0, SHOWN));
-  /** A review is your own when its id is a hike in your journal; the public review has no author id. */
+  /** A review is your own when its id is a hike in your journal. */
   const isOwn = (r: PublicReview) => { const h = $hikes.get(r.reviewId); return !!h && !isLocked(h, $viewer); };
 
   async function closeReport() {
@@ -84,7 +85,7 @@
           {@const words = answerWords(r)}
           <li>
             <!-- Spaces are explicit {' '}: Svelte 5 trims whitespace at an element's edge. -->
-            <p class="who"><strong>{r.displayName}</strong>{#if when}{' '}<span class="muted">{when}</span>{/if}</p>
+            <p class="who"><strong>{#if $session && r.userId}<a href="{base}/profile?id={encodeURIComponent(r.userId)}">{r.displayName}</a>{:else}{r.displayName}{/if}</strong>{#if when}{' '}<span class="muted">{when}</span>{/if}</p>
             {#if words.length}<p class="ans">{words.join(', ')}</p>{/if}
             {#if r.safetyNote}<p class="text"><span class="muted">What happened:</span>{' '}{r.safetyNote}</p>{/if}
             {#if r.note}<p class="text">{r.note}</p>{/if}
@@ -119,6 +120,7 @@
   .list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.9rem; }
   .list li { display: grid; gap: 0.2rem; }
   .who { overflow-wrap: anywhere; }
+  .who a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   .ans { font-weight: 600; }
   .text { overflow-wrap: anywhere; white-space: pre-wrap; max-width: 65ch; }
   button {

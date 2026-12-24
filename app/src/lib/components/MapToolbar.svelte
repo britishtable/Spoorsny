@@ -29,6 +29,7 @@
   import { startFreeWalk } from '$lib/hike/free-walk';
   import { hikeSession } from '$lib/hike/session.svelte';
   import type { Landmark } from '$lib/map/landmarks';
+  import { session } from '$lib/account/session';
   import { incomingCount } from '$lib/friends/friends';
   import { newsCount } from '$lib/friends/news';
   import { NATIVE } from '$lib/native/flag';
@@ -240,6 +241,7 @@
             <button type="button" class="ks-row" role="menuitem" aria-busy={walkStarting} onclick={() => void freeWalk()}>Free walk in hiking mode</button>
             {#if walkError}<p class="info" role="alert">{walkError}</p>{/if}
           {/if}
+          {#if $session}<a class="ks-row" role="menuitem" href="{base}/profile">Your profile</a>{/if}
           <a class="ks-row" role="menuitem" href="{base}/friends"
             aria-label={['Friends', ...($incomingCount > 0 ? [`${$incomingCount} new ${$incomingCount === 1 ? 'request' : 'requests'}`] : []),
               ...($newsCount > 0 ? [`news on ${$newsCount} ${$newsCount === 1 ? 'hike' : 'hikes'}`] : [])].join(', ')}>

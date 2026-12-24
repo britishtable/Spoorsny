@@ -33,4 +33,16 @@ describe('PersonRow', () => {
 		render(PersonRow, { person: sam(0), children });
 		expect(screen.getByRole('button', { name: 'Add friend' })).toBeTruthy();
 	});
+
+	it('shows their picture, and the name opens their profile', () => {
+		render(PersonRow, { person: { ...sam(0), avatarUrl: 'https://media.test/a' } });
+		expect(document.querySelector('img')?.getAttribute('src')).toBe('https://media.test/a');
+		expect(screen.getByRole('link', { name: 'Sam Dlamini' }).getAttribute('href')).toBe('/profile?id=p1');
+	});
+
+	it('is no link where there may be no profile to open', () => {
+		render(PersonRow, { person: sam(0), linked: false });
+		expect(screen.queryByRole('link')).toBeNull();
+		expect(screen.getByText('Sam Dlamini')).toBeTruthy();
+	});
 });

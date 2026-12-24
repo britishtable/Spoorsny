@@ -35,7 +35,7 @@ export function byArea(
 }
 
 /** "Cape Town: 23 of 131". */
-export const areaLine = (a: AreaCount) => `${a.name}: ${a.been} of ${a.of}`;
+export const areaLine = (a: Pick<AreaCount, 'name' | 'been' | 'of'>) => `${a.name}: ${a.been} of ${a.of}`;
 
 /**
  * "23 places in all, 7 this year." `thisYear` counts places with a visit dated in the current year

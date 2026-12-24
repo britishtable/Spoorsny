@@ -17,6 +17,7 @@
   import { answerWords } from '$lib/reviews/reviews';
   import Comments from '$lib/components/Comments.svelte';
   import WellDone from '$lib/components/WellDone.svelte';
+  import Avatar from '$lib/components/Avatar.svelte';
   import CardBody from '$lib/components/CardBody.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
@@ -175,7 +176,7 @@
     <div class="top">
       <div class="title">
         <h1>{heading}</h1>
-        <p class="by">{hike.person.displayName}{hike.date ? ` · ${sharedDay(hike.date)}` : ''}</p>
+        <p class="by"><Avatar person={hike.person} size={28} /><a href="{base}/profile?id={encodeURIComponent(hike.person.id)}">{hike.person.displayName}</a>{hike.date ? ` · ${sharedDay(hike.date)}` : ''}</p>
       </div>
       {#if !hike.mine}
         <PersonMenu person={hike.person} blockLabel="Block {firstName}" reportLabel="Report this hike"
@@ -240,6 +241,8 @@
   .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
   .title { min-width: 0; }
   h1 { margin: 0; overflow-wrap: anywhere; }
+  .by a { color: inherit; padding: 0.35rem 0; }
+  .by :global(.avatar) { display: inline-grid; vertical-align: middle; margin-right: 0.5rem; }
   .by { margin: 0.25rem 0 0; color: var(--ks-page-muted); overflow-wrap: anywhere; }
   .mine { margin: 0.75rem 0 0; line-height: 1.45; }
   .confirm { margin-top: 0.75rem; }
