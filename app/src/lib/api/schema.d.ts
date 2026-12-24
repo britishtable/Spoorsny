@@ -1125,6 +1125,8 @@ export interface components {
         Oidc: {
             displayName?: string;
             idToken: string;
+            /** @description Required for APPLE: the random value whose SHA-256 (lower-case hex) the provider was given as the nonce */
+            nonce?: string;
             /** @enum {string} */
             provider: "GOOGLE" | "APPLE";
         };
