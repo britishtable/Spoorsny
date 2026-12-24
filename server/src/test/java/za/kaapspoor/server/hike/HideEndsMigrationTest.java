@@ -15,7 +15,7 @@ import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 
 /**
- * M4: V12 turns "hide the ends" on for every existing hike, and moves each changed hike to a new revision so
+ * M4: V20 turns "hide the ends" on for every existing hike, and moves each changed hike to a new revision so
  * phones pull the change. Flyway ran it on an empty database; this runs its SQL again over rows like production's.
  */
 @SpringBootTest
@@ -37,7 +37,7 @@ class HideEndsMigrationTest {
                     h[0], user, h[2], h[1]);
         }
 
-        String sql = new ClassPathResource("db/migration/V12__hide_ends_on.sql").getContentAsString(StandardCharsets.UTF_8);
+        String sql = new ClassPathResource("db/migration/V20__hide_ends_on.sql").getContentAsString(StandardCharsets.UTF_8);
         jdbc.execute(sql);
 
         assertThat(jdbc.queryForObject("select hide_ends from hike where id = ?", Boolean.class, off)).isTrue();

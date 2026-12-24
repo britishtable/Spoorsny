@@ -16,7 +16,7 @@ import za.kaapspoor.server.TestcontainersConfig;
 
 /**
  * The owner's decision: every account that exists when the security release deploys counts as verified;
- * accounts made after it must verify by email. Flyway ran V13 on an empty database; this runs its SQL again
+ * accounts made after it must verify by email. Flyway ran V21 on an empty database; this runs its SQL again
  * over rows like production's.
  */
 @SpringBootTest
@@ -34,7 +34,7 @@ class ExistingAccountsVerifiedMigrationTest {
         jdbc.update("insert into app_user (id, email, email_verified, display_name, created_at, deleted_at)"
                 + " values (?, null, false, 'Former member', now(), now())", deleted);
 
-        jdbc.execute(new ClassPathResource("db/migration/V13__existing_accounts_verified.sql").getContentAsString(StandardCharsets.UTF_8));
+        jdbc.execute(new ClassPathResource("db/migration/V21__existing_accounts_verified.sql").getContentAsString(StandardCharsets.UTF_8));
 
         assertThat(jdbc.queryForObject("select email_verified from app_user where id = ?", Boolean.class, live)).isTrue();
         // A deleted account keeps no address to vouch for.
