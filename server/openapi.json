@@ -2729,7 +2729,7 @@
     },
     "/api/v1/hikes" : {
       "get" : {
-        "operationId" : "changes_2",
+        "operationId" : "changes_3",
         "parameters" : [
           {
             "in" : "query",
@@ -2771,7 +2771,7 @@
     },
     "/api/v1/hikes/{id}" : {
       "put" : {
-        "operationId" : "put_3",
+        "operationId" : "put_4",
         "parameters" : [
           {
             "in" : "path",
@@ -2953,7 +2953,7 @@
     },
     "/api/v1/photos" : {
       "get" : {
-        "operationId" : "changes_1",
+        "operationId" : "changes_2",
         "parameters" : [
           {
             "in" : "query",
@@ -2995,7 +2995,7 @@
     },
     "/api/v1/photos/{id}" : {
       "put" : {
-        "operationId" : "put_2",
+        "operationId" : "put_3",
         "parameters" : [
           {
             "in" : "path",

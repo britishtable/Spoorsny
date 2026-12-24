@@ -395,7 +395,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["changes_2"];
+        get: operations["changes_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -412,7 +412,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put_3"];
+        put: operations["put_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -507,7 +507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["changes_1"];
+        get: operations["changes_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -524,7 +524,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put_2"];
+        put: operations["put_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1896,7 +1896,7 @@ export interface operations {
             };
         };
     };
-    changes_2: {
+    changes_3: {
         parameters: {
             query?: {
                 since?: number;
@@ -1919,7 +1919,7 @@ export interface operations {
             };
         };
     };
-    put_3: {
+    put_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2073,7 +2073,7 @@ export interface operations {
             };
         };
     };
-    changes_1: {
+    changes_2: {
         parameters: {
             query?: {
                 since?: number;
@@ -2096,7 +2096,7 @@ export interface operations {
             };
         };
     };
-    put_2: {
+    put_3: {
         parameters: {
             query?: never;
             header?: never;
