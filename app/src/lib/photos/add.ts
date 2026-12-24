@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import type { SavedTrack } from '$lib/tracks/store';
 import { pinFor } from './pin';
 import { PhotoError, preparePhoto } from './prepare';
-import { addPhoto, photoCount, photoLimit, PhotoLimitError } from './store';
+import { addPhoto, photoCount, photoLimit, PhotoLimitError, type PhotoParent } from './store';
 
 export interface AddProgress {
   done: number;
@@ -15,26 +15,28 @@ export interface AddResult {
 
 /**
  * One file at a time (a cheap phone can't hold twenty decoded photos at once): prepare, pin
- * against the hike's track (if it has points), store. Stops preparing at the hike's limit.
+ * against the hike's track (if it has points), store. Stops preparing at the limit. A photo on a
+ * place ticked by hand (a visit) has no pin worked out: it belongs to the place.
  */
 export async function addPhotos(
-  hikeId: string,
+  parent: PhotoParent,
   files: File[],
   track: SavedTrack | null,
   onprogress?: (p: AddProgress) => void,
   prepare: typeof preparePhoto = preparePhoto,
 ): Promise<AddResult> {
   const result: AddResult = { added: 0, failed: [] };
-  const segments = track?.segments.filter((s) => s.length > 0) ?? [];
+  const onVisit = 'visitId' in parent;
+  const segments = onVisit ? [] : (track?.segments.filter((s) => s.length > 0) ?? []);
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     try {
       const limit = get(photoLimit);
-      if (photoCount(hikeId) >= limit) throw new PhotoLimitError(limit);
+      if (photoCount(parent) >= limit) throw new PhotoLimitError(limit, onVisit);
       const prepared = await prepare(f);
       const taken = prepared.takenAt === null ? null : Date.parse(prepared.takenAt);
       const pin = segments.length ? pinFor(segments, taken, prepared.place) : null;
-      await addPhoto(hikeId, prepared, pin);
+      await addPhoto(parent, prepared, pin);
       result.added++;
     } catch (e) {
       const reason = e instanceof PhotoError || e instanceof PhotoLimitError ? e.message : "Couldn't add this photo. Try again.";

@@ -47,6 +47,8 @@ export interface Card {
   edit?: { value: string; placeholder: string; save: (v: string) => void };
   /** Buttons under the words: Navigate here, Follow this day, Delete. */
   actions?: { label: string; run: () => void; tone?: 'primary' | 'danger' }[];
+  /** The landmark's permanent id when it can be ticked ("I've been here"): never a gate's or a trailhead's. */
+  landmarkId?: string;
   /** The route this card is a stretch of. While that route is open, the card sits on top of it. */
   routeId?: string;
   /** Where on the map it was tapped, so the map can keep that spot in view. */

@@ -45,7 +45,7 @@ describe('addPhotos', () => {
     const files = Array.from({ length: 20 }, (_, i) => file(`IMG_${i}.jpg`));
     const progress: number[] = [];
     store.photoLimit.set(100);
-    const result = await add.addPhotos('h1', files, null, (p) => progress.push(p.done), fake);
+    const result = await add.addPhotos({ hikeId: 'h1' }, files, null, (p) => progress.push(p.done), fake);
     expect(result.added).toBe(19);
     expect(result.failed).toEqual([{ name: 'IMG_1.jpg', reason: prep.CANT_OPEN }]);
     expect(progress).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
@@ -54,8 +54,8 @@ describe('addPhotos', () => {
 
   it('pinsAgainstTheTrack', async () => {
     const fake = async () => prepared('2026-12-21T07:05:00.000Z');
-    await add.addPhotos('h1', [file('a.jpg')], track, undefined, fake);
-    await add.addPhotos('h2', [file('b.jpg')], null, undefined, fake);
+    await add.addPhotos({ hikeId: 'h1' }, [file('a.jpg')], track, undefined, fake);
+    await add.addPhotos({ hikeId: 'h2' }, [file('b.jpg')], null, undefined, fake);
     const [a, b] = get(store.photoRecords);
     expect(a.pin).not.toBeNull();
     expect(a.pin!.alongM).toBeGreaterThan(50);
@@ -65,7 +65,7 @@ describe('addPhotos', () => {
   it('stopsAtTheLimit', async () => {
     for (let i = 0; i < 18; i++) await store.addPhoto('h1', prepared(), null);
     const fake = vi.fn(async () => prepared());
-    const result = await add.addPhotos('h1', ['1', '2', '3', '4', '5'].map((n) => file(`${n}.jpg`)), null, undefined, fake);
+    const result = await add.addPhotos({ hikeId: 'h1' }, ['1', '2', '3', '4', '5'].map((n) => file(`${n}.jpg`)), null, undefined, fake);
     expect(result.added).toBe(2);
     expect(result.failed).toHaveLength(3);
     expect(result.failed[0]).toEqual({ name: '3.jpg', reason: "You've added 20 photos, the most for a hike." });
@@ -77,7 +77,27 @@ describe('addPhotos', () => {
     const fake = async () => {
       throw new Error('DOMException: quota');
     };
-    const result = await add.addPhotos('h1', [file('x.jpg')], null, undefined, fake);
+    const result = await add.addPhotos({ hikeId: 'h1' }, [file('x.jpg')], null, undefined, fake);
     expect(result.failed).toEqual([{ name: 'x.jpg', reason: "Couldn't add this photo. Try again." }]);
+  });
+
+  it('a visit parent adds unpinned photos, whatever track is given', async () => {
+    const fake = async () => ({ ...prepared('2026-12-21T07:05:00.000Z'), place: { lon: 18.42, lat: -33.9495 } });
+    const result = await add.addPhotos({ visitId: 'v1' }, [file('a.jpg')], track, undefined, fake);
+    expect(result).toEqual({ added: 1, failed: [] });
+    const [p] = get(store.photoRecords);
+    expect(p).toMatchObject({ hikeId: null, visitId: 'v1', pin: null });
+    expect(get(store.photosOfVisit('v1'))).toHaveLength(1);
+  });
+
+  it('a visit stops at the limit, in the words for a place', async () => {
+    for (let i = 0; i < 19; i++) await store.addPhoto({ visitId: 'v1' }, prepared(), null);
+    // Photos on a hike don't count against the place.
+    await store.addPhoto('h1', prepared(), null);
+    const fake = vi.fn(async () => prepared());
+    const result = await add.addPhotos({ visitId: 'v1' }, [file('1.jpg'), file('2.jpg')], null, undefined, fake);
+    expect(result.added).toBe(1);
+    expect(result.failed).toEqual([{ name: '2.jpg', reason: 'A place can have at most 20 photos.' }]);
+    expect(fake).toHaveBeenCalledTimes(1);
   });
 });

@@ -116,6 +116,7 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
       chips: pop.chips.length ? pop.chips : undefined,
       sections: pop.sections.length ? pop.sections : undefined,
       sources: pop.sources, at: [lon, lat],
+      ...(pop.landmarkId && { landmarkId: pop.landmarkId }),
       actions: [{ label: 'Navigate here', tone: 'primary', run: () => guide.navigateTo(pop.title, lon, lat) }]
     };
   }

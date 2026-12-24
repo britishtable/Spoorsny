@@ -178,6 +178,14 @@ describe('landmarkFor, by kind', () => {
 });
 
 describe('landmarkPopup', () => {
+  it('carries the id of an entry that can be ticked, and none for a gate, a trailhead or a map name', () => {
+    const entry = (patch: Partial<Landmark>): Landmark => ({ name: 'X', kind: 'hut', lon: 18.4, lat: -33.9, text: 'A hut.', sources: [], ...patch });
+    expect(landmarkPopup(entry({ id: 'cape-town/kings-blockhouse', kind: 'history' }), {}).landmarkId).toBe('cape-town/kings-blockhouse');
+    // The build's gates have no id; a trailhead has one in the data, but is not a place to tick.
+    expect(landmarkPopup(entry({ kind: 'park-gate' }), {}).landmarkId).toBeNull();
+    expect(landmarkPopup(entry({ id: 'cape-town/kloof-nek-parking', kind: 'trailhead' }), {}).landmarkId).toBeNull();
+    expect(landmarkPopup(null, { name: 'Conical Peak', kind: 'peak' }).landmarkId).toBeNull();
+  });
   it('names an unnamed new kind by what it is', () => {
     expect(landmarkPopup(null, { kind: 'trailhead' })).toMatchObject({ title: 'Trailhead', sub: 'Trailhead' });
     const beacon = landmarkPopup(null, { kind: 'beacon', ele: '1085' });
@@ -199,12 +207,13 @@ describe('landmarkPopup', () => {
     const l: Landmark = { name: 'Perry Refuge', kind: 'hut', lon: 0, lat: 0, text: 'A small emergency shelter.', sources: [{ title: 'Perry Refuge - MCSA', url: 'https://www.mcsacapetown.co.za/perry-refuge/' }] };
     expect(landmarkPopup(l, { name: 'Perry Refuge', ele: null })).toEqual({
       title: 'Perry Refuge', sub: 'Hut', summary: 'A small emergency shelter.', chips: [], sections: [],
-      sources: [{ title: 'Perry Refuge - MCSA', host: 'mcsacapetown.co.za', url: 'https://www.mcsacapetown.co.za/perry-refuge/' }]
+      sources: [{ title: 'Perry Refuge - MCSA', host: 'mcsacapetown.co.za', url: 'https://www.mcsacapetown.co.za/perry-refuge/' }],
+      landmarkId: null
     });
   });
   it('says so when nothing published was found, and still gives the height', () => {
     expect(landmarkPopup(null, { name: 'Conical Peak', ele: '2045', kind: 'peak' })).toEqual({
-      title: 'Conical Peak', sub: 'Peak', summary: null, chips: [{ label: 'Height', value: '2,045 m' }], sections: [], sources: []
+      title: 'Conical Peak', sub: 'Peak', summary: null, chips: [{ label: 'Height', value: '2,045 m' }], sections: [], sources: [], landmarkId: null
     });
   });
 

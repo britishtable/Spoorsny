@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import type { Hike } from '$lib/data/types';
 import type { PreparedPhoto } from '$lib/photos/prepare';
+import type { Visit } from '$lib/visits/store';
 
 const flag = vi.hoisted(() => ({ native: false, mayUpload: true }));
 vi.mock('$lib/native/flag', () => ({ get NATIVE() { return flag.native; } }));
@@ -128,5 +129,23 @@ describe('HikePhotos', () => {
     expect(screen.getByText("notes.txt: That file isn't a photo.")).toBeTruthy();
     void good;
     void heic;
+  });
+
+  it("shows a visit's photos and not a hike's, in the words for a place", async () => {
+    const visit: Visit = {
+      id: 'v1', landmarkId: 'cape-town/kings-blockhouse', hikeId: null, visitedOn: '2019', description: '', visibility: 'FRIENDS',
+      updatedAt: '2026-12-21T08:00:00.000Z', deleted: false, owner: null, pending: true,
+    };
+    photos.photoLimit.set(2);
+    await photos.addPhoto('h1', prepared(), null);
+    render(HikePhotos, { visit, track: null, editable: true });
+    expect(await screen.findByText('Add photos of the place.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Photo 1/ })).toBeNull();
+    await photos.addPhoto({ visitId: 'v1' }, prepared(), null);
+    expect(await screen.findByRole('button', { name: 'Photo 1 of 1' })).toBeTruthy();
+    expect(screen.getByText('1 more can be added.')).toBeTruthy();
+    await photos.addPhoto({ visitId: 'v1' }, prepared(), null);
+    expect(await screen.findByText('A place can have at most 2 photos.')).toBeTruthy();
+    expect(screen.queryByLabelText('Add photos')).toBeNull();
   });
 });

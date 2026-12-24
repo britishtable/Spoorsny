@@ -1,27 +1,34 @@
 <script lang="ts">
   /**
-   * A hike's photos: a grid of thumbnails, adding more (editable only), and the viewer. Photos wait
-   * on the device until they reach the account; each says so while it waits.
+   * A hike's photos, or those of a place ticked by hand (a visit): a grid of thumbnails, adding more
+   * (editable only), and the viewer. Photos wait on the device until they reach the account; each
+   * says so while it waits.
    */
   import { onDestroy, onMount, tick } from 'svelte';
   import { NATIVE } from '$lib/native/flag';
   import type { Hike } from '$lib/data/types';
   import { viewer } from '$lib/journal/store';
   import type { SavedTrack } from '$lib/tracks/store';
-  import { loadPhotos, photoBlob, photoLimit, photosOf, PhotoLimitError, type Photo } from '$lib/photos/store';
+  import { loadPhotos, photoBlob, photoLimit, photosOf, photosOfVisit, PhotoLimitError, type Photo, type PhotoParent } from '$lib/photos/store';
+  import type { Visit } from '$lib/visits/store';
   import { addPhotos, type AddResult } from '$lib/photos/add';
   import { mayUploadPhotos, photosWifiOnly } from '$lib/photos/settings';
   import PhotoViewer from './PhotoViewer.svelte';
 
-  let { hike, track, editable, openId = null }: {
-    hike: Hike;
+  let { hike = null, visit = null, track, editable, openId = null }: {
+    /** The hike the photos are on; or */
+    hike?: Hike | null;
+    /** the by-hand visit they are on. One of the two. */
+    visit?: Visit | null;
     track: SavedTrack | null;
     editable: boolean;
     /** Opens the viewer on this photo, once it's there (a link from the map). */
     openId?: string | null;
   } = $props();
 
-  let list = $derived(photosOf(hike.id));
+  let parent = $derived<PhotoParent>(visit ? { visitId: visit.id } : { hikeId: hike!.id });
+  let key = $derived(visit ? visit.id : hike!.id);
+  let list = $derived(visit ? photosOfVisit(visit.id) : photosOf(hike!.id));
   let viewing = $state<string | null>(null);
   let adding = $state<{ done: number; total: number } | null>(null);
   let result = $state<AddResult | null>(null);
@@ -98,7 +105,7 @@
     result = null;
     adding = { done: 0, total: files.length };
     try {
-      result = await addPhotos(hike.id, files, track, (p) => (adding = p));
+      result = await addPhotos(parent, files, visit ? null : track, (p) => (adding = p));
     } finally {
       adding = null;
     }
@@ -116,9 +123,9 @@
 </script>
 
 {#if editable || $list.length}
-  <section class="photos" aria-labelledby="photos-{hike.id}">
+  <section class="photos" aria-labelledby="photos-{key}">
     <div class="top">
-      <h2 id="photos-{hike.id}">Photos</h2>
+      <h2 id="photos-{key}">Photos</h2>
       {#if editable && !full}
         <label class="import" class:busy={adding !== null}>
           <input type="file" accept="image/*" multiple aria-label="Add photos" onchange={onFiles} disabled={adding !== null} />
@@ -136,7 +143,7 @@
       </div>
     {/if}
     {#if $list.length === 0}
-      <p class="note">Add photos from your hike. They're pinned on your line where you took them.</p>
+      <p class="note">{visit ? 'Add photos of the place.' : "Add photos from your hike. They're pinned on your line where you took them."}</p>
     {:else}
       <ul class="grid" bind:this={grid}>
         {#each $list as p, i (p.id)}
@@ -152,7 +159,7 @@
       </ul>
     {/if}
     {#if editable && $list.length}
-      <p class="note">{full ? new PhotoLimitError($photoLimit).message : `${left} more can be added.`}</p>
+      <p class="note">{full ? new PhotoLimitError($photoLimit, visit !== null).message : `${left} more can be added.`}</p>
     {/if}
     <!-- Signed out, nothing uploads: the photos wait for an account, not for this page. -->
     {#if !NATIVE && $viewer !== null && waiting.length}

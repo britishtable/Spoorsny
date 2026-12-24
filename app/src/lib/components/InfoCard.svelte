@@ -9,6 +9,7 @@
   import CardBody from './CardBody.svelte';
   import { base } from '$app/paths';
   import WhatsHere from './WhatsHere.svelte';
+  import BeenHere from './BeenHere.svelte';
 
   let {
     back = null,
@@ -68,6 +69,10 @@
         <p class="range">{mp.bottom.toLocaleString('en-US')}–{mp.top.toLocaleString('en-US')} m</p>
       {/if}
       <CardBody card={c} />
+      <!-- A landmark that can be ticked; another place's ticks never show on this one. -->
+      {#if c.landmarkId}
+        {#key c.landmarkId}<BeenHere landmarkId={c.landmarkId} />{/key}
+      {/if}
       {#if c.edit}
         {@const ed = c.edit}
         <form class="edit" onsubmit={(e) => { e.preventDefault(); ed.save(draft ?? ed.value); }}>

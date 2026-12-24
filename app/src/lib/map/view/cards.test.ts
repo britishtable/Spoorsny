@@ -7,7 +7,7 @@ import { cardsOn } from './cards';
 
 const region = 'hex-river';
 const hut: Landmark = {
-  name: 'Perry Refuge', kind: 'hut', lon: 19.32, lat: -33.48, text: 'A small shelter. It sleeps four.',
+  id: 'hex-river/perry-refuge', name: 'Perry Refuge', kind: 'hut', lon: 19.32, lat: -33.48, text: 'A small shelter. It sleeps four.',
   sources: [{ title: 'MCSA', url: 'https://www.mcsacapetown.co.za/perry-refuge/' }]
 };
 const line = (coordinates: number[][], properties: Record<string, unknown>) =>
@@ -72,6 +72,12 @@ describe('every card in the one shape', () => {
     expect(c.summary).toBe('A small shelter. It sleeps four.');
     expect(chips(c)).toEqual([['Height', '1,900 m']]);
     expect(c.sub).toBe('Hut');
+  });
+  it("a landmark's card carries its id, to be ticked; one with no entry carries none", () => {
+    cards.showLandmark(tap('pois-hut', { kind: 'hut', name: 'Perry Refuge', ele: '1900' }));
+    expect(shown().landmarkId).toBe('hex-river/perry-refuge');
+    cards.showLandmark(tap('peaks', { name: 'Conical Peak' }, [19.4, -33.4]));
+    expect(Object.keys(shown())).not.toContain('landmarkId');
   });
   it('a landmark with nothing written says so', () => {
     cards.showLandmark(tap('peaks', { name: 'Conical Peak' }, [19.4, -33.4]));

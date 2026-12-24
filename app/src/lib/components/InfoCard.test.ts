@@ -96,4 +96,15 @@ describe('InfoCard', () => {
     expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Who', 'Price']);
     expect(screen.getAllByRole('cell').map((c) => c.textContent)).toEqual(['Adults', 'R110']);
   });
+
+  it("offers I've been here only on a card with a landmark id", async () => {
+    render(InfoCard);
+    showCard({ title: "King's Blockhouse", summary: 'A stone blockhouse.', landmarkId: 'cape-town/kings-blockhouse' });
+    expect(await screen.findByRole('button', { name: "I've been here" })).toBeTruthy();
+    // A gate, a trailhead, a stretch of route: no id, and nothing to tick.
+    showCard({ title: 'Constantia Nek parking', sub: 'Trailhead' });
+    await screen.findByRole('dialog', { name: 'Constantia Nek parking' });
+    expect(screen.queryByRole('button', { name: "I've been here" })).toBeNull();
+    expect(screen.queryByText('Been here')).toBeNull();
+  });
 });

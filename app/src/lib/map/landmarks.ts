@@ -108,6 +108,8 @@ export interface LandmarkPopup {
   /** The rest of the write-up, folded. */
   sections: CardSection[];
   sources: { title: string; host: string; url: string }[];
+  /** The entry's permanent id when it can be ticked: null for a trailhead, and for a feature with no entry of ours (a gate the build made, a map name). */
+  landmarkId: string | null;
 }
 
 /**
@@ -142,6 +144,7 @@ export function landmarkPopup(
     summary: summary || null,
     chips: height ? [{ label: 'Height', value: height }] : [],
     sections: moreSection(rest),
-    sources: (l?.sources ?? []).map((s) => ({ ...s, host: new URL(s.url).hostname.replace(/^www\./, '') }))
+    sources: (l?.sources ?? []).map((s) => ({ ...s, host: new URL(s.url).hostname.replace(/^www\./, '') })),
+    landmarkId: l?.id && l.kind !== 'trailhead' ? l.id : null
   };
 }

@@ -173,16 +173,19 @@
       {:else if photo.description}
         <p class="description">{photo.description}</p>
       {/if}
-      <p class="pin">
-        {photo.pin ? `Pinned on your line at ${km(photo.pin.alongM)}` : 'Not pinned'}
-        {#if editable && photo.pin}
-          <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => void removePin()}>Remove pin</button>
-        {/if}
-      </p>
+      <!-- A photo on a place ticked by hand belongs to the place: it has no pin on a line. -->
+      {#if !photo.visitId}
+        <p class="pin">
+          {photo.pin ? `Pinned on your line at ${km(photo.pin.alongM)}` : 'Not pinned'}
+          {#if editable && photo.pin}
+            <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => void removePin()}>Remove pin</button>
+          {/if}
+        </p>
+      {/if}
       {#if editable}
         {#if confirming}
           <div class="ks-group confirm" role="alertdialog" aria-labelledby="photo-del-q">
-            <p id="photo-del-q">Delete this photo? It's removed from your hike and your account.</p>
+            <p id="photo-del-q">Delete this photo? It's removed from {photo.visitId ? 'this place' : 'your hike'} and your account.</p>
             <div class="pair">
               <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (confirming = false)}>Cancel</button>
               <button type="button" class="ks-btn ks-btn-danger sure" onclick={() => void remove()}>Delete</button>
