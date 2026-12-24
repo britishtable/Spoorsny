@@ -72,6 +72,17 @@ describe('privacy policy', () => {
 		expect(text).toMatch(/neither of you can find the other, and you stop seeing their reviews/);
 		expect(text).not.toMatch(/find or see the other/);
 	});
+	it('without an account, names everything our servers are asked for, not crash reports alone', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		const section = text.slice(text.indexOf('Without an account'), text.indexOf('When the app or website hits an error'));
+		expect(section).not.toMatch(/only thing/);
+		expect(section).toContain('The maps come from tiles.spoorsny.app');
+		expect(section).toContain('the middle of the region you are viewing, or the top of a route you open');
+		expect(section).toContain("When you open a route's page, our server is asked for what other hikers have posted about that route.");
+		expect(section).toContain('a crash report is sent, unless you turn that off');
+		expect(text).toContain('24 December 2026: "Without an account" now lists everything the app and the website ask our servers for.');
+	});
 	it('lists friends among what needs an account', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');

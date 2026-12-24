@@ -18,9 +18,8 @@
     <a href="mailto:{MAIL}">{MAIL}</a> about anything here.</p>
 
   <h2>Without an account</h2>
-  <p>You can use everything except syncing, friends, reviews and reports without an account, and then the only thing
-    sent to us about your use of it is a <a href="#crash-reports">crash report</a> if something goes
-    wrong.</p>
+  <p>You can use everything except syncing, friends, reviews and reports without an account. What you
+    log, write or record then stays on your device:</p>
   <ul>
     <li>Your hike log, route notes, imported and recorded tracks and settings are kept on your
       device only. On Android they are left out of the phone's cloud backup.</li>
@@ -29,6 +28,19 @@
     <li>Your position is used on the device to show where you are and to record a track. It is not
       sent to us.</li>
     <li>There are no adverts, no analytics and no tracking.</li>
+  </ul>
+  <p>The app and the website still ask our servers for what they show you. Like any request, each
+    carries your internet address. None says who you are.</p>
+  <ul>
+    <li><strong>Pages and maps.</strong> The website's pages come from spoorsny.app, and so do the
+      app's closures, notices and list of maps. The maps come from tiles.spoorsny.app, a piece at a
+      time, so those requests show which part of the map is on your screen or being downloaded.</li>
+    <li><strong>The forecast.</strong> Our server is asked for the weather at a place on the map and
+      its height: the middle of the region you are viewing, or the top of a route you open.</li>
+    <li><strong>A route's reviews and reports.</strong> When you open a route's page, our server is
+      asked for what other hikers have posted about that route.</li>
+    <li><strong>Crash reports.</strong> If something goes wrong, a <a href="#crash-reports">crash
+      report</a> is sent, unless you turn that off.</li>
   </ul>
 
   <h2 id="crash-reports">Crash reports</h2>
@@ -233,6 +245,8 @@
       stops working as soon as the person it was made for may no longer see it.</li>
     <li>24 December 2026: Friends can now see the hikes you share with them. The places you've been are
       kept with your account, and only you can see them.</li>
+    <li>{UPDATED}: "Without an account" now lists everything the app and the website ask our servers
+      for. It used to name only crash reports. What is sent has not changed.</li>
   </ul>
 </div>
 
