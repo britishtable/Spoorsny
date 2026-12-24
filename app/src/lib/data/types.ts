@@ -102,6 +102,11 @@ export interface RouteEntry {
 export interface RouteIndexEntry extends RouteEntry {
   /** Set exactly when the route is a multi-day hike: what its list row says (data/multi-day-<region>.json). */
   multiDay?: MultiDaySummary;
+  /**
+   * The drawn line's measured length in metres: the figure the route's page gives (`lineStats`).
+   * Absent with no line, and for a multi-day hike, whose days say it.
+   */
+  distanceM?: number;
 }
 
 /**

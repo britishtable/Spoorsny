@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, withShapes, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, withExposure, readTrailheads, validateTrailheads, withTrailheads,
+  transform, withShapes, withDistance, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, withExposure, readTrailheads, validateTrailheads, withTrailheads,
   type RawDataset, type RouteLines,
   withMapSummaries
 } from './transform';
@@ -809,6 +809,20 @@ describe('withShapes', () => {
     expect(content[0].shape).toBe('one-way');
     expect('shape' in index[1]).toBe(false);
     expect('shape' in content[1]).toBe(false);
+  });
+});
+
+describe('withDistance', () => {
+  it("puts a drawn line's length on the index, and nothing on a route with no line or on a multi-day hike", () => {
+    const { index, content } = transform(dataset([{ slug: 'x' }, { slug: 'y' }, { slug: 'z' }]));
+    content[0].lineStats = { distanceM: 3412.6, ascentM: 200 };
+    content[1].lineStats = null;
+    content[2].lineStats = { distanceM: 24500, ascentM: null };
+    (index[2] as RouteIndexEntry).multiDay = { hike: 'h', days: 2, distanceM: 24500, ascentM: 10, sleeps: 1, basis: 'walked', walked: null, publishedDistancesM: null, sleepKind: 'hut', closure: null };
+    withDistance(index, content);
+    expect(index[0].distanceM).toBe(3413);
+    expect('distanceM' in index[1]).toBe(false);
+    expect('distanceM' in index[2]).toBe(false);
   });
 });
 

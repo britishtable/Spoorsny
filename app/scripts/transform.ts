@@ -257,6 +257,19 @@ export function withShapes(index: RouteIndexEntry[], content: RouteContent[], sh
   }
 }
 
+/**
+ * Puts each drawn line's measured length on the route's index entry, so a list can say and sort by
+ * it without reading every route's own file (Day hikes' lengths). Not on a multi-day hike: its
+ * days say theirs.
+ */
+export function withDistance(index: RouteIndexEntry[], content: RouteContent[]): void {
+  const stats = new Map(content.map((c) => [c.id, c.lineStats]));
+  for (const e of index) {
+    const s = stats.get(e.id);
+    if (s && !e.multiDay) e.distanceM = Math.round(s.distanceM);
+  }
+}
+
 /** An entry of data/route-exposure.json: the route's exposure, and where and when it was checked. */
 export type ExposureRecord = Exposure & { sources: { title: string; url: string }[]; checked: string };
 
@@ -664,6 +677,7 @@ async function main() {
   });
   const { index, content } = multiDay;
   withShapes(index, content, JSON.parse(readFileSync(resolve(dataDir, 'route-shapes.json'), 'utf-8')).shapes);
+  withDistance(index, content);
   // Which routes any source gives a time for: only the others show Naismith's estimate.
   withPublishedTime(content, regionIds.flatMap((id) => readTrailNotes(dataDir, id).trails as TrailNote[]));
   const allLines = { ...trails.allLines, features: multiDay.lines };
