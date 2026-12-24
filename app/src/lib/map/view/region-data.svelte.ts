@@ -8,7 +8,7 @@ import { poiGateFilter } from '$lib/map/style';
 import type { TrailNote } from '$lib/map/trail-notes';
 import { trailNet, type TrailNet } from '$lib/map/trail-route';
 import type { TripData } from './guide.svelte';
-import { loadExits } from './emergency-places.svelte';
+import { readAhead } from './emergency-places.svelte';
 import type { MapHost } from './host';
 
 /** The files that come with a region's map: its network, trip, notes, landmarks and places. */
@@ -124,8 +124,7 @@ export function regionDataOn(host: MapHost) {
       void loadTrailNotes(id);
       void loadTrip(id);
       void loadLandmarks(id);
-      // Read ahead for the emergency sheet: it may be opened with the signal gone.
-      void loadExits(id);
+      void readAhead(id);
       void loadPlaces(id);
       void loadTrailheads(id);
     }

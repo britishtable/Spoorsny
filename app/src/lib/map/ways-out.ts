@@ -36,7 +36,8 @@ export const PLACE_LINE_M = 100;
 const MERGE_M = 1;
 const CELL = 1e-5;
 /** Steps between two looks at the clock. */
-const STEP = 256;
+const STEP = 64;
+const M_PER_DEG = 111_195;
 
 interface Edge { a: number; b: number; m: number; guess: boolean }
 interface Graph {
@@ -57,13 +58,16 @@ type LL = { lon: number; lat: number };
 
 function* buildGraph(net: TrailNet): Generator<void, Graph> {
   const cells = new Map<number, number[]>();
+  // Only asked whether two points are a metre apart, so one scale for a degree of longitude does.
+  const first = net.lines[0]?.[0];
+  const kx = M_PER_DEG * Math.cos(((first?.[1] ?? 0) * Math.PI) / 180);
   const cellOf = (cx: number, cy: number) => cx * 1e8 + cy;
   const find = (lon: number, lat: number): number => {
     const cx = Math.round(lon / CELL);
     const cy = Math.round(lat / CELL);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const near = cells.get(cellOf(cx + i, cy + j));
-      if (near) for (const n of near) if (haversineM([g.lon[n], g.lat[n]], [lon, lat]) <= MERGE_M) return n;
+      if (near) for (const n of near) if (Math.hypot((g.lon[n] - lon) * kx, (g.lat[n] - lat) * M_PER_DEG) <= MERGE_M) return n;
     }
     return -1;
   };
@@ -105,14 +109,17 @@ interface Foot { edge: number; t: number; gapM: number }
 /** The nearest point of any line to `p`, among the edges `may` allows, or null when none is within `withinM`. */
 function footOn(g: Graph, p: LL, withinM: number, may?: (e: Edge) => boolean): Foot | null {
   // Planar, with longitude scaled: over these few hundred metres the error is centimetres.
-  const kx = 111_195 * Math.cos((p.lat * Math.PI) / 180);
-  const ky = 111_195;
+  const kx = M_PER_DEG * Math.cos((p.lat * Math.PI) / 180);
+  const ky = M_PER_DEG;
   let best = withinM * withinM;
   let found: Foot | null = null;
   for (let i = 0; i < g.edges.length; i++) {
     const e = g.edges[i];
-    const ax = (g.lon[e.a] - p.lon) * kx, ay = (g.lat[e.a] - p.lat) * ky;
-    const dx = (g.lon[e.b] - p.lon) * kx - ax, dy = (g.lat[e.b] - p.lat) * ky - ay;
+    const ay = (g.lat[e.a] - p.lat) * ky, by = (g.lat[e.b] - p.lat) * ky;
+    // Most pieces are wholly north or south of what is near enough.
+    if ((ay > withinM && by > withinM) || (ay < -withinM && by < -withinM)) continue;
+    const ax = (g.lon[e.a] - p.lon) * kx;
+    const dx = (g.lon[e.b] - p.lon) * kx - ax, dy = by - ay;
     const len2 = dx * dx + dy * dy;
     const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
     const x = ax + t * dx, y = ay + t * dy;
@@ -206,14 +213,20 @@ function* fieldOf(g: Graph, places: Place[], on: ({ node: number; metres: number
 
 export function* walkSteps(net: TrailNet, shelters: Place[], exits: Place[]): Generator<void, Walks> {
   const graph = yield* buildGraph(net);
-  const on = (places: Place[]) => places.map((p) => placeOn(graph, p));
-  const [s, e] = [on(shelters), on(exits)];
-  yield;
+  function* on(places: Place[]) {
+    const out: ReturnType<typeof placeOn>[] = [];
+    for (const p of places) {
+      out.push(placeOn(graph, p));
+      yield;
+    }
+    return out;
+  }
+  const [s, e] = [yield* on(shelters), yield* on(exits)];
   return { graph, shelters: yield* fieldOf(graph, shelters, s), exits: yield* fieldOf(graph, exits, e) };
 }
 
 /** Runs steps in short slices, letting the page draw and take taps in between. Null when cancelled. */
-export async function inSlices<T>(steps: Generator<void, T>, cancelled = () => false, sliceMs = 8): Promise<T | null> {
+export async function inSlices<T>(steps: Generator<void, T>, cancelled = () => false, sliceMs = 12): Promise<T | null> {
   for (;;) {
     const until = performance.now() + sliceMs;
     do {

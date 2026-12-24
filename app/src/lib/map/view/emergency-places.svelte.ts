@@ -37,12 +37,18 @@ export async function loadExits(id: string): Promise<ExitsFile | null> {
   }
 }
 
-/** Whether a region's box comes within the furthest way out the sheet names. */
-function near(r: Region, p: LL): boolean {
+/** Reads what the sheet needs in a region and next to it, for a sheet opened with the signal gone. */
+export async function readAhead(id: string): Promise<void> {
+  const here = REGIONS.find((r) => r.id === id);
+  if (here) await Promise.all(REGIONS.filter((r) => near(r, here.bbox)).map((r) => loadExits(r.id)));
+}
+
+/** Whether a region's box comes within the furthest way out the sheet names of another box. */
+function near(r: Region, to: Region['bbox']): boolean {
   const lat = EXIT_CAP_M / 111_195;
-  const lon = lat / Math.cos((p.lat * Math.PI) / 180);
+  const lon = lat / Math.cos((to.south * Math.PI) / 180);
   const b = r.bbox;
-  return p.lon >= b.west - lon && p.lon <= b.east + lon && p.lat >= b.south - lat && p.lat <= b.north + lat;
+  return to.east >= b.west - lon && to.west <= b.east + lon && to.north >= b.south - lat && to.south <= b.north + lat;
 }
 
 /**
@@ -51,7 +57,7 @@ function near(r: Region, p: LL): boolean {
  */
 export function regionsAround(p: LL, current: Region = get(currentRegion)): { inside: Region[]; beside: Region[] } {
   const inside = REGIONS.filter((r) => isInRegion(p, r)).sort((a, b) => Number(b.id === current.id) - Number(a.id === current.id));
-  return { inside, beside: inside.length ? REGIONS.filter((r) => !inside.includes(r) && near(r, p)) : [] };
+  return { inside, beside: inside.length ? REGIONS.filter((r) => !inside.includes(r) && near(r, { west: p.lon, east: p.lon, south: p.lat, north: p.lat })) : [] };
 }
 
 /**
