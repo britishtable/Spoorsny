@@ -1,9 +1,14 @@
 /**
  * When to turn back, or when the walk ends, set against sunset. Pure, and worked out from the
  * line, the progress and the clock alone, so it needs no signal.
+ *
+ * Every time here is to err early for turning back and late for being down, never the other way:
+ * the ground is timed on the cautious side, and the hiker's own pace can only add to that. A quick
+ * first half hour, or a pace learned on the way up, says too little about the way back.
  */
 import { hhmm, sunset } from '../map/sun';
 import { climbBetweenM, naismithS } from '../map/trip-progress';
+import { cautiousFactor, cautiousS } from '../map/walking-time';
 import { totalDistanceM, type Point3 } from '../map/profile';
 import type { HikePlan } from './plan';
 import type { HikeProgress } from './progress';
@@ -12,14 +17,6 @@ import type { HikeProgress } from './progress';
 export const SUNSET_MARGIN_MIN = 30;
 /** "Turn back by" turns to the warn tone this long before its time. */
 const WARN_MIN = 30;
-
-/**
- * Ascent of a stretch of the line walked in reverse, from `alongM` back to `joinedAtM`. The way
- * back is always counted to the start of the line, so the callers here pass 0.
- */
-export function climbBackM(coords: Point3[], joinedAtM: number, alongM: number): number {
-  return alongM > joinedAtM ? climbBetweenM(coords, alongM, joinedAtM) : 0;
-}
 
 export function turnaroundLine(input: {
   plan: HikePlan;
@@ -47,22 +44,37 @@ export function turnaroundLine(input: {
   if (!set) return null;
 
   const downBy = set.getTime() - SUNSET_MARGIN_MIN * 60_000;
-  const takes = (distanceM: number, climbM: number) => naismithS(distanceM, climbM) * pace * 1000;
+  const rough = plan.rough ?? null;
+  const slower = Math.max(1, pace / cautiousFactor(rough));
+  /** Walking the line from one place on it to another, either way. */
+  const takes = (fromM: number, toM: number) =>
+    cautiousS(Math.abs(toM - fromM), climbBetweenM(coords, fromM, toM), climbBetweenM(coords, toM, fromM), rough) * slower * 1000;
   const back = progress.phase === 'back';
+  // Before the start there is no progress along the line: all of it is left.
+  const alongM = progress.alongM ?? 0;
+  const endM = totalDistanceM(coords);
 
   if (shape === 'out-and-back' && !back) {
     // Back to the start of the line, not just to where the hiker joined it: the safe side.
-    const along = progress.alongM ?? 0;
-    return turnBackBy(downBy - takes(along, climbBackM(coords, 0, along)), now);
+    const fromEnd = downBy - takes(endM, 0);
+    // Nobody outwalks Naismith here for long, so this is the furthest they could be by a time.
+    const soonest = (toM: number) =>
+      now.getTime() + naismithS(toM - alongM, climbBetweenM(coords, alongM, toM)) * Math.min(1, pace) * 1000;
+    if (soonest(endM) <= fromEnd) return turnBackBy(fromEnd, now, now.getTime() + takes(alongM, endM) > fromEnd);
+    // The far end is out of reach: as far as can be walked back from in time.
+    let [near, far] = [alongM, endM];
+    for (let i = 0; i < 12; i++) {
+      const mid = (near + far) / 2;
+      if (soonest(mid) + takes(mid, 0) <= downBy) near = mid;
+      else far = mid;
+    }
+    return turnBackBy(downBy - takes(near, 0), now, true);
   }
 
   // Every other walk gets a finish time, a plan of no known shape (not a free walk) included.
-  // Before the start there is no progress along the line: all of it is left.
-  const leftM = progress.leftM ?? totalDistanceM(coords);
-  const climbLeftM = back
-    ? climbBackM(coords, 0, progress.alongM ?? 0)
-    : climbBetweenM(coords, progress.alongM ?? 0, Infinity);
-  const finish = now.getTime() + takes(leftM, climbLeftM);
+  // On a loop just joined, which way round and so how much is left is not known yet: all of it.
+  const leftFromM = progress.leftM === null ? 0 : alongM;
+  const finish = now.getTime() + (back ? takes(alongM, 0) : takes(leftFromM, endM));
   const about = `${back ? 'Back at the start' : 'Finish'} about ${hhmm(new Date(finish))}`;
   return {
     // A sunset already past is no longer worth reading.
@@ -71,10 +83,11 @@ export function turnaroundLine(input: {
   };
 }
 
-function turnBackBy(by: number, now: Date): { text: string; tone: 'normal' | 'warn' } {
+/** `short`: the far end may be too far to reach and come back from by then. */
+function turnBackBy(by: number, now: Date, short = false): { text: string; tone: 'normal' | 'warn' } {
   if (now.getTime() >= by) return { text: 'Turn back now to be down before dark', tone: 'warn' };
   return {
-    text: `Turn back by ${hhmm(new Date(by))}`,
+    text: `Turn back by ${hhmm(new Date(by))}${short ? ', even short of the turnaround' : ''}`,
     tone: now.getTime() >= by - WARN_MIN * 60_000 ? 'warn' : 'normal'
   };
 }

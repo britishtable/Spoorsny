@@ -29,6 +29,7 @@
   import { startTrack, trackState } from '../track/recorder';
   import { loadRouteLines } from '../map/route-lines-data';
   import { isPoint3, type Point3 } from '../map/profile';
+  import type { Graded } from '../map/walking-time';
   import { isRole } from '../data/segments';
   import { assemble, resolvePlan, type PlanSegment } from '../data/plan';
   import type { RouteEntry, RouteIndexEntry } from '../data/types';
@@ -42,8 +43,8 @@
     hasLocation?: boolean;
     /** Opens the page's report form; the form itself lives on the page, beside the map it can pick from. */
     onreport?: () => void;
-    /** For the start sheet: the route's name and shape, and the chosen plan's line. */
-    route?: Pick<RouteEntry, 'id' | 'title' | 'shape' | 'aliases'>;
+    /** For the start sheet: the route's name, shape and grade, and the chosen plan's line. */
+    route?: Pick<RouteEntry, 'id' | 'title' | 'shape' | 'aliases'> & Graded;
     coords?: Point3[];
     /** The page's readiness check, shown at the top of the start sheet. */
     ready?: Snippet;
@@ -103,7 +104,7 @@
   /** Open while not null; `endOpen`: the hiker chose to finish the hike left open elsewhere. */
   let sheet = $state<{ endOpen: boolean } | null>(null);
   /** The other routes' lines, kept for the route they were read for. */
-  let others = $state.raw<{ routeId: string; list: { id: string; title: string; coords: Point3[] }[] }>({ routeId: '', list: [] });
+  let others = $state.raw<{ routeId: string; list: ({ id: string; title: string; coords: Point3[] } & Graded)[] }>({ routeId: '', list: [] });
   let loadingFor: string | null = null;
   function openSheet(endOpen = false): void {
     error = '';
@@ -118,7 +119,7 @@
     try {
       const [lines, res] = await Promise.all([loadRouteLines(), fetch(`${base}/data/routes-index.json`)]);
       if (!res.ok) throw new Error(`HTTP ${res.status} for the route list`);
-      const titles = new Map(((await res.json()) as RouteIndexEntry[]).map((r) => [r.id, r.title]));
+      const routes = new Map(((await res.json()) as RouteIndexEntry[]).map((r) => [r.id, r]));
       const byRoute = new Map<string, PlanSegment[]>();
       for (const { properties: p, geometry } of lines.features) {
         if (p.routeId === id || !isRole(p.role)) continue;
@@ -127,8 +128,10 @@
         byRoute.set(p.routeId, list);
       }
       const list = [...byRoute].flatMap(([other, segments]) => {
-        const title = titles.get(other);
-        return title ? [{ id: other, title, coords: assemble(resolvePlan(segments).chosen, false) }] : [];
+        const r = routes.get(other);
+        return r?.title
+          ? [{ id: other, title: r.title, grade: r.grade, difficulty: r.difficulty, coords: assemble(resolvePlan(segments).chosen, false) }]
+          : [];
       });
       if (id === routeId) others = { routeId: id, list };
     } catch {

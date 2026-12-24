@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { at, lengthOf, metres, pointAt, routeLine, walkTo, type LonLat } from './walk';
 
 /**
@@ -175,4 +175,37 @@ test('Start with Hiking mode unticked stays on the route page', async ({ context
   await expect(page).toHaveURL(new RegExp(`route/${ROUTE}$`));
   await expect(page.getByTestId('hike-strip')).toHaveCount(0);
   expect(await session(page)).toBeNull();
+});
+
+test.describe('when to turn back', () => {
+  test.use({ timezoneId: 'Africa/Johannesburg' });
+
+  /** The turn-back time at the foot of Skeleton Gorge at `clock`, in minutes of the day, and what is said. */
+  async function atTheFoot(context: BrowserContext, page: Page, clock: string) {
+    // Midsummer in Cape Town: the sun sets just before 20:00.
+    await page.clock.setFixedTime(new Date(`2026-12-22T${clock}:00+02:00`));
+    const line = await routeLine(page, ROUTE);
+    await context.setGeolocation(at(line[0]));
+    await startHike(page, true);
+    await expect(page).toHaveURL(/\?hike=/, { timeout: 30_000 });
+    const turn = page.getByTestId('hike-strip').getByText(/^Turn back by/);
+    await expect(turn).toBeVisible({ timeout: 15_000 });
+    const text = (await turn.innerText()).trim();
+    const [, h, m] = /^Turn back by (\d\d):(\d\d)/.exec(text)!;
+    return { text, minutes: Number(h) * 60 + Number(m) };
+  }
+
+  test('is known before the first step, with time for the whole way back', { tag: '@core' }, async ({ context, page }) => {
+    const { text, minutes } = await atTheFoot(context, page, '08:00');
+    expect(text).toMatch(/^Turn back by \d\d:\d\d$/);
+    // The guide gives one to two hours down: the most of it, before half an hour short of sunset.
+    expect(minutes).toBeLessThan(19 * 60 + 30 - 90);
+    expect(minutes).toBeGreaterThan(14 * 60);
+  });
+
+  test('late in the day, says to turn even short of the top', async ({ context, page }) => {
+    const { text, minutes } = await atTheFoot(context, page, '17:30');
+    expect(text).toMatch(/^Turn back by \d\d:\d\d, even short of the turnaround$/);
+    expect(minutes).toBeLessThan(18 * 60 + 45);
+  });
 });

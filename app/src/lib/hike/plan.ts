@@ -8,6 +8,7 @@ import {
   totalDistanceM,
   type Point3
 } from '../map/profile';
+import { roughness, UNGRADED, type Graded } from '../map/walking-time';
 import { inferShape, type RouteShape } from './shape';
 
 export type HikeSourceKind = 'route' | 'joined' | 'track' | 'day' | 'free';
@@ -22,6 +23,8 @@ export interface HikePlan {
   /** The outbound line; empty for a free walk. */
   coords: Point3[];
   regionId: string;
+  /** How rough the ground is, 0 to 5 (roughness()); absent when nothing says. */
+  rough?: number;
 }
 
 export type StartChoice = 'back-same-way' | 'finish-elsewhere' | { joinRouteId: string };
@@ -131,12 +134,18 @@ export function planForLine(
   return { source, routeIds: [], label, shape, coords, regionId };
 }
 
+/** The rougher of two routes walked as one: one that nothing is said of counts as middling. */
+function roughest(a: Graded, b: Graded): number | null {
+  const [x, y] = [roughness(a), roughness(b)];
+  return x === null && y === null ? null : Math.max(x ?? UNGRADED, y ?? UNGRADED);
+}
+
 export function planFor(
-  route: { id: string; title: string; shape?: RouteShape },
+  route: { id: string; title: string; shape?: RouteShape } & Graded,
   coords: Point3[],
   choice: StartChoice,
   regionId: string,
-  joined?: { id: string; title: string; coords: Point3[]; atM: number; connect?: Connect }
+  joined?: { id: string; title: string; coords: Point3[]; atM: number; connect?: Connect } & Graded
 ): HikePlan {
   if (typeof choice === 'object') {
     if (joined?.id !== choice.joinRouteId) {
@@ -149,7 +158,8 @@ export function planFor(
       label: `Up ${route.title}, down ${joined.title}`,
       shape: inferShape(line) === 'loop' ? 'loop' : 'one-way',
       coords: line,
-      regionId
+      regionId,
+      rough: roughest(route, joined) ?? undefined
     };
   }
   return {
@@ -158,6 +168,7 @@ export function planFor(
     label: route.title,
     shape: choice === 'finish-elsewhere' ? 'one-way' : inferShape(coords),
     coords,
-    regionId
+    regionId,
+    rough: roughness(route) ?? undefined
   };
 }

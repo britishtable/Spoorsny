@@ -18,12 +18,13 @@
   import type { Point3 } from '../map/profile';
   import { regionAt } from '../map/region';
   import { routeToTarget, trailNet } from '../map/trail-route';
+  import type { Graded } from '../map/walking-time';
   import { NATIVE } from '../native/flag';
 
-  type Candidate = { id: string; title: string; coords: Point3[] };
+  type Candidate = { id: string; title: string; coords: Point3[] } & Graded;
 
   let { route, coords, candidates, ready, journalPlan, endOpen = false, onstart, onclose, onhiking }: {
-    route: Pick<RouteEntry, 'id' | 'title' | 'shape' | 'aliases'>;
+    route: Pick<RouteEntry, 'id' | 'title' | 'shape' | 'aliases'> & Graded;
     /** The chosen plan's line; empty when nothing is drawn. */
     coords: Point3[];
     /** Other routes' lines, to join one. */

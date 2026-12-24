@@ -134,6 +134,22 @@ describe('planFor', () => {
     });
   });
 
+  it('carries how rough the ground is, from the guide\'s grade or OpenStreetMap\'s', () => {
+    const of = (route: object) => planFor({ ...SKELETON, ...route }, skeleton, 'back-same-way', 'cape-town').rough;
+    expect(of({ grade: '3 ***' })).toBe(3);
+    expect(of({ difficulty: 'Mountain hiking (SAC T2)' })).toBe(1);
+    expect(of({})).toBeUndefined();
+  });
+
+  it('takes the rougher of two routes joined, one of no known grade as middling', () => {
+    const [join] = joinableRoutes(skeleton, [{ id: 'nursery', coords: nursery }], 'skeleton');
+    const of = (up: object, down: object) =>
+      planFor({ ...SKELETON, ...up }, skeleton, { joinRouteId: 'nursery' }, 'cape-town', { ...NURSERY, ...down, coords: nursery, atM: join.atM }).rough;
+    expect(of({ grade: '1 *' }, { grade: '4 **' })).toBe(4);
+    expect(of({ grade: '1 *' }, {})).toBe(3);
+    expect(of({}, {})).toBeUndefined();
+  });
+
   it('calls a line that closes on itself a loop', () => {
     const closed = [...skeleton, skeleton[0]];
     expect(planFor(SKELETON, closed, 'back-same-way', 'cape-town').shape).toBe('loop');
