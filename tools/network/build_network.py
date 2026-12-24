@@ -613,7 +613,9 @@ def build_features(routes, g, nodes, d, osm):
         others = [o['geometry']['coordinates'] for o in feats
                   if o['properties']['route'] != f['properties']['route'] and not from_osm(o['properties'])]
         line = trim_overlap(f['geometry']['coordinates'], others)
-        for end in (0, -1):
+        # No hand-built mapped end to meet (a guessed leg added to one of OSM's own paths): the
+        # leg keeps the ends its spec gives it.
+        for end in (0, -1) if osm_ends else ():
             near = min(osm_ends, key=lambda c: metres(c, line[end]))
             if 0 < metres(near, line[end]) <= 150:
                 line[end] = list(near)

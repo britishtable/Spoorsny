@@ -116,3 +116,20 @@ def test_scale_follows_the_region_latitude():
         assert abs(bn.metres((19.0, -33.4), (19.01, -33.4)) - 929.3) < 1.0
     finally:
         bn.set_latitude(-33.4)
+
+
+def test_a_guessed_leg_added_to_a_named_osm_path_keeps_its_ends(tmp_path):
+    """The Ribbok: OSM names part of the trail, and the unmapped rest is added under the same way."""
+    import numpy as np
+    p = tmp_path / 'dem.npy'
+    np.save(p, np.full((40, 40), 500.0))
+    d = bn.Dem(str(p), 18.9, -33.1, 19.3, -32.9)
+    a, b = [19.1, -33.0], [19.1, -33.0 + 600 * M_LAT]
+    route = path_route(9, [[19.1, -33.01], a])
+    route['legs'].append({'approx': [a, b]})
+    feats = bn.build_features([route], None, None, d, None)
+    assert [f['properties']['basis'] for f in feats] == ['osm', 'approximate']
+    assert {f['properties']['routeBasis'] for f in feats} == {'mixed'}
+    line = feats[1]['geometry']['coordinates']
+    assert line[0] == a and line[-1] == [round(b[0], 6), round(b[1], 6)]
+
