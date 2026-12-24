@@ -13,8 +13,8 @@ const ROUTE_ID = 'osm-way-75481531';
 
 test('the map page says what the app is and links to every area page @core', async ({ page }) => {
   await page.goto('');
-  await expect(page).toHaveTitle('Spoorsny – Hiking routes and offline maps for Cape Town and the Western Cape');
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Cape Town and the Western Cape/);
+  await expect(page).toHaveTitle('Spoorsny – Hiking routes and offline maps across South Africa');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /across South Africa/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://spoorsny.app/');
   const areas = page.getByRole('navigation', { name: 'Browse by area' }).getByRole('link');
   await expect(areas.filter({ hasText: /^Silvermine$/ })).toHaveAttribute('href', /area\/peninsula--silvermine$/);

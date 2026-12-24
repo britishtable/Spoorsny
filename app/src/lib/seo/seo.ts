@@ -9,9 +9,9 @@ import type { RouteContent, RouteIndexEntry } from '../data/types';
  * page, its area's page and the sitemap can never disagree.
  */
 export const SITE = 'https://spoorsny.app';
-export const HOME_TITLE = 'Spoorsny – Hiking routes and offline maps for Cape Town and the Western Cape';
+export const HOME_TITLE = 'Spoorsny – Hiking routes and offline maps across South Africa';
 export const HOME_DESCRIPTION =
-  'Hiking routes for Cape Town and the Western Cape on a detailed trail map, with elevation profiles, offline maps and trail reports from other hikers.';
+  'Hiking routes across South Africa, from Cape Town to the Drakensberg, on a detailed trail map, with elevation profiles, offline maps and trail reports from other hikers.';
 /** The picture a shared link shows. */
 export const SHARE_IMAGE = `${SITE}/icons/icon-512.png`;
 
