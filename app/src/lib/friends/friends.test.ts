@@ -212,4 +212,10 @@ describe('blocks and reports', () => {
 		signedIn(() => { throw new TypeError('offline'); });
 		await expect(blockPerson('p1')).rejects.toThrow("Can't reach Spoorsny right now. Check your signal and try again.");
 	});
+
+	it('a photo can be reported', async () => {
+		const { calls } = signedIn(() => new Response(null, { status: 204 }));
+		await reportContent({ type: 'PHOTO', id: 'ph1', label: 'this photo' }, 'PHOTO', ' ');
+		expect(await calls[0].json()).toEqual({ targetType: 'PHOTO', targetId: 'ph1', reason: 'PHOTO' });
+	});
 });

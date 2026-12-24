@@ -121,8 +121,8 @@ export async function removeFriend(userId: string): Promise<void> {
 }
 
 export type ReportReason = 'SPAM' | 'ABUSE' | 'PHOTO' | 'LOCATION' | 'OTHER';
-/** What is being reported: a person, or one hike's review. `label` is how the dialog names it. */
-export interface ReportTarget { type: 'USER' | 'HIKE'; id: string; label: string }
+/** What is being reported: a person, a hike (or its review), or a photo. `label` is how the dialog names it. */
+export interface ReportTarget { type: 'USER' | 'HIKE' | 'PHOTO'; id: string; label: string }
 export interface BlockedPerson { id: string; displayName: string; initials: string }
 
 /** The reasons, in the words the report dialog and the admin page both use. */
@@ -147,7 +147,7 @@ export async function loadBlocked(): Promise<BlockedPerson[]> {
 	return (await ask((c) => c.GET('/api/v1/blocks'))) as BlockedPerson[];
 }
 
-/** Tells the admins about a person or a review. The person reported is not told who reported them. */
+/** Tells the admins about a person, a hike, a review or a photo. The person reported is not told who reported them. */
 export async function reportContent(target: ReportTarget, reason: ReportReason, note: string): Promise<void> {
 	const text = note.trim();
 	await ask((c) => c.POST('/api/v1/content-reports', {
