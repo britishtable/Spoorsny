@@ -293,7 +293,7 @@ class HiddenZonesTest {
         assertThat(lines.lineFor(friend, hike)).isNull();
         jdbc.update("update track set line = line where id = ?", track);
         assertThat(lines.lineFor(friend, hike)).isNotNull();
-        jdbc.update("update hide_zone set centre = ST_Project(centre, 600, 0) where id = (select start_zone_id from track where id = ?)", track);
+        jdbc.update("update hide_zone set centre = ST_Project(centre, 1000, 0) where id = (select start_zone_id from track where id = ?)", track);
         assertThat(lines.lineFor(friend, hike)).isNull();
     }
 

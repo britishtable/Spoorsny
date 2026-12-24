@@ -20,6 +20,8 @@ references to "the photos branch" below are read with `git show photos:<path>`.
 | 5b | [Reactions and comments](2026-12-24-reactions-and-comments.md) | `reactions-comments` | 2 | V25 | 9 |
 | 5c | [Profile, pictures, and places among friends](2026-12-24-profile-and-pictures.md) | `profile` | 2 (Task 9 after 5b) | V26 | 11 |
 
+V25 was taken by the hidden zones on 2026-12-24, so 5b and 5c take V26 and V27, in the order they merge.
+
 **What can run in parallel**
 
 - **Wave 1: plan 4 and plan 5a together.** They share no table. Both touch these files, so the one that
@@ -158,6 +160,9 @@ the tasks that carry it out. All of them:
 6. Hidden ends are 300 m in a straight line, on the server as on the phone (the rule the hike
    summary has used since 2026-12-24). This replaces the design's "about 200 m", and the privacy
    policy's "200 metres" changes to "about 300 metres" in plan 5a Task 11.
+   *Changed the same day:* on the server the 300 m is the least that is hidden, inside a wider area
+   that is not centred on the end ([hidden zones](../specs/2026-12-24-hidden-zones-design.md), migration V25). The phone's own summary
+   still cuts at 300 m.
 7. The Friends page has two tabs, "Hikes" and "People".
 8. A photo taken inside a hidden end is shown to friends without its pin; it is not held back.
 9. The list is 20 a page, newest finished first, friends only; a stranger's Everyone hike is

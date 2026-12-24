@@ -42,6 +42,7 @@ None. The owner agreed with every recommendation on 2026-12-24; they are recorde
 - A profile is cut down by the one rule: every hike, place and figure on it passes `HikeAccess` or `VisitAccess` for the reader. Nothing is counted that the reader could not open. The owner's own view counts everything.
 - A person who is deleted, hidden, unverified, or blocked either way with the reader has no profile: **404** `"We couldn't find that person."`, the words friends requests already use.
 - A hike's visit inside its hidden end is never shown or counted for anyone but the owner (plan 4's rule, in `VisitAccess`).
+- **Totals shown to anyone but the owner add up the figures those people are shown** (`HiddenEnds.shownShareSql`), never `track.distance_m` itself: the whole total less the shown hikes would say how much was hidden, and from that where ([hidden zones](../specs/2026-12-24-hidden-zones-design.md)).
 - The picture: one per account, JPEG, square, at most 400 px and **300 KB**, key `avatars/<userId>/<avatarId>`. The upload link carries the signed size and lasts 15 minutes. The server checks the size and the JPEG start bytes before it accepts it (`MediaStore.firstBytes`, from plan 5a). A new picture deletes the old object after commit; the daily `MediaSweep` removes anything left under `avatars/`.
 - Who sees a picture: whoever may be given the person's name (signed in, not blocked either way, the person not hidden). Never a signed-out reader.
 - The original photo never leaves the device.

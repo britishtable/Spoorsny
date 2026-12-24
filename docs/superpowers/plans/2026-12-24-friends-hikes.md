@@ -24,6 +24,7 @@
 The owner agreed with each of these on 2026-12-24 ("agree with all the recommendations"). The tasks carry them out.
 
 1. **Hidden ends are 300 m in a straight line, on the server as on the phone.** The server removes everything within 300 m of the track's first and last point, the rule the phone's hike summary and share picture already use (`HIDDEN_END_M` in `app/src/lib/tracks/hide-ends.ts`). This replaces the design's "about 200 m", and **the privacy policy's "200 metres" wording changes to "about 300 metres"** in Task 11. (Tasks 1, 3, 11)
+   **Changed the same day, before release:** a plain 300 m circle gives its centre away. The server now cuts at a wider area for each place, off centre and kept, that always holds the 300 m; the figures others get are for the part shown; `insideSql` became `outsideSql`. See [hidden zones](../specs/2026-12-24-hidden-zones-design.md). Where the tasks below say `RADIUS_M`, `insideSql` or "the whole hike's figures", that document has the rule as built.
 2. **The Friends page has two tabs, "Hikes" and "People".** Hikes opens first once you have a friend; People opens first until then, and whenever a request is waiting. (Task 9)
 3. **A photo taken inside a hidden end is shown to friends without its pin**, as designed. It is not held back. (Task 3)
 4. **The list is 20 hikes a page, newest finished first, friends only.** A stranger's Everyone hike is reached from their profile (plan 5c), never from this list. (Task 6)
@@ -39,7 +40,7 @@ None. The owner agreed with every recommendation on 2026-12-24; they are recorde
 ## Global Constraints
 
 - Who may see a hike, everywhere: its owner; otherwise `Relations.canSee(viewer, owner, visibility, finished)`, and only while the hike is not deleted and neither the hike nor its owner is hidden. An unfinished hike is its owner's only. Not allowed is **404**, never 403, with the same words as an unknown id.
-- **The line.** The owner always gets the whole line. Anyone else gets it with everything within `HiddenEnds.RADIUS_M` (300 m, straight line) of the track's first and last point removed when `hike.hide_ends` is true. A hike's line is read only through a join that requires **`track.user_id = hike.user_id`** and a live track: `hike.track_id` has no foreign key, and a hike may arrive before its track.
+- **The line.** The owner always gets the whole line. Anyone else gets it with everything in the hidden zones of its two ends removed when `hike.hide_ends` is true (at least 300 m around each, `HiddenEnds.PROMISED_M`), and nothing at all when the track has no zones. A hike's line is read only through a join that requires **`track.user_id = hike.user_id`** and a live track: `hike.track_id` has no foreign key, and a hike may arrive before its track.
 - A hike with no track, or whose line is cut to nothing, sends `line: null`. The app then draws the route's own line when the hike follows a route, and no line otherwise.
 - The full track file (`tracks/<user>/<id>.json.gz`) is signed for its owner only. Nothing in this plan changes that.
 - **Notes are never sent** to anyone but the owner: not `notes`, not route notes, not `summary`. A test asserts the response body contains none of them.
