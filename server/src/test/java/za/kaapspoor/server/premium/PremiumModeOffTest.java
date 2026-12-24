@@ -69,4 +69,21 @@ class PremiumModeOffTest {
         assertThat(premium.hasLiveSubscription(user)).isFalse();
     }
 
+    @Test
+    void modeOffSaysFreeAndCannotBuy() throws Exception {
+        User u = api.user("Granted");
+        grant(jdbc, u.id(), "OWNER", null);
+        sub(jdbc, u.id(), Source.PLAY, SubState.ACTIVE, clock.instant().plus(Duration.ofDays(30)));
+        jdbc.update("update app_user set founding_tester = true where id = ?", u.id());
+
+        api.premium(u).andExpect(status().isOk())
+                .andExpect(jsonPath("$.premium").value(false))
+                .andExpect(jsonPath("$.until").doesNotExist())
+                .andExpect(jsonPath("$.state").doesNotExist())
+                .andExpect(jsonPath("$.source").doesNotExist())
+                .andExpect(jsonPath("$.canBuy").value(false))
+                .andExpect(jsonPath("$.limits.photosPerHike").value(20))
+                .andExpect(jsonPath("$.limits.photoBytes").value(500_000_000L));
+        assertThat(api.premiumOf(api.admin()).get("canBuy").asBoolean()).isFalse();
+    }
 }

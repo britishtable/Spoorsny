@@ -1,0 +1,102 @@
+package za.kaapspoor.server.premium;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+public final class PremiumDtos {
+
+    private PremiumDtos() {}
+
+    /** Why premium was given without payment. {@code TESTER} comes only from a tester code. */
+    public enum GrantReason { TESTER, SUPPORT, OWNER }
+
+    /** What the account may store, by its plan. */
+    public record PremiumLimits(
+            @Schema(requiredMode = REQUIRED) int photosPerHike,
+            @Schema(requiredMode = REQUIRED) long photoBytes) {}
+
+    /**
+     * The answer to "is this account premium?", with what a Premium page needs to explain it.
+     *
+     * @param until when premium ends if nothing changes; null when not premium, and for a grant with no end
+     * @param canBuy false while a live subscription exists on either side, and whenever buying is not open to this account
+     * @param freeRegionChangeFrom when the free offline map may next be changed; null when none is chosen
+     * @param asOf the server's clock when it answered, so the phone need not trust its own
+     */
+    public record PremiumResponse(
+            @Schema(requiredMode = REQUIRED) boolean premium,
+            @Schema(types = {"string", "null"}) Instant until,
+            @Schema(types = {"string", "null"}) SubState state,
+            @Schema(types = {"string", "null"}) Plan plan,
+            @Schema(types = {"string", "null"}) Source source,
+            @Schema(requiredMode = REQUIRED) boolean willRenew,
+            @Schema(requiredMode = REQUIRED) boolean trial,
+            @Schema(types = {"string", "null"}) Instant graceEndsAt,
+            @Schema(requiredMode = REQUIRED) boolean canBuy,
+            @Schema(requiredMode = REQUIRED) boolean foundingTester,
+            @Schema(requiredMode = REQUIRED) boolean trialAvailable,
+            @Schema(types = {"string", "null"}) String freeRegionGroup,
+            @Schema(types = {"string", "null"}) Instant freeRegionChangeFrom,
+            @Schema(requiredMode = REQUIRED) PremiumLimits limits,
+            @Schema(requiredMode = REQUIRED) Instant asOf) {}
+
+    /** One subscription as the admin sees it. The cashier's reference is never shown whole. */
+    public record AdminSubscription(
+            @Schema(requiredMode = REQUIRED) Source source,
+            @Schema(requiredMode = REQUIRED) Plan plan,
+            @Schema(requiredMode = REQUIRED) SubState state,
+            @Schema(requiredMode = REQUIRED) Instant periodEnd,
+            @Schema(requiredMode = REQUIRED) boolean willRenew,
+            @Schema(requiredMode = REQUIRED) boolean sandbox,
+            @Schema(requiredMode = REQUIRED) boolean duplicate,
+            @Schema(requiredMode = REQUIRED, description = "The last 6 characters of the cashier's reference")
+                    String referenceEnd) {}
+
+    public record Grant(
+            @Schema(requiredMode = REQUIRED) UUID id,
+            @Schema(requiredMode = REQUIRED) GrantReason reason,
+            @Schema(types = {"string", "null"}) Instant endsAt,
+            @Schema(requiredMode = REQUIRED) String note,
+            @Schema(requiredMode = REQUIRED) Instant createdAt,
+            @Schema(types = {"string", "null"}) Instant revokedAt) {}
+
+    /** An account's premium as the admin sees it. {@code mode} is the server's setting: OFF ignores everything below. */
+    public record AdminAccount(
+            @Schema(requiredMode = REQUIRED) UUID id,
+            @Schema(requiredMode = REQUIRED) String displayName,
+            @Schema(requiredMode = REQUIRED) String email,
+            @Schema(requiredMode = REQUIRED) boolean foundingTester,
+            @Schema(types = {"string", "null"}) Instant trialUsedAt,
+            @Schema(requiredMode = REQUIRED) PremiumMode mode,
+            @Schema(requiredMode = REQUIRED) Entitlement entitlement,
+            @Schema(requiredMode = REQUIRED) List<AdminSubscription> subscriptions,
+            @Schema(requiredMode = REQUIRED) List<Grant> grants) {}
+
+    /** {@code reason} is SUPPORT or OWNER. {@code endsAt} absent gives premium with no end. */
+    public record GrantWrite(
+            @Schema(requiredMode = REQUIRED) UUID userId,
+            @Schema(requiredMode = REQUIRED) GrantReason reason,
+            @Schema(types = {"string", "null"}) Instant endsAt,
+            @Schema(types = {"string", "null"}, maxLength = 200) String note) {}
+
+    /** A code a closed tester uses once. {@code used} is how many accounts have. */
+    public record TesterCode(
+            @Schema(requiredMode = REQUIRED) String code,
+            @Schema(requiredMode = REQUIRED) String label,
+            @Schema(requiredMode = REQUIRED) int maxUses,
+            @Schema(requiredMode = REQUIRED) int used,
+            @Schema(requiredMode = REQUIRED) Instant expiresAt,
+            @Schema(requiredMode = REQUIRED) Instant grantEndsAt) {}
+
+    public record TesterCodeWrite(
+            @Schema(requiredMode = REQUIRED, minLength = 1, maxLength = 60) String label,
+            @Schema(requiredMode = REQUIRED, minimum = "1", maximum = "500") Integer maxUses,
+            @Schema(requiredMode = REQUIRED) Instant expiresAt,
+            @Schema(requiredMode = REQUIRED) Instant grantEndsAt) {}
+
+    public record TesterCodeUse(@Schema(requiredMode = REQUIRED) String code) {}
+}

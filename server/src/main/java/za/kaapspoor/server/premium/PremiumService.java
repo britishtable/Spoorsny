@@ -1,14 +1,18 @@
 package za.kaapspoor.server.premium;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import za.kaapspoor.server.premium.PremiumDtos.PremiumLimits;
+import za.kaapspoor.server.premium.PremiumDtos.PremiumResponse;
 
 /**
  * The one place that decides whether an account is premium. It reads the database each time, so a refund
@@ -21,6 +25,9 @@ import org.springframework.stereotype.Service;
 @Service
 @EnableConfigurationProperties(PremiumProperties.class)
 public class PremiumService {
+
+    /** A free hiker may change their free offline map this long after choosing it. */
+    static final Duration FREE_REGION_CHANGE_AFTER = Duration.ofDays(30);
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
@@ -93,6 +100,40 @@ public class PremiumService {
     public boolean hasLiveSubscription(UUID userId) {
         Standing s = standing(userId);
         return s != null && s.counting.stream().anyMatch(sub -> sub.live(s.now));
+    }
+
+    /**
+     * The answer the app and the website are given, or empty when there is no such account (or it is deleted).
+     * In mode OFF it says free and cannot buy, for everyone.
+     */
+    public Optional<PremiumResponse> answer(UUID userId) {
+        List<PremiumResponse> found = jdbc.query(
+                "select role, founding_tester, trial_used_at, free_region_group, free_region_chosen_at"
+                        + " from app_user where id = ? and deleted_at is null",
+                (rs, i) -> {
+                    Entitlement e = entitlement(userId);
+                    boolean tester = rs.getBoolean("founding_tester");
+                    boolean mayBuy = switch (properties.mode()) {
+                        case OFF -> false;
+                        case TESTERS -> tester || "ADMIN".equals(rs.getString("role"));
+                        case ON -> true;
+                    };
+                    Instant chosen = instant(rs.getObject("free_region_chosen_at", OffsetDateTime.class));
+                    return new PremiumResponse(
+                            e.premium(), e.until(), e.state(), e.plan(), e.source(), e.willRenew(), e.trial(),
+                            e.graceEndsAt(),
+                            mayBuy && !hasLiveSubscription(userId),
+                            tester,
+                            rs.getObject("trial_used_at", OffsetDateTime.class) == null,
+                            rs.getString("free_region_group"),
+                            chosen == null ? null : chosen.plus(FREE_REGION_CHANGE_AFTER),
+                            e.premium()
+                                    ? new PremiumLimits(properties.premiumPhotosPerHike(), properties.premiumPhotoBytes())
+                                    : new PremiumLimits(properties.freePhotosPerHike(), properties.freePhotoBytes()),
+                            clock.instant());
+                },
+                userId);
+        return found.stream().findFirst();
     }
 
     /**
