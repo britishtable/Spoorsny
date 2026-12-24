@@ -1,0 +1,113 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// The KZN Midlands (KwaZulu-Natal): Howick, the uMngeni valley, the Karkloof and Pietermaritzburg's
+// reserves. Two named paths from OpenStreetMap, and Bisley's two trails drawn on mapped ways under
+// the lines of the reserve's own map. Real data; selected by role and copy. Every navigation is
+// relative, so it runs under both configs.
+
+test.describe.configure({ timeout: 90_000 });
+
+type MapHandle = import('maplibre-gl').Map;
+
+async function ready(page: Page, path = ''): Promise<void> {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('kzn-midlands-spec')) {
+      localStorage.setItem('kaapspoor.region', 'kzn-midlands');
+      sessionStorage.setItem('kzn-midlands-spec', '1');
+    }
+  });
+  await page.goto(path);
+  await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+}
+
+/** Waits for the map to settle (idle, or loaded and still on two looks), then runs `fn` against it. */
+async function onMap<T>(page: Page, fn: (map: MapHandle) => T | Promise<T>): Promise<T> {
+  return page.evaluate(async (src) => {
+    const map = (document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap: MapHandle }).__maplibreMap;
+    if (!map.loaded() || map.isMoving()) {
+      await new Promise<void>((resolve) => {
+        let still = 0;
+        const look = setInterval(() => {
+          still = map.loaded() && !map.isMoving() ? still + 1 : 0;
+          if (still >= 2) done();
+        }, 250);
+        const done = () => {
+          clearInterval(look);
+          resolve();
+        };
+        map.once('idle', done);
+      });
+    }
+    // eslint-disable-next-line no-new-func
+    return new Function('map', `return (${src})(map);`)(map);
+  }, fn.toString());
+}
+
+const rows = (page: Page) => page.getByTestId('route-link');
+const preview = (page: Page) => page.getByLabel('Route preview');
+const card = (page: Page, name: string) => page.getByRole('dialog', { name });
+
+test('the KZN Midlands open on their own map, Howick to Pietermaritzburg, with the four trails', { tag: '@core' }, async ({ page }) => {
+  await ready(page);
+  await expect(page.getByRole('button', { name: 'Region: KZN Midlands' })).toBeVisible();
+  for (const name of ['Pinnacles to Ellis Hut Path', 'Falcon Hut Path', 'Bisley Hiking Trail', 'Bisley Birding Trail']) {
+    await expect(rows(page).filter({ hasText: name })).toHaveCount(1);
+  }
+  // A private estate's paths, and a path nobody is known to open, are drawn and not listed.
+  await expect(rows(page).filter({ hasText: /Voortrekker Trek|Rainbow Ramble|Woodland walk/ })).toHaveCount(0);
+
+  const seen = await onMap(page, (map) => ({
+    lon: map.getCenter().lng,
+    lat: map.getCenter().lat,
+    trails: map.queryRenderedFeatures().filter((f) => f.source === 'trails').length
+  }));
+  // The focus box, not the whole tile box.
+  expect(seen.lon).toBeGreaterThan(30.13);
+  expect(seen.lon).toBeLessThan(30.42);
+  expect(seen.lat).toBeGreaterThan(-29.67);
+  expect(seen.lat).toBeLessThan(-29.38);
+  expect(seen.trails).toBeGreaterThan(0);
+});
+
+test('Day hikes opens with what is known of the Midlands walks, and no multi-day hike is offered', { tag: '@core' }, async ({ page }) => {
+  await ready(page, '?for=day-hikes');
+  await expect(page.getByRole('heading', { name: /^Day hikes in / })).toHaveText(/^Day hikes in KZN Midlands · 4$/);
+  await expect(rows(page).filter({ hasText: 'Blinkwater' })).toHaveCount(0);
+});
+
+test("Bisley's hiking trail says whose map it is from and that two stretches are not drawn", { tag: '@core' }, async ({ page }) => {
+  await ready(page);
+  await rows(page).filter({ hasText: 'Bisley Hiking Trail' }).click();
+  await expect(preview(page)).toContainText('Two stretches are not drawn', { timeout: 20_000 });
+});
+
+test("a uMngeni valley path gives WESSA's levy and its words on closures", { tag: '@core' }, async ({ page }) => {
+  await ready(page);
+  await rows(page).filter({ hasText: 'Pinnacles to Ellis Hut Path' }).click();
+  await expect(preview(page)).toContainText('to respect closures and signage at all times', { timeout: 20_000 });
+  await expect(preview(page)).toContainText('R40');
+});
+
+test('Explore lists the written-up places, and Howick Falls does not call the gorge walk open', { tag: '@core' }, async ({ page }) => {
+  await ready(page, '?for=explore');
+  await expect(page.getByRole('heading', { name: /^Explore in / })).toHaveText(/^Explore in KZN Midlands · \d+$/);
+  for (const name of ['Howick Falls', 'Mandela Capture Site', 'Ferncliffe Forest']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Howick Falls', exact: true }).click();
+  const c = card(page, 'Howick Falls');
+  await expect(c).toBeVisible({ timeout: 20_000 });
+  await expect(c).toContainText('Place of the Tall One');
+  await expect(c).toContainText('No page read says that walk is open.');
+});
+
+test("the emergency sheet leads with the province's mountain rescue, then each town's own line", { tag: '@core' }, async ({ page }) => {
+  await ready(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Emergency' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Emergency' });
+  await expect(sheet).toBeVisible();
+  for (const n of ['072 139 4091', '033 845 5911', '080 003 3911', '033 239 9276', '10111', '10177', '112']) await expect(sheet).toContainText(n);
+  // Never Durban's or the Western Cape's line, and never the KZN line two MCSA lists disagree on.
+  for (const n of ['031 361 0000', '021 937 0300', '0800 205 334']) await expect(sheet).not.toContainText(n);
+});
