@@ -4,7 +4,7 @@
 Every niche route, written up by people who've walked it, on a map built to work with no signal.
 
 > **Status:** in active development. The early web preview is live at
-> **[spoorsny.app](https://spoorsny.app/)**: 15 regions across
+> **[spoorsny.app](https://spoorsny.app/)**: 17 regions across
 > South Africa, from Cape Town to the Drakensberg and the Mpumalanga escarpment. The site and the Android app read their maps from tiles.spoorsny.app (Cloudflare R2), and the app keeps the regions its user downloads for use with no signal. Accounts and the iOS build are in progress for Release 1.
 
 <p align="center">
@@ -28,7 +28,7 @@ you can trust in the field, with patchy signal, harsh sun, one free hand and a b
 
 ## What it does today
 
-- **Route library**: about 680 routes across 15 regions, from guide write-ups and OpenStreetMap.
+- **Route library**: about 700 routes across 17 regions, from guide write-ups and OpenStreetMap.
   Grouped by area, searchable, and filterable by whether you've done them and whether
   they've been placed on the map yet.
 - **Map built for hiking**: vector map with contours and hillshade, drawn route lines and named
@@ -115,7 +115,7 @@ Production configuration is documented in [`server/README.md`](server/README.md)
 | 5 | Check-in: expected-return alerts with graded escalation |
 | 6 | Completion lists and opt-in GPS tracks to map unmapped routes |
 
-Coverage started with Cape Town and now spans 15 regions across South Africa.
+Coverage started with Cape Town and now spans 17 regions across South Africa.
 
 ## Data and licence
 

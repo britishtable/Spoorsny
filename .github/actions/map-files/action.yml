@@ -13,7 +13,7 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
         # Each region with its release: a region built again gets a new one, so that older versions
         # of the app still find the files they list.
-        REGIONS: cape-town-v3 hex-river-v3 cape-winelands-v4 cederberg-v3 overberg-v3 garden-route-v1 little-karoo-v1 drakensberg-north-v1 drakensberg-south-v1 mpumalanga-escarpment-v1 amathole-v1 west-coast-v1 groot-winterhoek-v1 magaliesberg-v1 golden-gate-v1
+        REGIONS: cape-town-v3 hex-river-v3 cape-winelands-v4 cederberg-v3 overberg-v3 garden-route-v1 little-karoo-v1 drakensberg-north-v1 drakensberg-south-v1 mpumalanga-escarpment-v1 amathole-v1 west-coast-v1 groot-winterhoek-v1 magaliesberg-v1 golden-gate-v1 durban-v1 nelson-mandela-bay-v1
       run: |
         mkdir -p static/tiles
         # One release per area (tools/tiles/regions.json); the fonts are the same in each.
