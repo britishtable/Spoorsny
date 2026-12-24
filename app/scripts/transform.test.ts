@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, withShapes, withDistance, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, withExposure, readTrailheads, validateTrailheads, withTrailheads,
+  transform, withShapes, withDistance, withBasis, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, withExposure, readTrailheads, validateTrailheads, withTrailheads,
   type RawDataset, type RouteLines,
   withMapSummaries
 } from './transform';
@@ -823,6 +823,20 @@ describe('withDistance', () => {
     expect(index[0].distanceM).toBe(3413);
     expect('distanceM' in index[1]).toBe(false);
     expect('distanceM' in index[2]).toBe(false);
+  });
+});
+
+describe('withBasis', () => {
+  it("puts the basis of the app's own routes' lines on the index, and nothing on a guide's or OpenStreetMap's", () => {
+    const { index, content } = transform(dataset([{ slug: 'x' }, { slug: 'y' }, { slug: 'z' }]));
+    const trail = (basis: string) => ({ osmRelation: null, difficulty: null, basis, descentM: null, legs: [], sourceText: null, notes: [], links: [], lineFromOsm: false });
+    for (const list of [index, content]) { list[0].source = 'kaapspoor'; list[1].source = 'kaapspoor'; list[2].source = 'openstreetmap'; }
+    content[0].trail = trail('osm');
+    content[1].trail = trail('mixed');
+    content[2].trail = trail('osm');
+    withBasis(index, content);
+    expect(index.map((e) => e.basis)).toEqual(['osm', 'mixed', undefined]);
+    expect('basis' in index[2]).toBe(false);
   });
 });
 

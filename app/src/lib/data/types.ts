@@ -107,6 +107,12 @@ export interface RouteIndexEntry extends RouteEntry {
    * Absent with no line, and for a multi-day hike, whose days say it.
    */
   distanceM?: number;
+  /**
+   * For one of the app's own routes (source `kaapspoor`), what its line rests on, as `trail.basis` on
+   * its page: 'osm' when the whole line is on mapped paths, 'approximate' or 'mixed' when any of it
+   * is a guess, 'track' when it is a walked line with no mapped path under it. Absent otherwise.
+   */
+  basis?: string;
 }
 
 /**

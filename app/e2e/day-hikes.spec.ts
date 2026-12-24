@@ -1,16 +1,19 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Day hikes: the ordinary paths, written guides ahead of the paths only OpenStreetMap knows, and
-// the length to show. Selected by role and copy, not class. Every navigation is relative, so the
+// Day hikes: the ordinary paths, written guides ahead of the paths only OpenStreetMap knows, the
+// guides with no grade last and apart, and the length to show. Selected by role and copy, not class. Every navigation is relative, so the
 // spec runs under both configs.
 
 test.describe.configure({ timeout: 90_000 });
 
-// Real data, from the committed guide: a grade-1 path (a day hike and a scramble at grade 1), a
-// grade-3 scramble (never a day hike), and a path only OpenStreetMap knows.
+// Real data, from the committed guide and network: a grade-1 path (a day hike and a scramble at
+// grade 1), a grade-3 scramble (never a day hike), a path only OpenStreetMap knows, one it rates
+// T5 (no day hike), and a guide the guide gives no grade.
 const GRADE_1_TITLE = 'Platteklip Gorge';
-const GRADE_3_TITLE = 'India Venster';
+const GRADE_3_TITLE = 'Blinkwater Ravine';
 const OSM_ONLY_TITLE = 'Pipe Track';
+const HARD_PATH_TITLE = 'Woody Buttress';
+const UNGRADED_TITLE = 'Fountain Ledges';
 
 async function ready(page: Page, path = '', region = 'cape-town'): Promise<void> {
   await page.addInitScript((r) => {
@@ -40,7 +43,7 @@ const listed = (page: Page) =>
 const lengths = (page: Page) =>
   rows(page).evaluateAll((els) => els.map((e) => e.querySelector('.detail')?.textContent ?? '').filter(Boolean).map((t) => parseFloat(t)));
 
-test('choosing Day hikes lists the written guides ahead of the mapped paths, and no scramble', { tag: '@core' }, async ({ page }) => {
+test('choosing Day hikes lists the written guides, the mapped paths, then the guides with no grade; no scramble or hard path', { tag: '@core' }, async ({ page }) => {
   await ready(page);
   // First of the choices: it is what most people come for.
   await expect(cards(page).first()).toHaveAccessibleName(/^Day hikes, \d+ routes$/);
@@ -57,6 +60,12 @@ test('choosing Day hikes lists the written guides ahead of the mapped paths, and
   expect(at('# Mapped paths')).toBeGreaterThan(at(GRADE_1_TITLE));
   expect(at(OSM_ONLY_TITLE)).toBeGreaterThan(at('# Mapped paths'));
   expect(at(GRADE_3_TITLE)).toBe(-1);
+  expect(at(HARD_PATH_TITLE)).toBe(-1);
+  // The guides with no grade: last, apart, and told to be read first.
+  expect(at('# Guides with no grade')).toBeGreaterThan(at(OSM_ONLY_TITLE));
+  expect(at(UNGRADED_TITLE)).toBeGreaterThan(at('# Guides with no grade'));
+  expect(list.filter((l) => l.startsWith('# '))).toEqual(['# Written guides', '# Mapped paths', '# Guides with no grade']);
+  await expect(page.getByText('Read the guide before choosing one.', { exact: false })).toBeVisible();
   // The heading counts the rows.
   expect((await listHeading(page).textContent())!.endsWith(`· ${await rows(page).count()}`)).toBe(true);
   // Every length is shown, so nothing is said to be left out.
@@ -101,6 +110,13 @@ test('a shared address opens on its length, and a nonsense one on every length',
   for (const name of ['Under 2 km', '2–5 km', '5–10 km', 'Over 10 km']) await expect(band(page, name)).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('what Day hikes leaves out is still under Everything: search finds the hard path and the scramble', async ({ page }) => {
+  await ready(page);
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Search' }).fill(HARD_PATH_TITLE);
+  await expect(page.getByRole('option', { name: new RegExp(`^${HARD_PATH_TITLE}`) }).first()).toBeVisible();
+});
+
 test('a grade-1 path is a day hike and still a scramble at grade 1', async ({ page }) => {
   await ready(page, '?for=scrambles&grades=1');
   await expect(rows(page).first()).toBeVisible();
@@ -122,6 +138,22 @@ test('search wins over Day hikes: picking a scramble leaves the purpose and open
   await page.getByRole('option', { name: new RegExp(`^${GRADE_3_TITLE}`) }).first().click();
   await expect(page.getByLabel('Route preview')).toBeVisible();
   await expect(page).not.toHaveURL(/for=/);
+});
+
+test("the Hex River lists the app's own routes that follow a mapped path, and none of its guessed legs", { tag: '@core' }, async ({ page }) => {
+  await ready(page, '?for=day-hikes', 'hex-river');
+  await expect(listHeading(page)).toHaveText(/^Day hikes in Hex River · \d+$/);
+  const list = await listed(page);
+  const at = (name: string) => list.indexOf(name);
+  // The Waaihoek path and the bridle path to Thomas Hut, among the written guides.
+  for (const name of ['Zuurberg parking – Pells Hut', 'Pells Hut – Waaihoek Peak', 'Fairy Glen – Thomas Hut']) {
+    expect(at(name), name).toBeGreaterThan(at('# Written guides'));
+    expect(at(name), name).toBeLessThan(at('# Mapped paths'));
+  }
+  // A guessed leg, a part-guessed one, and a walked line with no mapped path under it.
+  for (const name of ['Perry Refuge – Sentinel Peak', 'Eselfontein – Milner Vlakte', 'Hoare Hut – Mostertshoek Twins', 'Pells Hut – Perry Refuge']) {
+    expect(at(name), name).toBe(-1);
+  }
 });
 
 test('every region has day hikes to open, with no overview needed', async ({ page }) => {

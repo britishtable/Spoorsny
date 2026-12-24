@@ -265,7 +265,16 @@ describe('day hikes', () => {
       expect(dayHikeGroup(prose('a', '2'))).toBeNull();
       expect(dayHikeGroup(prose('a', '3'))).toBeNull();
     });
-    it("the app's own routes are written guides", () => expect(dayHikeGroup(r('a', null, 'kaapspoor'))).toBe('guides'));
+    it("one of the app's own routes is a day hike only when its whole line is on a mapped path", () => {
+      const own = (basis?: string): RouteIndexEntry => ({ ...long('a', 4800, 'kaapspoor'), ...(basis ? { basis } : {}) });
+      expect(dayHikeGroup(own('osm'))).toBe('guides');
+      // A guessed leg, a part guessed or walked, a walked line with no path under it, or nothing known.
+      for (const basis of ['approximate', 'mixed', 'track', undefined]) expect(dayHikeGroup(own(basis)), String(basis)).toBeNull();
+    });
+    it("the basis of a line is the app's own routes' matter: a guide's or a mapped path's is not asked", () => {
+      expect(dayHikeGroup({ ...r('a', '1'), basis: 'approximate' })).toBe('guides');
+      expect(dayHikeGroup(osm('a', null))).toBe('paths');
+    });
 
     it.each([null, 'Hiking (SAC T1)', 'Mountain hiking (SAC T2)'])('a mapped path rated %s is a day hike', (d) =>
       expect(dayHikeGroup(osm('a', d))).toBe('paths'));
@@ -284,7 +293,7 @@ describe('day hikes', () => {
       expect(isDayHike(osm('a', null, 25000))).toBe(true);
       expect(isDayHike(osm('a', null, 25001))).toBe(false);
       expect(isDayHike(long('a', 54105, 'mountain-meanders'))).toBe(false);
-      expect(isDayHike({ ...long('a', 31906, 'kaapspoor') })).toBe(false);
+      expect(isDayHike({ ...long('a', 31906, 'kaapspoor'), basis: 'osm' })).toBe(false);
     });
     it('a route with no measured length is not ruled out by length', () => expect(isDayHike(r('a', '1'))).toBe(true));
   });
@@ -303,7 +312,7 @@ describe('day hikes', () => {
         r('none', null, 'mountain-meanders', 'Aardvark ridge'),
         osm('osm', null, 900, 'Bee path'),
         r('mm', '1', 'mountain-meanders', 'Zebra walk'),
-        r('own', null, 'kaapspoor', 'Yak leg')
+        { ...r('own', null, 'kaapspoor', 'Yak leg'), basis: 'osm' }
       ], all);
       expect(ids(rows)).toEqual(['own', 'mm', 'osm', 'none']);
     });
@@ -311,7 +320,7 @@ describe('day hikes', () => {
       const rows = purposeRows([
         r('b', '1', 'mountain-meanders', 'Ant ridge'),
         { ...long('d', 3000, 'mountain-meanders', 'Zebra kloof'), grade: '1', gradeSource: 'label' as const },
-        long('c', 4000, 'kaapspoor', 'Buck path'),
+        { ...long('c', 4000, 'kaapspoor', 'Buck path'), basis: 'osm' },
         r('a', '1', 'mountain-meanders', 'Aloe walk')
       ], all);
       expect(ids(rows)).toEqual(['c', 'd', 'a', 'b']);

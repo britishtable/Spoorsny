@@ -270,6 +270,18 @@ export function withDistance(index: RouteIndexEntry[], content: RouteContent[]):
   }
 }
 
+/**
+ * Puts what each of the app's own routes' lines rests on (its page's `trail.basis`) on its index
+ * entry: Day hikes lists such a route only when its whole line is on mapped paths.
+ */
+export function withBasis(index: RouteIndexEntry[], content: RouteContent[]): void {
+  const trails = new Map(content.map((c) => [c.id, c.trail]));
+  for (const e of index) {
+    const basis = e.source === 'kaapspoor' ? trails.get(e.id)?.basis : undefined;
+    if (basis) e.basis = basis;
+  }
+}
+
 /** An entry of data/route-exposure.json: the route's exposure, and where and when it was checked. */
 export type ExposureRecord = Exposure & { sources: { title: string; url: string }[]; checked: string };
 
@@ -678,6 +690,7 @@ async function main() {
   const { index, content } = multiDay;
   withShapes(index, content, JSON.parse(readFileSync(resolve(dataDir, 'route-shapes.json'), 'utf-8')).shapes);
   withDistance(index, content);
+  withBasis(index, content);
   // Which routes any source gives a time for: only the others show Naismith's estimate.
   withPublishedTime(content, regionIds.flatMap((id) => readTrailNotes(dataDir, id).trails as TrailNote[]));
   const allLines = { ...trails.allLines, features: multiDay.lines };

@@ -94,12 +94,15 @@ export type DayHikeGroup = (typeof DAY_HIKE_GROUPS)[number]['id'];
  * - a path only OpenStreetMap knows, unless OSM rates it T3 ("demanding mountain hiking") or harder.
  *   That rating never makes a scramble, and it plays no part for a guide's route: the guide decides;
  * - a guide the guide itself grades 1 on its whole range (Platteklip Gorge), which stays a scramble at
- *   grade 1 too, or 0 ("if kept to the jeep track"); and the app's own routes;
+ *   grade 1 too, or 0 ("if kept to the jeep track");
+ * - one of the app's own routes only when its whole line is on mapped paths (`basis` 'osm': the
+ *   Waaihoek path, the bridle path to Thomas Hut), never a leg that is guessed, part guessed, or a
+ *   walked line with no path under it (the owner, 2026-12-24: the Hex River legs stay out);
  * - a guide with no grade of the guide's own (none found, "No Stars", or one read out of its prose),
  *   but in a group apart: it must not sit among the walks known to be easy.
  */
 export function dayHikeGroup(
-  e: Pick<RouteIndexEntry, 'grade' | 'gradeSource' | 'multiDay' | 'source' | 'difficulty' | 'distanceM'>
+  e: Pick<RouteIndexEntry, 'grade' | 'gradeSource' | 'multiDay' | 'source' | 'difficulty' | 'distanceM' | 'basis'>
 ): DayHikeGroup | null {
   if (e.multiDay) return null;
   if (e.distanceM !== undefined && e.distanceM > DAY_HIKE_MAX_M) return null;
@@ -107,7 +110,7 @@ export function dayHikeGroup(
   const level = summariseGrade(e.grade).level ?? '';
   if ((range && range.hi > 1) || /^[A-H]{1,2}$/.test(level)) return null;
   if (e.source === 'openstreetmap') return /\bT[3-6]\b/.test(e.difficulty ?? '') ? null : 'paths';
-  if (e.source !== 'mountain-meanders') return 'guides';
+  if (e.source !== 'mountain-meanders') return e.basis === 'osm' ? 'guides' : null;
   return e.gradeSource === 'label' && (range !== null || level === '0') ? 'guides' : 'ungraded';
 }
 
