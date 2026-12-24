@@ -36,6 +36,10 @@ function signIn() {
 			if (status !== 200) return json({ detail: 'Forbidden' }, status);
 			return json(url.searchParams.get('open') === 'true' ? open : resolved);
 		}
+		if (url.pathname.startsWith('/api/v1/admin/premium/tester-codes')) {
+			if (status === 403) return json({ detail: 'Not allowed' }, 403);
+			return json([{ code: 'ABCDEFGHJK', label: 'Mountain Club', maxUses: 25, used: 3, expiresAt: '2027-01-24T21:59:59Z', grantEndsAt: '2027-02-28T21:59:59Z' }]);
+		}
 		const act = url.pathname.match(/^\/api\/v1\/admin\/content-reports\/([^/]+)\/(hide|dismiss|unhide|remove-picture)$/);
 		if (act && req.method === 'POST') {
 			if (refuseActions) return json({ detail: 'Not now.' }, 500);
@@ -119,7 +123,7 @@ describe('admin page', () => {
 		render(Page);
 		await screen.findByText('Great route, buy my boots');
 		expect(calls).toContain('GET /api/v1/admin/content-reports?open=true');
-		const rows = screen.getAllByRole('listitem');
+		const rows = within(screen.getByRole('list', { name: 'Open reports' })).getAllByRole('listitem');
 		expect(rows).toHaveLength(2);
 		// b (no createdAt override) is the later one
 		expect(within(rows[0]).getByText(/Zola/)).toBeTruthy();
@@ -150,7 +154,7 @@ describe('admin page', () => {
 		await fireEvent.click(within(row).getByRole('button', { name: 'Hide' }));
 		await waitFor(() => expect(screen.queryByText('Great route, buy my boots')).toBeNull());
 		expect(calls).toContain('POST /api/v1/admin/content-reports/a/hide');
-		expect(screen.getAllByRole('listitem')).toHaveLength(1);
+		expect(within(screen.getByRole('list', { name: 'Open reports' })).getAllByRole('listitem')).toHaveLength(1);
 	});
 
 	it('Dismiss calls its endpoint and the row leaves the open list', async () => {
@@ -222,5 +226,35 @@ describe('admin page', () => {
 		await fireEvent.click(await screen.findByLabelText('Show resolved'));
 		const card = await screen.findByText(/^Picture removed/);
 		expect(within(card.closest('li')!).queryByRole('button')).toBeNull();
+	});
+
+	it('an admin sees the Premium part under the reports', async () => {
+		signIn();
+		render(Page);
+		expect(await screen.findByRole('heading', { name: 'Premium for an account' })).toBeTruthy();
+		expect(await screen.findByText('Mountain Club')).toBeTruthy();
+		expect(calls).toContain('GET /api/v1/admin/premium/tester-codes');
+	});
+
+	it('the Premium part is absent for a non-admin, and nothing of it is asked for', async () => {
+		role = 'USER';
+		serverRole = 'USER';
+		signIn();
+		render(Page);
+		expect(await screen.findByText(notAdmin)).toBeTruthy();
+		expect(screen.queryByRole('heading', { name: 'Premium for an account' })).toBeNull();
+		expect(screen.queryByRole('heading', { name: 'Tester codes' })).toBeNull();
+		expect(calls.some((c) => c.includes('admin/premium'))).toBe(false);
+	});
+
+	it('a 403 on the Premium part alone shows the admins-only line', async () => {
+		signIn();
+		render(Page);
+		await screen.findByText('Mountain Club');
+		status = 403;
+		await fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Close code' }));
+		expect(await screen.findByText(notAdmin)).toBeTruthy();
+		expect(screen.queryByRole('heading', { name: 'Tester codes' })).toBeNull();
 	});
 });

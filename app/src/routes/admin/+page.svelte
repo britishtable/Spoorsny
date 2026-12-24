@@ -1,12 +1,13 @@
 <script lang="ts">
   /**
-   * The admins' list of reports. Not linked from anywhere. It holds no secrets: the server decides who may
+   * The admins' list of reports, and Premium given by hand. Not linked from anywhere. It holds no secrets: the server decides who may
    * read it, and answers anyone else with a 403. The role kept on the phone only chooses what to show first.
    */
   import { untrack } from 'svelte';
   import { loadAccountSettings, session } from '$lib/account/session';
   import { FriendsError, REPORT_REASONS } from '$lib/friends/friends';
   import { loadReports, resolveReport, type AdminReport } from '$lib/friends/admin';
+  import AdminPremium from '$lib/components/AdminPremium.svelte';
 
   const NOT_ADMIN = "This page is for Spoorsny's admins.";
   const WHAT: Record<string, string> = { USER: 'Person', HIKE: 'Hike', VISIT: 'Visit', PHOTO: 'Photo', COMMENT: 'Comment' };
@@ -138,6 +139,7 @@
         <p class="ks-muted">Nothing resolved yet.</p>
       {/if}
     {/if}
+    <AdminPremium ondenied={() => (denied = true)} />
   {/if}
 </div>
 
