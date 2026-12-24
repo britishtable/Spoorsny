@@ -1,12 +1,14 @@
 import { writable } from 'svelte/store';
 import { NATIVE } from '$lib/native/flag';
+import { SITE } from '$lib/seo/seo';
 import { scrubBreadcrumb, scrubEvent } from './scrub';
 
 /**
  * Crash and error reports, to Sentry: from the website, the app's web view and, on the phone, the
- * app's native side. Everything is scrubbed before it leaves (scrub.ts). A build without
- * PUBLIC_SENTRY_DSN (development, tests, forks), or with one outside Sentry's EU region, never loads
- * Sentry and never sends anything.
+ * app's native side. Everything is scrubbed before it leaves (scrub.ts). Only the real site and the
+ * app report: .env.production gives every production build the address, so the same build served from
+ * anywhere else (a preview, the browser tests, CI) never loads Sentry. Nor does a build without
+ * PUBLIC_SENTRY_DSN (development, forks), or with one outside Sentry's EU region.
  */
 
 const KEY = 'ks-error-reports';
@@ -81,6 +83,11 @@ function sentryDsn(): string | null {
 	}
 }
 
+/** The app, or the website at its own address. */
+function isReal(): boolean {
+	return NATIVE || globalThis.location?.origin === SITE;
+}
+
 /**
  * On the phone, the same name the native side gives its crashes, so both land in one release.
  * The source maps are uploaded under these names (scripts/sentry-upload.mjs, whose test reads this).
@@ -121,13 +128,13 @@ async function stop(): Promise<void> {
 }
 
 /**
- * Starts Sentry when there is a DSN and the switch is on, and follows the switch from then on.
+ * Starts Sentry on the real site or the app when there is a DSN and the switch is on, and follows the switch from then on.
  * Called once, from the layout. Never throws: reporting must not break the app.
  */
 export async function initErrorReports(): Promise<void> {
 	if (started) return;
 	started = true;
-	const dsn = sentryDsn();
+	const dsn = isReal() ? sentryDsn() : null;
 	if (!dsn) return;
 	let queue = Promise.resolve();
 	errorReports.subscribe((on) => {

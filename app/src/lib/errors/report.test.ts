@@ -22,6 +22,11 @@ vi.mock('@capacitor/app', () => ({
 
 const DSN = 'https://abc@o1.ingest.de.sentry.io/1';
 
+/** The page's address, as the browser gives it. */
+function at(origin: string): void {
+	vi.stubGlobal('location', { origin });
+}
+
 async function load() {
 	return import('./report');
 }
@@ -29,6 +34,7 @@ async function load() {
 beforeEach(() => {
 	vi.resetModules();
 	localStorage.clear();
+	at('https://spoorsny.app');
 	native.on = false;
 	sentry.imported = 0;
 	sentry.init.mockReset();
@@ -36,7 +42,10 @@ beforeEach(() => {
 	sentry.svelteInit.mockReset();
 	sentry.svelteClose.mockReset().mockResolvedValue(undefined);
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+	vi.unstubAllEnvs();
+	vi.unstubAllGlobals();
+});
 
 describe('the switch', () => {
 	it('is on by default', async () => {
@@ -114,6 +123,21 @@ describe('initErrorReports', () => {
 		expect(sentry.init).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		'http://localhost:4173',
+		'http://127.0.0.1:4173',
+		'http://spoorsny.app',
+		'https://preview.spoorsny.app',
+		'https://spoorsny.app.example.invalid'
+	])('a build of the website served anywhere but the real site never imports Sentry: %s', async (origin) => {
+		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
+		at(origin);
+		const { initErrorReports } = await load();
+		await initErrorReports();
+		expect(sentry.imported).toBe(0);
+		expect(sentry.svelteInit).not.toHaveBeenCalled();
+	});
+
 	it('on the web, starts only the Svelte SDK, once, with the scrubbing options', async () => {
 		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
 		const { initErrorReports } = await load();
@@ -129,6 +153,8 @@ describe('initErrorReports', () => {
 	it('on the phone, starts the Capacitor SDK with the Svelte one, named as the native side does', async () => {
 		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
 		native.on = true;
+		// Where Capacitor serves the app's pages from.
+		at('https://localhost');
 		const { initErrorReports } = await load();
 		await initErrorReports();
 		expect(sentry.init).toHaveBeenCalledOnce();
