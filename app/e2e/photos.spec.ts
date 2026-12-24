@@ -15,7 +15,7 @@ const PIN = { lon: 18.407, lat: -33.956, alongM: 350 };
 type MapHandle = { __maplibreMap?: import('maplibre-gl').Map };
 
 test.describe('Photos', () => {
-  test('a pinned photo shows on its track on the map, and opens in My tracks', async ({ page }) => {
+  test('a pinned photo shows on its track on the map, and opens in My tracks', { tag: '@core' }, async ({ page }) => {
     // A track, made a hike.
     await page.goto('tracks');
     // The page is ready (hydrated) once it says there are no tracks; a file set before then is lost.
