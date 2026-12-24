@@ -95,9 +95,11 @@
       who opens your hike isn't told which places it ticked. If friends are ever to see the places
       you've been, this page will say so before that happens.</li>
     <li><strong>Reviews and reports you choose to post.</strong> See the next section.</li>
+    <li><strong>The comments you write and the hikes you've said well done on,</strong> and when. See
+      <a href="#reactions-and-comments">Reactions and comments</a>.</li>
     <li><strong>Friends and blocks.</strong> Your friends, the friend requests you've sent and
       received, the people you've blocked, your invite links (stored in a form we can't read back),
-      and any reports you make about other people or their reviews, hikes or photos. Your current invite link is also kept on
+      and any reports you make about other people or their reviews, hikes, photos or comments. Your current invite link is also kept on
       your phone or browser, so the QR code can be shown again.</li>
   </ul>
   <p>We keep this because you asked us to, by creating the account, and for no other purpose. We do
@@ -133,10 +135,17 @@
     people you know; it stops working after 7 days or when you reset it. You can remove a friend at
     any time, and they aren't told.</p>
 
+  <h2 id="reactions-and-comments">Reactions and comments</h2>
+  <p>Your friends can say well done on a hike you've shared and comment on it, and you can on theirs.
+    Everyone who can see that hike can read what was said, under each person's display name. They see
+    the day a comment was written, not the time. You can edit or delete your own comments, and delete
+    any comment on your own hike. If you block someone, what each of you said on the other's hikes is
+    removed. You can report a comment; the person isn't told who reported it.</p>
+
   <h2>Blocking and reporting</h2>
   <p>If you block someone, you stop being friends, neither of you can find the other, and you stop
     seeing their reviews, and they aren't told. You can undo a block in Settings. If you report a person, a
-    review, a hike or a photo, we receive what you reported, your reason, your note, your display name and the display
+    review, a hike, a photo or a comment, we receive what you reported, your reason, your note, your display name and the display
     name of the person you reported. It reaches us by email and in an admin list, so we can act. No
     email addresses are included. The person you report isn't told who reported them. We may hide
     content or an account that breaks the rules.</p>
@@ -169,8 +178,8 @@
 
   <h2>Seeing, correcting and deleting your data</h2>
   <ul>
-    <li><strong>See or export:</strong> Settings has "Export my data", which saves your hikes and
-      notes as a file. For a copy of what the server holds, write to us.</li>
+    <li><strong>See or export:</strong> Settings has "Export my data", which saves your hikes,
+      notes, comments and the hikes you've said well done on as a file. For a copy of what the server holds, write to us.</li>
     <li><strong>Correct:</strong> write to us to change your display name or email address.</li>
     <li><strong>Delete:</strong> on the <a href="{base}/account">account page</a>, sign in and choose
       "Delete account". This works on the website as well as in the app. Your account, every
@@ -178,6 +187,7 @@
       you leave them, they stay for other hikers under the name "Former member", with nothing
       linking them to you except what you wrote in them. Hikes on your device are not touched.
       Deleting your account also removes your friendships, requests, blocks and invite links.
+      Deleting your account removes your comments and reactions, and those on your hikes.
       Reports you made about other people are kept, but are no longer linked to you. Reports others
       made about you are kept too. Our admin list no longer shows your name, though report emails we
       had already received still do.</li>
@@ -198,7 +208,8 @@
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
-    <li>{UPDATED}: Friends can now see the hikes you share with them. The places you've been are
+    <li>{UPDATED}: Friends can now see the hikes you share with them. They can say well
+      done and comment on them, and you can on theirs. The places you've been are
       kept with your account, and only you can see them.</li>
   </ul>
 </div>

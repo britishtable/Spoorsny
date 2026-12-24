@@ -96,7 +96,7 @@ describe('privacy policy', () => {
 		expect(text).toContain('with at least 300 metres around where it starts and ends left off, unless you turn that off');
 		expect(text).toContain('The description is the part other people read. Your notes on a hike and your notes on a route are never shown to anyone.');
 		expect(text).toContain('A photo is shown to the people who can see its hike.');
-		expect(text).toContain('If you report a person, a review, a hike or a photo, we receive what you reported');
+		expect(text).toContain('If you report a person, a review, a hike, a photo or a comment, we receive what you reported');
 		expect(text).not.toContain('200 metres');
 		expect(text).not.toContain('about 300 metres');
 		expect(text).not.toContain('From a later update');
@@ -104,6 +104,16 @@ describe('privacy policy', () => {
 		const others = [...container.querySelectorAll('li')].map((li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim())
 			.filter((t) => !t.startsWith("The places you've been."));
 		expect(others.filter((t) => /For now only you can see them|this page will say so before that happens/.test(t))).toEqual([]);
+	});
+	it('covers reactions and comments: who can add, who can read, what is removed', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(screen.getByRole('heading', { level: 2, name: 'Reactions and comments' })).toBeTruthy();
+		expect(text).toContain("Your friends can say well done on a hike you've shared and comment on it, and you can on theirs. Everyone who can see that hike can read what was said, under each person's display name. They see the day a comment was written, not the time.");
+		expect(text).toContain('delete any comment on your own hike');
+		expect(text).toContain("what each of you said on the other's hikes is removed");
+		expect(text).toContain('Deleting your account removes your comments and reactions, and those on your hikes.');
+		expect(text).toContain("The comments you write and the hikes you've said well done on, and when.");
 	});
 	it('dates the change that let friends see hikes', () => {
 		const { container } = render(Page);
