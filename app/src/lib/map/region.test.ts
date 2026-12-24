@@ -141,6 +141,10 @@ describe('declination', () => {
     const { REGIONS } = await import('./region');
     expect(REGIONS.find((r) => r.id === 'magoebaskloof')?.declination).toBe(-18);
   });
+  it('the KZN Midlands are 27 degrees west (WMM-2025 at the middle of its focus gives 26.99)', async () => {
+    const { REGIONS } = await import('./region');
+    expect(REGIONS.find((r) => r.id === 'kzn-midlands')?.declination).toBe(-27);
+  });
 });
 
 describe('forecastHeightM', () => {
@@ -157,7 +161,8 @@ describe('forecastHeightM', () => {
       'garden-route': 1000, 'little-karoo': 1500, magaliesberg: 1500, 'drakensberg-north': 3000,
       'drakensberg-south': 3000, 'mpumalanga-escarpment': 1700, amathole: 1600, 'west-coast': 300,
       'groot-winterhoek': 1500, 'golden-gate': 2200, durban: 500, 'nelson-mandela-bay': 200,
-      magoebaskloof: 1600
+      magoebaskloof: 1600,
+      'kzn-midlands': 1200
     };
     for (const [id, m] of Object.entries(want)) expect(regionById(id).forecastHeightM, id).toBe(m);
   });

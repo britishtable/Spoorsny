@@ -225,6 +225,17 @@
         "north": -23.65
       },
       "areas": []
+    },
+    {
+      "id": "kzn-midlands",
+      "label": "KZN Midlands",
+      "bbox": {
+        "west": 29.95,
+        "south": -29.68,
+        "east": 30.5,
+        "north": -29.2
+      },
+      "areas": []
     }
   ]
 }

@@ -1,0 +1,428 @@
+{
+ "region": "kzn-midlands",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "Beacons Viewpoint",
+   "kind": "viewpoint",
+   "lon": 30.32354,
+   "lat": -29.46591
+  },
+  {
+   "name": "Blackborough Spruit",
+   "kind": "stream",
+   "lon": 30.40769,
+   "lat": -29.6283
+  },
+  {
+   "name": "Bog Stream",
+   "kind": "stream",
+   "lon": 30.05166,
+   "lat": -29.3974
+  },
+  {
+   "name": "Boston T Party",
+   "kind": "camp",
+   "lon": 30.02877,
+   "lat": -29.67972
+  },
+  {
+   "name": "Cascades Falls",
+   "kind": "waterfall",
+   "lon": 30.24763,
+   "lat": -29.47441
+  },
+  {
+   "name": "Clifton Stream",
+   "kind": "stream",
+   "lon": 29.98163,
+   "lat": -29.35865
+  },
+  {
+   "name": "Doreen Clarke Nature Reserve",
+   "kind": "picnic",
+   "lon": 30.28896,
+   "lat": -29.57835
+  },
+  {
+   "name": "Dorpspruit",
+   "kind": "river",
+   "lon": 30.39179,
+   "lat": -29.59127
+  },
+  {
+   "name": "Dorpspruit",
+   "kind": "stream",
+   "lon": 30.36179,
+   "lat": -29.6018
+  },
+  {
+   "name": "Dorpspruit River",
+   "kind": "stream",
+   "lon": 30.33248,
+   "lat": -29.60424
+  },
+  {
+   "name": "Dukuduku",
+   "kind": "camp",
+   "lon": 30.16232,
+   "lat": -29.4994
+  },
+  {
+   "name": "Elands",
+   "kind": "river",
+   "lon": 29.98636,
+   "lat": -29.64751
+  },
+  {
+   "name": "Falcon Hut",
+   "kind": "camp",
+   "lon": 30.28537,
+   "lat": -29.47794
+  },
+  {
+   "name": "Ferncliffe Forest",
+   "kind": "picnic",
+   "lon": 30.34195,
+   "lat": -29.55106
+  },
+  {
+   "name": "Furth Stream",
+   "kind": "stream",
+   "lon": 29.95469,
+   "lat": -29.57115
+  },
+  {
+   "name": "Gwen's Stream",
+   "kind": "stream",
+   "lon": 30.28658,
+   "lat": -29.51745
+  },
+  {
+   "name": "Horse Tail Falls",
+   "kind": "waterfall",
+   "lon": 30.24836,
+   "lat": -29.32151
+  },
+  {
+   "name": "Howick Falls",
+   "kind": "viewpoint",
+   "lon": 30.23799,
+   "lat": -29.48536
+  },
+  {
+   "name": "Howick Falls",
+   "kind": "waterfall",
+   "lon": 30.23846,
+   "lat": -29.48672
+  },
+  {
+   "name": "Johnstone's Kop",
+   "kind": "peak",
+   "lon": 29.99637,
+   "lat": -29.2792,
+   "ele": 1669.9
+  },
+  {
+   "name": "Karkloof",
+   "kind": "kloof",
+   "lon": 30.23975,
+   "lat": -29.3357
+  },
+  {
+   "name": "Karkloof falls",
+   "kind": "viewpoint",
+   "lon": 30.27991,
+   "lat": -29.39582
+  },
+  {
+   "name": "Karkloof Falls",
+   "kind": "viewpoint",
+   "lon": 30.27694,
+   "lat": -29.40551
+  },
+  {
+   "name": "Karkloof Falls",
+   "kind": "waterfall",
+   "lon": 30.27885,
+   "lat": -29.40012
+  },
+  {
+   "name": "Kwapata",
+   "kind": "stream",
+   "lon": 30.3299,
+   "lat": -29.65833
+  },
+  {
+   "name": "Lions",
+   "kind": "river",
+   "lon": 30.09817,
+   "lat": -29.43185
+  },
+  {
+   "name": "Lions River",
+   "kind": "river",
+   "lon": 30.1165,
+   "lat": -29.41206
+  },
+  {
+   "name": "Little Mooi River",
+   "kind": "river",
+   "lon": 29.96166,
+   "lat": -29.24124
+  },
+  {
+   "name": "Loskop",
+   "kind": "peak",
+   "lon": 30.2375,
+   "lat": -29.3508,
+   "ele": 1325
+  },
+  {
+   "name": "Louries Cascades",
+   "kind": "waterfall",
+   "lon": 29.95963,
+   "lat": -29.55155
+  },
+  {
+   "name": "Mawasazana",
+   "kind": "stream",
+   "lon": 30.40363,
+   "lat": -29.24633
+  },
+  {
+   "name": "Mooi River",
+   "kind": "river",
+   "lon": 29.97625,
+   "lat": -29.27795
+  },
+  {
+   "name": "Morgenzon",
+   "kind": "camp",
+   "lon": 30.17696,
+   "lat": -29.50463
+  },
+  {
+   "name": "Mount Gilboa",
+   "kind": "peak",
+   "lon": 30.2934,
+   "lat": -29.28705,
+   "ele": 1772
+  },
+  {
+   "name": "Mpofana",
+   "kind": "river",
+   "lon": 30.06155,
+   "lat": -29.39003
+  },
+  {
+   "name": "Mpofana",
+   "kind": "stream",
+   "lon": 30.01098,
+   "lat": -29.38315
+  },
+  {
+   "name": "Mpolweni",
+   "kind": "river",
+   "lon": 30.48051,
+   "lat": -29.39148
+  },
+  {
+   "name": "Mshwati",
+   "kind": "river",
+   "lon": 30.42503,
+   "lat": -29.28891
+  },
+  {
+   "name": "Msunduzi",
+   "kind": "river",
+   "lon": 30.2169,
+   "lat": -29.66151
+  },
+  {
+   "name": "Msunduzi River",
+   "kind": "river",
+   "lon": 30.31443,
+   "lat": -29.64364
+  },
+  {
+   "name": "Mvoti",
+   "kind": "river",
+   "lon": 30.43396,
+   "lat": -29.20644
+  },
+  {
+   "name": "Myamvubu",
+   "kind": "river",
+   "lon": 30.25333,
+   "lat": -29.25187
+  },
+  {
+   "name": "Ndiza",
+   "kind": "river",
+   "lon": 30.14203,
+   "lat": -29.40281
+  },
+  {
+   "name": "Ndiza",
+   "kind": "stream",
+   "lon": 30.13411,
+   "lat": -29.38512
+  },
+  {
+   "name": "Nhlosane",
+   "kind": "peak",
+   "lon": 29.95279,
+   "lat": -29.54228,
+   "ele": 1976.9
+  },
+  {
+   "name": "Ovaflo Resort",
+   "kind": "camp",
+   "lon": 30.45995,
+   "lat": -29.4674
+  },
+  {
+   "name": "Peatties Ladeside Resort",
+   "kind": "camp",
+   "lon": 30.3516,
+   "lat": -29.4286
+  },
+  {
+   "name": "Rietspruit",
+   "kind": "stream",
+   "lon": 30.48371,
+   "lat": -29.53374
+  },
+  {
+   "name": "Shelter Falls",
+   "kind": "waterfall",
+   "lon": 30.24699,
+   "lat": -29.47743
+  },
+  {
+   "name": "Shelter River",
+   "kind": "stream",
+   "lon": 30.2464,
+   "lat": -29.47551
+  },
+  {
+   "name": "Signal Hill",
+   "kind": "peak",
+   "lon": 30.3413,
+   "lat": -29.6227,
+   "ele": 895.4
+  },
+  {
+   "name": "Slangspruit",
+   "kind": "river",
+   "lon": 30.36033,
+   "lat": -29.65565
+  },
+  {
+   "name": "Source tributary",
+   "kind": "stream",
+   "lon": 30.04689,
+   "lat": -29.4179
+  },
+  {
+   "name": "Springvale River",
+   "kind": "stream",
+   "lon": 29.99035,
+   "lat": -29.32409
+  },
+  {
+   "name": "Sterkspruit",
+   "kind": "river",
+   "lon": 30.49664,
+   "lat": -29.40758
+  },
+  {
+   "name": "Swartkop",
+   "kind": "peak",
+   "lon": 30.25349,
+   "lat": -29.59286,
+   "ele": 1451
+  },
+  {
+   "name": "The Bell",
+   "kind": "history",
+   "lon": 29.97865,
+   "lat": -29.35685
+  },
+  {
+   "name": "The Knoll",
+   "kind": "peak",
+   "lon": 30.28094,
+   "lat": -29.58241,
+   "ele": 1263
+  },
+  {
+   "name": "Town Bush Stream",
+   "kind": "stream",
+   "lon": 30.37076,
+   "lat": -29.57462
+  },
+  {
+   "name": "Town Hill",
+   "kind": "peak",
+   "lon": 30.33002,
+   "lat": -29.58154,
+   "ele": 1058
+  },
+  {
+   "name": "Townbush Stream",
+   "kind": "stream",
+   "lon": 30.34575,
+   "lat": -29.56734
+  },
+  {
+   "name": "Tributary Stream",
+   "kind": "stream",
+   "lon": 30.05237,
+   "lat": -29.40017
+  },
+  {
+   "name": "uMngeni",
+   "kind": "river",
+   "lon": 30.02549,
+   "lat": -29.51076
+  },
+  {
+   "name": "uMngeni River",
+   "kind": "river",
+   "lon": 30.30177,
+   "lat": -29.46024
+  },
+  {
+   "name": "Umsindusi River",
+   "kind": "river",
+   "lon": 30.39178,
+   "lat": -29.6052
+  },
+  {
+   "name": "Umsindusi River",
+   "kind": "river",
+   "lon": 30.49203,
+   "lat": -29.59986
+  },
+  {
+   "name": "Umsundusi River",
+   "kind": "river",
+   "lon": 30.45007,
+   "lat": -29.607
+  },
+  {
+   "name": "Wilgerfontein River",
+   "kind": "river",
+   "lon": 30.35542,
+   "lat": -29.65558
+  },
+  {
+   "name": "Yarrow",
+   "kind": "river",
+   "lon": 30.31035,
+   "lat": -29.32051
+  }
+ ]
+}

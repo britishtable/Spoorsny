@@ -199,6 +199,19 @@ export const REGIONS: Region[] = [
     focus: { west: 29.89, south: -24.06, east: 30.14, north: -23.77 },
     // 18.0 deg W (WMM-2025 for 2027.0 at the focus centre).
     declination: -18, forecastHeightM: 1600
+  },
+  // The KwaZulu-Natal Midlands: Howick and the uMngeni valley, the Karkloof range to Blinkwater,
+  // Midmar, Hilton, and Pietermaritzburg with its reserves down to Bisley. East of the two
+  // Drakensberg regions and north-west of Durban; it touches none of them.
+  {
+    id: 'kzn-midlands', label: 'KZN Midlands',
+    bbox: { west: 29.95, south: -29.68, east: 30.5, north: -29.2 },
+    // Midmar and Howick to Bisley, and up to the Karkloof valley. Blinkwater, the Karkloof range
+    // and the farmland towards Mooi River are left to panning.
+    focus: { west: 30.13, south: -29.67, east: 30.42, north: -29.38 },
+    // 27.0 deg W (WMM-2025 for 2027.0 at the focus centre). The height is about that of the
+    // Karkloof and Blinkwater grasslands; Howick is at about 1,050 m and Bisley at 750 m.
+    declination: -27, forecastHeightM: 1200
   }
 ];
 

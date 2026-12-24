@@ -487,6 +487,33 @@
      "sha256": "16ac846bc71b11e2c81b49680e4f00448ba34d3330accf6f1c67bc23cb4b00f7"
     }
    ]
+  },
+  {
+   "id": "kzn-midlands",
+   "bytes": 23402823,
+   "version": "f6368263156b485c",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 5283864,
+     "sha256": "6d729f2f359be40471e113d31dd7cceb6fe42b47d816337d6f9493e29774f22f"
+    },
+    {
+     "name": "contours",
+     "bytes": 4676595,
+     "sha256": "9998a51925559d0daded66bbe3d2d2586e1f1acc74e23f2865135814422b5e0d"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 8880698,
+     "sha256": "7b6ef6bb089c422b683ad1374e768d7e6251d870ce86eab7b5158a3c92159ce9"
+    },
+    {
+     "name": "terrain",
+     "bytes": 4561666,
+     "sha256": "b8b950c263b97001bc8053cd5fea9776f8a0815cb28fd778ea68cb949217d194"
+    }
+   ]
   }
  ],
  "country": [

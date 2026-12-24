@@ -43,6 +43,11 @@ const FS_HEALTH: RescueSource = {
 };
 const LMPS: RescueSource = { title: 'Lesotho Mounted Police Service, Contact us', url: 'https://lmps.org.ls/contact-us-2/' };
 
+const MSUNDUZI: RescueSource = {
+  title: 'Msunduzi Municipality, Emergency Numbers (undated; read 24 December 2026)',
+  url: 'https://www.msunduzi.gov.za/site/emergencynumbers/'
+};
+
 const POLICE: RescueLine = { name: 'Police', number: '10111', source: SANEWS };
 const AMBULANCE: RescueLine = { name: 'Ambulance and fire', number: '10177', source: SANEWS };
 const MCSA_GAUTENG: RescueLine[] = [
@@ -209,6 +214,24 @@ export const RESCUE: Record<string, RescueSet[]> = {
     country: 'ZA', countryName: 'South Africa',
     lines: [...MCSA_GAUTENG, POLICE, AMBULANCE, { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC }],
     note: 'The Gauteng mountain rescue team also assists in Limpopo, and may refer a call to a closer team.',
+    checked: '2026-12-24'
+  }],
+  // The province's mountain rescue duty cell first, for the uMngeni valley and the Karkloof. Then
+  // each town's own line: Pietermaritzburg's fire service says it does rescue from steep slopes and
+  // water; uMngeni's control room is the number the municipality gives for accidents, floods and
+  // fires. Reserve managers' and farmers' cell phones are on their own place's card, not here.
+  'kzn-midlands': [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [
+      KZN_DUTY,
+      { name: 'Msunduzi fire and rescue emergencies, 24 hours (Pietermaritzburg)', number: '033 845 5911', source: MSUNDUZI },
+      { name: 'Msunduzi fire and rescue emergencies, second line', number: '080 003 3911', source: MSUNDUZI },
+      { name: 'uMngeni Municipality control room (Howick: accidents, floods, fires)', number: '033 239 9276',
+        source: { title: 'uMngeni Local Municipality, Community Services and Public Safety (undated; read 24 December 2026)', url: 'https://umngeni.gov.za/community-service/' } },
+      POLICE, AMBULANCE,
+      { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC }
+    ],
+    note: null,
     checked: '2026-12-24'
   }]
 };
