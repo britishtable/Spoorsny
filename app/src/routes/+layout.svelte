@@ -13,6 +13,7 @@
   import { redeemHeldInvite } from '$lib/friends/invite';
   import { followSessionForFriends } from '$lib/friends/follow-session';
   import { startPremium } from '$lib/premium/entitlement';
+  import { useHeldTesterCode } from '$lib/premium/tester-code';
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
   import { refreshNotices } from '$lib/data/notices';
@@ -94,6 +95,16 @@
     });
     // Whether the account has Premium: asked on sign-in and on coming back, and kept for when there is no signal.
     const stopPremium = startPremium();
+    // A closed tester who came by a tester link and had to make an account has the code used on sign-in,
+    // then is shown the thank-you. Nobody else has a code held, and nothing happens for them.
+    let testerFor: string | null = null;
+    const stopTester = session.subscribe((u) => {
+      const id = u?.id ?? null;
+      if (id === testerFor) return;
+      testerFor = id;
+      if (!id) return;
+      void useHeldTesterCode().then((answer) => { if (answer && id === testerFor) void goto(`${base}/t`); });
+    });
     void signedIn.then(refreshFriendsSoon);
     window.addEventListener('focus', refreshFriendsSoon);
     // Sync only once the sign-in, the local hikes and the queued reports are loaded, so the first run sees them.
@@ -103,7 +114,7 @@
     // The website uploads photos only while it's open: it warns before closing while any wait.
     const unguard = guardPhotoUploads();
     return () => {
-      gone = true; stop?.(); stopWatching(); stopPremium(); stopTextScale(); unguard(); window.removeEventListener('focus', refreshFriendsSoon);
+      gone = true; stop?.(); stopWatching(); stopPremium(); stopTester(); stopTextScale(); unguard(); window.removeEventListener('focus', refreshFriendsSoon);
       document.removeEventListener('visibilitychange', onVisibleNotices);
     };
   });
