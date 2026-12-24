@@ -223,6 +223,11 @@
     return false;
   }
 
+  // The file is the owner's own, so it is whole: said where it is exported, since from there it may be sent on.
+  let exportNote = $derived(
+    `The GPX file has the whole track, where it starts and ends included${open?.startedAt != null ? ', and its times' : ''}${openHike?.hideEnds ? ', even though your hike hides the ends' : ''}.`
+  );
+
   async function exportGpx() {
     if (!open) return;
     const name = `${open.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'track'}.gpx`;
@@ -321,9 +326,10 @@
         <button type="button" class="ks-btn" disabled={waiting} onclick={() => void follow(true)}>Follow in reverse</button>
       </div>
       <div class="pair">
-        <button type="button" class="ks-btn ks-btn-quiet" disabled={waiting} onclick={() => void exportGpx()}>Export GPX</button>
+        <button type="button" class="ks-btn ks-btn-quiet" aria-describedby="export-note" disabled={waiting} onclick={() => void exportGpx()}>Export GPX</button>
         {#if deletable && !(confirming && openHike)}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger" class:sure={confirming} onclick={() => void remove()}>{confirming ? 'Tap again to delete' : 'Delete'}</button>{/if}
       </div>
+      <p class="note export-note" id="export-note">{exportNote}</p>
       {#if confirming && openHike && deletable}
         <div class="ks-group confirm" role="alertdialog" aria-labelledby="del-q">
           <p id="del-q">This also removes the line from your hike. Delete the track?</p>
@@ -383,6 +389,7 @@
   .tline, .note, .line { font-size: var(--ks-text-md); color: var(--ks-page-muted); }
   .line { margin: 0.2rem 0 0.9rem; }
   .note { margin: 0.5rem 0; line-height: 1.4; }
+  .export-note { margin: 0; font-size: var(--ks-text-sm); }
   .key { padding: 0 0.25rem; font-size: var(--ks-text-sm); }
   .import { display: inline-block; position: relative; flex: none; }
   .import[hidden] { display: none; }

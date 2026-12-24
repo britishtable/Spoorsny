@@ -249,6 +249,34 @@ describe('My tracks', () => {
       expect(h.shareFile.mock.calls[0][1]).toContain('<trkpt lat="-33.4" lon="19.3">');
     });
 
+    describe('says what the exported file has', () => {
+      const note = () => norm(document.getElementById(screen.getByRole('button', { name: 'Export GPX' }).getAttribute('aria-describedby')!)?.textContent);
+
+      it('for a track with times', async () => {
+        await open();
+        expect(note()).toBe('The GPX file has the whole track, where it starts and ends included, and its times.');
+      });
+
+      it('for a track with no times, which names none', async () => {
+        const [t] = await addTracks([plan], 'imported');
+        history.replaceState(null, '', `/tracks?id=${t.id}`);
+        render(Page);
+        await waitFor(() => screen.getByRole('button', { name: 'Export GPX' }));
+        expect(note()).toBe('The GPX file has the whole track, where it starts and ends included.');
+      });
+
+      it.each([
+        [true, 'The GPX file has the whole track, where it starts and ends included, and its times, even though your hike hides the ends.'],
+        [false, 'The GPX file has the whole track, where it starts and ends included, and its times.']
+      ])('for the track of a hike with its ends hidden: %s', async (hideEnds, says) => {
+        const [t] = await addTracks([climb], 'recorded');
+        await logHike({ routeId: null, trackId: t.id, title: 'Hex', date: '2026-12-01', notes: '', description: '', visibility: 'FRIENDS', hideEnds });
+        history.replaceState(null, '', `/tracks?id=${t.id}`);
+        render(Page);
+        await waitFor(() => expect(note()).toBe(says));
+      });
+    });
+
     it('opens straight from a link that names it', async () => {
       const [t] = await addTracks([plan], 'imported');
       history.replaceState(null, '', `/tracks?id=${t.id}`);

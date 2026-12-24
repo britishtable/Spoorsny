@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 
 // A short walk on Table Mountain's front face, with heights, and a waypoint.
@@ -57,6 +58,29 @@ test.describe('My tracks', () => {
     await page.getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('button', { name: 'Tap again to delete' }).click();
     await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
+  });
+
+  test('exporting a track says the file has all of it, and hands over the whole file', { tag: '@core' }, async ({ page }) => {
+    await openEmpty(page);
+    const timed = `<gpx><trk><name>Timed walk</name><trkseg><trkpt lat="-33.9540" lon="18.4100"><ele>380</ele><time>2026-12-01T06:00:00Z</time></trkpt><trkpt lat="-33.9600" lon="18.4020"><ele>900</ele><time>2026-12-01T08:00:00Z</time></trkpt></trkseg></trk></gpx>`;
+    await page.getByLabel('Import GPX file').setInputFiles({ name: 'timed.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(timed) });
+    await expect(page.getByLabel('Track name')).toHaveValue('Timed walk');
+    await expect(page.getByText('The GPX file has the whole track, where it starts and ends included, and its times.')).toBeVisible();
+
+    // Logged as a hike, which hides its ends unless told otherwise.
+    await page.getByRole('button', { name: 'Add as a hike' }).click();
+    await page.getByRole('button', { name: 'Save hike' }).click();
+    const says = 'The GPX file has the whole track, where it starts and ends included, and its times, even though your hike hides the ends.';
+    await expect(page.getByText(says)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export GPX' })).toHaveAccessibleDescription(says);
+
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export GPX' }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe('Timed walk.gpx');
+    const gpx = readFileSync(await file.path(), 'utf-8');
+    expect(gpx).toContain('<trkpt lat="-33.954" lon="18.41"><ele>380</ele><time>2026-12-01T06:00:00.000Z</time></trkpt>');
+    expect(gpx).toContain('<trkpt lat="-33.96" lon="18.402"><ele>900</ele><time>2026-12-01T08:00:00.000Z</time></trkpt>');
   });
 
   test('showing a track from another region switches the map to that region', async ({ page }) => {
