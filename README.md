@@ -1,7 +1,7 @@
 # Spoorsny
 
 **A hiking app for South Africa, built to stay open on the trail, not just while planning.**
-Every niche route, written up by people who've walked it, on a map built to work with no signal.
+Niche routes written up by people who've walked them, and hundreds more from OpenStreetMap, on a map built to work with no signal.
 
 > **Status:** in active development. The early web preview is live at
 > **[spoorsny.app](https://spoorsny.app/)**: 19 regions across
@@ -23,17 +23,19 @@ South African hikers already have two options, and neither works on the mountain
   the night before, not halfway up a ravine with one bar of signal.
 - **AllTrails** misses the niche routes, its descriptions are thin, and there's no local community.
 
-Spoorsny's edge is **regional depth**: every route, written by people who've walked it, on a map
+Spoorsny's edge is **regional depth**: routes written up by people who've walked them, on a map
 you can trust in the field, with patchy signal, harsh sun, one free hand and a battery to protect.
 
 ## What it does today
 
-- **Route library**: about 720 routes across 19 regions, from guide write-ups and OpenStreetMap.
+- **Route library**: about 720 routes across 19 regions. Under 200 have a guide write-up; most of
+  the rest are lines from OpenStreetMap, with notes where a published source describes them.
   Grouped by area, searchable, and filterable by whether you've done them and whether
   they've been placed on the map yet.
 - **Map built for hiking**: vector map with contours and hillshade, drawn route lines and named
   paths, served as PMTiles from static hosting.
-- **Route pages** with grade, time, height gain, a locator map and the full route write-up.
+- **Route pages** with grade, time, height gain, a locator map and, where the guide
+  has one, the full route write-up.
 - **Drawn route lines with elevation profiles**: distance, climb and a scrubbable profile from
   Copernicus elevation data. The first routes are drawn from the descriptions and from walking them.
 - **Trail journal**: mark routes to-do or done on the device; export, import and merge your journal.
@@ -43,8 +45,9 @@ you can trust in the field, with patchy signal, harsh sun, one free hand and a b
 - **Safety is never paywalled.** Live position, reports and check-ins stay free; premium is for
   app capabilities (planner, stats, GPX), never for route content.
 - **Open content stays open.** Route text comes from Mountain Meanders under CC BY-SA 2.5 ZA,
-  so it stays free, unaltered and attributed. One private landowner's email in the source was
-  redacted, because republishing it in a bulk dataset is a different exposure from one line on a wiki.
+  so it stays free and attributed, and its words stay as written. One page that covers two routes
+  is split and lightly edited to suit, and both route pages say so. One private landowner's email
+  in the source was redacted, because republishing it in a bulk dataset is a different exposure from one line on a wiki.
 - **Privacy by default.** No public live location and no public planned hikes, ever. Location
   history is personal information under POPIA, so export and deletion are launch requirements.
 - **One front end, three platforms.** The SvelteKit app will be wrapped with Capacitor for Android
@@ -119,10 +122,14 @@ Coverage started with Cape Town and now spans 19 regions across South Africa.
 
 ## Data and licence
 
-Route data in [`data/`](data/) comes from the
-[Mountain Meanders wiki](https://sites.google.com/site/mountainmeanderswiki/Home) and is licensed
-**CC BY-SA 2.5 ZA** (see [`data/LICENSE`](data/LICENSE)). Map data © OpenStreetMap contributors;
-elevation data from Copernicus.
+[`data/`](data/) holds three kinds of content, each with its own terms (see [`data/LICENSE`](data/LICENSE));
+[`data/README.md`](data/README.md) says which file is which:
+
+- **Guide write-ups** from the [Mountain Meanders wiki](https://sites.google.com/site/mountainmeanderswiki/Home),
+  **CC BY-SA 2.5 ZA**.
+- **Map data** © OpenStreetMap contributors, **ODbL 1.0**, with heights from the Copernicus DEM.
+- **Spoorsny's own writing** (place cards, trail notes, landmarks, multi-day hikes, overviews): no
+  open licence has been chosen for it, so all rights are reserved.
 
 ---
 
