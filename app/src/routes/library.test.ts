@@ -38,7 +38,7 @@ const lone: RouteIndexEntry = { ...entries[0], id: 'osm-4', title: 'Sea Point Pr
 
 describe('library page', () => {
   it("opens on the area list, with each area's route count", () => {
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     expect(screen.getByRole('heading', { name: /Spoorsny/i })).toBeTruthy();
     // Top-level areas only: a side is reached through Table Mountain.
     expect(screen.getByRole('button', { name: 'Table Mountain, 1 route' })).toBeTruthy();
@@ -47,7 +47,7 @@ describe('library page', () => {
   });
 
   it('has no search box in the panel, only the one-word filter', () => {
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     expect(screen.queryByLabelText('Search routes')).toBeNull();
     expect(screen.getByRole('button', { name: 'Filter' })).toBeTruthy();
     expect(screen.queryByLabelText('Done status')).toBeNull();
@@ -60,7 +60,7 @@ describe('library page', () => {
       ...entries[0], id: 'cc-swartberg', title: 'Swartberg Gully', area: ['cape-country', 'cape-karoo'],
       coords: { lat: -33.35, lon: 22.05, zoom: 15 }
     };
-    render(Page, { data: { entries: [...entries, capeCountry], areas } });
+    render(Page, { data: { entries: [...entries, capeCountry], areas, areaPages: [] } });
     expect(screen.getByRole('button', { name: 'Table Mountain, 1 route' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Swartberg/ })).toBeNull();
     expect(screen.queryByText('Cape Country')).toBeNull();
@@ -68,7 +68,7 @@ describe('library page', () => {
 
   it('lists unlocated routes alongside located ones, since the map cannot show them', async () => {
     const unlocated = { ...lone, id: 'nowhere', title: 'Nowhere Gully', coords: null, coordsSource: null };
-    render(Page, { data: { entries: [...entries, lone, unlocated], areas } });
+    render(Page, { data: { entries: [...entries, lone, unlocated], areas, areaPages: [] } });
     expect(screen.getByRole('link', { name: /Nowhere/ })).toBeTruthy();
     expect(screen.getAllByLabelText('no location').length).toBe(1);
   });
@@ -100,13 +100,13 @@ describe('library page selection', () => {
   });
 
   it('shows the route tree and no preview when nothing is selected', async () => {
-    render(Page, { data: { entries: [...entries, lone], areas } });
+    render(Page, { data: { entries: [...entries, lone], areas, areaPages: [] } });
     expect(screen.getByTestId('route-link')).toBeTruthy();
     expect(screen.queryByLabelText('Route preview')).toBeNull();
   });
 
   it('swaps the panel to the preview when a route is selected', async () => {
-    render(Page, { data: { entries: [...entries, lone], areas } });
+    render(Page, { data: { entries: [...entries, lone], areas, areaPages: [] } });
     await fireEvent.click(screen.getByTestId('route-link'));
 
     await waitFor(() => expect(screen.getByTestId('preview-body')).toBeTruthy());
@@ -118,7 +118,7 @@ describe('library page selection', () => {
   });
 
   it('returns to the tree when the preview is closed', async () => {
-    render(Page, { data: { entries: [...entries, lone], areas } });
+    render(Page, { data: { entries: [...entries, lone], areas, areaPages: [] } });
     await fireEvent.click(screen.getByTestId('route-link'));
     await waitFor(() => expect(screen.getByTestId('preview-body')).toBeTruthy());
 
@@ -134,7 +134,7 @@ describe('library page selection', () => {
     const hexRoute: RouteIndexEntry = { ...entries[0], id: 'hex-river--pells-perry', title: 'Pells Hut → Perry Refuge',
       area: ['hex-river'], coords: { lat: -33.4, lon: 19.6, zoom: 14 }, coordsSource: 'line', grade: null, graded: false,
       source: 'kaapspoor' };
-    const { unmount } = render(Page, { data: { entries: [hexRoute], areas } });
+    const { unmount } = render(Page, { data: { entries: [hexRoute], areas, areaPages: [] } });
     try {
       expect(screen.getByRole('button', { name: 'Filter' })).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Routes' })).toBeTruthy();
@@ -151,7 +151,7 @@ describe('library page selection', () => {
   it('lists routes outside every area under Other routes, after the areas', () => {
     const promenade: RouteIndexEntry = { ...entries[0], id: 'osm-4', title: 'Sea Point Promenade Walk', area: ['cape-town'],
       coords: { lat: -33.91, lon: 18.39, zoom: 14 }, coordsSource: 'line', grade: null, graded: false, source: 'openstreetmap' };
-    render(Page, { data: { entries: [...entries, promenade], areas } });
+    render(Page, { data: { entries: [...entries, promenade], areas, areaPages: [] } });
     expect(screen.getByRole('button', { name: 'Table Mountain, 1 route' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Other routes' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Sea Point Promenade Walk/ })).toBeTruthy();

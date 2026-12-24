@@ -4,6 +4,7 @@ import type { RouteShape } from '../hike/shape';
 import type { components } from '../api/schema';
 import type { MultiDayHike, MultiDaySummary } from './multi-day';
 import type { HikeSummary } from '../hike/summary';
+import type { RouteSeo } from '../seo/seo';
 
 export interface Coords { lat: number; lon: number; zoom: number; }
 
@@ -48,7 +49,14 @@ export type RouteLocation = PreciseLocation | ApproximateLocation;
 
 /** What every route entry carries, on the index and in its content alike. */
 export interface RouteEntry {
+  /** The route's identity: the key its hikes, notes, reviews and reports are stored under. Never changes. */
   id: string;
+  /**
+   * The last part of the route page's address, where that is not the id: a name a person can read
+   * ("elephants-eye-trail") for a route whose id is an OpenStreetMap number (src/lib/seo/seo.ts).
+   * The id's own address still answers, and forwards here. Read it through `routeSlug`.
+   */
+  slug?: string;
   title: string;
   area: string[];
   coords: Coords | null;
@@ -124,9 +132,9 @@ export interface RouteLineStats {
 export interface RouteContent extends RouteEntry {
   sections: Record<string, string>;
   description: string;
-  related: { id: string; title: string }[];
+  related: { id: string; slug?: string; title: string }[];
   /** Different outings that walk much of the same ground (data/route-shares-path.json). */
-  sharesPath?: { id: string; title: string }[];
+  sharesPath?: { id: string; slug?: string; title: string }[];
   /** The ids of the trailheads this route starts from (data/trailheads-<region>.json). */
   trailheads?: string[];
   attachments: string[];
@@ -157,6 +165,13 @@ export interface RouteContent extends RouteEntry {
   trail?: TrailExtra;
   /** The whole hike, days and all, when the route is a multi-day hike. */
   multiDay?: MultiDayHike;
+  /**
+   * Two or three sentences of Spoorsny's own about the route: where it starts, the ground, what it is
+   * known for. From data/route-summaries.json; absent until someone writes one. Never the guide's text.
+   */
+  summary?: string;
+  /** The page's title and description for search engines, and its area page (src/lib/seo/seo.ts). */
+  seo?: RouteSeo;
 }
 
 /** A network route's own facts, beyond the guide's. */

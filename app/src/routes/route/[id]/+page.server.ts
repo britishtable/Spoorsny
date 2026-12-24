@@ -11,6 +11,10 @@ export const prerender = !NATIVE;
 // fetch, so read the generated index straight off disk (cwd is app/).
 export const entries: EntryGenerator = () => {
   const index = JSON.parse(readFileSync('static/data/routes-index.json', 'utf-8')) as RouteIndexEntry[];
+  // A route with a readable address has two pages: that one, and its id's, which forwards to it.
   // A retired id is prerendered too, as a redirect to the route that took its place.
-  return [...index.map((e) => ({ id: e.id })), ...Object.keys(FORMER_IDS).map((id) => ({ id }))];
+  return [
+    ...index.flatMap((e) => (e.slug ? [{ id: e.slug }, { id: e.id }] : [{ id: e.id }])),
+    ...Object.keys(FORMER_IDS).map((id) => ({ id }))
+  ];
 };

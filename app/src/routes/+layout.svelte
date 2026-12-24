@@ -23,6 +23,8 @@
   import { emergencyOpen } from '$lib/map/emergency';
   import FirstRun from '$lib/components/FirstRun.svelte';
   import { FIRST_RUN_KEY, shouldShowFirstRun } from '$lib/first-run';
+  import SiteCredit from '$lib/components/SiteCredit.svelte';
+  import { SITE, SHARE_IMAGE } from '$lib/seo/seo';
   import type { LayoutProps } from './$types';
   let { children }: LayoutProps = $props();
   const FRIENDS_REFRESH_MS = 60_000;
@@ -99,6 +101,18 @@
   });
 </script>
 
+<!-- Every page's address for search engines and shared links. The title is each page's own: one set
+     here as well would win over the map page's. The Android app is not a website and has none of this. -->
+<svelte:head>
+  {#if !NATIVE}
+    <link rel="canonical" href="{SITE}{page.url.pathname}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Spoorsny" />
+    <meta property="og:url" content="{SITE}{page.url.pathname}" />
+    <meta property="og:image" content={SHARE_IMAGE} />
+  {/if}
+</svelte:head>
+
 <!-- The map page has its own bar (MapToolbar), so it keeps the whole screen. Every other page
      is one step off the map, and its bar is the way back to it. -->
 <!-- While first run is up, everything behind it is inert: Tab and taps reach only the dialog. -->
@@ -116,7 +130,11 @@
   <UpgradeBanner />
   <ActiveHikeBanner />
 </div>
-<main inert={showFirstRun}>{@render children()}</main>
+<main inert={showFirstRun}>
+  {@render children()}
+  <!-- The map fills its page; its credit is at the foot of its list. -->
+  {#if !NATIVE && page.route.id !== '/'}<SiteCredit />{/if}
+</main>
 {#if showFirstRun}<FirstRun onclose={() => (firstRunStored = '1')} />{/if}
 
 <style>

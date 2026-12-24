@@ -69,6 +69,23 @@ jobs:
       # So the one thing left to prove is that this very build draws its maps from there.
       - run: npm run test:published
       - run: node scripts/check-size.mjs build
+      # Contour Golf (games/): a page of its own, published inside the site at /games/contourgolf/.
+      # It is built here because it goes out in the same upload, and it uses what this job already
+      # has: the fonts just fetched and the browser just installed. Like the app's published build
+      # it reads its maps from tiles.spoorsny.app, and the last step plays two holes of that very
+      # build in a browser to prove it does.
+      - name: Contour Golf
+        working-directory: games
+        run: |
+          npm ci
+          npm test
+          npm run check
+          VITE_REMOTE_TILES=1 npm run build
+          node tools/serve-published.mjs &
+          curl --retry 10 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://localhost:5189/games/contourgolf/
+          GAME_URL=http://localhost:5189/games/contourgolf/ SMOKE_QUICK=1 node tools/smoke.mjs
+          mkdir -p ../app/build/games
+          cp -r dist ../app/build/games/contourgolf
       # Before moving this to v4: v4 leaves out dot-folders unless given include-hidden-files: true,
       # which would silently drop .well-known/assetlinks.json, and invite links would stop opening the Android app.
       - uses: actions/upload-pages-artifact@v3

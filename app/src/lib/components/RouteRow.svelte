@@ -1,5 +1,6 @@
 <script lang="ts">
   import { base } from '$app/paths';
+  import { routeSlug } from '../data/ids';
   import type { RouteIndexEntry } from '../data/types';
   import { summariseGrade } from '../data/grade';
   import GradeStars from './GradeStars.svelte';
@@ -41,7 +42,7 @@
   class:hovered
   class:selected
   aria-current={selected ? 'true' : undefined}
-  href="{base}/route/{route.id}"
+  href="{base}/route/{routeSlug(route)}"
   data-testid="route-link"
   onmouseenter={() => setHovered(route.id)}
   onmouseleave={() => setHovered(null)}

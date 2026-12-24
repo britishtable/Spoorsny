@@ -1,0 +1,68 @@
+import { expect, test } from '@playwright/test';
+
+/**
+ * What a search engine is given, read the way it reads it: with scripts off. Every page has its
+ * own title and description, every route can be reached from the map page through plain links
+ * (the area pages), and the sitemap lists the whole catalogue.
+ */
+test.use({ javaScriptEnabled: false });
+
+const ROUTE = 'elephants-eye-trail';
+// Its id, and its address before routes had readable ones.
+const ROUTE_ID = 'osm-way-75481531';
+
+test('the map page says what the app is and links to every area page @core', async ({ page }) => {
+  await page.goto('');
+  await expect(page).toHaveTitle('Spoorsny – Hiking routes and offline maps for Cape Town and the Western Cape');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Cape Town and the Western Cape/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://spoorsny.app/');
+  const areas = page.getByRole('navigation', { name: 'Browse by area' }).getByRole('link');
+  await expect(areas.filter({ hasText: /^Silvermine$/ })).toHaveAttribute('href', /area\/peninsula--silvermine$/);
+  for (const name of ['Table Mountain', "Simon's Town", 'Hout Bay', "Chapman's Peak"]) await expect(areas.filter({ hasText: new RegExp(`^${name}$`) })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Keegan Joubert' })).toHaveAttribute('href', 'https://keeganjoubert.com/');
+});
+
+test('a route page has its own title, description and a link to its area @core', async ({ page }) => {
+  await page.goto(`route/${ROUTE}`);
+  await expect(page).toHaveTitle(/^Elephant's Eye Trail: \d+\.\d km hike in .+ \| Spoorsny$/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Elephant's Eye Trail is a \d+\.\d km route with \d+ m of ascent in /);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://spoorsny.app/route/${ROUTE}`);
+  for (const tag of ['og:title', 'og:description', 'og:image']) await expect(page.locator(`meta[property="${tag}"]`)).toHaveAttribute('content', /.+/);
+  const area = page.locator('.crumb a');
+  await expect(area).toHaveAttribute('href', /area\/[a-z0-9-]+$/);
+  // The area's page lists the route back, as a plain link.
+  await area.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Hiking routes in /);
+  await expect(page.locator(`ul.routes a[href$="route/${ROUTE}"]`)).toHaveText("Elephant's Eye Trail");
+});
+
+test("a route's old address, by its id, forwards to its readable one @core", async ({ page }) => {
+  // With scripts off, as a search engine first reads it: the page itself sends the reader on.
+  await page.goto(`route/${ROUTE_ID}`);
+  await expect(page).toHaveURL(new RegExp(`route/${ROUTE}$`));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Elephant's Eye Trail");
+});
+
+test('no two route pages share a title, and the sitemap lists every route @core', async ({ request }) => {
+  // One request per route: quick alone, slow beside a machine's worth of map tests.
+  test.setTimeout(120_000);
+  const index = (await (await request.get('data/routes-index.json')).json()) as { id: string; slug?: string }[];
+  const titles = new Set<string>();
+  for (const { id } of index) {
+    const route = (await (await request.get(`data/routes/${id}.json`)).json()) as { seo: { title: string } };
+    titles.add(route.seo.title);
+  }
+  expect(titles.size).toBe(index.length);
+
+  const sitemap = await (await request.get('sitemap.xml')).text();
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  expect(locs.filter((l) => l.includes('/route/')).sort()).toEqual(index.map((r) => `https://spoorsny.app/route/${r.slug ?? r.id}`).sort());
+  // No address is an OpenStreetMap number.
+  expect(locs.filter((l) => /\/route\/osm-/.test(l))).toEqual([]);
+  expect(locs).toContain('https://spoorsny.app/');
+  expect(locs).toContain('https://spoorsny.app/area/table-mountain');
+
+  const robots = await (await request.get('robots.txt')).text();
+  expect(robots).toContain('Disallow: /account');
+  expect(robots).toContain('Sitemap: https://spoorsny.app/sitemap.xml');
+});

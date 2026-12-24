@@ -274,6 +274,8 @@
   }
 </script>
 
+<svelte:head><title>Draw · Spoorsny</title></svelte:head>
+
 <div class="editor">
   <div class="map" bind:this={container} data-testid="draw-map"></div>
 

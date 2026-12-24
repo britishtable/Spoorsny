@@ -107,7 +107,7 @@ afterEach(() => {
 describe('home page in hiking mode', () => {
   it('with ?hike and a stored session: the strip, the bar, and no toolbar, search, purpose chip or sheet', async () => {
     at('/?hike=h1&for=scrambles');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await waitFor(() => expect(screen.getByRole('navigation', { name: 'Hike' })).toBeTruthy());
     expect(h.restoreHike).toHaveBeenCalledWith('h1');
     expect(screen.getByRole('button', { name: /Breakfast Rock/ })).toBeTruthy();
@@ -119,7 +119,7 @@ describe('home page in hiking mode', () => {
 
   it('without ?hike, a live session is not hiking mode: planning as ever', async () => {
     h.session.set(h.stored);
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await tick();
     expect(h.restoreHike).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy();
@@ -129,7 +129,7 @@ describe('home page in hiking mode', () => {
   it('?hike with no stored session drops the parameter and stays in planning', async () => {
     h.stored = null;
     at('/?hike=gone&for=scrambles');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await waitFor(() => expect(h.goto).toHaveBeenCalled());
     const [url, opts] = h.goto.mock.calls[0];
     expect(url).not.toMatch(/hike=/);
@@ -142,7 +142,7 @@ describe('home page in hiking mode', () => {
   it('Whole map peeks with the toolbar, keeps the strip, and returns after 30 s without a touch', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     at('/?hike=h1');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: 'Whole map' }));
     expect(h.setPeek).toHaveBeenLastCalledWith(true);
@@ -165,7 +165,7 @@ describe('home page in hiking mode', () => {
 
   it('Back to hike returns at once', async () => {
     at('/?hike=h1');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: 'Whole map' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Back to hike' }));
@@ -175,7 +175,7 @@ describe('home page in hiking mode', () => {
   it('a card open at 30 s holds the peek until it closes', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     at('/?hike=h1');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: 'Whole map' }));
     showCard({ title: 'Somewhere', summary: 'A place.' });
@@ -189,7 +189,7 @@ describe('home page in hiking mode', () => {
   it("a What's here list open at 30 s holds the peek too", async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     at('/?hike=h1');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: 'Whole map' }));
     whatsHere.set({ hits: [], at: [18.4, -34], open: () => {} });
@@ -207,7 +207,7 @@ describe('home page in hiking mode', () => {
     }) }));
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     at('/?hike=h1');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: 'Whole map' }));
     setSelected('tm-aw-blind-gully');
@@ -223,7 +223,7 @@ describe('home page in hiking mode', () => {
 
   it('a route still selected when the peek ends is let go', async () => {
     at('/?hike=h1');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: 'Whole map' }));
     setSelected('tm-aw-blind-gully');
@@ -237,7 +237,7 @@ describe('home page in hiking mode', () => {
   it('entering hiking mode lets go of a route selected while planning', async () => {
     setSelected('tm-aw-blind-gully');
     at('/?hike=h1');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await tick();
     expect(get(selection).selectedId).toBeNull();
@@ -245,7 +245,7 @@ describe('home page in hiking mode', () => {
 
   it("an ahead item tapped shows its card short, over the bar, until closed", async () => {
     at('/?hike=h1');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: /Breakfast Rock/ }));
     const card = await screen.findByRole('dialog', { name: 'Breakfast Rock' });
@@ -264,7 +264,7 @@ describe('home page in hiking mode', () => {
   it("Finish ends the hike, stores its summary and goes to it", async () => {
     await openHike();
     at('/?hike=h1');
-    render(Page, { data: { entries, areas } });
+    render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
     await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/hike?id=h1', expect.objectContaining({ replaceState: true })));
@@ -282,7 +282,7 @@ describe('home page: the top-level list', () => {
     currentRegion.set(regionById('hex-river'));
     const hexRoute: RouteIndexEntry = { ...entries[0], id: 'hex-river--pells-perry', title: 'Pells Hut → Perry Refuge',
       area: ['hex-river'], coords: { lat: -33.4, lon: 19.6, zoom: 14 }, coordsSource: 'line', grade: null, graded: false, source: 'kaapspoor' };
-    const { unmount } = render(Page, { data: { entries: [hexRoute], areas } });
+    const { unmount } = render(Page, { data: { entries: [hexRoute], areas, areaPages: [] } });
     try {
       await fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
       await fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'done' } });

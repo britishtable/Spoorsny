@@ -1,0 +1,51 @@
+/* Contour Golf. The colours are Spoorsny's own (app/src/app.css): stone paper, green-black ink,
+   fynbos green, and waymark yellow as the one bright thing. The type is the app's too: the
+   system's own face throughout, with weight and size doing the work. */
+:root {
+  color-scheme: light;
+  --paper: #f6f6f2;
+  --raised: #eaede7;
+  --ink: #1b2420;
+  --muted: #5d6862;
+  --line: #d6dbd3;
+  --green: #2f5d4e;
+  --green-strong: #254a3e;
+  --mark: #f2c230;
+  --contour: #9b7650;
+  --water: #1f5f8b;
+  --stop: #a83a2a;
+  --easy: #3f8f5a;
+  --steep: #d99a00;
+  --harsh: #c04a34;
+  --shadow: 0 6px 24px rgb(12 20 16 / 0.22);
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+h1, h2, h3 { font-weight: 700; line-height: 1.12; margin: 0; letter-spacing: -0.015em; }
+p { margin: 0; }
+a { color: var(--green); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+
+.num { font-weight: 700; font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 48px; padding: 0 1.25rem; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent); font-weight: 600; cursor: pointer; text-decoration: none; color: var(--ink);
+}
+.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn-primary { background: var(--green); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--green-strong); }
+.btn-wide { width: 100%; }
+
+/* Stars are drawn, so they are the same on every phone. */
+.stars { display: inline-flex; gap: 2px; vertical-align: middle; }
+.stars svg { width: 1em; height: 1em; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -80,7 +80,8 @@ test('a route the guide also has opens the guide route, the same route', async (
 test('an OSM-only route opens its own route page, notes and all', async ({ page }) => {
   await tapLine(page, PIPE[0], PIPE[1]);
   await page.getByLabel('Route preview').getByRole('link', { name: 'Open full route' }).click();
-  await expect(page).toHaveURL(/\/route\/osm-6305522$/);
+  // By its readable address: the route's id is osm-6305522, and another Pipe Track is in the Overberg.
+  await expect(page).toHaveURL(/\/route\/pipe-track-twelve-apostles$/);
   await expect(page.getByRole('heading', { name: 'Pipe Track', level: 1 })).toBeVisible();
   await expect(page.getByText('From a named route in OpenStreetMap.')).toBeVisible();
   await expect(page.getByRole('link', { name: /Secret Cape Town/i })).toBeVisible();

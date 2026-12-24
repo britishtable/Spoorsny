@@ -4,6 +4,8 @@
   import CardBody from '$lib/components/CardBody.svelte';
   import { routeChips, textSection } from '$lib/map/card-shape';
   import type { CardSection } from '$lib/map/info-card';
+  import { routeSlug } from '$lib/data/ids';
+  import PageMeta from '$lib/components/PageMeta.svelte';
   import RouteReviews from '$lib/components/RouteReviews.svelte';
   import RouteReports from '$lib/components/RouteReports.svelte';
   import HikeLog from '$lib/components/HikeLog.svelte';
@@ -169,8 +171,15 @@
   }
 </script>
 
+<PageMeta title={r.seo?.title ?? `${r.title} · Spoorsny`} description={r.seo?.description} />
+
 <div class="page">
-  <p class="crumb">{r.area.map(humanizeArea).join(' / ')}</p>
+  <!-- The hiking area by name, linked to its page of routes; the side of the mountain after it. -->
+  {#if r.seo}
+    <p class="crumb"><a href="{base}/area/{r.seo.area.id}">{r.seo.area.name}</a>{#if r.seo.area.side}{' / '}{r.seo.area.side}{/if}</p>
+  {:else}
+    <p class="crumb">{r.area.map(humanizeArea).join(' / ')}</p>
+  {/if}
 
   <h1>{r.title}</h1>
   <!-- A hike under a closure notice says so under its name, before its figures: the notice itself
@@ -180,6 +189,8 @@
   <!-- Closures and notices published on the site (notices.json), so they arrive without an app release. -->
   <RouteNotices routeId={r.id} />
   <div class="top"><CardBody card={top} short quality /></div>
+  <!-- Spoorsny's own few sentences about the route, once someone has written them (data/route-summaries.json). -->
+  {#if r.summary}<p class="summary" data-testid="route-summary">{r.summary}</p>{/if}
 
   <!-- The on-trail actions straight under the figures: at a trailhead, Start hike is the reason
        the page is open, and it must not sit below the whole write-up. -->
@@ -252,7 +263,7 @@
 
   {#if r.sharesPath?.length}
     <h2>Shares its path with</h2>
-    <ul>{#each r.sharesPath as other}<li><a href="{base}/route/{other.id}">{other.title}</a></li>{/each}</ul>
+    <ul>{#each r.sharesPath as other}<li><a href="{base}/route/{routeSlug(other)}">{other.title}</a></li>{/each}</ul>
   {/if}
 
   {#if r.related.length}
@@ -260,11 +271,11 @@
     {#if r.related.length > 6}
       <details class="related">
         <summary>Related routes ({r.related.length})</summary>
-        <ul>{#each r.related as rel}<li><a href="{base}/route/{rel.id}">{rel.title}</a></li>{/each}</ul>
+        <ul>{#each r.related as rel}<li><a href="{base}/route/{routeSlug(rel)}">{rel.title}</a></li>{/each}</ul>
       </details>
     {:else}
       <h2>Related</h2>
-      <ul>{#each r.related as rel}<li><a href="{base}/route/{rel.id}">{rel.title}</a></li>{/each}</ul>
+      <ul>{#each r.related as rel}<li><a href="{base}/route/{routeSlug(rel)}">{rel.title}</a></li>{/each}</ul>
     {/if}
   {/if}
 
@@ -298,6 +309,8 @@
   .closure-line { margin: 0 0 0.5rem; font-weight: 700; color: var(--ks-error); }
   .page { padding: 0.5rem 1rem 3rem; max-width: 60rem; margin: 0 auto; }
   .crumb { margin: 0.25rem 0 0; font-size: var(--ks-text-md); color: var(--ks-page-muted); }
+  .crumb a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .summary { max-width: 68ch; margin: 0.9rem 0 0; line-height: 1.55; }
   h1 { margin: 0.2rem 0 0; font-size: var(--ks-text-xl); line-height: 1.15; letter-spacing: -0.01em; }
   h2 { margin: 1.75rem 0 0.4rem; font-size: var(--ks-text-lg); line-height: 1.25; }
   /* Prose keeps a reading measure: the page is as wide as its map and profile, but a line of

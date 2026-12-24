@@ -1,4 +1,5 @@
 import { withSharedPaths } from './shares-path';
+import { areaLinks, buildSeo } from '../src/lib/seo/seo';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -284,6 +285,19 @@ export function withMapSummaries(content: RouteContent[], files: SummariesFile[]
       }
       route.mapSummary = { text, basis };
     }
+  }
+}
+
+/**
+ * Puts each written summary on its route (data/route-summaries.json). A summary for a route that
+ * does not exist is an error: the id was mistyped, or the route has gone.
+ */
+export function withSummaries(routes: { id: string; summary?: string }[], summaries: Record<string, string>): void {
+  const byId = new Map(routes.map((r) => [r.id, r]));
+  for (const [id, text] of Object.entries(summaries)) {
+    const route = byId.get(id);
+    if (!route) throw new Error(`route-summaries.json names a route that does not exist: ${id}`);
+    if (text.trim()) route.summary = text.trim();
   }
 }
 
@@ -665,6 +679,13 @@ async function main() {
   if (placeProblems.length) throw new Error(`Place outlines are inconsistent:\n${placeProblems.join('\n')}`);
   const formerProblems = formerIdProblems(new Set(index.map((e) => e.id)));
   if (formerProblems.length) throw new Error(`Former route ids are inconsistent:\n${formerProblems.join('\n')}`);
+  // What search engines read: each route's title, description and readable address, and the area
+  // pages that link to every route. Before the index is written: a list row links by the slug.
+  const seo = buildSeo(content, areasFile.areas, REGIONS);
+  for (const e of [...index, ...content]) {
+    const slug = seo.slugs.get(e.id);
+    if (slug) e.slug = slug;
+  }
   const out = resolve(here, '../static/data');
   // Emptied first, so a route that left the list leaves no file behind: a local build serves what CI does.
   await rm(resolve(out, 'routes'), { recursive: true, force: true });
@@ -688,7 +709,25 @@ async function main() {
     .map((id) => resolve(dataDir, `route-summaries-${id}.json`))
     .filter((path) => existsSync(path))
     .map((path) => JSON.parse(readFileSync(path, 'utf-8')) as SummariesFile));
-  for (const c of content) await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
+  const summariesPath = resolve(dataDir, 'route-summaries.json');
+  if (existsSync(summariesPath)) withSummaries(content, JSON.parse(readFileSync(summariesPath, 'utf-8')).summaries);
+  for (const c of content) {
+    c.seo = seo.routes.get(c.id);
+    // A link to another route goes straight to its readable address, not by way of the id's.
+    for (const other of [...c.related, ...(c.sharesPath ?? [])]) {
+      const slug = seo.slugs.get(other.id);
+      if (slug) other.slug = slug;
+    }
+  }
+  const links = areaLinks(seo.areas);
+  await mkdir(resolve(out, 'area-pages'), { recursive: true });
+  await writeFile(resolve(out, 'area-pages.json'), JSON.stringify(links));
+  for (const page of seo.areas) await writeFile(resolve(out, `area-pages/${page.id}.json`), JSON.stringify({ page, all: links }));
+  for (const c of content) {
+    await writeFile(resolve(out, `routes/${c.id}.json`), JSON.stringify(c));
+    // The route page loads its route by what is in the address, so the file answers to the slug too.
+    if (c.slug) await writeFile(resolve(out, `routes/${c.slug}.json`), JSON.stringify(c));
+  }
   // Every region gets a network file, empty or not, so the map's source never 404s.
   const outlines = places;
   const outlineIds = new Set(outlines.features.map((f) => f.properties.id));

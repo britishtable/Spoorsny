@@ -21,10 +21,19 @@ describe('the route page load', () => {
   });
 
   it("sends a retired route id's link on to the route that took its place", async () => {
-    const fetch = vi.fn(async () => new Response('nope', { status: 404 }));
-    await expect(run(fetch, 'osm-7057849')).rejects.toMatchObject({
-      status: 301, location: '/route/table-mountain--newlands-east--nursery-ravine'
-    });
-    expect(fetch).not.toHaveBeenCalled();
+    const id = 'table-mountain--newlands-east--nursery-ravine';
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ id })));
+    await expect(run(fetch, 'osm-7057849')).rejects.toMatchObject({ status: 301, location: `/route/${id}` });
+    expect(fetch).toHaveBeenCalledWith(`/data/routes/${id}.json`);
+  });
+
+  it("sends a retired route id straight to its new route's readable address", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ id: 'osm-2616770', slug: 'giants-cup-trail' })));
+    await expect(run(fetch, 'osm-way-101560371')).rejects.toMatchObject({ status: 301, location: '/route/giants-cup-trail' });
+  });
+
+  it("forwards a route's id address to its readable one", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ id: 'osm-2616770', slug: 'giants-cup-trail' })));
+    await expect(run(fetch, 'osm-2616770')).rejects.toMatchObject({ status: 308, location: '/route/giants-cup-trail' });
   });
 });
