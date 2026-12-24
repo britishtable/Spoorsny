@@ -13,7 +13,7 @@
    "managedBy": "WESSA (Wildlife and Environment Society of South Africa)",
    "about": "WESSA's reserve in the river valley below Howick. Come for game, picnics, rock pools and waterfalls.\nFrom its highest point, 1,044 m, near the entrance gate on the Howick-Karkloof road, the land drops steeply to the valley floor. WESSA calls it a 900 ha reserve; OpenStreetMap's outline, drawn here, is about 670 ha.",
    "trails": [
-    "Pinnacles to Ellis Hut Path and Falcon Hut Path, as OpenStreetMap names them. WESSA's page speaks of \"nature trails\" and gives no list, lengths or map."
+    "WESSA's page speaks of \"nature trails\" and gives no list, lengths or map. OpenStreetMap has about 19 km of paths in the reserve, drawn here; none has a name, so none is listed as a walk."
    ],
    "fee": {
     "chip": "R40 adults",
@@ -53,10 +53,6 @@
    "nature": [
     "Grassland, woodland, thicket and forest, with zebra, giraffe, blesbok, impala, nyala, bushbuck and blue wildebeest."
    ],
-   "routes": [
-    "osm-way-259521235",
-    "osm-way-259525072"
-   ],
    "sources": [
     {
      "title": "WESSA: uMngeni Valley Nature Reserve (undated; read 24 December 2026)",
@@ -65,6 +61,28 @@
     {
      "title": "WESSA: statement on Verreaux's (Black) Eagle nesting at uMngeni Valley Nature Reserve (23 September 2026)",
      "url": "https://www.wessa.org.za/wessa-statement-on-verreaux-eagle-nesting-at-umngeni-valley-nature-reserve/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "r2908169",
+   "name": "Hilton College Estate",
+   "kind": "reserve",
+   "centre": [
+    30.302836,
+    -29.489095
+   ],
+   "lz": 11,
+   "managedBy": "Hilton College",
+   "about": "A school's own estate across the valley from WESSA's reserve. Its paths are not offered here as walks.\nHilton College says its nature reserve, 650 ha of a 1,600 ha estate, is its boys' \"backyard\". The page read says nothing about visits by the public. The paths drawn, the Pinnacles to Ellis Hut Path and Falcon Hut Path among them, are OpenStreetMap's.",
+   "nature": [
+    "The school lists giraffe, zebra, wildebeest, warthog, caracal, serval, jackal, several kinds of buck and about 300 kinds of bird."
+   ],
+   "sources": [
+    {
+     "title": "Hilton College: home page (undated; read 24 December 2026)",
+     "url": "https://www.hiltoncollege.com/"
     }
    ],
    "checked": "2026-12-24"

@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // The KZN Midlands (KwaZulu-Natal): Howick, the uMngeni valley, the Karkloof and Pietermaritzburg's
-// reserves. Two named paths from OpenStreetMap, and Bisley's two trails drawn on mapped ways under
-// the lines of the reserve's own map. Real data; selected by role and copy. Every navigation is
+// reserves. The walks listed are Bisley's two trails, drawn on mapped ways under the lines of the
+// reserve's own map; the named paths on private estates are drawn and not listed. Real data; selected by role and copy. Every navigation is
 // relative, so it runs under both configs.
 
 test.describe.configure({ timeout: 90_000 });
@@ -47,14 +47,14 @@ const rows = (page: Page) => page.getByTestId('route-link');
 const preview = (page: Page) => page.getByLabel('Route preview');
 const card = (page: Page, name: string) => page.getByRole('dialog', { name });
 
-test('the KZN Midlands open on their own map, Howick to Pietermaritzburg, with the four trails', { tag: '@core' }, async ({ page }) => {
+test('the KZN Midlands open on their own map, Howick to Pietermaritzburg, and list no path on a private estate', { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await expect(page.getByRole('button', { name: 'Region: KZN Midlands' })).toBeVisible();
-  for (const name of ['Pinnacles to Ellis Hut Path', 'Falcon Hut Path', 'Bisley Hiking Trail', 'Bisley Birding Trail']) {
+  for (const name of ['Bisley Hiking Trail', 'Bisley Birding Trail']) {
     await expect(rows(page).filter({ hasText: name })).toHaveCount(1);
   }
-  // A private estate's paths, and a path nobody is known to open, are drawn and not listed.
-  await expect(rows(page).filter({ hasText: /Voortrekker Trek|Rainbow Ramble|Woodland walk/ })).toHaveCount(0);
+  // Hilton College's and Mbona's paths, and one whose owner is not known, are drawn and not listed.
+  await expect(rows(page).filter({ hasText: /Ellis Hut|Falcon Hut|Voortrekker Trek|Rainbow Ramble|Woodland walk/ })).toHaveCount(0);
 
   const seen = await onMap(page, (map) => ({
     lon: map.getCenter().lng,
@@ -71,7 +71,7 @@ test('the KZN Midlands open on their own map, Howick to Pietermaritzburg, with t
 
 test('Day hikes opens with what is known of the Midlands walks, and no multi-day hike is offered', { tag: '@core' }, async ({ page }) => {
   await ready(page, '?for=day-hikes');
-  await expect(page.getByRole('heading', { name: /^Day hikes in / })).toHaveText(/^Day hikes in KZN Midlands · 4$/);
+  await expect(page.getByRole('heading', { name: /^Day hikes in / })).toHaveText(/^Day hikes in KZN Midlands · 2$/);
   await expect(rows(page).filter({ hasText: 'Blinkwater' })).toHaveCount(0);
 });
 
@@ -79,13 +79,17 @@ test("Bisley's hiking trail says whose map it is from and that two stretches are
   await ready(page);
   await rows(page).filter({ hasText: 'Bisley Hiking Trail' }).click();
   await expect(preview(page)).toContainText('Two stretches are not drawn', { timeout: 20_000 });
+  await expect(preview(page)).toContainText('Bisley Nature Reserve map');
+  await expect(preview(page)).toContainText('KZN Midlands');
 });
 
-test("a uMngeni valley path gives WESSA's levy and its words on closures", { tag: '@core' }, async ({ page }) => {
-  await ready(page);
-  await rows(page).filter({ hasText: 'Pinnacles to Ellis Hut Path' }).click();
-  await expect(preview(page)).toContainText('to respect closures and signage at all times', { timeout: 20_000 });
-  await expect(preview(page)).toContainText('R40');
+test("the uMngeni valley's card gives WESSA's levy and its words on closures", { tag: '@core' }, async ({ page }) => {
+  await ready(page, '?for=explore');
+  await page.getByRole('button', { name: 'uMngeni Valley Nature Reserve', exact: true }).click();
+  const c = card(page, 'uMngeni Valley Nature Reserve');
+  await expect(c).toBeVisible({ timeout: 20_000 });
+  await expect(c).toContainText('R40 adults');
+  await expect(c).toContainText('seasonal closures, signage and other access-management measures');
 });
 
 test('Explore lists the written-up places, and Howick Falls does not call the gorge walk open', { tag: '@core' }, async ({ page }) => {

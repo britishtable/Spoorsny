@@ -59,30 +59,33 @@ It would take out 6% of the foot mapping, in 189 short pieces: the longest is 53
 
 - [x] Four archives, 23,402,823 bytes (23.4 MB): trails 5,283,864, contours 4,676,595, hillshade 8,880,698, terrain 4,561,666. A hash-checked copy is in `C:\Users\keega\Documents\kzn-midlands-check\tiles-kzn-midlands-v1\` with `SHA256SUMS`. The design guessed 12 to 16 MB; the box is larger, and hillshade and terrain are over half of it.
 - [x] `regions.json`, `region.ts` (declination -27: WMM-2025 gives 26.99 W at the focus centre for 2027.0, and the same run gives 26.90 for Hex River, as recorded; forecast height 1,200 m), `rescue.ts`, `tile-regions.json`, the pin tests, the size row.
-- [x] Four listed trails: two named paths in the uMngeni valley from OpenStreetMap, and Bisley's hiking and birding trails.
-- [x] 10 place cards, 3 landmarks, 2 trail notes, names, summaries, overviews for Day hikes and Explore.
+- [x] Two listed trails: Bisley's hiking and birding trails.
+- [x] 11 place cards, 3 landmarks, names, summaries, overviews for Day hikes and Explore.
 - [x] `app/e2e/kzn-midlands.spec.ts`, 6 tests, all `@core`.
+- [x] One small change to the app: an area's slug `kzn` is written "KZN" (`areas.ts`); a trail's preview said "Kzn Midlands".
 
 ## Judgment calls
 
 1. **Bisley's two trails.** The reserve's map (June 2022) draws a 5 km hiking and a 2.4 km birding trail. It was laid over OpenStreetMap on seven shared corners and junctions, which agree to about 50 m. The routes in `tools/network/kzn-midlands-routes.json` follow the mapped ways under the published lines. Where none lies under, nothing is drawn: about 120 m between junctions 24 and 23, and about 800 m between 7 and 8. A mapped path does join 7 to 8, but up to about 200 m from the published line, so it was not used. The hiking trail is therefore 3.5 km in three pieces; the birding loop is 1.6 km, without the map's short spurs.
-2. **Blinkwater Trails is not a multi-day hike here.** Its site is undated (footer 2016, map of May 2022), and OpenStreetMap has 0.2 km of it. It is on Blinkwater's card, with the words that its status is not known.
-3. **The Yarrow Walk is described and not drawn.** Private farm, open on selected weekdays, and not mapped.
-4. **"Woodland walk"** (way 1331915414) stays drawn and is not listed: nothing says whose land it is.
-5. **Mbona's paths** are drawn and not listed; its card says they are for owners and their visitors. Mahathunzi, Hilton College and Michaelhouse, also private or school land, have no card.
-6. **Karkloof Falls has no entry.** The access page refused automated reading, and no other page read says how the public gets there.
-7. **Howick's gorge walk is not called open.** Time Out (February 2026) reports plans to lease it.
-8. **Rescue order:** mountain rescue's provincial cell, Pietermaritzburg's fire service (two lines), uMngeni's control room, police, ambulance, 112. The toll-free 0800 205 334 stays out, as in the other KwaZulu-Natal regions: two MCSA lists disagree on it. No private person's cell is given.
-9. **Ezemvelo's https certificate has expired.** It was not bypassed; its plain http address was read, and is the link given.
-10. **Sizes differ between bodies and OpenStreetMap** (uMngeni Valley 900 and 670 ha, Bisley 350 and 300, Karkloof 3,655 and 1,760). Both are given.
+2. **The two named paths by the uMngeni are not listed.** "Pinnacles to Ellis Hut Path" (3.0 km) and "Falcon Hut Path" (0.8 km) look like part of WESSA's reserve and were first built as such. A check of every point against the outlines put both wholly on Hilton College Estate, across the river. The school's page calls its reserve its boys' "backyard" and says nothing about public visits. They stay drawn on the map. WESSA's own 19.5 km of paths have no names in OpenStreetMap, so they are drawn and cannot be listed.
+3. **Blinkwater Trails is not a multi-day hike here.** Its site is undated (footer 2016, map of May 2022), and OpenStreetMap has 0.2 km of it. It is on Blinkwater's card, with the words that its status is not known.
+4. **The Yarrow Walk is described and not drawn.** Private farm, open on selected weekdays, and not mapped.
+5. **"Woodland walk"** (way 1331915414) stays drawn and is not listed: nothing says whose land it is.
+6. **Mbona's paths** are drawn and not listed; its card says they are for owners and their visitors. Hilton College has a card that says the same of its estate. Mahathunzi and Michaelhouse, also private or school land, have none.
+7. **Karkloof Falls has no entry.** The access page refused automated reading, and no other page read says how the public gets there.
+8. **Howick's gorge walk is not called open.** Time Out (February 2026) reports plans to lease it.
+9. **Rescue order:** mountain rescue's provincial cell, Pietermaritzburg's fire service (two lines), uMngeni's control room, police, ambulance, 112. The toll-free 0800 205 334 stays out, as in the other KwaZulu-Natal regions: two MCSA lists disagree on it. No private person's cell is given.
+10. **Ezemvelo's https certificate has expired.** It was not bypassed; its plain http address was read, and is the link given.
+11. **Sizes differ between bodies and OpenStreetMap** (uMngeni Valley 900 and 670 ha, Bisley 350 and 300, Karkloof 3,655 and 1,760). Both are given.
 
 ## Checks
 
-Results are in the hand-over report; logs and screenshots are in `C:\Users\keega\Documents\kzn-midlands-check\`. All 17 quotations in the content were matched by script against the saved pages.
+Results are in the hand-over report; logs and screenshots are in `C:\Users\keega\Documents\kzn-midlands-check\`. All 16 quotations in the content were matched by script against the saved pages.
 
 ## Wanted from the owner
 
 - **WESSA, uMngeni Valley:** hours, dogs, a trail list or map, and which areas close and when.
+- **Hilton College:** whether the public may walk on its estate, and how to book.
 - **Msunduzi Municipality:** any page or notice on Bisley and on Ferncliffe (hours, fees, rules, safety).
 - **Ezemvelo:** pages for Queen Elizabeth Park, Midmar, Doreen Clark and Blinkwater; gate, hours and fee for Karkloof.
 - **Blinkwater Trails:** whether they are open, and a GPX of the line.

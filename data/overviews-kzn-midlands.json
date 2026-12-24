@@ -3,11 +3,11 @@
  "checked": "2026-12-24",
  "overviews": {
   "day-hikes": {
-   "intro": "Four walks are listed here, all short: two in the uMngeni valley below Howick and two at Bisley, on the edge of Pietermaritzburg. More trails are described by the bodies that run them than are on any map we can use, so the list is thin.",
+   "intro": "Two walks are listed here, both at Bisley on the edge of Pietermaritzburg. More trails are described by the bodies that run them than are on any map we can use, so the list is thin.",
    "find": [
     {
      "title": "The uMngeni valley",
-     "text": "WESSA's reserve drops from 1,044 m at the gate to the river. Its longest named path runs 3 km, from the Pinnacles to Ellis Hut."
+     "text": "WESSA's reserve drops from 1,044 m at the gate to the river. It welcomes day visitors, at R40 for an adult. Its paths are drawn on the map, but none has a name and WESSA publishes no list, so ask at the gate."
     },
     {
      "title": "Bisley's thornveld",
@@ -20,12 +20,12 @@
    ],
    "picks": [
     {
-     "route": "osm-way-259521235",
-     "why": "The longest named path in the uMngeni valley: 3 km one way."
+     "route": "kzn-midlands--bisley-birding-trail",
+     "why": "The shorter of the two, a loop from the main entrance."
     },
     {
-     "route": "kzn-midlands--bisley-birding-trail",
-     "why": "The shorter of Bisley's two walks, a loop from the main entrance."
+     "route": "kzn-midlands--bisley-hiking-trail",
+     "why": "The longer one, 5 km by the reserve's map. About 3.5 km of it is drawn."
     }
    ],
    "how": [
@@ -118,7 +118,7 @@
     },
     {
      "title": "Private land",
-     "text": "Much of the Karkloof is farms and plantations. Mbona, on the hills, is a private reserve for its owners and their visitors."
+     "text": "Much of the Karkloof is farms and plantations. Mbona, on the hills, is a private reserve for its owners and their visitors, and the paths across the river from WESSA's reserve are on Hilton College's estate."
     },
     {
      "title": "Howick's Gorge Walk",

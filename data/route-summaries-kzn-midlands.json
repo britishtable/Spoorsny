@@ -5,8 +5,6 @@
  "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
  "summaries": {
   "kzn-midlands--bisley-birding-trail": "There is little climbing, and the high point is about 750 m. It meets Bisley Hiking Trail. OSM maps 400 m of it as track.",
-  "kzn-midlands--bisley-hiking-trail": "The high point is about 840 m. OSM maps 300 m of it as track.",
-  "osm-way-259521235": "The high point, about 1000 m, is at one end. It meets Falcon Hut Path.",
-  "osm-way-259525072": "The line ends near Falcon Hut. There is little climbing, and the high point is about 900 m. It meets Pinnacles to Ellis Hut Path."
+  "kzn-midlands--bisley-hiking-trail": "The high point is about 840 m. OSM maps 300 m of it as track."
  }
 }
