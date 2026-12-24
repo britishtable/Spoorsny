@@ -36,6 +36,10 @@ kaapspoor:
     account-bytes: 500000000
     # Owner-only until plan 5: the privacy page says "For now only you can see them".
     shared: false
+  # "Been here". A visit is its owner's only until plan 5c (places among friends) turns this on; the
+  # privacy page says "For now only you can see them" until then.
+  visits:
+    shared: false
   cors:
     allowed-origins: http://localhost:5173,https://spoorsny.app,https://www.spoorsny.app,https://britishtable.github.io,https://localhost,capacitor://localhost
   # Audiences (client ids) are deployment config, e.g. KAAPSPOOR_OIDC_GOOGLE_AUDIENCES. Unset rejects every token.
