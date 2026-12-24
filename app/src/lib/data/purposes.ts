@@ -76,15 +76,15 @@ export const DAY_HIKE_MAX_M = 25_000;
  * The groups Day hikes lists, in order. The guides with no grade come last and say why: the guide's
  * page gives none (or the crawl found none), so how hard they are is not known.
  */
-export const DAY_HIKE_GROUPS = [
+export type DayHikeGroup = 'guides' | 'paths' | 'ungraded';
+export const DAY_HIKE_GROUPS: readonly { id: DayHikeGroup; label: string; note?: string }[] = [
   { id: 'guides', label: 'Written guides' },
   { id: 'paths', label: 'Mapped paths' },
   {
     id: 'ungraded', label: 'Guides with no grade',
     note: 'The guide gives these no grade, so how hard they are is not known. Read the guide before choosing one.'
   }
-] as const satisfies readonly { id: string; label: string; note?: string }[];
-export type DayHikeGroup = (typeof DAY_HIKE_GROUPS)[number]['id'];
+];
 
 /**
  * Which of Day hikes' groups a route is listed in, or null when it is no day hike. A day hike is
@@ -131,7 +131,7 @@ export function inLength(e: Pick<RouteIndexEntry, 'distanceM'>, lengths: GradeRa
 
 /** Group by group; in a group of guides those drawn on the map come first; then by name. */
 function dayHikeRoutes(entries: RouteIndexEntry[], p: PurposeState): RouteIndexEntry[] {
-  const order = DAY_HIKE_GROUPS.map((g) => g.id as DayHikeGroup);
+  const order = DAY_HIKE_GROUPS.map((g) => g.id);
   const rank = (e: RouteIndexEntry) => {
     const group = dayHikeGroup(e)!;
     return order.indexOf(group) * 2 + (group !== 'paths' && !e.hasLine ? 1 : 0);

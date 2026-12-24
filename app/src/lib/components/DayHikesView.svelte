@@ -22,7 +22,7 @@
   let none = $derived(widest.length === 0);
   let unmeasured = $derived(narrowed ? widest.filter((e) => e.distanceM === undefined).length : 0);
   let groups = $derived(
-    DAY_HIKE_GROUPS.map((g) => ({ ...g, note: 'note' in g ? g.note : undefined, rows: routes.filter((e) => dayHikeGroup(e) === g.id) }))
+    DAY_HIKE_GROUPS.map((g) => ({ ...g, rows: routes.filter((e) => dayHikeGroup(e) === g.id) }))
       .filter((g) => g.rows.length)
   );
 </script>
