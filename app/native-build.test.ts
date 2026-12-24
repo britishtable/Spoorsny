@@ -26,7 +26,7 @@ describe('the native build', () => {
     if (!existsSync(native)) return;
     const maps = files(native).filter((f) => f.endsWith('.pmtiles')).map((f) => f.slice(native.length + 1).replace(/\\/g, '/'));
     expect(maps.sort()).toEqual(['tiles/backdrop-relief-za.pmtiles', 'tiles/backdrop-za.pmtiles']);
-    expect(maps.filter((f) => /-(cape-town|hex-river|cape-winelands|cederberg|overberg|garden-route|little-karoo|magaliesberg|drakensberg-north|drakensberg-south|mpumalanga-escarpment|amathole|west-coast|groot-winterhoek|golden-gate|durban)\.pmtiles$/.test(f))).toEqual([]);
+    expect(maps.filter((f) => /-(cape-town|hex-river|cape-winelands|cederberg|overberg|garden-route|little-karoo|magaliesberg|drakensberg-north|drakensberg-south|mpumalanga-escarpment|amathole|west-coast|groot-winterhoek|golden-gate|durban|nelson-mandela-bay)\.pmtiles$/.test(f))).toEqual([]);
     // Whole, not stubs: with no signal they are the only map there is.
     for (const f of maps) expect(statSync(resolve(native, f)).size, f).toBeGreaterThan(1024 * 1024);
   });

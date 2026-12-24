@@ -1,0 +1,352 @@
+{
+ "region": "nelson-mandela-bay",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "Baakens River",
+   "kind": "river",
+   "lon": 25.54853,
+   "lat": -33.95752
+  },
+  {
+   "name": "Barkens River",
+   "kind": "stream",
+   "lon": 25.5039,
+   "lat": -33.97132
+  },
+  {
+   "name": "Beachview Holiday Resort",
+   "kind": "camp",
+   "lon": 25.31853,
+   "lat": -33.99735
+  },
+  {
+   "name": "Bethelsdorp Stream",
+   "kind": "stream",
+   "lon": 25.50341,
+   "lat": -33.86411
+  },
+  {
+   "name": "Brakrivier",
+   "kind": "river",
+   "lon": 25.36354,
+   "lat": -33.8383
+  },
+  {
+   "name": "Bulk River",
+   "kind": "river",
+   "lon": 25.18051,
+   "lat": -33.7868
+  },
+  {
+   "name": "Chatty River",
+   "kind": "river",
+   "lon": 25.5589,
+   "lat": -33.8516
+  },
+  {
+   "name": "Chatty River",
+   "kind": "stream",
+   "lon": 25.47764,
+   "lat": -33.85892
+  },
+  {
+   "name": "Coega River",
+   "kind": "river",
+   "lon": 25.64075,
+   "lat": -33.75548
+  },
+  {
+   "name": "Coegakop",
+   "kind": "peak",
+   "lon": 25.62043,
+   "lat": -33.76845,
+   "ele": 142
+  },
+  {
+   "name": "De Stades",
+   "kind": "stream",
+   "lon": 25.31424,
+   "lat": -33.97806
+  },
+  {
+   "name": "Draaifontein River",
+   "kind": "stream",
+   "lon": 25.33526,
+   "lat": -33.95394
+  },
+  {
+   "name": "Elandsrivier",
+   "kind": "river",
+   "lon": 25.23632,
+   "lat": -33.78628
+  },
+  {
+   "name": "Elumanyanweni Public School",
+   "kind": "history",
+   "lon": 25.55359,
+   "lat": -33.86526
+  },
+  {
+   "name": "Falcon Rock",
+   "kind": "camp",
+   "lon": 25.25228,
+   "lat": -33.8979
+  },
+  {
+   "name": "Fort Fredrick",
+   "kind": "history",
+   "lon": 25.62159,
+   "lat": -33.96652
+  },
+  {
+   "name": "Geduldrivier",
+   "kind": "stream",
+   "lon": 25.30506,
+   "lat": -33.93431
+  },
+  {
+   "name": "Grey High School War Memorial",
+   "kind": "history",
+   "lon": 25.59555,
+   "lat": -33.96129
+  },
+  {
+   "name": "Holrivier",
+   "kind": "river",
+   "lon": 25.31305,
+   "lat": -33.82722
+  },
+  {
+   "name": "Hougham Park Farmhouse",
+   "kind": "history",
+   "lon": 25.71416,
+   "lat": -33.76727
+  },
+  {
+   "name": "Kasrils Canal",
+   "kind": "stream",
+   "lon": 25.57919,
+   "lat": -33.86045
+  },
+  {
+   "name": "Kemps Kloof Stream",
+   "kind": "stream",
+   "lon": 25.52142,
+   "lat": -33.86659
+  },
+  {
+   "name": "Keurkloof",
+   "kind": "kloof",
+   "lon": 25.15689,
+   "lat": -33.75457
+  },
+  {
+   "name": "Klip River",
+   "kind": "river",
+   "lon": 25.34185,
+   "lat": -33.75065
+  },
+  {
+   "name": "Kragga Kamma Game Park Camp Site",
+   "kind": "camp",
+   "lon": 25.46323,
+   "lat": -33.98071
+  },
+  {
+   "name": "Kwaford Primary School",
+   "kind": "history",
+   "lon": 25.58441,
+   "lat": -33.90589
+  },
+  {
+   "name": "KwaZunga River",
+   "kind": "river",
+   "lon": 25.33759,
+   "lat": -33.75019
+  },
+  {
+   "name": "Lady's Slipper",
+   "kind": "peak",
+   "lon": 25.25432,
+   "lat": -33.89172,
+   "ele": 571
+  },
+  {
+   "name": "Lions",
+   "kind": "viewpoint",
+   "lon": 25.45826,
+   "lat": -33.98746
+  },
+  {
+   "name": "Loerie Spruit",
+   "kind": "river",
+   "lon": 25.1526,
+   "lat": -33.83791
+  },
+  {
+   "name": "Maitland River",
+   "kind": "river",
+   "lon": 25.27978,
+   "lat": -33.9561
+  },
+  {
+   "name": "Mangolds Pool",
+   "kind": "camp",
+   "lon": 25.60006,
+   "lat": -34.0458
+  },
+  {
+   "name": "Nelson Mandela \"Madiba Shirt\" Monument",
+   "kind": "history",
+   "lon": 25.67046,
+   "lat": -34.00903
+  },
+  {
+   "name": "Oceanview Forest Resort",
+   "kind": "camp",
+   "lon": 25.35362,
+   "lat": -33.99488
+  },
+  {
+   "name": "Old Jail",
+   "kind": "history",
+   "lon": 25.44387,
+   "lat": -33.9469
+  },
+  {
+   "name": "Old Post Office",
+   "kind": "history",
+   "lon": 25.62389,
+   "lat": -33.96316
+  },
+  {
+   "name": "Papenkuils",
+   "kind": "stream",
+   "lon": 25.61042,
+   "lat": -33.91672
+  },
+  {
+   "name": "Prince Alfred's Guard Memorial",
+   "kind": "history",
+   "lon": 25.60621,
+   "lat": -33.96391
+  },
+  {
+   "name": "Sacramento",
+   "kind": "history",
+   "lon": 25.52614,
+   "lat": -34.03735
+  },
+  {
+   "name": "Sacramento Monument",
+   "kind": "history",
+   "lon": 25.5339,
+   "lat": -34.04032
+  },
+  {
+   "name": "Saint Peters Church Ruins",
+   "kind": "history",
+   "lon": 25.62581,
+   "lat": -33.96648
+  },
+  {
+   "name": "Schoenies Fort",
+   "kind": "history",
+   "lon": 25.30086,
+   "lat": -33.98677
+  },
+  {
+   "name": "Shark River",
+   "kind": "stream",
+   "lon": 25.65024,
+   "lat": -33.98028
+  },
+  {
+   "name": "Signal Hill",
+   "kind": "peak",
+   "lon": 25.42444,
+   "lat": -33.76491,
+   "ele": 200
+  },
+  {
+   "name": "Sleepy Hollow",
+   "kind": "camp",
+   "lon": 25.28751,
+   "lat": -33.96564
+  },
+  {
+   "name": "Sumcay Camping Centre",
+   "kind": "camp",
+   "lon": 25.53772,
+   "lat": -33.81627
+  },
+  {
+   "name": "Summerstrand Beacon",
+   "kind": "viewpoint",
+   "lon": 25.67604,
+   "lat": -33.99123
+  },
+  {
+   "name": "Swartkops River",
+   "kind": "river",
+   "lon": 25.47122,
+   "lat": -33.79166
+  },
+  {
+   "name": "Tamsanqa Primary School",
+   "kind": "history",
+   "lon": 25.59792,
+   "lat": -33.88456
+  },
+  {
+   "name": "The Island Picnic Area",
+   "kind": "picnic",
+   "lon": 25.36993,
+   "lat": -33.98488
+  },
+  {
+   "name": "The Willows Resort",
+   "kind": "camp",
+   "lon": 25.60967,
+   "lat": -34.04461
+  },
+  {
+   "name": "Upper van Stadens Fort",
+   "kind": "history",
+   "lon": 25.21528,
+   "lat": -33.85323
+  },
+  {
+   "name": "Van Staadens River",
+   "kind": "river",
+   "lon": 25.2398,
+   "lat": -33.88573
+  },
+  {
+   "name": "Van Stadens Resort",
+   "kind": "camp",
+   "lon": 25.22251,
+   "lat": -33.96841
+  },
+  {
+   "name": "Van Stadens River",
+   "kind": "river",
+   "lon": 25.20716,
+   "lat": -33.89022
+  },
+  {
+   "name": "Van Stadensberg",
+   "kind": "peak",
+   "lon": 25.22518,
+   "lat": -33.88629,
+   "ele": 514
+  },
+  {
+   "name": "Wells Estate",
+   "kind": "camp",
+   "lon": 25.6498,
+   "lat": -33.83392
+  }
+ ]
+}

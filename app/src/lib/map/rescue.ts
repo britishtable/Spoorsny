@@ -184,6 +184,23 @@ export const RESCUE: Record<string, RescueSet[]> = {
     ],
     note: null,
     checked: '2026-12-24'
+  }],
+  // The Eastern Cape lines as read for Amathole (the MCSA's first number is Gqeberha's own, and
+  // the municipality's trail pages give the same number for fire and for search and rescue), with
+  // the NSRI's operations centre for the coast. A reserve manager's cell phone, which the
+  // municipality's trail pages also give, is on that reserve's card, not here.
+  'nelson-mandela-bay': [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [
+      { name: 'Mountain rescue, MCSA Eastern Province (Gqeberha). Say "Mountain Rescue Emergency".', number: '041 585 1555', source: MCSA_V28 },
+      { name: 'Mountain rescue standby, MCSA Eastern Province', number: '073 755 2250', source: MCSA_V28 },
+      { name: 'NSRI sea rescue, Emergency Operations Centre', number: '087 094 9774', source: NSRI_EOC },
+      { name: 'Ambulance and fire (also mountain rescue)', number: '10177', source: SANEWS },
+      POLICE,
+      { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC }
+    ],
+    note: null,
+    checked: '2026-12-24'
   }]
 };
 

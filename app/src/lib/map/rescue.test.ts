@@ -42,7 +42,7 @@ describe('rescueFor', () => {
   });
 
   it('a region outside the Western Cape never shows the Western Cape number or note', () => {
-    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate', 'durban']) {
+    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate', 'durban', 'nelson-mandela-bay']) {
       expect(numbers(id), id).not.toContain('021 937 0300');
       for (const s of rescueFor(id)) expect(s.note ?? '', id).not.toMatch(/Western Cape/);
     }
@@ -81,6 +81,19 @@ describe('rescueFor', () => {
     expect(sets[0].lines.find((l) => l.number === '031 941 4070')?.name).toMatch(/the reserve only/);
     expect(za).not.toContain('021 937 0300');
     expect(za).not.toContain('0800 205 334');
+  });
+
+  it('Nelson Mandela Bay gives the Eastern Cape mountain rescue lines first, then the NSRI for the sea, in one country', () => {
+    const sets = rescueFor('nelson-mandela-bay');
+    expect(sets.map((s) => s.countryName)).toEqual(['South Africa']);
+    const za = sets[0].lines.map((l) => l.number);
+    expect(za.slice(0, 2)).toEqual(['041 585 1555', '073 755 2250']);
+    expect(za).toContain('087 094 9774');
+    expect(za).toContain('10111');
+    expect(za).toContain('10177');
+    expect(za).toContain('112');
+    // A reserve manager's cell phone is a person, not a service: none is listed.
+    expect(za.every((n) => !/^08[23] /.test(n))).toBe(true);
   });
 
   it('leaves out a number the research marked as in conflict', () => {

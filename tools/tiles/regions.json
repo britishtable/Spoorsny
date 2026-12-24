@@ -203,6 +203,17 @@
         2370574,
         9684947
       ]
+    },
+    {
+      "id": "nelson-mandela-bay",
+      "label": "Nelson Mandela Bay",
+      "bbox": {
+        "west": 25.15,
+        "south": -34.1,
+        "east": 25.75,
+        "north": -33.75
+      },
+      "areas": []
     }
   ]
 }

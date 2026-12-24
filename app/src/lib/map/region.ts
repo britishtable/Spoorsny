@@ -176,6 +176,18 @@ export const REGIONS: Region[] = [
     focus: { west: 30.76, south: -29.92, east: 31.06, north: -29.72 },
     // 27.7 deg W (WMM-2025 for 2027.0 at the focus centre).
     declination: -28, forecastHeightM: 500
+  },
+  // Gqeberha and its metro: the Van Stadens gorge and Lady's Slipper in the west, Maitland and
+  // The Island, the Sardinia Bay coast with the Sacramento Trail, the Baakens valley, Cape Recife,
+  // and the Swartkops side up to Kariega. About a third of the box is sea.
+  {
+    id: 'nelson-mandela-bay', label: 'Nelson Mandela Bay',
+    bbox: { west: 25.15, south: -34.1, east: 25.75, north: -33.75 },
+    // Van Stadens to Cape Recife, and north to the Aloe Trail above the Swartkops. Kariega, Coega
+    // and the open sea are left to panning.
+    focus: { west: 25.18, south: -34.06, east: 25.71, north: -33.84 },
+    // 30.6 deg W (WMM-2025 for 2027.0 at the focus centre).
+    declination: -31, forecastHeightM: 200
   }
 ];
 

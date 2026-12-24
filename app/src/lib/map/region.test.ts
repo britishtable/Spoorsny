@@ -133,6 +133,10 @@ describe('declination', () => {
     const { REGIONS } = await import('./region');
     for (const r of REGIONS) expect(Number.isFinite(r.declination)).toBe(true);
   });
+  it('Nelson Mandela Bay is 31 degrees west (WMM-2025 at the middle of its focus gives 30.58)', async () => {
+    const { REGIONS } = await import('./region');
+    expect(REGIONS.find((r) => r.id === 'nelson-mandela-bay')?.declination).toBe(-31);
+  });
 });
 
 describe('forecastHeightM', () => {
@@ -148,7 +152,7 @@ describe('forecastHeightM', () => {
       'cape-town': 1000, 'hex-river': 1700, 'cape-winelands': 1500, cederberg: 1700, overberg: 900,
       'garden-route': 1000, 'little-karoo': 1500, magaliesberg: 1500, 'drakensberg-north': 3000,
       'drakensberg-south': 3000, 'mpumalanga-escarpment': 1700, amathole: 1600, 'west-coast': 300,
-      'groot-winterhoek': 1500, 'golden-gate': 2200, durban: 500
+      'groot-winterhoek': 1500, 'golden-gate': 2200, durban: 500, 'nelson-mandela-bay': 200
     };
     for (const [id, m] of Object.entries(want)) expect(regionById(id).forecastHeightM, id).toBe(m);
   });

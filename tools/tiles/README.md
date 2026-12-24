@@ -169,6 +169,7 @@ own attribution belongs in the style's attribution string too.
 | 2026-12-21 | cape-town (cut to its box; places and bike tags) | 3,687,772 B (~3.5 MB; 3,575,678 B before) | 1,130,596 B (~1.1 MB, not rebuilt) | 2,160,400 B (~2.1 MB, not rebuilt) | 6.7 MB | not published yet |
 | 2026-12-24 | golden-gate (`za+ls`, extract of 2026-12-16) | 2,183,064 B (~2.1 MB) | 5,208,823 B (~5.0 MB) | 6,922,093 B (~6.6 MB) | 13.6 MB (+ terrain 3,624,746 B, ~3.5 MB; 17.9 MB in all) | release asset `tiles-golden-gate-v1` |
 | 2026-12-24 | durban (`za`, extract of 2026-12-16, street footpaths left out by `off-street.sh`: 714.6 of 980.7 km of path) | 6,568,030 B (~6.3 MB) | 3,094,433 B (~3.0 MB) | 4,523,138 B (~4.3 MB) | 13.5 MB (+ terrain 2,321,080 B, ~2.2 MB; 16.5 MB in all) | not released yet: `tiles-durban-v1` |
+| 2026-12-24 | nelson-mandela-bay (`za`, a cut of the extract of 2026-12-16; tagged pavements left out of `paths`) | 3,159,947 B (~3.0 MB) | 1,828,291 B (~1.7 MB) | 5,193,278 B (~5.0 MB) | 9.7 MB (+ terrain 2,184,760 B, ~2.1 MB; 12.4 MB in all) | not published yet |
 
 Publishing a rebuilt map, in this order:
 

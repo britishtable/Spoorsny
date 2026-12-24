@@ -1,0 +1,9 @@
+{
+ "comment": "Named footpaths in the Nelson Mandela Bay box that osm_named_paths.py would list and a person would not. Read by that tool when it rebuilds nelson-mandela-bay-osm-paths.json.",
+ "drop": [
+  {
+   "name": "Redhouse Road",
+   "why": "A paved footway beside the road of that name between Swartkops and Redhouse (ways 1157608524, 1157608525, 1157608528, 1157608529): a pavement in all but its tag."
+  }
+ ]
+}

@@ -433,6 +433,33 @@
      "sha256": "5fb46861e5e22f1668745b5342b5af39942c97c99c13e61c04cf571dcbda9e6c"
     }
    ]
+  },
+  {
+   "id": "nelson-mandela-bay",
+   "bytes": 12366276,
+   "version": "98acc72458cef01d",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 3159947,
+     "sha256": "2bd9727cec90bbabe1d76e97eb770b475b17c3dc9d76220771bbe5489e4bc01c"
+    },
+    {
+     "name": "contours",
+     "bytes": 1828291,
+     "sha256": "deaa2aa58605045a2327bea76f279d274d2eb4c53a833e50826844178a477138"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 5193278,
+     "sha256": "7fcbbf7b5e4e29b19643123afa7a43789215c94fb98025ead0eb2f10d7b767f2"
+    },
+    {
+     "name": "terrain",
+     "bytes": 2184760,
+     "sha256": "9393da871aa051d6b89be895e2b17885375c1566c13f556a55a6c957425cb2d9"
+    }
+   ]
   }
  ],
  "country": [
