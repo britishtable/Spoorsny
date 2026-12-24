@@ -1,0 +1,383 @@
+{
+ "region": "kzn-midlands",
+ "places": [
+  {
+   "osmId": "r18901067",
+   "name": "uMngeni Valley Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.267845,
+    -29.484832
+   ],
+   "lz": 11,
+   "managedBy": "WESSA (Wildlife and Environment Society of South Africa)",
+   "about": "WESSA's reserve in the river valley below Howick. Come for game, picnics, rock pools and waterfalls.\nFrom its highest point, 1,044 m, near the entrance gate on the Howick-Karkloof road, the land drops steeply to the valley floor. WESSA calls it a 900 ha reserve; OpenStreetMap's outline, drawn here, is about 670 ha.",
+   "trails": [
+    "Pinnacles to Ellis Hut Path and Falcon Hut Path, as OpenStreetMap names them. WESSA's page speaks of \"nature trails\" and gives no list, lengths or map."
+   ],
+   "fee": {
+    "chip": "R40 adults",
+    "prices": [
+     {
+      "who": "Adult",
+      "price": "R40"
+     },
+     {
+      "who": "Child under 12",
+      "price": "R30"
+     },
+     {
+      "who": "Child under 2",
+      "price": "No charge"
+     }
+    ],
+    "note": "WESSA calls it a conservation levy. It also sells season tickets."
+   },
+   "gettingIn": [
+    "\"Day visitors are welcome to come and enjoy all that the reserve has to offer.\"",
+    "1 Karkloof Road, Howick. 033 330 3931 or 087 354 9072.",
+    "The page gives no opening hours and no rule on dogs: ask before you go."
+   ],
+   "rules": [
+    "WESSA, on the closures and signs that protect breeding wildlife: \"All visitors and users of the reserve are expected to comply with these rules and to respect closures and signage at all times.\""
+   ],
+   "alerts": [
+    {
+     "text": "The reserve uses \"seasonal closures, signage and other access-management measures designed to protect sensitive areas and breeding wildlife\". WESSA does not say which paths or months.",
+     "date": "2026-09-23"
+    }
+   ],
+   "facilities": [
+    "Self-catering chalets, a garden cottage, and two rustic camps, Indulo and Cycad, for groups of at least ten."
+   ],
+   "nature": [
+    "Grassland, woodland, thicket and forest, with zebra, giraffe, blesbok, impala, nyala, bushbuck and blue wildebeest."
+   ],
+   "routes": [
+    "osm-way-259521235",
+    "osm-way-259525072"
+   ],
+   "sources": [
+    {
+     "title": "WESSA: uMngeni Valley Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://wessa.org.za/umngeni-valley-nature-reserve/"
+    },
+    {
+     "title": "WESSA: statement on Verreaux's (Black) Eagle nesting at uMngeni Valley Nature Reserve (23 September 2026)",
+     "url": "https://www.wessa.org.za/wessa-statement-on-verreaux-eagle-nesting-at-umngeni-valley-nature-reserve/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "w321240614",
+   "name": "Bisley Valley Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.389089,
+    -29.664789
+   ],
+   "lz": 11,
+   "managedBy": "Msunduzi Municipality",
+   "about": "Thornveld and grassland on the edge of Pietermaritzburg. Come for its birds, and for giraffe, impala and zebra.\nThe University of KwaZulu-Natal, which farms next door, puts it 7 km from the city on Gladys Manzi Road and gives it 350 ha; OpenStreetMap's outline is about 300 ha.",
+   "trails": [
+    "Birding (2.4 km)",
+    "Hiking (5 km)",
+    "Cycling (12 km)"
+   ],
+   "gettingIn": [
+    "The map of June 2022 puts the main entrance on Gladys Manzi Road, with parking and the start of the walking trails just inside.",
+    "No page from the municipality with hours, a fee, rules or safety advice could be found on 24 December 2026."
+   ],
+   "facilities": [
+    "The map marks a picnic and braai site by the entrance, a bird hide, viewpoints and a resource centre. Its path junctions are numbered."
+   ],
+   "routes": [
+    "kzn-midlands--bisley-hiking-trail",
+    "kzn-midlands--bisley-birding-trail"
+   ],
+   "sources": [
+    {
+     "title": "University of KwaZulu-Natal, Agriculture and Science: Bisley Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://agriculture-science.ukzn.ac.za/bisley-nature-reserve"
+    },
+    {
+     "title": "Bisley Nature Reserve map (Msunduzi Municipality, Friends of Bisley Nature Reserve, Upper Mpushini Conservancy and UKZN; PDF, produced June 2022)",
+     "url": "https://agriculture-science.ukzn.ac.za/wp-content/uploads/2025/08/Bisley-Nature-Reserve-Map-Logos.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "r6712030",
+   "name": "Karkloof Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.215057,
+    -29.306989
+   ],
+   "lz": 11,
+   "managedBy": "Ezemvelo KZN Wildlife and private landowners",
+   "about": "Mistbelt forest, grassland and wetland on the Karkloof hills. Come for forest birds, cranes and samango monkeys.\nAbout 30 km north of Howick. Ezemvelo gives it roughly 3,655 ha, counting private land declared part of the reserve; OpenStreetMap's outline is about 1,760 ha.",
+   "trails": [
+    "Ezemvelo: \"well-maintained walking trails through the Mistbelt Forests, rolling grasslands, and wetland fringes\". Its page names none and gives no map, and OpenStreetMap has under 2 km of path here."
+   ],
+   "gettingIn": [
+    "Ezemvelo's register lists it for day visits, with hiking and trails. Its page gives no gate, hours or fee: ask Ezemvelo, 033 845 1000."
+   ],
+   "nature": [
+    "Cape parrot, blue, wattled and grey crowned cranes and African grass owl; oribi, reedbuck, bushbuck and samango monkey.",
+    "Home of the Karkloof blue butterfly, which Ezemvelo lists as Critically Endangered, and of Henkel's yellowwood."
+   ],
+   "history": [
+    "The Karkloof Conservancy, of the valley's landowners, was established in 1998."
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: Karkloof Nature Reserve (site of 16 August 2026)",
+     "url": "http://www.kznwildlife.com/#/explore/our-parks/day-visits/karkloof-nature-reserve"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: register of parks and contact page (site of 16 August 2026)",
+     "url": "http://www.kznwildlife.com/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "r6712031",
+   "name": "Blinkwater Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.440495,
+    -29.256046
+   ],
+   "lz": 11,
+   "managedBy": "Ezemvelo KZN Wildlife",
+   "about": "Forest and high grassland at the end of the Karkloof range. It is known for oribi and the rare blue swallow.\nEzemvelo's register lists it for day visits, with hiking and trails, and has no page on it yet. The Blinkwater Trails, set up in 1994 by two timber companies and what is now Ezemvelo, cross it and the plantations round it.",
+   "trails": [
+    "Blinkwater Trails: over fifty kilometres by their own site, with overnight and day walks. Not drawn here: OpenStreetMap has almost none of them, and their site carries no date, so whether they are open now is not known."
+   ],
+   "gettingIn": [
+    "The trails' site says of its overnight camps: \"at present only two are open namely Douglas Smith Cottage (on the southern side) and Mountain Falls camp (on the northern side)\". Ask first: gohike@blinkwatertrails.co.za."
+   ],
+   "nature": [
+    "Mistbelt forest with all three kinds of yellowwood; oribi, common and mountain reedbuck, and about 135 kinds of bird."
+   ],
+   "history": [
+    "One section of the trail follows an old railway line, built to bring timber out of the forests on the south slopes."
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: register of parks and contact page (site of 16 August 2026)",
+     "url": "http://www.kznwildlife.com/"
+    },
+    {
+     "title": "Blinkwater Trails (undated; read 24 December 2026)",
+     "url": "https://www.blinkwatertrails.co.za/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "w626884231",
+   "name": "KwaZulu-Natal National Botanical Garden",
+   "kind": "garden",
+   "centre": [
+    30.345334,
+    -29.604509
+   ],
+   "lz": 12,
+   "managedBy": "SANBI",
+   "about": "Pietermaritzburg's botanical garden, founded in 1874. Come for its plane tree avenue and the forest trails on the hillside.\nRoughly half the garden is natural: indigenous forest with hiking trails, a grassland garden, and a midlands meadow on the plateau above the forest.",
+   "trails": [
+    "Turraea Trail: forest, thicket and lake, where SANBI says the most kinds of bird can be seen",
+    "Forest Trail: through the indigenous forest, with views over the garden"
+   ],
+   "hours": [
+    {
+     "months": [
+      10,
+      4
+     ],
+     "open": "09:00",
+     "close": "18:00"
+    },
+    {
+     "months": [
+      5,
+      9
+     ],
+     "open": "09:00",
+     "close": "17:30"
+    }
+   ],
+   "dogs": "On a leash, with the garden's permit",
+   "bikes": "Not allowed",
+   "gettingIn": [
+    "2 Swartkops Road, Prestbury.",
+    "\"Cash payments are no longer accepted\". The page read shows no entrance fee.",
+    "Weekends and holidays: 081 324 6018."
+   ],
+   "rules": [
+    "\"Dog/s are to be kept on a leash at all times in all parts of the Garden, including the wild part on the north side of the river\". A vet's rabies certificate is needed. A yearly dog permit is R300; for a single visit one page says R20 and another R5.",
+    "Picnics are allowed; braais only in the designated area.",
+    "No music, and no balloons."
+   ],
+   "facilities": [
+    "Directional signs at every junction. Parking and toilets for people with disabilities; most of the theme gardens are paved."
+   ],
+   "nature": [
+    "Blue duiker, the smallest antelope in southern Africa, live in the forest, and crowned eagles hunt them there.",
+    "One SANBI page counts over 183 kinds of bird, another over 151."
+   ],
+   "history": [
+    "W.E. Marriot planted the avenue of plane trees in 1908. President Kruger planted a camellia in April 1891."
+   ],
+   "sources": [
+    {
+     "title": "SANBI: KwaZulu-Natal National Botanical Garden, visitor information (undated; read 24 December 2026)",
+     "url": "https://www.sanbi.org/gardens/kwazulu-natal/visitor-information/information/"
+    },
+    {
+     "title": "SANBI: KwaZulu-Natal National Botanical Garden, rules and safety (undated; read 24 December 2026)",
+     "url": "https://www.sanbi.org/gardens/kwazulu-natal/visitor-information/rules-safety/"
+    },
+    {
+     "title": "SANBI: KwaZulu-Natal National Botanical Garden, natural area (undated; read 24 December 2026)",
+     "url": "https://www.sanbi.org/gardens/kwazulu-natal/tours/natural-area/"
+    },
+    {
+     "title": "SANBI: KwaZulu-Natal National Botanical Garden, wildlife and biodiversity (undated; read 24 December 2026)",
+     "url": "https://www.sanbi.org/gardens/kwazulu-natal/garden-information/wildlife-biodiversity/"
+    },
+    {
+     "title": "SANBI: KwaZulu-Natal National Botanical Garden, history (undated; read 24 December 2026)",
+     "url": "https://www.sanbi.org/gardens/kwazulu-natal/history/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "w123924494",
+   "name": "Queen Elizabeth Park Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.319807,
+    -29.567677
+   ],
+   "lz": 12,
+   "managedBy": "Ezemvelo KZN Wildlife",
+   "about": "A small reserve above Pietermaritzburg, and Ezemvelo's head office. Its register lists game viewing, picnics and trails.\nEzemvelo lists it for day visits. Its page for the park had no text on 24 December 2026, so there are no hours, fees or trails to give here.",
+   "gettingIn": [
+    "1 Peter Brown Drive, Montrose. Switchboard: 033 845 1000."
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: register of parks and contact page (site of 16 August 2026)",
+     "url": "http://www.kznwildlife.com/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "w1371979157",
+   "name": "Doreen Clark Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.288495,
+    -29.577672
+   ],
+   "lz": 13,
+   "managedBy": "Ezemvelo KZN Wildlife",
+   "about": "A pocket reserve of about 6 ha near Hilton. Ezemvelo's register lists picnics and trails, for day visits.\nTwo wingless grasshoppers have been studied here, in a paper of 2021 that Ezemvelo lists. Ezemvelo has no page on the reserve, so there are no hours, fees or trails to give here.",
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: register of parks and contact page (site of 16 August 2026)",
+     "url": "http://www.kznwildlife.com/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "r1639149",
+   "name": "Midmar Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.185703,
+    -29.515584
+   ],
+   "lz": 9,
+   "managedBy": "Ezemvelo KZN Wildlife",
+   "about": "The reserve round Midmar Dam, near Howick. Come for the water, fishing, picnics and game.\nThe dam, on the uMngeni, was opened in 1965. Each year it holds the Midmar Mile, which its organisers call the world's largest open water swimming event.",
+   "gettingIn": [
+    "Ezemvelo's register lists angling, water sports, game viewing, picnics and wild camping, for day visits and overnight, with chalets. It has no page on the reserve yet, so there are no gate times or fees to give here. Switchboard: 033 845 1000."
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: register of parks and contact page (site of 16 August 2026)",
+     "url": "http://www.kznwildlife.com/"
+    },
+    {
+     "title": "Wikipedia: Midmar Nature Reserve (last edited 10 November 2022)",
+     "url": "https://en.wikipedia.org/wiki/Midmar_Nature_Reserve"
+    },
+    {
+     "title": "Wikipedia: Midmar Dam (last edited 1 July 2026)",
+     "url": "https://en.wikipedia.org/wiki/Midmar_Dam"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "r18901205",
+   "name": "Albert Falls Dam and Game Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.404585,
+    -29.437335
+   ],
+   "lz": 9,
+   "managedBy": "Msinsi Holdings",
+   "about": "A game park and resort on a big dam below the Karkloof hills. Come for picnics, fishing, boating and game.\nMsinsi puts it 20 km from Pietermaritzburg, off the R33 Greytown road. It speaks of \"secluded nature trails\" and names none; OpenStreetMap has no path here.",
+   "gettingIn": [
+    "Open to day visitors for picnics and water sports. The page gives no gate times."
+   ],
+   "facilities": [
+    "Rondavels, chalets, a cottage and campsites, some on the water."
+   ],
+   "nature": [
+    "A 784 ha game park, seen from Msinsi's vehicle: zebra, giraffe, red hartebeest, waterbuck, oribi, nyala, kudu and Cape buffalo among others."
+   ],
+   "sources": [
+    {
+     "title": "Msinsi Holdings: Msinsi Albert Falls Dam (undated; read 24 December 2026)",
+     "url": "https://msinsi.co.za/nature-based-tourism/msinsi-albert-falls-dam/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "osmId": "r7587885",
+   "name": "Mbona Private Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.361135,
+    -29.291884
+   ],
+   "lz": 11,
+   "managedBy": "Its shareholders",
+   "about": "A private reserve of homes in the Karkloof mist belt. Its paths are for owners and their visitors.\nIts own words: \"Recreational activities for owners and their visitors are focused on the enjoyment of the natural environment.\" The paths drawn here are OpenStreetMap's, and are not offered as walks.",
+   "history": [
+    "Established in 1968, and proclaimed a private nature reserve in February 2011."
+   ],
+   "sources": [
+    {
+     "title": "Mbona Private Nature Reserve: About Us (undated; read 24 December 2026)",
+     "url": "https://www.mbona.co.za/about"
+    }
+   ],
+   "checked": "2026-12-24"
+  }
+ ]
+}

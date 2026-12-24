@@ -1,0 +1,64 @@
+{
+ "region": "kzn-midlands",
+ "checked": "2026-12-24",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's; the Capture Site is placed at the sculpture.",
+ "landmarks": [
+  {
+   "id": "kzn-midlands/howick-falls",
+   "name": "Howick Falls",
+   "kind": "waterfall",
+   "lon": 30.2385,
+   "lat": -29.4867,
+   "text": "The uMngeni drops about 95 m here, in the middle of Howick; the dam company downstream says 111 m. In Zulu it is KwaNogqaza, \"Place of the Tall One\", and legend puts the Inkanyamba, a giant serpent, in the pool. Some 40 deaths are recorded at the falls since 1851. The municipality is upgrading the paths and viewing platforms and plans to lease out the Gorge Walk below. No page read says that walk is open.",
+   "sources": [
+    {
+     "title": "Wikipedia: Howick Falls (read 24 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Howick_Falls"
+    },
+    {
+     "title": "Time Out Durban: Howick Falls is getting a glow-up (16 February 2026)",
+     "url": "https://www.timeout.com/durban/news/howick-falls-in-the-kzn-midlands-is-getting-a-glow-up-021626"
+    },
+    {
+     "title": "Msinsi Holdings: Msinsi Albert Falls Dam (undated; read 24 December 2026)",
+     "url": "https://msinsi.co.za/nature-based-tourism/msinsi-albert-falls-dam/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "kzn-midlands/mandela-capture-site",
+   "name": "Mandela Capture Site",
+   "kind": "history",
+   "lon": 30.1701,
+   "lat": -29.4685,
+   "text": "Where Nelson Mandela was arrested on 5 August 1962, on the R103 outside Howick. From the Visitor Centre a path, the Long Walk to Freedom, leads to the sculpture Release: 50 steel columns that come together as his face from a point 30 m away. Open Thursday to Monday, 08:30 to 17:00, last entry 16:15; closed on 25 and 26 December and 1 January. South Africans pay R120, visitors from abroad R180.",
+   "sources": [
+    {
+     "title": "Nelson Mandela Capture Site: contact and visitor information (undated; read 24 December 2026)",
+     "url": "https://www.thecapturesite.co.za/contact-the-mandela-capture-site/"
+    },
+    {
+     "title": "Nelson Mandela Capture Site: Visitor Experience (undated; read 24 December 2026)",
+     "url": "https://thecapturesite.co.za/visitor-experience/"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "id": "kzn-midlands/ferncliffe-forest",
+   "name": "Ferncliffe Forest",
+   "kind": "picnic",
+   "lon": 30.3412,
+   "lat": -29.5508,
+   "text": "A small patch of mistbelt forest above Pietermaritzburg, what is left of the old Town Bush. BirdLife South Africa calls it degraded and still worth a morning: about 40 kinds of bird in winter and 60 in summer, with the buff-spotted flufftail often heard. Short trails lead into the forest. No page from the municipality with hours, rules or safety advice could be found.",
+   "sources": [
+    {
+     "title": "BirdLife South Africa, GoBirding: Ferncliffe Forest (8 September 2022)",
+     "url": "https://gobirding.birdlife.org.za/durban-and-surrounds-ferncliffe-forest/"
+    }
+   ],
+   "checked": "2026-12-24"
+  }
+ ]
+}

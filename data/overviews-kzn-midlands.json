@@ -1,0 +1,180 @@
+{
+ "region": "kzn-midlands",
+ "checked": "2026-12-24",
+ "overviews": {
+  "day-hikes": {
+   "intro": "Four walks are listed here, all short: two in the uMngeni valley below Howick and two at Bisley, on the edge of Pietermaritzburg. More trails are described by the bodies that run them than are on any map we can use, so the list is thin.",
+   "find": [
+    {
+     "title": "The uMngeni valley",
+     "text": "WESSA's reserve drops from 1,044 m at the gate to the river. Its longest named path runs 3 km, from the Pinnacles to Ellis Hut."
+    },
+    {
+     "title": "Bisley's thornveld",
+     "text": "The reserve's own map has a 5 km hiking trail and a 2.4 km birding trail from the main entrance, among giraffe, impala and zebra."
+    },
+    {
+     "title": "By arrangement: the Yarrow Walk",
+     "text": "The Karkloof Conservancy's self-guided walk to the Yarrow falls, about 10.6 km or 4 km, over a working farm. It is \"only open on selected week days\": email conservancy@karkloof.co.za to ask when. R60 for an adult, R30 for a child under 12. \"NO DOGS. Not even on leash.\" It is not drawn here."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-way-259521235",
+     "why": "The longest named path in the uMngeni valley: 3 km one way."
+    },
+    {
+     "route": "kzn-midlands--bisley-birding-trail",
+     "why": "The shorter of Bisley's two walks, a loop from the main entrance."
+    }
+   ],
+   "how": [
+    {
+     "title": "Closures",
+     "text": "WESSA closes parts of the uMngeni valley by season for breeding wildlife and asks visitors \"to respect closures and signage at all times\". Its statement does not say which parts."
+    },
+    {
+     "title": "Hours",
+     "text": "Neither WESSA's page nor any page found for Bisley gives opening hours. WESSA: 033 330 3931."
+    },
+    {
+     "title": "Water",
+     "text": "On the Yarrow Walk the conservancy says: carry your own, and \"do not drink from the river\"."
+    },
+    {
+     "title": "The lines on the map",
+     "text": "Bisley's trails are drawn where a mapped path lies under the line on the reserve's map. The hiking trail has two gaps, about 120 m and 800 m, where none does; its distance here is of the longest piece drawn."
+    },
+    {
+     "title": "Blinkwater",
+     "text": "The Blinkwater Trails, with overnight camps, are not listed: their site carries no date, so whether they are open is not known."
+    }
+   ],
+   "sources": [
+    {
+     "title": "WESSA: uMngeni Valley Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://wessa.org.za/umngeni-valley-nature-reserve/"
+    },
+    {
+     "title": "WESSA: statement on Verreaux's (Black) Eagle nesting at uMngeni Valley Nature Reserve (23 September 2026)",
+     "url": "https://www.wessa.org.za/wessa-statement-on-verreaux-eagle-nesting-at-umngeni-valley-nature-reserve/"
+    },
+    {
+     "title": "University of KwaZulu-Natal, Agriculture and Science: Bisley Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://agriculture-science.ukzn.ac.za/bisley-nature-reserve"
+    },
+    {
+     "title": "Bisley Nature Reserve map (Msunduzi Municipality, Friends of Bisley Nature Reserve, Upper Mpushini Conservancy and UKZN; PDF, produced June 2022)",
+     "url": "https://agriculture-science.ukzn.ac.za/wp-content/uploads/2025/08/Bisley-Nature-Reserve-Map-Logos.pdf"
+    },
+    {
+     "title": "Karkloof Conservancy: Walking in the Karkloof (undated; read 24 December 2026)",
+     "url": "https://karkloofconservation.org.za/yarrow-walk-now-open/"
+    },
+    {
+     "title": "Blinkwater Trails (undated; read 24 December 2026)",
+     "url": "https://www.blinkwatertrails.co.za/"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "The Midlands run from Pietermaritzburg up past Howick to the misty Karkloof hills. There is a high waterfall in the middle of a town, a garden 150 years old, and the roadside where Nelson Mandela was arrested.",
+   "find": [
+    {
+     "title": "Howick",
+     "text": "Howick Falls, on the uMngeni, with WESSA's reserve in the valley below. Midmar Dam is just upstream."
+    },
+    {
+     "title": "The Capture Site",
+     "text": "On the R103 outside Howick: a visitor centre, and a sculpture of 50 steel columns that becomes a face."
+    },
+    {
+     "title": "The Karkloof",
+     "text": "Forest and wetland, and all three of South Africa's cranes. The Karkloof Conservation Centre, 15 km up the Karkloof road, has bird hides: gate from 5am to 6pm, R40 for an adult and R30 for a child."
+    },
+    {
+     "title": "Pietermaritzburg",
+     "text": "The National Botanical Garden, with forest trails; Bisley's giraffe and zebra; and Ferncliffe's forest above the city."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Howick Falls",
+     "why": "About 95 m, in the middle of the town."
+    },
+    {
+     "place": "Mandela Capture Site",
+     "why": "The sculpture comes into focus as you walk to it."
+    },
+    {
+     "place": "Ferncliffe Forest",
+     "why": "Forest birds, close to the city."
+    }
+   ],
+   "how": [
+    {
+     "title": "Days and hours",
+     "text": "The Capture Site is closed on Tuesdays and Wednesdays. The botanical garden opens at 09h00 every season, and takes cards only."
+    },
+    {
+     "title": "Private land",
+     "text": "Much of the Karkloof is farms and plantations. Mbona, on the hills, is a private reserve for its owners and their visitors."
+    },
+    {
+     "title": "Howick's Gorge Walk",
+     "text": "The municipality plans to lease out the Gorge Walk below the falls. No page read says it is open now."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia: Howick Falls (read 24 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Howick_Falls"
+    },
+    {
+     "title": "Time Out Durban: Howick Falls is getting a glow-up (16 February 2026)",
+     "url": "https://www.timeout.com/durban/news/howick-falls-in-the-kzn-midlands-is-getting-a-glow-up-021626"
+    },
+    {
+     "title": "Nelson Mandela Capture Site: contact and visitor information (undated; read 24 December 2026)",
+     "url": "https://www.thecapturesite.co.za/contact-the-mandela-capture-site/"
+    },
+    {
+     "title": "Nelson Mandela Capture Site: Visitor Experience (undated; read 24 December 2026)",
+     "url": "https://thecapturesite.co.za/visitor-experience/"
+    },
+    {
+     "title": "WESSA: uMngeni Valley Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://wessa.org.za/umngeni-valley-nature-reserve/"
+    },
+    {
+     "title": "Karkloof Conservancy: Karkloof Conservation Centre (undated; read 24 December 2026)",
+     "url": "https://karkloofconservation.org.za/conservation-projects/karkloof-conservation-centre/"
+    },
+    {
+     "title": "Karkloof Conservancy: Walking in the Karkloof (undated; read 24 December 2026)",
+     "url": "https://karkloofconservation.org.za/yarrow-walk-now-open/"
+    },
+    {
+     "title": "SANBI: KwaZulu-Natal National Botanical Garden, visitor information (undated; read 24 December 2026)",
+     "url": "https://www.sanbi.org/gardens/kwazulu-natal/visitor-information/information/"
+    },
+    {
+     "title": "SANBI: KwaZulu-Natal National Botanical Garden, natural area (undated; read 24 December 2026)",
+     "url": "https://www.sanbi.org/gardens/kwazulu-natal/tours/natural-area/"
+    },
+    {
+     "title": "University of KwaZulu-Natal, Agriculture and Science: Bisley Nature Reserve (undated; read 24 December 2026)",
+     "url": "https://agriculture-science.ukzn.ac.za/bisley-nature-reserve"
+    },
+    {
+     "title": "BirdLife South Africa, GoBirding: Ferncliffe Forest (8 September 2022)",
+     "url": "https://gobirding.birdlife.org.za/durban-and-surrounds-ferncliffe-forest/"
+    },
+    {
+     "title": "Mbona Private Nature Reserve: About Us (undated; read 24 December 2026)",
+     "url": "https://www.mbona.co.za/about"
+    }
+   ]
+  }
+ }
+}
