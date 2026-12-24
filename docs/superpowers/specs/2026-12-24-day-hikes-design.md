@@ -65,8 +65,9 @@ page gives (the default plan's, `lineStats.distanceM`). It is absent for a route
 a multi-day hike. `time` and `heightGain` are the guide's prose ("2-3 hrs up , 1-2 down depending on
 route") and are not parsed.
 
-The control is four buttons in the style of Scrambles' grades; the pressed ones are a range, and it
-is toggled the same way:
+The control is four buttons in the style of Scrambles' grades, under the words "Line length"; the
+pressed ones are a range. They toggle as the grades do, but for the first press: with every length
+shown, pressing a button asks for that length alone.
 
 | Button | Line length | Day hikes today |
 |---|---|---|
@@ -92,8 +93,8 @@ day hikes lose their pins and lines, as under Scrambles.
 
 The picker, the cards at the top of the panel, the counts, the chip on the map, the offer of another
 region and the address all read `PURPOSES` and gain Day hikes by its entry there. The cards gain a
-fourth (icon, short name "Day hikes", "n routes") and sit two across on a phone when four would not
-fit a row.
+fourth (icon, short name "Day hikes", "n routes"). Where a region has all four, they sit two by two,
+each with its icon beside its words; with three or fewer they are as before.
 
 ### Words
 
@@ -132,7 +133,14 @@ fit a row.
     the other three purposes either: a purpose is in the query string, which a prerendered page cannot
     read, and the sitemap lists pages, not queries. The home page's description already speaks of
     hiking trails.
-11. **No overview yet.** With no overview the purpose opens straight on its list, which the panel
+11. **The first press of a length chooses it alone.** A grade button pressed at the end of the full
+    range takes that grade away (1 pressed leaves 2 to 5). For lengths that reads backwards: someone
+    pressing "Under 2 km" wants the short ones. After the first press the buttons stretch and shrink
+    the range as the grades do.
+12. **Four cards go two by two.** A fourth card did not fit a phone's row ("Scrambles" was cut) and
+    sat alone under three beside the map. Regions with all four (the Cederberg, the Winelands and
+    others) now show a lower, wider card; Cape Town, with no multi-day hike, keeps three across.
+13. **No overview yet.** With no overview the purpose opens straight on its list, which the panel
     already allows.
 
 ## Non-goals

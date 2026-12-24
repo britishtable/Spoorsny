@@ -122,8 +122,8 @@ export const PURPOSES: PurposeDef[] = [
     landmarks: null
   },
   {
-    // Its own map (the days, nights and waypoints of the hike
-    // opened) is drawn by MapView from the open hike, not from here.
+    // Its own map (the days, nights and waypoints of the hike opened) is drawn by MapView from the
+    // open hike, not from here.
     id: 'multi-day', label: 'Multi-day hikes', blurb: 'Hut-to-hut and overnight routes',
     routes: multiDayRoutes,
     listsPlaces: false,
