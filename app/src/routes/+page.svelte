@@ -1006,7 +1006,8 @@
   .back:active { background: color-mix(in srgb, currentColor 14%, transparent); }
 
   .by-area ul { list-style: none; margin: 0; padding: 0 var(--ks-inset, 0.5rem); display: flex; flex-wrap: wrap; gap: 0 1rem; }
-  .by-area a { display: inline-block; padding: 0.45rem 0; font-size: var(--ks-text-sm); color: var(--ks-link); }
+  /* Each link a finger's height to hit, as the app's other targets are, not just its line of text. */
+  .by-area a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--ks-text-sm); color: var(--ks-link); }
   .list-head {
     margin: 0.75rem 0 0.25rem;
     padding-inline: var(--ks-inset, 0.5rem);
