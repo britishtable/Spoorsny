@@ -42,7 +42,7 @@ describe('rescueFor', () => {
   });
 
   it('a region outside the Western Cape never shows the Western Cape number or note', () => {
-    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate']) {
+    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate', 'durban']) {
       expect(numbers(id), id).not.toContain('021 937 0300');
       for (const s of rescueFor(id)) expect(s.note ?? '', id).not.toMatch(/Western Cape/);
     }
@@ -68,6 +68,19 @@ describe('rescueFor', () => {
     // The KZN toll-free line stays out here too: two MCSA lists disagree on it.
     expect(za).not.toContain('0800 205 334');
     expect(sets[1].lines.map((l) => l.number)).toContain('+266 2232 2099');
+  });
+
+  it("Durban gives the municipality's emergency line first, the province's mountain rescue cell, and sea rescue for the beachfront", () => {
+    const sets = rescueFor('durban');
+    expect(sets.map((s) => s.countryName)).toEqual(['South Africa']);
+    const za = sets[0].lines.map((l) => l.number);
+    expect(za[0]).toBe('031 361 0000');
+    expect(za).toContain('072 139 4091');
+    expect(za).toContain('087 094 9774');
+    // Krantzkloof's own number is marked as the reserve's only.
+    expect(sets[0].lines.find((l) => l.number === '031 941 4070')?.name).toMatch(/the reserve only/);
+    expect(za).not.toContain('021 937 0300');
+    expect(za).not.toContain('0800 205 334');
   });
 
   it('leaves out a number the research marked as in conflict', () => {

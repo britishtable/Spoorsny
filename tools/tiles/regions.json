@@ -183,6 +183,26 @@
       },
       "areas": [],
       "extract": "za+ls"
+    },
+    {
+      "id": "durban",
+      "label": "Durban",
+      "bbox": {
+        "west": 30.65,
+        "south": -29.95,
+        "east": 31.1,
+        "north": -29.65
+      },
+      "areas": [],
+      "paths": "off-street",
+      "keepPaths": [
+        "Durban Promenade",
+        "Umhlanga Promenade"
+      ],
+      "skipRelations": [
+        2370574,
+        9684947
+      ]
     }
   ]
 }

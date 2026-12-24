@@ -406,6 +406,33 @@
      "sha256": "e3c18c9e0aa7f2ea23b6b1d90aab4f1fe7c00e9b35a6aa065691e767b5199845"
     }
    ]
+  },
+  {
+   "id": "durban",
+   "bytes": 16506681,
+   "version": "92bd60f40ad61686",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 6568030,
+     "sha256": "f6c1cde5b8042c39fc2ab4d36e8792ab85253b7a093cda04e865f2687aa982c6"
+    },
+    {
+     "name": "contours",
+     "bytes": 3094433,
+     "sha256": "d73477ad08f345c1176101b37310b9a408201dc7ed0900c7ef5e2c75051c45cc"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 4523138,
+     "sha256": "c246dd48b4bc7d7064bc293b543e2e23446c1c879e6f659ea5f756af29c0c8f5"
+    },
+    {
+     "name": "terrain",
+     "bytes": 2321080,
+     "sha256": "5fb46861e5e22f1668745b5342b5af39942c97c99c13e61c04cf571dcbda9e6c"
+    }
+   ]
   }
  ],
  "country": [

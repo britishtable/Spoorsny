@@ -1,0 +1,492 @@
+{
+ "region": "durban",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "-1",
+   "kind": "stream",
+   "lon": 31.05182,
+   "lat": -29.65561
+  },
+  {
+   "name": "Bell Tower",
+   "kind": "history",
+   "lon": 31.007,
+   "lat": -29.84657
+  },
+  {
+   "name": "Botanic Gazebo",
+   "kind": "history",
+   "lon": 31.00792,
+   "lat": -29.84754
+  },
+  {
+   "name": "Botanise Tuine",
+   "kind": "history",
+   "lon": 31.00792,
+   "lat": -29.84543
+  },
+  {
+   "name": "Butterfly Habitat",
+   "kind": "history",
+   "lon": 31.00793,
+   "lat": -29.84825
+  },
+  {
+   "name": "Comarades Marathon Wall of Honour",
+   "kind": "history",
+   "lon": 30.70809,
+   "lat": -29.75482
+  },
+  {
+   "name": "Curries Fountain Sports",
+   "kind": "history",
+   "lon": 31.0087,
+   "lat": -29.84984
+  },
+  {
+   "name": "Edith Benson",
+   "kind": "history",
+   "lon": 31.00585,
+   "lat": -29.84528
+  },
+  {
+   "name": "Effingham Stream",
+   "kind": "stream",
+   "lon": 30.99797,
+   "lat": -29.77246
+  },
+  {
+   "name": "Fern Dell",
+   "kind": "history",
+   "lon": 31.00599,
+   "lat": -29.84556
+  },
+  {
+   "name": "Glacial striations",
+   "kind": "history",
+   "lon": 31.00348,
+   "lat": -29.81526
+  },
+  {
+   "name": "Inchanga Trading Store",
+   "kind": "history",
+   "lon": 30.67792,
+   "lat": -29.74345
+  },
+  {
+   "name": "iNgolube Falls",
+   "kind": "waterfall",
+   "lon": 30.84961,
+   "lat": -29.76098
+  },
+  {
+   "name": "iNgolube Stream",
+   "kind": "stream",
+   "lon": 30.84607,
+   "lat": -29.75822
+  },
+  {
+   "name": "iNgungumbane Falls",
+   "kind": "waterfall",
+   "lon": 30.81505,
+   "lat": -29.76804
+  },
+  {
+   "name": "iNgungumbane Stream",
+   "kind": "stream",
+   "lon": 30.81486,
+   "lat": -29.76775
+  },
+  {
+   "name": "James Wylie Information Center Plaque",
+   "kind": "history",
+   "lon": 31.00749,
+   "lat": -29.84545
+  },
+  {
+   "name": "Kharwastan Stream",
+   "kind": "stream",
+   "lon": 30.93026,
+   "lat": -29.90718
+  },
+  {
+   "name": "Kloof Falls",
+   "kind": "waterfall",
+   "lon": 30.83215,
+   "lat": -29.77409
+  },
+  {
+   "name": "Lake Area - Currie's Fountain",
+   "kind": "water",
+   "lon": 31.00682,
+   "lat": -29.84801
+  },
+  {
+   "name": "Lower Nkutu Falls",
+   "kind": "waterfall",
+   "lon": 30.85605,
+   "lat": -29.75703
+  },
+  {
+   "name": "Madam Karinga's Pond",
+   "kind": "water",
+   "lon": 30.85364,
+   "lat": -29.78556
+  },
+  {
+   "name": "Maliphonjwana",
+   "kind": "peak",
+   "lon": 30.8591,
+   "lat": -29.75847
+  },
+  {
+   "name": "Mamba Valley glacial striations",
+   "kind": "history",
+   "lon": 30.951,
+   "lat": -29.78232
+  },
+  {
+   "name": "Mbongokzai",
+   "kind": "river",
+   "lon": 30.95078,
+   "lat": -29.80822
+  },
+  {
+   "name": "Mdloti River",
+   "kind": "river",
+   "lon": 31.07345,
+   "lat": -29.6514
+  },
+  {
+   "name": "Mhlatuzana River",
+   "kind": "river",
+   "lon": 30.84335,
+   "lat": -29.8549
+  },
+  {
+   "name": "Mhlatuzana River",
+   "kind": "stream",
+   "lon": 30.73926,
+   "lat": -29.76285
+  },
+  {
+   "name": "Mkhelekehle",
+   "kind": "stream",
+   "lon": 30.78516,
+   "lat": -29.72081
+  },
+  {
+   "name": "Mlazi",
+   "kind": "river",
+   "lon": 30.79118,
+   "lat": -29.89552
+  },
+  {
+   "name": "Molweni Falls",
+   "kind": "waterfall",
+   "lon": 30.79693,
+   "lat": -29.77601
+  },
+  {
+   "name": "Molweni River",
+   "kind": "river",
+   "lon": 30.82783,
+   "lat": -29.76909
+  },
+  {
+   "name": "Monteseel Climbing (Eastern Buttress)",
+   "kind": "cliff",
+   "lon": 30.68376,
+   "lat": -29.73494
+  },
+  {
+   "name": "Monteseel Climbing (Western Buttress)",
+   "kind": "cliff",
+   "lon": 30.67639,
+   "lat": -29.73526
+  },
+  {
+   "name": "Mpithi Falls",
+   "kind": "waterfall",
+   "lon": 30.82426,
+   "lat": -29.77068
+  },
+  {
+   "name": "Mpithi Stream",
+   "kind": "stream",
+   "lon": 30.81595,
+   "lat": -29.77544
+  },
+  {
+   "name": "Natal Observatory",
+   "kind": "history",
+   "lon": 31.00383,
+   "lat": -29.84606
+  },
+  {
+   "name": "Nkonka Crack",
+   "kind": "pass",
+   "lon": 30.83302,
+   "lat": -29.76001
+  },
+  {
+   "name": "Nkonka Falls",
+   "kind": "waterfall",
+   "lon": 30.83224,
+   "lat": -29.76019
+  },
+  {
+   "name": "Nkonka Stream",
+   "kind": "stream",
+   "lon": 30.82129,
+   "lat": -29.76045
+  },
+  {
+   "name": "Nkutu River",
+   "kind": "river",
+   "lon": 30.84527,
+   "lat": -29.7481
+  },
+  {
+   "name": "Nkutu River",
+   "kind": "stream",
+   "lon": 30.79619,
+   "lat": -29.75111
+  },
+  {
+   "name": "Ntombeni",
+   "kind": "peak",
+   "lon": 30.8634,
+   "lat": -29.76566
+  },
+  {
+   "name": "Old Baldy (Isitumb",
+   "kind": "cliff",
+   "lon": 30.68864,
+   "lat": -29.66725
+  },
+  {
+   "name": "Ottawa Stream",
+   "kind": "river",
+   "lon": 31.00037,
+   "lat": -29.71547
+  },
+  {
+   "name": "Ottawa Stream",
+   "kind": "stream",
+   "lon": 30.99883,
+   "lat": -29.70076
+  },
+  {
+   "name": "OutSideStream",
+   "kind": "stream",
+   "lon": 31.04621,
+   "lat": -29.86754
+  },
+  {
+   "name": "Palmiet River",
+   "kind": "river",
+   "lon": 30.9282,
+   "lat": -29.82194
+  },
+  {
+   "name": "Palmiet River",
+   "kind": "stream",
+   "lon": 30.85805,
+   "lat": -29.794
+  },
+  {
+   "name": "Rocket Hut Beach",
+   "kind": "viewpoint",
+   "lon": 31.04777,
+   "lat": -29.79264
+  },
+  {
+   "name": "Ronaldskloof Falls",
+   "kind": "waterfall",
+   "lon": 30.83809,
+   "lat": -29.77349
+  },
+  {
+   "name": "Ronaldskloof Stream",
+   "kind": "stream",
+   "lon": 30.82921,
+   "lat": -29.78515
+  },
+  {
+   "name": "Shongweni Falls(Kirk Falls)(McIntosh Falls)",
+   "kind": "waterfall",
+   "lon": 30.72322,
+   "lat": -29.8343
+  },
+  {
+   "name": "Spirit of Adventure",
+   "kind": "camp",
+   "lon": 30.7221,
+   "lat": -29.86042
+  },
+  {
+   "name": "Steinbank Castle",
+   "kind": "history",
+   "lon": 30.93816,
+   "lat": -29.91026
+  },
+  {
+   "name": "Sterkspruit",
+   "kind": "river",
+   "lon": 30.68224,
+   "lat": -29.81054
+  },
+  {
+   "name": "Sterkspruit",
+   "kind": "stream",
+   "lon": 30.66235,
+   "lat": -29.74251
+  },
+  {
+   "name": "The Natal Anti-TB 50 Year Memorial",
+   "kind": "history",
+   "lon": 31.00706,
+   "lat": -29.8456
+  },
+  {
+   "name": "The Old Tree House",
+   "kind": "history",
+   "lon": 30.78507,
+   "lat": -29.78094
+  },
+  {
+   "name": "The Splash",
+   "kind": "picnic",
+   "lon": 30.84886,
+   "lat": -29.7473
+  },
+  {
+   "name": "The Talking Tree",
+   "kind": "history",
+   "lon": 31.00708,
+   "lat": -29.84697
+  },
+  {
+   "name": "The Wall",
+   "kind": "pass",
+   "lon": 30.85783,
+   "lat": -29.7586
+  },
+  {
+   "name": "Umbilo River",
+   "kind": "river",
+   "lon": 30.89953,
+   "lat": -29.8555
+  },
+  {
+   "name": "Umbilo River",
+   "kind": "stream",
+   "lon": 30.82647,
+   "lat": -29.80754
+  },
+  {
+   "name": "Umgeni River",
+   "kind": "river",
+   "lon": 30.92171,
+   "lat": -29.88706
+  },
+  {
+   "name": "Umgeni River",
+   "kind": "stream",
+   "lon": 30.91062,
+   "lat": -29.87741
+  },
+  {
+   "name": "Umhlanga River",
+   "kind": "river",
+   "lon": 31.0385,
+   "lat": -29.67647
+  },
+  {
+   "name": "Umhlanga River",
+   "kind": "stream",
+   "lon": 30.95718,
+   "lat": -29.68905
+  },
+  {
+   "name": "uMhlangane",
+   "kind": "stream",
+   "lon": 30.93378,
+   "lat": -29.71661
+  },
+  {
+   "name": "uMhlangane River",
+   "kind": "river",
+   "lon": 31.0099,
+   "lat": -29.75137
+  },
+  {
+   "name": "uMngeni River",
+   "kind": "river",
+   "lon": 30.716,
+   "lat": -29.66667
+  },
+  {
+   "name": "uMngeni River",
+   "kind": "river",
+   "lon": 30.90314,
+   "lat": -29.745
+  },
+  {
+   "name": "uMphafa",
+   "kind": "history",
+   "lon": 31.00811,
+   "lat": -29.84857
+  },
+  {
+   "name": "Umsindusi River",
+   "kind": "river",
+   "lon": 30.65161,
+   "lat": -29.6592
+  },
+  {
+   "name": "Umzinyathi River",
+   "kind": "stream",
+   "lon": 30.90812,
+   "lat": -29.66618
+  },
+  {
+   "name": "Upper Nkutu Falls",
+   "kind": "waterfall",
+   "lon": 30.84889,
+   "lat": -29.74817
+  },
+  {
+   "name": "Uve Falls",
+   "kind": "waterfall",
+   "lon": 30.85338,
+   "lat": -29.76859
+  },
+  {
+   "name": "Uve Road Car Park",
+   "kind": "trailhead",
+   "lon": 30.85295,
+   "lat": -29.77067
+  },
+  {
+   "name": "Uve Stream",
+   "kind": "stream",
+   "lon": 30.84811,
+   "lat": -29.77309
+  },
+  {
+   "name": "Wekeweke River",
+   "kind": "river",
+   "lon": 30.73469,
+   "lat": -29.82205
+  },
+  {
+   "name": "Wekeweke River",
+   "kind": "stream",
+   "lon": 30.72723,
+   "lat": -29.78321
+  }
+ ]
+}

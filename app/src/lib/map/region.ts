@@ -166,6 +166,16 @@ export const REGIONS: Region[] = [
     focus: { west: 28.38, south: -28.6, east: 28.68, north: -28.44 },
     // 24.7 deg W (WMM-2025 for 2027.0 at the focus centre).
     declination: -25, forecastHeightM: 2200
+  },
+  // Durban's reserves and green valleys, from Shongweni and Kloof's gorge to the beachfront and
+  // Umhlanga. Its street footpaths are left off the map (tools/tiles/off_street.py).
+  {
+    id: 'durban', label: 'Durban',
+    bbox: { west: 30.65, south: -29.95, east: 31.1, north: -29.65 },
+    // Kloof's gorge and Giba Gorge to the beachfront; Shongweni and Umhlanga are a pan away.
+    focus: { west: 30.76, south: -29.92, east: 31.06, north: -29.72 },
+    // 27.7 deg W (WMM-2025 for 2027.0 at the focus centre).
+    declination: -28, forecastHeightM: 500
   }
 ];
 

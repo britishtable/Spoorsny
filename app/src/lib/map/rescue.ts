@@ -166,7 +166,25 @@ export const RESCUE: Record<string, RescueSet[]> = {
     ],
     note: 'The Gauteng mountain rescue team also assists in the Free State, and may refer a call to a closer team.',
     checked: '2026-12-22'
-  }, LESOTHO]
+  }, LESOTHO],
+  // A city: the municipality's own emergency line first, then the province's mountain rescue duty
+  // cell for the gorges, the national lines, and sea rescue for the beachfront. Krantzkloof's
+  // number is the one its own site asks visitors to carry.
+  durban: [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [
+      { name: 'eThekwini emergency services (fire, rescue, metro police)', number: '031 361 0000',
+        source: { title: "eThekwini Municipality, eThekwini's Important Numbers (2025)", url: 'https://durban.gov.za/uploads/0000/6/2025/10/03/importantnumbers.pdf' } },
+      KZN_DUTY,
+      { name: 'Krantzkloof Nature Reserve emergency contact (the reserve only)', number: '031 941 4070',
+        source: { title: 'Krantzkloof Nature Reserve, conditions of entry (read 24 December 2026)', url: 'https://kknr.org.za/' } },
+      POLICE, AMBULANCE,
+      { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC },
+      { name: 'NSRI sea rescue', number: '087 094 9774', source: NSRI_EOC }
+    ],
+    note: null,
+    checked: '2026-12-24'
+  }]
 };
 
 /** A region's sets, South Africa's first. Throws for a region with none, which a test catches. */
