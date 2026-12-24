@@ -24,10 +24,8 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import za.kaapspoor.server.account.DisplayNames;
 import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.friends.FriendDtos.Person;
-import za.kaapspoor.server.friends.FriendDtos.Relation;
 import za.kaapspoor.server.friends.PeopleSearchService;
 import za.kaapspoor.server.hike.ReviewAnswers.Difficulty;
 import za.kaapspoor.server.hike.ReviewAnswers.Navigation;
@@ -54,6 +52,12 @@ public class SharedHikeService {
     static final String NOT_FOUND = "We couldn't find that hike.";
     private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
+    /** What a hike's figures are worked out from: its track's, and how much of the track's line :me is shown. */
+    private static final String FIGURES = """
+            t.id as track_id, t.distance_m, t.ascent_m, t.moving_s,
+              case when h.user_id = :me or not h.hide_ends or t.line is null then 1
+                   else %s end as shown_share""".formatted(HiddenEnds.shownShareSql("t"));
+
     /**
      * The track is joined only when it is the hike's owner's and live: hike.track_id has no foreign key.
      * started_at and finished_at are read to work out the day and the time taken, and go no further.
@@ -63,10 +67,8 @@ public class SharedHikeService {
             h.id, h.user_id, h.title, h.route_id, h.hiked_on, h.started_at, h.finished_at, h.description,
               h.review_difficulty, h.review_enjoyment, h.review_safety, h.review_safety_note,
               h.review_navigation, h.review_water, h.review_note,
-              t.id as track_id, t.distance_m, t.ascent_m, t.moving_s,
-              case when h.user_id = :me or not h.hide_ends or t.line is null then 1
-                   else %s end as shown_share
-            """.formatted(HiddenEnds.shownShareSql("t"));
+              %s
+            """.formatted(FIGURES);
     private static final String OWN_TRACK =
             " left join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null ";
 
@@ -86,6 +88,15 @@ public class SharedHikeService {
     /** The day a finished hike is shown under: the same rule as {@link #row}. */
     private static final String DAY = "coalesce(h.hiked_on, (h.finished_at at time zone '" + SA.getId() + "')::date)";
 
+    /** The finished hikes :me may be shown, but for those :me has reported: the rest of a query that starts with hike h. */
+    private static final String SHOWN_TO_ME = " join app_user u on u.id = h.user_id" + OWN_TRACK
+            + "where h.finished_at is not null and h.deleted_at is null and " + HikeAccess.visibleSql()
+            + " and not " + REPORTED_BY_ME;
+    private static final String PAGE =
+            " and (cast(:beforeDay as date) is null"
+            + " or (" + DAY + ", h.id) < (cast(:beforeDay as date), cast(:beforeId as uuid)))"
+            + " order by " + DAY + " desc, h.id desc limit :limit";
+
     /**
      * A page of the hikes of :me's friends, by keyset on (the day shown, id). Never on finished_at: next would
      * carry it, and the order alone would give it away to someone who puts hikes of their own, finished at times
@@ -96,13 +107,14 @@ public class SharedHikeService {
     private static final String LIST = "with friend as ("
             + "select user_b as id from friendship where user_a = :me"
             + " union all select user_a from friendship where user_b = :me)"
-            + " select " + COLUMNS + " from friend fr join hike h on h.user_id = fr.id"
-            + " join app_user u on u.id = h.user_id" + OWN_TRACK
-            + "where h.finished_at is not null and h.deleted_at is null and " + HikeAccess.visibleSql()
-            + " and not " + REPORTED_BY_ME
-            + " and (cast(:beforeDay as date) is null"
-            + " or (" + DAY + ", h.id) < (cast(:beforeDay as date), cast(:beforeId as uuid)))"
-            + " order by " + DAY + " desc, h.id desc limit :limit";
+            + " select " + COLUMNS + " from friend fr join hike h on h.user_id = fr.id" + SHOWN_TO_ME + PAGE;
+
+    /** The same page of one person's hikes, whoever they are to :me. */
+    private static final String OF_ONE = "select " + COLUMNS + " from hike h" + SHOWN_TO_ME
+            + " and h.user_id = :owner" + PAGE;
+
+    /** The figures of every hike {@link #OF_ONE} would list, to add up. */
+    private static final String ALL_OF_ONE = "select " + FIGURES + " from hike h" + SHOWN_TO_ME + " and h.user_id = :owner";
 
     static final int DEFAULT_PAGE = 20;
     static final int MAX_PAGE = 50;
@@ -174,7 +186,7 @@ public class SharedHikeService {
             throw notFound();
         }
         Row r = found.get();
-        Person person = mine ? self(me) : people.person(me, r.owner()).orElseThrow(SharedHikeService::notFound);
+        Person person = mine ? people.self(me) : people.reached(me, r.owner()).orElseThrow(SharedHikeService::notFound);
         double[][][] line = lines.lineFor(me, id);
         return new SharedHike(id, person, r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(), r.durationS(),
                 r.description(), r.review(), line, bbox(line),
@@ -202,12 +214,45 @@ public class SharedHikeService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         verification.require(me);
+        return page(me, LIST, null, before, limit);
+    }
+
+    /**
+     * A page of one person's hikes, for their profile: the ones :me may be shown, or every finished one when they
+     * are :me's own. The caller has already established that :me may open that person's profile.
+     */
+    @Transactional(readOnly = true)
+    public FriendHikePage hikesOf(UUID me, Person owner, String before, int limit) {
+        return page(me, OF_ONE, owner, before, limit);
+    }
+
+    /** How many hikes, and the distance and climb of those with a track. */
+    public record Totals(int hikes, double distanceM, int ascentM) {}
+
+    /**
+     * The hikes {@link #hikesOf} lists, added up from the very figures :me is shown for each. Never from the
+     * tracks' own: a whole total beside hikes with their ends left off would say how much was left off.
+     */
+    @Transactional(readOnly = true)
+    public Totals totalsOf(UUID me, UUID owner) {
+        List<Totals> each = named.query(ALL_OF_ONE, new MapSqlParameterSource("me", me).addValue("owner", owner),
+                (rs, n) -> {
+                    Double distance = distance(rs);
+                    Integer ascent = ascent(rs);
+                    return new Totals(1, distance == null ? 0 : distance, ascent == null ? 0 : ascent);
+                });
+        return new Totals(each.size(), each.stream().mapToDouble(Totals::distanceM).sum(),
+                each.stream().mapToInt(Totals::ascentM).sum());
+    }
+
+    private FriendHikePage page(UUID me, String sql, Person owner, String before, int limit) {
         if (limit < 1) {
             throw new BadRequestException("limit must be at least 1.");
         }
         int size = Math.min(limit, MAX_PAGE);
         Cursor cursor = before == null || before.isEmpty() ? null : Cursor.read(before);
-        List<Row> rows = named.query(LIST, new MapSqlParameterSource("me", me)
+        List<Row> rows = named.query(sql, new MapSqlParameterSource("me", me)
+                        .addValue("owner", owner == null ? null : owner.id(), Types.OTHER)
                         .addValue("beforeDay", cursor == null ? null : cursor.day(), Types.DATE)
                         .addValue("beforeId", cursor == null ? null : cursor.id(), Types.OTHER)
                         .addValue("limit", size + 1),
@@ -217,6 +262,9 @@ public class SharedHikeService {
         Map<UUID, Photos> photos = photos(me, shown.stream().map(Row::id).toList(), false, FIRST_PHOTOS);
         Map<UUID, Counts> said = social.of(me, shown.stream().map(Row::id).toList());
         Map<UUID, Optional<Person>> owners = new HashMap<>();
+        if (owner != null) {
+            owners.put(owner.id(), Optional.of(owner));
+        }
         List<FriendHike> hikes = new ArrayList<>();
         for (Row r : shown) {
             Optional<Person> person = owners.computeIfAbsent(r.owner(), id -> people.person(me, id));
@@ -312,9 +360,18 @@ public class SharedHikeService {
                         ? (Integer) (int) Math.min(Integer.MAX_VALUE, Duration.between(started, finished).toSeconds())
                         : null;
         return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getString("title"), rs.getString("route_id"), date,
-                tracked ? shown(rs.getDouble("distance_m"), share) : null,
-                tracked ? shown((Integer) rs.getObject("ascent_m"), share, 10) : null,
+                distance(rs), ascent(rs),
                 duration, rs.getString("description"), review(rs), share < 1);
+    }
+
+    /** What :me is shown of the hike's distance; null with no track, or when none of it is shown. */
+    private static Double distance(ResultSet rs) throws SQLException {
+        return rs.getObject("track_id") == null ? null : shown(rs.getDouble("distance_m"), rs.getDouble("shown_share"));
+    }
+
+    private static Integer ascent(ResultSet rs) throws SQLException {
+        return rs.getObject("track_id") == null ? null
+                : shown((Integer) rs.getObject("ascent_m"), rs.getDouble("shown_share"), 10);
     }
 
     /** The part of a whole track's figure that goes with the part shown; null when none of it is shown. */
@@ -374,12 +431,6 @@ public class SharedHikeService {
     private boolean reportedByMe(UUID me, UUID hikeId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from content_report"
                 + " where reporter_id = ? and target_type = 'HIKE' and target_id = ?)", Boolean.class, me, hikeId));
-    }
-
-    /** The caller as a person, for their own hike: the search query never returns the caller. */
-    private Person self(UUID me) {
-        String name = jdbc.queryForObject("select display_name from app_user where id = ?", String.class, me);
-        return new Person(me, name, DisplayNames.initials(name), 0, Relation.NONE);
     }
 
     private boolean isActive(UUID userId) {

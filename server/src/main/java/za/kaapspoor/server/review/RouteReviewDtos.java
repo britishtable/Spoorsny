@@ -31,12 +31,15 @@ public final class RouteReviewDtos {
 
     /**
      * One person's review. {@code month} is only ever set for a PUBLIC hike with a date; no other date
-     * reaches this response. Unanswered questions are omitted.
+     * reaches this response. Unanswered questions are omitted, and so is {@code userId}, the author, for a
+     * signed-out reader and when the author has deleted their account.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record PublicReview(
             @Schema(requiredMode = REQUIRED, description = "The hike's id: what a report of this review names")
             UUID reviewId,
+            @Schema(description = "The author, whose profile a signed-in reader may ask for")
+            UUID userId,
             @Schema(requiredMode = REQUIRED) String displayName,
             @JsonInclude(JsonInclude.Include.ALWAYS)
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, description = "yyyy-MM") String month,

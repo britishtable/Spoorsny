@@ -3,6 +3,12 @@
     "schemas" : {
       "AdminReport" : {
         "properties" : {
+          "avatarUrl" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -83,6 +89,7 @@
           }
         },
         "required" : [
+          "avatarUrl",
           "createdAt",
           "excerpt",
           "id",
@@ -94,6 +101,57 @@
           "targetId",
           "targetType",
           "targetUserName"
+        ],
+        "type" : "object"
+      },
+      "AreaCount" : {
+        "properties" : {
+          "been" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "of" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "region" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "been",
+          "of",
+          "region"
+        ],
+        "type" : "object"
+      },
+      "AvatarUploadRequest" : {
+        "properties" : {
+          "bytes" : {
+            "description" : "The file's size, at most 300,000",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "bytes",
+          "id"
+        ],
+        "type" : "object"
+      },
+      "AvatarWrite" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "id"
         ],
         "type" : "object"
       },
@@ -972,6 +1030,13 @@
       },
       "MeResponse" : {
         "properties" : {
+          "avatarUrl" : {
+            "description" : "A signed link to the account's picture; null when it has none",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
           "defaultHikeVisibility" : {
             "enum" : [
               "PRIVATE",
@@ -1022,6 +1087,7 @@
           }
         },
         "required" : [
+          "avatarUrl",
           "defaultHikeVisibility",
           "displayName",
           "friendsIntroSeen",
@@ -1308,6 +1374,12 @@
       },
       "Person" : {
         "properties" : {
+          "avatarUrl" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
           "displayName" : {
             "type" : "string"
           },
@@ -1333,6 +1405,7 @@
           }
         },
         "required" : [
+          "avatarUrl",
           "displayName",
           "id",
           "initials",
@@ -1587,6 +1660,29 @@
         ],
         "type" : "object"
       },
+      "PlaceRef" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "landmarkId" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "region" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "kind",
+          "landmarkId",
+          "name",
+          "region"
+        ],
+        "type" : "object"
+      },
       "Position" : {
         "properties" : {
           "lat" : {
@@ -1601,6 +1697,50 @@
         "required" : [
           "lat",
           "lon"
+        ],
+        "type" : "object"
+      },
+      "Profile" : {
+        "properties" : {
+          "mine" : {
+            "description" : "The reader's own profile",
+            "type" : "boolean"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/Person"
+          },
+          "places" : {
+            "description" : "Regions with at least one place, most first",
+            "items" : {
+              "$ref" : "#/components/schemas/AreaCount"
+            },
+            "type" : "array"
+          },
+          "stats" : {
+            "$ref" : "#/components/schemas/Stats"
+          }
+        },
+        "required" : [
+          "mine",
+          "person",
+          "places",
+          "stats"
+        ],
+        "type" : "object"
+      },
+      "ProfilePlace" : {
+        "properties" : {
+          "place" : {
+            "$ref" : "#/components/schemas/PlaceRef"
+          },
+          "times" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "place",
+          "times"
         ],
         "type" : "object"
       },
@@ -1755,6 +1895,11 @@
             "type" : "string"
           },
           "safetyNote" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "description" : "The author, whose profile a signed-in reader may ask for",
+            "format" : "uuid",
             "type" : "string"
           },
           "water" : {
@@ -2348,6 +2493,38 @@
         },
         "type" : "object"
       },
+      "Stats" : {
+        "properties" : {
+          "ascentM" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "distanceM" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "hikes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "placesThisYear" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "placesTotal" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "ascentM",
+          "distanceM",
+          "hikes",
+          "placesThisYear",
+          "placesTotal"
+        ],
+        "type" : "object"
+      },
       "TokenPair" : {
         "properties" : {
           "accessExpiresAt" : {
@@ -2869,6 +3046,30 @@
     "/api/v1/admin/content-reports/{id}/hide" : {
       "post" : {
         "operationId" : "hide",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "admin-content-report-controller"
+        ]
+      }
+    },
+    "/api/v1/admin/content-reports/{id}/remove-picture" : {
+      "post" : {
+        "operationId" : "removeReportedPicture",
         "parameters" : [
           {
             "in" : "path",
@@ -3954,6 +4155,84 @@
         ]
       }
     },
+    "/api/v1/me/avatar" : {
+      "delete" : {
+        "operationId" : "removePicture",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "avatar-controller"
+        ]
+      },
+      "put" : {
+        "operationId" : "setPicture",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AvatarWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "avatar-controller"
+        ]
+      }
+    },
+    "/api/v1/me/avatar/upload" : {
+      "post" : {
+        "operationId" : "uploadPicture",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AvatarUploadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Signed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "avatar-controller"
+        ]
+      }
+    },
     "/api/v1/me/deletion" : {
       "post" : {
         "operationId" : "delete",
@@ -4064,6 +4343,128 @@
         },
         "tags" : [
           "people-controller"
+        ]
+      }
+    },
+    "/api/v1/people/{id}/hikes" : {
+      "get" : {
+        "operationId" : "profileHikes",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "before",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "default" : 20,
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FriendHikePage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "profile-controller"
+        ]
+      }
+    },
+    "/api/v1/people/{id}/places" : {
+      "get" : {
+        "operationId" : "profilePlaces",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "region",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProfilePlace"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "profile-controller"
+        ]
+      }
+    },
+    "/api/v1/people/{id}/profile" : {
+      "get" : {
+        "operationId" : "profile",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "profile-controller"
         ]
       }
     },

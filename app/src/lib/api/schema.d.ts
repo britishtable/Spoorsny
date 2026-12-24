@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content-reports/{id}/remove-picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removeReportedPicture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content-reports/{id}/unhide": {
         parameters: {
             query?: never;
@@ -580,6 +596,38 @@ export interface paths {
         patch: operations["update"];
         trace?: never;
     };
+    "/api/v1/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setPicture"];
+        post?: never;
+        delete: operations["removePicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/avatar/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["uploadPicture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/deletion": {
         parameters: {
             query?: never;
@@ -652,6 +700,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{id}/hikes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profileHikes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{id}/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profilePlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -937,6 +1033,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AdminReport: {
+            avatarUrl: string | null;
             /** Format: date-time */
             createdAt: string;
             excerpt: string;
@@ -960,6 +1057,26 @@ export interface components {
             /** Format: uuid */
             targetUserId?: string | null;
             targetUserName: string;
+        };
+        AreaCount: {
+            /** Format: int32 */
+            been: number;
+            /** Format: int32 */
+            of: number;
+            region: string;
+        };
+        AvatarUploadRequest: {
+            /**
+             * Format: int64
+             * @description The file's size, at most 300,000
+             */
+            bytes: number;
+            /** Format: uuid */
+            id: string;
+        };
+        AvatarWrite: {
+            /** Format: uuid */
+            id: string;
         };
         BlockedPerson: {
             displayName: string;
@@ -1208,6 +1325,8 @@ export interface components {
             password: string;
         };
         MeResponse: {
+            /** @description A signed link to the account's picture; null when it has none */
+            avatarUrl: string | null;
             /** @enum {string} */
             defaultHikeVisibility: "PRIVATE" | "FRIENDS" | "PUBLIC";
             displayName: string;
@@ -1310,6 +1429,7 @@ export interface components {
             token: string;
         };
         Person: {
+            avatarUrl: string | null;
             displayName: string;
             /** Format: uuid */
             id: string;
@@ -1398,11 +1518,30 @@ export interface components {
             /** Format: int32 */
             width?: number | null;
         };
+        PlaceRef: {
+            kind: string;
+            landmarkId: string;
+            name: string;
+            region: string;
+        };
         Position: {
             /** Format: double */
             lat: number;
             /** Format: double */
             lon: number;
+        };
+        Profile: {
+            /** @description The reader's own profile */
+            mine: boolean;
+            person: components["schemas"]["Person"];
+            /** @description Regions with at least one place, most first */
+            places: components["schemas"]["AreaCount"][];
+            stats: components["schemas"]["Stats"];
+        };
+        ProfilePlace: {
+            place: components["schemas"]["PlaceRef"];
+            /** Format: int32 */
+            times: number;
         };
         PublicReport: {
             /** @enum {string} */
@@ -1457,6 +1596,11 @@ export interface components {
             /** @enum {string} */
             safety?: "YES" | "MOSTLY" | "NO";
             safetyNote?: string;
+            /**
+             * Format: uuid
+             * @description The author, whose profile a signed-in reader may ask for
+             */
+            userId?: string;
             /** @enum {string} */
             water?: "NONE" | "SEASONAL" | "RELIABLE";
         };
@@ -1590,6 +1734,18 @@ export interface components {
                 [key: string]: string;
             };
             url?: string;
+        };
+        Stats: {
+            /** Format: int32 */
+            ascentM: number;
+            /** Format: double */
+            distanceM: number;
+            /** Format: int32 */
+            hikes: number;
+            /** Format: int32 */
+            placesThisYear: number;
+            /** Format: int32 */
+            placesTotal: number;
         };
         TokenPair: {
             /** Format: date-time */
@@ -1769,6 +1925,26 @@ export interface operations {
         };
     };
     hide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeReportedPicture: {
         parameters: {
             query?: never;
             header?: never;
@@ -2627,6 +2803,74 @@ export interface operations {
             };
         };
     };
+    setPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    removePicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    uploadPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signed"];
+                };
+            };
+        };
+    };
     delete: {
         parameters: {
             query?: never;
@@ -2727,6 +2971,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Person"][];
+                };
+            };
+        };
+    };
+    profileHikes: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendHikePage"];
+                };
+            };
+        };
+    };
+    profilePlaces: {
+        parameters: {
+            query: {
+                region: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilePlace"][];
+                };
+            };
+        };
+    };
+    profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
                 };
             };
         };

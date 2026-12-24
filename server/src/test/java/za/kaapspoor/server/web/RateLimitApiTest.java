@@ -304,4 +304,21 @@ class RateLimitApiTest {
         assertThat(jdbc.queryForObject("select count(*) from comment", Integer.class))
                 .isEqualTo(RateLimits.Limit.COMMENT_ACCOUNT.max());
     }
+
+    @Test
+    void theHundredAndTwentyFirstProfileInAnHourIs429() throws Exception {
+        register("203.0.113.9", "sam@example.com");
+        String token = json.readTree(mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("email", "sam@example.com", "password", "correct-horse"))))
+                .andReturn().getResponse().getContentAsString()).get("accessToken").asText();
+        java.util.UUID me = jdbc.queryForObject("select id from app_user where email = 'sam@example.com'", java.util.UUID.class);
+        int last = 0;
+        for (int i = 0; i <= RateLimits.Limit.PROFILE_ACCOUNT.max(); i++) {
+            last = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .get("/api/v1/people/" + me + "/profile").header("Authorization", "Bearer " + token))
+                    .andReturn().getResponse().getStatus();
+            if (i < RateLimits.Limit.PROFILE_ACCOUNT.max()) assertThat(last).isEqualTo(200);
+        }
+        assertThat(last).isEqualTo(429);
+    }
 }
