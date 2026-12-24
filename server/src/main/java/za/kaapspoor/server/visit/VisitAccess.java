@@ -14,7 +14,7 @@ import za.kaapspoor.server.hike.Visibility;
  * (plan 5c), also whoever {@link Relations#canSee} allows: by the hike's visibility and finished state for a
  * visit a hike ticked, read from the hike each time, and by the visit's own visibility for one ticked by
  * hand. Never when the visit, its hike or its owner is hidden or deleted, and never when a hike's visit
- * falls inside the hike's hidden end: ticking a hut beside your front door must not undo hiding the ends.
+ * falls inside the hike's hidden zones: ticking a hut beside your front door must not undo hiding the ends.
  *
  * <p>Whoever uses this answers "not allowed" with 404, never 403.
  */
@@ -22,11 +22,14 @@ import za.kaapspoor.server.hike.Visibility;
 @EnableConfigurationProperties(VisitProperties.class)
 public class VisitAccess {
 
-    /** True when the visit's landmark is inside the hidden end of its hike's own track. Aliases v and h. */
-    private static final String IN_HIDDEN_END = "(v.hike_id is not null and h.hide_ends and exists ("
+    /**
+     * True when the visit's hike hides its ends and the landmark is not shown to lie outside them, which
+     * needs the hike's own live track and both its zones. Aliases v and h.
+     */
+    private static final String IN_HIDDEN_END = "(v.hike_id is not null and h.hide_ends and not exists ("
             + "select 1 from track t join landmark l on l.id = v.landmark_id"
-            + " where t.id = h.track_id and t.user_id = h.user_id and t.line is not null and "
-            + HiddenEnds.insideSql("l.location", "t.line") + "))";
+            + " where t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null and "
+            + HiddenEnds.outsideSql("l.location", "t") + "))";
 
     /** True when the visit, its hike or its owner is deleted. Aliases v, h and u. */
     private static final String GONE = "(v.deleted_at is not null or u.deleted_at is not null"

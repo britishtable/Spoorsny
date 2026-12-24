@@ -258,6 +258,21 @@ class AccountDeletionApiTest {
     }
 
     @Test
+    void accountDeletionRemovesTheHiddenZonesOfItsTracks() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        Member other = register("thandi@example.com", "Thandi");
+        track(m.id(), null);
+        track(other.id(), null);
+        jdbc.update("update track set line = ST_GeogFromText('MULTILINESTRING((18.4 -33.95, 18.45 -33.95))')");
+        assertThat(count("select count(*) from hide_zone where user_id = ?", m.id())).isEqualTo(2);
+
+        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+
+        assertThat(count("select count(*) from hide_zone where user_id = ?", m.id())).isZero();
+        assertThat(count("select count(*) from hide_zone where user_id = ?", other.id())).isEqualTo(2);
+    }
+
+    @Test
     void deletionSurvivesStorageBeingDownAndTheSweepFinishesTheJob() throws Exception {
         Member m = register("sam@example.com", "Sam van Wyk");
         UUID t = track(m.id(), null);

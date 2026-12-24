@@ -260,7 +260,8 @@ class VisitAccessTest {
     void aVisitInsideAHiddenEndIsOwnerOnly() throws Exception {
         v.landmark("cape-town/by-the-gate", "hut", 120, 0);   // 120 m from the track's first point
         v.landmark("cape-town/by-the-car", "hut", 1900, 20);  // 100 m from its last
-        v.landmark("cape-town/along", "hut", 800, 0);         // 800 m along
+        v.landmark("cape-town/past-the-gate", "hut", 400, 0); // past the 300 m promised, inside the zone all the same
+        v.landmark("cape-town/along", "hut", 1000, 0);        // halfway
         UUID hike = hike("FRIENDS");
         befriend();
         UUID gate = v.visitOf(hike, "cape-town/by-the-gate");
@@ -270,8 +271,14 @@ class VisitAccessTest {
         assertTrue(jdbc.queryForObject("select hide_ends from hike where id = ?", Boolean.class, hike));
         assertFalse(sees(other, gate));
         assertFalse(sees(other, car));
+        assertFalse(sees(other, v.visitOf(hike, "cape-town/past-the-gate")));
         assertTrue(sees(other, along));
         assertTrue(sees(owner, gate));
+
+        // Without its zones nothing is known to be outside them.
+        jdbc.update("update track set start_zone_id = null");
+        assertFalse(sees(other, along));
+        assertTrue(sees(owner, along));
 
         jdbc.update("update hike set hide_ends = false");
         assertTrue(sees(other, gate));

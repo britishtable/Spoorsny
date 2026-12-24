@@ -55,18 +55,21 @@ public class SharedHikeService {
     /**
      * The track is joined only when it is the hike's owner's and live: hike.track_id has no foreign key.
      * started_at and finished_at are read to work out the day and the time taken, and go no further.
+     * shown_share is how much of the track's line :me is shown: the figures are given for that part.
      */
     private static final String COLUMNS = """
             h.id, h.user_id, h.title, h.route_id, h.hiked_on, h.started_at, h.finished_at, h.description,
               h.review_difficulty, h.review_enjoyment, h.review_safety, h.review_safety_note,
               h.review_navigation, h.review_water, h.review_note,
-              t.id as track_id, t.distance_m, t.ascent_m, t.moving_s
-            """;
+              t.id as track_id, t.distance_m, t.ascent_m, t.moving_s,
+              case when h.user_id = :me or not h.hide_ends or t.line is null then 1
+                   else %s end as shown_share
+            """.formatted(HiddenEnds.shownShareSql("t"));
     private static final String OWN_TRACK =
             " left join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null ";
 
     private static final String ONE = "select " + COLUMNS + " from hike h" + OWN_TRACK
-            + "where h.id = ? and h.deleted_at is null";
+            + "where h.id = :id and h.deleted_at is null";
 
     /** True when :me has reported the row's hike h: a reported hike is not shown to its reporter again. */
     private static final String REPORTED_BY_ME = "exists (select 1 from content_report cr"
@@ -95,8 +98,9 @@ public class SharedHikeService {
 
     /**
      * The live photos of some hikes, as :me gets them. Anyone but the owner is not given a photo an admin
-     * has hidden or one they reported themselves, and gets a pin only when it is shown to lie outside the hidden ends: with no track of the
-     * owner's own there is nothing to measure against, so no pin is sent.
+     * has hidden or one they reported themselves, and gets a pin only when it is shown to lie outside the hidden
+     * ends: with no track of the owner's own, or no zones for it, there is nothing to measure against, so no
+     * pin is sent.
      */
     private static final String PHOTOS = """
             select p.id, p.hike_id, p.user_id, p.description, p.taken_at, p.width, p.height,
@@ -105,7 +109,7 @@ public class SharedHikeService {
                    when h.user_id = :me then true
                    when t.line is null then false
                    when not h.hide_ends then true
-                   when not %s then true
+                   when %s then true
                    else false end as pinned
             from photo p
             join hike h on h.id = p.hike_id and h.user_id = p.user_id
@@ -115,7 +119,7 @@ public class SharedHikeService {
                     select 1 from content_report cr
                     where cr.reporter_id = :me and cr.target_type = 'PHOTO' and cr.target_id = p.id)))
             order by p.hike_id, p.taken_at nulls last, p.id
-            """.formatted(HiddenEnds.insideSql("p.pin", "t.line"));
+            """.formatted(HiddenEnds.outsideSql("p.pin", "t"));
 
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate named;
@@ -137,14 +141,15 @@ public class SharedHikeService {
     }
 
     private record Row(UUID id, UUID owner, Instant finishedAt, String title, String routeId, LocalDate date, Double distanceM, Integer ascentM,
-            Integer durationS, String description, HikeDtos.Review review) {}
+            Integer durationS, String description, HikeDtos.Review review, boolean endsHidden) {}
 
     @Transactional(readOnly = true)
     public SharedHike hike(UUID me, UUID id) {
         if (!isActive(me)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        Optional<Row> found = jdbc.query(ONE, (rs, n) -> row(rs), id).stream().findFirst();
+        Optional<Row> found = named.query(ONE,
+                new MapSqlParameterSource("me", me).addValue("id", id), (rs, n) -> row(rs)).stream().findFirst();
         boolean mine = found.isPresent() && found.get().owner().equals(me);
         if (!mine) {
             // Asked before anything about the hike is: an unverified account learns nothing from the answer.
@@ -158,7 +163,8 @@ public class SharedHikeService {
         double[][][] line = lines.lineFor(me, id);
         return new SharedHike(id, person, r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(), r.durationS(),
                 r.description(), r.review(), line, bbox(line),
-                photos(me, List.of(id), true, Integer.MAX_VALUE).getOrDefault(id, new Photos()).first, mine);
+                photos(me, List.of(id), true, Integer.MAX_VALUE).getOrDefault(id, new Photos()).first,
+                line != null && r.endsHidden(), mine);
     }
 
     @Transactional(readOnly = true)
@@ -262,14 +268,25 @@ public class SharedHikeService {
             date = finished.atZone(SA).toLocalDate();
         }
         boolean tracked = rs.getObject("track_id") != null;
-        Integer duration = tracked ? (Integer) rs.getObject("moving_s")
+        double share = rs.getDouble("shown_share");
+        Integer duration = tracked ? shown((Integer) rs.getObject("moving_s"), share, 60)
                 : started != null && finished != null && !finished.isBefore(started)
                         ? (Integer) (int) Math.min(Integer.MAX_VALUE, Duration.between(started, finished).toSeconds())
                         : null;
         return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), finished, rs.getString("title"), rs.getString("route_id"), date,
-                tracked ? (Double) rs.getDouble("distance_m") : null,
-                tracked ? (Integer) rs.getObject("ascent_m") : null,
-                duration, rs.getString("description"), review(rs));
+                tracked ? shown(rs.getDouble("distance_m"), share) : null,
+                tracked ? shown((Integer) rs.getObject("ascent_m"), share, 10) : null,
+                duration, rs.getString("description"), review(rs), share < 1);
+    }
+
+    /** The part of a whole track's figure that goes with the part shown; null when none of it is shown. */
+    private static Double shown(double whole, double share) {
+        return share >= 1 ? (Double) whole : share <= 0 ? null : (Double) (Math.round(whole * share / 10) * 10.0);
+    }
+
+    private static Integer shown(Integer whole, double share, int nearest) {
+        return whole == null || share >= 1 ? whole
+                : share <= 0 ? null : (Integer) (int) (Math.round(whole * share / nearest) * nearest);
     }
 
     private static HikeDtos.Review review(ResultSet rs) throws SQLException {

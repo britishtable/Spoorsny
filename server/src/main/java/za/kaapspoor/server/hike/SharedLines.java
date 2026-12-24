@@ -19,7 +19,7 @@ import za.kaapspoor.server.track.TrackLines;
 public class SharedLines {
 
     private static final String SQL = "select ST_AsText(case when h.user_id = ? or not h.hide_ends"
-            + " then t.line::geometry else " + HiddenEnds.trimmedSql("t.line") + " end)"
+            + " then t.line::geometry else " + HiddenEnds.trimmedSql("t") + " end)"
             + " from hike h join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null"
             + " where h.id = ?";
 

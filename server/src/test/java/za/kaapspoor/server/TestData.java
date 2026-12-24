@@ -11,7 +11,7 @@ public final class TestData {
     public static void wipe(JdbcTemplate jdbc) {
         for (String table : new String[] {
             "content_report", "friend_invite", "user_block", "friend_request", "friendship",
-            "report_confirmation", "report", "route_note", "photo", "visit", "landmark", "hike", "track", "password_reset", "email_verification", "identity", "refresh_token",
+            "report_confirmation", "report", "route_note", "photo", "visit", "landmark", "hike", "track", "hide_zone", "password_reset", "email_verification", "identity", "refresh_token",
             "app_user"
         }) {
             jdbc.update("delete from " + table);

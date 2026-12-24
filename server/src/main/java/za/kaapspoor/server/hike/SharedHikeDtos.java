@@ -32,8 +32,9 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) String thumbUrl) {}
 
     /**
-     * One hike in full. The figures are the whole hike's. line is segments of [longitude, latitude], without
-     * the hidden ends for anyone but the owner; bbox is [west, south, east, north] of the line that is sent.
+     * One hike in full. line is segments of [longitude, latitude], without the hidden ends for anyone but
+     * the owner; bbox is [west, south, east, north] of the line that is sent. The figures are for the line that
+     * is sent, and endsHidden says when that is less than the whole track.
      */
     public record SharedHike(
             @Schema(requiredMode = REQUIRED) UUID id,
@@ -49,9 +50,12 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) double[][][] line,
             @Schema(requiredMode = REQUIRED) double[] bbox,
             @Schema(requiredMode = REQUIRED) List<SharedPhoto> photos,
+            @Schema(requiredMode = REQUIRED, description = "The line leaves off where the track starts and ends, and the figures are for the part sent")
+                    boolean endsHidden,
             @Schema(requiredMode = REQUIRED) boolean mine) {}
 
-    /** One row of the list of friends' hikes: the figures and the first photos, and no line. */
+    /** One row of the list of friends' hikes: the figures (for the part of the track the reader is shown) and the
+     * first photos, and no line. */
     public record FriendHike(
             @Schema(requiredMode = REQUIRED) UUID id,
             @Schema(requiredMode = REQUIRED) Person person,

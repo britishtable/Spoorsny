@@ -119,9 +119,13 @@ class FriendsHikesApiTest {
         assertThat(first.get("person").get("relation").asText()).isEqualTo("FRIEND");
         assertThat(first.get("title").asText()).isEqualTo("Tokai loop");
         assertThat(first.get("date").asText()).isEqualTo("2026-07-14");
-        assertThat(first.get("distanceM").asDouble()).isEqualTo(12400);
-        assertThat(first.get("ascentM").asInt()).isEqualTo(860);
-        assertThat(first.get("durationS").asInt()).isEqualTo(15000);
+        // The figures are for the part of the track a friend is shown, the same as when the hike is opened.
+        JsonNode opened = json.readTree(mvc.perform(get("/api/v1/hikes/" + newest + "/shared")
+                .header("Authorization", "Bearer " + token)).andReturn().getResponse().getContentAsString());
+        assertThat(first.get("distanceM").asDouble()).isBetween(500.0, 7000.0);
+        for (String figure : new String[] {"distanceM", "ascentM", "durationS"}) {
+            assertThat(first.get(figure)).isEqualTo(opened.get(figure));
+        }
         assertThat(first.get("photoCount").asInt()).isZero();
         assertThat(first.get("firstPhotos").size()).isZero();
         // No track: no distance or climb, and the time is start to finish.

@@ -101,12 +101,13 @@ public class AccountDeletionService {
     }
 
     /**
-     * Deletes every track of the user. Their files follow once the transaction commits; if storage is down
+     * Deletes every track of the user, and the hidden zones made for where they start and end. Their files follow once the transaction commits; if storage is down
      * the daily sweep finds them. Also used when a never-verified account is claimed ({@link ClaimedAccount}).
      */
     void removeTracks(UUID userId) {
         List<String> trackKeys = jdbc.query("delete from track where user_id = ? returning id",
                 (rs, n) -> "tracks/" + userId + "/" + rs.getObject(1) + ".json.gz", userId);
+        jdbc.update("delete from hide_zone where user_id = ?", userId);
         deleteObjectsAfterCommit(trackKeys);
     }
 

@@ -1352,6 +1352,8 @@ export interface components {
             distanceM: number | null;
             /** Format: int32 */
             durationS: number | null;
+            /** @description The line leaves off where the track starts and ends, and the figures are for the part sent */
+            endsHidden: boolean;
             /** Format: uuid */
             id: string;
             line: number[][][] | null;

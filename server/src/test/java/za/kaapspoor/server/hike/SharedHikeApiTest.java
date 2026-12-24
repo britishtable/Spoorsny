@@ -1,6 +1,7 @@
 package za.kaapspoor.server.hike;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -120,9 +121,13 @@ class SharedHikeApiTest {
         assertThat(h.get("title").asText()).isEqualTo("Tokai loop");
         assertThat(h.get("routeId").isNull()).isTrue();
         assertThat(h.get("date").asText()).isEqualTo("2026-07-14");
-        assertThat(h.get("distanceM").asDouble()).isEqualTo(12400);
-        assertThat(h.get("ascentM").asInt()).isEqualTo(860);
-        assertThat(h.get("durationS").asInt()).isEqualTo(15000);
+        // The figures are for the part of the line that is sent, to 10 m and a minute.
+        double share = f.lengthM(json.treeToValue(h.get("line"), double[][][].class)) / 2000;
+        assertThat(share).isLessThan(0.6);
+        assertThat(h.get("distanceM").asDouble()).isCloseTo(12400 * share, within(40.0));
+        assertThat(h.get("ascentM").asInt()).isCloseTo((int) (860 * share), within(10));
+        assertThat(h.get("durationS").asInt()).isCloseTo((int) (15000 * share), within(90));
+        assertThat(h.get("endsHidden").asBoolean()).isTrue();
         assertThat(h.get("description").asText()).isEqualTo("Up the gorge and down the ravine");
         assertThat(h.get("review").get("enjoyment").asInt()).isEqualTo(5);
         assertThat(h.get("review").get("note").asText()).isEqualTo("Lovely");
@@ -150,6 +155,45 @@ class SharedHikeApiTest {
         assertThat(h.get("mine").asBoolean()).isTrue();
         assertThat(h.get("person").get("displayName").asText()).isEqualTo("Sam van Wyk");
         assertThat(points(h.get("line"))).isEqualTo(41);
+        assertThat(h.get("distanceM").asDouble()).isEqualTo(12400);
+        assertThat(h.get("ascentM").asInt()).isEqualTo(860);
+        assertThat(h.get("durationS").asInt()).isEqualTo(15000);
+        assertThat(h.get("endsHidden").asBoolean()).isFalse();
+    }
+
+    @Test
+    void withHideEndsOffTheFiguresAreTheWholeHikes() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        jdbc.update("update hike set hide_ends = false where id = ?", hike);
+        JsonNode h = sharedOk(b, hike);
+        assertThat(points(h.get("line"))).isEqualTo(41);
+        assertThat(h.get("distanceM").asDouble()).isEqualTo(12400);
+        assertThat(h.get("endsHidden").asBoolean()).isFalse();
+    }
+
+    @Test
+    void aHikeThatNeverLeavesItsHiddenZoneHasNoLineAndNoFigures() throws Exception {
+        UUID hike = f.hike(owner, "FRIENDS", f.track(owner, wkt(run(0, 0, 0, 280, 20))));
+        nothingOfWhere(sharedOk(b, hike));
+    }
+
+    @Test
+    void aHikeWithoutItsZonesSendsOthersNoLineNoBoxNoPinsAndNoFigures() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        UUID mid = f.photo(owner, hike, ShareFixtures.at(0, 1000), 600);
+        jdbc.update("update track set end_zone_id = null");
+        JsonNode h = sharedOk(b, hike);
+        nothingOfWhere(h);
+        assertThat(photo(h, mid).get("pin").isNull()).isTrue();
+        assertThat(points(sharedOk(a, hike).get("line"))).isEqualTo(41);
+        assertThat(photo(sharedOk(a, hike), mid).get("pin").isNull()).isFalse();
+    }
+
+    private static void nothingOfWhere(JsonNode h) {
+        for (String field : new String[] {"line", "bbox", "distanceM", "ascentM", "durationS"}) {
+            assertThat(h.get(field).isNull()).as(field).isTrue();
+        }
+        assertThat(h.get("endsHidden").asBoolean()).isFalse();
     }
 
     @Test
@@ -356,13 +400,23 @@ class SharedHikeApiTest {
     }
 
     @Test
-    void aPinJustOutsideTheHiddenEndIsSentAndOneJustInsideIsNot() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
-        UUID inside = f.photo(owner, hike, ShareFixtures.at(0, 290), 600);
-        UUID outside = f.photo(owner, hike, ShareFixtures.at(0, 310), 500);
+    void aPinJustOutsideTheHiddenZoneIsSentAndOneJustInsideIsNot() throws Exception {
+        UUID hike = f.hike(owner, "FRIENDS", f.track(owner, wkt(run(0, 0, 0, 5000, 50))));
+        // 400 m from the start: past the 300 m promised, and inside the zone wherever its centre fell.
+        UUID beacon = f.photo(owner, hike, ShareFixtures.at(0, 400), 700);
+        UUID inside = f.photo(owner, hike, fromStartZone(690), 600);
+        UUID outside = f.photo(owner, hike, fromStartZone(710), 500);
         JsonNode h = sharedOk(b, hike);
+        assertThat(photo(h, beacon).get("pin").isNull()).isTrue();
         assertThat(photo(h, inside).get("pin").isNull()).isTrue();
         assertThat(photo(h, outside).get("pin").isNull()).isFalse();
+    }
+
+    /** A point so many metres due south of the centre of the track's start zone. */
+    private double[] fromStartZone(double metres) {
+        return jdbc.queryForObject("select ST_X(p), ST_Y(p) from (select ST_Project(z.centre, ?, pi())::geometry as p"
+                        + " from track t join hide_zone z on z.id = t.start_zone_id) x",
+                (rs, n) -> new double[] {rs.getDouble(1), rs.getDouble(2)}, metres);
     }
 
     @Test

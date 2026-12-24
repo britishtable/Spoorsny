@@ -1910,6 +1910,10 @@
               "null"
             ]
           },
+          "endsHidden" : {
+            "description" : "The line leaves off where the track starts and ends, and the figures are for the part sent",
+            "type" : "boolean"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -1973,6 +1977,7 @@
           "description",
           "distanceM",
           "durationS",
+          "endsHidden",
           "id",
           "line",
           "mine",
