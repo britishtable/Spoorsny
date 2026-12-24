@@ -215,7 +215,7 @@ class PasswordResetApiTest {
         return mallory;
     }
 
-    /** A hike with a review, a track with its stored file, a report and an answer, as the registrant might leave them. */
+    /** A hike with a review, a track with its stored file, a report, an answer and a route note, as the registrant might leave them. */
     private String plantHikeTrackAndReport(UUID user) {
         jdbc.update("insert into route (id, title, area, graded, updated_at) values ('claim-r', 'R', '{Cape Town}', true, now())"
                 + " on conflict (id) do nothing");
@@ -228,6 +228,8 @@ class PasswordResetApiTest {
                 + " values (?, ?, 'claim-r', ?, 'FIRE', now(), now())", report, user, hike);
         jdbc.update("insert into report_confirmation (report_id, user_id, answer, answered_at) values (?, ?, 'GONE', now())",
                 report, user);
+        jdbc.update("insert into route_note (user_id, route_id, notes, client_updated_at, revision, received_at)"
+                + " values (?, 'claim-r', 'park at the gate', now(), 1, now())", user);
         String key = "tracks/" + user + "/" + track + ".json.gz";
         store.put(key, 100, clock.instant());
         return key;
@@ -255,6 +257,8 @@ class PasswordResetApiTest {
         assertThat(count("select count(*) from report where user_id = ?", sam)).isZero();
         assertThat(count("select count(*) from report_confirmation where user_id = ?", sam)).isZero();
         assertThat(store.keys()).doesNotContain(trackFile);
+        // The registrant's planning notes are not left for the owner to find.
+        assertThat(count("select count(*) from route_note where user_id = ?", sam)).isZero();
 
         assertThat(count("select count(*) from friendship where ? in (user_a, user_b)", sam)).isZero();
         assertThat(count("select count(*) from friend_request where ? in (from_user, to_user)", sam)).isZero();
@@ -287,6 +291,7 @@ class PasswordResetApiTest {
         assertThat(jdbc.queryForObject("select searchable from app_user where id = ?", Boolean.class, sam)).isTrue();
         assertThat(count("select count(*) from hike where user_id = ?", sam)).isEqualTo(1);
         assertThat(count("select count(*) from track where user_id = ?", sam)).isEqualTo(1);
+        assertThat(count("select count(*) from route_note where user_id = ?", sam)).isEqualTo(1);
         assertThat(store.keys()).contains(trackFile);
         assertThat(jdbc.queryForObject("select default_hike_visibility from app_user where id = ?", String.class, sam))
                 .isEqualTo("PUBLIC");
