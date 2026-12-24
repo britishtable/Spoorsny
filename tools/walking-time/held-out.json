@@ -1,0 +1,29 @@
+{
+  "seed": 20261224,
+  "groups": [
+    "cape-country--overberg--crystal-pools-at-steenbras",
+    "cape-country--winelands--franschoek-wemmershoek--perdekop",
+    "cape-country--winelands--jonkershoek--diagonal-route-on-3rd-ridge",
+    "cape-country--winelands--jonkershoek--panorama-route",
+    "osm-14637471",
+    "osm-16454822",
+    "osm-18187101",
+    "osm-way-405145729",
+    "osm-way-588336649",
+    "osm-way-664856685",
+    "peninsula--chapmans-peak-drive-noordhoek--blackburn-major",
+    "peninsula--chapmans-peak-drive-noordhoek--noordhoek-minor",
+    "peninsula--chapmans-peak-drive-noordhoek--noordhoek-ridge-1",
+    "peninsula--simonstown--redhill-direct-from-the-sea",
+    "peninsula--simonstown--simonsberg",
+    "table-mountain--atlantic-west--corridor-ravine",
+    "table-mountain--atlantic-west--grotto-fountain-cairn",
+    "table-mountain--atlantic-west--llandudno-ravine",
+    "table-mountain--atlantic-west--oudekraal-ravine",
+    "table-mountain--devils-peak--devils-peak-via-the-saddle",
+    "table-mountain--front-face-north--india-venster-path-b",
+    "table-mountain--lions-head--lions-head-360-route",
+    "table-mountain--newlands-east--agathas-gully",
+    "table-mountain--newlands-east--spilhaus-buttress"
+  ]
+}

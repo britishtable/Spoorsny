@@ -22,6 +22,7 @@
     "areas:shapes": "tsx scripts/area-shapes.ts",
     "names": "tsx scripts/map-names.ts",
     "summaries": "tsx scripts/route-summaries.ts",
+    "walking-time": "tsx --tsconfig tsconfig.scripts.json scripts/walking-time/score.ts",
     "make:dem-fixture": "node scripts/make-dem-fixture.mjs",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p tsconfig.scripts.json",
