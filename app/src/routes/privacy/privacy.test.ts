@@ -23,7 +23,8 @@ describe('privacy policy', () => {
 	it("covers the places you've been: how they are ticked, who sees them, and that they go with the account", () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
-		expect(text).toContain("The places you've been. When you finish a hike with a track, we tick the described places its line passes within about 50 metres (100 for peaks and viewpoints). You can also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks are kept with your account. For now only you can see them. When friends can see the hikes you share with them, they'll see the places on those hikes too, and this page will say so before that happens.");
+		expect(text).toContain("The places you've been. When you finish a hike with a track, we tick the described places its line passes within about 50 metres (100 for peaks and viewpoints). You can also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks are kept with your account. For now only you can see them and the photos you add to them: a friend who opens your hike isn't told which places it ticked. If friends are ever to see the places you've been, this page will say so before that happens.");
+		expect(text).toContain("The places you've been are kept with your account, and only you can see them.");
 		expect(text).toMatch(/Your account, every hike saved to it and the places you've ticked are removed/);
 		expect(text).toContain('Last updated 24 December 2026');
 	});
@@ -85,11 +86,34 @@ describe('privacy policy', () => {
 		expect(text).not.toMatch(/then nothing about you is sent to us/);
 	});
 
-	it('says how photos are kept, and who sees them for now', () => {
+	it('says what friends see of a hike, and what is left off when the ends are hidden', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toContain("Your friends can see your display name, and the hikes you've finished and shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your description, your review, your photos and where on the line each was taken, and the line itself.");
+		expect(text).toContain('When "Hide the ends" is on for a hike (it is unless you turn it off), everything within about 300 metres of where the track starts and ends is left off the line they see, and a photo taken there is shown without its place.');
+		expect(text).toContain("They never see your notes, a hike you haven't finished, where you are now, the times you set out and got back, or a hike set to Just me.");
+		expect(text).toContain('without about 300 metres around where it starts and ends, unless you turn that off');
+		expect(text).toContain('The description is the part other people read. Your notes on a hike and your notes on a route are never shown to anyone.');
+		expect(text).toContain('A photo is shown to the people who can see its hike.');
+		expect(text).toContain('If you report a person, a review, a hike or a photo, we receive what you reported');
+		expect(text).not.toContain('200 metres');
+		expect(text).not.toContain('From a later update');
+		// Only the places you've been are still yours alone: hikes and their photos no longer are.
+		const others = [...container.querySelectorAll('li')].map((li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim())
+			.filter((t) => !t.startsWith("The places you've been."));
+		expect(others.filter((t) => /For now only you can see them|this page will say so before that happens/.test(t))).toEqual([]);
+	});
+	it('dates the change that let friends see hikes', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toContain('Last updated 24 December 2026');
+		expect(text).toContain('24 December 2026: Friends can now see the hikes you share with them.');
+	});
+
+	it('says how photos are kept, and who sees them', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(text).toMatch(/only that copy is uploaded/);
-		expect(text).toMatch(/For now only you can see them\./);
 		// What is kept with each photo, and that the device's copies are the device's.
 		expect(text).toMatch(/the time it was taken, its description, its pin/);
 		expect(text).toMatch(/copies on your phone or in your browser stay there until you delete them there/);

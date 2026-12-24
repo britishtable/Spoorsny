@@ -82,8 +82,11 @@ test.describe('Friends', () => {
     await expect(viewer).toHaveCount(0);
 
     // Nothing of the friend's hike was kept on the device.
-    const kept = await page.evaluate(() => Object.entries(localStorage).filter(([k, v]) => k !== 'kaapspoor.session' && /Platteklip|Sam van Wyk/.test(v)).length);
-    expect(kept).toBe(0);
+    const kept = await page.evaluate(() =>
+      Object.entries(localStorage)
+        .filter(([k, v]) => k !== 'kaapspoor.session' && /Platteklip in the wind|Sam van Wyk|south-easter behind us|top of the gorge/.test(v))
+        .map(([k]) => k));
+    expect(kept).toEqual([]);
   });
 
   test('People: a search finds someone, and Add friend becomes Request sent', { tag: '@core' }, async ({ page }) => {

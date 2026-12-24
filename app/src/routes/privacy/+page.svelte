@@ -72,32 +72,32 @@
       working after 60 days without use.</li>
     <li><strong>The hikes you log:</strong> the route, the date, your notes, your plan and the start
       and finish times. Each hike is shared as you choose: "Just me", "Friends" (the default for new
-      hikes) or "Everyone". That choice is a setting kept with the hike. Your notes are always private.</li>
+      hikes) or "Everyone". That choice is a setting kept with the hike. Your notes are always private.
+      The description is the part other people read. Your notes on a hike and your notes on a route
+      are never shown to anyone.</li>
     <li><strong>Your tracks.</strong> When you're signed in, the tracks in My tracks and the tracks of
       your hikes are kept with your account, so a new phone gets them back. Only you can see a track in
-      My tracks. A hike's line is shown to the people you share that hike with, without its first and
-      last 200 metres if you choose. The files are stored with Cloudflare and deleted when you delete
-      them or your account.</li>
+      My tracks. A hike's line is shown to the people you share that hike with, without about 300
+      metres around where it starts and ends, unless you turn that off. The files are stored with
+      Cloudflare and deleted when you delete them or your account.</li>
     <li><strong>Your photos.</strong> When you add a photo to a hike, the app makes a smaller copy of it
       on your phone or in your browser, without the location and camera details the original carries,
       and only that copy is uploaded. The original stays where it was. The photo is pinned on your
       hike's line where you were when you took it, worked out on your device from the time (or, failing
       that, the place) it was taken. With the photo we keep the time it was taken, its description, its pin
       and its size. Photos are kept where your tracks are kept, and deleted when you delete them, their hike
-      or your account; copies on your phone or in your browser stay there until you delete them there. For
-      now only you can see them. When friends can see the
-      hikes you share with them, they'll see those hikes' photos too, and this page will say so before
-      that happens.</li>
+      or your account; copies on your phone or in your browser stay there until you delete them there. A
+      photo is shown to the people who can see its hike.</li>
     <li><strong>The places you've been.</strong> When you finish a hike with a track, we tick the
       described places its line passes within about 50 metres (100 for peaks and viewpoints). You can
       also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks
-      are kept with your account. For now only you can see them. When friends can see the hikes you
-      share with them, they'll see the places on those hikes too, and this page will say so before that
-      happens.</li>
+      are kept with your account. For now only you can see them and the photos you add to them: a friend
+      who opens your hike isn't told which places it ticked. If friends are ever to see the places
+      you've been, this page will say so before that happens.</li>
     <li><strong>Reviews and reports you choose to post.</strong> See the next section.</li>
     <li><strong>Friends and blocks.</strong> Your friends, the friend requests you've sent and
       received, the people you've blocked, your invite links (stored in a form we can't read back),
-      and any reports you make about other people or their reviews. Your current invite link is also kept on
+      and any reports you make about other people or their reviews, hikes or photos. Your current invite link is also kept on
       your phone or browser, so the QR code can be shown again.</li>
   </ul>
   <p>We keep this because you asked us to, by creating the account, and for no other purpose. We do
@@ -109,8 +109,13 @@
       the hike, your answers and anything you wrote.</li>
     <li><strong>A report</strong> (a fallen tree, a closure, a fire) appears on the route with your
       display name, the category, your note, the time, and a place on the map if you chose to add one.</li>
-    <li><strong>Your friends</strong> can see your display name. From a later update they'll also see
-      the hikes you share with Friends; this page will say so before that happens.</li>
+    <li><strong>Your friends</strong> can see your display name, and the hikes you've finished and
+      shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your
+      description, your review, your photos and where on the line each was taken, and the line itself.
+      When "Hide the ends" is on for a hike (it is unless you turn it off), everything within about 300
+      metres of where the track starts and ends is left off the line they see, and a photo taken there
+      is shown without its place. They never see your notes, a hike you haven't finished, where you are
+      now, the times you set out and got back, or a hike set to Just me.</li>
   </ul>
   <p>Your email address and your notes are never shown to anyone.</p>
 
@@ -124,8 +129,8 @@
 
   <h2>Blocking and reporting</h2>
   <p>If you block someone, you stop being friends, neither of you can find the other, and you stop
-    seeing their reviews, and they aren't told. You can undo a block in Settings. If you report a person or a
-    review, we receive what you reported, your reason, your note, your display name and the display
+    seeing their reviews, and they aren't told. You can undo a block in Settings. If you report a person, a
+    review, a hike or a photo, we receive what you reported, your reason, your note, your display name and the display
     name of the person you reported. It reaches us by email and in an admin list, so we can act. No
     email addresses are included. The person you report isn't told who reported them. We may hide
     content or an account that breaks the rules.</p>
@@ -186,6 +191,10 @@
 
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
+  <ul>
+    <li>{UPDATED}: Friends can now see the hikes you share with them. The places you've been are
+      kept with your account, and only you can see them.</li>
+  </ul>
 </div>
 
 <style>
