@@ -140,6 +140,9 @@ function fakeServer() {
 		if (p === '/api/v1/hikes' && req.method === 'GET') {
 			return json({ hikes: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
 		}
+		if (p === '/api/v1/visits' && req.method === 'GET') {
+			return json({ visits: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
+		}
 		if (p === '/api/v1/photos' && req.method === 'GET') {
 			return json({ photos: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
 		}

@@ -37,6 +37,7 @@ function setup() {
 		if (p === '/api/v1/tracks') return json({ tracks: [], next: 0, hasMore: false });
 		if (p === '/api/v1/route-notes') return json({ notes: [], next: 0, hasMore: false });
 		if (p === '/api/v1/photos') return json({ photos: [], next: 0, hasMore: false });
+		if (p === '/api/v1/visits') return json({ visits: [], next: 0, hasMore: false });
 		if (p === '/api/v1/me/deletion') {
 			const body = await req.json();
 			deletions.push(body);
