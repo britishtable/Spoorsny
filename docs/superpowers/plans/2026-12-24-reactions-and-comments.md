@@ -19,6 +19,19 @@
 - **No names of strangers leak through a hike:** everyone who may react or comment is a friend of the hike's owner, but not necessarily of the reader. The reader sees their display name, as they would in search.
 - **Notices are a dot and a short list, in the app only**, as the design says. No email, no push.
 
+## As built (2026-12-24)
+
+Where the build differs from the tasks below:
+
+- The migration is **V26**; V25 was already live.
+- A comment carries the **day** it was written (`date`), not a time, and shows "14 July 2026", not a clock time. News has no `latestAt`; it is only in order. Nobody but the owner of a hike is told a time finer than the day.
+- A deleted account's comments are deleted, so a comment always has a person; there is no "Former member" and no null `person`.
+- `people` on a hike's reactions leaves the reader out; `mine` says it for them.
+- Every read and write needs a verified account, asked before anything about the hike. A hike that isn't finished, or that the reader has reported, answers 404 too.
+- Writes hold the lock that blocks, friendships, account deletion and hike edits already take, rather than one on the hike row.
+- `Comments` takes `ownerName`, and `onblocked`, rather than `ownerId`.
+- Added: `GET /api/v1/me/reactions-and-comments`, so "Export my data" holds what a person wrote.
+
 ## Decided by the owner (2026-12-24)
 
 The owner agreed with each of these on 2026-12-24 ("agree with all the recommendations"). The tasks carry them out.
