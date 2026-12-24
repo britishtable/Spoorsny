@@ -4,6 +4,7 @@ import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import { requeueRefused, syncNow, startSync as realStartSync, syncState } from './sync';
 import * as photos from '$lib/photos/store';
+import * as visits from '$lib/visits/store';
 import { configureSession, signIn, signOut, type TokenStorage, type StoredSession } from '$lib/account/session';
 import { hikes, visibleHikes, replaceAll, logHike, updateHike, setReview, setSummary, setClockForTests } from '$lib/journal/store';
 import { getMeta, setMeta, getOutboxFor, resetDbForTests } from '$lib/journal/db';
@@ -40,7 +41,7 @@ function fakeServer() {
 	/** Hike ids the server refuses with a 400, as if their content were invalid. */
 	const refuse = new Set<string>();
 	const gets: { user: string; since: number }[] = [];
-	const net = { down: false, photosBroken: false, logPhotoPulls: false };
+	const net = { down: false, photosBroken: false, logPhotoPulls: false, visitsBroken: false };
 	let gate: Promise<void> | null = null;
 	const held = { count: 0 };
 	let pageSize = 50;
@@ -140,6 +141,19 @@ function fakeServer() {
 			if (net.logPhotoPulls) log.push('photos:get');
 			if (net.photosBroken) return json({});
 			return json({ photos: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
+		}
+		// Visits only as far as the order of a run: their own tests (visits/sync.test.ts) cover the rest.
+		const vm = p.match(/^\/api\/v1\/visits\/([^/]+)$/);
+		if (vm && req.method === 'PUT') {
+			log.push(`visit:${vm[1]}`);
+			if (net.visitsBroken) return json({ detail: 'Broken' }, 500);
+			const w = await req.json();
+			return json({ id: vm[1], landmarkId: w.landmarkId, hikeId: null, visitedOn: w.visitedOn ?? null, description: w.description ?? '',
+				visibility: w.visibility ?? 'FRIENDS', updatedAt: w.updatedAt, deleted: w.deleted, revision: 1 });
+		}
+		if (p === '/api/v1/visits' && req.method === 'GET') {
+			if (net.logPhotoPulls) log.push('visits:get');
+			return json({ visits: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
 		}
 		return json({ detail: 'Not found' }, 404);
 	}) as typeof fetch;
@@ -678,6 +692,84 @@ describe('photos in a run', () => {
 		expect(get(syncState).photoErrorCount).toBe(1);
 		await requeueRefused('user-a');
 		expect(get(photos.photoRecords)[0]).toMatchObject({ pending: true, syncError: 'No.' });
+	});
+});
+
+describe('visits in a run', () => {
+	const wipe = (name: string) => new Promise<void>((resolve, reject) => {
+		const req = indexedDB.deleteDatabase(name);
+		req.onsuccess = () => resolve();
+		req.onerror = () => reject(req.error);
+	});
+	beforeEach(async () => {
+		await photos.resetPhotosForTests();
+		await wipe('spoorsny-photos');
+		await visits.resetVisitsForTests();
+		await wipe('spoorsny-visits');
+	});
+	const tickPlace = () => visits.tickByHand('cape-town/kings-blockhouse', { visitedOn: '2019', description: '', visibility: 'FRIENDS' });
+
+	it('runOnce order puts visits after hikes and before photos', async () => {
+		await signInAs('a');
+		await syncNow();
+		const h = await logHike({ routeId: 'r1', date: '2026-07-21', notes: '' });
+		const v = await tickPlace();
+		const jpeg = new Blob([new Uint8Array([1])], { type: 'image/jpeg' });
+		const p = await photos.addPhoto({ visitId: v.id }, { full: jpeg, thumb: jpeg, width: 1, height: 1, takenAt: null, place: null }, null);
+		server.log.length = 0;
+		server.net.logPhotoPulls = true;
+		await syncNow();
+		const at = (entry: string) => server.log.indexOf(entry);
+		expect(at(`hike:${h.id}`)).toBeGreaterThanOrEqual(0);
+		expect(at(`hike:${h.id}`)).toBeLessThan(at(`visit:${v.id}`));
+		expect(at(`visit:${v.id}`)).toBeLessThan(at(`photo-upload:${p.id}`));
+		// And the pulls in the same order: visits before photos.
+		expect(at('visits:get')).toBeGreaterThan(at(`photo-upload:${p.id}`));
+		expect(at('visits:get')).toBeLessThan(at('photos:get'));
+		expect(get(visits.visitRecords)[0]).toMatchObject({ pending: false, owner: 'user-a' });
+	});
+
+	it('a tick waiting to go up is counted, and one the server refused', async () => {
+		await signInAs('a');
+		await syncNow();
+		expect(get(syncState)).toMatchObject({ visitPendingCount: 0, visitErrorCount: 0 });
+		online = false;
+		const v = await tickPlace();
+		expect(get(syncState)).toMatchObject({ visitPendingCount: 1, visitErrorCount: 0 });
+		await visits.applyServerVisit(v.id, (c) => c && { ...c, pending: false, syncError: 'No.' });
+		expect(get(syncState)).toMatchObject({ visitPendingCount: 0, visitErrorCount: 1 });
+		await requeueRefused('user-a');
+		expect(get(visits.visitRecords)[0]).toMatchObject({ pending: true, syncError: 'No.' });
+	});
+
+	it('visit failure still lets hikes and photos sync and ends in error', async () => {
+		await signInAs('a');
+		server.net.visitsBroken = true;
+		server.net.logPhotoPulls = true;
+		const h = await logHike({ routeId: 'r1', date: '2026-07-21', notes: '' });
+		const v = await tickPlace();
+		await syncNow();
+		expect(server.log).toContain(`hike:${h.id}`);
+		expect(server.log).toContain('photos:get');
+		expect(get(hikes).get(h.id)).toMatchObject({ pending: false });
+		expect(get(visits.visitRecords).find((x) => x.id === v.id)).toMatchObject({ pending: true });
+		expect(get(syncState).status).toBe('error');
+	});
+
+	it('a tick made on this phone starts a sync', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			await signInAs('a');
+			const stop = startSync();
+			await vi.advanceTimersByTimeAsync(5000);
+			server.log.length = 0;
+			const v = await tickPlace();
+			await vi.advanceTimersByTimeAsync(5000);
+			await vi.waitFor(() => expect(server.log).toContain(`visit:${v.id}`));
+			stop();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 

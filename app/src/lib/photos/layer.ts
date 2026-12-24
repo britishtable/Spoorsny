@@ -15,7 +15,8 @@ export function photoPinsGeoJson(photos: Photo[], hikes: Hike[], tracks: SavedTr
   for (const h of hikes) if (!h.deleted && h.trackId && shown.has(h.trackId)) trackOf.set(h.id, h.trackId);
   const features: GeoJSON.Feature[] = [];
   for (const p of photos) {
-    const trackId = trackOf.get(p.hikeId);
+    // A photo on a place ticked by hand is on no hike, so on no track.
+    const trackId = p.hikeId ? trackOf.get(p.hikeId) : undefined;
     if (p.deleted || !p.pin || !trackId) continue;
     features.push({
       type: 'Feature',

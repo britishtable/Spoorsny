@@ -3,6 +3,7 @@ import type { components } from '$lib/api/schema';
 import type { api } from '$lib/account/session';
 import { hikes } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
+import { loadVisits, visitRecords } from '$lib/visits/store';
 import { Offline, problemDetail, request, stillSignedInAs } from '$lib/sync/errors';
 import {
   applyServerPhoto,
@@ -28,6 +29,8 @@ type PhotoWrite = components['schemas']['PhotoWrite'];
 const FILE_MISSING = 'Upload the photo first.';
 const HIKE_MISSING = 'Add the hike first.';
 const HIKE_DELETED = 'That hike has been deleted.';
+const VISIT_MISSING = 'Tick the place first.';
+const VISIT_DELETED = 'That tick has been removed.';
 const ALREADY_UPLOADED = 'This photo is already uploaded.';
 const BACKOFF_MS = 30_000;
 const MAX_BACKOFF_MS = 60 * 60_000;
@@ -39,6 +42,7 @@ const record = (id: string) => get(photoRecords).find((p) => p.id === id);
 function toWrite(p: Photo): PhotoWrite {
   return {
     hikeId: p.hikeId,
+    visitId: p.visitId ?? null,
     description: p.description,
     takenAt: p.takenAt,
     pin: p.pin ? [p.pin.lon, p.pin.lat] : null,
@@ -66,6 +70,7 @@ function fromServer(s: ServerPhoto, me: string, local: Photo | undefined): Photo
     ...(keep ?? {}),
     id: s.id,
     hikeId: s.hikeId,
+    visitId: s.visitId ?? null,
     description: s.description,
     takenAt: s.takenAt === null ? null : new Date(s.takenAt).toISOString(),
     pin: s.pin && s.pin.length === 2 ? { lon: s.pin[0], lat: s.pin[1], alongM: s.pinAlongM ?? 0 } : null,
@@ -106,7 +111,9 @@ async function upload(client: Client, me: string, sent: Photo): Promise<boolean>
   const res = await request(() =>
     client.POST('/api/v1/photos/{id}/upload', {
       params: { path: { id: sent.id } },
-      body: { hikeId: sent.hikeId, fullBytes: full.size, thumbBytes: thumb.size },
+      body: sent.visitId
+        ? { visitId: sent.visitId, fullBytes: full.size, thumbBytes: thumb.size }
+        : { hikeId: sent.hikeId, fullBytes: full.size, thumbBytes: thumb.size },
     }),
   );
   stillSignedInAs(me);
@@ -156,7 +163,7 @@ export async function pushPhotos(
   me: string,
   opts: { mayUpload?: () => Promise<boolean> } = {},
 ): Promise<void> {
-  await loadPhotos();
+  await Promise.all([loadPhotos(), loadVisits()]);
   let allowed: Promise<boolean> | null = null;
   const mayUpload = () => (allowed ??= (opts.mayUpload ?? (async () => true))());
   const queue = get(photoRecords).filter(
@@ -164,9 +171,17 @@ export async function pushPhotos(
   );
   for (const queued of queue) {
     // Its hike was deleted on this phone: the server has already let the photo go, or never had it.
-    if (get(hikes).get(queued.hikeId)?.deleted) {
+    if (queued.hikeId && get(hikes).get(queued.hikeId)?.deleted) {
       await applyServerPhoto(queued.id, () => null);
       continue;
+    }
+    // Its tick was removed on this phone, or is no longer here: the same.
+    if (queued.visitId) {
+      const visit = get(visitRecords).find((v) => v.id === queued.visitId);
+      if (!visit || visit.deleted) {
+        await applyServerPhoto(queued.id, () => null);
+        continue;
+      }
     }
     if (!queued.deleted && !queued.uploaded) {
       if (!(await mayUpload())) continue;
@@ -194,10 +209,10 @@ export async function pushPhotos(
     const detail = problemDetail(res.error, "The server didn't accept this photo.");
     if (status === 409 && detail === FILE_MISSING) {
       await applyServerPhoto(sent.id, (c) => c && { ...c, uploaded: false });
-    } else if (status === 409 && detail === HIKE_MISSING) {
-      // The hike hasn't reached the server yet: wait for it.
+    } else if (status === 409 && (detail === HIKE_MISSING || detail === VISIT_MISSING)) {
+      // The hike, or the tick, hasn't reached the server yet: wait for it.
       await backOff(sent.id);
-    } else if (status === 409 && detail === HIKE_DELETED) {
+    } else if (status === 409 && (detail === HIKE_DELETED || detail === VISIT_DELETED)) {
       await applyServerPhoto(sent.id, () => null);
     } else if (status === 400 || status === 409) {
       await refuse(sent, detail);

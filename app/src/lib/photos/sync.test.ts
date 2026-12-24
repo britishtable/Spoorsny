@@ -7,6 +7,7 @@ import { api, configureSession, signIn, signOut, type StoredSession, type TokenS
 import { replaceAll, setClockForTests, viewer } from '$lib/journal/store';
 import { resetDbForTests } from '$lib/journal/db';
 import * as photos from './store';
+import * as visits from '$lib/visits/store';
 import { fullPhoto, pullPhotos, pushPhotos, signedPhotoUrl } from './sync';
 import type { PreparedPhoto } from './prepare';
 
@@ -29,6 +30,9 @@ function fakeServer() {
   const objects = new Map<string, Blob>();
   const liveHikes = new Set<string>();
   const deletedHikes = new Set<string>();
+  /** By-hand visits the account holds, and those it has let go. */
+  const liveVisits = new Set<string>();
+  const deletedVisits = new Set<string>();
   let revision = 0;
   /** "upload:<id>", "r2put:<id>/<size>", "photo:<id>", "file:<id>/<size>", "r2get:<id>/<size>" */
   const log: string[] = [];
@@ -37,11 +41,11 @@ function fakeServer() {
   const key = (owner: string, id: string, size: string) => `photos/${owner}/${id}/${size}`;
   /** The size each upload URL was signed for: storage refuses a body of any other length, as R2 does. */
   const signedBytes = new Map<string, number>();
-  const uploads: { hikeId: string; fullBytes: number; thumbBytes: number }[] = [];
+  const uploads: { hikeId?: string; visitId?: string; fullBytes: number; thumbBytes: number }[] = [];
 
   function store(owner: string, id: string, w: PhotoWrite): ServerPhoto {
     const photo: ServerPhoto = {
-      id, hikeId: w.hikeId, description: w.deleted ? '' : (w.description ?? ''), takenAt: w.deleted ? null : (w.takenAt ?? null),
+      id, hikeId: w.hikeId ?? null, visitId: w.visitId ?? null, description: w.deleted ? '' : (w.description ?? ''), takenAt: w.deleted ? null : (w.takenAt ?? null),
       pin: w.deleted ? null : (w.pin ?? null), pinAlongM: w.deleted ? null : (w.pinAlongM ?? null),
       width: w.width ?? 0, height: w.height ?? 0,
       fullBytes: objects.get(key(owner, id, 'full'))?.size ?? 0, thumbBytes: objects.get(key(owner, id, 'thumb'))?.size ?? 0,
@@ -87,8 +91,8 @@ function fakeServer() {
       log.push(`upload:${m[1]}`);
       const row = rows.get(m[1]);
       const body = await req.json().catch(() => null);
-      if (!body?.hikeId || !(body.fullBytes >= 1) || !(body.thumbBytes >= 1)) {
-        return problem(400, 'Say which hike the photo is on and how big its two files are.');
+      if (!!body?.hikeId === !!body?.visitId || !(body.fullBytes >= 1) || !(body.thumbBytes >= 1)) {
+        return problem(400, 'Say which hike or place the photo is on and how big its two files are.');
       }
       uploads.push(body);
       if (row && (row.owner !== user.id || row.photo.deleted)) return problem(409, 'This photo id is already in use.');
@@ -128,8 +132,13 @@ function fakeServer() {
         objects.delete(key(user.id, id, 'thumb'));
         return json(store(user.id, id, w));
       }
-      if (deletedHikes.has(w.hikeId)) return problem(409, 'That hike has been deleted.');
-      if (!liveHikes.has(w.hikeId)) return problem(409, 'Add the hike first.');
+      if (w.visitId) {
+        if (deletedVisits.has(w.visitId)) return problem(409, 'That tick has been removed.');
+        if (!liveVisits.has(w.visitId)) return problem(409, 'Tick the place first.');
+      } else {
+        if (deletedHikes.has(w.hikeId!)) return problem(409, 'That hike has been deleted.');
+        if (!liveHikes.has(w.hikeId!)) return problem(409, 'Add the hike first.');
+      }
       if (!objects.has(key(user.id, id, 'full')) || !objects.has(key(user.id, id, 'thumb'))) {
         return problem(409, 'Upload the photo first.');
       }
@@ -147,7 +156,7 @@ function fakeServer() {
     return json({ detail: 'Not found' }, 404);
   }) as typeof fetch;
 
-  return { f, rows, objects, liveHikes, deletedHikes, log, net, puts, uploads, key, store };
+  return { f, rows, objects, liveHikes, deletedHikes, liveVisits, deletedVisits, log, net, puts, uploads, key, store };
 }
 
 function memoryStorage(): TokenStorage {
@@ -191,6 +200,8 @@ beforeEach(async () => {
   await wipe('kaapspoor');
   await photos.resetPhotosForTests();
   await wipe('spoorsny-photos');
+  await visits.resetVisitsForTests();
+  await wipe('spoorsny-visits');
   await replaceAll({ hikes: [hike('h1'), hike('gone', { deleted: true })], routeNotes: [] });
   server = fakeServer();
   server.liveHikes.add('h1');
@@ -286,6 +297,60 @@ describe('photos sync', () => {
     await replaceAll({ hikes: [], routeNotes: [] });
     await pushPhotos(client(), 'user-a', { mayUpload: always });
     expect(record(p.id)).toMatchObject({ pending: false, uploaded: true });
+  });
+
+  it('a photo on a place ticked by hand goes up with its visit, and no pin', async () => {
+    const v = await visits.tickByHand('cape-town/kings-blockhouse', { visitedOn: '2019', description: '', visibility: 'FRIENDS' });
+    server.liveVisits.add(v.id);
+    const p = await photos.addPhoto({ visitId: v.id }, prepared(), pin);
+    expect(p).toMatchObject({ hikeId: null, visitId: v.id, pin: null });
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(server.uploads).toEqual([{ visitId: v.id, fullBytes: 4, thumbBytes: 2 }]);
+    expect(server.puts[0]).toMatchObject({ hikeId: null, visitId: v.id, pin: null, pinAlongM: null, deleted: false });
+    expect(record(p.id)).toMatchObject({ pending: false, uploaded: true, visitId: v.id, hikeId: null });
+  });
+
+  it('a photo waits for its tick: 409 "Tick the place first." backs off', async () => {
+    const v = await visits.tickByHand('cape-town/kings-blockhouse', { visitedOn: null, description: '', visibility: 'FRIENDS' });
+    const p = await photos.addPhoto({ visitId: v.id }, prepared(), null);
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(record(p.id)).toMatchObject({ pending: true, uploaded: true, attempts: 1 });
+    expect(record(p.id)!.syncError).toBeUndefined();
+    server.liveVisits.add(v.id);
+    offset = 31_000;
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(record(p.id)).toMatchObject({ pending: false, uploaded: true });
+  });
+
+  it('a photo whose tick was removed on this phone, or is not here, is dropped and not sent', async () => {
+    const v = await visits.tickByHand('cape-town/kings-blockhouse', { visitedOn: null, description: '', visibility: 'FRIENDS' });
+    const kept = await photos.addPhoto({ visitId: v.id }, prepared(), null);
+    const orphan = await photos.addPhoto({ visitId: 'no-such-visit' }, prepared(), null);
+    await visits.applyServerVisit(v.id, (c) => c && { ...c, deleted: true });
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(server.log).toEqual([]);
+    expect(record(kept.id)).toBeUndefined();
+    expect(record(orphan.id)).toBeUndefined();
+  });
+
+  it('a 409 "That tick has been removed." drops the photo too', async () => {
+    const v = await visits.tickByHand('cape-town/kings-blockhouse', { visitedOn: null, description: '', visibility: 'FRIENDS' });
+    server.deletedVisits.add(v.id);
+    const p = await photos.addPhoto({ visitId: v.id }, prepared(), null);
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(record(p.id)).toBeUndefined();
+  });
+
+  it('a pulled photo of a visit keeps its visit', async () => {
+    const v = await visits.tickByHand('cape-town/kings-blockhouse', { visitedOn: null, description: '', visibility: 'FRIENDS' });
+    server.liveVisits.add(v.id);
+    const p = await photos.addPhoto({ visitId: v.id }, prepared(), null);
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    // A new phone: nothing on the device.
+    await photos.resetPhotosForTests();
+    await wipe('spoorsny-photos');
+    await pullPhotos(client(), 'user-a');
+    expect(record(p.id)).toMatchObject({ hikeId: null, visitId: v.id, owner: 'user-a', hasThumb: true, pending: false });
   });
 
   it('fileMissingUploadsAgain', async () => {

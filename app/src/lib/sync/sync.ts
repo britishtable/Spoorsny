@@ -13,6 +13,8 @@ import { pullNotes, pushNotes } from './notes';
 import { applyServerPhoto, loadPhotos, onPhotoWrite, photoRecords } from '$lib/photos/store';
 import { pullPhotos, pushPhotos } from '$lib/photos/sync';
 import { mayUploadPhotos, photosWifiOnly } from '$lib/photos/settings';
+import { applyServerVisit, loadVisits, onVisitWrite, visitRecords } from '$lib/visits/store';
+import { pullVisits, pushVisits } from '$lib/visits/sync';
 import { Offline, Stop, problemDetail as detailOr, request, stillSignedInAs } from './errors';
 
 type ServerHike = components['schemas']['Hike'];
@@ -22,12 +24,13 @@ type Client = NonNullable<ReturnType<typeof api>>;
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'offline' | 'error';
 /**
  * pendingCount: hikes waiting to upload. errorCount: hikes the server refused (each carries
- * syncError). The track counts say the same of tracks.
+ * syncError). The track, photo and visit counts say the same of tracks, photos and ticked places.
  */
 export interface SyncState {
 	status: SyncStatus; pendingCount: number; errorCount: number;
 	trackPendingCount: number; trackErrorCount: number;
-	photoPendingCount: number; photoErrorCount: number; lastSyncedAt: string | null;
+	photoPendingCount: number; photoErrorCount: number;
+	visitPendingCount: number; visitErrorCount: number; lastSyncedAt: string | null;
 }
 
 const DEBOUNCE_MS = 2000;
@@ -37,12 +40,14 @@ const engine = writable<{ user: string | null; status: Exclude<SyncStatus, 'off'
 	user: null, status: 'idle', lastSyncedAt: null
 });
 
-export const syncState: Readable<SyncState> = derived([engine, session, visibleHikes, trackRecords, photoRecords], ([$e, $s, $v, $t, $p]): SyncState => {
+export const syncState: Readable<SyncState> = derived([engine, session, visibleHikes, trackRecords, photoRecords, visitRecords], ([$e, $s, $v, $t, $p, $visits]): SyncState => {
 	const me = $s?.id ?? null;
 	const ours = $e.user !== null && $e.user === me;
 	const mine = $v.filter((h) => h.owner === null || h.owner === me);
 	const myTracks = $t.filter((t) => !t.deleted && (t.owner === null || t.owner === me));
 	const myPhotos = $p.filter((p) => !p.deleted && (p.owner === null || p.owner === me));
+	// An untick still to send counts as waiting too.
+	const myVisits = $visits.filter((x) => x.owner === null || x.owner === me);
 	return {
 		status: me === null || api() === null ? 'off' : ours ? $e.status : 'idle',
 		pendingCount: mine.filter((h) => h.pending && !h.syncError).length,
@@ -51,6 +56,8 @@ export const syncState: Readable<SyncState> = derived([engine, session, visibleH
 		trackErrorCount: myTracks.filter((t) => t.syncError).length,
 		photoPendingCount: myPhotos.filter((p) => p.pending && !p.syncError).length,
 		photoErrorCount: myPhotos.filter((p) => p.syncError).length,
+		visitPendingCount: myVisits.filter((x) => x.pending && !x.syncError).length,
+		visitErrorCount: myVisits.filter((x) => x.syncError).length,
 		lastSyncedAt: ours ? $e.lastSyncedAt : null
 	};
 });
@@ -177,6 +184,19 @@ async function runOnce(): Promise<void> {
 		}
 		stillSignedInAs(me);
 		await push(client, me);
+		// After the hikes and before the photos: a photo on a place ticked by hand waits for its tick
+		// on the server. A failure here never holds back the photos or the rest.
+		let visitsFailed = false;
+		const visitPhase = async (fn: () => Promise<void>) => {
+			try {
+				await fn();
+			} catch (e) {
+				if (e instanceof Offline || e instanceof Stop) throw e;
+				visitsFailed = true;
+			}
+		};
+		await visitPhase(() => pushVisits(client, me));
+		stillSignedInAs(me);
 		// After the hikes: a photo waits for its hike on the server. A failure here, as in the
 		// tracks, never holds back the rest.
 		let photosFailed = false;
@@ -195,11 +215,13 @@ async function runOnce(): Promise<void> {
 		stillSignedInAs(me);
 		await pull(client, me);
 		await pullTracks(client, me);
+		// After the hikes (a hike's tick shows only with its hike) and before the photos (a visit's photo needs its visit).
+		await visitPhase(() => pullVisits(client, me));
 		await photoPhase(() => pullPhotos(client, me));
 		// Route notes last: private planning notes, never in the way of the hikes and reports.
 		await pushNotes(client, me);
 		await pullNotes(client, me);
-		if (tracksFailed || photosFailed) {
+		if (tracksFailed || visitsFailed || photosFailed) {
 			setStatus(me, 'error');
 			return;
 		}
@@ -212,7 +234,7 @@ async function runOnce(): Promise<void> {
 }
 
 /**
- * Gives every hike, track and photo the server refused one more try, so a fix on the server heals it
+ * Gives every hike, track, photo and ticked place the server refused one more try, so a fix on the server heals it
  * without an edit. Its syncError stays until the server answers again. The hikes' store updates
  * before this returns (only the disk write is awaited); the tracks are written when it resolves.
  */
@@ -228,7 +250,10 @@ export function requeueRefused(me: string): Promise<void> {
 	const photosDone = loadPhotos().then(() => Promise.all(get(photoRecords)
 		.filter((p) => p.syncError && !p.pending && (p.owner === null || p.owner === me))
 		.map((p) => applyServerPhoto(p.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
-	return Promise.all([hikesDone, tracksDone, photosDone]).then(() => undefined);
+	const visitsDone = loadVisits().then(() => Promise.all(get(visitRecords)
+		.filter((x) => x.syncError && !x.pending && (x.owner === null || x.owner === me))
+		.map((x) => applyServerVisit(x.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
+	return Promise.all([hikesDone, tracksDone, photosDone, visitsDone]).then(() => undefined);
 }
 
 /** The latest sign-in's requeue: a run sends tracks only once it has landed. */
@@ -273,6 +298,7 @@ export function startSync(): () => void {
 	const offWrite = onLocalWrite(debounced);
 	const offTrackWrite = onTrackWrite(debounced);
 	const offPhotoWrite = onPhotoWrite(debounced);
+	const offVisitWrite = onVisitWrite(debounced);
 	// Wi-Fi only turned off: the photos it held back may go now.
 	let wifiOnly = get(photosWifiOnly);
 	const offWifiOnly = photosWifiOnly.subscribe((on) => {
@@ -290,6 +316,7 @@ export function startSync(): () => void {
 		offWrite();
 		offTrackWrite();
 		offPhotoWrite();
+		offVisitWrite();
 		offWifiOnly();
 		offOutbox();
 		if (timer) clearTimeout(timer);

@@ -5,7 +5,7 @@ import type { Pin } from './pin';
 import type { PreparedPhoto } from './prepare';
 
 /**
- * Photos on hikes, kept on this device: the record, and the two files (the full photo and its
+ * Photos on hikes, and on places ticked by hand, kept on this device: the record, and the two files (the full photo and its
  * thumbnail) as the phone made them. Signed in, they go to the account (photos/sync.ts) and the
  * phone keeps its copy until the server has the record.
  */
@@ -18,9 +18,15 @@ export const photoLimit: Writable<number> = writable(FREE_PHOTOS_PER_HIKE);
 
 export type PhotoSize = 'full' | 'thumb';
 
+/** What a photo is on: a hike, or a place ticked by hand (a visit). */
+export type PhotoParent = { hikeId: string } | { visitId: string };
+
 export interface Photo {
   id: string;
-  hikeId: string;
+  /** The hike it is on; null for a photo on a visit. */
+  hikeId: string | null;
+  /** The by-hand visit it is on; null (or absent, on a record from before visits) for a photo on a hike. */
+  visitId?: string | null;
   description: string;
   /** ISO instant, from the original's EXIF. */
   takenAt: string | null;
@@ -117,6 +123,11 @@ export function photosOf(hikeId: string): Readable<Photo[]> {
   });
 }
 
+/** Live photos of a by-hand visit that the viewer may see, in the same order. */
+export function photosOfVisit(visitId: string): Readable<Photo[]> {
+  return derived([list, viewer], ([$l, $v]) => $l.filter((p) => p.visitId === visitId && shown(p, $v)).sort(byTaken));
+}
+
 export class LockedPhotoError extends Error {
   constructor() {
     super('Sign in to change photos saved to your account.');
@@ -130,30 +141,39 @@ export function photoLocked(p: Photo, viewer: string | null): boolean {
 }
 
 export class PhotoLimitError extends Error {
-  constructor(limit: number) {
-    super(`You've added ${limit} photos, the most for a hike.`);
+  constructor(limit: number, onVisit = false) {
+    super(onVisit ? `A place can have at most ${limit} photos.` : `You've added ${limit} photos, the most for a hike.`);
     this.name = 'PhotoLimitError';
   }
 }
 
-/** Live photos on a hike, whoever's: what the limit counts. */
-export function photoCount(hikeId: string): number {
-  return get(list).filter((p) => p.hikeId === hikeId && !p.deleted).length;
+const parentOf = (parent: string | PhotoParent): PhotoParent => (typeof parent === 'string' ? { hikeId: parent } : parent);
+const onParent = (p: Photo, parent: PhotoParent) =>
+  'visitId' in parent ? p.visitId === parent.visitId : p.hikeId === parent.hikeId;
+
+/** Live photos on a hike (given by its id) or on a visit, whoever's: what the limit counts. */
+export function photoCount(parent: string | PhotoParent): number {
+  const on = parentOf(parent);
+  return get(list).filter((p) => onParent(p, on) && !p.deleted).length;
 }
 
 const toStored = async (b: Blob): Promise<StoredFile> => ({ type: b.type || 'image/jpeg', bytes: await b.arrayBuffer() });
 
-export async function addPhoto(hikeId: string, prepared: PreparedPhoto, pin: Pin | null): Promise<Photo> {
+/** Adds a photo to a hike (given by its id) or to a by-hand visit. A visit's photo has no pin here: the server pins it at the place. */
+export async function addPhoto(parent: string | PhotoParent, prepared: PreparedPhoto, pin: Pin | null): Promise<Photo> {
   await loadPhotos();
+  const on = parentOf(parent);
+  const onVisit = 'visitId' in on;
   const limit = get(photoLimit);
-  if (photoCount(hikeId) >= limit) throw new PhotoLimitError(limit);
+  if (photoCount(on) >= limit) throw new PhotoLimitError(limit, onVisit);
   const [full, thumb] = await Promise.all([toStored(prepared.full), toStored(prepared.thumb)]);
   const photo: Photo = {
     id: crypto.randomUUID(),
-    hikeId,
+    hikeId: onVisit ? null : on.hikeId,
+    visitId: onVisit ? on.visitId : null,
     description: '',
     takenAt: prepared.takenAt,
-    pin,
+    pin: onVisit ? null : pin,
     width: prepared.width,
     height: prepared.height,
     addedAt: Date.now(),
@@ -243,6 +263,33 @@ export async function deletePhoto(id: string): Promise<void> {
   await edit(id, (p) =>
     !p.uploaded ? null : { ...p, deleted: true, description: '', hasFull: false, hasThumb: false },
   );
+}
+
+/**
+ * Removes a visit's photos from this device, records and files, with no tombstones: the account
+ * drops them itself when the visit's untick reaches it.
+ */
+export async function deletePhotosOfVisit(visitId: string): Promise<void> {
+  await loadPhotos();
+  for (const p of get(list).filter((x) => x.visitId === visitId)) await mutate(p.id, () => null);
+}
+
+/**
+ * Moves the photos of one by-hand visit to another of the same place, and queues them to sync: for
+ * a place ticked on two phones before either had signal, where the account keeps one visit.
+ */
+export async function movePhotosToVisit(fromVisitId: string, toVisitId: string): Promise<void> {
+  await loadPhotos();
+  for (const p of get(list).filter((x) => x.visitId === fromVisitId)) {
+    await mutate(p.id, (c) => {
+      if (!c) return undefined;
+      const next: Photo = { ...c, visitId: toVisitId, pending: !c.deleted || c.pending };
+      delete next.syncError;
+      delete next.nextTryAt;
+      delete next.attempts;
+      return next;
+    });
+  }
 }
 
 export async function photoBlob(id: string, size: PhotoSize): Promise<Blob | undefined> {
