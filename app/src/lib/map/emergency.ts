@@ -1,5 +1,4 @@
 import { writable } from 'svelte/store';
-import { pointReadout } from './guidance';
 import type { Fix } from '$lib/position/source';
 
 /**
@@ -28,20 +27,11 @@ export function toDMS(lat: number, lon: number): string {
   return `${dms(lat, 'N', 'S')} ${dms(lon, 'E', 'W')}`;
 }
 
-type Place = { name: string; lon: number; lat: number; note?: string };
-
-/** The closest place to a position, with distance and bearing from it. */
-export function nearest<T extends Place>(places: T[], from: { lon: number; lat: number }) {
-  let best: (T & { metres: number; distance: string; bearing: string }) | null = null;
-  for (const p of places) {
-    const r = pointReadout(from, p);
-    if (!best || r.metres < best.metres) best = { ...p, metres: r.metres, distance: r.distance, bearing: r.bearing };
-  }
-  return best;
-}
-
-/** An sms: link with the position, so it can go out with one bar of signal and no data. */
-export function smsHref(fix: Fix, near: string | null, now = Date.now()): string {
+/**
+ * An sms: link with the position, so it can go out with one bar of signal and no data. `near` is the
+ * shelter the sheet names, with how far it says that is.
+ */
+export function smsHref(fix: Fix, near: { name: string; far: string } | null, now = Date.now()): string {
   const t = new Date(fix.at);
   const sameDay = t.toDateString() === new Date(now).toDateString();
   const hhmm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` +
@@ -51,7 +41,7 @@ export function smsHref(fix: Fix, near: string | null, now = Date.now()): string
   const body = [
     `My location (Spoorsny): ${lat}, ${lon} (±${Math.round(fix.accuracy)} m) at ${hhmm}.`,
     toDMS(fix.lat, fix.lon) + '.',
-    near ? `Near ${near.replace(/ \(.*\)$/, '')}.` : '',
+    near ? `Nearest shelter: ${near.name.replace(/ \(.*\)$/, '')}, ${near.far}.` : '',
     `https://maps.google.com/?q=${lat},${lon}`
   ].filter(Boolean).join(' ');
   return `sms:?body=${encodeURIComponent(body)}`;

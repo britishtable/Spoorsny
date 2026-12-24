@@ -1,0 +1,44 @@
+import { flushSync } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { regionById } from '$lib/map/region';
+import { emergencyPlacesOn, regionsAround } from './emergency-places.svelte';
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('regionsAround', () => {
+  it('is the region a position is in, and those its nearest way out could be in', () => {
+    // Bainskloof: in the Winelands and in the Hex River box; the one on the map leads.
+    const p = { lon: 19.2, lat: -33.6 };
+    expect(regionsAround(p, regionById('hex-river')).inside.map((r) => r.id)).toEqual(['hex-river', 'cape-winelands']);
+    expect(regionsAround(p, regionById('cape-winelands')).inside.map((r) => r.id)).toEqual(['cape-winelands', 'hex-river']);
+    // The south of the Winelands: the Overberg begins just over the edge.
+    expect(regionsAround({ lon: 19.0, lat: -34.1 }, regionById('cape-winelands')).beside.map((r) => r.id)).toContain('overberg');
+  });
+  it('is nothing outside every region, however near one is', () => {
+    expect(regionsAround({ lon: 28.05, lat: -26.2 }, regionById('cape-town'))).toEqual({ inside: [], beside: [] });
+  });
+});
+
+describe('emergencyPlacesOn', () => {
+  it('gives the places at once and the walks when they are measured, from the files the app carries', async () => {
+    const fix = { lon: 28.6, lat: -28.5 };
+    const line = { properties: { basis: 'osm' }, geometry: { type: 'LineString', coordinates: [[28.6, -28.5], [28.62, -28.5]] } };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('exits-golden-gate.json')) return new Response(JSON.stringify({ exits: [{ name: 'Camp', lon: 28.62, lat: -28.5 }], shelters: [] }));
+      if (url.endsWith('network-golden-gate.geojson')) return new Response(JSON.stringify({ features: [line] }));
+      return new Response('', { status: 404 });
+    }));
+    const seen: string[] = [];
+    let on!: ReturnType<typeof emergencyPlacesOn>;
+    const stop = $effect.root(() => {
+      on = emergencyPlacesOn({ open: true, fix });
+      $effect(() => { seen.push(on.places ? (on.places.walks ? 'measured' : 'measuring') : 'reading'); });
+    });
+    flushSync();
+    await vi.waitFor(() => expect(on.places?.walks).toBeTruthy());
+    flushSync();
+    expect(seen).toEqual(['reading', 'measuring', 'measured']);
+    expect(on.places!.exits.map((p) => p.name)).toEqual(['Camp']);
+    stop();
+  });
+});

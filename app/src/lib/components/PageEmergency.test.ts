@@ -26,6 +26,8 @@ describe('PageEmergency', () => {
     await waitFor(() => expect(d.textContent).toContain('-33.49000, 19.39000'));
     await waitFor(() => expect(d.textContent).toContain('Perry Refuge'));
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/data\/exits-hex-river\.json$/);
+    // This network cannot be read, so the distance stays the straight line, and says it is.
+    await waitFor(() => expect(d.textContent).toMatch(/Perry Refuge · \d+ m in a straight line ·/));
   });
 
   it('off the map and outside every region, the sheet gives the national numbers and fetches no ways out', async () => {

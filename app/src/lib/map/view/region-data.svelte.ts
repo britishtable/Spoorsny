@@ -8,9 +8,10 @@ import { poiGateFilter } from '$lib/map/style';
 import type { TrailNote } from '$lib/map/trail-notes';
 import { trailNet, type TrailNet } from '$lib/map/trail-route';
 import type { TripData } from './guide.svelte';
+import { loadExits } from './emergency-places.svelte';
 import type { MapHost } from './host';
 
-/** The files that come with a region's map: its network, trip, notes, landmarks, places and ways out. */
+/** The files that come with a region's map: its network, trip, notes, landmarks and places. */
 export function regionDataOn(host: MapHost) {
   // The current region's whole network, so a tapped line is measured end to end.
   let network: { id: string; data: { features: never[] } } | null = null;
@@ -110,25 +111,12 @@ export function regionDataOn(host: MapHost) {
     }
   }
 
-  // Ways out and extra shelters for the emergency sheet, per region.
-  let exits = $state.raw<{ id: string; exits: { name: string; lon: number; lat: number; note?: string }[]; shelters: { name: string; lon: number; lat: number }[] }>(
-    { id: '', exits: [], shelters: [] });
-  async function loadExits(id: string): Promise<void> {
-    try {
-      const res = await fetch(`${base}/data/exits-${id}.json`);
-      if (res.ok) exits = { id, ...(await res.json()) };
-    } catch {
-      /* the sheet still shows position and rescue numbers */
-    }
-  }
-
   return {
     get network() { return network; },
     get trailNetwork() { return trailNetwork; },
     get trip() { return tripData; },
     get trailNotes() { return trailNotes; },
     get landmarks() { return landmarks; },
-    get exits() { return exits; },
     get places() { return places; },
     get trailheads() { return trailheads; },
     load(id: string): void {
@@ -136,6 +124,7 @@ export function regionDataOn(host: MapHost) {
       void loadTrailNotes(id);
       void loadTrip(id);
       void loadLandmarks(id);
+      // Read ahead for the emergency sheet: it may be opened with the signal gone.
       void loadExits(id);
       void loadPlaces(id);
       void loadTrailheads(id);

@@ -1,13 +1,14 @@
 <script lang="ts">
   /** What to say and who to call: where you are, the nearest shelter and way out, rescue. */
   import { onDestroy, tick as nextTick } from 'svelte';
-  import { ageOf, declinationText, emergencyOpen, nearest, smsHref, toDMS } from '$lib/map/emergency';
+  import { ageOf, declinationText, emergencyOpen, smsHref, toDMS } from '$lib/map/emergency';
   import { rescueAt } from '$lib/map/rescue';
   import { currentRegion, REGIONS, regionContaining } from '$lib/map/region';
+  import type { EmergencyPlaces } from '$lib/map/view/emergency-places.svelte';
+  import { EXIT_CAP_M, nearestOf, noneNear, SHELTER_CAP_M, type Nearest } from '$lib/map/ways-out';
   import type { Fix } from '$lib/position/source';
 
-  type Place = { name: string; lon: number; lat: number; note?: string };
-  let { fix, recorded = false, shelters, exits, regionId }: {
+  let { fix, recorded = false, places, regionId }: {
     fix: Fix | null;
     /**
      * The region whose rescue lines to give; null: outside every region (national lines only).
@@ -16,8 +17,8 @@
     regionId?: string | null;
     /** The position is the last breadcrumb point, not a live fix. */
     recorded?: boolean;
-    shelters: Place[];
-    exits: Place[];
+    /** The shelters and ways out around the position; null while unread, or outside every region. */
+    places: EmergencyPlaces | null;
   } = $props();
 
   // A clock, so an open sheet's "2 min ago" keeps counting while no new fix arrives.
@@ -25,8 +26,11 @@
   const tick = setInterval(() => (now = Date.now()), 30_000);
   onDestroy(() => clearInterval(tick));
 
-  let shelter = $derived(fix ? nearest(shelters, fix) : null);
-  let exit = $derived(fix ? nearest(exits, fix) : null);
+  // "None near" is only said when every file there is to read was read.
+  let known = (n: Nearest): Nearest => (n === 'none' && places?.partial ? null : n);
+  let shelter = $derived(fix && places ? known(nearestOf(places.shelters, fix, SHELTER_CAP_M, 'shelters', places.walks)) : null);
+  let exit = $derived(fix && places ? known(nearestOf(places.exits, fix, EXIT_CAP_M, 'exits', places.walks)) : null);
+  let named = $derived([shelter, exit].some((n) => n && n !== 'none'));
   let age = $derived(fix ? ageOf(now - fix.at) : '');
 
   // Where the hiker is decides who to call: the position's region first, the map's when there is none.
@@ -56,6 +60,14 @@
 
 <svelte:window onkeydown={onkey} />
 
+{#snippet line(what: string, n: Nearest, none: string)}
+  {#if n === 'none'}
+    <p>{none}</p>
+  {:else if n}
+    <p>{what}: <strong>{n.place.name}</strong> · {n.how} · {n.bearing}{#if n.place.note}<br /><span class="muted small">{n.place.note}</span>{/if}</p>
+  {/if}
+{/snippet}
+
 {#if $emergencyOpen}
   <div class="scrim">
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Emergency" tabindex="-1" bind:this={sheetEl}>
@@ -73,7 +85,7 @@
           <p class="mono">{toDMS(fix.lat, fix.lon)}</p>
           <p class="muted">±{Math.round(fix.accuracy)} m · {age}</p>
           {#if recorded}<p class="muted small">Not a live fix: the GPS has not found you yet. Your last breadcrumb point, {age}.</p>{/if}
-          <a class="sms" href={smsHref(fix, shelter ? shelter.name : null, now)}>Send my location by SMS</a>
+          <a class="sms" href={smsHref(fix, shelter && shelter !== 'none' ? { name: shelter.place.name, far: shelter.brief } : null, now)}>Send my location by SMS</a>
           <p class="muted small">Works with one bar of signal and no data.</p>
         {:else}
           <p class="muted">Finding your position… Stay where you can see the sky.</p>
@@ -97,10 +109,13 @@
 
       {#if shelter || exit}
         <section>
-          <h3>Nearest, as the crow flies</h3>
-          {#if shelter}<p><strong>{shelter.name}</strong> · {shelter.distance} {shelter.bearing}</p>{/if}
-          {#if shelter || exit}<p class="muted small">Bearings are true.{#if declination !== null} {declinationText(declination)}{/if}</p>{/if}
-          {#if exit}<p><strong>{exit.name}</strong> · {exit.distance} {exit.bearing}{#if exit.note}<br /><span class="muted small">{exit.note}</span>{/if}</p>{/if}
+          <h3>Nearest shelter and way out</h3>
+          {@render line('Shelter', shelter, noneNear('shelter', SHELTER_CAP_M))}
+          {@render line('Way out', exit, noneNear('way out', EXIT_CAP_M))}
+          {#if named}
+            <p class="muted small">A bearing points straight at the place: check the map for cliffs and rivers in the way.</p>
+            <p class="muted small">Bearings are true.{#if declination !== null} {declinationText(declination)}{/if}</p>
+          {/if}
         </section>
       {/if}
     </div>

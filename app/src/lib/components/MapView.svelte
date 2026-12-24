@@ -70,6 +70,7 @@
   import { routesOn } from '$lib/map/view/routes.svelte';
   import { baseMapOn } from '$lib/map/view/base-map.svelte';
   import { hikesOn } from '$lib/map/view/hikes.svelte';
+  import { emergencyPlacesOn } from '$lib/map/view/emergency-places.svelte';
   import { regionDataOn } from '$lib/map/view/region-data.svelte';
   import { cardsOn, type Leg } from '$lib/map/view/cards';
   import { recording } from '$lib/map/view/recording.svelte';
@@ -558,6 +559,12 @@
   // The best position there is: the live fix, else a breadcrumb point under two hours old,
   // labelled as such. An older point is never offered as where the hiker is.
   let sheet = $derived(bestSheetFix($livePosition.fix, lastTrackFix(), Date.now()));
+  // Around where the hiker is, which need not be the region the map is showing.
+  const wayOut = emergencyPlacesOn({
+    get open() { return $emergencyOpen; },
+    get fix() { return sheet?.fix ?? null; },
+    get ready() { return data.trailNetwork; }
+  });
   function lastTrackFix() {
     const p = $trackState.points.at(-1);
     return p ? { lon: p.lon, lat: p.lat, accuracy: p.accuracy, at: p.at } : null;
@@ -778,7 +785,7 @@
       onbattery={rec.openSettings}
       onrecheck={() => void rec.recheck()} />
   {/if}
-  <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} shelters={data.exits.id === $currentRegion.id ? data.exits.shelters : []} exits={data.exits.id === $currentRegion.id ? data.exits.exits : []} />
+  <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} places={wayOut.places} />
   <div class="locate-slot">
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
     {#if NATIVE}

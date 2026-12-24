@@ -124,6 +124,7 @@ test('the emergency sheet gives the Eastern Cape mountain rescue lines and the N
   // No hut or shelter is written up in this region: the one place named is the way out, the car park
   // by the cannon, with the compass note beside its bearing.
   await expect(sheet).toContainText('Sacramento Trail car park', { timeout: 20_000 });
-  await expect(sheet.getByRole('heading', { name: 'Nearest, as the crow flies' }).locator('xpath=..').locator('strong')).toHaveCount(1);
+  await expect(sheet.getByRole('heading', { name: 'Nearest shelter and way out' }).locator('xpath=..').locator('strong')).toHaveCount(1);
+  await expect(sheet).toContainText('No shelter known within 10 km on foot along the mapped paths.');
   await expect(sheet).toContainText('Bearings are true');
 });
