@@ -4,12 +4,14 @@
    * and the places passed. Read from the journal on this device, so it opens offline. A hike
    * finished before summaries, with its track here, can be given one.
    */
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { base } from '$app/paths';
   import CardBody from '$lib/components/CardBody.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
   import RouteProfile from '$lib/components/RouteProfile.svelte';
+  import { session } from '$lib/account/session';
   import { renderShareCard, shareHike } from '$lib/hike/share-image';
+  import { cutOf, hidesEnds, pictureNote, pictureOf, type Cut } from '$lib/hike/share-picture';
   import { journalLoaded, ownTitle, setSummary, visibleHikes } from '$lib/journal/store';
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import {
@@ -64,7 +66,26 @@
 
   let sharing = $state(false);
   let shareProblem = $state<string | null>(null);
-  /** An image of the summary on screen: the same title, day, figures and shape, nothing more. */
+  // A hike that hides its ends is pictured as the server cuts it. Asked for as the page opens, so what the
+  // picture will leave out is said before it is shared; and again when the sign-in or what is synced changes.
+  let hides = $derived(!!hike && !!summary && hidesEnds(hike, summary));
+  let askFor = $derived(hides ? `${hike!.id} ${hike!.pending} ${$trackRecords.find((t) => t.id === hike!.trackId)?.pending} ${$session?.id}` : null);
+  let cut = $state.raw<Cut | null>(null);
+  let asking: Promise<Cut> | null = null;
+  function askCut(): Promise<Cut> {
+    const run = cutOf(hike!);
+    asking = run;
+    void run.then((c) => { if (asking === run) { asking = null; cut = c; } });
+    return run;
+  }
+  $effect(() => {
+    if (askFor === null) return;
+    cut = null;
+    untrack(() => void askCut());
+    return () => { asking = null; };
+  });
+
+  /** An image of the hike as others may see it: the title, the day, and the line and figures pictureOf allows. */
   async function share(): Promise<void> {
     if (!hike || !summary || sharing) return;
     sharing = true;
@@ -72,16 +93,16 @@
     // The light chrome's tokens, which hold in either scheme: a shared image looks the same.
     const css = getComputedStyle(document.documentElement);
     const token = (name: string) => css.getPropertyValue(name).trim();
-    const figure = (label: string) => chips.find((c) => c.label === label)?.value ?? '';
     const title = heading;
+    const of = hike;
+    const came = summary;
     try {
+      // One not answered yet is waited for; one that failed is asked for again.
+      const got = hides ? (cut !== null && typeof cut !== 'string' ? cut : await (asking ?? askCut())) : null;
       const blob = await renderShareCard({
         title,
-        date: hike.date ? hikeDay(hike.date) : '',
-        distance: figure('Distance'),
-        climb: figure('Climb'),
-        time: figure('Time'),
-        shape: summary.shape,
+        date: of.date ? hikeDay(of.date) : '',
+        ...pictureOf(of, came, got),
         colours: {
           page: token('--ks-surface'),
           ink: token('--ks-ink'),
@@ -140,6 +161,7 @@
       <button type="button" class="ks-btn ks-btn-primary ks-btn-wide share" disabled={sharing} onclick={() => void share()}>
         {sharing ? 'Making image…' : 'Share'}
       </button>
+      {#if hides && cut !== null}<p class="note" role="status">{pictureNote(cut)}</p>{/if}
       {#if shareProblem}<p class="error" role="alert">{shareProblem}</p>{/if}
     {:else if track}
       <p>No summary yet. One can be made from the hike's track.</p>

@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 
@@ -38,6 +38,7 @@ vi.mock('$lib/hike/summary', async (real) => {
 import Page from './+page.svelte';
 import { renderShareCard, shareHike } from '$lib/hike/share-image';
 import { buildSummary, type HikeSummary } from '$lib/hike/summary';
+import { configureSession, restoreSession } from '$lib/account/session';
 import { hikes, journalLoaded, logHike, viewer } from '$lib/journal/store';
 import { addTracks, applyServerTrack, loadTracks, trackRecords } from '$lib/tracks/store';
 import { resetRouteLinesForTests } from '$lib/map/route-lines-data';
@@ -220,7 +221,7 @@ describe('The hike summary page', () => {
   });
 
   it('shares an image of the title, day, figures and the summary shape, busy while it is made', async () => {
-    const hk = await hikeWith({}, summary());
+    const hk = await hikeWith({ hideEnds: false }, summary());
     open(hk.id);
     let done!: (b: Blob) => void;
     vi.mocked(renderShareCard).mockReturnValue(new Promise((r) => (done = r)));
@@ -238,6 +239,132 @@ describe('The hike summary page', () => {
     done(blob);
     await waitFor(() => expect(shareHike).toHaveBeenCalledWith(blob, 'Table Mountain'));
     expect(await screen.findByRole('button', { name: 'Share' })).toBeTruthy();
+  });
+
+  describe('the picture of a hike that hides its ends', () => {
+    const cut = { line: [[[18.41, -33.94], [18.42, -33.93]]], distanceM: 3400, ascentM: 210, durationS: 3900 };
+    const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
+    let asked: string[];
+    /** Signs in, with the server's answer for the hike without its ends. */
+    function account(answer: () => Response | Promise<Response>) {
+      const stored = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshToken: 'r', user };
+      configureSession({
+        baseUrl: 'https://api.test',
+        storage: { load: () => stored, save: () => {}, clear: () => {} } as never,
+        fetch: (async (r: Request | string) => {
+          const url = typeof r === 'string' ? r : r.url;
+          if (!url.endsWith('/without-ends')) return new Response('{}', { status: 404, headers: { 'content-type': 'application/json' } });
+          asked.push(new URL(url).pathname);
+          return answer();
+        }) as typeof fetch
+      });
+      restoreSession();
+      viewer.set('u1');
+    }
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    async function hidden(over: { pending?: boolean; hideEnds?: boolean } = {}) {
+      const hk = await hikeWith({ trackId: 't1', hideEnds: over.hideEnds ?? true }, summary());
+      hikes.update((m) => new Map(m).set(hk.id, { ...m.get(hk.id)!, pending: over.pending ?? false }));
+      return hk;
+    }
+    const card = () => vi.mocked(renderShareCard).mock.calls.at(-1)![0];
+    const tap = async () => {
+      await fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
+      await waitFor(() => expect(shareHike).toHaveBeenCalled());
+    };
+    const nothing = { title: 'Table Mountain', date: '21 Dec 2026', distance: '', climb: '', time: '', shape: [] };
+
+    beforeEach(() => (asked = []));
+    afterEach(() => { configureSession({ baseUrl: null }); restoreSession(); });
+
+    it("is the server's line and figures, never the phone's", async () => {
+      account(() => json(cut));
+      const hk = await hidden();
+      const { container } = open(hk.id);
+      expect(await screen.findByText('The picture leaves out the start and end, and its distance, climb and time are for the part it shows.')).toBeTruthy();
+      await tap();
+      expect(asked).toEqual([`/api/v1/hikes/${hk.id}/without-ends`]);
+      expect(card()).toMatchObject({ distance: '3.4 km', climb: '210 m', time: '1 h 05', shape: cut.line, note: 'Start and end not shown' });
+      // The hiker's own figures on the page stay as they were.
+      expect(norm(container.querySelector('.chips li')!.textContent)).toBe('Distance 5.2 km of 5.6 km planned');
+    });
+
+    it('waits for the server when Share is tapped first', async () => {
+      let answer!: (r: Response) => void;
+      account(() => new Promise((r) => (answer = r)));
+      open((await hidden()).id);
+      await fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
+      expect(renderShareCard).not.toHaveBeenCalled();
+      answer(json(cut));
+      await waitFor(() => expect(shareHike).toHaveBeenCalled());
+      expect(card()).toMatchObject({ distance: '3.4 km', shape: cut.line });
+    });
+
+    it('signed out: the name and day only, and says why', async () => {
+      open((await hidden()).id);
+      expect(await screen.findByText("The picture shows only the name and day, because its line without the start and end comes from your account and you're not signed in.")).toBeTruthy();
+      await tap();
+      expect(card()).toMatchObject(nothing);
+    });
+
+    it('no signal: the name and day only, and says why; a tap tries again', async () => {
+      let up = false;
+      account(() => { if (!up) throw new TypeError('no signal'); return json(cut); });
+      open((await hidden()).id);
+      expect(await screen.findByText("The picture shows only the name and day, because its line without the start and end comes from your account and we can't reach it right now.")).toBeTruthy();
+      await tap();
+      expect(card()).toMatchObject(nothing);
+      up = true;
+      vi.mocked(shareHike).mockClear();
+      await tap();
+      expect(card()).toMatchObject({ distance: '3.4 km', shape: cut.line });
+    });
+
+    it('not synced yet: the name and day only, and says why', async () => {
+      const says = "The picture shows only the name and day, because its line without the start and end comes from your account and this hike isn't there yet.";
+      account(() => json({ detail: 'no' }, 404));
+      const { unmount } = open((await hidden()).id);
+      expect(await screen.findByText(says)).toBeTruthy();
+      await tap();
+      expect(card()).toMatchObject(nothing);
+      unmount();
+      // One with a change still to send is not asked about.
+      asked = [];
+      open((await hidden({ pending: true })).id);
+      expect(await screen.findByText(says)).toBeTruthy();
+      expect(asked).toEqual([]);
+    });
+
+    it('a walk wholly inside the hidden area: the name and day only, and says why', async () => {
+      account(() => json({ line: null, distanceM: null, ascentM: null, durationS: null }));
+      open((await hidden()).id);
+      expect(await screen.findByText('The picture shows only the name and day, because the whole walk is close to where it starts or ends.')).toBeTruthy();
+      await tap();
+      expect(card()).toMatchObject(nothing);
+    });
+
+    it('with hiding off, the whole line and figures, with the server not asked and nothing to explain', async () => {
+      account(() => json(cut));
+      open((await hidden({ hideEnds: false })).id);
+      await tap();
+      expect(asked).toEqual([]);
+      expect(card()).toMatchObject({ distance: '5.2 km of 5.6 km planned', shape: summary().shape, note: '' });
+      expect(screen.queryByText(/The picture/)).toBeNull();
+    });
+
+    it('with no recording there is no end to hide: the plan and the time, but not the length of a line of their own', async () => {
+      const none = summary({ actual: { distanceM: null, ascentM: null, elapsedS: 7200, movingS: null, stoppedS: null }, pace: null, shape: [], profile: null });
+      const onRoute = await hikeWith({ routeId: 'r1', title: '', hideEnds: true }, none);
+      const { unmount } = open(onRoute.id);
+      await tap();
+      expect(card()).toMatchObject({ distance: '5.6 km planned', climb: '350 m planned', time: '2 h', shape: [] });
+      expect(screen.queryByText(/The picture/)).toBeNull();
+      unmount();
+      vi.mocked(shareHike).mockClear();
+      open((await hikeWith({ hideEnds: true }, none)).id);
+      await tap();
+      expect(card()).toMatchObject({ distance: '', climb: '', time: '2 h', shape: [] });
+    });
   });
 
   it('says so when the image cannot be shared', async () => {

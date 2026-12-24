@@ -7,7 +7,8 @@
  * lose every point within HIDDEN_END_M of either end, wherever in the walk, and a place passed
  * there loses its time. A followed track (a GPX file or an earlier recording) may start at home
  * too: its own line is not drawn, and a place near either end of it loses its time. The figures
- * (how far, how long) are the whole walk's: they say how much, not where.
+ * (how far, how long) are the whole walk's. A summary is for the hiker's own screen: beside the line
+ * others are shown, whole figures say how much was cut, so what is shared is made in share-picture.ts.
  */
 import { profilePoints, totalAscentM, totalDistanceM, type Point3 } from '../map/profile';
 import { haversineM } from '../map/snap';

@@ -93,7 +93,7 @@ day and id. `FriendsHikesApiTest` decodes it.
 7. **Climb.** Someone with a good height map could compare it with the average steepness. The noise in recorded
    climb (10% or more) is worth a kilometre on a 10 km hike, so this is weak even over many hikes.
 8. **What the person writes**, in a title, a description or a photo.
-9. **The phone's shared picture**, below.
+9. **Pictures already shared**, or shared from an older version of the app: see below.
 10. **When a photo was uploaded.** A photo's signed link goes straight to storage, which answers with the file's
    `Last-Modified`. With signal that is soon after the photo was added, so a photo taken on the walk says roughly
    when its owner was out. A signed link cannot leave the header off: it takes serving photos to other people through
@@ -102,12 +102,24 @@ day and id. `FriendsHikesApiTest` decodes it.
 
 ## The phone's summary picture
 
-The phone still cuts its own summary at a plain 300 m circle around the true ends (`HIDDEN_END_M`), and
-"Share" draws that line in a picture with no map and no coordinates, beside the *whole* distance, climb and
-time. The shape can be laid over a trail map, or over the same hike opened on Spoorsny, and then both the
-circle (300 m, centred on the door) and the hidden length are there to read. This is live today and is not
-changed here. The remedy is to draw the server's trimmed line and figures, which needs the hike to have
-synced, so a hiker with no signal or no account would share a picture with no line. That is the owner's call.
+Decided by the owner on 2026-12-24, with the 700 m radius: the picture a hiker shares uses the server's line and
+figures (`GET /hikes/{id}/without-ends`, the owner's only, always cut, whatever the server has for "hide the ends";
+`hike/share-picture.ts`). Before that it drew the phone's 300 m cut beside the whole figures, and gave both away.
+
+| The hike | The picture |
+|---|---|
+| Ends hidden, on the account, reached | The server's line, its distance, climb and time, and "Start and end not shown" |
+| Ends hidden, and no signal, no account, or not synced yet | The name and day only |
+| Ends hidden, and the whole walk inside the hidden area | The name and day only |
+| Ends not hidden | The whole line and figures, from the phone |
+| No recording | No line; the route's planned figures and the time taken, which is what friends are told. On no route, the time only |
+
+Whole figures are left out even when there is no line. Whoever can open the hike has the part shown and its
+figures, and the whole distance, or the whole climb or time over the part's, gives the hidden length. The page says
+under Share which of these it will be.
+
+The phone still makes its own 300 m cut (`trimEnds`) for the small map and profile on the hiker's own summary
+page. Nothing it makes is shown to anyone else. Pictures shared from app versions before this one still have the old cut.
 
 ## Measured on a local stack
 

@@ -14,6 +14,7 @@ const input = (over: Partial<ShareCardInput> = {}): ShareCardInput => ({
   distance: '5.2 km',
   climb: '320 m',
   time: '1 h 40 moving',
+  note: '',
   shape: [[[18.4, -33.96], [18.4, -33.95]], [[18.41, -33.94], [18.42, -33.92]]],
   colours: { page: 'page', ink: 'ink', accent: 'accent', mark: 'mark' },
   ...over
@@ -53,6 +54,13 @@ describe('shareLayout', () => {
     const { track, texts } = shareLayout(input({ shape: [], climb: '', date: '' }), size);
     expect(track).toEqual([]);
     expect(texts.map((t) => t.text)).toEqual(['Table Mountain', 'Distance', '5.2 km', 'Time', '1 h 40 moving', 'Spoorsny']);
+  });
+
+  it('a note goes under the figures, small', () => {
+    const { texts } = shareLayout(input({ note: 'Start and end not shown' }), size);
+    const note = texts.find((t) => t.text === 'Start and end not shown')!;
+    expect(note.y).toBeGreaterThan(texts.find((t) => t.text === 'Time')!.y);
+    expect(note.y).toBeLessThan(texts.find((t) => t.text === 'Spoorsny')!.y - 40);
   });
 
   it('has no colour of its own', () => {

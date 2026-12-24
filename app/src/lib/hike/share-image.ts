@@ -1,8 +1,7 @@
 /**
  * A picture of a hike to share: the route's shape and the figures, drawn on this device, so it is
- * made offline. The shape is the summary's own runs (the hidden ends already cut off), each drawn
- * apart, and no other line or map is drawn: nothing on the card says more about where the hiker
- * started than the summary does. Colours are the app's tokens, passed in by the page.
+ * made offline. What it may show of a hike that hides its ends is decided in share-picture.ts. The runs of
+ * the shape are each drawn apart, and no other line or map is drawn. Colours are the app's tokens, passed in by the page.
  */
 import { NATIVE } from '../native/flag';
 
@@ -13,6 +12,8 @@ export interface ShareCardInput {
   distance: string;
   climb: string;
   time: string;
+  /** A few words under the figures; '' for none. */
+  note: string;
   shape: [number, number][][];
   colours: { page: string; ink: string; accent: string; mark: string };
 }
@@ -46,6 +47,7 @@ export function shareLayout(input: ShareCardInput, size: { w: number; h: number 
     put(value, margin + 220 * k, y, 44);
     y += 80;
   }
+  put(input.note, margin, y - 20, 28);
   texts.push({ text: 'Spoorsny', x: margin, y: size.h - margin, size: 40 * k });
 
   return { track: fit(runs, { x: margin, y: 270 * k, w: size.w - 2 * margin, h: 650 * k }), texts };
