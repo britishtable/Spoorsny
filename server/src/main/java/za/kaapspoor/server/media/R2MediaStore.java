@@ -2,7 +2,10 @@ package za.kaapspoor.server.media;
 
 import java.net.URI;
 import java.time.Duration;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +15,11 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
 import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.http.SdkHttpMethod;
+import software.amazon.awssdk.http.SdkHttpRequest;
+import software.amazon.awssdk.http.auth.aws.signer.AwsV4FamilyHttpSigner;
+import software.amazon.awssdk.http.auth.aws.signer.AwsV4HttpSigner;
+import software.amazon.awssdk.http.auth.spi.signer.HttpSigner;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
@@ -35,15 +43,18 @@ public class R2MediaStore implements MediaStore, AutoCloseable {
 
     private static final Region REGION = Region.of("auto");
 
+    private static final Duration STABLE_TTL = Duration.ofHours(2);
+
     private final MediaProperties properties;
     private final S3Presigner presigner;
     private final S3Client client;
+    private final AwsBasicCredentials credentials;
 
     public R2MediaStore(MediaProperties properties) {
         this.properties = properties;
         if (properties.configured()) {
-            var credentials = StaticCredentialsProvider.create(
-                    AwsBasicCredentials.create(properties.accessKeyId(), properties.secretAccessKey()));
+            this.credentials = AwsBasicCredentials.create(properties.accessKeyId(), properties.secretAccessKey());
+            var credentials = StaticCredentialsProvider.create(this.credentials);
             var pathStyle = S3Configuration.builder().pathStyleAccessEnabled(true).build();
             URI endpoint = URI.create(properties.endpoint());
             this.presigner = S3Presigner.builder()
@@ -64,6 +75,7 @@ public class R2MediaStore implements MediaStore, AutoCloseable {
         } else {
             this.presigner = null;
             this.client = null;
+            this.credentials = null;
         }
     }
 
@@ -95,6 +107,32 @@ public class R2MediaStore implements MediaStore, AutoCloseable {
         var signed = presigner.presignGetObject(
                 GetObjectPresignRequest.builder().signatureDuration(ttl).getObjectRequest(get).build());
         return new Signed(signed.url().toString(), Map.of(), signed.expiration());
+    }
+
+    @Override
+    public Signed signGetStable(String key, Instant now) {
+        requireConfigured();
+        Instant top = now.truncatedTo(ChronoUnit.HOURS);
+        return new Signed(signGetAt(key, top, STABLE_TTL), Map.of(), top.plus(STABLE_TTL));
+    }
+
+    /** What {@link #signGet} makes, signed as of a given moment: S3Presigner only signs as of now. */
+    String signGetAt(String key, Instant at, Duration ttl) {
+        var request = SdkHttpRequest.builder()
+                .method(SdkHttpMethod.GET)
+                .uri(URI.create(properties.endpoint()))
+                .encodedPath("/" + properties.bucket() + "/" + key)
+                .build();
+        return AwsV4HttpSigner.create().sign(r -> r.identity(credentials).request(request)
+                .putProperty(AwsV4FamilyHttpSigner.SERVICE_SIGNING_NAME, "s3")
+                .putProperty(AwsV4HttpSigner.REGION_NAME, REGION.id())
+                .putProperty(AwsV4FamilyHttpSigner.AUTH_LOCATION, AwsV4FamilyHttpSigner.AuthLocation.QUERY_STRING)
+                .putProperty(AwsV4FamilyHttpSigner.EXPIRATION_DURATION, ttl)
+                .putProperty(AwsV4FamilyHttpSigner.PAYLOAD_SIGNING_ENABLED, false)
+                .putProperty(AwsV4FamilyHttpSigner.DOUBLE_URL_ENCODE, false)
+                .putProperty(AwsV4FamilyHttpSigner.NORMALIZE_PATH, false)
+                .putProperty(HttpSigner.SIGNING_CLOCK, Clock.fixed(at, ZoneOffset.UTC)))
+                .request().getUri().toString();
     }
 
     @Override

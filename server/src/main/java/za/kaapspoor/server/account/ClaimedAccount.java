@@ -24,8 +24,10 @@ public class ClaimedAccount {
 
     private final JdbcTemplate jdbc;
     private final AccountDeletionService deletion;
+    private final AvatarService avatars;
 
-    public ClaimedAccount(JdbcTemplate jdbc, AccountDeletionService deletion) {
+    public ClaimedAccount(JdbcTemplate jdbc, AccountDeletionService deletion, AvatarService avatars) {
+        this.avatars = avatars;
         this.jdbc = jdbc;
         this.deletion = deletion;
     }
@@ -40,6 +42,7 @@ public class ClaimedAccount {
         jdbc.update("delete from user_block where blocker = ?", userId);
         jdbc.update("update app_user set searchable = false, default_hike_visibility = 'FRIENDS', display_name = ?"
                 + " where id = ?", displayName, userId);
+        avatars.clear(userId);
         deletion.removeTracks(userId);
         deletion.removeHikesAndReports(userId);
         // The registrant's planning notes are a stranger's words in the owner's account: they go as well.

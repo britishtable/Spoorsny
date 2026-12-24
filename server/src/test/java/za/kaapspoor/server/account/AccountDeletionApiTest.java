@@ -508,4 +508,31 @@ class AccountDeletionApiTest {
 
         assertThat(jdbc.queryForObject("select track_id from hike where id = ?", UUID.class, reviewed)).isNull();
     }
+
+    @Test
+    void deletionRemovesThePicture() throws Exception {
+        Member m = register("pic@example.com", "Pic Ture");
+        UUID avatar = UUID.randomUUID();
+        String key = "avatars/" + m.id() + "/" + avatar;
+        jdbc.update("update app_user set avatar_id = ? where id = ?", avatar, m.id());
+        store.put(key, 10, java.time.Instant.now().minus(java.time.Duration.ofDays(2)));
+
+        store.failing = true; // the account goes even when storage is down; the sweep finishes the job
+        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+        assertThat(jdbc.queryForObject("select avatar_id from app_user where id = ?", UUID.class, m.id())).isNull();
+        assertThat(store.keys()).containsExactly(key);
+        store.failing = false;
+        sweep.sweep();
+        assertThat(store.keys()).isEmpty();
+    }
+
+    @Test
+    void thePictureGoesWithTheAccountAtOnce() throws Exception {
+        Member m = register("pic2@example.com", "Pic Two");
+        UUID avatar = UUID.randomUUID();
+        jdbc.update("update app_user set avatar_id = ? where id = ?", avatar, m.id());
+        store.put("avatars/" + m.id() + "/" + avatar, 10, java.time.Instant.now());
+        assertThat(delete(m, "correct-horse", true)).isEqualTo(204);
+        assertThat(store.keys()).isEmpty();
+    }
 }

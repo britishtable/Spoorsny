@@ -24,6 +24,13 @@ public interface MediaStore {
 
     Signed signGet(String key, Duration ttl);
 
+    /**
+     * A GET signed as of the top of the hour {@code now} is in, and good for two hours from then: whoever asks
+     * within the hour gets the same link, so a picture shown in many lists is fetched once, and the link does
+     * not say when it was asked for.
+     */
+    Signed signGetStable(String key, Instant now);
+
     Optional<StoredObject> head(String key);
 
     /** The first {@code n} bytes of the object (fewer when it is shorter), asked for as a range; empty when it is absent. */

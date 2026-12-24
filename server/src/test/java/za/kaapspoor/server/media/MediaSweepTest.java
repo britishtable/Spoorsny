@@ -176,4 +176,24 @@ class MediaSweepTest {
         assertThat(sweep.sweep(java.util.Set.of())).isZero();
         assertThat(store.keys()).containsExactly(key(late));
     }
+
+    @Test
+    void sweepKeepsTheLivePictureAndRemovesOldOnes() {
+        UUID live = UUID.randomUUID();
+        UUID old = UUID.randomUUID();
+        UUID fresh = UUID.randomUUID();
+        jdbc.update("update app_user set avatar_id = ? where id = ?", live, user);
+        String mine = "avatars/" + user + "/";
+        store.put(mine + live, 10, ago(Duration.ofDays(30)));
+        store.put(mine + old, 10, ago(Duration.ofHours(25)));
+        store.put(mine + fresh, 10, ago(Duration.ofHours(2)));
+        // The right id under someone else's name, and a key of no known shape.
+        store.put("avatars/" + UUID.randomUUID() + "/" + live, 10, ago(Duration.ofHours(25)));
+        store.put("avatars/stray", 10, ago(Duration.ofHours(25)));
+
+        assertThat(sweep.sweep()).isEqualTo(3);
+        assertThat(store.keys()).containsExactlyInAnyOrder(mine + live, mine + fresh);
+        // Set after the live set was read: looked at again before it goes.
+        assertThat(sweep.sweep(java.util.Set.of())).isZero();
+    }
 }

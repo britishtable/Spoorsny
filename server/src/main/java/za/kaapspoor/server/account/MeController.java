@@ -47,7 +47,9 @@ public class MeController {
             @Schema(requiredMode = REQUIRED, description = "Bytes of this account's live photos, both sizes")
                     long photoBytes,
             @Schema(requiredMode = REQUIRED, description = "How many photos this account may add to one hike")
-                    int photosPerHike) {}
+                    int photosPerHike,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"},
+                    description = "A signed link to the account's picture; null when it has none") String avatarUrl) {}
 
     /**
      * Each field is optional; a present displayName is validated by {@link DisplayNames#validate}.
@@ -68,11 +70,14 @@ public class MeController {
     private final EmailVerificationService emailVerification;
     private final JdbcTemplate jdbc;
     private final PhotoService photos;
+    private final AvatarService avatars;
 
     private final RateLimits limits;
 
     MeController(AppUserRepository users, AccountDeletionService deletion, Verification verification,
-            EmailVerificationService emailVerification, RateLimits limits, JdbcTemplate jdbc, PhotoService photos) {
+            EmailVerificationService emailVerification, RateLimits limits, JdbcTemplate jdbc, PhotoService photos,
+            AvatarService avatars) {
+        this.avatars = avatars;
         this.limits = limits;
         this.users = users;
         this.deletion = deletion;
@@ -143,6 +148,6 @@ public class MeController {
                 u.getId(), u.getDisplayName(), DisplayNames.initials(u.getDisplayName()), u.getEmail(), u.getRole(),
                 u.getDefaultHikeVisibility(), u.isSearchable(), u.isFriendsIntroSeen(),
                 u.isEmailVerified() || verification.isVerified(u.getId()),
-                photoBytes == null ? 0 : photoBytes, photos.perHikeLimit(u.getId()));
+                photoBytes == null ? 0 : photoBytes, photos.perHikeLimit(u.getId()), avatars.urlOf(u.getId()));
     }
 }

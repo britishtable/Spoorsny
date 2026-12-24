@@ -26,6 +26,7 @@ public class MediaSweep {
 
     static final String TRACKS = "tracks/";
     static final String PHOTOS = "photos/";
+    static final String AVATARS = "avatars/";
     private static final String SUFFIX = ".json.gz";
     static final Duration MIN_AGE = Duration.ofHours(24);
 
@@ -64,6 +65,8 @@ public class MediaSweep {
             live.add(PHOTOS + ids[0] + "/" + ids[1] + "/full");
             live.add(PHOTOS + ids[0] + "/" + ids[1] + "/thumb");
         }
+        live.addAll(jdbc.query("select id, avatar_id from app_user where avatar_id is not null",
+                (rs, n) -> AVATARS + rs.getObject(1) + "/" + rs.getObject(2)));
         return sweep(live);
     }
 
@@ -73,6 +76,7 @@ public class MediaSweep {
         int deleted = 0;
         List<MediaStore.StoredObject> objects = new ArrayList<>(media.list(TRACKS));
         objects.addAll(media.list(PHOTOS));
+        objects.addAll(media.list(AVATARS));
         for (MediaStore.StoredObject o : objects) {
             if (live.contains(o.key()) || !o.lastModified().isBefore(cutoff) || liveNow(o.key())) {
                 continue;
@@ -104,6 +108,12 @@ public class MediaSweep {
                     "select exists (select 1 from photo where user_id = ? and id = ? and deleted_at is null)",
                     Boolean.class, photo[0], photo[1]));
         }
+        UUID[] avatar = avatarIds(key);
+        if (avatar != null) {
+            return Boolean.TRUE.equals(jdbc.queryForObject(
+                    "select exists (select 1 from app_user where id = ? and avatar_id = ?)",
+                    Boolean.class, avatar[0], avatar[1]));
+        }
         return false;
     }
 
@@ -126,6 +136,15 @@ public class MediaSweep {
             return null;
         }
         return uuids(parts[0], parts[1]);
+    }
+
+    /** The user and picture id of a key shaped avatars/{user}/{id}, or null for any other key. */
+    private static UUID[] avatarIds(String key) {
+        if (!key.startsWith(AVATARS)) {
+            return null;
+        }
+        String[] parts = key.substring(AVATARS.length()).split("/", -1);
+        return parts.length == 2 ? uuids(parts[0], parts[1]) : null;
     }
 
     private static UUID[] uuids(String a, String b) {

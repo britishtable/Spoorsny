@@ -34,12 +34,14 @@ public class AccountDeletionService {
 
     private final JdbcTemplate jdbc;
     private final MediaStore media;
+    private final AvatarService avatars;
     private final Clock clock;
     private final SocialCleanup social;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    AccountDeletionService(JdbcTemplate jdbc, MediaStore media, Clock clock, SocialCleanup social) {
+    AccountDeletionService(JdbcTemplate jdbc, MediaStore media, Clock clock, SocialCleanup social, AvatarService avatars) {
         this.social = social;
+        this.avatars = avatars;
         this.jdbc = jdbc;
         this.media = media;
         this.clock = clock;
@@ -80,6 +82,7 @@ public class AccountDeletionService {
         removeVisits(userId);
         // What they said on others' hikes, and what was said on theirs, whatever is decided about the rest.
         social.ofUser(userId);
+        avatars.clear(userId);
 
         if (removeContributions) {
             removeHikesAndReports(userId);
