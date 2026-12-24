@@ -489,6 +489,76 @@
 - **Plan 4 (the offline-region limit)** writes the free-map columns and reads `isPremium`.
 - **Plan 5 (photos by plan, and the badge)** reads `PremiumService` where uploads are signed, and `Entitlement.paid` for the badge. It needs `photos` on `main`.
 
+## As built (2026-12-24)
+
+All eleven tasks are done, on branch `premium-entitlement`. Where the build differs from the text above:
+
+- **The migration is `V27__premium.sql`** (see Global Constraints). **Recheck it against `origin/main` when
+  merging.** Two things can go wrong: `origin/main` may by then hold a V27 or higher, and then this file takes
+  the next number; and this must not reach the live database **before** the migrations numbered below it
+  (V18 to V26), because Flyway refuses a lower number once a higher one has run, and out-of-order is not
+  to be switched on.
+- **Queries use `JdbcTemplate` with `?` parameters**, as the rest of the server does, not named parameters.
+- **No `PremiumOpenApi.java`.** Every nullable field is a string, an enum or a time, which the annotations
+  can spell (`types = {"string", "null"}`), as `ModerationDtos` does. Nothing needed the `oneOf` customizer.
+- **`Limits` is named `PremiumLimits`**, since schema names are shared by the whole API description.
+- **A grant's reason is the enum `GrantReason`**, not a string. `GrantService.give` is the admin's checked
+  entry; `GrantService.grant` is the unchecked one that the tester codes reuse.
+- **The mode-`OFF` tests are in one class, `PremiumModeOffTest`,** not in nested classes of four others:
+  one Spring context and one database for all of them.
+- **`AdminAccount` also carries `mode`,** so the admin page can say "Premium is switched off on the server,
+  so nothing here counts yet" beside a grant made ahead of time.
+- **`entitlement` also reports a live subscription that gives no premium** (`ON_HOLD`, or `ACTIVE` a day
+  past its date and not yet re-asked), with `premium` false, so the later Premium page can say where to fix
+  the payment. A deleted account is never premium.
+- **The daily check leaves out a source with no configured cashier in its query,** so 500 unaskable rows
+  cannot crowd out the ones that can be asked about.
+- **An extra file, `TesterCodeLimiter.java`,** as `SearchLimiter` is its own file.
+- **`premiumNow` counts time from the server's `asOf`,** using the phone's clock only for how long ago the
+  answer was heard: a phone set to the wrong day neither loses premium early nor keeps it late.
+- **A code held through sign-in:** on success the layout goes to `/t`, which shows the thank-you (a small
+  `testerWelcome` store carries the answer there). A held code that fails says nothing, as a held invite does.
+- **No signal on `/t`** shows the app's own "Can't reach Spoorsny right now…" sentence with "Try again",
+  not the general "Something went wrong".
+- **Closing a tester code asks first,** as ending a grant does.
+- **Step order.** The server tests were written before the code but first run with it (a red run there is
+  only a compile error); the app's tests were run red first. `./mvnw verify` was run after Task 7 and at
+  the end, not after Task 1.
+
+For the owner to look at:
+
+- **A session that ends by itself signs the app out, and signed out is free** (this plan's rule). The
+  design's offline rule 2 lists "a session that has ended by itself" among the cases that keep the last
+  answer. The answer is still stored and returns on signing in, even with no signal, and plan 4 never
+  touches downloaded maps without a fresh answer, so nothing is lost; but plan 4 should decide whether a
+  signed-out phone keeps its maps' premium until someone signs in.
+- **The "two subscriptions" email carries both references in full,** as written above, while the admin
+  page shows only their last six characters.
+- **The admin looks an account up with the email in the address of the request** (`?email=`), so it can
+  appear in the server's access log.
+
 ## Live check
 
-*(filled in by Task 11, Step 3)*
+Run on 2026-12-24 with Playwright (Chromium) against a local stack: a throwaway `postgis/postgis:16-3.4`
+container, the packaged server with `KAAPSPOOR_PREMIUM_MODE=TESTERS`, and the built site served by
+`vite preview` (`npm run dev` answered 403 for its own modules from inside this worktree's `.claude`
+folder, so the built site stood in for it).
+
+- **Admin.** An account registered, made `ADMIN` in the database, signed in on `/account`, opened `/admin`:
+  "No tester codes yet." Made a code for 2 people, expiring 31 January 2027, Premium until 28 February 2027.
+  Its row read "Live check club | (the code) | 0 of 2 used · Expires 31 Jan 2027 · Premium until 28 Feb
+  2027". "Copy link" put `https://spoorsny.app/t#c=<code>` on the clipboard and showed "Link copied."
+- **Tester, in a second browser context.** Opened the copied link (on the local site): "Sign in or create
+  an account to use this tester code.", and the address was `/t` with no code in it. Created an account
+  from there and was returned to `/t`: "Thank you for testing Spoorsny. You have Premium until 28 February."
+  `GET /api/v1/me/premium` as that account: `premium: true`, `until: 2027-02-28T21:59:59Z`,
+  `foundingTester: true`, `canBuy: true`, limits 100 and 5000000000.
+- **Admin again.** Found the tester by email: "Premium until 28 Feb 2027", and under it "Tester · until
+  28 Feb 2027 | Tester code (the code) (Live check club)" with "End it". "End it" asked "End this Premium
+  for Live Tester now?"; after "End Premium" the account read "Not Premium" and the grant "Tester · ended
+  24 Dec 2026". The tester's next `GET /api/v1/me/premium`: `premium: false`, `foundingTester: true`,
+  limits 20 and 500000000; the answer kept on the tester's device changed to free when their page was
+  next opened.
+- **The mode unset.** The server restarted with no `KAAPSPOOR_PREMIUM_MODE`, and the tester's grant put
+  back by hand in the database so that only the mode stood in the way: `premium: false`, `canBuy: false`.
+  A new signed-in account opening the same link: "That code isn't valid any more."
