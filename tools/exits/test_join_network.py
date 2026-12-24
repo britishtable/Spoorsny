@@ -32,11 +32,11 @@ def test_each_trail_goes_to_the_place_nearest_on_foot():
     assert [j[:2] for j in camp] == [[19.0, -34.01]] and [j[:2] for j in other] == [[19.02, -34.01]]
 
 
-def test_a_way_closed_to_the_public_is_closed_and_one_by_permit_is_not():
-    assert closed({'access': 'private'}) and closed({'access': 'yes', 'foot': 'no'})
-    assert not closed({'access': 'private', 'foot': 'yes'}) and not closed({'access': 'permit'}) and not closed({})
+def test_a_way_that_is_shut_is_closed_and_one_by_permit_or_over_private_land_is_not():
+    assert closed({'access': 'no'}) and closed({'access': 'yes', 'foot': 'no'}) and closed({'access': 'military'})
+    assert not closed({'access': 'no', 'foot': 'yes'}) and not closed({'access': 'permit'}) and not closed({'access': 'private'}) and not closed({})
     way = lambda **p: {'geometry': {'type': 'LineString', 'coordinates': ROAD}, 'properties': p}
-    assert open_ways([way(highway='track', access='private'), way(highway='motorway'), way(waterway='river')]) == []
+    assert open_ways([way(highway='track', access='no'), way(highway='motorway'), way(waterway='river')]) == []
 
 
 def test_writing_leaves_the_rest_of_the_file_alone_and_can_be_done_again(tmp_path):

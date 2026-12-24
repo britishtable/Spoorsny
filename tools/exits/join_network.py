@@ -7,7 +7,7 @@ its trails often meet only by a road, so alone it would send a hiker the long wa
 This walks OpenStreetMap's roads and paths together with the network from every way out at once (and again
 from every shelter), and writes into data/exits-<region>.json, as each place's `joins`, the points where
 the shortest walk to it leaves the network: [lon, lat, metres still to walk from there]. With those the
-app finds the same walks without the roads. Ways closed to the public on foot are not used. A place with
+app finds the same walks without the roads. Ways closed on foot are not used. A place with
 no mapped way to the network gets none, and the sheet says that no mapped path leads there.
 <region>.geojsonl is from osm-extract-exits.sh. Without --write it only prints.
 """
@@ -21,16 +21,17 @@ sys.path.insert(0, str(Path(__file__).parent))
 from find_map_exits import ROOT, key, lines, metres  # noqa: E402
 
 NO_WALKING = {'motorway', 'motorway_link', 'construction', 'proposed'}
-# A path walked with a permit is still a path; one closed to the public is not.
-CLOSED = {'private', 'no', 'military'}
+# A path by permit or over private land is still a way to walk out for somebody in trouble; one that is shut is not.
+CLOSED = {'no', 'military'}
 # A place this far from every mapped road and path is not joined to them. Many are the middle of a camp.
 ON_WAY_M = 300
 # On the network's own line: the app finds these for itself (PLACE_LINE_M, app/src/lib/map/ways-out.ts).
 PLACE_LINE_M = 100
 # A join that would shorten the app's walk by less than this is left out.
 WORTH_M = 25
-# What the sheet names at most: SHELTER_CAP_M and EXIT_CAP_M, app/src/lib/map/ways-out.ts.
-CAP_M = {'exits': 25_000, 'shelters': 10_000}
+# Well past what the sheet names (SHELTER_CAP_M and EXIT_CAP_M, ways-out.ts), so that it can tell a place too far to
+# walk to, across a canyon, from one that no mapped path leads to.
+CAP_M = 150_000
 
 
 def closed(p):
@@ -128,8 +129,8 @@ def main():
         walks = Walks(network, open_ways(json.loads(line) for line in fh))
     file = ROOT / f'data/exits-{region}.json'
     data = json.loads(file.read_text(encoding='utf-8'))
-    for kind, cap in CAP_M.items():
-        for place, found in zip(data[kind], walks.joins(data[kind], cap)):
+    for kind in ('exits', 'shelters'):
+        for place, found in zip(data[kind], walks.joins(data[kind], CAP_M)):
             place.pop('joins', None)
             if found:
                 place['joins'] = found
