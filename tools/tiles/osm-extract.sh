@@ -20,6 +20,16 @@ REGION=${1:?usage: osm-extract.sh <region-id>}
 # do not run out of memory doing so).
 if [ -n "${OSM_PBF:-}" ]; then echo "$OSM_PBF"; exit 0; fi
 
+# A city region ("paths": "off-street" in regions.json) is built from a cut of its own box with
+# the street footpaths taken out (off-street.sh, made once and kept). PATHS_AS_MAPPED=1 asks for
+# the country file instead: off-street.sh itself, and count-osm.sh's step 0.
+if [ -z "${PATHS_AS_MAPPED:-}" ] && \
+   [ "$(jq -r --arg id "$REGION" '.regions[] | select(.id == $id) | .paths // ""' regions.json)" = "off-street" ]; then
+  CUT="$WORK/work/off-street-$REGION/region.osm.pbf"
+  [ -s "$CUT" ] || ./off-street.sh "$REGION" >/dev/null
+  echo "$CUT"; exit 0
+fi
+
 EXTRACT=$(jq -er --arg id "$REGION" '.regions[] | select(.id == $id) | .extract // "za"' regions.json) \
   || { echo "unknown region: $REGION" >&2; exit 1; }
 
