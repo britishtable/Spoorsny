@@ -1,0 +1,113 @@
+package za.kaapspoor.server.hike;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** Users, tracks, hikes, friendships and blocks put straight into the tables, for the sharing tests. */
+public final class ShareFixtures {
+
+    /** A point in Tokai, well away from anything the tests care about. */
+    public static final double LON = 18.40;
+    public static final double LAT = -33.95;
+    private static final double M_PER_DEG_LAT = 110_922;
+    private static final double M_PER_DEG_LON = 111_320 * Math.cos(Math.toRadians(LAT));
+
+    private final JdbcTemplate jdbc;
+
+    public ShareFixtures(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** [longitude, latitude] of the point east and north of the known point by so many metres (roughly). */
+    public static double[] at(double eastM, double northM) {
+        return new double[] {LON + eastM / M_PER_DEG_LON, LAT + northM / M_PER_DEG_LAT};
+    }
+
+    /** A straight run between two offsets, with a vertex about every {@code stepM} metres, both ends included. */
+    public static List<double[]> run(double e0, double n0, double e1, double n1, double stepM) {
+        double length = Math.hypot(e1 - e0, n1 - n0);
+        int steps = Math.max(1, (int) Math.round(length / stepM));
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i <= steps; i++) {
+            out.add(at(e0 + (e1 - e0) * i / steps, n0 + (n1 - n0) * i / steps));
+        }
+        return out;
+    }
+
+    public static String wkt(List<double[]> points) {
+        StringBuilder s = new StringBuilder("MULTILINESTRING((");
+        for (int i = 0; i < points.size(); i++) {
+            s.append(i == 0 ? "" : ",").append(String.format(Locale.ROOT, "%.7f %.7f", points.get(i)[0], points.get(i)[1]));
+        }
+        return s.append("))").toString();
+    }
+
+    public UUID user(String name) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into app_user (id, email, email_verified, display_name, created_at) values (?, ?, true, ?, now())",
+                id, name.toLowerCase(Locale.ROOT).replace(' ', '.') + "-" + id + "@example.com", name);
+        return id;
+    }
+
+    /** A live track with the given line (WKT of a MultiLineString), 12.4 km, 860 m up, 4 h 10 moving. */
+    public UUID track(UUID owner, String lineWkt) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into track (id, user_id, name, source, added_at, distance_m, ascent_m, moving_s, line,"
+                        + " file_bytes, client_updated_at, revision, received_at)"
+                        + " values (?, ?, 'A walk', 'RECORDED', now(), 12400, 860, 15000, ST_GeogFromText(?), 10, now(), 1, now())",
+                id, owner, lineWkt);
+        return id;
+    }
+
+    /** A finished hike with "hide the ends" on. */
+    public UUID hike(UUID owner, String visibility, UUID trackId) {
+        return hike(owner, visibility, trackId, Instant.now().minusSeconds(3600));
+    }
+
+    public UUID hike(UUID owner, String visibility, UUID trackId, Instant finishedAt) {
+        UUID id = UUID.randomUUID();
+        OffsetDateTime finished = finishedAt == null ? null : finishedAt.atOffset(ZoneOffset.UTC);
+        jdbc.update("insert into hike (id, user_id, visibility, notes_visibility, title, hide_ends, track_id, started_at,"
+                        + " finished_at, client_updated_at, revision, received_at)"
+                        + " values (?, ?, ?, 'PRIVATE', 'Tokai loop', true, ?, ?, ?, now(), 1, now())",
+                id, owner, visibility, trackId, finished == null ? null : finished.minusHours(5), finished);
+        return id;
+    }
+
+    public void befriend(UUID a, UUID b) {
+        jdbc.update("insert into friendship (user_a, user_b, created_at)"
+                + " select least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now() on conflict do nothing", a, b, a, b);
+    }
+
+    public void block(UUID blocker, UUID blocked) {
+        jdbc.update("insert into user_block (blocker, blocked, created_at) values (?, ?, now())", blocker, blocked);
+    }
+
+    /** Metres from a line (segments of [lon, lat]) to a point, as PostGIS measures it: the vertices and all between. */
+    public double metresFrom(double[][][] line, double[] point) {
+        return jdbc.queryForObject("select ST_Distance(ST_GeogFromText(?), ST_GeogFromText(?))", Double.class,
+                wktOf(line), String.format(Locale.ROOT, "POINT(%.7f %.7f)", point[0], point[1]));
+    }
+
+    public double lengthM(double[][][] line) {
+        return jdbc.queryForObject("select ST_Length(ST_GeogFromText(?))", Double.class, wktOf(line));
+    }
+
+    private static String wktOf(double[][][] line) {
+        StringBuilder s = new StringBuilder("MULTILINESTRING(");
+        for (int i = 0; i < line.length; i++) {
+            s.append(i == 0 ? "(" : ",(");
+            for (int j = 0; j < line[i].length; j++) {
+                s.append(j == 0 ? "" : ",").append(line[i][j][0]).append(' ').append(line[i][j][1]);
+            }
+            s.append(')');
+        }
+        return s.append(')').toString();
+    }
+}
