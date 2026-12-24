@@ -16,9 +16,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import za.kaapspoor.server.account.DisplayNames;
 import za.kaapspoor.server.friends.FriendDtos.Person;
-import za.kaapspoor.server.friends.FriendDtos.Relation;
 import za.kaapspoor.server.friends.PeopleSearchService;
 import za.kaapspoor.server.friends.Relations;
 import za.kaapspoor.server.social.SocialAccess.Target;
@@ -166,7 +164,7 @@ public class CommentService {
                         rs.getBoolean("hidden")));
         Map<UUID, Person> authors = people.people(me, rows.stream().map(Row::author).collect(Collectors.toSet()));
         if (rows.stream().anyMatch(r -> r.author().equals(me))) {
-            authors.put(me, self(me));
+            authors.put(me, people.self(me));
         }
         List<Comment> out = new ArrayList<>();
         for (Row r : rows) {
@@ -178,13 +176,6 @@ public class CommentService {
             }
         }
         return out;
-    }
-
-    /** The caller as a person: the search query never returns the caller. */
-    private Person self(UUID me) {
-        String name = named.queryForObject("select display_name from app_user where id = :me",
-                new MapSqlParameterSource("me", me), String.class);
-        return new Person(me, name, DisplayNames.initials(name), 0, Relation.NONE);
     }
 
     private OffsetDateTime now() {

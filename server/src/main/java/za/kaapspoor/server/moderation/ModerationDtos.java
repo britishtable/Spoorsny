@@ -30,7 +30,8 @@ public final class ModerationDtos {
      * {@code excerpt} is, for a hike, its title, the start of its description and its review's note, each on
      * its own line; for a photo its description; for a comment its text, as it was when reported while
      * the report is open; and empty for a person. {@code photoThumbUrl} is a signed link to a reported photo's
-     * thumbnail, and null for anything else.
+     * thumbnail, and null for anything else. {@code avatarUrl} is a signed link to a reported person's picture,
+     * and null for anything else or when they have none.
      */
     public record AdminReport(
             @Schema(requiredMode = REQUIRED) UUID id,
@@ -46,5 +47,6 @@ public final class ModerationDtos {
             @Schema(types = {"string", "null"}) Resolution resolution,
             @Schema(requiredMode = REQUIRED) int reportsOnTarget,
             @Schema(requiredMode = REQUIRED) String excerpt,
-            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String photoThumbUrl) {}
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String photoThumbUrl,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String avatarUrl) {}
 }

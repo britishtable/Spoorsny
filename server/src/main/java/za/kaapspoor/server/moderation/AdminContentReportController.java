@@ -36,6 +36,13 @@ public class AdminContentReportController {
         service.hide(id);
     }
 
+    /** Takes a reported person's picture away, leaves the person as they are, and resolves the report. */
+    @PostMapping("/{id}/remove-picture")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeReportedPicture(@PathVariable UUID id) {
+        service.removePicture(id);
+    }
+
     @PostMapping("/{id}/dismiss")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void dismiss(@PathVariable UUID id) {

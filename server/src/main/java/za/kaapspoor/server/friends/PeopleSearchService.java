@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+import za.kaapspoor.server.account.AvatarService;
 import za.kaapspoor.server.account.DisplayNames;
 import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.friends.FriendDtos.Person;
@@ -34,7 +35,7 @@ public class PeopleSearchService {
     private static final Pattern HYPHENS = Pattern.compile("[" + HYPHEN_CHARS + "]+");
 
     private static final String SELECT = """
-            select u.id, u.display_name,
+            select u.id, u.display_name, u.avatar_id,
               (select count(*) from (
                   select case when f.user_a = u.id then f.user_b else f.user_a end as m
                   from friendship f where u.id in (f.user_a, f.user_b)) o
@@ -61,8 +62,11 @@ public class PeopleSearchService {
     private final NamedParameterJdbcTemplate jdbc;
     private final SearchLimiter limiter;
     private final Verification verification;
+    private final AvatarService avatars;
 
-    PeopleSearchService(NamedParameterJdbcTemplate jdbc, SearchLimiter limiter, Verification verification) {
+    PeopleSearchService(NamedParameterJdbcTemplate jdbc, SearchLimiter limiter, Verification verification,
+            AvatarService avatars) {
+        this.avatars = avatars;
         this.verification = verification;
         this.jdbc = jdbc;
         this.limiter = limiter;
@@ -115,9 +119,30 @@ public class PeopleSearchService {
         return found;
     }
 
-    private static Person person(java.sql.ResultSet rs) throws java.sql.SQLException {
+    /**
+     * The same person as reached from something of theirs (a review, a hike shared with everyone) rather than
+     * from a list of people to choose from. They may not have chosen to be found, so who they know is left out:
+     * friends in common are always 0.
+     */
+    public Optional<Person> reached(UUID me, UUID other) {
+        return person(me, other).map(p ->
+                new Person(p.id(), p.displayName(), p.initials(), 0, p.relation(), p.avatarUrl()));
+    }
+
+    /** The caller as a person, for what is their own: {@link #person} never returns the caller. */
+    public Person self(UUID me) {
+        return jdbc.queryForObject("select display_name, avatar_id from app_user where id = :me",
+                new MapSqlParameterSource("me", me), (rs, i) -> {
+                    String name = rs.getString("display_name");
+                    return new Person(me, name, DisplayNames.initials(name), 0, Relation.NONE,
+                            avatars.url(me, rs.getObject("avatar_id", UUID.class)));
+                });
+    }
+
+    private Person person(java.sql.ResultSet rs) throws java.sql.SQLException {
         String name = rs.getString("display_name");
-        return new Person(rs.getObject("id", UUID.class), name, DisplayNames.initials(name),
-                rs.getInt("mutual"), Relation.valueOf(rs.getString("relation")));
+        UUID id = rs.getObject("id", UUID.class);
+        return new Person(id, name, DisplayNames.initials(name), rs.getInt("mutual"),
+                Relation.valueOf(rs.getString("relation")), avatars.url(id, rs.getObject("avatar_id", UUID.class)));
     }
 }

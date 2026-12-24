@@ -230,6 +230,7 @@ public class FriendService {
     /**
      * A person I have asked (or am asking), as REQUEST_SENT, if not deleted. Blocks and hiding are ignored and the
      * mutual-friend count is always 0, because a block changes the real count and the sender must not see it move.
+     * No picture either, for the same reason: one that went would say so.
      */
     private Optional<Person> asked(UUID other) {
         return jdbc.query("select id, display_name from app_user where id = ? and deleted_at is null",
@@ -239,6 +240,7 @@ public class FriendService {
                 }, other).stream().findFirst();
     }
 
+    /** As {@link #asked} gives them from now on: no picture. */
     private static Person sent(Person p) {
         return new Person(p.id(), p.displayName(), p.initials(), p.mutualFriends(), Relation.REQUEST_SENT);
     }

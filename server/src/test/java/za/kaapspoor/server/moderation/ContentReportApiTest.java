@@ -55,6 +55,7 @@ class ContentReportApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired MutableClock clock;
     @Autowired RecordingMailer mailer;
+    @Autowired za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore store;
 
     private final AtomicInteger counter = new AtomicInteger();
 
@@ -815,5 +816,78 @@ class ContentReportApiTest {
         assertEquals("DISMISSED", adminList(admin, "?open=false").get(0).get("resolution").asText());
         assertEquals(2, adminList(admin, "").size());
         assertEquals("", adminList(admin, "").get(0).get("excerpt").asText());
+    }
+
+    private String picture(User u) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("update app_user set avatar_id = ? where id = ?", id, u.id());
+        String key = "avatars/" + u.id() + "/" + id;
+        store.put(key, 40_000, Instant.now());
+        return key;
+    }
+
+    private JsonNode found(User who, String q) throws Exception {
+        return json.readTree(mvc.perform(get("/api/v1/people/search").param("q", q).header("Authorization", auth(who)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    @Test
+    void adminRemovesAPictureWithoutHidingThePerson() throws Exception {
+        User me = user("Me Myself");
+        User sam = user("Sam van Wyk");
+        User admin = admin();
+        String key = picture(sam);
+        report(me, "USER", sam.id(), "PHOTO", null).andExpect(status().isNoContent());
+        JsonNode listed = adminList(admin, "?open=true").get(0);
+        assertTrue(listed.get("avatarUrl").asText().contains(key));
+        assertTrue(listed.get("photoThumbUrl").isNull());
+
+        adminPost(admin, listed.get("id").asText(), "remove-picture").andExpect(status().isNoContent());
+
+        assertFalse(store.keys().contains(key));
+        JsonNode person = found(me, "sam");
+        assertEquals(1, person.size());
+        assertTrue(person.get(0).get("avatarUrl").isNull());
+        assertEquals(0, adminList(admin, "?open=true").size());
+        JsonNode resolved = adminList(admin, "?open=false").get(0);
+        assertEquals("HIDDEN", resolved.get("resolution").asText());
+        assertTrue(resolved.get("avatarUrl").isNull());
+    }
+
+    @Test
+    void removePictureIsForReportsOfPeopleOnly() throws Exception {
+        User me = user("Me Myself");
+        User sam = user("Sam van Wyk");
+        User admin = admin();
+        befriend(me, sam);
+        UUID hike = plainHike(sam);
+        jdbc.update("update hike set finished_at = now() where id = ?", hike);
+        String key = picture(sam);
+        report(me, "HIKE", hike, "OTHER", null).andExpect(status().isNoContent());
+        assertTrue(adminList(admin, "").get(0).get("avatarUrl").isNull());
+        adminPost(admin, reportIdAbout(hike, me), "remove-picture").andExpect(status().isNotFound());
+        assertTrue(store.keys().contains(key));
+    }
+
+    @Test
+    void removePictureIs403ForAUser() throws Exception {
+        User me = user("Me Myself");
+        User sam = user("Sam van Wyk");
+        String key = picture(sam);
+        report(me, "USER", sam.id(), "PHOTO", null).andExpect(status().isNoContent());
+        adminPost(me, reportIdAbout(sam.id(), me), "remove-picture").andExpect(status().isForbidden());
+        assertTrue(store.keys().contains(key));
+    }
+
+    @Test
+    void aHiddenPersonsPictureIsStillShownToTheAdmin() throws Exception {
+        User me = user("Me Myself");
+        User sam = user("Sam van Wyk");
+        User admin = admin();
+        String key = picture(sam);
+        report(me, "USER", sam.id(), "PHOTO", null).andExpect(status().isNoContent());
+        adminPost(admin, reportIdAbout(sam.id(), me), "hide").andExpect(status().isNoContent());
+        assertTrue(adminList(admin, "?open=false").get(0).get("avatarUrl").asText().contains(key));
+        assertEquals(0, found(me, "sam").size());
     }
 }

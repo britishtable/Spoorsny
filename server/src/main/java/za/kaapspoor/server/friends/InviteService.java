@@ -97,7 +97,7 @@ public class InviteService {
         Person person = people.person(me, owner).orElseThrow(InviteService::gone);
         relations.befriend(me, owner);
         return new Person(person.id(), person.displayName(), person.initials(), person.mutualFriends(),
-                FriendDtos.Relation.FRIEND);
+                FriendDtos.Relation.FRIEND, person.avatarUrl());
     }
 
     /**

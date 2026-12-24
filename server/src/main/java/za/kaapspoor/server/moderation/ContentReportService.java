@@ -20,6 +20,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.account.AccountDeletionService;
+import za.kaapspoor.server.account.AvatarService;
 import za.kaapspoor.server.hike.HikeAccess;
 import za.kaapspoor.server.mail.Mailer;
 import za.kaapspoor.server.moderation.ModerationDtos.AdminReport;
@@ -62,13 +63,16 @@ public class ContentReportService {
     private final PhotoAccess photos;
     private final PhotoService photoFiles;
     private final CommentService comments;
+    private final AvatarService avatars;
 
     ContentReportService(JdbcTemplate jdbc, Mailer mailer, Clock clock, HikeAccess hikes, PhotoAccess photos,
-            PhotoService photoFiles, CommentService comments, @Value("${kaapspoor.moderation.report-to}") String reportTo) {
+            PhotoService photoFiles, CommentService comments, AvatarService avatars,
+            @Value("${kaapspoor.moderation.report-to}") String reportTo) {
         this.hikes = hikes;
         this.comments = comments;
         this.photos = photos;
         this.photoFiles = photoFiles;
+        this.avatars = avatars;
         this.jdbc = jdbc;
         this.mailer = mailer;
         this.clock = clock;
@@ -157,7 +161,7 @@ public class ContentReportService {
         String filter = open == null ? "" : open ? " where r.resolved_at is null" : " where r.resolved_at is not null";
         return jdbc.query("""
                 select r.id, r.target_type, r.target_id, r.target_user_id, tu.display_name as target_name,
-                  tu.deleted_at as target_deleted, rep.display_name as reporter_name, rep.deleted_at as reporter_deleted,
+                  tu.deleted_at as target_deleted, tu.avatar_id, rep.display_name as reporter_name, rep.deleted_at as reporter_deleted,
                   r.reason, r.note, r.created_at, r.resolved_at, r.resolution,
                   (select count(*) from content_report x
                     where x.target_type = r.target_type and x.target_id = r.target_id) as on_target,
@@ -187,13 +191,14 @@ public class ContentReportService {
             UUID photoOwner = rs.getObject("photo_owner", UUID.class);
             String photoThumbUrl = type == TargetType.PHOTO && photoOwner != null && rs.getBoolean("photo_live")
                     ? photoFiles.thumbUrl(targetId) : null;
+            String avatarUrl = type == TargetType.USER ? avatars.url(targetId, rs.getObject("avatar_id", UUID.class)) : null;
             return new AdminReport(rs.getObject("id", UUID.class), type,
                     targetId, rs.getObject("target_user_id", UUID.class), target, reporter,
                     Reason.valueOf(rs.getString("reason")), rs.getString("note"),
                     rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                     resolved == null ? null : resolved.toInstant(),
                     resolution == null ? null : Resolution.valueOf(resolution),
-                    rs.getInt("on_target"), excerpt == null ? "" : excerpt, photoThumbUrl);
+                    rs.getInt("on_target"), excerpt == null ? "" : excerpt, photoThumbUrl, avatarUrl);
         });
     }
 
@@ -205,6 +210,18 @@ public class ContentReportService {
         jdbc.update("update content_report set resolved_at = ?, resolution = 'HIDDEN', reported_text = null"
                         + " where target_type = ? and target_id = ? and resolved_at is null",
                 at(clock.instant()), t.type(), t.id());
+    }
+
+    /** For a picture that breaks the rules on an account that otherwise may stay. */
+    @Transactional
+    public void removePicture(UUID reportId) {
+        Target t = target(reportId);
+        if (!t.type().equals("USER")) {
+            throw notFound();
+        }
+        avatars.clear(t.id());
+        jdbc.update("update content_report set resolved_at = ?, resolution = 'HIDDEN' where id = ? and resolved_at is null",
+                at(clock.instant()), reportId);
     }
 
     @Transactional

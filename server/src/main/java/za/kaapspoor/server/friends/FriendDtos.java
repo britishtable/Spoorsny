@@ -14,12 +14,20 @@ public final class FriendDtos {
     /** How the caller stands with a person. A request the caller declined is NONE; one the caller sent and was declined stays REQUEST_SENT. */
     public enum Relation { NONE, FRIEND, REQUEST_SENT, REQUEST_RECEIVED }
 
+    /** avatarUrl is a signed link to the person's picture, the same one all hour; null when they have none. */
     public record Person(
             @Schema(requiredMode = REQUIRED) UUID id,
             @Schema(requiredMode = REQUIRED) String displayName,
             @Schema(requiredMode = REQUIRED) String initials,
             @Schema(requiredMode = REQUIRED) int mutualFriends,
-            @Schema(requiredMode = REQUIRED) Relation relation) {}
+            @Schema(requiredMode = REQUIRED) Relation relation,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String avatarUrl) {
+
+        /** A person shown without a picture, whether or not they have one. */
+        public Person(UUID id, String displayName, String initials, int mutualFriends, Relation relation) {
+            this(id, displayName, initials, mutualFriends, relation, null);
+        }
+    }
 
     public record FriendRequest(
             @Schema(requiredMode = REQUIRED) UUID id,
