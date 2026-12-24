@@ -35,6 +35,8 @@ export const friendsHikes: Readable<Held> = { subscribe: store.subscribe };
 
 // The list belongs to one signed-in user: another user, or none, starts again from nothing.
 let owner: string | null = null;
+// Before the subscription, which runs at once: with someone already signed in, it sets this.
+let more: Promise<void> | null = null;
 session.subscribe((u) => {
 	const id = u?.id ?? null;
 	if (id === owner) return;
@@ -61,7 +63,6 @@ export async function loadFriendsHikes(): Promise<void> {
 	store.set({ hikes: p.hikes, next: p.next, loaded: true });
 }
 
-let more: Promise<void> | null = null;
 /** The next page, once: a second call while one runs waits for the same one. Does nothing when there is no more. */
 export function loadMoreFriendsHikes(): Promise<void> {
 	if (more) return more;

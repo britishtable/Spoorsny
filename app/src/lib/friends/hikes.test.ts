@@ -175,3 +175,14 @@ describe("friends' hikes", () => {
 		expect(open).not.toHaveBeenCalled();
 	});
 });
+
+describe('opening the list when already signed in', () => {
+	it('loads with a sign-in restored before it', async () => {
+		vi.resetModules();
+		const fresh = await import('$lib/account/session');
+		fresh.configureSession({ storage: storage(stored()), baseUrl: BASE });
+		fresh.restoreSession();
+		const list = await import('./hikes');
+		expect(get(list.friendsHikes)).toEqual({ hikes: [], next: null, loaded: false });
+	});
+});
