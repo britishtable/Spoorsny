@@ -1,7 +1,10 @@
 <script lang="ts">
   import { get } from 'svelte/store';
+  import { base } from '$app/paths';
   import { hikes, routeNotes, viewer, replaceAll } from '$lib/journal/store';
-  import { serialize, parse, merge, replaceEffect, exportableHikes, exportableNotes, collectTracks, importTracks } from '$lib/journal/io';
+  import { serialize, parse, merge, replaceEffect, exportableHikes, exportableNotes, exportableVisits, collectTracks, importTracks } from '$lib/journal/io';
+  import { loadVisits, visitRecords } from '$lib/visits/store';
+  import { loadLandmarkIndex } from '$lib/visits/landmark-index';
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import { downloadTrackFile } from '$lib/tracks/sync';
   import { NATIVE } from '$lib/native/flag';
@@ -46,9 +49,14 @@
       : null;
     const found = await collectTracks(get(trackRecords), get(viewer), ensure);
     leftOut = found.leftOut;
+    // The places ticked, named where the list of places can be read (it is kept once it has been).
+    await loadVisits().catch(() => {});
+    const index = await loadLandmarkIndex(fetch, base);
+    const names = new Map((index ?? []).map((r) => [r.id, r.name]));
     return serialize({
       hikes: exportableHikes([...get(hikes).values()], get(viewer)),
-      routeNotes: exportableNotes([...get(routeNotes).values()], get(viewer)), tracks: found.tracks
+      routeNotes: exportableNotes([...get(routeNotes).values()], get(viewer)), tracks: found.tracks,
+      visits: exportableVisits(get(visitRecords), get(hikes), get(viewer), names)
     });
   }
 

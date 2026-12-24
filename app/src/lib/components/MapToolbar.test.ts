@@ -302,6 +302,16 @@ describe('MapToolbar friends row', () => {
     expect(friends.querySelector('.dot')).toBeNull();
   });
 
+  it("has a Places you've been row under My tracks", async () => {
+    await load(rows([]));
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const items = screen.getAllByRole('menuitem');
+    const been = screen.getByRole('menuitem', { name: "Places you've been" });
+    expect(been.getAttribute('href')).toMatch(/\/been$/);
+    expect(items.indexOf(been)).toBe(items.indexOf(screen.getByRole('menuitem', { name: 'My tracks' })) + 1);
+  });
+
   it('shows a dot, and says how many new requests, when some are waiting', async () => {
     await load(rows([request(1), request(2)]));
     render(MapToolbar);

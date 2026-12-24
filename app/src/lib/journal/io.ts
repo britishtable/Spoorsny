@@ -7,6 +7,7 @@ import { asSummary, cleanPlan, cleanReview, convertJournal, isPlan } from './con
 import { restoreTrack, trackGpx, type SavedTrack } from '../tracks/store';
 import { parseGpx } from '../tracks/gpx';
 import { canReview, localDate, now, reviewProblem } from './store';
+import type { Visit } from '../visits/store';
 
 export interface Data { hikes: Hike[]; routeNotes: RouteNotes[] }
 
@@ -89,7 +90,43 @@ export function exportableNotes(all: RouteNotes[], viewer: string | null): Route
   return all.filter((n) => n.owner == null || n.owner === viewer);
 }
 
-export function serialize(d: Data & { tracks?: ExportedTrack[] }): string {
+/** A ticked place in an export file. For reading only: import leaves visits alone (the account is the copy). */
+export interface ExportedVisit {
+  landmarkId: string;
+  /** The place's name, where the list of places is on the phone; else its id. */
+  name: string;
+  /** The hike that ticked it (its title, or its route); null for one ticked by hand. */
+  hike: string | null;
+  /** The hike's date, or the by-hand date as far as it was given; null when not recorded. */
+  date: string | null;
+  description: string;
+  /** Who it is shared with: its own choice by hand, its hike's for a hike's visit. */
+  visibility: Visibility | null;
+}
+
+/**
+ * The viewer's and unowned live visits, as an export lists them (the same lock as exportableHikes).
+ * A hike's visit whose hike is no longer on the phone is left out, as the card leaves it out.
+ */
+export function exportableVisits(
+  all: Visit[], hikes: Map<string, Hike>, viewer: string | null, names: Map<string, string> = new Map()
+): ExportedVisit[] {
+  const out: ExportedVisit[] = [];
+  for (const v of all) {
+    if (v.deleted || !(v.owner === null || v.owner === viewer)) continue;
+    const base = { landmarkId: v.landmarkId, name: names.get(v.landmarkId) ?? v.landmarkId };
+    if (v.hikeId === null) {
+      out.push({ ...base, hike: null, date: v.visitedOn, description: v.description, visibility: v.visibility });
+      continue;
+    }
+    const h = hikes.get(v.hikeId);
+    if (!h || h.deleted || !(h.owner === null || h.owner === viewer)) continue;
+    out.push({ ...base, hike: h.title.trim() || h.routeId || 'Untitled hike', date: h.date, description: '', visibility: h.visibility });
+  }
+  return out;
+}
+
+export function serialize(d: Data & { tracks?: ExportedTrack[]; visits?: ExportedVisit[] }): string {
   const hikes = d.hikes.filter((h) => !h.deleted).map((h) => {
     const { owner: _o, pending: _p, syncError: _s, ...rest } = h;
     return rest;
@@ -99,7 +136,7 @@ export function serialize(d: Data & { tracks?: ExportedTrack[] }): string {
     return rest;
   });
   return JSON.stringify(
-    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes, tracks: d.tracks ?? [] }, null, 2
+    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes, tracks: d.tracks ?? [], visits: d.visits ?? [] }, null, 2
   );
 }
 

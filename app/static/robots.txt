@@ -3,6 +3,7 @@ Allow: /
 Disallow: /account
 # Pages that show only what is on the reader's own phone or account.
 Disallow: /admin
+Disallow: /been
 Disallow: /f
 Disallow: /friends
 Disallow: /hike

@@ -40,6 +40,12 @@ describe('the built site', () => {
     expect(existsSync(resolve(build, 'friends.html'))).toBe(true);
   });
 
+  it("ships the page of places you've been, and the list of places the server reads", () => {
+    if (!existsSync(build)) return;
+    expect(existsSync(resolve(build, 'been.html'))).toBe(true);
+    expect(existsSync(resolve(build, 'data', 'landmark-index.json'))).toBe(true);
+  });
+
   it('ships what a search engine asks for first, and a page for every hiking area', () => {
     if (!existsSync(build)) return;
     expect(existsSync(resolve(build, 'sitemap.xml'))).toBe(true);

@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { get } from 'svelte/store';
-import { serialize, parse, merge, exportableHikes, exportableNotes, collectTracks, replaceEffect } from './io';
+import { serialize, parse, merge, exportableHikes, exportableNotes, exportableVisits, collectTracks, replaceEffect } from './io';
+import type { Visit } from '../visits/store';
 import type { SavedTrack } from '../tracks/store';
 import type { Hike } from '../data/types';
 import type { HikeSummary } from '../hike/summary';
@@ -396,5 +397,63 @@ describe('hike summary', () => {
     const [gone] = merge(current, { hikes: [], routeNotes: [] }, 'replace', 'u1').hikes;
     expect(gone.deleted).toBe(true);
     expect(gone).not.toHaveProperty('summary');
+  });
+});
+
+describe('visits in an export', () => {
+  const v = (id: string, over: Partial<Visit> = {}): Visit => ({
+    id, landmarkId: 'cape-town/kings-blockhouse', hikeId: null, visitedOn: '2019-07', description: 'Windy', visibility: 'FRIENDS',
+    updatedAt: '2026-12-21T09:00:00.000Z', deleted: false, owner: 'u1', pending: false, ...over
+  });
+  const names = new Map([['cape-town/kings-blockhouse', "King's Blockhouse"]]);
+  const hikes = new Map([
+    ['h1', h('h1', { title: 'Up Devil\'s Peak', date: '2026-07-14', visibility: 'PUBLIC' })],
+    ['h2', h('h2', { routeId: 'a--b--c', date: '2025-01-02' })],
+    ['gone', h('gone', { deleted: true })],
+    ['theirs', h('theirs', { owner: 'u2' })]
+  ]);
+
+  it('lists the viewer\'s and unowned live visits, by hand and from hikes', () => {
+    const out = exportableVisits([
+      v('a'),
+      v('b', { owner: null, landmarkId: 'cape-town/devils-peak', visitedOn: null, description: '', visibility: 'PRIVATE' }),
+      v('c', { hikeId: 'h1', visitedOn: null, description: '', visibility: null }),
+      v('d', { hikeId: 'h2', visitedOn: null, description: '', visibility: null })
+    ], hikes, 'u1', names);
+    expect(out).toEqual([
+      { landmarkId: 'cape-town/kings-blockhouse', name: "King's Blockhouse", hike: null, date: '2019-07', description: 'Windy', visibility: 'FRIENDS' },
+      // No name on the phone for it: its id.
+      { landmarkId: 'cape-town/devils-peak', name: 'cape-town/devils-peak', hike: null, date: null, description: '', visibility: 'PRIVATE' },
+      { landmarkId: 'cape-town/kings-blockhouse', name: "King's Blockhouse", hike: "Up Devil's Peak", date: '2026-07-14', description: '', visibility: 'PUBLIC' },
+      { landmarkId: 'cape-town/kings-blockhouse', name: "King's Blockhouse", hike: 'a--b--c', date: '2025-01-02', description: '', visibility: 'PRIVATE' }
+    ]);
+  });
+
+  it('leaves out another account\'s, removed ones, and a hike\'s visit whose hike is gone or not the viewer\'s', () => {
+    const all = [
+      v('other', { owner: 'u2' }), v('dead', { deleted: true }),
+      v('orphan', { hikeId: 'not-here', visibility: null }), v('of-deleted', { hikeId: 'gone', visibility: null }),
+      v('of-theirs', { hikeId: 'theirs', visibility: null })
+    ];
+    expect(exportableVisits(all, hikes, 'u1', names)).toEqual([]);
+    // Signed out, only what is on no account.
+    expect(exportableVisits([v('mine'), v('unowned', { owner: null })], hikes, null, names).map((x) => x.date)).toEqual(['2019-07']);
+  });
+
+  it('serialize writes them, with nothing of the device\'s own (ids, owner, sync state)', () => {
+    const visits = exportableVisits([v('a')], hikes, 'u1', names);
+    const raw = JSON.parse(serialize({ hikes: [], routeNotes: [], visits }));
+    expect(raw.visits).toEqual([
+      { landmarkId: 'cape-town/kings-blockhouse', name: "King's Blockhouse", hike: null, date: '2019-07', description: 'Windy', visibility: 'FRIENDS' }
+    ]);
+    expect(JSON.parse(serialize({ hikes: [], routeNotes: [] })).visits).toEqual([]);
+  });
+
+  it('import leaves visits alone: a file with them reads as its hikes and notes only', () => {
+    const visits = exportableVisits([v('a')], hikes, 'u1', names);
+    const withVisits = parse(serialize({ hikes: [h('1')], routeNotes: [], visits }));
+    const without = parse(serialize({ hikes: [h('1')], routeNotes: [] }));
+    expect(withVisits).toEqual(without);
+    expect(Object.keys(withVisits)).not.toContain('visits');
   });
 });

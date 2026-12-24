@@ -244,6 +244,7 @@
             Friends{#if $incomingCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
           </a>
           <a class="ks-row" role="menuitem" href="{base}/tracks">My tracks</a>
+          <a class="ks-row" role="menuitem" href="{base}/been">Places you've been</a>
           <a class="ks-row" role="menuitem" href="{base}/settings">Settings</a>
           <a class="ks-row" role="menuitem" href="{base}/account">Account</a>
           <!-- A bonus on the website, not part of the app: the game needs signal and lives beside
