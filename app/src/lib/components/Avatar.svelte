@@ -8,7 +8,7 @@
 </script>
 
 <!-- The name is always written beside it, so to a screen reader it is decoration. -->
-<span class="avatar" style:--size="{size}px" aria-hidden="true">
+<span class="avatar" class:small={size < 36} class:large={size > 60} style:--size="{size}px" aria-hidden="true">
   {#if url}
     <img src={url} alt="" loading="lazy" referrerpolicy="no-referrer" onerror={() => (failed = url)} />
   {:else}{person.initials}{/if}
@@ -17,7 +17,9 @@
 <style>
   .avatar {
     flex: none; width: var(--size); height: var(--size); display: grid; place-items: center; overflow: hidden; border-radius: 50%;
-    background: var(--ks-accent-fill); color: #fff; font-weight: 700; font-size: calc(var(--size) * 0.4);
+    background: var(--ks-accent-fill); color: #fff; font-weight: 700; font-size: var(--ks-text-md);
   }
+  .small { font-size: var(--ks-text-xs); }
+  .large { font-size: var(--ks-text-xl); }
   img { width: 100%; height: 100%; display: block; object-fit: cover; }
 </style>
