@@ -13,9 +13,12 @@ public final class PhotoDtos {
     private PhotoDtos() {}
 
     /** Two signed PUTs: the full photo and its thumbnail, both image/jpeg. */
-    /** What is about to go up: the photo's hike and the exact size of each file. */
+    /** What is about to go up: the photo's hike, or the by-hand visit it is on, and the exact size of each file. */
     public record PhotoUploadRequest(
-            @Schema(requiredMode = REQUIRED) UUID hikeId,
+            @Schema(types = {"string", "null"}, format = "uuid", description = "The hike it is on; exactly one of hikeId and visitId")
+            UUID hikeId,
+            @Schema(types = {"string", "null"}, format = "uuid", description = "The by-hand visit it is on; exactly one of hikeId and visitId")
+            UUID visitId,
             @Schema(requiredMode = REQUIRED, description = "Bytes of the full photo, 1 to 3,000,000") Long fullBytes,
             @Schema(requiredMode = REQUIRED, description = "Bytes of the thumbnail, 1 to 300,000") Long thumbBytes) {}
 
@@ -24,11 +27,13 @@ public final class PhotoDtos {
             @Schema(requiredMode = REQUIRED) Signed thumb) {}
 
     /**
-     * Everything the client may set. pin is [longitude, latitude] and comes with pinAlongM, or both are null.
-     * width and height may be left out of a delete.
+     * Everything the client may set. A photo is on a hike or on a place ticked by hand: exactly one of hikeId
+     * and visitId. pin is [longitude, latitude] and comes with pinAlongM, or both are null; for a photo on a
+     * visit both are ignored, and the server pins it at the landmark. width and height may be left out of a delete.
      */
     public record PhotoWrite(
-            @Schema(requiredMode = REQUIRED) UUID hikeId,
+            @Schema(types = {"string", "null"}, format = "uuid") UUID hikeId,
+            @Schema(types = {"string", "null"}, format = "uuid") UUID visitId,
             @Schema(description = "Up to 500 characters; defaults to empty") String description,
             @Schema(types = {"string", "null"}, format = "date-time") Instant takenAt,
             double[] pin,
@@ -41,7 +46,8 @@ public final class PhotoDtos {
     /** The server's current state of one photo. Always carries every field; the nullable ones are null, not absent. */
     public record Photo(
             @Schema(requiredMode = REQUIRED) UUID id,
-            @Schema(requiredMode = REQUIRED) UUID hikeId,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "uuid") UUID hikeId,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "uuid") UUID visitId,
             @Schema(requiredMode = REQUIRED) String description,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date-time") Instant takenAt,
             @Schema(requiredMode = REQUIRED) double[] pin,

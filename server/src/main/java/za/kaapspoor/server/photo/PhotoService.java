@@ -87,8 +87,9 @@ public class PhotoService {
         // Storage costs money: only an account that has proven itself may put files in it. The app keeps
         // the photo and tries again later.
         verification.require(userId);
-        if (r == null || r.hikeId() == null || r.fullBytes() == null || r.thumbBytes() == null) {
-            throw new BadRequestException("Say which hike the photo is on and how big its two files are.");
+        if (r == null || (r.hikeId() == null) == (r.visitId() == null) || r.fullBytes() == null
+                || r.thumbBytes() == null) {
+            throw new BadRequestException("Say which hike or place the photo is on and how big its two files are.");
         }
         if (r.fullBytes() < 1 || r.thumbBytes() < 1) {
             throw new BadRequestException("A photo's files can't be empty.");
@@ -108,13 +109,7 @@ public class PhotoService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "This photo is already uploaded.");
             }
         } else {
-            int limit = perHikeLimit(userId);
-            Integer live = jdbc.queryForObject("select count(*) from photo where user_id = ? and hike_id = ?"
-                    + " and deleted_at is null", Integer.class, userId, r.hikeId());
-            if (live != null && live >= limit) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "You've added " + limit + " photos, the most for a hike.");
-            }
+            requireUnderLimit(userId, r.hikeId(), r.visitId());
         }
         requireRoom(userId, id, r.fullBytes() + r.thumbBytes());
         return new PhotoUpload(
@@ -140,9 +135,23 @@ public class PhotoService {
      */
     @Transactional
     public void tombstoneAllOf(UUID userId, UUID hikeId) {
-        List<UUID> ids = jdbc.queryForList(
+        tombstone(userId, jdbc.queryForList(
                 "select id from photo where user_id = ? and hike_id = ? and deleted_at is null order by id",
-                UUID.class, userId, hikeId);
+                UUID.class, userId, hikeId));
+    }
+
+    /**
+     * The same for a place ticked by hand: unticking it removes its photos. Called by the visit's own write,
+     * in its transaction, which holds the user-row lock.
+     */
+    @Transactional
+    public void tombstoneAllOfVisit(UUID userId, UUID visitId) {
+        tombstone(userId, jdbc.queryForList(
+                "select id from photo where user_id = ? and visit_id = ? and deleted_at is null order by id",
+                UUID.class, userId, visitId));
+    }
+
+    private void tombstone(UUID userId, List<UUID> ids) {
         if (ids.isEmpty()) {
             return;
         }
@@ -182,8 +191,8 @@ public class PhotoService {
             if (stored.isTombstone() || (!w.deleted() && stored.getClientUpdatedAt().isAfter(effective))) {
                 return toDto(stored);
             }
-            if (!stored.getHikeId().equals(w.hikeId()) && !w.deleted()) {
-                throw new BadRequestException("A photo stays with its hike.");
+            if (!w.deleted()) {
+                requireSameParent(stored, w);
             }
             if (stored.getClientUpdatedAt().isAfter(effective)) {
                 effective = stored.getClientUpdatedAt();
@@ -196,7 +205,8 @@ public class PhotoService {
             deleteObjectsAfterCommit(List.of(fullKey, thumbKey));
             if (found.isEmpty()) {
                 // Never recorded here: nothing to keep. Its files (if any) go after commit.
-                return new PhotoDtos.Photo(id, w.hikeId(), "", null, null, null, 0, 0, 0, 0, effective, true, 0);
+                return new PhotoDtos.Photo(id, w.hikeId(), w.visitId(), "", null, null, null, 0, 0, 0, 0, effective,
+                        true, 0);
             }
             Photo photo = found.get();
             photo.tombstone(effective, nextRevision(userId, 1), now);
@@ -205,21 +215,21 @@ public class PhotoService {
             return toDto(photo);
         }
 
-        HikeState hike = hikeOf(userId, w.hikeId());
-        if (hike == HikeState.MISSING) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Add the hike first.");
-        }
-        if (hike == HikeState.DELETED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "That hike has been deleted.");
+        // Where a visit's photo is pinned: at its landmark, whatever the phone sent.
+        String landmarkWkt = null;
+        if (w.visitId() != null) {
+            landmarkWkt = requireByHandVisit(userId, w.visitId());
+        } else {
+            HikeState hike = hikeOf(userId, w.hikeId());
+            if (hike == HikeState.MISSING) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Add the hike first.");
+            }
+            if (hike == HikeState.DELETED) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "That hike has been deleted.");
+            }
         }
         if (found.isEmpty()) {
-            int limit = perHikeLimit(userId);
-            Integer live = jdbc.queryForObject(
-                    "select count(*) from photo where hike_id = ? and deleted_at is null", Integer.class, w.hikeId());
-            if (live != null && live >= limit) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "You've added " + limit + " photos, the most for a hike.");
-            }
+            requireUnderLimit(userId, w.hikeId(), w.visitId());
         }
 
         Optional<StoredObject> full = media.head(fullKey);
@@ -245,10 +255,12 @@ public class PhotoService {
             }
         }
 
-        String wkt = w.pin() == null ? null : "POINT(" + w.pin()[0] + " " + w.pin()[1] + ")";
+        boolean onVisit = w.visitId() != null;
+        String wkt = onVisit ? landmarkWkt : w.pin() == null ? null : "POINT(" + w.pin()[0] + " " + w.pin()[1] + ")";
+        Double pinAlongM = onVisit ? null : w.pinAlongM();
         Instant takenAt = w.takenAt() == null ? null : min(w.takenAt().truncatedTo(ChronoUnit.MICROS), now);
-        Photo photo = found.orElseGet(() -> new Photo(id, userId, w.hikeId()));
-        photo.apply(w.description() == null ? "" : w.description(), takenAt, wkt, w.pinAlongM(), w.width(),
+        Photo photo = found.orElseGet(() -> new Photo(id, userId, w.hikeId(), w.visitId()));
+        photo.apply(w.description() == null ? "" : w.description(), takenAt, wkt, pinAlongM, w.width(),
                 w.height(), full.get().bytes(), thumb.get().bytes(), effective, nextRevision(userId, 1), now);
         photo = photos.saveAndFlush(photo);
         jdbc.update("update photo set pin = case when ?::text is null then null"
@@ -274,6 +286,53 @@ public class PhotoService {
         List<Photo> shown = hasMore ? page.subList(0, size) : page;
         long next = shown.isEmpty() ? since : shown.get(shown.size() - 1).getRevision();
         return new PhotoChanges(shown.stream().map(PhotoService::toDto).toList(), next, hasMore);
+    }
+
+    /** 409 when the hike or the visit already has as many live photos as one may. */
+    private void requireUnderLimit(UUID userId, UUID hikeId, UUID visitId) {
+        int limit = perHikeLimit(userId);
+        Integer live = jdbc.queryForObject("select count(*) from photo where user_id = ? and deleted_at is null and "
+                + (visitId != null ? "visit_id" : "hike_id") + " = ?", Integer.class, userId,
+                visitId != null ? visitId : hikeId);
+        if (live != null && live >= limit) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, visitId != null
+                    ? "A place can have at most " + limit + " photos."
+                    : "You've added " + limit + " photos, the most for a hike.");
+        }
+    }
+
+    /** A photo never moves: not to another hike, and not between a hike and a place. */
+    private static void requireSameParent(Photo stored, PhotoWrite w) {
+        boolean sameHike = java.util.Objects.equals(stored.getHikeId(), w.hikeId());
+        boolean sameVisit = java.util.Objects.equals(stored.getVisitId(), w.visitId());
+        if (sameHike && sameVisit) {
+            return;
+        }
+        if (stored.getHikeId() != null && w.hikeId() != null && w.visitId() == null) {
+            throw new BadRequestException("A photo stays with its hike.");
+        }
+        throw new BadRequestException("A photo stays where it was added.");
+    }
+
+    /**
+     * The visit must be the caller's, live and ticked by hand. Returns its landmark's position as WKT.
+     * Someone else's visit reads as missing, so a caller learns nothing about other people's ids.
+     */
+    private String requireByHandVisit(UUID userId, UUID visitId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("select v.deleted_at, v.hike_id,"
+                + " ST_AsText(l.location::geometry) as at from visit v join landmark l on l.id = v.landmark_id"
+                + " where v.id = ? and v.user_id = ?", visitId, userId);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tick the place first.");
+        }
+        Map<String, Object> row = rows.get(0);
+        if (row.get("hike_id") != null) {
+            throw new BadRequestException("Photos of a hike's places go on the hike.");
+        }
+        if (row.get("deleted_at") != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "That tick has been removed.");
+        }
+        return (String) row.get("at");
     }
 
     static final String ACCOUNT_FULL = "Your photos fill the space an account can keep. Delete some to add more.";
@@ -348,19 +407,24 @@ public class PhotoService {
     }
 
     private static void validate(PhotoWrite w) {
-        if (w.hikeId() == null || w.updatedAt() == null) {
-            throw new BadRequestException("hikeId and updatedAt are required.");
+        if (w.updatedAt() == null) {
+            throw new BadRequestException("updatedAt is required.");
         }
         if (w.deleted()) {
             return;
         }
+        if ((w.hikeId() == null) == (w.visitId() == null)) {
+            throw new BadRequestException("A photo belongs to a hike or to a place you've ticked.");
+        }
         if (w.description() != null && w.description().length() > MAX_DESCRIPTION) {
             throw new BadRequestException("A description can be at most " + MAX_DESCRIPTION + " characters.");
         }
-        if ((w.pin() == null) != (w.pinAlongM() == null)) {
+        // A visit's photo is pinned at its landmark by the server: what the phone sent for the pin is ignored.
+        boolean pinned = w.visitId() == null;
+        if (pinned && (w.pin() == null) != (w.pinAlongM() == null)) {
             throw new BadRequestException("A pin needs a position and a distance along the line.");
         }
-        if (w.pin() != null) {
+        if (pinned && w.pin() != null) {
             double[] p = w.pin();
             if (p.length != 2 || !(p[0] >= -180 && p[0] <= 180) || !(p[1] >= -90 && p[1] <= 90)) {
                 throw new BadRequestException("A pin is [longitude, latitude] within range.");
@@ -390,7 +454,7 @@ public class PhotoService {
     }
 
     static PhotoDtos.Photo toDto(Photo p) {
-        return new PhotoDtos.Photo(p.getId(), p.getHikeId(), p.getDescription(), p.getTakenAt(),
+        return new PhotoDtos.Photo(p.getId(), p.getHikeId(), p.getVisitId(), p.getDescription(), p.getTakenAt(),
                 parsePoint(p.getPinWkt()), p.getPinAlongM(), p.getWidth(), p.getHeight(), p.getFullBytes(),
                 p.getThumbBytes(), p.getClientUpdatedAt(), p.isTombstone(), p.getRevision());
     }

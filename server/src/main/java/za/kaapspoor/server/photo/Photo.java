@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.hibernate.annotations.Formula;
 
 /**
- * A photo's record. The pin's geography column is not mapped: the service writes it with SQL and reads
+ * A photo's record, on a hike or on a place ticked by hand. The pin's geography column is not mapped: the service writes it with SQL and reads
  * it back as WKT through the formula.
  */
 @Entity
@@ -22,8 +22,12 @@ public class Photo {
     @Column(name = "user_id", nullable = false, updatable = false)
     private UUID userId;
 
-    @Column(name = "hike_id", nullable = false, updatable = false)
+    /** The hike it is on, or null for a photo on a place ticked by hand: exactly one of this and visitId. */
+    @Column(name = "hike_id", updatable = false)
     private UUID hikeId;
+
+    @Column(name = "visit_id", updatable = false)
+    private UUID visitId;
 
     @Column(nullable = false)
     private String description;
@@ -63,15 +67,17 @@ public class Photo {
 
     protected Photo() {}
 
-    public Photo(UUID id, UUID userId, UUID hikeId) {
+    public Photo(UUID id, UUID userId, UUID hikeId, UUID visitId) {
         this.id = id;
         this.userId = userId;
         this.hikeId = hikeId;
+        this.visitId = visitId;
     }
 
     public UUID getId() { return id; }
     public UUID getUserId() { return userId; }
     public UUID getHikeId() { return hikeId; }
+    public UUID getVisitId() { return visitId; }
     public String getDescription() { return description; }
     public Instant getTakenAt() { return takenAt; }
     public String getPinWkt() { return pinWkt; }

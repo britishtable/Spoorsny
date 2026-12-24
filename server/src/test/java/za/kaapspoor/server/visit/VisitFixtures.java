@@ -146,6 +146,57 @@ public final class VisitFixtures {
                 .andExpect(status().isOk());
     }
 
+    /** A photo's write with a by-hand visit as its parent. It sends a pin, which the server must ignore. */
+    public ObjectNode visitPhotoBody(UUID visitId, Instant updatedAt) {
+        ObjectNode n = json.createObjectNode();
+        n.putNull("hikeId");
+        n.put("visitId", visitId.toString());
+        n.put("description", "The hut door");
+        n.put("takenAt", updatedAt.minusSeconds(3600).toString());
+        n.putArray("pin").add(1.5).add(2.5);
+        n.put("pinAlongM", 77.0);
+        n.put("width", 1600);
+        n.put("height", 1200);
+        n.put("updatedAt", updatedAt.toString());
+        n.put("deleted", false);
+        return n;
+    }
+
+    public ResultActions putPhoto(String token, UUID id, ObjectNode body) throws Exception {
+        return mvc.perform(put("/api/v1/photos/" + id)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body)));
+    }
+
+    /** Plants both files and records the photo on the visit. */
+    public UUID visitPhoto(String token, UUID userId, UUID visitId, Instant at, long fullBytes, long thumbBytes)
+            throws Exception {
+        UUID id = UUID.randomUUID();
+        plant(userId, id, fullBytes, thumbBytes);
+        putPhoto(token, id, visitPhotoBody(visitId, at)).andExpect(status().isOk());
+        return id;
+    }
+
+    public void plant(UUID userId, UUID photoId, long fullBytes, long thumbBytes) {
+        store.put("photos/" + userId + "/" + photoId + "/full", fullBytes, Instant.now());
+        store.put("photos/" + userId + "/" + photoId + "/thumb", thumbBytes, Instant.now());
+    }
+
+    /** Asks for a visit photo's two signed PUTs. */
+    public ResultActions uploadForVisit(String token, UUID id, UUID visitId, long fullBytes, long thumbBytes)
+            throws Exception {
+        ObjectNode b = json.createObjectNode();
+        b.put("visitId", visitId.toString());
+        b.put("fullBytes", fullBytes);
+        b.put("thumbBytes", thumbBytes);
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post("/api/v1/photos/" + id + "/upload")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(b)));
+    }
+
     /** The landmark ids a hike has ticked and not lost, in order. */
     public java.util.List<String> tickedBy(UUID hikeId) {
         return jdbc.queryForList(

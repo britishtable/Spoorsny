@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.hike.Visibility;
+import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.visit.VisitDtos.VisitChanges;
 import za.kaapspoor.server.visit.VisitDtos.VisitWrite;
 import za.kaapspoor.server.web.BadRequestException;
@@ -49,10 +50,12 @@ public class VisitService {
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final PhotoService photos;
 
-    VisitService(JdbcTemplate jdbc, Clock clock) {
+    VisitService(JdbcTemplate jdbc, Clock clock, PhotoService photos) {
         this.jdbc = jdbc;
         this.clock = clock;
+        this.photos = photos;
     }
 
     private record Row(UUID id, UUID userId, String landmarkId, UUID hikeId, String visitedOn, String description,
@@ -123,6 +126,8 @@ public class VisitService {
             jdbc.update("update visit set deleted_at = ?, description = '', visited_on = null,"
                             + " client_updated_at = ?, revision = ?, received_at = ? where id = ?",
                     Timestamp.from(now), Timestamp.from(effective), nextRevision(userId, 1), Timestamp.from(now), id);
+            // Its photos go with it, each under its own revision; their files follow after commit.
+            photos.tombstoneAllOfVisit(userId, id);
             return read(id);
         }
 
