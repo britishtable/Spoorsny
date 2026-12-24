@@ -3,7 +3,10 @@ import type { TrackPt } from './gpx';
 
 /**
  * The radius hidden around each end of a track when a hike hides its ends: metres in a straight
- * line from the first point and from the last.
+ * line from the first point and from the last. This is what the phone cuts from its own summary and
+ * the picture made from it. What the server shows other people is cut wider, at a hidden zone that
+ * is not centred on the end (server/.../hike/HiddenEnds.java): a plain circle, seen from enough
+ * sides, gives its centre away.
  */
 export const HIDDEN_END_M = 300;
 

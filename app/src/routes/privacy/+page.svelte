@@ -77,8 +77,8 @@
       are never shown to anyone.</li>
     <li><strong>Your tracks.</strong> When you're signed in, the tracks in My tracks and the tracks of
       your hikes are kept with your account, so a new phone gets them back. Only you can see a track in
-      My tracks. A hike's line is shown to the people you share that hike with, without about 300
-      metres around where it starts and ends, unless you turn that off. The files are stored with
+      My tracks. A hike's line is shown to the people you share that hike with, with at least 300
+      metres around where it starts and ends left off, unless you turn that off. The files are stored with
       Cloudflare and deleted when you delete them or your account.</li>
     <li><strong>Your photos.</strong> When you add a photo to a hike, the app makes a smaller copy of it
       on your phone or in your browser, without the location and camera details the original carries,
@@ -112,9 +112,15 @@
     <li><strong>Your friends</strong> can see your display name, and the hikes you've finished and
       shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your
       description, your review, your photos and where on the line each was taken, and the line itself.
-      When "Hide the ends" is on for a hike (it is unless you turn it off), everything within about 300
-      metres of where the track starts and ends is left off the line they see, and a photo taken there
-      is shown without its place. They never see your notes, a hike you haven't finished, where you are
+      When "Hide the ends" is on for a hike (it is unless you turn it off), at least 300
+      metres around where the track starts and ends is left off the line they see. The hidden area is
+      not centred on the spot, and it stays the same for every hike you start or end there, so that
+      where the line stops doesn't show exactly where you were. A photo taken inside it is shown
+      without its place, and the distance, climb and time they see are for the part of the line that
+      is shown. If you turn it off for one hike, the people you share that hike with see exactly where
+      it starts and ends. We keep each hidden area with your account, and the spot it was made for,
+      which nobody else is shown. We forget the spot when you delete the last track that uses it, and
+      the area when you delete your account. They never see your notes, a hike you haven't finished, where you are
       now, the times you set out and got back, or a hike set to Just me.</li>
   </ul>
   <p>Your email address and your notes are never shown to anyone.</p>
