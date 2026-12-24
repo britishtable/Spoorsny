@@ -1,0 +1,11 @@
+{
+  "region": "durban",
+  "checked": "2026-12-24",
+  "comment": "Ways out to a road, and shelters, for the emergency sheet. basis: \"landmark\" = from the sourced landmark named, whose sources and date are copied here; \"page\" = from the page linked; \"map\" = OpenStreetMap only, found by tools/exits/find_map_exits.py, and the note says so. What may be listed, and what may not: app/scripts/exits.ts.",
+  "exits": [
+    {"name": "Kloof Falls Picnic Site", "lon": 30.8305, "lat": -29.77239, "note": "The one open entrance to Krantzkloof, on Kloof Falls Road", "basis": "landmark", "landmark": "durban/kloof-falls-picnic-site", "sources": [{"title": "Krantzkloof Nature Reserve: online trail map (undated; read 24 December 2026)", "url": "https://www.google.com/maps/d/viewer?mid=15gB1TAWIPSfLkkV-5ZTJSFO2jgclAzQ"}, {"title": "Krantzkloof Nature Reserve: Picnic Areas (undated)", "url": "https://kknr.org.za/picnic-areas/"}, {"title": "Krantzkloof Nature Reserve: Safety Information (undated)", "url": "https://kknr.org.za/safety-information/"}], "checked": "2026-12-24"},
+    {"name": "Danville Avenue, Virginia Bush", "lon": 31.05444, "lat": -29.77105, "note": "From OpenStreetMap, not checked: where the path meets the road", "basis": "map", "sources": [{"title": "OpenStreetMap, extract of December 2026", "url": "https://www.openstreetmap.org/#map=18/-29.77105/31.05444"}], "checked": "2026-12-24"},
+    {"name": "Adelaide Tambo Drive, Virginia Bush", "lon": 31.04723, "lat": -29.7697, "note": "From OpenStreetMap, not checked: where the path meets the road", "basis": "map", "sources": [{"title": "OpenStreetMap, extract of December 2026", "url": "https://www.openstreetmap.org/#map=18/-29.7697/31.04723"}], "checked": "2026-12-24"}
+  ],
+  "shelters": []
+}

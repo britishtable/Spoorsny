@@ -1,0 +1,13 @@
+{
+  "region": "golden-gate",
+  "checked": "2026-12-24",
+  "comment": "Ways out to a road, and shelters, for the emergency sheet. basis: \"landmark\" = from the sourced landmark named, whose sources and date are copied here; \"page\" = from the page linked; \"map\" = OpenStreetMap only, found by tools/exits/find_map_exits.py, and the note says so. What may be listed, and what may not: app/scripts/exits.ts.",
+  "exits": [
+    {"name": "Glen Reenen Rest Camp", "lon": 28.61905, "lat": -28.5066, "note": "SANParks' rest camp on the main road through the park", "basis": "landmark", "landmark": "golden-gate/glen-reenen-rest-camp", "sources": [{"title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)", "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"}, {"title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)", "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"}], "checked": "2026-12-24"},
+    {"name": "R712 at the Ribbok Trail", "lon": 28.58235, "lat": -28.50154, "note": "From OpenStreetMap, not checked: where the trail meets the R712", "basis": "map", "sources": [{"title": "OpenStreetMap, extract of December 2026", "url": "https://www.openstreetmap.org/#map=18/-28.50154/28.58235"}], "checked": "2026-12-24"},
+    {"name": "T547, Trail B", "lon": 28.47618, "lat": -28.55462, "note": "From OpenStreetMap, not checked: where the path meets the road", "basis": "map", "sources": [{"title": "OpenStreetMap, extract of December 2026", "url": "https://www.openstreetmap.org/#map=18/-28.55462/28.47618"}], "checked": "2026-12-24"},
+    {"name": "Clarens, Naauwpoort Street", "lon": 28.42077, "lat": -28.50097, "note": "From OpenStreetMap, not checked: where the Titanic Trail meets the road", "basis": "map", "sources": [{"title": "OpenStreetMap, extract of December 2026", "url": "https://www.openstreetmap.org/#map=18/-28.50097/28.42077"}], "checked": "2026-12-24"},
+    {"name": "Clarens, Van Zyl Street", "lon": 28.41893, "lat": -28.51265, "note": "From OpenStreetMap, not checked: where the Spruit Walk meets the road", "basis": "map", "sources": [{"title": "OpenStreetMap, extract of December 2026", "url": "https://www.openstreetmap.org/#map=18/-28.51265/28.41893"}], "checked": "2026-12-24"}
+  ],
+  "shelters": []
+}
