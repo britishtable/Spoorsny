@@ -17,7 +17,7 @@ public final class ModerationDtos {
 
     public enum Reason { SPAM, ABUSE, PHOTO, LOCATION, OTHER }
 
-    public enum Resolution { HIDDEN, DISMISSED }
+    public enum Resolution { HIDDEN, DISMISSED, PICTURE_REMOVED }
 
     public record ContentReportWrite(
             @NotNull @Schema(requiredMode = REQUIRED) TargetType targetType,

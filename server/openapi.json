@@ -49,7 +49,8 @@
           "resolution" : {
             "enum" : [
               "HIDDEN",
-              "DISMISSED"
+              "DISMISSED",
+              "PICTURE_REMOVED"
             ],
             "type" : [
               "string",
@@ -1895,11 +1896,6 @@
             "type" : "string"
           },
           "safetyNote" : {
-            "type" : "string"
-          },
-          "userId" : {
-            "description" : "The author, whose profile a signed-in reader may ask for",
-            "format" : "uuid",
             "type" : "string"
           },
           "water" : {

@@ -148,6 +148,6 @@ public class MeController {
                 u.getId(), u.getDisplayName(), DisplayNames.initials(u.getDisplayName()), u.getEmail(), u.getRole(),
                 u.getDefaultHikeVisibility(), u.isSearchable(), u.isFriendsIntroSeen(),
                 u.isEmailVerified() || verification.isVerified(u.getId()),
-                photoBytes == null ? 0 : photoBytes, photos.perHikeLimit(u.getId()), avatars.urlOf(u.getId()));
+                photoBytes == null ? 0 : photoBytes, photos.perHikeLimit(u.getId()), avatars.ownUrl(u.getId()));
     }
 }

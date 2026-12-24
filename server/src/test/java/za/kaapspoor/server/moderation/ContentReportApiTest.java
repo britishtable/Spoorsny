@@ -826,6 +826,10 @@ class ContentReportApiTest {
         return key;
     }
 
+    private static String link(String key) {
+        return "https://api.test/api/v1/pictures/" + key.substring(key.lastIndexOf('/') + 1) + "?";
+    }
+
     private JsonNode found(User who, String q) throws Exception {
         return json.readTree(mvc.perform(get("/api/v1/people/search").param("q", q).header("Authorization", auth(who)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
@@ -839,7 +843,7 @@ class ContentReportApiTest {
         String key = picture(sam);
         report(me, "USER", sam.id(), "PHOTO", null).andExpect(status().isNoContent());
         JsonNode listed = adminList(admin, "?open=true").get(0);
-        assertTrue(listed.get("avatarUrl").asText().contains(key));
+        assertTrue(listed.get("avatarUrl").asText().startsWith(link(key)));
         assertTrue(listed.get("photoThumbUrl").isNull());
 
         adminPost(admin, listed.get("id").asText(), "remove-picture").andExpect(status().isNoContent());
@@ -850,7 +854,7 @@ class ContentReportApiTest {
         assertTrue(person.get(0).get("avatarUrl").isNull());
         assertEquals(0, adminList(admin, "?open=true").size());
         JsonNode resolved = adminList(admin, "?open=false").get(0);
-        assertEquals("HIDDEN", resolved.get("resolution").asText());
+        assertEquals("PICTURE_REMOVED", resolved.get("resolution").asText());
         assertTrue(resolved.get("avatarUrl").isNull());
     }
 
@@ -887,7 +891,10 @@ class ContentReportApiTest {
         String key = picture(sam);
         report(me, "USER", sam.id(), "PHOTO", null).andExpect(status().isNoContent());
         adminPost(admin, reportIdAbout(sam.id(), me), "hide").andExpect(status().isNoContent());
-        assertTrue(adminList(admin, "?open=false").get(0).get("avatarUrl").asText().contains(key));
+        assertTrue(adminList(admin, "?open=false").get(0).get("avatarUrl").asText().startsWith(link(key)));
         assertEquals(0, found(me, "sam").size());
+        // The admin's link opens it, though nobody else's would.
+        mvc.perform(get(java.net.URI.create(adminList(admin, "?open=false").get(0).get("avatarUrl").asText())))
+                .andExpect(status().isOk());
     }
 }

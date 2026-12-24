@@ -73,7 +73,7 @@ class PeoplePicturesApiTest {
     private String picture(UUID user) {
         UUID id = UUID.randomUUID();
         jdbc.update("update app_user set avatar_id = ? where id = ?", id, user);
-        return "avatars/" + user + "/" + id;
+        return "https://api.test/api/v1/pictures/" + id + "?";
     }
 
     private String body(String path) throws Exception {
@@ -92,7 +92,7 @@ class PeoplePicturesApiTest {
 
     @Test
     void searchResultsCarryThePictureLink() throws Exception {
-        assertThat(read("/api/v1/people/search?q=sam").get(0).get("avatarUrl").asText()).contains(samKey);
+        assertThat(read("/api/v1/people/search?q=sam").get(0).get("avatarUrl").asText()).startsWith(samKey).doesNotContain(sam.toString());
     }
 
     @Test
@@ -110,8 +110,8 @@ class PeoplePicturesApiTest {
         String thandiKey = picture(thandi);
         request(thandi, me);
         JsonNode o = read("/api/v1/friends");
-        assertThat(o.get("friends").get(0).get("avatarUrl").asText()).contains(samKey);
-        assertThat(o.get("incoming").get(0).get("person").get("avatarUrl").asText()).contains(thandiKey);
+        assertThat(o.get("friends").get(0).get("avatarUrl").asText()).startsWith(samKey).doesNotContain(sam.toString());
+        assertThat(o.get("incoming").get(0).get("person").get("avatarUrl").asText()).startsWith(thandiKey);
     }
 
     /** Someone I asked who then blocks me must look the same to me: so nobody I asked shows a picture there. */
@@ -120,10 +120,10 @@ class PeoplePicturesApiTest {
         String sent = mvc.perform(post("/api/v1/friends/requests").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("userId", sam))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(sent).doesNotContain("avatars/");
+        assertThat(sent).doesNotContain("avatars/").doesNotContain("/pictures/");
         String before = body("/api/v1/friends");
         f.block(sam, me);
-        assertThat(body("/api/v1/friends")).isEqualTo(before).doesNotContain("avatars/");
+        assertThat(body("/api/v1/friends")).isEqualTo(before).doesNotContain("avatars/").doesNotContain("/pictures/");
     }
 
     @Test
@@ -132,7 +132,7 @@ class PeoplePicturesApiTest {
         UUID hike = f.hike(sam, "FRIENDS", null);
         jdbc.update("update app_user set hidden_at = now() where id = ?", sam);
         for (String path : new String[] {"/api/v1/people/search?q=sam", "/api/v1/friends", "/api/v1/friends/hikes"}) {
-            assertThat(body(path)).doesNotContain("avatars/");
+            assertThat(body(path)).doesNotContain("avatars/").doesNotContain("/pictures/");
         }
         mvc.perform(get("/api/v1/hikes/" + hike + "/shared").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound());
@@ -143,11 +143,11 @@ class PeoplePicturesApiTest {
         f.befriend(me, sam);
         UUID hike = f.hike(sam, "FRIENDS", null);
         assertThat(read("/api/v1/friends/hikes").get("hikes").get(0).get("person").get("avatarUrl").asText())
-                .contains(samKey);
-        assertThat(read("/api/v1/hikes/" + hike + "/shared").get("person").get("avatarUrl").asText()).contains(samKey);
+                .startsWith(samKey).doesNotContain(sam.toString());
+        assertThat(read("/api/v1/hikes/" + hike + "/shared").get("person").get("avatarUrl").asText()).startsWith(samKey).doesNotContain(sam.toString());
         String mine = picture(me);
         UUID own = f.hike(me, "PRIVATE", null);
-        assertThat(read("/api/v1/hikes/" + own + "/shared").get("person").get("avatarUrl").asText()).contains(mine);
+        assertThat(read("/api/v1/hikes/" + own + "/shared").get("person").get("avatarUrl").asText()).contains("avatars/" + me + "/" + mine.replaceAll(".*/|[?]", ""));
     }
 
     @Test

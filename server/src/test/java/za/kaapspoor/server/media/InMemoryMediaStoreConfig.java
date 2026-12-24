@@ -67,12 +67,6 @@ public class InMemoryMediaStoreConfig {
         }
 
         @Override
-        public Signed signGetStable(String key, Instant now) {
-            Instant top = now.truncatedTo(java.time.temporal.ChronoUnit.HOURS);
-            return new Signed("https://media.test/get/" + key + "?at=" + top, Map.of(), top.plus(Duration.ofHours(2)));
-        }
-
-        @Override
         public Optional<StoredObject> head(String key) {
             return Optional.ofNullable(objects.get(key));
         }

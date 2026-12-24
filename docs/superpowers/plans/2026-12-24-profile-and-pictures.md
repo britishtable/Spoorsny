@@ -21,7 +21,7 @@
 
 ## As built (2026-12-24)
 
-Built: Tasks 1 to 4, `GET /people/{id}/places` from Task 5, Tasks 6 and 7, and Task 10 without the shared places. The migration is V27 and holds only `app_user.avatar_id`. Not built: the rest of Task 5, Task 8 and Task 9 (places among friends), because ticks stay their owner's alone (`kaapspoor.visits.shared` is false). A profile shows and counts places for the person themselves only.
+Built: Tasks 1 to 4, `GET /people/{id}/places` from Task 5, Tasks 6 and 7, and Task 10 without the shared places. The migration is V27 and holds `app_user.avatar_id` with its index, and the report outcome `PICTURE_REMOVED`. Not built: the rest of Task 5, Task 8 and Task 9 (places among friends), because ticks stay their owner's alone (`kaapspoor.visits.shared` is false). A profile shows and counts places for the person themselves only.
 
 Different from the text below, because of what shipped after it was written:
 
@@ -30,6 +30,12 @@ Different from the text below, because of what shipped after it was written:
 - A request you have sent shows no picture and does not link to a profile: a picture that vanished, or a link that stopped working, would say you had been blocked.
 - Friends in common are 0 on a profile and on a hike opened by a stranger.
 - "Add friend" on the profile of someone who can't be found by name says to ask for their invite link.
+
+Changed by the owner afterwards, on the same day:
+
+- A review shows its author's name only: no `userId`, no link to a profile.
+- Someone else's picture comes through the server (`PictureLinks`), as other people's photos do, on a link good for up to an hour and the same for ten minutes. The link holds the picture's id and a mark of the reader only the server can work out, and stops at once on a block, a change or removal of the picture, or when the person is hidden or deletes their account.
+- A picture an admin takes away resolves the report as "Picture removed", with nothing to undo.
 
 ## Decided by the owner (2026-12-24)
 

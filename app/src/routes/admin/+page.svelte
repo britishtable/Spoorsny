@@ -10,6 +10,7 @@
 
   const NOT_ADMIN = "This page is for Spoorsny's admins.";
   const WHAT: Record<string, string> = { USER: 'Person', HIKE: 'Hike', VISIT: 'Visit', PHOTO: 'Photo', COMMENT: 'Comment' };
+  const OUTCOME: Record<string, string> = { HIDDEN: 'Hidden', DISMISSED: 'Dismissed', PICTURE_REMOVED: 'Picture removed' };
   const reasonWords = (r: string) => REPORT_REASONS.find((x) => x.value === r)?.label ?? r;
   const when = (iso: string) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
   const newestFirst = (a: AdminReport, b: AdminReport) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
@@ -103,7 +104,7 @@
         {#if r.avatarUrl}<button type="button" class="ks-btn ks-btn-small" disabled={busy} onclick={() => void resolve(r, 'remove-picture')}>Remove picture</button>{/if}
       </div>
     {:else}
-      <p class="resolution">{r.resolution === 'HIDDEN' ? 'Hidden' : 'Dismissed'}{#if r.resolvedAt}{' '}<time datetime={r.resolvedAt}>{when(r.resolvedAt)}</time>{/if}</p>
+      <p class="resolution">{OUTCOME[r.resolution ?? ''] ?? r.resolution}{#if r.resolvedAt}{' '}<time datetime={r.resolvedAt}>{when(r.resolvedAt)}</time>{/if}</p>
       {#if r.resolution === 'HIDDEN'}
         <div class="acts"><button type="button" class="ks-btn ks-btn-small" disabled={busy} onclick={() => void resolve(r, 'unhide')}>Unhide</button></div>
       {/if}

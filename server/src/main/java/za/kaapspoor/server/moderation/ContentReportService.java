@@ -191,7 +191,7 @@ public class ContentReportService {
             UUID photoOwner = rs.getObject("photo_owner", UUID.class);
             String photoThumbUrl = type == TargetType.PHOTO && photoOwner != null && rs.getBoolean("photo_live")
                     ? photoFiles.thumbUrl(targetId) : null;
-            String avatarUrl = type == TargetType.USER ? avatars.url(targetId, rs.getObject("avatar_id", UUID.class)) : null;
+            String avatarUrl = type == TargetType.USER ? avatars.adminUrl(targetId, rs.getObject("avatar_id", UUID.class)) : null;
             return new AdminReport(rs.getObject("id", UUID.class), type,
                     targetId, rs.getObject("target_user_id", UUID.class), target, reporter,
                     Reason.valueOf(rs.getString("reason")), rs.getString("note"),
@@ -220,7 +220,7 @@ public class ContentReportService {
             throw notFound();
         }
         avatars.clear(t.id());
-        jdbc.update("update content_report set resolved_at = ?, resolution = 'HIDDEN' where id = ? and resolved_at is null",
+        jdbc.update("update content_report set resolved_at = ?, resolution = 'PICTURE_REMOVED' where id = ? and resolved_at is null",
                 at(clock.instant()), reportId);
     }
 

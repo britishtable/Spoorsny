@@ -84,34 +84,4 @@ class R2MediaStoreTest {
                 .hasMessage("media storage is not configured");
         assertThatThrownBy(() -> unset.list("")).isInstanceOf(IllegalStateException.class);
     }
-
-    @Test
-    void aStableLinkIsTheSameForTheHourAndGoodForTwo() {
-        java.time.Instant top = java.time.Instant.parse("2026-12-24T09:00:00Z");
-        MediaStore.Signed early = store.signGetStable("avatars/u/a", top.plusSeconds(5));
-        MediaStore.Signed late = store.signGetStable("avatars/u/a", top.plusSeconds(3599));
-        MediaStore.Signed next = store.signGetStable("avatars/u/a", top.plusSeconds(3600));
-
-        assertThat(late.url()).isEqualTo(early.url());
-        assertThat(next.url()).isNotEqualTo(early.url());
-        assertThat(early.expiresAt()).isEqualTo(top.plus(Duration.ofHours(2)));
-        // The moment signed is the top of the hour: the link does not say when anyone asked for it.
-        assertThat(URI.create(early.url()).getQuery()).contains("X-Amz-Date=20261224T090000Z").contains("X-Amz-Expires=7200");
-        assertThat(URI.create(early.url()).getPath()).isEqualTo("/spoorsny-media/avatars/u/a");
-    }
-
-    @Test
-    void aStableLinkIsSignedAsTheSdkSignsOne() {
-        // The SDK's own presigner can't be told the time, so its link is made first and matched at its moment.
-        URI sdk = URI.create(store.signGet("avatars/u/a", Duration.ofHours(2)).url());
-        var query = java.util.Arrays.stream(sdk.getRawQuery().split("&"))
-                .collect(java.util.stream.Collectors.toMap(q -> q.split("=")[0], q -> q.split("=", 2)[1]));
-        java.time.Instant at = java.time.LocalDateTime.parse(query.get("X-Amz-Date"),
-                java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")).toInstant(java.time.ZoneOffset.UTC);
-
-        URI ours = URI.create(store.signGetAt("avatars/u/a", at, Duration.ofHours(2)));
-        assertThat(ours.getRawQuery().split("&")).containsExactlyInAnyOrder(sdk.getRawQuery().split("&"));
-        assertThat(ours.getRawPath()).isEqualTo(sdk.getRawPath());
-        assertThat(ours.getAuthority()).isEqualTo(sdk.getAuthority());
-    }
 }

@@ -40,11 +40,10 @@ function signIn() {
 		if (act && req.method === 'POST') {
 			if (refuseActions) return json({ detail: 'Not now.' }, 500);
 			const r = [...open, ...resolved].find((x) => x.id === act[1])!;
-			if (act[2] === 'remove-picture') { open = open.filter((x) => x.id !== r.id); return new Response(null, { status: 204 }); }
 			open = open.filter((x) => x.id !== r.id);
 			resolved = resolved.filter((x) => x.id !== r.id);
 			if (act[2] === 'unhide') open = [...open, { ...r, resolvedAt: null, resolution: null }];
-			else resolved = [...resolved, { ...r, resolvedAt: '2026-12-21T08:00:00Z', resolution: act[2] === 'hide' ? 'HIDDEN' : 'DISMISSED' }];
+			else resolved = [...resolved, { ...r, resolvedAt: '2026-12-21T08:00:00Z', resolution: act[2] === 'hide' ? 'HIDDEN' : act[2] === 'remove-picture' ? 'PICTURE_REMOVED' : 'DISMISSED' }];
 			return new Response(null, { status: 204 });
 		}
 		return new Response(null, { status: 404 });
@@ -205,14 +204,23 @@ describe('admin page', () => {
 	});
 
 	it("shows a reported person's picture and can remove it, which answers the report", async () => {
-		open = [report('u', { targetType: 'USER', avatarUrl: 'https://media.test/get/avatars/p1/a1' }), report('h')];
+		open = [report('u', { targetType: 'USER', avatarUrl: 'https://api.test/api/v1/pictures/a1' }), report('h')];
 		signIn();
 		render(Page);
-		expect((await screen.findByAltText("Sam van Wyk's picture") as HTMLImageElement).src).toBe('https://media.test/get/avatars/p1/a1');
+		expect((await screen.findByAltText("Sam van Wyk's picture") as HTMLImageElement).src).toBe('https://api.test/api/v1/pictures/a1');
 		await fireEvent.click(screen.getByRole('button', { name: 'Remove picture' }));
 		await waitFor(() => expect(screen.queryByAltText("Sam van Wyk's picture")).toBeNull());
 		expect(calls).toContain('POST /api/v1/admin/content-reports/u/remove-picture');
 		expect(within(screen.getByRole('list', { name: 'Open reports' })).getAllByRole('listitem')).toHaveLength(1);
 		expect(screen.queryByRole('button', { name: 'Remove picture' })).toBeNull();
+	});
+
+	it('a picture taken away is listed as that, with nothing to undo', async () => {
+		resolved = [report('u', { targetType: 'USER', avatarUrl: null, resolution: 'PICTURE_REMOVED', resolvedAt: '2026-12-20T09:00:00Z' })];
+		signIn();
+		render(Page);
+		await fireEvent.click(await screen.findByLabelText('Show resolved'));
+		const card = await screen.findByText(/^Picture removed/);
+		expect(within(card.closest('li')!).queryByRole('button')).toBeNull();
 	});
 });

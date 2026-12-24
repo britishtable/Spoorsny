@@ -1,6 +1,5 @@
 package za.kaapspoor.server.account;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -31,19 +30,20 @@ public class AvatarService {
     static final long MAX_BYTES = 300_000;
     static final String TOO_BIG = "A picture can be at most 300 KB.";
     static final String NOT_A_PHOTO = "That file isn't a photo.";
+    private static final Duration OWN_LINK_TTL = Duration.ofHours(1);
     private static final Duration UPLOAD_TTL = Duration.ofMinutes(15);
 
     private static final Logger log = LoggerFactory.getLogger(AvatarService.class);
 
     private final JdbcTemplate jdbc;
     private final MediaStore media;
-    private final Clock clock;
+    private final PictureLinks links;
     private final Verification verification;
 
-    AvatarService(JdbcTemplate jdbc, MediaStore media, Clock clock, Verification verification) {
+    AvatarService(JdbcTemplate jdbc, MediaStore media, PictureLinks links, Verification verification) {
         this.jdbc = jdbc;
         this.media = media;
-        this.clock = clock;
+        this.links = links;
         this.verification = verification;
     }
 
@@ -52,16 +52,22 @@ public class AvatarService {
     }
 
     /**
-     * A signed link to a person's picture, the same one all hour; null when they have none. It checks nothing:
-     * only for a caller that has already established the reader may be given the person's name.
+     * A link to a person's picture for one reader, through this server ({@link PictureLinks}, which says why) and
+     * good for up to an hour; null when they have none. It checks nothing: only for a caller that has already
+     * established the reader may be given the person's name.
      */
-    public String url(UUID userId, UUID avatarId) {
-        return avatarId == null ? null : media.signGetStable(key(userId, avatarId), clock.instant()).url();
+    public String url(UUID reader, UUID owner, UUID avatarId) {
+        return avatarId == null ? null : links.forReader(reader, owner, avatarId);
     }
 
-    /** The same for someone whose picture id the caller has not read. */
-    public String urlOf(UUID userId) {
-        return url(userId, avatarId(userId, "").orElse(null));
+    /** The same for an admin looking at a report: it opens though the person is hidden or has blocked them. */
+    public String adminUrl(UUID owner, UUID avatarId) {
+        return avatarId == null ? null : links.forAdmin(owner, avatarId);
+    }
+
+    /** The account's own picture, straight from storage, as its own photos are; null when it has none. */
+    public String ownUrl(UUID me) {
+        return avatarId(me, "").map(id -> media.signGet(key(me, id), OWN_LINK_TTL).url()).orElse(null);
     }
 
     /** A signed PUT for a new picture of exactly the declared size. */

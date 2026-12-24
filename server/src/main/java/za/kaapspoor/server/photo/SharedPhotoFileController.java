@@ -2,15 +2,9 @@ package za.kaapspoor.server.photo;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,8 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-import za.kaapspoor.server.media.MediaStore;
-import za.kaapspoor.server.media.MediaStore.StoredFile;
+import za.kaapspoor.server.media.FileRelay;
 
 /**
  * Hands on the file behind a {@link PhotoLinks} link with none of storage's own headers. The link is the
@@ -30,18 +23,13 @@ import za.kaapspoor.server.media.MediaStore.StoredFile;
 @RestController
 class SharedPhotoFileController {
 
-    /** The files pass through in small pieces, but each holds a thread: enough must be left for everyone else. */
-    static final int AT_ONCE = 16;
-    private static final long WAIT_SECONDS = 10;
-
     private final PhotoLinks links;
-    private final MediaStore media;
+    private final FileRelay relay;
     private final JdbcTemplate jdbc;
-    private final Semaphore room = new Semaphore(AT_ONCE, true);
 
-    SharedPhotoFileController(PhotoLinks links, MediaStore media, JdbcTemplate jdbc) {
+    SharedPhotoFileController(PhotoLinks links, FileRelay relay, JdbcTemplate jdbc) {
         this.links = links;
-        this.media = media;
+        this.relay = relay;
         this.jdbc = jdbc;
     }
 
@@ -56,26 +44,6 @@ class SharedPhotoFileController {
         if (owner.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        if (!room.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS)) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
-        }
-        try {
-            Optional<StoredFile> found = media.open(PhotoService.key(owner.get(0), id, size));
-            if (found.isEmpty()) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-            }
-            try (InputStream body = found.get().body()) {
-                response.setContentType(PhotoService.CONTENT_TYPE);
-                response.setContentLengthLong(found.get().bytes());
-                response.setHeader(HttpHeaders.CACHE_CONTROL, "private, max-age=3600");
-                OutputStream out = response.getOutputStream();
-                body.transferTo(out);
-                out.flush();
-            } catch (IOException gone) {
-                // The viewer left, or storage stopped half-way: the length says the file is incomplete.
-            }
-        } finally {
-            room.release();
-        }
+        relay.send(PhotoService.key(owner.get(0), id, size), Duration.ofHours(1), response);
     }
 }

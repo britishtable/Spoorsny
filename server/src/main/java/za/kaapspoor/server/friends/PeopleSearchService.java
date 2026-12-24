@@ -90,7 +90,7 @@ public class PeopleSearchService {
                         + " or " + name + " like '% ' || " + typed + " || '%' escape '\\')"
                         + " order by mutual desc, u.display_name, u.id limit " + MAX_RESULTS,
                 new MapSqlParameterSource("me", me).addValue("q", escaped),
-                (rs, i) -> person(rs));
+                (rs, i) -> person(me, rs));
     }
 
     /** SQL: the text in lower case without accents, each run of hyphens made one space. */
@@ -102,7 +102,7 @@ public class PeopleSearchService {
     public Optional<Person> person(UUID me, UUID other) {
         return jdbc.query(SELECT + " and u.id = :other",
                 new MapSqlParameterSource("me", me).addValue("other", other),
-                (rs, i) -> person(rs)).stream().findFirst();
+                (rs, i) -> person(me, rs)).stream().findFirst();
     }
 
     /** Some people as the caller sees them, by id; whoever {@link #person} would leave out, the caller included, is absent. */
@@ -112,7 +112,7 @@ public class PeopleSearchService {
             jdbc.query(SELECT + " and u.id in (:others)",
                     new MapSqlParameterSource("me", me).addValue("others", others),
                     rs -> {
-                        Person p = person(rs);
+                        Person p = person(me, rs);
                         found.put(p.id(), p);
                     });
         }
@@ -120,7 +120,7 @@ public class PeopleSearchService {
     }
 
     /**
-     * The same person as reached from something of theirs (a review, a hike shared with everyone) rather than
+     * The same person as reached from something of theirs (a hike shared with everyone, say) rather than
      * from a list of people to choose from. They may not have chosen to be found, so who they know is left out:
      * friends in common are always 0.
      */
@@ -131,18 +131,18 @@ public class PeopleSearchService {
 
     /** The caller as a person, for what is their own: {@link #person} never returns the caller. */
     public Person self(UUID me) {
-        return jdbc.queryForObject("select display_name, avatar_id from app_user where id = :me",
+        return jdbc.queryForObject("select display_name from app_user where id = :me",
                 new MapSqlParameterSource("me", me), (rs, i) -> {
                     String name = rs.getString("display_name");
                     return new Person(me, name, DisplayNames.initials(name), 0, Relation.NONE,
-                            avatars.url(me, rs.getObject("avatar_id", UUID.class)));
+                            avatars.ownUrl(me));
                 });
     }
 
-    private Person person(java.sql.ResultSet rs) throws java.sql.SQLException {
+    private Person person(UUID me, java.sql.ResultSet rs) throws java.sql.SQLException {
         String name = rs.getString("display_name");
         UUID id = rs.getObject("id", UUID.class);
         return new Person(id, name, DisplayNames.initials(name), rs.getInt("mutual"),
-                Relation.valueOf(rs.getString("relation")), avatars.url(id, rs.getObject("avatar_id", UUID.class)));
+                Relation.valueOf(rs.getString("relation")), avatars.url(me, id, rs.getObject("avatar_id", UUID.class)));
     }
 }

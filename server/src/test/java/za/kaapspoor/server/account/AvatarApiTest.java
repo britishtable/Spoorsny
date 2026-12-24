@@ -10,9 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -210,19 +207,6 @@ class AvatarApiTest {
     @Test
     void signedOutIs401() throws Exception {
         mvc.perform(delete(AVATAR)).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void theLinkIsTheSameWithinTheHourAndChangesAfterIt() throws Exception {
-        // From the top of an hour, so that moving by minutes stays inside it. JWTs are checked by the real clock.
-        Instant top = Instant.now().truncatedTo(ChronoUnit.HOURS);
-        clock.set(top.plusSeconds(1));
-        picture();
-        String first = url();
-        clock.set(top.plus(Duration.ofMinutes(59)));
-        assertThat(url()).isEqualTo(first);
-        clock.set(top.plus(Duration.ofMinutes(61)));
-        assertThat(url()).isNotEqualTo(first);
     }
 
     @Test

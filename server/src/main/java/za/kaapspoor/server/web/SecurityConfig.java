@@ -61,6 +61,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/forecast").permitAll()
                         // A shared photo's file: the signed link is the permission, and an <img> sends no token.
                         .requestMatchers(HttpMethod.GET, "/api/v1/photos/*/shared/*").permitAll()
+                        // The same for someone's profile picture.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pictures/*").permitAll()
                         // Reported content is for the admin alone.
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

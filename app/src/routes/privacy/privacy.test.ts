@@ -32,8 +32,9 @@ describe('privacy policy', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(text).toContain('Your profile picture, if you add one. The app makes a small square copy on your phone or in your browser, without the location and camera details the original carries, and only that copy is uploaded.');
-		expect(text).toContain("Any signed-in member who has confirmed their email address and reaches your profile (from a search, if you've switched that on, or from a review you wrote) sees your display name, your picture, and the hikes you've shared with Everyone, with figures added up from those alone. Your friends also see what you've shared with Friends.");
+		expect(text).toContain("Any signed-in member who has confirmed their email address and reaches your profile (from a search, if you've switched that on, a friend request you sent them, or a hike you've shared with Everyone) sees your display name, your picture, and the hikes you've shared with Everyone, with figures added up from those alone. Your friends also see what you've shared with Friends.");
 		expect(text).toContain("Nobody who isn't signed in sees a profile.");
+		expect(text).toContain("The link the app shows it to someone else from works for up to an hour, for anyone who has it. It doesn't hold your name or say when you added the picture, and it stops working at once if you change or remove the picture, or if you or the person it was made for block the other. A copy already on someone's phone or in their browser may stay there.");
 		expect(text).toContain('or remove a profile picture that does');
 		expect(text).toContain('For now only you can see them');
 		expect(text).toContain('Profiles and profile pictures.');

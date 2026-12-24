@@ -129,12 +129,15 @@
       the area when you delete your account. They never see your notes, a hike you haven't finished, where you are
       now, the times you set out and got back, or a hike set to Just me.</li>
     <li><strong>Any signed-in member</strong> who has confirmed their email address and reaches your
-      profile (from a search, if you've switched that on, or from a review you wrote) sees your display
-      name, your picture, and the hikes you've shared with Everyone, with figures added up from those
+      profile (from a search, if you've switched that on, a friend request you sent them, or a hike
+      you've shared with Everyone) sees your display name, your picture, and the hikes you've shared with Everyone, with figures added up from those
       alone. <strong>Your friends</strong> also see what you've shared with Friends. The figures add up what
       each person is shown of each hike, so they leave out hidden ends too. Nobody who isn't signed in
       sees a profile. Your picture is also shown beside your name in search results, friends lists and
-      on your hikes. The link the app shows it from works for up to two hours, for anyone who has it.</li>
+      on your hikes. The link the app shows it to someone else from works for up to an hour, for anyone who has it.
+      It doesn't hold your name or say when you added the picture, and it stops working at once if you
+      change or remove the picture, or if you or the person it was made for block the other. A copy
+      already on someone's phone or in their browser may stay there.</li>
   </ul>
   <p>Your email address and your notes are never shown to anyone.</p>
 

@@ -252,7 +252,8 @@ class ProfileApiTest {
         f.befriend(friendId, strangerId);
         JsonNode body = pf.read(stranger, owner, "profile");
         assertThat(body.get("person").get("displayName").asText()).isEqualTo("Sam");
-        assertThat(body.get("person").get("avatarUrl").asText()).contains("avatars/" + owner + "/" + avatar);
+        assertThat(body.get("person").get("avatarUrl").asText()).startsWith("https://api.test/api/v1/pictures/" + avatar + "?")
+                .doesNotContain(owner.toString());
         assertThat(body.get("person").get("mutualFriends").asInt()).isZero();
         assertThat(body.get("person").get("relation").asText()).isEqualTo("NONE");
         assertThat(body.get("mine").asBoolean()).isFalse();

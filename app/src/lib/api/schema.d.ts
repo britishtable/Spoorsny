@@ -1047,7 +1047,7 @@ export interface components {
             /** Format: int32 */
             reportsOnTarget: number;
             /** @enum {string|null} */
-            resolution?: "HIDDEN" | "DISMISSED" | null;
+            resolution?: "HIDDEN" | "DISMISSED" | "PICTURE_REMOVED" | null;
             /** Format: date-time */
             resolvedAt?: string | null;
             /** Format: uuid */
@@ -1596,11 +1596,6 @@ export interface components {
             /** @enum {string} */
             safety?: "YES" | "MOSTLY" | "NO";
             safetyNote?: string;
-            /**
-             * Format: uuid
-             * @description The author, whose profile a signed-in reader may ask for
-             */
-            userId?: string;
             /** @enum {string} */
             water?: "NONE" | "SEASONAL" | "RELIABLE";
         };
