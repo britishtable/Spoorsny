@@ -1,0 +1,335 @@
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { get } from 'svelte/store';
+import 'fake-indexeddb/auto';
+
+const h = vi.hoisted(() => ({
+  calls: [] as { name: string; args: unknown[] }[],
+  rendered: [] as { properties: Record<string, unknown> }[],
+  goto: vi.fn(async (_to: string) => {}),
+  routeLine: vi.fn(async (_id: string): Promise<[number, number][] | null> => null)
+}));
+
+// The small map constructs a maplibre-gl Map: mocked as the hike page's tests do.
+vi.mock('maplibre-gl', () => {
+  class Map {
+    addControl() { return this; }
+    on(event: string, cb: () => void) { if (event === 'load') cb(); return this; }
+    addSource(...args: unknown[]) { h.calls.push({ name: 'addSource', args }); return this; }
+    addLayer(...args: unknown[]) { h.calls.push({ name: 'addLayer', args }); return this; }
+    setFilter() { return this; }
+    hasImage() { return false; }
+    addImage() { return this; }
+    getSource(id: string) { return { setData: (data: unknown) => h.calls.push({ name: 'setData', args: [id, data] }) }; }
+    fitBounds(...args: unknown[]) { h.calls.push({ name: 'fitBounds', args }); return this; }
+    queryRenderedFeatures() { return h.rendered; }
+    project() { return { x: 0, y: 0 }; }
+    remove() {}
+  }
+  class Marker {
+    constructor() { h.calls.push({ name: 'marker', args: [] }); }
+    setLngLat() { return this; }
+    addTo() { return this; }
+    remove() {}
+  }
+  class AttributionControl {}
+  return { Map, Marker, AttributionControl, addProtocol: () => {}, removeProtocol: () => {}, setWorkerUrl: () => {} };
+});
+vi.mock('pmtiles', () => ({ Protocol: class { tile = () => {}; add() {} }, PMTiles: class {} }));
+vi.mock('$app/navigation', () => ({ goto: (to: string) => h.goto(to) }));
+vi.mock('$lib/hike/summary-view', async (real) => ({
+  ...(await real<typeof import('$lib/hike/summary-view')>()),
+  routeLine: (id: string) => h.routeLine(id)
+}));
+
+import Page from './+page.svelte';
+import { configureSession, restoreSession, type StoredSession, type TokenStorage } from '$lib/account/session';
+import { friendsHikes, loadFriendsHikes, type FriendHike, type SharedHike, type SharedPhoto } from '$lib/friends/hikes';
+import { NETWORK_MESSAGE } from '$lib/friends/friends';
+
+const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
+const sam = { id: 'p1', displayName: 'Sam van Wyk', initials: 'SV', mutualFriends: 0, relation: 'FRIEND' as const };
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+const photo = (id: string, description = '', pin: [number, number] | null = null): SharedPhoto =>
+  ({ id, description, takenAt: null, pin, width: 640, height: 480, thumbUrl: `https://media.test/${id}-thumb` });
+const full = (over: Partial<SharedHike> = {}): SharedHike => ({
+  id: 'h1', person: sam, title: 'Sunday loop', routeId: null, date: '2026-07-14', distanceM: 12400, ascentM: 860, durationS: 15000,
+  description: 'Up the gorge\nand down the ravine.',
+  review: { difficulty: 'HARD', enjoyment: 5, navigation: 'TRICKY_JUNCTIONS', note: 'Take water.', safety: 'NO', safetyNote: 'Loose rock near the top.' },
+  line: [[[18.4, -33.95], [18.42, -33.96]], [[18.43, -33.96], [18.44, -33.97]]],
+  bbox: [18.4, -33.97, 18.44, -33.95],
+  photos: [photo('a', 'The saddle', [18.41, -33.955]), photo('b'), photo('c', '', [18.435, -33.965])],
+  mine: false,
+  ...over
+});
+
+interface Server {
+  hike: SharedHike | null;
+  online: boolean;
+  status?: { status: number; detail: string };
+  list: FriendHike[];
+  calls: string[];
+  posted: unknown[];
+}
+let server: Server;
+
+function signIn() {
+  const saved: StoredSession = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user };
+  const storage: TokenStorage = { load: () => saved, save: () => {}, clear: () => {} };
+  const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = input instanceof Request ? input : new Request(input, init);
+    if (!server.online) throw new TypeError('offline');
+    const url = new URL(req.url);
+    const p = url.pathname;
+    server.calls.push(`${req.method} ${p}`);
+    if (p === '/api/v1/friends/hikes') return json({ hikes: server.list, next: null });
+    if (p === '/api/v1/friends') return json({ friends: [sam], incoming: [], outgoing: [] });
+    if (/^\/api\/v1\/hikes\/[^/]+\/shared$/.test(p)) {
+      if (server.status) return json({ detail: server.status.detail }, server.status.status);
+      return server.hike ? json(server.hike) : json({ detail: "We couldn't find that hike." }, 404);
+    }
+    if (/^\/api\/v1\/photos\/[^/]+\/file$/.test(p)) return json({ url: `https://media.test${p}`, headers: {}, expiresAt: '2026-12-24T12:00:00Z' });
+    if (p === '/api/v1/content-reports') { server.posted.push(await req.json()); return new Response(null, { status: 204 }); }
+    if (/^\/api\/v1\/blocks\//.test(p) && req.method === 'PUT') return new Response(null, { status: 204 });
+    return new Response(null, { status: 404 });
+  }) as typeof fetch;
+  configureSession({ storage, fetch: f, baseUrl: 'http://srv' });
+  restoreSession();
+}
+
+beforeEach(() => {
+  server = { hike: full(), online: true, list: [], calls: [], posted: [] };
+  h.calls.length = 0;
+  h.rendered = [];
+  h.goto.mockClear();
+  h.routeLine.mockReset().mockResolvedValue(null);
+  history.replaceState(null, '', '/friends/hike?id=h1');
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.removeAttribute('open'); };
+});
+afterEach(() => { configureSession({ baseUrl: null }); history.replaceState(null, '', '/'); });
+
+const sourceData = (id: string) =>
+  (h.calls.find((c) => c.name === 'addSource' && c.args[0] === id)?.args[1] as { data: GeoJSON.Feature } | undefined)?.data;
+
+describe("a friend's hike", () => {
+  it('every part present for a full hike', async () => {
+    signIn();
+    render(Page);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sunday loop' })).toBeTruthy();
+    expect(screen.getByText('Sam van Wyk · 14 July 2026')).toBeTruthy();
+    expect(server.calls).toContain('GET /api/v1/hikes/h1/shared');
+
+    // The map: the line as it was sent, in a track's layers, and no route line.
+    expect(screen.getByTestId('locator-map')).toBeTruthy();
+    expect((sourceData('summary-track')!.geometry as GeoJSON.MultiLineString).coordinates).toEqual(server.hike!.line);
+    expect((sourceData('summary-route')!.geometry as GeoJSON.LineString).coordinates).toEqual([]);
+    expect(h.calls.find((c) => c.name === 'fitBounds')!.args[0]).toEqual([[18.4, -33.97], [18.44, -33.95]]);
+    expect(screen.queryByText(/didn't record a track/)).toBeNull();
+    // No pin for the place, and no position to copy: the line is all that is shown of where.
+    expect(h.calls.some((c) => c.name === 'marker')).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Copy position' })).toBeNull();
+
+    // The figures, as chips.
+    const chips = [...document.querySelectorAll('.chips li')].map((li) => norm(li.textContent));
+    expect(chips).toEqual(['Distance 12.4 km', 'Climb 860 m', 'Time 4 h 10']);
+
+    expect(screen.getByText(/Up the gorge/).textContent).toBe('Up the gorge\nand down the ravine.');
+
+    const review = screen.getByRole('heading', { name: "Sam's review" }).closest('section')!;
+    expect(norm(review.querySelector('.ans')?.textContent)).toContain('Enjoyed it 5/5');
+    expect(norm(review.textContent)).toContain('What happened: Loose rock near the top.');
+    expect(within(review).getByText('Take water.')).toBeTruthy();
+
+    // Photos: the grid, and each pinned photo a dot on the map.
+    expect(screen.getByRole('heading', { name: 'Photos' })).toBeTruthy();
+    expect(document.querySelectorAll('.grid img')).toHaveLength(3);
+    const pins = h.calls.filter((c) => c.name === 'setData' && c.args[0] === 'photo-pins').at(-1)!.args[1] as GeoJSON.FeatureCollection;
+    expect(pins.features.map((f) => f.properties?.id)).toEqual(['a', 'c']);
+
+    expect(screen.queryByText('This is how your friends see this hike.')).toBeNull();
+  });
+
+  it('a tap on a dot opens that photo', async () => {
+    signIn();
+    render(Page);
+    await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
+    h.rendered = [{ properties: { id: 'c' } }];
+    await fireEvent.click(screen.getByTestId('locator-map'), { clientX: 30, clientY: 30 });
+    expect(await screen.findByText('Photo 3 of 3', { selector: '.count' })).toBeTruthy();
+    expect(screen.getByText('Pinned on the line')).toBeTruthy();
+  });
+
+  it('a hike with only a date and a name shows no figures, words, review, photos or map', async () => {
+    server.hike = full({ title: '', distanceM: null, ascentM: null, durationS: null, description: '', review: null, line: null, bbox: null, photos: [] });
+    signIn();
+    render(Page);
+    expect(await screen.findByRole('heading', { level: 1, name: 'A hike' })).toBeTruthy();
+    expect(screen.queryByTestId('locator-map')).toBeNull();
+    expect(document.querySelector('.chips')).toBeNull();
+    expect(screen.queryByRole('heading', { name: "Sam's review" })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Photos' })).toBeNull();
+    expect(h.routeLine).not.toHaveBeenCalled();
+  });
+
+  it("the route's line and its caption for a trackless hike", async () => {
+    server.hike = full({ line: null, bbox: null, routeId: 'skeleton-gorge', photos: [photo('a', '', null)] });
+    h.routeLine.mockResolvedValue([[18.43, -33.98], [18.44, -33.97], [18.45, -33.96]]);
+    signIn();
+    render(Page);
+    await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
+    expect(await screen.findByText("The route's line. Sam didn't record a track.")).toBeTruthy();
+    expect(h.routeLine).toHaveBeenCalledWith('skeleton-gorge');
+    expect((sourceData('summary-route')!.geometry as GeoJSON.LineString).coordinates).toEqual([[18.43, -33.98], [18.44, -33.97], [18.45, -33.96]]);
+    expect((sourceData('summary-track')!.geometry as GeoJSON.MultiLineString).coordinates).toEqual([]);
+  });
+
+  it('no map when the route has no line either', async () => {
+    server.hike = full({ line: null, bbox: null, routeId: 'no-line' });
+    signIn();
+    render(Page);
+    await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
+    await waitFor(() => expect(h.routeLine).toHaveBeenCalled());
+    expect(screen.queryByTestId('locator-map')).toBeNull();
+    expect(screen.queryByText(/didn't record a track/)).toBeNull();
+  });
+
+  const GONE = "This hike isn't available. It may have been removed, or it isn't shared with you.";
+
+  it('a hike that is not shared with the reader: not available', async () => {
+    server.hike = null;
+    signIn();
+    render(Page);
+    expect(await screen.findByText(GONE)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Hike' })).toBeTruthy();
+    expect(screen.queryByTestId('locator-map')).toBeNull();
+  });
+
+  it('signed out: not available, and nothing is asked for', async () => {
+    const asked = vi.fn();
+    configureSession({ baseUrl: 'http://srv', fetch: (async () => { asked(); return json({}, 401); }) as typeof fetch });
+    render(Page);
+    expect(await screen.findByText(GONE)).toBeTruthy();
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('no id in the address: not available', async () => {
+    history.replaceState(null, '', '/friends/hike');
+    signIn();
+    render(Page);
+    expect(await screen.findByText(GONE)).toBeTruthy();
+    expect(server.calls).toEqual([]);
+  });
+
+  it('no signal: says so, and Try again asks again', async () => {
+    server.online = false;
+    signIn();
+    render(Page);
+    expect(await screen.findByText("Friends' hikes need signal.")).toBeTruthy();
+    expect(screen.queryByText(NETWORK_MESSAGE)).toBeNull();
+    server.online = true;
+    await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sunday loop' })).toBeTruthy();
+  });
+
+  it('an account whose address is not confirmed is told so, in the server\u2019s words', async () => {
+    server.status = { status: 403, detail: 'Confirm your email address first.' };
+    signIn();
+    render(Page);
+    expect((await screen.findByRole('alert')).textContent).toBe('Confirm your email address first.');
+  });
+
+  it("mine: the owner's line, a way to their own page, and no report or block", async () => {
+    server.hike = full({ mine: true, person: { ...sam, id: 'u1', displayName: 'Thandi', initials: 'T', relation: 'NONE' } });
+    signIn();
+    render(Page);
+    await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
+    expect(screen.getByText('This is how your friends see this hike.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open your hike' }).getAttribute('href')).toBe('/hike?id=h1');
+    expect(screen.queryByRole('button', { name: /^More about/ })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Your review' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'The saddle' }));
+    expect(screen.queryByRole('button', { name: 'Report photo' })).toBeNull();
+  });
+
+  it('the menu offers to report this hike and to block its owner', async () => {
+    signIn();
+    render(Page);
+    await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
+    await fireEvent.click(screen.getByRole('button', { name: 'More about Sam van Wyk' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Block Sam', 'Report this hike']);
+  });
+
+  it('reporting the hike goes back to the list without it', async () => {
+    server.list = [
+      { id: 'h1', person: sam, title: 'Sunday loop', routeId: null, date: '2026-07-14', distanceM: null, ascentM: null, durationS: null, photoCount: 0, firstPhotos: [] },
+      { id: 'h2', person: sam, title: 'Kasteelspoort', routeId: null, date: '2026-07-10', distanceM: null, ascentM: null, durationS: null, photoCount: 0, firstPhotos: [] }
+    ];
+    signIn();
+    await loadFriendsHikes();
+    render(Page);
+    await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
+    await fireEvent.click(screen.getByRole('button', { name: 'More about Sam van Wyk' }));
+    await fireEvent.click(screen.getByRole('menuitem', { name: 'Report this hike' }));
+    expect(screen.getByRole('heading', { name: "Report Sam van Wyk's hike" })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Also block this person' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('radio', { name: "Reveals someone's location" }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    await waitFor(() => expect(server.posted).toEqual([{ targetType: 'HIKE', targetId: 'h1', reason: 'LOCATION' }]));
+    await waitFor(() => expect(get(friendsHikes).hikes.map((x) => x.id)).toEqual(['h2']));
+    await fireEvent.click(await screen.findByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/friends?tab=hikes'));
+  });
+
+  it('Block asks first, in the words of the Friends page, then goes back to the list without their hikes', async () => {
+    server.list = [
+      { id: 'h1', person: sam, title: 'Sunday loop', routeId: null, date: '2026-07-14', distanceM: null, ascentM: null, durationS: null, photoCount: 0, firstPhotos: [] }
+    ];
+    signIn();
+    await loadFriendsHikes();
+    render(Page);
+    await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
+    await fireEvent.click(screen.getByRole('button', { name: 'More about Sam van Wyk' }));
+    await fireEvent.click(screen.getByRole('menuitem', { name: 'Block Sam' }));
+    const ask = screen.getByRole('group', { name: 'Block Sam van Wyk' });
+    expect(within(ask).getByText("Block Sam van Wyk? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. They won't be told.")).toBeTruthy();
+    expect(server.calls.some((c) => c.startsWith('PUT /api/v1/blocks/'))).toBe(false);
+    await fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('group', { name: 'Block Sam van Wyk' })).toBeNull();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'More about Sam van Wyk' }));
+    await fireEvent.click(screen.getByRole('menuitem', { name: 'Block Sam' }));
+    await fireEvent.click(within(screen.getByRole('group', { name: 'Block Sam van Wyk' })).getByRole('button', { name: 'Block' }));
+    await waitFor(() => expect(server.calls).toContain('PUT /api/v1/blocks/p1'));
+    await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/friends?tab=hikes'));
+    expect(get(friendsHikes).hikes).toEqual([]);
+  });
+
+  it('a reported photo leaves the grid and the map', async () => {
+    signIn();
+    render(Page);
+    await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
+    await fireEvent.click(screen.getByRole('button', { name: 'The saddle' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Report photo' }));
+    await fireEvent.click(screen.getByRole('radio', { name: 'Inappropriate photo' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    await waitFor(() => expect(server.posted).toEqual([{ targetType: 'PHOTO', targetId: 'a', reason: 'PHOTO' }]));
+    await waitFor(() => expect(document.querySelectorAll('.grid img')).toHaveLength(2));
+    await waitFor(() => {
+      const pins = h.calls.filter((c) => c.name === 'setData' && c.args[0] === 'photo-pins').at(-1)!.args[1] as GeoJSON.FeatureCollection;
+      expect(pins.features.map((f) => f.properties?.id)).toEqual(['c']);
+    });
+  });
+
+  it('writes nothing of the hike to the device', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    signIn();
+    render(Page);
+    await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
+    expect(setItem.mock.calls.filter(([, v]) => String(v).includes('Sunday loop') || String(v).includes('18.4'))).toEqual([]);
+    setItem.mockRestore();
+  });
+});

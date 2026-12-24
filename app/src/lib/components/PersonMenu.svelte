@@ -7,8 +7,11 @@
   import { tick } from 'svelte';
   import type { Person } from '$lib/friends/friends';
 
-  let { person, onremove, onblock, onreport }: {
+  let { person, onremove, onblock, onreport, blockLabel = 'Block', reportLabel = 'Report' }: {
     person: Person;
+    /** What the two choices say, where the menu is about more than the person (a hike of theirs). */
+    blockLabel?: string;
+    reportLabel?: string;
     onremove?: (opener: HTMLElement) => void;
     onblock: (opener: HTMLElement) => void;
     onreport: (opener: HTMLElement) => void;
@@ -52,8 +55,8 @@
   {#if open}
     <div class="menu" role="menu" tabindex="-1" aria-label="About {person.displayName}" {onkeydown}>
       {#if onremove}<button type="button" role="menuitem" onclick={() => choose(onremove)}>Remove friend</button>{/if}
-      <button type="button" role="menuitem" onclick={() => choose(onblock)}>Block</button>
-      <button type="button" role="menuitem" onclick={() => choose(onreport)}>Report</button>
+      <button type="button" role="menuitem" onclick={() => choose(onblock)}>{blockLabel}</button>
+      <button type="button" role="menuitem" onclick={() => choose(onreport)}>{reportLabel}</button>
     </div>
   {/if}
 </div>

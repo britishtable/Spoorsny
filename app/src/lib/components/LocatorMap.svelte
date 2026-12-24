@@ -20,6 +20,7 @@
     ARROW_IMAGE, arrowImage, routeLinePaint, routeLineCasingPaint
   } from '$lib/map/route-lines';
   import { myTrackLayers } from '$lib/tracks/layer';
+  import { PHOTO_PINS_SOURCE, PHOTO_PIN_LAYERS, photoPinLayers } from '$lib/photos/layer';
   import { uncertaintyPaint, uncertaintyBounds, uncertaintyRadiusExpression } from '$lib/map/pins';
   import { pointAtDistance, type Point3 } from '$lib/map/profile';
   import type { Coords } from '$lib/data/types';
@@ -62,7 +63,11 @@
      * A walk's own lines in place of a route's pin: a track's runs (each drawn on its own, never
      * joined) over its plan's line. The map frames them, and says no position: it is a walk's map.
      */
-    lines = null
+    lines = null,
+    /** Photos to mark, each at [lon, lat]: white dots ringed in the track colour, as the main map draws them. */
+    pins = undefined,
+    /** Called with a photo's id when its dot is tapped (outside pick mode). */
+    onpin = undefined
   }: {
     coords: Coords;
     title: string;
@@ -77,6 +82,8 @@
     onreport?: (id: string) => void;
     position?: { lon: number; lat: number; accuracy: number } | null;
     lines?: { track: [number, number][][]; route: [number, number][] | null } | null;
+    pins?: { id: string; at: [number, number] }[];
+    onpin?: (id: string) => void;
   } = $props();
   let container: HTMLDivElement;
   let map: MapLibreMap | undefined;
@@ -123,6 +130,43 @@
       const hit = map.queryRenderedFeatures(
         [[x - PIN_SLOP, y - PIN_SLOP], [x + PIN_SLOP, y + PIN_SLOP]],
         { layers: [REPORTS] }
+      );
+      const id = hit[0]?.properties?.id;
+      if (typeof id === 'string') open(id);
+    };
+    el.addEventListener('click', tap);
+    return () => el.removeEventListener('click', tap);
+  });
+
+  // The photo dots follow the list given: a photo taken away loses its dot.
+  $effect(() => {
+    const list = pins;
+    if (!pinsReady || !map || !list) return;
+    const source = map.getSource(PHOTO_PINS_SOURCE) as import('maplibre-gl').GeoJSONSource | undefined;
+    source?.setData({
+      type: 'FeatureCollection',
+      features: list.map((p) => ({
+        type: 'Feature' as const,
+        geometry: { type: 'Point' as const, coordinates: p.at },
+        properties: { id: p.id }
+      }))
+    });
+  });
+
+  // A tap on a photo's dot, read off the container for the reason the report pins are.
+  $effect(() => {
+    const open = onpin;
+    if (!open || onpick || !pins || !container) return;
+    const el = container;
+    const tap = (e: MouseEvent) => {
+      if (!map || !pinsReady) return;
+      if ((e.target as Element | null)?.closest?.('.maplibregl-ctrl')) return;
+      const rect = el.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const hit = map.queryRenderedFeatures(
+        [[x - PIN_SLOP, y - PIN_SLOP], [x + PIN_SLOP, y + PIN_SLOP]],
+        { layers: [PHOTO_PIN_LAYERS[1]] }
       );
       const id = hit[0]?.properties?.id;
       if (typeof id === 'string') open(id);
@@ -424,6 +468,14 @@
             'circle-stroke-width': 2
           }
         });
+        // Photo dots, where the caller has photos: at any zoom, since a long walk is framed from far out.
+        if (untrack(() => pins)) {
+          map.addSource(PHOTO_PINS_SOURCE, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          for (const layer of photoPinLayers()) {
+            const { minzoom: _far, ...rest } = layer as import('maplibre-gl').CircleLayerSpecification;
+            map.addLayer(rest as import('maplibre-gl').CircleLayerSpecification);
+          }
+        }
         // The hiker, above everything: a halo of the fix's real size on the ground, and a
         // white-cored bull's-eye, since a plain blue dot is what a water report looks like.
         map.addSource(POSITION, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

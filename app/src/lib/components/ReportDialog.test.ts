@@ -150,4 +150,12 @@ describe('ReportDialog', () => {
 		finish();
 		expect(await screen.findByRole('status')).toBeTruthy();
 	});
+
+	it('for a photo, offers "Inappropriate photo" first', () => {
+		render(ReportDialog, { props: { target: { type: 'PHOTO' as const, id: 'ph1', label: 'this photo' }, onclose: () => {} } });
+		expect(screen.getByRole('heading', { name: 'Report this photo' })).toBeTruthy();
+		expect(screen.getAllByRole('radio').map((r) => r.closest('label')?.textContent?.trim())).toEqual([
+			'Inappropriate photo', 'Spam', 'Abuse or harassment', "Reveals someone's location", 'Something else'
+		]);
+	});
 });

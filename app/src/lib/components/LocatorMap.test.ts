@@ -695,3 +695,50 @@ describe('LocatorMap route pin', () => {
     expect(body?.getAttribute('stroke')).toBe('var(--ks-ink)');
   });
 });
+
+describe('LocatorMap photo pins', () => {
+  const coords = { lat: -33.95, lon: 18.41, zoom: 13 };
+  const walk = { track: [[[18.4, -33.95], [18.42, -33.96]] as [number, number][]], route: null };
+  const pins = [{ id: 'ph1', at: [18.41, -33.955] as [number, number] }, { id: 'ph2', at: [18.415, -33.957] as [number, number] }];
+
+  it('pins become a source and a layer, drawn as the main map draws photo pins', () => {
+    render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk, pins });
+    const source = calls.find((c) => c.name === 'addSource' && c.args[0] === 'photo-pins');
+    expect(source).toBeTruthy();
+    const layer = calls.find((c) => c.name === 'addLayer' && (c.args[0] as { id: string }).id === 'photo-pins')!.args[0] as
+      { source: string; minzoom?: number; paint: Record<string, unknown> };
+    expect(layer.source).toBe('photo-pins');
+    expect(layer.paint['circle-color']).toBe('#ffffff');
+    expect(layer.paint['circle-stroke-color']).toBe('#7c3aed');
+    // A long walk is framed from far out: the pins show at any zoom.
+    expect(layer.minzoom).toBeUndefined();
+    const data = calls.filter((c) => c.name === 'setData' && c.args[0] === 'photo-pins').at(-1)!.args[1] as GeoJSON.FeatureCollection;
+    expect(data.features.map((f) => [f.properties?.id, (f.geometry as GeoJSON.Point).coordinates])).toEqual([
+      ['ph1', [18.41, -33.955]], ['ph2', [18.415, -33.957]]
+    ]);
+  });
+
+  it('a change of pins redraws them', async () => {
+    const { rerender } = render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk, pins });
+    await rerender({ pins: [pins[1]] });
+    const data = calls.filter((c) => c.name === 'setData' && c.args[0] === 'photo-pins').at(-1)!.args[1] as GeoJSON.FeatureCollection;
+    expect(data.features.map((f) => f.properties?.id)).toEqual(['ph2']);
+  });
+
+  it('a tap on a pin calls onpin with its id; a tap on nothing does not', async () => {
+    const onpin = vi.fn();
+    render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk, pins, onpin });
+    await fireEvent.click(screen.getByTestId('locator-map'), { clientX: 10, clientY: 10 });
+    expect(onpin).not.toHaveBeenCalled();
+    rendered.features = [{ properties: { id: 'ph2' } }];
+    await fireEvent.click(screen.getByTestId('locator-map'), { clientX: 40, clientY: 50 });
+    expect(onpin).toHaveBeenCalledWith('ph2');
+    const q = calls.filter((c) => c.name === 'queryRenderedFeatures').at(-1)!;
+    expect((q.args[1] as { layers: string[] }).layers).toEqual(['photo-pins']);
+  });
+
+  it('with no pins given, no pin source is added', () => {
+    render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk });
+    expect(calls.find((c) => c.name === 'addSource' && c.args[0] === 'photo-pins')).toBeUndefined();
+  });
+});

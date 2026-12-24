@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Report a person or a review. A modal dialog: focus starts on the first reason, Escape closes it,
+   * Report a person, a hike, a review or a photo. A modal dialog: focus starts on the first reason, Escape closes it,
    * and whoever opened it puts focus back. The person reported is never told who reported them.
    */
   import { onMount, tick } from 'svelte';
@@ -17,6 +17,11 @@
     /** Called once the report has gone through; `blocked` says whether they were blocked too. */
     onsent?: (result: { blocked: boolean }) => void;
   } = $props();
+
+  // For a photo, the reason that is most often the one comes first.
+  let reasons = $derived(target.type === 'PHOTO'
+    ? [...REPORT_REASONS.filter((r) => r.value === 'PHOTO'), ...REPORT_REASONS.filter((r) => r.value !== 'PHOTO')]
+    : REPORT_REASONS);
 
   let dialog = $state<HTMLDialogElement>();
   let reason = $state<ReportReason | null>(null);
@@ -90,7 +95,7 @@
   {:else}
     <fieldset>
       <legend>Why are you reporting this?</legend>
-      {#each REPORT_REASONS as r (r.value)}
+      {#each reasons as r (r.value)}
         <label class="choice"><input type="radio" name="report-reason" value={r.value} bind:group={reason} /> <span>{r.label}</span></label>
       {/each}
     </fieldset>

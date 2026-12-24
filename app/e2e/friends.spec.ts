@@ -1,0 +1,165 @@
+import { test, expect, type Page } from '@playwright/test';
+import { JPEG, SAM, listed, photo, serveApi, signedIn, type Handler } from './friends-fixtures';
+
+type MapHandle = { __maplibreMap?: import('maplibre-gl').Map };
+
+const HIKE = '00000000-0000-4000-8000-0000000000a1';
+const PHOTO = '00000000-0000-4000-8000-0000000000b1';
+// A line on Table Mountain's front face, as the server sends it: already without its hidden ends.
+const LINE: [number, number][][] = [[[18.4100, -33.9540], [18.4070, -33.9560], [18.4040, -33.9580], [18.4020, -33.9600]]];
+
+const shared = {
+  ...listed(HIKE, 'Platteklip in the wind'),
+  description: 'Up Platteklip with the south-easter behind us.',
+  review: { difficulty: 'HARD', enjoyment: 5, note: 'Start early.' },
+  line: LINE,
+  bbox: [18.402, -33.96, 18.41, -33.954],
+  photos: [photo(PHOTO, 'The top of the gorge', [18.407, -33.956])],
+  mine: false
+};
+delete (shared as Record<string, unknown>).photoCount;
+delete (shared as Record<string, unknown>).firstPhotos;
+
+/** Sam is a friend, with one hike shared. */
+const withSam: Handler = ({ method, path }) => {
+  if (path === '/api/v1/friends') return { json: { friends: [SAM], incoming: [], outgoing: [] } };
+  if (path === '/api/v1/friends/hikes') {
+    return { json: { hikes: [listed(HIKE, 'Platteklip in the wind', { photoCount: 1, firstPhotos: shared.photos })], next: null } };
+  }
+  if (path === `/api/v1/hikes/${HIKE}/shared`) return { json: shared };
+  if (method === 'GET' && path === `/api/v1/photos/${PHOTO}/file`) return { json: { url: JPEG, headers: {}, expiresAt: '2030-01-01T00:00:00Z' } };
+  return undefined;
+};
+
+/** The small map has drawn the line it was given: its source is there and loaded. Safe in a hidden tab. */
+async function lineOnMap(page: Page): Promise<number[][][] | null> {
+  return page.evaluate(() => {
+    const map = (document.querySelector('[data-testid="locator-map"]') as unknown as MapHandle | null)?.__maplibreMap;
+    const source = map?.getSource('summary-track') as { serialize(): { data: GeoJSON.Feature<GeoJSON.MultiLineString> } } | undefined;
+    if (!map || !source || !map.isSourceLoaded('summary-track')) return null;
+    return source.serialize().data.geometry.coordinates;
+  });
+}
+
+test.describe('Friends', () => {
+  test("the Hikes tab lists a friend's hike, and opening it shows the line, the figures and a photo", { tag: '@core' }, async ({ page }) => {
+    const calls = await signedIn(page, withSam);
+    await page.goto('friends');
+
+    await expect(page.getByRole('tab', { name: 'Hikes' })).toHaveAttribute('aria-selected', 'true');
+    const row = page.getByRole('link', { name: /Platteklip in the wind/ });
+    await expect(row).toContainText('Sam van Wyk');
+    await expect(row).toContainText('14 July 2026 · 12.4 km · 860 m up · 4 h 10');
+    const thumb = row.getByRole('img', { name: 'The top of the gorge' });
+    await expect(thumb).toBeVisible();
+    await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(16);
+
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`friends/hike\\?id=${HIKE}$`));
+    await expect(page.getByRole('heading', { level: 1, name: 'Platteklip in the wind' })).toBeVisible();
+    await expect(page.getByText('Sam van Wyk · 14 July 2026')).toBeVisible();
+    await expect(page.getByText('Up Platteklip with the south-easter behind us.')).toBeVisible();
+    await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('12.4 km');
+    await expect(page.getByRole('heading', { name: "Sam's review" })).toBeVisible();
+
+    // The map: a canvas, with the line as the server sent it and nothing added to it.
+    await expect(page.locator('[data-testid="locator-map"] canvas')).toBeAttached({ timeout: 30_000 });
+    await expect.poll(() => lineOnMap(page), { timeout: 30_000 }).toEqual(LINE);
+    // No coordinates are written out under a friend's line.
+    await expect(page.getByRole('button', { name: 'Copy position' })).toHaveCount(0);
+
+    // The photo opens from its thumbnail, read-only.
+    await page.getByRole('button', { name: 'The top of the gorge' }).click();
+    const viewer = page.getByRole('dialog', { name: 'Photo' });
+    await expect(viewer.getByText('Photo 1 of 1')).toBeVisible();
+    await expect(viewer.getByText('The top of the gorge')).toBeVisible();
+    await expect(viewer.getByText('Pinned on the line')).toBeVisible();
+    await expect(viewer.getByRole('textbox')).toHaveCount(0);
+    await expect(viewer.getByRole('button', { name: 'Report photo' })).toBeVisible();
+    await expect.poll(() => viewer.locator('.stage img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(16);
+    expect(calls).toContain(`GET /api/v1/photos/${PHOTO}/file`);
+    await viewer.getByRole('button', { name: 'Close' }).click();
+    await expect(viewer).toHaveCount(0);
+
+    // Nothing of the friend's hike was kept on the device.
+    const kept = await page.evaluate(() => Object.entries(localStorage).filter(([k, v]) => k !== 'kaapspoor.session' && /Platteklip|Sam van Wyk/.test(v)).length);
+    expect(kept).toBe(0);
+  });
+
+  test('People: a search finds someone, and Add friend becomes Request sent', { tag: '@core' }, async ({ page }) => {
+    const zola = { id: '00000000-0000-4000-8000-000000000003', displayName: 'Zola Ndlovu', initials: 'ZN', mutualFriends: 2, relation: 'NONE' };
+    let sent = false;
+    const posted: unknown[] = [];
+    await signedIn(page, ({ method, path, query, body }) => {
+      if (path === '/api/v1/friends') {
+        return { json: { friends: [], incoming: [], outgoing: sent ? [{ id: 'req-1', person: { ...zola, relation: 'REQUEST_SENT' }, sentAt: '2026-12-24T10:00:00Z' }] : [] } };
+      }
+      if (path === '/api/v1/people/search') return { json: (query.get('q') ?? '').toLowerCase().startsWith('zol') ? [zola] : [] };
+      if (method === 'POST' && path === '/api/v1/friends/requests') {
+        posted.push(body);
+        sent = true;
+        return { json: { ...zola, relation: 'REQUEST_SENT' } };
+      }
+      return undefined;
+    });
+    await page.goto('friends');
+
+    // Nobody yet, so People opens.
+    await expect(page.getByRole('tab', { name: 'People' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('heading', { name: 'Your friends' })).toBeVisible();
+    await expect(page.getByText('No friends yet.')).toBeVisible();
+
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill('Zola');
+    const results = page.getByRole('list', { name: 'Search results' });
+    await expect(results.getByText('Zola Ndlovu')).toBeVisible();
+    await expect(results.getByText('2 friends in common')).toBeVisible();
+    await results.getByRole('button', { name: 'Add friend' }).click();
+    await expect(results.getByRole('button', { name: 'Request sent' })).toBeDisabled();
+    expect(posted).toEqual([{ userId: zola.id }]);
+    await expect(page.getByRole('heading', { name: 'Waiting for an answer' })).toBeVisible();
+
+    // The other tab, and back: the address keeps the choice.
+    await page.getByRole('tab', { name: 'Hikes' }).click();
+    await expect(page).toHaveURL(/friends\?tab=hikes$/);
+    await expect(page.getByText('Add a friend to see their hikes.')).toBeVisible();
+    await page.getByRole('button', { name: 'Add a friend' }).click();
+    await expect(page).toHaveURL(/friends\?tab=people$/);
+    await expect(page.getByRole('searchbox', { name: 'Search by name' })).toBeVisible();
+  });
+
+  test("a hike that isn't shared with the reader says it isn't available", async ({ page }) => {
+    await signedIn(page, ({ path }) => (path.endsWith('/shared') ? { status: 404, json: { detail: "We couldn't find that hike." } } : undefined));
+    await page.goto(`friends/hike?id=${HIKE}`);
+    await expect(page.getByText("This hike isn't available. It may have been removed, or it isn't shared with you.")).toBeVisible();
+    await expect(page.locator('[data-testid="locator-map"]')).toHaveCount(0);
+  });
+
+  test('Show more appends a second page', async ({ page }) => {
+    await signedIn(page, ({ path, query }) => {
+      if (path === '/api/v1/friends') return { json: { friends: [SAM], incoming: [], outgoing: [] } };
+      if (path === '/api/v1/friends/hikes') {
+        return query.get('before') === 'page-2'
+          ? { json: { hikes: [listed('00000000-0000-4000-8000-0000000000a3', 'Kasteelspoort')], next: null } }
+          : { json: { hikes: [listed('00000000-0000-4000-8000-0000000000a2', 'Skeleton Gorge')], next: 'page-2' } };
+      }
+      return undefined;
+    });
+    await page.goto('friends');
+    const list = page.getByRole('list', { name: "Friends' hikes" });
+    await expect(list.getByRole('link')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Show more' }).click();
+    await expect(list.getByRole('link')).toHaveCount(2);
+    await expect(list.getByRole('link').nth(0)).toContainText('Skeleton Gorge');
+    await expect(list.getByRole('link').nth(1)).toContainText('Kasteelspoort');
+    await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
+  });
+
+  test('signed out, Friends says to sign in, and asks the server for nothing', async ({ page }) => {
+    const calls = await serveApi(page);
+    await page.goto('friends');
+    await expect(page.getByText("Sign in to see your friends' hikes.")).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    expect(calls.filter((c) => c.includes('/friends'))).toEqual([]);
+  });
+});

@@ -126,6 +126,20 @@ export async function routeTitle(routeId: string): Promise<string | null> {
 }
 
 /**
+ * A route's own drawn line, as its page assembles it with nothing chosen: for a hike on the route that
+ * has no track to show. Null when the route has no line, or it cannot be had.
+ */
+export async function routeLine(routeId: string): Promise<[number, number][] | null> {
+  try {
+    const lines = await loadRouteLines();
+    const coords = assemble(resolvePlan(planSegments(lines, currentRouteId(routeId), []), { reversed: false }).chosen, false);
+    return coords.length < 2 ? null : coords.map((p) => [p[0], p[1]] as [number, number]);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The plan of a hike on a route, from the route's drawn line the way its page assembles it, with
  * the hike's own choice of segments. Walked back the same way unless the write-up says it is
  * one-way, as Start hike offers. Null when the route or its line cannot be had.
