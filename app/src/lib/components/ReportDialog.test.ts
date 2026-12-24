@@ -74,7 +74,10 @@ describe('ReportDialog', () => {
 		render(ReportDialog, { props: { target, blockUserId: 'p1', onclose: () => {} } });
 		const box = screen.getByRole('checkbox', { name: 'Also block this person' }) as HTMLInputElement;
 		expect(box.checked).toBe(false);
+		const what = "What each of you said on the other's hikes is removed for good.";
+		expect(screen.queryByText(what)).toBeNull();
 		await fireEvent.click(box);
+		expect(screen.getByText(what)).toBeTruthy();
 		await fireEvent.click(screen.getByRole('radio', { name: 'Abuse or harassment' }));
 		await fireEvent.click(send());
 		await screen.findByText(/Thanks/);

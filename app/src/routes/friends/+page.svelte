@@ -8,7 +8,7 @@
   import { base } from '$app/paths';
   import { friendsIntroSeen, loadAccountSettings, session } from '$lib/account/session';
   import {
-    acceptRequest, blockPerson, cancelRequest, declineRequest, friendsOffline, FriendsError, overview, refreshFriends, removeFriend, searchPeople, sendRequest,
+    acceptRequest, blockPerson, blockQuestion, cancelRequest, declineRequest, friendsOffline, FriendsError, overview, refreshFriends, removeFriend, searchPeople, sendRequest,
     type Person, type Relation
   } from '$lib/friends/friends';
   import { forgetHikesOf, friendsHikes, hikeName, loadFriendsHikes, loadMoreFriendsHikes } from '$lib/friends/hikes';
@@ -227,7 +227,7 @@
     {@const block = confirming.kind === 'block'}
     <div class="confirm" role="group" aria-label="{block ? 'Block' : 'Remove'} {p.displayName}">
       <p>{block
-        ? `Block ${p.displayName}? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. They won't be told.`
+        ? blockQuestion(p.displayName)
         : `Remove ${p.displayName} from your friends? They won't be told.`}</p>
       <div class="pair">
         <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (confirming = null)}>Cancel</button>

@@ -29,8 +29,15 @@ Where the build differs from the tasks below:
 - `people` on a hike's reactions leaves the reader out; `mine` says it for them.
 - Every read and write needs a verified account, asked before anything about the hike. A hike that isn't finished, or that the reader has reported, answers 404 too.
 - Writes hold the lock that blocks, friendships, account deletion and hike edits already take, rather than one on the hike row.
-- `Comments` takes `ownerName`, and `onblocked`, rather than `ownerId`.
+- `Comments` takes `target` and `onblocked` only.
 - Added: `GET /api/v1/me/reactions-and-comments`, so "Export my data" holds what a person wrote.
+
+Changed by the owner on 2026-12-24, after the first build. These replace what decision 1 and the tasks say:
+
+- What was said on a hike, and by whom, is shown only to its owner and the owner's friends, on an Everyone hike too. Anyone else who can open the hike gets the same 403 whether anything was said or not, and the page shows no section and no count.
+- A report of a comment keeps the comment's text as it was (`content_report.reported_text`) until the report is closed or either account is deleted.
+- A comment an admin hid is still shown to its author, marked "Hidden by Spoorsny. Only you can see it." They can delete it, not edit it: an admin who shows it again should be showing what they looked at.
+- Every confirmation of a block says that what each said on the other's hikes is removed for good.
 
 ## Decided by the owner (2026-12-24)
 

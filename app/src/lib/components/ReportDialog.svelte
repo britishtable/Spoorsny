@@ -4,7 +4,7 @@
    * and whoever opened it puts focus back. The person reported is never told who reported them.
    */
   import { onMount, tick } from 'svelte';
-  import { blockPerson, FriendsError, REPORT_REASONS, reportContent, type ReportReason, type ReportTarget } from '$lib/friends/friends';
+  import { BLOCK_REMOVES, blockPerson, FriendsError, REPORT_REASONS, reportContent, type ReportReason, type ReportTarget } from '$lib/friends/friends';
 
   const NOTE_MAX = 1000;
   const COUNTER_FROM = 900;
@@ -106,6 +106,7 @@
     </label>
     {#if blockUserId}
       <label class="choice"><input type="checkbox" bind:checked={alsoBlock} /> <span>Also block this person</span></label>
+      {#if alsoBlock}<p class="what" role="status">{BLOCK_REMOVES}</p>{/if}
     {/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     <div class="acts">
@@ -130,6 +131,7 @@
   .note { display: grid; gap: 0.35rem; font-weight: 600; }
   textarea { font: inherit; font-weight: 400; padding: 0.5rem; border-radius: var(--ks-radius-row); border: 1px solid var(--ks-chip); background: var(--ks-page-raised, inherit); color: inherit; resize: vertical; }
   .count { justify-self: end; font-size: var(--ks-text-sm); font-weight: 400; color: var(--ks-page-muted); }
+  .what { margin: -0.5rem 0 0; line-height: 1.4; }
   .thanks { margin: 0; line-height: 1.4; }
   .error { margin: 0; color: var(--ks-error); font-size: var(--ks-text-md); }
   .acts { display: flex; gap: 0.6rem; justify-content: flex-end; }

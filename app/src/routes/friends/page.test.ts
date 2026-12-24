@@ -338,7 +338,7 @@ describe('Friends page', () => {
 });
 
 describe('Friends page: block and report', () => {
-	const blockQuestion = "Block Sam? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. They won't be told.";
+	const blockQuestion = "Block Sam? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. What each of you said on the other's hikes is removed for good. They won't be told.";
 
 	async function openMenu(name: string, item: string) {
 		await fireEvent.click(await screen.findByRole('button', { name: `More about ${name}` }));
