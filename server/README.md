@@ -19,6 +19,7 @@ bind; the table uses the underscore form.
 | `KAAPSPOOR_OIDC_GOOGLE_AUDIENCES` | `kaapspoor.oidc.google.audiences` | for Google sign-in | Comma-separated Google OAuth client ids (web, Android, iOS). Unset or empty rejects every Google token. |
 | `KAAPSPOOR_OIDC_APPLE_AUDIENCES` | `kaapspoor.oidc.apple.audiences` | for Apple sign-in | Comma-separated Apple Services ID / bundle ids. Unset or empty rejects every Apple token. |
 | `KAAPSPOOR_ROUTES_INDEX` | `kaapspoor.routes-index` | no | Path to the app's `build/data/routes-index.json`. When set, the `route` table is upserted from it at startup, and routes missing from it are retired. An empty index fails startup rather than retiring everything. The index must come from a build that includes `graded` (run `npm run build:data`); an older one logs a warning and every route reads as ungraded. |
+| `KAAPSPOOR_LANDMARK_INDEX` | `kaapspoor.landmark-index` | no | Path to the app's `build/data/landmark-index.json`: the landmarks a hiker can tick ("Been here"). When set, the `landmark` table is upserted from it at startup, and landmarks missing from it are retired (never deleted: people's visits point at them). An empty index fails startup. Unset, nothing is loaded and no place can be ticked. |
 | `KAAPSPOOR_MAIL_RESEND_API_KEY` | `kaapspoor.mail.resend-api-key` | for password reset | A Resend API key allowed to send from the `kaapspoor.mail.from` address (default `Spoorsny <no-reply@spoorsny.app>`, so `spoorsny.app` must be a verified domain in Resend). Unset, no email can be sent: a reset request still answers 204 and the failure is logged. |
 | `KAAPSPOOR_WEB_BASE_URL` | `kaapspoor.web-base-url` | no | Where emailed links point. Defaults to `https://spoorsny.app`. |
 | `KAAPSPOOR_MET_USER_AGENT` | `kaapspoor.met.user-agent` | no | The User-Agent sent to MET Norway for the forecast; their terms require the app's name and a contact. Defaults to `Spoorsny/1.0 https://spoorsny.app`. The contact must be a project address, never a personal email. |
@@ -97,6 +98,13 @@ Set up once:
 The image carries `routes-index.json`, the routes the live site lists (the workflow fetches
 `https://spoorsny.app/data/routes-index.json`; for a local build copy `app/build/data/routes-index.json`
 beside the `Dockerfile`). New routes reach the server at its next deploy.
+
+It carries `landmark-index.json` in the same way: the landmarks a hiker can tick, which the site
+publishes at `https://spoorsny.app/data/landmark-index.json` (locally,
+`app/build/data/landmark-index.json`). **The site must be live before the server is deployed.** The
+workflow fetches both files from the live site, so a server deployed before the site that lists a
+new landmark would not know it, and one deployed before the site publishes the file at all fails
+at the fetch. If the "Deploy server" run started before the site's deploy finished, run it again.
 
 ## Running the app against a local server
 

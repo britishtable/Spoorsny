@@ -31,6 +31,12 @@ jobs:
         run: |
           curl -fsSL -o routes-index.json https://spoorsny.app/data/routes-index.json
           test "$(wc -c < routes-index.json)" -gt 100000
+      # The landmarks a hiker can tick, from the live site too: the site must be deployed before the
+      # server, or this fetches an older list (or none) and the server retires what it lacks.
+      - name: Fetch the published landmark index
+        run: |
+          curl -fsSL -o landmark-index.json https://spoorsny.app/data/landmark-index.json
+          test "$(wc -c < landmark-index.json)" -gt 10000
       # Pinned to a commit, not a branch: this step runs right before the Fly deploy token is used,
       # so a moved branch must not be able to swap the flyctl it installs. This is master as of
       # 2026-12-07 (14 commits after release 1.5, node24). To update, pick a new commit and read its diff.

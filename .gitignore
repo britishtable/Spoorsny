@@ -37,6 +37,7 @@ tools/network/*-trip.json
 # Tracks dropped in the repo root are the user's own hikes too
 /*.gpx
 server/routes-index.json
+server/landmark-index.json
 .neon
 
 # Older published map archives the e2e loads to check an old download still draws (app/e2e/places.spec.ts)
