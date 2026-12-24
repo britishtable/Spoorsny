@@ -1,0 +1,7 @@
+{
+ "comment": "Named footpaths in the Durban box that osm_named_paths.py would list and a person would not. Read by that tool when it rebuilds durban-osm-paths.json. They stay drawn on the map: only the route list leaves them out.",
+ "drop": [
+ ],
+ "dropWays": [
+ ]
+}

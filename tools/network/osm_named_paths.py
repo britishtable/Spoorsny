@@ -18,7 +18,8 @@ Left out, because none is a walk to list:
   - anything shorter than MIN_M in all.
   - a name on the region's drop list, <region>-osm-drop.json beside the output, when there is
     one: {"drop": [{"name": ..., "why": ...}]}. It is for what only a person can tell, such as a
-    footway that carries its street's name and no pavement tag.
+    footway that carries its street's name and no pavement tag. "dropWays": [{"way": ..., "why":
+    ...}] beside it leaves out one way by its id, where the name says too little to go by.
 A bike trail with neither the tags nor such a name still gets through.
 """
 import json
@@ -77,6 +78,7 @@ def _groups(items):
 
 
 def named_paths(nodes, ways, rels, bbox, min_m=MIN_M, drop=frozenset()):
+    """`drop` holds names (strings) and way ids (numbers) to leave out."""
     hiking, biking = set(), set()
     for rel in rels.values():
         kind = rel['tags'].get('route')
@@ -88,7 +90,7 @@ def named_paths(nodes, ways, rels, bbox, min_m=MIN_M, drop=frozenset()):
     for wid in sorted(ways):
         tags = ways[wid]['tags']
         name = tags.get('name')
-        if not name or name in drop or not _walkable(tags) or wid in biking or BIKE_NAME.search(name):
+        if not name or name in drop or wid in drop or not _walkable(tags) or wid in biking or BIKE_NAME.search(name):
             continue
         for run in _runs_inside(ways[wid]['nodes'], nodes, bbox):
             by_name.setdefault(name, []).append(
@@ -122,7 +124,8 @@ def main():
     drop = set()
     if drop_path != out and os.path.exists(drop_path):
         with open(drop_path, encoding='utf-8') as fh:
-            drop = {d['name'] for d in json.load(fh)['drop']}
+            listed = json.load(fh)
+        drop = {d['name'] for d in listed['drop']} | {d['way'] for d in listed.get('dropWays', [])}
     routes = named_paths(nodes, ways, rels, (float(W), float(S), float(E), float(N)), drop=drop)
     for r in routes:
         print(f"{r['id']} {r['name']}: {len(r['legs'])} piece(s)")

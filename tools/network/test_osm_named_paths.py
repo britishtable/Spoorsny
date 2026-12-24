@@ -87,3 +87,9 @@ def test_a_name_on_the_regions_drop_list_is_left_out():
     assert 'Station Road' in found()
     kept = {r['name'] for r in named_paths(*parse_opl(OPL.splitlines()), BBOX, drop={'Station Road'})}
     assert 'Station Road' not in kept and 'Kloof Path' in kept
+
+
+def test_a_way_on_the_regions_drop_list_is_left_out_by_its_id():
+    # One way whose name says too little to drop every path that carries it.
+    kept = {r['name'] for r in named_paths(*parse_opl(OPL.splitlines()), BBOX, drop={24})}
+    assert 'Station Road' not in kept and 'Kloof Path' in kept
