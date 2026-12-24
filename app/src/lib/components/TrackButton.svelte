@@ -114,11 +114,13 @@
   {:else if points.length > 1 && !recording}
     <div class="row">
       {#if onsave}<button type="button" class="small ks-control" onclick={startSave}>Save</button>{/if}
-      <button type="button" class="small ks-control" onclick={onexport}>Export GPX</button>
+      <button type="button" class="small ks-control" aria-describedby="track-export-note" onclick={onexport}>Export GPX</button>
       <button type="button" class="small ks-control" class:danger={confirming} onclick={clear}>
         {confirming ? 'Tap again to clear' : 'Clear track'}
       </button>
     </div>
+    <!-- The file is the hiker's own, so it is whole: said where it is exported, since from there it may be sent on. -->
+    <p class="export-note ks-control" id="track-export-note">The GPX file has the whole track, where it starts and ends included, and its times.</p>
   {/if}
   {#if recording}
     <button type="button" class="rec on ks-control" aria-label="Stop recording ({summary})" onclick={onstop}>
@@ -134,6 +136,7 @@
 <style>
   .track { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
   .row { display: flex; gap: 6px; justify-content: flex-end; }
+  .export-note { margin: 0; padding: 6px 10px; border-radius: 10px; max-width: min(17rem, 80vw); font-size: var(--ks-text-sm); }
   .save { display: grid; gap: 8px; padding: 10px; border-radius: 14px; width: min(17rem, 80vw); }
   .save input {
     font: inherit; padding: 0.5rem 0.6rem; min-height: 44px; box-sizing: border-box; width: 100%;

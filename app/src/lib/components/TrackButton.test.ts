@@ -37,6 +37,13 @@ describe('TrackButton', () => {
     expect(onexport).toHaveBeenCalled();
   });
 
+  it('says beside Export GPX that the file is the whole track, ends and times included', () => {
+    render(TrackButton, { ...base, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
+    const says = 'The GPX file has the whole track, where it starts and ends included, and its times.';
+    expect(screen.getByText(says)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export GPX' }).getAttribute('aria-describedby')).toBe(screen.getByText(says).id);
+  });
+
   it('saves the stopped track under a name the hiker can change', async () => {
     const onsave = vi.fn(async () => {});
     render(TrackButton, { ...base, onsave, recording: false, points: [pt(-33.48, Date.UTC(2026, 11, 17, 8)), pt(-33.48018, Date.UTC(2026, 11, 17, 9))] });
