@@ -276,7 +276,7 @@
 </div>
 
 <style>
-  h2 { margin: 0 0 0.25rem; font-size: var(--ks-text-lg); }
+  h2:not(.ks-group-title) { margin: 0 0 0.25rem; font-size: var(--ks-text-lg); }
   form { display: grid; gap: 0.9rem; }
   .field { display: grid; gap: 0.35rem; }
   .field label { font-weight: 600; font-size: var(--ks-text-md); }

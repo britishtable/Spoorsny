@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { JPEG, ME, SAM, listed, signedIn, type Handler } from './friends-fixtures';
+import { phonePhoto } from './phone-photo';
 
 const HIKE = '00000000-0000-4000-8000-0000000000a1';
 const stats = { hikes: 12, distanceM: 143_400, ascentM: 9200, placesTotal: 0, placesThisYear: 0 };
@@ -62,8 +62,6 @@ test.describe('Profiles', () => {
   });
 
   test('choosing a picture uploads a small square copy without the original\'s details', { tag: '@core' }, async ({ page }) => {
-    const original = readFileSync('test-fixtures/photos/portrait-gps.jpg');
-    expect(original.includes('Exif')).toBe(true);
     let set: string | null = null;
     let declared = 0;
     let sent: Buffer | null = null;
@@ -82,7 +80,9 @@ test.describe('Profiles', () => {
       return undefined;
     });
     await page.goto('account');
-    await page.getByLabel('Choose a picture').setInputFiles('test-fixtures/photos/portrait-gps.jpg');
+    const original = await phonePhoto(page);
+    expect(original.includes('Exif')).toBe(true);
+    await page.getByLabel('Choose a picture').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: original });
     await expect(page.getByRole('button', { name: 'Remove picture' })).toBeVisible();
     await expect(page.locator('.picture img')).toBeVisible();
 
@@ -91,11 +91,17 @@ test.describe('Profiles', () => {
     expect(bytes.includes('Exif')).toBe(false);
     expect(bytes.length).toBe(declared);
     expect(bytes.length).toBeLessThanOrEqual(300_000);
-    const size = await page.evaluate(async (b64) => {
-      const img = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${b64}`)).blob());
-      return [img.width, img.height];
+    const seen = await page.evaluate(async (b64) => {
+      const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/jpeg' }));
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const g = c.getContext('2d')!;
+      g.drawImage(img, 0, 0);
+      const redder = (y: number) => { const [red, , blue] = g.getImageData(200, y, 1, 1).data; return red > blue; };
+      return { width: img.width, height: img.height, top: redder(20), bottom: redder(380) };
     }, bytes.toString('base64'));
-    expect(size[0]).toBe(size[1]);
-    expect(size[0]).toBeLessThanOrEqual(400);
+    // Square, and the right way up: red above blue.
+    expect(seen).toEqual({ width: 400, height: 400, top: true, bottom: false });
   });
 });
