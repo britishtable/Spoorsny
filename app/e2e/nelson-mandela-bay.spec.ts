@@ -121,7 +121,9 @@ test('the emergency sheet gives the Eastern Cape mountain rescue lines and the N
   await expect(sheet).toContainText('NSRI sea rescue');
   // Never the Western Cape's number.
   await expect(sheet).not.toContainText('021 937 0300');
-  // No hut or shelter is written up in this region, so the sheet gives no bearing to one (and so no
-  // compass note, which is said beside a bearing; the declination itself is pinned in region.test.ts).
-  await expect(sheet).not.toContainText('Bearings are true');
+  // No hut or shelter is written up in this region: the one place named is the way out, the car park
+  // by the cannon, with the compass note beside its bearing.
+  await expect(sheet).toContainText('Sacramento Trail car park', { timeout: 20_000 });
+  await expect(sheet.getByRole('heading', { name: 'Nearest, as the crow flies' }).locator('xpath=..').locator('strong')).toHaveCount(1);
+  await expect(sheet).toContainText('Bearings are true');
 });
