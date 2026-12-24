@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   // Every claim on this page was checked against the code on the date below. When what the app
   // keeps or sends changes, this page changes with it and the date moves.
-  const UPDATED = '22 December 2026';
+  const UPDATED = '24 December 2026';
   const MAIL = 'developer@studenttrove.co.za';
 </script>
 
@@ -88,6 +88,12 @@
       now only you can see them. When friends can see the
       hikes you share with them, they'll see those hikes' photos too, and this page will say so before
       that happens.</li>
+    <li><strong>The places you've been.</strong> When you finish a hike with a track, we tick the
+      described places its line passes within about 50 metres (100 for peaks and viewpoints). You can
+      also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks
+      are kept with your account. For now only you can see them. When friends can see the hikes you
+      share with them, they'll see the places on those hikes too, and this page will say so before that
+      happens.</li>
     <li><strong>Reviews and reports you choose to post.</strong> See the next section.</li>
     <li><strong>Friends and blocks.</strong> Your friends, the friend requests you've sent and
       received, the people you've blocked, your invite links (stored in a form we can't read back),
@@ -156,8 +162,8 @@
       notes as a file. For a copy of what the server holds, write to us.</li>
     <li><strong>Correct:</strong> write to us to change your display name or email address.</li>
     <li><strong>Delete:</strong> on the <a href="{base}/account">account page</a>, sign in and choose
-      "Delete account". This works on the website as well as in the app. Your account and every
-      hike saved to it are removed. You choose whether your reviews and reports are removed too; if
+      "Delete account". This works on the website as well as in the app. Your account, every
+      hike saved to it and the places you've ticked are removed. You choose whether your reviews and reports are removed too; if
       you leave them, they stay for other hikers under the name "Former member", with nothing
       linking them to you except what you wrote in them. Hikes on your device are not touched.
       Deleting your account also removes your friendships, requests, blocks and invite links.

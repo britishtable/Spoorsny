@@ -20,6 +20,13 @@ describe('privacy policy', () => {
 		expect(text).toMatch(/Information Regulator/);
 		expect(screen.getByRole('link', { name: /account page/i }).getAttribute('href')).toMatch(/\/account$/);
 	});
+	it("covers the places you've been: how they are ticked, who sees them, and that they go with the account", () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toContain("The places you've been. When you finish a hike with a track, we tick the described places its line passes within about 50 metres (100 for peaks and viewpoints). You can also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks are kept with your account. For now only you can see them. When friends can see the hikes you share with them, they'll see the places on those hikes too, and this page will say so before that happens.");
+		expect(text).toMatch(/Your account, every hike saved to it and the places you've ticked are removed/);
+		expect(text).toContain('Last updated 24 December 2026');
+	});
 	it('says each hike is shared as you choose, Friends by default, and your notes stay private', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
