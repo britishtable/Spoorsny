@@ -17,15 +17,21 @@ import za.kaapspoor.server.friends.FriendDtos.FriendsOverview;
 import za.kaapspoor.server.friends.FriendDtos.Person;
 import za.kaapspoor.server.friends.FriendDtos.SendRequest;
 import za.kaapspoor.server.web.BadRequestException;
+import za.kaapspoor.server.web.RateLimits;
+import za.kaapspoor.server.web.RateLimits.Limit;
 
 @RestController
 @RequestMapping(path = "/api/v1/friends", produces = MediaType.APPLICATION_JSON_VALUE)
 public class FriendController {
 
-    private final FriendService service;
+    static final String TOO_MANY_REQUESTS = "You've sent a lot of friend requests today. Try again tomorrow.";
 
-    FriendController(FriendService service) {
+    private final FriendService service;
+    private final RateLimits limits;
+
+    FriendController(FriendService service, RateLimits limits) {
         this.service = service;
+        this.limits = limits;
     }
 
     @GetMapping
@@ -38,6 +44,7 @@ public class FriendController {
         if (body == null || body.userId() == null) {
             throw new BadRequestException("Say who the request is for.");
         }
+        limits.hit(Limit.FRIEND_REQUEST_ACCOUNT, me(jwt).toString(), TOO_MANY_REQUESTS);
         return service.send(me(jwt), body.userId());
     }
 

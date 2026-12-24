@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -14,7 +15,8 @@ import za.kaapspoor.server.friends.FriendDtos.Relation;
 import za.kaapspoor.server.web.BadRequestException;
 
 /**
- * Finds people who have allowed it, by the start of any word in their name, accents ignored. There is no
+ * Finds people who have allowed it, by the start of any word in their name, accents ignored and a hyphen
+ * counted as a space. There is no
  * index: a full scan of app_user is fine for the closed test. Past a few thousand accounts the next step is
  * pg_trgm with a trigram index on lower(unaccent(display_name)).
  * Unaccent comes first: under a C collation lower() leaves "É" as it is, but unaccent makes it a plain "E".
@@ -24,6 +26,9 @@ public class PeopleSearchService {
 
     static final int MIN_CHARS = 3;
     static final int MAX_RESULTS = 20;
+    /** The hyphens a name is typed with: the plain one, and the hyphen, non-breaking hyphen, figure dash and en dash. */
+    private static final String HYPHEN_CHARS = "-\u2010\u2011\u2012\u2013";
+    private static final Pattern HYPHENS = Pattern.compile("[" + HYPHEN_CHARS + "]+");
 
     private static final String SELECT = """
             select u.id, u.display_name,
@@ -62,22 +67,28 @@ public class PeopleSearchService {
 
     public List<Person> search(UUID me, String raw) {
         verification.require(me);
-        String query = String.join(" ", raw.trim().split("\\s+"));
+        // A hyphen counts as a space, in what was typed as in the name: "pierre" finds "Jean-Pierre".
+        String query = String.join(" ", HYPHENS.matcher(raw).replaceAll(" ").trim().split("\\s+"));
         if (query.codePoints().filter(c -> !Character.isWhitespace(c)).count() < MIN_CHARS) {
             throw new BadRequestException("Type at least 3 characters.");
         }
         limiter.check(me);
         String escaped = query.toLowerCase(Locale.ROOT)
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        String name = words("u.display_name");
+        String typed = words("cast(:q as text)");
         // An unverified account is never found: it may not belong to its address's owner yet.
-        return jdbc.query(SELECT + " and u.searchable and " + Verification.sql("u") + """
-
-                  and (lower(unaccent(u.display_name)) like lower(unaccent(cast(:q as text))) || '%' escape '\\'
-                    or lower(unaccent(u.display_name)) like '% ' || lower(unaccent(cast(:q as text))) || '%' escape '\\')
-                order by mutual desc, u.display_name, u.id
-                limit\s""" + MAX_RESULTS,
+        return jdbc.query(SELECT + " and u.searchable and " + Verification.sql("u")
+                        + " and (" + name + " like " + typed + " || '%' escape '\\'"
+                        + " or " + name + " like '% ' || " + typed + " || '%' escape '\\')"
+                        + " order by mutual desc, u.display_name, u.id limit " + MAX_RESULTS,
                 new MapSqlParameterSource("me", me).addValue("q", escaped),
                 (rs, i) -> person(rs));
+    }
+
+    /** SQL: the text in lower case without accents, each run of hyphens made one space. */
+    private static String words(String expr) {
+        return "regexp_replace(lower(unaccent(" + expr + ")), '[" + HYPHEN_CHARS + "]+', ' ', 'g')";
     }
 
     /** One person as the caller sees them; empty when they are blocked either way, deleted or hidden. */

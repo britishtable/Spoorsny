@@ -183,6 +183,50 @@ class RateLimitApiTest {
                 .andReturn().getResponse().getStatus()).isEqualTo(429);
     }
 
+    private String login(String ip, String email) throws Exception {
+        return json.readTree(mvc.perform(post("/api/v1/auth/login").header("Fly-Client-IP", ip)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("email", email, "password", "correct-horse"))))
+                .andReturn().getResponse().getContentAsString()).get("accessToken").asText();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions friendRequest(String access, UUID to) throws Exception {
+        return mvc.perform(post("/api/v1/friends/requests").header("Authorization", "Bearer " + access)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"userId\":\"" + to + "\"}"));
+    }
+
+    @Test
+    void fortyFirstFriendRequestInADayIs429() throws Exception {
+        register("192.0.2.66", "sam@example.com");
+        register("192.0.2.67", "thandi@example.com");
+        jdbc.update("update app_user set email_verified = true, searchable = true");
+        UUID thandi = jdbc.queryForObject("select id from app_user where email = 'thandi@example.com'", UUID.class);
+        String access = login("192.0.2.66", "sam@example.com");
+        // Asking and cancelling over and over never has more than one request waiting, so the cap of 20
+        // waiting does not stop it. The daily limit does.
+        for (int i = 0; i < RateLimits.Limit.FRIEND_REQUEST_ACCOUNT.max(); i++) {
+            assertThat(friendRequest(access, thandi).andReturn().getResponse().getStatus()).as("request %d", i).isEqualTo(200);
+            UUID id = jdbc.queryForObject("select id from friend_request", UUID.class);
+            assertThat(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .delete("/api/v1/friends/requests/" + id).header("Authorization", "Bearer " + access))
+                    .andReturn().getResponse().getStatus()).isEqualTo(204);
+        }
+        assertThat(RateLimits.Limit.FRIEND_REQUEST_ACCOUNT.max()).isEqualTo(40);
+        friendRequest(access, thandi)
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isTooManyRequests())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.detail")
+                        .value("You've sent a lot of friend requests today. Try again tomorrow."));
+        assertThat(jdbc.queryForObject("select count(*) from friend_request", Integer.class)).isZero();
+        // Someone else's count is their own.
+        assertThat(friendRequest(login("192.0.2.67", "thandi@example.com"),
+                jdbc.queryForObject("select id from app_user where email = 'sam@example.com'", UUID.class))
+                .andReturn().getResponse().getStatus()).isEqualTo(200);
+        jdbc.update("delete from friend_request");
+        clock.advance(24 * 3600 + 1);
+        assertThat(friendRequest(login("192.0.2.66", "sam@example.com"), thandi).andReturn().getResponse().getStatus())
+                .isEqualTo(200);
+    }
+
     @Test
     void uploadUrlsAreLimitedPerAccount() throws Exception {
         register("192.0.2.55", "sam@example.com");

@@ -250,6 +250,30 @@ describe('sign out and storage', () => {
 		expect(get(session)).toBeNull();
 	});
 
+	it('signOutForgetsTheKeptInvite: a shared browser keeps no invite link, and only this account\'s goes', async () => {
+		const { f } = fakeFetch(() => new Response(null, { status: 204 }));
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		const mine = `spoorsny.myInvite:${user.id}`;
+		localStorage.setItem(mine, JSON.stringify({ token: 'T'.repeat(43), expiresAt: '2027-01-01T00:00:00Z' }));
+		localStorage.setItem('spoorsny.myInvite:someone-else', '{}');
+		await signOut();
+		expect(localStorage.getItem(mine)).toBeNull();
+		expect(localStorage.getItem('spoorsny.myInvite:someone-else')).toBe('{}');
+		localStorage.removeItem('spoorsny.myInvite:someone-else');
+	});
+
+	it('signOutForgetsTheKeptInvite with no signal too', async () => {
+		const { f } = fakeFetch(() => { throw new TypeError('offline'); });
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		const mine = `spoorsny.myInvite:${user.id}`;
+		localStorage.setItem(mine, '{}');
+		await signOut();
+		expect(localStorage.getItem(mine)).toBeNull();
+		expect(get(session)).toBeNull();
+	});
+
 	it('storage that throws acts as signed out', async () => {
 		const bad: TokenStorage = {
 			load() { throw new Error('denied'); },

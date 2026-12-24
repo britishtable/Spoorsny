@@ -227,6 +227,9 @@ export function register(email: string, password: string, displayName: string): 
 
 export async function signOut(): Promise<void> {
 	const s = current;
+	// The invite link this browser kept would make whoever opens it a friend: it goes with the sign-in,
+	// signal or not.
+	if (s) forgetKeptInvite(s.user.id);
 	dropSession();
 	if (!s || !baseUrl()) return;
 	try {

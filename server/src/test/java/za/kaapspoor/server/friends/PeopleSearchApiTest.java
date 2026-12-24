@@ -102,6 +102,28 @@ class PeopleSearchApiTest {
     }
 
     @Test
+    void hyphenatedNamesAreFoundByEitherPart() throws Exception {
+        User me = user("Me Myself");
+        user("Jean-Pierre Marais");
+        User anne = user("Anne Marie");
+        // A non-breaking hyphen, as a phone's keyboard may put in.
+        jdbc.update("update app_user set display_name = ? where id = ?", "Anne\u2011Marie Botha", anne.id());
+        for (String q : new String[] {"jean", "pierre", "jean-pierre", "jean pierre", "Jean\u2011Pierre", "marais", "pierre mar"}) {
+            assertEquals(List.of("Jean-Pierre Marais"), names(me, q), q);
+        }
+        assertEquals(List.of("Anne\u2011Marie Botha"), names(me, "marie"));
+        assertEquals(List.of("Anne\u2011Marie Botha"), names(me, "anne-marie"));
+        // A part of a word is still not a match.
+        assertEquals(List.of(), names(me, "ierre"));
+        // Hyphens are not letters: the three-character minimum is counted without them.
+        for (String q : new String[] {"--a", "a-b", "\u2013\u2013\u2013"}) {
+            mvc.perform(get("/api/v1/people/search").param("q", q).header("Authorization", "Bearer " + me.token()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("Type at least 3 characters."));
+        }
+    }
+
+    @Test
     void matchesStartOfAnyWord() throws Exception {
         User me = user("Me Myself");
         user("Sam van Wyk");

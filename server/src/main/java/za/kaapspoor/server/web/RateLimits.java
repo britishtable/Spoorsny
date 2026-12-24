@@ -51,7 +51,9 @@ public class RateLimits {
         /** Signed upload URLs: each lets up to 5 MB into storage, recorded or not. */
         UPLOAD_URL_ACCOUNT(30, Duration.ofHours(1)),
         /** Signed photo upload URLs: each lets at most 3.3 MB in. Enough for a premium hike's 100 in an hour. */
-        PHOTO_UPLOAD_URL_ACCOUNT(120, Duration.ofHours(1));
+        PHOTO_UPLOAD_URL_ACCOUNT(120, Duration.ofHours(1)),
+        /** Friend requests sent, answered or not: asking and cancelling got round the cap of 20 waiting. */
+        FRIEND_REQUEST_ACCOUNT(40, Duration.ofHours(24));
 
         private final int max;
         private final Duration window;
