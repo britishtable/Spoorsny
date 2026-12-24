@@ -92,6 +92,22 @@ class PremiumModeOffTest {
     }
 
     @Test
+    void aGrantCanBePreparedWhileOffAndTheAdminIsToldItIsOff() throws Exception {
+        User admin = api.admin();
+        User u = api.user("Waiting");
+        api.postJson(admin, "/api/v1/admin/premium/grants", Map.of("userId", u.id().toString(), "reason", "OWNER"))
+                .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/v1/admin/premium/accounts").param("email", u.email())
+                        .header("Authorization", admin.auth()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("OFF"))
+                .andExpect(jsonPath("$.entitlement.premium").value(false))
+                .andExpect(jsonPath("$.grants.length()").value(1));
+        assertThat(api.premiumOf(u).get("premium").asBoolean()).isFalse();
+    }
+
+    @Test
     void nothingRunsWhenTheModeIsOff() {
         UUID user = user(jdbc);
         String reference = sub(jdbc, user, Source.PLAY, SubState.ACTIVE, clock.instant().minus(Duration.ofDays(3)));
