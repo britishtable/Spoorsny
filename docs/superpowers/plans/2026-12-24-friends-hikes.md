@@ -19,14 +19,18 @@
 - **Only signed-in, verified members** can open anyone else's hike, an Everyone hike included. The website shows none to signed-out visitors.
 - **Three small things from the friends review are fixed here**, because a friendship now shows hikes: a kept invite link is forgotten on sign-out, a person can send at most 40 friend requests a day, and name search treats a hyphen as a space.
 
+## Decided by the owner (2026-12-24)
+
+The owner agreed with each of these on 2026-12-24 ("agree with all the recommendations"). The tasks carry them out.
+
+1. **Hidden ends are 300 m in a straight line, on the server as on the phone.** The server removes everything within 300 m of the track's first and last point, the rule the phone's hike summary and share picture already use (`HIDDEN_END_M` in `app/src/lib/tracks/hide-ends.ts`). This replaces the design's "about 200 m", and **the privacy policy's "200 metres" wording changes to "about 300 metres"** in Task 11. (Tasks 1, 3, 11)
+2. **The Friends page has two tabs, "Hikes" and "People".** Hikes opens first once you have a friend; People opens first until then, and whenever a request is waiting. (Task 9)
+3. **A photo taken inside a hidden end is shown to friends without its pin**, as designed. It is not held back. (Task 3)
+4. **The list is 20 hikes a page, newest finished first, friends only.** A stranger's Everyone hike is reached from their profile (plan 5c), never from this list. (Task 6)
+
 ## Open, for the owner
 
-Each has a recommendation, and the plan is written on it.
-
-1. **How much is hidden at each end: 200 m or 300 m?** The design and the privacy policy say "about 200 m" from the start and finish. The phone's hike summary and share picture, live since 2026-12-24, already hide everything within **300 m in a straight line** of the first and last point (`HIDDEN_END_M` in `app/src/lib/tracks/hide-ends.ts`), and 300 m is also the distance of the rule that turns hiding on. **Recommended: the server uses the same rule as the phone, 300 m in a straight line, and the policy says "about 300 metres around where it starts and ends".** One rule in both places, it hides more, and a straight-line radius also hides a path that loops back past the front door, which a distance along the line does not.
-2. **Where friends' hikes go.** `/friends` today manages people. **Recommended: two tabs on the Friends page, "Hikes" and "People". Hikes opens first once you have a friend; People opens first until then, and whenever a request is waiting.**
-3. **A photo taken inside a hidden end.** The design says friends still see the photo, without its pin. **Recommended: as designed.** The alternative, which you may prefer, is to hold back any photo taken inside a hidden end from everyone but you: a photo of your gate shows your home with or without a pin.
-4. **Page size and order.** **Recommended: 20 hikes a page, newest finished first, friends only.** An Everyone hike of a stranger is reached from their profile (plan 5c), never from this list.
+None. The owner agreed with every recommendation on 2026-12-24; they are recorded above as decisions.
 
 **Tech Stack:** Spring Boot 3 + Flyway + PostGIS (`ST_Difference`, `ST_Buffer` on `geography`), JdbcTemplate, the existing `MediaStore`; SvelteKit + openapi-fetch; MapLibre through `LocatorMap`; Vitest; Playwright; Testcontainers.
 
@@ -357,14 +361,14 @@ Each has a recommendation, and the plan is written on it.
 - In "The hikes you log", after "Your notes are always private.", add: "The description is the part other people read. Your notes on a hike and your notes on a route are never shown to anyone." (This settles the "your notes" wording left over from plan 1.)
 - Under "Blocking and reporting", change "a person or a review" to "a person, a review, a hike or a photo".
 - Change the "Changes" date to the day this ships, and add a line to the change list: "Friends can now see the hikes you share with them."
-- If the owner answers 200 m to the first open question, the two "300 metres" become "200 metres" and `HiddenEnds.RADIUS_M` and the phone's `HIDDEN_END_M` change together.
+- After this task the page must not say "200 metres" anywhere: the owner decided on 300 m (2026-12-24), the distance `HiddenEnds.RADIUS_M` and the phone's `HIDDEN_END_M` both use.
 
 **The browser tests.** `/friends` has had no Playwright test since it shipped, and CI's rule is one `@core` test per feature, so this file covers both the old page and the new one. The built site calls `http://127.0.0.1:9` for the API (`playwright.config.ts`); `friends-fixtures.ts` seeds a signed-in session in `localStorage` (`kaapspoor.session`: a `StoredSession` with a user and far-off expiry) and answers every `**/api/v1/**` request with `page.route`, including `auth/refresh` and `me`, with `access-control-allow-origin: *` as `before-you-go.spec.ts` does.
 - `@core` **the Hikes tab lists a friend's hike, and opening it shows the line, the figures and a photo**: the row's name, "12.4 km", a thumbnail (a data-URL JPEG); click → the heading, the description, the map canvas with the line's source loaded (the hidden-tab-safe wait of the map specs), a tap on the thumbnail opens the viewer.
 - `@core` **People: a search finds someone, and Add friend becomes Request sent**.
 - Not core: the not-available page for a 404; Show more appends a second page; signed out, `/friends` says to sign in.
 
-- [ ] **Step 1:** Write the failing policy test (the page contains "is left off the line they see" and "The description is the part other people read", and no longer contains "From a later update" or "For now only you can see them") and the spec.
+- [ ] **Step 1:** Write the failing policy test (the page contains "is left off the line they see" and "The description is the part other people read", and no longer contains "200 metres", "From a later update" or "For now only you can see them") and the spec.
 - [ ] **Step 2:** Run `npm test -- src/routes/privacy` and `npx playwright test e2e/friends.spec.ts --workers=2`; expect FAIL, then implement the wording. Expect PASS.
 - [ ] **Step 3:** Run `npm run test:core -- --workers=2` and expect PASS.
 - [ ] **Step 4:** Commit: `The privacy policy says what friends see; browser tests for the Friends page`.
@@ -382,5 +386,5 @@ Each has a recommendation, and the plan is written on it.
   8. Screenshots for the owner at phone width 390 and desktop, light and dark, and one at large text: the Hikes tab, the People tab, a friend's hike with its map and photos, the viewer.
 - [ ] **Step 2:** Fix anything the check finds, each as its own commit with a test.
 - [ ] **Step 3:** Run `./mvnw verify` in `server/`, and `npm test`, `npm run check`, `npm run build` and `npm run test:core -- --workers=2` in `app/`. Expect PASS.
-- [ ] **Step 4:** Ask the owner, with the screenshots, the four open questions and the new policy wording: "Friends' hikes are ready on the friends-hikes branch. From this push, a friend sees the hikes you've shared, with their photos. May I merge to main and push? That deploys the site and the server and runs V24 on the live database." Wait for a yes.
+- [ ] **Step 4:** Ask the owner, with the screenshots and the new policy wording: "Friends' hikes are ready on the friends-hikes branch. From this push, a friend sees the hikes you've shared, with their photos. May I merge to main and push? That deploys the site and the server and runs V24 on the live database." Wait for a yes.
 - [ ] **Step 5:** After the push: on the owner's phone with a new build (`npm run build:native`, then `npm run android`), open the Tokai hike as a friend's account sees it and check that its line stops short of where it ends (it ends at home; see the memory note "Tokai and first walk").

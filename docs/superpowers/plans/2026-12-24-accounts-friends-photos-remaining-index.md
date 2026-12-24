@@ -139,42 +139,46 @@ Status is one of **live** (on `origin/main` and deployed), **branch** (built on 
 | Hyphenated names in search | True: a word starts only at the start of the name or after a space (`PeopleSearchService`), so `pierre` does not find "Jean-Pierre" | **Plan 5a Task 5** |
 | Photos review M4 (moving onto Wi-Fi isn't noticed) and M5 (sweep race) | Both still as the review describes | **Stay parked**: they belong to photos' own follow-ups, not to the remainder of this design |
 
-## Open, for the owner
+## Decided by the owner (2026-12-24)
 
-Each plan lists its own under "Open, for the owner", with the reasoning. All of them, with the
-recommendation each plan is written on:
+The owner agreed with all eighteen recommendations on 2026-12-24 ("agree with all the
+recommendations"). Each plan records its own under "Decided by the owner (2026-12-24)" and names
+the tasks that carry it out. All of them:
 
 **Plan 4, been here**
-1. Which places can be ticked: *landmarks only (622 today), not the 62 parks, gardens and reserves, and
-   not the 29 landmarks of kind `trailhead`.*
-2. Badges (the feature audit asked): *none; a quiet tick on the card and counts by area.*
-3. How near is "passed": *the design's 50 m, and 100 m for peaks and viewpoints.*
-4. Photos on a by-hand tick: *the same number as one hike (20 on the free limit), in the same 500 MB.*
-5. Who a new by-hand tick is shared with: *the person's hike default, as designed; nobody else sees any
-   place until plan 5c ships.*
+1. Only landmarks can be ticked (622 today): not the 62 parks, gardens and reserves, and not the 29
+   landmarks of kind `trailhead`.
+2. No badges: a quiet tick on the card and counts by area.
+3. "Passed" is within 50 m of the line, and 100 m for peaks and viewpoints.
+4. A by-hand tick takes as many photos as one hike (20 on the free limit), in the same 500 MB.
+5. A new by-hand tick is shared with whoever the person's hike default says; nobody else sees any
+   place until plan 5c ships.
 
 **Plan 5a, friends' hikes**
-6. Hidden ends, 200 m or 300 m. The design and the privacy policy say about 200 m. The phone's hike
-   summary, live since 2026-12-24, hides everything within 300 m in a straight line of the first and
-   last point. *The server uses the phone's rule, 300 m, and the policy is changed to say so.*
-7. Where friends' hikes go: *two tabs on the Friends page, "Hikes" and "People".*
-8. A photo taken inside a hidden end: *shown without its pin, as designed.* The alternative is to hold
-   it back from everyone but its owner.
-9. The list: *20 a page, newest finished first, friends only; a stranger's Everyone hike is reached
-   from their profile.*
+6. Hidden ends are 300 m in a straight line, on the server as on the phone (the rule the hike
+   summary has used since 2026-12-24). This replaces the design's "about 200 m", and the privacy
+   policy's "200 metres" changes to "about 300 metres" in plan 5a Task 11.
+7. The Friends page has two tabs, "Hikes" and "People".
+8. A photo taken inside a hidden end is shown to friends without its pin; it is not held back.
+9. The list is 20 a page, newest finished first, friends only; a stranger's Everyone hike is
+   reached from their profile.
 
 **Plan 5b, reactions and comments**
-10. May a stranger say "well done" on an Everyone hike: *no; friends only, as for comments.*
-11. A block and what was already said: *each one's comments and reactions on the other's hikes are
-    removed for everyone, and do not come back on unblock.*
-12. Editing a comment: *any time, by its author, marked "edited".*
-13. The wording: *a button "Well done"; "Sam and 2 others said well done".*
+10. Only friends can say "well done" or comment, on an Everyone hike too.
+11. A block removes each one's comments and reactions on the other's hikes, for everyone, and they
+    do not come back on unblock.
+12. A comment can be edited at any time by its author, and is then marked "edited".
+13. The wording is a button "Well done", and "Sam and 2 others said well done".
 
 **Plan 5c, profile and pictures**
-14. The figures: *every finished hike counts as a hike; distance and climb add up only hikes with a
-    track, and are labelled "recorded".*
-15. Who may open a profile: *any signed-in, verified member who isn't blocked either way; never a
-    signed-out visitor.*
-16. Pictures on route-page reviews for signed-out readers: *no; initials.*
-17. Dates of places on a profile: *the place and how many times, not the dates.*
-18. Reporting a picture: *through "Report" on the profile; an admin can remove the picture alone.*
+14. Every finished hike counts as a hike; distance and climb add up only hikes with a track, and
+    are labelled "recorded".
+15. A profile opens for any signed-in, verified member who isn't blocked either way; never for a
+    signed-out visitor.
+16. Signed-out readers of route-page reviews see initials, not pictures.
+17. A profile shows other people each place and how many times, not the dates.
+18. A picture is reported through "Report" on the profile; an admin can remove the picture alone.
+
+## Open, for the owner
+
+None. The owner agreed with every recommendation on 2026-12-24; they are recorded above as decisions.

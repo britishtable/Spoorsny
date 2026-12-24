@@ -19,14 +19,18 @@
 - **No names of strangers leak through a hike:** everyone who may react or comment is a friend of the hike's owner, but not necessarily of the reader. The reader sees their display name, as they would in search.
 - **Notices are a dot and a short list, in the app only**, as the design says. No email, no push.
 
+## Decided by the owner (2026-12-24)
+
+The owner agreed with each of these on 2026-12-24 ("agree with all the recommendations"). The tasks carry them out.
+
+1. **Only friends of a hike's owner can say "well done" or comment**, on an Everyone hike too. A stranger can read an Everyone hike and what was said on it, and can add nothing. (Tasks 1, 2)
+2. **A block removes what each of the two said on the other's hikes, for everyone**: comments and reactions both. None of it comes back on unblock. (Task 3)
+3. **A comment can be edited at any time by its author**, and then says "edited". (Task 2)
+4. **The wording is a button "Well done", and under it "Sam and 2 others said well done".** One kind of reaction; the table has a `kind` column for more later. (Tasks 1, 6)
+
 ## Open, for the owner
 
-Each has a recommendation, and the plan is written on it.
-
-1. **May a stranger say "well done" on an Everyone hike?** The design limits comments to friends who can see the hike, and says only "one per person" for reactions. **Recommended: friends only, for both.** An Everyone hike can be read by any member, but a stranger reacting to it is the pestering the design set out to prevent.
-2. **When you block someone, what happens to what they said on your hikes?** **Recommended: their comments and reactions on your hikes are removed for everyone, and yours on theirs, and none come back if you unblock.** The alternative, hiding them only from the two of you, leaves a blocked person's words on your hike for your other friends to read.
-3. **Can a comment be edited for ever?** **Recommended: yes, by its author, and it then says "edited".** The alternative is a 15-minute window.
-4. **The reaction's wording.** The design says "well done". **Recommended: a button "Well done", and under it "Sam and 2 others said well done".** One kind only; the table has a `kind` column for more later.
+None. The owner agreed with every recommendation on 2026-12-24; they are recorded above as decisions.
 
 **Tech Stack:** Spring Boot 3 + Flyway + Postgres, `NamedParameterJdbcTemplate`, the existing `RateLimits`; SvelteKit + openapi-fetch; Vitest; Playwright; Testcontainers.
 
@@ -296,4 +300,4 @@ Each has a recommendation, and the plan is written on it.
   8. Screenshots for the owner at phone width 390 and desktop, light and dark, and one at large text: a friend's hike with reactions and comments, the menus, the "On your hikes" group, your own hike's "From your friends".
 - [ ] **Step 2:** Fix anything the check finds, each as its own commit with a test.
 - [ ] **Step 3:** Run `./mvnw verify` in `server/`, and `npm test`, `npm run check`, `npm run build` and `npm run test:core -- --workers=2` in `app/`. Expect PASS.
-- [ ] **Step 4:** Ask the owner, with the screenshots, the four open questions and the policy wording: "Reactions and comments are ready on the reactions-comments branch. May I merge to main and push? That deploys the site and the server and runs V25 on the live database." Wait for a yes.
+- [ ] **Step 4:** Ask the owner, with the screenshots and the policy wording: "Reactions and comments are ready on the reactions-comments branch. May I merge to main and push? That deploys the site and the server and runs V25 on the live database." Wait for a yes.

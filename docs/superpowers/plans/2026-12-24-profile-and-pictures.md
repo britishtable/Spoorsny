@@ -19,15 +19,19 @@
 - **An admin can take down a picture** without hiding the whole person.
 - **A reviewer's name on a route page becomes a link to their profile** for signed-in readers. The profile shows nothing of the hike the review came from unless that hike is shared.
 
+## Decided by the owner (2026-12-24)
+
+The owner agreed with each of these on 2026-12-24 ("agree with all the recommendations"). The tasks carry them out.
+
+1. **"Hikes" counts every finished hike; distance and climb add up only hikes that have a track.** The profile says "143 km recorded", so the number isn't read as everything. (Tasks 3, 7)
+2. **A profile opens for any signed-in, verified member who isn't blocked either way.** Never for a signed-out visitor, and no profile is in the sitemap. (Tasks 3, 7)
+3. **Signed-out readers of route-page reviews see initials, not pictures.** (Tasks 2, 4)
+4. **A profile shows other people each place and how many times, not the dates.** The dates are on the hikes, for the people who can see those hikes. (Tasks 5, 7)
+5. **A picture is reported through "Report" on the profile**, with the reason "Inappropriate photo", and an admin can remove the picture alone. There is no separate button. (Tasks 2, 7)
+
 ## Open, for the owner
 
-Each has a recommendation, and the plan is written on it.
-
-1. **What counts in the figures.** **Recommended: "hikes" is every finished hike; distance and climb add up only hikes that have a track.** The server has no distance for a hike logged without one. The profile says "143 km recorded" so the number isn't read as everything.
-2. **Who may open a profile.** The design says anyone who reaches it sees your name, picture and Everyone hikes. **Recommended: any signed-in, verified member who isn't blocked either way. Never a signed-out visitor, and no profile pages in the sitemap.**
-3. **Pictures on route-page reviews for signed-out readers.** **Recommended: no.** The pictures are in a private bucket behind signed links; signed-out readers keep seeing initials.
-4. **Does your profile list a place's dates to other people?** **Recommended: the place and how many times, not the dates.** The dates are on the hikes, for the people who can see those hikes.
-5. **Reporting a picture.** **Recommended: "Report" on a profile with the reason "Inappropriate photo" is how a picture is reported; the admin can remove the picture alone.** No separate button.
+None. The owner agreed with every recommendation on 2026-12-24; they are recorded above as decisions.
 
 **Tech Stack:** Spring Boot 3 + Flyway + PostGIS, `NamedParameterJdbcTemplate`, the existing `MediaStore` and `MediaSweep`; SvelteKit + openapi-fetch; `preparePhoto` from `app/src/lib/photos/prepare.ts`; Vitest; Playwright; Testcontainers.
 
@@ -320,4 +324,4 @@ Each has a recommendation, and the plan is written on it.
   9. Screenshots for the owner at phone width 390 and desktop, light and dark, and one at large text: your own profile, a friend's, a stranger's, the picture chooser, a friend's place.
 - [ ] **Step 2:** Fix anything the check finds, each as its own commit with a test.
 - [ ] **Step 3:** Run `./mvnw verify` in `server/`, and `npm test`, `npm run check`, `npm run build` and `npm run test:core -- --workers=2` in `app/`. Expect PASS.
-- [ ] **Step 4:** Ask the owner, with the screenshots, the five open questions and the policy wording: "Profiles, pictures and shared places are ready on the profile branch. From this push, friends see the places you've shared. May I merge to main and push? That deploys the site and the server and runs V26 on the live database." Wait for a yes. After the push, install a new build on the owner's phone and set the owner's picture there.
+- [ ] **Step 4:** Ask the owner, with the screenshots and the policy wording: "Profiles, pictures and shared places are ready on the profile branch. From this push, friends see the places you've shared. May I merge to main and push? That deploys the site and the server and runs V26 on the live database." Wait for a yes. After the push, install a new build on the owner's phone and set the owner's picture there.
