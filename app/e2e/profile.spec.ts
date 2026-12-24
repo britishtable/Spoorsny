@@ -47,6 +47,7 @@ test.describe('Profiles', () => {
       return undefined;
     });
     await page.goto('');
+    await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Your profile' }).click();
     await expect(page.getByText(/^This is your profile\./)).toContainText('Only you can see your places.');
