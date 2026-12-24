@@ -215,7 +215,7 @@
   .about { display: grid; gap: 0.5rem; max-width: 40rem; width: 100%; margin: 0 auto; }
   .field { display: grid; gap: 0.3rem; font-weight: 600; }
   .field textarea { resize: vertical; line-height: 1.4; padding-top: 0.6rem; }
-  .counter, .pin { margin: 0; font-size: 0.9rem; color: var(--ks-page-muted); }
+  .counter, .pin { margin: 0; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
   .pin { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
   .description { margin: 0; line-height: 1.45; white-space: pre-wrap; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }

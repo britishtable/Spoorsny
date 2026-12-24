@@ -168,7 +168,7 @@
 <style>
   .photos { margin: 1rem 0; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  h2 { font-size: 1.1rem; margin: 0.25rem 0; }
+  h2 { font-size: var(--ks-text-lg); margin: 0.25rem 0; }
   .grid {
     list-style: none; margin: 0.5rem 0; padding: 0;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem;
@@ -181,10 +181,10 @@
   }
   .thumb:focus-visible { outline: 2px solid var(--ks-focus); outline-offset: 2px; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .status { font-size: 0.75rem; color: var(--ks-page-muted); line-height: 1.25; }
+  .status { font-size: var(--ks-text-xs); color: var(--ks-page-muted); line-height: 1.25; }
   .status.err { color: var(--ks-error); }
-  .note { margin: 0.5rem 0; font-size: 0.9rem; line-height: 1.4; color: var(--ks-page-muted); }
-  .failed { margin: 0.5rem 0; color: var(--ks-error); font-size: 0.9rem; }
+  .note { margin: 0.5rem 0; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); }
+  .failed { margin: 0.5rem 0; color: var(--ks-error); font-size: var(--ks-text-sm); }
   .failed p { margin: 0; }
   .failed ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
   .import { display: inline-block; position: relative; flex: none; }
