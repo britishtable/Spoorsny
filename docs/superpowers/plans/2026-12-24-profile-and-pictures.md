@@ -19,6 +19,18 @@
 - **An admin can take down a picture** without hiding the whole person.
 - **A reviewer's name on a route page becomes a link to their profile** for signed-in readers. The profile shows nothing of the hike the review came from unless that hike is shared.
 
+## As built (2026-12-24)
+
+Built: Tasks 1 to 4, `GET /people/{id}/places` from Task 5, Tasks 6 and 7, and Task 10 without the shared places. The migration is V27 and holds only `app_user.avatar_id`. Not built: the rest of Task 5, Task 8 and Task 9 (places among friends), because ticks stay their owner's alone (`kaapspoor.visits.shared` is false). A profile shows and counts places for the person themselves only.
+
+Different from the text below, because of what shipped after it was written:
+
+- A profile's distance and climb add up the figures its reader is shown for each hike (the part without hidden ends, rounded), never the tracks' own, and leave out hikes the reader reported.
+- The hikes on a profile are paged by (day, id), as the list of friends' hikes is, never by finish time.
+- A request you have sent shows no picture and does not link to a profile: a picture that vanished, or a link that stopped working, would say you had been blocked.
+- Friends in common are 0 on a profile and on a hike opened by a stranger.
+- "Add friend" on the profile of someone who can't be found by name says to ask for their invite link.
+
 ## Decided by the owner (2026-12-24)
 
 The owner agreed with each of these on 2026-12-24 ("agree with all the recommendations"). The tasks carry them out.
