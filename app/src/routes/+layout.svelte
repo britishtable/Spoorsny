@@ -12,6 +12,7 @@
   import { refreshNews } from '$lib/friends/news';
   import { redeemHeldInvite } from '$lib/friends/invite';
   import { followSessionForFriends } from '$lib/friends/follow-session';
+  import { startPremium } from '$lib/premium/entitlement';
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
   import { refreshNotices } from '$lib/data/notices';
@@ -91,6 +92,8 @@
       redeemed: () => { friendsFor = get(session)?.id ?? null; friendsAt = Date.now(); },
       goToFriends: () => goto(`${base}/friends`)
     });
+    // Whether the account has Premium: asked on sign-in and on coming back, and kept for when there is no signal.
+    const stopPremium = startPremium();
     void signedIn.then(refreshFriendsSoon);
     window.addEventListener('focus', refreshFriendsSoon);
     // Sync only once the sign-in, the local hikes and the queued reports are loaded, so the first run sees them.
@@ -100,7 +103,7 @@
     // The website uploads photos only while it's open: it warns before closing while any wait.
     const unguard = guardPhotoUploads();
     return () => {
-      gone = true; stop?.(); stopWatching(); stopTextScale(); unguard(); window.removeEventListener('focus', refreshFriendsSoon);
+      gone = true; stop?.(); stopWatching(); stopPremium(); stopTextScale(); unguard(); window.removeEventListener('focus', refreshFriendsSoon);
       document.removeEventListener('visibilitychange', onVisibleNotices);
     };
   });
