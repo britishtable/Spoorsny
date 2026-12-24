@@ -577,3 +577,47 @@ describe('settings: export photos', () => {
     expect(await screen.findByText("3 photos weren't on this device and couldn't be downloaded. Try again with signal.")).toBeTruthy();
   });
 });
+
+describe('settings: comments and reactions in the export', () => {
+  const words = {
+    comments: [{ id: 'c1', hikeId: 'h1', hikeTitle: 'Tokai loop', hikeBy: 'Sam', body: 'Lovely day', writtenAt: '2026-07-14T09:20:00Z', editedAt: null }],
+    reactions: [{ hikeId: 'h1', hikeTitle: 'Tokai loop', hikeBy: 'Sam', kind: 'WELL_DONE', at: '2026-07-14T09:20:00Z' }]
+  };
+  async function exported(ok: boolean) {
+    const s: StoredSession = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user: { id: 'u1', displayName: 'T', initials: 'T', role: 'USER' } };
+    configureSession({ storage: { load: () => s, save: () => {}, clear: () => {} }, baseUrl: 'http://srv',
+      fetch: (async (r: Request) => {
+        if (!r.url.endsWith('/me/reactions-and-comments')) return new Response('{}', { status: 404, headers: { 'content-type': 'application/json' } });
+        if (!ok) throw new TypeError('offline');
+        return new Response(JSON.stringify(words), { headers: { 'content-type': 'application/json' } });
+      }) as typeof fetch });
+    restoreSession();
+    let blob: Blob | undefined;
+    URL.createObjectURL = vi.fn((b: Blob) => { blob = b; return 'blob:x'; });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    render(Page);
+    await fireEvent.click(screen.getByRole('button', { name: /export my data/i }));
+    await waitFor(() => expect(blob).toBeTruthy());
+    const text = await new Promise<string>((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result as string);
+      r.readAsText(blob!);
+    });
+    return JSON.parse(text);
+  }
+
+  it('holds what you wrote and what you said well done on', async () => {
+    const out = await exported(true);
+    expect(out.comments).toEqual(words.comments);
+    expect(out.reactions).toEqual(words.reactions);
+    expect(screen.queryByText(/Your comments and reactions couldn't be downloaded/)).toBeNull();
+  });
+
+  it('with no signal still saves the rest, and says what is missing', async () => {
+    const out = await exported(false);
+    expect(out.version).toBe(3);
+    expect(out.comments).toEqual([]);
+    expect(await screen.findByText("Your comments and reactions couldn't be downloaded, so they're not in this file. Try again with signal.")).toBeTruthy();
+  });
+});

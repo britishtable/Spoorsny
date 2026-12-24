@@ -2,7 +2,7 @@
   import { get } from 'svelte/store';
   import { base } from '$app/paths';
   import { hikes, routeNotes, viewer, replaceAll } from '$lib/journal/store';
-  import { serialize, parse, merge, replaceEffect, exportableHikes, exportableNotes, exportableVisits, collectTracks, importTracks } from '$lib/journal/io';
+  import { serialize, parse, merge, replaceEffect, exportableHikes, exportableNotes, exportableVisits, collectTracks, importTracks, type ExportedWords } from '$lib/journal/io';
   import { loadVisits, visitRecords } from '$lib/visits/store';
   import { loadLandmarkIndex } from '$lib/visits/landmark-index';
   import { loadTracks, trackRecords } from '$lib/tracks/store';
@@ -20,7 +20,7 @@
   import { collectPhotos } from '$lib/photos/export';
   import { fullPhoto } from '$lib/photos/sync';
   import { saDate } from '$lib/tracks/save-recording';
-  import { loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
+  import { ask, loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
   import type { Visibility } from '$lib/data/types';
   import DownloadedMaps from '$lib/components/DownloadedMaps.svelte';
   import PersonRow from '$lib/components/PersonRow.svelte';
@@ -32,6 +32,7 @@
   let exportError = $state(false);
   let exporting = $state(false);
   let leftOut = $state(0);
+  let wordsLeftOut = $state(false);
 
   function current() {
     return { hikes: [...get(hikes).values()], routeNotes: [...get(routeNotes).values()] };
@@ -53,10 +54,12 @@
     await loadVisits().catch(() => {});
     const index = await loadLandmarkIndex(fetch, base);
     const names = new Map((index ?? []).map((r) => [r.id, r.name]));
+    const words = me ? await ask((c) => c.GET('/api/v1/me/reactions-and-comments')).then((w) => w as ExportedWords, () => null) : undefined;
+    wordsLeftOut = words === null;
     return serialize({
       hikes: exportableHikes([...get(hikes).values()], get(viewer)),
       routeNotes: exportableNotes([...get(routeNotes).values()], get(viewer)), tracks: found.tracks,
-      visits: exportableVisits(get(visitRecords), get(hikes), get(viewer), names)
+      visits: exportableVisits(get(visitRecords), get(hikes), get(viewer), names), words: words ?? undefined
     });
   }
 
@@ -64,6 +67,7 @@
     if (exporting) return;
     exportError = false;
     leftOut = 0;
+    wordsLeftOut = false;
     exporting = true;
     let json: string;
     try {
@@ -302,11 +306,12 @@
     {/if}
     <section>
       <p class="ks-row-title">Export</p>
-      <p class="ks-row-about">A file of your hikes, route notes and tracks, to keep or to move to another phone.</p>
+      <p class="ks-row-about">A file of your hikes, route notes, tracks and comments, to keep or to move to another phone.</p>
       <button class="ks-btn ks-btn-small" onclick={exportData} disabled={exporting}>Export my data</button>
       {#if leftOut > 0}<p class="ks-muted" role="status">{leftOut === 1
         ? "1 track wasn't on this device and couldn't be downloaded, so it's not in this file."
         : `${leftOut} tracks weren't on this device and couldn't be downloaded, so they're not in this file.`}</p>{/if}
+      {#if wordsLeftOut}<p class="ks-muted" role="status">Your comments and reactions couldn't be downloaded, so they're not in this file. Try again with signal.</p>{/if}
       {#if exportError}<p class="error" role="alert">Couldn't export your data. Try again.</p>{/if}
     </section>
     <section>

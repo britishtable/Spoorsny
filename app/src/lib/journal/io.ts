@@ -8,6 +8,7 @@ import { restoreTrack, trackGpx, type SavedTrack } from '../tracks/store';
 import { parseGpx } from '../tracks/gpx';
 import { canReview, localDate, now, reviewProblem } from './store';
 import type { Visit } from '../visits/store';
+import type { components } from '../api/schema';
 
 export interface Data { hikes: Hike[]; routeNotes: RouteNotes[] }
 
@@ -126,7 +127,10 @@ export function exportableVisits(
   return out;
 }
 
-export function serialize(d: Data & { tracks?: ExportedTrack[]; visits?: ExportedVisit[] }): string {
+/** The comments the viewer wrote and the hikes they said well done on, as the account gives them. Import leaves them alone. */
+export type ExportedWords = components['schemas']['MyWords'];
+
+export function serialize(d: Data & { tracks?: ExportedTrack[]; visits?: ExportedVisit[]; words?: ExportedWords }): string {
   const hikes = d.hikes.filter((h) => !h.deleted).map((h) => {
     const { owner: _o, pending: _p, syncError: _s, ...rest } = h;
     return rest;
@@ -136,7 +140,8 @@ export function serialize(d: Data & { tracks?: ExportedTrack[]; visits?: Exporte
     return rest;
   });
   return JSON.stringify(
-    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes, tracks: d.tracks ?? [], visits: d.visits ?? [] }, null, 2
+    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes, tracks: d.tracks ?? [], visits: d.visits ?? [],
+      comments: d.words?.comments ?? [], reactions: d.words?.reactions ?? [] }, null, 2
   );
 }
 
