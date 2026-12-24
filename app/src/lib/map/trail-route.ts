@@ -4,8 +4,9 @@
  * Where either end is off the network, the gap is a straight piece, and says so.
  */
 import { buildGraph, haversineM, nodeKey, routeEdges, snapToGraph, type Point } from './snap';
-import { formatDistance, locateOnLine, pointAtDistance, totalAscentM, type Point3 } from './profile';
-import { formatDuration, naismithS } from './trip-progress';
+import { formatDistance, locateOnLine, pointAtDistance, totalAscentM, totalDescentM, type Point3 } from './profile';
+import { formatDuration } from './trip-progress';
+import { walkS } from './walking-time';
 import { pointReadout } from './guidance';
 
 export type P3 = [number, number, number?];
@@ -13,7 +14,7 @@ export type Basis = 'osm' | 'track' | 'approximate' | 'straight';
 export interface TrailNet { lines: P3[][]; bases: Basis[]; heights: Map<string, number> }
 export interface RoutePiece { basis: Basis; coords: P3[] }
 export type TrailRoute =
-  | { kind: 'route'; pieces: RoutePiece[]; walkM: number; climbM: number; offLineM: number; rejoin: { lon: number; lat: number } | null }
+  | { kind: 'route'; pieces: RoutePiece[]; walkM: number; climbM: number; descentM: number; offLineM: number; rejoin: { lon: number; lat: number } | null }
   | { kind: 'straight'; reason: 'no-path' | 'far' | 'near' };
 
 /** Within this of a line, the hiker is on it. */
@@ -161,8 +162,9 @@ export function routeToTarget(net: TrailNet, from: LL, to: LL): TrailRoute {
 
   const elevated = withHeights(pieces, net.heights);
   const walkM = elevated.reduce((s, p) => s + lengthM(p.coords), 0);
-  const climb = totalAscentM(elevated.flatMap((p) => p.coords).map((c) => (c[2] === undefined ? [c[0], c[1]] : c) as Point3));
-  return { kind: 'route', pieces: elevated, walkM, climbM: Math.round((climb ?? 0) / 10) * 10, offLineM, rejoin };
+  const line = elevated.flatMap((p) => p.coords).map((c) => (c[2] === undefined ? [c[0], c[1]] : c) as Point3);
+  const [climbM, descentM] = [totalAscentM(line), totalDescentM(line)].map((m) => Math.round((m ?? 0) / 10) * 10);
+  return { kind: 'route', pieces: elevated, walkM, climbM, descentM, offLineM, rejoin };
 }
 
 /** How far ahead along the route the arrow aims: the way to walk now, not the far landmark. */
@@ -205,7 +207,7 @@ export function pointGuide(route: TrailRoute | null, fix: LL, target: LL, pace: 
       aim: route.rejoin
     };
   }
-  const time = formatDuration(naismithS(route.walkM, route.climbM) * pace);
+  const time = formatDuration(walkS({ distanceM: route.walkM, climbM: route.climbM, descentM: route.descentM }, null, pace));
   return {
     headline: `${formatDistance(route.walkM)} to walk · +${route.climbM} m · ~${time}`,
     detail: straight,

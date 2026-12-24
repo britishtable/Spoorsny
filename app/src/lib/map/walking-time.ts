@@ -1,9 +1,5 @@
-/**
- * How long a walk takes on this ground, on the cautious side: for a time that a hiker is to be
- * back by, too long is safe and too short is not.
- */
+/** How long a walk takes on this ground, up and down, and how long to allow for it to be safe. */
 import { scrambleRange, summariseGrade } from '../data/grade';
-import { naismithS } from './trip-progress';
 
 /** A route's own word on how rough it is: the guide's grade, or OpenStreetMap's sac_scale. */
 export interface Graded {
@@ -24,24 +20,45 @@ export function roughness(route: Graded): number | null {
   return sac ? SAC_LEVEL[Number(sac[1]) - 1] : null;
 }
 
-/** What a route of no known grade counts as beside one that has a grade: middling. */
-export const UNGRADED = 3;
-
-/**
- * Times Naismith's rule, by roughness 0 to 5: near the longest the guide's own times come to on
- * routes of that grade (tools/walking-time/truth.json, the routes not held out). Ungraded as 3.
- */
-const FACTORS = [1.5, 2, 2.2, 2.2, 2.4, 4];
-
-export function cautiousFactor(rough: number | null): number {
-  return FACTORS[rough ?? UNGRADED];
+/** A stretch of ground, in the direction walked. */
+export interface Ground {
+  distanceM: number;
+  climbM: number;
+  descentM: number;
 }
 
 /**
- * Seconds for a stretch: Naismith's rule with every metre down counted as half a metre up, times
- * the ground's factor. Naismith gives nothing for a way down, and the guide's ways down take half
- * to two thirds as long as the ways up.
+ * Fitted to published walking times for South African routes, stops included, and set to come out
+ * long rather than short (docs/superpowers/specs/2026-12-24-walking-time-model.md). Each step of the guide's
+ * grade makes the climbing and the way down, not the level walking, this much slower.
  */
-export function cautiousS(distanceM: number, climbM: number, descentM: number, rough: number | null): number {
-  return naismithS(distanceM, climbM + descentM / 2) * cautiousFactor(rough);
+const MIN_PER_KM = 21;
+const MIN_PER_100_M_UP = 11.5;
+const DOWN_SHARE = 0.5;
+const PER_GRADE = 1.25;
+
+/** What a route of no known grade is timed as: most of them are paths. */
+const UNGRADED_AS = 2;
+
+/**
+ * Seconds a stretch takes. `pace` is one hiker's own against this: 1.2 is a fifth slower. With no
+ * grade (`rough` null) the time is less sure.
+ */
+export function walkS(ground: Ground, rough: number | null, pace = 1): number {
+  const vertical = (ground.climbM + ground.descentM * DOWN_SHARE) / 100;
+  const slower = PER_GRADE ** (rough ?? UNGRADED_AS);
+  return ((ground.distanceM / 1000) * MIN_PER_KM + vertical * MIN_PER_100_M_UP * slower) * 60 * pace;
+}
+
+/** What a route of no known grade counts as where too short a time would matter: middling. */
+export const UNGRADED = 3;
+/** Added for safety where a hiker must be down by dark. */
+const CAUTION = 1.25;
+
+/**
+ * Seconds a stretch takes when it had better not take longer: the time to turn back by. The
+ * hiker's own pace can add to it, never take from it.
+ */
+export function cautiousS(ground: Ground, rough: number | null, pace = 1): number {
+  return Math.max(walkS(ground, rough ?? UNGRADED) * CAUTION, walkS(ground, rough, pace));
 }

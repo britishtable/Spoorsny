@@ -127,9 +127,9 @@ describe('RoutePreview', () => {
 
   it('estimates a time where no source gives one, and says so', async () => {
     const { container } = render(RoutePreview, { routeId: 'a' });
-    (await requestFor('a')).ok(content('a', 'Blind Gully', { time: null, publishedTime: false, hasLine: true, lineStats: { distanceM: 5000, ascentM: 600 } }));
+    (await requestFor('a')).ok(content('a', 'Blind Gully', { time: null, publishedTime: false, hasLine: true, lineStats: { distanceM: 5000, ascentM: 600, descentM: 0 } }));
     await waitFor(() => expect(container.querySelector('ul.chips')).toBeTruthy());
-    expect(container.querySelector('ul.chips')!.textContent!.replace(/\s+/g, ' ')).toContain('Time ≈ 2 h (estimate)');
+    expect(container.querySelector('ul.chips')!.textContent!.replace(/\s+/g, ' ')).toContain('Time ≈ 4 h (estimate)');
   });
 
   it('says the figures as chips, the grade with stars rather than asterisks', async () => {

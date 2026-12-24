@@ -427,7 +427,7 @@ describe('transform with segments', () => {
   it('measures the DEFAULT PLAN, not the longest segment', () => {
     const { content } = transform(raw, {}, [], lines);
     // approach climbs 250 m, main another 200 m — 450 together; the exit drops 400 m.
-    expect(content[0].lineStats).toEqual({ distanceM: 4611, ascentM: 450 });
+    expect(content[0].lineStats).toEqual({ distanceM: 4611, ascentM: 450, descentM: 400 });
   });
 
   it('has a line only when there is a main', () => {

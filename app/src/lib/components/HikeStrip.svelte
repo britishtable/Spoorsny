@@ -89,7 +89,7 @@
       plan: s.plan,
       progress: s.progress,
       now: new Date(now),
-      pace: paceFactor($trackState.points, now),
+      pace: paceFactor($trackState.points, now, s.plan.rough ?? null),
       at,
       startedAt: s.startedAt
     });

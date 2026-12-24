@@ -152,12 +152,17 @@ describe('routeChips', () => {
 
 describe('routeChips: an estimated time', () => {
   const r = { grade: null, time: null, heightGain: null };
-  const stats = { distanceM: 5000, ascentM: 600 };
+  const stats = { distanceM: 5000, ascentM: 600, descentM: 0 };
 
   it('estimates from the line when no source gives a time, and says it is an estimate', () => {
     const t = routeChips({ ...r, publishedTime: false }, stats).find((c) => c.label === 'Time');
-    expect(t).toMatchObject({ value: '≈ 2 h (estimate)', tone: 'muted' });
-    expect(t?.title).toMatch(/Naismith/);
+    expect(t).toMatchObject({ value: '≈ 3 h 40 (estimate)', tone: 'muted' });
+    expect(t?.title).toMatch(/Estimated for the line as drawn.*Nothing says how rough/);
+  });
+  it('allows for the ground: the grade, or how OpenStreetMap rates it', () => {
+    const time = (o: object) => routeChips({ ...r, publishedTime: false, ...o }, stats).find((c) => c.label === 'Time')?.value;
+    expect(time({ difficulty: 'Hiking (SAC T1)' })).toBe('≈ 3 h 20 (estimate)');
+    expect(time({ grade: '4 ***' })).toBe('≈ 4 h 40 (estimate)');
   });
   it('never estimates where a source gives a time, or where that is not known', () => {
     expect(routeChips({ ...r, publishedTime: true }, stats).some((c) => /estimate/.test(c.value))).toBe(false);

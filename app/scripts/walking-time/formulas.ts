@@ -1,6 +1,7 @@
 /** The formulas scored side by side: hours for a row's ground, in the direction walked. */
-import { profilePoints, totalAscentM, totalDistanceM, type Point3 } from '../../src/lib/map/profile';
+import { profilePoints, totalAscentM, totalDescentM, totalDistanceM, type Point3 } from '../../src/lib/map/profile';
 import { naismithS } from '../../src/lib/map/trip-progress';
+import { cautiousS, roughness, walkS } from '../../src/lib/map/walking-time';
 import type { Row } from './rows';
 
 export type Formula = (row: Pick<Row, 'legs' | 'route'>) => number;
@@ -30,3 +31,13 @@ export const tobler = legs((line) => {
   }
   return hours;
 });
+
+const ground = (line: Point3[]) => ({
+  distanceM: totalDistanceM(line),
+  climbM: totalAscentM(line) ?? 0,
+  descentM: totalDescentM(line) ?? 0
+});
+
+/** What the app shows (src/lib/map/walking-time.ts), and what it allows for turning back. */
+export const spoorsny: Formula = (r) => legs((line) => walkS(ground(line), roughness(r.route)) / 3600)(r);
+export const cautious: Formula = (r) => legs((line) => cautiousS(ground(line), roughness(r.route)) / 3600)(r);

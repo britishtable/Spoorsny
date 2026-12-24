@@ -183,7 +183,7 @@ export function trailRoutes(args: {
         if (p.name != null && name.trim().toLowerCase() !== guideEntry.title.trim().toLowerCase()) result.aliases.set(guideId!, [name]);
         if (!guideEntry.hasLine) {
           result.lines.push(...linesOf(guideId!, stretches, basis));
-          result.mergedStats.set(guideId!, statsOf(main, measure(totalAscentM)));
+          result.mergedStats.set(guideId!, statsOf(main, measure(totalAscentM), measure(totalDescentM)));
         }
         continue;
       }
@@ -204,7 +204,7 @@ export function trailRoutes(args: {
         ...entry, sections: {}, description: '', related: [], attachments: [], photoCount: 0,
         sourceUrl: rel != null ? `https://www.openstreetmap.org/relation/${rel}` : way != null ? `https://www.openstreetmap.org/way/${way}` : '',
         segments: [{ segmentId: mainSegment(id), role: 'main', name: null, note: null }],
-        lineStats: statsOf(main, measure(totalAscentM)),
+        lineStats: statsOf(main, measure(totalAscentM), measure(totalDescentM)),
         trail: extra
       });
       result.lines.push(...linesOf(id, stretches, basis));
@@ -286,8 +286,8 @@ export function chain(pieces: number[][][]): number[][][] {
   return out.sort((a, b) => lengthM(b) - lengthM(a));
 }
 
-function statsOf(main: number[][], ascent: number | null) {
-  return { distanceM: Math.round(lengthM(main)), ascentM: ascent };
+function statsOf(main: number[][], ascent: number | null, descent: number | null) {
+  return { distanceM: Math.round(lengthM(main)), ascentM: ascent, descentM: descent };
 }
 
 type Network = { type: 'FeatureCollection'; features: NetFeature[] };

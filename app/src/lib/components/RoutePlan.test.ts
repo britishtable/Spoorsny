@@ -16,11 +16,21 @@ const SEGMENTS = [
 ];
 
 describe('RoutePlan', () => {
-  it("adds Naismith's estimate to the plan's figures when no source gives a time", () => {
+  it("adds an estimate to the plan's figures when no source gives a time", () => {
     render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true });
     const t = screen.getByText(/\(estimate\)$/);
     expect(t.textContent).toMatch(/^≈ \d/);
-    expect(t.getAttribute('title')).toMatch(/Naismith/);
+    expect(t.getAttribute('title')).toMatch(/Nothing says how rough it is/);
+  });
+
+  it('makes it longer on rougher ground', () => {
+    const hours = (rough: number) => {
+      const { container, unmount } = render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true, rough });
+      const [, h] = /≈ (\d+) h/.exec(container.querySelector('.estimate')!.textContent!)!;
+      unmount();
+      return Number(h);
+    };
+    expect(hours(5)).toBeGreaterThan(hours(1));
   });
 
   it('adds no estimate when the route has a time of its own', () => {

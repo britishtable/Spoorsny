@@ -18,10 +18,15 @@ import { JSDOM } from 'jsdom';
 import { buildSummary } from '../../src/lib/hike/summary';
 import { parseGpx } from '../../src/lib/tracks/gpx';
 import type { Point3 } from '../../src/lib/map/profile';
-import { naismith, tobler, type Formula } from './formulas';
+import { cautious, naismith, spoorsny, tobler, type Formula } from './formulas';
 import { readJson, TOOLS, truthRows, type Row } from './rows';
 
-export const FORMULAS: Record<string, Formula> = { Naismith: naismith, Tobler: tobler };
+export const FORMULAS: Record<string, Formula> = {
+  Naismith: naismith,
+  Tobler: tobler,
+  Spoorsny: spoorsny,
+  'Spoorsny, to be safe': cautious
+};
 
 export interface Score {
   n: number;

@@ -141,12 +141,13 @@ describe('pointGuide', () => {
 
   it('on the line: walk, climb and time, then the straight distance and bearing', async () => {
     const { pointGuide } = await import('./trail-route');
-    const { naismithS, formatDuration } = await import('./trip-progress');
+    const { formatDuration } = await import('./trip-progress');
+    const { walkS } = await import('./walking-time');
     const { pointReadout } = await import('./guidance');
-    const route = { kind: 'route' as const, pieces: [piece('osm', eastLine(0, 1000))], walkM: 6400, climbM: 820, offLineM: 10, rejoin: null };
+    const route = { kind: 'route' as const, pieces: [piece('osm', eastLine(0, 1000))], walkM: 6400, climbM: 820, descentM: 100, offLineM: 10, rejoin: null };
     const g = pointGuide(route, fix, target, 1);
     const read = pointReadout(fix, target);
-    expect(g.headline).toBe(`6.4 km to walk · +820 m · ~${formatDuration(naismithS(6400, 820))}`);
+    expect(g.headline).toBe(`6.4 km to walk · +820 m · ~${formatDuration(walkS({ distanceM: 6400, climbM: 820, descentM: 100 }, null))}`);
     expect(g.detail).toBe(`straight ${read.distance}, ${read.bearing}`);
     expect(haversineM([g.aim.lon, g.aim.lat], [at(150, 0)[0], at(150, 0)[1]])).toBeLessThan(1);
   });
@@ -158,7 +159,7 @@ describe('pointGuide', () => {
     const route = {
       kind: 'route' as const,
       pieces: [piece('straight', [at(0, 0), at(0, -340)]), piece('osm', eastLine(0, 1000, -340))],
-      walkM: 6440, climbM: 820, offLineM: 340, rejoin
+      walkM: 6440, climbM: 820, descentM: 100, offLineM: 340, rejoin
     };
     const g = pointGuide(route, fix, target, 1);
     expect(g.headline).toBe(`Off the line: 340 m to rejoin, ${pointReadout(fix, rejoin).bearing}`);

@@ -1,7 +1,7 @@
 /**
  * Whether anything the app shows for a route gives a walking time: the guide's time field, a
  * section headed Time, a time in the write-up, or the managing body's or club's trail note. The
- * route page shows Naismith's estimate only where none does (app/src/lib/data/estimate.ts): an
+ * route page shows its own estimate only where none does (app/src/lib/data/estimate.ts): an
  * estimate beside a published time would contradict it, and on a long route understate it.
  */
 import type { TrailNote } from '../src/lib/map/trail-notes';

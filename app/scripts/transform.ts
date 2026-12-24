@@ -113,7 +113,8 @@ export function transform(
     const stats = planStats(assemble(plan.chosen));
     statsByRoute.set(rid, {
       distanceM: Math.round(stats.distanceM),
-      ascentM: stats.ascentM === null ? null : Math.round(stats.ascentM)
+      ascentM: stats.ascentM === null ? null : Math.round(stats.ascentM),
+      descentM: stats.descentM === null ? null : Math.round(stats.descentM)
     });
     // A near miss is almost always a segment whose neighbour was redrawn under
     // it. Warned rather than thrown: the build must still produce a site, and
@@ -706,7 +707,7 @@ async function main() {
   withShapes(index, content, JSON.parse(readFileSync(resolve(dataDir, 'route-shapes.json'), 'utf-8')).shapes);
   withDistance(index, content);
   withBasis(index, content);
-  // Which routes any source gives a time for: only the others show Naismith's estimate.
+  // Which routes any source gives a time for: only the others show an estimate.
   withPublishedTime(content, regionIds.flatMap((id) => readTrailNotes(dataDir, id).trails as TrailNote[]));
   const allLines = { ...trails.allLines, features: multiDay.lines };
   // The notices the site publishes and the app reads at start (app/static/notices.json): checked

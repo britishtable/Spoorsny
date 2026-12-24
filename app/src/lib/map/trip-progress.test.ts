@@ -20,11 +20,18 @@ describe('paceFactor', () => {
   it('is 1 until there is half an hour of today to go on', () => {
     expect(paceFactor([pt(-33.5, 0), pt(-33.49, 20 * 60_000)], 20 * 60_000)).toBe(1);
   });
-  it('compares the time taken with what Naismith allows for the same ground', () => {
-    // 1.11 km in 30 min on the flat: Naismith allows 13.3 min, so the pace is about 2.25.
-    const f = paceFactor([pt(-33.5, 0, 1000), pt(-33.49, 30 * 60_000, 1000)], 30 * 60_000);
-    expect(f).toBeGreaterThan(2.1);
-    expect(f).toBeLessThan(2.4);
+  it('compares the time taken with what the same ground is timed at', () => {
+    // 1.11 km in 30 min on the flat, timed at 23: the pace is about 1.3.
+    expect(paceFactor([pt(-33.5, 0, 1000), pt(-33.49, 30 * 60_000, 1000)], 30 * 60_000)).toBeCloseTo(1.28, 1);
+  });
+  it('does not call a hiker slow for rough ground', () => {
+    const climb = Array.from({ length: 11 }, (_, i) => pt(-33.5 + i * 0.0005, i * 6 * 60_000, 500 + i * 25));
+    const now = 60 * 60_000;
+    expect(paceFactor(climb, now, 4)).toBeLessThan(paceFactor(climb, now, 1));
+  });
+  it('counts the way down', () => {
+    const down = (drop: number) => Array.from({ length: 11 }, (_, i) => pt(-33.5 + i * 0.001, i * 6 * 60_000, 900 - i * drop));
+    expect(paceFactor(down(50), 60 * 60_000)).toBeLessThan(paceFactor(down(0), 60 * 60_000));
   });
   it('stays within 0.6-2.5', () => {
     expect(paceFactor([pt(-33.5, 0), pt(-33.5001, 3 * 3600_000)], 3 * 3600_000)).toBe(2.5);
@@ -43,8 +50,8 @@ describe('dayProgress', () => {
     const p = dayProgress({ coords, fix: fix(-33.5 + 10 * 0.0009045), prev: null, now: 1_000_000, pace: 1 })!;
     expect(p.status.kind).toBe('on');
     expect(p.headline).toBe('1.0 km · +150 m to go');
-    // Naismith: 1 km = 12 min, 150 m = 15 min.
-    expect(p.detail).toMatch(/^~27 min left · arrive \d\d:\d\d$/);
+    // 1 km is 21 min; 150 m up, on ground of no known grade, 27.
+    expect(p.detail).toMatch(/^~48 min left · arrive \d\d:\d\d$/);
   });
   it('off the line: says by how far', () => {
     const p = dayProgress({ coords, fix: fix(-33.5 + 10 * 0.0009045, 19.302), prev: null, now: 1_000_000, pace: 1 })!;
@@ -68,12 +75,12 @@ describe('low-risk review fixes', () => {
     const drive = [0, 1].map((i) => ({ lon: 19.0 + i * 0.215, lat: -33.5, at: t0 + i * 20 * 60_000, accuracy: 5 }));
     const walk = Array.from({ length: 31 }, (_, i) => ({ lon: 19.215 + i * 0.000715, lat: -33.5, at: t0 + 20 * 60_000 + i * 60_000, accuracy: 5 }));
     const f = paceFactor([...drive, ...walk], t0 + 50 * 60_000);
-    expect(f).toBeCloseTo(1.25, 1); // 30 min for 2 km against Naismith's 24
+    expect(f).toBeCloseTo(0.71, 1); // 30 min for 2 km, timed at 42
   });
   it('does not count GPS height jitter as climb', () => {
     const t0 = new Date(2026, 11, 10, 6).getTime();
     const jitter = Array.from({ length: 61 }, (_, i) => ({ lon: 19.2 + i * 0.000536, lat: -33.5, at: t0 + i * 60_000, accuracy: 5, alt: 1500 + (i % 2) * 6 }));
-    // 3 km in 60 min, flat: Naismith 36 min.
-    expect(paceFactor(jitter, t0 + 60 * 60_000)).toBeCloseTo(1.67, 1);
+    // 3 km in 60 min, flat: as it is timed.
+    expect(paceFactor(jitter, t0 + 60 * 60_000)).toBeCloseTo(1, 1);
   });
 });

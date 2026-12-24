@@ -1,10 +1,15 @@
-import { elevationAt, formatDistance, profilePoints, totalAscentM, type Point3 } from './profile';
+import { elevationAt, formatDistance, profilePoints, totalAscentM, totalDescentM, totalDistanceM, type Point3 } from './profile';
 import { routeStatus, type RouteStatus } from '$lib/position/route-status';
 import type { Fix } from '$lib/position/source';
 import type { TrackPoint } from '$lib/track/track';
 import { haversineM } from './snap';
+import { walkS, type Ground } from './walking-time';
 
-/** Naismith's rule: an hour per 5 km, plus an hour per 600 m of climb. Seconds. */
+/**
+ * Naismith's rule: an hour per 5 km, plus an hour per 600 m of climb. Seconds. The yardstick a
+ * hike's summary gives its pace by, and as quick as anyone walks here; not how long a walk takes
+ * (walkS).
+ */
 export function naismithS(distanceM: number, ascentM: number): number {
   return (distanceM / 5000 + ascentM / 600) * 3600;
 }
@@ -22,11 +27,11 @@ const MIN_SAMPLE_MS = 30 * 60_000;
 const MAX_WALK_MS = 8000 / 3600;
 
 /**
- * How the hiker is going against Naismith today: the time taken over today's breadcrumb,
- * divided by what Naismith allows for its distance and climb. 1 until there is half an hour of
+ * How the hiker is going today: the time taken over today's breadcrumb, stops and all, divided by
+ * what walkS allows for its ground, as rough as the route walked. 1 until there is half an hour of
  * today to go on; kept within 0.6-2.5 so one slow scramble or a long lunch cannot run away with it.
  */
-export function paceFactor(track: TrackPoint[], now: number): number {
+export function paceFactor(track: TrackPoint[], now: number, rough: number | null = null): number {
   const startOfDay = new Date(now);
   startOfDay.setHours(0, 0, 0, 0);
   const today = track.filter((p) => p.at >= startOfDay.getTime() && p.at <= now);
@@ -44,8 +49,7 @@ export function paceFactor(track: TrackPoint[], now: number): number {
   }
   if (takenMs < MIN_SAMPLE_MS) return 1;
   // GPS heights wander by metres from fix to fix: the same 10 m hysteresis as the cards' climb.
-  const up = totalAscentM(heights) ?? 0;
-  const expected = naismithS(dist, up);
+  const expected = walkS({ distanceM: dist, climbM: totalAscentM(heights) ?? 0, descentM: totalDescentM(heights) ?? 0 }, rough);
   if (expected <= 0) return 2.5;
   const taken = takenMs / 1000;
   return Math.min(2.5, Math.max(0.6, taken / expected));
@@ -68,6 +72,15 @@ export function climbBetweenM(coords: Point3[], fromM: number, toM: number): num
   ];
   if (toM < fromM) heights.reverse();
   return Math.round((totalAscentM(heights) ?? 0) / 10) * 10;
+}
+
+/** The ground from one place on the line to another, in that direction. */
+export function groundBetween(coords: Point3[], fromM: number, toM: number): Ground {
+  return {
+    distanceM: Math.abs(Math.min(toM, totalDistanceM(coords)) - fromM),
+    climbM: climbBetweenM(coords, fromM, toM),
+    descentM: climbBetweenM(coords, toM, fromM)
+  };
 }
 
 export interface DayProgress {
@@ -96,7 +109,7 @@ export function dayProgress(input: {
   // From where the hiker is (part way along a segment) to the end.
   const climbLeftM = climbBetweenM(coords, measured.alongM, Infinity);
   const remainingM = measured.remainingM;
-  const etaS = naismithS(remainingM, climbLeftM) * pace;
+  const etaS = walkS(groundBetween(coords, measured.alongM, Infinity), null, pace);
   const arrive = new Date(now + etaS * 1000);
   const hhmm = `${String(arrive.getHours()).padStart(2, '0')}:${String(arrive.getMinutes()).padStart(2, '0')}`;
   const headline = measured.kind === 'off'

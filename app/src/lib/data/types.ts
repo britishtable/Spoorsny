@@ -137,6 +137,8 @@ export interface RouteSegmentMeta {
 export interface RouteLineStats {
   distanceM: number;
   ascentM: number | null;
+  /** For the time estimate; absent from files built before it was kept. */
+  descentM?: number | null;
 }
 
 /** A route's own file. Not an index entry spread over: its `multiDay` is the whole hike, not the summary. */
@@ -167,7 +169,7 @@ export interface RouteContent extends RouteEntry {
   /**
    * Whether any source the app shows gives a walking time: the guide's time, a Time section, a
    * time in the write-up, or the trail note (scripts/published-time.ts). Only `false` lets the
-   * page show Naismith's estimate; unknown counts as published.
+   * page show an estimate; unknown counts as published.
    */
   publishedTime?: boolean;
   /** A summary worked out from the map's own data (scripts/route-summaries.ts), and what it rests on. */

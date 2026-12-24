@@ -7,8 +7,8 @@
  * first half hour, or a pace learned on the way up, says too little about the way back.
  */
 import { hhmm, sunset } from '../map/sun';
-import { climbBetweenM, naismithS } from '../map/trip-progress';
-import { cautiousFactor, cautiousS } from '../map/walking-time';
+import { groundBetween, naismithS } from '../map/trip-progress';
+import { cautiousS, walkS } from '../map/walking-time';
 import { totalDistanceM, type Point3 } from '../map/profile';
 import type { HikePlan } from './plan';
 import type { HikeProgress } from './progress';
@@ -45,10 +45,9 @@ export function turnaroundLine(input: {
 
   const downBy = set.getTime() - SUNSET_MARGIN_MIN * 60_000;
   const rough = plan.rough ?? null;
-  const slower = Math.max(1, pace / cautiousFactor(rough));
   /** Walking the line from one place on it to another, either way. */
   const takes = (fromM: number, toM: number) =>
-    cautiousS(Math.abs(toM - fromM), climbBetweenM(coords, fromM, toM), climbBetweenM(coords, toM, fromM), rough) * slower * 1000;
+    cautiousS(groundBetween(coords, fromM, toM), rough, pace) * 1000;
   const back = progress.phase === 'back';
   // Before the start there is no progress along the line: all of it is left.
   const alongM = progress.alongM ?? 0;
@@ -57,9 +56,12 @@ export function turnaroundLine(input: {
   if (shape === 'out-and-back' && !back) {
     // Back to the start of the line, not just to where the hiker joined it: the safe side.
     const fromEnd = downBy - takes(endM, 0);
-    // Nobody outwalks Naismith here for long, so this is the furthest they could be by a time.
-    const soonest = (toM: number) =>
-      now.getTime() + naismithS(toM - alongM, climbBetweenM(coords, alongM, toM)) * Math.min(1, pace) * 1000;
+    // Few outwalk Naismith here, so this is the furthest they could be by a time: a quick hiker is
+    // further out, with further to come back.
+    const soonest = (toM: number) => {
+      const ground = groundBetween(coords, alongM, toM);
+      return now.getTime() + Math.min(naismithS(ground.distanceM, ground.climbM), walkS(ground, rough, pace)) * 1000;
+    };
     if (soonest(endM) <= fromEnd) return turnBackBy(fromEnd, now, now.getTime() + takes(alongM, endM) > fromEnd);
     // The far end is out of reach: as far as can be walked back from in time.
     let [near, far] = [alongM, endM];

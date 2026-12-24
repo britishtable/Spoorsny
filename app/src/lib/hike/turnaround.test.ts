@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SUNSET_MARGIN_MIN, turnaroundLine } from './turnaround';
 import { hhmm, sunset } from '../map/sun';
-import { cautiousFactor, cautiousS } from '../map/walking-time';
+import { cautiousS, walkS, type Ground } from '../map/walking-time';
 import type { Point3 } from '../map/profile';
 import type { HikePlan } from './plan';
 import type { HikeProgress } from './progress';
@@ -48,8 +48,10 @@ const progress = (over: Partial<HikeProgress>): HikeProgress => ({
 const line = (p: HikePlan, pr: HikeProgress, now: Date, pace = 1) =>
   turnaroundLine({ plan: p, progress: pr, now, pace, at: AT });
 
+const ground = (distanceM: number, climbM = 0, descentM = 0): Ground => ({ distanceM, climbM, descentM });
+
 /** The way back from the far end, 3 km and 300 m of climb, on ground of no known grade. */
-const BACK_S = cautiousS(3000, 300, 0, null);
+const BACK_S = cautiousS(ground(3000, 300, 0), null);
 /** The latest to leave the far end. */
 const BY = plusMin(SET, -SUNSET_MARGIN_MIN - BACK_S / 60);
 const TOO_FAR = 'even short of the turnaround';
@@ -91,7 +93,7 @@ describe('turnaroundLine, out and back', () => {
   it('never moves earlier as the hiker walks on at a steady pace', () => {
     const now = plusMin(SET, -SUNSET_MARGIN_MIN - 100);
     let before = 0;
-    // 2 km an hour: slower than Naismith allows.
+    // 2 km an hour: slower than anyone quick.
     for (let m = 0; m <= 1000; m += 250) {
       const by = minutes(line(out, at(m), plusMin(now, (m / 2000) * 60)));
       expect(by).toBeGreaterThanOrEqual(before);
@@ -99,13 +101,13 @@ describe('turnaroundLine, out and back', () => {
     }
   });
   it('is earlier for a slow hiker, and no later for a quick one', () => {
-    // Twice as slow as allowed for.
-    const slow = plusMin(SET, -SUNSET_MARGIN_MIN - (2 * BACK_S) / 60);
-    expect(line(out, at(0), NOON, 2 * cautiousFactor(null))?.text).toContain(`Turn back by ${hhmm(slow)}`);
+    const slow = plusMin(SET, -SUNSET_MARGIN_MIN - walkS(ground(3000, 300), null, 2.2) / 60);
+    expect(slow < BY).toBe(true);
+    expect(line(out, at(0), NOON, 2.2)?.text).toContain(`Turn back by ${hhmm(slow)}`);
     expect(line(out, at(0), NOON, 0.6)?.text).toBe(`Turn back by ${hhmm(BY)}`);
   });
   it('is earlier on rougher ground', () => {
-    const rough = plusMin(SET, -SUNSET_MARGIN_MIN - cautiousS(3000, 300, 0, 5) / 60);
+    const rough = plusMin(SET, -SUNSET_MARGIN_MIN - cautiousS(ground(3000, 300, 0), 5) / 60);
     expect(line({ ...out, rough: 5 }, at(0), NOON)?.text).toContain(`Turn back by ${hhmm(rough)}`);
     expect(rough < BY).toBe(true);
   });
@@ -122,7 +124,7 @@ describe('turnaroundLine, out and back', () => {
   it('says when the hiker is back, once turned', () => {
     const back = progress({ phase: 'back', doneM: 2000, leftM: 2000, alongM: 2000 });
     // 2 km and the 300 m back up to the start.
-    const eta = new Date(NOON.getTime() + cautiousS(2000, 300, 0, null) * 1000);
+    const eta = new Date(NOON.getTime() + cautiousS(ground(2000, 300, 0), null) * 1000);
     expect(line(out, back, NOON)).toEqual({
       text: `Back at the start about ${hhmm(eta)} · sunset ${hhmm(SET)}`,
       tone: 'normal'
@@ -132,7 +134,7 @@ describe('turnaroundLine, out and back', () => {
 
 describe('turnaroundLine, loop and one way', () => {
   // 1 km of level ground left.
-  const leftS = cautiousS(1000, 0, 0, null);
+  const leftS = cautiousS(ground(1000, 0, 0), null);
   const eta = (now: Date) => new Date(now.getTime() + leftS * 1000);
   it.each(['loop', 'one-way'] as const)('says when a %s finishes', (shape) => {
     expect(line(plan(shape), progress({}), NOON)).toEqual({
@@ -158,7 +160,7 @@ describe('turnaroundLine, loop and one way', () => {
   it('takes the whole line before the start, its way down too', () => {
     const before = progress({ phase: 'to-start', doneM: 0, leftM: null, alongM: null, joinedAtM: null });
     const got = line(plan('one-way'), before, NOON)!;
-    const whole = new Date(NOON.getTime() + cautiousS(3000, 0, 300, null) * 1000);
+    const whole = new Date(NOON.getTime() + cautiousS(ground(3000, 0, 300), null) * 1000);
     expect(got.text).toBe(`Finish about ${hhmm(whole)} · sunset ${hhmm(SET)}`);
   });
 });
@@ -166,7 +168,7 @@ describe('turnaroundLine, loop and one way', () => {
 describe('turnaroundLine, on a loop just joined', () => {
   it('counts the whole loop until the way round is known', () => {
     const joined = progress({ alongM: 2000, leftM: null, netM: 0 });
-    const whole = new Date(NOON.getTime() + cautiousS(3000, 0, 300, null) * 1000);
+    const whole = new Date(NOON.getTime() + cautiousS(ground(3000, 0, 300), null) * 1000);
     expect(line(plan('loop'), joined, NOON)?.text).toContain(`Finish about ${hhmm(whole)}`);
   });
 });

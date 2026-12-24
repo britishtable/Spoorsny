@@ -5,7 +5,8 @@ import { summariseGrade } from '../data/grade';
 import type { PlanStats } from '../data/plan';
 import type { RouteEntry } from '../data/types';
 import type { RouteShape } from '../hike/shape';
-import { ESTIMATE_NOTE, estimatedTime } from '../data/estimate';
+import { estimatedTime, estimateNote } from '../data/estimate';
+import { roughness } from './walking-time';
 import { activeNoticesFor, noticeLabel, type Notice } from '../data/notices';
 
 /** Three lines of the panel at 390 px wide, about 50 characters a line. */
@@ -105,8 +106,9 @@ export function routeChips(
     gradeSource?: RouteEntry['gradeSource'];
     shape?: RouteShape;
     publishedTime?: boolean;
+    difficulty?: string | null;
   },
-  stats?: Pick<PlanStats, 'distanceM' | 'ascentM'> | null,
+  stats?: (Pick<PlanStats, 'distanceM' | 'ascentM'> & { descentM?: number | null }) | null,
   // The route page leaves the estimate to RoutePlan once there is a plan, since a pick changes it.
   opts: { estimate?: boolean } = {}
 ): Chip[] {
@@ -118,11 +120,11 @@ export function routeChips(
   // "≈": the elevation model is 30 m and the line follows simplified tile geometry.
   add('Climb', gainOf(r.heightGain) ?? (stats && stats.ascentM !== null ? `≈ ${Math.round(stats.ascentM)} m` : null));
   add('Time', timeOf(r.time));
-  // Only where no source gives a time (publishedTime, set by the data build): Naismith over the
-  // line as drawn, said as an estimate, never beside a guide's own time.
+  // Only where no source gives a time (publishedTime, set by the data build): the app's own,
+  // for the line as drawn, said as an estimate, never beside a guide's own time.
   const estimate = !r.time && r.publishedTime === false && stats && opts.estimate !== false
-    ? estimatedTime(stats.distanceM, stats.ascentM) : null;
-  if (estimate) chips.push({ label: 'Time', value: estimate, tone: 'muted', title: ESTIMATE_NOTE });
+    ? estimatedTime(stats, roughness(r)) : null;
+  if (estimate) chips.push({ label: 'Time', value: estimate, tone: 'muted', title: estimateNote(roughness(r)) });
   const { level, stars } = summariseGrade(r.grade);
   const grade = level ?? (r.grade && r.grade.length <= GRADE_CHARS ? r.grade : null);
   if (grade) {

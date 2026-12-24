@@ -33,6 +33,7 @@
   import type { RouteStatus } from '$lib/position/route-status';
   import { setPlanSegments } from '$lib/map/selection';
   import { summariseGrade, gradeProse } from '$lib/data/grade';
+  import { roughness } from '$lib/map/walking-time';
   import type { PublicReport } from '$lib/reports/types';
   import type { PageData } from './$types';
   let { data }: { data: PageData } = $props();
@@ -243,7 +244,7 @@
   <!-- A multi-day hike's figures and profiles are its days' (below): the whole line's plan and
        profile would give one distance for a walk of several, and contradict a published one. -->
   {#if !r.multiDay}
-    <RoutePlan {plan} onchange={choose} estimate={r.publishedTime === false} />
+    <RoutePlan {plan} onchange={choose} estimate={r.publishedTime === false} rough={roughness(r)} />
     {#if r.hasLine}
       <RouteProfile coords={lineCoords} onscrub={(d) => (scrubDistanceM = d)} {positionM} />
     {/if}

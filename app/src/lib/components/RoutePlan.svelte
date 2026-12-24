@@ -12,11 +12,11 @@
   import { assemble, planStats, type PlanChoice, type PlanSegment, type ResolvedPlan }
     from '$lib/data/plan';
 
-  import { ESTIMATE_NOTE, estimatedTime } from '$lib/data/estimate';
+  import { estimatedTime, estimateNote } from '$lib/data/estimate';
 
-  /** `estimate`: no source gives the route a time, so the plan's figures carry Naismith's. */
-  let { plan, onchange, estimate = false }:
-    { plan: ResolvedPlan; onchange: (c: PlanChoice) => void; estimate?: boolean } = $props();
+  /** `estimate`: no source gives the route a time, so the plan's figures carry one, for ground as `rough` as the route. */
+  let { plan, onchange, estimate = false, rough = null }:
+    { plan: ResolvedPlan; onchange: (c: PlanChoice) => void; estimate?: boolean; rough?: number | null } = $props();
 
   // Reversed, the walk starts where the exit is drawn. The DATA keeps its
   // canonical labels; only these words flip.
@@ -46,7 +46,7 @@
   });
 
   let total = $derived(planStats(assemble(plan.chosen, plan.choice.reversed)));
-  let time = $derived(estimate ? estimatedTime(total.distanceM, total.ascentM) : null);
+  let time = $derived(estimate ? estimatedTime(total, rough) : null);
 
   const km = (m: number) => `${(m / 1000).toFixed(1)} km`;
 
@@ -65,7 +65,7 @@
       <span class="total">{km(total.distanceM)}</span>
       {#if total.ascentM !== null}<span class="total">↑ {Math.round(total.ascentM)} m</span>{/if}
       {#if total.descentM !== null}<span class="total">↓ {Math.round(total.descentM)} m</span>{/if}
-      {#if time}<span class="total estimate" title={ESTIMATE_NOTE}>{time}</span>{/if}
+      {#if time}<span class="total estimate" title={estimateNote(rough)}>{time}</span>{/if}
       <button type="button" onclick={() => onchange({ ...plan.choice, reversed: !plan.choice.reversed })}>
         ⇄ reverse
       </button>
