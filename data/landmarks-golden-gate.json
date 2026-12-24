@@ -1,0 +1,161 @@
+{
+ "region": "golden-gate",
+ "checked": "2026-12-24",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date; SANParks' two documents are the owner's copies (sanparks.org refuses automated reading). A landmark with nothing published about it has no entry. Positions are OpenStreetMap's: Ribbok Hut is way 207900000 ('Ribok Hut' there), Glen Reenen Rest Camp way 52018605, Brandwag Buttress node 1844903542, Mushroom Rock node 1843258054, Echo Ravine node 1843258053, Boskloof node 663179438, Wodehouse Kop node 6253199228, Cathedral Cave node 13153362407 ('Cathedral Caves'), Ribbokkop node 6149161208.",
+ "landmarks": [
+  {
+   "name": "Ribbok Hut",
+   "kind": "hut",
+   "lon": 28.5846,
+   "lat": -28.5281,
+   "text": "The overnight stop of SANParks' two-day Ribbok trail. SANParks' guide says it \"comes complete with bunk beds, a kitchen area, outside braai area and an ablution block\", and that hikers must bring all their own necessities. The trail is booked ahead through the park's reservations office, for at most 18 people in a group.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Glen Reenen Rest Camp",
+   "kind": "camp",
+   "lon": 28.61905,
+   "lat": -28.5066,
+   "text": "A rest camp with camping, where most of the park's short walks start. SANParks starts the Mushroom Rock, Echo Ravine and Boskloof trails here, the Wodehouse Peak trail at its camping site, and the Brandwag Buttress trail from this end or the hotel's. The Ribbok trail is drawn here as starting and ending at the camp: the guide has it leave the views of Glen Reenen behind on day one and finish in sight of \"the Van Reenen campsite\".",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Brandwag Buttress",
+   "kind": "cliff",
+   "lon": 28.61385,
+   "lat": -28.50314,
+   "text": "The sandstone buttress between the hotel and Glen Reenen, which SANParks' guide describes as keeping watch over the rest camp. The Brandwag Buttress Trail is an unguided loop of about an hour, of medium difficulty, with a chain to help on a steep ascent; children should be accompanied. The guide says this trail does not reach the top. Its cliffs are Clarens Formation sandstone.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    },
+    {
+     "title": "Wikipedia: Golden Gate Highlands National Park (revision of 9 November 2026)",
+     "url": "https://en.wikipedia.org/wiki/Golden_Gate_Highlands_National_Park"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Mushroom Rock",
+   "kind": "cliff",
+   "lon": 28.62342,
+   "lat": -28.50715,
+   "text": "A sandstone formation near Glen Reenen, standing over the camping site. Erosion has left what SANParks' guide describes as two or more mushroom-shaped roofs. The Mushroom Rock Trail from the rest camp is unguided, of low difficulty and suitable for young children; SANParks' hikes page gives about an hour.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Echo Ravine",
+   "kind": "kloof",
+   "lon": 28.62243,
+   "lat": -28.49935,
+   "text": "A large chamber that wind and water have hollowed out of the sandstone. It reverberates with any sound made in it, which gives it its name. The Echo Ravine Trail from Glen Reenen Rest Camp is unguided and of medium difficulty, about an hour.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Boskloof",
+   "kind": "kloof",
+   "lon": 28.61912,
+   "lat": -28.49894,
+   "text": "\"Bush Valley\", by SANParks' translation: a short unguided trail from Glen Reenen Rest Camp, about an hour, of medium difficulty by SANParks' hikes page. The Ribbok trail follows Boskloof on its first day, beside what the guide calls a scenic little stream.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Wodehouse Kop",
+   "kind": "peak",
+   "lon": 28.6333,
+   "lat": -28.4925,
+   "text": "The peak the Wodehouse Peak Trail is named for. SANParks' guide says it was named after Sir Percy Wodehouse, a governor of the Cape who had beacons put up on the Rooiberge to mark a border, the first of them on Wodehouse hill. The trail from the Glen Reenen camping site is unguided and takes about four hours.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Cathedral Cave",
+   "kind": "cave",
+   "lon": 28.57246,
+   "lat": -28.52761,
+   "text": "SANParks runs this as a guided hike: about five hours, of low difficulty, for a group of at least five. SANParks says the route is available from December to October, and that advance booking is essential.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    }
+   ],
+   "checked": "2026-12-24"
+  },
+  {
+   "name": "Ribbokkop",
+   "kind": "peak",
+   "lon": 28.6032,
+   "lat": -28.56556,
+   "text": "The highest point of the park and of the Free State: 2,829 m by Wikipedia's figure, 2,812 m on OpenStreetMap. Its top is basalt of the Drakensberg Formation, 600 m thick here, lying on the sandstone that makes the park's cliffs.",
+   "sources": [
+    {
+     "title": "Wikipedia: Golden Gate Highlands National Park (revision of 9 November 2026)",
+     "url": "https://en.wikipedia.org/wiki/Golden_Gate_Highlands_National_Park"
+    }
+   ],
+   "checked": "2026-12-24"
+  }
+ ]
+}

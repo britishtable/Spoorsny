@@ -1,0 +1,52 @@
+{
+ "region": "golden-gate",
+ "checked": "2026-12-24",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. SANParks' two documents are the owner's copies. Where they differ on a time or a grade, the hikes page's is given (owner, 2026-12-22).",
+ "trails": [
+  {
+   "osmRelation": 14637471,
+   "name": "Wodehouse Trail",
+   "text": "SANParks' Wodehouse Peak Trail: an unguided hike of about four hours that starts and ends at the Glen Reenen camping site. SANParks' hikes page grades it low in difficulty and suitable for young children; OpenStreetMap tags the path as mountain hiking. The trail guide says it takes you near the Highlands Mountain Retreat cabins, at 2,260 m.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    }
+   ]
+  },
+  {
+   "osmWay": 173530053,
+   "name": "Echo Ravine Trail",
+   "text": "An unguided walk of about an hour from Glen Reenen Rest Camp, of medium difficulty, to a chamber that wind and water have hollowed out of the sandstone. It echoes with any sound made in it.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    }
+   ]
+  },
+  {
+   "osmWay": 174192035,
+   "name": "Holkrans Trail",
+   "text": "\"Hollow Crags\": an unguided walk of about 2 km and an hour, easy to medium, from the hotel chalets area. It goes to the Holkrans, which SANParks' guide says looks much like a cave, with a huge hollow opening.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    }
+   ]
+  }
+ ]
+}

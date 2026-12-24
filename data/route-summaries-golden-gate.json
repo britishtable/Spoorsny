@@ -1,0 +1,17 @@
+{
+ "region": "golden-gate",
+ "generated": "2026-12-24",
+ "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
+ "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
+ "summaries": {
+  "osm-14637471": "A loop from Glen Reenen Rest Camp, passing near Rooidraai and Mushroom Rock. The high point, about 2420 m, is about halfway round. It meets Ribbok Hiking Trail and Echo Ravine Trail.",
+  "osm-way-173530053": "The line ends near Echo Ravine. The high point, about 2080 m, is at one end. It meets Wodehouse Trail and Ribbok Hiking Trail.",
+  "osm-way-174192035": "The line is not a loop. The high point is about 2010 m.",
+  "osm-way-472853611": "The line is not a loop. The high point is about 2030 m.",
+  "osm-way-633004596": "The line is not a loop. There is little climbing, and the high point is about 1810 m.",
+  "osm-way-635356758": "The high point is about 1930 m. It meets Caracal Contour.",
+  "osm-way-636254629": "The high point is about 2000 m. It meets Porcupine Trail.",
+  "osm-way-638496995": "The line is not a loop. There is little climbing, and the high point, about 1870 m, is at one end.",
+  "osm-way-642846053": "The line is not a loop. The high point is about 2040 m."
+ }
+}

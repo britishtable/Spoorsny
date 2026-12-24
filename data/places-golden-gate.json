@@ -1,0 +1,125 @@
+{
+  "region": "golden-gate",
+  "places": [
+    {
+      "osmId": "r15952284",
+      "name": "Golden Gate Highlands National Park",
+      "kind": "national_park",
+      "centre": [
+        28.673919,
+        -28.506401
+      ],
+      "lz": 9,
+      "managedBy": "South African National Parks (SANParks)",
+      "about": "A national park of golden sandstone cliffs and high grassland in the Maluti foothills of the eastern Free State, 17 km east of Clarens. Short marked trails start at Glen Reenen Rest Camp and the hotel; the two-day Ribbok trail goes higher, with a night at Ribbok Hut.",
+      "trails": [
+        "Ribbok Hiking Trail (28 km, two days, one night at Ribbok Hut)",
+        "Wodehouse Peak Trail (about 4 hours)",
+        "Brandwag Buttress Trail (loop, about 1 hour)",
+        "Echo Ravine Trail (about 1 hour)",
+        "Boskloof Trail (about 1 hour)",
+        "Mushroom Rock Trail (about 1 hour)",
+        "Holkrans Trail (about 2 km, about 1 hour)",
+        "Cathedral Cave (guided, 5 hours)"
+      ],
+      "gettingIn": [
+        "The short trails are unguided. Wodehouse Peak starts at the Glen Reenen camping site; Mushroom Rock, Echo Ravine and Boskloof at Glen Reenen Rest Camp; Holkrans at the hotel chalets; Brandwag Buttress from the hotel or the Glen Reenen end.",
+        "Ribbok trail: SANParks' guide says \"Advanced booking is essential\", through the reservations office. At most 18 people in a group.",
+        "Cathedral Cave is a guided hike, December to October, for five people or more: \"Advance booking essential.\"",
+        "Park reception: 058 255 1000, daily 07:00 to 17:30."
+      ],
+      "rules": [
+        "No pets.",
+        "Declare firearms at the gate.",
+        "Do not remove plants.",
+        "No litter.",
+        "Do not hang out of vehicles."
+      ],
+      "facilities": [
+        "Ribbok Hut, the Ribbok trail's overnight stop: bunk beds, a kitchen area, an outside braai area and an ablution block. Hikers bring everything else.",
+        "Glen Reenen Rest Camp, with camping, and the Golden Gate Hotel are on the main road through the park."
+      ],
+      "safety": [
+        "The Brandwag Buttress Trail has a chain to help on a steep ascent.",
+        "High winds are common on the high ground of the Ribbok trail, whose top SANParks gives as 2,800 m.",
+        "SANParks' guide speaks of occasional snow in the colder months."
+      ],
+      "nature": [
+        "Grassland, with more than 60 grass species. The oldwood is a common tree.",
+        "Black wildebeest, eland, blesbok, Burchell's zebra, red hartebeest and springbok.",
+        "Some 200 bird species by SANParks' count (Wikipedia: over 210), among them the bearded vulture, the bald ibis and the black eagle."
+      ],
+      "history": [
+        "Proclaimed in 1963 to protect its scenery, and enlarged in 1983 and 1988. The neighbouring QwaQwa National Park was joined to it in 2007, bringing it to about 327 km².",
+        "J.N.R. van Reenen named the place in 1875, for the last evening sun on the cliffs."
+      ],
+      "geology": [
+        "The yellow-brown cliffs of Golden Gate and the Brandwag are Clarens Formation sandstone, 140 to 160 m thick, laid down as desert dunes towards the end of the Triassic.",
+        "Basalt lava of the Drakensberg Formation flowed over that desert 190 million years ago and forms the summits.",
+        "Dinosaur eggs with Massospondylus embryos were found in the park in 1978."
+      ],
+      "routes": [
+        "osm-way-52021956",
+        "osm-14637471",
+        "osm-way-173530053",
+        "osm-way-174192035"
+      ],
+      "sources": [
+        {
+          "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+          "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+        },
+        {
+          "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+          "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+        },
+        {
+          "title": "SANParks: Golden Gate Highlands National Park, Contact (modified 17 April 2026)",
+          "url": "https://www.sanparks.org/parks/golden-gate-highlands/contact"
+        },
+        {
+          "title": "Wikipedia: Golden Gate Highlands National Park (revision of 9 November 2026)",
+          "url": "https://en.wikipedia.org/wiki/Golden_Gate_Highlands_National_Park"
+        }
+      ],
+      "checked": "2026-12-24"
+    },
+    {
+      "osmId": "w1422280104",
+      "name": "Clarens Nature Reserve",
+      "kind": "reserve",
+      "centre": [
+        28.409411,
+        -28.510003
+      ],
+      "lz": 11,
+      "managedBy": "Clarens Village Conservancy",
+      "about": "The mountain reserve around Clarens, on three sides of the village: 800 hectares by Greater Clarens Tourism's figure. The Clarens Village Conservancy, a non-profit set up in 2004 and run by resident volunteers with five field rangers, looks after it.\nGreater Clarens Tourism counts 12 walking and hiking trails, from easy to challenging, most of them also used by mountain bikes, and one wheelchair-friendly trail. The higher trails look over the Little Caledon valley to Golden Gate's peaks and the Malutis in Lesotho.",
+      "trails": [
+        "Caracal Contour",
+        "Porcupine Trail",
+        "Sky Contour",
+        "Titanic Trail",
+        "Spruit Walk"
+      ],
+      "routes": [
+        "osm-way-636254629",
+        "osm-way-635356758",
+        "osm-way-472853611",
+        "osm-way-638496995",
+        "osm-way-633004596"
+      ],
+      "sources": [
+        {
+          "title": "Greater Clarens Tourism: Nature (the local tourism body, not the reserve's managing body)",
+          "url": "https://clarenstourism.co.za/nature/"
+        },
+        {
+          "title": "OpenStreetMap: the five trail names, from the paths mapped in the reserve (extract of 16 December 2026)",
+          "url": "https://www.openstreetmap.org/way/1422280104"
+        }
+      ],
+      "checked": "2026-12-24"
+    }
+  ]
+}

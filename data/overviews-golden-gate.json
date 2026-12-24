@@ -1,0 +1,120 @@
+{
+ "region": "golden-gate",
+ "checked": "2026-12-24",
+ "overviews": {
+  "multi-day": {
+   "intro": "Golden Gate has one overnight trail: SANParks' Ribbok, two days from Glen Reenen with a night at Ribbok Hut. SANParks gives it as 28 km.",
+   "find": [
+    {
+     "title": "The country",
+     "text": "Sandstone buttresses on the first day, a stream valley to the hut, then high ground: SANParks puts the trail's top at 2,800 m, with a far view of Lesotho."
+    },
+    {
+     "title": "Animals and birds",
+     "text": "SANParks says black wildebeest, blesbok, Burchell's zebra, eland, red hartebeest and springbok are often seen, and the bearded vulture, bald ibis and black eagle as well."
+    },
+    {
+     "title": "The hut",
+     "text": "Bunk beds, a kitchen area, an outside braai area and an ablution block."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-way-52021956",
+     "why": "The Ribbok trail. Part of its second day is not mapped, so its line is drawn dashed."
+    }
+   ],
+   "how": [
+    {
+     "title": "Booking",
+     "text": "SANParks: \"Advanced booking is essential\". Ask at the park's reservations office. A group is at most 18 people."
+    },
+    {
+     "title": "What to bring",
+     "text": "Everything: SANParks says hikers must provide all their own necessities."
+    },
+    {
+     "title": "Day two",
+     "text": "SANParks has it start early: it can take up to eight hours. High winds are common on the high ground."
+    },
+    {
+     "title": "The line on the map",
+     "text": "The descent on day two is not in OpenStreetMap. That stretch is worked out from the height model and is not the trail's own line, which is why the trail is drawn dashed. Do not rely on it to find the way."
+    }
+   ],
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "Short marked trails start at Glen Reenen Rest Camp and the hotel, under the sandstone cliffs the park is named for. Clarens, 17 km west, has its own mountain reserve around the village.",
+   "find": [
+    {
+     "title": "Sandstone",
+     "text": "The Brandwag Buttress, Mushroom Rock, the echo chamber of Echo Ravine and the hollow crag of Holkrans are each about an hour's walk."
+    },
+    {
+     "title": "A longer walk",
+     "text": "The Wodehouse Peak trail takes about four hours from the Glen Reenen camping site."
+    },
+    {
+     "title": "Clarens",
+     "text": "The Clarens Nature Reserve wraps the village on three sides. Greater Clarens Tourism counts 12 trails, from easy to challenging."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-14637471",
+     "why": "The Wodehouse Peak trail: about four hours, unguided, from the Glen Reenen camping site."
+    },
+    {
+     "place": "Brandwag Buttress",
+     "why": "The park's best-known rock. A loop of about an hour, with a chain on a steep ascent."
+    },
+    {
+     "place": "Echo Ravine",
+     "why": "About an hour from the rest camp, to a chamber that echoes."
+    }
+   ],
+   "how": [
+    {
+     "title": "Guided or not",
+     "text": "SANParks lists the short trails as unguided. Cathedral Cave is a guided hike, December to October, booked ahead, for at least five people."
+    },
+    {
+     "title": "Rules",
+     "text": "No pets in the park. Do not remove plants, and do not litter."
+    },
+    {
+     "title": "Weather",
+     "text": "SANParks' guide speaks of occasional snow in the colder months, and of high winds on the high ground."
+    }
+   ],
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    },
+    {
+     "title": "Wikipedia: Golden Gate Highlands National Park (revision of 9 November 2026)",
+     "url": "https://en.wikipedia.org/wiki/Golden_Gate_Highlands_National_Park"
+    },
+    {
+     "title": "Greater Clarens Tourism: Nature (the local tourism body, not the reserve's managing body)",
+     "url": "https://clarenstourism.co.za/nature/"
+    }
+   ]
+  }
+ }
+}
