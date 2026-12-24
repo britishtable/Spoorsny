@@ -96,8 +96,8 @@
   {
    "name": "Biedouw",
    "kind": "river",
-   "lon": 19.29972,
-   "lat": -32.13735
+   "lon": 19.27916,
+   "lat": -32.14081
   },
   {
    "name": "Biedouw Vallei Wegbreek",
@@ -194,10 +194,16 @@
    "lat": -32.3682
   },
   {
+   "name": "Bosrivier",
+   "kind": "stream",
+   "lon": 19.16316,
+   "lat": -32.72
+  },
+  {
    "name": "Brandewyn",
    "kind": "river",
-   "lon": 19.06315,
-   "lat": -32.12436
+   "lon": 19.0639,
+   "lat": -32.12914
   },
   {
    "name": "Brandewyn",
@@ -380,8 +386,8 @@
   {
    "name": "Dampieskloof",
    "kind": "kloof",
-   "lon": 19.40648,
-   "lat": -32.10935
+   "lon": 19.40646,
+   "lat": -32.11546
   },
   {
    "name": "Dassieboskloofrivier",
@@ -461,8 +467,8 @@
   {
    "name": "Doringrivier",
    "kind": "river",
-   "lon": 19.44179,
-   "lat": -32.38545
+   "lon": 19.43748,
+   "lat": -32.37786
   },
   {
    "name": "Driehoek",
@@ -671,8 +677,8 @@
   {
    "name": "Groot",
    "kind": "river",
-   "lon": 19.42059,
-   "lat": -32.641
+   "lon": 19.41326,
+   "lat": -32.64358
   },
   {
    "name": "Groot Hartbeeskloof",
@@ -817,8 +823,8 @@
   {
    "name": "Heksrivier",
    "kind": "river",
-   "lon": 19.19697,
-   "lat": -32.71336
+   "lon": 19.19137,
+   "lat": -32.70615
   },
   {
    "name": "Heksrivierkloof",
@@ -924,8 +930,8 @@
   {
    "name": "Jan Disselsrivier",
    "kind": "river",
-   "lon": 19.02557,
-   "lat": -32.25651
+   "lon": 19.02798,
+   "lat": -32.25849
   },
   {
    "name": "Jurie se Berg",
@@ -1208,8 +1214,8 @@
   {
    "name": "Leeu",
    "kind": "river",
-   "lon": 19.33042,
-   "lat": -32.69209
+   "lon": 19.33334,
+   "lat": -32.69116
   },
   {
    "name": "Lekkerlekloof",
@@ -1220,8 +1226,8 @@
   {
    "name": "Liermanskloof",
    "kind": "kloof",
-   "lon": 19.10461,
-   "lat": -32.70731
+   "lon": 19.10529,
+   "lat": -32.70709
   },
   {
    "name": "Loskop",
@@ -1290,14 +1296,14 @@
   {
    "name": "Matjies",
    "kind": "river",
-   "lon": 19.33559,
-   "lat": -32.50249
+   "lon": 19.32778,
+   "lat": -32.49933
   },
   {
    "name": "Matjiesfonteinrivier",
    "kind": "river",
-   "lon": 19.40014,
-   "lat": -32.34988
+   "lon": 19.39748,
+   "lat": -32.35104
   },
   {
    "name": "Matjiesgoedkloof",
@@ -1368,8 +1374,8 @@
   {
    "name": "Middeldeurrivier",
    "kind": "river",
-   "lon": 19.21612,
-   "lat": -32.69655
+   "lon": 19.21479,
+   "lat": -32.69388
   },
   {
    "name": "Middelgeurrivier",
@@ -1461,6 +1467,12 @@
    "lat": -32.21065
   },
   {
+   "name": "Noordhoeksrivier",
+   "kind": "river",
+   "lon": 19.06716,
+   "lat": -32.72
+  },
+  {
    "name": "Noordpoort",
    "kind": "pass",
    "lon": 19.12889,
@@ -1487,8 +1499,8 @@
   {
    "name": "Olifants River",
    "kind": "river",
-   "lon": 18.97431,
-   "lat": -32.49559
+   "lon": 18.97683,
+   "lat": -32.49793
   },
   {
    "name": "Olifantskop",
@@ -1570,8 +1582,8 @@
   {
    "name": "Perdekraal se Kloof",
    "kind": "kloof",
-   "lon": 19.11503,
-   "lat": -32.71772
+   "lon": 19.11638,
+   "lat": -32.71582
   },
   {
    "name": "Perdekraalkloof",
@@ -1783,8 +1795,8 @@
   {
    "name": "Skoenmakerskloof",
    "kind": "kloof",
-   "lon": 19.12933,
-   "lat": -32.71307
+   "lon": 19.12852,
+   "lat": -32.71012
   },
   {
    "name": "Skurweberg",
@@ -1934,6 +1946,12 @@
    "kind": "history",
    "lon": 19.31288,
    "lat": -32.5136
+  },
+  {
+   "name": "Stapelkop se kloof",
+   "kind": "kloof",
+   "lon": 19.27666,
+   "lat": -32.71642
   },
   {
    "name": "Steemrugkloof",
@@ -2099,8 +2117,8 @@
   {
    "name": "Toemaakkloof",
    "kind": "kloof",
-   "lon": 19.14921,
-   "lat": -32.71915
+   "lon": 19.15522,
+   "lat": -32.71336
   },
   {
    "name": "Tonteldoekkloof",
@@ -2124,8 +2142,8 @@
   {
    "name": "Tra-Trarivier",
    "kind": "river",
-   "lon": 19.35543,
-   "lat": -32.2658
+   "lon": 19.35002,
+   "lat": -32.26478
   },
   {
    "name": "Trekkloof",

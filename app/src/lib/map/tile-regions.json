@@ -29,13 +29,13 @@
   },
   {
    "id": "hex-river",
-   "bytes": 53415987,
-   "version": "a64fcb5907b03aab",
+   "bytes": 53579799,
+   "version": "860e7f533ec80941",
    "files": [
     {
      "name": "trails",
-     "bytes": 5953529,
-     "sha256": "73841960794b26b49440002caacdb245ddfab4ba5bd97ac7f4d117dc77b6070d"
+     "bytes": 6117341,
+     "sha256": "3f3c98e92492d22f7347d1077bc6b3e805a31158cffa35aaa8232fc4ba702886"
     },
     {
      "name": "contours",
@@ -56,13 +56,13 @@
   },
   {
    "id": "cape-winelands",
-   "bytes": 36507222,
-   "version": "cab5f9c1bde1954a",
+   "bytes": 36713889,
+   "version": "5ca07742799e425a",
    "files": [
     {
      "name": "trails",
-     "bytes": 9393704,
-     "sha256": "ee51860863ba364d5ff40a08d7b45097210c17e10739040f075ff35fc98fb78a"
+     "bytes": 9600371,
+     "sha256": "4fe1117b4c6d5997431aa569932384447365354a06b57196327ff65cb6517eab"
     },
     {
      "name": "contours",
@@ -83,13 +83,13 @@
   },
   {
    "id": "cederberg",
-   "bytes": 27836307,
-   "version": "ffcc5d864d4385c3",
+   "bytes": 27891465,
+   "version": "281805b445245566",
    "files": [
     {
      "name": "trails",
-     "bytes": 1343777,
-     "sha256": "89586dbc00d7b321ccfa673fbe508267b7c3a0ba0ac335c813b7aae1177e2761"
+     "bytes": 1398935,
+     "sha256": "6abba7a302048469fccda4a29aa5f1a005a8ff94ed0b12518c5ca087f3a11350"
     },
     {
      "name": "contours",
@@ -110,13 +110,13 @@
   },
   {
    "id": "overberg",
-   "bytes": 24016404,
-   "version": "7eddfd5ac9b0de3a",
+   "bytes": 24122703,
+   "version": "6dd41d0008d5af36",
    "files": [
     {
      "name": "trails",
-     "bytes": 3964161,
-     "sha256": "30d356166ecd0b17629cfa530f9c2fec959abc283e6bb552f2eba057b8003a23"
+     "bytes": 4070460,
+     "sha256": "0b632deab66ca24f28e2612d0fe2d85032de3c9689af1578771d282b97562201"
     },
     {
      "name": "contours",

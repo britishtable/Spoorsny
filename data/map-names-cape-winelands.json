@@ -242,6 +242,12 @@
    "lat": -33.7967
   },
   {
+   "name": "Berghuis",
+   "kind": "history",
+   "lon": 18.86351,
+   "lat": -33.93754
+  },
+  {
    "name": "Bergplaas Resort",
    "kind": "camp",
    "lon": 18.89894,
@@ -266,6 +272,12 @@
    "lon": 19.00528,
    "lat": -33.875,
    "ele": 191.5
+  },
+  {
+   "name": "Blettermanhuis",
+   "kind": "history",
+   "lon": 18.86337,
+   "lat": -33.93708
   },
   {
    "name": "Blokkop",
@@ -1104,6 +1116,12 @@
    "kind": "kloof",
    "lon": 19.1487,
    "lat": -33.73225
+  },
+  {
+   "name": "Grosvenor House",
+   "kind": "history",
+   "lon": 18.86388,
+   "lat": -33.93729
   },
   {
    "name": "Haelhoeksneeukop",
@@ -2313,6 +2331,12 @@
    "lat": -33.56091
   },
   {
+   "name": "Schreuderhuis",
+   "kind": "history",
+   "lon": 18.8631,
+   "lat": -33.93763
+  },
+  {
    "name": "Second Ridge Peak",
    "kind": "peak",
    "lon": 18.99722,
@@ -2994,6 +3018,12 @@
    "kind": "stream",
    "lon": 19.10733,
    "lat": -34.07547
+  },
+  {
+   "name": "Wilgenhof parking",
+   "kind": "trailhead",
+   "lon": 18.86314,
+   "lat": -33.93462
   },
   {
    "name": "Windswavelkloof",

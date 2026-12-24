@@ -88,6 +88,12 @@
    "lat": -34.25625
   },
   {
+   "name": "Artillerymen's Memorial",
+   "kind": "history",
+   "lon": 18.41625,
+   "lat": -33.9283
+  },
+  {
    "name": "Ascension Buttress",
    "kind": "peak",
    "lon": 18.42868,
@@ -418,6 +424,12 @@
    "lat": -34.35092
   },
   {
+   "name": "Cape Town Labour Corps Memorial",
+   "kind": "history",
+   "lon": 18.41561,
+   "lat": -33.92803
+  },
+  {
    "name": "Casa Labia",
    "kind": "history",
    "lon": 18.46633,
@@ -434,6 +446,12 @@
    "kind": "history",
    "lon": 18.42771,
    "lat": -33.92588
+  },
+  {
+   "name": "Cecil John Rhodes",
+   "kind": "history",
+   "lon": 18.41717,
+   "lat": -33.92697
   },
   {
    "name": "Cecilia Forest",
@@ -616,6 +634,12 @@
    "lat": -33.95215
   },
   {
+   "name": "Delville Wood Memorial",
+   "kind": "history",
+   "lon": 18.41594,
+   "lat": -33.92807
+  },
+  {
    "name": "Devil's Peak",
    "kind": "peak",
    "lon": 18.44039,
@@ -701,6 +725,12 @@
    "kind": "water",
    "lon": 18.37602,
    "lat": -33.93182
+  },
+  {
+   "name": "Drinking fountain",
+   "kind": "water",
+   "lon": 18.43026,
+   "lat": -33.99023
   },
   {
    "name": "Duiker Island viewpoint",
@@ -858,6 +888,12 @@
    "lat": -34.08732
   },
   {
+   "name": "General Jan Christian Smuts Memorial",
+   "kind": "history",
+   "lon": 18.41647,
+   "lat": -33.92845
+  },
+  {
    "name": "Goeiehooprivier",
    "kind": "stream",
    "lon": 18.37403,
@@ -920,6 +956,12 @@
    "lat": -34.02745
   },
   {
+   "name": "Henry Harold Welch Pearson",
+   "kind": "history",
+   "lon": 18.42967,
+   "lat": -33.98955
+  },
+  {
    "name": "Het Huis te Kraaienstjin",
    "kind": "history",
    "lon": 18.36209,
@@ -974,6 +1016,18 @@
    "kind": "kloof",
    "lon": 18.38659,
    "lat": -33.99352
+  },
+  {
+   "name": "Iziko Slave Lodge",
+   "kind": "history",
+   "lon": 18.42077,
+   "lat": -33.92515
+  },
+  {
+   "name": "Jack Marais drinking fountain",
+   "kind": "water",
+   "lon": 18.42881,
+   "lat": -33.98591
   },
   {
    "name": "Johalvin Cave",
@@ -2168,6 +2222,12 @@
    "lat": -34.111
   },
   {
+   "name": "St. George's Cathedral",
+   "kind": "history",
+   "lon": 18.41944,
+   "lat": -33.9249
+  },
+  {
    "name": "St. James Peak",
    "kind": "peak",
    "lon": 18.45817,
@@ -2180,6 +2240,12 @@
    "lon": 18.41162,
    "lat": -33.97103,
    "ele": 917
+  },
+  {
+   "name": "Statue of Sir Major General Sir Henry Timson Lukin",
+   "kind": "history",
+   "lon": 18.41563,
+   "lat": -33.92785
   },
   {
    "name": "Steenburg",
@@ -2441,6 +2507,12 @@
    "kind": "stream",
    "lon": 18.37204,
    "lat": -34.11363
+  },
+  {
+   "name": "Vygekraal River",
+   "kind": "river",
+   "lon": 18.50302,
+   "lat": -33.95044
   },
   {
    "name": "Waaikoppie",
