@@ -271,7 +271,9 @@ describe('My tracks', () => {
       await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Up the kloof' } });
       await fireEvent.input(screen.getByLabelText('Description'), { target: { value: 'Hot day.' } });
       await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'PUBLIC' } });
+      expect(screen.queryByText(/will see exactly where it starts and ends/)).toBeNull();
       await fireEvent.click(screen.getByLabelText('Hide where it starts and ends'));
+      expect(screen.getByText('Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.')).toBeTruthy();
       await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       await waitFor(() => expect(get(hikes).get(hike.id)).toMatchObject({
         title: 'Up the kloof', description: 'Hot day.', visibility: 'PUBLIC', hideEnds: false, trackId: t.id

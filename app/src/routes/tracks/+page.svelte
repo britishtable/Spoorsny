@@ -281,6 +281,7 @@
             {#each Object.entries(SHARE_WITH) as [v, label] (v)}<option value={v}>{label}</option>{/each}
           </select></label>
         <label class="check"><span>Hide where it starts and ends</span><input type="checkbox" role="switch" class="ks-switch" bind:checked={fHideEnds} /></label>
+        {#if !fHideEnds && fVisibility !== 'PRIVATE'}<p class="ends-shown ks-muted">Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.</p>{/if}
         <div class="pair">
           <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (editing = false)}>Cancel</button>
           <button type="submit" class="ks-btn ks-btn-primary" disabled={savingHike}>{savingHike ? 'Saving…' : 'Save hike'}</button>
@@ -401,6 +402,7 @@
   .sure { background: color-mix(in srgb, var(--ks-error) 14%, transparent); }
   .hike { margin: 0 0 0.6rem; font-weight: 600; }
   .summary { margin-left: 0.4rem; }
+  .ends-shown { margin: 0; line-height: 1.4; font-size: var(--ks-text-sm); }
   .hike-form { display: grid; gap: 0.75rem; margin: 0.5rem 0 1rem; }
   .field { display: grid; gap: 0.3rem; font-weight: 600; }
   .field textarea { resize: vertical; line-height: 1.4; padding-top: 0.6rem; }

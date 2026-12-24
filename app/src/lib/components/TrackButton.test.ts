@@ -72,7 +72,14 @@ describe('TrackButton', () => {
     expect([...(screen.getByLabelText('Share with') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Just me', 'Friends', 'Everyone']);
     const hide = screen.getByLabelText('Hide where it starts and ends') as HTMLInputElement;
     expect(hide.checked).toBe(false);
+    // With the ends showing, it says what that gives away; not to someone sharing with nobody.
+    const warning = /^Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place\.$/;
+    expect(screen.getByText(warning)).toBeTruthy();
+    await fireEvent.click(hide);
+    expect(screen.queryByText(warning)).toBeNull();
+    await fireEvent.click(hide);
     await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'PRIVATE' } });
+    expect(screen.queryByText(warning)).toBeNull();
     await fireEvent.click(hide);
     await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
     expect(onsave).toHaveBeenCalledWith({ name: 'Track 1 Jan 1970', asHike: true, visibility: 'PRIVATE', hideEnds: true });

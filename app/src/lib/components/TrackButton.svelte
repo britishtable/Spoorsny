@@ -103,6 +103,7 @@
           </select>
         </label>
         <label class="check"><input type="checkbox" bind:checked={hideEnds} /> Hide where it starts and ends</label>
+        {#if !hideEnds && visibility !== 'PRIVATE'}<p class="shown">Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.</p>{/if}
       {/if}
       {#if saveFailed}<p class="problem" role="alert">Couldn't save the track. Try again.</p>{/if}
       <div class="row">
@@ -162,6 +163,7 @@
     border-radius: 999px;
   }
   .small.danger, .small.danger:hover, .small.danger:active { background: var(--ks-record); color: #fff; }
+  .shown { margin: 0; max-width: 18rem; font-size: var(--ks-text-sm); line-height: 1.35; }
   .problem {
     margin: 0; max-width: 16rem; font-size: var(--ks-text-sm); line-height: 1.35; padding: 0.5rem 0.7rem;
     /* Its own ink: the note stays light in a dark scheme, where inherited text is white. */
