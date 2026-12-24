@@ -30,7 +30,7 @@ public class SharedHikeController {
     }
 
     /**
-     * The caller's friends' finished, shared hikes, newest finished first. {@code before} is the {@code next}
+     * The caller's friends' finished, shared hikes, latest day first. {@code before} is the {@code next}
      * of the page before; {@code limit} is at most 50.
      */
     @GetMapping("/friends/hikes")

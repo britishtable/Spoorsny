@@ -27,7 +27,7 @@ The owner agreed with each of these on 2026-12-24 ("agree with all the recommend
    **Changed the same day, before release:** a plain 300 m circle gives its centre away. The server now cuts at a wider area for each place, off centre and kept, that always holds the 300 m; the figures others get are for the part shown; `insideSql` became `outsideSql`. See [hidden zones](../specs/2026-12-24-hidden-zones-design.md). Where the tasks below say `RADIUS_M`, `insideSql` or "the whole hike's figures", that document has the rule as built.
 2. **The Friends page has two tabs, "Hikes" and "People".** Hikes opens first once you have a friend; People opens first until then, and whenever a request is waiting. (Task 9)
 3. **A photo taken inside a hidden end is shown to friends without its pin**, as designed. It is not held back. (Task 3)
-4. **The list is 20 hikes a page, newest finished first, friends only.** A stranger's Everyone hike is reached from their profile (plan 5c), never from this list. (Task 6)
+4. **The list is 20 hikes a page, latest day first, friends only.** (Changed 2026-12-24 from newest finished first: that order, and the page code, gave away the finish time.) A stranger's Everyone hike is reached from their profile (plan 5c), never from this list. (Task 6)
 
 ## Open, for the owner
 
@@ -216,7 +216,7 @@ None. The owner agreed with every recommendation on 2026-12-24; they are recorde
           Double distanceM, Integer ascentM, Integer durationS, int photoCount, List<SharedPhoto> firstPhotos) {}
   public record FriendHikePage(List<FriendHike> hikes, String next) {}   // next is null on the last page
   ```
-  `GET /api/v1/friends/hikes?before=&limit=` → `FriendHikePage`. `limit` defaults to 20 and is at most 50. `before` is the `next` of the page before: an opaque base64url of `finished_at` and the hike id. A `before` that can't be read → 400 `"That page link isn't valid."`
+  `GET /api/v1/friends/hikes?before=&limit=` → `FriendHikePage`. `limit` defaults to 20 and is at most 50. `before` is the `next` of the page before: base64url of the day shown and the hike id. (First built with `finished_at`, which it gave away.) A `before` that can't be read → 400 `"That page link isn't valid."`
 - The rows: finished, live hikes with visibility Friends or Everyone, **of the caller's friends only**, whose hike and owner are not hidden, with no block either way, and which the caller has not reported. Order `finished_at desc, id desc`, paged by keyset on that pair.
 - `firstPhotos` holds at most three, in the order of Task 3, with pins left out altogether (`pin: null`): a list needs none.
 - No line in the list.
@@ -227,7 +227,7 @@ None. The owner agreed with every recommendation on 2026-12-24; they are recorde
   - `ownHikesAreNotListed`.
   - `aBlockedFriendshipIsGoneFromTheList` (the block removes the friendship; assert the list too).
   - `aHiddenHikeOrPersonIsLeftOut`; `aHikeIReportedIsLeftOut` (through Task 7's endpoint once it exists; until then by a jdbc row in `content_report`).
-  - `pagesOfTwentyNeitherRepeatNorSkip`: 45 hikes, three with the same `finished_at` across a page boundary → the three pages hold 45 distinct ids.
+  - `pagesOfTwentyNeitherRepeatNorSkip`: 45 hikes, three of the same day across a page boundary → the three pages hold 45 distinct ids.
   - `aHikeFinishedWhileIPageDoesNotShiftTheNextPage`.
   - `limitIsCappedAtFifty`; `aBadBeforeIs400`.
   - `firstPhotosAreAtMostThreeAndUnpinned`, with `photoCount` the full number.

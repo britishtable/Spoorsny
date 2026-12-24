@@ -68,7 +68,7 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) int photoCount,
             @Schema(requiredMode = REQUIRED, description = "At most three, with no pins") List<SharedPhoto> firstPhotos) {}
 
-    /** A page of friends' hikes, newest finished first. next goes back as before for the page after; null on the last page. */
+    /** A page of friends' hikes, latest day first and in no telling order within a day. next goes back as before for the page after; null on the last page. */
     public record FriendHikePage(
             @Schema(requiredMode = REQUIRED) List<FriendHike> hikes,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String next) {}

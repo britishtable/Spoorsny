@@ -67,6 +67,12 @@ out. So others are given each figure multiplied by the share of the line they se
 10 m, time to the minute), and the hike's page says so. What can be worked out from them is the hike's average
 pace and steepness, not how much was cut.
 
+**When someone was out.** Friends are told a hike's day and never a clock time. The friends' list used to give
+the time of finishing twice over: its "next page" code was base64 of the exact time, and its order was the order of
+finishing, so an attacker's second account could add hikes finished at chosen times and see where a friend's fell
+among them. The list now goes by the day shown and then by the hike's id, which is random, and the code holds that
+day and id. `FriendsHikesApiTest` decodes it.
+
 ## What still leaks
 
 1. **Two people who start from one house and both share.** Two circles, and the house is in both rings. By
@@ -88,6 +94,11 @@ pace and steepness, not how much was cut.
    climb (10% or more) is worth a kilometre on a 10 km hike, so this is weak even over many hikes.
 8. **What the person writes**, in a title, a description or a photo.
 9. **The phone's shared picture**, below.
+10. **When a photo was uploaded.** A photo's signed link goes straight to storage, which answers with the file's
+   `Last-Modified`. With signal that is soon after the photo was added, so a photo taken on the walk says roughly
+   when its owner was out. A signed link cannot leave the header off: it takes serving photos to other people through
+   something that drops it (a small worker in front of the bucket, or the server). Not done.
+11. **When a hike turns up.** A friend who keeps the list open sees a hike appear when the phone syncs it.
 
 ## The phone's summary picture
 

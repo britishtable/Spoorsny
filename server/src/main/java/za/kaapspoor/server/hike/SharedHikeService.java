@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.nio.charset.StandardCharsets;
 import java.sql.Types;
@@ -75,8 +74,13 @@ public class SharedHikeService {
     private static final String REPORTED_BY_ME = "exists (select 1 from content_report cr"
             + " where cr.reporter_id = :me and cr.target_type = 'HIKE' and cr.target_id = h.id)";
 
+    /** The day a finished hike is shown under: the same rule as {@link #row}. */
+    private static final String DAY = "coalesce(h.hiked_on, (h.finished_at at time zone '" + SA.getId() + "')::date)";
+
     /**
-     * A page of the hikes of :me's friends, by keyset on (finished_at, id). Who may see each is
+     * A page of the hikes of :me's friends, by keyset on (the day shown, id). Never on finished_at: next would
+     * carry it, and the order alone would give it away to someone who puts hikes of their own, finished at times
+     * they choose, among a friend's. Both parts of the key are on the page already. Who may see each is
      * {@link HikeAccess#visibleSql}; the join keeps it to friends, so a stranger's Everyone hike and the
      * caller's own are never here. The pair is compared in SQL: Postgres and Java order uuids differently.
      */
@@ -87,9 +91,9 @@ public class SharedHikeService {
             + " join app_user u on u.id = h.user_id" + OWN_TRACK
             + "where h.finished_at is not null and h.deleted_at is null and " + HikeAccess.visibleSql()
             + " and not " + REPORTED_BY_ME
-            + " and (cast(:beforeAt as timestamptz) is null"
-            + " or (h.finished_at, h.id) < (cast(:beforeAt as timestamptz), cast(:beforeId as uuid)))"
-            + " order by h.finished_at desc, h.id desc limit :limit";
+            + " and (cast(:beforeDay as date) is null"
+            + " or (" + DAY + ", h.id) < (cast(:beforeDay as date), cast(:beforeId as uuid)))"
+            + " order by " + DAY + " desc, h.id desc limit :limit";
 
     static final int DEFAULT_PAGE = 20;
     static final int MAX_PAGE = 50;
@@ -140,7 +144,7 @@ public class SharedHikeService {
         this.verification = verification;
     }
 
-    private record Row(UUID id, UUID owner, Instant finishedAt, String title, String routeId, LocalDate date, Double distanceM, Integer ascentM,
+    private record Row(UUID id, UUID owner, String title, String routeId, LocalDate date, Double distanceM, Integer ascentM,
             Integer durationS, String description, HikeDtos.Review review, boolean endsHidden) {}
 
     @Transactional(readOnly = true)
@@ -179,7 +183,7 @@ public class SharedHikeService {
         int size = Math.min(limit, MAX_PAGE);
         Cursor cursor = before == null || before.isEmpty() ? null : Cursor.read(before);
         List<Row> rows = named.query(LIST, new MapSqlParameterSource("me", me)
-                        .addValue("beforeAt", cursor == null ? null : cursor.finishedAt().atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)
+                        .addValue("beforeDay", cursor == null ? null : cursor.day(), Types.DATE)
                         .addValue("beforeId", cursor == null ? null : cursor.id(), Types.OTHER)
                         .addValue("limit", size + 1),
                 (rs, n) -> row(rs));
@@ -198,15 +202,18 @@ public class SharedHikeService {
                     r.durationS(), of.count, of.first));
         }
         Row last = shown.isEmpty() ? null : shown.get(shown.size() - 1);
-        return new FriendHikePage(hikes, more ? new Cursor(last.finishedAt(), last.id()).write() : null);
+        return new FriendHikePage(hikes, more ? new Cursor(last.date(), last.id()).write() : null);
     }
 
-    /** Where a page ended: opaque to the app, which hands it back as {@code before}. */
-    private record Cursor(Instant finishedAt, UUID id) {
+    /**
+     * Where a page ended: the app hands it back as {@code before}. Anyone can decode it, so it holds only what
+     * the page's last hike already shows. A made-up one tells its maker nothing: hikes are placed by day and id.
+     */
+    private record Cursor(LocalDate day, UUID id) {
 
         String write() {
             return Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString((finishedAt + "|" + id).getBytes(StandardCharsets.UTF_8));
+                    .encodeToString((day + "|" + id).getBytes(StandardCharsets.UTF_8));
         }
 
         static Cursor read(String text) {
@@ -215,7 +222,11 @@ public class SharedHikeService {
                 if (parts.length != 2) {
                     throw new BadRequestException(BAD_PAGE);
                 }
-                return new Cursor(Instant.parse(parts[0]), UUID.fromString(parts[1]));
+                LocalDate day = LocalDate.parse(parts[0]);
+                if (day.getYear() < 1 || day.getYear() > 9999) {
+                    throw new BadRequestException(BAD_PAGE);
+                }
+                return new Cursor(day, UUID.fromString(parts[1]));
             } catch (IllegalArgumentException | DateTimeParseException e) {
                 throw new BadRequestException(BAD_PAGE);
             }
@@ -273,7 +284,7 @@ public class SharedHikeService {
                 : started != null && finished != null && !finished.isBefore(started)
                         ? (Integer) (int) Math.min(Integer.MAX_VALUE, Duration.between(started, finished).toSeconds())
                         : null;
-        return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), finished, rs.getString("title"), rs.getString("route_id"), date,
+        return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getString("title"), rs.getString("route_id"), date,
                 tracked ? shown(rs.getDouble("distance_m"), share) : null,
                 tracked ? shown((Integer) rs.getObject("ascent_m"), share, 10) : null,
                 duration, rs.getString("description"), review(rs), share < 1);

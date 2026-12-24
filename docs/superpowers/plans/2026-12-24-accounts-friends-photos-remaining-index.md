@@ -165,7 +165,7 @@ the tasks that carry it out. All of them:
    still cuts at 300 m.
 7. The Friends page has two tabs, "Hikes" and "People".
 8. A photo taken inside a hidden end is shown to friends without its pin; it is not held back.
-9. The list is 20 a page, newest finished first, friends only; a stranger's Everyone hike is
+9. The list is 20 a page, latest day first, friends only; a stranger's Everyone hike is
    reached from their profile.
 
 **Plan 5b, reactions and comments**

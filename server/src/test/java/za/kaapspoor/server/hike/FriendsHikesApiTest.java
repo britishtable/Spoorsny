@@ -9,9 +9,14 @@ import static za.kaapspoor.server.hike.ShareFixtures.wkt;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -43,6 +48,10 @@ import za.kaapspoor.server.photo.PhotoFixtures;
 class FriendsHikesApiTest {
 
     static final String ME = "me@example.com";
+    /** What next was before it stopped carrying the finish time, and one with a day Postgres cannot hold. */
+    static final String OLD_NEXT = next("2026-12-20T09:14:03Z|7b1c0a52-6a0f-4b6e-9a53-0d8a8f0f2f11");
+    static final String FAR_NEXT = next("+999999999-12-31|7b1c0a52-6a0f-4b6e-9a53-0d8a8f0f2f11");
+    static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
@@ -72,7 +81,8 @@ class FriendsHikesApiTest {
         stranger = f.user("A Stranger");
         f.befriend(me, sam);
         f.befriend(thandi, me);
-        base = Instant.now().truncatedTo(ChronoUnit.SECONDS).minus(1, ChronoUnit.DAYS);
+        // Ten in the morning in South Africa, long enough ago that every hike made here is in the past.
+        base = LocalDate.now(SA).minusDays(200).atTime(10, 0).atZone(SA).toInstant();
     }
 
     @AfterEach
@@ -83,6 +93,10 @@ class FriendsHikesApiTest {
     private void wipe() {
         TestData.wipe(jdbc);
         store.keys().forEach(store::delete);
+    }
+
+    private static String next(String plain) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(plain.getBytes(StandardCharsets.UTF_8));
     }
 
     private ResultActions list(String query) throws Exception {
@@ -99,17 +113,30 @@ class FriendsHikesApiTest {
         return out;
     }
 
-    /** A finished hike, so many minutes after the base time. */
-    private UUID hike(UUID owner, String visibility, long minutes) {
-        return f.hike(owner, visibility, null, base.plus(minutes, ChronoUnit.MINUTES));
+    /** A finished hike, so many days after the base time. */
+    private UUID hike(UUID owner, String visibility, long days) {
+        return f.hike(owner, visibility, null, base.plus(days, ChronoUnit.DAYS));
+    }
+
+    /** Every page from the first, following next. */
+    private List<JsonNode> allPages(int limit) throws Exception {
+        List<JsonNode> pages = new ArrayList<>();
+        String next = "";
+        do {
+            pages.add(page("?limit=" + limit + "&before=" + next));
+            JsonNode n = pages.get(pages.size() - 1).get("next");
+            next = n.isNull() ? null : n.asText();
+        } while (next != null);
+        return pages;
     }
 
     @Test
     void listsFriendsFinishedSharedHikesNewestFirst() throws Exception {
         UUID oldest = hike(sam, "FRIENDS", 1);
         UUID middle = hike(thandi, "PUBLIC", 2);
-        UUID newest = f.hike(sam, "FRIENDS", f.track(sam, wkt(run(0, 0, 0, 2000, 50))), base.plus(3, ChronoUnit.MINUTES));
-        jdbc.update("update hike set hiked_on = '2026-07-14' where id = ?", newest);
+        UUID newest = f.hike(sam, "FRIENDS", f.track(sam, wkt(run(0, 0, 0, 2000, 50))), base.plus(3, ChronoUnit.DAYS));
+        LocalDate day = base.atZone(SA).toLocalDate().plusDays(4);
+        jdbc.update("update hike set hiked_on = ? where id = ?", day, newest);
         JsonNode page = page("");
         assertThat(ids(page)).containsExactly(newest.toString(), middle.toString(), oldest.toString());
         assertThat(page.get("next").isNull()).isTrue();
@@ -118,7 +145,7 @@ class FriendsHikesApiTest {
         assertThat(first.get("person").get("displayName").asText()).isEqualTo("Sam van Wyk");
         assertThat(first.get("person").get("relation").asText()).isEqualTo("FRIEND");
         assertThat(first.get("title").asText()).isEqualTo("Tokai loop");
-        assertThat(first.get("date").asText()).isEqualTo("2026-07-14");
+        assertThat(first.get("date").asText()).isEqualTo(day.toString());
         // The figures are for the part of the track a friend is shown, the same as when the hike is opened.
         JsonNode opened = json.readTree(mvc.perform(get("/api/v1/hikes/" + newest + "/shared")
                 .header("Authorization", "Bearer " + token)).andReturn().getResponse().getContentAsString());
@@ -226,9 +253,9 @@ class FriendsHikesApiTest {
     void pagesOfTwentyNeitherRepeatNorSkip() throws Exception {
         Set<String> made = new HashSet<>();
         for (int i = 0; i < 45; i++) {
-            // Hikes 19, 20 and 21 (counting from the newest) finished at the same second: they straddle the first page's end.
-            long minutes = i >= 24 && i <= 26 ? 25 : i;
-            made.add(hike(i % 2 == 0 ? sam : thandi, i % 3 == 0 ? "PUBLIC" : "FRIENDS", minutes).toString());
+            // Hikes 19, 20 and 21 (counting from the newest) are of the same day: they straddle the first page's end.
+            long day = i >= 24 && i <= 26 ? 25 : i;
+            made.add(hike(i % 2 == 0 ? sam : thandi, i % 3 == 0 ? "PUBLIC" : "FRIENDS", day).toString());
         }
         JsonNode first = page("");
         assertThat(first.get("hikes").size()).isEqualTo(20);
@@ -260,6 +287,70 @@ class FriendsHikesApiTest {
         assertThat(ids(page("")).get(0)).isEqualTo(fresh.toString());
     }
 
+    /**
+     * Reads next as an attacker would: as it stands, and as base64. It may hold the day and the id of the
+     * page's last hike, which the page already shows, and nothing else.
+     */
+    @Test
+    void theNextPageLinkSaysNothingThePageDoesNot() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            UUID id = f.hike(sam, "FRIENDS", null, base.plus(i, ChronoUnit.DAYS).plus(17, ChronoUnit.MINUTES).plusSeconds(43));
+            if (i % 2 == 0) {
+                // The day they give is not the day they finished, which nobody is told.
+                jdbc.update("update hike set hiked_on = ? where id = ?", base.atZone(SA).toLocalDate().minusDays(30 + i), id);
+            }
+        }
+        List<JsonNode> pages = allPages(1);
+        assertThat(pages).hasSize(6);
+        for (JsonNode page : pages.subList(0, 5)) {
+            String next = page.get("next").asText();
+            JsonNode last = page.get("hikes").get(0);
+            String decoded = new String(Base64.getUrlDecoder().decode(next), StandardCharsets.UTF_8);
+            assertThat(decoded).isEqualTo(last.get("date").asText() + "|" + last.get("id").asText());
+        }
+    }
+
+    /**
+     * Someone with a second account can put hikes of their own, finished whenever they like, in their own
+     * list. If the list were in order of finishing, where a friend's hike fell among them would give its time.
+     */
+    @Test
+    void theOrderWithinADaySaysNothingOfWhenAHikeFinished() throws Exception {
+        List<UUID> made = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            made.add(f.hike(i % 2 == 0 ? sam : thandi, "FRIENDS", null, base.plus(i * 10, ChronoUnit.MINUTES)));
+        }
+        List<String> byId = made.stream().map(UUID::toString).sorted(Comparator.reverseOrder()).toList();
+        assertThat(ids(page(""))).isEqualTo(byId);
+        List<String> paged = new ArrayList<>();
+        allPages(5).forEach(page -> paged.addAll(ids(page)));
+        assertThat(paged).isEqualTo(byId);
+    }
+
+    @Test
+    void theListIsInOrderOfTheDayShown() throws Exception {
+        UUID backdated = hike(sam, "FRIENDS", 9);
+        jdbc.update("update hike set hiked_on = ? where id = ?", base.atZone(SA).toLocalDate(), backdated);
+        // Eleven at night in UTC is already the next day in South Africa.
+        UUID late = f.hike(sam, "FRIENDS", null, base.truncatedTo(ChronoUnit.DAYS).plus(47, ChronoUnit.HOURS));
+        UUID dayAfter = hike(thandi, "FRIENDS", 1);
+        JsonNode page = page("");
+        assertThat(ids(page)).containsExactly(late.toString(), dayAfter.toString(), backdated.toString());
+        assertThat(page.get("hikes").get(0).get("date").asText())
+                .isEqualTo(base.atZone(SA).toLocalDate().plusDays(2).toString());
+    }
+
+    @Test
+    void theNextPageStillComesWhenItsLastHikeHasGone() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            hike(sam, "FRIENDS", i);
+        }
+        List<String> whole = ids(page(""));
+        JsonNode first = page("?limit=3");
+        jdbc.update("update hike set visibility = 'PRIVATE' where id = ?", UUID.fromString(whole.get(2)));
+        assertThat(ids(page("?limit=3&before=" + first.get("next").asText()))).isEqualTo(whole.subList(3, 6));
+    }
+
     @Test
     void limitIsCappedAtFifty() throws Exception {
         for (int i = 0; i < 55; i++) {
@@ -272,7 +363,7 @@ class FriendsHikesApiTest {
 
     @Test
     void aBadBeforeIs400() throws Exception {
-        for (String bad : new String[] {"nonsense", "%21%21", "bm9uc2Vuc2U", ""}) {
+        for (String bad : new String[] {"nonsense", "%21%21", "bm9uc2Vuc2U", OLD_NEXT, FAR_NEXT, ""}) {
             ResultActions r = list("?before=" + bad);
             if (bad.isEmpty()) {
                 r.andExpect(status().isOk());
