@@ -41,6 +41,9 @@ test('a started and finished hike, and a past hike with no date, persist across 
   await page.getByLabel("I don't remember the date").check();
   await page.getByRole('button', { name: 'Save hike' }).click();
   await expect(page.getByText('Date not recorded')).toBeVisible();
+  // The list shows the hike before the write to the device has finished; the form
+  // closes only after it has. Reloading on the list alone can lose the hike.
+  await expect(page.getByRole('button', { name: 'Save hike' })).toBeHidden();
   await page.reload();
   await expect(page.locator('.hikes li')).toHaveCount(2);
   await expect(page.getByText('Date not recorded')).toBeVisible();
