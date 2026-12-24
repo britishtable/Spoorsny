@@ -4,11 +4,12 @@ import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import { syncNow, startSync as realStartSync, syncState } from './sync';
 import { configureSession, signIn, signOut, type TokenStorage, type StoredSession } from '$lib/account/session';
-import { hikes, visibleHikes, replaceAll, logHike, updateHike, setReview, setClockForTests } from '$lib/journal/store';
+import { hikes, visibleHikes, replaceAll, logHike, updateHike, setReview, setSummary, setClockForTests } from '$lib/journal/store';
 import { getMeta, setMeta, getOutboxFor, resetDbForTests } from '$lib/journal/db';
 import { fileReport, answerReport, pendingOutbox, hydrateOutbox } from '$lib/reports/outbox';
 import { serialize, parse, exportableHikes } from '$lib/journal/io';
 import type { Hike } from '$lib/data/types';
+import type { HikeSummary } from '$lib/hike/summary';
 import type { components } from '$lib/api/schema';
 import HikeLog from '$lib/components/HikeLog.svelte';
 
@@ -42,6 +43,8 @@ function fakeServer() {
 	let gate: Promise<void> | null = null;
 	const held = { count: 0 };
 	let pageSize = 50;
+	/** A server from before summaries: it ignores the field and never sends it. */
+	const forgets = { summaries: false };
 
 	/** Jackson's default inclusion writes an absent leg as null, so the fake does too. */
 	const jacksonPlan = (p: HikeWrite['plan']) =>
@@ -54,6 +57,8 @@ function fakeServer() {
 			date: w.date ?? null, notes: w.notes, visibility: w.visibility,
 			notesVisibility: 'PRIVATE', plan: jacksonPlan(w.plan), startedAt: w.startedAt ?? null,
 			finishedAt: w.finishedAt ?? null, updatedAt: instant(w.updatedAt), deleted: w.deleted,
+			// A write without a summary keeps the stored one. Jackson writes none as null.
+			summary: forgets.summaries ? undefined : (w.summary ?? rows.get(id)?.hike.summary ?? null),
 			revision: ++revision, review: w.review ?? null
 		};
 		rows.set(id, { owner, hike });
@@ -128,7 +133,7 @@ function fakeServer() {
 	}) as typeof fetch;
 
 	return {
-		f, rows, puts, gets, net, store, held, log, reportPuts, confirms, refuse,
+		f, rows, puts, gets, net, store, held, log, reportPuts, confirms, refuse, forgets,
 		setPageSize(n: number) { pageSize = n; },
 		hold() { let open!: () => void; gate = new Promise((r) => { open = () => { gate = null; r(); }; }); return open; }
 	};
@@ -778,5 +783,81 @@ describe('report outbox', () => {
 		expect(server.reportPuts).toHaveLength(0);
 		await syncNow();
 		expect(server.reportPuts.map((p) => p.id)).toEqual([id]);
+	});
+});
+
+describe('hike summary', () => {
+	const summary: HikeSummary = {
+		version: 1, planned: null, pace: null, passed: [], shape: [], routeLine: null, profile: null,
+		actual: { distanceM: 5120, ascentM: 310, elapsedS: 7200, movingS: 6100, stoppedS: 1100 }
+	};
+	const mine = () => local('h1', { owner: 'user-a', pending: false });
+
+	it('is pushed, and pulled onto a phone that never had it', async () => {
+		await signInAs('a');
+		await replaceAll({ hikes: [mine()], routeNotes: [] });
+		await setSummary('h1', summary);
+		await syncNow();
+		expect(server.puts[0].body.summary).toEqual(summary);
+		expect(get(hikes).get('h1')).toMatchObject({ summary, pending: false });
+
+		await replaceAll({ hikes: [], routeNotes: [] });
+		await setMeta('syncCursor:user-a', 0);
+		await syncNow();
+		expect(get(hikes).get('h1')!.summary).toEqual(summary);
+	});
+
+	it('signed out, nothing is sent', async () => {
+		await replaceAll({ hikes: [local('h1')], routeNotes: [] });
+		const fetched = vi.spyOn(server, 'f');
+		await setSummary('h1', summary);
+		await syncNow();
+		expect(server.puts).toHaveLength(0);
+		expect(server.gets).toHaveLength(0);
+		expect(get(hikes).get('h1')).toMatchObject({ summary, pending: true });
+		fetched.mockRestore();
+	});
+
+	it('is kept when the server answers a push without one, and is not sent again', async () => {
+		server.forgets.summaries = true;
+		await signInAs('a');
+		await replaceAll({ hikes: [mine()], routeNotes: [] });
+		await setSummary('h1', summary);
+		await syncNow();
+		expect(get(hikes).get('h1')).toMatchObject({ summary, pending: false });
+		await syncNow();
+		expect(server.puts).toHaveLength(1);
+	});
+
+	it('is kept when a pulled hike has none', async () => {
+		await signInAs('a');
+		await replaceAll({ hikes: [{ ...mine(), summary }], routeNotes: [] });
+		server.store('user-a', 'h1', write({ notes: 'other phone', updatedAt: '2026-11-18T11:00:00.000Z' }));
+		await syncNow();
+		expect(get(hikes).get('h1')).toMatchObject({ notes: 'other phone', summary, pending: false });
+	});
+
+	it('loses its ends when a pulled hike has them hidden and no summary', async () => {
+		await signInAs('a');
+		const shown: HikeSummary = {
+			...summary, shape: [[[18.4, -33.9], [18.41, -33.91]]], routeLine: [[18.4, -33.9], [18.42, -33.92]],
+			profile: [{ distanceM: 0, elevationM: 100 }], passed: [{ name: 'Gate', kind: 'gate', at: 1 }]
+		};
+		await replaceAll({ hikes: [{ ...mine(), routeId: null, title: 'Walk', summary: shown }], routeNotes: [] });
+		server.store('user-a', 'h1', write({ routeId: null, title: 'Walk', hideEnds: true, updatedAt: '2026-11-18T11:00:00.000Z' }));
+		await syncNow();
+		expect(get(hikes).get('h1')).toMatchObject({
+			hideEnds: true, pending: false,
+			summary: { shape: [], profile: null, routeLine: null, passed: [{ name: 'Gate', kind: 'gate', at: null }] }
+		});
+	});
+
+	it('goes when the pulled hike is deleted', async () => {
+		await signInAs('a');
+		await replaceAll({ hikes: [{ ...mine(), summary }], routeNotes: [] });
+		server.store('user-a', 'h1', write({ deleted: true, updatedAt: '2026-11-18T11:00:00.000Z' }));
+		await syncNow();
+		expect(get(hikes).get('h1')!.deleted).toBe(true);
+		expect(get(hikes).get('h1')).not.toHaveProperty('summary');
 	});
 });

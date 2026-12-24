@@ -3,6 +3,7 @@ import type { SegmentRole } from './segments';
 import type { RouteShape } from '../hike/shape';
 import type { components } from '../api/schema';
 import type { MultiDayHike, MultiDaySummary } from './multi-day';
+import type { HikeSummary } from '../hike/summary';
 
 export interface Coords { lat: number; lon: number; zoom: number; }
 
@@ -226,6 +227,7 @@ export interface Hike {
   notesVisibility: Visibility; // always PRIVATE: notes are never shared; kept for old exports
   plan?: JournalPlan;
   review?: Review;
+  summary?: HikeSummary; // what a finished hike came to, built once at Finish
   startedAt: string | null; // ISO instant
   finishedAt: string | null;
   updatedAt: string; // ISO instant, LWW key

@@ -24,6 +24,7 @@
   import StartHikeSheet from './StartHikeSheet.svelte';
   import { finishAnyHike } from '../hike/session.svelte';
   import { claimRecording } from '../hike/recording';
+  import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { NATIVE } from '../native/flag';
   import { startTrack, trackState } from '../track/recorder';
   import { loadRouteLines } from '../map/route-lines-data';
@@ -156,7 +157,11 @@
     try {
       const v = visit;
       const closing = endOpen ? active?.id : undefined;
-      if (closing) await finishAnyHike(closing);
+      if (closing) {
+        const done = await finishAnyHike(closing);
+        // Not waited for: the new start must not wait on the old hike's track and route.
+        void summariseFinished(closing, done);
+      }
       const hike = await startHike(routeId, plan, { endOpen });
       if (hasLocation && v === visit) liveToken = startLive();
       if (NATIVE && recording) await record(hike.id);
@@ -173,11 +178,12 @@
       const began = active.startedAt ? localDate(new Date(active.startedAt)) : null;
       const v = visit;
       // Ends a hiking-mode session and the recording Start hike switched on, too.
-      await finishAnyHike(id);
+      const done = await finishAnyHike(id);
       if (v === visit) stopLive();
       finishedId = id;
       finished = true;
       if (recent(began)) void askStillThere();
+      await summariseFinished(id, done);
     } catch {
       error = "Couldn't save that on this device.";
     }
@@ -378,7 +384,12 @@
     <a class="btn wide" href="{base}/route/{active.routeId}">Go to it</a>
     <button type="button" class="wide" onclick={() => openSheet(true)}>Finish that hike and start here</button>
   {:else}
-    {#if finished}<p class="since" role="status">Hike finished. Nice one.</p>{/if}
+    {#if finished && finishedId}
+      <div class="done">
+        <p class="since" role="status">Hike finished. Nice one.</p>
+        <a class="summary-link" href={hikeSummaryHref(base, finishedId)}>See the summary</a>
+      </div>
+    {/if}
     {#if finishedHike && !finishedHike.review && !isLocked(finishedHike, $viewer) && formFor === null && canReview(finishedHike, today)}
       <button type="button" class="wide" onclick={() => openReview(finishedHike)}>Review the route</button>
     {/if}
@@ -519,6 +530,9 @@
     outline: 3px solid var(--ks-focus); outline-offset: 2px;
   }
   .since { margin: 0; font-weight: 600; }
+  .done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.6rem; }
+  .summary-link { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; color: var(--ks-accent-text); }
+  .summary-link:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
   .err { margin: 0; color: var(--ks-error); font-size: var(--ks-text-md); }
   .hint { margin: 0; font-size: var(--ks-text-sm); opacity: 0.75; }
   .form { display: grid; gap: 0.75rem; }

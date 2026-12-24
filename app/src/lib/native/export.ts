@@ -19,6 +19,16 @@ export async function shareFile(name: string, data: string, title: string): Prom
 		directory: Directory.Cache,
 		encoding: Encoding.UTF8
 	});
+	await shareSheet(uri, title);
+}
+
+/** The same for an image: `base64` is written as bytes. */
+export async function shareImage(name: string, base64: string, title: string): Promise<void> {
+	const { uri } = await Filesystem.writeFile({ path: name, data: base64, directory: Directory.Cache });
+	await shareSheet(uri, title);
+}
+
+async function shareSheet(uri: string, title: string): Promise<void> {
 	try {
 		await Share.share({ title, files: [uri] });
 	} catch (e) {

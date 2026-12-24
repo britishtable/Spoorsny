@@ -283,9 +283,9 @@ export function restoreHike(hikeId: string): boolean {
   return true;
 }
 
-const finishing = new Map<string, Promise<{ passed: Pass[] }>>();
+const finishing = new Map<string, Promise<{ passed: Pass[]; plan: HikePlan | null }>>();
 
-async function finish(hikeId: string): Promise<{ passed: Pass[] }> {
+async function finish(hikeId: string): Promise<{ passed: Pass[]; plan: HikePlan | null }> {
   // Just after a reload the journal may not have been read from the phone yet.
   if (!get(hikes).has(hikeId)) await hydrate();
   const hike = get(hikes).get(hikeId);
@@ -301,16 +301,17 @@ async function finish(hikeId: string): Promise<{ passed: Pass[] }> {
   const live = get(store);
   const session = live?.hikeId === hikeId ? live : saved();
   const passed = session?.hikeId === hikeId ? session.notices.passed : [];
+  const plan = session?.hikeId === hikeId ? session.plan : null;
   forget(hikeId);
   await releaseRecording(hikeId);
-  return { passed };
+  return { passed, plan };
 }
 
 /**
  * Finishes a hike however it was started: the journal hike, its session (on screen or only saved
  * on the phone) and the recording it switched on. Never starts live position.
  */
-export function finishAnyHike(hikeId: string): Promise<{ passed: Pass[] }> {
+export function finishAnyHike(hikeId: string): Promise<{ passed: Pass[]; plan: HikePlan | null }> {
   let going = finishing.get(hikeId);
   if (!going) {
     going = finish(hikeId).finally(() => finishing.delete(hikeId));

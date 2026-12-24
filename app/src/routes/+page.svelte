@@ -54,6 +54,7 @@
   import HikeNotice from '$lib/components/HikeNotice.svelte';
   import HikeBar from '$lib/components/HikeBar.svelte';
   import { finishAnyHike, hikeSession, restoreHike, setPeek } from '$lib/hike/session.svelte';
+  import { hikeSummaryHref, summariseFinished } from '$lib/hike/summary-view';
   import { feedHike } from '$lib/hike/feed';
   import { peekReturn } from '$lib/hike/peek';
   import { aheadCard } from '$lib/hike/ahead-card';
@@ -643,8 +644,9 @@
     clearTimeout(finishErrorTimer);
     finishError = null;
     finishingHere = true;
+    let done: Awaited<ReturnType<typeof finishAnyHike>>;
     try {
-      await finishAnyHike(s.hikeId);
+      done = await finishAnyHike(s.hikeId);
     } catch (e) {
       // Not saved: the hike goes on, to be finished again.
       console.warn('hike: finish', e);
@@ -653,11 +655,10 @@
       finishErrorTimer = setTimeout(() => (finishError = null), 8000);
       return;
     }
+    await summariseFinished(s.hikeId, done);
     finishingHere = false;
     closeCard();
-    // W6 replaces this with the hike's summary.
-    if (s.plan.routeIds.length) await goto(`${base}/route/${s.plan.routeIds[0]}`, { replaceState: true });
-    else await leaveHikeUrl();
+    await goto(hikeSummaryHref(base, s.hikeId), { replaceState: true });
   }
 </script>
 

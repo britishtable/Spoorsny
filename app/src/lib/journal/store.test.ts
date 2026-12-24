@@ -5,10 +5,11 @@ import {
   hikes, visibleHikes, doneRouteIds, activeHike, hikesForRoute, viewer, routeNotes,
   logHike, updateHike, deleteHike, startHike, finishHike, setRouteNotes,
   setReview, canReview, newHikeVisibility, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate,
-  isForgotten, FORGOTTEN_AFTER_MS
+  isForgotten, FORGOTTEN_AFTER_MS, setSummary
 } from './store';
 import { getAllHikes } from './db';
 import type { Hike } from '../data/types';
+import type { HikeSummary } from '../hike/summary';
 
 // Passthrough mock: real behaviour by default; one test forces a write failure.
 vi.mock('./db', async (importOriginal) => {
@@ -330,5 +331,42 @@ describe('localDate', () => {
     const d = new Date();
     const p = (n: number) => String(n).padStart(2, '0');
     expect(localDate()).toBe(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);
+  });
+});
+
+describe('setSummary', () => {
+  const summary: HikeSummary = {
+    version: 1, planned: null, pace: null, passed: [], shape: [], routeLine: null, profile: null,
+    actual: { distanceM: 5120, ascentM: 310, elapsedS: 7200, movingS: 6100, stoppedS: 1100 }
+  };
+
+  it('stores it on the hike, pending, clearing the sync error, and notifies', async () => {
+    await applyServerHike(hike('h1', { syncError: 'no' }));
+    setClockForTests(() => '2026-05-05T10:00:00.000Z');
+    const fn = vi.fn();
+    const off = onLocalWrite(fn);
+    const out = await setSummary('h1', summary);
+    off();
+    expect(out).toEqual(hike('h1', { summary, pending: true, updatedAt: '2026-05-05T10:00:00.000Z' }));
+    expect(get(hikes).get('h1')).toBe(out);
+    expect(await getAllHikes()).toEqual([out]);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("works on an account's hike signed out, as finishing it does", async () => {
+    await applyServerHike(hike('h1', { owner: 'user-a' }));
+    expect(await setSummary('h1', summary)).toMatchObject({ summary, owner: 'user-a' });
+  });
+
+  it('leaves a deleted hike alone', async () => {
+    await applyServerHike(hike('h1', { deleted: true }));
+    await setSummary('h1', summary);
+    expect(get(hikes).get('h1')).not.toHaveProperty('summary');
+  });
+
+  it('deleting the hike drops it', async () => {
+    await applyServerHike(hike('h1', { summary }));
+    await deleteHike('h1');
+    expect(get(hikes).get('h1')).not.toHaveProperty('summary');
   });
 });

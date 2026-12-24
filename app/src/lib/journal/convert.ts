@@ -1,3 +1,4 @@
+import type { HikeSummary } from '../hike/summary';
 import type { Hike, JournalPlan, Review, RouteNotes } from '../data/types';
 
 /** A plan whose legs are absent, null (as a server or an export of one may write them) or ids. */
@@ -68,4 +69,10 @@ export function convertJournal(
     }
   }
   return { hikes, routeNotes };
+}
+
+/** A summary this build reads, from a file or the server; anything else is left off. */
+export function asSummary(x: unknown): HikeSummary | undefined {
+  return typeof x === 'object' && x !== null && (x as { version?: unknown }).version === 1
+    ? (x as HikeSummary) : undefined;
 }

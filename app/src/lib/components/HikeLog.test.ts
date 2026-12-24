@@ -67,6 +67,9 @@ describe('HikeLog', () => {
     await screen.findByText('Hike finished. Nice one.');
     expect(get(activeHike)).toBeNull();
     expect(screen.getByRole('button', { name: 'Start hike' })).toBeTruthy();
+    const [hike] = get(visibleHikes);
+    expect(screen.getByRole('link', { name: 'See the summary' }).getAttribute('href')).toBe(`/hike?id=${hike.id}`);
+    await waitFor(() => expect(get(visibleHikes)[0].summary).toBeTruthy());
   });
 
   it('active hike elsewhere shows Go to it instead of Start', async () => {
@@ -83,6 +86,7 @@ describe('HikeLog', () => {
     await startViaSheet('Finish that hike and start here');
     await waitFor(() => expect(get(activeHike)?.routeId).toBe('r1'));
     expect(get(visibleHikes).find((h) => h.id === old.id)!.finishedAt).not.toBeNull();
+    await waitFor(() => expect(get(visibleHikes).find((h) => h.id === old.id)!.summary).toBeTruthy());
   });
 
   it('an active hike with no route is named, with no route to go to', async () => {

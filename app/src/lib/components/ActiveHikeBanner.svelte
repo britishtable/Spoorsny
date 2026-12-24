@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import { activeHike, finishHike, isForgotten, now, ownTitle } from '../journal/store';
   import { finishAnyHike, hikeSession, savedHikeId } from '../hike/session.svelte';
+  import { summariseFinished } from '../hike/summary-view';
   import { emergencyOpen } from '../map/emergency';
 
   // A hike in hiking mode: the banner is the way back to it, except on its own screen. After a
@@ -65,7 +66,8 @@
     try {
       await finishHike(id, new Date(t).toISOString());
       // Hiking mode for this hike ends with it, saved or on screen, and any recording it started.
-      await finishAnyHike(id);
+      const done = await finishAnyHike(id);
+      void summariseFinished(id, done);
     } catch {
       error = "Couldn't save that on this device.";
     }

@@ -3,11 +3,14 @@ import {
   REVIEW_NOTE_MAX, REVIEW_SAFETY_NOTE_MAX,
   type Hike, type JournalPlan, type Review, type RouteNotes, type Visibility
 } from '../data/types';
+import type { HikeSummary } from '../hike/summary';
 import { getAllHikes, getAllRouteNotes, putHike, putRouteNotes, replaceAllData } from './db';
 import { currentRouteId } from '../data/former-ids';
 
 export const hikes = writable<Map<string, Hike>>(new Map());
 export const routeNotes = writable<Map<string, RouteNotes>>(new Map());
+/** True once the hikes have been read from the device: until then, a hike not found may yet be. */
+export const journalLoaded = writable(false);
 /** The signed-in user id. Set by the account flow; null when signed out. */
 export const viewer = writable<string | null>(null);
 /**
@@ -180,11 +183,16 @@ function notesByRoute(list: RouteNotes[]): Map<string, RouteNotes> {
 }
 
 export async function hydrate(): Promise<void> {
-  const [h, n] = await Promise.all([getAllHikes(), getAllRouteNotes()]);
-  hikes.set(new Map(h.map((x) => [x.id, x])));
-  // Notes from a build before route-note sync carry no pending flag: they were never sent, so
-  // they wait to upload, and the newer of them and the account's copy wins (sync/notes.ts).
-  routeNotes.set(notesByRoute(n.map((x) => (x.pending === undefined ? { ...x, pending: true } : x))));
+  try {
+    const [h, n] = await Promise.all([getAllHikes(), getAllRouteNotes()]);
+    hikes.set(new Map(h.map((x) => [x.id, x])));
+    // Notes from a build before route-note sync carry no pending flag: they were never sent, so
+    // they wait to upload, and the newer of them and the account's copy wins (sync/notes.ts).
+    routeNotes.set(notesByRoute(n.map((x) => (x.pending === undefined ? { ...x, pending: true } : x))));
+  } finally {
+    // Read or not, there is nothing more to wait for.
+    journalLoaded.set(true);
+  }
 }
 
 export async function replaceAll(d: { hikes: Hike[]; routeNotes: RouteNotes[] }): Promise<void> {
@@ -274,6 +282,7 @@ export async function deleteHike(id: string): Promise<void> {
   };
   delete next.plan;
   delete next.review;
+  delete next.summary;
   await localWriteHike(next);
 }
 
@@ -289,6 +298,15 @@ export async function setReview(hikeId: string, review: Review | null): Promise<
   if (review) next.review = review;
   else delete next.review;
   return localWriteHike(next);
+}
+
+/**
+ * Keeps what the hike came to with it. Like finishing, which it goes with, this works on an
+ * account's hike signed out. A deleted hike stays scrubbed.
+ */
+export async function setSummary(hikeId: string, summary: HikeSummary): Promise<Hike> {
+  const h = requireHike(hikeId);
+  return h.deleted ? h : localWriteHike({ ...h, summary });
 }
 
 /**

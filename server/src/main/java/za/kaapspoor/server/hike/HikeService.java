@@ -1,11 +1,14 @@
 package za.kaapspoor.server.hike;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -32,6 +35,7 @@ public class HikeService {
     static final int MAX_SAFETY_NOTE = 1000;
     static final int MAX_PLAN_ID = 200;
     static final int MAX_PAGE = 500;
+    static final int MAX_SUMMARY_BYTES = 64 * 1024;
     static final LocalDate EARLIEST_DATE = LocalDate.of(1950, 1, 1);
     private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
@@ -39,14 +43,16 @@ public class HikeService {
     private final RouteRepository routes;
     private final TrackRepository tracks;
     private final JdbcTemplate jdbc;
+    private final ObjectMapper json;
     private final Clock clock;
 
     HikeService(HikeRepository hikes, RouteRepository routes, TrackRepository tracks, JdbcTemplate jdbc,
-            Clock clock) {
+            ObjectMapper json, Clock clock) {
         this.hikes = hikes;
         this.tracks = tracks;
         this.routes = routes;
         this.jdbc = jdbc;
+        this.json = json;
         this.clock = clock;
     }
 
@@ -166,6 +172,17 @@ public class HikeService {
         if (p != null && (tooLong(p.approach()) || tooLong(p.main()) || tooLong(p.exit()))) {
             throw new BadRequestException("Plan route ids can be at most " + MAX_PLAN_ID + " characters.");
         }
+        if (w.summary() != null && tooBig(w.summary())) {
+            throw new BadRequestException("A hike summary can be at most 64 KB.");
+        }
+    }
+
+    private boolean tooBig(Map<String, Object> summary) {
+        try {
+            return json.writeValueAsBytes(summary).length > MAX_SUMMARY_BYTES;
+        } catch (JsonProcessingException e) {
+            throw new BadRequestException("That summary could not be read.");
+        }
     }
 
     private void validateReview(HikeWrite w, Instant now) {
@@ -209,6 +226,7 @@ public class HikeService {
     private static HikeDtos.Hike toDto(Hike h) {
         return new HikeDtos.Hike(h.getId(), h.getRouteId(), h.getHikedOn(), h.getNotes(), h.getVisibility(),
                 h.getNotesVisibility(), h.getTitle(), h.getDescription(), h.isHideEnds(), h.getTrackId(), h.getPlan(), h.getStartedAt(), h.getFinishedAt(),
-                h.getClientUpdatedAt(), h.isTombstone(), h.getRevision(), toReviewDto(h.getReview()));
+                h.getClientUpdatedAt(), h.isTombstone(), h.getRevision(), toReviewDto(h.getReview()),
+                h.getSummary());
     }
 }
