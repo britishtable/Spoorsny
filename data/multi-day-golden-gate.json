@@ -1,0 +1,110 @@
+{
+ "region": "golden-gate",
+ "checked": "2026-12-24",
+ "comment": "Multi-day hikes in the region, hand-kept (docs/superpowers/specs/2026-12-16-purposes-and-multi-day-design.md). tools/multi-day/build.py cuts each line into days. The Ribbok's line is OpenStreetMap's named way and the legs added from tools/network/golden-gate-multi-day-routes.json: OpenStreetMap ways, a 109 m join across the road, and about 3.7 km of descent that no way is mapped on, drawn from the height model. The two days, the hut and the rules are from SANParks' Hiking Trail Guide and hikes page, both supplied by the owner (sanparks.org refuses automated reading) and read in full on 2026-12-22 and 2026-12-24. Neither gives a distance for either day, so no day has a published figure; the hikes page gives 28 km for the whole trail.",
+ "hikes": [
+  {
+   "id": "ribbok",
+   "name": "Ribbok Hiking Trail",
+   "basis": "approximate",
+   "route": "osm-way-52021956",
+   "line": [
+    {
+     "network": "osm-way-52021956-1"
+    },
+    {
+     "network": "osm-way-52021956"
+    },
+    {
+     "network": "osm-way-52021956-2"
+    },
+    {
+     "network": "osm-way-52021956-3"
+    },
+    {
+     "network": "osm-way-52021956-4"
+    },
+    {
+     "network": "osm-way-52021956-5"
+    },
+    {
+     "network": "osm-way-52021956-6"
+    },
+    {
+     "network": "osm-way-52021956-7"
+    }
+   ],
+   "days": [
+    {
+     "from": {
+      "name": "Glen Reenen Rest Camp",
+      "lon": 28.61853,
+      "lat": -28.50556
+     },
+     "to": {
+      "name": "Ribbok Hut",
+      "lon": 28.58451,
+      "lat": -28.52825
+     },
+     "sleep": {
+      "name": "Ribbok Hut",
+      "lon": 28.58451,
+      "lat": -28.52825,
+      "kind": "hut"
+     },
+     "note": {
+      "text": "SANParks: \"The trail starts off with a steep introduction as it ascends up Brandwag.\" It then \"follows Boskloof\", where \"a scenic little stream complements the route\", to the night at Ribbok Hut. The guide gives no distance for the day.",
+      "source": {
+       "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+       "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+      }
+     }
+    },
+    {
+     "from": {
+      "name": "Ribbok Hut",
+      "lon": 28.58451,
+      "lat": -28.52825
+     },
+     "to": {
+      "name": "Glen Reenen Rest Camp",
+      "lon": 28.61853,
+      "lat": -28.50556
+     },
+     "sleep": null,
+     "note": {
+      "text": "SANParks: \"The 2nd day kicks off with an early start, as it can take up to 8 hours to complete.\" It starts along the Ribbokspruit, stops \"at the top (2800m above sea level)\" with \"a far off view of Lesotho\", and comes down past a rocky ridge until \"the Van Reenen campsite comes into view\", which we take to be Glen Reenen's. \"Encountering high winds while hiking in these parts is not at all uncommon.\" The mapped path ends at about 2,550 m; from there to the ridge path above the camp the line is our guess from the height model and does not climb to SANParks' 2,800 m.",
+      "source": {
+       "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+       "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+      }
+     }
+    }
+   ],
+   "permits": [
+    {
+     "who": "SANParks, Golden Gate Highlands National Park (reservations office)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails",
+     "phone": "+27 58 255 1000",
+     "note": "SANParks' trail guide: \"Advanced booking is essential and hikers must provide all their own necessities. Please inquire at the reservations office.\" At most 18 people in a group. The phone number is the park reception's, from SANParks' contact page (daily 07:00 to 17:30)."
+    }
+   ],
+   "text": "SANParks' two-day trail, drawn here from Glen Reenen Rest Camp and back, with one night at Ribbok Hut: 28 km by SANParks' hikes page. The hut has bunk beds, a kitchen area, an outside braai area and an ablution block; hikers bring everything else. Neither SANParks source read for this (the hikes page, last modified 20 June 2025, and the trail guide, uploaded January 2024) carries a closure notice or a current status: ask the park when booking. The line here follows the paths and tracks OpenStreetMap has, which measure less than SANParks' 28 km. Because two stretches are not mapped, the whole line is drawn dashed: about 100 m across the road on day 1, and about 3.7 km of the day 2 descent, between the end of the mapped climb under Generaalskop and the ridge path above Glen Reenen. That descent is a guess worked out from the height model, not the trail's own line. Do not rely on it to find the way.",
+   "sources": [
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Your Hiking Trail Guide (undated; uploaded January 2024)",
+     "url": "https://www.sanparks.org/wp-content/uploads/2024/01/golden-gate-hiking-trail-guide.pdf"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Hikes, Walks & Trails (last modified 20 June 2025)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/what-to-do/activities/hikes-walks-trails"
+    },
+    {
+     "title": "SANParks: Golden Gate Highlands National Park, Contact (modified 17 April 2026)",
+     "url": "https://www.sanparks.org/parks/golden-gate-highlands/contact"
+    }
+   ],
+   "waypoints": []
+  }
+ ]
+}
