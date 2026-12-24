@@ -93,6 +93,21 @@ The search finds peaks, kloofs, streams, crags and landmarks by the names in the
 rebuilding a region's trails archive, run `npm run names` in `app/` and commit the changed
 `data/map-names-<region>.json`: the app searches that list, not the tiles.
 
+### Streets are not trails
+
+In a city most of what OpenStreetMap maps for walkers is street. Two rules keep it off the map, and a
+third keeps it off the route list:
+
+1. **Every region, at its next build:** the profile leaves a way tagged `footway=sidewalk`, `crossing` or
+   `traffic_island` out of the `paths` layer.
+2. **A region with `"paths": "off-street"` in `regions.json`** (Durban) is built from a cut of its box with
+   the untagged street paths taken out too: lanes named by a street register, street names, and paths among
+   houses (`off-street.sh`, `off_street.py`). `keepPaths` keeps a path by name against that rule, and
+   `skipRelations` leaves out a route relation. This cut is made first and rule 1 runs on it. So a
+   `keepPaths` way that carries a pavement tag would still not be drawn; Durban's two carry none.
+3. **The route list** (`tools/network/osm_named_paths.py`) is made from the same extract, and leaves out what
+   a region's `tools/network/<region>-osm-drop.json` names. A dropped path is still drawn.
+
 ### A region ends at its box
 
 `build-trails.sh` cuts the finished archive at the region's own box (`clip-archive.sh`, which
