@@ -164,12 +164,13 @@ describe('The hike summary page', () => {
     expect(screen.queryByTestId('profile-line')).toBeNull();
   });
 
-  it('has no photos section when the hike has none', async () => {
-    const hk = await hikeWith({}, summary());
-    const { container } = open(hk.id);
+  it("has the hike's photos, with a way to add some, and none of it for a day still to come", async () => {
+    const { unmount } = open((await hikeWith({ date: '2020-01-02' }, summary())).id);
+    expect(await screen.findByRole('heading', { name: 'Photos' })).toBeTruthy();
+    unmount();
+    const { container } = open((await hikeWith({ date: '2999-01-01' }, summary())).id);
     await waitFor(() => expect(container.querySelector('.chips')).toBeTruthy());
     expect(screen.queryByText(/photos/i)).toBeNull();
-    expect(container.querySelector('.photos')).toBeNull();
   });
 
   it('says so for a hike that is not on this device, or was deleted', async () => {
@@ -376,7 +377,7 @@ describe('The hike summary page', () => {
   });
 });
 
-describe('From your friends', () => {
+describe('With your friends', () => {
   let calls: string[] = [];
   function signIn() {
     calls = [];
@@ -402,37 +403,55 @@ describe('From your friends', () => {
     return hk;
   };
 
-  it('shows the comments on a hike the account has, with no "Well done" to press, and marks it seen once', async () => {
+  it('says who it is shared with and leads to it as friends see it, without counting as a look at what is new', async () => {
     signIn();
     const hk = await onAccount();
     open(hk.id);
-    expect(await screen.findByRole('heading', { name: 'From your friends' })).toBeTruthy();
-    expect(await screen.findByRole('textbox', { name: 'Write a comment' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Well done' })).toBeNull();
-    await waitFor(() => expect(calls.filter((c) => c === `POST /api/v1/hikes/${hk.id}/activity/seen`)).toHaveLength(1));
+    expect(await screen.findByRole('heading', { name: 'With your friends' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Shared with Friends' }).getAttribute('href')).toBe(`/friends/hike?id=${hk.id}`);
+    expect(screen.getByRole('link', { name: 'See it as your friends do' }).getAttribute('href')).toBe(`/friends/hike?id=${hk.id}`);
+    expect(calls.some((c) => c.includes('/activity/seen'))).toBe(false);
   });
 
-  it('says a Just me hike is only yours', async () => {
+  it('says a Just me hike is only yours, and where to share it', async () => {
     signIn();
-    open((await onAccount({ visibility: 'PRIVATE' })).id);
+    const hk = await onAccount({ visibility: 'PRIVATE' });
+    open(hk.id);
     expect(await screen.findByText('Only you can see this hike.')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Comments' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Share it' }).getAttribute('href')).toBe(`/friends/hike?id=${hk.id}`);
+    expect(screen.queryByRole('link', { name: 'See it as your friends do' })).toBeNull();
   });
 
-  it.each([['not finished', { finishedAt: null }], ['not sent yet', { pending: true }], ['another account’s', { owner: null }]])(
+  it('says why a hike with no finish time is not shown to friends, whatever it is shared with', async () => {
+    signIn();
+    open((await onAccount({ startedAt: null, finishedAt: null })).id);
+    expect(await screen.findByText(/^Friends don't see this hike: only a hike with a start and a finish time/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'See it as your friends do' })).toBeNull();
+  });
+
+  it('leads to where it is edited: its route, or its track; a hike with neither has no such place', async () => {
+    const edit = () => screen.queryByRole('link', { name: 'Edit this hike' })?.getAttribute('href');
+    const routed = open((await hikeWith({ routeId: 'r1' }, summary())).id);
+    await waitFor(() => expect(edit()).toBe('/route/r1'));
+    routed.unmount();
+    open((await hikeWith({}, summary())).id);
+    await screen.findByRole('button', { name: 'Share' });
+    expect(edit()).toBeUndefined();
+  });
+
+  it.each([['not finished', { finishedAt: null }], ['another account’s', { owner: 'u2' }]])(
     'is not there for a hike that is %s', async (_, over) => {
       signIn();
       const hk = await onAccount(over);
       open(hk.id);
-      await screen.findByRole('button', { name: 'Share' });
-      expect(screen.queryByText('From your friends')).toBeNull();
-      expect(calls.some((c) => c.includes('activity'))).toBe(false);
+      await waitFor(() => expect(document.querySelector('.ks-page h1')).toBeTruthy());
+      expect(screen.queryByText('With your friends')).toBeNull();
     });
 
   it('is not there signed out', async () => {
     configureSession({ baseUrl: null });
     open((await onAccount()).id);
     await screen.findByRole('button', { name: 'Share' });
-    expect(screen.queryByText('From your friends')).toBeNull();
+    expect(screen.queryByText('With your friends')).toBeNull();
   });
 });

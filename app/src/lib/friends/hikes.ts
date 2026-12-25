@@ -96,10 +96,13 @@ export function forgetHikesOf(personId: string): void {
 	store.update((h) => ({ ...h, hikes: h.hikes.filter((x) => x.person.id !== personId) }));
 }
 
-/** One hike as it is shared with the reader; null when it is not (the server says the same for one that never was). */
+/**
+ * One hike as it is shared with the reader; null when it is not (the server says the same for one that never was).
+ * The reader's own comes as their friends are given it, and so not at all while nobody else can open it.
+ */
 export async function sharedHike(id: string): Promise<SharedHike | null> {
 	try {
-		return (await ask((c) => c.GET('/api/v1/hikes/{id}/shared', { params: { path: { id } } }))) as SharedHike;
+		return (await ask((c) => c.GET('/api/v1/hikes/{id}/shared', { params: { path: { id }, query: { asFriends: true } } }))) as SharedHike;
 	} catch (e) {
 		if (e instanceof FriendsError && e.status === 404) return null;
 		throw e;

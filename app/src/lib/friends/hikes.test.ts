@@ -138,7 +138,7 @@ describe("friends' hikes", () => {
 			: json({ ...hike('h1'), description: 'Up', review: null, line: null, bbox: null, photos: [], mine: false, endsHidden: false }));
 		expect(await sharedHike('gone')).toBeNull();
 		expect((await sharedHike('h1'))?.description).toBe('Up');
-		expect(line()).toEqual(['GET /api/v1/hikes/gone/shared', 'GET /api/v1/hikes/h1/shared']);
+		expect(line()).toEqual(['GET /api/v1/hikes/gone/shared?asFriends=true', 'GET /api/v1/hikes/h1/shared?asFriends=true']);
 	});
 
 	it('sharedHike with no signal throws the sentence', async () => {

@@ -3,6 +3,7 @@
   import { untrack } from 'svelte';
   import { FriendsError } from '$lib/friends/friends';
   import Faces from './Faces.svelte';
+  import PersonRow from './PersonRow.svelte';
   import { loadReactions, setReaction, wellDoneLine, type Reactions, type SocialTarget } from '$lib/friends/social';
 
   let { target, canReact }: {
@@ -52,6 +53,9 @@
   }
 
   let line = $derived(wellDoneLine(reactions));
+  /** The line names two at most: everyone else is behind "See who". */
+  let listed = $state(false);
+  let unnamed = $derived(/ others? said well done$/.test(line) && reactions.people.length > 1);
 </script>
 
 {#if canReact || line}
@@ -61,6 +65,14 @@
         onclick={() => void press()}>Well done</button>
     {/if}
     {#if line}<div class="said"><Faces people={reactions.people} /><p class="line" role="status">{line}</p></div>{/if}
+    {#if unnamed}
+      <details bind:open={listed}>
+        <summary>See who</summary>
+        {#if listed}<ul class="ks-group" aria-label="Said well done">
+          {#each reactions.people as p (p.id)}<li><PersonRow person={p} linked={p.relation === 'FRIEND'} /></li>{/each}
+        </ul>{/if}
+      </details>
+    {/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   </div>
 {/if}
@@ -69,5 +81,9 @@
   .well-done { margin: 1rem 0; display: grid; justify-items: start; gap: 0.5rem; }
   .said { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
   .line { margin: 0; min-width: 0; color: var(--ks-page-muted); line-height: 1.4; overflow-wrap: anywhere; }
+  details { width: 100%; }
+  summary { width: fit-content; min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--ks-accent-text); }
+  summary:focus-visible { outline: 2px solid var(--ks-focus); outline-offset: 2px; border-radius: var(--ks-radius-row); }
+  ul { margin: 0; }
   .error { margin: 0; color: var(--ks-error); }
 </style>

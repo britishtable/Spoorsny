@@ -8,12 +8,14 @@
   import { routeTitles } from '$lib/friends/route-titles';
   import Avatar from './Avatar.svelte';
 
-  let { hike, by = true, href }: {
+  let { hike, by = true, href, note }: {
     hike: FriendHike;
     /** Whose it is, left out on that person's own profile. */
     by?: boolean;
     /** Where the row leads, when not to the hike as it is shared. */
     href?: string;
+    /** On the reader's own: who it is shared with. */
+    note?: string;
   } = $props();
 
   let name = $derived(hikeName(hike, $routeTitles));
@@ -32,7 +34,7 @@
 <a class="hike" href={href ?? `${base}/friends/hike?id=${encodeURIComponent(hike.id)}`}>
   <span class="name">{name}</span>
   {#if figures}<span class="figures">{figures}</span>{/if}
-  {#if said}<span class="figures">{said}</span>{/if}
+  {#if said || note}<span class="figures">{[note, said].filter(Boolean).join(' · ')}</span>{/if}
   {#if shown.length}
     <span class="thumbs">
       {#each shown as p (p.id)}

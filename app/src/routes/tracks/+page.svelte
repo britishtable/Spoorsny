@@ -28,6 +28,7 @@
   import { openedTrack } from '$lib/tracks/opened';
   import { terrainReader } from '$lib/tracks/terrain-reader';
   import HikePhotos from '$lib/components/HikePhotos.svelte';
+  import SharedLine from '$lib/components/SharedLine.svelte';
 
   let ready = $state(false);
   let openId = $state<string | null>(null);
@@ -274,7 +275,7 @@
     <input class="name" aria-label="Track name" value={open.name} readonly={locked}
       onchange={(e) => void renameTrack(open!.id, e.currentTarget.value).catch(() => {})} />
     <p class="line">{waiting ? 'Downloading…' : trackLine(open)}</p>
-    {#if openHike}<p class="hike">Hike · {SHARE_WITH[openHike.visibility]}</p>{/if}
+    {#if openHike}<p class="hike">Hike · {SHARE_WITH[openHike.visibility]}</p>{#if !editing}<SharedLine hike={openHike} known />{/if}{/if}
     {#if editing}
       <form class="ks-group hike-form" onsubmit={saveHike}>
         <label class="field"><span>Title</span>

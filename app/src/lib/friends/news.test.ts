@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import { configureSession, restoreSession, signOut, type StoredSession } from '$lib/account/session';
-import { hikeNews, markSeen, newsCount, newsLine, refreshNews, type HikeNews } from './news';
+import { hikeNews, markSeen, newsCount, newsLine, refreshNews, saidOnHikes, seenNews, type HikeNews } from './news';
 
 const person = (displayName: string) => ({ id: displayName, displayName, initials: 'X', mutualFriends: 0, relation: 'FRIEND' as const });
 const news = (hikeId: string, over: Partial<HikeNews> = {}): HikeNews =>
-	({ hikeId, title: 'Tokai loop', routeId: null, newReactions: 0, newComments: 1, people: [person('Sam van Wyk')], ...over });
+	({ hikeId, title: 'Tokai loop', routeId: null, newReactions: 0, newComments: 1, people: [person('Sam van Wyk')], shared: true, reactionCount: 0, commentCount: 1, ...over });
 
 let answer: () => Response | Promise<Response>;
 let calls: string[] = [];
@@ -22,7 +22,7 @@ function signIn() {
 			const req = input instanceof Request ? input : new Request(input, init);
 			const path = new URL(req.url).pathname;
 			calls.push(`${req.method} ${path}`);
-			return path === '/api/v1/activity' ? answer() : new Response(null, { status: 204 });
+			return path === '/api/v1/activity/hikes' ? answer() : new Response(null, { status: 204 });
 		}) as typeof fetch
 	});
 	restoreSession();
@@ -56,7 +56,20 @@ describe("what's new on your hikes", () => {
 		expect(calls).toEqual([]);
 	});
 
-	it('markSeen takes the hike out at once, and a refresh already on its way does not bring it back', async () => {
+	it('a seen hike is kept apart, with what was said on it; one now set to Just me, or only spoken on by the reader, is on neither list', async () => {
+		signIn();
+		answer = () => json([news('h1'), news('h2', { newComments: 0 }), news('h3', { shared: false }), news('h4', { newComments: 0, people: [] })]);
+		await refreshNews();
+		expect(get(hikeNews).map((n) => n.hikeId)).toEqual(['h1']);
+		expect(get(seenNews).map((n) => n.hikeId)).toEqual(['h2']);
+		expect(get(newsCount)).toBe(1);
+		expect(get(saidOnHikes).get('h4')?.commentCount).toBe(1);
+		await markSeen('h1');
+		expect(get(newsCount)).toBe(0);
+		expect(get(seenNews).map((n) => n.hikeId)).toEqual(['h1', 'h2']);
+	});
+
+	it('markSeen makes it seen at once, and a refresh already on its way does not bring it back', async () => {
 		signIn();
 		answer = () => json([news('h1'), news('h2')]);
 		await refreshNews();

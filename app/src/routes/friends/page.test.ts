@@ -47,7 +47,7 @@ function signIn() {
 		}
 		if (p === '/api/v1/friends/invites' && req.method === 'POST') return json({ token: 'T'.repeat(43), expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() });
 		if (p === '/api/v1/friends') return json(server.overview);
-		if (p === '/api/v1/activity') return json(server.news ?? []);
+		if (p === '/api/v1/activity/hikes') return json(server.news ?? []);
 		if (p === '/api/v1/friends/hikes') {
 			if (server.hikesStatus) return json({ detail: server.hikesStatus.detail }, server.hikesStatus.status);
 			const at = Number(url.searchParams.get('before') ?? 0);
@@ -670,9 +670,9 @@ describe('On your hikes', () => {
 	const someone = (displayName: string, avatarUrl: string | null = null) =>
 		({ id: displayName, displayName, initials: 'XX', mutualFriends: 0, relation: 'FRIEND' as const, avatarUrl });
 	const news = (hikeId: string, over: Partial<HikeNews>): HikeNews =>
-		({ hikeId, title: 'Skeleton Gorge', routeId: null, newReactions: 0, newComments: 0, people: [someone('Sam van Wyk')], ...over });
+		({ hikeId, title: 'Skeleton Gorge', routeId: null, newReactions: 0, newComments: 0, people: [someone('Sam van Wyk')], shared: true, reactionCount: 0, commentCount: 0, ...over });
 
-	it('lists what friends said, above their hikes, each a link to your own hike', async () => {
+	it('lists what friends said, above their hikes, each a link to that hike as they see it', async () => {
 		server.overview.friends = [sam];
 		server.hikePages = [[hike('h1', 'Sunday loop')]];
 		server.news = [
@@ -683,11 +683,11 @@ describe('On your hikes', () => {
 		history.replaceState(null, '', '/friends?tab=hikes');
 		signIn();
 		render(Page);
-		const list = await screen.findByRole('list', { name: 'On your hikes' });
+		const list = await screen.findByRole('list', { name: 'New on your hikes' });
 		const links = within(list).getAllByRole('link');
 		expect(links.map((a) => a.querySelector(':scope > span:not(.faces)')!.textContent)).toEqual(['Sam and Thandi commented on Skeleton Gorge',
 			'Sam said well done on Skeleton Gorge', '3 new on Skeleton Gorge']);
-		expect(links[0].getAttribute('href')).toMatch(/\/hike\?id=m1$/);
+		expect(links[0].getAttribute('href')).toBe('/friends/hike?id=m1');
 		// Their pictures, or initials, beside the line that names them.
 		expect(links[0].querySelectorAll('.avatar')).toHaveLength(2);
 		expect(links[1].querySelector<HTMLImageElement>('.avatar img')!.src).toBe('https://api.test/api/v1/pictures/a1');
@@ -695,13 +695,39 @@ describe('On your hikes', () => {
 		expect(list.compareDocumentPosition(hikes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
-	it('is not there when nothing is new', async () => {
+	it('what was seen stays listed under it, three at first, each a way back to the hike', async () => {
+		server.overview.friends = [sam];
+		server.news = [news('n1', { newComments: 1, commentCount: 1 }),
+			...[1, 2, 3, 4].map((n) => news(`s${n}`, { title: `Seen ${n}`, reactionCount: 2, commentCount: 1 }))];
+		history.replaceState(null, '', '/friends?tab=hikes');
+		signIn();
+		render(Page);
+		const list = await screen.findByRole('list', { name: 'Seen on your hikes' });
+		expect(within(list).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/friends/hike?id=s1', '/friends/hike?id=s2', '/friends/hike?id=s3']);
+		expect(within(list).getAllByText('2 well done · 1 comment')).toHaveLength(3);
+		await fireEvent.click(screen.getByRole('button', { name: 'Show all 4' }));
+		expect(within(list).getAllByRole('link')).toHaveLength(4);
+		expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull();
+	});
+
+	it('the Hikes tab says there is news while the People tab shows', async () => {
+		server.overview.friends = [sam];
+		server.news = [news('n1', { newComments: 1 })];
+		history.replaceState(null, '', '/friends?tab=people');
+		signIn();
+		render(Page);
+		const tab = await screen.findByRole('tab', { name: 'Hikes, news on 1 hike' });
+		expect(tab.querySelector('.dot')).toBeTruthy();
+	});
+
+	it('with nothing said yet, says where it will show, and still leads to all your hikes', async () => {
 		server.overview.friends = [sam];
 		server.hikePages = [[hike('h1', 'Sunday loop')]];
 		history.replaceState(null, '', '/friends?tab=hikes');
 		signIn();
 		render(Page);
 		await screen.findByRole('list', { name: "Friends' hikes" });
-		expect(screen.queryByText('On your hikes')).toBeNull();
+		expect(screen.getByText("When a friend says something on a hike you've shared, it shows here.")).toBeTruthy();
+		expect(screen.getByRole('link', { name: 'All your hikes' }).getAttribute('href')).toBe('/profile');
 	});
 });

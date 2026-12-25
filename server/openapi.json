@@ -1037,6 +1037,62 @@
         ],
         "type" : "object"
       },
+      "HikeActivity" : {
+        "properties" : {
+          "commentCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hikeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "newComments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "newReactions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "people" : {
+            "description" : "At most three others, newest first",
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            },
+            "type" : "array"
+          },
+          "reactionCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "routeId" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "shared" : {
+            "description" : "True while the caller's friends can open the hike",
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "commentCount",
+          "hikeId",
+          "newComments",
+          "newReactions",
+          "people",
+          "reactionCount",
+          "routeId",
+          "shared",
+          "title"
+        ],
+        "type" : "object"
+      },
       "HikeChanges" : {
         "properties" : {
           "hasMore" : {
@@ -3672,6 +3728,29 @@
         ]
       }
     },
+    "/api/v1/activity/hikes" : {
+      "get" : {
+        "operationId" : "onMyHikes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HikeActivity"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "activity-controller"
+        ]
+      }
+    },
     "/api/v1/admin/content-reports" : {
       "get" : {
         "operationId" : "list_1",
@@ -4899,6 +4978,15 @@
             "schema" : {
               "format" : "uuid",
               "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "asFriends",
+            "required" : false,
+            "schema" : {
+              "default" : false,
+              "type" : "boolean"
             }
           }
         ],

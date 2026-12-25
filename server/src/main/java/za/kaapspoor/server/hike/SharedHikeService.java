@@ -53,11 +53,14 @@ public class SharedHikeService {
     static final String NOT_FOUND = "We couldn't find that hike.";
     private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
+    /** True when the row's hike h is :me's own and is wanted whole, not (:whole false) as the owner's friends get it. */
+    private static final String WHOLE = "(h.user_id = :me and :whole)";
+
     /** What a hike's figures are worked out from: its track's, and how much of the track's line :me is shown. */
     private static final String FIGURES = """
             t.id as track_id, t.distance_m, t.ascent_m, t.moving_s,
-              case when h.user_id = :me or not h.hide_ends or t.line is null then 1
-                   else %s end as shown_share""".formatted(HiddenEnds.shownShareSql("t"));
+              case when %s or not h.hide_ends or t.line is null then 1
+                   else %s end as shown_share""".formatted(WHOLE, HiddenEnds.shownShareSql("t"));
 
     /**
      * The track is joined only when it is the hike's owner's and live: hike.track_id has no foreign key.
@@ -126,13 +129,13 @@ public class SharedHikeService {
      * The live photos of some hikes, as :me gets them. Anyone but the owner is not given a photo an admin
      * has hidden or one they reported themselves, and gets a pin only when it is shown to lie outside the hidden
      * ends: with no track of the owner's own, or no zones for it, there is nothing to measure against, so no
-     * pin is sent.
+     * pin is sent. With :whole false the owner is given what a friend would be.
      */
     private static final String PHOTOS = """
             select p.id, p.hike_id, p.description, p.taken_at, p.width, p.height,
-              h.user_id = :me as mine, ST_X(p.pin::geometry) as lon, ST_Y(p.pin::geometry) as lat,
+              %s as mine, ST_X(p.pin::geometry) as lon, ST_Y(p.pin::geometry) as lat,
               case when p.pin is null then false
-                   when h.user_id = :me then true
+                   when %s then true
                    when t.line is null then false
                    when not h.hide_ends then true
                    when %s then true
@@ -141,11 +144,16 @@ public class SharedHikeService {
             join hike h on h.id = p.hike_id and h.user_id = p.user_id
             left join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null
             where p.hike_id in (:hikes) and p.deleted_at is null
-              and (h.user_id = :me or (p.hidden_at is null and not exists (
+              and (%s or (p.hidden_at is null and not exists (
                     select 1 from content_report cr
                     where cr.reporter_id = :me and cr.target_type = 'PHOTO' and cr.target_id = p.id)))
             order by p.hike_id, p.taken_at nulls last, p.id
-            """.formatted(HiddenEnds.outsideSql("p.pin", "t"));
+            """.formatted(WHOLE, WHOLE, HiddenEnds.outsideSql("p.pin", "t"), WHOLE);
+
+    /** True while the hike's owner's friends may open it. */
+    private static final String OPEN_TO_FRIENDS = "select exists (select 1 from hike h join app_user u on u.id = h.user_id"
+            + " where h.id = ? and h.visibility <> 'PRIVATE' and h.finished_at is not null and h.deleted_at is null"
+            + " and h.hidden_at is null and u.hidden_at is null)";
 
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate named;
@@ -171,27 +179,33 @@ public class SharedHikeService {
     private record Row(UUID id, UUID owner, String title, String routeId, LocalDate date, Double distanceM, Integer ascentM,
             Integer durationS, String description, HikeDtos.Review review, boolean endsHidden) {}
 
+    /**
+     * One hike as :me may see it. {@code asFriends} gives its owner exactly what a friend of theirs gets: the line,
+     * pins and figures without the hidden ends, no times, and nothing at all while friends would get nothing.
+     */
     @Transactional(readOnly = true)
-    public SharedHike hike(UUID me, UUID id) {
+    public SharedHike hike(UUID me, UUID id, boolean asFriends) {
         if (!isActive(me)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         Optional<Row> found = named.query(ONE,
-                new MapSqlParameterSource("me", me).addValue("id", id), (rs, n) -> row(rs)).stream().findFirst();
+                new MapSqlParameterSource("me", me).addValue("id", id).addValue("whole", !asFriends),
+                (rs, n) -> row(rs)).stream().findFirst();
         boolean mine = found.isPresent() && found.get().owner().equals(me);
         if (!mine) {
             // Asked before anything about the hike is: an unverified account learns nothing from the answer.
             verification.require(me);
         }
-        if (found.isEmpty() || !access.canView(me, id) || (!mine && reportedByMe(me, id))) {
+        if (found.isEmpty() || !access.canView(me, id) || (!mine && reportedByMe(me, id))
+                || (mine && asFriends && !openToFriends(id))) {
             throw notFound();
         }
         Row r = found.get();
         Person person = mine ? people.self(me) : people.reached(me, r.owner()).orElseThrow(SharedHikeService::notFound);
-        double[][][] line = lines.lineFor(me, id);
+        double[][][] line = lines.lineFor(asFriends ? null : me, id);
         return new SharedHike(id, person, r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(), r.durationS(),
                 r.description(), r.review(), line, bbox(line),
-                photos(me, List.of(id), true, Integer.MAX_VALUE).getOrDefault(id, new Photos()).first,
+                photos(me, List.of(id), !asFriends, true, Integer.MAX_VALUE).getOrDefault(id, new Photos()).first,
                 line != null && r.endsHidden(), mine);
     }
 
@@ -236,7 +250,7 @@ public class SharedHikeService {
      */
     @Transactional(readOnly = true)
     public Totals totalsOf(UUID me, UUID owner) {
-        List<Totals> each = named.query(ALL_OF_ONE, new MapSqlParameterSource("me", me).addValue("owner", owner),
+        List<Totals> each = named.query(ALL_OF_ONE, new MapSqlParameterSource("me", me).addValue("owner", owner).addValue("whole", true),
                 (rs, n) -> {
                     Double distance = distance(rs);
                     Integer ascent = ascent(rs);
@@ -252,7 +266,7 @@ public class SharedHikeService {
         }
         int size = Math.min(limit, MAX_PAGE);
         Cursor cursor = before == null || before.isEmpty() ? null : Cursor.read(before);
-        List<Row> rows = named.query(sql, new MapSqlParameterSource("me", me)
+        List<Row> rows = named.query(sql, new MapSqlParameterSource("me", me).addValue("whole", true)
                         .addValue("owner", owner == null ? null : owner.id(), Types.OTHER)
                         .addValue("beforeDay", cursor == null ? null : cursor.day(), Types.DATE)
                         .addValue("beforeId", cursor == null ? null : cursor.id(), Types.OTHER)
@@ -260,7 +274,7 @@ public class SharedHikeService {
                 (rs, n) -> row(rs));
         boolean more = rows.size() > size;
         List<Row> shown = more ? rows.subList(0, size) : rows;
-        Map<UUID, Photos> photos = photos(me, shown.stream().map(Row::id).toList(), false, FIRST_PHOTOS);
+        Map<UUID, Photos> photos = photos(me, shown.stream().map(Row::id).toList(), true, false, FIRST_PHOTOS);
         // What was said is for the owner and their friends, as SocialAccess has it on the hike: a stranger reading a
         // profile is told nothing was, whether or not anything was. The list of friends' hikes has only friends' in it.
         boolean mayRead = owner == null || owner.id().equals(me) || owner.relation() == Relation.FRIEND;
@@ -322,15 +336,15 @@ public class SharedHikeService {
      * Each hike's photos in the order they are shown: by when they were taken, a photo with no time last.
      * At most {@code most} of each hike's are built (and their links signed); the rest are only counted.
      * The caller has already established that :me may see every hike asked for. With sharing switched off
-     * only a hike's owner gets any.
+     * only a hike's owner gets any. {@code whole} false gives the owner what a friend gets.
      */
-    private Map<UUID, Photos> photos(UUID me, List<UUID> hikeIds, boolean withPins, int most) {
+    private Map<UUID, Photos> photos(UUID me, List<UUID> hikeIds, boolean whole, boolean withPins, int most) {
         Map<UUID, Photos> byHike = new HashMap<>();
         if (hikeIds.isEmpty()) {
             return byHike;
         }
         boolean shared = photoFiles.shared();
-        named.query(PHOTOS, new MapSqlParameterSource("me", me).addValue("hikes", hikeIds), rs -> {
+        named.query(PHOTOS, new MapSqlParameterSource("me", me).addValue("hikes", hikeIds).addValue("whole", whole), rs -> {
             boolean mine = rs.getBoolean("mine");
             if (!mine && !shared) {
                 return;
@@ -435,6 +449,10 @@ public class SharedHikeService {
     private boolean reportedByMe(UUID me, UUID hikeId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from content_report"
                 + " where reporter_id = ? and target_type = 'HIKE' and target_id = ?)", Boolean.class, me, hikeId));
+    }
+
+    private boolean openToFriends(UUID hikeId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(OPEN_TO_FRIENDS, Boolean.class, hikeId));
     }
 
     private boolean isActive(UUID userId) {

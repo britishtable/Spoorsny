@@ -24,10 +24,15 @@ public class SharedHikeController {
         this.service = service;
     }
 
-    /** One hike as the caller may see it; 404 when they may not, in the same words as an unknown id. */
+    /**
+     * One hike as the caller may see it; 404 when they may not, in the same words as an unknown id. With
+     * {@code asFriends} the hike's owner gets what their friends get, not the whole of it, and the same 404 while
+     * their friends would get one. It changes nothing for anyone else.
+     */
     @GetMapping("/hikes/{id}/shared")
-    public SharedHike sharedHike(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return service.hike(UUID.fromString(jwt.getSubject()), id);
+    public SharedHike sharedHike(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(defaultValue = "false") boolean asFriends) {
+        return service.hike(UUID.fromString(jwt.getSubject()), id, asFriends);
     }
 
     /**

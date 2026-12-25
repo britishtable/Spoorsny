@@ -33,7 +33,7 @@ public class SharedLines {
         this.jdbc = jdbc;
     }
 
-    /** Segments of [longitude, latitude], or null when there is no line to give. */
+    /** Segments of [longitude, latitude], or null when there is no line to give. A null viewer gets what anyone but the owner gets. */
     public double[][][] lineFor(UUID viewer, UUID hikeId) {
         return read(jdbc.query(SQL, (rs, n) -> rs.getString(1), viewer, hikeId));
     }

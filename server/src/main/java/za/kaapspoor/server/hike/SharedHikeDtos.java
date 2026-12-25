@@ -20,7 +20,7 @@ public final class SharedHikeDtos {
     /**
      * One photo of a shared hike. pin is [longitude, latitude], and null when the photo has none or it lies
      * in a hidden end. takenAt is sent to the photo's owner only: for anyone else it would say when the
-     * hike set out. thumbUrl is a signed link to the 400 px file, good for an hour.
+     * hike set out, and not to the owner either when they ask for the hike as friends get it. thumbUrl is a signed link to the 400 px file, good for an hour.
      */
     public record SharedPhoto(
             @Schema(requiredMode = REQUIRED) UUID id,
@@ -33,7 +33,7 @@ public final class SharedHikeDtos {
 
     /**
      * One hike in full. line is segments of [longitude, latitude], without the hidden ends for anyone but
-     * the owner; bbox is [west, south, east, north] of the line that is sent. The figures are for the line that
+     * the owner, and for the owner too when they ask for it as friends get it; bbox is [west, south, east, north] of the line that is sent. The figures are for the line that
      * is sent, and endsHidden says when that is less than the whole track.
      */
     public record SharedHike(

@@ -2,9 +2,10 @@
   /**
    * A hike someone shared, as the server gives it to this reader: the line (without its hidden ends),
    * the figures, their description and review, and their photos. Needs an account and signal; nothing
-   * of it is kept on the device.
+   * of it is kept on the device. The reader's own hike comes as their friends are given it, with who it is shared
+   * with and a way to change that; one that nobody else can open says so instead, and offers to share it.
    */
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { session } from '$lib/account/session';
@@ -12,13 +13,17 @@
   import {
     figureChips, forgetFriendHike, forgetHikesOf, hikeName, sharedDay, sharedHike, type SharedHike
   } from '$lib/friends/hikes';
+  import { markSeen, refreshNews } from '$lib/friends/news';
+  import { isOwn, sharedWith, standingOf, UNSHOWN } from '$lib/friends/own-hikes';
   import { loadRouteTitles, routeTitles } from '$lib/friends/route-titles';
-  import { routeLine } from '$lib/hike/summary-view';
+  import { hikeSummaryHref, routeLine } from '$lib/hike/summary-view';
+  import { visibleHikes } from '$lib/journal/store';
   import { answerWords } from '$lib/reviews/reviews';
   import Comments from '$lib/components/Comments.svelte';
   import WellDone from '$lib/components/WellDone.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import CardBody from '$lib/components/CardBody.svelte';
+  import HikeSharing from '$lib/components/HikeSharing.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
   import PersonMenu from '$lib/components/PersonMenu.svelte';
@@ -43,14 +48,15 @@
     | { at: 'here'; hike: SharedHike };
   let view = $state<State>({ at: 'loading' });
   let asked = 0;
-  async function load(hikeId: string) {
+  /** `again`: the same hike as is showing, which stays on the page until the answer comes, and with no signal after it. */
+  async function load(hikeId: string, again = false) {
     const mine = ++asked;
-    view = { at: 'loading' };
+    if (!again) view = { at: 'loading' };
     try {
       const found = await sharedHike(hikeId);
       if (mine === asked) view = found ? { at: 'here', hike: found } : { at: 'gone' };
     } catch (e) {
-      if (mine !== asked) return;
+      if (mine !== asked || (again && view.at === 'here')) return;
       // The server answered and said no (an address not yet confirmed): its words. Anything else is no signal.
       view = e instanceof FriendsError && e.status && e.status < 500 ? { at: 'refused', message: e.message } : { at: 'offline' };
     }
@@ -61,11 +67,41 @@
     if (id === null) return;
     asked++;
     if (!id || !reader) { view = { at: 'gone' }; return; }
-    void load(id);
+    untrack(() => void load(id!));
   });
 
+  // The reader's own, as the journal on this device has it: who it is shared with is read from there, and changed there.
+  let own = $derived(id ? ($visibleHikes.find((x) => x.id === id && isOwn(x, reader)) ?? null) : null);
+  let standing = $derived(own ? standingOf(own) : null);
+  /** Nobody else can open it, whatever the server last heard. */
+  let kept = $derived(standing !== null && standing !== 'shared');
+  // A change made here reaches the server a moment later (or once there is signal): then the page is asked for again.
+  let unsent = $derived(own?.pending ?? false);
+  let waited = false;
+  $effect(() => {
+    const now = unsent;
+    untrack(() => {
+      if (waited && !now && id && reader && !kept) void load(id, view.at === 'here' && view.hike.id === id);
+    });
+    waited = now;
+  });
+  let sharing = $state(false);
+  let changer = $state<HTMLElement>();
+  async function closeSharing() {
+    sharing = false;
+    await tick();
+    changer?.focus();
+  }
+  $effect(() => { void id; untrack(() => { sharing = false; }); });
+
   let hike = $derived(view.at === 'here' ? view.hike : null);
-  let heading = $derived(hike ? hikeName(hike, $routeTitles) : 'Hike');
+  let heading = $derived(hike ? hikeName(hike, $routeTitles) : own ? hikeName(own, $routeTitles) : 'Hike');
+  // Shown to its owner: what was said on it has been seen.
+  let looking = $derived(hike?.mine && !kept ? hike.id : null);
+  $effect(() => {
+    const seen = looking;
+    if (seen !== null) untrack(() => void markSeen(seen).then(refreshNews));
+  });
   let firstName = $derived(hike ? hike.person.displayName.trim().split(/\s+/)[0] : '');
   let chips = $derived(hike ? figureChips(hike) : []);
   let reviewWords = $derived(hike?.review ? answerWords({ ...hike.review, displayName: '', reviewId: '', month: null, dateRecorded: false }) : []);
@@ -159,16 +195,46 @@
 
 <svelte:head><title>{heading} · Spoorsny</title></svelte:head>
 
+{#snippet ownPanel(words: string)}
+  <section class="own" aria-label="Your hike">
+    <p class="lead">{words}</p>
+    {#if own && standing !== 'going' && standing !== 'unshown'}
+      {#if standing === 'shared'}
+        <p>{sharedWith(own)}.{own.visibility === 'PUBLIC' ? ' Only you and your friends see who said well done, and the comments.' : ''}</p>
+      {/if}
+      {#if own.syncError}<p class="error">Couldn't send it: {own.syncError}</p>
+      {:else if own.pending}<p role="status">{standing === 'private' ? 'Not sent yet. If the hike was shared before, it still is until then.' : 'Your changes are not sent yet. They go when you have signal.'}</p>{/if}
+      {#if sharing}<HikeSharing hike={own} onclose={() => void closeSharing()} />{/if}
+    {/if}
+    {#if !sharing}
+      <div class="own-acts">
+        {#if own && (standing === 'private' || standing === 'shared')}
+          <button bind:this={changer} type="button" class="ks-btn ks-btn-small" class:ks-btn-primary={standing === 'private'}
+            onclick={() => (sharing = true)}>{standing === 'private' ? 'Share this hike' : 'Change who sees it'}</button>
+        {/if}
+        {#if own}<a class="ks-btn ks-btn-small ks-btn-quiet" href={hikeSummaryHref(base, own.id)}>Your own page</a>{/if}
+      </div>
+    {/if}
+  </section>
+{/snippet}
+
 <div class="ks-page">
   <button type="button" class="ks-btn ks-btn-small ks-btn-quiet back" onclick={back}>‹ Back</button>
-  {#if id === null || view.at === 'loading'}
+  {#if own && kept}
+    <h1>{heading}</h1>
+    {@render ownPanel(standing === 'private' ? 'Only you can see this hike. Nobody can say something on it until you share it.'
+      : standing === 'going' ? 'You are still on this hike. Friends can see it once you finish it.' : UNSHOWN)}
+  {:else if id === null || view.at === 'loading'}
     <p class="ks-muted" role="status">Loading…</p>
+  {:else if view.at === 'gone' && own}
+    <h1>{heading}</h1>
+    {@render ownPanel(own.pending ? 'Your friends can see this hike once it has been sent.' : "Your friends can't open this hike at the moment.")}
   {:else if view.at === 'gone'}
     <h1>Hike</h1>
     <p>This hike isn't available. It may have been removed, or it isn't shared with you.</p>
   {:else if view.at === 'offline'}
     <h1>Hike</h1>
-    <EmptyState text="Friends' hikes need signal." action={{ label: 'Try again', run: () => id && void load(id) }} />
+    <EmptyState text={own ? 'What your friends see needs signal.' : "Friends' hikes need signal."} action={{ label: 'Try again', run: () => id && void load(id) }} />
   {:else if view.at === 'refused'}
     <h1>Hike</h1>
     <p class="error" role="alert">{view.message}</p>
@@ -184,7 +250,7 @@
       {/if}
     </div>
     {#if hike.mine}
-      <p class="mine">This is your hike, shown to you whole. If you hide the ends, your friends don't see them. <a href="{base}/hike?id={encodeURIComponent(hike.id)}">Open your hike</a></p>
+      {@render ownPanel(own?.visibility === 'PUBLIC' ? 'Your hike, as others see it.' : 'Your hike, as your friends see it.')}
     {/if}
     {#if confirming}
       <div class="ks-group confirm" role="group" aria-label="Block {hike.person.displayName}">
@@ -244,7 +310,10 @@
   .by a { color: inherit; padding: 0.35rem 0; }
   .by :global(.avatar) { display: inline-grid; vertical-align: middle; margin-right: 0.5rem; }
   .by { margin: 0.25rem 0 0; color: var(--ks-page-muted); overflow-wrap: anywhere; }
-  .mine { margin: 0.75rem 0 0; line-height: 1.45; }
+  .own { margin: 0.75rem 0 1rem; padding: 0.75rem; display: grid; gap: 0.5rem; background: var(--ks-page-raised); border-radius: var(--ks-radius-card); }
+  .own p { margin: 0; line-height: 1.45; }
+  .own .lead { font-weight: 600; }
+  .own-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .confirm { margin-top: 0.75rem; }
   .confirm p { margin: 0 0 0.6rem; line-height: 1.4; }
   .pair { display: flex; gap: 0.6rem; justify-content: flex-end; }

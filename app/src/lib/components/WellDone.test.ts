@@ -28,6 +28,17 @@ describe('WellDone', () => {
 		expect([...container.querySelectorAll('img')].map((i) => i.src)).toEqual(['https://api.test/api/v1/pictures/1', 'https://api.test/api/v1/pictures/3']);
 	});
 
+	it('everyone who said it is behind "See who" when the line does not name them all', async () => {
+		const names = ['Sam van Wyk', 'Zola Khumalo', 'Thandi Nkosi', 'Pieter Botha'];
+		h.load.mockResolvedValue({ count: 4, mine: false, people: names.map((displayName, n) => ({ ...sam, id: `p${n}`, displayName, relation: n === 1 ? 'NONE' : 'FRIEND' })) });
+		render(WellDone, { props: { target, canReact: false } });
+		await screen.findByText('Sam, Zola and 2 others said well done');
+		(screen.getByText('See who').parentElement as HTMLDetailsElement).open = true;
+		const list = await screen.findByRole('list', { name: 'Said well done' });
+		expect([...list.querySelectorAll('.name')].map((n) => n.textContent)).toEqual(names);
+		expect(list.querySelectorAll('a')).toHaveLength(3); // only a friend's name leads to a profile
+	});
+
 	it('shows who said it, and pressing shows at once and is sent', async () => {
 		let done: () => void = () => {};
 		h.set.mockReturnValue(new Promise<void>((r) => { done = r; }));

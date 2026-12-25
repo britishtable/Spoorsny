@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.friends.FriendDtos.Person;
 import za.kaapspoor.server.friends.PeopleSearchService;
 import za.kaapspoor.server.hike.HikeAccess;
+import za.kaapspoor.server.social.SocialDtos.HikeActivity;
 import za.kaapspoor.server.social.SocialDtos.HikeNews;
 import za.kaapspoor.server.social.SocialDtos.MyComment;
 import za.kaapspoor.server.social.SocialDtos.MyReaction;
@@ -30,14 +31,18 @@ import za.kaapspoor.server.social.SocialDtos.MyWords;
 public class ActivityService {
 
     static final int MAX_HIKES = 50;
+    /** Far more than anyone has: past it, a hike's counts would be missing from the lists. */
+    static final int MAX_SPOKEN_ON = 500;
 
-    /** One row for each thing somebody else said on a live hike of :me's that they have not looked at since. */
-    private static final String NEWS = "with said as ("
+    /** Everything said on :me's hikes that :me is shown, but for who said it. */
+    private static final String SAID = "with said as ("
             + "select r.target_id, r.user_id, r.created_at, true as reaction from reaction r"
             + " where r.target_user_id = :me and r.target_type = 'HIKE'"
             + " union all select c.target_id, c.user_id, c.created_at, false from comment c"
-            + " where c.target_user_id = :me and c.target_type = 'HIKE' and " + SocialSql.commentShown("c")
-            + "), news as (select s.*, h.title, h.route_id from said s"
+            + " where c.target_user_id = :me and c.target_type = 'HIKE' and " + SocialSql.commentShown("c") + ")";
+
+    /** One row for each thing somebody else said on a live hike of :me's that they have not looked at since. */
+    private static final String NEWS = SAID + ", news as (select s.*, h.title, h.route_id from said s"
             + " join hike h on h.id = s.target_id and h.user_id = :me and h.deleted_at is null and h.finished_at is not null"
             + " join app_user u on u.id = s.user_id"
             + " where s.user_id <> :me and (h.activity_seen_at is null or s.created_at > h.activity_seen_at)"
@@ -48,6 +53,22 @@ public class ActivityService {
             + " group by x.user_id order by max(x.created_at) desc, x.user_id limit 3) as who"
             + " from news n group by n.target_id, n.title, n.route_id"
             + " order by max(n.created_at) desc, n.target_id limit " + MAX_HIKES;
+
+    /** The same for every hike anything stands said on: a word is fresh when it is somebody else's and :me has not looked since. */
+    private static final String ON_MINE = SAID + ", spoken as (select s.*, h.title, h.route_id, h.visibility <> 'PRIVATE' and h.hidden_at is null as shared,"
+            + " s.user_id <> :me as theirs,"
+            + " s.user_id <> :me and (h.activity_seen_at is null or s.created_at > h.activity_seen_at) as fresh from said s"
+            + " join hike h on h.id = s.target_id and h.user_id = :me and h.deleted_at is null and h.finished_at is not null"
+            + " join app_user u on u.id = s.user_id where " + SocialSql.authorShown("u")
+            + "), marked as (select *, bool_or(fresh) over (partition by target_id) as any_fresh from spoken)"
+            + " select m.target_id, m.title, m.route_id, m.shared, count(*) filter (where m.reaction) as reactions,"
+            + " count(*) filter (where not m.reaction) as comments,"
+            + " count(*) filter (where m.reaction and m.fresh) as new_reactions,"
+            + " count(*) filter (where not m.reaction and m.fresh) as new_comments,"
+            + " array(select x.user_id from marked x where x.target_id = m.target_id and x.theirs and x.fresh = m.any_fresh"
+            + " group by x.user_id order by max(x.created_at) desc, x.user_id limit 3) as who"
+            + " from marked m group by m.target_id, m.title, m.route_id, m.shared, m.any_fresh"
+            + " order by max(m.created_at) filter (where m.theirs) desc nulls last, m.target_id limit " + MAX_SPOKEN_ON;
 
     /** The hike each of :me's own reactions or comments is on, named only while :me may still see it. */
     private static final String ON_HIKE = " left join (hike h join app_user u on u.id = h.user_id) on s.target_type = 'HIKE'"
@@ -75,6 +96,20 @@ public class ActivityService {
         Map<UUID, Person> found = people.people(me, rows.stream().flatMap(r -> r.who().stream()).collect(Collectors.toSet()));
         return rows.stream().map(r -> new HikeNews(r.hike(), r.title(), r.routeId(), r.reactions(), r.comments(),
                 r.who().stream().map(found::get).filter(Objects::nonNull).toList())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<HikeActivity> onMyHikes(UUID me) {
+        access.requireMember(me);
+        record Row(UUID hike, String title, String routeId, boolean shared, int reactions, int comments, int newReactions,
+                int newComments, List<UUID> who) {}
+        List<Row> rows = named.query(ON_MINE, new MapSqlParameterSource("me", me), (rs, n) -> new Row(
+                rs.getObject("target_id", UUID.class), rs.getString("title"), rs.getString("route_id"), rs.getBoolean("shared"),
+                rs.getInt("reactions"), rs.getInt("comments"), rs.getInt("new_reactions"), rs.getInt("new_comments"),
+                List.of((UUID[]) rs.getArray("who").getArray())));
+        Map<UUID, Person> found = people.people(me, rows.stream().flatMap(r -> r.who().stream()).collect(Collectors.toSet()));
+        return rows.stream().map(r -> new HikeActivity(r.hike(), r.title(), r.routeId(), r.shared(), r.reactions(), r.comments(),
+                r.newReactions(), r.newComments(), r.who().stream().map(found::get).filter(Objects::nonNull).toList())).toList();
     }
 
     /** The owner has looked. Anyone else, or an unknown hike, gets the same 404. */

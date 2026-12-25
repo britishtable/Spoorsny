@@ -8,6 +8,8 @@ import static org.springframework.http.HttpMethod.PUT;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -170,6 +172,95 @@ class ActivityApiTest {
         assertThat(f.status(null, GET, "/me/reactions-and-comments", null)).isEqualTo(401);
         f.unverify(a);
         assertThat(f.status(a, GET, "/activity", null)).isEqualTo(403);
+    }
+
+    private JsonNode onMine() throws Exception {
+        return f.read(a, "/activity/hikes");
+    }
+
+    private static List<String> names(JsonNode hike) {
+        List<String> out = new ArrayList<>();
+        hike.get("people").forEach(p -> out.add(p.get("displayName").asText()));
+        return out;
+    }
+
+    @Test
+    void whatWasSaidIsStillListedOnceSeenAndSaysWhatIsNew() throws Exception {
+        f.react(b, hike);
+        clock.advance(1);
+        f.comment(b, hike, "One");
+        clock.advance(1);
+        JsonNode n = onMine();
+        assertThat(n).hasSize(1);
+        assertThat(n.get(0).get("hikeId").asText()).isEqualTo(hike.toString());
+        assertThat(n.get(0).get("title").asText()).isEqualTo("Tokai loop");
+        assertThat(n.get(0).get("shared").asBoolean()).isTrue();
+        assertThat(n.get(0).get("newReactions").asInt()).isEqualTo(1);
+        assertThat(n.get(0).get("newComments").asInt()).isEqualTo(1);
+
+        seen(a, hike);
+        n = onMine();
+        assertThat(n).hasSize(1);
+        assertThat(n.get(0).get("newReactions").asInt()).isZero();
+        assertThat(n.get(0).get("newComments").asInt()).isZero();
+        assertThat(n.get(0).get("reactionCount").asInt()).isEqualTo(1);
+        assertThat(n.get(0).get("commentCount").asInt()).isEqualTo(1);
+        assertThat(names(n.get(0))).containsExactly("Ben Friend");
+
+        // My own answer counts, as it does on the hike, and is not new. Those who said what is new are named, and no one else.
+        f.comment(a, hike, "Thanks");
+        assertThat(onMine().get(0).get("commentCount").asInt()).isEqualTo(2);
+        assertThat(onMine().get(0).get("newComments").asInt()).isZero();
+        clock.advance(1);
+        f.comment(d, hike, "Two");
+        n = onMine();
+        assertThat(n.get(0).get("newComments").asInt()).isEqualTo(1);
+        assertThat(n.get(0).get("commentCount").asInt()).isEqualTo(3);
+        assertThat(names(n.get(0))).containsExactly("Dan Friend");
+    }
+
+    @Test
+    void theHikeOthersSpokeOnLastIsFirstAndOneOnlyISpokeOnIsLastWithNobodyNamed() throws Exception {
+        UUID second = f.share.hike(a.id(), "FRIENDS", null);
+        UUID third = f.share.hike(a.id(), "FRIENDS", null);
+        f.react(b, hike);
+        clock.advance(1);
+        f.react(b, second);
+        clock.advance(1);
+        f.comment(a, third, "Mine");
+        JsonNode n = onMine();
+        assertThat(n).extracting(h -> h.get("hikeId").asText())
+                .containsExactly(second.toString(), hike.toString(), third.toString());
+        assertThat(n.get(2).get("people")).isEmpty();
+        assertThat(n.get(2).get("commentCount").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void whatIsTakenBackBlockedOrHiddenLeavesTheListAndAJustMeHikeSaysSo() throws Exception {
+        f.react(b, hike);
+        UUID id = f.comment(d, hike, "One");
+        jdbc.update("update comment set hidden_at = now() where id = ?", id);
+        assertThat(onMine().get(0).get("commentCount").asInt()).isZero();
+        assertThat(names(onMine().get(0))).containsExactly("Ben Friend");
+        jdbc.update("update hike set visibility = 'PRIVATE' where id = ?", hike);
+        assertThat(onMine().get(0).get("shared").asBoolean()).isFalse();
+        jdbc.update("update hike set visibility = 'FRIENDS', hidden_at = now() where id = ?", hike);
+        assertThat(onMine().get(0).get("shared").asBoolean()).isFalse();
+        f.status(a, PUT, "/blocks/" + b.id(), null);
+        assertThat(onMine()).isEmpty();
+    }
+
+    @Test
+    void onlyTheOwnerIsToldAndWithoutATime() throws Exception {
+        f.comment(b, hike, "One");
+        assertThat(f.read(b, "/activity/hikes")).isEmpty();
+        assertThat(f.call(a, GET, "/activity/hikes").andReturn().getResponse().getContentAsString())
+                .doesNotContainPattern("\\d{2}:\\d{2}").doesNotContainPattern("\\d{4}-\\d{2}-\\d{2}");
+        assertThat(f.status(null, GET, "/activity/hikes", null)).isEqualTo(401);
+        jdbc.update("update hike set deleted_at = now() where id = ?", hike);
+        assertThat(onMine()).isEmpty();
+        f.unverify(a);
+        assertThat(f.status(a, GET, "/activity/hikes", null)).isEqualTo(403);
     }
 
     /** For the export: everything the caller has said, with their own times, and nothing of a hike they can't see. */

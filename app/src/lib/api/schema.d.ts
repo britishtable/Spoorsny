@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activity/hikes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["onMyHikes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content-reports": {
         parameters: {
             query?: never;
@@ -1451,6 +1467,24 @@ export interface components {
             /** @enum {string} */
             visibility: "PRIVATE" | "FRIENDS" | "PUBLIC";
         };
+        HikeActivity: {
+            /** Format: int32 */
+            commentCount: number;
+            /** Format: uuid */
+            hikeId: string;
+            /** Format: int32 */
+            newComments: number;
+            /** Format: int32 */
+            newReactions: number;
+            /** @description At most three others, newest first */
+            people: components["schemas"]["Person"][];
+            /** Format: int32 */
+            reactionCount: number;
+            routeId: string | null;
+            /** @description True while the caller's friends can open the hike */
+            shared: boolean;
+            title: string;
+        };
         HikeChanges: {
             hasMore: boolean;
             hikes: components["schemas"]["Hike"][];
@@ -2181,6 +2215,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HikeNews"][];
+                };
+            };
+        };
+    };
+    onMyHikes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HikeActivity"][];
                 };
             };
         };
@@ -3152,7 +3206,9 @@ export interface operations {
     };
     sharedHike: {
         parameters: {
-            query?: never;
+            query?: {
+                asFriends?: boolean;
+            };
             header?: never;
             path: {
                 id: string;

@@ -11,8 +11,9 @@
     acceptRequest, blockPerson, blockQuestion, cancelRequest, declineRequest, friendsOffline, FriendsError, overview, refreshFriends, removeFriend, searchPeople, sendRequest,
     type Person, type Relation
   } from '$lib/friends/friends';
-  import { forgetHikesOf, friendsHikes, hikeName, loadFriendsHikes, loadMoreFriendsHikes } from '$lib/friends/hikes';
-  import { hikeNews, newsLine, refreshNews } from '$lib/friends/news';
+  import { forgetHikesOf, friendsHikes, hikeName, loadFriendsHikes, loadMoreFriendsHikes, saidLine } from '$lib/friends/hikes';
+  import { hikeNews, newsCount, newsLine, refreshNews, seenNews } from '$lib/friends/news';
+  import { sharedHikeHref } from '$lib/friends/own-hikes';
   import { loadRouteTitles, routeTitles } from '$lib/friends/route-titles';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import Faces from '$lib/components/Faces.svelte';
@@ -34,7 +35,7 @@
     void refreshNews();
   });
   $effect(() => {
-    if ($hikeNews.length) void loadRouteTitles();
+    if ($hikeNews.length || $seenNews.length) void loadRouteTitles();
   });
 
   // The tab: the one the address names (?tab=people), else People when there is nobody yet or someone is
@@ -80,6 +81,11 @@
     void tick().then(() => tablist?.querySelector<HTMLElement>(`#friends-tab-${TABS[to].id}`)?.focus());
   }
   let waiting = $derived($overview?.incoming.length ?? 0);
+  let hikesLabel = $derived($newsCount > 0 ? `Hikes, news on ${$newsCount} ${$newsCount === 1 ? 'hike' : 'hikes'}` : undefined);
+  /** What was seen on the reader's own hikes: a few at first, so friends' hikes stay near the top. */
+  const SEEN_AT_FIRST = 3;
+  let allSeen = $state(false);
+  let seen = $derived(allSeen ? $seenNews : $seenNews.slice(0, SEEN_AT_FIRST));
   let peopleLabel = $derived(waiting > 0 ? `People, ${waiting} new ${waiting === 1 ? 'request' : 'requests'}` : undefined);
 
   // Friends' hikes: asked for when the Hikes tab shows, and again by "Try again".
@@ -259,24 +265,41 @@
     <div class="tabs" role="tablist" aria-label="Friends" bind:this={tablist} onkeydown={onTabKey}>
       {#each TABS as t (t.id)}
         <button type="button" role="tab" id="friends-tab-{t.id}" aria-controls="friends-panel-{t.id}" aria-selected={tab === t.id}
-          tabindex={tab === t.id ? 0 : -1} aria-label={t.id === 'people' ? peopleLabel : undefined} onclick={() => choose(t.id)}>
-          {t.label}{#if t.id === 'people' && waiting > 0}<span class="dot" aria-hidden="true"></span>{/if}
+          tabindex={tab === t.id ? 0 : -1} aria-label={t.id === 'people' ? peopleLabel : hikesLabel} onclick={() => choose(t.id)}>
+          {t.label}{#if t.id === 'people' ? waiting > 0 : $newsCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
         </button>
       {/each}
     </div>
 
     {#if tab === 'hikes'}
     <div class="panel" role="tabpanel" id="friends-panel-hikes" aria-labelledby="friends-tab-hikes">
-      {#if $hikeNews.length}
-        <section class="news">
+      <section class="news">
+        <div class="news-top">
           <h2 class="ks-group-title">On your hikes</h2>
-          <ul class="ks-group" aria-label="On your hikes">
+          <a class="ks-btn ks-btn-small ks-btn-quiet" href="{base}/profile">All your hikes</a>
+        </div>
+        {#if $hikeNews.length}
+          <ul class="ks-group" aria-label="New on your hikes">
             {#each $hikeNews as n (n.hikeId)}
-              <li><a href="{base}/hike?id={encodeURIComponent(n.hikeId)}"><Faces people={n.people} /><span>{newsLine(n, hikeName(n, $routeTitles))}</span></a></li>
+              <li><a href={sharedHikeHref(base, n.hikeId)}><Faces people={n.people} /><span>{newsLine(n, hikeName(n, $routeTitles))}</span><span class="dot" aria-hidden="true"></span></a></li>
             {/each}
           </ul>
-        </section>
-      {/if}
+        {/if}
+        {#if $seenNews.length}
+          {#if $hikeNews.length}<h3 class="ks-group-title">Earlier</h3>{/if}
+          <ul class="ks-group" aria-label="Seen on your hikes">
+            {#each seen as n (n.hikeId)}
+              <li><a href={sharedHikeHref(base, n.hikeId)}><Faces people={n.people} /><span class="seen">{hikeName(n, $routeTitles)}<span class="ks-row-about">{saidLine(n)}</span></span></a></li>
+            {/each}
+          </ul>
+          {#if $seenNews.length > seen.length}
+            <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (allSeen = true)}>Show all {$seenNews.length}</button>
+          {/if}
+        {:else if !$hikeNews.length && !noFriends}
+          <p class="ks-muted note">When a friend says something on a hike you've shared, it shows here.</p>
+        {/if}
+      </section>
+      <h2 class="ks-group-title">Friends' hikes</h2>
       {#if noFriends}
         <EmptyState text="Add a friend to see their hikes." action={{ label: 'Add a friend', run: () => choose('people') }} />
       {:else if hikesState === 'offline' && !$friendsHikes.loaded}
@@ -418,8 +441,11 @@
   .tabs [role='tab']:focus-visible { outline: 2px solid var(--ks-focus); outline-offset: -2px; border-radius: var(--ks-radius-row); }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ks-mark); flex: none; }
   .news { margin-bottom: 1.25rem; }
-  .news .ks-group-title { margin-top: 0; }
-  .news a { display: flex; align-items: center; gap: 0.6rem; min-height: 28px; color: inherit; line-height: 1.4; overflow-wrap: anywhere; }
+  .news-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.25rem; }
+  .news-top .ks-group-title { margin: 0; }
+  .news .dot { margin-left: auto; }
+  .seen { display: grid; min-width: 0; }
+  .news li a { text-decoration: none; display: flex; align-items: center; gap: 0.6rem; min-height: 28px; color: inherit; line-height: 1.4; overflow-wrap: anywhere; }
   .more { margin-top: 0.75rem; width: 100%; }
   .offline .ks-btn { margin-left: 0.5rem; }
   .offline, .note { margin: 0.5rem 0; font-size: var(--ks-text-md); line-height: 1.4; }

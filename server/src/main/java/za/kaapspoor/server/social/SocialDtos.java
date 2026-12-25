@@ -50,6 +50,22 @@ public final class SocialDtos {
             @Schema(requiredMode = REQUIRED) int newComments,
             @Schema(requiredMode = REQUIRED, description = "At most three of those who said it, newest first") List<Person> people) {}
 
+    /**
+     * What was said on one of the caller's hikes, seen or not. The counts are what the caller sees on the hike, their
+     * own comments among them; the new ones are others' since the caller last looked. people is at most three, newest
+     * first: of those who said the new ones, or of everyone when nothing is new; empty when only the caller has spoken.
+     */
+    public record HikeActivity(
+            @Schema(requiredMode = REQUIRED) UUID hikeId,
+            @Schema(requiredMode = REQUIRED) String title,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String routeId,
+            @Schema(requiredMode = REQUIRED, description = "True while the caller's friends can open the hike") boolean shared,
+            @Schema(requiredMode = REQUIRED) int reactionCount,
+            @Schema(requiredMode = REQUIRED) int commentCount,
+            @Schema(requiredMode = REQUIRED) int newReactions,
+            @Schema(requiredMode = REQUIRED) int newComments,
+            @Schema(requiredMode = REQUIRED, description = "At most three others, newest first") List<Person> people) {}
+
     /** A comment of the caller's own. The hike's title and owner are null once the caller may not see it. */
     public record MyComment(
             @Schema(requiredMode = REQUIRED) UUID id,

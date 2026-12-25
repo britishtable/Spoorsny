@@ -10,6 +10,7 @@ import static za.kaapspoor.server.hike.ShareFixtures.wkt;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -159,6 +160,63 @@ class SharedHikeApiTest {
         assertThat(h.get("ascentM").asInt()).isEqualTo(860);
         assertThat(h.get("durationS").asInt()).isEqualTo(15000);
         assertThat(h.get("endsHidden").asBoolean()).isFalse();
+    }
+
+    private ResultActions asFriends(String token, UUID hike) throws Exception {
+        return mvc.perform(get("/api/v1/hikes/" + hike + "/shared?asFriends=true").header("Authorization", "Bearer " + token));
+    }
+
+    private JsonNode asFriendsOk(String token, UUID hike) throws Exception {
+        return json.readTree(asFriends(token, hike).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    /** What is left of an answer without the parts that say who is asking. */
+    private static JsonNode apartFromTheReader(JsonNode h) {
+        ObjectNode o = h.deepCopy();
+        o.remove("mine");
+        ((ObjectNode) o.get("person")).remove("relation");
+        o.get("photos").forEach(photo -> ((ObjectNode) photo).remove("thumbUrl"));
+        return o;
+    }
+
+    @Test
+    void theOwnerCanAskForWhatFriendsGetAndGetsExactlyThat() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        f.photo(owner, hike, ShareFixtures.at(0, 1000), 600);
+        UUID atHome = f.photo(owner, hike, ShareFixtures.at(0, 50), 900);
+        UUID takenDown = f.photo(owner, hike, ShareFixtures.at(0, 1000), 300);
+        jdbc.update("update photo set hidden_at = now() where id = ?", takenDown);
+        JsonNode mine = asFriendsOk(a, hike);
+        assertThat(mine.get("mine").asBoolean()).isTrue();
+        assertThat(apartFromTheReader(mine)).isEqualTo(apartFromTheReader(sharedOk(b, hike)));
+        assertThat(mine.get("endsHidden").asBoolean()).isTrue();
+        assertThat(mine.get("distanceM").asDouble()).isLessThan(12400);
+        assertThat(mine.get("photos").size()).isEqualTo(2);
+        assertThat(photo(mine, atHome).get("pin").isNull()).isTrue();
+        assertThat(mine.toString()).doesNotContainPattern("\\d{4}-\\d{2}-\\d{2}T");
+        // With the ends shown, and with nothing asked for, it is the whole line.
+        jdbc.update("update hike set hide_ends = false where id = ?", hike);
+        assertThat(apartFromTheReader(asFriendsOk(a, hike))).isEqualTo(apartFromTheReader(sharedOk(b, hike)));
+        assertThat(points(asFriendsOk(a, hike).get("line"))).isEqualTo(41);
+    }
+
+    @Test
+    void theOwnerAskingForWhatFriendsGetIsTold404WhileFriendsGetNothing() throws Exception {
+        asFriends(a, hikeWithTrack("PRIVATE")).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
+        asFriends(a, f.hike(owner, "FRIENDS", null, null)).andExpect(status().isNotFound());
+        UUID hike = hikeWithTrack("PUBLIC");
+        asFriends(a, hike).andExpect(status().isOk());
+        jdbc.update("update hike set hidden_at = now() where id = ?", hike);
+        asFriends(a, hike).andExpect(status().isNotFound());
+        shared(a, hike).andExpect(status().isOk());
+    }
+
+    @Test
+    void askingForWhatFriendsGetChangesNothingForAnyoneElse() throws Exception {
+        UUID friends = hikeWithTrack("FRIENDS");
+        assertThat(asFriendsOk(b, friends)).isEqualTo(sharedOk(b, friends));
+        asFriends(c, friends).andExpect(status().isNotFound());
+        assertThat(asFriendsOk(c, hikeWithTrack("PUBLIC")).get("endsHidden").asBoolean()).isTrue();
     }
 
     @Test

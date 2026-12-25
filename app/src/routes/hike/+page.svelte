@@ -6,16 +6,16 @@
    */
   import { onMount, untrack } from 'svelte';
   import { base } from '$app/paths';
-  import Comments from '$lib/components/Comments.svelte';
-  import WellDone from '$lib/components/WellDone.svelte';
-  import { markSeen } from '$lib/friends/news';
+  import { isOwn, sharedHikeHref, standingOf } from '$lib/friends/own-hikes';
+  import HikePhotos from '$lib/components/HikePhotos.svelte';
+  import SharedLine from '$lib/components/SharedLine.svelte';
   import CardBody from '$lib/components/CardBody.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
   import RouteProfile from '$lib/components/RouteProfile.svelte';
   import { session, verified } from '$lib/account/session';
   import { renderShareCard, shareHike } from '$lib/hike/share-image';
   import { cutOf, hidesEnds, pictureNote, pictureOf, type Cut } from '$lib/hike/share-picture';
-  import { journalLoaded, ownTitle, setSummary, visibleHikes } from '$lib/journal/store';
+  import { canReview, isLocked, journalLoaded, localDate, ownTitle, setSummary, viewer, visibleHikes } from '$lib/journal/store';
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import {
     clockTime, hikeDay, makeSummary, mapLines, profileLine, routeTitle, summaryChips, trackOf
@@ -121,16 +121,13 @@
     }
   }
 
-  // What friends said on it: for a finished hike of the reader's own that the account has. An account that has
-  // not confirmed its address has no friends yet.
-  let onAccount = $derived(!!hike && !!hike.finishedAt && !!$session && hike.owner === $session.id && !hike.pending);
-  let looking = $derived(onAccount ? hike!.id : null);
-  $effect(() => {
-    const id = looking;
-    if (id !== null) untrack(() => void markSeen(id));
-  });
-  /** Counts blocks made from the comments, so that who said well done is asked again. */
-  let blocks = $state(0);
+  // Who it is shared with, and what was said on it: once finished, for the one whose account it is. An account that
+  // has not confirmed its address has no friends yet.
+  let sharable = $derived(!!hike && isOwn(hike, $session?.id ?? null) && $verified !== false && standingOf(hike) !== 'going');
+  // Where its day, notes and description are changed: its route's page, or its track's.
+  let editHref = $derived(!hike || isLocked(hike, $viewer) ? null
+    : hike.routeId !== null ? `${base}/route/${hike.routeId}`
+    : hike.trackId !== null && $trackRecords.some((t) => t.id === hike!.trackId && !t.deleted) ? `${base}/tracks?id=${encodeURIComponent(hike.trackId)}` : null);
 
   function back(): void {
     if (history.length > 1) history.back();
@@ -163,7 +160,6 @@
       {#if summary.profile && summary.profile.length > 1}
         <div class="profile"><RouteProfile coords={profileLine(summary.profile)} /></div>
       {/if}
-      <!-- Photos go here, thumbnails in pin order, once the photos store is on this branch. -->
       {#if summary.passed.length}
         <h2 class="ks-group-title">Landmarks passed</h2>
         <ul class="ks-group passed">
@@ -186,17 +182,19 @@
     {:else if tracksRead}
       <p>This hike has no summary.</p>
     {/if}
-    {#if onAccount && $verified !== false}
+    {#if sharable}
       <section class="friends" aria-labelledby="friends-title">
-        <h2 class="ks-group-title" id="friends-title">From your friends</h2>
-        {#if hike.visibility === 'PRIVATE'}
-          <p class="note">Only you can see this hike.</p>
-        {:else}
-          {#key blocks}<WellDone target={{ type: 'HIKE', id: hike.id }} canReact={false} />{/key}
-          <Comments target={{ type: 'HIKE', id: hike.id }} onblocked={() => blocks++} />
+        <h2 class="ks-group-title" id="friends-title">With your friends</h2>
+        <SharedLine {hike} />
+        {#if standingOf(hike) === 'shared'}
+          <a class="ks-btn ks-btn-wide" href={sharedHikeHref(base, hike.id)}>See it as your friends do</a>
         {/if}
       </section>
     {/if}
+    {#if canReview(hike, localDate())}
+      {#key hike.id}<HikePhotos {hike} {track} editable={!isLocked(hike, $viewer)} />{/key}
+    {/if}
+    {#if editHref}<p><a class="edit" href={editHref}>Edit this hike</a></p>{/if}
   {/if}
 </div>
 
@@ -209,5 +207,6 @@
   .passed li { display: flex; justify-content: space-between; gap: 1rem; }
   .ptime { font-variant-numeric: tabular-nums; color: var(--ks-page-muted); }
   .share { margin-top: 0.75rem; }
+  .edit { display: inline-block; padding: 0.6rem 0; color: var(--ks-accent-text); font-weight: 600; text-underline-offset: 2px; }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
 </style>

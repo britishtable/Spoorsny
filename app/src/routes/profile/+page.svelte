@@ -15,6 +15,9 @@
   import { loadRouteTitles } from '$lib/friends/route-titles';
   import { REGIONS } from '$lib/map/region';
   import { areaLine } from '$lib/visits/summary';
+  import { sharedWith } from '$lib/friends/own-hikes';
+  import { hikeSummaryHref } from '$lib/hike/summary-view';
+  import { visibleHikes } from '$lib/journal/store';
   import Avatar from '$lib/components/Avatar.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import FriendHikeRow from '$lib/components/FriendHikeRow.svelte';
@@ -83,6 +86,16 @@
     if (!reader || !id) return;
     void load(id, own);
   });
+
+  /**
+   * A row of the reader's own: a shared hike opens as others see it, a private one as the hike's own page. Which it
+   * is, the journal on this device knows; a hike it does not have yet is taken as shared.
+   */
+  function ownRow(hikeId: string): { href?: string; note?: string } {
+    const h = $visibleHikes.find((x) => x.id === hikeId);
+    if (!h) return {};
+    return h.visibility === 'PRIVATE' ? { href: hikeSummaryHref(base, hikeId), note: 'Only you' } : { note: sharedWith(h) };
+  }
 
   let loadingHikes = $state(false);
   async function moreHikes() {
@@ -267,7 +280,7 @@
       {#if hikes.length}
         <ul class="ks-group" aria-label="Hikes">
           {#each hikes as h (h.id)}
-            <li><FriendHikeRow hike={h} by={false} href={profile.mine ? `${base}/hike?id=${encodeURIComponent(h.id)}` : undefined} /></li>
+            <li><FriendHikeRow hike={h} by={false} {...(profile.mine ? ownRow(h.id) : {})} /></li>
           {/each}
         </ul>
       {:else if loadingHikes}

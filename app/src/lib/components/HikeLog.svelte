@@ -36,6 +36,7 @@
   import { HIKE_DESCRIPTION_MAX } from '../journal/store';
   import { savedTracks } from '../tracks/store';
   import HikePhotos from './HikePhotos.svelte';
+  import SharedLine from './SharedLine.svelte';
 
   let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [], lineNote = null, ready }: {
     routeId: string; plan?: JournalPlan; graded?: boolean; gradeLevel?: string | null;
@@ -368,12 +369,12 @@
     <div class="field">
       <span class="label" id="hl-vis">Who can see this hike</span>
       <div class="ks-choice" role="radiogroup" aria-labelledby="hl-vis">
-        <label><input type="radio" name="hl-vis" value="PRIVATE" bind:group={fVis} />Private</label>
+        <label><input type="radio" name="hl-vis" value="PRIVATE" bind:group={fVis} />Just me</label>
         <label><input type="radio" name="hl-vis" value="FRIENDS" bind:group={fVis} />Friends</label>
-        <label><input type="radio" name="hl-vis" value="PUBLIC" bind:group={fVis} />Public</label>
+        <label><input type="radio" name="hl-vis" value="PUBLIC" bind:group={fVis} />Everyone</label>
       </div>
     </div>
-    <p class="hint">Your notes are always private. The hike is shared as you choose above. Reviews are public; a Public hike's month shows on its review.</p>
+    <p class="hint">Your notes are always private. The hike is shared as you choose above. Reviews are public; the month of a hike shared with Everyone shows on its review.</p>
     <div class="row">
       <button type="submit" class="primary">Save hike</button>
       <button type="button" onclick={closeForm}>Cancel</button>
@@ -472,10 +473,12 @@
             {#if reviewError}<p class="err" role="alert">{reviewError}</p>{/if}
           {:else}
             <div class="head">
-              <strong>{h.date ? formatDate(h.date) : 'Date not recorded'}</strong>
+              {#if active?.id === h.id}<strong>{h.date ? formatDate(h.date) : 'Date not recorded'}</strong>
+              {:else}<a class="day" href={hikeSummaryHref(base, h.id)}>{h.date ? formatDate(h.date) : 'Date not recorded'}</a>{/if}
               {#if active?.id === h.id}<span class="tag">In progress</span>{/if}
             </div>
             {#if h.notes}<p class="notes">{clip(h.notes)}</p>{/if}
+            <SharedLine hike={h} />
             {#if h.review}<p class="review-line">{reviewSummary(h.review)}</p>{/if}
             {#if h.syncError}<p class="err">Couldn't sync: {h.syncError}</p>
             {:else if h.pending && $syncState.status !== 'off'}
@@ -570,6 +573,8 @@
   .hikes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
   .hikes li { padding: 0.25rem 0.6rem; border-left: 3px solid var(--ks-accent-fill); display: grid; gap: 0.3rem; }
   .head { display: flex; gap: 0.6rem; align-items: baseline; }
+  .day { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: inherit; text-underline-offset: 2px; }
+  .day:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
   .tag { font-size: var(--ks-text-sm); padding: 0 0.4rem; border: 1px solid var(--ks-accent-text); border-radius: 0.3rem; color: var(--ks-accent-text); }
   .notes { margin: 0; }
   .review-line { margin: 0; font-weight: 600; }

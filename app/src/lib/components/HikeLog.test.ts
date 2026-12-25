@@ -151,7 +151,7 @@ describe('HikeLog', () => {
       expect(screen.queryByLabelText('Who can see the notes')).toBeNull();
       // One of three, side by side (.ks-choice), not the browser's select.
       expect(screen.getByRole('radiogroup', { name: 'Who can see this hike' })).toBeTruthy();
-      expect((screen.getByRole('radio', { name: 'Public' }) as HTMLInputElement).checked).toBe(true);
+      expect((screen.getByRole('radio', { name: 'Everyone' }) as HTMLInputElement).checked).toBe(true);
       expect(screen.getByRole('switch', { name: "I don't remember the date" })).toBeTruthy();
       await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       await waitFor(() => expect(get(visibleHikes)).toHaveLength(1));
@@ -322,11 +322,17 @@ describe('HikeLog', () => {
     expect(screen.queryByRole('button', { name: 'Save review' })).toBeNull();
   });
 
-  it('the hike form says reviews are public and a Public hike shows its month', async () => {
+  it('the hike form says reviews are public and a hike shared with Everyone shows its month', async () => {
     render(HikeLog, { routeId: 'r1' });
     await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
-    expect(screen.getByText("Your notes are always private. The hike is shared as you choose above. Reviews are public; a Public hike's month shows on its review.")).toBeTruthy();
+    expect(screen.getByText("Your notes are always private. The hike is shared as you choose above. Reviews are public; the month of a hike shared with Everyone shows on its review.")).toBeTruthy();
     expect(screen.queryByText(/For now only you/)).toBeNull();
+  });
+
+  it('each hike here opens as a page of its own', async () => {
+    const hk = await logHike({ routeId: 'r1', date: '2026-07-14', notes: '' });
+    render(HikeLog, { routeId: 'r1' });
+    expect((await screen.findByRole('link', { name: /14 Jul/ })).getAttribute('href')).toBe(`/hike?id=${hk.id}`);
   });
 
   it('a finished hike that is locked to another account offers no review', async () => {

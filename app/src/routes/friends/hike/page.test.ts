@@ -45,6 +45,8 @@ vi.mock('$lib/hike/summary-view', async (real) => ({
 import Page from './+page.svelte';
 import { configureSession, restoreSession, type StoredSession, type TokenStorage } from '$lib/account/session';
 import { friendsHikes, loadFriendsHikes, type FriendHike, type SharedHike, type SharedPhoto } from '$lib/friends/hikes';
+import { hikes } from '$lib/journal/store';
+import type { Hike } from '$lib/data/types';
 import { NETWORK_MESSAGE } from '$lib/friends/friends';
 
 const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
@@ -73,6 +75,8 @@ interface Server {
   status?: { status: number; detail: string };
   list: FriendHike[];
   calls: string[];
+  /** What was asked for with each shared hike. */
+  asked: string[];
   posted: unknown[];
 }
 let server: Server;
@@ -89,6 +93,7 @@ function signIn() {
     if (p === '/api/v1/friends/hikes') return json({ hikes: server.list, next: null });
     if (p === '/api/v1/friends') return json({ friends: [sam], incoming: [], outgoing: [] });
     if (/^\/api\/v1\/hikes\/[^/]+\/shared$/.test(p)) {
+      server.asked.push(url.search.slice(1));
       if (server.status) return json({ detail: server.status.detail }, server.status.status);
       return server.hike ? json(server.hike) : json({ detail: "We couldn't find that hike." }, 404);
     }
@@ -104,7 +109,7 @@ function signIn() {
 }
 
 beforeEach(() => {
-  server = { hike: full(), online: true, list: [], calls: [], posted: [] };
+  server = { hike: full(), online: true, list: [], calls: [], asked: [], posted: [] };
   h.calls.length = 0;
   h.rendered = [];
   h.goto.mockClear();
@@ -257,17 +262,75 @@ describe("a friend's hike", () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Confirm your email address first.');
   });
 
-  it("mine: the owner's line, a way to their own page, and no report or block", async () => {
-    server.hike = full({ mine: true, endsHidden: false, person: { ...sam, id: 'u1', displayName: 'Thandi', initials: 'T', relation: 'NONE' } });
-    signIn();
-    render(Page);
-    await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
-    expect(screen.getByText("This is your hike, shown to you whole. If you hide the ends, your friends don't see them.")).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open your hike' }).getAttribute('href')).toBe('/hike?id=h1');
-    expect(screen.queryByRole('button', { name: /^More about/ })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Your review' })).toBeTruthy();
-    await fireEvent.click(screen.getByRole('button', { name: 'The saddle' }));
-    expect(screen.queryByRole('button', { name: 'Report photo' })).toBeNull();
+  describe('your own', () => {
+    const me = { ...sam, id: 'u1', displayName: 'Thandi', initials: 'T', relation: 'NONE' as const };
+    const own = (over: Partial<Hike> = {}) => {
+      const hk = { id: 'h1', owner: 'u1', routeId: null, title: 'Sunday loop', date: '2026-07-14', notes: '', notesVisibility: 'PRIVATE', description: '',
+        visibility: 'FRIENDS', hideEnds: true, trackId: 't1', plan: null, review: null, startedAt: '2026-07-14T05:00:00Z', finishedAt: '2026-07-14T09:00:00Z',
+        updatedAt: '2026-07-14T09:00:00Z', deleted: false, pending: false, syncError: null, ...over } as unknown as Hike;
+      hikes.set(new Map([[hk.id, hk]]));
+    };
+    afterEach(() => hikes.set(new Map()));
+
+    it('as friends see it: asked for that way, said to be yours, with who it is shared with, and seen from then on', async () => {
+      own();
+      server.hike = full({ mine: true, person: me });
+      signIn();
+      render(Page);
+      await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
+      expect(server.asked).toContain('asFriends=true');
+      expect(screen.getByText('Your hike, as your friends see it.')).toBeTruthy();
+      expect(screen.getByText('Shared with Friends.')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Your own page' }).getAttribute('href')).toBe('/hike?id=h1');
+      expect(screen.getByText('Where the track starts and ends is left off, and the figures are for the part shown.')).toBeTruthy();
+      expect(await screen.findByText('Zola said well done')).toBeTruthy();
+      expect(await screen.findByRole('textbox', { name: 'Write a comment' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Well done' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^More about/ })).toBeNull();
+      expect(screen.getByRole('heading', { name: 'Your review' })).toBeTruthy();
+      await waitFor(() => expect(server.calls.filter((c) => c === 'POST /api/v1/hikes/h1/activity/seen')).toHaveLength(1));
+      await fireEvent.click(screen.getByRole('button', { name: 'The saddle' }));
+      expect(screen.queryByRole('button', { name: 'Report photo' })).toBeNull();
+    });
+
+    it('who sees it can be changed there; set to Just me, nothing of it is shown', async () => {
+      own();
+      server.hike = full({ mine: true, person: me });
+      signIn();
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: 'Change who sees it' }));
+      expect((screen.getByRole('radio', { name: 'Friends' }) as HTMLInputElement).checked).toBe(true);
+      await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
+      expect(screen.getByText(/^Nobody else will see this hike or what was said on it\./)).toBeTruthy();
+      await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText(/^Only you can see this hike\./)).toBeTruthy();
+      expect(get(hikes).get('h1')).toMatchObject({ visibility: 'PRIVATE', pending: true });
+      expect(screen.queryByRole('heading', { name: 'Comments' })).toBeNull();
+      expect(screen.getByText('Not sent yet. If the hike was shared before, it still is until then.')).toBeTruthy();
+    });
+
+    it('a Just me hike says so and offers to share it; once that has been sent, it shows as friends see it', async () => {
+      own({ visibility: 'PRIVATE', hideEnds: false });
+      server.hike = null;
+      signIn();
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: 'Share this hike' }));
+      expect(screen.getByText(/^Everyone you share this hike with will see exactly where it starts and ends/)).toBeTruthy();
+      await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText('Your friends can see this hike once it has been sent.')).toBeTruthy();
+      server.hike = full({ mine: true, person: me });
+      own({ hideEnds: false });
+      expect(await screen.findByText('Your hike, as your friends see it.')).toBeTruthy();
+    });
+
+    it('one with no finish time says why friends do not see it', async () => {
+      own({ startedAt: null, finishedAt: null });
+      server.hike = null;
+      signIn();
+      render(Page);
+      expect(await screen.findByText(/only a hike with a start and a finish time/)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Share this hike' })).toBeNull();
+    });
   });
 
   it('the menu offers to report this hike and to block its owner', async () => {

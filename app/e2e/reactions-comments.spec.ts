@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { JPEG, ME, SAM, listed, signedIn, type Handler } from './friends-fixtures';
+import { JPEG, ME, SAM, listed, ownHike, signedIn, type Handler } from './friends-fixtures';
 
 const HIKE = '00000000-0000-4000-8000-0000000000a1';
 const person = { ...ME, mutualFriends: 0, relation: 'NONE' };
@@ -54,6 +54,73 @@ test.describe('Well done and comments', () => {
     // The list counts them.
     await page.goto('friends?tab=hikes');
     await expect(page.getByRole('link', { name: /Platteklip in the wind/ })).toContainText('1 well done · 1 comment');
+  });
+
+  test('your own hike is there to open after its news was seen, as your friends see it', { tag: '@core' }, async ({ page }) => {
+    let seen = false;
+    const answers: string[] = [];
+    await signedIn(page, ({ method, path, query, body }) => {
+      if (path === '/api/v1/friends') return { json: { friends: [SAM], incoming: [], outgoing: [] } };
+      if (path === '/api/v1/hikes') return { json: { hikes: [ownHike(HIKE, 'Platteklip in the wind')], next: 1, hasMore: false } };
+      if (path === '/api/v1/activity/hikes') {
+        return { json: [{ hikeId: HIKE, title: 'Platteklip in the wind', routeId: null, shared: true, reactionCount: 1, commentCount: 1 + answers.length,
+          newReactions: seen ? 0 : 1, newComments: 0, people: [SAM] }] };
+      }
+      if (path === `/api/v1/hikes/${HIKE}/activity/seen`) { seen = true; return { status: 204 }; }
+      if (path === `/api/v1/hikes/${HIKE}/shared` && query.get('asFriends') === 'true') return { json: sharedHike({ person, mine: true, endsHidden: true }) };
+      if (path === `/api/v1/hikes/${HIKE}/reactions`) return { json: { count: 1, mine: false, people: [SAM] } };
+      if (path === `/api/v1/hikes/${HIKE}/comments`) {
+        if (method === 'POST') answers.push((body as { body: string }).body);
+        const words = [{ id: 'c1', person: SAM, body: 'Windy up there?', mine: false }, ...answers.map((b, i) => ({ id: `m${i}`, person, body: b, mine: true }))]
+          .map((c) => ({ ...c, date: '2026-07-14', edited: false, canDelete: true, hidden: false }));
+        return method === 'POST' ? { status: 201, json: words.at(-1) } : { json: words };
+      }
+      return undefined;
+    });
+    await page.goto('friends?tab=hikes');
+    await page.getByRole('list', { name: 'New on your hikes' }).getByRole('link', { name: 'Sam said well done on Platteklip in the wind' }).click();
+    await expect(page.getByText('Your hike, as your friends see it.')).toBeVisible();
+    await expect(page.getByText('Shared with Friends.')).toBeVisible();
+    await expect(page.getByText('Where the track starts and ends is left off, and the figures are for the part shown.')).toBeVisible();
+    await expect.poll(() => seen).toBe(true);
+
+    // Seen, and still listed; from there the hike opens again, and can be answered on.
+    await page.goto('friends?tab=hikes');
+    await expect(page.getByRole('list', { name: 'New on your hikes' })).toHaveCount(0);
+    const kept = page.getByRole('list', { name: 'Seen on your hikes' }).getByRole('link');
+    await expect(kept).toContainText('1 well done · 1 comment');
+    await kept.click();
+    await expect(page.getByText('Windy up there?')).toBeVisible();
+    await page.getByRole('textbox', { name: 'Write a comment' }).fill('Very');
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.getByRole('list', { name: 'Comments' }).getByRole('listitem')).toHaveCount(2);
+
+    // The hike's own page leads there too, with the counts.
+    await page.getByRole('link', { name: 'Your own page' }).click();
+    await expect(page.getByRole('link', { name: /^Shared with Friends · 1 well done · \d comments?$/ })).toHaveAttribute('href', new RegExp(`friends/hike\\?id=${HIKE}$`));
+  });
+
+  test('a hike of your own that is not shared says so, and can be shared there', { tag: '@core' }, async ({ page }) => {
+    let visibility = 'PRIVATE';
+    await signedIn(page, ({ method, path, body }) => {
+      if (path === '/api/v1/hikes') return { json: { hikes: [ownHike(HIKE, 'Platteklip in the wind', { visibility })], next: 1, hasMore: false } };
+      if (path === `/api/v1/hikes/${HIKE}` && method === 'PUT') {
+        const sent = body as { visibility: string };
+        visibility = sent.visibility;
+        return { json: { ...ownHike(HIKE, 'Platteklip in the wind'), ...sent } };
+      }
+      if (path === `/api/v1/hikes/${HIKE}/shared` && visibility !== 'PRIVATE') return { json: sharedHike({ person, mine: true }) };
+      return undefined;
+    });
+    await page.goto(`friends/hike?id=${HIKE}`);
+    await expect(page.getByText('Only you can see this hike. Nobody can say something on it until you share it.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Comments' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Share this hike' }).click();
+    await page.getByRole('radio', { name: 'Friends' }).check();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Your hike, as your friends see it.')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Comments' })).toBeVisible();
+    expect(visibility).toBe('FRIENDS');
   });
 
   test("a hike's owner can delete a friend's comment from its menu", async ({ page }) => {

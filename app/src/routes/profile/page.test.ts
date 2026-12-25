@@ -6,6 +6,8 @@ const nav = vi.hoisted(() => ({ goto: vi.fn(async (_to: string) => {}) }));
 vi.mock('$app/navigation', () => ({ goto: (to: string) => nav.goto(to) }));
 
 import Page from './+page.svelte';
+import { hikes } from '$lib/journal/store';
+import type { Hike } from '$lib/data/types';
 import { configureSession, restoreSession, type StoredSession } from '$lib/account/session';
 
 const me = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
@@ -147,7 +149,16 @@ describe('profile page', () => {
 		expect(line.textContent?.replace(/\s+/g, ' ')).toBe("This is your profile. Friends see the hikes you've shared with Friends or Everyone. Anyone else who's signed in sees your name, your picture and the hikes you've shared with Everyone. Only you can see your places.");
 		expect(screen.getByRole('link', { name: 'Change your picture' }).getAttribute('href')).toBe('/account');
 		expect(screen.queryByRole('button', { name: /Add friend|More about/ })).toBeNull();
-		expect((await screen.findByRole('link', { name: /First/ })).getAttribute('href')).toBe('/hike?id=h1');
+		expect((await screen.findByRole('link', { name: /First/ })).getAttribute('href')).toBe('/friends/hike?id=h1');
+		// The journal knows who each is shared with, and a private one has nothing for others to see.
+		const row = (visibility: Hike['visibility']) => hikes.set(new Map([['h1', { id: 'h1', owner: 'u1', deleted: false, visibility } as Hike]]));
+		row('FRIENDS');
+		await screen.findByText(/^Shared with Friends/);
+		expect(screen.getByRole('link', { name: /First/ }).getAttribute('href')).toBe('/friends/hike?id=h1');
+		row('PRIVATE');
+		await screen.findByText(/^Only you/);
+		expect(screen.getByRole('link', { name: /First/ }).getAttribute('href')).toBe('/hike?id=h1');
+		hikes.set(new Map());
 		expect(calls[0]).toBe('GET /api/v1/people/u1/profile');
 	});
 

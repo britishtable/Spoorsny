@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import za.kaapspoor.server.social.SocialDtos.HikeActivity;
 import za.kaapspoor.server.social.SocialDtos.HikeNews;
 import za.kaapspoor.server.social.SocialDtos.MyWords;
 
@@ -29,6 +30,15 @@ public class ActivityController {
     @GetMapping("/activity")
     public List<HikeNews> activity(@AuthenticationPrincipal Jwt jwt) {
         return service.news(me(jwt));
+    }
+
+    /**
+     * Every hike of the caller's own that anything stands said on, looked at or not: the one others spoke on last comes
+     * first. Nothing is kept for it, so what is taken back, deleted or blocked is gone from here too.
+     */
+    @GetMapping("/activity/hikes")
+    public List<HikeActivity> onMyHikes(@AuthenticationPrincipal Jwt jwt) {
+        return service.onMyHikes(me(jwt));
     }
 
     /** The caller has looked at what was said on their hike. 404 for anyone else's. */

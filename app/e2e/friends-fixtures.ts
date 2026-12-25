@@ -37,7 +37,7 @@ function byDefault(method: string, path: string): Answer {
     return { json: { ...ME, defaultHikeVisibility: 'FRIENDS', searchable: true, friendsIntroSeen: true, emailVerified: true } };
   }
   if (path === '/api/v1/friends') return { json: { friends: [], incoming: [], outgoing: [] } };
-  if (method === 'GET' && path === '/api/v1/activity') return { json: [] };
+  if (method === 'GET' && path === '/api/v1/activity/hikes') return { json: [] };
   if (method === 'GET' && /^\/api\/v1\/hikes\/[^/]+\/comments$/.test(path)) return { json: [] };
   if (method === 'GET' && /^\/api\/v1\/hikes\/[^/]+\/reactions$/.test(path)) return { json: { count: 0, mine: false, people: [] } };
   if (path === '/api/v1/friends/hikes') return { json: { hikes: [], next: null } };
@@ -77,6 +77,15 @@ export function listed(id: string, title: string, over: Record<string, unknown> 
   return {
     id, person: SAM, title, routeId: null, date: '2026-07-14', distanceM: 12400, ascentM: 860, durationS: 15000,
     photoCount: 0, firstPhotos: [], ...over
+  };
+}
+
+/** One of the reader's own hikes, as their account sends it to the device. */
+export function ownHike(id: string, title: string, over: Record<string, unknown> = {}) {
+  return {
+    id, routeId: null, title, description: '', hideEnds: true, trackId: null, date: '2026-07-14', notes: '', visibility: 'FRIENDS',
+    notesVisibility: 'PRIVATE', plan: null, review: null, startedAt: '2026-07-14T05:00:00Z', finishedAt: '2026-07-14T09:10:00Z',
+    updatedAt: '2026-07-14T09:10:00Z', deleted: false, summary: null, ...over
   };
 }
 
