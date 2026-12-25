@@ -85,15 +85,31 @@ async function giveBack(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
 }
 
-/** The features drawn from the region's own map, and whether the area pointed at is lifted, read once the map is idle. */
-async function drawn(page: Page): Promise<{ trails: number; lifted: number }> {
+/** Whether the area pointed at is lifted, read once the map is idle. */
+async function drawn(page: Page): Promise<{ lifted: number }> {
   return page.evaluate(async () => {
     type MapHandle = import('maplibre-gl').Map;
     const map = (document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap: MapHandle }).__maplibreMap;
     for (let i = 0; i < 100 && !(map.loaded() && !map.isMoving()); i++) await new Promise((r) => setTimeout(r, 200));
     return {
-      trails: map.queryRenderedFeatures().filter((f) => f.source === 'trails').length,
       lifted: map.queryRenderedFeatures({ layers: ['area-fill'] }).filter((f) => f.state.hovered).length
+    };
+  });
+}
+
+/**
+ * What the map shows this moment: the paths drawn from a region's own map, which region's, and whether it
+ * is in 3D. It does not wait for the map to be idle, as `drawn` does: in 3D, drawn without a graphics card,
+ * the paths are up some ten seconds before the last heights are, so waiting for those spends the time a
+ * poll has on one look.
+ */
+async function showing(page: Page): Promise<{ hexRiver: boolean; in3D: boolean; paths: boolean }> {
+  return page.evaluate(() => {
+    const map = (document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap: import('maplibre-gl').Map }).__maplibreMap;
+    return {
+      hexRiver: JSON.stringify(map.getStyle()?.sources ?? {}).includes('trails-hex-river'),
+      in3D: !!map.getTerrain(),
+      paths: map.queryRenderedFeatures().some((f) => f.source === 'trails')
     };
   });
 }
@@ -114,18 +130,14 @@ test('a region picked while the map is lost is the one that comes back, in 3D to
   const errors = pageErrors(page);
   await ready(page);
   await page.getByRole('button', { name: '3D' }).click();
-  await drawn(page);
+  // In 3D when it is lost, which is what has to come back: its paths need not be up yet.
+  await expect.poll(() => showing(page), { timeout: 30_000 }).toMatchObject({ hexRiver: false, in3D: true });
   await loseMap(page);
   await page.getByRole('button', { name: /^Region:/ }).click();
   await page.getByRole('menuitemradio', { name: 'Hex River' }).click();
   await expect(page.getByRole('button', { name: 'Region: Hex River' })).toBeVisible();
   await giveBack(page);
-  await expect
-    .poll(() => page.evaluate(() => {
-      const map = (document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap: import('maplibre-gl').Map }).__maplibreMap;
-      return JSON.stringify(map.getStyle()?.sources ?? {}).includes('trails-hex-river');
-    }), { timeout: 30_000 })
-    .toBe(true);
-  await expect.poll(async () => (await drawn(page)).trails, { timeout: 30_000 }).toBeGreaterThan(0);
+  // Drawn again after 16 s on an idle machine without a graphics card, and after up to 30 s on a busy one.
+  await expect.poll(() => showing(page), { timeout: 60_000 }).toEqual({ hexRiver: true, in3D: true, paths: true });
   expect(errors).toEqual([]);
 });
