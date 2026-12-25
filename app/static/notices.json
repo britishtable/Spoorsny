@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T13:10:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "comment": "The site publishes this file (https://spoorsny.app/notices.json) and the app reads it at start, keeping the last good copy and carrying this one for a first start with no signal (app/src/lib/data/notices.ts); the build checks it (app/scripts/notices.ts). kind: closed, restricted and advice are the managing body's notices, quoted in its own words; guide is the guide's own note, which its write-up may still word as 'currently'; report is another written source. from is the notice's first day (its date's first day, or the day it was checked when it has none); date is the notice's own date at the precision it gives (YYYY, YYYY-MM or YYYY-MM-DD), null when it gives none; an undated notice or one more than three months old is shown as 'may have changed'. checked is when the source was last read in full. CapeNature's December 2026 Cederberg update has no date in its text: its file is named Dec-2026 and its PDF properties say it was made on 21 December 2026, so its date is given as the month. It replaces CapeNature's flood notice of 27 May 2026, which closed the Maltese Cross and the Wolfberg Arch. sanparks.org refused every automated fetch on 22 December 2026 (HTTP 403); the owner pasted its Table Mountain notifications page the same day (multi day hikes/sanparks-table-mountain-notifications-2026-12-22.md), which lists only the Lion's Head Jeep Track closure. It says nothing of Wally's Cave or Slangolie, so those notes stay the guide's or another source's, with their dates. The December update also closes the Van der Merwe and Skeurkrans trails. Checked 22 December 2026: no route in the app follows either. No route title, write-up, trail note or multi-day hike names them, and OpenStreetMap names no path after either (it names only the Skeurkrans cliff, 2 km and more from the nearest routes), so neither notice is on a route.",
   "notices": [
     {
@@ -139,6 +139,53 @@
       "from": "2026-12-24",
       "until": null,
       "checked": "2026-12-24"
+    },
+    {
+      "id": "phillipskop-fire-2026",
+      "kind": "closed",
+      "routeIds": [
+        "osm-14013992"
+      ],
+      "text": "Phillipskop, whose trail this is: 'Phillipskop is temporarily closed following a fire on 10 December 2026. We hope to reopen in 2027.' The notice itself gives no date.",
+      "source": "Phillipskop Mountain Reserve",
+      "sourceTitle": "Haarkapper Hiking Trail - Phillipskop Mountain Reserve",
+      "sourceUrl": "https://www.phillipskop.co.za/explore/hiking-trails/haarkapper-hiking-trail/",
+      "date": null,
+      "from": "2026-12-23",
+      "until": null,
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "gamkaskloof-closed",
+      "kind": "closed",
+      "routeIds": [
+        "osm-way-440462381",
+        "osm-way-440462382",
+        "osm-way-866614919"
+      ],
+      "text": "CapeNature: 'Gamkaskloof is unfortunately closed until further notice due to safety concerns.' The page gives no date.",
+      "source": "CapeNature",
+      "sourceTitle": "Swartberg Nature Reserve (Die Hel) - CapeNature",
+      "sourceUrl": "https://www.capenature.co.za/reserves/swartberg-nature-reserve-gamkaskloof-die-hel",
+      "date": null,
+      "from": "2026-12-23",
+      "until": null,
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "groot-kliphuis-perdevlei-jeep-track",
+      "kind": "closed",
+      "routeIds": [
+        "osm-12271450"
+      ],
+      "text": "CapeNature, on the jeep track from Groot Kliphuis to Perdevlei: 'trail is temporarily closed due to maintenance'. The page gives no date.",
+      "source": "CapeNature",
+      "sourceTitle": "Groot Winterhoek Wilderness Area - CapeNature",
+      "sourceUrl": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area",
+      "date": null,
+      "from": "2026-12-23",
+      "until": null,
+      "checked": "2026-12-23"
     },
     {
       "id": "lions-head-wallys-cave-2018",

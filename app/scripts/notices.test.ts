@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { validateNotices } from './notices';
 import type { Notice, NoticesFile } from '../src/lib/data/notices';
 
@@ -50,5 +50,56 @@ describe('app/static/notices.json', () => {
       expect(ns[0].text).toContain('Hiking trails in Areas A, B and C are open');
     }
     expect(on('osm-way-222776883').map((n) => n.kind)).toEqual(['closed']);
+  });
+});
+
+/** The words a note quotes, in either kind of quotation mark; an apostrophe inside a word ends nothing. */
+const quotesIn = (text: string): string[] =>
+  [...text.matchAll(/"([^"]+)"|(?<!\w)'((?:[^']|'(?=\w))+)'(?!\w)/g)].map((m) => m[1] ?? m[2]);
+const SAYS_CLOSED = /\bclosed\b(?! shoes)|not open|no (?:access|entry)\b|not (?:currently )?accessible/i;
+
+/**
+ * Notes that quote a closure and carry no closure notice, each for a reason someone settled on:
+ * the words are about another trail, a part of the route, or the land, or its source says both.
+ */
+const NOT_THE_ROUTES_OWN: Record<string, string> = {
+  'osm-way-210645366': 'Nkutu Trail: the words are about the Nkutu falls; this trail is not on the reserve\'s map',
+  'osm-way-747064175': 'Pumula Trail: the words are about The Wall, at its lower end',
+  'osm-way-361978411': 'Salt River Route: SANParks\' 15.1 km trail, of which this line is a piece',
+  'osm-way-362222025': 'Salt River Route: SANParks\' 15.1 km trail, of which this line is a piece',
+  'osm-way-551410601': 'Towerkop Approach: the reserve is \'not open to the public\'; the Mountain Club arranges access',
+  'osm-16454821': 'Grysbokkie Trail: one SANBI page says closed, another open'
+};
+
+describe('a trail note that quotes a closure', () => {
+  const data = new URL('../../data/', import.meta.url);
+  const read = (name: string) => JSON.parse(readFileSync(new URL(name, data), 'utf-8'));
+  interface TrailNote { osmRelation?: number; osmWay?: number; name: string; text: string }
+  const quoting = readdirSync(data)
+    .filter((f) => /^trail-notes-.*\.json$/.test(f))
+    .flatMap((f) => read(f).trails as TrailNote[])
+    .map((t) => ({ id: t.osmRelation ? `osm-${t.osmRelation}` : `osm-way-${t.osmWay}`, name: t.name, words: quotesIn(t.text).filter((q) => SAYS_CLOSED.test(q)) }))
+    .filter((t) => t.words.length);
+  const closed = (JSON.parse(readFileSync(new URL('../static/notices.json', import.meta.url), 'utf-8')) as NoticesFile)
+    .notices.filter((n) => n.kind === 'closed');
+  const noticeOf = (id: string) => closed.find((n) => n.routeIds.includes(id));
+
+  it('has a closure notice, so every list says it too, or a reason why the words are not about the route', () => {
+    expect(quoting.filter((t) => !noticeOf(t.id) && !NOT_THE_ROUTES_OWN[t.id]).map((t) => `${t.id} ${t.name}: ${t.words.join(' / ')}`)).toEqual([]);
+  });
+
+  it('is still there for every reason given, and none of them has a notice as well', () => {
+    for (const id of Object.keys(NOT_THE_ROUTES_OWN)) {
+      expect(quoting.map((t) => t.id)).toContain(id);
+      expect(noticeOf(id)).toBeUndefined();
+    }
+  });
+
+  it("has the managing body's words in its notice as the note quotes them", () => {
+    for (const id of ['osm-14013992', 'osm-way-440462381', 'osm-way-440462382', 'osm-way-866614919', 'osm-12271450']) {
+      const words = quoting.find((t) => t.id === id)!.words.filter((w) => w !== 'not open to the public');
+      expect(words.length).toBeGreaterThan(0);
+      for (const w of words) expect(noticeOf(id)?.text).toContain(w);
+    }
   });
 });
