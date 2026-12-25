@@ -1,0 +1,11 @@
+{
+  "region": "baviaanskloof",
+  "checked": "2026-12-25",
+  "comment": "Ways out to a road, and shelters, for the emergency sheet. basis: \"landmark\" = from the sourced landmark named; \"page\" = from the page linked; \"map\" = OpenStreetMap only, found by tools/exits/find_map_exits.py, and the note says so. What may be listed, and what may not: app/scripts/exits.ts. No shelter: Bergplaas hut, the caves of Makkedaat and Bakkrans and the Leopard Trail's huts are all booked or locked. Komdomo, Bergplaas and the reserve's gates are left out: no listed route is near them, and it could not be confirmed that they are staffed now.",
+  "exits": [
+    {"name": "Cedar Falls Base Camp", "lon": 23.71593, "lat": -33.57536, "joins": [[23.720868,-33.580218,762],[23.723288,-33.580267,995],[23.721469,-33.563018,1663]], "note": "Go Baviaans' reception, at the end of a 7 km road to the R332", "basis": "landmark", "landmark": "baviaanskloof/cedar-falls-base-camp", "sources": [{"title": "Go Baviaans: Map and directions (undated; read 25 December 2026)", "url": "https://gobaviaans.co.za/map-and-directions/"}], "checked": "2026-12-25"},
+    {"name": "Bo-Kloof Guest Farm", "lon": 23.91194, "lat": -33.51946, "joins": [[23.912917,-33.518755,124]], "note": "Farm reception: 044 923 2192", "basis": "page", "sources": [{"title": "Bo-Kloof Guest Farm: Baviaanskloof activities (undated; read 25 December 2026)", "url": "https://bokloof.co.za/baviaanskloof-activities/"}, {"title": "Bo-Kloof Guest Farm: home page (undated; read 25 December 2026)", "url": "https://bokloof.co.za/"}, {"title": "OpenStreetMap node 2837671757 (position)", "url": "https://www.openstreetmap.org/node/2837671757"}], "checked": "2026-12-25"},
+    {"name": "Kamerkloof", "lon": 23.98569, "lat": -33.54405, "joins": [[23.974849,-33.534994,1757]], "note": "Guest farm: 083 602 1253 or 087 700 4466", "basis": "page", "sources": [{"title": "Kamerkloof (undated; read 25 December 2026)", "url": "https://www.kamerkloof.co.za"}], "checked": "2026-12-25"}
+  ],
+  "shelters": []
+}
