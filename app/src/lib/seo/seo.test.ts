@@ -71,6 +71,15 @@ describe('a route page for a search engine', () => {
     expect(pages[0].groups[0].routes).toMatchObject([{ distanceKm: '7.6', of: 'main line' }, { distanceKm: '17.0' }]);
   });
 
+  it('gives the whole of a walk there and back in its title, its description and its area list', () => {
+    const { routes, areas: pages } = buildSeo([
+      route('a', 'High Falls', ['peninsula', 'silvermine'], { shape: 'out-and-back', lineStats: { distanceM: 2700, ascentM: 300, descentM: 40 } })
+    ], areas, regions);
+    expect(routes.get('a')!.title).toBe('High Falls: 5.4 km hike in Silvermine, Cape Town | Spoorsny');
+    expect(routes.get('a')!.description).toMatch(/^High Falls is a 5\.4 km route there and back with 340 m of ascent in Silvermine/);
+    expect(pages[0].groups[0].routes[0]).toMatchObject({ distanceKm: '5.4', of: 'there and back' });
+  });
+
   it('files a route under no area on its region, and does not say the region twice', () => {
     const { routes, areas: pages } = buildSeo([
       route('osm-1', 'Lone Path', ['cape-town']),

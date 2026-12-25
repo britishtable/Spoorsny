@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hoursToday, noticeChips, placeChips, routeChips, splitSummary, textSection } from './card-shape';
+import { formatDuration } from './trip-progress';
+import { walkS } from './walking-time';
 import type { Notice } from '../data/notices';
 import type { PlaceEntry, PlaceGate } from './places';
 
@@ -93,7 +95,7 @@ describe('routeChips', () => {
 
   it('says a shape in words', () => {
     const none = { grade: null, time: null, heightGain: null };
-    expect(routeChips({ ...none, shape: 'out-and-back' })).toEqual([{ label: 'Shape', value: 'Out and back' }]);
+    expect(routeChips({ ...none, shape: 'out-and-back' })).toEqual([{ label: 'Shape', value: 'There and back' }]);
     expect(routeChips({ ...none, shape: 'one-way' })).toEqual([{ label: 'Shape', value: 'One way' }]);
   });
 
@@ -132,6 +134,30 @@ describe('routeChips', () => {
       { label: 'Distance', value: '4.2 km (OpenStreetMap)' },
       { label: 'Mapped', value: '3.9 km' }
     ]);
+  });
+  it('gives the whole of a walk there and back: twice the line, and the climbs of both ways', () => {
+    const r = { ...none, publishedTime: false, shape: 'out-and-back' as const };
+    const line = { distanceM: 2700, ascentM: 300, descentM: 40 };
+    const chips = routeChips(r, line);
+    expect(chips.slice(0, 2)).toEqual([
+      { label: 'Distance', value: '5.4 km there and back' },
+      { label: 'Climb', value: '≈ 340 m' }
+    ]);
+    // The distance has said it: no second chip for the shape.
+    expect(chips.map((c) => c.label)).toEqual(['Distance', 'Climb', 'Time']);
+    // Out by the model, then back by it: 2.7 km up 300 m and down 40 m, then the other way about.
+    const s = walkS({ distanceM: 2700, climbM: 300, descentM: 40 }, null) + walkS({ distanceM: 2700, climbM: 40, descentM: 300 }, null);
+    expect(chips[2].value).toBe(`≈ ${formatDuration(Math.ceil(s / 600) * 600)} (estimate)`);
+    expect(chips[2].title).toMatch(/there and back/);
+  });
+  it('gives no time to a walk there and back that is too long for a day, though its line alone is not', () => {
+    const line = { distanceM: 13_000, ascentM: 100, descentM: 100 };
+    expect(routeChips({ ...none, publishedTime: false }, line).map((c) => c.label)).toContain('Time');
+    expect(routeChips({ ...none, publishedTime: false, shape: 'out-and-back' }, line).map((c) => c.label)).not.toContain('Time');
+  });
+  it("keeps the guide's own time and height gain on a walk there and back", () => {
+    const chips = routeChips({ ...none, time: '4-5 hrs there and back', heightGain: '200 m', shape: 'out-and-back' }, { distanceM: 4526, ascentM: 184, descentM: 0 });
+    expect(chips.map((c) => c.value)).toEqual(['9.1 km there and back', '200 m', '4-5 hrs there and back']);
   });
   it('leaves out what it does not know', () => {
     expect(routeChips(none)).toEqual([]);

@@ -833,6 +833,42 @@ describe('withShapes', () => {
     expect('shape' in index[1]).toBe(false);
     expect('shape' in content[1]).toBe(false);
   });
+
+  describe('a walk there and back', () => {
+    const LINE = { distanceM: 2000, ascentM: 100, descentM: 10 };
+    const far = [{ properties: { routeId: '', segmentId: 'm', role: 'main' }, geometry: { coordinates: [[18, -34], [18, -33.98]] } }];
+    const set = (over: object = {}, why: Record<string, string> | null = null, lines = far) => {
+      const { index, content } = built();
+      const id = index[0].id;
+      Object.assign(content[0], { lineStats: LINE }, over);
+      withShapes(index, content, { [id]: 'out-and-back' }, why ?? { [id]: 'It says so.' }, lines.map((l) => ({ ...l, properties: { ...l.properties, routeId: id } })));
+      withDistance(index, content);
+      return { index, content };
+    };
+    it('counts the line twice on the index, and leaves what the line measures alone', () => {
+      const { index, content } = set();
+      expect(index[0]).toMatchObject({ shape: 'out-and-back', distanceM: 4000 });
+      expect(content[0].lineStats).toEqual(LINE);
+    });
+    it('is refused without its reason, or with a reason for a route that is not one', () => {
+      expect(() => set({}, {})).toThrow(/no reason/);
+      const { index, content } = built();
+      expect(() => withShapes(index, content, { [index[0].id]: 'loop' }, { [index[0].id]: 'x' })).toThrow(/reason/);
+    });
+    it('is refused where twice the line is not the walk', () => {
+      expect(() => set({ lineStats: null })).toThrow(/no line/);
+      expect(() => set({ lineStats: { ...LINE, pieces: 'apart' } })).toThrow(/pieces/);
+      expect(() => set({ segments: [{ segmentId: 'a', role: 'exit', name: null, note: null }] })).toThrow(/way out of its own/);
+      // The line comes back to its start: it is the whole walk already.
+      expect(() => set({}, null, [{ ...far[0], geometry: { coordinates: [[18, -34], [18, -33.98], [18, -34]] } }])).toThrow(/comes back/);
+    });
+    it('is what data/route-shapes.json gives a reason for, route by route', () => {
+      const { shapes, because } = JSON.parse(readFileSync('../data/route-shapes.json', 'utf-8'));
+      const there = Object.keys(shapes).filter((id) => shapes[id] === 'out-and-back');
+      expect(there.length).toBeGreaterThan(40);
+      expect(Object.keys(because).sort()).toEqual(there.sort());
+    });
+  });
 });
 
 describe('withDistance', () => {

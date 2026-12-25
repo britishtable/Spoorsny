@@ -67,6 +67,16 @@ describe('DayHikesView', () => {
     expect(screen.getByText('1 route here has no measured length and is not shown.')).toBeTruthy();
   });
 
+  it('a walk there and back is said to be so, and is filed by the whole of it', () => {
+    // A 4 km line, walked both ways: the index holds the 8 km of the walk.
+    const falls = [...ALL, entry('falls', ['Table-Mountain'], { ...at, title: 'High Falls', source: 'openstreetmap', hasLine: true, distanceM: 8000, shape: 'out-and-back' })];
+    const between = (lo: number, hi: number) => purposeRows(falls, { ...every, lengths: { lo, hi } }).map((e) => e.id);
+    expect(between(3, 3)).toContain('falls');
+    expect(between(2, 2)).not.toContain('falls');
+    mount(every, { routes: purposeRows(falls, every), widest: purposeRows(falls, every) });
+    expect(rows()).toContain('High Falls8.0 km there and back');
+  });
+
   it('a line drawn in pieces is said to be what is mapped; with gaps it is left out of a narrowed length, and that is said', () => {
     const gaps = [...ALL, entry('bisley', ['kzn-midlands'], { ...at, title: 'Bisley Hiking Trail', source: 'kaapspoor', basis: 'osm', hasLine: true, distanceM: 3507, pieces: 'apart' }),
       entry('apostles', ['Table-Mountain'], { ...at, title: 'Twelve Apostles', source: 'openstreetmap', hasLine: true, distanceM: 7590, pieces: 'joined' })];

@@ -8,7 +8,9 @@ import { get } from 'svelte/store';
 import { replaceAll, visibleHikes } from '../journal/store';
 import { addTracks, resetTracksForTests } from '../tracks/store';
 import { resetRouteLinesForTests } from '../map/route-lines-data';
-import { totalDistanceM } from '../map/profile';
+import { totalDistanceM, type Point3 } from '../map/profile';
+import { planStats } from '../data/plan';
+import { wholeWalk } from '../data/whole-walk';
 import type { Hike } from '../data/types';
 import type { TrackPt } from '../tracks/gpx';
 
@@ -165,6 +167,16 @@ describe('making a summary afterwards', () => {
     await summariseFinished('h1', { passed: [], plan: null });
     expect(get(visibleHikes)[0].summary!.planned).toEqual(s.planned);
     expect(s.planned!.distanceM).toBeGreaterThan(2 * 5500);
+  });
+
+  it("a finished walk there and back was planned as long and as steep as the route's card says", async () => {
+    serve([{ id: 'r1', title: 'Falls', shape: 'out-and-back' }], {
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', properties: { routeId: 'r1', segmentId: 'r1-a', role: 'main' }, geometry: { type: 'LineString', coordinates: line } }]
+    });
+    const card = wholeWalk(planStats(line as Point3[]), 'out-and-back');
+    const { planned } = await makeSummary(hike({ routeId: 'r1' }), track);
+    expect(planned).toMatchObject({ distanceM: Math.round(card.distanceM), ascentM: Math.round(card.ascentM!) });
   });
 
   it('a route not in the list, or no list, gives no plan', async () => {

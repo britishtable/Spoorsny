@@ -13,13 +13,17 @@
     from '$lib/data/plan';
 
   import { estimatedTime, estimateNote } from '$lib/data/estimate';
+  import { kmOf, lengthOf } from '$lib/data/line-words';
+  import { wholeWalk } from '$lib/data/whole-walk';
+  import type { RouteShape } from '$lib/hike/shape';
 
   /**
    * `estimate`: no source gives the route a time, so the plan's figures carry one, for ground as `rough` as the route.
    * `note`: the plan's line is not the whole walk (`planNote`), which is said, and it is given no time.
+   * `shape`: walked there and back, the totals are of both ways; the rows and the profile stay the way out.
    */
-  let { plan, onchange, estimate = false, rough = null, note = null }:
-    { plan: ResolvedPlan; onchange: (c: PlanChoice) => void; estimate?: boolean; rough?: number | null; note?: string | null } = $props();
+  let { plan, onchange, estimate = false, rough = null, note = null, shape }:
+    { plan: ResolvedPlan; onchange: (c: PlanChoice) => void; estimate?: boolean; rough?: number | null; note?: string | null; shape?: RouteShape } = $props();
 
   // Reversed, the walk starts where the exit is drawn. The DATA keeps its
   // canonical labels; only these words flip.
@@ -48,7 +52,8 @@
     return plan.choice.reversed ? [...built].reverse() : built;
   });
 
-  let total = $derived(planStats(assemble(plan.chosen, plan.choice.reversed)));
+  let back = $derived(shape === 'out-and-back');
+  let total = $derived(wholeWalk(planStats(assemble(plan.chosen, plan.choice.reversed)), shape));
   let time = $derived(estimate && !note ? estimatedTime(total, rough) : null);
 
   const km = (m: number) => `${(m / 1000).toFixed(1)} km`;
@@ -66,14 +71,15 @@
   <section class="plan">
     {#if note}<p class="pieces">{note}</p>{/if}
     <header>
-      <span class="total">{km(total.distanceM)}</span>
+      <span class="total">{kmOf(total.distanceM, lengthOf({ shape }))}</span>
       {#if total.ascentM !== null}<span class="total">↑ {Math.round(total.ascentM)} m</span>{/if}
       {#if total.descentM !== null}<span class="total">↓ {Math.round(total.descentM)} m</span>{/if}
-      {#if time}<span class="total estimate" title={estimateNote(rough)}>{time}</span>{/if}
+      {#if time}<span class="total estimate" title={estimateNote(rough, back)}>{time}</span>{/if}
       <button type="button" onclick={() => onchange({ ...plan.choice, reversed: !plan.choice.reversed })}>
         ⇄ reverse
       </button>
     </header>
+    {#if back}<p class="pieces way-out">These figures are for the whole walk, there and back the same way. The line and the profile below are the way out only.</p>{/if}
 
     <ul>
       {#each rows as row (row.role)}
@@ -112,6 +118,7 @@
 <style>
   .plan { margin: 0.75rem 0; }
   .pieces { margin: 0 0 0.4rem; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); }
+  .way-out { margin: 0.4rem 0 0; }
   header { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
   .total { font-weight: 600; font-variant-numeric: tabular-nums; }
   /* Reckoned, not published: lighter than the measured figures beside it. */

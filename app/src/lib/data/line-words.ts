@@ -1,11 +1,19 @@
 /** How a drawn line's length is said, so that a card, a list and a page say one thing of it. */
+import type { RouteShape } from '../hike/shape';
 import type { LinePieces, PublishedLength, RouteLineStats } from './types';
 
-/** What the figure is of, after it: '8.4 km mapped', '7.6 km main line'. Nothing for a line that is the walk. */
-export const PIECE_WORDS: Record<LinePieces, string> = { apart: 'mapped', joined: 'main line' };
+/** What a length is of, where it is not simply the line walked once. */
+export type LengthOf = LinePieces | 'out-and-back';
+
+/** What the figure is of, after it: '8.4 km mapped', '7.6 km main line', '5.4 km there and back'. Nothing for a line that is the walk. */
+export const LENGTH_WORDS: Record<LengthOf, string> = { apart: 'mapped', joined: 'main line', 'out-and-back': 'there and back' };
+
+/** What a route's length is of; a walk there and back has its line in one piece (the data build sees to it). */
+export const lengthOf = (r: { pieces?: LinePieces; shape?: RouteShape }): LengthOf | undefined =>
+  r.pieces ?? (r.shape === 'out-and-back' ? r.shape : undefined);
 
 /** '8.4 km mapped'; just '8.4 km' for a line that is the walk. */
-export const kmOf = (m: number, pieces?: LinePieces) => `${(m / 1000).toFixed(1)} km${pieces ? ` ${PIECE_WORDS[pieces]}` : ''}`;
+export const kmOf = (m: number, of?: LengthOf) => `${(m / 1000).toFixed(1)} km${of ? ` ${LENGTH_WORDS[of]}` : ''}`;
 
 /** A published length as its source gives it: '17 km', '4.6 km'. */
 export const publishedKm = (p: PublishedLength) => `${Number((p.distanceM / 1000).toFixed(1))} km`;

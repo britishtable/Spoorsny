@@ -176,6 +176,16 @@ describe('StartHikeSheet', () => {
     expect(plan().shape).toBe('out-and-back');
   });
 
+  it('a walk there and back turns round at the far end of the line, and offers no other way by default', async () => {
+    show({ route: { ...route, shape: 'out-and-back' } });
+    await fireEvent.click(hikingMode());
+    expect((screen.getByRole('radio', { name: 'Back the same way' }) as HTMLInputElement).checked).toBe(true);
+    await fireEvent.click(start());
+    await waitFor(() => expect(h.begin).toHaveBeenCalled());
+    // The line is the way out, once: progress and "Turn back by" count to its end and back.
+    expect(plan()).toMatchObject({ shape: 'out-and-back', coords: skeleton });
+  });
+
   it('forgets a chosen join that is no longer on offer', async () => {
     const { rerender } = show();
     await fireEvent.click(hikingMode());

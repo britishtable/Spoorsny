@@ -22,7 +22,8 @@ import { entriesInRegion, REGIONS } from '../src/lib/map/region';
 import type { FeatureCollection, Point, Polygon } from 'geojson';
 import type { Point3 } from '../src/lib/map/profile';
 import { isRole } from '../src/lib/data/segments';
-import { ROUTE_SHAPES, type RouteShape } from '../src/lib/hike/shape';
+import { inferShape, ROUTE_SHAPES, type RouteShape } from '../src/lib/hike/shape';
+import { wholeWalk } from '../src/lib/data/whole-walk';
 import { withTrails, type TrailLine } from './trails';
 import { applySplits, type RouteSplits } from './route-splits';
 import { cleanBody, cleanSections, cleanTitle } from './cleanup';
@@ -38,7 +39,7 @@ import type { RegionOverviews } from '../src/lib/data/overviews';
 import { PURPOSES } from '../src/lib/data/purposes';
 import { formerIdProblems } from '../src/lib/data/former-ids';
 import {
-  resolvePlan, assemble, planStats, gapM, joins, JUNCTION_TOLERANCE_M, type PlanSegment
+  resolvePlan, assemble, planSegments, planStats, gapM, joins, JUNCTION_TOLERANCE_M, type PlanSegment
 } from '../src/lib/data/plan';
 
 interface RawRoute {
@@ -246,13 +247,32 @@ export function transform(
   return { index, content };
 }
 
-/** Puts data/route-shapes.json's shapes on the routes; a route not listed gets no `shape` at all. */
-export function withShapes(index: RouteIndexEntry[], content: RouteContent[], shapes: Record<string, string>): void {
+/**
+ * Puts data/route-shapes.json's shapes on the routes; a route not listed gets no `shape` at all. A
+ * route given as there and back is counted as its line twice wherever its figures are said, so it
+ * needs its reason in `because`, and a line that is the way out and nothing else.
+ */
+export function withShapes(
+  index: RouteIndexEntry[], content: RouteContent[], shapes: Record<string, string>, because: Record<string, string> = {},
+  lines: Parameters<typeof planSegments>[0]['features'] = []
+): void {
   const ids = new Set(index.map((e) => e.id));
   const problems = Object.entries(shapes).flatMap(([id, shape]) => [
     ...(ids.has(id) ? [] : [`no such route: ${id}`]),
     ...(ROUTE_SHAPES.includes(shape as RouteShape) ? [] : [`${id}: no such shape: ${shape}`])
   ]);
+  const pages = new Map(content.map((c) => [c.id, c]));
+  for (const id of Object.keys(because)) if (shapes[id] !== 'out-and-back') problems.push(`${id}: a reason, but no walk there and back`);
+  for (const id of Object.keys(shapes).filter((id) => shapes[id] === 'out-and-back' && pages.has(id))) {
+    const { lineStats, multiDay, segments } = pages.get(id)!;
+    // The walk the card counts, a guide route's approach and all, as the route page puts it together.
+    const line = assemble(resolvePlan(planSegments({ features: lines }, id, segments)).chosen);
+    if (!because[id]?.trim()) problems.push(`${id}: there and back, with no reason given`);
+    if (!lineStats || multiDay) problems.push(`${id}: there and back, with no line of its own to count twice`);
+    if (lineStats?.pieces) problems.push(`${id}: there and back, but its line is in pieces, so twice its length is not the walk's`);
+    if (segments.some((s) => s.role === 'exit')) problems.push(`${id}: there and back, but it has a way out of its own`);
+    if (line.length && inferShape(line) === 'loop') problems.push(`${id}: there and back, but its line comes back to its start, so it is the whole walk already`);
+  }
   if (problems.length) throw new Error(`Route shapes are inconsistent:\n${problems.join('\n')}`);
   for (const e of [...index, ...content]) {
     if (Object.hasOwn(shapes, e.id)) e.shape = shapes[e.id] as RouteShape;
@@ -276,7 +296,8 @@ export function withPublishedLengths(content: RouteContent[], lengths: Record<st
 /**
  * Puts each drawn line's measured length on the route's index entry, so a list can say and sort by
  * it without reading every route's own file (Day hikes' lengths). Not on a multi-day hike: its
- * days say theirs. A published length stands for a line that cannot give the walk's.
+ * days say theirs. A published length stands for a line that cannot give the walk's, and a walk
+ * there and back is its line twice.
  */
 export function withDistance(index: RouteIndexEntry[], content: RouteContent[]): void {
   const pages = new Map(content.map((c) => [c.id, c]));
@@ -287,7 +308,7 @@ export function withDistance(index: RouteIndexEntry[], content: RouteContent[]):
       e.distanceM = publishedLength.distanceM;
       continue;
     }
-    e.distanceM = Math.round(s.distanceM);
+    e.distanceM = Math.round(wholeWalk(s, e.shape).distanceM);
     if (s.pieces) e.pieces = s.pieces;
   }
 }
@@ -728,7 +749,8 @@ async function main() {
     regions: regionIds.map((id) => ({ regionId: id, ...readMultiDay(dataDir, id) }))
   });
   const { index, content } = multiDay;
-  withShapes(index, content, JSON.parse(readFileSync(resolve(dataDir, 'route-shapes.json'), 'utf-8')).shapes);
+  const { shapes, because } = JSON.parse(readFileSync(resolve(dataDir, 'route-shapes.json'), 'utf-8'));
+  withShapes(index, content, shapes, because, multiDay.lines as Parameters<typeof withShapes>[4]);
   withPublishedLengths(content, JSON.parse(readFileSync(resolve(dataDir, 'route-lengths.json'), 'utf-8')).lengths);
   withDistance(index, content);
   withBasis(index, content);

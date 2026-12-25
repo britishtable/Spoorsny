@@ -11,7 +11,7 @@ export type PurposeId = 'day-hikes' | 'multi-day' | 'scrambles' | 'explore';
 export const FULL_RANGE: GradeRange = { lo: 1, hi: 5 };
 
 /**
- * Day hikes' lengths: the drawn line's measured length (the index's `distanceM`), from `fromKm` up
+ * Day hikes' lengths: the walk's (the index's `distanceM`, both ways of a walk there and back), from `fromKm` up
  * to but not `toKm`. Numbered from 1, as the grades are, so a run of them is a range.
  */
 export const LENGTH_BANDS: { label: string; fromKm: number; toKm: number | null }[] = [

@@ -39,6 +39,15 @@ describe('RoutePlan', () => {
     expect(screen.queryByText(/estimate/)).toBeNull();
   });
 
+  it('gives the whole of a walk there and back, and says the rest is the way out', () => {
+    const { container } = render(RoutePlan, { plan: resolvePlan([SEGMENTS[2]]), onchange: vi.fn(), estimate: true, shape: 'out-and-back' });
+    const totals = [...container.querySelectorAll('.total')].map((t) => t.textContent!.trim());
+    expect(totals.slice(0, 3)).toEqual(['3.7 km there and back', '↑ 200 m', '↓ 200 m']);
+    expect(container.querySelector('.figures')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('1.8 km ↑ 200 m ↓ 0 m');
+    expect(screen.getByText(/for the whole walk, there and back.*way out only/)).toBeTruthy();
+    expect(screen.getByText(/\(estimate\)$/).getAttribute('title')).toMatch(/there and back/);
+  });
+
   it('says nothing of pieces for a line in one', () => {
     render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true });
     expect(screen.queryByText(/piece/)).toBeNull();

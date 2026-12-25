@@ -6,13 +6,17 @@ import { formatDuration } from '$lib/map/trip-progress';
 import { walkS } from '$lib/map/walking-time';
 import { DAY_HIKE_MAX_M } from './purposes';
 
-const NOTE =
-  'Estimated for the line as drawn, with the usual stops: about 20 minutes a km, and more for climbs, ' +
+const note = (walk: string) =>
+  `Estimated for the line ${walk}, with the usual stops: about 20 minutes a km, and more for climbs, ` +
   'ways down and rough ground. No source gives a time for this route.';
 
-/** How the estimate is reckoned; `rough` null is a route nothing grades, whose time is less sure. */
-export function estimateNote(rough: number | null): string {
-  return rough === null ? `${NOTE} Nothing says how rough it is, so it could take much longer.` : NOTE;
+/**
+ * How the estimate is reckoned; `rough` null is a route nothing grades, whose time is less sure.
+ * `thereAndBack`: the figures it was reckoned from are of the line walked both ways.
+ */
+export function estimateNote(rough: number | null, thereAndBack = false): string {
+  const said = note(thereAndBack ? 'walked there and back' : 'as drawn');
+  return rough === null ? `${said} Nothing says how rough it is, so it could take much longer.` : said;
 }
 
 const TEN_MIN_S = 600;

@@ -1,7 +1,8 @@
 import { areaIdOf, type AreaDef } from '../data/area-map';
 import { humanizeArea } from '../data/areas';
 import { slugify } from '../data/ids';
-import { PIECE_WORDS, publishedKm } from '../data/line-words';
+import { LENGTH_WORDS, lengthOf, publishedKm } from '../data/line-words';
+import { wholeWalk } from '../data/whole-walk';
 import type { RouteContent, RouteIndexEntry } from '../data/types';
 
 /**
@@ -125,14 +126,14 @@ function slugsFor(content: RouteContent[], filed: Map<string, Filed>): Map<strin
 function areaLength(r: RouteContent): Pick<AreaPageRoute, 'distanceKm' | 'of'> {
   if (r.multiDay || !r.lineStats) return { distanceKm: null };
   if (r.publishedLength) return { distanceKm: km(r.publishedLength.distanceM) };
-  const { distanceM, pieces } = r.lineStats;
-  return { distanceKm: km(distanceM), ...(pieces ? { of: PIECE_WORDS[pieces] } : {}) };
+  const of = lengthOf({ pieces: r.lineStats.pieces, shape: r.shape });
+  return { distanceKm: km(wholeWalk(r.lineStats, r.shape).distanceM), ...(of ? { of: LENGTH_WORDS[of] } : {}) };
 }
 
 function routeTitle(name: string, r: RouteContent, place: string): string {
   // A multi-day hike's figures are its days': the whole line's distance is not the walk's. Nor is
   // that of a line drawn in pieces, unless a source gives the walk's.
-  const kind = r.multiDay ? 'multi-day hike' : r.publishedLength ? `${publishedKm(r.publishedLength)} hike` : r.lineStats && !r.lineStats.pieces ? `${km(r.lineStats.distanceM)} km hike` : 'hike';
+  const kind = r.multiDay ? 'multi-day hike' : r.publishedLength ? `${publishedKm(r.publishedLength)} hike` : r.lineStats && !r.lineStats.pieces ? `${km(wholeWalk(r.lineStats, r.shape).distanceM)} km hike` : 'hike';
   return `${name}: ${kind} ${inPlace(place)} | Spoorsny`;
 }
 
@@ -144,8 +145,9 @@ function routeDescription(r: RouteContent, place: string): string {
   if (r.lineStats.pieces === 'joined') return `${r.title} is a hiking route ${where}, with a main line of ${km(r.lineStats.distanceM)} km and side paths. Map, elevation profile and trail reports on Spoorsny.`;
   if (r.lineStats.pieces) return `${r.title} is a hiking route ${where}, with ${km(r.lineStats.distanceM)} km of it mapped. Map, elevation profile and trail reports on Spoorsny.`;
   // No ascent figure for a line with no heights, or for one that is flat to the metre.
-  const ascent = r.lineStats.ascentM ? ` with ${r.lineStats.ascentM} m of ascent` : '';
-  return `${r.title} is ${aKm(km(r.lineStats.distanceM))} route${ascent} ${where}. Map, elevation profile and trail reports on Spoorsny.`;
+  const walk = wholeWalk(r.lineStats, r.shape);
+  const ascent = walk.ascentM ? ` with ${walk.ascentM} m of ascent` : '';
+  return `${r.title} is ${aKm(km(walk.distanceM))} route${r.shape === 'out-and-back' ? ' there and back' : ''}${ascent} ${where}. Map, elevation profile and trail reports on Spoorsny.`;
 }
 
 /**

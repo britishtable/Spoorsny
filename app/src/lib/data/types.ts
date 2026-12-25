@@ -81,7 +81,10 @@ export interface RouteEntry {
    * docs/superpowers/specs/2026-08-17-drawn-route-lines-design.md.
    */
   hasLine: boolean;
-  /** From data/route-shapes.json, where a write-up says it; otherwise read from the line (inferShape). */
+  /**
+   * From data/route-shapes.json, where a write-up says it; otherwise read from the line (inferShape).
+   * 'out-and-back' here makes every figure the whole walk's, there and back (`wholeWalk`).
+   */
   shape?: RouteShape;
   /** Other names this route is known by (the OpenStreetMap name of a merged guide route). Absent when none. */
   aliases?: string[];
@@ -103,7 +106,8 @@ export interface RouteIndexEntry extends RouteEntry {
   /** Set exactly when the route is a multi-day hike: what its list row says (data/multi-day-<region>.json). */
   multiDay?: MultiDaySummary;
   /**
-   * The drawn line's measured length in metres: the figure the route's page gives (`lineStats`).
+   * The walk's length in metres, the figure the route's page gives: the drawn line's (`lineStats`),
+   * or twice that for a walk there and back (`shape`).
    * Absent with no line, and for a multi-day hike, whose days say it. The published length instead,
    * where the page gives one (`publishedLength`).
    */

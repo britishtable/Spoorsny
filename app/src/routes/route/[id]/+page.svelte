@@ -246,7 +246,7 @@
   <!-- A multi-day hike's figures and profiles are its days' (below): the whole line's plan and
        profile would give one distance for a walk of several, and contradict a published one. -->
   {#if !r.multiDay}
-    <RoutePlan {plan} onchange={choose} estimate={r.publishedTime === false} rough={roughness(r)} note={planNote(r.lineStats, r.publishedLength)} />
+    <RoutePlan {plan} onchange={choose} estimate={r.publishedTime === false} rough={roughness(r)} note={planNote(r.lineStats, r.publishedLength)} shape={r.shape} />
     {#if r.hasLine}
       <RouteProfile coords={lineCoords} onscrub={(d) => (scrubDistanceM = d)} {positionM} />
     {/if}

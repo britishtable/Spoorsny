@@ -4,7 +4,8 @@ import type { PlaceEntry } from './places';
 import { summariseGrade } from '../data/grade';
 import type { PlanStats } from '../data/plan';
 import type { PublishedLength, RouteEntry, RouteLineStats } from '../data/types';
-import { kmOf, publishedKm } from '../data/line-words';
+import { kmOf, lengthOf, publishedKm } from '../data/line-words';
+import { wholeWalk } from '../data/whole-walk';
 import type { RouteShape } from '../hike/shape';
 import { estimatedTime, estimateNote } from '../data/estimate';
 import { roughness } from './walking-time';
@@ -70,7 +71,7 @@ export function placeChips(e: PlaceEntry, now: Date): Chip[] {
   return facts.flatMap(([label, value, tone]) => (value ? [{ label, value, ...(tone && { tone }) }] : []));
 }
 
-const SHAPE_WORDS: Record<RouteShape, string> = { loop: 'Loop', 'out-and-back': 'Out and back', 'one-way': 'One way' };
+const SHAPE_WORDS: Record<RouteShape, string> = { loop: 'Loop', 'out-and-back': 'There and back', 'one-way': 'One way' };
 
 /** A grade with no level to read is a chip only when it is this short. */
 const GRADE_CHARS = 24;
@@ -98,8 +99,9 @@ function gainOf(text: string | null): string | null {
 }
 
 /**
- * A route's key facts, those it has: Distance, Climb, Time, Grade, Shape. `stats` measures the
- * drawn line (the chosen plan's on the route page). The guide's height gain outranks the computed
+ * A route's key facts, those it has: Distance, Climb, Time, Grade, Shape. `line` measures the
+ * drawn line (the chosen plan's on the route page); a walk there and back is that line twice, and
+ * its distance says so in place of a Shape. The guide's height gain outranks the computed
  * climb, which stands in only where the guide gives no figure. A line drawn in pieces says what its
  * length is of (its legs, "mapped", or its main line, with the side paths apart), and gives no
  * estimated time: the whole walk's is not known from it. A published length then goes first.
@@ -112,7 +114,7 @@ export function routeChips(
     difficulty?: string | null;
     publishedLength?: PublishedLength;
   },
-  stats?: (Pick<PlanStats, 'distanceM' | 'ascentM'> & Pick<RouteLineStats, 'descentM' | 'pieces' | 'sideM'>) | null,
+  line?: (Pick<PlanStats, 'distanceM' | 'ascentM'> & Pick<RouteLineStats, 'descentM' | 'pieces' | 'sideM'>) | null,
   // The route page leaves the estimate to RoutePlan once there is a plan, since a pick changes it.
   opts: { estimate?: boolean } = {}
 ): Chip[] {
@@ -121,10 +123,12 @@ export function routeChips(
     if (value) chips.push({ label, value });
   };
   const whole = r.publishedLength;
+  const stats = line && wholeWalk(line, r.shape);
+  const back = !!stats && r.shape === 'out-and-back';
   if (whole) add('Distance', `${publishedKm(whole)} (${whole.by})`);
   if (stats) {
     if (whole) add('Mapped', kmOf(stats.distanceM + (stats.sideM ?? 0)));
-    else add('Distance', kmOf(stats.distanceM, stats.pieces));
+    else add('Distance', kmOf(stats.distanceM, lengthOf({ pieces: stats.pieces, shape: r.shape })));
     if (!whole && stats.sideM) add('Side paths', kmOf(stats.sideM));
   }
   const mapped = stats?.pieces === 'apart' || (whole && stats) ? ' mapped' : '';
@@ -135,7 +139,7 @@ export function routeChips(
   // for the line as drawn, said as an estimate, never beside a guide's own time.
   const estimate = !r.time && r.publishedTime === false && stats && !stats.pieces && opts.estimate !== false
     ? estimatedTime(stats, roughness(r)) : null;
-  if (estimate) chips.push({ label: 'Time', value: estimate, tone: 'muted', title: estimateNote(roughness(r)) });
+  if (estimate) chips.push({ label: 'Time', value: estimate, tone: 'muted', title: estimateNote(roughness(r), back) });
   const { level, stars } = summariseGrade(r.grade);
   const grade = level ?? (r.grade && r.grade.length <= GRADE_CHARS ? r.grade : null);
   if (grade) {
@@ -148,7 +152,7 @@ export function routeChips(
       ...(prose && { title: 'Inferred from prose, not a labelled field' })
     });
   }
-  add('Shape', r.shape && SHAPE_WORDS[r.shape]);
+  add('Shape', r.shape && !back ? SHAPE_WORDS[r.shape] : null);
   return chips;
 }
 
