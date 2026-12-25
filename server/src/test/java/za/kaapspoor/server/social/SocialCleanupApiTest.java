@@ -153,4 +153,26 @@ class SocialCleanupApiTest {
         assertThat(f.count("select count(*) from comment where ? in (user_id, target_user_id)", a.id())).isZero();
         assertThat(f.count("select count(*) from reaction where ? in (user_id, target_user_id)", a.id())).isZero();
     }
+
+    /** The code names the registrant's club, and their free map where they hike: neither is for the owner to read. */
+    @Test
+    void claimingAnAccountEndsTheTesterPremiumOfWhoeverRegisteredIt() {
+        jdbc.update("insert into tester_code (code, label, max_uses, expires_at, grant_ends_at, created_at)"
+                + " values ('ABCDEFGHJK', 'Club', 1, now() + interval '30 days', now() + interval '60 days', now())");
+        jdbc.update("insert into tester_code_use (code, user_id, used_at) values ('ABCDEFGHJK', ?, now())", a.id());
+        jdbc.update("update app_user set founding_tester = true, free_region_group = 'drakensberg',"
+                + " free_region_chosen_at = now() where id = ?", a.id());
+        jdbc.update("insert into premium_grant (id, user_id, reason, note, created_at)"
+                + " values (gen_random_uuid(), ?, 'TESTER', 'Tester code (Club)', now()),"
+                + " (gen_random_uuid(), ?, 'SUPPORT', 'Kept', now())", a.id(), a.id());
+
+        tx.executeWithoutResult(s -> claimed.dropWhatOthersCanReach(a.id(), "New name"));
+
+        assertThat(f.count("select count(*) from tester_code_use where user_id = ?", a.id())).isZero();
+        assertThat(f.count("select count(*) from app_user where id = ? and (founding_tester"
+                + " or free_region_group is not null or free_region_chosen_at is not null)", a.id())).isZero();
+        assertThat(jdbc.queryForList("select note from premium_grant where user_id = ? and revoked_at is null",
+                String.class, a.id())).containsExactly("Kept");
+        assertThat(f.count("select count(*) from premium_grant where user_id = ? and note like 'Tester%'", a.id())).isZero();
+    }
 }

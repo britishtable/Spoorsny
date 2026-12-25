@@ -106,13 +106,15 @@ public class AccountDeletionService {
         // Premium given by hand ends with the account, and a tester code's place is free again. Subscription
         // and billing rows stay, tied to this marker row and no name, for as long as tax records must be kept.
         Timestamp now = Timestamp.from(clock.instant());
-        jdbc.update("update premium_grant set revoked_at = ? where user_id = ? and revoked_at is null", now, userId);
+        // A grant's note goes: it is an admin's own words about the person, or names the club they tested with.
+        jdbc.update("update premium_grant set revoked_at = coalesce(revoked_at, ?), note = '' where user_id = ?",
+                now, userId);
         jdbc.update("delete from tester_code_use where user_id = ?", userId);
 
         // trial_used_at is kept: it is a date and no more, and the subscription rows that stay explain it.
         jdbc.update("update app_user set email = null, email_verified = false, password_hash = null,"
                         + " searchable = false, founding_tester = false, free_region_group = null,"
-                        + " free_region_chosen_at = null, display_name = ?, deleted_at = ? where id = ?",
+                        + " free_region_chosen_at = null, show_supporter_badge = true, display_name = ?, deleted_at = ? where id = ?",
                 FORMER_MEMBER, now, userId);
     }
 
@@ -162,6 +164,19 @@ public class AccountDeletionService {
                 + " or report_id in (select id from report where user_id = ?)", userId, userId);
         jdbc.update("delete from report where user_id = ?", userId);
         jdbc.update("delete from hike where user_id = ?", userId);
+    }
+
+    /**
+     * What whoever registered a never-verified account did about premium before its owner claimed it: the
+     * tester code they used (it names their club), with the Premium it gave, and their free offline map. The
+     * code's place is free again, so the owner may use it. Premium an admin gave by hand stays.
+     */
+    void removeTesterPremium(UUID userId) {
+        jdbc.update("update premium_grant set revoked_at = coalesce(revoked_at, ?), note = ''"
+                + " where user_id = ? and reason = 'TESTER'", Timestamp.from(clock.instant()), userId);
+        jdbc.update("delete from tester_code_use where user_id = ?", userId);
+        jdbc.update("update app_user set founding_tester = false, free_region_group = null,"
+                + " free_region_chosen_at = null where id = ?", userId);
     }
 
     private void deleteObjectsAfterCommit(List<String> keys) {

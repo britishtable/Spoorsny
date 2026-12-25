@@ -328,6 +328,18 @@ describe('deleting the account', () => {
 		localStorage.removeItem('spoorsny.myInvite:someone-else');
 	});
 
+	it('forgets the Premium answer this device kept for the account, and only that one', async () => {
+		const { f } = fakeFetch(() => new Response(null, { status: 204 }));
+		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });
+		restoreSession();
+		localStorage.setItem(`spoorsny.premium:${user.id}`, '{}');
+		localStorage.setItem('spoorsny.premium:someone-else', '{}');
+		await deleteAccount('pw', false);
+		expect(localStorage.getItem(`spoorsny.premium:${user.id}`)).toBeNull();
+		expect(localStorage.getItem('spoorsny.premium:someone-else')).toBe('{}');
+		localStorage.removeItem('spoorsny.premium:someone-else');
+	});
+
 	it('keeps the invite link when the deletion fails', async () => {
 		const { f } = fakeFetch(() => json({ detail: "That password isn't right." }, 403));
 		configureSession({ storage: memoryStorage(stored()), fetch: f, baseUrl: BASE });

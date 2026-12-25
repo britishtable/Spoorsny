@@ -557,14 +557,15 @@ class AccountDeletionApiTest {
         testerCode("ABCDEFGHJK", 5);
         useCode("ABCDEFGHJK", m.id());
         useCode("ABCDEFGHJK", other.id());
-        jdbc.update("insert into premium_grant (id, user_id, reason, created_at) values (?, ?, 'OWNER', now())",
+        jdbc.update("insert into premium_grant (id, user_id, reason, note, created_at) values (?, ?, 'OWNER', 'Sam from the club', now())",
                 UUID.randomUUID(), m.id());
         jdbc.update("update app_user set free_region_group = 'drakensberg', free_region_chosen_at = now(),"
                 + " trial_used_at = now() where id = ?", m.id());
 
         assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
 
-        // The grants stay as rows (they hold no name) and are ended.
+        // The grants stay as rows and are ended; what an admin wrote on them goes, since it may name the person.
+        assertThat(count("select count(*) from premium_grant where user_id = ? and note <> ''", m.id())).isZero();
         assertThat(count("select count(*) from premium_grant where user_id = ?", m.id())).isEqualTo(2);
         assertThat(count("select count(*) from premium_grant where user_id = ? and revoked_at is null", m.id())).isZero();
         assertThat(jdbc.queryForMap("select founding_tester, free_region_group, free_region_chosen_at,"

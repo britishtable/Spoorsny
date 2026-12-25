@@ -5,6 +5,7 @@ import { viewer, newHikeVisibility } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { forgetKeptInvite } from '$lib/friends/invite-store';
 import { forgetKeptProfile } from '$lib/friends/profile-store';
+import { forgetKeptPremium } from '$lib/premium/kept';
 import { FREE_PHOTOS_PER_HIKE, photoLimit } from '$lib/photos/store';
 import type { Visibility } from '$lib/data/types';
 
@@ -319,6 +320,7 @@ export async function deleteAccount(password: string, removeContributions: boole
 	// The account's invite link is dead on the server: it is not kept here either.
 	forgetKeptInvite(id);
 	forgetKeptProfile(id);
+	forgetKeptPremium(id);
 	dropSession();
 }
 

@@ -1,6 +1,7 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
 import type { components } from '$lib/api/schema';
 import { api, session } from '$lib/account/session';
+import { premiumKey } from './kept';
 
 /**
  * Whether the signed-in account has Premium, as the server last said, kept so that it is still known
@@ -15,7 +16,6 @@ export interface Kept { answer: PremiumAnswer; heardAt: number }
 /** A subscription that was renewing when last heard of is trusted this long past its date. */
 export const RENEWING_ALLOWANCE_MS = 30 * 24 * 60 * 60 * 1000;
 const ASK_AGAIN_MS = 60_000;
-const key = (userId: string) => `spoorsny.premium:${userId}`;
 
 /**
  * Whether a kept answer still counts as premium at `now` (this device's clock, ms). Never heard, or a
@@ -54,7 +54,7 @@ function store(): Storage | null {
 
 function readKept(userId: string): Kept | null {
 	try {
-		const v = JSON.parse(store()?.getItem(key(userId)) ?? 'null');
+		const v = JSON.parse(store()?.getItem(premiumKey(userId)) ?? 'null');
 		const ok = v && typeof v.heardAt === 'number' && v.answer && typeof v.answer.premium === 'boolean'
 			&& typeof v.answer.asOf === 'string';
 		return ok ? { answer: v.answer, heardAt: v.heardAt } : null;
@@ -64,7 +64,7 @@ function readKept(userId: string): Kept | null {
 }
 
 function writeKept(userId: string, kept: Kept): void {
-	try { store()?.setItem(key(userId), JSON.stringify(kept)); } catch { /* private mode: it lasts until the page closes */ }
+	try { store()?.setItem(premiumKey(userId), JSON.stringify(kept)); } catch { /* private mode: it lasts until the page closes */ }
 }
 
 /** Asks the server. Keeps the old answer on any failure. Never throws. Resolves true when a fresh answer arrived. */
