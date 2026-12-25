@@ -1,0 +1,10 @@
+{
+  "region": "wild-coast",
+  "checked": "2026-12-25",
+  "comment": "Ways out to a road, and shelters, for the emergency sheet. basis: \"page\" = from the page linked, with the position from OpenStreetMap. What may be listed, and what may not: app/scripts/exits.ts. No shelter: no page read names one that is open to anybody. The chalets are booked, and nothing published was found about the \"Hikers Huts\" that OpenStreetMap marks at Hluleka.",
+  "exits": [
+    {"name": "Hluleka Nature Reserve", "lon": 29.29869, "lat": -31.82114, "joins": [[29.296312,-31.827676,1062]], "note": "At the position the reserve's guide gives. Reserve: 087 285 7784", "basis": "page", "sources": [{"title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)", "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"}, {"title": "OpenStreetMap, extract of December 2026", "url": "https://www.openstreetmap.org/#map=18/-31.82114/29.29869"}], "checked": "2026-12-25"},
+    {"name": "Dwesa entrance gate", "lon": 28.82714, "lat": -32.31008, "note": "By the campsite, at the southern end. Office: 087 286 6536", "basis": "page", "sources": [{"title": "Eastern Cape Parks and Tourism Agency: Dwesa-Cwebe reserve map (undated; read 25 December 2026)", "url": "https://visiteasterncape.co.za/parks/dwesa/"}, {"title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)", "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"}, {"title": "OpenStreetMap, extract of December 2026", "url": "https://www.openstreetmap.org/#map=18/-32.31008/28.82714"}], "checked": "2026-12-25"}
+  ],
+  "shelters": []
+}
