@@ -30,8 +30,8 @@ function start() {
 		const body = text ? JSON.parse(text) : null;
 		calls.push({ line: `${req.method} ${url.pathname}${url.search}`, body });
 		if (refuse) return json({ detail: refuse === 403 ? 'Not allowed' : 'Not now.' }, refuse);
-		if (url.pathname === '/api/v1/admin/premium/accounts') {
-			return account && url.searchParams.get('email') === account.email
+		if (url.pathname === '/api/v1/admin/premium/accounts/look-up' && req.method === 'POST') {
+			return account && body.email === account.email
 				? json(account) : json({ detail: "There's no account with that address." }, 404);
 		}
 		if (url.pathname === '/api/v1/admin/premium/grants' && req.method === 'POST') {
@@ -110,7 +110,8 @@ describe('Premium for an account', () => {
 		expect(within(grants[0]).getByRole('button', { name: 'End it' })).toBeTruthy();
 		expect(grants[1].textContent).toContain('Support · ended 20 Nov 2026');
 		expect(within(grants[1]).queryByRole('button', { name: 'End it' })).toBeNull();
-		expect(calls.map((c) => c.line)).toContain('GET /api/v1/admin/premium/accounts?email=sam%40example.com');
+		expect(calls).toContainEqual({ line: 'POST /api/v1/admin/premium/accounts/look-up', body: { email: 'sam@example.com' } });
+		expect(calls.some((c) => c.line.includes('sam'))).toBe(false);
 	});
 
 	it('says when the server has Premium switched off', async () => {
@@ -141,7 +142,7 @@ describe('Premium for an account', () => {
 
 		// Nothing is sent until the question is answered.
 		expect(screen.getByText('Give Sam van Wyk Premium until 1 Mar 2099?')).toBeTruthy();
-		expect(calls.some((c) => c.line.startsWith('POST'))).toBe(false);
+		expect(calls.some((c) => c.line.startsWith('POST /api/v1/admin/premium/grants'))).toBe(false);
 		await fireEvent.click(screen.getByRole('button', { name: 'Give Premium' }));
 
 		expect(await screen.findByText('Premium until 1 Mar 2099')).toBeTruthy();
@@ -161,7 +162,7 @@ describe('Premium for an account', () => {
 		expect(screen.getByText('Give Sam van Wyk Premium with no end date?')).toBeTruthy();
 		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 		expect(screen.queryByRole('button', { name: 'Give Premium' })).toBeNull();
-		expect(calls.some((c) => c.line.startsWith('POST'))).toBe(false);
+		expect(calls.some((c) => c.line.startsWith('POST /api/v1/admin/premium/grants'))).toBe(false);
 	});
 
 	it('ending a grant asks first, then shows it ended', async () => {

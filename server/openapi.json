@@ -1,6 +1,17 @@
 {
   "components" : {
     "schemas" : {
+      "AccountLookUp" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "email"
+        ],
+        "type" : "object"
+      },
       "AdminAccount" : {
         "properties" : {
           "displayName" : {
@@ -3577,19 +3588,18 @@
         ]
       }
     },
-    "/api/v1/admin/premium/accounts" : {
-      "get" : {
+    "/api/v1/admin/premium/accounts/look-up" : {
+      "post" : {
         "operationId" : "account",
-        "parameters" : [
-          {
-            "in" : "query",
-            "name" : "email",
-            "required" : true,
-            "schema" : {
-              "type" : "string"
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountLookUp"
+              }
             }
           }
-        ],
+        },
         "responses" : {
           "200" : {
             "content" : {

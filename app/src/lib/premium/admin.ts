@@ -8,9 +8,9 @@ export type TesterCode = components['schemas']['TesterCode'];
 /** What an admin may give by hand. Tester Premium comes only from a tester code. */
 export type GivenReason = 'SUPPORT' | 'OWNER';
 
-/** The account with exactly that email. A FriendsError with status 404 when there is none; a non-admin is refused. */
+/** The account with exactly that email, which goes in the body so that no log of addresses holds it. A FriendsError with status 404 when there is none; a non-admin is refused. */
 export async function findAccount(email: string): Promise<AdminAccount> {
-	return (await ask((c) => c.GET('/api/v1/admin/premium/accounts', { params: { query: { email } } }))) as AdminAccount;
+	return (await ask((c) => c.POST('/api/v1/admin/premium/accounts/look-up', { body: { email } }))) as AdminAccount;
 }
 
 /** Gives the account Premium until `endsAt` (an ISO time), or with no end when it is null. */

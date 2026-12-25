@@ -100,16 +100,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/premium/accounts": {
+    "/api/v1/admin/premium/accounts/look-up": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["account"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["account"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1144,6 +1144,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountLookUp: {
+            email: string;
+        };
         AdminAccount: {
             displayName: string;
             email: string;
@@ -2215,14 +2218,16 @@ export interface operations {
     };
     account: {
         parameters: {
-            query: {
-                email: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AccountLookUp"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

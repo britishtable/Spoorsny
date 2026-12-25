@@ -40,7 +40,7 @@ import za.kaapspoor.server.premium.PremiumApi.User;
 @TestPropertySource(properties = "kaapspoor.premium.mode=ON")
 class AdminPremiumApiTest {
 
-    private static final String ACCOUNTS = "/api/v1/admin/premium/accounts";
+    private static final String ACCOUNTS = "/api/v1/admin/premium/accounts/look-up";
     private static final String GRANTS = "/api/v1/admin/premium/grants";
     private static final String CODES = "/api/v1/admin/premium/tester-codes";
 
@@ -82,7 +82,7 @@ class AdminPremiumApiTest {
     }
 
     private ResultActions find(User as, String email) throws Exception {
-        return mvc.perform(get(ACCOUNTS).param("email", email).header("Authorization", as.auth()));
+        return api.postJson(as, ACCOUNTS, json.createObjectNode().put("email", email));
     }
 
     private ResultActions revoke(String id) throws Exception {
@@ -105,7 +105,9 @@ class AdminPremiumApiTest {
 
     @Test
     void signedOutIs401() throws Exception {
-        mvc.perform(get(ACCOUNTS).param("email", hiker.email())).andExpect(status().isUnauthorized());
+        mvc.perform(post(ACCOUNTS).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(json.createObjectNode().put("email", hiker.email()))))
+                .andExpect(status().isUnauthorized());
         mvc.perform(post(GRANTS).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(grantBody(hiker.id(), "OWNER", null, null))))
                 .andExpect(status().isUnauthorized());
@@ -124,6 +126,19 @@ class AdminPremiumApiTest {
                 .andExpect(jsonPath("$.entitlement.premium").value(false))
                 .andExpect(jsonPath("$.subscriptions").isEmpty())
                 .andExpect(jsonPath("$.grants").isEmpty());
+    }
+
+    /** Addresses of requests are written to access logs, so no look-up takes a person's email in one. */
+    @Test
+    void theEmailIsNeverTakenFromTheAddressOfTheRequest() throws Exception {
+        for (String path : new String[] {ACCOUNTS, "/api/v1/admin/premium/accounts"}) {
+            assertThat(mvc.perform(get(path).param("email", hiker.email()).header("Authorization", admin.auth()))
+                    .andReturn().getResponse().getStatus()).as("GET " + path).isIn(404, 405);
+        }
+        // Nor by POST: only what the body says counts.
+        String url = ACCOUNTS + "?email=" + hiker.email();
+        assertThat(api.postJson(admin, url, json.createObjectNode()).andReturn().getResponse().getStatus()).isEqualTo(404);
+        mvc.perform(post(url).header("Authorization", admin.auth())).andExpect(status().isNotFound());
     }
 
     @Test

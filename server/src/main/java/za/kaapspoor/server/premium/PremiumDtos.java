@@ -76,6 +76,9 @@ public final class PremiumDtos {
             @Schema(requiredMode = REQUIRED) List<AdminSubscription> subscriptions,
             @Schema(requiredMode = REQUIRED) List<Grant> grants) {}
 
+    /** Whose account to look up. The email must match exactly, once trimmed and lower-cased. */
+    public record AccountLookUp(@Schema(requiredMode = REQUIRED) String email) {}
+
     /** {@code reason} is SUPPORT or OWNER. {@code endsAt} absent gives premium with no end. */
     public record GrantWrite(
             @Schema(requiredMode = REQUIRED) UUID userId,

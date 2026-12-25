@@ -12,9 +12,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import za.kaapspoor.server.premium.PremiumDtos.AccountLookUp;
 import za.kaapspoor.server.premium.PremiumDtos.AdminAccount;
 import za.kaapspoor.server.premium.PremiumDtos.Grant;
 import za.kaapspoor.server.premium.PremiumDtos.GrantWrite;
@@ -34,10 +34,13 @@ public class AdminPremiumController {
         this.codes = codes;
     }
 
-    /** The account with exactly that email. 404 when there is none. */
-    @GetMapping("/accounts")
-    public AdminAccount account(@RequestParam String email) {
-        return grants.find(email);
+    /**
+     * The account with exactly that email. 404 when there is none. A POST although it changes nothing: the
+     * email is in the body, because the address of a request is written to access logs.
+     */
+    @PostMapping("/accounts/look-up")
+    public AdminAccount account(@RequestBody(required = false) AccountLookUp body) {
+        return grants.find(body == null ? null : body.email());
     }
 
     @PostMapping("/grants")

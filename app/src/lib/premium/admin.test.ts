@@ -30,10 +30,10 @@ beforeEach(() => {
 afterEach(() => configureSession({ baseUrl: null }));
 
 describe('premium admin calls', () => {
-	it('findAccount asks for the email, encoded', async () => {
+	it('findAccount sends the email in the body, never in the address', async () => {
 		answer = () => json({ id: 'p1', displayName: 'Sam' });
 		expect((await findAccount('sam+hike@example.com')).displayName).toBe('Sam');
-		expect(calls).toEqual([{ line: 'GET /api/v1/admin/premium/accounts?email=sam%2Bhike%40example.com', body: null }]);
+		expect(calls).toEqual([{ line: 'POST /api/v1/admin/premium/accounts/look-up', body: { email: 'sam+hike@example.com' } }]);
 	});
 
 	it('findAccount passes on a 404 with the server\'s sentence', async () => {

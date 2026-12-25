@@ -47,7 +47,7 @@ final class PremiumApi {
 
     /** The role is in the access token, so an admin signs in again after being made one. */
     User admin() throws Exception {
-        User u = user("Admin");
+        User u = user("The Owner"); // "Admin" is a name nobody may take
         jdbc.update("update app_user set role = 'ADMIN' where id = ?", u.id());
         String body = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("email", u.email(), "password", "correct-horse"))))
