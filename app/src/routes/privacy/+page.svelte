@@ -67,6 +67,10 @@
   </ul>
   <p>Reports go to Sentry, which stores them for us in the European Union and keeps them for 30 days.
     Like any server, Sentry sees the internet address a report comes from.</p>
+  <p>Our server reports its own errors to Sentry too: the error, where in the code it happened, and
+    its message with anything personal replaced. Nothing about the request that caused it is sent: no
+    internet address, account, position or content. These come from our server, not from your phone or
+    browser, so the switch below doesn't control them.</p>
   <p>To stop them, go to Settings and switch off "Send crash reports". Sending stops at once; on the phone,
     the part that reports crashes of the Android app itself stays off from the next time the app
     starts.</p>
@@ -242,11 +246,12 @@
   <ul>
     <li>{UPDATED}: Friends can say well done on the hikes you share with them and comment on
       them, and you can on theirs. You have a profile, and can add a picture to it. A link to a photo
-      stops working as soon as the person it was made for may no longer see it.</li>
+      stops working as soon as the person it was made for may no longer see it. "Without an
+      account" now lists everything the app and the website ask our servers for; it used to name only
+      crash reports, and what is sent has not changed. Our server now reports its own errors, with
+      nothing about you in them.</li>
     <li>24 December 2026: Friends can now see the hikes you share with them. The places you've been are
       kept with your account, and only you can see them.</li>
-    <li>{UPDATED}: "Without an account" now lists everything the app and the website ask our servers
-      for. It used to name only crash reports. What is sent has not changed.</li>
   </ul>
 </div>
 

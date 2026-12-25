@@ -81,7 +81,9 @@ describe('privacy policy', () => {
 		expect(section).toContain('the middle of the region you are viewing, or the top of a route you open');
 		expect(section).toContain("When you open a route's page, our server is asked for what other hikers have posted about that route.");
 		expect(section).toContain('a crash report is sent, unless you turn that off');
-		expect(text).toContain('24 December 2026: "Without an account" now lists everything the app and the website ask our servers for.');
+		expect(text).toContain('"Without an account" now lists everything the app and the website ask our servers for; it used to name only crash reports');
+		expect(text).toContain('Our server reports its own errors to Sentry too');
+		expect(text).toContain('Nothing about the request that caused it is sent');
 	});
 	it('lists friends among what needs an account', () => {
 		const { container } = render(Page);
