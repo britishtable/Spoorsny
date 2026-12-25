@@ -89,6 +89,8 @@ test('an OSM-only route opens its own route page, notes and all', async ({ page 
 
 test('search finds an OSM route and previews it', async ({ page }) => {
   await page.goto('./');
+  // The button is in the page before the app is: pressed that early, it does nothing.
+  await page.locator('[data-map-ready="true"]').waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByRole('combobox', { name: 'Search' }).fill('Pipe Track');
   await page.getByRole('option', { name: /^Pipe Track/ }).first().click();
