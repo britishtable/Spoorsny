@@ -105,6 +105,13 @@ import MapView from './MapView.svelte';
 import { currentRegion, regionById } from '$lib/map/region';
 import { selection, setSelected } from '$lib/map/selection';
 
+// The map measures where its buttons begin; jsdom has no ResizeObserver, and nothing here depends on a size.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
 beforeEach(() => {
   controls.length = 0;
   styles.length = 0;

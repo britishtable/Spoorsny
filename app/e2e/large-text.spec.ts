@@ -483,6 +483,49 @@ test.describe('the narrowest phone', () => {
     await expect.poll(async () => (await box(layers)).y - (corner.y + corner.height)).toBeLessThanOrEqual(8.5);
   });
 
+  // In the Android app Mark and Record stand over Locate, as tall as it each: the website has only
+  // Locate, so the other two are stood in for here.
+  for (const [where, extra] of [['on the website', 0], ['with the three buttons of the app', 2]] as const) {
+    test(`while guiding, Layers, the strip and the bottom right buttons keep clear of one another ${where}`, async ({ context, page }, testInfo) => {
+      await context.grantPermissions(['geolocation']);
+      await context.setGeolocation({ latitude: -24.93, longitude: 30.84, accuracy: 8 });
+      await largerText(page, 'mpumalanga-escarpment');
+      await page.addInitScript(() =>
+        localStorage.setItem('kaapspoor.guidance', JSON.stringify({ kind: 'point', name: 'The Pinnacle, on the edge of the escarpment north of Graskop', lon: 30.86, lat: -24.91 }))
+      );
+      await mapReady(page);
+      const slot = page.locator('.locate-slot');
+      await slot.evaluate((el, n) => {
+        for (let i = 0; i < n; i++) {
+          const b = document.createElement('button');
+          b.style.cssText = 'width: 48px; height: 48px; flex: none; border: 0; border-radius: 50%';
+          el.prepend(b);
+        }
+      }, extra);
+      const layers = page.getByRole('button', { name: 'Layers' });
+      const stop = page.getByRole('button', { name: 'Stop guiding' });
+      const buttons = slot.getByRole('button');
+      await expect(buttons).toHaveCount(1 + extra);
+      const clash = async () => {
+        const all = await Promise.all([box(layers), box(page.locator('.strip')), ...(await buttons.all()).map(box)]);
+        const out: string[] = [];
+        all.forEach((a, i) => all.slice(i + 1).forEach((b, j) => { if (!apart(a, b)) out.push(`${i} / ${i + 1 + j}`); }));
+        return out;
+      };
+      await expect.poll(clash).toEqual([]);
+      await shot(page, testInfo, `guiding-buttons-${extra}`);
+      // Only the short map narrows the strip.
+      const strip = await box(page.locator('.strip'));
+      if (extra) expect(strip.x + strip.width).toBeLessThan((await box(layers)).x);
+      else expect(strip.width).toBeGreaterThan(300);
+      await layers.click();
+      await expect(page.getByRole('switch', { name: '3D terrain' })).toBeVisible();
+      await layers.click();
+      await stop.click();
+      await expect(stop).toHaveCount(0);
+    });
+  }
+
   test('a look at the whole map during a hike has Layers, clear of the hike strip, and nothing of Friends', { tag: '@core' }, async ({ context, page }, testInfo) => {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: -24.93, longitude: 30.84, accuracy: 8 });

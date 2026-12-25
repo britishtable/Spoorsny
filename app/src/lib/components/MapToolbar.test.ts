@@ -4,7 +4,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MapToolbar from './MapToolbar.svelte';
 import { currentRegion, regionById } from '$lib/map/region';
-import { guideStripHeight, hikeStripHeight } from '$lib/map/guidance';
+import { guideStripAside, guideStripHeight, mapButtonsTop } from '$lib/map/guidance';
 import { emergencyOpen } from '$lib/map/emergency';
 import { batterySaver } from '$lib/map/power';
 import { regionForecastKey } from '$lib/map/forecast';
@@ -71,6 +71,44 @@ describe('MapToolbar', () => {
     expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
   });
 
+  it('has nothing social while a hike is under way, whatever the map is showing', () => {
+    fw.session.set({ hikeId: 'h' });
+    try {
+      render(MapToolbar, { social: true });
+      expect(screen.queryByRole('link', { name: /^Friends/ })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
+    } finally {
+      fw.session.set(null);
+    }
+  });
+
+  it('keeps Layers under the corner, and asks the strip for the room, where the map is too short', async () => {
+    const below = () => screen.getByRole('button', { name: 'Layers' }).closest<HTMLElement>('.right')!.style.getPropertyValue('--below-strip');
+    try {
+      const view = render(MapToolbar, { social: true });
+      // jsdom puts the bar at 0: the corner 48, 8, the strip's 100, 8, Layers 44, and 8 clear of the buttons.
+      mapButtonsTop.set(216);
+      guideStripHeight.set(100);
+      await tick();
+      expect(get(guideStripAside)).toBe(false);
+      expect(below()).toBe('108px');
+      mapButtonsTop.set(215);
+      await tick();
+      expect(get(guideStripAside)).toBe(true);
+      expect(below()).toBe('0px');
+      // Layers in the bar's own row: no room needed.
+      await view.rerender({ social: false });
+      expect(get(guideStripAside)).toBe(false);
+      await view.rerender({ social: true });
+      expect(get(guideStripAside)).toBe(true);
+      view.unmount();
+      expect(get(guideStripAside)).toBe(false);
+    } finally {
+      guideStripHeight.set(0);
+      mapButtonsTop.set(Infinity);
+    }
+  });
+
   it('puts Layers below a strip under the bar, but not from the corner, which no strip reaches', async () => {
     const right = () => screen.getByRole('button', { name: 'Layers' }).closest<HTMLElement>('.right')!;
     const below = () => right().style.getPropertyValue('--below-strip');
@@ -78,14 +116,12 @@ describe('MapToolbar', () => {
       const view = render(MapToolbar, { social: true });
       expect(below()).toBe('0px');
       guideStripHeight.set(70);
-      hikeStripHeight.set(90);
       await tick();
-      expect(below()).toBe('98px');
+      expect(below()).toBe('78px');
       await view.rerender({ social: false });
       expect(below()).toBe('0px');
     } finally {
       guideStripHeight.set(0);
-      hikeStripHeight.set(0);
     }
   });
 

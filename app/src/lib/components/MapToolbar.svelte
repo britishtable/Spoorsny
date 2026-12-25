@@ -4,7 +4,7 @@
    * with Layers beneath it. It replaces the page header on the map, so the map keeps the screen.
    */
   import { base } from '$app/paths';
-  import { tick, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import { get } from 'svelte/store';
   import EmptyState from './EmptyState.svelte';
   import WeatherCredit from './WeatherCredit.svelte';
@@ -21,7 +21,7 @@
   import { routeAndAreaSources, searchCatalog } from '$lib/data/search-sources';
   import { noticeState } from '$lib/data/notices';
   import type { SearchResult } from '$lib/data/search';
-  import { guideStripHeight, hikeStripHeight } from '$lib/map/guidance';
+  import { guideStripAside, guideStripHeight, mapButtonsTop } from '$lib/map/guidance';
   import { emergencyOpen } from '$lib/map/emergency';
   import { batterySaver, batteryBaseline, drainPerHour } from '$lib/map/power';
   import { sunset, hhmm } from '$lib/map/sun';
@@ -36,12 +36,23 @@
   import { NATIVE } from '$lib/native/flag';
   import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey, heightText } from '$lib/map/forecast';
 
-  /** Whether the way to Friends is in the corner: never while a hike is on. Without it Layers has the corner. */
+  /** Whether the way to Friends may be in the corner. Without it Layers has the corner. */
   let { social = true }: { social?: boolean } = $props();
 
-  // How far a strip under the bar pushes Layers down. In the corner itself, no strip reaches it.
-  let strip = $derived(Math.max($guideStripHeight, $hikeStripHeight));
-  let belowStrip = $derived(social && strip > 0 ? strip + 8 : 0);
+  // Nothing social while a hike is under way, whatever the map is showing.
+  let corner = $derived(social && !$hikeSession);
+
+  // Layers, under the corner, goes below the guidance strip; in the corner itself no strip reaches
+  // it. The map can be too short for that, with the bottom right buttons up to three (Mark, Record
+  // and Locate, in the app), or the sheet open: then the strip leaves Layers a column instead. The
+  // strip grows as it narrows, so what did not fit still does not, and the two never alternate.
+  let bar = $state<HTMLElement>();
+  const CORNER = 48, LAYERS = 44, GAP = 8;
+  let layersEnd = $derived((bar?.offsetTop ?? GAP) + CORNER + GAP + $guideStripHeight + GAP + LAYERS);
+  let aside = $derived(corner && $guideStripHeight > 0 && layersEnd + GAP > $mapButtonsTop);
+  let belowStrip = $derived(corner && $guideStripHeight > 0 && !aside ? $guideStripHeight + GAP : 0);
+  $effect(() => guideStripAside.set(aside));
+  onDestroy(() => guideStripAside.set(false));
 
   // The saved forecast for the region on screen; refreshed by itself only on Wi-Fi when stale.
   let updating = $state(false);
@@ -197,7 +208,7 @@
   }
 </script>
 
-<div class="bar">
+<div class="bar" bind:this={bar}>
   <div class="left" class:searching>
     {#if !searching}
     <div class="wrap">
@@ -289,8 +300,8 @@
       onopenchange={(open) => { searching = open; menu = false; regions = false; }} />
   </div>
   {#if !searching}
-  <div class="right" class:social style:--below-strip="{belowStrip}px">
-    {#if social}<FriendsCorner />{/if}
+  <div class="right" class:under-corner={corner} style:--below-strip="{belowStrip}px">
+    {#if corner}<FriendsCorner />{/if}
     <LayersSheet />
   </div>
   {/if}
@@ -317,7 +328,7 @@
     /* How far Layers is below the bar's top, for its list to end inside the screen. */
     --strip-gap: 0px; --layers-down: 0px;
   }
-  .right.social { --layers-down: calc(48px + 8px + var(--strip-gap)); }
+  .right.under-corner { --layers-down: calc(48px + 8px + var(--strip-gap)); }
   .right > :global(*) { pointer-events: auto; }
   .right > :global(.layers) { margin-top: var(--strip-gap); }
   /* On a wide map the strip (30rem, centred) ends short of Layers, which then stays put. */

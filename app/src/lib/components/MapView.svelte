@@ -51,7 +51,7 @@
   import GuideStrip from './GuideStrip.svelte';
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
-  import { guidance } from '$lib/map/guidance';
+  import { guidance, mapButtonsTop } from '$lib/map/guidance';
   import { batterySaver, trackStepM } from '$lib/map/power';
   import { setTrackStep } from '$lib/track/recorder';
   import { closeCard } from '$lib/map/info-card';
@@ -681,6 +681,18 @@
     releaseRegion(left.id);
   });
 
+  // Where the bottom right buttons begin, as the map is resized (the sheet opening) and as they
+  // come and go or speak: the toolbar keeps Layers above them.
+  let buttons = $state<HTMLElement>();
+  let wrapHeight = $state(0);
+  let buttonsHeight = $state(0);
+  $effect(() => {
+    void wrapHeight;
+    void buttonsHeight;
+    if (buttons) mapButtonsTop.set(buttons.offsetTop);
+  });
+  onDestroy(() => mapButtonsTop.set(Infinity));
+
   onDestroy(() => {
     // If WebGL2 never initialized (e.g. no GPU context, as under jsdom in unit
     // tests), maplibre-gl leaves `painter` unset and `remove()` throws instead
@@ -769,7 +781,7 @@
 <!-- data-map-ready flips only after the style loaded AND the pins layer was added,
      which is the one honest signal an outside test can assert on: WebGL pixels
      are not queryable from Playwright. -->
-<div class="wrap">
+<div class="wrap" bind:clientHeight={wrapHeight}>
   <div class="map" class:lost bind:this={container} data-testid="map" data-map-ready={loaded}></div>
   {#if unavailable && onRegion}<MapUnavailable regionName={$currentRegion.label} />{/if}
   {#if lost}
@@ -786,7 +798,7 @@
       onrecheck={() => void rec.recheck()} />
   {/if}
   <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} places={wayOut.places} />
-  <div class="locate-slot">
+  <div class="locate-slot" bind:this={buttons} bind:clientHeight={buttonsHeight}>
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
     {#if NATIVE}
       <button type="button" class="mark ks-control" aria-label="Mark this spot" title="Mark this spot" onclick={() => void markSpot()}>

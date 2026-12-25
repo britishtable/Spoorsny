@@ -4,7 +4,7 @@
    * The arrow turns with the phone when it knows which way the phone faces, else with the map.
    */
   import { onDestroy } from 'svelte';
-  import { bearingDeg, guideStripHeight, guidance, pointReadout } from '$lib/map/guidance';
+  import { bearingDeg, guideStripAside, guideStripHeight, guidance, pointReadout } from '$lib/map/guidance';
   import type { GuideInfo } from '$lib/map/view/guide.svelte';
   import type { Fix } from '$lib/position/source';
 
@@ -54,7 +54,7 @@
 </script>
 
 {#if $guidance}
-  <div class="strip" role="status" bind:clientHeight={height}>
+  <div class="strip" class:aside={$guideStripAside} role="status" bind:clientHeight={height}>
     <div class="arrow" data-testid="guide-arrow" style="transform: rotate({arrowDeg ?? 0}deg)" class:idle={arrowDeg === null}>
       <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2 19 21l-7-4-7 4z" fill="currentColor" /></svg>
     </div>
@@ -82,13 +82,16 @@
 {/if}
 
 <style>
-  /* The whole width under the toolbar: what it says is safety text, so Layers goes below it. */
+  /* The whole width under the toolbar: what it says is safety text, so Layers goes below it
+     where the map has the height. */
   .strip {
     position: absolute; top: calc(8px + var(--ks-bar-h) + 8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; z-index: 3;
     max-width: 30rem; margin: 0 auto; display: flex; align-items: center; gap: 0.7rem;
     padding: 0.55rem 0.5rem 0.55rem 0.8rem; border-radius: 16px;
     background: var(--ks-ink, #1b2420); color: #fff; box-shadow: 0 6px 20px rgb(12 20 16 / 0.28);
   }
+  /* A short map: Layers stays under the corner, and has its column. */
+  .strip.aside { right: calc(8px + var(--ks-bar-h) + 8px); }
   .arrow { flex: none; width: 34px; height: 34px; display: grid; place-items: center; color: #ffb37a; transition: transform 300ms ease; }
   .arrow.idle { opacity: 0.35; }
   @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }

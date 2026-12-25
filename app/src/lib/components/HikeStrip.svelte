@@ -7,7 +7,6 @@
   import { nearby, nextAhead, type AheadItem } from '$lib/hike/ahead';
   import { hikeSession } from '$lib/hike/session.svelte';
   import { turnaroundLine } from '$lib/hike/turnaround';
-  import { hikeStripHeight } from '$lib/map/guidance';
   import { formatDistance } from '$lib/map/profile';
   import { formatDuration, paceFactor } from '$lib/map/trip-progress';
   import { livePosition } from '$lib/position/live';
@@ -96,11 +95,6 @@
     });
   });
 
-  // Its height while it is under the toolbar, for what else goes there.
-  let height = $state(0);
-  $effect(() => hikeStripHeight.set($hikeSession?.peek ? height : 0));
-  onDestroy(() => hikeStripHeight.set(0));
-
   // --ks-text-strip is declared on :root, so its boost has to be set there too (app.css).
   onMount(() => {
     const root = document.documentElement;
@@ -113,7 +107,7 @@
 </script>
 
 {#if $hikeSession}
-  <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip" bind:clientHeight={height}>
+  <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip">
     <div class="line1" role="status" aria-live="polite" data-tone={off ? 'warn' : 'normal'}>{line}</div>
     {#if ahead.length}
       <div class="ahead">

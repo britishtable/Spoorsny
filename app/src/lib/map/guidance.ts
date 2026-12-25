@@ -59,8 +59,11 @@ guidance.subscribe((g) => {
  */
 export const guideStripHeight = writable(0);
 
-/** The same for the hike's strip while it sits under the bar, in a peek at the whole map; else 0. */
-export const hikeStripHeight = writable(0);
+/** Where the map's bottom right buttons begin, in px from its top: what comes down that edge stops above. */
+export const mapButtonsTop = writable(Infinity);
+
+/** Whether the strip leaves a column at its right for Layers: on a map too short to hold Layers below it. */
+export const guideStripAside = writable(false);
 
 /** The first point of a line as drawn, of either kind. */
 export function lineStart(g: { type: string; coordinates: unknown }): number[] | null {
