@@ -248,6 +248,21 @@ export const REGIONS: Region[] = [
     // 29.6 deg W (WMM-2025 for 2027.0 at the focus centre). The height is about that of the grassland
     // above the sea cliffs.
     declination: -30, forecastHeightM: 100, group: 'wild-coast'
+  },
+  // The Eastern Cape's Baviaanskloof: Nuwekloof Pass at the Willowmore end to the Kouga Dam and
+  // Patensie, between the Baviaanskloof and Kouga mountains, and east to the Cockscomb. Its south
+  // edge overlaps the Garden Route's box by 0.01 degree, in the Kouga mountains, and stops short of
+  // the Cycad Trail, which that region lists. Willowmore itself (33.30 S) is on the country map.
+  {
+    id: 'baviaanskloof', label: 'Baviaanskloof',
+    bbox: { west: 23.55, south: -33.76, east: 24.9, north: -33.45 },
+    // Nuwekloof, Cedar Falls and the Leopard Trail to Studtis, where the named walks are. The
+    // reserve's campsites, Komdomo and the Kouga Dam are a pan east.
+    focus: { west: 23.6, south: -33.65, east: 24.06, north: -33.47 },
+    // 29.3 deg W (WMM-2025 for 2027.0 at the focus centre). The Leopard Trail's mapped path runs
+    // from about 720 to 1,180 m and the kloof walks from 515 to 900 m, well under the peaks
+    // (Smutsberg, 1,758 m).
+    declination: -29, forecastHeightM: 800
   }
 ];
 

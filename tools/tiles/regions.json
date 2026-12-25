@@ -278,6 +278,17 @@
       "paths": "off-street",
       "crossings": "cut",
       "skipRelations": [3697432]
+    },
+    {
+      "id": "baviaanskloof",
+      "label": "Baviaanskloof",
+      "bbox": {
+        "west": 23.55,
+        "south": -33.76,
+        "east": 24.9,
+        "north": -33.45
+      },
+      "areas": []
     }
   ]
 }

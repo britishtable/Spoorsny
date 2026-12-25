@@ -273,7 +273,21 @@ export const RESCUE: Record<string, RescueSet[]> = {
     checked: '2026-12-25'
   }],
   'wild-coast': [WILD_COAST],
-  pondoland: [WILD_COAST]
+  pondoland: [WILD_COAST],
+  // The Eastern Province team, as for Nelson Mandela Bay and Amathole (read again in the MCSA's
+  // list v28 on 2026-12-25). The reserve's office numbers are on its card: none is an emergency line.
+  baviaanskloof: [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [
+      { name: 'Mountain rescue, MCSA Eastern Province (Gqeberha). Say "Mountain Rescue Emergency".', number: '041 585 1555', source: MCSA_V28 },
+      { name: 'Mountain rescue standby, MCSA Eastern Province', number: '073 755 2250', source: MCSA_V28 },
+      { name: 'Ambulance and fire (also mountain rescue)', number: '10177', source: SANEWS },
+      POLICE,
+      { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC }
+    ],
+    note: 'Go Baviaans, which runs the Leopard Trail: "There is no cell phone reception on the trail". It says its groups are given a satellite phone.',
+    checked: '2026-12-25'
+  }]
 };
 
 /** A region's sets, South Africa's first. Throws for a region with none, which a test catches. */

@@ -597,6 +597,33 @@
     }
    ],
    "group": "wild-coast"
+  },
+  {
+   "id": "baviaanskloof",
+   "bytes": 42401596,
+   "version": "5e151369969449db",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 1353828,
+     "sha256": "8115a2fb968fc19a98a020623f35994ea94774804d53a162e2b5f6b2526f6976"
+    },
+    {
+     "name": "contours",
+     "bytes": 17673122,
+     "sha256": "246f572d2d0e6deb73c04ea27cdb67cbaaee174bfd69bbd86e4b5e7d18a9b50f"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 14978353,
+     "sha256": "2f0125ffaf20f612380a1172a299523b7f92853f26bea602bdea461faa2dc8fc"
+    },
+    {
+     "name": "terrain",
+     "bytes": 8396293,
+     "sha256": "81ecd8205d877f02b14c707259ed7188b1623107a63c9a71534996c5e9a3fb9c"
+    }
+   ]
   }
  ],
  "country": [
