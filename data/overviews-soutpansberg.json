@@ -1,0 +1,180 @@
+{
+ "region": "soutpansberg",
+ "checked": "2026-12-25",
+ "overviews": {
+  "day-hikes": {
+   "intro": "Two trails are listed, both on Zvakanaka Farm and written of as being for its guests. Most of the range is private reserve, community land or plantation, and we list only what an owner or manager publishes and a map shows.",
+   "find": [
+    {
+     "title": "Forest, wetland and grassland",
+     "text": "Zvakanaka's trails cross a wetland and climb through forest to the top of the mountain, among many kinds of forest bird."
+    },
+    {
+     "title": "Medike",
+     "text": "The Endangered Wildlife Trust's reserve has hiking trails and takes overnight guests. They are on no map we can use: write to bookings@ewt.org."
+    },
+    {
+     "title": "Leshiba",
+     "text": "Ten marked trails for lodge guests. \"Leshiba does not permit day visitors. A minimum stay of two nights applies.\""
+    }
+   ],
+   "picks": [
+    {
+     "route": "soutpansberg--zvakanaka-hiking-trail",
+     "why": "Up the Western path, along the top and down the Eastern: the way round the farm advises."
+    },
+    {
+     "route": "soutpansberg--zvakanaka-loop-road",
+     "why": "The shorter circle on a wide path, about 40 minutes by the farm's figure."
+    }
+   ],
+   "how": [
+    {
+     "title": "Book first",
+     "text": "Zvakanaka: 084 400 4595. The gate has a code, which the farm gives on booking. Its pages do not say whether you may come for the day."
+    },
+    {
+     "title": "The old hut trail",
+     "text": "SAFCOL, the state forestry company, lists Entabeni, Hanglip and Thathe Vondo among its forests. Its ecotourism page names \"Four signposted trails - Magoebaskloof, Kaapschehoop, Fanie Botha and Uitsoek\": none is in the Soutpansberg. It does not say whether the old hut trail from Hanglip and Entabeni is open or closed, so phone its ecotourism office first: 013 754 2724, Monday to Friday, 08:00 to 16:30."
+    },
+    {
+     "title": "Tracks and unnamed paths",
+     "text": "Most tracks drawn in the forests are plantation roads. The paths above Louis Trichardt, and those by Mashovhela lodge on the private Morning Sun Nature Reserve, are drawn but not listed: we could read no page that says who may walk them."
+    },
+    {
+     "title": "Old Salt Trail",
+     "text": "73 km over five days, guided, with the Endangered Wildlife Trust. It is booked, and it is not mapped, so it is not among the hikes here."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Zvakanaka Farm: Walking and hiking trails (modified 22 November 2025)",
+     "url": "https://www.zka.co.za/walking-and-hiking-trails-at-zvakanaka/"
+    },
+    {
+     "title": "Zvakanaka Farm Hiking Trails, the farm's map (PDF, uploaded November 2025)",
+     "url": "https://www.zka.co.za/wp-content/uploads/2025/11/Zvakanaka-Walking-Trails-Map.pdf"
+    },
+    {
+     "title": "Zvakanaka Farm: Contact and booking details (modified 2 December 2026)",
+     "url": "https://www.zka.co.za/contact-booking-details/"
+    },
+    {
+     "title": "Endangered Wildlife Trust: Medike Nature Reserve (modified 24 November 2026)",
+     "url": "https://www.ewt.org/medike-nature-reserve/"
+    },
+    {
+     "title": "Endangered Wildlife Trust: Old Salt Trail Soutpansberg (29 September 2025)",
+     "url": "https://www.ewt.org/conservation-matters/old-salt-trail-soutpansberg-experience-nature-and-biodiversity/"
+    },
+    {
+     "title": "Leshiba Wilderness: Terms and conditions (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/terms-and-conditions"
+    },
+    {
+     "title": "Leshiba Wilderness: Hiking trails and maps (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/activities/hiking-trails-and-maps"
+    },
+    {
+     "title": "SAFCOL: Hiking trails (undated; read 25 December 2026)",
+     "url": "https://safcol.co.za/hiking-trails/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SAFCOL: request for proposal RFB007/2026, list of sites (PDF, June 2026)",
+     "url": "https://safcol.co.za/wp-content/uploads/RFB007.2026-PHYSICAL-SECURITY-FOR-3-YEARS-FINAL.pdf"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "The Soutpansberg runs east to west across the far north of Limpopo. Much of what is marked here you can look at from the road or the map, but not walk to: each card says what its owner allows.",
+   "find": [
+    {
+     "title": "Two places that take visitors",
+     "text": "The botanical garden in Thohoyandou is open every day with no booking, at R45 to R50 for an adult. Medike, the Endangered Wildlife Trust's reserve, takes overnight guests by booking."
+    },
+    {
+     "title": "The high ground",
+     "text": "Lajuma, 1,747 m, is the highest peak; Hanglip stands over Louis Trichardt."
+    },
+    {
+     "title": "A sacred lake",
+     "text": "Lake Fundudzi, made by a landslide, was the first sacred site declared a National Heritage Site."
+    },
+    {
+     "title": "Trees and birds",
+     "text": "594 kinds of tree and 542 of bird in the range, by the Endangered Wildlife Trust's count."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Lake Fundudzi",
+     "why": "What it is, and why no walk to it is offered."
+    },
+    {
+     "place": "Hanglip",
+     "why": "The peak over Louis Trichardt, and what SAFCOL's pages do and do not say of the old hut trail."
+    },
+    {
+     "place": "Lajuma (Letsume)",
+     "why": "The highest peak, on a private research reserve."
+    }
+   ],
+   "how": [
+    {
+     "title": "Private land",
+     "text": "Leshiba, Lajuma, Medike and Zvakanaka are private. Leshiba \"does not permit day visitors\"."
+    },
+    {
+     "title": "Lodges drawn as huts",
+     "text": "The hut signs at Leshiba are lodges: OpenStreetMap tags them that way. None is a hikers' hut."
+    },
+    {
+     "title": "State forests",
+     "text": "General rules of 2005: walk only at places designated for it, between 06:00 and 18:00, and no dogs."
+    }
+   ],
+   "sources": [
+    {
+     "title": "SANBI: Thohoyandou garden, visitor information (modified 8 April 2026)",
+     "url": "https://www.sanbi.org/gardens/thohoyandou/visitor-information/"
+    },
+    {
+     "title": "Endangered Wildlife Trust: Medike Nature Reserve (modified 24 November 2026)",
+     "url": "https://www.ewt.org/medike-nature-reserve/"
+    },
+    {
+     "title": "Lajuma Research Centre: home page (undated; read 25 December 2026)",
+     "url": "https://lajuma.com/"
+    },
+    {
+     "title": "Leshiba Wilderness: home page (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/"
+    },
+    {
+     "title": "Leshiba Wilderness: Terms and conditions (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/terms-and-conditions"
+    },
+    {
+     "title": "South African Heritage Resources Agency: National Sites (modified 31 January 2025)",
+     "url": "https://www.sahra.org.za/national-sites/"
+    },
+    {
+     "title": "Wikipedia: Lake Fundudzi (read 25 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Lake_Fundudzi"
+    },
+    {
+     "title": "Access to State Forests: general rules and conditions (PDF, 2005, on the Department of Forestry, Fisheries and the Environment's site)",
+     "url": "https://www.dffe.gov.za/sites/default/files/docs/strategy.framework/forestry/accesstostateforests_outdoorrecreationeducationculture.pdf"
+    },
+    {
+     "title": "Zvakanaka Farm: home page (modified 22 November 2026)",
+     "url": "https://www.zka.co.za/"
+    }
+   ]
+  }
+ }
+}

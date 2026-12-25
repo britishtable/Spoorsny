@@ -1,0 +1,187 @@
+{
+ "region": "soutpansberg",
+ "checked": "2026-12-25",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's: Letsume node 6147157919, Hanglip node 6147129450, Zvakanaka node 4585819628, Leshiba's lodges nodes 14092185242 to 14092185245; Lake Fundudzi's is Wikipedia's, inside OpenStreetMap relation 9225155. OpenStreetMap names the highest peak Letsume; Lajuma is the name Wikipedia and the Endangered Wildlife Trust use, and no other ground in the box is as high in the height model. Left out: Phiphidi and Tshirovha waterfalls, the Thathe Vondo sacred forest and Mashovhela (no page by whoever looks after them could be read), and the ruins of Fort Botha, which Wikipedia says are off limits beside graves and a sacred site.",
+ "landmarks": [
+  {
+   "id": "soutpansberg/lajuma-letsume",
+   "name": "Lajuma (Letsume)",
+   "kind": "peak",
+   "lon": 29.42888,
+   "lat": -23.02462,
+   "text": "The highest peak of the Soutpansberg, on private research land with no walk offered. It is 1,747 m by the Lajuma Research Centre's figure; OpenStreetMap calls it Letsume and has 1,734 m. The centre has 430 ha here for students, volunteers and research teams, and its pages say nothing of other walkers. The Endangered Wildlife Trust's booked and guided Old Salt Trail goes to the top on its third day. No path to it is drawn on this map.",
+   "sources": [
+    {
+     "title": "Lajuma Research Centre: home page (undated; read 25 December 2026)",
+     "url": "https://lajuma.com/"
+    },
+    {
+     "title": "Endangered Wildlife Trust: Old Salt Trail Soutpansberg (29 September 2025)",
+     "url": "https://www.ewt.org/conservation-matters/old-salt-trail-soutpansberg-experience-nature-and-biodiversity/"
+    },
+    {
+     "title": "Wikipedia: Soutpansberg (read 25 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Soutpansberg"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "soutpansberg/hanglip",
+   "name": "Hanglip",
+   "kind": "peak",
+   "lon": 29.88314,
+   "lat": -22.99625,
+   "text": "The peak above Louis Trichardt; SAFCOL's pages do not say whether its old hut trail is open, so phone first. There is a radar station on top. Its height is 1,719 m by Wikipedia and 1,692 m by OpenStreetMap; its Venda name is Songozwi. SAFCOL, the state forestry company, lists Entabeni, Hanglip and Thathe Vondo among its forests. Its ecotourism page names \"Four signposted trails - Magoebaskloof, Kaapschehoop, Fanie Botha and Uitsoek\": none is in the Soutpansberg. It does not say whether the old hut trail from Hanglip and Entabeni is open or closed, so phone its ecotourism office first: 013 754 2724, Monday to Friday, 08:00 to 16:30. The paths drawn on the slope above the town have no names in OpenStreetMap, and we found no page that says who may use them.",
+   "sources": [
+    {
+     "title": "Wikipedia: Hanglip (read 25 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Hanglip"
+    },
+    {
+     "title": "SAFCOL: Hiking trails (undated; read 25 December 2026)",
+     "url": "https://safcol.co.za/hiking-trails/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SAFCOL: request for proposal RFB007/2026, list of sites (PDF, June 2026)",
+     "url": "https://safcol.co.za/wp-content/uploads/RFB007.2026-PHYSICAL-SECURITY-FOR-3-YEARS-FINAL.pdf"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "soutpansberg/lake-fundudzi",
+   "name": "Lake Fundudzi",
+   "kind": "water",
+   "lon": 30.30556,
+   "lat": -22.855,
+   "text": "A sacred lake, with no walk to it offered here: we cannot say who may visit. A landslide across the Mutale River made it. The South African Heritage Resources Agency calls it \"The first sacred site to be declared a National Heritage Site\", \"closely associated with the living heritage of the Vha Venda people\". We could read no page by the people who look after it, so we do not know who may go to the shore or whom to ask.",
+   "sources": [
+    {
+     "title": "South African Heritage Resources Agency: National Sites (modified 31 January 2025)",
+     "url": "https://www.sahra.org.za/national-sites/"
+    },
+    {
+     "title": "Wikipedia: Lake Fundudzi (read 25 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Lake_Fundudzi"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "soutpansberg/zvakanaka-farm-campsite",
+   "name": "Zvakanaka Farm campsite",
+   "kind": "camp",
+   "lon": 29.95225,
+   "lat": -22.97608,
+   "text": "Five sites beside a wetland under the mountain, on a private farm, for booked guests, and the start of its two circular trails. The farm says its mountain trails begin opposite William's site. Book first, on 084 400 4595: \"On booking you will be given the code for the keypad for the electric gate.\" The turn-off is on the N1 about 11 km north of Louis Trichardt, on the gravel road to Witvlag. No pets.",
+   "sources": [
+    {
+     "title": "Zvakanaka Farm Hiking Trails, the farm's map (PDF, uploaded November 2025)",
+     "url": "https://www.zka.co.za/wp-content/uploads/2025/11/Zvakanaka-Walking-Trails-Map.pdf"
+    },
+    {
+     "title": "Zvakanaka Farm: Campsite (modified 17 November 2025)",
+     "url": "https://www.zka.co.za/campsite/"
+    },
+    {
+     "title": "Zvakanaka Farm: Contact and booking details (modified 2 December 2026)",
+     "url": "https://www.zka.co.za/contact-booking-details/"
+    },
+    {
+     "title": "Zvakanaka Farm: home page (modified 22 November 2026)",
+     "url": "https://www.zka.co.za/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "soutpansberg/venda-art-lodge-leshiba",
+   "name": "Venda Art Lodge (Leshiba)",
+   "kind": "hut",
+   "lon": 29.55837,
+   "lat": -22.98383,
+   "text": "A lodge for booked guests on a private reserve, Leshiba Wilderness: no day visitors. It is not a hikers' hut and not a shelter to count on. \"Leshiba does not permit day visitors. A minimum stay of two nights applies.\" Phone +27 10 900 5150. Its ten marked trails, 2.7 to 11.9 km, are for its own guests, who are asked to tell the lodge before they set out. They are not drawn on this map.",
+   "sources": [
+    {
+     "title": "Leshiba Wilderness: home page (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/"
+    },
+    {
+     "title": "Leshiba Wilderness: Terms and conditions (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/terms-and-conditions"
+    },
+    {
+     "title": "Leshiba Wilderness: Hiking trails and maps (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/activities/hiking-trails-and-maps"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "soutpansberg/the-farmhouse-leshiba",
+   "name": "The Farmhouse (Leshiba)",
+   "kind": "hut",
+   "lon": 29.55704,
+   "lat": -22.99214,
+   "text": "A villa for booked guests on a private reserve, Leshiba Wilderness: no day visitors. It is not a hikers' hut and not a shelter to count on. \"Leshiba does not permit day visitors. A minimum stay of two nights applies.\" Phone +27 10 900 5150.",
+   "sources": [
+    {
+     "title": "Leshiba Wilderness: home page (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/"
+    },
+    {
+     "title": "Leshiba Wilderness: Terms and conditions (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/terms-and-conditions"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "soutpansberg/luvhondo-leshiba",
+   "name": "Luvhondo (Leshiba)",
+   "kind": "hut",
+   "lon": 29.55746,
+   "lat": -22.99499,
+   "text": "A lodge with eight rooms for booked guests on a private reserve, Leshiba Wilderness: no day visitors. It is not a hikers' hut and not a shelter to count on. \"Leshiba does not permit day visitors. A minimum stay of two nights applies.\" Phone +27 10 900 5150. The Endangered Wildlife Trust gives it as the first night of its guided Old Salt Trail.",
+   "sources": [
+    {
+     "title": "Leshiba Wilderness: home page (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/"
+    },
+    {
+     "title": "Leshiba Wilderness: Terms and conditions (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/terms-and-conditions"
+    },
+    {
+     "title": "Endangered Wildlife Trust: Old Salt Trail Soutpansberg (29 September 2025)",
+     "url": "https://www.ewt.org/conservation-matters/old-salt-trail-soutpansberg-experience-nature-and-biodiversity/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "soutpansberg/hamasha-leshiba",
+   "name": "Hamasha (Leshiba)",
+   "kind": "hut",
+   "lon": 29.53013,
+   "lat": -22.97927,
+   "text": "A bush camp for booked guests on a private reserve, Leshiba Wilderness: no day visitors. It is not a hikers' hut and not a shelter to count on. \"Leshiba does not permit day visitors. A minimum stay of two nights applies.\" Phone +27 10 900 5150.",
+   "sources": [
+    {
+     "title": "Leshiba Wilderness: home page (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/"
+    },
+    {
+     "title": "Leshiba Wilderness: Terms and conditions (undated; read 25 December 2026)",
+     "url": "https://www.leshiba.co.za/terms-and-conditions"
+    }
+   ],
+   "checked": "2026-12-25"
+  }
+ ]
+}
