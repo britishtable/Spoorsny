@@ -21,6 +21,13 @@ describe('estimatedTime', () => {
     expect(estimatedTime({ distanceM: 5000, ascentM: null }, 1)).toBeNull();
   });
 
+  it('gives none for a line too long for a day: past the 25 km Day hikes stops at, or past ten hours', () => {
+    expect(estimatedTime({ distanceM: 60161, ascentM: 2028, descentM: 3077 }, 3)).toBeNull();
+    expect(estimatedTime({ distanceM: 25001, ascentM: 0, descentM: 0 }, 1)).toBeNull();
+    expect(estimatedTime({ distanceM: 25000, ascentM: 0, descentM: 0 }, 1)).toBe('≈ 8 h 50 (estimate)');
+    expect(estimatedTime({ distanceM: 19700, ascentM: 1500, descentM: 1500 }, 3)).toBeNull();
+  });
+
   it('says how it is reckoned, that no source gives a time, and when it is less sure', () => {
     expect(estimateNote(2)).toMatch(/20 minutes a km/);
     expect(estimateNote(2)).toMatch(/no source gives a time/i);

@@ -209,6 +209,10 @@ test('a route no source gives a time for says a time as an estimate, and one wit
   await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('7.6 km main line');
   await expect(page.locator('.chips li').filter({ hasText: 'Side paths' })).toContainText('5.4 km');
   await expect(page.locator('.plan .total').first()).toHaveText('7.6 km');
+  // Sentinel to Cathedral is 60 km: a walk of days is given no hours.
+  await page.goto('route/osm-8897082', { waitUntil: 'networkidle' });
+  await expect(page.locator('.plan .total').first()).toHaveText('60.2 km');
+  await expect(page.getByText(/\(estimate\)/)).toHaveCount(0);
   // The Panorama Trail has gaps of kilometres: CapeNature's length is given, with how much is drawn.
   await page.goto('route/osm-7144288', { waitUntil: 'networkidle' });
   await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('17 km (CapeNature)');
