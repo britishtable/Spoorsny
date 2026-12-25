@@ -51,7 +51,7 @@ public class SecurityConfig {
                         // Error and forward dispatches carry a response that is already decided. Authorising
                         // them again turned a 500 on a permitAll path into a 401 for an anonymous caller.
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
-                        .requestMatchers("/api/v1/auth/**", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**")
+                        .requestMatchers("/api/v1/auth/**", "/actuator/health", "/actuator/health/liveness", "/v3/api-docs/**", "/swagger-ui/**")
                         .permitAll()
                         // Route reviews are public reading; the response itself carries no private data.
                         .requestMatchers(HttpMethod.GET, "/api/v1/routes/*/reviews").permitAll()

@@ -18,7 +18,10 @@ primary_region = "fra"
 
   [[http_service.checks]]
     method = "GET"
-    path = "/actuator/health"
+    # Liveness asks the database nothing: a check every 30 seconds on /actuator/health kept Neon awake
+    # all month, which passes its free allowance. A server that can't reach the database still fails to
+    # start, so a deploy with a broken database setting is still caught.
+    path = "/actuator/health/liveness"
     interval = "30s"
     timeout = "5s"
     grace_period = "90s"
