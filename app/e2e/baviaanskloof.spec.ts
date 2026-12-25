@@ -84,6 +84,10 @@ test('Day hikes leaves the Leopard Trail out, and each walk says who may walk it
   await ready(page, '?for=day-hikes');
   await expect(page.getByRole('heading', { name: /^Day hikes in / })).toHaveText(/^Day hikes in Baviaanskloof · 4$/);
   await expect(rows(page).filter({ hasText: 'Leopard Trail' })).toHaveCount(0);
+  // Cedar Falls and Watervalkloof give the whole walk; the two at Kamerkloof, with no published length, the line once.
+  await expect(rows(page).filter({ hasText: 'Cedar Falls' })).toContainText('6.5 km there and back');
+  await expect(rows(page).filter({ hasText: 'Watervalkloof' })).toContainText('3.3 km there and back');
+  for (const name of ['Voetpad se kloof', 'Dam se kloof']) await expect(rows(page).filter({ hasText: name })).not.toContainText('there and back');
   await rows(page).filter({ hasText: 'Cedar Falls' }).click();
   await expect(preview(page)).toContainText('The hike is only for guests staying in Cedar Falls Base Camp accommodation.', { timeout: 20_000 });
   await expect(preview(page)).toContainText('you will need to swim a few metres to get through a narrow gorge');

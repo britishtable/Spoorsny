@@ -103,7 +103,8 @@ Focus: 23.60 to 24.06 E, 33.65 to 33.47 S. Declination: 29.30 W at the focus cen
 3. **The card is called Baviaanskloof Nature Reserve.** The map's label is OpenStreetMap's "Cape Floral Protected Area", and the card says so.
 4. **"Watervalkloof"** is OpenStreetMap's name; Bo-Kloof calls it Waterkloof. The fix belongs in OpenStreetMap.
 5. **The Patensie road.** Go Baviaans says closed to all vehicles (undated); Baviaans Tourism says open to 4x4s (October 2026). Go Baviaans' words are the card's warning, and Baviaans Tourism's stand below them.
-6. **No fee chip.** The conservation fee found is the 2024/2025 tariff's, so it is told in words with its year.
+6. **There and back** (added when the regions were joined; `2026-12-25-there-and-back.md`). Cedar Falls, 6.5 km, and Watervalkloof, 3.3 km against the farm's 3, give the whole walk. Voetpad se kloof and Dam se kloof stay the line once, 2.9 and 1.8 km: each ends where the mapping stops, with nothing named there but the kloof itself and no published length to hold it against, and their notes say one way.
+7. **No fee chip.** The conservation fee found is the 2024/2025 tariff's, so it is told in words with its year.
 
 ## Wanted from the owner
 

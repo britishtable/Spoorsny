@@ -53,7 +53,9 @@
     "osm-way-627966606": "out-and-back",
     "kzn-south-coast--nkonka-trail": "out-and-back",
     "osm-way-553976598": "out-and-back",
-    "osm-way-1139105174": "out-and-back"
+    "osm-way-1139105174": "out-and-back",
+    "osm-way-579520222": "out-and-back",
+    "osm-way-1117805045": "out-and-back"
   },
   "because": {
     "table-mountain--lions-head--lions-head-360-route": "Ends on the summit of Lion's Head, with no other path mapped from it. OpenStreetMap relation: distance=4.3 km, twice the line, and roundtrip=no.",
@@ -103,6 +105,8 @@
     "osm-way-627966606": "Ends at Waterfall Bluff. It is not the 28 km day from Mbotyi, which reaches the waterfall from the other side: from there the only path mapped goes on west, over the Mlambomkulu where no bridge is mapped, so whoever comes by this line goes back by it.",
     "kzn-south-coast--nkonka-trail": "Ends in the gorge at no road and no other path on the map; it starts at the bridge on the P345. KZN South Coast Tourism gives 5 km for the walk, about twice the line.",
     "osm-way-553976598": "Its trail note: 'to a waterfall with a pool, and back the same way'. It ends there at no road and no other path on the map. KZN South Coast Tourism gives 7 km for the walk; twice the line is 8.1 km.",
-    "osm-way-1139105174": "Ends at Samango Falls, a dead end on the map. KZN South Coast Tourism lists a Samango River Trail of 1.5 km, twice the line. The 60 m link down to the road, drawn beside it, is not counted."
+    "osm-way-1139105174": "Ends at Samango Falls, a dead end on the map. KZN South Coast Tourism lists a Samango River Trail of 1.5 km, twice the line. The 60 m link down to the road, drawn beside it, is not counted.",
+    "osm-way-579520222": "Its trail note, after Go Baviaans: 'You walk up a river kloof to a waterfall and come back the same way'. It ends there, a dead end on the map.",
+    "osm-way-1117805045": "Its trail note: 'you walk back the way you came', up a kloof that ends in a dead end on the map. Bo-Kloof gives about 3 km; twice the line is 3.3 km."
   }
 }
