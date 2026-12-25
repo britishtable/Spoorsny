@@ -12,13 +12,13 @@ const PEAK = 'osm-way-1079408404';
 
 const chip = (page: Page, label: string) => page.locator('.chips li').filter({ hasText: label });
 
-test('a route page, a card and an area page give the whole of a walk there and back @core', async ({ page }) => {
+test('a route page and an area page give the whole of a walk there and back @core', async ({ page }) => {
   await page.goto(`route/${CAVE}`, { waitUntil: 'networkidle' });
   await expect(chip(page, 'Distance')).toContainText('6.4 km there and back');
   await expect(chip(page, 'Shape')).toHaveCount(0);
   await expect(page.locator('.plan .total').first()).toHaveText('6.4 km there and back');
-  // The line and the profile are drawn once, and the page says they are the way out.
-  await expect(page.locator('.plan')).toContainText('the way out only');
+  // The line and the profile are drawn once, and the page says they are one way of the walk.
+  await expect(page.locator('.plan')).toContainText('one way of it only');
   await expect(page).toHaveTitle(/6\.4 km hike/);
   await page.locator('.crumb a').click();
   await expect(page.locator('ul.routes li').filter({ hasText: CAVE_TITLE })).toContainText('6.4 km there and back');

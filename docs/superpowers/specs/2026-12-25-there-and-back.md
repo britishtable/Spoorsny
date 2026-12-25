@@ -29,7 +29,7 @@ there and back now gives the whole walk everywhere: "5.4 km there and back".
 | A guide's own time or height gain | as the guide gives it, never doubled |
 
 - **Card and route page**: the Distance chip says "there and back", so there is no Shape chip. The
-  route page's plan gives the whole walk in its totals. Its rows and the profile are the way out,
+  route page's plan gives the whole walk in its totals. Its rows and the profile are one way of it,
   and it says so.
 - **Day hikes, lists and area pages**: the index's `distanceM` is the whole walk, so the length
   bands and the 25 km limit work on it. A 4 km line that is an 8 km walk is in 5–10 km.

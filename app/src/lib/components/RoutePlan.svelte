@@ -20,7 +20,7 @@
   /**
    * `estimate`: no source gives the route a time, so the plan's figures carry one, for ground as `rough` as the route.
    * `note`: the plan's line is not the whole walk (`planNote`), which is said, and it is given no time.
-   * `shape`: walked there and back, the totals are of both ways; the rows and the profile stay the way out.
+   * `shape`: walked there and back, the totals are of both ways; the rows and the profile stay one way of it, out or (reversed) back.
    */
   let { plan, onchange, estimate = false, rough = null, note = null, shape }:
     { plan: ResolvedPlan; onchange: (c: PlanChoice) => void; estimate?: boolean; rough?: number | null; note?: string | null; shape?: RouteShape } = $props();
@@ -79,7 +79,7 @@
         ⇄ reverse
       </button>
     </header>
-    {#if back}<p class="pieces way-out">These figures are for the whole walk, there and back the same way. The line and the profile below are the way out only.</p>{/if}
+    {#if back}<p class="pieces way-out">These figures are for the whole walk, there and back the same way. The line and the profile below are one way of it only.</p>{/if}
 
     <ul>
       {#each rows as row (row.role)}
