@@ -102,6 +102,17 @@ test("a Krantzkloof trail says what the reserve's own map says: the Forest Trail
   await expect(preview(page)).toContainText('read 24 December 2026');
 });
 
+test('wherever the Forest Trail is listed with its length, its closure is said beside it', { tag: '@core' }, async ({ page }) => {
+  await ready(page, '?for=day-hikes');
+  const row = rows(page).filter({ hasText: 'Forest Trail' });
+  await expect(row).toContainText('4.9 km');
+  await expect(row).toContainText('Closure notice, undated (may have changed)');
+  await page.goto('area/durban');
+  const listed = page.locator('.routes li').filter({ hasText: 'Forest Trail' });
+  await expect(listed).toContainText('4.9 km');
+  await expect(listed).toContainText('Closure notice, undated (may have changed)');
+});
+
 test("Explore lists Krantzkloof's written-up places, and Kloof Falls opens with the reserve's own account of it", { tag: '@core' }, async ({ page }) => {
   await ready(page, '?for=explore');
   await expect(page.getByRole('heading', { name: /^Explore in / })).toHaveText(/^Explore in Durban · \d+$/);
