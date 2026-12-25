@@ -21,6 +21,24 @@ describe('regionsAround', () => {
     // The Northern Drakensberg is 32 km from the Midlands' nearest edge.
     expect(beside(29.96, -29.21)).toEqual(['drakensberg-south']);
   });
+  it('reads the next map along the coast from Durban to the Kei, where the boxes meet', () => {
+    const beside = (id: string, lon: number, lat: number) => {
+      const { inside, beside } = regionsAround({ lon, lat }, regionById(id));
+      expect(inside.map((r) => r.id), `${lat}`).toEqual([id]);
+      return beside.map((r) => r.id);
+    };
+    // Umkomaas, and Isipingo on the other side of the edge at 29.95 S.
+    expect(beside('kzn-south-coast', 30.8, -30.2)).toEqual([]);
+    expect(beside('kzn-south-coast', 30.88, -30.05)).toEqual(['durban']);
+    expect(beside('durban', 30.92, -29.94)).toContain('kzn-south-coast');
+    // Port Edward and the Mtentu, either side of 31.10 S.
+    expect(beside('kzn-south-coast', 30.2, -31.05)).toEqual(['pondoland']);
+    expect(beside('pondoland', 30.05, -31.24)).toEqual(['kzn-south-coast']);
+    // Hluleka and Port St Johns, either side of 31.75 S.
+    expect(beside('wild-coast', 29.3, -31.82)).toEqual(['pondoland']);
+    expect(beside('pondoland', 29.53, -31.63)).toEqual(['wild-coast']);
+    expect(beside('wild-coast', 28.83, -32.3)).toEqual([]);
+  });
   it('is nothing outside every region, however near one is', () => {
     expect(regionsAround({ lon: 28.05, lat: -26.2 }, regionById('cape-town'))).toEqual({ inside: [], beside: [] });
   });
