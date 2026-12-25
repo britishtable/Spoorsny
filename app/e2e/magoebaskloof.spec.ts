@@ -131,7 +131,7 @@ test("Explore lists the written-up places, and Debengeni's card gives SAFCOL's w
 });
 
 test('the emergency sheet gives the Gauteng rescue lines, which cover Limpopo, and the compass note for 18° west', { tag: '@core' }, async ({ page, context }) => {
-  // Standing at Woodbush Hut: the compass note is said beside the bearing to the nearest shelter.
+  // Standing at Woodbush Hut: the compass note is said beside the bearing to the nearest way out.
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: -23.8426, longitude: 29.9875, accuracy: 10 });
   await ready(page);
@@ -143,4 +143,7 @@ test('the emergency sheet gives the Gauteng rescue lines, which cover Limpopo, a
   await expect(sheet).toContainText('The Gauteng mountain rescue team also assists in Limpopo');
   await expect(sheet).not.toContainText('021 937 0300');
   await expect(sheet).toContainText('On a compass, add about 18° (declination here is about 18° west).', { timeout: 20_000 });
+  await expect(sheet).toContainText('Way out: Forest Drive at Woodbush Hut');
+  // SAFCOL's huts are booked, and no page read says one can be used unlocked.
+  await expect(sheet).toContainText('No shelter known within 10 km on foot along the mapped paths.');
 });

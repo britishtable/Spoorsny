@@ -118,3 +118,14 @@ test("the emergency sheet leads with the province's mountain rescue, then each t
   // Never Durban's or the Western Cape's line, and never the KZN line two MCSA lists disagree on.
   for (const n of ['031 361 0000', '021 937 0300', '0800 205 334']) await expect(sheet).not.toContainText(n);
 });
+
+test("at Bisley the emergency sheet names the reserve's main entrance, on foot", { tag: '@core' }, async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -29.66563, longitude: 30.39835, accuracy: 10 });
+  await ready(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Emergency' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Emergency' });
+  await expect(sheet).toContainText(/Way out: Bisley main entrance · 1\.\d km on foot/, { timeout: 20_000 });
+  await expect(sheet).toContainText('No shelter known within 10 km on foot along the mapped paths.');
+});

@@ -1,0 +1,12 @@
+{
+  "region": "kzn-midlands",
+  "checked": "2026-12-25",
+  "comment": "Ways out to a road, and shelters, for the emergency sheet. basis: \"landmark\" = from the sourced landmark named; \"page\" = from the page linked; \"map\" = OpenStreetMap only, found by tools/exits/find_map_exits.py, and the note says so. What may be listed, and what may not: app/scripts/exits.ts.",
+  "exits": [
+    {"name": "Bisley main entrance", "lon": 30.3946, "lat": -29.65696, "joins": [[30.394598,-29.656958,0],[30.392669,-29.658874,318],[30.39087,-29.658219,431],[30.389215,-29.659067,699],[30.388208,-29.658971,807],[30.398731,-29.661869,850],[30.391581,-29.664096,896]], "note": "On Gladys Manzi Road, with parking just inside", "basis": "page", "sources": [{"title": "Bisley Nature Reserve map (Msunduzi Municipality, Friends of Bisley Nature Reserve, Upper Mpushini Conservancy and UKZN; PDF, produced June 2022)", "url": "https://agriculture-science.ukzn.ac.za/wp-content/uploads/2025/08/Bisley-Nature-Reserve-Map-Logos.pdf"}], "checked": "2026-12-25"},
+    {"name": "uMngeni Valley entrance", "lon": 30.23794, "lat": -29.47429, "note": "WESSA's gate on the Karkloof Road, Howick: 033 330 3931 or 087 354 9072", "basis": "page", "sources": [{"title": "WESSA: uMngeni Valley Nature Reserve (undated; read 24 December 2026)", "url": "https://wessa.org.za/umngeni-valley-nature-reserve/"}, {"title": "OpenStreetMap, extract of December 2026", "url": "https://www.openstreetmap.org/#map=18/-29.47429/30.23794"}], "checked": "2026-12-25"},
+    {"name": "Botanical garden, Swartkops Road", "lon": 30.34734, "lat": -29.6069, "note": "Weekends and holidays: 081 324 6018", "basis": "page", "sources": [{"title": "SANBI: KwaZulu-Natal National Botanical Garden, visitor information (undated; read 24 December 2026)", "url": "https://www.sanbi.org/gardens/kwazulu-natal/visitor-information/information/"}], "checked": "2026-12-25"},
+    {"name": "Ferncliffe Forest picnic site", "lon": 30.3259, "lat": -29.561, "note": "Off Town Bush Road, where the forest's trails begin", "basis": "page", "sources": [{"title": "BirdLife South Africa, GoBirding: Ferncliffe Forest (8 September 2022)", "url": "https://gobirding.birdlife.org.za/durban-and-surrounds-ferncliffe-forest/"}], "checked": "2026-12-25"}
+  ],
+  "shelters": []
+}
