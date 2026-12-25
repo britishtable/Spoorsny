@@ -11,6 +11,16 @@ import type { StoredSession, TokenStorage } from '$lib/account/session';
 const configMock = vi.hoisted(() => ({ url: 'http://srv' as string | null }));
 vi.mock('$lib/api/config', () => ({ apiBaseUrl: () => configMock.url }));
 
+const photos = vi.hoisted(() => ({ copy: null as null | (() => Promise<unknown>), set: vi.fn(async (..._: unknown[]) => {}) }));
+vi.mock('$lib/photos/prepare', async (real) => {
+	const mod = await real<typeof import('$lib/photos/prepare')>();
+	return { ...mod, copyToCrop: (file: Blob) => (photos.copy ? photos.copy() : mod.copyToCrop(file)) };
+});
+vi.mock('$lib/account/avatar', async (real) => {
+	const mod = await real<typeof import('$lib/account/avatar')>();
+	return { ...mod, setPicture: (...a: unknown[]) => photos.set(...a) };
+});
+
 import Page from './+page.svelte';
 
 const json = (body: unknown, status = 200) =>
@@ -291,6 +301,38 @@ describe('account page', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Remove picture' }));
 		await waitFor(() => expect(document.querySelector('img')).toBeNull());
 		expect(screen.queryByRole('button', { name: 'Remove picture' })).toBeNull();
+	});
+
+	it('your picture: a part of the photo is chosen before anything is sent, and can be adjusted until the page is left', async () => {
+		URL.createObjectURL = vi.fn(() => 'blob:x');
+		URL.revokeObjectURL = vi.fn();
+		const copy = { blob: new Blob(['x'], { type: 'image/jpeg' }), width: 2000, height: 1200 };
+		photos.copy = async () => copy;
+		photos.set.mockClear();
+		setup();
+		render(Page);
+		await signInOnPage();
+		const pick = () => fireEvent.change(screen.getByLabelText('Choose a picture'), { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+		await pick();
+		await screen.findByRole('group', { name: 'Choose the part to show' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Choose a picture')));
+		expect(photos.set).not.toHaveBeenCalled();
+
+		await pick();
+		await fireEvent.keyDown(await screen.findByRole('application'), { key: 'ArrowRight' });
+		photos.set.mockRejectedValueOnce(new Error('no'));
+		await fireEvent.click(screen.getByRole('button', { name: 'Use this part' }));
+		expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Try again.');
+		// What was chosen is still there to send again.
+		photos.set.mockImplementationOnce(async () => { const { learnPicture } = await import('$lib/account/session'); learnPicture('u1', { avatarUrl: 'https://media.test/me' }); });
+		await fireEvent.click(screen.getByRole('button', { name: 'Use this part' }));
+		await fireEvent.click(await screen.findByRole('button', { name: 'Adjust' }));
+		expect(photos.set).toHaveBeenLastCalledWith(copy, { x: 340, y: 0, side: 1200 });
+		await fireEvent.click(await screen.findByRole('button', { name: 'Use this part' }));
+		expect(photos.set).toHaveBeenCalledTimes(3);
+		expect(photos.set).toHaveBeenLastCalledWith(copy, { x: 340, y: 0, side: 1200 });
+		photos.copy = null;
 	});
 
 	it('your picture: with no signal, says so', async () => {

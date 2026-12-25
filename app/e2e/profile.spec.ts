@@ -84,6 +84,10 @@ test.describe('Profiles', () => {
     const original = await phonePhoto(page);
     expect(original.includes('Exif')).toBe(true);
     await page.getByLabel('Choose a picture').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: original });
+    // Nothing is sent until a part of it is chosen.
+    await expect(page.getByRole('group', { name: 'Choose the part to show' })).toBeVisible();
+    expect(declared).toBe(0);
+    await page.getByRole('button', { name: 'Use this part' }).click();
     await expect(page.getByRole('button', { name: 'Remove picture' })).toBeVisible();
     await expect(page.locator('.picture img')).toBeVisible();
 
@@ -104,5 +108,51 @@ test.describe('Profiles', () => {
     }, bytes.toString('base64'));
     // Square, and the right way up: red above blue.
     expect(seen).toEqual({ width: 400, height: 400, top: true, bottom: false });
+  });
+
+  test('the part of the photo in the circle is the part that is sent, and it can be adjusted', { tag: '@core' }, async ({ page }) => {
+    const sent: Buffer[] = [];
+    let set = false;
+    await page.route('https://store.test/**', async (route) => {
+      if (route.request().method() === 'PUT') sent.push(route.request().postDataBuffer()!);
+      await route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'PUT' } });
+    });
+    await signedIn(page, ({ method, path }) => {
+      if (path === '/api/v1/me/avatar/upload') return { json: { url: 'https://store.test/picture', headers: {}, expiresAt: '2030-01-01T00:00:00Z' } };
+      if (path === '/api/v1/me/avatar' && method === 'PUT') set = true;
+      if (path === '/api/v1/me' || path === '/api/v1/me/avatar') return { json: { ...ME, defaultHikeVisibility: 'FRIENDS', searchable: true, friendsIntroSeen: true, avatarUrl: set ? JPEG : null } };
+      return undefined;
+    });
+    await page.goto('account');
+    await page.getByLabel('Choose a picture').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: await phonePhoto(page) });
+    const frame = page.getByRole('application', { name: /^Your photo/ });
+    await expect(frame).toBeFocused();
+    const use = page.getByRole('button', { name: 'Use this part' });
+    /** Red against blue at the top and at the bottom of what was sent last. */
+    const colours = () => page.evaluate(async (b64) => {
+      const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/jpeg' }));
+      const g = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')!;
+      g.drawImage(img, 0, 0);
+      return [20, img.height - 20].map((y) => { const [red, , blue] = g.getImageData(20, y, 1, 1).data; return red > blue ? 'red' : 'blue'; });
+    }, sent.at(-1)!.toString('base64'));
+
+    // Zoomed in with the slider and dragged down with the mouse: only the top, red half is in the frame.
+    await page.getByRole('slider', { name: 'Zoom' }).fill('70');
+    const box = (await frame.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 3, { steps: 5 });
+    await page.mouse.up();
+    await use.click();
+    await page.getByRole('button', { name: 'Adjust' }).click();
+    expect(await colours()).toEqual(['red', 'red']);
+
+    // Opened again where it was left; the keyboard moves it to the bottom, blue half.
+    await expect(frame).toBeFocused();
+    for (let i = 0; i < 90; i++) await page.keyboard.press('ArrowUp');
+    await use.click();
+    await expect(page.getByRole('button', { name: 'Adjust' })).toBeVisible();
+    expect(sent).toHaveLength(2);
+    expect(await colours()).toEqual(['blue', 'blue']);
   });
 });

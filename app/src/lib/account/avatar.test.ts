@@ -9,10 +9,12 @@ vi.mock('$lib/photos/prepare', async (real) => ({
 
 import { avatarUrl, configureSession, loadAccountSettings, restoreSession, signOut, type StoredSession } from './session';
 import { removePicture, setPicture } from './avatar';
+import { prepareSquare } from '$lib/photos/prepare';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
-const file = () => new File(['x'], 'me.jpg', { type: 'image/jpeg' });
+const photo = { blob: new Blob(['x'], { type: 'image/jpeg' }), width: 900, height: 600 };
+const square = { x: 300, y: 20, side: 500 };
 
 let calls: { what: string; body: unknown }[];
 let refuse: string | null;
@@ -60,7 +62,8 @@ describe('your picture', () => {
 	});
 
 	it('is copied, given a link, uploaded and put in place, in that order', async () => {
-		await setPicture(file());
+		await setPicture(photo, square);
+		expect(prepareSquare).toHaveBeenLastCalledWith(photo.blob, undefined, undefined, square);
 		expect(calls.map((c) => c.what)).toEqual(['POST /api/v1/me/avatar/upload', 'PUT https://store.test/put', 'PUT /api/v1/me/avatar']);
 		const asked = calls[0].body as { id: string; bytes: number };
 		expect(asked.bytes).toBe(3);
@@ -72,19 +75,19 @@ describe('your picture', () => {
 	it('refused, the old one stays and the server says why', async () => {
 		await loadAccountSettings();
 		refuse = "That file isn't a photo.";
-		await expect(setPicture(file())).rejects.toThrow("That file isn't a photo.");
+		await expect(setPicture(photo, square)).rejects.toThrow("That file isn't a photo.");
 		expect(get(avatarUrl)).toBe('https://media.test/old');
 	});
 
 	it('an upload the store turns down is never put in place', async () => {
 		putStatus = 403;
-		await expect(setPicture(file())).rejects.toThrow('Something went wrong. Try again.');
+		await expect(setPicture(photo, square)).rejects.toThrow('Something went wrong. Try again.');
 		expect(calls.map((c) => c.what)).not.toContain('PUT /api/v1/me/avatar');
 	});
 
 	it('with no signal, says so', async () => {
 		offline = true;
-		await expect(setPicture(file())).rejects.toThrow('Your picture needs signal.');
+		await expect(setPicture(photo, square)).rejects.toThrow('Your picture needs signal.');
 		await expect(removePicture()).rejects.toThrow('Your picture needs signal.');
 	});
 

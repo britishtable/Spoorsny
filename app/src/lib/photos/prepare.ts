@@ -107,8 +107,48 @@ export async function preparePhoto(file: Blob, codec: Codec = browserCodec): Pro
 export const PICTURE_MAX_BYTES = 300_000;
 const SMALLER_QUALITY = 0.6;
 
-/** A small square copy for a profile picture: the largest square at the middle, at most `side` across. */
-export async function prepareSquare(file: Blob, side = 400, codec: Codec = browserCodec): Promise<Blob> {
+/** A copy of a photo to choose a part of: upright, without the original's details, and held in memory only. */
+export interface PhotoCopy { blob: Blob; width: number; height: number }
+
+/** Large enough that a picture cut from a corner of it is still sharp, small enough for any phone to hold and move about. */
+const COPY_LONG_SIDE = 2048;
+const COPY_QUALITY = 0.92;
+
+/**
+ * Makes that copy. The photo is read through an image element, which the browser can read at a fraction of its size:
+ * a 200-megapixel photo opened whole would take 800 MB of a phone's memory. It is also shown the right way up.
+ */
+export async function copyToCrop(file: Blob): Promise<PhotoCopy> {
+  if (file.type && !file.type.startsWith('image/')) throw new PhotoError(NOT_A_PHOTO);
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new PhotoError(CANT_OPEN));
+      image.src = url;
+    });
+    if (!image.naturalWidth || !image.naturalHeight) throw new PhotoError(CANT_OPEN);
+    const { width, height } = fitWithin(image.naturalWidth, image.naturalHeight, COPY_LONG_SIDE);
+    const blob = await browserCodec.encode(image, width, height, COPY_QUALITY).catch(() => null);
+    if (!blob) throw new PhotoError(CANT_OPEN);
+    return { blob: asJpeg(blob), width, height };
+  } finally {
+    image.onload = image.onerror = null;
+    image.removeAttribute('src');
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** `square` in whole pixels, inside the image. */
+function wholeSquare(square: Square, image: { width: number; height: number }): Square {
+  const side = Math.max(1, Math.min(Math.round(square.side), image.width, image.height));
+  const at = (n: number, most: number) => Math.max(0, Math.min(Math.round(n), most));
+  return { x: at(square.x, image.width - side), y: at(square.y, image.height - side), side };
+}
+
+/** A small square copy for a profile picture, at most `side` across: the square chosen, or the largest at the middle. */
+export async function prepareSquare(file: Blob, side = 400, codec: Codec = browserCodec, chosen?: Square): Promise<Blob> {
   if (file.type && !file.type.startsWith('image/')) throw new PhotoError(NOT_A_PHOTO);
   let image: { width: number; height: number; close(): void };
   try {
@@ -118,8 +158,9 @@ export async function prepareSquare(file: Blob, side = 400, codec: Codec = brows
   }
   try {
     const whole = Math.min(image.width, image.height);
-    const cut = { x: Math.floor((image.width - whole) / 2), y: Math.floor((image.height - whole) / 2), side: whole };
-    const out = Math.min(side, whole);
+    const cut = chosen ? wholeSquare(chosen, image)
+      : { x: Math.floor((image.width - whole) / 2), y: Math.floor((image.height - whole) / 2), side: whole };
+    const out = Math.min(side, cut.side);
     const first = await codec.encode(image, out, out, JPEG_QUALITY, cut);
     return asJpeg(first.size > PICTURE_MAX_BYTES ? await codec.encode(image, out, out, SMALLER_QUALITY, cut) : first);
   } finally {

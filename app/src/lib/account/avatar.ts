@@ -3,7 +3,7 @@
  * camera details, and only that copy is uploaded.
  */
 import { get } from 'svelte/store';
-import { prepareSquare } from '$lib/photos/prepare';
+import { prepareSquare, type PhotoCopy, type Square } from '$lib/photos/prepare';
 import { api, learnPicture, session, SessionError } from './session';
 
 export const PICTURE_NEEDS_SIGNAL = 'Your picture needs signal.';
@@ -32,10 +32,13 @@ function signedIn(): { c: Client; id: string } {
 	return { c, id };
 }
 
-/** Makes the copy, uploads it and puts it in place of the one before. The message of what it throws is ready to show. */
-export async function setPicture(file: File): Promise<void> {
+/**
+ * Makes the small copy of the square chosen, uploads it and puts it in place of the one before. The message of what
+ * it throws is ready to show.
+ */
+export async function setPicture(photo: PhotoCopy, square: Square): Promise<void> {
 	const { c, id } = signedIn();
-	const copy = await prepareSquare(file);
+	const copy = await prepareSquare(photo.blob, undefined, undefined, square);
 	const picture = crypto.randomUUID();
 	const signed = await call(() => c.POST('/api/v1/me/avatar/upload', { body: { id: picture, bytes: copy.size } }));
 	if (!signed?.url) throw new SessionError(FALLBACK);

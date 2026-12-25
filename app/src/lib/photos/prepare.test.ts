@@ -138,6 +138,13 @@ describe('prepareSquare', () => {
     expect(tall.asked).toEqual([[400, 400, JPEG_QUALITY, { x: 0, y: 500, side: 3000 }]]);
   });
 
+  it('the square chosen is what is cut, in whole pixels and never outside the photo', async () => {
+    const { codec, asked } = sized(2048, 1536);
+    await prepareSquare(jpeg(), 400, codec, { x: 100.4, y: 20.6, side: 800.2 });
+    await prepareSquare(jpeg(), 400, codec, { x: 1807.7, y: -3, side: 240.4 });
+    expect(asked.map((a) => [a[0], a[3]])).toEqual([[400, { x: 100, y: 21, side: 800 }], [240, { x: 1808, y: 0, side: 240 }]]);
+  });
+
   it('is never enlarged', async () => {
     const { codec, asked } = sized(300, 200);
     await prepareSquare(jpeg(), 400, codec);

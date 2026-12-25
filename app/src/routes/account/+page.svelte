@@ -3,7 +3,9 @@
   import { base } from '$app/paths';
   import { avatarUrl, loadAccountSettings, session, verified, signIn, register, signOut, deleteAccount, requestPasswordReset, resendVerification, SessionError } from '$lib/account/session';
   import { PICTURE_NEEDS_SIGNAL, removePicture, setPicture } from '$lib/account/avatar';
-  import { PhotoError } from '$lib/photos/prepare';
+  import { copyToCrop, PhotoError, type PhotoCopy, type Square } from '$lib/photos/prepare';
+  import PictureCrop from '$lib/components/PictureCrop.svelte';
+  import { tick } from 'svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import { syncState } from '$lib/sync/sync';
   import { now } from '$lib/journal/store';
@@ -98,9 +100,20 @@
 
   // Your picture: the link to it is asked for when the page opens, since links stop working after a while.
   $effect(() => { if ($session?.id) void loadAccountSettings(); });
-  let pictureBusy = $state<'uploading' | 'removing' | null>(null);
+  let pictureBusy = $state<'opening' | 'uploading' | 'removing' | null>(null);
   let pictureError = $state<string | null>(null);
-  async function changePicture(kind: 'uploading' | 'removing', change: () => Promise<void>) {
+  /** The photo a part is being chosen of, and the part chosen before when it is adjusted. */
+  let cropping = $state.raw<{ photo: PhotoCopy; from?: Square } | null>(null);
+  /** The photo the picture was just made from, so that it can be adjusted. Never stored: leaving the page lets it go. */
+  let made = $state.raw<{ photo: PhotoCopy; square: Square } | null>(null);
+  let pictureFor: string | null = null;
+  $effect(() => {
+    const id = $session?.id ?? null;
+    if (id === pictureFor) return;
+    pictureFor = id;
+    cropping = made = null;
+  });
+  async function changePicture(kind: 'opening' | 'uploading' | 'removing', change: () => Promise<void>) {
     if (pictureBusy) return;
     pictureError = null;
     pictureBusy = kind;
@@ -118,8 +131,26 @@
     input.value = ''; // the same file may be chosen again after a failure
     if (!file) return;
     if (navigator.onLine === false) { pictureError = PICTURE_NEEDS_SIGNAL; return; }
-    void changePicture('uploading', () => setPicture(file));
+    const who = $session?.id;
+    void changePicture('opening', async () => {
+      const photo = await copyToCrop(file);
+      if ($session?.id === who) cropping = { photo };
+    });
   }
+  const usePart = (photo: PhotoCopy, square: Square) => changePicture('uploading', async () => {
+    const who = $session?.id;
+    await setPicture(photo, square);
+    if ($session?.id !== who) return;
+    made = { photo, square };
+    await closeCrop();
+  });
+  let chooser = $state<HTMLInputElement>();
+  async function closeCrop() {
+    cropping = null;
+    await tick();
+    chooser?.focus({ preventScroll: true });
+  }
+  const removeMine = () => changePicture('removing', async () => { await removePicture(); made = null; });
 
   async function leave() {
     error = null;
@@ -182,20 +213,32 @@
     </div>
     <h2 class="ks-group-title">Your picture</h2>
     <div class="ks-group">
+      {#if cropping}
+      <div>
+        <PictureCrop photo={cropping.photo} from={cropping.from} busy={pictureBusy !== null}
+          onuse={(square) => void usePart(cropping!.photo, square)} oncancel={() => { pictureError = null; void closeCrop(); }} />
+        {#if pictureBusy === 'uploading'}<p class="ks-muted" role="status">Uploading…</p>{/if}
+        {#if pictureError}<p class="err" role="alert">{pictureError}</p>{/if}
+      </div>
+      {:else}
       <div class="picture">
         <Avatar person={{ ...$session, avatarUrl: $avatarUrl }} size={96} />
         <div class="change">
           <label class="file">
-            <input type="file" accept="image/*" aria-label="Choose a picture" disabled={pictureBusy !== null} onchange={choosePicture} />
+            <input bind:this={chooser} type="file" accept="image/*" aria-label="Choose a picture" disabled={pictureBusy !== null} onchange={choosePicture} />
             <span class="ks-btn ks-btn-small">Choose a picture</span>
           </label>
+          {#if $avatarUrl && made}<button type="button" class="ks-btn ks-btn-small" disabled={pictureBusy !== null}
+            onclick={() => { pictureError = null; cropping = { photo: made!.photo, from: made!.square }; }}>Adjust</button>{/if}
           {#if $avatarUrl}<button type="button" class="ks-btn ks-btn-small ks-btn-quiet" disabled={pictureBusy !== null}
-            onclick={() => void changePicture('removing', removePicture)}>Remove picture</button>{/if}
+            onclick={() => void removeMine()}>Remove picture</button>{/if}
           <p class="ks-row-about">People who can see your name see your picture.</p>
-          {#if pictureBusy === 'uploading'}<p class="ks-muted" role="status">Uploading…</p>{/if}
+          {#if $avatarUrl && !made}<p class="ks-row-about">To show a different part of a photo, choose the photo again. We keep only the small picture.</p>{/if}
+          {#if pictureBusy === 'opening'}<p class="ks-muted" role="status">Opening the photo…</p>{/if}
           {#if pictureError}<p class="err" role="alert">{pictureError}</p>{/if}
         </div>
       </div>
+      {/if}
     </div>
     {#if $verified === false}
       <div class="verify">
