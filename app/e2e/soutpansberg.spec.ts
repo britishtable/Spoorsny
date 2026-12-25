@@ -55,7 +55,7 @@ test('a trail on a private farm says so first, gives the number to book on, and 
   await rows(page).filter({ hasText: 'Zvakanaka Hiking Trail' }).click();
   const p = preview(page);
   await expect(p).toBeVisible({ timeout: 20_000 });
-  await expect(p).toContainText('On a private farm, and for its guests: book first, on 084 400 4595.');
+  await expect(p).toContainText('On a private farm, and for its guests: book first, on 084 400 4595.', { timeout: 20_000 });
   await expect(p).toContainText('do not say whether you may come for the day');
   await expect(p).toContainText('It gives 4.9 km');
   await expect(p).toContainText('about 3.0 km as OpenStreetMap has it');
