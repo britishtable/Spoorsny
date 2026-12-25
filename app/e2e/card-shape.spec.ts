@@ -204,6 +204,9 @@ test('a route no source gives a time for says a time as an estimate, and one wit
   await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('3.4 km mapped');
   await expect(page.getByText(/longest piece only/)).toBeVisible();
   await expect(page.getByText(/\(estimate\)/)).toHaveCount(0);
+});
+
+test('a route of side paths, one too long for a day and one with gaps each say what their distance is, and no estimated time @core', async ({ page }) => {
   // Twelve Apostles is two paths side by side that meet near one end: the card's distance is the plan's, and the other path is apart from it.
   await page.goto('route/osm-way-817485759', { waitUntil: 'networkidle' });
   await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('7.6 km main line');
