@@ -514,6 +514,33 @@
      "sha256": "b8b950c263b97001bc8053cd5fea9776f8a0815cb28fd778ea68cb949217d194"
     }
    ]
+  },
+  {
+   "id": "kzn-south-coast",
+   "bytes": 55480973,
+   "version": "8a58e921d30c03b5",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 7976525,
+     "sha256": "68e9c7447b5c5fd9d8cb352032ac4ffb853cc240ee0b2ab5180b8a93d3c67b4d"
+    },
+    {
+     "name": "contours",
+     "bytes": 16758237,
+     "sha256": "c73746f6bb219b2c7f01147b286697701030cf6e94e97cc7f8f0d9ad95bc8ffb"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 19863918,
+     "sha256": "1d1b46f50faa9d54218b98bf2fcd5e29ceff53737ee2dc98fa7560ae4bab9d12"
+    },
+    {
+     "name": "terrain",
+     "bytes": 10882293,
+     "sha256": "0fa808351eb028b6814b716a5b5c66b81ebe436b737388b05c2b92c1c9dc2bee"
+    }
+   ]
   }
  ],
  "country": [

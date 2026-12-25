@@ -1,0 +1,658 @@
+{
+ "region": "kzn-south-coast",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "ATKV Natalia Strandoord",
+   "kind": "camp",
+   "lon": 30.84636,
+   "lat": -30.12253
+  },
+  {
+   "name": "Baboon's Castle",
+   "kind": "cliff",
+   "lon": 30.30565,
+   "lat": -30.67054
+  },
+  {
+   "name": "Bhobhoni",
+   "kind": "stream",
+   "lon": 30.17283,
+   "lat": -30.41275
+  },
+  {
+   "name": "Botha House",
+   "kind": "history",
+   "lon": 30.69067,
+   "lat": -30.39386
+  },
+  {
+   "name": "Camel Rock Viewpoint",
+   "kind": "viewpoint",
+   "lon": 30.30914,
+   "lat": -30.667
+  },
+  {
+   "name": "Caravan Cove",
+   "kind": "camp",
+   "lon": 30.73503,
+   "lat": -30.33026
+  },
+  {
+   "name": "Castaways Holiday Resort",
+   "kind": "camp",
+   "lon": 30.25301,
+   "lat": -31.00581
+  },
+  {
+   "name": "Characters Garden Park",
+   "kind": "camp",
+   "lon": 30.69925,
+   "lat": -30.38143
+  },
+  {
+   "name": "Clearwater Viewpoint",
+   "kind": "viewpoint",
+   "lon": 30.16708,
+   "lat": -31.04968
+  },
+  {
+   "name": "Cwaka River",
+   "kind": "river",
+   "lon": 30.1121,
+   "lat": -30.9997
+  },
+  {
+   "name": "Fafa",
+   "kind": "river",
+   "lon": 30.50084,
+   "lat": -30.36791
+  },
+  {
+   "name": "Golokodo River",
+   "kind": "river",
+   "lon": 30.83943,
+   "lat": -30.00699
+  },
+  {
+   "name": "Greenpoint Lodge and Caravan Park",
+   "kind": "camp",
+   "lon": 30.78284,
+   "lat": -30.23906
+  },
+  {
+   "name": "Happy Wanderers",
+   "kind": "camp",
+   "lon": 30.71778,
+   "lat": -30.35441
+  },
+  {
+   "name": "Ibilianhlohlo River",
+   "kind": "stream",
+   "lon": 30.33512,
+   "lat": -30.86917
+  },
+  {
+   "name": "iFafa Beach Caravan Park",
+   "kind": "camp",
+   "lon": 30.65125,
+   "lat": -30.46396
+  },
+  {
+   "name": "Ilanga Resort & Caravan Park",
+   "kind": "camp",
+   "lon": 30.51482,
+   "lat": -30.66338
+  },
+  {
+   "name": "Izotsha",
+   "kind": "stream",
+   "lon": 30.2919,
+   "lat": -30.72993
+  },
+  {
+   "name": "Izotsha River",
+   "kind": "river",
+   "lon": 30.36124,
+   "lat": -30.75245
+  },
+  {
+   "name": "Karridene Beach Holiday Resort",
+   "kind": "camp",
+   "lon": 30.84607,
+   "lat": -30.12472
+  },
+  {
+   "name": "Kuboboyi River",
+   "kind": "stream",
+   "lon": 30.23047,
+   "lat": -31.0258
+  },
+  {
+   "name": "KwaJan",
+   "kind": "stream",
+   "lon": 30.1688,
+   "lat": -30.40666
+  },
+  {
+   "name": "KwaMalukaka",
+   "kind": "river",
+   "lon": 30.45554,
+   "lat": -30.54828
+  },
+  {
+   "name": "Lake Eland Game Reserve Camp 1",
+   "kind": "camp",
+   "lon": 30.17644,
+   "lat": -30.69331
+  },
+  {
+   "name": "Lake Eland Game Reserve Camp 2",
+   "kind": "camp",
+   "lon": 30.1621,
+   "lat": -30.73854
+  },
+  {
+   "name": "Lalanathi Caravan and Camping Park",
+   "kind": "camp",
+   "lon": 30.52169,
+   "lat": -30.65269
+  },
+  {
+   "name": "Lehr's Falls",
+   "kind": "waterfall",
+   "lon": 30.30452,
+   "lat": -30.66915
+  },
+  {
+   "name": "Leisure View Caravan Park",
+   "kind": "camp",
+   "lon": 30.23344,
+   "lat": -31.0215
+  },
+  {
+   "name": "Little Manzimtoti River",
+   "kind": "river",
+   "lon": 30.87129,
+   "lat": -30.07693
+  },
+  {
+   "name": "Longpools",
+   "kind": "camp",
+   "lon": 30.16767,
+   "lat": -29.99937
+  },
+  {
+   "name": "Lovu River",
+   "kind": "river",
+   "lon": 30.60998,
+   "lat": -30.06049
+  },
+  {
+   "name": "Lufafa",
+   "kind": "river",
+   "lon": 30.16095,
+   "lat": -30.04267
+  },
+  {
+   "name": "Lynton Hall",
+   "kind": "history",
+   "lon": 30.67238,
+   "lat": -30.3832
+  },
+  {
+   "name": "Mac Nicol's Beach Caravan Resort",
+   "kind": "camp",
+   "lon": 30.6541,
+   "lat": -30.4514
+  },
+  {
+   "name": "Madodobela",
+   "kind": "stream",
+   "lon": 30.18371,
+   "lat": -30.42019
+  },
+  {
+   "name": "Mahlongwa River",
+   "kind": "river",
+   "lon": 30.73438,
+   "lat": -30.25241
+  },
+  {
+   "name": "Mahlongwana River",
+   "kind": "river",
+   "lon": 30.75995,
+   "lat": -30.22081
+  },
+  {
+   "name": "Manzimtoti River",
+   "kind": "river",
+   "lon": 30.84379,
+   "lat": -30.04293
+  },
+  {
+   "name": "Marlon Holiday Resort",
+   "kind": "camp",
+   "lon": 30.50767,
+   "lat": -30.668
+  },
+  {
+   "name": "Mbango River",
+   "kind": "river",
+   "lon": 30.44465,
+   "lat": -30.75184
+  },
+  {
+   "name": "Mbizane River",
+   "kind": "river",
+   "lon": 30.2348,
+   "lat": -30.86743
+  },
+  {
+   "name": "Mboyboyi River",
+   "kind": "river",
+   "lon": 30.396,
+   "lat": -30.74312
+  },
+  {
+   "name": "Mgababa River",
+   "kind": "river",
+   "lon": 30.8192,
+   "lat": -30.15204
+  },
+  {
+   "name": "Mhlabatshane",
+   "kind": "river",
+   "lon": 30.17854,
+   "lat": -30.41263
+  },
+  {
+   "name": "Mhlanga",
+   "kind": "stream",
+   "lon": 30.61734,
+   "lat": -30.29518
+  },
+  {
+   "name": "Mhlangamkulu",
+   "kind": "river",
+   "lon": 30.49228,
+   "lat": -30.68396
+  },
+  {
+   "name": "Mittenwald Caravan Park",
+   "kind": "camp",
+   "lon": 30.25953,
+   "lat": -30.99812
+  },
+  {
+   "name": "Mkomazi",
+   "kind": "river",
+   "lon": 30.44037,
+   "lat": -30.08177
+  },
+  {
+   "name": "Mkunya",
+   "kind": "peak",
+   "lon": 30.4325,
+   "lat": -30.125,
+   "ele": 905
+  },
+  {
+   "name": "Mlazi",
+   "kind": "river",
+   "lon": 30.93331,
+   "lat": -29.95257
+  },
+  {
+   "name": "Mlazi",
+   "kind": "stream",
+   "lon": 30.90168,
+   "lat": -29.95286
+  },
+  {
+   "name": "Mount Misery (iNhlazuke)",
+   "kind": "peak",
+   "lon": 30.4475,
+   "lat": -30.0392,
+   "ele": 981.8
+  },
+  {
+   "name": "Mpahlane River",
+   "kind": "stream",
+   "lon": 30.11179,
+   "lat": -31.09917
+  },
+  {
+   "name": "Mpambanyoni River",
+   "kind": "river",
+   "lon": 30.71216,
+   "lat": -30.27649
+  },
+  {
+   "name": "Mpanbanyoni River",
+   "kind": "river",
+   "lon": 30.45844,
+   "lat": -30.20273
+  },
+  {
+   "name": "Msikazi",
+   "kind": "peak",
+   "lon": 30.4592,
+   "lat": -30.4275,
+   "ele": 559.9
+  },
+  {
+   "name": "Msimbazi River",
+   "kind": "river",
+   "lon": 30.83304,
+   "lat": -30.12744
+  },
+  {
+   "name": "Mtamvuna River",
+   "kind": "river",
+   "lon": 30.13865,
+   "lat": -30.96529
+  },
+  {
+   "name": "Mtentwana River",
+   "kind": "stream",
+   "lon": 30.17085,
+   "lat": -31.08553
+  },
+  {
+   "name": "Mtwalume",
+   "kind": "river",
+   "lon": 30.42219,
+   "lat": -30.39022
+  },
+  {
+   "name": "Mtwalumi Holiday Resort",
+   "kind": "camp",
+   "lon": 30.62842,
+   "lat": -30.48892
+  },
+  {
+   "name": "Mwgahumbe",
+   "kind": "river",
+   "lon": 30.60755,
+   "lat": -30.01866
+  },
+  {
+   "name": "Mwgahumbe",
+   "kind": "stream",
+   "lon": 30.61407,
+   "lat": -29.96057
+  },
+  {
+   "name": "Mzamba River",
+   "kind": "river",
+   "lon": 30.13037,
+   "lat": -31.08329
+  },
+  {
+   "name": "Mzimayi",
+   "kind": "river",
+   "lon": 30.5211,
+   "lat": -30.55735
+  },
+  {
+   "name": "Mzimkhulwana River",
+   "kind": "river",
+   "lon": 30.23881,
+   "lat": -30.72094
+  },
+  {
+   "name": "Mzinto",
+   "kind": "stream",
+   "lon": 30.58865,
+   "lat": -30.30008
+  },
+  {
+   "name": "Mzinto River",
+   "kind": "river",
+   "lon": 30.63129,
+   "lat": -30.33663
+  },
+  {
+   "name": "Mzumbe",
+   "kind": "river",
+   "lon": 30.33388,
+   "lat": -30.53953
+  },
+  {
+   "name": "Ncazuka",
+   "kind": "stream",
+   "lon": 30.47521,
+   "lat": -30.23941
+  },
+  {
+   "name": "Ngane",
+   "kind": "river",
+   "lon": 30.79397,
+   "lat": -30.17462
+  },
+  {
+   "name": "Ngwadini",
+   "kind": "stream",
+   "lon": 30.60378,
+   "lat": -30.13989
+  },
+  {
+   "name": "Nungwane",
+   "kind": "river",
+   "lon": 30.77772,
+   "lat": -30.02494
+  },
+  {
+   "name": "Oribi Gorge Nature Reserve Bridge Toilets",
+   "kind": "trailhead",
+   "lon": 30.26988,
+   "lat": -30.70647
+  },
+  {
+   "name": "Oribi Gorge Nature Reserve Campsite",
+   "kind": "camp",
+   "lon": 30.27285,
+   "lat": -30.73176
+  },
+  {
+   "name": "Oribi Gorge Suspension Bridge",
+   "kind": "viewpoint",
+   "lon": 30.18589,
+   "lat": -30.72102
+  },
+  {
+   "name": "Oribi Gorge Viewpoint",
+   "kind": "viewpoint",
+   "lon": 30.30334,
+   "lat": -30.67078
+  },
+  {
+   "name": "Oribi Gorge Viewpoint",
+   "kind": "viewpoint",
+   "lon": 30.30635,
+   "lat": -30.67634
+  },
+  {
+   "name": "Oribi Gorge ViewPoint",
+   "kind": "viewpoint",
+   "lon": 30.18672,
+   "lat": -30.72131
+  },
+  {
+   "name": "Oribi Gorge Zip Line",
+   "kind": "viewpoint",
+   "lon": 30.17493,
+   "lat": -30.72575
+  },
+  {
+   "name": "Pateni",
+   "kind": "river",
+   "lon": 30.16822,
+   "lat": -29.96924
+  },
+  {
+   "name": "Port O'Call Caravan Park",
+   "kind": "camp",
+   "lon": 30.30056,
+   "lat": -30.95534
+  },
+  {
+   "name": "Prairie Park Caravan Park",
+   "kind": "camp",
+   "lon": 30.49333,
+   "lat": -30.66917
+  },
+  {
+   "name": "Pulunjani",
+   "kind": "peak",
+   "lon": 30.44417,
+   "lat": -30.42056
+  },
+  {
+   "name": "Qinqa",
+   "kind": "river",
+   "lon": 30.11842,
+   "lat": -30.85816
+  },
+  {
+   "name": "Rocky Bay Resorts",
+   "kind": "camp",
+   "lon": 30.73422,
+   "lat": -30.33573
+  },
+  {
+   "name": "Samango Falls",
+   "kind": "waterfall",
+   "lon": 30.27237,
+   "lat": -30.71198
+  },
+  {
+   "name": "Sandlundlu River",
+   "kind": "stream",
+   "lon": 30.20914,
+   "lat": -31.02661
+  },
+  {
+   "name": "Scottburgh Caravan Park",
+   "kind": "camp",
+   "lon": 30.75957,
+   "lat": -30.28353
+  },
+  {
+   "name": "Shelly Caravan Park",
+   "kind": "camp",
+   "lon": 30.39348,
+   "lat": -30.78641
+  },
+  {
+   "name": "Sihlutankungu",
+   "kind": "peak",
+   "lon": 30.3125,
+   "lat": -30.2908,
+   "ele": 1058
+  },
+  {
+   "name": "Sitate",
+   "kind": "stream",
+   "lon": 30.27142,
+   "lat": -30.86373
+  },
+  {
+   "name": "Tekwini",
+   "kind": "stream",
+   "lon": 30.22259,
+   "lat": -30.86535
+  },
+  {
+   "name": "The Palms Voetplaat Park",
+   "kind": "camp",
+   "lon": 30.5126,
+   "lat": -30.667
+  },
+  {
+   "name": "Tongazi River",
+   "kind": "stream",
+   "lon": 30.23262,
+   "lat": -30.9952
+  },
+  {
+   "name": "Tweni Lagoon Resort",
+   "kind": "camp",
+   "lon": 30.4795,
+   "lat": -30.7052
+  },
+  {
+   "name": "uMgeni",
+   "kind": "river",
+   "lon": 30.48768,
+   "lat": -30.48331
+  },
+  {
+   "name": "Umtentweni River",
+   "kind": "river",
+   "lon": 30.45461,
+   "lat": -30.67372
+  },
+  {
+   "name": "Umzimkhulu River",
+   "kind": "river",
+   "lon": 30.10947,
+   "lat": -30.4842
+  },
+  {
+   "name": "Umzimkhulu River",
+   "kind": "river",
+   "lon": 30.11479,
+   "lat": -30.40511
+  },
+  {
+   "name": "Umzimkhulu River",
+   "kind": "river",
+   "lon": 30.2424,
+   "lat": -30.62711
+  },
+  {
+   "name": "Villa Siesta",
+   "kind": "camp",
+   "lon": 30.50908,
+   "lat": -30.67263
+  },
+  {
+   "name": "Villa Spa Holiday Resort",
+   "kind": "camp",
+   "lon": 30.84733,
+   "lat": -30.11815
+  },
+  {
+   "name": "Vungu River",
+   "kind": "river",
+   "lon": 30.32371,
+   "lat": -30.8216
+  },
+  {
+   "name": "Wavecrest Resort",
+   "kind": "camp",
+   "lon": 30.84691,
+   "lat": -30.12011
+  },
+  {
+   "name": "Whale Deck - Umtentweni Conservancy",
+   "kind": "viewpoint",
+   "lon": 30.46349,
+   "lat": -30.72931
+  },
+  {
+   "name": "Zande",
+   "kind": "stream",
+   "lon": 30.26078,
+   "lat": -30.86622
+  },
+  {
+   "name": "Zolwane River",
+   "kind": "stream",
+   "lon": 30.2024,
+   "lat": -31.06694
+  }
+ ]
+}

@@ -145,6 +145,10 @@ describe('declination', () => {
     const { REGIONS } = await import('./region');
     expect(REGIONS.find((r) => r.id === 'kzn-midlands')?.declination).toBe(-27);
   });
+  it('the KZN South Coast is 29 degrees west (WMM-2025 at the middle of its focus gives 29.00)', async () => {
+    const { REGIONS } = await import('./region');
+    expect(REGIONS.find((r) => r.id === 'kzn-south-coast')?.declination).toBe(-29);
+  });
 });
 
 describe('forecastHeightM', () => {
@@ -162,7 +166,7 @@ describe('forecastHeightM', () => {
       'drakensberg-south': 3000, 'mpumalanga-escarpment': 1700, amathole: 1600, 'west-coast': 300,
       'groot-winterhoek': 1500, 'golden-gate': 2200, durban: 500, 'nelson-mandela-bay': 200,
       magoebaskloof: 1600,
-      'kzn-midlands': 1200
+      'kzn-midlands': 1200, 'kzn-south-coast': 400
     };
     for (const [id, m] of Object.entries(want)) expect(regionById(id).forecastHeightM, id).toBe(m);
   });

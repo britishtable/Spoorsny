@@ -88,7 +88,7 @@ describe('nativeEnv', () => {
 
 describe('keepOnlyBackdrop', () => {
   it("leaves the country backdrop in the app's tiles folder and takes every region's map out", () => {
-    for (const r of ['cape-town', 'hex-river', 'cape-winelands', 'cederberg', 'overberg', 'garden-route', 'little-karoo', 'magaliesberg', 'drakensberg-north', 'drakensberg-south', 'mpumalanga-escarpment', 'amathole', 'west-coast', 'groot-winterhoek', 'golden-gate', 'durban', 'nelson-mandela-bay', 'magoebaskloof', 'kzn-midlands']) {
+    for (const r of ['cape-town', 'hex-river', 'cape-winelands', 'cederberg', 'overberg', 'garden-route', 'little-karoo', 'magaliesberg', 'drakensberg-north', 'drakensberg-south', 'mpumalanga-escarpment', 'amathole', 'west-coast', 'groot-winterhoek', 'golden-gate', 'durban', 'nelson-mandela-bay', 'magoebaskloof', 'kzn-midlands', 'kzn-south-coast']) {
       for (const a of ['trails', 'contours', 'hillshade', 'terrain']) put(`tiles/${a}-${r}.pmtiles`);
     }
     put('tiles/backdrop-za.pmtiles');

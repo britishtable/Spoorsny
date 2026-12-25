@@ -233,6 +233,23 @@ export const RESCUE: Record<string, RescueSet[]> = {
     ],
     note: null,
     checked: '2026-12-24'
+  }],
+  // The province's mountain rescue duty cell first, for the two gorges, then the national lines, and
+  // sea rescue for the coast. eThekwini's line is last: its municipality ends just south of Umkomaas,
+  // and the gorges are far beyond it. The disaster centres of uMdoni and the Ugu district are left
+  // out: uMdoni's page prints their numbers without hours and does not say they answer a call for
+  // rescue. No line was read for Port Shepstone's own fire service.
+  'kzn-south-coast': [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [
+      KZN_DUTY, POLICE, AMBULANCE,
+      { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC },
+      { name: 'NSRI sea rescue', number: '087 094 9774', source: NSRI_EOC },
+      { name: 'eThekwini emergency services (Amanzimtoti to Umkomaas only)', number: '031 361 0000',
+        source: { title: "eThekwini Municipality, eThekwini's Important Numbers (2025)", url: 'https://durban.gov.za/uploads/0000/6/2025/10/03/importantnumbers.pdf' } }
+    ],
+    note: null,
+    checked: '2026-12-25'
   }]
 };
 

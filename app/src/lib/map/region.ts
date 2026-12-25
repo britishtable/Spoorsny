@@ -212,6 +212,20 @@ export const REGIONS: Region[] = [
     // 27.0 deg W (WMM-2025 for 2027.0 at the focus centre). The height is about that of the
     // Karkloof and Blinkwater grasslands; Howick is at about 1,050 m and Bisley at 750 m.
     declination: -27, forecastHeightM: 1200
+  },
+  // KwaZulu-Natal south of Durban's box to the Mtamvuna River: Oribi Gorge with Lake Eland, the
+  // Umtamvuna gorge, Vernon Crookes, Mpenjati and the coast towns. It meets Durban along 29.95 S,
+  // as far east as the coast goes there. A strip of the Eastern Cape lies past the river, and about
+  // a third of the box is sea.
+  {
+    id: 'kzn-south-coast', label: 'KZN South Coast',
+    bbox: { west: 30.1, south: -31.1, east: 31, north: -29.95 },
+    // Oribi Gorge and Lake Eland to the Umtamvuna gorge, with the coast from Port Shepstone to Port
+    // Edward. Vernon Crookes and the coast up to Amanzimtoti are left to panning.
+    focus: { west: 30.13, south: -31.08, east: 30.48, north: -30.66 },
+    // 29.0 deg W (WMM-2025 for 2027.0 at the focus centre). The height is about that of the rims of
+    // the two gorges; their floors are at 5 m to 150 m and the coast is at sea level.
+    declination: -29, forecastHeightM: 400
   }
 ];
 
