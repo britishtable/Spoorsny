@@ -4,8 +4,9 @@ import 'fake-indexeddb/auto';
 import { configureSession, restoreSession, signOut, type StoredSession } from '$lib/account/session';
 import { hikeNews, markSeen, newsCount, newsLine, refreshNews, type HikeNews } from './news';
 
+const person = (displayName: string) => ({ id: displayName, displayName, initials: 'X', mutualFriends: 0, relation: 'FRIEND' as const });
 const news = (hikeId: string, over: Partial<HikeNews> = {}): HikeNews =>
-	({ hikeId, title: 'Tokai loop', routeId: null, newReactions: 0, newComments: 1, names: ['Sam van Wyk'], ...over });
+	({ hikeId, title: 'Tokai loop', routeId: null, newReactions: 0, newComments: 1, people: [person('Sam van Wyk')], ...over });
 
 let answer: () => Response | Promise<Response>;
 let calls: string[] = [];
@@ -75,11 +76,11 @@ describe("what's new on your hikes", () => {
 
 describe('newsLine', () => {
 	it.each([
-		[news('h', { names: ['Sam van Wyk'], newComments: 3 }), 'Sam commented on Skeleton Gorge'],
-		[news('h', { names: ['Sam van Wyk', 'Thandi Nkosi'], newComments: 2 }), 'Sam and Thandi commented on Skeleton Gorge'],
-		[news('h', { names: ['Sam', 'Thandi', 'Zola'], newComments: 9 }), 'Sam, Thandi and Zola commented on Skeleton Gorge'],
+		[news('h', { people: [person('Sam van Wyk')], newComments: 3 }), 'Sam commented on Skeleton Gorge'],
+		[news('h', { people: [person('Sam van Wyk'), person('Thandi Nkosi')], newComments: 2 }), 'Sam and Thandi commented on Skeleton Gorge'],
+		[news('h', { people: [person('Sam'), person('Thandi'), person('Zola')], newComments: 9 }), 'Sam, Thandi and Zola commented on Skeleton Gorge'],
 		[news('h', { newComments: 0, newReactions: 1 }), 'Sam said well done on Skeleton Gorge'],
-		[news('h', { newComments: 0, newReactions: 5, names: ['Sam', 'Thandi', 'Zola'] }), 'Sam, Thandi and 3 others said well done on Skeleton Gorge'],
+		[news('h', { newComments: 0, newReactions: 5, people: [person('Sam'), person('Thandi'), person('Zola')] }), 'Sam, Thandi and 3 others said well done on Skeleton Gorge'],
 		[news('h', { newComments: 2, newReactions: 1 }), '3 new on Skeleton Gorge']
 	])('%#', (n, line) => expect(newsLine(n, 'Skeleton Gorge')).toBe(line));
 });

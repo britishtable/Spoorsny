@@ -48,6 +48,17 @@ describe('Comments', () => {
 		expect(item.textContent).not.toContain('in common');
 	});
 
+	it("shows a commenter's picture, and leads to the profile of a friend or yourself only", async () => {
+		const met = { ...sam, id: 'p9', displayName: 'Zola Met', relation: 'NONE' as const, avatarUrl: 'https://api.test/api/v1/pictures/z' };
+		h.load.mockResolvedValue([comment('c1'), comment('c2', { person: met }), comment('c3', { person: me, mine: true })]);
+		show();
+		const items = await screen.findAllByRole('listitem');
+		expect(within(items[0]).getByRole('link', { name: 'Sam van Wyk' }).getAttribute('href')).toMatch(/\/profile\?id=p1$/);
+		expect(items[1].querySelector('img')!.src).toBe('https://api.test/api/v1/pictures/z');
+		expect(within(items[1]).queryByRole('link')).toBeNull();
+		expect(within(items[2]).getByRole('link', { name: 'Thandi Nkosi' })).toBeTruthy();
+	});
+
 	it('offers Edit and Delete on your own, Delete too on your hike, and Block and Report on anyone else’s', async () => {
 		h.load.mockResolvedValue([comment('c1', { person: me, mine: true, canDelete: true })]);
 		const first = show();

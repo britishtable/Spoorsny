@@ -667,15 +667,17 @@ describe('Friends page: the tabs', () => {
 });
 
 describe('On your hikes', () => {
+	const someone = (displayName: string, avatarUrl: string | null = null) =>
+		({ id: displayName, displayName, initials: 'XX', mutualFriends: 0, relation: 'FRIEND' as const, avatarUrl });
 	const news = (hikeId: string, over: Partial<HikeNews>): HikeNews =>
-		({ hikeId, title: 'Skeleton Gorge', routeId: null, newReactions: 0, newComments: 0, names: ['Sam van Wyk'], ...over });
+		({ hikeId, title: 'Skeleton Gorge', routeId: null, newReactions: 0, newComments: 0, people: [someone('Sam van Wyk')], ...over });
 
 	it('lists what friends said, above their hikes, each a link to your own hike', async () => {
 		server.overview.friends = [sam];
 		server.hikePages = [[hike('h1', 'Sunday loop')]];
 		server.news = [
-			news('m1', { newComments: 2, names: ['Sam van Wyk', 'Thandi Nkosi'] }),
-			news('m2', { newReactions: 1 }),
+			news('m1', { newComments: 2, people: [someone('Sam van Wyk'), someone('Thandi Nkosi')] }),
+			news('m2', { newReactions: 1, people: [someone('Sam van Wyk', 'https://api.test/api/v1/pictures/a1')] }),
 			news('m3', { newReactions: 1, newComments: 2 })
 		];
 		history.replaceState(null, '', '/friends?tab=hikes');
@@ -683,9 +685,12 @@ describe('On your hikes', () => {
 		render(Page);
 		const list = await screen.findByRole('list', { name: 'On your hikes' });
 		const links = within(list).getAllByRole('link');
-		expect(links.map((a) => a.textContent)).toEqual(['Sam and Thandi commented on Skeleton Gorge',
+		expect(links.map((a) => a.querySelector(':scope > span:not(.faces)')!.textContent)).toEqual(['Sam and Thandi commented on Skeleton Gorge',
 			'Sam said well done on Skeleton Gorge', '3 new on Skeleton Gorge']);
 		expect(links[0].getAttribute('href')).toMatch(/\/hike\?id=m1$/);
+		// Their pictures, or initials, beside the line that names them.
+		expect(links[0].querySelectorAll('.avatar')).toHaveLength(2);
+		expect(links[1].querySelector<HTMLImageElement>('.avatar img')!.src).toBe('https://api.test/api/v1/pictures/a1');
 		const hikes = await screen.findByRole('list', { name: "Friends' hikes" });
 		expect(list.compareDocumentPosition(hikes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});

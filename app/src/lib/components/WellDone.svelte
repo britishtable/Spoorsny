@@ -2,6 +2,7 @@
   /** "Well done": the button for a friend, and who has said it. Shows at once, and goes back if it doesn't go through. */
   import { untrack } from 'svelte';
   import { FriendsError } from '$lib/friends/friends';
+  import Faces from './Faces.svelte';
   import { loadReactions, setReaction, wellDoneLine, type Reactions, type SocialTarget } from '$lib/friends/social';
 
   let { target, canReact }: {
@@ -59,13 +60,14 @@
       <button type="button" class="ks-btn" class:ks-btn-primary={reactions.mine} aria-pressed={reactions.mine} disabled={!ready}
         onclick={() => void press()}>Well done</button>
     {/if}
-    {#if line}<p class="line" role="status">{line}</p>{/if}
+    {#if line}<div class="said"><Faces people={reactions.people} /><p class="line" role="status">{line}</p></div>{/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   </div>
 {/if}
 
 <style>
   .well-done { margin: 1rem 0; display: grid; justify-items: start; gap: 0.5rem; }
-  .line { margin: 0; color: var(--ks-page-muted); line-height: 1.4; overflow-wrap: anywhere; }
+  .said { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+  .line { margin: 0; min-width: 0; color: var(--ks-page-muted); line-height: 1.4; overflow-wrap: anywhere; }
   .error { margin: 0; color: var(--ks-error); }
 </style>

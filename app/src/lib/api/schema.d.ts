@@ -1262,11 +1262,12 @@ export interface components {
         HikeNews: {
             /** Format: uuid */
             hikeId: string;
-            names: string[];
             /** Format: int32 */
             newComments: number;
             /** Format: int32 */
             newReactions: number;
+            /** @description At most three of those who said it, newest first */
+            people: components["schemas"]["Person"][];
             routeId: string | null;
             title: string;
         };

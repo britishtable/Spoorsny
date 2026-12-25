@@ -4,11 +4,12 @@
  */
 import { derived, get, writable, type Readable } from 'svelte/store';
 import { api, session } from '$lib/account/session';
+import type { Person } from './friends';
 import { firstName, nameList } from './social';
 
-/** `names` is at most three, newest first. */
+/** `people` is at most three of those who said it, newest first. */
 export interface HikeNews {
-	hikeId: string; title: string; routeId: string | null; newReactions: number; newComments: number; names: string[];
+	hikeId: string; title: string; routeId: string | null; newReactions: number; newComments: number; people: Person[];
 }
 
 const store = writable<HikeNews[]>([]);
@@ -58,7 +59,7 @@ export async function markSeen(hikeId: string): Promise<void> {
 /** "Sam and Thandi commented on Skeleton Gorge", "Sam said well done on ...", or "3 new on ..." when both. */
 export function newsLine(n: HikeNews, name: string): string {
 	if (n.newReactions > 0 && n.newComments > 0) return `${n.newReactions + n.newComments} new on ${name}`;
-	const names = n.names.map(firstName);
+	const names = n.people.map((p) => firstName(p.displayName));
 	// One person says well done once, so those are counted; one person may comment often, so those are only named.
 	return n.newReactions > 0
 		? `${nameList(names, n.newReactions)} said well done on ${name}`

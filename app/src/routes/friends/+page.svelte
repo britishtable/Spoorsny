@@ -15,6 +15,7 @@
   import { hikeNews, newsLine, refreshNews } from '$lib/friends/news';
   import { loadRouteTitles, routeTitles } from '$lib/friends/route-titles';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import Faces from '$lib/components/Faces.svelte';
   import FriendHikeRow from '$lib/components/FriendHikeRow.svelte';
   import InviteCard from '$lib/components/InviteCard.svelte';
   import FriendsIntro from '$lib/components/FriendsIntro.svelte';
@@ -271,7 +272,7 @@
           <h2 class="ks-group-title">On your hikes</h2>
           <ul class="ks-group" aria-label="On your hikes">
             {#each $hikeNews as n (n.hikeId)}
-              <li><a href="{base}/hike?id={encodeURIComponent(n.hikeId)}">{newsLine(n, hikeName(n, $routeTitles))}</a></li>
+              <li><a href="{base}/hike?id={encodeURIComponent(n.hikeId)}"><Faces people={n.people} /><span>{newsLine(n, hikeName(n, $routeTitles))}</span></a></li>
             {/each}
           </ul>
         </section>
@@ -418,7 +419,7 @@
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ks-mark); flex: none; }
   .news { margin-bottom: 1.25rem; }
   .news .ks-group-title { margin-top: 0; }
-  .news a { display: flex; align-items: center; min-height: 28px; color: inherit; line-height: 1.4; overflow-wrap: anywhere; }
+  .news a { display: flex; align-items: center; gap: 0.6rem; min-height: 28px; color: inherit; line-height: 1.4; overflow-wrap: anywhere; }
   .more { margin-top: 0.75rem; width: 100%; }
   .offline .ks-btn { margin-left: 0.5rem; }
   .offline, .note { margin: 0.5rem 0; font-size: var(--ks-text-md); line-height: 1.4; }

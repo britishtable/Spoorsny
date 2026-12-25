@@ -135,13 +135,13 @@ export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
 	{ value: 'OTHER', label: 'Something else' }
 ];
 
-/** Blocks someone: they stop being a friend, and neither sees the other. The overview is brought up to date. */
 /** What a block takes away for good. In the same words wherever a block is offered. */
 export const BLOCK_REMOVES = "What each of you said on the other's hikes is removed for good.";
 /** What every confirmation of a block asks. */
 export const blockQuestion = (displayName: string): string =>
 	`Block ${displayName}? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. ${BLOCK_REMOVES} They won't be told.`;
 
+/** Blocks someone: they stop being a friend, and neither sees the other. The overview is brought up to date. */
 export async function blockPerson(userId: string): Promise<void> {
 	await write((c) => c.PUT('/api/v1/blocks/{userId}', { params: { path: { userId } } }));
 }

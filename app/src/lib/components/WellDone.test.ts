@@ -19,6 +19,15 @@ beforeEach(() => {
 });
 
 describe('WellDone', () => {
+	it('shows the pictures of at most three who said it, and none of someone who has none', async () => {
+		const people = [1, 2, 3, 4].map((n) => ({ ...sam, id: `p${n}`, avatarUrl: n === 2 ? null : `https://api.test/api/v1/pictures/${n}` }));
+		h.load.mockResolvedValue({ count: 4, mine: false, people });
+		const { container } = render(WellDone, { props: { target, canReact: true } });
+		await screen.findByText(/said well done$/);
+		expect(container.querySelectorAll('.avatar')).toHaveLength(3);
+		expect([...container.querySelectorAll('img')].map((i) => i.src)).toEqual(['https://api.test/api/v1/pictures/1', 'https://api.test/api/v1/pictures/3']);
+	});
+
 	it('shows who said it, and pressing shows at once and is sent', async () => {
 		let done: () => void = () => {};
 		h.set.mockReturnValue(new Promise<void>((r) => { done = r; }));

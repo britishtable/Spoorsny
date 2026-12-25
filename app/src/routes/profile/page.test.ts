@@ -133,6 +133,7 @@ describe('profile page', () => {
 		expect(screen.getByRole('menuitem', { name: 'Report' })).toBeTruthy();
 		await fireEvent.click(screen.getByRole('menuitem', { name: 'Block' }));
 		const ask = screen.getByRole('group', { name: 'Block Sam van Wyk' });
+		expect(within(ask).getByText("Block Sam van Wyk? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. What each of you said on the other's hikes is removed for good. They won't be told.")).toBeTruthy();
 		await fireEvent.click(within(ask).getByRole('button', { name: 'Block' }));
 		await waitFor(() => expect(nav.goto).toHaveBeenCalledWith('/friends?tab=people'));
 		expect(calls).toContain('PUT /api/v1/blocks/p1');

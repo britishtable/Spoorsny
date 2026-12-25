@@ -7,7 +7,7 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { session } from '$lib/account/session';
-  import { acceptRequest, blockPerson, FriendsError, overview, refreshFriends, sendRequest, type Relation } from '$lib/friends/friends';
+  import { acceptRequest, blockPerson, blockQuestion, FriendsError, overview, refreshFriends, sendRequest, type Relation } from '$lib/friends/friends';
   import { forgetHikesOf, type FriendHike } from '$lib/friends/hikes';
   import {
     lastOwnProfile, loadProfile, loadProfileHikes, loadProfilePlaces, statsLine, type Profile, type ProfilePlace
@@ -223,7 +223,7 @@
     {#if confirming}
       <div class="ks-group confirm" role="group" aria-label="Block {person.displayName}">
         <div>
-          <p>Block {person.displayName}? You'll stop being friends. Neither of you can find the other, and you stop seeing their reviews. They won't be told.</p>
+          <p>{blockQuestion(person.displayName)}</p>
           <div class="pair">
             <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (confirming = false)}>Cancel</button>
             <button type="button" class="ks-btn ks-btn-small ks-btn-danger" disabled={busy} onclick={() => void block(person.id)}>Block</button>

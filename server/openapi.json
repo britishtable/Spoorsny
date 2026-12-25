@@ -786,12 +786,6 @@
             "format" : "uuid",
             "type" : "string"
           },
-          "names" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
-          },
           "newComments" : {
             "format" : "int32",
             "type" : "integer"
@@ -799,6 +793,13 @@
           "newReactions" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "people" : {
+            "description" : "At most three of those who said it, newest first",
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            },
+            "type" : "array"
           },
           "routeId" : {
             "type" : [
@@ -812,9 +813,9 @@
         },
         "required" : [
           "hikeId",
-          "names",
           "newComments",
           "newReactions",
+          "people",
           "routeId",
           "title"
         ],

@@ -160,7 +160,8 @@
         {@const name = firstName(c.person.displayName)}
         {@const here = open?.id === c.id ? open : null}
         <li>
-          <PersonRow person={{ ...c.person, mutualFriends: 0 }}>
+          <!-- A name leads to a profile for a friend's comment or your own. Someone met in the comments didn't ask to be found. -->
+          <PersonRow person={{ ...c.person, mutualFriends: 0 }} linked={c.mine || c.person.relation === 'FRIEND'}>
             <PersonMenu person={c.person} about={c.mine ? 'your comment' : `${c.person.displayName}'s comment`} blockLabel="Block {name}"
               onedit={c.mine && !c.hidden ? start('edit', c) : undefined} ondelete={c.canDelete ? start('delete', c) : undefined}
               onblock={c.mine ? undefined : start('block', c)}

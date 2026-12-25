@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ME, SAM, listed, signedIn, type Handler } from './friends-fixtures';
+import { JPEG, ME, SAM, listed, signedIn, type Handler } from './friends-fixtures';
 
 const HIKE = '00000000-0000-4000-8000-0000000000a1';
 const person = { ...ME, mutualFriends: 0, relation: 'NONE' };
@@ -83,6 +83,27 @@ test.describe('Well done and comments', () => {
     await expect(page.getByRole('heading', { name: 'Comments' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Well done' })).toHaveCount(0);
     expect(calls.filter((c) => /reaction|comments/.test(c))).toEqual([]);
+  });
+
+  test('who said well done and who commented show their pictures; only a friend\'s name leads to a profile', { tag: '@core' }, async ({ page }) => {
+    const met = { ...SAM, id: '00000000-0000-4000-8000-0000000000d9', displayName: 'Zola Khumalo', initials: 'ZK', relation: 'NONE', avatarUrl: JPEG };
+    const friend = { ...SAM, avatarUrl: JPEG };
+    const said = { body: 'Lovely', date: '2026-07-14', edited: false, mine: false, canDelete: false, hidden: false };
+    await signedIn(page, ({ path }) => {
+      if (path === `/api/v1/hikes/${HIKE}/shared`) return { json: sharedHike({ person: friend }) };
+      if (path === `/api/v1/hikes/${HIKE}/reactions`) return { json: { count: 2, mine: false, people: [friend, met] } };
+      if (path === `/api/v1/hikes/${HIKE}/comments`) return { json: [{ id: 'c1', person: friend, ...said }, { id: 'c2', person: met, ...said }] };
+      return undefined;
+    });
+    await page.goto(`friends/hike?id=${HIKE}`);
+    await expect(page.getByText('Sam and Zola said well done')).toBeVisible();
+    await expect(page.locator('.well-done img')).toHaveCount(2);
+    const comments = page.getByRole('list', { name: 'Comments' });
+    await expect(comments.locator('img')).toHaveCount(2);
+    await expect.poll(() => comments.locator('img').last().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(16);
+    await expect(comments.getByRole('link', { name: 'Sam van Wyk' })).toHaveAttribute('href', new RegExp(`profile\\?id=${SAM.id}$`));
+    await expect(comments.getByText('Zola Khumalo')).toBeVisible();
+    await expect(comments.getByRole('link', { name: 'Zola Khumalo' })).toHaveCount(0);
   });
 
   test('a refusal says why and keeps the text', async ({ page }) => {

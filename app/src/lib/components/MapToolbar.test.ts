@@ -325,7 +325,7 @@ describe('MapToolbar friends row', () => {
   });
 
   it('shows the dot for news on your hikes too, and says so', async () => {
-    const news = (n: number) => ({ hikeId: `h${n}`, title: 'Tokai loop', routeId: null, newReactions: 1, newComments: 0, names: ['Sam'] });
+    const news = (n: number) => ({ hikeId: `h${n}`, title: 'Tokai loop', routeId: null, newReactions: 1, newComments: 0, people: [] });
     await load(rows([]), [news(1)]);
     render(MapToolbar);
     await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
