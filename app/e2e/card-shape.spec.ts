@@ -212,5 +212,5 @@ test('a route no source gives a time for says a time as an estimate, and one wit
   // The Panorama Trail has gaps of kilometres: CapeNature's length is given, with how much is drawn.
   await page.goto('route/osm-7144288', { waitUntil: 'networkidle' });
   await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('17 km (CapeNature)');
-  await expect(page.locator('.chips li').filter({ hasText: 'Mapped' })).toContainText('12.7 km');
+  await expect(page.locator('.chips li').filter({ hasText: /^Mapped/ })).toContainText('12.7 km');
 });
