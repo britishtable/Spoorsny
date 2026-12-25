@@ -187,6 +187,7 @@ own attribution belongs in the style's attribution string too.
 | 2026-12-24 | nelson-mandela-bay (`za`, a cut of the extract of 2026-12-16; tagged pavements left out of `paths`) | 3,159,947 B (~3.0 MB) | 1,828,291 B (~1.7 MB) | 5,193,278 B (~5.0 MB) | 9.7 MB (+ terrain 2,184,760 B, ~2.1 MB; 12.4 MB in all) | not published yet |
 | 2026-12-24 | magoebaskloof (`za`, a cut of the extract of 2026-12-16) | 2,541,963 B (~2.4 MB) | 8,353,909 B (~8.0 MB) | 8,636,288 B (~8.2 MB) | 18.6 MB (+ terrain 4,911,672 B, ~4.7 MB; 24.4 MB in all) | not published yet |
 | 2026-12-24 | kzn-midlands (`za`, a cut of the extract of 2026-12-16) | 5,283,864 B (~5.0 MB) | 4,676,595 B (~4.5 MB) | 8,880,698 B (~8.5 MB) | 18.0 MB (+ terrain 4,561,666 B, ~4.4 MB; 23,402,823 B, 23.4 MB in all) | not published yet |
+| 2026-12-25 | soutpansberg (`za`, a cut of the extract of 2026-12-16) | 2,565,015 B (~2.4 MB) | 6,574,537 B (~6.3 MB) | 11,910,043 B (~11.4 MB) | 20.1 MB (+ terrain 5,445,626 B, ~5.2 MB; 26,495,221 B, 26.5 MB in all) | not published yet |
 
 Publishing a rebuilt map, in this order:
 

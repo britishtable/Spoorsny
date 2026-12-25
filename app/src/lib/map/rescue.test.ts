@@ -42,7 +42,7 @@ describe('rescueFor', () => {
   });
 
   it('a region outside the Western Cape never shows the Western Cape number or note', () => {
-    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate', 'durban', 'nelson-mandela-bay', 'magoebaskloof', 'kzn-midlands']) {
+    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate', 'durban', 'nelson-mandela-bay', 'magoebaskloof', 'kzn-midlands', 'soutpansberg']) {
       expect(numbers(id), id).not.toContain('021 937 0300');
       for (const s of rescueFor(id)) expect(s.note ?? '', id).not.toMatch(/Western Cape/);
     }
@@ -115,6 +115,14 @@ describe('rescueFor', () => {
     for (const n of ['10111', '10177', '112']) expect(za).toContain(n);
     // Inland: no sea rescue. And never Durban's line, or the KZN toll-free line two MCSA lists disagree on.
     for (const n of ['087 094 9774', '031 361 0000', '0800 205 334', '021 937 0300']) expect(za).not.toContain(n);
+  });
+
+  it('the Soutpansberg gives the Gauteng mountain rescue lines first, which cover Limpopo, and the national lines', () => {
+    const sets = rescueFor('soutpansberg');
+    expect(sets.map((s) => s.countryName)).toEqual(['South Africa']);
+    // The team's convenor is a person's own cell phone in the club's list: not shown.
+    expect(sets[0].lines.map((l) => l.number)).toEqual(['074 125 1385', '074 163 3952', '10111', '10177', '112']);
+    expect(sets[0].note).toMatch(/Limpopo/);
   });
 
   it('leaves out a number the research marked as in conflict', () => {

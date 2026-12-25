@@ -236,6 +236,17 @@
         "north": -29.2
       },
       "areas": []
+    },
+    {
+      "id": "soutpansberg",
+      "label": "Soutpansberg",
+      "bbox": {
+        "west": 29.3,
+        "south": -23.1,
+        "east": 30.5,
+        "north": -22.8
+      },
+      "areas": []
     }
   ]
 }

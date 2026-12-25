@@ -1,0 +1,254 @@
+{
+ "region": "soutpansberg",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "Aasvoëlkop",
+   "kind": "peak",
+   "lon": 29.58571,
+   "lat": -23.01838,
+   "ele": 1386.8
+  },
+  {
+   "name": "Beacon Hill",
+   "kind": "viewpoint",
+   "lon": 29.9497,
+   "lat": -22.97057
+  },
+  {
+   "name": "Donwa",
+   "kind": "peak",
+   "lon": 29.97634,
+   "lat": -22.84372,
+   "ele": 1303
+  },
+  {
+   "name": "Donwa",
+   "kind": "peak",
+   "lon": 30.005,
+   "lat": -22.835,
+   "ele": 1366.7232000000001
+  },
+  {
+   "name": "Few & Far Luvhondo",
+   "kind": "hut",
+   "lon": 29.57109,
+   "lat": -22.93122
+  },
+  {
+   "name": "Hamasha",
+   "kind": "hut",
+   "lon": 29.53013,
+   "lat": -22.97927
+  },
+  {
+   "name": "Hanglip",
+   "kind": "peak",
+   "lon": 29.88314,
+   "lat": -22.99625,
+   "ele": 1692
+  },
+  {
+   "name": "Hendrik Verwoerd",
+   "kind": "history",
+   "lon": 29.92784,
+   "lat": -22.9156
+  },
+  {
+   "name": "Lamiludzi",
+   "kind": "peak",
+   "lon": 30.085,
+   "lat": -22.9817,
+   "ele": 1575.816
+  },
+  {
+   "name": "Letsume",
+   "kind": "peak",
+   "lon": 29.42888,
+   "lat": -23.02462,
+   "ele": 1734
+  },
+  {
+   "name": "Luonde",
+   "kind": "peak",
+   "lon": 30.1158,
+   "lat": -23.06,
+   "ele": 1432.8648
+  },
+  {
+   "name": "Luvhondo",
+   "kind": "hut",
+   "lon": 29.55746,
+   "lat": -22.99499
+  },
+  {
+   "name": "Mapaliome",
+   "kind": "peak",
+   "lon": 29.922,
+   "lat": -22.83899,
+   "ele": 1119
+  },
+  {
+   "name": "Mbwedi",
+   "kind": "river",
+   "lon": 30.48332,
+   "lat": -22.86087
+  },
+  {
+   "name": "Milige",
+   "kind": "peak",
+   "lon": 29.6158,
+   "lat": -23.0183,
+   "ele": 1331.976
+  },
+  {
+   "name": "Mulenga",
+   "kind": "peak",
+   "lon": 29.99043,
+   "lat": -22.85192,
+   "ele": 1215
+  },
+  {
+   "name": "Mutale",
+   "kind": "river",
+   "lon": 30.38135,
+   "lat": -22.81922
+  },
+  {
+   "name": "Mutamba",
+   "kind": "river",
+   "lon": 29.9065,
+   "lat": -22.80377
+  },
+  {
+   "name": "Mutamba",
+   "kind": "stream",
+   "lon": 29.85941,
+   "lat": -22.82407
+  },
+  {
+   "name": "Mutshedizi",
+   "kind": "river",
+   "lon": 30.14676,
+   "lat": -22.92855
+  },
+  {
+   "name": "Mutshedizi",
+   "kind": "stream",
+   "lon": 30.20831,
+   "lat": -22.96068
+  },
+  {
+   "name": "Mutshindudi",
+   "kind": "river",
+   "lon": 30.41702,
+   "lat": -22.93458
+  },
+  {
+   "name": "Nhzelele",
+   "kind": "river",
+   "lon": 30.28428,
+   "lat": -22.92122
+  },
+  {
+   "name": "Nuzelele",
+   "kind": "stream",
+   "lon": 30.26318,
+   "lat": -22.92499
+  },
+  {
+   "name": "Nzhelele",
+   "kind": "river",
+   "lon": 30.14575,
+   "lat": -22.8923
+  },
+  {
+   "name": "Phiphidi Waterfall",
+   "kind": "waterfall",
+   "lon": 30.39497,
+   "lat": -22.94782
+  },
+  {
+   "name": "Sand River",
+   "kind": "river",
+   "lon": 29.61064,
+   "lat": -22.96219
+  },
+  {
+   "name": "Spitskop",
+   "kind": "peak",
+   "lon": 29.5483,
+   "lat": -23.0542,
+   "ele": 1318.8696
+  },
+  {
+   "name": "Thalana",
+   "kind": "peak",
+   "lon": 29.3808,
+   "lat": -23.0767,
+   "ele": 1258.8
+  },
+  {
+   "name": "The Farmhouse",
+   "kind": "hut",
+   "lon": 29.55704,
+   "lat": -22.99214
+  },
+  {
+   "name": "Thononda",
+   "kind": "peak",
+   "lon": 30.23,
+   "lat": -22.8608,
+   "ele": 1507.8
+  },
+  {
+   "name": "Tshikhwikhwikhwi",
+   "kind": "river",
+   "lon": 30.17922,
+   "lat": -22.962
+  },
+  {
+   "name": "Tshirovha",
+   "kind": "river",
+   "lon": 30.40282,
+   "lat": -22.85603
+  },
+  {
+   "name": "Tshirovha Waterfall",
+   "kind": "waterfall",
+   "lon": 30.35281,
+   "lat": -22.89908
+  },
+  {
+   "name": "Tshirovha Waterfall Picnic Site",
+   "kind": "picnic",
+   "lon": 30.35305,
+   "lat": -22.89946
+  },
+  {
+   "name": "Tshiya",
+   "kind": "peak",
+   "lon": 30.2083,
+   "lat": -22.8392,
+   "ele": 1546.8600000000001
+  },
+  {
+   "name": "Venda Art Lodge",
+   "kind": "hut",
+   "lon": 29.55837,
+   "lat": -22.98382
+  },
+  {
+   "name": "Vondo",
+   "kind": "peak",
+   "lon": 30.35401,
+   "lat": -22.93661
+  },
+  {
+   "name": "Zvakanaka Campingsite",
+   "kind": "camp",
+   "lon": 29.95225,
+   "lat": -22.97608
+  }
+ ]
+}
