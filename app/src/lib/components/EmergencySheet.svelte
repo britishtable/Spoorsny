@@ -114,7 +114,7 @@
           {@render line('Way out', exit, noneNear('way out', EXIT_CAP_M))}
           {#if named}
             <p class="muted small">A bearing points straight at the place: check the map for cliffs and rivers in the way.</p>
-            <p class="muted small">Bearings are true.{#if declination !== null} {declinationText(declination)}{/if}</p>
+            <p class="muted small">Bearings are true.{#if declination !== null}{' '}{declinationText(declination)}{/if}</p>
           {/if}
         </section>
       {/if}

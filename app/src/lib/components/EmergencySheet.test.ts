@@ -34,6 +34,7 @@ describe('EmergencySheet', () => {
     const text = screen.getByRole('dialog').textContent;
     expect(text).toMatch(/Shelter: Perry Refuge · 8[12]\d m in a straight line · \d+° true S\w* ?An emergency shelter, with water/);
     expect(text).toMatch(/Way out: Zuurberg \(Waaihoek\) parking · 10\.\d km in a straight line/);
+    expect(text).toContain('Bearings are true. On a compass, add about');
     expect(text).toContain('A bearing points straight at the place: check the map for cliffs and rivers in the way.');
   });
 
