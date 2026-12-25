@@ -6,7 +6,7 @@
    */
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { base } from '$app/paths';
-  import { friendsIntroSeen, loadAccountSettings, session } from '$lib/account/session';
+  import { avatarUrl, friendsIntroSeen, loadAccountSettings, session } from '$lib/account/session';
   import {
     acceptRequest, blockPerson, blockQuestion, cancelRequest, declineRequest, friendsOffline, FriendsError, overview, refreshFriends, removeFriend, searchPeople, sendRequest,
     type Person, type Relation
@@ -19,11 +19,13 @@
   import { firstName } from '$lib/friends/social';
   import { sharedHikeHref } from '$lib/friends/own-hikes';
   import { loadRouteTitles, routeTitles } from '$lib/friends/route-titles';
+  import Avatar from '$lib/components/Avatar.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import Faces from '$lib/components/Faces.svelte';
   import FriendHikeRow from '$lib/components/FriendHikeRow.svelte';
   import InviteCard from '$lib/components/InviteCard.svelte';
   import FriendsIntro from '$lib/components/FriendsIntro.svelte';
+  import FriendsWelcome from '$lib/components/FriendsWelcome.svelte';
   import PersonMenu from '$lib/components/PersonMenu.svelte';
   import PersonRow from '$lib/components/PersonRow.svelte';
   import ReportDialog from '$lib/components/ReportDialog.svelte';
@@ -270,9 +272,14 @@
 {/snippet}
 
 <div class="ks-page">
-  <h1 tabindex="-1" bind:this={pageHeading}>Friends</h1>
+  <div class="head">
+    <h1 tabindex="-1" bind:this={pageHeading}>Friends</h1>
+    {#if $session}
+      <a class="me" href="{base}/profile" aria-label="Your profile"><Avatar person={{ ...$session, avatarUrl: $avatarUrl }} size={36} /></a>
+    {/if}
+  </div>
   {#if !$session}
-    <EmptyState text="Sign in to see your friends' hikes." action={{ label: 'Sign in', href: `${base}/account` }} />
+    <FriendsWelcome />
   {:else if $friendsIntroSeen === null && !$overview && !$friendsOffline}
     <p class="ks-muted" role="status">Loading…</p>
   {:else if $friendsIntroSeen === false}
@@ -493,6 +500,11 @@
 
 <style>
   ul { margin: 0; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0.25rem 0 1rem; }
+  .head h1 { margin: 0; }
+  /* A 44 px target around the 36 px picture, which still lines up with the page's right edge. */
+  .me { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px; border-radius: 50%; text-decoration: none; }
+  .me:focus-visible { outline: 2px solid var(--ks-focus); }
   /* Two tabs across the page: the one showing is underlined in the page's own ink. */
   .tabs { display: flex; gap: 0.25rem; margin: 0.5rem 0 1rem; border-bottom: 1px solid var(--ks-page-line); }
   .tabs [role='tab'] {

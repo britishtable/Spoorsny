@@ -201,12 +201,14 @@ test.describe('Friends', () => {
     await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
   });
 
-  test('signed out, Friends says to sign in, and asks the server for nothing', async ({ page }) => {
+  test('signed out, Friends says what it is for and leads to an account, and asks the server for nothing', async ({ page }) => {
     const calls = await serveApi(page);
     await page.goto('friends');
-    await expect(page.getByText("Sign in to see your friends' hikes.")).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hike with friends' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await expect(page.getByRole('tablist')).toHaveCount(0);
     expect(calls.filter((c) => c.includes('/friends'))).toEqual([]);
+    await page.getByRole('link', { name: 'Create an account' }).click();
+    await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible();
   });
 });

@@ -16,7 +16,7 @@ const person = (id: string, displayName: string, relation: Person['relation'], m
 
 interface Server {
 	overview: Overview;
-	me: { searchable: boolean; friendsIntroSeen: boolean };
+	me: { searchable: boolean; friendsIntroSeen: boolean; avatarUrl?: string };
 	search: Person[];
 	online: boolean;
 	/** When set, every call is answered with this status and no body. */
@@ -123,15 +123,29 @@ async function typeSearch(value: string) {
 }
 
 describe('Friends page', () => {
-	it('asks signed-out visitors to sign in', () => {
+	it('welcomes signed-out visitors with what friends are for', () => {
 		configureSession({ baseUrl: 'http://srv' });
 		render(Page);
-		expect(screen.getByText("Sign in to see your friends' hikes.").tagName).toBe('P');
+		expect(screen.getByRole('heading', { name: 'Hike with friends' })).toBeTruthy();
+		expect(screen.queryByText("Sign in to see your friends' hikes.")).toBeNull();
+		expect(screen.queryByRole('link', { name: 'Your profile' })).toBeNull();
 		const link = screen.getByRole('link', { name: 'Sign in' });
 		expect(link.getAttribute('href')).toMatch(/\/account$/);
 		expect(link.classList.contains('ks-btn-primary')).toBe(true);
 		expect(document.querySelectorAll('.ks-btn-primary')).toHaveLength(1);
 		expect(screen.queryByRole('searchbox')).toBeNull();
+	});
+
+	it("shows the hiker's own picture beside the heading, leading to their profile", async () => {
+		server.me.avatarUrl = 'https://pictures.test/me.jpg';
+		signIn();
+		render(Page);
+		const link = screen.getByRole('link', { name: 'Your profile' });
+		expect(link.getAttribute('href')).toBe('/profile');
+		// Initials until the link to the picture has come.
+		expect(link.textContent?.trim()).toBe('T');
+		await waitFor(() => expect(link.querySelector('img')?.getAttribute('src')).toBe('https://pictures.test/me.jpg'));
+		expect(screen.queryByRole('heading', { name: 'Hike with friends' })).toBeNull();
 	});
 
 	it('shows the intro only to someone who has not seen it, and then the page itself', async () => {

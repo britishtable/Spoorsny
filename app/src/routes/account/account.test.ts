@@ -82,6 +82,22 @@ async function signInOnPage() {
 }
 
 describe('account page', () => {
+	it('opens on the create form when the address asks for it, and on sign in otherwise', async () => {
+		setup();
+		history.replaceState(null, '', '/account?create');
+		try {
+			const { unmount } = render(Page);
+			expect(await screen.findByRole('heading', { name: 'Create account' })).toBeTruthy();
+			expect(screen.getByLabelText('Display name')).toBeTruthy();
+			unmount();
+		} finally {
+			history.replaceState(null, '', '/');
+		}
+		render(Page);
+		expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy();
+		expect(screen.queryByLabelText('Display name')).toBeNull();
+	});
+
 	it('shows unavailable copy when no base URL', () => {
 		configMock.url = null;
 		render(Page);

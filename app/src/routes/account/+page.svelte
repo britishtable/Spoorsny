@@ -5,7 +5,7 @@
   import { PICTURE_NEEDS_SIGNAL, removePicture, setPicture } from '$lib/account/avatar';
   import { copyToCrop, PhotoError, type PhotoCopy, type Square } from '$lib/photos/prepare';
   import PictureCrop from '$lib/components/PictureCrop.svelte';
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import { syncState } from '$lib/sync/sync';
   import { now } from '$lib/journal/store';
@@ -18,6 +18,9 @@
   let error = $state<string | null>(null);
   let busy = $state(false);
   const available = apiBaseUrl() !== null;
+
+  // "Create an account" elsewhere leads here with ?create. Read once: after that the form's own buttons decide.
+  onMount(() => { if (new URLSearchParams(location.search).has('create')) mode = 'create'; });
 
   function switchMode() {
     mode = mode === 'signin' ? 'create' : 'signin';
