@@ -29,7 +29,13 @@ final class Scrub {
     private static final Pattern HEADER = p("(?im)\\b((?:proxy-)?authorization|(?:set-)?cookie)(\"?\\s*[:=]).*$");
     private static final Pattern BEARER = p("(?i)\\b(Bearer|Basic)\\s+[\\w.~+/=-]+");
     private static final Pattern JWT = p("\\beyJ[\\w-]+(?:\\.[\\w-]*){1,2}");
-    private static final Pattern SECRET = p("(?i)\\b(\\w*(?:token|password|secret|invite|api[_-]?key|signature))"
+    // What a shop knows a purchase by: Google's purchase tokens and order numbers, Paystack's codes, and either
+    // side's keys. Any of them finds the person who paid.
+    private static final Pattern PURCHASE = p("\\b[a-z]{10,}\\.AO-J1[\\w-]*|\\bGPA\\.[\\d-]+(?:\\.\\.\\d+)?"
+            + "|\\b(?:SUB|CUS|AUTH|PLN)_\\w+|\\b(?:sk|pk|goog|whsec)_\\w{8,}");
+    private static final Pattern TESTER_CODE = p("(tester-codes?/|#c=)[\\w%-]+");
+    private static final Pattern SECRET = p("(?i)\\b(\\w*(?:token|password|secret|invite|api[_-]?key|signature|receipt"
+            + "|reference|order[_-]?id|transaction[_-]?id|tester[_-]?code))"
             + "([\"']?\\s*[=:]\\s*[\"']?)(?!\\[)[^&\\s\"',;}]+");
     private static final Pattern URL = p("(?i)\\b[a-z][a-z0-9+.-]*://[^\\s\"'<>)\\]]*");
     private static final Pattern QUERY = p("\\?[\\w.%-]+=[^\\s\"'<>)]*");
@@ -71,6 +77,8 @@ final class Scrub {
         out = JWT.matcher(out).replaceAll("[token]");
         out = URL.matcher(out).replaceAll("[url]");
         out = QUERY.matcher(out).replaceAll("?[query]");
+        out = PURCHASE.matcher(out).replaceAll("[purchase]");
+        out = TESTER_CODE.matcher(out).replaceAll("$1[code]");
         out = SECRET.matcher(out).replaceAll("$1$2[token]");
         out = QUOTED.matcher(out).replaceAll(m -> m.group(1) != null
                 ? java.util.regex.Matcher.quoteReplacement(m.group(1)) : "[text]");

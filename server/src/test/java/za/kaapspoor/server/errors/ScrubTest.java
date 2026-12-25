@@ -32,7 +32,15 @@ class ScrubTest {
         "I/O error on GET https://api.met.no/x?lat=-33.9&lon=18.4 | I/O error on GET [url]",
         "GET /api/v1/people?q=Thandi failed | GET /api/v1/people?[query] failed",
         "hash 9f86d081884c7d659a2feaa0c55ad015 | hash [opaque]",
-        "call 0821234567 | call [number]"
+        "call 0821234567 | call [number]",
+        "purchase opaquetokenletters.AO-J1OxKq_w-7Zz refused | purchase [purchase] refused",
+        "order GPA.3345-1234-5678-90123..4 refunded | order [purchase] refunded",
+        "subscription SUB_vsyqdmlzble3uii of CUS_xnxdt6s1zg1f4nx | subscription [purchase] of [purchase]",
+        "key sk_test_abcdefgh refused | key [purchase] refused",
+        "receipt=abcd&x | receipt=[token]&x",
+        "reference: T6853abc declined | reference: [token] declined",
+        "No static resource api/v1/admin/premium/tester-codes/ABCDEFGHJK. | No static resource api/v1/admin/premium/tester-codes/[code].",
+        "at /t#c=ABCDEFGHJK now | at /t#c=[code] now"
     })
     void replacesWhatIsPersonal(String in, String out) {
         assertThat(Scrub.text(in)).isEqualTo(out);
@@ -48,6 +56,7 @@ class ScrubTest {
         "Authorization: Digest SECRETWORD",
         "Cookie: a=b; c=SECRETWORD",
         "{\"password\":\"SECRETWORD\"}",
+        "{\"purchaseToken\":\"SECRETWORD\",\"receipt\":\"SECRETWORD\"}",
         "https://spoorsny.app/f/SECRETWORD",
     })
     void neverLetsAPersonsOwnTextThrough(String in) {

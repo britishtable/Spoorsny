@@ -15,6 +15,7 @@ const DROPPED = new Set(
 		'lng', 'latitude', 'longitude', 'coordinates', 'position', 'center', 'bounds',
 		'user', 'user_id', 'accountId', 'account_id', 'ip', 'ip_address', 'displayName',
 		'password', 'token', 'accessToken', 'refreshToken', 'authorization', 'cookie',
+		'purchaseToken', 'receipt', 'reference', 'orderId', 'transactionId', 'signature', 'testerCode',
 		'body', 'arguments', 'query_string', 'http.query', 'http.fragment'
 	].map((k) => k.toLowerCase())
 );
@@ -53,6 +54,11 @@ const IPV4 = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g;
 const IPV6 =
 	/(?<![\w:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{0,4}::(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{0,4})(?![\w:])/gi;
 const SECRET = /\b(token|accessToken|refreshToken|password|invite)=(?!\[)[^&\s"']+/gi;
+// What a shop knows a purchase by: Google's purchase tokens and order numbers, Paystack's codes, and either side's keys.
+const PURCHASE =
+	/\b[a-z]{10,}\.AO-J1[\w-]*|\bGPA\.[\d-]+(?:\.\.\d+)?|\b(?:SUB|CUS|AUTH|PLN)_\w+|\b(?:sk|pk|goog|whsec)_\w{8,}/g;
+const PURCHASE_KEYED =
+	/\b(purchase_?token|receipt|reference|order_?id|transaction_?id|tester_?code)(["']?\s*[=:]\s*["']?)(?!\[)[^&\s"',;}]+/gi;
 const BEARER = /\bBearer\s+[\w.~+/=-]+/g;
 const LONG_NUMBER = /\d{7,}/g;
 
@@ -79,6 +85,8 @@ function scrubValues(input: string): string {
 		.replace(IPV4, '[ip]')
 		.replace(IPV6, (m) => (m === '::' ? m : '[ip]'))
 		.replace(BEARER, 'Bearer [token]')
+		.replace(PURCHASE, '[purchase]')
+		.replace(PURCHASE_KEYED, '$1$2[purchase]')
 		.replace(SECRET, '$1=[token]')
 		.replace(LONG_NUMBER, '[number]');
 }
@@ -86,7 +94,7 @@ function scrubValues(input: string): string {
 // The segment after one of these names a particular thing, unless it is one of the fixed words.
 const AFTER: Record<string, string> = {
 	route: '[id]', routes: '[id]', hike: '[id]', hikes: '[id]', tracks: '[id]', reports: '[id]',
-	'content-reports': '[id]', friends: '[id]', requests: '[id]', blocks: '[id]', f: '[code]'
+	'content-reports': '[id]', friends: '[id]', requests: '[id]', blocks: '[id]', f: '[code]', 'tester-codes': '[code]'
 };
 const FIXED = new Set(['requests', 'invites', 'mine']);
 

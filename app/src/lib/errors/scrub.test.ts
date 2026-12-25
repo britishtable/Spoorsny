@@ -292,3 +292,22 @@ describe('scrubbing: a latitude with no partner', () => {
 		}
 	});
 });
+
+describe('scrubbing: what a purchase is known by', () => {
+	it.each([
+		['purchase opaquetokenletters.AO-J1OxKq_w-7Zz refused', 'purchase [purchase] refused'],
+		['order GPA.3345-1234-5678-90123..4 refunded', 'order [purchase] refunded'],
+		['subscription SUB_vsyqdmlzble3uii of CUS_xnxdt6s1zg1f4nx', 'subscription [purchase] of [purchase]'],
+		['receipt=abcd&x', 'receipt=[purchase]&x'],
+		['{"purchaseToken":"abcd"}', '{"purchaseToken":"[purchase]"}'],
+		['DELETE /api/v1/admin/premium/tester-codes/ABCDEFGHJK failed', 'DELETE /api/v1/admin/premium/tester-codes/[code] failed'],
+		['opened https://spoorsny.app/t#c=ABCDEFGHJK', 'opened /t']
+	])('%s', (s, expected) => {
+		expect(scrubText(s)).toBe(expected);
+	});
+
+	it('drops the keys they travel under', () => {
+		const out = scrubEvent({ extra: { purchaseToken: 'x1', receipt: 'x2', reference: 'x3', orderId: 'x4', testerCode: 'x5', kept: 'yes' } });
+		expect(out!.extra).toEqual({ kept: 'yes' });
+	});
+});
