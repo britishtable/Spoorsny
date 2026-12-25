@@ -26,7 +26,7 @@ describe('privacy policy', () => {
 		expect(text).toContain("The places you've been. When you finish a hike with a track, we tick the described places its line passes within about 50 metres (100 for peaks and viewpoints). You can also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks are kept with your account. For now only you can see them and the photos you add to them: a friend who opens your hike isn't told which places it ticked. If friends are ever to see the places you've been, this page will say so before that happens.");
 		expect(text).toContain("The places you've been are kept with your account, and only you can see them.");
 		expect(text).toMatch(/Your account, every hike saved to it, your profile picture and the places you've ticked are removed/);
-		expect(text).toContain('Last updated 24 December 2026');
+		expect(text).toContain('Last updated 25 December 2026');
 	});
 	it('covers profiles and profile pictures, and still says only you see your places', () => {
 		const { container } = render(Page);
@@ -34,10 +34,12 @@ describe('privacy policy', () => {
 		expect(text).toContain('Your profile picture, if you add one. The app makes a small square copy on your phone or in your browser, without the location and camera details the original carries, and only that copy is uploaded.');
 		expect(text).toContain("Any signed-in member who has confirmed their email address and reaches your profile (from a search, if you've switched that on, a friend request you sent them, or a hike you've shared with Everyone) sees your display name, your picture, and the hikes you've shared with Everyone, with figures added up from those alone. Your friends also see what you've shared with Friends.");
 		expect(text).toContain("Nobody who isn't signed in sees a profile.");
-		expect(text).toContain("The link the app shows it to someone else from works for up to an hour, for anyone who has it. It doesn't hold your name or say when you added the picture, and it stops working at once if you change or remove the picture, or if you or the person it was made for block the other. A copy already on someone's phone or in their browser may stay there.");
+		expect(text).toContain("Links to your picture and photos. The app shows them to someone else through a link made for that person. It works for up to an hour, for anyone who has it. It doesn't hold your name or say when you added the picture or photo, and it stops working at once if you change or remove what it shows, if you stop sharing the photo's hike with that person, or if either of you blocks the other. A copy already on someone's phone or in their browser may stay there.");
 		expect(text).toContain('or remove a profile picture that does');
 		expect(text).toContain('For now only you can see them');
-		expect(text).toContain('Profiles and profile pictures.');
+		expect(text).toContain("on your hikes, and beside what you say on a friend's hike.");
+		expect(text).toContain('"Export photos", which saves your photos and your profile picture');
+		expect(text).toContain('25 December 2026: Friends can say well done on the hikes you share with them and comment on them, and you can on theirs. You have a profile, and can add a picture to it.');
 	});
 	it('says each hike is shared as you choose, Friends by default, and your notes stay private', () => {
 		const { container } = render(Page);
@@ -120,17 +122,17 @@ describe('privacy policy', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(screen.getByRole('heading', { level: 2, name: 'Reactions and comments' })).toBeTruthy();
-		expect(text).toContain("Your friends can say well done on a hike you've shared and comment on it, and you can on theirs. Only you and your friends can read what was said on your hikes, under each person's display name, even if a hike is shared with Everyone. They see the day a comment was written, not the time.");
+		expect(text).toContain("Your friends can say well done on a hike you've shared and comment on it, and you can on theirs. Only you and your friends can read what was said on your hikes, under each person's display name and picture, even if a hike is shared with Everyone. They see the day a comment was written, not the time. No other member is told that anything was said.");
 		expect(text).toContain('delete any comment on your own hike');
 		expect(text).toContain("If a comment is reported, we keep a copy of it as it was, even if it's changed or deleted, until we've dealt with the report or one of the two accounts is deleted.");
-		expect(text).toContain("what each of you said on the other's hikes is removed");
-		expect(text).toContain('Deleting your account removes your comments and reactions, and those on your hikes.');
+		expect(text).toContain("what each of you said on the other's hikes is removed for good");
+		expect(text).toContain('Deleting your account also removes your friendships, requests, blocks and invite links, your comments and reactions, and those on your hikes.');
 		expect(text).toContain("The comments you write and the hikes you've said well done on, and when.");
 	});
 	it('dates the change that let friends see hikes', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
-		expect(text).toContain('Last updated 24 December 2026');
+		expect(text).toContain('Last updated 25 December 2026');
 		expect(text).toContain('24 December 2026: Friends can now see the hikes you share with them.');
 	});
 

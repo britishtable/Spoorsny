@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   // Every claim on this page was checked against the code on the date below. When what the app
   // keeps or sends changes, this page changes with it and the date moves.
-  const UPDATED = '24 December 2026';
+  const UPDATED = '25 December 2026';
   const MAIL = 'developer@studenttrove.co.za';
 </script>
 
@@ -133,11 +133,13 @@
       you've shared with Everyone) sees your display name, your picture, and the hikes you've shared with Everyone, with figures added up from those
       alone. <strong>Your friends</strong> also see what you've shared with Friends. The figures add up what
       each person is shown of each hike, so they leave out hidden ends too. Nobody who isn't signed in
-      sees a profile. Your picture is also shown beside your name in search results, friends lists and
-      on your hikes. The link the app shows it to someone else from works for up to an hour, for anyone who has it.
-      It doesn't hold your name or say when you added the picture, and it stops working at once if you
-      change or remove the picture, or if you or the person it was made for block the other. A copy
-      already on someone's phone or in their browser may stay there.</li>
+      sees a profile. Your picture is also shown beside your name in search results and friends lists, on
+      your hikes, and beside what you say on a friend's hike.</li>
+    <li><strong>Links to your picture and photos.</strong> The app shows them to someone else through a
+      link made for that person. It works for up to an hour, for anyone who has it. It doesn't hold
+      your name or say when you added the picture or photo, and it stops working at once if you change
+      or remove what it shows, if you stop sharing the photo's hike with that person, or if either of
+      you blocks the other. A copy already on someone's phone or in their browser may stay there.</li>
   </ul>
   <p>Your email address and your notes are never shown to anyone.</p>
 
@@ -151,10 +153,11 @@
 
   <h2 id="reactions-and-comments">Reactions and comments</h2>
   <p>Your friends can say well done on a hike you've shared and comment on it, and you can on theirs.
-    Only you and your friends can read what was said on your hikes, under each person's display name,
-    even if a hike is shared with Everyone. They see the day a comment was written, not the time. You can edit or delete your own comments, and delete
-    any comment on your own hike. If you block someone, what each of you said on the other's hikes is
-    removed. You can report a comment; the person isn't told who reported it. If a comment is
+    Only you and your friends can read what was said on your hikes, under each person's display name
+    and picture, even if a hike is shared with Everyone. They see the day a comment was written, not the time.
+    No other member is told that anything was said. You can edit or delete your own comments,
+    and delete any comment on your own hike. If you block someone, what each of you said on the
+    other's hikes is removed for good. You can report a comment; the person isn't told who reported it. If a comment is
     reported, we keep a copy of it as it was, even if it's changed or deleted, until we've dealt with
     the report or one of the two accounts is deleted.</p>
 
@@ -195,15 +198,16 @@
   <h2>Seeing, correcting and deleting your data</h2>
   <ul>
     <li><strong>See or export:</strong> Settings has "Export my data", which saves your hikes,
-      notes, comments and the hikes you've said well done on as a file. For a copy of what the server holds, write to us.</li>
+      notes, comments and the hikes you've said well done on as a file, and "Export photos", which saves your photos and
+      your profile picture. For a copy of what the server holds, write to us.</li>
     <li><strong>Correct:</strong> write to us to change your display name or email address.</li>
     <li><strong>Delete:</strong> on the <a href="{base}/account">account page</a>, sign in and choose
       "Delete account". This works on the website as well as in the app. Your account, every
       hike saved to it, your profile picture and the places you've ticked are removed. You choose whether your reviews and reports are removed too; if
       you leave them, they stay for other hikers under the name "Former member", with nothing
       linking them to you except what you wrote in them. Hikes on your device are not touched.
-      Deleting your account also removes your friendships, requests, blocks and invite links.
-      Deleting your account removes your comments and reactions, and those on your hikes.
+      Deleting your account also removes your friendships, requests, blocks and invite links, your
+      comments and reactions, and those on your hikes.
       Reports you made about other people are kept, but are no longer linked to you. Reports others
       made about you are kept too. Our admin list no longer shows your name, though report emails we
       had already received still do.</li>
@@ -224,9 +228,11 @@
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
-    <li>{UPDATED}: Friends can now see the hikes you share with them. They can say well
-      done and comment on them, and you can on theirs. The places you've been are
-      kept with your account, and only you can see them. Profiles and profile pictures.</li>
+    <li>{UPDATED}: Friends can say well done on the hikes you share with them and comment on
+      them, and you can on theirs. You have a profile, and can add a picture to it. A link to a photo
+      stops working as soon as the person it was made for may no longer see it.</li>
+    <li>24 December 2026: Friends can now see the hikes you share with them. The places you've been are
+      kept with your account, and only you can see them.</li>
   </ul>
 </div>
 
