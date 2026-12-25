@@ -1,12 +1,12 @@
 {
  "region": "groot-winterhoek",
- "generated": "2026-12-23",
+ "generated": "2026-12-25",
  "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
  "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
  "summaries": {
   "osm-12262868": "The line runs from Groot Winterhoek Office to De Tronk, passing near Weltevrede and Disa Hut. Going that way, it is mostly downhill, and the high point, about 990 m, is near the start. It crosses Kleinrivier (mapped as intermittent), Groot-Kliphuisrivier and Klein-Kliphuisrivier.",
   "osm-12269034": "The line runs from Ribbok Hut to Die Hel, passing near Klipspringer Hut. Going that way, it is mostly downhill, and the high point, about 660 m, is about two thirds of the way along. It crosses Vier en Twintig Riviere.",
-  "osm-12269788": "The line runs from Groot Winterhoek Office to Protea Pool. There is little climbing, and the high point, about 960 m, is near the start. It meets Die Hel via De Tronk and Perdevlei overnight (by Groot Kliphuis and the river), among others.",
+  "osm-12269788": "The line runs from Groot Winterhoek Office to Protea Pool. There is little climbing, and the high point, about 960 m, is near the start. It meets Parking Area to De Tronk via River and Die Hel via De Tronk, among others.",
   "osm-12270049": "The line runs from Groot Winterhoek Office to Groot Kliphuis. Going that way, the climbing is spread over both halves, and the high point, about 1180 m, is near the end. It crosses Groot-Kliphuisrivier.",
   "osm-12271393": "The line runs from Groot Kliphuis to Perdevlei Shelter. Going that way, most of the climbing is in the second half, and the high point, about 1140 m, is near the start.",
   "osm-12271450": "The line runs from Groot Kliphuis to Perdevlei Shelter. Going that way, most of the climbing is in the first half, and the high point, about 1340 m, is about two thirds of the way along.",
