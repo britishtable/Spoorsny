@@ -6,8 +6,6 @@
   import { base } from '$app/paths';
   import { onDestroy, tick, untrack } from 'svelte';
   import { get } from 'svelte/store';
-  import EmptyState from './EmptyState.svelte';
-  import WeatherCredit from './WeatherCredit.svelte';
   import { REGIONS, currentRegion, regionById } from '$lib/map/region';
   import { goto } from '$app/navigation';
   import { areaState } from '$lib/map/area-state';
@@ -15,6 +13,7 @@
   import { FULL_RANGE, homeHref, purposeRows, type PurposeState } from '$lib/data/purposes';
   import { setSelected, clearSelection } from '$lib/map/selection';
   import { placeRequest } from '$lib/map/place-request';
+  import ForecastPanel from './ForecastPanel.svelte';
   import FriendsCorner from './FriendsCorner.svelte';
   import LayersSheet from './LayersSheet.svelte';
   import SearchBox from './SearchBox.svelte';
@@ -31,10 +30,8 @@
   import { hikeSession } from '$lib/hike/session.svelte';
   import type { Landmark } from '$lib/map/landmarks';
   import { session } from '$lib/account/session';
-  import { incomingCount } from '$lib/friends/friends';
-  import { acceptedCount, acceptedWords, newsCount } from '$lib/friends/news';
   import { NATIVE } from '$lib/native/flag';
-  import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey, heightText } from '$lib/map/forecast';
+  import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, regionForecastKey, forecastLine } from '$lib/map/forecast';
 
   /** Whether the way to Friends may be in the corner. Without it Layers has the corner. */
   let { social = true }: { social?: boolean } = $props();
@@ -75,8 +72,6 @@
   onDestroy(() => guideStripAside.set(false));
 
   // The saved forecast for the region on screen; refreshed by itself only on Wi-Fi when stale.
-  let updating = $state(false);
-  let failed = $state(false);
   // Runs on a region change only: it must not read the forecast it writes, or a saved forecast
   // (a new object on every load) would reload forever.
   $effect(() => {
@@ -84,21 +79,24 @@
     untrack(() => {
       loadSavedForecast(r.id);
       const f = get(forecast);
-      failed = false;
       // Not while the page is off screen: nothing is fetched then, and it is no failure.
-      if (document.visibilityState === 'visible' && shouldAutoRefresh(f?.fetchedAt ?? null, Date.now(), connectionType())) void refresh();
+      if (document.visibilityState === 'visible' && shouldAutoRefresh(f?.fetchedAt ?? null, Date.now(), connectionType())) void updateForecast(r);
     });
   });
-  async function refresh() {
-    updating = true;
-    failed = !(await updateForecast($currentRegion));
-    updating = false;
-  }
-  const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
+  // Only if it is this region's.
+  let regionForecast = $derived($forecast?.key === regionForecastKey($currentRegion) ? $forecast : null);
 
-  // The saved or fetched forecast, only if it is this region's; past days left out.
-  let shown = $derived($forecast?.key === regionForecastKey($currentRegion) ? $forecast : null);
-  let days = $derived(shown ? upcoming(shown.days) : []);
+  // On two lines it breaks after a comma, never between a figure and its unit.
+  const breakAtCommas = (text: string) => text.split(', ').map((part) => part.replaceAll(' ', '\u00a0')).join(', ');
+
+  // The forecast in full, opened from its line in the menu; closed, the menu's button has the focus.
+  let forecastOpen = $state(false);
+  let menuButton = $state<HTMLElement>();
+  async function closeForecast() {
+    forecastOpen = false;
+    await tick();
+    menuButton?.focus();
+  }
 
   // Today's sunset where the hiker is, or at the region's centre.
   let sunsetText = $derived.by(() => {
@@ -233,41 +231,18 @@
   <div class="left" class:searching bind:clientWidth={leftWidth}>
     {#if !searching}
     <div class="wrap">
-      <button type="button" class="round ks-control ks-hit" aria-label="Menu" aria-expanded={menu} onclick={() => { menu = !menu; regions = false; walkError = ''; }}>
+      <button type="button" bind:this={menuButton} class="round ks-control ks-hit" aria-label="Menu" aria-expanded={menu} onclick={() => { menu = !menu; regions = false; walkError = ''; }}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       </button>
       {#if menu}
+        <!-- Worked out as the menu opens, so that "Today" is today. -->
+        {@const line = forecastLine(regionForecast?.days ?? [])}
         <div class="pop menu" role="menu">
           <button type="button" role="menuitem" class="sos" onclick={() => { emergencyOpen.set(true); menu = false; }}>Emergency</button>
-          <section class="fc" aria-label="Forecast">
-            <h2 class="fch">Forecast</h2>
-            <!-- The height the shown numbers were asked at; the key holds it, so it is the region's. -->
-            <p class="fcat">{$currentRegion.label}, at about {heightText(shown ? shown.altitudeM : $currentRegion.forecastHeightM)}</p>
-            {#if shown && days.length}
-              <table>
-                <thead><tr><th scope="col">Day</th><th scope="col">Temp</th><th scope="col">Rain</th><th scope="col">Wind</th></tr></thead>
-                <tbody>
-                  {#each days as d (d.date)}
-                    <tr>
-                      <th scope="row">{dayName(d.date)}</th>
-                      <td>{Math.round(d.minC)}–{Math.round(d.maxC)}°</td>
-                      <td>{Math.round(d.rainMm * 10) / 10}</td>
-                      <td>{Math.round(d.maxWindKmh)}</td>
-                    </tr>
-                  {/each}
-                </tbody>
-              </table>
-              <p class="info">Rain in mm, wind in km/h. Updated {ageText(shown.fetchedAt, Date.now())}</p>
-              <p class="info credit"><WeatherCredit /></p>
-              {#if failed}<p class="info">No signal: showing the saved one.</p>{/if}
-              <button type="button" class="upd" onclick={() => void refresh()} disabled={updating}>{updating ? 'Updating…' : 'Update forecast'}</button>
-            {:else}
-              <div class="none">
-                <EmptyState text={failed ? 'No signal: no forecast saved yet.' : 'No forecast saved yet.'}
-                  action={{ label: updating ? 'Updating…' : 'Update forecast', run: () => { if (!updating) void refresh(); } }} />
-              </div>
-            {/if}
-          </section>
+          <button type="button" class="ks-row forecast" role="menuitem" aria-label="Forecast: {line}" onclick={() => { menu = false; forecastOpen = true; }}>
+            <span>{breakAtCommas(line)}</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+          </button>
           {#if battery || sunsetText}
             <p class="now">
               {#if sunsetText}<span>{sunsetText}</span>{/if}
@@ -281,15 +256,12 @@
             <button type="button" class="ks-row" role="menuitem" aria-busy={walkStarting} onclick={() => void freeWalk()}>Free walk in hiking mode</button>
             {#if walkError}<p class="info" role="alert">{walkError}</p>{/if}
           {/if}
-          {#if $session}<a class="ks-row" role="menuitem" href="{base}/profile">Your profile</a>{/if}
-          <a class="ks-row" role="menuitem" href="{base}/friends"
-            aria-label={['Friends', ...($incomingCount > 0 ? [`${$incomingCount} new ${$incomingCount === 1 ? 'request' : 'requests'}`] : []),
-              ...($acceptedCount > 0 ? [acceptedWords($acceptedCount)] : []),
-              ...($newsCount > 0 ? [`news on ${$newsCount} ${$newsCount === 1 ? 'hike' : 'hikes'}`] : [])].join(', ')}>
-            Friends{#if $incomingCount > 0 || $acceptedCount > 0 || $newsCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
-          </a>
-          <a class="ks-row" role="menuitem" href="{base}/tracks">My tracks</a>
-          <a class="ks-row" role="menuitem" href="{base}/been">Places you've been</a>
+          <div class="record" role="group" aria-labelledby="record-h">
+            <p class="record-h" id="record-h">Your record</p>
+            {#if $session}<a class="ks-row" role="menuitem" href="{base}/profile">Your hikes</a>{/if}
+            <a class="ks-row" role="menuitem" href="{base}/tracks">My tracks</a>
+            <a class="ks-row" role="menuitem" href="{base}/been">Places you've been</a>
+          </div>
           <a class="ks-row" role="menuitem" href="{base}/settings">Settings</a>
           <a class="ks-row" role="menuitem" href="{base}/account">Account</a>
           <!-- A bonus on the website, not part of the app: the game needs signal and lives beside
@@ -327,6 +299,8 @@
   </div>
   {/if}
 </div>
+<!-- Outside the bar, which lets taps through to the map. -->
+{#if forecastOpen}<ForecastPanel onclose={() => void closeForecast()} />{/if}
 
 <style>
   .bar {
@@ -395,34 +369,18 @@
   .pop.menu { width: min(21rem, calc(100vw - 16px)); box-sizing: border-box; padding: 0.6rem; }
   .pop .sos { justify-content: center; min-height: 48px; border-radius: 999px; background: var(--ks-danger-fill); color: #fff; font-weight: 700; cursor: pointer; }
   .pop .sos:hover, .pop .sos:active { background: var(--ks-danger-ink); }
-  .fc { margin: 0.6rem 0 0.2rem; padding: 0.75rem 0.8rem 0.8rem; border-radius: var(--ks-radius-row); background: var(--ks-chip, #e9ece6); }
-  .fch { margin: 0; font-size: var(--ks-text-md); font-weight: 700; line-height: 1.25; }
-  .fcat { margin: 0.1rem 0 0.4rem; font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
-  .fc table { width: 100%; border-collapse: collapse; font-size: var(--ks-text-sm); font-variant-numeric: tabular-nums; }
-  .fc th, .fc td { padding: 0.3rem 0 0.3rem 0.4rem; text-align: right; white-space: nowrap; }
-  .fc tr > :first-child { padding-left: 0; text-align: left; }
-  .fc thead th { padding-top: 0; font-size: var(--ks-text-xs); font-weight: 500; color: var(--ks-muted, #5d6862); }
-  .fc tbody tr { border-top: 1px solid color-mix(in srgb, var(--ks-ink) 12%, transparent); }
-  .fc tbody th { font-weight: 650; }
-  .fc .info { padding: 0.35rem 0 0; }
-  .pop .credit :global(a) { display: inline; min-height: 0; padding: 0; border-radius: 0; font-size: inherit; color: inherit; text-decoration: underline; }
-  .none { padding-top: 0.2rem; }
-  /* The menu's paper is light in either scheme, so not the page's muted tone. */
-  .none :global(.empty p) { font-size: var(--ks-text-sm); color: var(--ks-muted); }
-  /* The empty state's button, against the menu's own row styling above. */
-  .pop .none :global(.ks-btn) { min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--ks-accent-fill); color: var(--ks-surface); font-size: var(--ks-text-sm); cursor: pointer; }
+  .pop .forecast { justify-content: space-between; gap: 0.5rem; margin-top: 0.4rem; font-size: var(--ks-text-sm); font-variant-numeric: tabular-nums; }
+  .forecast svg { flex: none; color: var(--ks-muted); }
   .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--ks-text-sm); border-bottom: 1px solid var(--ks-line); }
-  .pop .upd { min-height: 44px; margin: 0.6rem 0 0; padding: 0 1rem; justify-content: center; border-radius: 999px; background: var(--ks-surface, #fafaf7); cursor: pointer; font-size: var(--ks-text-sm); font-weight: 600; }
-  .pop .upd:hover:not(:disabled), .pop .upd:active:not(:disabled) { background: var(--ks-chip-strong); }
-  .pop .upd:disabled { color: var(--ks-muted, #5d6862); }
   .info { margin: 0; padding: 0.35rem 0.8rem; font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
   .tog { width: 30px; height: 18px; border-radius: 999px; background: #d3d9d1; position: relative; margin-left: auto; flex: none; }
   .tog::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 150ms; }
   @media (prefers-reduced-motion: reduce) { .tog::after { transition: none; } }
   .tog.on { background: #2f7d4f; }
   .tog.on::after { left: 14px; }
-  /* A friend request is waiting, or something new was said on a hike: the waymark yellow, as on the trail. */
-  .dot { width: 10px; height: 10px; margin-left: auto; border-radius: 50%; background: var(--ks-mark); flex: none; }
+  /* What the hiker has walked: a group between two lines, under its name. */
+  .record { display: flex; flex-direction: column; margin: 0.3rem 0; padding: 0.3rem 0; border: solid var(--ks-line); border-width: 1px 0; }
+  .record-h { margin: 0; padding: 0.35rem 0.8rem 0.1rem; font-size: var(--ks-text-sm); font-weight: 600; color: var(--ks-muted); }
   /* The game: set apart from the app's own rows by a line, with its description in the quiet tone. */
   .pop .extra { border-top: 1px solid var(--ks-line); }
   .extra .sub { margin-left: auto; padding-left: 0.75rem; font-size: var(--ks-text-sm); font-weight: 400; color: var(--ks-muted, #5d6862); }

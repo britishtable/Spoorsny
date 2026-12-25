@@ -181,6 +181,9 @@ export function ageText(fetchedAt: number, now: number): string {
 
 export const forecast = writable<Forecast | null>(null);
 
+/** How the region's last update is going: the map's bar starts one by itself, the panel shows it. */
+export const forecastUpdate = writable({ updating: false, failed: false });
+
 /** Where the region's forecast is for: the middle of what the map shows, not the hiker. */
 function regionPoint(region: Region): [number, number, number] {
   const b = region.focus ?? region.bbox;
@@ -192,20 +195,43 @@ export const regionForecastKey = (region: Region): string => forecastKey(...regi
 
 export function loadSavedForecast(regionId: string): void {
   forecast.set(savedForecast(regionForecastKey(regionById(regionId))));
+  forecastUpdate.update((u) => ({ ...u, failed: false }));
 }
 
 /** Fetches and saves; resolves false (keeping the saved one) when there is no signal. */
 export async function updateForecast(region: Region): Promise<boolean> {
+  forecastUpdate.update((u) => ({ ...u, updating: true }));
   const f = await request(...regionPoint(region));
+  forecastUpdate.set({ updating: false, failed: !f });
   if (!f) return false;
   forecast.set(f);
   return true;
 }
 
+/** The date where the phone is, as the forecast writes its days. */
+const isoDay = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 /** Today and later: a forecast saved days ago starts with days already gone. */
 export function upcoming(days: ForecastDay[], now = new Date()): ForecastDay[] {
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = isoDay(now);
   return days.filter((d) => d.date >= today);
+}
+
+/** A day's figures as they are shown, in the table and in the line. */
+export const dayFigures = (d: ForecastDay) => ({
+  temp: `${Math.round(d.minC)}–${Math.round(d.maxC)}°`,
+  rain: String(Math.round(d.rainMm * 10) / 10),
+  wind: String(Math.round(d.maxWindKmh))
+});
+
+/** The first day still to come, in one line. */
+export function forecastLine(days: ForecastDay[], now = new Date()): string {
+  const first = upcoming(days, now)[0];
+  if (!first) return 'No forecast saved';
+  const label = first.date === isoDay(now) ? 'Today' : new Date(`${first.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' });
+  const { temp, rain, wind } = dayFigures(first);
+  return `${label} ${temp}, rain ${rain} mm, wind ${wind} km/h`;
 }
 
 /** The connection type where the WebView says (Android: 'wifi', 'cellular'), else undefined. */

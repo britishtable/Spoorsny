@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  ageText, fetchForecast, forecast, forecastKey, loadSavedForecast, regionForecastKey, routeForecast, savedForecast,
+  ageText, fetchForecast, forecast, forecastKey, forecastLine, forecastUpdate, loadSavedForecast, regionForecastKey, routeForecast, savedForecast,
   shouldAutoRefresh, upcoming, updateForecast, heightText
 } from './forecast';
 import { regionById } from './region';
@@ -220,6 +220,39 @@ describe('region forecast', () => {
   it('writes a height with a thousands separator', () => {
     expect(heightText(1700)).toBe('1,700 m');
     expect(heightText(900)).toBe('900 m');
+  });
+});
+
+describe('forecastLine', () => {
+  const day = (date: string) => ({ date, minC: 11.6, maxC: 23.5, rainMm: 0.44, maxWindKmh: 19.6 });
+
+  it('gives today in one line', () =>
+    expect(forecastLine([day('2026-12-25')], new Date('2026-12-25T09:00:00'))).toBe('Today 12–24°, rain 0.4 mm, wind 20 km/h'));
+
+  it('names the day when the first one is not today', () =>
+    expect(forecastLine([day('2026-12-26')], new Date('2026-12-25T23:30:00'))).toMatch(/^Sat 12–24°/));
+
+  it('passes over the days already gone', () =>
+    expect(forecastLine([{ ...day('2026-12-24'), maxC: 40 }, day('2026-12-25')], new Date('2026-12-25T09:00:00'))).toMatch(/^Today 12–24°/));
+
+  it('says so when there is none', () => {
+    expect(forecastLine([], new Date())).toBe('No forecast saved');
+    expect(forecastLine([day('2026-12-24')], new Date('2026-12-25T09:00:00'))).toBe('No forecast saved');
+  });
+});
+
+describe('forecastUpdate', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+  it('says an update is on its way, then that it failed, until a region is loaded again', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://srv');
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    const done = updateForecast(regionById('cape-town'));
+    expect(get(forecastUpdate)).toEqual({ updating: true, failed: false });
+    await done;
+    expect(get(forecastUpdate)).toEqual({ updating: false, failed: true });
+    loadSavedForecast('cape-town');
+    expect(get(forecastUpdate).failed).toBe(false);
   });
 });
 
