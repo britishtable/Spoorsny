@@ -76,18 +76,19 @@ test('Day hikes opens with five walks, and says that no page gives the condition
   await expect(page.getByText('No page read says whether any of them is closed now, so ask before you go.')).toBeVisible();
 });
 
-test("the Fish Eagle Trail carries Ezemvelo's words on the scramble, and no time of the app's own", { tag: '@core' }, async ({ page }) => {
+test("the Fish Eagle Trail says its start is not on Ezemvelo's map, and carries Ezemvelo's words on the scramble", { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await rows(page).filter({ hasText: 'Fish Eagle Trail' }).click();
   await expect(preview(page)).toContainText('includes a steep scramble back down to the river', { timeout: 20_000 });
   await expect(preview(page)).toContainText('it is recommended for fit hikers');
+  await expect(preview(page)).toContainText('Do not take that road as the way in');
   await expect(preview(page)).not.toContainText('(estimate)');
 });
 
 test("the Nkonka Trail says whose map it is from and that it comes back the same way", { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await rows(page).filter({ hasText: 'Nkonka Trail' }).click();
-  await expect(preview(page)).toContainText('back the same way', { timeout: 20_000 });
+  await expect(preview(page)).toContainText('The distance and time shown are one way: you come back the same way, about 5.4 km in all.', { timeout: 20_000 });
   await expect(preview(page)).toContainText('Ezemvelo KZN Wildlife, November 2025');
   await expect(preview(page)).toContainText('2.7 km');
 });
@@ -97,9 +98,17 @@ test("Oribi Gorge's card gives Ezemvelo's hours, its caution on the river, and s
   await page.getByRole('button', { name: 'Oribi Gorge Nature Reserve', exact: true }).click();
   const c = card(page, 'Oribi Gorge Nature Reserve');
   await expect(c).toBeVisible({ timeout: 20_000 });
-  await expect(c).toContainText('R50 adults in 2025/26');
-  await expect(c).toContainText('No newer one was found');
+  await expect(c).toContainText('R50 adults (old tariff)');
+  await expect(c).toContainText('tariff that ended on 31 October 2026. No newer one was found');
   await expect(c).toContainText('Visitors should exercise caution after heavy rains when water levels rise.');
+});
+
+test('nothing about access is said of the Red Desert, whose own page could not be read', async ({ page }) => {
+  await ready(page, '?for=explore');
+  await page.getByRole('button', { name: 'Red Desert Nature Reserve', exact: true }).click();
+  const c = card(page, 'Red Desert Nature Reserve');
+  await expect(c).toContainText('Bare red sand hills', { timeout: 20_000 });
+  await expect(c).not.toContainText(/visit themselves|entrance fee|Getting in/i);
 });
 
 test('Explore lists the written-up places, and Vernon Crookes sends the reader to Ezemvelo for access', { tag: '@core' }, async ({ page }) => {

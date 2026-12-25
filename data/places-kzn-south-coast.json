@@ -18,7 +18,7 @@
     "Ezemvelo's page also names a Gorge View Trail, which is not on its map."
    ],
    "fee": {
-    "chip": "R50 adults in 2025/26",
+    "chip": "R50 adults (old tariff)",
     "prices": [
      {
       "who": "Adult, South African or SADC",
@@ -37,12 +37,12 @@
       "price": "R50"
      }
     ],
-    "note": "Ezemvelo's tariff for 1 November 2025 to 31 October 2026. No newer one was found, so expect a change."
+    "note": "From Ezemvelo's tariff that ended on 31 October 2026. No newer one was found, so expect a change."
    },
    "gettingIn": [
     "Ezemvelo: \"Gate hours are 06:00 to 18:00 in summer and 06:00 to 17:00 in winter.\"",
     "Its map gives trail times of 07:00 to 17:00 and office hours of 08:00 to 17:00.",
-    "Off the N2, 21 km from Port Shepstone towards Kokstad. BirdLife says to ignore the first Oribi Gorge sign, about 10 km out. 039 679 1644."
+    "Ezemvelo puts it about 21 km inland from Port Shepstone. On the map the camp is on the P345, just off the N2. 039 679 1644."
    ],
    "rules": [
     "Ezemvelo's map marks no entry by the D412, the gravel road east of the camp."
@@ -69,10 +69,6 @@
     {
      "title": "Ezemvelo KZN Wildlife: Tariffs 1 November 2025 to 31 October 2026, amended (PDF)",
      "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/07-Tariffs-and-Fees/2025%20-%20Tariffs%202025-2026%20Amended%20(v2).pdf"
-    },
-    {
-     "title": "BirdLife South Africa, GoBirding: Oribi Gorge Nature Reserve (8 September 2022)",
-     "url": "https://gobirding.birdlife.org.za/south-coast-oribi-gorge-nature-reserve/"
     }
    ],
    "checked": "2026-12-25"
@@ -93,7 +89,7 @@
     "Ezemvelo lists five more: Loerie, about 2 km, 1 to 2 hours; Kingfisher, about 30 minutes; Nkonka, about 8 km, 6 hours; Impunzi, about 8 km, 4 hours; Ingungumbane, about 4 km, 3 hours. None of them is named on OpenStreetMap, so none is drawn."
    ],
    "fee": {
-    "chip": "R50 adults in 2025/26",
+    "chip": "R50 adults (old tariff)",
     "prices": [
      {
       "who": "Adult, South African or SADC",
@@ -116,11 +112,11 @@
       "price": "R35"
      }
     ],
-    "note": "Ezemvelo's tariff for 1 November 2025 to 31 October 2026. No newer one was found, so expect a change."
+    "note": "From Ezemvelo's tariff that ended on 31 October 2026. No newer one was found, so expect a change."
    },
    "gettingIn": [
-    "The main entrance is near the Old Pont resort, off Old Pont Road, Port Edward.",
-    "BirdLife, in 2022: open between sunrise and sunset, and no need to arrange a visit beforehand. Ezemvelo's page gives no hours."
+    "Ezemvelo's page puts it just inland from Port Edward, and gives no hours and no directions. Ask Ezemvelo: 033 845 1000.",
+    "The trails map in Ezemvelo's plan for 2009 to 2013 marks one entrance gate, on the eastern edge, north of the Fish Eagle Trail."
    ],
    "safety": [
     "Ezemvelo: visitors swim in the Bulolu River \"at their own risk, the rivers in the reserve may contain bilharzia\"."
@@ -141,8 +137,12 @@
      "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/07-Tariffs-and-Fees/2025%20-%20Tariffs%202025-2026%20Amended%20(v2).pdf"
     },
     {
-     "title": "BirdLife South Africa, GoBirding: Umtamvuna Nature Reserve (8 September 2022)",
-     "url": "https://gobirding.birdlife.org.za/south-coast-umtamvuna-nature-reserve/"
+     "title": "Ezemvelo KZN Wildlife: Umtamvuna Nature Reserve management plan 2009 to 2013, with a trails map (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/03-Management-Plans/Approved/Umtamvuna%20NR.pdf"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: its register of parks (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/"
     }
    ],
    "checked": "2026-12-25"
@@ -226,11 +226,11 @@
    "managedBy": "Ezemvelo KZN Wildlife",
    "about": "Grassland and coastal forest in the hills behind Umzinto, 13 km from the sea. The road through it is about 12 km.\nThe land rises from about 150 m in the river valleys to 610 m in the north.",
    "trails": [
-    "BirdLife says there are several walking trails, and that visitors are \"free to leave their vehicles and walk as there are no dangerous mammals in the reserve\".",
-    "None of the trails is on OpenStreetMap, so none is drawn. The lines on the map are vehicle tracks."
+    "Ezemvelo's plan for 2009 to 2013 maps five: Yellow, 4.8 km; Green, 0.9 km; Blue, 0.8 km; Red, 0.2 km; and a new one of 8.9 km.",
+    "None of them is on OpenStreetMap, so none is drawn. The lines on the map are vehicle tracks."
    ],
    "fee": {
-    "chip": "R50 adults in 2025/26",
+    "chip": "R50 adults (old tariff)",
     "prices": [
      {
       "who": "Adult, South African or SADC",
@@ -249,12 +249,11 @@
       "price": "R50"
      }
     ],
-    "note": "Ezemvelo's tariff for 1 November 2025 to 31 October 2026. No newer one was found, so expect a change."
+    "note": "From Ezemvelo's tariff that ended on 31 October 2026. No newer one was found, so expect a change."
    },
    "gettingIn": [
     "Ezemvelo: \"For current access and permit requirements, contact Ezemvelo on 033 845 1000.\"",
-    "Its tariff gives gate times of 06:00 to 18:00 all year. BirdLife, in 2022, gave 17:00 for April to September.",
-    "Inland on the R612 past Umzinto for about 12.5 km, then right onto a gravel road for about 6 km."
+    "Its tariff, which ended on 31 October 2026, gives gate times of 06:00 to 18:00 all year."
    ],
    "facilities": [
     "Picnic sites, and a hutted camp to book."
@@ -270,6 +269,10 @@
     {
      "title": "Ezemvelo KZN Wildlife: Tariffs 1 November 2025 to 31 October 2026, amended (PDF)",
      "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/07-Tariffs-and-Fees/2025%20-%20Tariffs%202025-2026%20Amended%20(v2).pdf"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Vernon Crookes Nature Reserve management plan 2009 to 2013, with a trails map (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/03-Management-Plans/Approved/Vernon%20Crookes%20NR.pdf"
     },
     {
      "title": "BirdLife South Africa, GoBirding: Vernon Crookes Nature Reserve (8 September 2022)",
@@ -293,7 +296,7 @@
     "Ezemvelo's map of October 2025 shows short self-guided trails on both banks. The longest piece is 522 m. OpenStreetMap has about 600 m of them, without names, so none is listed."
    ],
    "fee": {
-    "chip": "R40 adults in 2025/26",
+    "chip": "R40 adults (old tariff)",
     "prices": [
      {
       "who": "Adult, South African or SADC",
@@ -312,11 +315,11 @@
       "price": "R40"
      }
     ],
-    "note": "Ezemvelo's tariff for 1 November 2025 to 31 October 2026. No newer one was found, so expect a change. Ezemvelo's page for the reserve gives R30 and R15."
+    "note": "From Ezemvelo's tariff that ended on 31 October 2026. No newer one was found, so expect a change. Ezemvelo's page for the reserve gives R30 and R15."
    },
    "gettingIn": [
     "Two gates off the R61, one on each side of the river.",
-    "Ezemvelo's page says 06:00 to 18:00 every day; its map says 07:00 to 17:00. 039 319 1102."
+    "Ezemvelo's map of October 2025 says 07:00 to 17:00. Its page, of August 2026, says 06:00 to 18:00. Plan by the shorter hours, or ask: 039 319 1102."
    ],
    "rules": [
     "Fishing is in marked areas, with a permit."
@@ -354,19 +357,6 @@
    "trails": [
     "One unnamed path about 500 m long is drawn here, from OpenStreetMap."
    ],
-   "fee": {
-    "chip": "No entrance fee in 2018",
-    "prices": [
-     {
-      "who": "Everyone",
-      "price": "No charge"
-     }
-    ],
-    "note": "From a page of December 2018."
-   },
-   "gettingIn": [
-    "SANRAL's page of 2018 says people may book private tours, and \"may also visit themselves\". The reserve's own site could not be read, so check before you go."
-   ],
    "nature": [
     "At least 480 kinds of plant. Reedbuck, duiker and oribi have been seen."
    ],
@@ -393,21 +383,10 @@
    "managedBy": "Umdoni Park Trust",
    "about": "Coastal forest around a golf course at Pennington, with walks from 15 minutes to 2 hours.\nThe trust was set up in 1920, when the park was presented as a \"gift to the nation\".",
    "trails": [
-    "The tourism office says to ask for a map at the Environmental Centre or the pro shop. No trail here has a name on OpenStreetMap, so none is listed."
-   ],
-   "hours": [
-    {
-     "months": [
-      1,
-      12
-     ],
-     "open": "06:00",
-     "close": "18:00"
-    }
+    "No trail here has a name on OpenStreetMap, so none is listed."
    ],
    "gettingIn": [
-    "Through security at the end of Don Knight Avenue, Pennington. 039 975 1615.",
-    "BirdLife, in 2022: \"No prior arrangements or bookings are necessary for day visitors.\" The hours are from the same page."
+    "1 Don Knight Avenue, Pennington. The pages read give no hours for walkers, so ask: 039 975 1615."
    ],
    "facilities": [
     "Restaurant and toilets at the clubhouse."
@@ -450,14 +429,14 @@
     "The tourism office says its trails take about an hour. None is on OpenStreetMap, so none is drawn."
    ],
    "fee": {
-    "chip": "No entrance fee in 2025/26",
+    "chip": "No charge (old tariff)",
     "prices": [
      {
       "who": "Everyone",
       "price": "No charge"
      }
     ],
-    "note": "Ezemvelo's tariff for 1 November 2025 to 31 October 2026."
+    "note": "From Ezemvelo's tariff that ended on 31 October 2026."
    },
    "gettingIn": [
     "Ezemvelo lists it for day visits and gives no hours. Its office: 033 845 1000."

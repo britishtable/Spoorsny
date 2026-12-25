@@ -39,15 +39,15 @@
     },
     {
      "title": "Hours",
-     "text": "Oribi Gorge's trail times are 07:00 to 17:00. BirdLife gives sunrise to sunset for Umtamvuna."
+     "text": "Oribi Gorge's trail times are 07:00 to 17:00. Ezemvelo's page gives no hours for Umtamvuna."
     },
     {
      "title": "Fees",
-     "text": "R50 for a South African adult at Oribi Gorge or Umtamvuna, and R100 for other visitors, by Ezemvelo's tariff to 31 October 2026. No newer one was found."
+     "text": "R50 for a South African adult at Oribi Gorge or Umtamvuna, and R100 for other visitors, by Ezemvelo's tariff that ended on 31 October 2026. No newer one was found, so expect a change."
     },
     {
      "title": "Distances",
-     "text": "In Oribi Gorge the distances are one way. Hoopoe Falls, Nkonka and Samango Waterfalls come back the same way. The Fish Eagle Trail is a circle."
+     "text": "In Oribi Gorge the distances are one way. Hoopoe Falls, Nkonka and Samango Waterfalls come back the same way. The Fish Eagle Trail is a circle. Its line starts beside a road mapped as private, which is not a known way in."
     },
     {
      "title": "Condition of the paths",
@@ -68,16 +68,20 @@
      "url": "https://www.kznwildlife.com/#/explore/our-parks/day-visits/umtamvuna-nature-reserve"
     },
     {
+     "title": "Ezemvelo KZN Wildlife: Umtamvuna Nature Reserve management plan 2009 to 2013, with a trails map (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/03-Management-Plans/Approved/Umtamvuna%20NR.pdf"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Vernon Crookes Nature Reserve management plan 2009 to 2013, with a trails map (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/03-Management-Plans/Approved/Vernon%20Crookes%20NR.pdf"
+    },
+    {
      "title": "Ezemvelo KZN Wildlife: Tariffs 1 November 2025 to 31 October 2026, amended (PDF)",
      "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/07-Tariffs-and-Fees/2025%20-%20Tariffs%202025-2026%20Amended%20(v2).pdf"
     },
     {
-     "title": "BirdLife South Africa, GoBirding: Umtamvuna Nature Reserve (8 September 2022)",
-     "url": "https://gobirding.birdlife.org.za/south-coast-umtamvuna-nature-reserve/"
-    },
-    {
-     "title": "BirdLife South Africa, GoBirding: Vernon Crookes Nature Reserve (8 September 2022)",
-     "url": "https://gobirding.birdlife.org.za/south-coast-vernon-crookes-nature-reserve/"
+     "title": "Ezemvelo KZN Wildlife: its register of parks (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/"
     },
     {
      "title": "River Valley Nature Reserve: Day Visits (undated; read 25 December 2026)",
@@ -134,11 +138,7 @@
    "how": [
     {
      "title": "Fees and hours",
-     "text": "Lake Eland: R85 for an adult, 07:00 to 17:00. Lehr's Falls viewpoints: R40. Mpenjati: Ezemvelo's page says 06:00 to 18:00 and its map says 07:00 to 17:00."
-    },
-    {
-     "title": "The Red Desert",
-     "text": "A page of 2018 says people may visit by themselves, with no fee. The reserve's own site could not be read, so check first."
+     "text": "Lake Eland: R85 for an adult, 07:00 to 17:00. Lehr's Falls viewpoints: R40. Mpenjati: 07:00 to 17:00 on Ezemvelo's map of October 2025, 06:00 to 18:00 on its page of August 2026."
     },
     {
      "title": "Dogs",

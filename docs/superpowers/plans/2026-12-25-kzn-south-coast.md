@@ -47,7 +47,7 @@ The longest unnamed path left out is under 1 km, and none is a named trail, so n
 - [x] `regions.json`, `region.ts` (declination -29: WMM-2025 gives 29.00 W at the focus centre for 2027.0; the same run gives 26.98 for Hex River), forecast height 400 m, `rescue.ts`, `tile-regions.json`, the pin tests, the size row.
 - [x] Five listed walks: Fish Eagle, Hoopoe Falls, Mziki, Samango Waterfalls, Nkonka.
 - [x] 9 place cards, 4 landmarks, names, summaries, trail notes, overviews for Day hikes and Explore.
-- [x] 7 ways out, all from a page that was read, with their joins; no shelter.
+- [x] 7 ways out, six from a page that was read and one (the end of Old Pont Road) from the map and marked so, with their joins; no shelter.
 - [x] `app/e2e/kzn-south-coast.spec.ts`, 8 tests, all `@core`.
 
 ## Judgment calls
@@ -58,14 +58,16 @@ The longest unnamed path left out is under 1 km, and none is a named trail, so n
 4. **Lake Eland's 26 km are drawn and not listed:** none has a name.
 5. **Umtamvuna's other five trails, and the walks at Vernon Crookes, Umdoni Park, Skyline and River Valley, are described and not drawn.** They are not named, or not mapped.
 6. **No closure is stated.** No page read, Ezemvelo's or another's, says that a trail at Oribi Gorge or Umtamvuna is closed or open again. The Day hikes page says exactly that and gives the numbers to ask.
-7. **Fees are dated.** Ezemvelo's newest tariff found ran out on 31 October 2026. The chips say "2025/26".
-8. **Hours that disagree are both given:** Mpenjati (page and map) and Vernon Crookes (tariff and BirdLife).
+7. **Fees are dated.** Ezemvelo's newest tariff found ran out on 31 October 2026. The chips say "old tariff" and the notes that it has ended.
+8. **Hours that disagree are both given,** with their dates: Mpenjati (map and page). Words about closures, permits, fees, safety and access come from the managing body alone; BirdLife, SANRAL and the tourism office are used for nature, history and lengths only. So Red Desert and Umdoni Park say nothing of when or how one may visit.
 9. **No Scrambles and no Multi-day hikes.** Fish Eagle has a "steep scramble" in Ezemvelo's words, but no page read grades it, and no hut trail is known here.
-10. **Beaches, promenades and golf-estate paths are not listed.** Umdoni Park has a card, because its pages say day visitors may walk there.
+10. **Beaches, promenades and golf-estate paths are not listed.** Umdoni Park has a card, because the golf club's own page says it offers hiking trails.
 11. **Rescue order:** mountain rescue's provincial cell, police, ambulance, 112, sea rescue, then eThekwini's line, marked as for Amanzimtoti to Umkomaas only: in OpenStreetMap that municipality ends at 30.27 S. Left out: the disaster centres of uMdoni (039 974 1130) and the Ugu district (039 682 2414), which uMdoni's page prints without hours and without saying they answer a call for rescue; Ugu's water call centre; the toll-free 0800 205 334.
 12. **Clearwater farm is not a way out,** though a path joins the Fish Eagle Trail there: it is the farm's own road, and its site is gone.
 
 13. **Twelve hut icons near Isipingo are not huts.** OpenStreetMap tags twelve roofs there (30.953 E, 29.988 S) as weather shelters, and the shared rule in `classify_pois.py` draws those as huts. The rule was left as it is; the emergency sheet does not name them.
+14. **The Fish Eagle Trail's first 470 m are not on Ezemvelo's map.** The trails map in its plan for 2009 to 2013 draws the circle inside the reserve, and one entrance gate far to the north. OpenStreetMap's line starts outside, beside a road tagged private. The note says so and does not offer that road as the way in. The way out is where the public road ends, 280 m from the start; the point BirdLife gives for a main entrance was dropped, because the app joined it to the trail straight across unmapped ground.
+15. **One-way lengths are said in the first sentence of the note.** The app has a Shape chip, but "One way" there means a walk that ends elsewhere, and makes Start hike finish elsewhere; "Out and back" does not say that the length is of one leg.
 
 ## Could not be read
 

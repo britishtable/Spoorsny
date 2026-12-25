@@ -6,11 +6,19 @@
   {
    "osmWay": 552578266,
    "name": "Fish Eagle Trail",
-   "text": "Ezemvelo: \"A tough but rewarding circular route\", around 8 km and approximately 4 hours. It starts in dense forest, climbs steeply to a viewpoint over the gorge, and \"includes a steep scramble back down to the river\". \"Due to its strenuous nature, it is recommended for fit hikers.\" About 3 km of the line drawn here lies outside OpenStreetMap's outline of the reserve.",
+   "text": "The drawn line and Ezemvelo's map differ at the start. The first 470 m drawn here, along the river, begin at a road that OpenStreetMap marks as private. The trails map in Ezemvelo's plan for 2009 to 2013 shows only the circle, and no entrance there. Do not take that road as the way in: ask Ezemvelo, 033 845 1000.\nEzemvelo: \"A tough but rewarding circular route\", around 8 km and approximately 4 hours. It starts in dense forest, climbs steeply to a viewpoint over the gorge, and \"includes a steep scramble back down to the river\". \"Due to its strenuous nature, it is recommended for fit hikers.\" OpenStreetMap's outline of the reserve leaves out about 3 km of this line; on Ezemvelo's map the circle lies inside the reserve.",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife: uMtamvuna Nature Reserve (site data of 16 August 2026; read 25 December 2026)",
      "url": "https://www.kznwildlife.com/#/explore/our-parks/day-visits/umtamvuna-nature-reserve"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Umtamvuna Nature Reserve management plan 2009 to 2013, with a trails map (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/03-Management-Plans/Approved/Umtamvuna%20NR.pdf"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: its register of parks (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/"
     },
     {
      "title": "OpenStreetMap, extract of December 2026",
@@ -21,7 +29,7 @@
   {
    "osmWay": 553976598,
    "name": "Hoopoe Falls Trail",
-   "text": "From the bridge on the P345 along the river to a waterfall with a pool. The way back is the same path. The tourism office gave 7 km for the walk; the line here is 4 km one way, so allow 8 km. Ezemvelo's map also shows a branch across the river to a second picnic site, which is not drawn here. Its trail times are 07:00 to 17:00. Ezemvelo, on swimming in the gorge: \"Visitors should exercise caution after heavy rains when water levels rise.\"",
+   "text": "The distance and time shown are one way: you come back the same way, about 8 km in all. From the bridge on the P345 along the river to a waterfall with a pool. The tourism office gave 7 km for the walk. Ezemvelo's map also shows a branch across the river to a second picnic site, which is not drawn here. Its trail times are 07:00 to 17:00. Ezemvelo, on swimming in the gorge: \"Visitors should exercise caution after heavy rains when water levels rise.\"",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife: Oribi Gorge Nature Reserve (site data of 16 August 2026; read 25 December 2026)",
@@ -40,7 +48,7 @@
   {
    "osmWay": 1139105959,
    "name": "Mziki Trail",
-   "text": "Between the camp on the rim and the bridge on the P345 in the gorge, along the eastern rim, between about 240 m at the river and 500 m on top. The line is 4 km one way, and the tar road joins its two ends. Ezemvelo's map shows it with trail times of 07:00 to 17:00. Near the bridge, that map ends the trail a little further north-west than the line drawn here.",
+   "text": "The distance and time shown are one way, from end to end. Between the camp on the rim and the bridge on the P345 in the gorge, along the eastern rim, between about 240 m at the river and 500 m on top. The tar road joins its two ends. Ezemvelo's map shows it with trail times of 07:00 to 17:00. Near the bridge, that map ends the trail a little further north-west than the line drawn here.",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife: Oribi Gorge park map with trails (PDF, November 2025)",
@@ -51,7 +59,7 @@
   {
    "osmWay": 1139105174,
    "name": "Samango Waterfalls Trail",
-   "text": "A short steep path from the bridge on the P345 up to Samango Falls and back. The name is OpenStreetMap's; Ezemvelo's map draws a path here but does not name it. The tourism office lists a Samango River Trail of 1.5 km. The second, 60 m piece drawn here is a link down to the road, not part of the way to the falls.",
+   "text": "The distance shown is one way: you come back the same way, about 1.5 km in all. A short steep path from the bridge on the P345 up to Samango Falls. The name is OpenStreetMap's; Ezemvelo's map draws a path here but does not name it. The tourism office lists a Samango River Trail of 1.5 km. The second, 60 m piece drawn here is a link down to the road, not part of the way to the falls.",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife: Oribi Gorge park map with trails (PDF, November 2025)",
