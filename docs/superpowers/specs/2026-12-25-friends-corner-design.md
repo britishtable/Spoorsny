@@ -80,8 +80,7 @@ layers concern", and likely a premium feature later.
 - **What the count counts:** every item the Friends page would mark as new: news on your hikes, hikes you
   commented on with comments after yours, accepted requests, and friend requests waiting for your answer.
   Shown as a number up to 9, then "9+".
-- **Signed out:** the button shows without a badge and opens the Friends page, which already introduces friends
-  and offers sign-in.
+- **Signed out:** the button shows without a badge and opens the Friends page's introduction (below).
 - **Accessible name:** "Friends", or "Friends, 2 new".
 - **Where it opens:** the existing `/friends` page, reached as the menu row reaches it today. Going back returns
   to the map; whether the map keeps its place is whatever it does today for that row, and is not changed here.
