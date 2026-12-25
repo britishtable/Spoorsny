@@ -38,6 +38,13 @@ def test_a_car_park_beside_two_ways_that_are_not_joined_starts_on_both():
     assert sorted(j[:2] for j in found) == [[19.0, -34.01], [19.02, -34.01]]
 
 
+def test_between_two_trails_only_the_nearest_is_left_to_the_app():
+    between = {'name': 'Car park', 'lon': 19.0002, 'lat': -34.005}
+    near_by = [[19.0005, -34.0], [19.0005, -34.01]]
+    found, = Walks([TRAIL, near_by], []).joins([between], 25_000)
+    assert {j[0] for j in found} == {19.0005}
+
+
 def test_a_trail_that_stops_at_the_edge_of_a_camp_starts_there_but_not_at_a_cave():
     camp = {'name': 'Camp', 'lon': 19.002, 'lat': -34.01}
     drive = [[19.002, -34.01], [19.004, -34.01]]

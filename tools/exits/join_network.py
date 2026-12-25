@@ -27,6 +27,8 @@ CLOSED = {'no', 'military'}
 ON_WAY_M = 300
 # Every way this near a place starts from it, not only the nearest: a car park beside two that OpenStreetMap has not joined.
 BESIDE_M = 60
+# A trail this much further round than straight across to it is taken to be missing its link to the camp.
+MISSING_M = 5000
 # On the network's own line: the app finds these for itself (PLACE_LINE_M, app/src/lib/map/ways-out.ts).
 PLACE_LINE_M = 100
 # A join that would shorten the app's walk by less than this is left out.
@@ -77,18 +79,39 @@ class Walks:
     def starts(self, p, by_road):
         """
         The points a walk from a place begins at: (metres, point, over the network's own line). A place a car
-        can reach is also taken to be joined to the nearest trail within ON_WAY_M: a trail is often mapped only
-        up to the edge of the camp it starts from.
+        can reach is also taken to be joined to the nearest trail within ON_WAY_M when the map has no short way
+        to it: a trail is sometimes mapped only up to the edge of the camp it starts from.
         """
         x, y, near = *p, 0.004
         found = sorted(((*to_segment(p, a, b), a, b, own) for a, b, own in self.pieces
                      if min(a[0], b[0]) - near < x < max(a[0], b[0]) + near and min(a[1], b[1]) - near < y < max(a[1], b[1]) + near))
         chosen = [f for i, f in enumerate(found) if f[0] <= (BESIDE_M if i else ON_WAY_M)]
-        if by_road:
-            chosen += [f for f in found if f[4] and f[0] <= ON_WAY_M][:1]
+        trail = next((f for f in found if f[4] and f[0] <= ON_WAY_M), None)
+        if by_road and trail and trail not in chosen and not self.reaches(self.begin(chosen, trail), {trail[2], trail[3]}):
+            chosen.append(trail)
+        return self.begin(chosen, trail)
+
+    def reaches(self, starts, ends):
+        heap, done = [(d, k) for d, k, _ in starts], set()
+        heapq.heapify(heap)
+        while heap:
+            d, k = heapq.heappop(heap)
+            if k in done or d > MISSING_M:
+                continue
+            if k in ends:
+                return True
+            done.add(k)
+            for n, step, _ in self.graph[k]:
+                if n not in done:
+                    heapq.heappush(heap, (d + step, n))
+        return False
+
+    @staticmethod
+    def begin(chosen, trail):
         out = []
         for gap, t, a, b, own in chosen:
-            own = own and gap <= PLACE_LINE_M
+            # The app starts a place on the one line of the network nearest to it.
+            own = (gap, t, a, b, own) == trail and gap <= PLACE_LINE_M
             whole = metres(a, b)
             out += [(gap + whole * t, a, own), (gap + whole * (1 - t), b, own)]
         return out
