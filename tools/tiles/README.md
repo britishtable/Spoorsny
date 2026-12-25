@@ -108,6 +108,15 @@ third keeps it off the route list:
 3. **The route list** (`tools/network/osm_named_paths.py`) is made from the same extract, and leaves out what
    a region's `tools/network/<region>-osm-drop.json` names. A dropped path is still drawn.
 
+### Rivers with no bridge
+
+On the Wild Coast, OpenStreetMap draws one footway over a river mouth and on along the beach, and the map
+would show the crossing as a plain path. A region with `"crossings": "cut"` (it must also be `off-street`)
+has its footpaths ended at the water, by `crossings.py`: inside a mapped estuary, at a mapped river, and at
+a stream where the way is tagged `ford`. The route list, the ways out and the map are all made from that
+cut, so no walk leads through it. What was cut is listed in `off-street-<region>/crossings/crossings.txt`.
+A river mouth that OpenStreetMap maps as a plain stream, with no `ford` tag, is not found by it.
+
 ### A region ends at its box
 
 `build-trails.sh` cuts the finished archive at the region's own box (`clip-archive.sh`, which
@@ -188,6 +197,8 @@ own attribution belongs in the style's attribution string too.
 | 2026-12-24 | magoebaskloof (`za`, a cut of the extract of 2026-12-16) | 2,541,963 B (~2.4 MB) | 8,353,909 B (~8.0 MB) | 8,636,288 B (~8.2 MB) | 18.6 MB (+ terrain 4,911,672 B, ~4.7 MB; 24.4 MB in all) | not published yet |
 | 2026-12-24 | kzn-midlands (`za`, a cut of the extract of 2026-12-16) | 5,283,864 B (~5.0 MB) | 4,676,595 B (~4.5 MB) | 8,880,698 B (~8.5 MB) | 18.0 MB (+ terrain 4,561,666 B, ~4.4 MB; 23,402,823 B, 23.4 MB in all) | not published yet |
 | 2026-12-25 | kzn-south-coast (`za`, a cut of the extract of 2026-12-16, street footpaths left out by `off-street.sh`: 180.5 of 288.2 km of path) | 7,976,525 B (~7.6 MB) | 16,758,237 B (~16.0 MB) | 19,863,918 B (~18.9 MB) | 42.5 MB (+ terrain 10,882,293 B, ~10.4 MB; 55,480,973 B, 55.5 MB in all) | not published yet |
+| 2026-12-25 | wild-coast (`za`, a cut of the extract of 2026-12-16; street footpaths left out by `off-street.sh` and footpaths ended at the rivers by `crossings.py`) | 3,456,376 B (~3.3 MB) | 12,242,387 B (~11.7 MB) | 16,646,389 B (~15.9 MB) | 30.8 MB (+ terrain 9,466,468 B, ~9.0 MB; 41,811,620 B, 41.8 MB in all) | not published yet |
+| 2026-12-25 | pondoland (the same) | 2,060,550 B (~2.0 MB) | 9,132,494 B (~8.7 MB) | 10,960,469 B (~10.5 MB) | 21.1 MB (+ terrain 6,366,819 B, ~6.1 MB; 28,520,332 B, 28.5 MB in all) | not published yet |
 
 Publishing a rebuilt map, in this order:
 

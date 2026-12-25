@@ -94,6 +94,27 @@ const KZN_DUTY: RescueLine = {
   name: 'Mountain rescue, KwaZulu-Natal EMS duty cell. Say it is a mountain rescue.', number: '072 139 4091', source: MCSA_V28
 };
 
+/**
+ * The Wild Coast and Pondoland. The province's mountain rescue team is in Gqeberha; the same list
+ * says the KwaZulu-Natal team "also provides assistance" here, so its duty cell is given as well.
+ * The reserves' own office numbers are on their cards: none is said to be an emergency line. The
+ * municipalities' disaster numbers are left out, as their pages give no hours.
+ */
+const WILD_COAST: RescueSet = {
+  country: 'ZA', countryName: 'South Africa',
+  lines: [
+    { name: 'Mountain rescue, MCSA Eastern Province (Gqeberha). Say "Mountain Rescue Emergency".', number: '041 585 1555', source: MCSA_V28 },
+    { name: 'Mountain rescue standby, MCSA Eastern Province', number: '073 755 2250', source: MCSA_V28 },
+    KZN_DUTY,
+    { name: 'NSRI sea rescue, Emergency Operations Centre', number: '087 094 9774', source: NSRI_EOC },
+    { name: 'Ambulance and fire (also mountain rescue)', number: '10177', source: SANEWS },
+    POLICE,
+    { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC }
+  ],
+  note: "The Mountain Club's list says the KwaZulu-Natal team also helps on the Wild Coast, depending on the incident.",
+  checked: '2026-12-25'
+};
+
 export const RESCUE: Record<string, RescueSet[]> = {
   'cape-town': [WESTERN_CAPE],
   'hex-river': [WESTERN_CAPE],
@@ -250,7 +271,9 @@ export const RESCUE: Record<string, RescueSet[]> = {
     ],
     note: null,
     checked: '2026-12-25'
-  }]
+  }],
+  'wild-coast': [WILD_COAST],
+  pondoland: [WILD_COAST]
 };
 
 /** A region's sets, South Africa's first. Throws for a region with none, which a test catches. */

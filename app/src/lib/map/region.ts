@@ -226,6 +226,28 @@ export const REGIONS: Region[] = [
     // 29.0 deg W (WMM-2025 for 2027.0 at the focus centre). The height is about that of the rims of
     // the two gorges; their floors are at 5 m to 150 m and the coast is at sea level.
     declination: -29, forecastHeightM: 400
+  },
+  // The Eastern Cape coast from the Great Kei mouth past Dwesa-Cwebe, Hole in the Wall and Coffee Bay
+  // to just north of Hluleka. Counts with Pondoland as one region (group wild-coast in regions.json).
+  // More than a third of the box is sea.
+  {
+    id: 'wild-coast', label: 'Wild Coast',
+    bbox: { west: 28.375, south: -32.7, east: 29.45, north: -31.75 },
+    // Dwesa to Hluleka. The coast south-west to the Kei has no mapped trail and is left to panning.
+    focus: { west: 28.72, south: -32.31, east: 29.42, north: -31.8 },
+    // 30.1 deg W (WMM-2025 for 2027.0 at the focus centre). The walks are between the beach and about
+    // 200 m.
+    declination: -30, forecastHeightM: 100, group: 'wild-coast'
+  },
+  // Port St Johns and Silaka to Mbotyi, Waterfall Bluff, Mkhambathi and the Mtentu, up to the KZN
+  // South Coast's box, which it meets along 31.10 S and does not overlap.
+  {
+    id: 'pondoland', label: 'Pondoland',
+    bbox: { west: 29.3, south: -31.75, east: 30.2, north: -31.1 },
+    focus: { west: 29.45, south: -31.68, east: 30.03, north: -31.22 },
+    // 29.6 deg W (WMM-2025 for 2027.0 at the focus centre). The height is about that of the grassland
+    // above the sea cliffs.
+    declination: -30, forecastHeightM: 100, group: 'wild-coast'
   }
 ];
 

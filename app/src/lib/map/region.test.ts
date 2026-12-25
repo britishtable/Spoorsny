@@ -149,6 +149,10 @@ describe('declination', () => {
     const { REGIONS } = await import('./region');
     expect(REGIONS.find((r) => r.id === 'kzn-south-coast')?.declination).toBe(-29);
   });
+  it('the Wild Coast and Pondoland are 30 degrees west (WMM-2025 at the middle of each focus gives 30.07 and 29.56)', async () => {
+    const { REGIONS } = await import('./region');
+    for (const id of ['wild-coast', 'pondoland']) expect(REGIONS.find((r) => r.id === id)?.declination, id).toBe(-30);
+  });
 });
 
 describe('forecastHeightM', () => {
@@ -166,7 +170,7 @@ describe('forecastHeightM', () => {
       'drakensberg-south': 3000, 'mpumalanga-escarpment': 1700, amathole: 1600, 'west-coast': 300,
       'groot-winterhoek': 1500, 'golden-gate': 2200, durban: 500, 'nelson-mandela-bay': 200,
       magoebaskloof: 1600,
-      'kzn-midlands': 1200, 'kzn-south-coast': 400
+      'kzn-midlands': 1200, 'kzn-south-coast': 400, 'wild-coast': 100, pondoland: 100
     };
     for (const [id, m] of Object.entries(want)) expect(regionById(id).forecastHeightM, id).toBe(m);
   });
@@ -308,6 +312,14 @@ describe('groupOf', () => {
   it("the Drakensberg's two halves are one group", () => {
     expect(groupOf(regionById('drakensberg-north'))).toBe('drakensberg');
     expect(groupOf(regionById('drakensberg-south'))).toBe('drakensberg');
+  });
+  it('the Wild Coast and Pondoland are one group, and share an edge without overlapping', () => {
+    const [wild, pondo] = [regionById('wild-coast'), regionById('pondoland')];
+    expect([groupOf(wild), groupOf(pondo)]).toEqual(['wild-coast', 'wild-coast']);
+    expect(wild.bbox.north).toBe(pondo.bbox.south);
+    // The KZN South Coast's box is west 30.10, south -31.10: they meet along 31.10 S.
+    expect(pondo.bbox.north).toBe(-31.1);
+    expect(pondo.bbox.east).toBeGreaterThanOrEqual(30.1);
   });
   it('a region with no group is its own', () => {
     expect(groupOf(regionById('cape-town'))).toBe('cape-town');

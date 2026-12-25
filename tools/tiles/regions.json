@@ -1,5 +1,5 @@
 {
-  "comment": "Each region is a standalone map, not a tile of a continuous surface. Its bbox is chosen for its hiking and its download size. `areas` lists the guide's area prefixes inside it, and is empty for a region the guide does not cover. `extract` is the OSM extract it is built from: za (South Africa, the default) or za+ls (South Africa with Lesotho, for the Drakensberg; see osm-extract.sh). Regions with the same `group` count as one for the free offline region. Adding a region is an entry here plus a build run.",
+  "comment": "Each region is a standalone map, not a tile of a continuous surface. Its bbox is chosen for its hiking and its download size. `areas` lists the guide's area prefixes inside it, and is empty for a region the guide does not cover. `extract` is the OSM extract it is built from: za (South Africa, the default) or za+ls (South Africa with Lesotho, for the Drakensberg; see osm-extract.sh). `paths` off-street leaves street footpaths out (off_street.py), and `crossings` cut ends footpaths at the rivers they cross without a bridge (crossings.py). Regions with the same `group` count as one for the free offline region. Adding a region is an entry here plus a build run.",
   "regions": [
     {
       "id": "cape-town",
@@ -248,6 +248,36 @@
       },
       "areas": [],
       "paths": "off-street"
+    },
+    {
+      "id": "wild-coast",
+      "label": "Wild Coast",
+      "bbox": {
+        "west": 28.375,
+        "south": -32.7,
+        "east": 29.45,
+        "north": -31.75
+      },
+      "areas": [],
+      "group": "wild-coast",
+      "paths": "off-street",
+      "crossings": "cut",
+      "skipRelations": [3697432]
+    },
+    {
+      "id": "pondoland",
+      "label": "Pondoland",
+      "bbox": {
+        "west": 29.3,
+        "south": -31.75,
+        "east": 30.2,
+        "north": -31.1
+      },
+      "areas": [],
+      "group": "wild-coast",
+      "paths": "off-street",
+      "crossings": "cut",
+      "skipRelations": [3697432]
     }
   ]
 }

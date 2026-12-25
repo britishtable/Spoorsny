@@ -42,7 +42,7 @@ describe('rescueFor', () => {
   });
 
   it('a region outside the Western Cape never shows the Western Cape number or note', () => {
-    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate', 'durban', 'nelson-mandela-bay', 'magoebaskloof', 'kzn-midlands', 'kzn-south-coast']) {
+    for (const id of ['magaliesberg', 'mpumalanga-escarpment', 'amathole', 'drakensberg-north', 'drakensberg-south', 'golden-gate', 'durban', 'nelson-mandela-bay', 'magoebaskloof', 'kzn-midlands', 'kzn-south-coast', 'wild-coast', 'pondoland']) {
       expect(numbers(id), id).not.toContain('021 937 0300');
       for (const s of rescueFor(id)) expect(s.note ?? '', id).not.toMatch(/Western Cape/);
     }
@@ -125,6 +125,16 @@ describe('rescueFor', () => {
     expect(sets[0].lines.at(-1)?.name).toMatch(/only/);
     // The KZN toll-free line two lists disagree on, and disaster centres whose page gives no hours.
     for (const n of ['0800 205 334', '039 682 2414', '039 974 1130', '021 937 0300']) expect(za).not.toContain(n);
+  });
+
+  it('the Wild Coast and Pondoland give both mountain rescue teams that cover them, the Eastern Cape first, then the NSRI for the sea', () => {
+    for (const id of ['wild-coast', 'pondoland']) {
+      const sets = rescueFor(id);
+      expect(sets.map((s) => s.countryName), id).toEqual(['South Africa']);
+      const za = sets[0].lines.map((l) => l.number);
+      expect(za, id).toEqual(['041 585 1555', '073 755 2250', '072 139 4091', '087 094 9774', '10177', '10111', '112']);
+      expect(sets[0].note, id).toMatch(/KwaZulu-Natal/);
+    }
   });
 
   it('leaves out a number the research marked as in conflict', () => {

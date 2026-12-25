@@ -58,7 +58,7 @@ const NAMES: Record<string, string> = {
 // Names that read as "in the Cederberg", not "in Cederberg".
 const WITH_THE = new Set(['Cederberg', 'Overberg', 'Cape Winelands', 'Cape Peninsula', 'Cape Karoo', 'Garden Route and Little Karoo', 'Hex River',
   'Garden Route', 'Little Karoo', 'Magaliesberg', 'Northern Drakensberg', 'Southern Drakensberg', 'Mpumalanga Escarpment',
-  'Amathole', 'West Coast', 'Groot Winterhoek']);
+  'Amathole', 'West Coast', 'Wild Coast', 'Groot Winterhoek']);
 
 /** "in Silvermine, Cape Town", "in the Cederberg", "in the Hex River mountains". */
 export function inPlace(place: string): string {

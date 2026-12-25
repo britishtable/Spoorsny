@@ -541,6 +541,62 @@
      "sha256": "0fa808351eb028b6814b716a5b5c66b81ebe436b737388b05c2b92c1c9dc2bee"
     }
    ]
+  },
+  {
+   "id": "wild-coast",
+   "bytes": 41811620,
+   "version": "1d156eac270efa57",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 3456376,
+     "sha256": "c16b97474e4a6d031a6414d5478b5f642ad1cc78309d611c3a9fe9d3bcd8773a"
+    },
+    {
+     "name": "contours",
+     "bytes": 12242387,
+     "sha256": "b54be306b126990e38ec57b9756f8b70e7507ff6fb68e0d5ce0681f7f2214bec"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 16646389,
+     "sha256": "404c976a587f2b0b1c196dcfbcf97fc9c6fd1e7ebe959e20e36376ab496eeb87"
+    },
+    {
+     "name": "terrain",
+     "bytes": 9466468,
+     "sha256": "34dcd1d5b2a2c759942f0a4e1d5577449212e1cd0d9c9d9314ab8254d9f22511"
+    }
+   ],
+   "group": "wild-coast"
+  },
+  {
+   "id": "pondoland",
+   "bytes": 28520332,
+   "version": "8046b0569688c15a",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 2060550,
+     "sha256": "1a7e4f6ed1288ece9db7687fd7a30cb50f02231db4e6b86e65c1015982e391d7"
+    },
+    {
+     "name": "contours",
+     "bytes": 9132494,
+     "sha256": "30606afcfdcaeba811762dad6a467441b4bfd5f13d8c3a5531cdcd81599af47a"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 10960469,
+     "sha256": "8405b2f97afb8cdb891abce5ddea5c8db841cef1dadf883c052d4a598f3ef163"
+    },
+    {
+     "name": "terrain",
+     "bytes": 6366819,
+     "sha256": "4c62e87468befd35892e5d9b0409eb5b8ff8ee65cb552fa4196bf6b92cbb139c"
+    }
+   ],
+   "group": "wild-coast"
   }
  ],
  "country": [
