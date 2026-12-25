@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T14:30:00Z",
+  "updatedAt": "2026-12-25T14:53:00Z",
   "comment": "The site publishes this file (https://spoorsny.app/notices.json) and the app reads it at start, keeping the last good copy and carrying this one for a first start with no signal (app/src/lib/data/notices.ts); the build checks it (app/scripts/notices.ts). kind: closed, restricted and advice are the managing body's notices, quoted in its own words; guide is the guide's own note, which its write-up may still word as 'currently'; report is another written source. from is the notice's first day (its date's first day, or the day it was checked when it has none); date is the notice's own date at the precision it gives (YYYY, YYYY-MM or YYYY-MM-DD), null when it gives none; an undated notice or one more than three months old is shown as 'may have changed'. checked is when the source was last read in full. CapeNature's December 2026 Cederberg update has no date in its text: its file is named Dec-2026 and its PDF properties say it was made on 21 December 2026, so its date is given as the month. It replaces CapeNature's flood notice of 27 May 2026, which closed the Maltese Cross and the Wolfberg Arch. sanparks.org refused every automated fetch on 22 December 2026 (HTTP 403); the owner pasted its Table Mountain notifications page the same day (multi day hikes/sanparks-table-mountain-notifications-2026-12-22.md), which lists only the Lion's Head Jeep Track closure. It says nothing of Wally's Cave or Slangolie, so those notes stay the guide's or another source's, with their dates. The December update also closes the Van der Merwe and Skeurkrans trails. Checked 22 December 2026: no route in the app follows either. No route title, write-up, trail note or multi-day hike names them, and OpenStreetMap names no path after either (it names only the Skeurkrans cliff, 2 km and more from the nearest routes), so neither notice is on a route.",
   "notices": [
     {
@@ -182,6 +182,102 @@
       "source": "CapeNature",
       "sourceTitle": "Groot Winterhoek Wilderness Area - CapeNature",
       "sourceUrl": "https://www.capenature.co.za/reserves/groot-winterhoek-wilderness-area",
+      "date": null,
+      "from": "2026-12-23",
+      "until": null,
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "salt-river-floods",
+      "kind": "closed",
+      "routeIds": [
+        "osm-way-361978411",
+        "osm-way-362222025"
+      ],
+      "text": "SANParks, on its Salt River trail: 'the trail is closed due to recent floods in the Nature's Valley area'. The notice gives no date; its page was modified in January 2025.",
+      "source": "SANParks Garden Route National Park",
+      "sourceTitle": "Hikes, Walks & Trails, Garden Route National Park - SANParks",
+      "sourceUrl": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails",
+      "date": null,
+      "from": "2026-12-23",
+      "until": null,
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "johnson-hut-no-access",
+      "kind": "closed",
+      "routeIds": [
+        "osm-way-750776082"
+      ],
+      "text": "The Mountain Club, whose hut this path leads to: 'NB: THERE IS CURRENTLY NO ACCESS TO JOHNSON HUT UNTIL FURTHER NOTICE.' The page gives no date.",
+      "source": "Mountain Club of South Africa, Cape Town Section",
+      "sourceTitle": "Johnson Hut (Hottentots Holland Section) - Mountain Club of South Africa, Cape Town Section",
+      "sourceUrl": "https://www.mcsacapetown.co.za/johnson-hut/",
+      "date": null,
+      "from": "2026-12-25",
+      "until": null,
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "harkerville-coastal-section-2026",
+      "kind": "closed",
+      "routeIds": [
+        "osm-way-448787118",
+        "osm-way-448783440",
+        "osm-way-456659292",
+        "osm-way-193479849",
+        "osm-way-1378717092",
+        "osm-way-1378717099"
+      ],
+      "text": "SANParks, 'Harkerville Coastal Trail Update': 'the trail will be temporarily rerouted, with the coastal section closed until the necessary work has been completed.' Hikers 'will be required to follow the designated alternative route'. The notice does not say which part of the trail the coastal section is, so every line of it on this map carries this notice.",
+      "source": "SANParks Garden Route National Park",
+      "sourceTitle": "Notifications, Garden Route National Park - SANParks",
+      "sourceUrl": "https://www.sanparks.org/parks/garden-route/notifications",
+      "date": "2026-01-12",
+      "from": "2026-01-12",
+      "until": null,
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "gods-window-2026",
+      "kind": "closed",
+      "routeIds": [
+        "osm-way-33654843"
+      ],
+      "text": "This trail starts at God's Window. The Mpumalanga Tourism and Parks Agency (MTPA) 'has decided to temporarily close God's Window, The Pinnacle and Bourke's Luck Potholes'. 'Further communication will be issued once the situation improves and the sites are deemed safe for access.' No reopening notice from MTPA was found on 23 December 2026.",
+      "source": "Mpumalanga Tourism and Parks Agency",
+      "sourceTitle": "MTPA: temporary closure of additional sites due to heavy rains (13 January 2026)",
+      "sourceUrl": "https://www.mpumalanga.com/press-media/news/temporary-closure-of-additional-sites-managed-by-mtpa-due-to-heavy-rains",
+      "date": "2026-01-13",
+      "from": "2026-01-13",
+      "until": null,
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "towerkop-not-open",
+      "kind": "closed",
+      "routeIds": [
+        "osm-way-551410601"
+      ],
+      "text": "CapeNature says Towerkop Nature Reserve is 'not open to the public'. The words carry no date. Arrange access through the Mountain Club first (2019 arrangements, may have changed).",
+      "source": "CapeNature",
+      "sourceTitle": "Swartberg brochure 2025 (PDF) - CapeNature",
+      "sourceUrl": "https://www.capenature.co.za/uploads/files/CapeNature-Swartberg-2025.pdf",
+      "date": null,
+      "from": "2026-12-23",
+      "until": null,
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "grysbokkie-sanbi-pages-disagree",
+      "kind": "closed",
+      "routeIds": [
+        "osm-16454821"
+      ],
+      "text": "SANBI's own pages disagree. Its wildlife page calls the trail 'currently closed'; its Shale Trail page says it is 'open to all our visitors'. Neither page gives a date. Ask at the garden office first.",
+      "source": "SANBI Karoo Desert National Botanical Garden",
+      "sourceTitle": "Karoo Desert NBG: biodiversity and wildlife - SANBI",
+      "sourceUrl": "https://www.sanbi.org/gardens/karoo-desert/garden-information/biodiversity-wildlife/",
       "date": null,
       "from": "2026-12-23",
       "until": null,

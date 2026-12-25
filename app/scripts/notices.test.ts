@@ -64,12 +64,21 @@ const SAYS_CLOSED = /\bclosed\b(?! shoes)|not open|no (?:access|entry)\b|not (?:
  */
 const NOT_THE_ROUTES_OWN: Record<string, string> = {
   'osm-way-210645366': 'Nkutu Trail: the words are about the Nkutu falls; this trail is not on the reserve\'s map',
-  'osm-way-747064175': 'Pumula Trail: the words are about The Wall, at its lower end',
-  'osm-way-361978411': 'Salt River Route: SANParks\' 15.1 km trail, of which this line is a piece',
-  'osm-way-362222025': 'Salt River Route: SANParks\' 15.1 km trail, of which this line is a piece',
-  'osm-way-551410601': 'Towerkop Approach: the reserve is \'not open to the public\'; the Mountain Club arranges access',
-  'osm-16454821': 'Grysbokkie Trail: one SANBI page says closed, another open'
+  'osm-way-747064175': 'Pumula Trail: the words are about The Wall, at its lower end'
 };
+
+/** Routes left without a closure notice whose words the check of quotes does not meet, and why (the owner, 25 December 2026). */
+const LEFT_UNMARKED: Record<string, string> = {
+  'osm-way-226973872': 'Long Shadows Trail: no access from the Everton side, at the far end only',
+  'osm-way-449397897': 'Tweede Waterval: only the ascent above the usual end of the walk is closed',
+  'osm-12240927': 'Grysbok Trail 2, Koeberg: Eskom does not say whether the reserve is open',
+  'osm-12243337': 'Dikkop Trail, Koeberg: as Grysbok Trail 2',
+  'cape-country--west-coast--koeberg-dikkop-trail': 'Koeberg Dikkop trail: as Grysbok Trail 2',
+  'cape-country--west-coast--kooeberg-2': 'Koeberg: as Grysbok Trail 2'
+};
+
+/** Closed on the owner's decision of 25 December 2026, whether or not a note of the route's own quotes it. */
+const HARKERVILLE = ['osm-way-448787118', 'osm-way-448783440', 'osm-way-456659292', 'osm-way-193479849', 'osm-way-1378717092', 'osm-way-1378717099'];
 
 describe('a trail note that quotes a closure', () => {
   const data = new URL('../../data/', import.meta.url);
@@ -89,17 +98,28 @@ describe('a trail note that quotes a closure', () => {
   });
 
   it('is still there for every reason given, and none of them has a notice as well', () => {
-    for (const id of Object.keys(NOT_THE_ROUTES_OWN)) {
-      expect(quoting.map((t) => t.id)).toContain(id);
-      expect(noticeOf(id)).toBeUndefined();
-    }
+    for (const id of Object.keys(NOT_THE_ROUTES_OWN)) expect(quoting.map((t) => t.id)).toContain(id);
+    for (const id of [...Object.keys(NOT_THE_ROUTES_OWN), ...Object.keys(LEFT_UNMARKED)]) expect(noticeOf(id), id).toBeUndefined();
   });
 
   it("has the managing body's words in its notice as the note quotes them", () => {
-    for (const id of ['osm-14013992', 'osm-way-440462381', 'osm-way-440462382', 'osm-way-866614919', 'osm-12271450']) {
-      const words = quoting.find((t) => t.id === id)!.words.filter((w) => w !== 'not open to the public');
+    for (const id of ['osm-14013992', 'osm-way-440462381', 'osm-way-440462382', 'osm-way-866614919', 'osm-12271450',
+      'osm-way-361978411', 'osm-way-362222025', 'osm-way-750776082', 'osm-way-551410601', 'osm-16454821']) {
+      const words = quoting.find((t) => t.id === id)!.words.filter((w) => id !== 'osm-way-866614919' || w !== 'not open to the public');
       expect(words.length).toBeGreaterThan(0);
       for (const w of words) expect(noticeOf(id)?.text).toContain(w);
     }
+  });
+
+  it("closes the lines of the Harkerville Coastal trail and says SANParks does not give the part, and the Rainforest Trail at God's Window", () => {
+    for (const id of HARKERVILLE) {
+      expect(noticeOf(id)?.text).toContain('with the coastal section closed until the necessary work has been completed');
+      expect(noticeOf(id)?.text).toContain('does not say which part');
+    }
+    expect(noticeOf('osm-way-33654843')?.text).toContain("has decided to temporarily close God's Window");
+  });
+
+  it('gives both of what SANBI says of the Grysbokkie Trail', () => {
+    expect(noticeOf('osm-16454821')?.text).toMatch(/'currently closed'.*'open to all our visitors'/);
   });
 });
