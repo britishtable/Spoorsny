@@ -1,0 +1,45 @@
+{
+ "region": "pondoland",
+ "checked": "2026-12-25",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. The app's own lengths are of the line drawn.",
+ "trails": [
+  {
+   "osmWay": 627966606,
+   "name": "Waterfall Bluff",
+   "text": "The distance and time shown are one way, and are only the last part of a much longer day. The line runs west along the coast to the waterfall. It starts about 300 m by path from the nearest mapped road, and no page read says whether you may leave a car there. The tourism agency describes the whole walk from Mbotyi, with a guide, and calls it \"one of the most exhilarating treks for experienced hikers\". A Wild Coast tourism listing of June 2017 gives 28 km there and back from the lodge at Mbotyi. No page read says who to ask about access to this land.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    },
+    {
+     "title": "Wild Coast Holiday Association: Waterfall Bluff & Trail (June 2017)",
+     "url": "https://www.wildcoastholiday.co.za/listing/waterfall-bluffandtrail"
+    },
+    {
+     "title": "OpenStreetMap, extract of December 2026",
+     "url": "https://www.openstreetmap.org/way/627966606"
+    }
+   ]
+  },
+  {
+   "osmWay": 627966605,
+   "name": "Cathedral Rock",
+   "text": "The distance shown is one way, and is only one part of a much longer day. The line runs between Waterfall Bluff and the cliffs above Cathedral Rock, and starts at no road: it is about 9 km more by the mapped paths to Mbotyi. The gap in it is a river, which the agency calls the Mlambomkulu. OpenStreetMap marks the path there as a ford, with no bridge, and no page read says when it can be crossed. The tourism agency describes the whole walk from Mbotyi, with a guide, and calls it \"one of the most exhilarating treks for experienced hikers\". A Wild Coast tourism listing of June 2017 gives 28 km there and back from the lodge at Mbotyi.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    },
+    {
+     "title": "Wild Coast Holiday Association: Waterfall Bluff & Trail (June 2017)",
+     "url": "https://www.wildcoastholiday.co.za/listing/waterfall-bluffandtrail"
+    },
+    {
+     "title": "OpenStreetMap, extract of December 2026",
+     "url": "https://www.openstreetmap.org/way/627966605"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,95 @@
+{
+ "region": "wild-coast",
+ "places": [
+  {
+   "osmId": "r14165462",
+   "name": "Dwesa-Cwebe Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    28.852531,
+    -32.274687
+   ],
+   "lz": 9,
+   "managedBy": "Eastern Cape Parks and Tourism Agency",
+   "about": "Two coastal forest reserves with the Mbashe River between them. The agency's guide speaks of \"a range of low-, medium- and high-impact hiking trails\", and lists a hiking permit.\nDwesa is the larger, with more game. Cwebe has forest, grassland and mangroves.",
+   "trails": [
+    "No page read names a hiking trail here or gives its length, and OpenStreetMap has no footpath. The lines on the map are vehicle tracks.",
+    "The agency's guide lists hiking and forest walks. It names Kobolo Viewpoint, Dwesa Point, the Magonya Hills, Mendu Point and the Mbanyana Falls, which are in Cwebe."
+   ],
+   "permit": "Hiking permit",
+   "gettingIn": [
+    "The agency's guide lists an entry permit and a \"Cycling, birding and hiking permit\". Ask the office: 087 286 6536.",
+    "No day visitor's fee for now was found: ask when you phone.",
+    "From Idutywa, 30 km to Willowvale, then 48 km of gravel to Dwesa. The guide recommends a high-clearance car.",
+    "On the agency's map, the entrance gate is at the southern end, by the campsite."
+   ],
+   "safety": [
+    "The agency's guide lists African buffalo and crocodile among the animals. No page read says how to walk near them: ask the office before you set out.",
+    "No page read says how or when the Mbashe can be crossed on foot. Do not plan to walk from one reserve to the other without asking."
+   ],
+   "facilities": [
+    "Chalets, a forest house and a campsite at Dwesa. No accommodation or campsite at Cwebe."
+   ],
+   "nature": [
+    "Spotted ground thrush breeds here. The guide says the mangroves hold the only protected breeding population of mangrove kingfisher in South Africa."
+   ],
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Dwesa-Cwebe (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/dwesa/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "r14235245",
+   "name": "Hluleka Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    29.294872,
+    -31.823234
+   ],
+   "lz": 11,
+   "managedBy": "Eastern Cape Parks and Tourism Agency",
+   "about": "A small reserve of coastal forest, grassy hills and white beaches, with zebra. One named path is on the map.\nThe agency's guide gives it 772 ha and seven chalets on a hilltop.",
+   "trails": [
+    "Mphu Tshenge, 1.6 km each way, is drawn here. The name and the line are OpenStreetMap's.",
+    "The agency lists hiking and walking, and names no trail."
+   ],
+   "gettingIn": [
+    "The agency's guide: \"conservation fees apply to day visitors\". No day visitor's fee for now was found: ask when you phone.",
+    "Turn off the R61 onto the reserve's gravel road, which goes on for 47 km to the entrance.",
+    "087 285 7784."
+   ],
+   "safety": [
+    "The agency's guide: \"All activities are at own risk.\"",
+    "OpenStreetMap marks \"Hikers Huts\" near the beach, so the map shows a shelter there. No page read mentions them: do not count on them."
+   ],
+   "facilities": [
+    "Seven chalets to book.",
+    "Bring all your food and your drinking water. The guide says there is a small shop 5 km outside the gate for basics."
+   ],
+   "nature": [
+    "Burchell's zebra, blue duiker and bushbuck. Dolphins and whales offshore."
+   ],
+   "routes": [
+    "osm-way-627100291"
+   ],
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Hluleka (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/hluleka/"
+    }
+   ],
+   "checked": "2026-12-25"
+  }
+ ]
+}

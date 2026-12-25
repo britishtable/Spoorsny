@@ -49,7 +49,9 @@
     "osm-way-1425341170": "out-and-back",
     "osm-way-173530053": "out-and-back",
     "osm-way-1005470775": "out-and-back",
-    "osm-way-658371439": "out-and-back"
+    "osm-way-658371439": "out-and-back",
+    "osm-way-627100291": "out-and-back",
+    "osm-way-627966606": "out-and-back"
   },
   "because": {
     "table-mountain--lions-head--lions-head-360-route": "Ends on the summit of Lion's Head, with no other path mapped from it. OpenStreetMap relation: distance=4.3 km, twice the line, and roundtrip=no.",
@@ -95,6 +97,8 @@
     "osm-way-1425341170": "Its trail note, after the reserve: '1.1 km', twice the line, to the Rumdoodle viewpoint, a dead end on the map.",
     "osm-way-173530053": "Ends at Echo Ravine's chamber, a dead end on the map.",
     "osm-way-1005470775": "Ends at Kings Landing Crag, a dead end on the map.",
-    "osm-way-658371439": "Ends at Dientjie Falls, a dead end on the map."
+    "osm-way-658371439": "Ends at Dientjie Falls, a dead end on the map.",
+    "osm-way-627100291": "Its trail note: 'you come back the same way'. The line starts on a gravel track in Hluleka Nature Reserve and ends at no road and no other path on the map.",
+    "osm-way-627966606": "Part of a walk the Eastern Cape Parks and Tourism Agency describes with a return: 'As you retrace your steps slightly inland on the return journey'."
   }
 }

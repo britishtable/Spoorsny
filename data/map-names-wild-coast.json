@@ -1,0 +1,440 @@
+{
+ "region": "wild-coast",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "Anchorage Campsite",
+   "kind": "camp",
+   "lon": 29.19803,
+   "lat": -31.94577
+  },
+  {
+   "name": "Baby Hole in the Wall",
+   "kind": "viewpoint",
+   "lon": 29.12287,
+   "lat": -32.02222
+  },
+  {
+   "name": "Bulungula",
+   "kind": "river",
+   "lon": 28.98329,
+   "lat": -32.08507
+  },
+  {
+   "name": "Cacadu",
+   "kind": "stream",
+   "lon": 28.70306,
+   "lat": -31.85879
+  },
+  {
+   "name": "Candu",
+   "kind": "stream",
+   "lon": 28.4343,
+   "lat": -31.93137
+  },
+  {
+   "name": "Cave",
+   "kind": "cave",
+   "lon": 29.30797,
+   "lat": -31.82485
+  },
+  {
+   "name": "Coffee Bay Camping",
+   "kind": "camp",
+   "lon": 29.1487,
+   "lat": -31.98553
+  },
+  {
+   "name": "Dutywa",
+   "kind": "river",
+   "lon": 28.42444,
+   "lat": -32.01955
+  },
+  {
+   "name": "Dwesa Camp Site",
+   "kind": "camp",
+   "lon": 28.83027,
+   "lat": -32.30366
+  },
+  {
+   "name": "Dwesa Picnic",
+   "kind": "picnic",
+   "lon": 28.82873,
+   "lat": -32.30849
+  },
+  {
+   "name": "Great Kei River",
+   "kind": "river",
+   "lon": 28.38438,
+   "lat": -32.67608
+  },
+  {
+   "name": "Gwudu",
+   "kind": "stream",
+   "lon": 28.63915,
+   "lat": -32.20935
+  },
+  {
+   "name": "Hikers Huts",
+   "kind": "shelter",
+   "lon": 29.29884,
+   "lat": -31.83022
+  },
+  {
+   "name": "Hluleka Beach",
+   "kind": "picnic",
+   "lon": 29.30305,
+   "lat": -31.82576
+  },
+  {
+   "name": "iNxaxo River",
+   "kind": "river",
+   "lon": 28.48804,
+   "lat": -32.50966
+  },
+  {
+   "name": "Jujura River",
+   "kind": "river",
+   "lon": 28.66079,
+   "lat": -32.37792
+  },
+  {
+   "name": "Kei Mouth Caravan Park",
+   "kind": "camp",
+   "lon": 28.37723,
+   "lat": -32.68459
+  },
+  {
+   "name": "Kgqusi River",
+   "kind": "river",
+   "lon": 28.46533,
+   "lat": -32.53877
+  },
+  {
+   "name": "Khoboqaba River",
+   "kind": "river",
+   "lon": 28.37541,
+   "lat": -32.49421
+  },
+  {
+   "name": "Khoboqaba River",
+   "kind": "river",
+   "lon": 28.43245,
+   "lat": -32.58254
+  },
+  {
+   "name": "Kobole River",
+   "kind": "viewpoint",
+   "lon": 28.83078,
+   "lat": -32.29817
+  },
+  {
+   "name": "Kobole river mouth",
+   "kind": "viewpoint",
+   "lon": 28.83718,
+   "lat": -32.30109
+  },
+  {
+   "name": "KuBhula",
+   "kind": "river",
+   "lon": 28.90176,
+   "lat": -32.20309
+  },
+  {
+   "name": "KuMapoty",
+   "kind": "river",
+   "lon": 28.79885,
+   "lat": -31.93177
+  },
+  {
+   "name": "KuQakazana",
+   "kind": "river",
+   "lon": 28.51301,
+   "lat": -32.2001
+  },
+  {
+   "name": "KwaCacala",
+   "kind": "stream",
+   "lon": 28.87312,
+   "lat": -32.0021
+  },
+  {
+   "name": "Lubanzi",
+   "kind": "stream",
+   "lon": 29.0808,
+   "lat": -32.06147
+  },
+  {
+   "name": "Lwandile River",
+   "kind": "stream",
+   "lon": 29.24678,
+   "lat": -31.88251
+  },
+  {
+   "name": "Macibini",
+   "kind": "peak",
+   "lon": 28.6083,
+   "lat": -32.0408,
+   "ele": 610.8192
+  },
+  {
+   "name": "Magageni",
+   "kind": "river",
+   "lon": 29.10334,
+   "lat": -31.92787
+  },
+  {
+   "name": "Manqondo",
+   "kind": "river",
+   "lon": 28.7706,
+   "lat": -31.80991
+  },
+  {
+   "name": "Mapuzi",
+   "kind": "river",
+   "lon": 29.13953,
+   "lat": -31.96059
+  },
+  {
+   "name": "Mapuzi",
+   "kind": "stream",
+   "lon": 29.10744,
+   "lat": -31.93653
+  },
+  {
+   "name": "Mbashe River",
+   "kind": "river",
+   "lon": 28.61813,
+   "lat": -32.0323
+  },
+  {
+   "name": "Mbhanyana",
+   "kind": "river",
+   "lon": 28.887,
+   "lat": -32.20574
+  },
+  {
+   "name": "Mdumbi",
+   "kind": "river",
+   "lon": 29.11846,
+   "lat": -31.81936
+  },
+  {
+   "name": "Mncwasa",
+   "kind": "river",
+   "lon": 29.00757,
+   "lat": -32.02642
+  },
+  {
+   "name": "Mndwaka",
+   "kind": "river",
+   "lon": 28.99859,
+   "lat": -32.05645
+  },
+  {
+   "name": "Mndwaka",
+   "kind": "stream",
+   "lon": 28.96667,
+   "lat": -32.02353
+  },
+  {
+   "name": "Mnenu",
+   "kind": "river",
+   "lon": 29.28419,
+   "lat": -31.78602
+  },
+  {
+   "name": "Mpako",
+   "kind": "river",
+   "lon": 29.06271,
+   "lat": -32.02385
+  },
+  {
+   "name": "Mpande River",
+   "kind": "stream",
+   "lon": 29.34673,
+   "lat": -31.75879
+  },
+  {
+   "name": "Mtakatyi",
+   "kind": "river",
+   "lon": 29.14905,
+   "lat": -31.75005
+  },
+  {
+   "name": "Mtakatyi",
+   "kind": "river",
+   "lon": 29.21015,
+   "lat": -31.81538
+  },
+  {
+   "name": "Mtata River",
+   "kind": "river",
+   "lon": 29.00527,
+   "lat": -31.84684
+  },
+  {
+   "name": "Mthentu",
+   "kind": "river",
+   "lon": 28.46918,
+   "lat": -31.85757
+  },
+  {
+   "name": "Mvilo",
+   "kind": "stream",
+   "lon": 29.23545,
+   "lat": -31.76037
+  },
+  {
+   "name": "Ncihana",
+   "kind": "river",
+   "lon": 28.70713,
+   "lat": -32.07575
+  },
+  {
+   "name": "Ndlezana",
+   "kind": "river",
+   "lon": 29.24948,
+   "lat": -31.75089
+  },
+  {
+   "name": "Nenga",
+   "kind": "river",
+   "lon": 29.09189,
+   "lat": -31.96735
+  },
+  {
+   "name": "Ngqatyana",
+   "kind": "river",
+   "lon": 28.86533,
+   "lat": -32.0689
+  },
+  {
+   "name": "Ngqungqu",
+   "kind": "river",
+   "lon": 28.77422,
+   "lat": -31.84683
+  },
+  {
+   "name": "Ngxutyana River",
+   "kind": "river",
+   "lon": 28.63059,
+   "lat": -32.37959
+  },
+  {
+   "name": "Nkanya",
+   "kind": "river",
+   "lon": 28.95495,
+   "lat": -32.1661
+  },
+  {
+   "name": "Nqabara",
+   "kind": "river",
+   "lon": 28.63451,
+   "lat": -32.17229
+  },
+  {
+   "name": "Nqabarana",
+   "kind": "river",
+   "lon": 28.75218,
+   "lat": -32.3265
+  },
+  {
+   "name": "Ntakana",
+   "kind": "stream",
+   "lon": 28.81117,
+   "lat": -32.18331
+  },
+  {
+   "name": "Ntlonyane",
+   "kind": "river",
+   "lon": 28.8967,
+   "lat": -32.14078
+  },
+  {
+   "name": "Nzulwini",
+   "kind": "river",
+   "lon": 29.07936,
+   "lat": -32.00534
+  },
+  {
+   "name": "Nzulwini",
+   "kind": "stream",
+   "lon": 29.03345,
+   "lat": -31.96949
+  },
+  {
+   "name": "Qinqana",
+   "kind": "river",
+   "lon": 28.86976,
+   "lat": -31.99657
+  },
+  {
+   "name": "Qora River",
+   "kind": "river",
+   "lon": 28.51015,
+   "lat": -32.39663
+  },
+  {
+   "name": "Qunu",
+   "kind": "river",
+   "lon": 28.57256,
+   "lat": -31.83544
+  },
+  {
+   "name": "Qwaninga River",
+   "kind": "river",
+   "lon": 28.49172,
+   "lat": -32.32188
+  },
+  {
+   "name": "Sazinge",
+   "kind": "river",
+   "lon": 29.25394,
+   "lat": -31.76047
+  },
+  {
+   "name": "Shixini River",
+   "kind": "river",
+   "lon": 28.60799,
+   "lat": -32.27618
+  },
+  {
+   "name": "Trennery's Camp Site",
+   "kind": "camp",
+   "lon": 28.42798,
+   "lat": -32.63536
+  },
+  {
+   "name": "View Point",
+   "kind": "viewpoint",
+   "lon": 29.15795,
+   "lat": -31.97845
+  },
+  {
+   "name": "Whale Hump",
+   "kind": "peak",
+   "lon": 29.11145,
+   "lat": -32.03924,
+   "ele": 65
+  },
+  {
+   "name": "Xhora",
+   "kind": "river",
+   "lon": 28.80029,
+   "lat": -32.02315
+  },
+  {
+   "name": "Xorana",
+   "kind": "river",
+   "lon": 28.84268,
+   "lat": -31.98311
+  },
+  {
+   "name": "Zipafa",
+   "kind": "stream",
+   "lon": 29.05759,
+   "lat": -31.95772
+  }
+ ]
+}

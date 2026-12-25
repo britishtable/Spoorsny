@@ -1,0 +1,85 @@
+{
+ "region": "pondoland",
+ "places": [
+  {
+   "osmId": "r2746923",
+   "name": "Silaka Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    29.49714,
+    -31.657288
+   ],
+   "lz": 11,
+   "managedBy": "Eastern Cape Parks and Tourism Agency",
+   "about": "A forest valley with a bay at its foot, 7 km south of Port St Johns. The agency says trails \"lead up onto the bluff\" for views of the coast.\nIt gives the reserve 400 ha, from Second Beach to Sugarloaf Rock.",
+   "trails": [
+    "The agency names no trail and gives no length. OpenStreetMap has about 5 km of paths here, drawn on the map. None has a name, so none is listed as a walk."
+   ],
+   "gettingIn": [
+    "From Port St Johns, go on past Second Beach onto the gravel road to the reserve.",
+    "The agency gives two office numbers: 087 286 6523 on its page and 087 286 6526 in its guide.",
+    "No day visitor's fee for now was found: ask when you phone."
+   ],
+   "facilities": [
+    "Picnic sites and braais just off the beach. Thatched chalets to book."
+   ],
+   "nature": [
+    "The Gxwaleni River runs through a wetland to a small lagoon. Cormorants perch on Bird Rock, and crowned eagle and Knysna turaco live in the forest."
+   ],
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Silaka (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/silaka/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "r1527224",
+   "name": "Mkambati Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    29.997292,
+    -31.264463
+   ],
+   "lz": 9,
+   "managedBy": "Eastern Cape Parks and Tourism Agency and the Mkhambathi Land Trust",
+   "about": "Open grassland above the sea between the Msikaba and Mtentu gorges, with a river that falls over cliffs into the ocean. The agency spells it Mkhambathi too.\nIt covers 7,720 ha by the agency's figure. It was a leper colony before it became a reserve in 1977.",
+   "trails": [
+    "The agency lists \"Self-guided nature walks\" and names none. OpenStreetMap has about 13 km of paths here, drawn on the map. None has a name, so none is listed as a walk.",
+    "The agency names Horseshoe, Strandloper, Mkhambathi, Misty and Four Falls."
+   ],
+   "gettingIn": [
+    "From Flagstaff, 70 km on the Holy Cross Hospital road. The agency's guide recommends a high-clearance car.",
+    "Reserve office: 087 285 7752.",
+    "No day visitor's fee for now was found: ask when you phone."
+   ],
+   "rules": [
+    "Game drives: \"stick to the designated route\".",
+    "Fishing only in designated areas, with a permit."
+   ],
+   "facilities": [
+    "A lodge and cottages to book, all self-catering."
+   ],
+   "nature": [
+    "Cape vultures circle over the two gorges. Eland, zebra and red hartebeest graze here, and the Pondo coconut palm grows here."
+   ],
+   "history": "Two wrecks lie off this coast by the agency's account: the São Bento of 1554, near the mouth of the Msikaba, and the Grosvenor of 1782, in Lambasi Bay.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Mkambati (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/mkhambathi/"
+    }
+   ],
+   "checked": "2026-12-25"
+  }
+ ]
+}

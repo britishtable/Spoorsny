@@ -1,0 +1,26 @@
+{
+ "region": "wild-coast",
+ "checked": "2026-12-25",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. The app's own lengths are of the line drawn.",
+ "trails": [
+  {
+   "osmWay": 627100291,
+   "name": "Mphu Tshenge",
+   "text": "The distance and time shown are one way: you come back the same way, about 3.1 km in all. The path climbs from a gravel track in Hluleka Nature Reserve, near the sea, to about 110 m, and ends there on the map. The name and the line are OpenStreetMap's: the agency that runs the reserve lists hiking and names no trail, so ask at the office about the path, 087 285 7784. Its guide says \"conservation fees apply to day visitors\" and \"All activities are at own risk.\"",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Hluleka (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/hluleka/"
+    },
+    {
+     "title": "OpenStreetMap, extract of December 2026",
+     "url": "https://www.openstreetmap.org/way/627100291"
+    }
+   ]
+  }
+ ]
+}

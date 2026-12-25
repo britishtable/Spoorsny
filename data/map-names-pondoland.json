@@ -1,0 +1,478 @@
+{
+ "region": "pondoland",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "Bird Rock",
+   "kind": "viewpoint",
+   "lon": 29.50399,
+   "lat": -31.65918
+  },
+  {
+   "name": "Bulolo",
+   "kind": "river",
+   "lon": 29.50987,
+   "lat": -31.63453
+  },
+  {
+   "name": "Bulolo Holiday Camp",
+   "kind": "camp",
+   "lon": 29.5159,
+   "lat": -31.64794
+  },
+  {
+   "name": "Bulolo Waterfall",
+   "kind": "waterfall",
+   "lon": 29.51281,
+   "lat": -31.6369
+  },
+  {
+   "name": "Bulolo Waterfall",
+   "kind": "waterfall",
+   "lon": 29.51418,
+   "lat": -31.64121
+  },
+  {
+   "name": "Cathedral Rock",
+   "kind": "viewpoint",
+   "lon": 29.80911,
+   "lat": -31.43461
+  },
+  {
+   "name": "Community Campsite",
+   "kind": "camp",
+   "lon": 29.72992,
+   "lat": -31.4655
+  },
+  {
+   "name": "Cremorne",
+   "kind": "camp",
+   "lon": 29.53254,
+   "lat": -31.59897
+  },
+  {
+   "name": "Cutweni River",
+   "kind": "stream",
+   "lon": 29.78584,
+   "lat": -31.4352
+  },
+  {
+   "name": "Daza",
+   "kind": "stream",
+   "lon": 29.98049,
+   "lat": -31.28943
+  },
+  {
+   "name": "Devil's Bite",
+   "kind": "peak",
+   "lon": 29.5394,
+   "lat": -31.59848
+  },
+  {
+   "name": "Four Falls",
+   "kind": "viewpoint",
+   "lon": 30.02151,
+   "lat": -31.23095
+  },
+  {
+   "name": "Fraser Falls",
+   "kind": "waterfall",
+   "lon": 29.70869,
+   "lat": -31.40647
+  },
+  {
+   "name": "Gwe Gwe",
+   "kind": "river",
+   "lon": 30.0048,
+   "lat": -31.28056
+  },
+  {
+   "name": "Horseshoe Falls",
+   "kind": "waterfall",
+   "lon": 30.01051,
+   "lat": -31.26741
+  },
+  {
+   "name": "Horseshoe Waterfall",
+   "kind": "viewpoint",
+   "lon": 30.01006,
+   "lat": -31.26757
+  },
+  {
+   "name": "Jhopraham Falls",
+   "kind": "waterfall",
+   "lon": 29.76642,
+   "lat": -31.44247
+  },
+  {
+   "name": "KuManqokazi",
+   "kind": "peak",
+   "lon": 29.3825,
+   "lat": -31.1008,
+   "ele": 802.8
+  },
+  {
+   "name": "KuQuzukana",
+   "kind": "peak",
+   "lon": 29.3092,
+   "lat": -31.4867,
+   "ele": 787
+  },
+  {
+   "name": "KwaDlambu",
+   "kind": "river",
+   "lon": 29.8499,
+   "lat": -31.25739
+  },
+  {
+   "name": "KwaNondindwa",
+   "kind": "stream",
+   "lon": 29.97686,
+   "lat": -31.30548
+  },
+  {
+   "name": "KwaNyambalala",
+   "kind": "stream",
+   "lon": 29.7267,
+   "lat": -31.46889
+  },
+  {
+   "name": "Kwanyata River",
+   "kind": "stream",
+   "lon": 30.09028,
+   "lat": -31.18675
+  },
+  {
+   "name": "Luphuthana",
+   "kind": "stream",
+   "lon": 29.8229,
+   "lat": -31.39003
+  },
+  {
+   "name": "Lwaldlana",
+   "kind": "peak",
+   "lon": 29.3025,
+   "lat": -31.1742,
+   "ele": 743.712
+  },
+  {
+   "name": "Madevana",
+   "kind": "peak",
+   "lon": 29.3008,
+   "lat": -31.1917,
+   "ele": 668.7
+  },
+  {
+   "name": "Magogo",
+   "kind": "stream",
+   "lon": 29.89869,
+   "lat": -31.35026
+  },
+  {
+   "name": "Magwa Falls",
+   "kind": "waterfall",
+   "lon": 29.63877,
+   "lat": -31.44595
+  },
+  {
+   "name": "Mateku",
+   "kind": "river",
+   "lon": 29.75457,
+   "lat": -31.30313
+  },
+  {
+   "name": "Maviti River",
+   "kind": "stream",
+   "lon": 29.89229,
+   "lat": -31.38872
+  },
+  {
+   "name": "Mbaxeni",
+   "kind": "stream",
+   "lon": 29.91505,
+   "lat": -31.32741
+  },
+  {
+   "name": "Mbotyi Camp Site",
+   "kind": "camp",
+   "lon": 29.73046,
+   "lat": -31.46486
+  },
+  {
+   "name": "Mfihlelo",
+   "kind": "stream",
+   "lon": 29.57554,
+   "lat": -31.44635
+  },
+  {
+   "name": "Mfihlelo Falls",
+   "kind": "waterfall",
+   "lon": 29.78665,
+   "lat": -31.43824
+  },
+  {
+   "name": "Mgugkwane",
+   "kind": "stream",
+   "lon": 29.50008,
+   "lat": -31.50841
+  },
+  {
+   "name": "Mhlohlozi",
+   "kind": "river",
+   "lon": 29.60159,
+   "lat": -31.42751
+  },
+  {
+   "name": "Miambomkulu",
+   "kind": "stream",
+   "lon": 29.79527,
+   "lat": -31.40326
+  },
+  {
+   "name": "Mkambati Falls",
+   "kind": "waterfall",
+   "lon": 30.02359,
+   "lat": -31.27447
+  },
+  {
+   "name": "Mkambati River",
+   "kind": "river",
+   "lon": 29.97714,
+   "lat": -31.2639
+  },
+  {
+   "name": "Mkozi",
+   "kind": "stream",
+   "lon": 29.72726,
+   "lat": -31.41539
+  },
+  {
+   "name": "Mkweni",
+   "kind": "river",
+   "lon": 29.86118,
+   "lat": -31.39122
+  },
+  {
+   "name": "Mkweni",
+   "kind": "stream",
+   "lon": 29.82749,
+   "lat": -31.35725
+  },
+  {
+   "name": "Mngazi",
+   "kind": "river",
+   "lon": 29.39318,
+   "lat": -31.61247
+  },
+  {
+   "name": "Mntafufu River",
+   "kind": "river",
+   "lon": 29.50955,
+   "lat": -31.45393
+  },
+  {
+   "name": "Mnyameni River",
+   "kind": "river",
+   "lon": 30.05749,
+   "lat": -31.14472
+  },
+  {
+   "name": "Monkey Cave",
+   "kind": "viewpoint",
+   "lon": 30.02151,
+   "lat": -31.27337
+  },
+  {
+   "name": "Mpahlane River",
+   "kind": "stream",
+   "lon": 30.1411,
+   "lat": -31.10746
+  },
+  {
+   "name": "Mpahlanyana River",
+   "kind": "river",
+   "lon": 30.13697,
+   "lat": -31.11743
+  },
+  {
+   "name": "Mqwetyana River",
+   "kind": "stream",
+   "lon": 30.0266,
+   "lat": -31.26542
+  },
+  {
+   "name": "Msikaba River",
+   "kind": "river",
+   "lon": 29.7148,
+   "lat": -31.23361
+  },
+  {
+   "name": "Msimbitshane",
+   "kind": "stream",
+   "lon": 29.52966,
+   "lat": -31.48519
+  },
+  {
+   "name": "Mt Sullivan",
+   "kind": "peak",
+   "lon": 29.5471,
+   "lat": -31.60999
+  },
+  {
+   "name": "Mt Thesiger",
+   "kind": "peak",
+   "lon": 29.52755,
+   "lat": -31.6131
+  },
+  {
+   "name": "Mtentshwana",
+   "kind": "river",
+   "lon": 29.90147,
+   "lat": -31.12367
+  },
+  {
+   "name": "Mtentu Campsite",
+   "kind": "camp",
+   "lon": 30.04659,
+   "lat": -31.24513
+  },
+  {
+   "name": "Mtentu River",
+   "kind": "river",
+   "lon": 29.86035,
+   "lat": -31.15327
+  },
+  {
+   "name": "Mzamba River",
+   "kind": "river",
+   "lon": 30.16953,
+   "lat": -31.10445
+  },
+  {
+   "name": "Mzimvubu River",
+   "kind": "river",
+   "lon": 29.43256,
+   "lat": -31.52414
+  },
+  {
+   "name": "Mzintlava",
+   "kind": "river",
+   "lon": 29.36371,
+   "lat": -31.13665
+  },
+  {
+   "name": "Mzintlava",
+   "kind": "river",
+   "lon": 29.61335,
+   "lat": -31.4688
+  },
+  {
+   "name": "Mzintlava",
+   "kind": "stream",
+   "lon": 29.56513,
+   "lat": -31.41292
+  },
+  {
+   "name": "Nkodusweni River",
+   "kind": "stream",
+   "lon": 29.60553,
+   "lat": -31.58894
+  },
+  {
+   "name": "Ntentule Waterfall",
+   "kind": "waterfall",
+   "lon": 29.76614,
+   "lat": -31.30594
+  },
+  {
+   "name": "Ntlupeni River",
+   "kind": "stream",
+   "lon": 29.57895,
+   "lat": -31.60765
+  },
+  {
+   "name": "Point Cottage",
+   "kind": "history",
+   "lon": 29.97274,
+   "lat": -31.31743
+  },
+  {
+   "name": "Sikombe",
+   "kind": "river",
+   "lon": 30.05757,
+   "lat": -31.19245
+  },
+  {
+   "name": "Silaka",
+   "kind": "river",
+   "lon": 29.49957,
+   "lat": -31.6456
+  },
+  {
+   "name": "Strandloper Falls",
+   "kind": "waterfall",
+   "lon": 30.02109,
+   "lat": -31.2728
+  },
+  {
+   "name": "Sugarloaf Rock",
+   "kind": "viewpoint",
+   "lon": 29.49181,
+   "lat": -31.67044
+  },
+  {
+   "name": "Superbowl Viewpoint and Photo Frame",
+   "kind": "viewpoint",
+   "lon": 29.92963,
+   "lat": -31.29424
+  },
+  {
+   "name": "Swallow Trail Falls",
+   "kind": "waterfall",
+   "lon": 30.00843,
+   "lat": -31.2367
+  },
+  {
+   "name": "Tezana",
+   "kind": "river",
+   "lon": 29.89134,
+   "lat": -31.36785
+  },
+  {
+   "name": "The Pont",
+   "kind": "camp",
+   "lon": 29.52575,
+   "lat": -31.5955
+  },
+  {
+   "name": "Vulture Colony Viewpoint",
+   "kind": "viewpoint",
+   "lon": 29.92553,
+   "lat": -31.30415
+  },
+  {
+   "name": "Vulture Colony Viewpoint (Mkambati)",
+   "kind": "viewpoint",
+   "lon": 29.93158,
+   "lat": -31.30353
+  },
+  {
+   "name": "Waterfall Bluff",
+   "kind": "viewpoint",
+   "lon": 29.82197,
+   "lat": -31.43372
+  },
+  {
+   "name": "Waterfall Bluff",
+   "kind": "waterfall",
+   "lon": 29.82183,
+   "lat": -31.43346
+  },
+  {
+   "name": "Xura",
+   "kind": "river",
+   "lon": 29.62865,
+   "lat": -31.31049
+  }
+ ]
+}

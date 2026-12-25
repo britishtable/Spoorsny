@@ -1,0 +1,156 @@
+{
+ "region": "wild-coast",
+ "checked": "2026-12-25",
+ "overviews": {
+  "day-hikes": {
+   "intro": "One walk is listed, a short path in Hluleka Nature Reserve. This coast has few named trails on the map, and the reserves' own pages name none.",
+   "find": [
+    {
+     "title": "Hluleka",
+     "text": "Coastal forest, white beaches and zebra on the hills."
+    },
+    {
+     "title": "Dwesa-Cwebe",
+     "text": "The agency's guide lists hiking and forest walks here. None is on OpenStreetMap, so none is drawn."
+    },
+    {
+     "title": "Hole in the Wall",
+     "text": "The tourism agency lists guided hikes to it from Coffee Bay. No official page gives the way, so it is not listed as a walk."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-way-627100291",
+     "why": "Short: 1.6 km up through the reserve, and the same way back."
+    }
+   ],
+   "how": [
+    {
+     "title": "Before you go",
+     "text": "Phone first. Hluleka 087 285 7784, Dwesa 087 286 6536. No day visitor's fee for now was found: ask when you phone."
+    },
+    {
+     "title": "River mouths",
+     "text": "Paths here stop at the rivers and fords OpenStreetMap marks: none is drawn across them, and some need a boat. Mouths mapped as streams are still drawn across. No official page read says when any of them can be crossed. Ask locally."
+    },
+    {
+     "title": "Village paths",
+     "text": "Many lines on the map are paths between homesteads on community land. They are how people get about, not marked trails."
+    },
+    {
+     "title": "Crime",
+     "text": "After a meeting on 26 April 2023 about the Gqeberha and Wild Coast regions, the tourism agency wrote of \"the recent spate of crimes committed against tourists that include acts robbery, hijackings, ATM scams and abductions\". No newer notice for this coast was found."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Hluleka (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/hluleka/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Dwesa-Cwebe (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/dwesa/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Meeting Held to Tackle Crime Against Tourists in the Eastern Cape (about its meeting of 26 April 2023)",
+     "url": "https://visiteasterncape.co.za/news-centre/meeting-held-to-tackle-crime-against-tourists-in-the-eastern-cape/"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "From the Great Kei River to Hluleka: villages on green hills, river mouths, and two forest reserves on the sea.",
+   "find": [
+    {
+     "title": "Hole in the Wall and Coffee Bay",
+     "text": "A rock arch in the surf, a short way down the coast from Coffee Bay. The town was named in 1893 for a wreck that lost its cargo of coffee beans, says the municipality."
+    },
+    {
+     "title": "The reserves",
+     "text": "Dwesa-Cwebe on the Mbashe River, and Hluleka. The agency runs both."
+    },
+    {
+     "title": "The Kei Mouth pont",
+     "text": "A ferry carries cars, people and livestock across the Great Kei every day, by the tourism agency's page."
+    },
+    {
+     "title": "The long coastal hikes",
+     "text": "The agency describes a hike of about 100 km from Coffee Bay to Port St Johns. The one operator's site found for it was last changed in 2022, so nothing read shows it can be booked now, and it is not listed. OpenStreetMap has a line for part of it, mostly on roads and village paths."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Hole in the Wall",
+     "why": "The arch this coast is known for."
+    },
+    {
+     "place": "Kobole Mouth",
+     "why": "A river mouth in the forest reserve of Dwesa."
+    },
+    {
+     "route": "osm-way-627100291",
+     "why": "A short climb in Hluleka, where zebra graze the hills."
+    }
+   ],
+   "how": [
+    {
+     "title": "Roads",
+     "text": "The last 47 km to Hluleka and 48 km to Dwesa are gravel."
+    },
+    {
+     "title": "River mouths",
+     "text": "Paths here stop at the rivers and fords OpenStreetMap marks: none is drawn across them, and some need a boat. Mouths mapped as streams are still drawn across. No official page read says when any of them can be crossed. Ask locally."
+    },
+    {
+     "title": "Village paths",
+     "text": "Many lines on the map are paths between homesteads on community land. They are how people get about, not marked trails."
+    },
+    {
+     "title": "Crime",
+     "text": "After a meeting on 26 April 2023 about the Gqeberha and Wild Coast regions, the tourism agency wrote of \"the recent spate of crimes committed against tourists that include acts robbery, hijackings, ATM scams and abductions\". No newer notice for this coast was found."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "King Sabata Dalindyebo Municipality: Activities & Attractions (undated; read 25 December 2026)",
+     "url": "https://ksd.gov.za/activities-attractions/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Hluleka (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/hluleka/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Dwesa-Cwebe (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/dwesa/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Iconic Eastern Cape Hiking Trails (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/iconic-eastern-cape-hiking-trails/"
+    },
+    {
+     "title": "Wild Coast Hikes, the operator (pages last changed 13 September 2022; read 25 December 2026)",
+     "url": "https://wildcoasthikes.co.za/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Meeting Held to Tackle Crime Against Tourists in the Eastern Cape (about its meeting of 26 April 2023)",
+     "url": "https://visiteasterncape.co.za/news-centre/meeting-held-to-tackle-crime-against-tourists-in-the-eastern-cape/"
+    }
+   ]
+  }
+ }
+}

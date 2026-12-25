@@ -1,0 +1,156 @@
+{
+ "region": "pondoland",
+ "checked": "2026-12-25",
+ "overviews": {
+  "day-hikes": {
+   "intro": "Two parts of one long coast walk are listed: the paths either side of Waterfall Bluff. The reserves have more paths, and none has a name.",
+   "find": [
+    {
+     "title": "Waterfall Bluff",
+     "text": "A waterfall that drops straight into the sea, with Cathedral Rock, a landmark of this coast, nearby."
+    },
+    {
+     "title": "Mkambati and Silaka",
+     "text": "The agency lists self-guided walks at Mkambati and trails onto the bluff at Silaka. The paths are drawn on the map without names or lengths."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-way-627966606",
+     "why": "West along the coast to the waterfall."
+    },
+    {
+     "route": "osm-way-627966605",
+     "why": "From the waterfall, over a river with no bridge, to the cliffs above the rock."
+    }
+   ],
+   "how": [
+    {
+     "title": "Distances",
+     "text": "Both are one way, and each is only part of the day. A tourism listing of June 2017 gives 28 km from Mbotyi to the waterfall and back."
+    },
+    {
+     "title": "Guide",
+     "text": "The tourism agency describes the walk with a guide, for \"experienced hikers\"."
+    },
+    {
+     "title": "River mouths",
+     "text": "Paths here stop at the rivers and fords OpenStreetMap marks: none is drawn across them, and some need a boat. Mouths mapped as streams are still drawn across, such as the Mkhosi near Mbotyi. No official page read says when any of them can be crossed. Ask locally."
+    },
+    {
+     "title": "Before you go",
+     "text": "Phone the reserves first: Mkambati 087 285 7752, Silaka 087 286 6526. No day visitor's fee for now was found: ask when you phone."
+    },
+    {
+     "title": "Crime",
+     "text": "After a meeting on 26 April 2023 about the Gqeberha and Wild Coast regions, the tourism agency wrote of \"the recent spate of crimes committed against tourists that include acts robbery, hijackings, ATM scams and abductions\". No newer notice for this coast was found."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    },
+    {
+     "title": "Wild Coast Holiday Association: Waterfall Bluff & Trail (June 2017)",
+     "url": "https://www.wildcoastholiday.co.za/listing/waterfall-bluffandtrail"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Mkambati (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/mkhambathi/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Silaka (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/silaka/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Meeting Held to Tackle Crime Against Tourists in the Eastern Cape (about its meeting of 26 April 2023)",
+     "url": "https://visiteasterncape.co.za/news-centre/meeting-held-to-tackle-crime-against-tourists-in-the-eastern-cape/"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "Port St Johns to the Mtentu River: sea cliffs, deep gorges and waterfalls, some of which fall into the sea.",
+   "find": [
+    {
+     "title": "Waterfalls",
+     "text": "Waterfall Bluff on the coast, Magwa inland in its canyon, and a string of falls on the Mkhambathi River."
+    },
+    {
+     "title": "The reserves",
+     "text": "Mkambati, open grassland between two gorges with Cape vultures. Silaka, a small forest valley beside Port St Johns."
+    },
+    {
+     "title": "The long coastal hikes",
+     "text": "The agency describes a hike of about 100 km from Coffee Bay to Port St Johns. The one operator's site found for it was last changed in 2022, so nothing read shows it can be booked now, and it is not listed. OpenStreetMap has a line for part of it, mostly on roads and village paths."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Mkambati Falls",
+     "why": "A river that ends by falling into the sea, in Mkambati Nature Reserve."
+    },
+    {
+     "place": "Magwa Falls",
+     "why": "144 m into a narrow canyon."
+    },
+    {
+     "place": "Bird Rock",
+     "why": "In the bay of Silaka, just south of Port St Johns."
+    }
+   ],
+   "how": [
+    {
+     "title": "Roads",
+     "text": "Mkambati is 70 km from Flagstaff. The agency's guide recommends a high-clearance car."
+    },
+    {
+     "title": "River mouths",
+     "text": "Paths here stop at the rivers and fords OpenStreetMap marks: none is drawn across them, and some need a boat. Mouths mapped as streams are still drawn across, such as the Mkhosi near Mbotyi. No official page read says when any of them can be crossed. Ask locally."
+    },
+    {
+     "title": "Village paths",
+     "text": "Many lines on the map are paths between homesteads on community land. They are how people get about, not marked trails."
+    },
+    {
+     "title": "Crime",
+     "text": "After a meeting on 26 April 2023 about the Gqeberha and Wild Coast regions, the tourism agency wrote of \"the recent spate of crimes committed against tourists that include acts robbery, hijackings, ATM scams and abductions\". No newer notice for this coast was found."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Mkambati (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/mkhambathi/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Silaka (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/silaka/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Iconic Eastern Cape Hiking Trails (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/iconic-eastern-cape-hiking-trails/"
+    },
+    {
+     "title": "Wild Coast Hikes, the operator (pages last changed 13 September 2022; read 25 December 2026)",
+     "url": "https://wildcoasthikes.co.za/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Meeting Held to Tackle Crime Against Tourists in the Eastern Cape (about its meeting of 26 April 2023)",
+     "url": "https://visiteasterncape.co.za/news-centre/meeting-held-to-tackle-crime-against-tourists-in-the-eastern-cape/"
+    }
+   ]
+  }
+ }
+}

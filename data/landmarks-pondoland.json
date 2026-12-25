@@ -1,0 +1,141 @@
+{
+ "region": "pondoland",
+ "checked": "2026-12-25",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's.",
+ "landmarks": [
+  {
+   "id": "pondoland/waterfall-bluff",
+   "name": "Waterfall Bluff",
+   "kind": "waterfall",
+   "lon": 29.82183,
+   "lat": -31.43346,
+   "text": "A waterfall that drops into the sea. The tourism agency describes a guided walk to it from Mbotyi, for \"experienced hikers\", and names a large overhang beside it as Grotto Cave.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "pondoland/cathedral-rock",
+   "name": "Cathedral Rock",
+   "kind": "rock",
+   "lon": 29.81013,
+   "lat": -31.4355,
+   "text": "A rock landmark on the cliff coast, on the walk from Mbotyi to Waterfall Bluff. The tourism agency points out the cairns that climbers left on it.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "pondoland/magwa-falls",
+   "name": "Magwa Falls",
+   "kind": "waterfall",
+   "lon": 29.63877,
+   "lat": -31.44595,
+   "text": "A curtain of water that drops 144 m into a narrow canyon, by the tourism agency's figure. The agency calls it \"easily accessible to visitors\", an 8 km drive, and does not say from where.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "pondoland/horseshoe-falls",
+   "name": "Horseshoe Falls",
+   "osmName": "Horseshoe Waterfall",
+   "kind": "waterfall",
+   "lon": 30.01006,
+   "lat": -31.26757,
+   "text": "One of the falls on the Mkhambathi River that the agency names in Mkambati Nature Reserve. The river goes over a series of cliffs and pools before it reaches the sea.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Mkambati (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/mkhambathi/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "pondoland/strandloper-falls",
+   "name": "Strandloper Falls",
+   "kind": "waterfall",
+   "lon": 30.02109,
+   "lat": -31.2728,
+   "text": "One of the falls on the Mkhambathi River that the agency names in Mkambati Nature Reserve, a short way up from the sea.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Mkambati (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/mkhambathi/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "pondoland/mkambati-falls",
+   "name": "Mkambati Falls",
+   "kind": "waterfall",
+   "lon": 30.02359,
+   "lat": -31.27448,
+   "text": "The fall at the mouth of the Mkhambathi River, where it tumbles into the Indian Ocean.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Mkambati (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/mkhambathi/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "pondoland/bird-rock",
+   "name": "Bird Rock",
+   "kind": "rock",
+   "lon": 29.50399,
+   "lat": -31.65918,
+   "text": "A rock that stands in the middle of Silaka's bay \"like a sentinel\", in the agency's words. White-breasted cormorants and other sea birds perch on it.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "pondoland/isinuka",
+   "name": "Isinuka",
+   "osmName": "Isinuka Mud Caves and Sulfur Pools",
+   "kind": "water",
+   "lon": 29.48163,
+   "lat": -31.60816,
+   "text": "Natural sulphur springs and mud caves near Port St Johns. The tourism agency calls it a traditional healing site to local people: visitors cover themselves in mud, let it dry, and rinse it off in the pools.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    }
+   ],
+   "checked": "2026-12-25"
+  }
+ ]
+}

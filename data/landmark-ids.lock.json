@@ -664,6 +664,14 @@
   "overberg/stony-point",
   "overberg/three-sisters",
   "overberg/upper-waterfall",
+  "pondoland/bird-rock",
+  "pondoland/cathedral-rock",
+  "pondoland/horseshoe-falls",
+  "pondoland/isinuka",
+  "pondoland/magwa-falls",
+  "pondoland/mkambati-falls",
+  "pondoland/strandloper-falls",
+  "pondoland/waterfall-bluff",
   "west-coast/abrahamskraal-waterhole",
   "west-coast/atlantic-viewpoint",
   "west-coast/fossil-dig",
@@ -678,7 +686,9 @@
   "west-coast/seeberg-bird-hide",
   "west-coast/seeberg-viewpoint",
   "west-coast/tsaarsbank",
-  "west-coast/uitkyk"
+  "west-coast/uitkyk",
+  "wild-coast/hole-in-the-wall",
+  "wild-coast/kobole-mouth"
  ],
  "retired": []
 }

@@ -1,0 +1,9 @@
+{
+ "region": "wild-coast",
+ "generated": "2026-12-25",
+ "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
+ "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
+ "summaries": {
+  "osm-way-627100291": "The line is not a loop. The high point is about 110 m."
+ }
+}

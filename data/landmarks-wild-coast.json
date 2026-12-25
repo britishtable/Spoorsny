@@ -1,0 +1,47 @@
+{
+ "region": "wild-coast",
+ "checked": "2026-12-25",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's.",
+ "landmarks": [
+  {
+   "id": "wild-coast/hole-in-the-wall",
+   "name": "Hole in the Wall",
+   "osmName": "Hole-in-the-Wall",
+   "kind": "rock",
+   "lon": 29.10906,
+   "lat": -32.04126,
+   "text": "A rock arch in the sea at the mouth of the Mpako River, cut by waves and the river. The municipality gives its isiXhosa name as esiKhaleni, \"place of thunder\" or \"place of sound\", and says legend holds it to be the gateway to the world of the ancestors. The tourism agency lists guided hikes to it from Coffee Bay.",
+   "sources": [
+    {
+     "title": "King Sabata Dalindyebo Municipality: Activities & Attractions (undated; read 25 December 2026)",
+     "url": "https://ksd.gov.za/activities-attractions/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Wild Coast (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/wild-coast/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "wild-coast/kobole-mouth",
+   "name": "Kobole Mouth",
+   "osmName": "Kobole river mouth",
+   "kind": "viewpoint",
+   "lon": 28.83718,
+   "lat": -32.30109,
+   "text": "The mouth of the Kobole River, beside Dwesa's chalets and campsite. The agency's guide counts the views from Kobole Point among the reserve's highlights. Its page says crocodiles may be seen at Kobolo Viewpoint.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: provincial nature reserve guide, inside a tender document of May 2024 (PDF; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/wp-content/uploads/2024/05/EOI-BID-Document-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Dwesa-Cwebe (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/dwesa/"
+    }
+   ],
+   "checked": "2026-12-25"
+  }
+ ]
+}
