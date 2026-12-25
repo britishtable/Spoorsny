@@ -105,14 +105,17 @@ public class PeopleSearchService {
                 (rs, i) -> person(me, rs)).stream().findFirst();
     }
 
-    /** Some people as the caller sees them, by id; whoever {@link #person} would leave out, the caller included, is absent. */
+    /**
+     * Some people as the caller sees them beside something they said, by id; whoever {@link #person} would leave out,
+     * the caller included, is absent. As in {@link #reached}, friends in common are always 0.
+     */
     public Map<UUID, Person> people(UUID me, Collection<UUID> others) {
         Map<UUID, Person> found = new HashMap<>();
         if (!others.isEmpty()) {
             jdbc.query(SELECT + " and u.id in (:others)",
                     new MapSqlParameterSource("me", me).addValue("others", others),
                     rs -> {
-                        Person p = person(me, rs);
+                        Person p = alone(person(me, rs));
                         found.put(p.id(), p);
                     });
         }
@@ -125,8 +128,12 @@ public class PeopleSearchService {
      * friends in common are always 0.
      */
     public Optional<Person> reached(UUID me, UUID other) {
-        return person(me, other).map(p ->
-                new Person(p.id(), p.displayName(), p.initials(), 0, p.relation(), p.avatarUrl()));
+        return person(me, other).map(PeopleSearchService::alone);
+    }
+
+    /** Without the number of friends in common. */
+    private static Person alone(Person p) {
+        return new Person(p.id(), p.displayName(), p.initials(), 0, p.relation(), p.avatarUrl());
     }
 
     /** The caller as a person, for what is their own: {@link #person} never returns the caller. */

@@ -41,14 +41,14 @@ public final class SocialDtos {
             @Schema(requiredMode = REQUIRED) boolean canDelete,
             @Schema(requiredMode = REQUIRED, description = "Hidden by an admin: only its author is given it") boolean hidden) {}
 
-    /** What others said on one of the caller's hikes since the caller last looked. names is at most three, newest first. */
+    /** What others said on one of the caller's hikes since the caller last looked. people is at most three, newest first. */
     public record HikeNews(
             @Schema(requiredMode = REQUIRED) UUID hikeId,
             @Schema(requiredMode = REQUIRED) String title,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String routeId,
             @Schema(requiredMode = REQUIRED) int newReactions,
             @Schema(requiredMode = REQUIRED) int newComments,
-            @Schema(requiredMode = REQUIRED) List<String> names) {}
+            @Schema(requiredMode = REQUIRED, description = "At most three of those who said it, newest first") List<Person> people) {}
 
     /** A comment of the caller's own. The hike's title and owner are null once the caller may not see it. */
     public record MyComment(

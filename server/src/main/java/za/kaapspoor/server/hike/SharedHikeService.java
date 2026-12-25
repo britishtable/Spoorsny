@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.friends.FriendDtos.Person;
+import za.kaapspoor.server.friends.FriendDtos.Relation;
 import za.kaapspoor.server.friends.PeopleSearchService;
 import za.kaapspoor.server.hike.ReviewAnswers.Difficulty;
 import za.kaapspoor.server.hike.ReviewAnswers.Navigation;
@@ -260,7 +261,10 @@ public class SharedHikeService {
         boolean more = rows.size() > size;
         List<Row> shown = more ? rows.subList(0, size) : rows;
         Map<UUID, Photos> photos = photos(me, shown.stream().map(Row::id).toList(), false, FIRST_PHOTOS);
-        Map<UUID, Counts> said = social.of(me, shown.stream().map(Row::id).toList());
+        // What was said is for the owner and their friends, as SocialAccess has it on the hike: a stranger reading a
+        // profile is told nothing was, whether or not anything was. The list of friends' hikes has only friends' in it.
+        boolean mayRead = owner == null || owner.id().equals(me) || owner.relation() == Relation.FRIEND;
+        Map<UUID, Counts> said = mayRead ? social.of(me, shown.stream().map(Row::id).toList()) : Map.of();
         Map<UUID, Optional<Person>> owners = new HashMap<>();
         if (owner != null) {
             owners.put(owner.id(), Optional.of(owner));

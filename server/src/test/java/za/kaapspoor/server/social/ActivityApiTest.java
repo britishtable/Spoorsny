@@ -85,7 +85,7 @@ class ActivityApiTest {
         assertThat(n.get(0).get("title").asText()).isEqualTo("Tokai loop");
         assertThat(n.get(0).get("newComments").asInt()).isEqualTo(2);
         assertThat(n.get(0).get("newReactions").asInt()).isEqualTo(1);
-        assertThat(n.get(0).get("names")).extracting(JsonNode::asText).containsExactly("Dan Friend", "Ben Friend");
+        assertThat(n.get(0).get("people")).extracting(p -> p.get("displayName").asText()).containsExactly("Dan Friend", "Ben Friend");
         assertThat(raw).doesNotContainPattern("\\d{2}:\\d{2}");
         // Nobody else hears of it.
         assertThat(f.read(b, "/activity")).isEmpty();
@@ -104,7 +104,7 @@ class ActivityApiTest {
         JsonNode n = news();
         assertThat(n.get(0).get("hikeId").asText()).isEqualTo(second.toString());
         assertThat(n.get(1).get("newReactions").asInt()).isEqualTo(4);
-        assertThat(n.get(1).get("names")).extracting(JsonNode::asText).containsExactly("Friend 3", "Friend 2", "Friend 1");
+        assertThat(n.get(1).get("people")).extracting(p -> p.get("displayName").asText()).containsExactly("Friend 3", "Friend 2", "Friend 1");
     }
 
     @Test
@@ -121,7 +121,7 @@ class ActivityApiTest {
         assertThat(news()).isEmpty();
         f.comment(d, hike, "Two");
         assertThat(news().get(0).get("newComments").asInt()).isEqualTo(1);
-        assertThat(news().get(0).get("names")).extracting(JsonNode::asText).containsExactly("Dan Friend");
+        assertThat(news().get(0).get("people")).extracting(p -> p.get("displayName").asText()).containsExactly("Dan Friend");
     }
 
     @Test

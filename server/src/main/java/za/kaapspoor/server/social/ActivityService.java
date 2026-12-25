@@ -7,13 +7,18 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.friends.FriendDtos.Person;
+import za.kaapspoor.server.friends.PeopleSearchService;
 import za.kaapspoor.server.hike.HikeAccess;
 import za.kaapspoor.server.social.SocialDtos.HikeNews;
 import za.kaapspoor.server.social.SocialDtos.MyComment;
@@ -32,15 +37,15 @@ public class ActivityService {
             + " where r.target_user_id = :me and r.target_type = 'HIKE'"
             + " union all select c.target_id, c.user_id, c.created_at, false from comment c"
             + " where c.target_user_id = :me and c.target_type = 'HIKE' and " + SocialSql.commentShown("c")
-            + "), news as (select s.*, h.title, h.route_id, u.display_name from said s"
+            + "), news as (select s.*, h.title, h.route_id from said s"
             + " join hike h on h.id = s.target_id and h.user_id = :me and h.deleted_at is null and h.finished_at is not null"
             + " join app_user u on u.id = s.user_id"
             + " where s.user_id <> :me and (h.activity_seen_at is null or s.created_at > h.activity_seen_at)"
             + " and " + SocialSql.authorShown("u") + ")"
             + " select n.target_id, n.title, n.route_id, count(*) filter (where n.reaction) as reactions,"
             + " count(*) filter (where not n.reaction) as comments,"
-            + " array(select x.display_name from news x where x.target_id = n.target_id"
-            + " group by x.user_id, x.display_name order by max(x.created_at) desc, x.user_id limit 3) as names"
+            + " array(select x.user_id from news x where x.target_id = n.target_id"
+            + " group by x.user_id order by max(x.created_at) desc, x.user_id limit 3) as who"
             + " from news n group by n.target_id, n.title, n.route_id"
             + " order by max(n.created_at) desc, n.target_id limit " + MAX_HIKES;
 
@@ -50,9 +55,11 @@ public class ActivityService {
 
     private final NamedParameterJdbcTemplate named;
     private final SocialAccess access;
+    private final PeopleSearchService people;
     private final Clock clock;
 
-    ActivityService(NamedParameterJdbcTemplate named, SocialAccess access, Clock clock) {
+    ActivityService(NamedParameterJdbcTemplate named, SocialAccess access, PeopleSearchService people, Clock clock) {
+        this.people = people;
         this.named = named;
         this.access = access;
         this.clock = clock;
@@ -61,9 +68,13 @@ public class ActivityService {
     @Transactional(readOnly = true)
     public List<HikeNews> news(UUID me) {
         access.requireMember(me);
-        return named.query(NEWS, new MapSqlParameterSource("me", me), (rs, n) -> new HikeNews(
+        record Row(UUID hike, String title, String routeId, int reactions, int comments, List<UUID> who) {}
+        List<Row> rows = named.query(NEWS, new MapSqlParameterSource("me", me), (rs, n) -> new Row(
                 rs.getObject("target_id", UUID.class), rs.getString("title"), rs.getString("route_id"),
-                rs.getInt("reactions"), rs.getInt("comments"), List.of((String[]) rs.getArray("names").getArray())));
+                rs.getInt("reactions"), rs.getInt("comments"), List.of((UUID[]) rs.getArray("who").getArray())));
+        Map<UUID, Person> found = people.people(me, rows.stream().flatMap(r -> r.who().stream()).collect(Collectors.toSet()));
+        return rows.stream().map(r -> new HikeNews(r.hike(), r.title(), r.routeId(), r.reactions(), r.comments(),
+                r.who().stream().map(found::get).filter(Objects::nonNull).toList())).toList();
     }
 
     /** The owner has looked. Anyone else, or an unknown hike, gets the same 404. */
