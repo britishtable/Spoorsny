@@ -1,0 +1,504 @@
+{
+ "region": "kzn-south-coast",
+ "places": [
+  {
+   "osmId": "r15646633",
+   "name": "Oribi Gorge Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.269331,
+    -30.706475
+   ],
+   "lz": 11,
+   "managedBy": "Ezemvelo KZN Wildlife",
+   "about": "A sandstone gorge 24 km long and 400 m deep, with four named walks on the map. A tar road drops through the forest to the river.\nThe Umzimkulwana River cut it. Ezemvelo gives the reserve 1,837 ha of river forest, grassland and cliffs. The camp is on the rim, near the N2.",
+   "trails": [
+    "Hoopoe Falls, Mziki and Nkonka, three of the four trails on Ezemvelo's map of November 2025, are drawn here. The fourth, Baboon View, is a short one by the camp and is not on OpenStreetMap.",
+    "Samango Waterfalls Trail is OpenStreetMap's name. Ezemvelo's map does not use it.",
+    "Ezemvelo's page also names a Gorge View Trail, which is not on its map."
+   ],
+   "fee": {
+    "chip": "R50 adults in 2025/26",
+    "prices": [
+     {
+      "who": "Adult, South African or SADC",
+      "price": "R50"
+     },
+     {
+      "who": "Child, South African or SADC",
+      "price": "R25"
+     },
+     {
+      "who": "Adult, other visitors",
+      "price": "R100"
+     },
+     {
+      "who": "Child, other visitors",
+      "price": "R50"
+     }
+    ],
+    "note": "Ezemvelo's tariff for 1 November 2025 to 31 October 2026. No newer one was found, so expect a change."
+   },
+   "gettingIn": [
+    "Ezemvelo: \"Gate hours are 06:00 to 18:00 in summer and 06:00 to 17:00 in winter.\"",
+    "Its map gives trail times of 07:00 to 17:00 and office hours of 08:00 to 17:00.",
+    "Off the N2, 21 km from Port Shepstone towards Kokstad. BirdLife says to ignore the first Oribi Gorge sign, about 10 km out. 039 679 1644."
+   ],
+   "rules": [
+    "Ezemvelo's map marks no entry by the D412, the gravel road east of the camp."
+   ],
+   "safety": [
+    "Ezemvelo, on swimming: \"Visitors should exercise caution after heavy rains when water levels rise.\""
+   ],
+   "facilities": [
+    "Self-catering chalets and camping on the rim.",
+    "Two picnic sites on the P345 in the gorge, one at the bridge, with toilets."
+   ],
+   "nature": [
+    "Samango monkeys, bushbuck and blue duiker. Crowned eagles nest on the cliff ledges, and African finfoot are sometimes seen on the river."
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: Oribi Gorge Nature Reserve (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/oribi-gorge-nature-reserve"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Oribi Gorge park map with trails (PDF, November 2025)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/20-Park-Maps/OgParkMapTrails_08112025.pdf"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Tariffs 1 November 2025 to 31 October 2026, amended (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/07-Tariffs-and-Fees/2025%20-%20Tariffs%202025-2026%20Amended%20(v2).pdf"
+    },
+    {
+     "title": "BirdLife South Africa, GoBirding: Oribi Gorge Nature Reserve (8 September 2022)",
+     "url": "https://gobirding.birdlife.org.za/south-coast-oribi-gorge-nature-reserve/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "w1067058417",
+   "name": "Umtamvuna Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.172243,
+    -30.979745
+   ],
+   "lz": 9,
+   "managedBy": "Ezemvelo KZN Wildlife",
+   "about": "A river gorge on the border with the Eastern Cape, known for its plants. More than 1,400 kinds have been recorded.\nEzemvelo gives it about 3,200 ha, protected since 1971. It says the name means \"the reaper of mouthfuls\" in isiXhosa, for the river's floods.",
+   "trails": [
+    "Fish Eagle, around 8 km, about 4 hours: drawn here.",
+    "Ezemvelo lists five more: Loerie, about 2 km, 1 to 2 hours; Kingfisher, about 30 minutes; Nkonka, about 8 km, 6 hours; Impunzi, about 8 km, 4 hours; Ingungumbane, about 4 km, 3 hours. None of them is named on OpenStreetMap, so none is drawn."
+   ],
+   "fee": {
+    "chip": "R50 adults in 2025/26",
+    "prices": [
+     {
+      "who": "Adult, South African or SADC",
+      "price": "R50"
+     },
+     {
+      "who": "Child, South African or SADC",
+      "price": "R25"
+     },
+     {
+      "who": "Adult, other visitors",
+      "price": "R100"
+     },
+     {
+      "who": "Child, other visitors",
+      "price": "R50"
+     },
+     {
+      "who": "Pensioner",
+      "price": "R35"
+     }
+    ],
+    "note": "Ezemvelo's tariff for 1 November 2025 to 31 October 2026. No newer one was found, so expect a change."
+   },
+   "gettingIn": [
+    "The main entrance is near the Old Pont resort, off Old Pont Road, Port Edward.",
+    "BirdLife, in 2022: open between sunrise and sunset, and no need to arrange a visit beforehand. Ezemvelo's page gives no hours."
+   ],
+   "safety": [
+    "Ezemvelo: visitors swim in the Bulolu River \"at their own risk, the rivers in the reserve may contain bilharzia\"."
+   ],
+   "facilities": [
+    "Picnic areas near the main entrance and trailheads, with braais. No accommodation or camping."
+   ],
+   "nature": [
+    "Samango monkeys, bushbuck, blue duiker and baboons, and over 250 kinds of bird."
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: uMtamvuna Nature Reserve (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/day-visits/umtamvuna-nature-reserve"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Tariffs 1 November 2025 to 31 October 2026, amended (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/07-Tariffs-and-Fees/2025%20-%20Tariffs%202025-2026%20Amended%20(v2).pdf"
+    },
+    {
+     "title": "BirdLife South Africa, GoBirding: Umtamvuna Nature Reserve (8 September 2022)",
+     "url": "https://gobirding.birdlife.org.za/south-coast-umtamvuna-nature-reserve/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "w1334457995",
+   "name": "Lake Eland Game Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.172491,
+    -30.716521
+   ],
+   "lz": 11,
+   "managedBy": "Lake Eland Game Reserve (private)",
+   "about": "A private game reserve above the gorge, open to day visitors every day. Come for the 80 m suspension bridge.\nEland, zebra and wildebeest live here.",
+   "trails": [
+    "The reserve invites \"a leisurely stroll through many of the nature paths\", and its rate for hiking is the day visitor's fee. It publishes no list of walks.",
+    "OpenStreetMap has about 26 km of paths here, drawn on the map. None has a name, so none is listed as a walk. Many are open to mountain bikes."
+   ],
+   "hours": [
+    {
+     "months": [
+      1,
+      12
+     ],
+     "open": "07:00",
+     "close": "17:00"
+    }
+   ],
+   "fee": {
+    "chip": "R85 adults",
+    "prices": [
+     {
+      "who": "Adult",
+      "price": "R85"
+     },
+     {
+      "who": "Child under 12",
+      "price": "R65"
+     }
+    ],
+    "note": "Day visitor entrance, 2026."
+   },
+   "dogs": "No pets",
+   "gettingIn": [
+    "From the N2, 11 km inland of the Oribi Plaza off-ramp, take the D219 for 26 km. The last 4 km are gravel.",
+    "039 687 0395 or 083 257 9468."
+   ],
+   "facilities": [
+    "Restaurant, 07:30 to 16:00. Zipline, horse riding, fishing, 4x4 tracks, cabins and camping."
+   ],
+   "sources": [
+    {
+     "title": "Lake Eland Game Reserve: Contact, with gate times, fees and directions (undated; read 25 December 2026)",
+     "url": "https://www.lakeeland.co.za/contact"
+    },
+    {
+     "title": "Lake Eland Game Reserve: Suspension Bridge and View Sites (undated; read 25 December 2026)",
+     "url": "https://www.lakeeland.co.za/activities/suspension-bridge"
+    },
+    {
+     "title": "Lake Eland Game Reserve: Mountain Biking, Fishing and Walking (undated; read 25 December 2026)",
+     "url": "https://www.lakeeland.co.za/activities/mountain-biking"
+    },
+    {
+     "title": "Lake Eland Game Reserve: Rates 2026 (PDF)",
+     "url": "https://www.lakeeland.co.za/s/Rates-2026-Final.pdf"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "w453266998",
+   "name": "Vernon Crookes Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.568066,
+    -30.282943
+   ],
+   "lz": 9,
+   "managedBy": "Ezemvelo KZN Wildlife",
+   "about": "Grassland and coastal forest in the hills behind Umzinto, 13 km from the sea. The road through it is about 12 km.\nThe land rises from about 150 m in the river valleys to 610 m in the north.",
+   "trails": [
+    "BirdLife says there are several walking trails, and that visitors are \"free to leave their vehicles and walk as there are no dangerous mammals in the reserve\".",
+    "None of the trails is on OpenStreetMap, so none is drawn. The lines on the map are vehicle tracks."
+   ],
+   "fee": {
+    "chip": "R50 adults in 2025/26",
+    "prices": [
+     {
+      "who": "Adult, South African or SADC",
+      "price": "R50"
+     },
+     {
+      "who": "Child, South African or SADC",
+      "price": "R25"
+     },
+     {
+      "who": "Adult, other visitors",
+      "price": "R100"
+     },
+     {
+      "who": "Child, other visitors",
+      "price": "R50"
+     }
+    ],
+    "note": "Ezemvelo's tariff for 1 November 2025 to 31 October 2026. No newer one was found, so expect a change."
+   },
+   "gettingIn": [
+    "Ezemvelo: \"For current access and permit requirements, contact Ezemvelo on 033 845 1000.\"",
+    "Its tariff gives gate times of 06:00 to 18:00 all year. BirdLife, in 2022, gave 17:00 for April to September.",
+    "Inland on the R612 past Umzinto for about 12.5 km, then right onto a gravel road for about 6 km."
+   ],
+   "facilities": [
+    "Picnic sites, and a hutted camp to book."
+   ],
+   "nature": [
+    "Narina trogon and green twinspot in the forest, and short-tailed pipit in the grassland in summer."
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: its register of parks (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Tariffs 1 November 2025 to 31 October 2026, amended (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/07-Tariffs-and-Fees/2025%20-%20Tariffs%202025-2026%20Amended%20(v2).pdf"
+    },
+    {
+     "title": "BirdLife South Africa, GoBirding: Vernon Crookes Nature Reserve (8 September 2022)",
+     "url": "https://gobirding.birdlife.org.za/south-coast-vernon-crookes-nature-reserve/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "w527020056",
+   "name": "Mpenjati Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.280831,
+    -30.972709
+   ],
+   "lz": 12,
+   "managedBy": "Ezemvelo KZN Wildlife",
+   "about": "A small reserve around a river mouth at Palm Beach, with flat paths through dune forest to the beach.\nEzemvelo calls it one of the last undeveloped estuaries in the province. The river opens to the sea only in some seasons.",
+   "trails": [
+    "Ezemvelo's map of October 2025 shows short self-guided trails on both banks. The longest piece is 522 m. OpenStreetMap has about 600 m of them, without names, so none is listed."
+   ],
+   "fee": {
+    "chip": "R40 adults in 2025/26",
+    "prices": [
+     {
+      "who": "Adult, South African or SADC",
+      "price": "R40"
+     },
+     {
+      "who": "Child, South African or SADC",
+      "price": "R20"
+     },
+     {
+      "who": "Adult, other visitors",
+      "price": "R80"
+     },
+     {
+      "who": "Child, other visitors",
+      "price": "R40"
+     }
+    ],
+    "note": "Ezemvelo's tariff for 1 November 2025 to 31 October 2026. No newer one was found, so expect a change. Ezemvelo's page for the reserve gives R30 and R15."
+   },
+   "gettingIn": [
+    "Two gates off the R61, one on each side of the river.",
+    "Ezemvelo's page says 06:00 to 18:00 every day; its map says 07:00 to 17:00. 039 319 1102."
+   ],
+   "rules": [
+    "Fishing is in marked areas, with a permit."
+   ],
+   "nature": [
+    "Over 150 kinds of bird, with waders from August to March. Milkwood trees in the dune forest."
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: Mpenjati Nature Reserve (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/day-visits/mpenjati-nature-reserve"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Mpenjati park map (PDF, October 2025)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/20-Park-Maps/Mpenjati_ParkMap_Brochure_30102025.pdf"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Tariffs 1 November 2025 to 31 October 2026, amended (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/07-Tariffs-and-Fees/2025%20-%20Tariffs%202025-2026%20Amended%20(v2).pdf"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "w1373412678",
+   "name": "Red Desert Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.195321,
+    -31.067743
+   ],
+   "lz": 12,
+   "managedBy": "Red Desert Nature Reserve Committee",
+   "about": "Bare red sand hills, only 200 m across, above the Mtamvuna River near Port Edward.\nThe reserve joins municipal and family land, and has been protected since 2015. A member of the family put the desert down to overgrazing in the 1800s and then the wind.",
+   "trails": [
+    "One unnamed path about 500 m long is drawn here, from OpenStreetMap."
+   ],
+   "fee": {
+    "chip": "No entrance fee in 2018",
+    "prices": [
+     {
+      "who": "Everyone",
+      "price": "No charge"
+     }
+    ],
+    "note": "From a page of December 2018."
+   },
+   "gettingIn": [
+    "SANRAL's page of 2018 says people may book private tours, and \"may also visit themselves\". The reserve's own site could not be read, so check before you go."
+   ],
+   "nature": [
+    "At least 480 kinds of plant. Reedbuck, duiker and oribi have been seen."
+   ],
+   "history": [
+    "Stone Age tools have been found here. Ships' manuals once described the red sand as a landmark."
+   ],
+   "sources": [
+    {
+     "title": "SANRAL: SANRAL erects a fence to protect the world's smallest desert (12 December 2018)",
+     "url": "https://nra.co.za/sanral-pages/view/sanral-erects-a-fence-to-protect-the-world-s-smallest-desert-sanral-stop-over"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "w1408544330",
+   "name": "Umdoni Park",
+   "kind": "reserve",
+   "centre": [
+    30.683017,
+    -30.393257
+   ],
+   "lz": 11,
+   "managedBy": "Umdoni Park Trust",
+   "about": "Coastal forest around a golf course at Pennington, with walks from 15 minutes to 2 hours.\nThe trust was set up in 1920, when the park was presented as a \"gift to the nation\".",
+   "trails": [
+    "The tourism office says to ask for a map at the Environmental Centre or the pro shop. No trail here has a name on OpenStreetMap, so none is listed."
+   ],
+   "hours": [
+    {
+     "months": [
+      1,
+      12
+     ],
+     "open": "06:00",
+     "close": "18:00"
+    }
+   ],
+   "gettingIn": [
+    "Through security at the end of Don Knight Avenue, Pennington. 039 975 1615.",
+    "BirdLife, in 2022: \"No prior arrangements or bookings are necessary for day visitors.\" The hours are from the same page."
+   ],
+   "facilities": [
+    "Restaurant and toilets at the clubhouse."
+   ],
+   "nature": [
+    "Over 200 kinds of bird. Spotted ground thrush in winter."
+   ],
+   "sources": [
+    {
+     "title": "Umdoni Park Golf Club: About Us (undated; read 25 December 2026)",
+     "url": "https://umdonipark.com/about-us/"
+    },
+    {
+     "title": "KZN South Coast Tourism: Umdoni Park Trust, golf club and nature reserve (undated; read 25 December 2026)",
+     "url": "https://www.visitkznsouthcoast.co.za/vic/pennington/umdoni-park-trust-golf-club-nature-reserve-3/"
+    },
+    {
+     "title": "BirdLife South Africa, GoBirding: Umdoni Park (8 September 2022)",
+     "url": "https://gobirding.birdlife.org.za/south-coast-umdoni-park/"
+    },
+    {
+     "title": "KZN South Coast Tourism: the KZN South Coast's top 20 hiking spots (undated, written in the Covid years; read 25 December 2026)",
+     "url": "https://www.visitkznsouthcoast.co.za/get-into-nature-this-summer-with-the-kzn-south-coasts-top-20-hiking-spots/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "w527019198",
+   "name": "Skyline Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.386502,
+    -30.819942
+   ],
+   "lz": 13,
+   "managedBy": "Ezemvelo KZN Wildlife",
+   "about": "An arboretum between Uvongo and Margate, with about 380 native and 400 foreign kinds of tree.\nEstablished in 1962.",
+   "trails": [
+    "The tourism office says its trails take about an hour. None is on OpenStreetMap, so none is drawn."
+   ],
+   "fee": {
+    "chip": "No entrance fee in 2025/26",
+    "prices": [
+     {
+      "who": "Everyone",
+      "price": "No charge"
+     }
+    ],
+    "note": "Ezemvelo's tariff for 1 November 2025 to 31 October 2026."
+   },
+   "gettingIn": [
+    "Ezemvelo lists it for day visits and gives no hours. Its office: 033 845 1000."
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: its register of parks (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Tariffs 1 November 2025 to 31 October 2026, amended (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/07-Tariffs-and-Fees/2025%20-%20Tariffs%202025-2026%20Amended%20(v2).pdf"
+    },
+    {
+     "title": "KZN South Coast Tourism: the KZN South Coast's top 20 hiking spots (undated, written in the Covid years; read 25 December 2026)",
+     "url": "https://www.visitkznsouthcoast.co.za/get-into-nature-this-summer-with-the-kzn-south-coasts-top-20-hiking-spots/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "r15646733",
+   "name": "Mbumbazi Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.277729,
+    -30.820751
+   ],
+   "lz": 9,
+   "managedBy": "Ezemvelo KZN Wildlife",
+   "about": "Rare grassland and river gorges inland of Port Shepstone. Ezemvelo's site gives nothing for visitors here.\nIt covers 2,081 ha, and protects South Coast Grassland, which is critically endangered. No path is mapped in it.",
+   "gettingIn": [
+    "Ezemvelo's register lists no visits, day or overnight. Ask first: 033 845 1000."
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: its register of parks (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/"
+    }
+   ],
+   "checked": "2026-12-25"
+  }
+ ]
+}

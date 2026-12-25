@@ -1,0 +1,13 @@
+{
+ "region": "kzn-south-coast",
+ "generated": "2026-12-25",
+ "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
+ "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
+ "summaries": {
+  "kzn-south-coast--nkonka-trail": "The line starts near Oribi Gorge Nature Reserve Bridge Toilets. It is mostly downhill, and the high point, about 250 m, is about a quarter of the way along. It meets Samango Waterfalls Trail and Mziki Trail.",
+  "osm-way-1139105174": "The line runs from Oribi Gorge Nature Reserve Bridge Toilets to Samango Falls. Going that way, most of the climbing is in the second half, and the high point, about 380 m, is at the end. It meets Nkonka Trail and Mziki Trail.",
+  "osm-way-1139105959": "The line runs from Oribi Gorge Nature Reserve Bridge Toilets to Oribi Gorge Nature Reserve Campsite, passing near Samango Falls. Going that way, most of the climbing is in the first half, and the high point, about 500 m, is about three quarters of the way along.",
+  "osm-way-552578266": "The line passes near Clearwater Viewpoint. The high point is about 230 m.",
+  "osm-way-553976598": "The line starts near Oribi Gorge Nature Reserve Bridge Toilets. Most of the climbing is in the second half, and the high point, about 330 m, is at the end."
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "region": "kzn-south-coast",
+ "checked": "2026-12-25",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. A landmark with nothing published about it has no entry. Positions are OpenStreetMap's.",
+ "landmarks": [
+  {
+   "id": "kzn-south-coast/lehrs-falls",
+   "name": "Lehr's Falls",
+   "kind": "waterfall",
+   "lon": 30.3045,
+   "lat": -30.6692,
+   "text": "A waterfall over the rim of Oribi Gorge, with viewpoints and a suspension bridge 60 m up. They are on private land run by Wild 5 Adventures, which charges R40 for an adult and R30 for a pensioner or a child of 6 to 12. The fee includes its walks. Its gorge swing drops 165 m beside the falls.",
+   "sources": [
+    {
+     "title": "Wild 5 Adventures: Rates (undated; read 25 December 2026)",
+     "url": "https://www.wild5adventures.co.za/activities-rates/"
+    },
+    {
+     "title": "Wild 5 Adventures: home page (undated; read 25 December 2026)",
+     "url": "https://www.wild5adventures.co.za/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "kzn-south-coast/lake-eland-suspension-bridge",
+   "name": "Lake Eland suspension bridge",
+   "kind": "viewpoint",
+   "lon": 30.1859,
+   "lat": -30.721,
+   "text": "An 80 m footbridge across a gorge in Lake Eland Game Reserve. It is open to day visitors, who pay R85, or R65 for a child under 12. The reserve gate is open from 07:00 to 17:00 every day. No pets.",
+   "sources": [
+    {
+     "title": "Lake Eland Game Reserve: Suspension Bridge and View Sites (undated; read 25 December 2026)",
+     "url": "https://www.lakeeland.co.za/activities/suspension-bridge"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "kzn-south-coast/botha-house",
+   "name": "Botha House",
+   "kind": "history",
+   "lon": 30.6907,
+   "lat": -30.3939,
+   "text": "Sir Frank Reynolds, who founded Umdoni Park, had this house built for his friend General Louis Botha. It was finished in 1920, after Botha had died. His widow lived here until 1937, and later it was a home for prime ministers. It is now a guest house in the park.",
+   "sources": [
+    {
+     "title": "KZN South Coast Tourism: Umdoni Park Trust, golf club and nature reserve (undated; read 25 December 2026)",
+     "url": "https://www.visitkznsouthcoast.co.za/vic/pennington/umdoni-park-trust-golf-club-nature-reserve-3/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "kzn-south-coast/green-point-lighthouse",
+   "name": "Green Point Lighthouse",
+   "kind": "history",
+   "lon": 30.7772,
+   "lat": -30.2492,
+   "text": "A cast-iron lighthouse at Clansthal, built in 1905 and still a provincial heritage site. The Government Gazette of 1995 called it the oldest lighthouse on the KwaZulu-Natal coast.",
+   "sources": [
+    {
+     "title": "Wikipedia: Green Point Lighthouse, KwaZulu-Natal (read 25 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Green_Point_Lighthouse,_KwaZulu-Natal"
+    }
+   ],
+   "checked": "2026-12-25"
+  }
+ ]
+}

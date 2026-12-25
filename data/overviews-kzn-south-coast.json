@@ -1,0 +1,184 @@
+{
+ "region": "kzn-south-coast",
+ "checked": "2026-12-25",
+ "overviews": {
+  "day-hikes": {
+   "intro": "Five walks are listed: four in Oribi Gorge and one above the Umtamvuna. The reserves have more trails than the map does. No page read says whether any of them is closed now, so ask before you go.",
+   "find": [
+    {
+     "title": "Oribi Gorge",
+     "text": "A tar road drops from the N2 through forest to a bridge over the river. Hoopoe Falls, Nkonka, Samango Waterfalls and Mziki all meet there."
+    },
+    {
+     "title": "Umtamvuna",
+     "text": "Ezemvelo lists six trails, from 30 minutes to 6 hours. Only the Fish Eagle Trail is named on the map."
+    },
+    {
+     "title": "Not drawn",
+     "text": "River Valley near Margate has marked walks: R40, 08:00 to 17:00, and to 15:00 on Sundays. Vernon Crookes, Umdoni Park and Skyline have walks too. None of these is named on OpenStreetMap."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-way-1139105174",
+     "why": "The shortest: from the bridge up to a waterfall."
+    },
+    {
+     "route": "osm-way-553976598",
+     "why": "Along the river to a waterfall and pool."
+    },
+    {
+     "route": "osm-way-552578266",
+     "why": "The hardest: a circle above the Mtamvuna, for fit hikers."
+    }
+   ],
+   "how": [
+    {
+     "title": "Rivers",
+     "text": "Ezemvelo, on swimming in Oribi Gorge: \"Visitors should exercise caution after heavy rains when water levels rise.\" At Umtamvuna it says the rivers \"may contain bilharzia\"."
+    },
+    {
+     "title": "Hours",
+     "text": "Oribi Gorge's trail times are 07:00 to 17:00. BirdLife gives sunrise to sunset for Umtamvuna."
+    },
+    {
+     "title": "Fees",
+     "text": "R50 for a South African adult at Oribi Gorge or Umtamvuna, and R100 for other visitors, by Ezemvelo's tariff to 31 October 2026. No newer one was found."
+    },
+    {
+     "title": "Distances",
+     "text": "In Oribi Gorge the distances are one way. Hoopoe Falls, Nkonka and Samango Waterfalls come back the same way. The Fish Eagle Trail is a circle."
+    },
+    {
+     "title": "Condition of the paths",
+     "text": "No page read says whether any trail is closed or damaged now. Ask before you go: Oribi Gorge 039 679 1644, Ezemvelo 033 845 1000."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Ezemvelo KZN Wildlife: Oribi Gorge Nature Reserve (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/overnight-visits/oribi-gorge-nature-reserve"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Oribi Gorge park map with trails (PDF, November 2025)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/20-Park-Maps/OgParkMapTrails_08112025.pdf"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: uMtamvuna Nature Reserve (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/day-visits/umtamvuna-nature-reserve"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Tariffs 1 November 2025 to 31 October 2026, amended (PDF)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/07-Tariffs-and-Fees/2025%20-%20Tariffs%202025-2026%20Amended%20(v2).pdf"
+    },
+    {
+     "title": "BirdLife South Africa, GoBirding: Umtamvuna Nature Reserve (8 September 2022)",
+     "url": "https://gobirding.birdlife.org.za/south-coast-umtamvuna-nature-reserve/"
+    },
+    {
+     "title": "BirdLife South Africa, GoBirding: Vernon Crookes Nature Reserve (8 September 2022)",
+     "url": "https://gobirding.birdlife.org.za/south-coast-vernon-crookes-nature-reserve/"
+    },
+    {
+     "title": "River Valley Nature Reserve: Day Visits (undated; read 25 December 2026)",
+     "url": "https://rivervalleynaturereserve.co.za/day-visits/"
+    },
+    {
+     "title": "River Valley Nature Reserve: Walking Trails (undated; read 25 December 2026)",
+     "url": "https://rivervalleynaturereserve.co.za/walking-trails/"
+    },
+    {
+     "title": "KZN South Coast Tourism: the KZN South Coast's top 20 hiking spots (undated, written in the Covid years; read 25 December 2026)",
+     "url": "https://www.visitkznsouthcoast.co.za/get-into-nature-this-summer-with-the-kzn-south-coasts-top-20-hiking-spots/"
+    },
+    {
+     "title": "Umdoni Park Golf Club: About Us (undated; read 25 December 2026)",
+     "url": "https://umdonipark.com/about-us/"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "From Amanzimtoti to Port Edward, and inland to the gorges. A coast of holiday towns with two deep river gorges behind its southern end.",
+   "find": [
+    {
+     "title": "The gorge rims",
+     "text": "Lehr's Falls and Lake Eland's suspension bridge look into the Oribi Gorge country from its edges. Both are on private land, with an entrance fee."
+    },
+    {
+     "title": "The Red Desert",
+     "text": "Bare red sand hills, only 200 m across, near Port Edward."
+    },
+    {
+     "title": "The river mouth at Mpenjati",
+     "text": "Flat paths through dune forest to the beach, and over 150 kinds of bird."
+    },
+    {
+     "title": "Old buildings",
+     "text": "Botha House in Umdoni Park, finished in 1920, and the cast-iron Green Point Lighthouse of 1905."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Lake Eland suspension bridge",
+     "why": "80 m across a gorge."
+    },
+    {
+     "place": "Lehr's Falls",
+     "why": "A waterfall over the gorge rim, with viewpoints."
+    },
+    {
+     "place": "Botha House",
+     "why": "Built for General Louis Botha, who died before it was finished."
+    }
+   ],
+   "how": [
+    {
+     "title": "Fees and hours",
+     "text": "Lake Eland: R85 for an adult, 07:00 to 17:00. Lehr's Falls viewpoints: R40. Mpenjati: Ezemvelo's page says 06:00 to 18:00 and its map says 07:00 to 17:00."
+    },
+    {
+     "title": "The Red Desert",
+     "text": "A page of 2018 says people may visit by themselves, with no fee. The reserve's own site could not be read, so check first."
+    },
+    {
+     "title": "Dogs",
+     "text": "Lake Eland takes no pets. No page read gives the rule for Ezemvelo's reserves here: ask."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Lake Eland Game Reserve: Suspension Bridge and View Sites (undated; read 25 December 2026)",
+     "url": "https://www.lakeeland.co.za/activities/suspension-bridge"
+    },
+    {
+     "title": "Wild 5 Adventures: Rates (undated; read 25 December 2026)",
+     "url": "https://www.wild5adventures.co.za/activities-rates/"
+    },
+    {
+     "title": "Wild 5 Adventures: home page (undated; read 25 December 2026)",
+     "url": "https://www.wild5adventures.co.za/"
+    },
+    {
+     "title": "SANRAL: SANRAL erects a fence to protect the world's smallest desert (12 December 2018)",
+     "url": "https://nra.co.za/sanral-pages/view/sanral-erects-a-fence-to-protect-the-world-s-smallest-desert-sanral-stop-over"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Mpenjati Nature Reserve (site data of 16 August 2026; read 25 December 2026)",
+     "url": "https://www.kznwildlife.com/#/explore/our-parks/day-visits/mpenjati-nature-reserve"
+    },
+    {
+     "title": "Ezemvelo KZN Wildlife: Mpenjati park map (PDF, October 2025)",
+     "url": "https://pub-fb7cf1d64e494f7b8d6292e144a9d43e.r2.dev/downloads/20-Park-Maps/Mpenjati_ParkMap_Brochure_30102025.pdf"
+    },
+    {
+     "title": "KZN South Coast Tourism: Umdoni Park Trust, golf club and nature reserve (undated; read 25 December 2026)",
+     "url": "https://www.visitkznsouthcoast.co.za/vic/pennington/umdoni-park-trust-golf-club-nature-reserve-3/"
+    },
+    {
+     "title": "Wikipedia: Green Point Lighthouse, KwaZulu-Natal (read 25 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Green_Point_Lighthouse,_KwaZulu-Natal"
+    }
+   ]
+  }
+ }
+}
