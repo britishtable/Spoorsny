@@ -345,7 +345,7 @@ public class SharedHikeService {
             // When a photo was taken says when the hike set out: its owner's only.
             Instant takenAt = mine ? instant(rs, "taken_at") : null;
             of.first.add(new SharedPhoto(id, rs.getString("description"), takenAt, pin, rs.getInt("width"),
-                    rs.getInt("height"), photoFiles.thumbUrl(id)));
+                    rs.getInt("height"), photoFiles.thumbUrl(me, id)));
         });
         return byHike;
     }

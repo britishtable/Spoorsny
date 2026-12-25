@@ -3,10 +3,8 @@ package za.kaapspoor.server.photo;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,27 +21,22 @@ import za.kaapspoor.server.media.FileRelay;
 @RestController
 class SharedPhotoFileController {
 
+    /** Kept no longer than a profile picture is: after a block, the reader's own browser soon asks again. */
+    private static final Duration KEEP = Duration.ofMinutes(10);
+
     private final PhotoLinks links;
     private final FileRelay relay;
-    private final JdbcTemplate jdbc;
 
-    SharedPhotoFileController(PhotoLinks links, FileRelay relay, JdbcTemplate jdbc) {
+    SharedPhotoFileController(PhotoLinks links, FileRelay relay) {
         this.links = links;
         this.relay = relay;
-        this.jdbc = jdbc;
     }
 
     @GetMapping("/api/v1/photos/{id}/shared/{size:full|thumb}")
     void file(@PathVariable UUID id, @PathVariable String size, @RequestParam long expires,
-            @RequestParam String signature, HttpServletResponse response) throws InterruptedException {
-        if (!links.valid(id, size, expires, signature)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-        List<UUID> owner = jdbc.queryForList(
-                "select user_id from photo where id = ? and deleted_at is null", UUID.class, id);
-        if (owner.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-        relay.send(PhotoService.key(owner.get(0), id, size), Duration.ofHours(1), response);
+            @RequestParam String reader, HttpServletResponse response) throws InterruptedException {
+        UUID owner = links.ownerFor(id, size, expires, reader)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        relay.send(PhotoService.key(owner, id, size), KEEP, response);
     }
 }

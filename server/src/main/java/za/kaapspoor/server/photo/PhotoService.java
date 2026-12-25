@@ -141,7 +141,7 @@ public class PhotoService {
         if (!access.canView(viewer, id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return mine ? media.signGet(key(viewer, id, size), DOWNLOAD_TTL) : links.sign(id, size, DOWNLOAD_TTL);
+        return mine ? media.signGet(key(viewer, id, size), DOWNLOAD_TTL) : links.forReader(viewer, id, size, DOWNLOAD_TTL);
     }
 
     /** Whether people who may see a hike are shown its photos at all ({@code kaapspoor.photos.shared}). */
@@ -150,11 +150,17 @@ public class PhotoService {
     }
 
     /**
-     * A signed link to a photo's thumbnail, good for an hour, through this server whoever asks. It checks nothing: only for a caller that has
-     * already established the viewer may see the photo (the shared hike and the list of friends' hikes).
+     * A link to a photo's thumbnail for one viewer, good for up to an hour, through this server whoever asks. It checks
+     * nothing: only for a caller that has already established the viewer may see the photo (the shared hike and the
+     * list of friends' hikes).
      */
-    public String thumbUrl(UUID photoId) {
-        return links.sign(photoId, THUMB, DOWNLOAD_TTL).url();
+    public String thumbUrl(UUID viewer, UUID photoId) {
+        return links.forReader(viewer, photoId, THUMB, DOWNLOAD_TTL).url();
+    }
+
+    /** The same for an admin looking at a report: it opens whoever may see the photo, while the photo is there. */
+    public String adminThumbUrl(UUID photoId) {
+        return links.forAdmin(photoId, THUMB, DOWNLOAD_TTL).url();
     }
 
     /**

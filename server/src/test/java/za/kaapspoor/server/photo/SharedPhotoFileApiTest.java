@@ -41,6 +41,7 @@ class SharedPhotoFileApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired MutableClock clock;
     @Autowired InMemoryMediaStore store;
+    @Autowired PhotoLinks links;
 
     PhotoFixtures f;
     String a;
@@ -119,7 +120,9 @@ class SharedPhotoFileApiTest {
         assertThat(open(url.replace(photo.toString(), other.toString())).getStatus()).isEqualTo(404);
         assertThat(open(url.replace("/shared/thumb", "/shared/full")).getStatus()).isEqualTo(404);
         assertThat(open(url.replaceFirst("expires=\\d+", "expires=9999999999")).getStatus()).isEqualTo(404);
-        assertThat(open(url.replaceFirst("signature=.*", "signature=")).getStatus()).isEqualTo(404);
+        assertThat(open(url.replaceFirst("reader=.*", "reader=")).getStatus()).isEqualTo(404);
+        assertThat(open(url.replaceFirst("reader=.*", "reader=" + f.userId(A))).getStatus()).isEqualTo(404);
+        assertThat(open(url.replaceFirst("reader=.", "reader=" + (url.contains("reader=A") ? "B" : "A"))).getStatus()).isEqualTo(404);
         assertThat(open("https://api.test/api/v1/photos/" + photo + "/shared/thumb").getStatus()).isEqualTo(400);
     }
 
@@ -130,6 +133,87 @@ class SharedPhotoFileApiTest {
         ObjectNode del = f.photoBody(hike, clock.instant());
         del.put("deleted", true);
         f.putPhotoOk(a, photo, del);
+        assertThat(open(url).getStatus()).isEqualTo(404);
+    }
+
+    /** The links someone already holds: in a hike they opened, and to the full photo. */
+    private String[] held() throws Exception {
+        String s = mvc.perform(get("/api/v1/hikes/" + hike + "/shared").header("Authorization", "Bearer " + b))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String[] urls = {json.readTree(s).get("photos").get(0).get("thumbUrl").asText(), link(b, "thumb"), link(b, "full")};
+        for (String url : urls) {
+            assertThat(open(url).getStatus()).isEqualTo(200);
+            assertThat(url).doesNotContain(f.userId("b@example.com").toString());
+        }
+        return urls;
+    }
+
+    private void stopped(String[] urls) throws Exception {
+        for (String url : urls) {
+            assertThat(open(url).getStatus()).isEqualTo(404);
+        }
+    }
+
+    @Test
+    void aBlockEitherWayStopsTheLinksOfTheTwoAndOfNobodyElse() throws Exception {
+        String others = link(f.register("c@example.com"), "full");
+        String[] urls = held();
+        UUID owner = f.userId(A);
+        UUID reader = f.userId("b@example.com");
+        jdbc.update("insert into user_block (blocker, blocked, created_at) values (?, ?, now())", owner, reader);
+        stopped(urls);
+        jdbc.update("delete from user_block");
+        jdbc.update("insert into user_block (blocker, blocked, created_at) values (?, ?, now())", reader, owner);
+        stopped(urls);
+        assertThat(open(others).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void aHikeMadePrivateStopsThem() throws Exception {
+        String[] urls = held();
+        jdbc.update("update hike set visibility = 'PRIVATE' where id = ?", hike);
+        stopped(urls);
+    }
+
+    @Test
+    void theEndOfAFriendshipStopsThem() throws Exception {
+        jdbc.update("update hike set visibility = 'FRIENDS' where id = ?", hike);
+        new za.kaapspoor.server.hike.ShareFixtures(jdbc).befriend(f.userId(A), f.userId("b@example.com"));
+        String[] urls = held();
+        jdbc.update("delete from friendship");
+        stopped(urls);
+    }
+
+    @Test
+    void aPhotoAHikeOrAPersonAnAdminHidStopsThem() throws Exception {
+        String[] urls = held();
+        for (String table : new String[] {"photo", "hike", "app_user"}) {
+            UUID id = table.equals("photo") ? photo : table.equals("hike") ? hike : f.userId(A);
+            jdbc.update("update " + table + " set hidden_at = now() where id = ?", id);
+            stopped(urls);
+            jdbc.update("update " + table + " set hidden_at = null where id = ?", id);
+        }
+        assertThat(open(urls[0]).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void eitherAccountsDeletionStopsThem() throws Exception {
+        String[] urls = held();
+        jdbc.update("update app_user set deleted_at = now() where email = 'b@example.com'");
+        stopped(urls);
+        jdbc.update("update app_user set deleted_at = null where email = 'b@example.com'");
+        jdbc.update("update app_user set deleted_at = now() where email = ?", A);
+        stopped(urls);
+    }
+
+    /** An admin who has hidden a reported photo can still look at it, until it is deleted. */
+    @Test
+    void anAdminsLinkOpensAHiddenPhotoButNotADeletedOne() throws Exception {
+        String url = links.forAdmin(photo, "thumb", java.time.Duration.ofHours(1)).url();
+        jdbc.update("update photo set hidden_at = now() where id = ?", photo);
+        jdbc.update("update hike set visibility = 'PRIVATE' where id = ?", hike);
+        assertThat(open(url).getStatus()).isEqualTo(200);
+        jdbc.update("update photo set deleted_at = now() where id = ?", photo);
         assertThat(open(url).getStatus()).isEqualTo(404);
     }
 }

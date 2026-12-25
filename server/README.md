@@ -49,11 +49,15 @@ fly secrets set -a spoorsny-api KAAPSPOOR_SENTRY_DSN="https://<key>@<org>.ingest
 A DSN outside the EU region is refused with a warning in the log, because the privacy page says reports are
 stored in the European Union. `fly secrets unset -a spoorsny-api KAAPSPOOR_SENTRY_DSN` turns it off.
 
-### Other people's photos
+### Other people's photos and pictures
 
 An owner's links to their photos lead straight to storage. Anyone else's lead to this server, which hands the
 file on (`photo/PhotoLinks.java`): storage sends `Last-Modified`, the second the photo was uploaded, and can't be
 told not to. At most 16 files pass through at once.
+
+A link works for up to an hour, and stops sooner if the person it was made for may no longer see the photo: it
+carries that person's id, sealed, and the server asks again each time the link is opened. Profile pictures work the
+same way (`account/PictureLinks.java`). Changing `KAAPSPOOR_JWT_SECRET` ends every link.
 
 ### Sessions
 
