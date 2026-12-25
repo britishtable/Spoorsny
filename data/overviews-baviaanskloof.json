@@ -1,0 +1,192 @@
+{
+ "region": "baviaanskloof",
+ "checked": "2026-12-25",
+ "overviews": {
+  "day-hikes": {
+   "intro": "Four short walks up side kloofs at the Willowmore end, each on a farm or camp that decides who may walk it. Only one, at Bo-Kloof, is open to day visitors. Most of the lines you see beyond them are 4x4 tracks, not footpaths.",
+   "find": [
+    {
+     "title": "Slot canyons",
+     "text": "High walls, rock pools and chain ladders, with stinkwoods, cycads and Baviaanskloof cedars."
+    },
+    {
+     "title": "Cold water",
+     "text": "At Cedar Falls you swim twice, 10 m and 15 m, to get to the waterfall."
+    },
+    {
+     "title": "A war-time way out",
+     "text": "Voetpad se kloof zigzags up the side of a canyon, a path Kamerkloof dates to the Anglo-Boer War."
+    }
+   ],
+   "picks": [
+    {
+     "route": "osm-way-1117805045",
+     "why": "Watervalkloof: day visitors may walk it, with a permit from Bo-Kloof reception."
+    },
+    {
+     "route": "osm-way-579520222",
+     "why": "Cedar Falls: 4 to 6 hours with two swims, for guests of the base camp."
+    },
+    {
+     "route": "osm-way-1117805051",
+     "why": "Dam se kloof: a slot canyon with chain ladders, for guests of Kamerkloof."
+    }
+   ],
+   "how": [
+    {
+     "title": "Who may walk",
+     "text": "Ask the owner first. Cedar Falls is for guests of its base camp, and Kamerkloof says: \"Kamerkloof's protected areas are accessible to our GUESTS only\"."
+    },
+    {
+     "title": "Buffalo",
+     "text": "They live in the reserve. Its management's notice of 2012 warns against walking outside camp sites and day visitor areas."
+    },
+    {
+     "title": "No signal",
+     "text": "Baviaans Tourism: \"There is no cellphone reception in the Baviaanskloof.\""
+    },
+    {
+     "title": "Getting there",
+     "text": "Come from Willowmore. Go Baviaans: \"The road from Patensie remains closed and inaccessible to all vehicles.\" Baviaans Tourism has it open to 4x4s in October 2026."
+    },
+    {
+     "title": "The long trails",
+     "text": "The Leopard Trail (four days) and the Baviaans Canyon Trail (five) are walked only on a booking. Neither has a full line here."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Go Baviaans: Cedar Falls Day Hike (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/project/cedar-falls-day-hike/"
+    },
+    {
+     "title": "Bo-Kloof Guest Farm: Baviaanskloof activities (undated; read 25 December 2026)",
+     "url": "https://bokloof.co.za/baviaanskloof-activities/"
+    },
+    {
+     "title": "Kamerkloof: Walking trails (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za/kamerkloof-walking-trails"
+    },
+    {
+     "title": "Kamerkloof (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za"
+    },
+    {
+     "title": "Baviaanskloof reserve management's notice to cyclists and hikers (17 May 2012), on ECTOUR",
+     "url": "https://www.ectour.org.za/news/baviaanskloof_special_notice_for_cyclists_and_hikers"
+    },
+    {
+     "title": "Go Baviaans: Map and directions (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/map-and-directions/"
+    },
+    {
+     "title": "Go Baviaans: Leopard Trail, general information (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/project/leopard-trail-general-information/"
+    },
+    {
+     "title": "Baviaans Canyon Trail: information (undated; read 25 December 2026)",
+     "url": "https://baviaanscanyontrail.co.za/info/"
+    },
+    {
+     "title": "Baviaans Tourism: home page, road update of October 2026 (not the managing body)",
+     "url": "https://www.baviaans.co.za/"
+    },
+    {
+     "title": "Baviaans Tourism: Baviaanskloof information (undated; not the managing body)",
+     "url": "https://www.baviaans.co.za/page/baviaanskloof_info"
+    }
+   ]
+  },
+  "explore": {
+   "intro": "A long valley between the Baviaanskloof and Kouga mountains, crossed by one road that Thomas Bain built between 1880 and 1890. The west is farms; the east is a World Heritage reserve with a 4x4 road, camp sites and buffalo.",
+   "find": [
+    {
+     "title": "Passes",
+     "text": "Nuwekloof at the Willowmore end; Grasnek and Combrink's in the reserve, both with lookout points."
+    },
+    {
+     "title": "Wild country",
+     "text": "Seven of South Africa's nine biomes, with Cape buffalo, leopard and Cape mountain zebra."
+    },
+    {
+     "title": "Water",
+     "text": "Cedar Falls, the river pools and the Kouga Dam, with its 94.5 m wall."
+    }
+   ],
+   "picks": [
+    {
+     "place": "Nuwekloof Pass",
+     "why": "The way in from Willowmore, with a visitor centre at the bottom."
+    },
+    {
+     "place": "Cedar Falls",
+     "why": "A waterfall at the end of a gorge, for guests of the base camp."
+    },
+    {
+     "place": "Kouga Dam",
+     "why": "An arch dam in the mountains at the Patensie end."
+    }
+   ],
+   "how": [
+    {
+     "title": "Permit",
+     "text": "You need one to camp, visit for the day or drive through the reserve. The agency gives gate times of 06h00 to 16h00 in summer and 07h00 to 16h00 in winter."
+    },
+    {
+     "title": "The road",
+     "text": "Ask before you set out. Go Baviaans says the road from Patensie \"remains closed and inaccessible to all vehicles\"; Baviaans Tourism, October 2026, has it \"Open to 4x4 vehicles only.\""
+    },
+    {
+     "title": "Fuel",
+     "text": "There is none in the kloof. Fill up in Willowmore or Patensie."
+    },
+    {
+     "title": "Phone",
+     "text": "Komdomo office 087 286 6494. Baviaans Tourism: \"There is no cellphone reception in the Baviaanskloof.\""
+    }
+   ],
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Baviaanskloof World Heritage Site (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/baviaanskloof1/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Visitor Guide (PDF, undated; posted September 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/09/Visitor-Guide-Final.pdf"
+    },
+    {
+     "title": "Go Baviaans: Cedar Falls Day Hike (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/project/cedar-falls-day-hike/"
+    },
+    {
+     "title": "Go Baviaans: Map and directions (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/map-and-directions/"
+    },
+    {
+     "title": "Baviaans Tourism: home page, road update of October 2026 (not the managing body)",
+     "url": "https://www.baviaans.co.za/"
+    },
+    {
+     "title": "Baviaans Tourism: Baviaanskloof information (undated; not the managing body)",
+     "url": "https://www.baviaans.co.za/page/baviaanskloof_info"
+    },
+    {
+     "title": "Kamerkloof: The Baviaanskloof road, from Baviaans Tourism (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za/baviaanskloof-road"
+    },
+    {
+     "title": "Baviaans Tourism: Interpretive and Visitor Info Centre at Nuwekloof (2022)",
+     "url": "https://www.baviaans.co.za/news/baviaanskloof-interpretive-and-visitor-info-centre-at-nuwekloof"
+    },
+    {
+     "title": "Wikipedia: Kouga Dam (read 25 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Kouga_Dam"
+    },
+    {
+     "title": "Visit Eastern Cape: Kouga / Baviaans (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/kouga-baviaans/"
+    }
+   ]
+  }
+ }
+}
