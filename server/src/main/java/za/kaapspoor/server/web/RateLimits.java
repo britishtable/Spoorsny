@@ -61,7 +61,15 @@ public class RateLimits {
         /** "Well done" said, whether or not it was taken back. */
         REACTION_ACCOUNT(120, Duration.ofHours(1)),
         /** Comments posted, so that nobody can bury a hike. */
-        COMMENT_ACCOUNT(30, Duration.ofHours(1));
+        COMMENT_ACCOUNT(30, Duration.ofHours(1)),
+        /** "Is this account premium?" asked: the app asks at most once a minute, on each of a person's devices. */
+        PREMIUM_READ_ACCOUNT(120, Duration.ofMinutes(10)),
+        /** The premium record, for "Export my data". */
+        PREMIUM_RECORD_ACCOUNT(20, Duration.ofHours(1)),
+        /** Tester codes tried, right or wrong: they are short enough to guess at. */
+        TESTER_CODE_ACCOUNT(10, Duration.ofHours(1)),
+        /** Everything an admin does to accounts' premium: a stolen admin sign-in can't try a list of addresses. */
+        PREMIUM_ADMIN_ACCOUNT(120, Duration.ofHours(1));
 
         private final int max;
         private final Duration window;

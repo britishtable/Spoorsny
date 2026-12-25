@@ -76,6 +76,49 @@ public final class PremiumDtos {
             @Schema(requiredMode = REQUIRED) List<AdminSubscription> subscriptions,
             @Schema(requiredMode = REQUIRED) List<Grant> grants) {}
 
+    /** A subscription in the person's own copy of their data. The reference is cut short: a shared file must not carry it. */
+    public record RecordedSubscription(
+            @Schema(requiredMode = REQUIRED) Source source,
+            @Schema(requiredMode = REQUIRED) Plan plan,
+            @Schema(requiredMode = REQUIRED) SubState state,
+            @Schema(requiredMode = REQUIRED) Instant startedAt,
+            @Schema(requiredMode = REQUIRED) Instant periodEnd,
+            @Schema(requiredMode = REQUIRED) boolean willRenew,
+            @Schema(requiredMode = REQUIRED) boolean trial,
+            @Schema(types = {"string", "null"}) Instant graceEndsAt,
+            @Schema(requiredMode = REQUIRED) boolean sandbox,
+            @Schema(requiredMode = REQUIRED, description = "The last 6 characters of the cashier's reference")
+                    String referenceEnd) {}
+
+    public record RecordedGrant(
+            @Schema(requiredMode = REQUIRED) GrantReason reason,
+            @Schema(types = {"string", "null"}) Instant endsAt,
+            @Schema(requiredMode = REQUIRED) String note,
+            @Schema(requiredMode = REQUIRED) Instant createdAt,
+            @Schema(types = {"string", "null"}) Instant revokedAt) {}
+
+    public record RecordedTesterCode(
+            @Schema(requiredMode = REQUIRED) String code,
+            @Schema(requiredMode = REQUIRED) Instant usedAt) {}
+
+    /** Something a cashier told the server about the account, and when. */
+    public record RecordedBillingEvent(
+            @Schema(requiredMode = REQUIRED) Source source,
+            @Schema(requiredMode = REQUIRED) String type,
+            @Schema(requiredMode = REQUIRED) Instant receivedAt) {}
+
+    /** Everything kept about one account's premium. Who gave a grant is left out: that is about someone else. */
+    public record PremiumRecord(
+            @Schema(requiredMode = REQUIRED) boolean foundingTester,
+            @Schema(types = {"string", "null"}) Instant trialUsedAt,
+            @Schema(types = {"string", "null"}) String freeRegionGroup,
+            @Schema(types = {"string", "null"}) Instant freeRegionChosenAt,
+            @Schema(requiredMode = REQUIRED) boolean showSupporterBadge,
+            @Schema(requiredMode = REQUIRED) List<RecordedSubscription> subscriptions,
+            @Schema(requiredMode = REQUIRED) List<RecordedGrant> grants,
+            @Schema(requiredMode = REQUIRED) List<RecordedTesterCode> testerCodes,
+            @Schema(requiredMode = REQUIRED) List<RecordedBillingEvent> billingEvents) {}
+
     /** Whose account to look up. The email must match exactly, once trimmed and lower-cased. */
     public record AccountLookUp(@Schema(requiredMode = REQUIRED) String email) {}
 

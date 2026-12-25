@@ -23,7 +23,7 @@
 
 ## Global Constraints
 
-- **The migration's number is assigned at merge time.** Release 2 will take V18 to V22, and four social plans written on 2026-12-24 claim V23 to V26 (`docs/superpowers/plans/2026-12-24-accounts-friends-photos-remaining-index.md` on branch `social-plans`). This plan writes its file as `V<NN>__premium.sql`. Task 1, Step 0 fixes `<NN>` against `origin/main`. **As built (2026-12-24): `V27__premium.sql`.** `origin/main` ends at V17, but V18 to V26 are spoken for as above, so the file takes the first number after them. It must be rechecked against `origin/main` when this is merged. Before merging, look again: if `origin/main` has since gained a migration with that number or a higher one, rename the file to one above the highest, and change nothing else. Flyway refuses a lower number after a higher one has run.
+- **The migration's number is assigned at merge time.** Release 2 will take V18 to V22, and four social plans written on 2026-12-24 claim V23 to V26 (`docs/superpowers/plans/2026-12-24-accounts-friends-photos-remaining-index.md` on branch `social-plans`). This plan writes its file as `V<NN>__premium.sql`. Task 1, Step 0 fixes `<NN>` against `origin/main`. **Now `V28__premium.sql`** (renumbered 2026-12-25: `origin/main` and the live database stand at V27, the profile picture). It must be rechecked against `origin/main` when this is merged. Before merging, look again: if `origin/main` has since gained a migration with that number or a higher one, rename the file to one above the highest, and change nothing else. Flyway refuses a lower number after a higher one has run.
 - **`PremiumService` is the only place that decides.** No controller, job or query works out premium for itself.
 - **Mode `OFF` wins over everything:** with it, `isPremium` is false for every account and `GET /me/premium` says so, even for an account with a grant.
 - **Nothing a client sends is believed.** No endpoint in this plan lets an account make itself premium; only an admin's grant, a tester code, or a cashier's report can.
@@ -47,7 +47,7 @@
 ### Task 1: Tables, the setting, and the one rule
 
 **Files:**
-- Create: `server/src/main/resources/db/migration/V27__premium.sql`
+- Create: `server/src/main/resources/db/migration/V28__premium.sql`
 - Create: `server/src/main/java/za/kaapspoor/server/premium/PremiumProperties.java`, `PremiumMode.java`, `Source.java`, `Plan.java`, `SubState.java`, `PremiumService.java`, `Entitlement.java`
 - Modify: `server/src/main/resources/application.yml` (a commented `premium:` block with the defaults)
 - Modify: `server/src/test/java/za/kaapspoor/server/TestData.java` (wipe the new tables before `app_user`)
@@ -493,10 +493,10 @@
 
 All eleven tasks are done, on branch `premium-entitlement`. Where the build differs from the text above:
 
-- **The migration is `V27__premium.sql`** (see Global Constraints). **Recheck it against `origin/main` when
-  merging.** Two things can go wrong: `origin/main` may by then hold a V27 or higher, and then this file takes
-  the next number; and this must not reach the live database **before** the migrations numbered below it
-  (V18 to V26), because Flyway refuses a lower number once a higher one has run, and out-of-order is not
+- **The migration is `V28__premium.sql`** (see Global Constraints; it was V27 until 2026-12-25). **Recheck it against `origin/main` when
+  merging.** Two things can go wrong: `origin/main` may by then hold a V28 or higher, and then this file takes
+  the next number; and this must not reach the live database **before** the migrations numbered below it,
+  because Flyway refuses a lower number once a higher one has run, and out-of-order is not
   to be switched on.
 - **Queries use `JdbcTemplate` with `?` parameters**, as the rest of the server does, not named parameters.
 - **No `PremiumOpenApi.java`.** Every nullable field is a string, an enum or a time, which the annotations
@@ -513,7 +513,8 @@ All eleven tasks are done, on branch `premium-entitlement`. Where the build diff
   the payment. A deleted account is never premium.
 - **The daily check leaves out a source with no configured cashier in its query,** so 500 unaskable rows
   cannot crowd out the ones that can be asked about.
-- **An extra file, `TesterCodeLimiter.java`,** as `SearchLimiter` is its own file.
+- **An extra file, `TesterCodeLimiter.java`,** as `SearchLimiter` is its own file. (Gone since 2026-12-25: see
+  "Brought up to date".)
 - **`premiumNow` counts time from the server's `asOf`,** using the phone's clock only for how long ago the
   answer was heard: a phone set to the wrong day neither loses premium early nor keeps it late.
 - **A code held through sign-in:** on success the layout goes to `/t`, which shows the thank-you (a small
@@ -532,10 +533,37 @@ For the owner to look at:
   answer. The answer is still stored and returns on signing in, even with no signal, and plan 4 never
   touches downloaded maps without a fresh answer, so nothing is lost; but plan 4 should decide whether a
   signed-out phone keeps its maps' premium until someone signs in.
-- **The "two subscriptions" email carries both references in full,** as written above, while the admin
-  page shows only their last six characters.
-- **The admin looks an account up with the email in the address of the request** (`?email=`), so it can
-  appear in the server's access log.
+- The two other points once listed here (whole references in the "two subscriptions" email, and the email in the
+  address of the admin's look-up) were settled on 2026-12-25, below.
+
+## Brought up to date (2026-12-25)
+
+Rebased onto an `origin/main` with email verification, photos, hidden zones, places visited, comments, profiles,
+pictures and error reports. What changed in this plan's own work:
+
+- **`V28__premium.sql`**, word for word the old V27. `PremiumMigrationTest` runs it over a database stopped at V27
+  with rows in it, in order.
+- **The admin's look-up is `POST /api/v1/admin/premium/accounts/look-up` with `{ email }`.** The old
+  `GET …/accounts?email=` is gone.
+- **`GET /api/v1/me/premium/record`** gives a person everything kept about their premium, and "Export my data" puts
+  it in the file. An account with nothing in it gets a file that does not mention Premium. A reference is cut to its
+  last six characters, and who gave a grant is left out. A grant's note is included, and the admin page says so
+  beside the box. A test names every premium column, so that a new one must be exported or left out on purpose.
+- **Limits** are in `RateLimits` with the rest: asking (120 in 10 minutes), the record (20 an hour), tester codes
+  (10 an hour) and everything an admin does here (120 an hour), each per account.
+- **Deleting an account** also blanks the notes on its grants and puts the badge switch back to its default. The app
+  forgets the answer it kept.
+- **Claiming a never-verified account** (`ClaimedAccount`) ends the Premium a tester code gave whoever registered it,
+  forgets the code and their free map, and gives the code its place back, so the owner may use it. Premium given by
+  hand stays. Plans 2 and 3 let only a verified address buy, so a claimed account never has a subscription.
+- **Error reports**, the server's and the app's, take out purchase tokens, Google order numbers, Paystack codes, both
+  sides' keys and tester codes.
+- **The "two subscriptions" email** carries the account id and the last six characters of each reference.
+- **No other member is told who has premium,** and a test holds the profile, the friends list and the search to it.
+
+**Before `KAAPSPOOR_PREMIUM_MODE` is set to `TESTERS`,** the privacy page needs a line on what is then kept: the
+tester mark, the code used, and Premium given by hand. The design has the policy's changes in plan 6, before anything
+is sold; tester codes store something sooner than that.
 
 ## Live check
 

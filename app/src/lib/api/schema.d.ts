@@ -772,6 +772,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/premium/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["record"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/premium/tester-code": {
         parameters: {
             query?: never;
@@ -1719,6 +1735,19 @@ export interface components {
             /** Format: int32 */
             photosPerHike: number;
         };
+        PremiumRecord: {
+            billingEvents: components["schemas"]["RecordedBillingEvent"][];
+            foundingTester: boolean;
+            /** Format: date-time */
+            freeRegionChosenAt?: string | null;
+            freeRegionGroup?: string | null;
+            grants: components["schemas"]["RecordedGrant"][];
+            showSupporterBadge: boolean;
+            subscriptions: components["schemas"]["RecordedSubscription"][];
+            testerCodes: components["schemas"]["RecordedTesterCode"][];
+            /** Format: date-time */
+            trialUsedAt?: string | null;
+        };
         PremiumResponse: {
             /** Format: date-time */
             asOf: string;
@@ -1818,6 +1847,48 @@ export interface components {
             mine: boolean;
             /** @description At most 50, without the caller: the caller's friends first, then by name */
             people: components["schemas"]["Person"][];
+        };
+        RecordedBillingEvent: {
+            /** Format: date-time */
+            receivedAt: string;
+            /** @enum {string} */
+            source: "PLAY" | "WEB";
+            type: string;
+        };
+        RecordedGrant: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            endsAt?: string | null;
+            note: string;
+            /** @enum {string} */
+            reason: "TESTER" | "SUPPORT" | "OWNER";
+            /** Format: date-time */
+            revokedAt?: string | null;
+        };
+        RecordedSubscription: {
+            /** Format: date-time */
+            graceEndsAt?: string | null;
+            /** Format: date-time */
+            periodEnd: string;
+            /** @enum {string} */
+            plan: "MONTHLY" | "YEARLY" | "YEARLY_TESTER";
+            /** @description The last 6 characters of the cashier's reference */
+            referenceEnd: string;
+            sandbox: boolean;
+            /** @enum {string} */
+            source: "PLAY" | "WEB";
+            /** Format: date-time */
+            startedAt: string;
+            /** @enum {string} */
+            state: "TRIAL" | "ACTIVE" | "CANCELLED" | "GRACE" | "ON_HOLD" | "EXPIRED" | "REVOKED";
+            trial: boolean;
+            willRenew: boolean;
+        };
+        RecordedTesterCode: {
+            code: string;
+            /** Format: date-time */
+            usedAt: string;
         };
         RedeemRequest: {
             token: string;
@@ -3313,6 +3384,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PremiumResponse"];
+                };
+            };
+        };
+    };
+    record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumRecord"];
                 };
             };
         };

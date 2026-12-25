@@ -119,8 +119,7 @@ class PremiumModeOffTest {
         api.postJson(admin, "/api/v1/admin/premium/grants", Map.of("userId", u.id().toString(), "reason", "OWNER"))
                 .andExpect(status().isCreated());
 
-        mvc.perform(get("/api/v1/admin/premium/accounts").param("email", u.email())
-                        .header("Authorization", admin.auth()))
+        api.postJson(admin, "/api/v1/admin/premium/accounts/look-up", Map.of("email", u.email()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mode").value("OFF"))
                 .andExpect(jsonPath("$.entitlement.premium").value(false))

@@ -22,6 +22,7 @@
   import { saDate } from '$lib/tracks/save-recording';
   import { ask, loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
   import type { Visibility } from '$lib/data/types';
+  import { premiumRecord } from '$lib/premium/record';
   import DownloadedMaps from '$lib/components/DownloadedMaps.svelte';
   import PersonRow from '$lib/components/PersonRow.svelte';
 
@@ -33,6 +34,7 @@
   let exporting = $state(false);
   let leftOut = $state(0);
   let wordsLeftOut = $state(false);
+  let premiumLeftOut = $state(false);
 
   function current() {
     return { hikes: [...get(hikes).values()], routeNotes: [...get(routeNotes).values()] };
@@ -56,10 +58,13 @@
     const names = new Map((index ?? []).map((r) => [r.id, r.name]));
     const words = me ? await ask((c) => c.GET('/api/v1/me/reactions-and-comments')).then((w) => w as ExportedWords, () => null) : undefined;
     wordsLeftOut = words === null;
+    const premium = me ? await premiumRecord() : null;
+    premiumLeftOut = premium?.missing ?? false;
     return serialize({
       hikes: exportableHikes([...get(hikes).values()], get(viewer)),
       routeNotes: exportableNotes([...get(routeNotes).values()], get(viewer)), tracks: found.tracks,
-      visits: exportableVisits(get(visitRecords), get(hikes), get(viewer), names), words: words ?? undefined
+      visits: exportableVisits(get(visitRecords), get(hikes), get(viewer), names), words: words ?? undefined,
+      premium: premium?.record
     });
   }
 
@@ -68,6 +73,7 @@
     exportError = false;
     leftOut = 0;
     wordsLeftOut = false;
+    premiumLeftOut = false;
     exporting = true;
     let json: string;
     try {
@@ -321,6 +327,7 @@
         ? "1 track wasn't on this device and couldn't be downloaded, so it's not in this file."
         : `${leftOut} tracks weren't on this device and couldn't be downloaded, so they're not in this file.`}</p>{/if}
       {#if wordsLeftOut}<p class="ks-muted" role="status">Your comments and reactions couldn't be downloaded, so they're not in this file. Try again with signal.</p>{/if}
+      {#if premiumLeftOut}<p class="ks-muted" role="status">What we keep about your Premium couldn't be downloaded, so it's not in this file. Try again with signal.</p>{/if}
       {#if exportError}<p class="error" role="alert">Couldn't export your data. Try again.</p>{/if}
     </section>
     <section>

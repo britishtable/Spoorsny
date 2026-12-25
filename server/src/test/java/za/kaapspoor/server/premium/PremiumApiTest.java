@@ -171,4 +171,95 @@ class PremiumApiTest {
         assertThat(n.get("canBuy").asBoolean()).isTrue();
         assertThat(api.premiumOf(payer).get("premium").asBoolean()).isTrue();
     }
+
+    @Test
+    void theRecordHoldsEverythingKeptAboutTheAccountAndNobodyElses() throws Exception {
+        User u = api.user("Thandi");
+        User other = api.user("Other");
+        String reference = sub(jdbc, u.id(), Source.PLAY, SubState.ACTIVE, now.plus(Duration.ofDays(30)));
+        sub(jdbc, other.id(), Source.WEB, SubState.ACTIVE, now.plus(Duration.ofDays(30)));
+        grant(jdbc, other.id(), "OWNER", null);
+        jdbc.update("insert into premium_grant (id, user_id, reason, ends_at, note, granted_by, created_at, revoked_at)"
+                        + " values (gen_random_uuid(), ?, 'SUPPORT', ?, 'Lost a week', ?, ?, ?)",
+                u.id(), at(now.plus(Duration.ofDays(9))), other.id(), at(now), at(now));
+        jdbc.update("insert into tester_code (code, label, max_uses, expires_at, grant_ends_at, created_at)"
+                + " values ('ABCDEFGHJK', 'Club', 5, ?, ?, ?)", at(now), at(now), at(now));
+        jdbc.update("insert into tester_code_use (code, user_id, used_at) values ('ABCDEFGHJK', ?, ?)", u.id(), at(now));
+        jdbc.update("insert into billing_event (source, event_id, type, user_id, received_at)"
+                + " values ('PLAY', 'evt-1', 'RENEWAL', ?, ?), ('WEB', 'evt-2', 'charge', ?, ?)",
+                u.id(), at(now), other.id(), at(now));
+        jdbc.update("update app_user set founding_tester = true, trial_used_at = ?, free_region_group = 'drakensberg',"
+                + " free_region_chosen_at = ?, show_supporter_badge = false where id = ?", at(now), at(now), u.id());
+
+        String body = record(u).andExpect(status().isOk())
+                .andExpect(jsonPath("$.foundingTester").value(true))
+                .andExpect(jsonPath("$.trialUsedAt").exists())
+                .andExpect(jsonPath("$.freeRegionGroup").value("drakensberg"))
+                .andExpect(jsonPath("$.freeRegionChosenAt").exists())
+                .andExpect(jsonPath("$.showSupporterBadge").value(false))
+                .andExpect(jsonPath("$.subscriptions.length()").value(1))
+                .andExpect(jsonPath("$.subscriptions[0].source").value("PLAY"))
+                .andExpect(jsonPath("$.subscriptions[0].referenceEnd").value(reference.substring(reference.length() - 6)))
+                .andExpect(jsonPath("$.grants.length()").value(1))
+                .andExpect(jsonPath("$.grants[0].note").value("Lost a week"))
+                .andExpect(jsonPath("$.testerCodes[0].code").value("ABCDEFGHJK"))
+                .andExpect(jsonPath("$.billingEvents.length()").value(1))
+                .andExpect(jsonPath("$.billingEvents[0].type").value("RENEWAL"))
+                .andReturn().getResponse().getContentAsString();
+        // Not the whole reference, and not who gave the grant.
+        assertThat(body).doesNotContain(reference).doesNotContain(other.id().toString());
+    }
+
+    /** A column added to a premium table later must be put in the record, or be named here as left out on purpose. */
+    @Test
+    void everyPremiumColumnIsInTheRecordOrLeftOutOnPurpose() {
+        assertThat(jdbc.queryForList("select table_name || '.' || column_name from information_schema.columns"
+                + " where table_name in ('subscription', 'premium_grant', 'billing_event', 'tester_code_use')"
+                + " and column_name not in ('id', 'user_id')", String.class)).containsExactlyInAnyOrder(
+                "subscription.source", "subscription.plan", "subscription.state", "subscription.period_end",
+                "subscription.will_renew", "subscription.trial", "subscription.grace_ends_at", "subscription.sandbox",
+                "subscription.started_at", "subscription.reference",
+                "premium_grant.reason", "premium_grant.ends_at", "premium_grant.note", "premium_grant.created_at",
+                "premium_grant.revoked_at",
+                "billing_event.source", "billing_event.type", "billing_event.received_at",
+                "tester_code_use.code", "tester_code_use.used_at",
+                // Left out: the server's own housekeeping, and who gave the grant.
+                "subscription.duplicate", "subscription.updated_at", "subscription.checked_at",
+                "billing_event.event_id", "premium_grant.granted_by");
+    }
+
+    @Test
+    void theRecordIsOnlyForTheSignedInAndTheLiving() throws Exception {
+        mvc.perform(get("/api/v1/me/premium/record")).andExpect(status().isUnauthorized());
+        User u = api.user("Gone");
+        record(u).andExpect(status().isOk()).andExpect(jsonPath("$.subscriptions").isEmpty())
+                .andExpect(jsonPath("$.showSupporterBadge").value(true));
+        jdbc.update("update app_user set deleted_at = now() where id = ?", u.id());
+        record(u).andExpect(status().isUnauthorized());
+    }
+
+    /** Until the supporter badge is built, nothing any member is sent says who has premium, not even to a friend. */
+    @Test
+    void noOtherMemberIsToldWhoHasPremium() throws Exception {
+        User payer = api.user("Payer Person");
+        User friend = api.user("Friend Person");
+        sub(jdbc, payer.id(), Source.PLAY, SubState.ACTIVE, now.plus(Duration.ofDays(30)));
+        grant(jdbc, payer.id(), "TESTER", null);
+        jdbc.update("update app_user set founding_tester = true, searchable = true, email_verified = true where id in (?, ?)",
+                payer.id(), friend.id());
+        jdbc.update("insert into friendship (user_a, user_b, created_at) values (least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now())",
+                payer.id(), friend.id(), payer.id(), friend.id());
+        for (String path : new String[] {"/api/v1/people/" + payer.id() + "/profile", "/api/v1/friends",
+                "/api/v1/people/search?q=Payer"}) {
+            String body = mvc.perform(get(path).header("Authorization", friend.auth())).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(body).as(path).contains("Payer Person")
+                    .doesNotContainIgnoringCase("premium").doesNotContainIgnoringCase("supporter")
+                    .doesNotContainIgnoringCase("tester").doesNotContainIgnoringCase("subscri");
+        }
+    }
+
+    private org.springframework.test.web.servlet.ResultActions record(User u) throws Exception {
+        return mvc.perform(get("/api/v1/me/premium/record").header("Authorization", u.auth()));
+    }
 }

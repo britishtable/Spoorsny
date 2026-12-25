@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 const native = vi.hoisted(() => ({ on: false, shareExport: vi.fn(), shareBlob: vi.fn(), shareLog: vi.fn() }));
@@ -619,5 +619,68 @@ describe('settings: comments and reactions in the export', () => {
     expect(out.version).toBe(3);
     expect(out.comments).toEqual([]);
     expect(await screen.findByText("Your comments and reactions couldn't be downloaded, so they're not in this file. Try again with signal.")).toBeTruthy();
+  });
+});
+
+describe('settings: Premium in the export', () => {
+  const nothing = {
+    foundingTester: false, trialUsedAt: null, freeRegionGroup: null, freeRegionChosenAt: null, showSupporterBadge: true,
+    subscriptions: [], grants: [], testerCodes: [], billingEvents: []
+  };
+  const NOTE = "What we keep about your Premium couldn't be downloaded, so it's not in this file. Try again with signal.";
+  let stopPremium: () => void = () => {};
+  afterEach(() => { stopPremium(); localStorage.removeItem('spoorsny.premium:u1'); });
+
+  async function exported(record: unknown, answer: unknown = null) {
+    const s: StoredSession = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user: { id: 'u1', displayName: 'T', initials: 'T', role: 'USER' } };
+    configureSession({ storage: { load: () => s, save: () => {}, clear: () => {} }, baseUrl: 'http://srv',
+      fetch: (async (r: Request) => {
+        const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
+        if (r.url.endsWith('/me/premium/record')) {
+          if (!record) throw new TypeError('offline');
+          return json(record);
+        }
+        if (r.url.endsWith('/me/reactions-and-comments')) return json({ comments: [], reactions: [] });
+        return json({}, 404);
+      }) as typeof fetch });
+    if (answer) localStorage.setItem('spoorsny.premium:u1', JSON.stringify({ answer, heardAt: Date.now() }));
+    restoreSession();
+    stopPremium = (await import('$lib/premium/entitlement')).startPremium();
+    let blob: Blob | undefined;
+    URL.createObjectURL = vi.fn((b: Blob) => { blob = b; return 'blob:x'; });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    render(Page);
+    await fireEvent.click(screen.getByRole('button', { name: /export my data/i }));
+    await waitFor(() => expect(blob).toBeTruthy());
+    const text = await new Promise<string>((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result as string);
+      r.readAsText(blob!);
+    });
+    return JSON.parse(text);
+  }
+
+  it("holds what the account keeps about a tester's Premium", async () => {
+    const record = { ...nothing, foundingTester: true, testerCodes: [{ code: 'ABCDEFGHJK', usedAt: '2027-01-02T08:00:00Z' }] };
+    const out = await exported(record);
+    expect(out.premium).toEqual(record);
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+
+  it('says nothing of Premium to someone who never had any', async () => {
+    expect(await exported(nothing)).not.toHaveProperty('premium');
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+
+  it('says it is missing only to someone who has some', async () => {
+    const answer = { premium: true, until: null, foundingTester: true, trialAvailable: true, asOf: new Date().toISOString() };
+    expect(await exported(null, answer)).not.toHaveProperty('premium');
+    expect(await screen.findByText(NOTE)).toBeTruthy();
+  });
+
+  it('with no signal, someone with none is not told of it', async () => {
+    await exported(null);
+    expect(screen.queryByText(NOTE)).toBeNull();
   });
 });

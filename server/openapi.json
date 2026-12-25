@@ -1999,6 +1999,69 @@
         ],
         "type" : "object"
       },
+      "PremiumRecord" : {
+        "properties" : {
+          "billingEvents" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RecordedBillingEvent"
+            },
+            "type" : "array"
+          },
+          "foundingTester" : {
+            "type" : "boolean"
+          },
+          "freeRegionChosenAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "freeRegionGroup" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "grants" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RecordedGrant"
+            },
+            "type" : "array"
+          },
+          "showSupporterBadge" : {
+            "type" : "boolean"
+          },
+          "subscriptions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RecordedSubscription"
+            },
+            "type" : "array"
+          },
+          "testerCodes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RecordedTesterCode"
+            },
+            "type" : "array"
+          },
+          "trialUsedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "billingEvents",
+          "foundingTester",
+          "grants",
+          "showSupporterBadge",
+          "subscriptions",
+          "testerCodes"
+        ],
+        "type" : "object"
+      },
       "PremiumResponse" : {
         "properties" : {
           "asOf" : {
@@ -2337,6 +2400,156 @@
           "count",
           "mine",
           "people"
+        ],
+        "type" : "object"
+      },
+      "RecordedBillingEvent" : {
+        "properties" : {
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "source" : {
+            "enum" : [
+              "PLAY",
+              "WEB"
+            ],
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "receivedAt",
+          "source",
+          "type"
+        ],
+        "type" : "object"
+      },
+      "RecordedGrant" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [
+              "TESTER",
+              "SUPPORT",
+              "OWNER"
+            ],
+            "type" : "string"
+          },
+          "revokedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "createdAt",
+          "note",
+          "reason"
+        ],
+        "type" : "object"
+      },
+      "RecordedSubscription" : {
+        "properties" : {
+          "graceEndsAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "periodEnd" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "plan" : {
+            "enum" : [
+              "MONTHLY",
+              "YEARLY",
+              "YEARLY_TESTER"
+            ],
+            "type" : "string"
+          },
+          "referenceEnd" : {
+            "description" : "The last 6 characters of the cashier's reference",
+            "type" : "string"
+          },
+          "sandbox" : {
+            "type" : "boolean"
+          },
+          "source" : {
+            "enum" : [
+              "PLAY",
+              "WEB"
+            ],
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [
+              "TRIAL",
+              "ACTIVE",
+              "CANCELLED",
+              "GRACE",
+              "ON_HOLD",
+              "EXPIRED",
+              "REVOKED"
+            ],
+            "type" : "string"
+          },
+          "trial" : {
+            "type" : "boolean"
+          },
+          "willRenew" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "periodEnd",
+          "plan",
+          "referenceEnd",
+          "sandbox",
+          "source",
+          "startedAt",
+          "state",
+          "trial",
+          "willRenew"
+        ],
+        "type" : "object"
+      },
+      "RecordedTesterCode" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "usedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "code",
+          "usedAt"
         ],
         "type" : "object"
       },
@@ -4931,6 +5144,26 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PremiumResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "premium-controller"
+        ]
+      }
+    },
+    "/api/v1/me/premium/record" : {
+      "get" : {
+        "operationId" : "record",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PremiumRecord"
                 }
               }
             },

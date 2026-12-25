@@ -38,12 +38,13 @@ import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.mail.RecordingMailerConfig;
 import za.kaapspoor.server.premium.PremiumApi.User;
+import za.kaapspoor.server.web.RateLimits;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfig.class, TestClockConfig.class, RecordingMailerConfig.class, FakeCashier.Config.class})
 @ActiveProfiles("test")
-@TestPropertySource(properties = "kaapspoor.premium.mode=TESTERS")
+@TestPropertySource(properties = {"kaapspoor.premium.mode=TESTERS", "kaapspoor.rate-limits.enabled=true"})
 class TesterCodeApiTest {
 
     private static final String CODES = "/api/v1/admin/premium/tester-codes";
@@ -55,6 +56,7 @@ class TesterCodeApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired MutableClock clock;
     @Autowired TesterCodeService service;
+    @Autowired RateLimits limits;
 
     private PremiumApi api;
     private Instant now;
@@ -63,6 +65,7 @@ class TesterCodeApiTest {
     @BeforeEach
     void clean() throws Exception {
         clock.reset();
+        limits.forgetAll();
         TestData.wipe(jdbc);
         api = new PremiumApi(mvc, json, jdbc);
         now = clock.instant();
@@ -208,6 +211,7 @@ class TesterCodeApiTest {
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
             for (int round = 0; round < 5; round++) {
+                limits.forgetAll(); // ten accounts from one address is past the limit on registering
                 String code = code(1);
                 User a = api.user("A");
                 User b = api.user("B");
@@ -302,6 +306,26 @@ class TesterCodeApiTest {
         String code = code(5);
         use(u, code).andExpect(status().isTooManyRequests());
         use(api.user("Other"), code).andExpect(status().isOk());
+    }
+
+    @Test
+    void askingLookingUpAndExportingAreLimitedPerAccount() throws Exception {
+        User u = api.user("Asker");
+        String[][] limited = {
+            {"/api/v1/me/premium", "PREMIUM_READ_ACCOUNT"}, {"/api/v1/me/premium/record", "PREMIUM_RECORD_ACCOUNT"}};
+        for (String[] l : limited) {
+            for (int i = 0; i < RateLimits.Limit.valueOf(l[1]).max(); i++) {
+                mvc.perform(get(l[0]).header("Authorization", u.auth())).andExpect(status().isOk());
+            }
+            mvc.perform(get(l[0]).header("Authorization", u.auth())).andExpect(status().isTooManyRequests());
+        }
+        // One count for everything an admin does, so that a list of addresses can't be tried one after another.
+        ObjectNode who = json.createObjectNode().put("email", u.email());
+        for (int i = 0; i < RateLimits.Limit.PREMIUM_ADMIN_ACCOUNT.max(); i++) {
+            api.postJson(admin, "/api/v1/admin/premium/accounts/look-up", who).andExpect(status().isOk());
+        }
+        api.postJson(admin, "/api/v1/admin/premium/accounts/look-up", who).andExpect(status().isTooManyRequests());
+        mvc.perform(get(CODES).header("Authorization", admin.auth())).andExpect(status().isTooManyRequests());
     }
 
     @Test

@@ -130,7 +130,10 @@ export function exportableVisits(
 /** The comments the viewer wrote and the hikes they said well done on, as the account gives them. Import leaves them alone. */
 export type ExportedWords = components['schemas']['MyWords'];
 
-export function serialize(d: Data & { tracks?: ExportedTrack[]; visits?: ExportedVisit[]; words?: ExportedWords }): string {
+/** `premium` is what the account keeps about the viewer's Premium; left out of the file when there is none. Import leaves it alone. */
+export function serialize(
+  d: Data & { tracks?: ExportedTrack[]; visits?: ExportedVisit[]; words?: ExportedWords; premium?: components['schemas']['PremiumRecord'] }
+): string {
   const hikes = d.hikes.filter((h) => !h.deleted).map((h) => {
     const { owner: _o, pending: _p, syncError: _s, ...rest } = h;
     return rest;
@@ -141,7 +144,7 @@ export function serialize(d: Data & { tracks?: ExportedTrack[]; visits?: Exporte
   });
   return JSON.stringify(
     { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes, tracks: d.tracks ?? [], visits: d.visits ?? [],
-      comments: d.words?.comments ?? [], reactions: d.words?.reactions ?? [] }, null, 2
+      comments: d.words?.comments ?? [], reactions: d.words?.reactions ?? [], premium: d.premium }, null, 2
   );
 }
 

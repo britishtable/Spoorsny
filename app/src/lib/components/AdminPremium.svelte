@@ -238,7 +238,8 @@
         </div>
         <div class="field">
           <label for="premium-note">Note</label>
-          <input class="ks-input" id="premium-note" type="text" maxlength="200" autocomplete="off" bind:value={note} />
+          <input class="ks-input" id="premium-note" type="text" maxlength="200" autocomplete="off" aria-describedby="premium-note-about" bind:value={note} />
+          <p class="ks-row-about" id="premium-note-about">They can read this: it is in the copy of their data they can export.</p>
         </div>
         {#if giving}
           <div class="confirm" role="group" aria-label="Give Premium">

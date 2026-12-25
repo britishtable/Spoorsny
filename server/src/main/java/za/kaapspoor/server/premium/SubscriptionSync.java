@@ -177,7 +177,7 @@ public class SubscriptionSync {
         }
         if (fresh) {
             StringBuilder body = new StringBuilder("Account: " + userId + "\n");
-            live.forEach(l -> body.append(l.source()).append(": ").append(l.reference()).append("\n"));
+            live.forEach(l -> body.append(l.source()).append(": reference ending ").append(tail(l.reference())).append("\n"));
             body.append("Both are live. Premium stays on; one of them needs refunding.\n");
             sendAfterCommit(body.toString());
         }

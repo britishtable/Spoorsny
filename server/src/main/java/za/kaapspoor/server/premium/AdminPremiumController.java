@@ -20,6 +20,8 @@ import za.kaapspoor.server.premium.PremiumDtos.Grant;
 import za.kaapspoor.server.premium.PremiumDtos.GrantWrite;
 import za.kaapspoor.server.premium.PremiumDtos.TesterCode;
 import za.kaapspoor.server.premium.PremiumDtos.TesterCodeWrite;
+import za.kaapspoor.server.web.RateLimits;
+import za.kaapspoor.server.web.RateLimits.Limit;
 
 /** Reached only with the ADMIN role; see SecurityConfig. */
 @RestController
@@ -28,10 +30,12 @@ public class AdminPremiumController {
 
     private final GrantService grants;
     private final TesterCodeService codes;
+    private final RateLimits limits;
 
-    AdminPremiumController(GrantService grants, TesterCodeService codes) {
+    AdminPremiumController(GrantService grants, TesterCodeService codes, RateLimits limits) {
         this.grants = grants;
         this.codes = codes;
+        this.limits = limits;
     }
 
     /**
@@ -39,7 +43,8 @@ public class AdminPremiumController {
      * email is in the body, because the address of a request is written to access logs.
      */
     @PostMapping("/accounts/look-up")
-    public AdminAccount account(@RequestBody(required = false) AccountLookUp body) {
+    public AdminAccount account(@AuthenticationPrincipal Jwt jwt, @RequestBody(required = false) AccountLookUp body) {
+        me(jwt);
         return grants.find(body == null ? null : body.email());
     }
 
@@ -52,7 +57,8 @@ public class AdminPremiumController {
     /** Ends a grant now. Ending it twice is the same as once. */
     @DeleteMapping("/grants/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void revoke(@PathVariable UUID id) {
+    public void revoke(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        me(jwt);
         grants.revoke(id);
     }
 
@@ -64,18 +70,22 @@ public class AdminPremiumController {
 
     /** Every code, newest first. */
     @GetMapping("/tester-codes")
-    public List<TesterCode> codes() {
+    public List<TesterCode> codes(@AuthenticationPrincipal Jwt jwt) {
+        me(jwt);
         return codes.list();
     }
 
     /** Stops new uses of a code now. People who already used it keep what they have. */
     @DeleteMapping("/tester-codes/{code}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void closeCode(@PathVariable String code) {
+    public void closeCode(@AuthenticationPrincipal Jwt jwt, @PathVariable String code) {
+        me(jwt);
         codes.close(code);
     }
 
-    private static UUID me(Jwt jwt) {
+    /** The admin asking. Every call here goes through this, which counts it against the admin's limit. */
+    private UUID me(Jwt jwt) {
+        limits.hit(Limit.PREMIUM_ADMIN_ACCOUNT, jwt.getSubject());
         return UUID.fromString(jwt.getSubject());
     }
 }

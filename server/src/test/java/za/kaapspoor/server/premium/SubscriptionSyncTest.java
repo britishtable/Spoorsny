@@ -237,19 +237,20 @@ class SubscriptionSyncTest {
 
     @Test
     void twoLiveOnesAreMarkedAndTheOwnerIsToldOnce() {
-        SubscriptionSnapshot onPlay = snap("GPA.1", SubState.ACTIVE, now.plus(Duration.ofDays(300)));
+        SubscriptionSnapshot onPlay = snap("GPA.3345-1234", SubState.ACTIVE, now.plus(Duration.ofDays(300)));
         SubscriptionSnapshot onWeb = snap("SUB_1", SubState.ACTIVE, now.plus(Duration.ofDays(30)));
         sync.apply(user, Source.PLAY, List.of(onPlay));
-        assertThat(row("GPA.1").get("duplicate")).isEqualTo(false);
+        assertThat(row("GPA.3345-1234").get("duplicate")).isEqualTo(false);
         assertThat(mailer.sent).isEmpty();
 
         sync.apply(user, Source.WEB, List.of(onWeb));
-        assertThat(row("GPA.1").get("duplicate")).isEqualTo(true);
+        assertThat(row("GPA.3345-1234").get("duplicate")).isEqualTo(true);
         assertThat(row("SUB_1").get("duplicate")).isEqualTo(true);
         assertThat(mailer.sent).hasSize(1);
         assertThat(mailer.sent.get(0).to()).isEqualTo("developer@studenttrove.co.za");
         assertThat(mailer.sent.get(0).subject()).isEqualTo("Two subscriptions on one account");
-        assertThat(mailer.sent.get(0).text()).contains(user.toString(), "GPA.1", "SUB_1");
+        assertThat(mailer.sent.get(0).text()).contains(user.toString(), "ending 5-1234", "SUB_1")
+                .doesNotContain("GPA.3345-1234");
         // Premium stays on, to the later of the two dates.
         assertThat(premium.entitlement(user).until()).isEqualTo(now.plus(Duration.ofDays(300)));
 
@@ -258,7 +259,7 @@ class SubscriptionSyncTest {
         assertThat(mailer.sent).hasSize(1);
 
         sync.apply(user, Source.WEB, List.of(snap("SUB_1", SubState.EXPIRED, now)));
-        assertThat(row("GPA.1").get("duplicate")).isEqualTo(false);
+        assertThat(row("GPA.3345-1234").get("duplicate")).isEqualTo(false);
         assertThat(row("SUB_1").get("duplicate")).isEqualTo(false);
         assertThat(mailer.sent).hasSize(1);
     }
