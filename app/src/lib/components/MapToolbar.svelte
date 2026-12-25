@@ -42,15 +42,29 @@
   // Nothing social while a hike is under way, whatever the map is showing.
   let corner = $derived(social && !$hikeSession);
 
-  // Layers, under the corner, goes below the guidance strip; in the corner itself no strip reaches
-  // it. The map can be too short for that, with the bottom right buttons up to three (Mark, Record
-  // and Locate, in the app), or the sheet open: then the strip leaves Layers a column instead. The
-  // strip grows as it narrows, so what did not fit still does not, and the two never alternate.
+  // Where Layers goes, so that it never meets the map's bottom right buttons (Mark, Record and
+  // Locate: they stay put). Under the corner if the map is tall enough; else beside it, if the row
+  // has room; else nowhere, until the map has room again (the sheet lowered). Taken out, not only
+  // hidden, so its list closes and it cannot be reached. With no corner button it has the corner.
   let bar = $state<HTMLElement>();
-  const CORNER = 48, LAYERS = 44, GAP = 8;
-  let layersEnd = $derived((bar?.offsetTop ?? GAP) + CORNER + GAP + $guideStripHeight + GAP + LAYERS);
-  let aside = $derived(corner && $guideStripHeight > 0 && layersEnd + GAP > $mapButtonsTop);
-  let belowStrip = $derived(corner && $guideStripHeight > 0 && !aside ? $guideStripHeight + GAP : 0);
+  let barWidth = $state(0);
+  let leftWidth = $state(0);
+  const CORNER = 48, LAYERS = 44, BAR = 44, GAP = 8;
+  let barTop = $derived(bar?.offsetTop ?? GAP);
+  let underTop = $derived(barTop + CORNER + GAP);
+  // 2 px to spare: a row squeezed to fit has none, and then the region's name is short of room.
+  let rowHasRoom = $derived(barWidth - leftWidth - (GAP + LAYERS + GAP + CORNER) >= 2);
+  let place = $derived(
+    !corner ? 'corner' : underTop + LAYERS + GAP <= $mapButtonsTop ? 'under' : rowHasRoom ? 'beside' : 'none'
+  );
+
+  // Under the corner, Layers goes below the guidance strip. Where the map is too short for that, or
+  // for the strip itself above the buttons, the strip leaves the right edge free. It grows as it
+  // narrows, so what did not fit still does not, and the two never alternate.
+  let strip = $derived($guideStripHeight);
+  let rightEdgeEnd = $derived(place === 'under' ? underTop + strip + GAP + LAYERS : barTop + BAR + GAP + strip);
+  let aside = $derived(strip > 0 && rightEdgeEnd + GAP > $mapButtonsTop);
+  let belowStrip = $derived(place === 'under' && strip > 0 && !aside ? strip + GAP : 0);
   $effect(() => guideStripAside.set(aside));
   onDestroy(() => guideStripAside.set(false));
 
@@ -208,8 +222,8 @@
   }
 </script>
 
-<div class="bar" bind:this={bar}>
-  <div class="left" class:searching>
+<div class="bar" bind:this={bar} bind:clientWidth={barWidth}>
+  <div class="left" class:searching bind:clientWidth={leftWidth}>
     {#if !searching}
     <div class="wrap">
       <button type="button" class="round ks-control ks-hit" aria-label="Menu" aria-expanded={menu} onclick={() => { menu = !menu; regions = false; walkError = ''; }}>
@@ -300,9 +314,9 @@
       onopenchange={(open) => { searching = open; menu = false; regions = false; }} />
   </div>
   {#if !searching}
-  <div class="right" class:under-corner={corner} style:--below-strip="{belowStrip}px">
+  <div class="right" class:under={place === 'under'} class:beside={place === 'beside'} style:--below-strip="{belowStrip}px">
     {#if corner}<FriendsCorner />{/if}
-    <LayersSheet />
+    {#if place !== 'none'}<LayersSheet />{/if}
   </div>
   {/if}
 </div>
@@ -328,7 +342,9 @@
     /* How far Layers is below the bar's top, for its list to end inside the screen. */
     --strip-gap: 0px; --layers-down: 0px;
   }
-  .right.under-corner { --layers-down: calc(48px + 8px + var(--strip-gap)); }
+  .right.under { --layers-down: calc(48px + 8px + var(--strip-gap)); }
+  /* Layers at the corner's left, its list still at the screen's edge. */
+  .right.beside { flex-direction: row-reverse; align-items: flex-start; --layers-list-right: calc(-1 * (48px + 8px)); }
   .right > :global(*) { pointer-events: auto; }
   .right > :global(.layers) { margin-top: var(--strip-gap); }
   /* On a wide map the strip (30rem, centred) ends short of Layers, which then stays put. */

@@ -90,7 +90,7 @@
     padding: 0.55rem 0.5rem 0.55rem 0.8rem; border-radius: 16px;
     background: var(--ks-ink, #1b2420); color: #fff; box-shadow: 0 6px 20px rgb(12 20 16 / 0.28);
   }
-  /* A short map: Layers stays under the corner, and has its column. */
+  /* A short map: the right edge is left to Layers and the map's own buttons. */
   .strip.aside { right: calc(8px + var(--ks-bar-h) + 8px); }
   .arrow { flex: none; width: 34px; height: 34px; display: grid; place-items: center; color: #ffb37a; transition: transform 300ms ease; }
   .arrow.idle { opacity: 0.35; }

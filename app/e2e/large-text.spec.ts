@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 // Larger text (Settings) on a small phone: nothing is cut or pushed sideways out of its box, and
 // every control in the sheet and the toolbar stays a finger's height. Screenshots are attached.
@@ -401,6 +401,63 @@ async function box(el: Locator): Promise<Box> {
   return b!;
 }
 
+/**
+ * In the Android app Mark and Record stand over Locate, as tall as it each: the website has only
+ * Locate, so `n` more buttons stand in for them.
+ */
+async function addButtons(page: Page, n: number): Promise<void> {
+  await page.locator('.locate-slot').evaluate((el, n) => {
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('button');
+      b.style.cssText = 'width: 48px; height: 48px; flex: none; border: 0; border-radius: 50%';
+      el.prepend(b);
+    }
+  }, n);
+}
+
+/** The map open and ready, guiding to a point 3 km from the phone. */
+async function guiding(context: BrowserContext, page: Page): Promise<void> {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -24.93, longitude: 30.84, accuracy: 8 });
+  await largerText(page, 'mpumalanga-escarpment');
+  await page.addInitScript(() =>
+    localStorage.setItem('kaapspoor.guidance', JSON.stringify({ kind: 'point', name: 'The Pinnacle, on the edge of the escarpment north of Graskop', lon: 30.86, lat: -24.91 }))
+  );
+  await mapReady(page);
+}
+
+test.describe('a phone on its side', () => {
+  test.use({ viewport: { width: 740, height: 360 } });
+
+  test('with the sheet open, Layers is beside Friends, clear of Locate, and its list ends on screen', { tag: '@core' }, async ({ page }, testInfo) => {
+    await largerText(page, 'mpumalanga-escarpment');
+    await mapReady(page);
+    await page.getByRole('button', { name: 'Show Routes' }).click();
+    await expect(page.getByRole('button', { name: 'Hide Routes' })).toBeVisible();
+    const layers = page.getByRole('button', { name: 'Layers' });
+    const friends = page.getByRole('link', { name: 'Friends' });
+    await expect.poll(async () => (await box(layers)).y).toBe((await box(friends)).y);
+    await shot(page, testInfo, 'landscape-sheet-open');
+    const [l, f] = [await box(layers), await box(friends)];
+    expect(l.x + l.width).toBeLessThanOrEqual(f.x);
+    expect(apart(l, await box(page.locator('.locate-slot')))).toBe(true);
+    const search = await box(page.getByRole('button', { name: 'Search' }));
+    expect(search.x + search.width).toBeLessThanOrEqual(l.x);
+    expect(await overflowing(page, TOOLBAR)).toEqual([]);
+    await layers.click();
+    const list = await box(page.locator(`${TOOLBAR} .layers .sheet`));
+    expect(list.x).toBeGreaterThanOrEqual(0);
+    expect(list.x + list.width).toBeLessThanOrEqual(740);
+    expect(list.y + list.height).toBeLessThanOrEqual(360);
+    const done = page.getByRole('button', { name: 'Done' });
+    await done.scrollIntoViewIfNeeded();
+    await expect(done).toBeInViewport({ ratio: 1 });
+    await shot(page, testInfo, 'landscape-list');
+    await done.click();
+    await expect(done).toHaveCount(0);
+  });
+});
+
 test.describe('the narrowest phone', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
@@ -483,28 +540,13 @@ test.describe('the narrowest phone', () => {
     await expect.poll(async () => (await box(layers)).y - (corner.y + corner.height)).toBeLessThanOrEqual(8.5);
   });
 
-  // In the Android app Mark and Record stand over Locate, as tall as it each: the website has only
-  // Locate, so the other two are stood in for here.
   for (const [where, extra] of [['on the website', 0], ['with the three buttons of the app', 2]] as const) {
     test(`while guiding, Layers, the strip and the bottom right buttons keep clear of one another ${where}`, async ({ context, page }, testInfo) => {
-      await context.grantPermissions(['geolocation']);
-      await context.setGeolocation({ latitude: -24.93, longitude: 30.84, accuracy: 8 });
-      await largerText(page, 'mpumalanga-escarpment');
-      await page.addInitScript(() =>
-        localStorage.setItem('kaapspoor.guidance', JSON.stringify({ kind: 'point', name: 'The Pinnacle, on the edge of the escarpment north of Graskop', lon: 30.86, lat: -24.91 }))
-      );
-      await mapReady(page);
-      const slot = page.locator('.locate-slot');
-      await slot.evaluate((el, n) => {
-        for (let i = 0; i < n; i++) {
-          const b = document.createElement('button');
-          b.style.cssText = 'width: 48px; height: 48px; flex: none; border: 0; border-radius: 50%';
-          el.prepend(b);
-        }
-      }, extra);
+      await guiding(context, page);
+      await addButtons(page, extra);
       const layers = page.getByRole('button', { name: 'Layers' });
       const stop = page.getByRole('button', { name: 'Stop guiding' });
-      const buttons = slot.getByRole('button');
+      const buttons = page.locator('.locate-slot').getByRole('button');
       await expect(buttons).toHaveCount(1 + extra);
       const clash = async () => {
         const all = await Promise.all([box(layers), box(page.locator('.strip')), ...(await buttons.all()).map(box)]);
@@ -525,6 +567,25 @@ test.describe('the narrowest phone', () => {
       await expect(stop).toHaveCount(0);
     });
   }
+
+  test('with the buttons of the app and the sheet open there is no room for Layers, and lowering the sheet brings it back', { tag: '@core' }, async ({ context, page }, testInfo) => {
+    await guiding(context, page);
+    await addButtons(page, 2);
+    const layers = page.getByRole('button', { name: 'Layers' });
+    const terrain = page.getByRole('switch', { name: '3D terrain' });
+    await expect(layers).toBeVisible();
+    await page.getByRole('button', { name: 'Show Routes' }).click();
+    await expect(layers).toHaveCount(0);
+    await shot(page, testInfo, 'no-room');
+    // The strip leaves the buttons in sight, and the corner, which stays, is clear of them too.
+    const strip = page.locator('.strip');
+    for (const b of await page.locator('.locate-slot').getByRole('button').all())
+      await expect.poll(async () => apart(await box(strip), await box(b))).toBe(true);
+    expect(apart(await box(page.getByRole('link', { name: 'Friends' })), await box(page.locator('.locate-slot')))).toBe(true);
+    await page.getByRole('button', { name: 'Hide Routes' }).click();
+    await layers.click();
+    await expect(terrain).toBeVisible();
+  });
 
   test('a look at the whole map during a hike has Layers, clear of the hike strip, and nothing of Friends', { tag: '@core' }, async ({ context, page }, testInfo) => {
     await context.grantPermissions(['geolocation']);

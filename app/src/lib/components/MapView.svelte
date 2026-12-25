@@ -687,9 +687,9 @@
   let wrapHeight = $state(0);
   let buttonsHeight = $state(0);
   $effect(() => {
-    void wrapHeight;
     void buttonsHeight;
-    if (buttons) mapButtonsTop.set(buttons.offsetTop);
+    // Not before the map is laid out.
+    mapButtonsTop.set(buttons && wrapHeight > 0 ? buttons.offsetTop : Infinity);
   });
   onDestroy(() => mapButtonsTop.set(Infinity));
 

@@ -21,6 +21,13 @@ vi.mock('$lib/hike/session.svelte', async () => {
   return { hikeSession: fw.session };
 });
 
+// The bar measures its row; jsdom has no ResizeObserver, and every size in it is 0 unless a test says.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
 beforeEach(() => currentRegion.set(regionById('cape-town')));
 
 describe('MapToolbar', () => {
@@ -105,6 +112,58 @@ describe('MapToolbar', () => {
       expect(get(guideStripAside)).toBe(false);
     } finally {
       guideStripHeight.set(0);
+      mapButtonsTop.set(Infinity);
+    }
+  });
+
+  // Layers under the corner ends at 100 (jsdom puts the bar at 0), and 8 clear of the buttons.
+  const width = (bar: number, left: number) =>
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('bar') ? bar : this.classList.contains('left') ? left : 0;
+    });
+
+  it('moves Layers beside the corner where the map is too short to hold it beneath and the row has room', async () => {
+    // Beside each other the two take 108 of the row.
+    const spy = width(410, 300);
+    try {
+      render(MapToolbar);
+      const right = () => screen.getByRole('button', { name: 'Layers' }).closest('.right')!;
+      mapButtonsTop.set(108);
+      await tick();
+      expect(right().classList.contains('beside')).toBe(false);
+      guideStripHeight.set(40);
+      mapButtonsTop.set(107);
+      await tick();
+      expect(right().classList.contains('beside')).toBe(true);
+      // In the row no strip reaches it, so the strip keeps its width (it ends at 52 + 40)...
+      expect(get(guideStripAside)).toBe(false);
+      // ...until it would lie over the buttons themselves.
+      guideStripHeight.set(48);
+      await tick();
+      expect(get(guideStripAside)).toBe(true);
+    } finally {
+      spy.mockRestore();
+      guideStripHeight.set(0);
+      mapButtonsTop.set(Infinity);
+    }
+  });
+
+  it('takes Layers away, its open list too, where neither place has room, until there is', async () => {
+    const spy = width(308, 252);
+    try {
+      render(MapToolbar);
+      await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
+      expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+      mapButtonsTop.set(91);
+      await tick();
+      expect(screen.queryByRole('button', { name: 'Layers' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+      expect(screen.getByRole('link', { name: 'Friends' })).toBeTruthy();
+      mapButtonsTop.set(278);
+      await tick();
+      expect(screen.getByRole('button', { name: 'Layers' }).getAttribute('aria-expanded')).toBe('false');
+    } finally {
+      spy.mockRestore();
       mapButtonsTop.set(Infinity);
     }
   });

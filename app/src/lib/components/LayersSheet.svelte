@@ -179,7 +179,7 @@
   }
   .open[aria-expanded='true'] { background: var(--ks-ink); color: #fff; }
   .sheet {
-    position: absolute; right: 0; top: calc(var(--ks-bar-h) + 8px);
+    position: absolute; right: var(--layers-list-right, 0px); top: calc(var(--ks-bar-h) + 8px);
     /* Padding inside the width, so it is never wider than the screen less its margins. */
     box-sizing: border-box; width: min(22rem, calc(100vw - 20px));
     /* Down to 8 px off the screen's foot, from wherever the bar has put the button (--layers-down). */

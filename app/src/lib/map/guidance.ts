@@ -62,7 +62,7 @@ export const guideStripHeight = writable(0);
 /** Where the map's bottom right buttons begin, in px from its top: what comes down that edge stops above. */
 export const mapButtonsTop = writable(Infinity);
 
-/** Whether the strip leaves a column at its right for Layers: on a map too short to hold Layers below it. */
+/** Whether the strip leaves the right edge free, for Layers and the map's buttons: on a map too short for them below it. */
 export const guideStripAside = writable(false);
 
 /** The first point of a line as drawn, of either kind. */
