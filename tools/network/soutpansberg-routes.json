@@ -1,0 +1,165 @@
+{
+ "comment": "Zvakanaka Farm's two circular trails, for data/network-soutpansberg.geojson. The farm's own map draws them over an aerial photograph; these legs are the OpenStreetMap ways that lie under those lines (1344080688, 1344080689, 1344080692, 1344988736, 1344988737): every bend and junction agrees. OpenStreetMap gives them no name. No leg is guessed. The two hiking relations in the box, Small Falls Trail (4486786) and Baobab Trail (4486817) of the private Morning Sun Nature Reserve, are in soutpansberg-osm-routes.json, which is generated, and are left out of the network on purpose: no page of the reserve's or its lodge's could be read, so nothing says who may walk them. They stay drawn on the map.",
+ "routes": [
+  {
+   "id": "zvakanaka-hiking-trail",
+   "name": "Zvakanaka Hiking Trail",
+   "from": "Zvakanaka campsite",
+   "to": "Zvakanaka campsite",
+   "source": "Zvakanaka Farm Hiking Trails, the farm's own map (PDF uploaded November 2025), read at https://www.zka.co.za/walking-and-hiking-trails-at-zvakanaka/ on 25 December 2026.",
+   "legs": [
+    {
+     "from": "Zvakanaka campsite",
+     "to": "Zvakanaka campsite",
+     "osm": [
+      [
+       29.9522281,
+       -22.9758842
+      ],
+      [
+       29.9528719,
+       -22.974958
+      ],
+      [
+       29.9513291,
+       -22.9744714
+      ],
+      [
+       29.9517675,
+       -22.9738542
+      ],
+      [
+       29.9514553,
+       -22.9716782
+      ],
+      [
+       29.9519489,
+       -22.9693513
+      ],
+      [
+       29.9548613,
+       -22.9702966
+      ],
+      [
+       29.9556215,
+       -22.9712146
+      ],
+      [
+       29.9564537,
+       -22.9717318
+      ],
+      [
+       29.9565975,
+       -22.9723499
+      ],
+      [
+       29.9565076,
+       -22.9735418
+      ],
+      [
+       29.9577646,
+       -22.9749739
+      ],
+      [
+       29.9579235,
+       -22.9758828
+      ],
+      [
+       29.9573753,
+       -22.9760948
+      ],
+      [
+       29.9552659,
+       -22.9755214
+      ],
+      [
+       29.9528719,
+       -22.974958
+      ],
+      [
+       29.9524894,
+       -22.9754288
+      ],
+      [
+       29.9522281,
+       -22.9758842
+      ]
+     ],
+     "note": "On a private farm, and for its guests: book first, on 084 400 4595. The farm's pages do not say whether you may come for the day. The electric gate has a code, given on booking. The farm advises going up the Western path and down the Eastern, by the yellow tags: \"Don't continue unless you see a tag.\" It gives 4.9 km, a climb of 204 m and 1½ to 2 hours without stopping, and calls it \"strenuous but not too difficult\". The line here is the circle on the farm's map, about 3.0 km as OpenStreetMap has it, without the side paths west to the Beacon and east to the viewpoint at the top of the cliffs. The farm's map writes \"FAR SIDE - PRIVATE\" across the south-east corner, and the trail's line goes in behind the words: ask the farm where to walk there."
+    }
+   ]
+  },
+  {
+   "id": "zvakanaka-loop-road",
+   "name": "Zvakanaka Loop Road",
+   "from": "Zvakanaka campsite",
+   "to": "Zvakanaka campsite",
+   "source": "Zvakanaka Farm Hiking Trails, the farm's own map (PDF uploaded November 2025), read at https://www.zka.co.za/walking-and-hiking-trails-at-zvakanaka/ on 25 December 2026.",
+   "legs": [
+    {
+     "from": "Zvakanaka campsite",
+     "to": "Zvakanaka campsite",
+     "osm": [
+      [
+       29.9522281,
+       -22.9758842
+      ],
+      [
+       29.9528719,
+       -22.974958
+      ],
+      [
+       29.9513291,
+       -22.9744714
+      ],
+      [
+       29.9517675,
+       -22.9738542
+      ],
+      [
+       29.9536187,
+       -22.9741433
+      ],
+      [
+       29.955231,
+       -22.9742316
+      ],
+      [
+       29.9565076,
+       -22.9735418
+      ],
+      [
+       29.9577646,
+       -22.9749739
+      ],
+      [
+       29.9579235,
+       -22.9758828
+      ],
+      [
+       29.9573753,
+       -22.9760948
+      ],
+      [
+       29.9552659,
+       -22.9755214
+      ],
+      [
+       29.9528719,
+       -22.974958
+      ],
+      [
+       29.9524894,
+       -22.9754288
+      ],
+      [
+       29.9522281,
+       -22.9758842
+      ]
+     ],
+     "note": "On a private farm, and for its guests: book first, on 084 400 4595. The farm's pages do not say whether you may come for the day. The electric gate has a code, given on booking. A wide path, not always tagged, about 40 minutes by the farm's figure, and less strenuous than the whole route. The farm's map writes \"FAR SIDE - PRIVATE\" across the south-east corner, and the trail's line goes in behind the words: ask the farm where to walk there."
+    }
+   ]
+  }
+ ]
+}
