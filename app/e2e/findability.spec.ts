@@ -24,8 +24,9 @@ test('the map page says what the app is and links to every area page @core', asy
 
 test('a route page has its own title, description and a link to its area @core', async ({ page }) => {
   await page.goto(`route/${ROUTE}`);
-  await expect(page).toHaveTitle(/^Elephant's Eye Trail: \d+\.\d km hike in .+ \| Spoorsny$/);
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Elephant's Eye Trail is a \d+\.\d km route with \d+ m of ascent in /);
+  // Drawn in several pieces on OpenStreetMap: no distance is claimed for the walk, only what is mapped.
+  await expect(page).toHaveTitle(/^Elephant's Eye Trail: hike in .+ \| Spoorsny$/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Elephant's Eye Trail is a hiking route in .+, with \d+\.\d km of it mapped\./);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://spoorsny.app/route/${ROUTE}`);
   for (const tag of ['og:title', 'og:description', 'og:image']) await expect(page.locator(`meta[property="${tag}"]`)).toHaveAttribute('content', /.+/);
   const area = page.locator('.crumb a');

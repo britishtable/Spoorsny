@@ -191,12 +191,17 @@ test('every Cape Town place card: a summary of at most three lines', async ({ pa
   }
 });
 
-test('a route no source gives a time for says a time as an estimate, and one with a time of its own does not @core', async ({ page }) => {
-  await page.goto('route/osm-way-450743145', { waitUntil: 'networkidle' });
+test('a route no source gives a time for says a time as an estimate, and one with a time of its own, or a line in pieces, does not @core', async ({ page }) => {
+  await page.goto('route/osm-14150751', { waitUntil: 'networkidle' });
   const estimate = page.getByText(/^≈ .*\(estimate\)$/);
   await expect(estimate).toHaveCount(1);
   await expect(estimate).toHaveAttribute('title', /^Estimated for the line as drawn.*No source gives a time/);
   await page.goto('route/table-mountain--newlands-east--skeleton-gorge', { waitUntil: 'networkidle' });
   await expect(page.getByText('2-3 hrs up').first()).toBeVisible();
+  await expect(page.getByText(/\(estimate\)/)).toHaveCount(0);
+  // The Karbonkelberg Traverse is drawn in two pieces with a gap: what is mapped is said, and no time.
+  await page.goto('route/osm-way-450743145', { waitUntil: 'networkidle' });
+  await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('3.4 km mapped');
+  await expect(page.getByText(/longest piece only/)).toBeVisible();
   await expect(page.getByText(/\(estimate\)/)).toHaveCount(0);
 });
