@@ -8,7 +8,7 @@
    */
   import type { PurposeViewProps } from './purpose-views';
   import { DAY_HIKE_GROUPS, FULL_LENGTH, dayHikeGroup, mayBeInLength, purposeDef } from '../data/purposes';
-  import { km } from '../data/multi-day';
+  import { kmOf } from '../data/line-words';
   import LengthControl from './LengthControl.svelte';
   import PurposeList from './PurposeList.svelte';
   import RouteRow from './RouteRow.svelte';
@@ -43,7 +43,7 @@
     <h3 class="group-head">{group.label}</h3>
     {#if group.note}<p class="group-note">{group.note}</p>{/if}
     {#each group.rows as route (route.id)}
-      <RouteRow {route} done={doneIds.has(route.id)} detail={route.distanceM === undefined ? undefined : `${km(route.distanceM)}${route.pieces ? ' mapped' : ''}`} />
+      <RouteRow {route} done={doneIds.has(route.id)} detail={route.distanceM === undefined ? undefined : kmOf(route.distanceM, route.pieces)} />
     {/each}
   {/each}
 </PurposeList>

@@ -3,7 +3,8 @@ import type { CardSection, Chip } from './info-card';
 import type { PlaceEntry } from './places';
 import { summariseGrade } from '../data/grade';
 import type { PlanStats } from '../data/plan';
-import type { LinePieces, RouteEntry } from '../data/types';
+import type { PublishedLength, RouteEntry, RouteLineStats } from '../data/types';
+import { kmOf, publishedKm } from '../data/line-words';
 import type { RouteShape } from '../hike/shape';
 import { estimatedTime, estimateNote } from '../data/estimate';
 import { roughness } from './walking-time';
@@ -99,8 +100,9 @@ function gainOf(text: string | null): string | null {
 /**
  * A route's key facts, those it has: Distance, Climb, Time, Grade, Shape. `stats` measures the
  * drawn line (the chosen plan's on the route page). The guide's height gain outranks the computed
- * climb, which stands in only where the guide gives no figure. A line drawn in pieces gives their
- * sum, said as "mapped", and no estimated time: the whole walk's is not known from it.
+ * climb, which stands in only where the guide gives no figure. A line drawn in pieces says what its
+ * length is of (its legs, "mapped", or its main line, with the side paths apart), and gives no
+ * estimated time: the whole walk's is not known from it. A published length then goes first.
  */
 export function routeChips(
   r: Pick<RouteEntry, 'grade' | 'time' | 'heightGain'> & {
@@ -108,8 +110,9 @@ export function routeChips(
     shape?: RouteShape;
     publishedTime?: boolean;
     difficulty?: string | null;
+    publishedLength?: PublishedLength;
   },
-  stats?: (Pick<PlanStats, 'distanceM' | 'ascentM'> & { descentM?: number | null; pieces?: LinePieces }) | null,
+  stats?: (Pick<PlanStats, 'distanceM' | 'ascentM'> & Pick<RouteLineStats, 'descentM' | 'pieces' | 'sideM'>) | null,
   // The route page leaves the estimate to RoutePlan once there is a plan, since a pick changes it.
   opts: { estimate?: boolean } = {}
 ): Chip[] {
@@ -117,8 +120,14 @@ export function routeChips(
   const add = (label: string, value: string | null | undefined) => {
     if (value) chips.push({ label, value });
   };
-  const mapped = stats?.pieces ? ' mapped' : '';
-  add('Distance', stats ? `${(stats.distanceM / 1000).toFixed(1)} km${mapped}` : null);
+  const whole = r.publishedLength;
+  if (whole) add('Distance', `${publishedKm(whole)} (${whole.by})`);
+  if (stats) {
+    if (whole) add('Mapped', kmOf(stats.distanceM + (stats.sideM ?? 0)));
+    else add('Distance', kmOf(stats.distanceM, stats.pieces));
+    if (!whole && stats.sideM) add('Side paths', kmOf(stats.sideM));
+  }
+  const mapped = stats?.pieces === 'apart' || (whole && stats) ? ' mapped' : '';
   // "≈": the elevation model is 30 m and the line follows simplified tile geometry.
   add('Climb', gainOf(r.heightGain) ?? (stats && stats.ascentM !== null ? `≈ ${Math.round(stats.ascentM)} m${mapped}` : null));
   add('Time', timeOf(r.time));

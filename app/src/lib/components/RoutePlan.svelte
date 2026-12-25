@@ -16,10 +16,10 @@
 
   /**
    * `estimate`: no source gives the route a time, so the plan's figures carry one, for ground as `rough` as the route.
-   * `pieces`: the line is drawn in several pieces and the plan has only the longest, which is said, and given no time.
+   * `note`: the plan's line is not the whole walk (`planNote`), which is said, and it is given no time.
    */
-  let { plan, onchange, estimate = false, rough = null, pieces = false }:
-    { plan: ResolvedPlan; onchange: (c: PlanChoice) => void; estimate?: boolean; rough?: number | null; pieces?: boolean } = $props();
+  let { plan, onchange, estimate = false, rough = null, note = null }:
+    { plan: ResolvedPlan; onchange: (c: PlanChoice) => void; estimate?: boolean; rough?: number | null; note?: string | null } = $props();
 
   // Reversed, the walk starts where the exit is drawn. The DATA keeps its
   // canonical labels; only these words flip.
@@ -49,7 +49,7 @@
   });
 
   let total = $derived(planStats(assemble(plan.chosen, plan.choice.reversed)));
-  let time = $derived(estimate && !pieces ? estimatedTime(total, rough) : null);
+  let time = $derived(estimate && !note ? estimatedTime(total, rough) : null);
 
   const km = (m: number) => `${(m / 1000).toFixed(1)} km`;
 
@@ -64,7 +64,7 @@
 
 {#if plan.choice.main}
   <section class="plan">
-    {#if pieces}<p class="pieces">This route is drawn in more than one piece. The figures and the profile below are for the longest piece only.</p>{/if}
+    {#if note}<p class="pieces">{note}</p>{/if}
     <header>
       <span class="total">{km(total.distanceM)}</span>
       {#if total.ascentM !== null}<span class="total">↑ {Math.round(total.ascentM)} m</span>{/if}

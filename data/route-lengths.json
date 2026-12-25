@@ -1,0 +1,41 @@
+{
+  "comment": "A whole walk's length, for a route whose line on OpenStreetMap cannot give it: the line has gaps, or its paths can be walked in more than one way and a source says which walk is meant. The card says the length and who gives it, and beside it how much is mapped; Day hikes files the route by it. Only the managing body's own figure or the OpenStreetMap relation's own distance tag, never one worked out. Each entry says why the line cannot decide. The build throws on an id that does not exist, and on a route whose line is no longer in pieces, whose own length then stands.",
+  "lengths": {
+    "osm-7144288": {
+      "km": 17, "by": "CapeNature", "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve", "checked": "2026-12-25",
+      "why": "Two gaps, of about 2.5 and 3.1 km. 'Trail distance: 17km'; the OpenStreetMap relation's distance tag says 17.1."
+    },
+    "osm-10601178": {
+      "km": 5.3, "by": "CapeNature", "url": "https://www.capenature.co.za/reserves/jonkershoek-nature-reserve", "checked": "2026-12-25",
+      "why": "The circuit and its longer way round are both mapped and share their ends. 'Trail distance: 5.3km or 6.9km if taking longer route to lookout point.'"
+    },
+    "osm-21193098": {
+      "km": 17, "by": "SANParks", "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails", "checked": "2026-12-23",
+      "why": "Drawn in twelve legs with gaps. The figure is the one read for data/trail-notes-garden-route.json; the page refused an automated reading on 25 December 2026."
+    },
+    "osm-way-840292197": {
+      "km": 9, "by": "SANParks", "url": "https://www.sanparks.org/parks/garden-route/what-to-do/activities/hikes-walks-trails", "checked": "2026-12-23",
+      "why": "Two short legs of the circle carry the name. The figure is the one read for data/trail-notes-garden-route.json; the page refused an automated reading on 25 December 2026."
+    },
+    "osm-way-485176679": {
+      "km": 4.6, "by": "SANParks", "url": "https://www.sanparks.org/parks/west-coast/what-to-do/activities/hikes-walks-trails", "checked": "2026-12-23",
+      "why": "Two legs with a gap. The figure is the one read for data/trail-notes-west-coast.json; the page refused an automated reading on 25 December 2026."
+    },
+    "osm-way-315501626": {
+      "km": 7, "by": "Nelson Mandela Bay Tourism", "url": "https://www.nmbt.co.za/listing/aloe_trail.html", "checked": "2026-12-25",
+      "why": "A net of nine paths, with nothing in it to say which make the circuit. 'a longer one of 7 km (3 hours), marked with red arrows'; there is also a 2 km trail."
+    },
+    "osm-14146037": {
+      "km": 4.2, "by": "OpenStreetMap", "url": "https://www.openstreetmap.org/relation/14146037", "checked": "2026-12-25",
+      "why": "Up by one path and back by another, which a line cannot tell from two ways to the same place. The relation is tagged distance=4.2 km and roundtrip=yes."
+    },
+    "osm-19470956": {
+      "km": 8, "by": "OpenStreetMap", "url": "https://www.openstreetmap.org/relation/19470956", "checked": "2026-12-25",
+      "why": "Up one ravine and down the other, with the Pipe Track walked both ways: a line cannot say so. The relation is tagged distance=8 km and roundtrip=yes."
+    },
+    "kzn-midlands--bisley-hiking-trail": {
+      "km": 5, "by": "the reserve's map", "url": "https://agriculture-science.ukzn.ac.za/bisley-nature-reserve", "checked": "2026-12-24",
+      "why": "Two stretches of the trail have no mapped path under them and are not drawn."
+    }
+  }
+}

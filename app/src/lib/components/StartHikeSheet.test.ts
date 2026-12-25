@@ -64,6 +64,12 @@ const plan = () => h.begin.mock.calls[0][0] as { shape: string; source: string; 
 const opts = () => h.begin.mock.calls[0][1] as Record<string, unknown>;
 
 describe('StartHikeSheet', () => {
+  it('says what the line leaves out once Hiking mode is ticked', async () => {
+    show({ lineNote: 'Hiking mode follows the main line.' });
+    expect(screen.queryByText('Hiking mode follows the main line.')).toBeNull();
+    await fireEvent.click(hikingMode());
+    expect(screen.getByText('Hiking mode follows the main line.')).toBeTruthy();
+  });
   it('has Hiking mode unchecked, explained, and no route choices until it is ticked', async () => {
     show();
     expect(hikingMode().checked).toBe(false);

@@ -56,7 +56,19 @@ describe('a route page for a search engine', () => {
     ], areas, regions);
     expect(routes.get('a')!.title).toBe('Bisley: hike in Silvermine, Cape Town | Spoorsny');
     expect(routes.get('a')!.description).toMatch(/^Bisley is a hiking route in Silvermine, Cape Town, with 3\.5 km of it mapped\./);
-    expect(pages[0].groups[0].routes[0]).toMatchObject({ distanceKm: '3.5', mapped: true });
+    expect(pages[0].groups[0].routes[0]).toMatchObject({ distanceKm: '3.5', of: 'mapped' });
+  });
+
+  it('says a main line and side paths, and a published length as the walk\'s', () => {
+    const { routes, areas: pages } = buildSeo([
+      route('a', 'Apostles', ['peninsula', 'silvermine'], { lineStats: { distanceM: 7590, ascentM: 60, pieces: 'joined', sideM: 5390 } }),
+      route('b', 'Panorama', ['peninsula', 'silvermine'], { lineStats: { distanceM: 12700, ascentM: 60, pieces: 'apart' }, publishedLength: { distanceM: 17000, by: 'CapeNature', url: 'x' } })
+    ], areas, regions);
+    expect(routes.get('a')!.title).toBe('Apostles: hike in Silvermine, Cape Town | Spoorsny');
+    expect(routes.get('a')!.description).toMatch(/^Apostles is a hiking route in Silvermine, Cape Town, with a main line of 7\.6 km and side paths\./);
+    expect(routes.get('b')!.title).toBe('Panorama: 17 km hike in Silvermine, Cape Town | Spoorsny');
+    expect(routes.get('b')!.description).toMatch(/^Panorama is a 17\.0 km route in Silvermine/);
+    expect(pages[0].groups[0].routes).toMatchObject([{ distanceKm: '7.6', of: 'main line' }, { distanceKm: '17.0' }]);
   });
 
   it('files a route under no area on its region, and does not say the region twice', () => {

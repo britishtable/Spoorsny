@@ -1,6 +1,7 @@
 import { areaIdOf, type AreaDef } from '../data/area-map';
 import { humanizeArea } from '../data/areas';
 import { slugify } from '../data/ids';
+import { PIECE_WORDS, publishedKm } from '../data/line-words';
 import type { RouteContent, RouteIndexEntry } from '../data/types';
 
 /**
@@ -29,7 +30,7 @@ export interface RouteSeo {
   area: { id: string; name: string; side: string | null };
 }
 
-export interface AreaPageRoute { id: string; slug?: string; title: string; distanceKm: string | null; mapped?: true }
+export interface AreaPageRoute { id: string; slug?: string; title: string; distanceKm: string | null; of?: string }
 
 /** One hiking area's page: every route in it, under its sides where it has them. */
 export interface AreaPage {
@@ -120,10 +121,18 @@ function slugsFor(content: RouteContent[], filed: Map<string, Filed>): Map<strin
   return out;
 }
 
+/** A route's length in its area's list, and what of it that is where it is not the walk's. */
+function areaLength(r: RouteContent): Pick<AreaPageRoute, 'distanceKm' | 'of'> {
+  if (r.multiDay || !r.lineStats) return { distanceKm: null };
+  if (r.publishedLength) return { distanceKm: km(r.publishedLength.distanceM) };
+  const { distanceM, pieces } = r.lineStats;
+  return { distanceKm: km(distanceM), ...(pieces ? { of: PIECE_WORDS[pieces] } : {}) };
+}
+
 function routeTitle(name: string, r: RouteContent, place: string): string {
   // A multi-day hike's figures are its days': the whole line's distance is not the walk's. Nor is
-  // that of a line drawn in pieces.
-  const kind = r.multiDay ? 'multi-day hike' : r.lineStats && !r.lineStats.pieces ? `${km(r.lineStats.distanceM)} km hike` : 'hike';
+  // that of a line drawn in pieces, unless a source gives the walk's.
+  const kind = r.multiDay ? 'multi-day hike' : r.publishedLength ? `${publishedKm(r.publishedLength)} hike` : r.lineStats && !r.lineStats.pieces ? `${km(r.lineStats.distanceM)} km hike` : 'hike';
   return `${name}: ${kind} ${inPlace(place)} | Spoorsny`;
 }
 
@@ -131,6 +140,8 @@ function routeDescription(r: RouteContent, place: string): string {
   const where = inPlace(place);
   if (r.multiDay) return `${r.title} is a multi-day hike ${where}. Each day's map, elevation profile and trail reports on Spoorsny.`;
   if (!r.lineStats) return `${r.title} is a hiking route ${where}. Route notes, map and trail reports on Spoorsny.`;
+  if (r.publishedLength) return `${r.title} is ${aKm(km(r.publishedLength.distanceM))} route ${where}. Map, elevation profile and trail reports on Spoorsny.`;
+  if (r.lineStats.pieces === 'joined') return `${r.title} is a hiking route ${where}, with a main line of ${km(r.lineStats.distanceM)} km and side paths. Map, elevation profile and trail reports on Spoorsny.`;
   if (r.lineStats.pieces) return `${r.title} is a hiking route ${where}, with ${km(r.lineStats.distanceM)} km of it mapped. Map, elevation profile and trail reports on Spoorsny.`;
   // No ascent figure for a line with no heights, or for one that is flat to the metre.
   const ascent = r.lineStats.ascentM ? ` with ${r.lineStats.ascentM} m of ascent` : '';
@@ -193,7 +204,7 @@ export function buildSeo(content: RouteContent[], areas: AreaDef[], regions: Seo
     }
     let group = page.groups.find((g) => g.name === f.side);
     if (!group) page.groups.push((group = { name: f.side, routes: [] }));
-    group.routes.push({ id: r.id, ...(slugs.has(r.id) ? { slug: slugs.get(r.id) } : {}), title: r.title, distanceKm: r.lineStats && !r.multiDay ? km(r.lineStats.distanceM) : null, ...(r.lineStats?.pieces && !r.multiDay ? { mapped: true as const } : {}) });
+    group.routes.push({ id: r.id, ...(slugs.has(r.id) ? { slug: slugs.get(r.id) } : {}), title: r.title, ...areaLength(r) });
     page.count++;
   }
   // Areas in the order data/areas.json gives them, then the rest by name; sides in that order too.

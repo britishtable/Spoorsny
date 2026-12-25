@@ -2,6 +2,7 @@
   import { base } from '$app/paths';
   import { humanizeArea } from '$lib/data/areas';
   import CardBody from '$lib/components/CardBody.svelte';
+  import { hikeNote, planNote } from '$lib/data/line-words';
   import { routeChips, textSection } from '$lib/map/card-shape';
   import type { CardSection } from '$lib/map/info-card';
   import { routeSlug } from '$lib/data/ids';
@@ -51,7 +52,7 @@
 
   // The figures, as chips. Distance and climb are the chosen plan's, so they agree with the plan's
   // own header after a pick. A multi-day hike's are its days' (below), not the whole line's; a line
-  // drawn in pieces gives their sum, where the plan has only the longest.
+  // drawn in pieces has figures of its own, where the plan has only its main line.
   let chips = $derived(
     routeChips(r, r.multiDay ? null : plan.choice.main && !r.lineStats?.pieces ? planStats(lineCoords) : r.lineStats, { estimate: !plan.choice.main })
   );
@@ -197,7 +198,7 @@
   <!-- The on-trail actions straight under the figures: at a trailhead, Start hike is the reason
        the page is open, and it must not sit below the whole write-up. -->
   <div class="act">
-  <HikeLog routeId={r.id} route={r} coords={lineCoords} hasLocation={r.coords !== null} onreport={() => reporting?.open()} graded={r.graded} gradeLevel={summariseGrade(r.grade).level}
+  <HikeLog routeId={r.id} route={r} coords={lineCoords} lineNote={r.multiDay ? null : hikeNote(r.lineStats)} hasLocation={r.coords !== null} onreport={() => reporting?.open()} graded={r.graded} gradeLevel={summariseGrade(r.grade).level}
     plan={plan.choice.main
       ? {
           approach: plan.choice.approach ?? undefined,
@@ -245,7 +246,7 @@
   <!-- A multi-day hike's figures and profiles are its days' (below): the whole line's plan and
        profile would give one distance for a walk of several, and contradict a published one. -->
   {#if !r.multiDay}
-    <RoutePlan {plan} onchange={choose} estimate={r.publishedTime === false} rough={roughness(r)} pieces={!!r.lineStats?.pieces} />
+    <RoutePlan {plan} onchange={choose} estimate={r.publishedTime === false} rough={roughness(r)} note={planNote(r.lineStats, r.publishedLength)} />
     {#if r.hasLine}
       <RouteProfile coords={lineCoords} onscrub={(d) => (scrubDistanceM = d)} {positionM} />
     {/if}

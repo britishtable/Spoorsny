@@ -259,16 +259,34 @@ export function withShapes(index: RouteIndexEntry[], content: RouteContent[], sh
   }
 }
 
+/** An entry of data/route-lengths.json: a whole walk's length, whose figure it is and why the line cannot give it. */
+export interface LengthRecord { km: number; by: string; url: string; checked: string; why: string }
+
+/** Puts each published length on its route's page: only where the line is in pieces, since a whole line gives its own. */
+export function withPublishedLengths(content: RouteContent[], lengths: Record<string, LengthRecord>): void {
+  const byId = new Map(content.map((c) => [c.id, c]));
+  for (const [id, { km, by, url }] of Object.entries(lengths)) {
+    const route = byId.get(id);
+    if (!route) throw new Error(`route-lengths.json names a route that does not exist: ${id}`);
+    if (!route.lineStats?.pieces || route.multiDay) throw new Error(`route-lengths.json is stale: ${id} has no line in pieces, so its line's own length stands`);
+    route.publishedLength = { distanceM: Math.round(km * 1000), by, url };
+  }
+}
+
 /**
  * Puts each drawn line's measured length on the route's index entry, so a list can say and sort by
  * it without reading every route's own file (Day hikes' lengths). Not on a multi-day hike: its
- * days say theirs.
+ * days say theirs. A published length stands for a line that cannot give the walk's.
  */
 export function withDistance(index: RouteIndexEntry[], content: RouteContent[]): void {
-  const stats = new Map(content.map((c) => [c.id, c.lineStats]));
+  const pages = new Map(content.map((c) => [c.id, c]));
   for (const e of index) {
-    const s = stats.get(e.id);
+    const { lineStats: s, publishedLength } = pages.get(e.id) ?? {};
     if (!s || e.multiDay) continue;
+    if (publishedLength) {
+      e.distanceM = publishedLength.distanceM;
+      continue;
+    }
     e.distanceM = Math.round(s.distanceM);
     if (s.pieces) e.pieces = s.pieces;
   }
@@ -711,6 +729,7 @@ async function main() {
   });
   const { index, content } = multiDay;
   withShapes(index, content, JSON.parse(readFileSync(resolve(dataDir, 'route-shapes.json'), 'utf-8')).shapes);
+  withPublishedLengths(content, JSON.parse(readFileSync(resolve(dataDir, 'route-lengths.json'), 'utf-8')).lengths);
   withDistance(index, content);
   withBasis(index, content);
   // Which routes any source gives a time for: only the others show an estimate.

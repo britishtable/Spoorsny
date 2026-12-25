@@ -37,7 +37,7 @@
   import { savedTracks } from '../tracks/store';
   import HikePhotos from './HikePhotos.svelte';
 
-  let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [], ready }: {
+  let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [], lineNote = null, ready }: {
     routeId: string; plan?: JournalPlan; graded?: boolean; gradeLevel?: string | null;
     /** The page shows this route on a map. Without one, Start hike must not run the GPS unseen. */
     hasLocation?: boolean;
@@ -46,6 +46,8 @@
     /** For the start sheet: the route's name, shape and grade, and the chosen plan's line. */
     route?: Pick<RouteEntry, 'id' | 'title' | 'shape' | 'aliases'> & Graded;
     coords?: Point3[];
+    /** What that line leaves out of the route, for the start sheet. */
+    lineNote?: string | null;
     /** The page's readiness check, shown at the top of the start sheet. */
     ready?: Snippet;
   } = $props();
@@ -408,7 +410,7 @@
     <button type="button" class="wide primary" onclick={() => openSheet()}>Start hike</button>
   {/if}
   {#if sheet}
-    <StartHikeSheet route={route ?? { id: routeId, title: '' }} {coords} {ready} candidates={others.routeId === routeId ? others.list : []}
+    <StartHikeSheet route={route ?? { id: routeId, title: '' }} {coords} {ready} {lineNote} candidates={others.routeId === routeId ? others.list : []}
       onhiking={() => void loadOthers()}
       journalPlan={plan} endOpen={sheet.endOpen} onstart={(r) => void start(r)} onclose={() => (sheet = null)} />
   {/if}

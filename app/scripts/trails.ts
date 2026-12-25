@@ -14,6 +14,7 @@ import { REGIONS } from '../src/lib/map/region';
 import { linksOf, sameRouteName, SAC } from '../src/lib/map/network';
 import { isPoint3, totalAscentM, totalDescentM, totalDistanceM, type Point3 } from '../src/lib/map/profile';
 import { noteFor, type TrailNote } from '../src/lib/map/trail-notes';
+import { gapM, JOIN_M, lengthM, wayThrough } from './way-through';
 
 type NetFeature = {
   properties: Record<string, unknown>;
@@ -133,18 +134,25 @@ export function trailRoutes(args: {
         guides.find((g) => sameRouteName(g.title, name))?.id;
       const id = guideId ?? (rel != null ? `osm-${rel}` : way != null ? `osm-way-${way}` : `${regionId}--${key}`);
       const pieces = group.map((f) => f.geometry.coordinates);
-      // The longest stretch whose pieces meet end to end is the line the plan and profile follow;
-      // the rest (gaps in the line, side branches) draw, and count in the figures.
-      const stretches = chain(pieces);
-      // OSM's way order is not the order anyone walks: the main stretch is turned to be walked as written.
+      const chained = chain(pieces);
+      const small = chained.slice(1).reduce((sum, c) => sum + lengthM(c), 0) <= SMALL_REST * lengthM(chained[0]);
+      // The app's own legs are in walking order, so each stretch is part of the walk. An OSM route's
+      // pieces are in any order, side paths among them: the walk is found in them, unless what is not
+      // on the longest stretch is only scraps.
+      const { legs, sides, sideM } = !fromOsm ? { legs: chained, sides: [], sideM: 0 }
+        : small ? { legs: chained.slice(0, 1), sides: chained.slice(1), sideM: 0 }
+        : wayThrough(chained);
+      // OSM's way order is not the order anyone walks: the main leg is turned to be walked as written.
       if (fromOsm) {
         directed.add(id);
-        stretches[0] = walkingOrder(stretches[0], id, direction);
+        legs[0] = walkingOrder(legs[0], id, direction);
       }
-      const main = stretches[0];
-      const piecesAre = piecesOf(stretches, fromOsm);
-      const measured = !piecesAre ? [main]
-        : fromOsm ? stretches.map((s) => (runsDownhill(s) ? [...s].reverse() : s)) : stretches;
+      // The plan and profile follow the main leg; every other line draws.
+      const main = legs[0];
+      const stretches = [...legs, ...sides];
+      const measured = fromOsm ? [main, ...legs.slice(1).map((s) => (runsDownhill(s) ? [...s].reverse() : s))] : legs;
+      const sidePaths = sideM > SMALL_REST * legs.reduce((sum, s) => sum + lengthM(s), 0) ? Math.round(sideM) : 0;
+      const piecesAre: LinePieces | null = legs.length > 1 ? 'apart' : sidePaths ? 'joined' : null;
       const heights = measured.every((s) => s.every((x) => x.length === 3));
       const measure = (fn: (c: Point3[]) => number | null) => {
         const each = heights ? measured.map((s) => fn(s.filter(isPoint3))) : [null];
@@ -153,7 +161,8 @@ export function trailRoutes(args: {
       const lineStats: RouteLineStats = {
         distanceM: Math.round(measured.reduce((sum, s) => sum + lengthM(s), 0)),
         ascentM: measure(totalAscentM), descentM: measure(totalDescentM),
-        ...(piecesAre ? { pieces: piecesAre } : {})
+        ...(piecesAre ? { pieces: piecesAre } : {}),
+        ...(sidePaths ? { sideM: sidePaths } : {})
       };
       const note = noteFor(notes[regionId] ?? [], { osmRelation: rel, osmWay: way });
       const approxLegs = group.map((f) => f.properties.basis === 'approximate');
@@ -280,10 +289,6 @@ function linesOf(routeId: string, stretches: number[][][], basis: Basis): TrailL
   }));
 }
 
-const gapM = (a: number[], b: number[]) => totalDistanceM([[a[0], a[1]], [b[0], b[1]]]);
-const lengthM = (c: number[][]) => totalDistanceM(c.map((x) => [x[0], x[1]] as Point3));
-/** Ends this close meet. */
-const JOIN_M = 30;
 /** Pieces joined where one ends within 30 m of the next's start or end, longest stretch first. */
 export function chain(pieces: number[][][]): number[][][] {
   const out: number[][][] = [];
@@ -298,27 +303,6 @@ export function chain(pieces: number[][][]): number[][][] {
 
 /** The rest of an OSM line counts when it is more than this much of the main stretch, as in route-summaries.ts. */
 const SMALL_REST = 0.1;
-
-/**
- * Whether a line is in pieces worth saying, and how they lie; null for one line. The app's own
- * routes have their legs in walking order, so two stretches always have a gap between them. An OSM
- * line's odd scraps are the mapper's, not gaps in a walk, so a small rest leaves it one line.
- */
-export function piecesOf(stretches: number[][][], fromOsm: boolean): LinePieces | null {
-  const [main, ...rest] = stretches;
-  if (!rest.length) return null;
-  if (!fromOsm) return 'apart';
-  if (rest.reduce((sum, s) => sum + lengthM(s), 0) <= SMALL_REST * lengthM(main)) return null;
-  const endsOn = (a: number[][], b: number[][]) => [a[0], a[a.length - 1]].some((end) => b.some((p) => gapM(end, p) < JOIN_M));
-  const reached = [main];
-  let left = rest;
-  for (;;) {
-    const next = left.filter((s) => reached.some((r) => endsOn(s, r) || endsOn(r, s)));
-    if (!next.length) return left.length ? 'apart' : 'joined';
-    reached.push(...next);
-    left = left.filter((s) => !next.includes(s));
-  }
-}
 
 type Network = { type: 'FeatureCollection'; features: NetFeature[] };
 

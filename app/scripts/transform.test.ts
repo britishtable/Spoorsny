@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FeatureCollection, Polygon } from 'geojson';
 import {
-  transform, withShapes, withDistance, withBasis, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, landmarkIndex, withExposure, readTrailheads, validateTrailheads, withTrailheads,
+  transform, withShapes, withDistance, withPublishedLengths, withBasis, statValue, validateAreas, readNetwork, readRegionData, readLandmarks, readOverviews, validateOverviews, readMapNames, readTrailNotes, validatePlaceShapes, placeLabels, readPlaces, validatePlaces, locatePlaces, gateLandmarks, landmarkIndex, withExposure, readTrailheads, validateTrailheads, withTrailheads,
   type RawDataset, type RouteLines,
   withMapSummaries
 } from './transform';
@@ -854,6 +854,22 @@ describe('withDistance', () => {
     withDistance(index, content);
     expect(index[0]).toMatchObject({ distanceM: 3507, pieces: 'apart' });
     expect('pieces' in index[1]).toBe(false);
+  });
+  it('files a route by its published length where its line cannot give the walk', () => {
+    const { index, content } = transform(dataset([{ slug: 'x' }]));
+    content[0].lineStats = { distanceM: 8440, ascentM: 60, pieces: 'apart' };
+    withPublishedLengths(content, { [content[0].id]: { km: 17, by: 'SANParks', url: 'https://example.org', checked: '2026-12-25', why: 'Gaps.' } });
+    withDistance(index, content);
+    expect(content[0].publishedLength).toEqual({ distanceM: 17000, by: 'SANParks', url: 'https://example.org' });
+    expect(index[0].distanceM).toBe(17000);
+    expect('pieces' in index[0]).toBe(false);
+  });
+  it('refuses a published length for a route that is gone, or whose line is whole', () => {
+    const { content } = transform(dataset([{ slug: 'x' }]));
+    content[0].lineStats = { distanceM: 8440, ascentM: 60 };
+    const record = { km: 17, by: 'SANParks', url: 'https://example.org', checked: '2026-12-25', why: 'Gaps.' };
+    expect(() => withPublishedLengths(content, { nowhere: record })).toThrow('does not exist: nowhere');
+    expect(() => withPublishedLengths(content, { [content[0].id]: record })).toThrow('stale');
   });
 });
 

@@ -23,7 +23,7 @@
 
   type Candidate = { id: string; title: string; coords: Point3[] } & Graded;
 
-  let { route, coords, candidates, ready, journalPlan, endOpen = false, onstart, onclose, onhiking }: {
+  let { route, coords, candidates, ready, journalPlan, endOpen = false, lineNote = null, onstart, onclose, onhiking }: {
     route: Pick<RouteEntry, 'id' | 'title' | 'shape' | 'aliases'> & Graded;
     /** The chosen plan's line; empty when nothing is drawn. */
     coords: Point3[];
@@ -33,6 +33,8 @@
     journalPlan?: JournalPlan;
     /** Finish the hike left open elsewhere first. */
     endOpen?: boolean;
+    /** What the line leaves out of the route (`hikeNote`), said once Hiking mode is ticked. */
+    lineNote?: string | null;
     /** The ordinary start, with Hiking mode off. */
     onstart: (record: boolean) => void;
     onclose: () => void;
@@ -177,6 +179,7 @@
   {/if}
 
   {#if hikingMode && hasLine}
+    {#if lineNote}<p class="ks-row-about">{lineNote}</p>{/if}
     <fieldset>
       <legend class="sr">How you'll walk it</legend>
       <label class="row">

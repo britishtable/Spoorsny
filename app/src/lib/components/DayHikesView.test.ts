@@ -68,10 +68,12 @@ describe('DayHikesView', () => {
   });
 
   it('a line drawn in pieces is said to be what is mapped; with gaps it is left out of a narrowed length, and that is said', () => {
-    const gaps = [...ALL, entry('bisley', ['kzn-midlands'], { ...at, title: 'Bisley Hiking Trail', source: 'kaapspoor', basis: 'osm', hasLine: true, distanceM: 3507, pieces: 'apart' })];
+    const gaps = [...ALL, entry('bisley', ['kzn-midlands'], { ...at, title: 'Bisley Hiking Trail', source: 'kaapspoor', basis: 'osm', hasLine: true, distanceM: 3507, pieces: 'apart' }),
+      entry('apostles', ['Table-Mountain'], { ...at, title: 'Twelve Apostles', source: 'openstreetmap', hasLine: true, distanceM: 7590, pieces: 'joined' })];
     const narrowed = { ...every, lengths: { lo: 2, hi: 2 } };
     mount(every, { routes: purposeRows(gaps, every), widest: purposeRows(gaps, every) });
     expect(rows()).toContain('Bisley Hiking Trail3.5 km mapped');
+    expect(rows()).toContain('Twelve Apostles7.6 km main line');
     expect(screen.queryByText(/mapped only in part/)).toBeNull();
     cleanup();
     mount(narrowed, { routes: purposeRows(gaps, narrowed), widest: purposeRows(gaps, every) });

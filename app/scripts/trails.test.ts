@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { piecesOf, trailRoutes, type NetworkInput } from './trails';
+import { trailRoutes, type NetworkInput } from './trails';
 import type { RouteIndexEntry } from '../src/lib/data/types';
 import type { TrailNote } from '../src/lib/map/trail-notes';
 
@@ -294,22 +294,46 @@ describe('trailRoutes: which way an OSM line is walked', () => {
   });
 });
 
-describe('piecesOf', () => {
-  // About 92 m for each 0.001 degree of longitude here.
-  const main = [[18.4, -34], [18.405, -34], [18.41, -34]];
-  const branch = [[18.405, -34], [18.405, -33.995]];
-  const beyond = [[18.42, -34], [18.425, -34]];
-  const scrap = [[18.42, -34], [18.4205, -34]];
+describe('trailRoutes: a route drawn in several pieces', () => {
+  // About 92 m for each 0.001 degree of longitude here, with a vertex at each.
+  const run = (from: number, to: number, lat = -34) => Array.from({ length: Math.round(Math.abs(to - from) * 1000) + 1 }, (_, i) => [Number((from + Math.sign(to - from) * i * 0.001).toFixed(3)), lat, 100]);
+  const main = run(18.4, 18.42);
+  const up = [[18.41, -34, 100], [18.41, -33.996, 100]];
+  const of = (...pieces: number[][][]) => {
+    const net: NetworkInput = { regionId: 'cape-town', features: pieces.map((c) => osm(9, 'Pieces', c)) };
+    const got = trailRoutes({ networks: [net], shapes, guides, sameAs: {}, notes });
+    return { stats: got.content[0].lineStats!, lines: got.lines };
+  };
+  const km = (m: number) => (m / 1000).toFixed(1);
 
-  it('is null for one line', () => expect(piecesOf([main], true)).toBeNull());
-  it('is joined for a side branch, and for a branch of the branch', () => {
-    expect(piecesOf([main, branch], true)).toBe('joined');
-    expect(piecesOf([main, [[18.405, -33.995], [18.41, -33.995]], branch], true)).toBe('joined');
+  it('is one line, with nothing said of pieces, when they carry on from one another in any order', () => {
+    const { stats, lines } = of(run(18.43, 18.42), main, run(18.43, 18.44));
+    expect(km(stats.distanceM)).toBe('3.7');
+    expect('pieces' in stats || 'sideM' in stats).toBe(false);
+    expect(lines).toHaveLength(1);
   });
-  it('is apart where a piece touches none of the others', () => expect(piecesOf([main, branch, beyond], true)).toBe('apart'));
-  it("takes no notice of an OSM line's scraps", () => expect(piecesOf([main, scrap], true)).toBeNull());
-  it("is always apart for the app's own routes, whose legs are in walking order", () => {
-    expect(piecesOf([main, scrap], false)).toBe('apart');
-    expect(piecesOf([main, branch], false)).toBe('apart');
+  it('gives the length of the line that goes through and, apart from it, of the side paths', () => {
+    const { stats, lines } = of(main, up);
+    expect(km(stats.distanceM)).toBe('1.8');
+    expect(stats.pieces).toBe('joined');
+    expect(stats.sideM).toBeGreaterThan(400);
+    expect(stats.sideM).toBeLessThan(450);
+    expect(lines.map((l) => l.properties.role)).toEqual(['main', undefined]);
+  });
+  it('adds up legs with a gap between them, and never their side paths', () => {
+    const { stats } = of(main, up, run(18.43, 18.44));
+    expect(km(stats.distanceM)).toBe('2.8');
+    expect(stats).toMatchObject({ pieces: 'apart', sideM: expect.any(Number) });
+  });
+  it("takes no notice of an OSM line's scraps", () => {
+    const { stats } = of(main, run(18.43, 18.431));
+    expect(km(stats.distanceM)).toBe('1.8');
+    expect('pieces' in stats).toBe(false);
+  });
+  it("counts every leg of the app's own routes, which are in walking order", () => {
+    const own = (c: number[][]) => ({ ...osm(9, 'Own', c), properties: { id: 'own', route: 'own', name: 'Own', basis: 'mapped' } });
+    const { lineStats } = trailRoutes({ networks: [{ regionId: 'cape-town', features: [own(main), own(up)] }], shapes, guides, sameAs: {}, notes }).content[0];
+    expect(km(lineStats!.distanceM)).toBe('2.3');
+    expect(lineStats!.pieces).toBe('apart');
   });
 });

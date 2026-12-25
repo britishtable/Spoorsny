@@ -114,6 +114,25 @@ describe('routeChips', () => {
     ]);
     expect(routeChips(r, { distanceM: 3507, ascentM: 62 }).map((c) => c.label)).toEqual(['Distance', 'Climb', 'Time']);
   });
+  it("gives a line with side paths its main line's length, and theirs apart from it", () => {
+    expect(routeChips({ ...none, publishedTime: false }, { distanceM: 7590, ascentM: 400, pieces: 'joined', sideM: 5390 })).toEqual([
+      { label: 'Distance', value: '7.6 km main line' },
+      { label: 'Side paths', value: '5.4 km' },
+      { label: 'Climb', value: '≈ 400 m' }
+    ]);
+  });
+  it('gives a published length and whose it is, and how much of the walk is mapped', () => {
+    const r = { ...none, publishedTime: false, publishedLength: { distanceM: 17000, by: 'CapeNature', url: 'x' } };
+    expect(routeChips(r, { distanceM: 12700, ascentM: 900, pieces: 'apart', sideM: 0 })).toEqual([
+      { label: 'Distance', value: '17 km (CapeNature)' },
+      { label: 'Mapped', value: '12.7 km' },
+      { label: 'Climb', value: '≈ 900 m mapped' }
+    ]);
+    expect(routeChips({ ...r, publishedLength: { distanceM: 4200, by: 'OpenStreetMap', url: 'x' } }, { distanceM: 2380, ascentM: null, pieces: 'joined', sideM: 1500 }).slice(0, 2)).toEqual([
+      { label: 'Distance', value: '4.2 km (OpenStreetMap)' },
+      { label: 'Mapped', value: '3.9 km' }
+    ]);
+  });
   it('leaves out what it does not know', () => {
     expect(routeChips(none)).toEqual([]);
     expect(routeChips({ ...none, time: 'N/A', heightGain: 'N/A' }, null)).toEqual([]);

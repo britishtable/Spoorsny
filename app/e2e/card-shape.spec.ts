@@ -204,4 +204,13 @@ test('a route no source gives a time for says a time as an estimate, and one wit
   await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('3.4 km mapped');
   await expect(page.getByText(/longest piece only/)).toBeVisible();
   await expect(page.getByText(/\(estimate\)/)).toHaveCount(0);
+  // Twelve Apostles is two paths side by side that meet near one end: the card's distance is the plan's, and the other path is apart from it.
+  await page.goto('route/osm-way-817485759', { waitUntil: 'networkidle' });
+  await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('7.6 km main line');
+  await expect(page.locator('.chips li').filter({ hasText: 'Side paths' })).toContainText('5.4 km');
+  await expect(page.locator('.plan .total').first()).toHaveText('7.6 km');
+  // The Panorama Trail has gaps of kilometres: CapeNature's length is given, with how much is drawn.
+  await page.goto('route/osm-7144288', { waitUntil: 'networkidle' });
+  await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('17 km (CapeNature)');
+  await expect(page.locator('.chips li').filter({ hasText: 'Mapped' })).toContainText('12.7 km');
 });

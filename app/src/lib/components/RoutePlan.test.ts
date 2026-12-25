@@ -33,9 +33,9 @@ describe('RoutePlan', () => {
     expect(hours(5)).toBeGreaterThan(hours(1));
   });
 
-  it('for a line drawn in pieces, says the figures are the longest piece only, and gives no time', () => {
-    render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true, pieces: true });
-    expect(screen.getByText(/drawn in more than one piece.*longest piece only/)).toBeTruthy();
+  it('says what the figures are of where the line is not the whole walk, and gives no time', () => {
+    render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true, note: 'The figures are for the longest piece only.' });
+    expect(screen.getByText('The figures are for the longest piece only.')).toBeTruthy();
     expect(screen.queryByText(/estimate/)).toBeNull();
   });
 

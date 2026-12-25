@@ -104,10 +104,11 @@ export interface RouteIndexEntry extends RouteEntry {
   multiDay?: MultiDaySummary;
   /**
    * The drawn line's measured length in metres: the figure the route's page gives (`lineStats`).
-   * Absent with no line, and for a multi-day hike, whose days say it.
+   * Absent with no line, and for a multi-day hike, whose days say it. The published length instead,
+   * where the page gives one (`publishedLength`).
    */
   distanceM?: number;
-  /** Set with `distanceM` when the line is drawn in several pieces, whose sum it then is. */
+  /** Set with `distanceM` when it is the drawn line's and that is not the whole of the walk, or not all that is drawn. */
   pieces?: LinePieces;
   /**
    * For one of the app's own routes (source `kaapspoor`), what its line rests on, as `trail.basis` on
@@ -141,15 +142,25 @@ export interface RouteLineStats {
   ascentM: number | null;
   /** For the time estimate; absent from files built before it was kept. */
   descentM?: number | null;
-  /** Set when the line is drawn in several pieces: the figures are then the pieces' sum. */
+  /** Set when the line is not simply one walk from end to end. */
   pieces?: LinePieces;
+  /** The length of the other paths mapped under the route's name, in no figure above. Absent when they are few. */
+  sideM?: number;
+}
+
+/** A whole walk's length from a published source, for a line that cannot give it (data/route-lengths.json). */
+export interface PublishedLength {
+  distanceM: number;
+  /** Who gives it, as the card says it: 'CapeNature'. */
+  by: string;
+  url: string;
 }
 
 /**
- * How a line drawn in several pieces lies. `joined`: they touch, so all of it is drawn, but in what
- * order it is walked is not known (a side branch, a loop on a stem). `apart`: there is a gap, so the
- * walk is longer than what is drawn, by an unknown amount. Either way the sum is said as "mapped",
- * and no walking time is worked out from it.
+ * How a line drawn in several pieces lies. `joined`: the figures are the longest way through it, and
+ * the rest is side paths (`sideM`); which of them a walk takes in is not known. `apart`: there are
+ * gaps, so the figures are the legs' sum, said as "mapped", and the walk is longer by an unknown
+ * amount. No walking time is worked out from either.
  */
 export type LinePieces = 'joined' | 'apart';
 
@@ -178,6 +189,7 @@ export interface RouteContent extends RouteEntry {
    * variant"; a reader walks a day, not a line.
    */
   lineStats: RouteLineStats | null;
+  publishedLength?: PublishedLength;
   /**
    * Whether any source the app shows gives a walking time: the guide's time, a Time section, a
    * time in the write-up, or the trail note (scripts/published-time.ts). Only `false` lets the
