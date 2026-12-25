@@ -370,7 +370,8 @@ for (const size of ['usual', 'larger+130%'] as const) {
   test(`the Layers popover is wholly on screen at the ${size} size`, async ({ page }, testInfo) => {
     await largerText(page, 'cape-town', size !== 'usual');
     await page.goto('');
-    await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible({ timeout: 30_000 });
+    // Not the text scale alone: it is set before the page is hydrated, and a tap then is lost.
+    await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
     await expect
       .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--ks-text-scale')), { timeout: 15_000 })
       .toBe(size === 'usual' ? '1' : '1.25');
@@ -585,6 +586,33 @@ test.describe('the narrowest phone', () => {
     await page.getByRole('button', { name: 'Hide Routes' }).click();
     await layers.click();
     await expect(terrain).toBeVisible();
+  });
+
+  // In the app the status bar's height reaches the page after the map is up, and changes as the phone turns.
+  test('a status bar that comes or goes over the map moves Layers with the room it leaves', { tag: '@core' }, async ({ context, page }, testInfo) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await largerText(page, 'mpumalanga-escarpment');
+    await mapReady(page);
+    await addButtons(page, 2);
+    await page.getByRole('button', { name: 'Show Routes' }).click();
+    const layers = page.getByRole('button', { name: 'Layers' });
+    const friends = page.getByRole('link', { name: 'Friends' });
+    const buttons = page.locator('.locate-slot');
+    const cdp = await context.newCDPSession(page);
+    const statusBar = (top: number) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top } });
+
+    // Room beneath the corner, with the sheet open and no status bar.
+    await expect.poll(async () => (await box(buttons)).y).toBeLessThan(180);
+    expect((await box(layers)).y).toBeGreaterThan((await box(friends)).y + 48);
+    const top = (await box(friends)).y;
+    // The map alone, that much shorter, would still hold it: the bar coming down is what uses up the room.
+    await statusBar(32);
+    await expect.poll(async () => (await box(friends)).y).toBeGreaterThanOrEqual(top + 32);
+    await expect(layers).toHaveCount(0);
+    await shot(page, testInfo, 'status-bar');
+    await statusBar(0);
+    await expect(layers).toBeVisible();
+    expect(apart(await box(layers), await box(buttons))).toBe(true);
   });
 
   test('a look at the whole map during a hike has Layers, clear of the hike strip, and nothing of Friends', { tag: '@core' }, async ({ context, page }, testInfo) => {

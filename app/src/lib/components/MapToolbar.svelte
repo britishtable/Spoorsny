@@ -50,7 +50,13 @@
   let barWidth = $state(0);
   let leftWidth = $state(0);
   const CORNER = 48, LAYERS = 44, BAR = 44, GAP = 8;
-  let barTop = $derived(bar?.offsetTop ?? GAP);
+  // The bar hangs below the status bar, whose height reaches the page after the map is up (the app
+  // asks for it as it starts) and changes as the phone turns: the bar is measured again then.
+  let statusBar = $state(0);
+  let barTop = $derived.by(() => {
+    void statusBar;
+    return bar?.offsetTop ?? GAP;
+  });
   let underTop = $derived(barTop + CORNER + GAP);
   // 2 px to spare: a row squeezed to fit has none, and then the region's name is short of room.
   let rowHasRoom = $derived(barWidth - leftWidth - (GAP + LAYERS + GAP + CORNER) >= 2);
@@ -223,6 +229,7 @@
 </script>
 
 <div class="bar" bind:this={bar} bind:clientWidth={barWidth}>
+  <div class="status-bar" bind:clientHeight={statusBar}></div>
   <div class="left" class:searching bind:clientWidth={leftWidth}>
     {#if !searching}
     <div class="wrap">
@@ -328,6 +335,8 @@
     container-type: inline-size;
   }
   .left { display: flex; gap: 8px; align-items: flex-start; pointer-events: auto; }
+  /* Nothing to see: as tall as the status bar, to be measured. */
+  .status-bar { position: absolute; width: 0; height: env(safe-area-inset-top, 0px); }
   .left.searching { flex: 1; min-width: 0; }
   /* Over Layers beneath the corner: the open menu reaches it on a phone. */
   .left { min-width: 0; position: relative; z-index: 1; }
