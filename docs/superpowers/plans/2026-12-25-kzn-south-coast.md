@@ -65,6 +65,8 @@ The longest unnamed path left out is under 1 km, and none is a named trail, so n
 11. **Rescue order:** mountain rescue's provincial cell, police, ambulance, 112, sea rescue, then eThekwini's line, marked as for Amanzimtoti to Umkomaas only: in OpenStreetMap that municipality ends at 30.27 S. Left out: the disaster centres of uMdoni (039 974 1130) and the Ugu district (039 682 2414), which uMdoni's page prints without hours and without saying they answer a call for rescue; Ugu's water call centre; the toll-free 0800 205 334.
 12. **Clearwater farm is not a way out,** though a path joins the Fish Eagle Trail there: it is the farm's own road, and its site is gone.
 
+13. **Twelve hut icons near Isipingo are not huts.** OpenStreetMap tags twelve roofs there (30.953 E, 29.988 S) as weather shelters, and the shared rule in `classify_pois.py` draws those as huts. The rule was left as it is; the emergency sheet does not name them.
+
 ## Could not be read
 
 - `reddesert.co.za`: its certificate is for another name. Not bypassed.
