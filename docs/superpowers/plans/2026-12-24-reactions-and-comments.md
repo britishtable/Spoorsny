@@ -27,6 +27,7 @@ Where the build differs from the tasks below:
 - A comment carries the **day** it was written (`date`), not a time, and shows "14 July 2026", not a clock time. News has no `latestAt`; it is only in order. Nobody but the owner of a hike is told a time finer than the day.
 - A deleted account's comments are deleted, so a comment always has a person; there is no "Former member" and no null `person`.
 - `people` on a hike's reactions leaves the reader out; `mine` says it for them.
+- **Joined with plan 5c (2026-12-25):** everyone who said something comes with their picture; news on your hikes gives `people` in place of `names`; friends in common are always 0 there; and a name leads to a profile only for a friend or yourself.
 - Every read and write needs a verified account, asked before anything about the hike. A hike that isn't finished, or that the reader has reported, answers 404 too.
 - Writes hold the lock that blocks, friendships, account deletion and hike edits already take, rather than one on the hike row.
 - `Comments` takes `target` and `onblocked` only.

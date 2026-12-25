@@ -28,6 +28,7 @@ Different from the text below, because of what shipped after it was written:
 - A profile's distance and climb add up the figures its reader is shown for each hike (the part without hidden ends, rounded), never the tracks' own, and leave out hikes the reader reported.
 - The hikes on a profile are paged by (day, id), as the list of friends' hikes is, never by finish time.
 - A request you have sent shows no picture and does not link to a profile: a picture that vanished, or a link that stopped working, would say you had been blocked.
+- **Joined with plan 5b (2026-12-25):** a profile's hikes say how much was said on them only to the person and their friends; anyone else is given nothing, whether or not anything was said. Links to other people's photos are now bound to their reader as picture links are (`photo/PhotoLinks.java`).
 - Friends in common are 0 on a profile and on a hike opened by a stranger.
 - "Add friend" on the profile of someone who can't be found by name says to ask for their invite link.
 
