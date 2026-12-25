@@ -53,7 +53,7 @@ The longest unnamed path left out is under 1 km, and none is a named trail, so n
 ## Judgment calls
 
 1. **Nkonka is drawn from the reserve's own map.** OpenStreetMap has the path (ways 751043595, 751043596, 751043597) without a name. Ezemvelo's map of November 2025 was laid over OpenStreetMap on the boundary, the road and the other trails; the ways lie under its Nkonka line within a few tens of metres.
-2. **Samango Waterfalls keeps OpenStreetMap's name.** Ezemvelo's map draws a path there and does not name it. The way is in two pieces. The second, 60 m, is a link down to the road and not part of the walk; the note says so, and the 0.8 km given counts both.
+2. **Samango Waterfalls keeps OpenStreetMap's name.** Ezemvelo's map draws a path there and does not name it. The way is in two pieces. The second, 60 m, is a link down to the road and not part of the walk; the note says so. It stays drawn and is not counted: the walk is 1.5 km there and back.
 3. **Baboon View is not drawn:** no mapped path lies under its line.
 4. **Lake Eland's 26 km are drawn and not listed:** none has a name.
 5. **Umtamvuna's other five trails, and the walks at Vernon Crookes, Umdoni Park, Skyline and River Valley, are described and not drawn.** They are not named, or not mapped.
@@ -67,7 +67,7 @@ The longest unnamed path left out is under 1 km, and none is a named trail, so n
 
 13. **Twelve hut icons near Isipingo are not huts.** OpenStreetMap tags twelve roofs there (30.953 E, 29.988 S) as weather shelters, and the shared rule in `classify_pois.py` draws those as huts. The rule was left as it is; the emergency sheet does not name them.
 14. **The Fish Eagle Trail's first 470 m are not on Ezemvelo's map.** The trails map in its plan for 2009 to 2013 draws the circle inside the reserve, and one entrance gate far to the north. OpenStreetMap's line starts outside, beside a road tagged private. The note says so and does not offer that road as the way in. The way out is where the public road ends, 280 m from the start; the point BirdLife gives for a main entrance was dropped, because the app joined it to the trail straight across unmapped ground.
-15. **One-way lengths are said in the first sentence of the note.** The app has a Shape chip, but "One way" there means a walk that ends elsewhere, and makes Start hike finish elsewhere; "Out and back" does not say that the length is of one leg.
+15. **Changed when the regions were joined:** Hoopoe Falls, Samango Waterfalls and Nkonka are now marked there and back (`2026-12-25-there-and-back.md`), so their figures are of the whole walk and the notes no longer say one way. Mziki, whose ends the tar road joins, still says it. Before that: **one-way lengths are said in the first sentence of the note.** The app has a Shape chip, but "One way" there means a walk that ends elsewhere, and makes Start hike finish elsewhere; "Out and back" does not say that the length is of one leg.
 
 ## Could not be read
 

@@ -88,9 +88,18 @@ test("the Fish Eagle Trail says its start is not on Ezemvelo's map, and carries 
 test("the Nkonka Trail says whose map it is from and that it comes back the same way", { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await rows(page).filter({ hasText: 'Nkonka Trail' }).click();
-  await expect(preview(page)).toContainText('The distance and time shown are one way: you come back the same way, about 5.4 km in all.', { timeout: 20_000 });
+  await expect(preview(page)).toContainText('to the end of the mapped path, and back the same way.', { timeout: 20_000 });
   await expect(preview(page)).toContainText('Ezemvelo KZN Wildlife, November 2025');
-  await expect(preview(page)).toContainText('2.7 km');
+  await expect(preview(page)).toContainText('5.4 km there and back');
+});
+
+test('the walks to the waterfalls are given there and back, and Mziki, which ends at the camp, is not', { tag: '@core' }, async ({ page }) => {
+  await ready(page, '?for=day-hikes');
+  for (const [name, km] of [['Hoopoe Falls Trail', '8.1 km there and back'], ['Samango Waterfalls Trail', '1.5 km there and back'], ['Nkonka Trail', '5.4 km there and back']]) {
+    await expect(rows(page).filter({ hasText: name })).toContainText(km);
+  }
+  await expect(rows(page).filter({ hasText: 'Mziki Trail' })).toContainText('4.1 km');
+  await expect(rows(page).filter({ hasText: 'Mziki Trail' })).not.toContainText('there and back');
 });
 
 test("Oribi Gorge's card gives Ezemvelo's hours, its caution on the river, and says its tariff has run out", { tag: '@core' }, async ({ page }) => {

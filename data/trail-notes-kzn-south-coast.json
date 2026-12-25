@@ -29,7 +29,7 @@
   {
    "osmWay": 553976598,
    "name": "Hoopoe Falls Trail",
-   "text": "The distance and time shown are one way: you come back the same way, about 8 km in all. From the bridge on the P345 along the river to a waterfall with a pool. The tourism office gave 7 km for the walk. Ezemvelo's map also shows a branch across the river to a second picnic site, which is not drawn here. Its trail times are 07:00 to 17:00. Ezemvelo, on swimming in the gorge: \"Visitors should exercise caution after heavy rains when water levels rise.\"",
+   "text": "From the bridge on the P345 along the river to a waterfall with a pool, and back the same way. The tourism office gave 7 km for the walk. Ezemvelo's map also shows a branch across the river to a second picnic site, which is not drawn here. Its trail times are 07:00 to 17:00. Ezemvelo, on swimming in the gorge: \"Visitors should exercise caution after heavy rains when water levels rise.\"",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife: Oribi Gorge Nature Reserve (site data of 16 August 2026; read 25 December 2026)",
@@ -59,7 +59,7 @@
   {
    "osmWay": 1139105174,
    "name": "Samango Waterfalls Trail",
-   "text": "The distance shown is one way: you come back the same way, about 1.5 km in all. A short steep path from the bridge on the P345 up to Samango Falls. The name is OpenStreetMap's; Ezemvelo's map draws a path here but does not name it. The tourism office lists a Samango River Trail of 1.5 km. The second, 60 m piece drawn here is a link down to the road, not part of the way to the falls.",
+   "text": "A short steep path from the bridge on the P345 up to Samango Falls, and back the same way. The name is OpenStreetMap's; Ezemvelo's map draws a path here but does not name it. The tourism office lists a Samango River Trail of 1.5 km. The short side path drawn here, 60 m, is a link down to the road: it is not part of the way to the falls and is not counted.",
    "sources": [
     {
      "title": "Ezemvelo KZN Wildlife: Oribi Gorge park map with trails (PDF, November 2025)",

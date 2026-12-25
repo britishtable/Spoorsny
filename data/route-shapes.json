@@ -51,7 +51,10 @@
     "osm-way-1005470775": "out-and-back",
     "osm-way-658371439": "out-and-back",
     "osm-way-627100291": "out-and-back",
-    "osm-way-627966606": "out-and-back"
+    "osm-way-627966606": "out-and-back",
+    "kzn-south-coast--nkonka-trail": "out-and-back",
+    "osm-way-553976598": "out-and-back",
+    "osm-way-1139105174": "out-and-back"
   },
   "because": {
     "table-mountain--lions-head--lions-head-360-route": "Ends on the summit of Lion's Head, with no other path mapped from it. OpenStreetMap relation: distance=4.3 km, twice the line, and roundtrip=no.",
@@ -99,6 +102,9 @@
     "osm-way-1005470775": "Ends at Kings Landing Crag, a dead end on the map.",
     "osm-way-658371439": "Ends at Dientjie Falls, a dead end on the map.",
     "osm-way-627100291": "Its trail note: 'you come back the same way'. The line starts on a gravel track in Hluleka Nature Reserve and ends at no road and no other path on the map.",
-    "osm-way-627966606": "Part of a walk the Eastern Cape Parks and Tourism Agency describes with a return: 'As you retrace your steps slightly inland on the return journey'."
+    "osm-way-627966606": "Part of a walk the Eastern Cape Parks and Tourism Agency describes with a return: 'As you retrace your steps slightly inland on the return journey'.",
+    "kzn-south-coast--nkonka-trail": "Ends in the gorge at no road and no other path on the map; it starts at the bridge on the P345. KZN South Coast Tourism gives 5 km for the walk, about twice the line.",
+    "osm-way-553976598": "Its trail note: 'to a waterfall with a pool, and back the same way'. It ends there at no road and no other path on the map. KZN South Coast Tourism gives 7 km for the walk; twice the line is 8.1 km.",
+    "osm-way-1139105174": "Ends at Samango Falls, a dead end on the map. KZN South Coast Tourism lists a Samango River Trail of 1.5 km, twice the line. The 60 m link down to the road, drawn beside it, is not counted."
   }
 }
