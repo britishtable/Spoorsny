@@ -48,6 +48,37 @@ test('with the map lost, the menu opens and Emergency gives its numbers', { tag:
   expect(errors).toEqual([]);
 });
 
+/** The sheet of a hiker in the Tugela Gorge, opened once the map is lost. */
+async function sheetInTheGorge(page: Page) {
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: -28.7489, longitude: 28.9069, accuracy: 10 });
+  await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'drakensberg-north'));
+  await ready(page);
+  await loseMap(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Emergency' }).click();
+  return page.getByRole('dialog', { name: 'Emergency' });
+}
+
+test('with the map lost, Emergency still measures the walk to the way out', { tag: '@core' }, async ({ page }) => {
+  const errors = pageErrors(page);
+  const sheet = await sheetInTheGorge(page);
+  await expect(sheet).toContainText(/Way out: Tugela Gorge car park · \d\.\d km on foot/, { timeout: 30_000 });
+  await expect(sheet).toContainText('No shelter known within 10 km on foot along the mapped paths.');
+  expect(errors).toEqual([]);
+});
+
+test('with the map lost and the paths unreadable, Emergency gives the straight line and says it is one', { tag: '@core' }, async ({ page }) => {
+  const errors = pageErrors(page);
+  await page.route('**/data/network-*.geojson', (route) => route.abort());
+  const sheet = await sheetInTheGorge(page);
+  await expect(sheet).toContainText(/Way out: .+ · \d\.\d km in a straight line · /, { timeout: 30_000 });
+  await expect(sheet).toContainText('10177');
+  // No distance is claimed as walked. That no shelter is within 10 km on foot holds without measuring.
+  await expect(sheet).not.toContainText(/km on foot ·/);
+  expect(errors).toEqual([]);
+});
+
 /** Gives the context back, as the browser does once it can, and waits for the map to say it is up. */
 async function giveBack(page: Page): Promise<void> {
   await page.evaluate(() => (window as Loser).__lose!.restoreContext());

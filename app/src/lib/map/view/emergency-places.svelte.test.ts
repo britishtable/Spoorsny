@@ -14,6 +14,13 @@ describe('regionsAround', () => {
     // The south of the Winelands: the Overberg begins just over the edge.
     expect(regionsAround({ lon: 19.0, lat: -34.1 }, regionById('cape-winelands')).beside.map((r) => r.id)).toContain('overberg');
   });
+  it('counts a neighbour whose box is within 25 km, and no farther', () => {
+    const beside = (lon: number, lat: number) => regionsAround({ lon, lat }, regionById('kzn-midlands')).beside.map((r) => r.id);
+    expect(beside(30.45, -29.66)).toEqual(['durban']);
+    expect(beside(29.96, -29.5)).toEqual(['drakensberg-south']);
+    // The Northern Drakensberg is 32 km from the Midlands' nearest edge.
+    expect(beside(29.96, -29.21)).toEqual(['drakensberg-south']);
+  });
   it('is nothing outside every region, however near one is', () => {
     expect(regionsAround({ lon: 28.05, lat: -26.2 }, regionById('cape-town'))).toEqual({ inside: [], beside: [] });
   });
