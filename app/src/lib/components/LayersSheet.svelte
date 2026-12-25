@@ -1,12 +1,14 @@
 <script lang="ts">
   /**
-   * On/off for each kind of thing the map draws, and the legend for it: a sample of the
-   * symbol and one line on what it means. MapView applies the choice to every style it loads.
+   * The 3D view and the map's style, then on/off for each kind of thing the map draws, and the
+   * legend for it: a sample of the symbol and one line on what it means. MapView applies the
+   * choice to every style it loads.
    */
   import { LAYER_GROUPS, GROUP_INFO, layerVisibility, type GroupId, type Section } from '$lib/map/layer-groups';
   import { imagery, PACKS, type Imagery } from '$lib/map/imagery';
   import { packs, packsAvailable, downloadPack, deletePack } from '$lib/map/packs';
   import { currentRegion } from '$lib/map/region';
+  import { terrain3d } from '$lib/map/terrain';
   import RegionPackRow from './RegionPackRow.svelte';
   import { ICON_KINDS } from '$lib/map/landmark-icons';
   import { detail, detailLabel, MAX_LEAD } from '$lib/map/detail';
@@ -50,6 +52,21 @@
   </button>
   {#if open}
     <div class="sheet">
+      <section>
+        <label class="layer">
+          <span class="txt">
+            <span class="name" id="terrain-3d">3D terrain</span>
+            <span class="help" id="terrain-3d-help">Tilt the map to see the shape of the ground.</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            class="ks-switch"
+            bind:checked={$terrain3d}
+            aria-labelledby="terrain-3d"
+            aria-describedby="terrain-3d-help" />
+        </label>
+      </section>
       <section>
         <h2 id="style-h">Map style</h2>
         <!-- One control of a few choices, as on the pages; the full name of each is its label. -->

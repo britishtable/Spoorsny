@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The map's one bar: a menu, the region as a chip, search, 3D and Layers. It replaces the page
+   * The map's one bar: a menu, the region as a chip, search and Layers. It replaces the page
    * header on the map, so the map keeps the screen.
    */
   import { base } from '$app/paths';
@@ -15,7 +15,6 @@
   import { FULL_RANGE, homeHref, purposeRows, type PurposeState } from '$lib/data/purposes';
   import { setSelected, clearSelection } from '$lib/map/selection';
   import { placeRequest } from '$lib/map/place-request';
-  import TerrainToggle from './TerrainToggle.svelte';
   import LayersSheet from './LayersSheet.svelte';
   import SearchBox from './SearchBox.svelte';
   import { routeAndAreaSources, searchCatalog } from '$lib/data/search-sources';
@@ -282,7 +281,6 @@
   </div>
   {#if !searching}
   <div class="right">
-    <TerrainToggle />
     <LayersSheet />
   </div>
   {/if}

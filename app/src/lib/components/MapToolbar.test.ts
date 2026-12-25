@@ -44,16 +44,15 @@ describe('MapToolbar', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(screen.getByRole('combobox', { name: 'Search' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Region:/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: '3D' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Layers' })).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Close search' }));
     expect(screen.getByRole('button', { name: /Region: Cape Town/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
   });
 
-  it('has 3D and Layers as buttons', () => {
+  it('has Layers as a button, and 3D inside it rather than beside it', () => {
     render(MapToolbar);
-    expect(screen.getByRole('button', { name: '3D' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '3D' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
   });
 

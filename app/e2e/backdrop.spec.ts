@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { turnOn3D } from './helpers';
 
 // Each region's map is drawn on a sparse map of the whole country (src/lib/map/backdrop.ts).
 // These read the real MapLibre map, since pixels are not queryable.
@@ -213,7 +214,7 @@ test.describe('changing region by moving the map', () => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openIn(page, 'cape-town');
-    await page.getByRole('button', { name: /3D/ }).click();
+    await turnOn3D(page);
     await expect.poll(ground, { timeout: 60_000 }).toContain('terrain-cape-town');
     await page.evaluate(() => (document.querySelector('[data-testid="map"]') as Held).__maplibreMap.jumpTo({ center: [19.6, -33.4], zoom: 11 }));
     await expect(chip(page)).toHaveAccessibleName('Region: Hex River', { timeout: 60_000 });

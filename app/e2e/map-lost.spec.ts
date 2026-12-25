@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { turnOn3D } from './helpers';
 
 // The browser can take the map's WebGL context away (a phone short of memory, a graphics driver that
 // restarts). The map stops drawing; the menu and the emergency numbers must not stop with it.
@@ -129,7 +130,7 @@ test('the map says it stopped, and when it is given back it draws again and answ
 test('a region picked while the map is lost is the one that comes back, in 3D too', async ({ page }) => {
   const errors = pageErrors(page);
   await ready(page);
-  await page.getByRole('button', { name: '3D' }).click();
+  await turnOn3D(page);
   // In 3D when it is lost, which is what has to come back: its paths need not be up yet.
   await expect.poll(() => showing(page), { timeout: 30_000 }).toMatchObject({ hexRiver: false, in3D: true });
   await loseMap(page);

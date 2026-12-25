@@ -396,7 +396,7 @@ test('while guiding at the largest size, Stop guiding and the stacked Layers but
   await page.addStyleTag({ content: 'html { font-size: 130%; }' });
   await shot(page, testInfo, 'guiding-130');
   // What a tap at each one's middle lands on is that control.
-  for (const name of ['Stop guiding', 'Layers', '3D']) {
+  for (const name of ['Stop guiding', 'Layers']) {
     const hit = await page.getByRole('button', { name }).evaluate((el) => {
       const r = el.getBoundingClientRect();
       const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);

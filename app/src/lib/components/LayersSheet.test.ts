@@ -7,15 +7,37 @@ import { layerVisibility, ALL_ON, readStoredVisibility } from '$lib/map/layer-gr
 import { imagery } from '$lib/map/imagery';
 import { detail } from '$lib/map/detail';
 import { currentRegion, regionById } from '$lib/map/region';
+import { terrain3d } from '$lib/map/terrain';
 
 beforeEach(() => {
   layerVisibility.set({ ...ALL_ON });
   imagery.set('map');
   detail.set(0);
+  terrain3d.set(false);
   currentRegion.set(regionById('hex-river'));
 });
 
 describe('LayersSheet', () => {
+  it('lists 3D terrain first, as a switch that follows the map', async () => {
+    terrain3d.set(false);
+    render(LayersSheet);
+    await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
+    const first = screen.getAllByRole('switch')[0] as HTMLInputElement;
+    expect(first).toBe(screen.getByRole('switch', { name: '3D terrain' }));
+    expect(first.checked).toBe(false);
+    await fireEvent.click(first);
+    expect(get(terrain3d)).toBe(true);
+    await fireEvent.click(first);
+    expect(get(terrain3d)).toBe(false);
+  });
+
+  it('shows 3D as on when the map is already in 3D', async () => {
+    terrain3d.set(true);
+    render(LayersSheet);
+    await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
+    expect((screen.getByRole('switch', { name: '3D terrain' }) as HTMLInputElement).checked).toBe(true);
+  });
+
   it('lets the hiker choose how soon details show, and remembers it', async () => {
     render(LayersSheet);
     await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));

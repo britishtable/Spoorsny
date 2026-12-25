@@ -126,7 +126,7 @@ button:not(:disabled), select, summary, label:has(input:not(:disabled)) { cursor
 /* Pressed states are drawn by the controls themselves; Android's blue flash would be a second one. */
 button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transparent; }
 
-/* A button that floats over the map: the toolbar's, the search button, Layers, 3D, locate, record.
+/* A button that floats over the map: the toolbar's, the search button, Layers, locate, record.
    One surface, one shadow, and the same answer to a pointer and to a press. A control's own
    "on" state (its component draws it) outranks these. */
 .ks-control {
