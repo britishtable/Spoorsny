@@ -65,13 +65,13 @@ test('Pondoland opens on its own map, from Port St Johns to the Mtentu, and list
   expect(seen.trails).toBeGreaterThan(0);
 });
 
-test('Waterfall Bluff says its distance is one way and only a part of the day, and gives the whole one', { tag: '@core' }, async ({ page }) => {
+test('Waterfall Bluff gives its line there and back, and says that it is not the long walk from Mbotyi', { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await rows(page).filter({ hasText: 'Waterfall Bluff' }).click();
-  await expect(preview(page)).toContainText('The distance and time shown are one way, and are only the last part of a much longer day.', { timeout: 20_000 });
-  await expect(preview(page)).toContainText('28 km there and back');
+  await expect(preview(page)).toContainText('This is not the long walk from Mbotyi.', { timeout: 20_000 });
+  await expect(preview(page)).toContainText('28 km there and back for that walk');
   await expect(preview(page)).toContainText('experienced hikers');
-  await expect(preview(page)).toContainText('Out and back');
+  await expect(preview(page)).toContainText('6.8 km there and back');
 });
 
 test('Cathedral Rock is drawn with a gap at the river, and its card says that it is a ford with no bridge', { tag: '@core' }, async ({ page }) => {
@@ -79,6 +79,8 @@ test('Cathedral Rock is drawn with a gap at the river, and its card says that it
   await rows(page).filter({ hasText: 'Cathedral Rock' }).click();
   await expect(preview(page)).toContainText('OpenStreetMap marks the path there as a ford, with no bridge, and no page read says when it can be crossed.', { timeout: 20_000 });
   await expect(preview(page)).toContainText('3.1 km mapped');
+  // In two pieces, so its figures stay the line's, and its note says how it is walked.
+  await expect(preview(page)).toContainText('it is walked there and back: the distance shown is of the mapped line once');
 });
 
 test('Day hikes opens with two walks, and gives the crime notice with its date', { tag: '@core' }, async ({ page }) => {

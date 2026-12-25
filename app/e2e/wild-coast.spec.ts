@@ -84,11 +84,11 @@ test('no path is drawn over the Mtakatyi, which OpenStreetMap crosses by boat, a
   expect(drawn.middle).toBe(0);
 });
 
-test('Mphu Tshenge says that its distance is one way, and whose name it is', { tag: '@core' }, async ({ page }) => {
+test('Mphu Tshenge gives the walk there and back, and says whose name it is', { tag: '@core' }, async ({ page }) => {
   await ready(page);
   await rows(page).filter({ hasText: 'Mphu Tshenge' }).click();
-  await expect(preview(page)).toContainText('The distance and time shown are one way: you come back the same way, about 3.1 km in all.', { timeout: 20_000 });
-  await expect(preview(page)).toContainText('Out and back');
+  await expect(preview(page)).toContainText('The line ends there on the map, so you come back the same way.', { timeout: 20_000 });
+  await expect(preview(page)).toContainText('3.1 km there and back');
   await expect(preview(page)).toContainText('All activities are at own risk.');
 });
 
