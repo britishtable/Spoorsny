@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
-   * The map's one bar: a menu, the region as a chip, search and Layers. It replaces the page
-   * header on the map, so the map keeps the screen.
+   * The map's one bar: a menu, the region as a chip, search, and the way to Friends in the corner
+   * with Layers beneath it. It replaces the page header on the map, so the map keeps the screen.
    */
   import { base } from '$app/paths';
   import { tick, untrack } from 'svelte';
@@ -15,11 +15,13 @@
   import { FULL_RANGE, homeHref, purposeRows, type PurposeState } from '$lib/data/purposes';
   import { setSelected, clearSelection } from '$lib/map/selection';
   import { placeRequest } from '$lib/map/place-request';
+  import FriendsCorner from './FriendsCorner.svelte';
   import LayersSheet from './LayersSheet.svelte';
   import SearchBox from './SearchBox.svelte';
   import { routeAndAreaSources, searchCatalog } from '$lib/data/search-sources';
   import { noticeState } from '$lib/data/notices';
   import type { SearchResult } from '$lib/data/search';
+  import { guideStripHeight, hikeStripHeight } from '$lib/map/guidance';
   import { emergencyOpen } from '$lib/map/emergency';
   import { batterySaver, batteryBaseline, drainPerHour } from '$lib/map/power';
   import { sunset, hhmm } from '$lib/map/sun';
@@ -33,6 +35,13 @@
   import { acceptedCount, acceptedWords, newsCount } from '$lib/friends/news';
   import { NATIVE } from '$lib/native/flag';
   import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey, heightText } from '$lib/map/forecast';
+
+  /** Whether the way to Friends is in the corner: never while a hike is on. Without it Layers has the corner. */
+  let { social = true }: { social?: boolean } = $props();
+
+  // How far a strip under the bar pushes Layers down. In the corner itself, no strip reaches it.
+  let strip = $derived(Math.max($guideStripHeight, $hikeStripHeight));
+  let belowStrip = $derived(social && strip > 0 ? strip + 8 : 0);
 
   // The saved forecast for the region on screen; refreshed by itself only on Wi-Fi when stale.
   let updating = $state(false);
@@ -280,7 +289,8 @@
       onopenchange={(open) => { searching = open; menu = false; regions = false; }} />
   </div>
   {#if !searching}
-  <div class="right">
+  <div class="right" class:social style:--below-strip="{belowStrip}px">
+    {#if social}<FriendsCorner />{/if}
     <LayersSheet />
   </div>
   {/if}
@@ -290,27 +300,34 @@
   .bar {
     position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; z-index: 3;
     display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none;
-    /* Measured in its own text size, so the query below follows Larger text and the phone's font. */
-    container-type: inline-size; font-size: var(--ks-text-md);
+    container-type: inline-size;
   }
-  /* Too narrow for its text (a small phone with a large font and Larger text): 3D and Layers stack
-     at the right, and the row is left to the menu, the region's name and search. */
-  /* Each on the right edge, so the Layers popover (anchored to its button's right) stays on screen.
-     (.bar .right: it must outrank the .left, .right rule below.) */
-  @container (max-width: 15em) { .bar .right { flex-direction: column; align-items: flex-end; } }
-  .left, .right { display: flex; gap: 8px; align-items: flex-start; pointer-events: auto; }
+  .left { display: flex; gap: 8px; align-items: flex-start; pointer-events: auto; }
   .left.searching { flex: 1; min-width: 0; }
-  .left { min-width: 0; }
+  /* Over Layers beneath the corner: the open menu reaches it on a phone. */
+  .left { min-width: 0; position: relative; z-index: 1; }
   .wrap { position: relative; min-width: 0; }
   /* Only the region's name gives way when the row is short: the round buttons keep their size. */
   .wrap:has(> .round) { flex: none; }
   .round { flex: none; }
-  .right { flex: none; }
+  /* A column on the right edge, so the Layers list (anchored to its button's right) stays on screen.
+     Only its buttons take a tap: a strip can lie between them. */
+  .right {
+    flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none;
+    /* How far Layers is below the bar's top, for its list to end inside the screen. */
+    --strip-gap: 0px; --layers-down: 0px;
+  }
+  .right.social { --layers-down: calc(48px + 8px + var(--strip-gap)); }
+  .right > :global(*) { pointer-events: auto; }
+  .right > :global(.layers) { margin-top: var(--strip-gap); }
+  /* On a wide map the strip (30rem, centred) ends short of Layers, which then stays put. */
+  @container (max-width: calc(32rem + 112px)) { .right { --strip-gap: var(--below-strip); } }
   .round { height: var(--ks-bar-h); }
   .round { width: var(--ks-bar-h); border-radius: 50%; display: grid; place-items: center; }
   .round[aria-expanded='true'], .chip[aria-expanded='true'] { background: var(--ks-ink, #1b2420); color: #fff; }
   .chip {
-    display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--ks-bar-h); padding: 0 0.8rem 0 0.75rem;
+    /* Top, not baseline: a name on two lines stays level with the buttons beside it. */
+    display: inline-flex; vertical-align: top; align-items: center; gap: 0.4rem; min-height: var(--ks-bar-h); padding: 0 0.8rem 0 0.75rem;
     border-radius: calc(var(--ks-bar-h) / 2); text-align: left; font-size: var(--ks-text-sm); font-weight: 600; max-width: 100%;
   }
   .chip svg { flex: none; }
@@ -318,13 +335,13 @@
   .rn { min-width: 0; line-height: 1.1; overflow-wrap: break-word; }
   /* Room for the region's name on a phone: from the mark and the gaps. */
   @media (max-width: 26rem) {
-    .bar, .left, .right { gap: 6px; }
+    .bar, .left { gap: 6px; }
     .chip { padding: 0 0.65rem; }
     .peak { display: none; }
   }
   @media (max-width: 23rem) {
     .bar { left: 6px; right: 6px; }
-    .bar, .left, .right { gap: 4px; }
+    .bar, .left { gap: 4px; }
     .chip { padding: 0 0.5rem; gap: 0.2rem; font-size: var(--ks-text-sm); }
   }
   .pop {

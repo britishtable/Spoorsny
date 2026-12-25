@@ -1,8 +1,10 @@
 import { render, screen, fireEvent, within } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MapToolbar from './MapToolbar.svelte';
 import { currentRegion, regionById } from '$lib/map/region';
+import { guideStripHeight, hikeStripHeight } from '$lib/map/guidance';
 import { emergencyOpen } from '$lib/map/emergency';
 import { batterySaver } from '$lib/map/power';
 import { regionForecastKey } from '$lib/map/forecast';
@@ -54,6 +56,37 @@ describe('MapToolbar', () => {
     render(MapToolbar);
     expect(screen.queryByRole('button', { name: '3D' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
+  });
+
+  it('has the way to Friends in the corner, before Layers', () => {
+    render(MapToolbar, { social: true });
+    const friends = screen.getByRole('link', { name: 'Friends' });
+    const layers = screen.getByRole('button', { name: 'Layers' });
+    expect(friends.compareDocumentPosition(layers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('has nothing social when told so, and keeps Layers', () => {
+    render(MapToolbar, { social: false });
+    expect(screen.queryByRole('link', { name: /^Friends/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
+  });
+
+  it('puts Layers below a strip under the bar, but not from the corner, which no strip reaches', async () => {
+    const right = () => screen.getByRole('button', { name: 'Layers' }).closest<HTMLElement>('.right')!;
+    const below = () => right().style.getPropertyValue('--below-strip');
+    try {
+      const view = render(MapToolbar, { social: true });
+      expect(below()).toBe('0px');
+      guideStripHeight.set(70);
+      hikeStripHeight.set(90);
+      await tick();
+      expect(below()).toBe('98px');
+      await view.rerender({ social: false });
+      expect(below()).toBe('0px');
+    } finally {
+      guideStripHeight.set(0);
+      hikeStripHeight.set(0);
+    }
   });
 
   it('starts hiking mode with no route only when asked, from the menu', async () => {

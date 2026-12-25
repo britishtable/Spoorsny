@@ -1,4 +1,4 @@
-import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 // Larger text (Settings) on a small phone: nothing is cut or pushed sideways out of its box, and
 // every control in the sheet and the toolbar stays a finger's height. Screenshots are attached.
@@ -97,7 +97,7 @@ async function short(page: Page, sel: string): Promise<string[]> {
  * The character before each line break in the element's text, across nested spans: a break
  * after a letter means a word was cut in two. Also how many lines it took.
  */
-async function lineBreaks(page: Page, el: import('@playwright/test').Locator): Promise<{ lines: number; before: string[] }> {
+async function lineBreaks(page: Page, el: Locator): Promise<{ lines: number; before: string[] }> {
   return el.evaluate((root) => {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
@@ -130,7 +130,7 @@ const TOOLBAR = '.bar:has([aria-label="Menu"])';
 /** Toolbar buttons that lie over one another. */
 async function overlaps(page: Page): Promise<string[]> {
   return page.locator(TOOLBAR).evaluate((bar) => {
-    const bs = [...bar.querySelectorAll<HTMLElement>(':scope > div > button, :scope > div > .wrap > button, :scope > div > div > button, :scope button.round')]
+    const bs = [...bar.querySelectorAll<HTMLElement>(':scope > div > button, :scope > div > .wrap > button, :scope > div > div > button, :scope button.round, :scope a.corner')]
       .filter((b, i, all) => all.indexOf(b) === i && b.getBoundingClientRect().width > 0 && !b.closest('[role="menu"], .sheet, .results'));
     const out: string[] = [];
     for (let i = 0; i < bs.length; i++)
@@ -236,6 +236,13 @@ test('home: the menu holds', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeVisible();
   await shot(page, testInfo, 'menu');
+  // The open menu reaches the right edge, where Layers is: it lies over it.
+  const under = await page.getByRole('button', { name: 'Layers' }).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const at = document.elementFromPoint(r.left + r.width / 4, r.top + r.height / 2);
+    return !!at?.closest('.pop.menu');
+  });
+  expect(under).toBe(true);
   expect(await overflowing(page, TOOLBAR)).toEqual([]);
   expect(await short(page, TOOLBAR)).toEqual([]);
 });
@@ -311,7 +318,7 @@ test("the phone's own large font and Larger text together: the folded sheet and 
   expect(await short(page, `${TOOLBAR}, ${SHEET}`)).toEqual([]);
   // The toolbar's controls stay inside 360px, and the choices under the bar are still in sight.
   const right = await page.locator(TOOLBAR).evaluate((bar) =>
-    Math.max(...[...bar.querySelectorAll('button')].map((b) => b.getBoundingClientRect().right))
+    Math.max(...[...bar.querySelectorAll('button, a.corner')].map((b) => b.getBoundingClientRect().right))
   );
   expect(right).toBeLessThanOrEqual(360);
   expect(await overlaps(page)).toEqual([]);
@@ -337,7 +344,7 @@ for (const [id, label] of REGIONS) {
       expect(await short(page, TOOLBAR)).toEqual([]);
       for (const ch of (await lineBreaks(page, chip.locator('.rn'))).before) expect(ch).toMatch(WORD_END);
       const right = await page.locator(TOOLBAR).evaluate((bar) =>
-        Math.max(...[...bar.querySelectorAll('button')].map((b) => b.getBoundingClientRect().right))
+        Math.max(...[...bar.querySelectorAll('button, a.corner')].map((b) => b.getBoundingClientRect().right))
       );
       expect(right).toBeLessThanOrEqual(360);
       expect(await overlaps(page)).toEqual([]);
@@ -375,49 +382,128 @@ for (const size of ['usual', 'larger+130%'] as const) {
   });
 }
 
-// A short walk to follow, so the guide strip is up under the toolbar.
-const WALK = 'Constantia Nek to Skeleton Gorge and back past the reservoirs on a winter Saturday';
+// A short walk to follow, so the guide strip is up under the toolbar: in the region with the longest name.
+const WALK = 'Graskop to the Pinnacle and back along the escarpment edge on a winter Saturday';
 const GPX = `<?xml version="1.0"?>
 <gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
   <trk><name>${WALK}</name><trkseg>
-    <trkpt lat="-33.9540" lon="18.4100"><ele>380</ele></trkpt>
-    <trkpt lat="-33.9600" lon="18.4020"><ele>900</ele></trkpt>
+    <trkpt lat="-24.9300" lon="30.8400"><ele>1450</ele></trkpt>
+    <trkpt lat="-24.9100" lon="30.8600"><ele>1500</ele></trkpt>
   </trkseg></trk>
 </gpx>`;
 
-test('while guiding at the largest size, Stop guiding and the stacked Layers button can both be tapped', async ({ page }, testInfo) => {
-  await largerText(page);
-  await page.goto('tracks');
-  await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
-  await page.getByRole('button', { name: 'Show on map' }).click();
-  await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
-  await page.getByRole('button', { name: 'Follow this track' }).click();
-  await expect(page.getByRole('button', { name: 'Stop guiding' })).toBeVisible();
-  await page.addStyleTag({ content: 'html { font-size: 130%; }' });
-  await shot(page, testInfo, 'guiding-130');
-  // What a tap at each one's middle lands on is that control.
-  for (const name of ['Stop guiding', 'Layers']) {
-    const hit = await page.getByRole('button', { name }).evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return !!at && (at === el || el.contains(at));
+type Box = { x: number; y: number; width: number; height: number };
+const apart = (a: Box, b: Box) =>
+  a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+async function box(el: Locator): Promise<Box> {
+  const b = await el.boundingBox();
+  expect(b).not.toBeNull();
+  return b!;
+}
+
+test.describe('the narrowest phone', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test('while guiding with Larger text, the bar fits, and Stop guiding and Layers can both be tapped', { tag: '@core' }, async ({ page }, testInfo) => {
+    await largerText(page, 'mpumalanga-escarpment');
+    await page.goto('tracks');
+    // The page is ready (hydrated) once it says there are no tracks; a file set before then is lost.
+    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
+    await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
+    await page.getByRole('button', { name: 'Show on map' }).click();
+    await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Follow this track' }).click();
+    const stop = page.getByRole('button', { name: 'Stop guiding' });
+    const layers = page.getByRole('button', { name: 'Layers' });
+    await expect(stop).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--ks-text-scale'))).toBe('1.25');
+    await shot(page, testInfo, 'guiding-320');
+
+    await test.step('the menu, the region, search and Friends share one row, whole', async () => {
+      const row = [
+        page.getByRole('button', { name: 'Menu' }),
+        page.getByRole('button', { name: 'Region: Mpumalanga Escarpment' }),
+        page.getByRole('button', { name: 'Search' }),
+        page.getByRole('link', { name: 'Friends' })
+      ];
+      const boxes = await Promise.all(row.map(box));
+      for (const [i, b] of boxes.entries()) {
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(320);
+        expect(b.y).toBeGreaterThanOrEqual(0);
+        expect(b.height).toBeGreaterThanOrEqual(44);
+        expect(b.y).toBeCloseTo(boxes[0].y, 0);
+        if (i) expect(b.x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width);
+      }
+      expect(await overflowing(page, TOOLBAR)).toEqual([]);
     });
-    expect(hit, name).toBe(true);
-  }
-  // Stop guiding is a finger's size, out to 22px each way from its middle.
-  const reach = await page.getByRole('button', { name: 'Stop guiding' }).evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    const y = r.top + r.height / 2;
-    return [[-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5]].map(([dx, dy]) => el.contains(document.elementFromPoint(x + dx, y + dy)));
+
+    await test.step("the track's name is whole, on as many lines as it needs", async () => {
+      const { lines, before } = await lineBreaks(page, page.locator('.strip .name'));
+      expect(lines).toBeGreaterThanOrEqual(2);
+      for (const ch of before) expect(ch).toMatch(WORD_END);
+      expect(await overflowing(page, '.strip')).toEqual([]);
+    });
+
+    await test.step("Layers is clear of the strip, also with the phone's own large font", async () => {
+      for (const font of ['100%', '130%']) {
+        await page.addStyleTag({ content: `html { font-size: ${font}; }` });
+        const strip = page.locator('.strip');
+        await expect.poll(async () => apart(await box(layers), await box(strip))).toBe(true);
+        expect(apart(await box(layers), await box(stop))).toBe(true);
+        // Stop guiding is a finger's size, out to 22px each way from its middle.
+        const reach = await stop.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const x = r.left + r.width / 2;
+          const y = r.top + r.height / 2;
+          return [[-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5]].map(([dx, dy]) => el.contains(document.elementFromPoint(x + dx, y + dy)));
+        });
+        expect(reach).toEqual([true, true, true, true]);
+        await shot(page, testInfo, `guiding-320-font-${font}`);
+      }
+      await page.addStyleTag({ content: 'html { font-size: 100%; }' });
+    });
+
+    await test.step('the Layers list ends on screen, and its Done closes it', async () => {
+      await layers.click();
+      const list = await box(page.locator(`${TOOLBAR} .layers .sheet`));
+      expect(list.y + list.height).toBeLessThanOrEqual(640);
+      const done = page.getByRole('button', { name: 'Done' });
+      await done.scrollIntoViewIfNeeded();
+      await expect(done).toBeInViewport({ ratio: 1 });
+      await shot(page, testInfo, 'guiding-320-layers');
+      await done.click();
+      await expect(done).toHaveCount(0);
+    });
+
+    await stop.click();
+    await expect(stop).toHaveCount(0);
+    // With no strip, Layers comes back up to just under the corner.
+    const corner = await box(page.getByRole('link', { name: 'Friends' }));
+    await expect.poll(async () => (await box(layers)).y - (corner.y + corner.height)).toBeLessThanOrEqual(8.5);
   });
-  expect(reach).toEqual([true, true, true, true]);
-  // The track's name is whole, on as many lines as it needs.
-  const name = page.locator('.strip .name');
-  const { lines, before } = await lineBreaks(page, name);
-  expect(lines).toBeGreaterThanOrEqual(2);
-  for (const ch of before) expect(ch).toMatch(WORD_END);
-  expect(await overflowing(page, '.strip')).toEqual([]);
+
+  test('a look at the whole map during a hike has Layers, clear of the hike strip, and nothing of Friends', { tag: '@core' }, async ({ context, page }, testInfo) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: -24.93, longitude: 30.84, accuracy: 8 });
+    await largerText(page, 'mpumalanga-escarpment');
+    await mapReady(page);
+    const friends = page.getByRole('link', { name: /^Friends/ });
+    const layers = page.getByRole('button', { name: 'Layers' });
+    await expect(friends).toBeVisible();
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('menuitem', { name: 'Free walk in hiking mode' }).click();
+    const strip = page.getByTestId('hike-strip');
+    await expect(strip).toBeVisible({ timeout: 30_000 });
+    await expect(friends).toHaveCount(0);
+    await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'Whole map' }).click();
+    await expect(layers).toBeVisible();
+    await expect(friends).toHaveCount(0);
+    await shot(page, testInfo, 'peek-320');
+    expect(apart(await box(layers), await box(strip))).toBe(true);
+    await layers.click();
+    await expect(page.getByRole('switch', { name: '3D terrain' })).toBeVisible();
+  });
 });
 
 test("a route's overview beside the map: the guide's summary wraps, and its figures fit", async ({ page }, testInfo) => {

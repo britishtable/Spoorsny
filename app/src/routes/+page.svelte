@@ -715,7 +715,7 @@
       hikes={overviewHikes}
       mode={hiking && !peeking ? 'hiking' : 'planning'}
     />
-    {#if !hiking || peeking}<MapToolbar />{/if}
+    {#if !hiking || peeking}<MapToolbar social={!hiking} />{/if}
     <!-- On the map, not in the panel: the tuned map is never taken for the whole one, even
          with a route open or the phone's sheet folded. -->
     {#if purposeDef && !hiking}

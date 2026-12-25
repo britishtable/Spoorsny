@@ -1,10 +1,19 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { readFileSync } from 'node:fs';
 import { tick } from 'svelte';
+import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HikeStrip from './HikeStrip.svelte';
+import { hikeStripHeight } from '$lib/map/guidance';
 import { largerText } from '$lib/text-scale';
 import type { HikeProgress } from '$lib/hike/progress';
+
+// The strip measures its own height; jsdom has no ResizeObserver, and every height in it is 0.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
 
 const h = vi.hoisted(() => ({
   session: null as unknown as import('svelte/store').Writable<unknown>,
@@ -137,6 +146,29 @@ describe('HikeStrip ahead and turnaround', () => {
     show(progress());
     expect(screen.getByText('Turn back by 15:10').getAttribute('data-tone')).toBe('normal');
     expect(h.turn).toHaveBeenLastCalledWith(expect.objectContaining({ at: [18.4, -34] }));
+  });
+});
+
+describe('HikeStrip height', () => {
+  it('is given out during a peek at the whole map only, and not once the strip is gone', async () => {
+    const tall = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(120);
+    try {
+      const view = show(progress());
+      await tick();
+      expect(get(hikeStripHeight)).toBe(0);
+      h.session.set(session(progress(), { peek: true }));
+      await tick();
+      expect(get(hikeStripHeight)).toBe(120);
+      h.session.set(session(progress()));
+      await tick();
+      expect(get(hikeStripHeight)).toBe(0);
+      h.session.set(session(progress(), { peek: true }));
+      await tick();
+      view.unmount();
+      expect(get(hikeStripHeight)).toBe(0);
+    } finally {
+      tall.mockRestore();
+    }
   });
 });
 

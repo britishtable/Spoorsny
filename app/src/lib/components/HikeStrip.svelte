@@ -7,6 +7,7 @@
   import { nearby, nextAhead, type AheadItem } from '$lib/hike/ahead';
   import { hikeSession } from '$lib/hike/session.svelte';
   import { turnaroundLine } from '$lib/hike/turnaround';
+  import { hikeStripHeight } from '$lib/map/guidance';
   import { formatDistance } from '$lib/map/profile';
   import { formatDuration, paceFactor } from '$lib/map/trip-progress';
   import { livePosition } from '$lib/position/live';
@@ -95,6 +96,11 @@
     });
   });
 
+  // Its height while it is under the toolbar, for what else goes there.
+  let height = $state(0);
+  $effect(() => hikeStripHeight.set($hikeSession?.peek ? height : 0));
+  onDestroy(() => hikeStripHeight.set(0));
+
   // --ks-text-strip is declared on :root, so its boost has to be set there too (app.css).
   onMount(() => {
     const root = document.documentElement;
@@ -107,7 +113,7 @@
 </script>
 
 {#if $hikeSession}
-  <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip">
+  <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip" bind:clientHeight={height}>
     <div class="line1" role="status" aria-live="polite" data-tone={off ? 'warn' : 'normal'}>{line}</div>
     {#if ahead.length}
       <div class="ahead">
@@ -131,7 +137,7 @@
     box-shadow: var(--ks-shadow-pop); font-variant-numeric: tabular-nums;
   }
   /* While the whole map is shown, the toolbar has the top. */
-  .strip.peek { top: calc(8px + var(--ks-bar-h) + 8px); }
+  .strip.peek { top: calc(8px + var(--ks-bar-h) + 8px + env(safe-area-inset-top, 0px)); }
   .line1 { font-size: var(--ks-text-strip); font-weight: 700; line-height: 1.2; }
   .ahead { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4rem; font-size: var(--ks-text-lg); }
   .ahead button {
