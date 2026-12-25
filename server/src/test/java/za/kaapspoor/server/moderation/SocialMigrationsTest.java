@@ -42,7 +42,7 @@ class SocialMigrationsTest {
         jdbc.update("insert into content_report (id, target_type, target_id, target_user_id, reason, note, created_at, resolved_at,"
                 + " resolution) values (?, 'USER', ?, ?, 'SPAM', '', now(), now(), 'HIDDEN')", report, user, user);
 
-        Flyway after = Flyway.configure().dataSource(source).load();
+        Flyway after = Flyway.configure().dataSource(source).target("27").load();
         after.migrate();
 
         assertThat(Arrays.stream(after.info().applied()).map(m -> m.getVersion().getVersion()).toList()).endsWith("25", "26", "27");
