@@ -43,6 +43,30 @@ async function lineOnMap(page: Page): Promise<number[][][] | null> {
 }
 
 test.describe('Friends', () => {
+  test('a friend request that was accepted is news on the People tab that leads to their profile, and stays listed', { tag: '@core' }, async ({ page }) => {
+    let seen = false;
+    await signedIn(page, ({ method, path }) => {
+      if (path === '/api/v1/friends') return { json: { friends: [SAM], incoming: [], outgoing: [] } };
+      if (path === '/api/v1/activity/friends') return { json: { answers: [], accepted: [{ person: SAM, seen }] } };
+      if (method === 'POST' && path === `/api/v1/activity/accepted/${SAM.id}/seen`) { seen = true; return { status: 204 }; }
+      if (path === `/api/v1/people/${SAM.id}/profile`) {
+        return { json: { person: SAM, mine: false, places: [], stats: { hikes: 0, distanceM: 0, ascentM: 0, placesTotal: 0, placesThisYear: 0 } } };
+      }
+      return undefined;
+    });
+    await page.goto('friends?tab=hikes');
+    await page.getByRole('tab', { name: 'People, 1 request accepted' }).click();
+    expect(seen).toBe(false);
+    await page.getByRole('list', { name: 'New: accepted your request' }).getByRole('link', { name: 'Sam accepted your friend request' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sam van Wyk' })).toBeVisible();
+    await expect.poll(() => seen).toBe(true);
+
+    await page.goto('friends?tab=people');
+    await expect(page.getByRole('list', { name: 'Accepted your request earlier' }).getByRole('link')).toHaveAttribute('href', new RegExp(`profile\\?id=${SAM.id}$`));
+    await expect(page.getByRole('list', { name: 'New: accepted your request' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'People', exact: true })).toBeVisible();
+  });
+
   test("the Hikes tab lists a friend's hike, and opening it shows the line, the figures and a photo", { tag: '@core' }, async ({ page }) => {
     const calls = await signedIn(page, withSam);
     await page.goto('friends');

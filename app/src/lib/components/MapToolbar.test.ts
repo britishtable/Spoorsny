@@ -279,14 +279,14 @@ describe('MapToolbar friends row', () => {
   const request = (n: number) => ({ id: `r${n}`, sentAt: '2026-12-21T10:00:00Z',
     person: { id: `p${n}`, displayName: `P${n}`, initials: 'P', mutualFriends: 0, relation: 'REQUEST_RECEIVED' as const } });
   // The overview as the server gives it, through the real friends store.
-  async function load(body: unknown, news: unknown[] = []) {
+  async function load(body: unknown, news: unknown[] = [], accepted: unknown[] = []) {
     const { configureSession, restoreSession } = await import('$lib/account/session');
     const { refreshFriends } = await import('$lib/friends/friends');
     const { refreshNews } = await import('$lib/friends/news');
     const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
     const saved = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user };
     configureSession({ storage: { load: () => saved, save: () => {}, clear: () => {} }, baseUrl: 'http://srv',
-      fetch: (async (r: Request) => new Response(JSON.stringify(r.url.endsWith('/activity/hikes') ? news : body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch });
+      fetch: (async (r: Request) => new Response(JSON.stringify(r.url.endsWith('/activity/hikes') ? news : r.url.endsWith('/activity/friends') ? { answers: [], accepted } : body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch });
     restoreSession();
     await refreshFriends();
     await refreshNews();
@@ -332,6 +332,16 @@ describe('MapToolbar friends row', () => {
     expect(screen.getByRole('menuitem', { name: 'Friends, news on 1 hike' }).querySelector('.dot')).not.toBeNull();
     await load(rows([request(1), request(2)]), [news(1), news(2)]);
     expect(await screen.findByRole('menuitem', { name: 'Friends, 2 new requests, news on 2 hikes' })).toBeTruthy();
+  });
+
+  it('shows the dot when a request was accepted, and says so', async () => {
+    const yes = (n: number, seen = false) => ({ person: { ...request(n).person, relation: 'FRIEND' }, seen });
+    await load(rows([]), [], [yes(1), yes(2, true)]);
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByRole('menuitem', { name: 'Friends, 1 request accepted' }).querySelector('.dot')).not.toBeNull();
+    await load(rows([request(3)]), [], [yes(1), yes(2)]);
+    expect(await screen.findByRole('menuitem', { name: 'Friends, 1 new request, 2 requests accepted' })).toBeTruthy();
   });
 
   it('has your profile above Friends, once signed in', async () => {

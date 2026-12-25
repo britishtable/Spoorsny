@@ -8,6 +8,7 @@ vi.mock('$app/navigation', () => ({ goto: (to: string) => nav.goto(to) }));
 import Page from './+page.svelte';
 import { hikes } from '$lib/journal/store';
 import type { Hike } from '$lib/data/types';
+import { refreshNews } from '$lib/friends/news';
 import { configureSession, restoreSession, type StoredSession } from '$lib/account/session';
 
 const me = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
@@ -28,6 +29,7 @@ let online: boolean;
 let calls: string[];
 let requests: unknown[];
 let sendStatus: number;
+let accepted: unknown[];
 
 function signIn(signedIn = true) {
 	const s: StoredSession = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user: me };
@@ -44,6 +46,7 @@ function signIn(signedIn = true) {
 			return json([{ place: { landmarkId: 'a', name: "Maclear's Beacon", kind: 'peak', region: 'cape-town' }, times: 3 },
 				{ place: { landmarkId: 'b', name: 'The hut', kind: 'hut', region: 'cape-town' }, times: 1 }]);
 		}
+		if (p === '/api/v1/activity/friends') return json({ answers: [], accepted });
 		if (p === '/api/v1/friends') return json({ friends: [], incoming: requests, outgoing: [] });
 		if (p === '/api/v1/friends/requests') return sendStatus === 200 ? json({ ...sam, relation: 'REQUEST_SENT' }) : json({ detail: "We couldn't find that person." }, sendStatus);
 		return new Response(null, { status: 204 });
@@ -61,6 +64,7 @@ beforeEach(() => {
 	calls = [];
 	requests = [];
 	sendStatus = 200;
+	accepted = [];
 	nav.goto.mockClear();
 	at('?id=p1');
 	signIn();
@@ -77,6 +81,14 @@ describe('profile page', () => {
 		expect(screen.getByText('Friends')).toBeTruthy();
 		expect((await screen.findByRole('link', { name: /First/ })).getAttribute('href')).toBe('/friends/hike?id=h1');
 		expect(screen.queryByText(/This is your profile/)).toBeNull();
+	});
+
+	it('opening the profile of someone who accepted your request makes that seen', async () => {
+		accepted = [{ person: sam, seen: false }, { person: { ...sam, id: 'p2' }, seen: false }];
+		await refreshNews();
+		render(Page);
+		await screen.findByRole('heading', { level: 1, name: 'Sam van Wyk' });
+		await waitFor(() => expect(calls.filter((c) => c.includes('/accepted/'))).toEqual(['POST /api/v1/activity/accepted/p1/seen']));
 	});
 
 	it('a region opens to its places, asked for once', async () => {

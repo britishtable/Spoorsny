@@ -75,6 +75,7 @@ interface Server {
   status?: { status: number; detail: string };
   list: FriendHike[];
   calls: string[];
+  comments?: unknown[];
   /** What was asked for with each shared hike. */
   asked: string[];
   posted: unknown[];
@@ -98,7 +99,7 @@ function signIn() {
       return server.hike ? json(server.hike) : json({ detail: "We couldn't find that hike." }, 404);
     }
     if (/\/reactions$/.test(p)) return json({ count: 1, mine: false, people: [{ ...sam, id: 'p2', displayName: 'Zola Ndlovu' }] });
-    if (/\/comments$/.test(p)) return json([]);
+    if (/\/comments$/.test(p)) return json(server.comments ?? []);
     if (/^\/api\/v1\/photos\/[^/]+\/file$/.test(p)) return json({ url: `https://media.test${p}`, headers: {}, expiresAt: '2026-12-24T12:00:00Z' });
     if (p === '/api/v1/content-reports') { server.posted.push(await req.json()); return new Response(null, { status: 204 }); }
     if (/^\/api\/v1\/blocks\//.test(p) && req.method === 'PUT') return new Response(null, { status: 204 });
@@ -124,6 +125,20 @@ const sourceData = (id: string) =>
   (h.calls.find((c) => c.name === 'addSource' && c.args[0] === id)?.args[1] as { data: GeoJSON.Feature } | undefined)?.data;
 
 describe("a friend's hike", () => {
+  it('one the reader commented on is looked at once its comments are read, and any other is not', async () => {
+    const said = (id: string, mine: boolean) => ({ id, person: sam, body: id, date: '2026-07-14', edited: false, mine, canDelete: mine, hidden: false });
+    server.comments = [said('Theirs', false)];
+    signIn();
+    const { unmount } = render(Page);
+    await screen.findByText('Theirs');
+    expect(server.calls).not.toContain('POST /api/v1/hikes/h1/activity/seen');
+    unmount();
+    server.comments = [said('Mine', true), said('Theirs', false)];
+    render(Page);
+    await screen.findByText('Mine');
+    await waitFor(() => expect(server.calls.filter((c) => c === 'POST /api/v1/hikes/h1/activity/seen')).toHaveLength(1));
+  });
+
   it('every part present for a full hike', async () => {
     signIn();
     render(Page);

@@ -31,7 +31,7 @@
   import type { Landmark } from '$lib/map/landmarks';
   import { session } from '$lib/account/session';
   import { incomingCount } from '$lib/friends/friends';
-  import { newsCount } from '$lib/friends/news';
+  import { acceptedCount, acceptedWords, newsCount } from '$lib/friends/news';
   import { NATIVE } from '$lib/native/flag';
   import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, ageText, upcoming, regionForecastKey, heightText } from '$lib/map/forecast';
 
@@ -244,8 +244,9 @@
           {#if $session}<a class="ks-row" role="menuitem" href="{base}/profile">Your profile</a>{/if}
           <a class="ks-row" role="menuitem" href="{base}/friends"
             aria-label={['Friends', ...($incomingCount > 0 ? [`${$incomingCount} new ${$incomingCount === 1 ? 'request' : 'requests'}`] : []),
+              ...($acceptedCount > 0 ? [acceptedWords($acceptedCount)] : []),
               ...($newsCount > 0 ? [`news on ${$newsCount} ${$newsCount === 1 ? 'hike' : 'hikes'}`] : [])].join(', ')}>
-            Friends{#if $incomingCount > 0 || $newsCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
+            Friends{#if $incomingCount > 0 || $acceptedCount > 0 || $newsCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
           </a>
           <a class="ks-row" role="menuitem" href="{base}/tracks">My tracks</a>
           <a class="ks-row" role="menuitem" href="{base}/been">Places you've been</a>

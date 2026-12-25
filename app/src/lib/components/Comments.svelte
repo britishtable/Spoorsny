@@ -15,8 +15,10 @@
   import PersonRow from './PersonRow.svelte';
   import ReportDialog from './ReportDialog.svelte';
 
-  let { target, onblocked = undefined }: {
+  let { target, onread = undefined, onblocked = undefined }: {
     target: SocialTarget;
+    /** Told each time the comments have come: whether one of them is the reader's own. */
+    onread?: (mine: boolean) => void;
     /** Told once somebody has been blocked from here. */
     onblocked?: (personId: string) => void;
   } = $props();
@@ -37,6 +39,7 @@
       if (mine !== asked) return;
       comments = got;
       view = { at: 'here' };
+      onread?.(got.some((c) => c.mine));
     } catch (e) {
       if (mine !== asked) return;
       view = e instanceof FriendsError && e.status && e.status < 500 ? { at: 'refused', message: e.message } : { at: 'offline' };

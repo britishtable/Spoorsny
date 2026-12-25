@@ -3,7 +3,7 @@
    * A person's profile, as the server cuts it for this reader: picture, name, figures, places and hikes.
    * With no ?id= it is the reader's own. Nothing about anyone else is kept on the device.
    */
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { session } from '$lib/account/session';
@@ -12,6 +12,7 @@
   import {
     lastOwnProfile, loadProfile, loadProfileHikes, loadProfilePlaces, statsLine, type Profile, type ProfilePlace
   } from '$lib/friends/profile';
+  import { markAcceptedSeen, newlyAccepted, refreshNews } from '$lib/friends/news';
   import { loadRouteTitles } from '$lib/friends/route-titles';
   import { REGIONS } from '$lib/map/region';
   import { areaLine } from '$lib/visits/summary';
@@ -134,6 +135,12 @@
   let profile = $derived(view.at === 'here' ? view.profile : null);
   let old = $derived(view.at === 'here' && view.old);
   let person = $derived(profile?.person ?? null);
+  // Here is what "Sam accepted your friend request" leads to: opened, it is no longer new.
+  let accepted = $derived(person && $newlyAccepted.some((a) => a.person.id === person.id) ? person.id : null);
+  $effect(() => {
+    const who = accepted;
+    if (who !== null) untrack(() => void markAcceptedSeen(who));
+  });
   let figures = $derived(profile ? statsLine(profile.stats) : []);
 
   let busy = $state(false);
@@ -173,6 +180,7 @@
   const block = (who: string) => act(async () => {
     await blockPerson(who);
     forgetHikesOf(who);
+    void refreshNews();
     await goto(`${base}/friends?tab=people`);
   });
   let reporting = $state<HTMLElement | null>(null);
@@ -296,7 +304,7 @@
 
 {#if reporting && person}
   <ReportDialog target={{ type: 'USER', id: person.id, label: person.displayName }} blockUserId={person.id}
-    onclose={() => void closeReport()} onsent={({ blocked }) => { if (blocked) { blockedToo = true; forgetHikesOf(person.id); } }} />
+    onclose={() => void closeReport()} onsent={({ blocked }) => { if (blocked) { blockedToo = true; forgetHikesOf(person.id); void refreshNews(); } }} />
 {/if}
 
 <style>

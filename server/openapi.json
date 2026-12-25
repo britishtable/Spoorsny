@@ -1,6 +1,21 @@
 {
   "components" : {
     "schemas" : {
+      "AcceptedRequest" : {
+        "properties" : {
+          "person" : {
+            "$ref" : "#/components/schemas/Person"
+          },
+          "seen" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "person",
+          "seen"
+        ],
+        "type" : "object"
+      },
       "AccountLookUp" : {
         "properties" : {
           "email" : {
@@ -801,6 +816,29 @@
         ],
         "type" : "object"
       },
+      "FriendsActivity" : {
+        "properties" : {
+          "accepted" : {
+            "description" : "Newest first, at most 50",
+            "items" : {
+              "$ref" : "#/components/schemas/AcceptedRequest"
+            },
+            "type" : "array"
+          },
+          "answers" : {
+            "description" : "The hike with the newest comment first",
+            "items" : {
+              "$ref" : "#/components/schemas/HikeAnswers"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "accepted",
+          "answers"
+        ],
+        "type" : "object"
+      },
       "FriendsOverview" : {
         "properties" : {
           "friends" : {
@@ -1089,6 +1127,53 @@
           "reactionCount",
           "routeId",
           "shared",
+          "title"
+        ],
+        "type" : "object"
+      },
+      "HikeAnswers" : {
+        "properties" : {
+          "commentCount" : {
+            "description" : "Others' comments after the caller's first",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hikeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "newPeople" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "owner" : {
+            "$ref" : "#/components/schemas/Person",
+            "description" : "Whose hike it is"
+          },
+          "people" : {
+            "description" : "At most three, newest first",
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            },
+            "type" : "array"
+          },
+          "routeId" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "commentCount",
+          "hikeId",
+          "newPeople",
+          "owner",
+          "people",
+          "routeId",
           "title"
         ],
         "type" : "object"
@@ -3717,6 +3802,50 @@
                     "$ref" : "#/components/schemas/HikeNews"
                   },
                   "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "activity-controller"
+        ]
+      }
+    },
+    "/api/v1/activity/accepted/{userId}/seen" : {
+      "post" : {
+        "operationId" : "acceptedSeen",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "userId",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "activity-controller"
+        ]
+      }
+    },
+    "/api/v1/activity/friends" : {
+      "get" : {
+        "operationId" : "fromFriends",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FriendsActivity"
                 }
               }
             },

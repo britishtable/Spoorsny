@@ -100,6 +100,40 @@ test.describe('Well done and comments', () => {
     await expect(page.getByRole('link', { name: /^Shared with Friends · 1 well done · \d comments?$/ })).toHaveAttribute('href', new RegExp(`friends/hike\\?id=${HIKE}$`));
   });
 
+  test("someone commenting after you on a friend's hike is news that leads there, and stays listed once read", { tag: '@core' }, async ({ page }) => {
+    const met = { ...SAM, id: '00000000-0000-4000-8000-0000000000d9', displayName: 'Zola Khumalo', initials: 'ZK', relation: 'NONE' };
+    let seen = false;
+    await signedIn(page, ({ path }) => {
+      if (path === '/api/v1/friends') return { json: { friends: [SAM], incoming: [], outgoing: [] } };
+      if (path === '/api/v1/activity/friends') {
+        return { json: { accepted: [], answers: [{ hikeId: HIKE, title: 'Platteklip in the wind', routeId: null, owner: SAM, commentCount: 2, newPeople: seen ? 0 : 2, people: [met, SAM] }] } };
+      }
+      if (path === `/api/v1/hikes/${HIKE}/activity/seen`) { seen = true; return { status: 204 }; }
+      if (path === `/api/v1/hikes/${HIKE}/shared`) return { json: sharedHike() };
+      if (path === `/api/v1/hikes/${HIKE}/comments`) {
+        return { json: [{ id: 'c1', person, body: 'Windy up there?', mine: true }, { id: 'c2', person: SAM, body: 'Very', mine: false }, { id: 'c3', person: met, body: 'Brave', mine: false }]
+          .map((c) => ({ ...c, date: '2026-07-14', edited: false, canDelete: c.mine, hidden: false })) };
+      }
+      return undefined;
+    });
+    await page.goto('friends?tab=people');
+    await page.getByRole('tab', { name: 'Hikes, news on 1 hike' }).click();
+    const fresh = page.getByRole('list', { name: 'New on hikes you commented on' }).getByRole('link');
+    await expect(fresh).toContainText('Zola and Sam commented after you on Platteklip in the wind');
+    await expect(fresh).toContainText("Sam's hike");
+    expect(seen).toBe(false);
+    await fresh.click();
+    await expect(page.getByText('Brave')).toBeVisible();
+    await expect.poll(() => seen).toBe(true);
+
+    await page.goto('friends?tab=hikes');
+    const kept = page.getByRole('list', { name: 'Seen on hikes you commented on' }).getByRole('link');
+    await expect(kept).toContainText("Sam's hike · 2 comments after yours");
+    await expect(kept).toHaveAttribute('href', new RegExp(`friends/hike\\?id=${HIKE}$`));
+    await expect(page.getByRole('list', { name: 'New on hikes you commented on' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Hikes', exact: true })).toBeVisible();
+  });
+
   test('a hike of your own that is not shared says so, and can be shared there', { tag: '@core' }, async ({ page }) => {
     let visibility = 'PRIVATE';
     await signedIn(page, ({ method, path, body }) => {

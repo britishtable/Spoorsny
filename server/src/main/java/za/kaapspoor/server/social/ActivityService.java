@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -19,14 +20,22 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.friends.FriendDtos.Person;
 import za.kaapspoor.server.friends.PeopleSearchService;
+import za.kaapspoor.server.friends.Relations;
 import za.kaapspoor.server.hike.HikeAccess;
+import za.kaapspoor.server.social.SocialDtos.AcceptedRequest;
+import za.kaapspoor.server.social.SocialDtos.FriendsActivity;
 import za.kaapspoor.server.social.SocialDtos.HikeActivity;
+import za.kaapspoor.server.social.SocialDtos.HikeAnswers;
 import za.kaapspoor.server.social.SocialDtos.HikeNews;
 import za.kaapspoor.server.social.SocialDtos.MyComment;
 import za.kaapspoor.server.social.SocialDtos.MyReaction;
 import za.kaapspoor.server.social.SocialDtos.MyWords;
+import za.kaapspoor.server.social.SocialDtos.TargetType;
 
-/** What others have said on the caller's hikes since they last looked, and what the caller has said themselves. */
+/**
+ * What others have said on the caller's hikes, and after the caller on friends' hikes, since they last looked; who
+ * accepted their friend requests; and what the caller has said themselves.
+ */
 @Service
 public class ActivityService {
 
@@ -70,6 +79,35 @@ public class ActivityService {
             + " from marked m group by m.target_id, m.title, m.route_id, m.shared, m.any_fresh"
             + " order by max(m.created_at) filter (where m.theirs) desc nulls last, m.target_id limit " + MAX_SPOKEN_ON;
 
+    /**
+     * What others wrote after :me's first comment on somebody else's hike, while :me may read it: the conditions of
+     * {@link SocialAccess} for the hike, and of the list of its comments for each comment. Friendship is asked for by
+     * itself, because an Everyone hike can be opened without it and what was said there can not.
+     */
+    private static final String ANSWERS = "with mine as (select c.target_id, min(c.created_at) as since, max(c.answers_seen_at) as looked"
+            + " from comment c where c.user_id = :me and c.target_type = 'HIKE' and c.target_user_id <> :me group by c.target_id),"
+            + " later as (select c.target_id, c.user_id, c.created_at, h.title, h.route_id, h.user_id as owner,"
+            + " (m.looked is null or c.created_at > m.looked) as fresh from mine m"
+            + " join hike h on h.id = m.target_id join app_user u on u.id = h.user_id"
+            + " join comment c on c.target_type = 'HIKE' and c.target_id = h.id join app_user w on w.id = c.user_id"
+            + " where c.user_id <> :me and c.created_at > m.since and h.finished_at is not null and " + HikeAccess.visibleSql()
+            + " and " + Relations.friendsSql("h.user_id")
+            + " and not exists (select 1 from content_report hr where hr.reporter_id = :me and hr.target_type = 'HIKE' and hr.target_id = h.id)"
+            + " and " + SocialSql.commentShown("c") + " and " + SocialSql.authorShown("w")
+            + "), marked as (select *, bool_or(fresh) over (partition by target_id) as any_fresh from later)"
+            + " select m.target_id, m.title, m.route_id, m.owner, count(*) as comments,"
+            + " count(distinct m.user_id) filter (where m.fresh) as new_people,"
+            + " array(select x.user_id from marked x where x.target_id = m.target_id and x.fresh = m.any_fresh"
+            + " group by x.user_id order by max(x.created_at) desc, x.user_id limit 3) as who"
+            + " from marked m group by m.target_id, m.title, m.route_id, m.owner, m.any_fresh"
+            + " order by max(m.created_at) desc, m.target_id limit " + MAX_SPOKEN_ON;
+
+    /** The friends who accepted a request of :me's. A decline, a block or an end to the friendship leaves no row to find. */
+    private static final String ACCEPTED = "select u.id, f.acceptance_seen_at is not null as seen from friendship f"
+            + " join app_user u on u.id = case when f.user_a = :me then f.user_b else f.user_a end"
+            + " where :me in (f.user_a, f.user_b) and f.asked_by = :me and " + SocialSql.authorShown("u")
+            + " order by f.created_at desc, u.id limit " + MAX_HIKES;
+
     /** The hike each of :me's own reactions or comments is on, named only while :me may still see it. */
     private static final String ON_HIKE = " left join (hike h join app_user u on u.id = h.user_id) on s.target_type = 'HIKE'"
             + " and h.id = s.target_id and " + HikeAccess.visibleSql() + " where s.user_id = :me order by s.created_at, s.id";
@@ -112,13 +150,47 @@ public class ActivityService {
                 r.newReactions(), r.newComments(), r.who().stream().map(found::get).filter(Objects::nonNull).toList())).toList();
     }
 
-    /** The owner has looked. Anyone else, or an unknown hike, gets the same 404. */
+    @Transactional(readOnly = true)
+    public FriendsActivity fromFriends(UUID me) {
+        access.requireMember(me);
+        MapSqlParameterSource p = new MapSqlParameterSource("me", me);
+        record Answered(UUID hike, String title, String routeId, UUID owner, int comments, int newPeople, List<UUID> who) {}
+        record Accepted(UUID who, boolean seen) {}
+        List<Answered> answered = named.query(ANSWERS, p, (rs, n) -> new Answered(rs.getObject("target_id", UUID.class),
+                rs.getString("title"), rs.getString("route_id"), rs.getObject("owner", UUID.class), rs.getInt("comments"),
+                rs.getInt("new_people"), List.of((UUID[]) rs.getArray("who").getArray())));
+        List<Accepted> accepted = named.query(ACCEPTED, p,
+                (rs, n) -> new Accepted(rs.getObject("id", UUID.class), rs.getBoolean("seen")));
+        Map<UUID, Person> found = people.people(me, Stream.concat(accepted.stream().map(Accepted::who),
+                answered.stream().flatMap(a -> Stream.concat(Stream.of(a.owner()), a.who().stream()))).collect(Collectors.toSet()));
+        return new FriendsActivity(
+                answered.stream().filter(a -> found.containsKey(a.owner())).map(a -> new HikeAnswers(a.hike(), a.title(),
+                        a.routeId(), found.get(a.owner()), a.comments(), a.newPeople(),
+                        a.who().stream().map(found::get).filter(Objects::nonNull).toList())).toList(),
+                accepted.stream().filter(a -> found.containsKey(a.who()))
+                        .map(a -> new AcceptedRequest(found.get(a.who()), a.seen())).toList());
+    }
+
+    @Transactional
+    public void acceptedSeen(UUID me, UUID other) {
+        named.update("update friendship set acceptance_seen_at = :now where user_a = least(:me, :other)"
+                        + " and user_b = greatest(:me, :other) and asked_by = :me and acceptance_seen_at is null",
+                new MapSqlParameterSource("me", me).addValue("other", other).addValue("now", now()));
+    }
+
+    /**
+     * The hike's owner has looked, or somebody who commented on it and may still read what is said there. Anyone else,
+     * or an unknown hike, gets the same 404.
+     */
     @Transactional
     public void seen(UUID me, UUID hikeId) {
-        int mine = named.update("update hike set activity_seen_at = :now where id = :id and user_id = :me and deleted_at is null",
-                new MapSqlParameterSource("me", me).addValue("id", hikeId)
-                        .addValue("now", clock.instant().atOffset(ZoneOffset.UTC)));
-        if (mine == 0) {
+        MapSqlParameterSource p = new MapSqlParameterSource("me", me).addValue("id", hikeId).addValue("now", now());
+        int looked = named.update("update hike set activity_seen_at = :now where id = :id and user_id = :me and deleted_at is null", p);
+        if (looked == 0 && access.canRead(me, TargetType.HIKE, hikeId)) {
+            looked = named.update("update comment set answers_seen_at = :now where user_id = :me and target_type = 'HIKE'"
+                    + " and target_id = :id", p);
+        }
+        if (looked == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, SocialAccess.NOT_FOUND);
         }
     }
@@ -135,6 +207,10 @@ public class ActivityService {
                 named.query("select s.id, s.target_id, h.title, u.display_name, s.kind, s.created_at from reaction s" + ON_HIKE, p,
                         (rs, n) -> new MyReaction(rs.getObject("target_id", UUID.class), rs.getString("title"),
                                 rs.getString("display_name"), rs.getString("kind"), at(rs, "created_at"))));
+    }
+
+    private OffsetDateTime now() {
+        return clock.instant().atOffset(ZoneOffset.UTC);
     }
 
     private static Instant at(ResultSet rs, String column) throws SQLException {

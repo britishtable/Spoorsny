@@ -38,6 +38,7 @@ function byDefault(method: string, path: string): Answer {
   }
   if (path === '/api/v1/friends') return { json: { friends: [], incoming: [], outgoing: [] } };
   if (method === 'GET' && path === '/api/v1/activity/hikes') return { json: [] };
+  if (method === 'GET' && path === '/api/v1/activity/friends') return { json: { answers: [], accepted: [] } };
   if (method === 'GET' && /^\/api\/v1\/hikes\/[^/]+\/comments$/.test(path)) return { json: [] };
   if (method === 'GET' && /^\/api\/v1\/hikes\/[^/]+\/reactions$/.test(path)) return { json: { count: 0, mine: false, people: [] } };
   if (path === '/api/v1/friends/hikes') return { json: { hikes: [], next: null } };

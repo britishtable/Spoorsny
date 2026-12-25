@@ -39,7 +39,7 @@ describe('privacy policy', () => {
 		expect(text).toContain('For now only you can see them');
 		expect(text).toContain("on your hikes, and beside what you say on a friend's hike.");
 		expect(text).toContain('"Export photos", which saves your photos and your profile picture');
-		expect(text).toContain('25 December 2026: Friends can say well done on the hikes you share with them and comment on them, and you can on theirs. You have a profile, and can add a picture to it.');
+		expect(text).toContain('25 December 2026: Friends can say well done on the hikes you share with them and comment on them, and you can on theirs. You have a profile, and can add a picture to it. You are told when someone comments after you on a friend\'s hike, and when a friend request of yours is accepted.');
 	});
 	it('says each hike is shared as you choose, Friends by default, and your notes stay private', () => {
 		const { container } = render(Page);
@@ -135,12 +135,14 @@ describe('privacy policy', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(screen.getByRole('heading', { level: 2, name: 'Reactions and comments' })).toBeTruthy();
-		expect(text).toContain("Your friends can say well done on a hike you've shared and comment on it, and you can on theirs. Only you and your friends can read what was said on your hikes, under each person's display name and picture, even if a hike is shared with Everyone. They see the day a comment was written, not the time. No other member is told that anything was said.");
+		expect(text).toContain("Your friends can say well done on a hike you've shared and comment on it, and you can on theirs. Only you and your friends can read what was said on your hikes, under each person's display name and picture, even if a hike is shared with Everyone. They see the day a comment was written, not the time. No other member is told that anything was said. If you've commented on a friend's hike, the app tells you when someone comments after you, for as long as you can read what is said there.");
 		expect(text).toContain('delete any comment on your own hike');
 		expect(text).toContain("If a comment is reported, we keep a copy of it as it was, even if it's changed or deleted, until we've dealt with the report or one of the two accounts is deleted.");
 		expect(text).toContain("what each of you said on the other's hikes is removed for good");
 		expect(text).toContain('Deleting your account also removes your friendships, requests, blocks and invite links, your comments and reactions, and those on your hikes.');
-		expect(text).toContain("The comments you write and the hikes you've said well done on, and when.");
+		expect(text).toContain("The comments you write and the hikes you've said well done on, and when. We also keep when you last looked at what was said on a hike, and at the news that a friend request was accepted, so that nothing is shown to you as new twice.");
+		expect(text).toContain('Your friends, which of you asked, the friend requests');
+		expect(text).toContain('If you accept, the person who asked is told. Declining is silent.');
 	});
 	it('dates the change that let friends see hikes', () => {
 		const { container } = render(Page);

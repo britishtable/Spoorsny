@@ -53,7 +53,7 @@ public class HikeAccess {
         return "(cast(:me as uuid) is not null and h.deleted_at is null and (h.user_id = :me or ("
                 + "h.finished_at is not null and h.hidden_at is null and u.hidden_at is null and u.deleted_at is null"
                 + " and not " + Relations.blockedSql("h.user_id")
-                + " and (h.visibility = 'PUBLIC' or (h.visibility = 'FRIENDS' and exists ("
-                + "select 1 from friendship f where f.user_a = least(:me, h.user_id) and f.user_b = greatest(:me, h.user_id)))))))";
+                + " and (h.visibility = 'PUBLIC' or (h.visibility = 'FRIENDS' and "
+                + Relations.friendsSql("h.user_id") + ")))))";
     }
 }

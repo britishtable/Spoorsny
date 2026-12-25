@@ -12,7 +12,11 @@
     type Person, type Relation
   } from '$lib/friends/friends';
   import { forgetHikesOf, friendsHikes, hikeName, loadFriendsHikes, loadMoreFriendsHikes, saidLine } from '$lib/friends/hikes';
-  import { hikeNews, newsCount, newsLine, refreshNews, seenNews } from '$lib/friends/news';
+  import {
+    acceptedCount, acceptedEarlier, acceptedWords, answersLine, hikeNews, newAnswers, newlyAccepted, newsCount, newsLine, refreshNews, seenAnswers, seenNews,
+    type HikeAnswers
+  } from '$lib/friends/news';
+  import { firstName } from '$lib/friends/social';
   import { sharedHikeHref } from '$lib/friends/own-hikes';
   import { loadRouteTitles, routeTitles } from '$lib/friends/route-titles';
   import EmptyState from '$lib/components/EmptyState.svelte';
@@ -35,11 +39,11 @@
     void refreshNews();
   });
   $effect(() => {
-    if ($hikeNews.length || $seenNews.length) void loadRouteTitles();
+    if ($hikeNews.length || $seenNews.length || $newAnswers.length || $seenAnswers.length) void loadRouteTitles();
   });
 
-  // The tab: the one the address names (?tab=people), else People when there is nobody yet or someone is
-  // waiting for an answer, else Hikes. Decided once; after that it only changes when the reader changes it.
+  // The tab: the one the address names (?tab=people), else People when there is nobody yet, someone is
+  // waiting for an answer, or an accepted request is all that is new, else Hikes. Decided once; after that it only changes when the reader changes it.
   type Tab = 'hikes' | 'people';
   const TABS: { id: Tab; label: string }[] = [{ id: 'hikes', label: 'Hikes' }, { id: 'people', label: 'People' }];
   let tab = $state<Tab | null>(null);
@@ -58,7 +62,7 @@
   $effect(() => {
     if (!addressRead || tab !== null) return;
     const o = $overview;
-    if (o) tab = o.friends.length === 0 || o.incoming.length > 0 ? 'people' : 'hikes';
+    if (o) tab = o.friends.length === 0 || o.incoming.length > 0 || ($acceptedCount > 0 && $newsCount === 0) ? 'people' : 'hikes';
     // Nothing known and no signal: the Hikes tab says so, and offers to try again.
     else if ($friendsOffline) tab = 'hikes';
   });
@@ -86,7 +90,14 @@
   const SEEN_AT_FIRST = 3;
   let allSeen = $state(false);
   let seen = $derived(allSeen ? $seenNews : $seenNews.slice(0, SEEN_AT_FIRST));
-  let peopleLabel = $derived(waiting > 0 ? `People, ${waiting} new ${waiting === 1 ? 'request' : 'requests'}` : undefined);
+  let allAnswersSeen = $state(false);
+  let answersSeen = $derived(allAnswersSeen ? $seenAnswers : $seenAnswers.slice(0, SEEN_AT_FIRST));
+  let allAccepted = $state(false);
+  let acceptedShown = $derived(allAccepted ? $acceptedEarlier : $acceptedEarlier.slice(0, SEEN_AT_FIRST));
+  let peopleLabel = $derived(waiting > 0 || $acceptedCount > 0
+    ? ['People', ...(waiting > 0 ? [`${waiting} new ${waiting === 1 ? 'request' : 'requests'}`] : []),
+      ...($acceptedCount > 0 ? [acceptedWords($acceptedCount)] : [])].join(', ')
+    : undefined);
 
   // Friends' hikes: asked for when the Hikes tab shows, and again by "Try again".
   let hikesState = $state<'loading' | 'ready' | 'offline'>('loading');
@@ -222,6 +233,14 @@
   }
 </script>
 
+{#snippet hikeOf(n: HikeAnswers, more = '')}
+  <span class="ks-row-about">{firstName(n.owner.displayName)}'s hike{more}</span>
+{/snippet}
+
+{#snippet acceptedRow(p: Person, fresh: boolean)}
+  <a href="{base}/profile?id={encodeURIComponent(p.id)}"><Faces people={[p]} /><span>{firstName(p.displayName)} accepted your friend request</span>{#if fresh}<span class="dot" aria-hidden="true"></span>{/if}</a>
+{/snippet}
+
 <svelte:head><title>Friends · Spoorsny</title></svelte:head>
 
 {#snippet menu(p: Person, where: string, removable: boolean)}
@@ -266,7 +285,7 @@
       {#each TABS as t (t.id)}
         <button type="button" role="tab" id="friends-tab-{t.id}" aria-controls="friends-panel-{t.id}" aria-selected={tab === t.id}
           tabindex={tab === t.id ? 0 : -1} aria-label={t.id === 'people' ? peopleLabel : hikesLabel} onclick={() => choose(t.id)}>
-          {t.label}{#if t.id === 'people' ? waiting > 0 : $newsCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
+          {t.label}{#if t.id === 'people' ? waiting > 0 || $acceptedCount > 0 : $newsCount > 0}<span class="dot" aria-hidden="true"></span>{/if}
         </button>
       {/each}
     </div>
@@ -299,6 +318,29 @@
           <p class="ks-muted note">When a friend says something on a hike you've shared, it shows here.</p>
         {/if}
       </section>
+      {#if $newAnswers.length || $seenAnswers.length}
+        <section class="news">
+          <h2 class="ks-group-title">Hikes you commented on</h2>
+          {#if $newAnswers.length}
+            <ul class="ks-group" aria-label="New on hikes you commented on">
+              {#each $newAnswers as n (n.hikeId)}
+                <li><a href={sharedHikeHref(base, n.hikeId)}><Faces people={n.people} /><span class="seen">{answersLine(n, hikeName(n, $routeTitles))}{@render hikeOf(n)}</span><span class="dot" aria-hidden="true"></span></a></li>
+              {/each}
+            </ul>
+          {/if}
+          {#if $seenAnswers.length}
+            {#if $newAnswers.length}<h3 class="ks-group-title">Earlier</h3>{/if}
+            <ul class="ks-group" aria-label="Seen on hikes you commented on">
+              {#each answersSeen as n (n.hikeId)}
+                <li><a href={sharedHikeHref(base, n.hikeId)}><Faces people={n.people} /><span class="seen">{hikeName(n, $routeTitles)}{@render hikeOf(n, ` · ${n.commentCount} ${n.commentCount === 1 ? 'comment' : 'comments'} after yours`)}</span></a></li>
+              {/each}
+            </ul>
+            {#if $seenAnswers.length > answersSeen.length}
+              <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (allAnswersSeen = true)}>Show all {$seenAnswers.length}</button>
+            {/if}
+          {/if}
+        </section>
+      {/if}
       <h2 class="ks-group-title">Friends' hikes</h2>
       {#if noFriends}
         <EmptyState text="Add a friend to see their hikes." action={{ label: 'Add a friend', run: () => choose('people') }} />
@@ -347,6 +389,15 @@
               {@render confirm(r.person, 'requests')}
             </li>
           {/each}
+        </ul>
+      </section>
+    {/if}
+
+    {#if $newlyAccepted.length}
+      <section class="news">
+        <h2 class="ks-group-title">New friends</h2>
+        <ul class="ks-group" aria-label="New: accepted your request">
+          {#each $newlyAccepted as a (a.person.id)}<li>{@render acceptedRow(a.person, true)}</li>{/each}
         </ul>
       </section>
     {/if}
@@ -418,6 +469,18 @@
         </section>
       {/if}
     {/if}
+
+    {#if $acceptedEarlier.length}
+      <section class="news">
+        <h2 class="ks-group-title">Accepted earlier</h2>
+        <ul class="ks-group" aria-label="Accepted your request earlier">
+          {#each acceptedShown as a (a.person.id)}<li>{@render acceptedRow(a.person, false)}</li>{/each}
+        </ul>
+        {#if $acceptedEarlier.length > acceptedShown.length}
+          <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (allAccepted = true)}>Show all {$acceptedEarlier.length}</button>
+        {/if}
+      </section>
+    {/if}
     </div>
     {/if}
   {/if}
@@ -425,7 +488,7 @@
 
 {#if reporting}
   <ReportDialog target={{ type: 'USER', id: reporting.person.id, label: reporting.person.displayName }} blockUserId={reporting.person.id}
-    onclose={() => void closeReport()} onsent={({ blocked }) => { if (blocked && reporting) { forget(reporting.person); forgetHikesOf(reporting.person.id); } }} />
+    onclose={() => void closeReport()} onsent={({ blocked }) => { if (blocked && reporting) { forget(reporting.person); forgetHikesOf(reporting.person.id); void refreshNews(); } }} />
 {/if}
 
 <style>

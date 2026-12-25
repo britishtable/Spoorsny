@@ -66,6 +66,28 @@ public final class SocialDtos {
             @Schema(requiredMode = REQUIRED) int newComments,
             @Schema(requiredMode = REQUIRED, description = "At most three others, newest first") List<Person> people) {}
 
+    /**
+     * A friend's hike that others commented on after the caller first did. newPeople are those who did since the caller
+     * last looked. people is at most three, newest first: of the new ones, or of everyone when nothing is new.
+     */
+    public record HikeAnswers(
+            @Schema(requiredMode = REQUIRED) UUID hikeId,
+            @Schema(requiredMode = REQUIRED) String title,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String routeId,
+            @Schema(requiredMode = REQUIRED, description = "Whose hike it is") Person owner,
+            @Schema(requiredMode = REQUIRED, description = "Others' comments after the caller's first") int commentCount,
+            @Schema(requiredMode = REQUIRED) int newPeople,
+            @Schema(requiredMode = REQUIRED, description = "At most three, newest first") List<Person> people) {}
+
+    /** A friend who accepted the caller's request. Without the day: a list of friends does not say it either. */
+    public record AcceptedRequest(
+            @Schema(requiredMode = REQUIRED) Person person,
+            @Schema(requiredMode = REQUIRED) boolean seen) {}
+
+    public record FriendsActivity(
+            @Schema(requiredMode = REQUIRED, description = "The hike with the newest comment first") List<HikeAnswers> answers,
+            @Schema(requiredMode = REQUIRED, description = "Newest first, at most 50") List<AcceptedRequest> accepted) {}
+
     /** A comment of the caller's own. The hike's title and owner are null once the caller may not see it. */
     public record MyComment(
             @Schema(requiredMode = REQUIRED) UUID id,

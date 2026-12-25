@@ -4,7 +4,7 @@ import 'fake-indexeddb/auto';
 import { configureSession, restoreSession, type StoredSession, type TokenStorage } from '$lib/account/session';
 import type { Overview, Person } from '$lib/friends/friends';
 import type { FriendHike } from '$lib/friends/hikes';
-import type { HikeNews } from '$lib/friends/news';
+import type { AcceptedRequest, HikeAnswers, HikeNews } from '$lib/friends/news';
 
 import Page from './+page.svelte';
 
@@ -28,6 +28,8 @@ interface Server {
 	hikePages: FriendHike[][];
 	hikesStatus?: { status: number; detail: string };
 	news?: HikeNews[];
+	answers?: HikeAnswers[];
+	accepted?: AcceptedRequest[];
 }
 let server: Server;
 
@@ -48,6 +50,7 @@ function signIn() {
 		if (p === '/api/v1/friends/invites' && req.method === 'POST') return json({ token: 'T'.repeat(43), expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() });
 		if (p === '/api/v1/friends') return json(server.overview);
 		if (p === '/api/v1/activity/hikes') return json(server.news ?? []);
+		if (p === '/api/v1/activity/friends') return json({ answers: server.answers ?? [], accepted: server.accepted ?? [] });
 		if (p === '/api/v1/friends/hikes') {
 			if (server.hikesStatus) return json({ detail: server.hikesStatus.detail }, server.hikesStatus.status);
 			const at = Number(url.searchParams.get('before') ?? 0);
@@ -729,5 +732,64 @@ describe('On your hikes', () => {
 		await screen.findByRole('list', { name: "Friends' hikes" });
 		expect(screen.getByText("When a friend says something on a hike you've shared, it shows here.")).toBeTruthy();
 		expect(screen.getByRole('link', { name: 'All your hikes' }).getAttribute('href')).toBe('/profile');
+	});
+});
+
+describe('Hikes you commented on', () => {
+	const anna = person('p9', 'Anna Botha', 'FRIEND');
+	const zola = person('p8', 'Zola Khumalo', 'NONE');
+	const later = (hikeId: string, over: Partial<HikeAnswers> = {}): HikeAnswers =>
+		({ hikeId, title: 'Skeleton Gorge', routeId: null, owner: anna, commentCount: 2, newPeople: 1, people: [anna], ...over });
+
+	it('has its own part, under "On your hikes", which says whose hike it is', async () => {
+		server.overview.friends = [anna];
+		server.answers = [later('f1', { newPeople: 2, people: [zola, anna] }), later('f2', { title: 'Seen one', newPeople: 0, commentCount: 1 })];
+		history.replaceState(null, '', '/friends?tab=hikes');
+		signIn();
+		render(Page);
+		const link = within(await screen.findByRole('list', { name: 'New on hikes you commented on' })).getByRole('link');
+		expect(link.textContent).toContain('Zola and Anna commented after you on Skeleton Gorge');
+		expect(link.textContent).toContain("Anna's hike");
+		expect(link.getAttribute('href')).toBe('/friends/hike?id=f1');
+		const seen = within(screen.getByRole('list', { name: 'Seen on hikes you commented on' })).getByRole('link');
+		expect(seen.textContent).toContain("Anna's hike · 1 comment after yours");
+		expect(seen.getAttribute('href')).toBe('/friends/hike?id=f2');
+		expect(screen.queryByRole('list', { name: 'New on your hikes' })).toBeNull();
+		expect(screen.getByRole('tab', { name: 'Hikes, news on 1 hike' }).querySelector('.dot')).toBeTruthy();
+	});
+
+	it('is not there with nothing to tell', async () => {
+		server.overview.friends = [anna];
+		history.replaceState(null, '', '/friends?tab=hikes');
+		signIn();
+		render(Page);
+		await screen.findByRole('heading', { name: 'On your hikes' });
+		expect(screen.queryByRole('heading', { name: 'Hikes you commented on' })).toBeNull();
+	});
+});
+
+describe('Accepted requests', () => {
+	it('are news on the People tab, each a way to their profile, and stay listed once seen', async () => {
+		server.overview.friends = [sam];
+		server.accepted = [{ person: sam, seen: false },
+			...[1, 2, 3, 4].map((n) => ({ person: person(`s${n}`, `Seen${n} Friend`, 'FRIEND'), seen: true }))];
+		signIn();
+		render(Page);
+		const link = within(await screen.findByRole('list', { name: 'New: accepted your request' })).getByRole('link');
+		expect(link.textContent).toContain('Sam accepted your friend request');
+		expect(link.getAttribute('href')).toBe('/profile?id=p1');
+		expect(screen.getByRole('tab', { name: 'People, 1 request accepted' }).querySelector('.dot')).toBeTruthy();
+		const earlier = screen.getByRole('list', { name: 'Accepted your request earlier' });
+		expect(within(earlier).getAllByRole('link')).toHaveLength(3);
+		await fireEvent.click(screen.getByRole('button', { name: 'Show all 4' }));
+		expect(within(earlier).getAllByRole('link')).toHaveLength(4);
+	});
+
+	it('nothing is said of a request that is still waiting', async () => {
+		server.overview.outgoing = [request('o1', person('p1', 'Sam van Wyk', 'REQUEST_SENT'))];
+		signIn();
+		render(Page);
+		await screen.findByRole('heading', { name: 'Waiting for an answer' });
+		expect(screen.queryByText(/accepted/)).toBeNull();
 	});
 });

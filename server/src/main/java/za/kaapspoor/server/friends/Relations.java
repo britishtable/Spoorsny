@@ -57,9 +57,14 @@ public class Relations {
 
     /** Inserts the friendship if absent and deletes requests both ways. Caller holds lockPair. */
     public void befriend(UUID a, UUID b) {
-        jdbc.update("insert into friendship (user_a, user_b, created_at)"
-                + " select least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now() on conflict do nothing",
-                a, b, a, b);
+        befriend(a, b, null);
+    }
+
+    /** The same, with which of the two had asked: they are told it was accepted. Null when neither did (an invite link). */
+    public void befriend(UUID a, UUID b, UUID askedBy) {
+        jdbc.update("insert into friendship (user_a, user_b, created_at, asked_by)"
+                + " select least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now(), ?::uuid on conflict do nothing",
+                a, b, a, b, askedBy);
         jdbc.update("delete from friend_request where (from_user = ? and to_user = ?) or (from_user = ? and to_user = ?)",
                 a, b, b, a);
     }
@@ -68,6 +73,12 @@ public class Relations {
     public static String blockedSql(String userColumn) {
         return "exists (select 1 from user_block b where (b.blocker = :me and b.blocked = " + userColumn
                 + ") or (b.blocker = " + userColumn + " and b.blocked = :me))";
+    }
+
+    /** SQL fragment: true when the row's user column is a friend of the bound viewer. */
+    public static String friendsSql(String userColumn) {
+        return "exists (select 1 from friendship f where f.user_a = least(:me, " + userColumn + ") and f.user_b = greatest(:me, "
+                + userColumn + "))";
     }
 
     private boolean exists(String sql, Object... args) {

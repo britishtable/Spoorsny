@@ -115,9 +115,11 @@
       who opens your hike isn't told which places it ticked. If friends are ever to see the places
       you've been, this page will say so before that happens.</li>
     <li><strong>Reviews and reports you choose to post.</strong> See the next section.</li>
-    <li><strong>The comments you write and the hikes you've said well done on,</strong> and when. See
+    <li><strong>The comments you write and the hikes you've said well done on,</strong> and when. We also
+      keep when you last looked at what was said on a hike, and at the news that a friend request was
+      accepted, so that nothing is shown to you as new twice. See
       <a href="#reactions-and-comments">Reactions and comments</a>.</li>
-    <li><strong>Friends and blocks.</strong> Your friends, the friend requests you've sent and
+    <li><strong>Friends and blocks.</strong> Your friends, which of you asked, the friend requests you've sent and
       received, the people you've blocked, your invite links (stored in a form we can't read back),
       and any reports you make about other people or their reviews, hikes, photos or comments. Your current invite link is also kept on
       your phone or browser, so the QR code can be shown again.</li>
@@ -163,7 +165,7 @@
   <p>Nobody can find you by name unless you switch that on. It starts off, and you can change it in
     Settings. If it's on, a signed-in hiker who searches for your name sees your display name, your picture and how
     many friends you have in common, and can ask to be your friend. You choose whether to accept.
-    Declining is silent. An invite link makes anyone who opens it and agrees your friend at once, so give it only to
+    If you accept, the person who asked is told. Declining is silent. An invite link makes anyone who opens it and agrees your friend at once, so give it only to
     people you know; it stops working after 7 days or when you reset it. You can remove a friend at
     any time, and they aren't told.</p>
 
@@ -171,7 +173,8 @@
   <p>Your friends can say well done on a hike you've shared and comment on it, and you can on theirs.
     Only you and your friends can read what was said on your hikes, under each person's display name
     and picture, even if a hike is shared with Everyone. They see the day a comment was written, not the time.
-    No other member is told that anything was said. You can edit or delete your own comments,
+    No other member is told that anything was said. If you've commented on a friend's hike, the app
+    tells you when someone comments after you, for as long as you can read what is said there. You can edit or delete your own comments,
     and delete any comment on your own hike. If you block someone, what each of you said on the
     other's hikes is removed for good. You can report a comment; the person isn't told who reported it. If a comment is
     reported, we keep a copy of it as it was, even if it's changed or deleted, until we've dealt with
@@ -245,7 +248,9 @@
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
     <li>{UPDATED}: Friends can say well done on the hikes you share with them and comment on
-      them, and you can on theirs. You have a profile, and can add a picture to it. A link to a photo
+      them, and you can on theirs. You have a profile, and can add a picture to it. You are
+      told when someone comments after you on a friend's hike, and when a friend request of yours is
+      accepted. A link to a photo
       stops working as soon as the person it was made for may no longer see it. "Without an
       account" now lists everything the app and the website ask our servers for; it used to name only
       crash reports, and what is sent has not changed. Our server now reports its own errors, with

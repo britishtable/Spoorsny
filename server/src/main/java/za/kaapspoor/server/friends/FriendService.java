@@ -136,7 +136,8 @@ public class FriendService {
         }
         if (theyAskedMe) {
             // befriend deletes every request between the pair, the cancelled one included.
-            relations.befriend(me, target);
+            // They had asked first, so this is the answer to their request, whether or not I once declined it.
+            relations.befriend(me, target, target);
             return person(me, target);
         }
         checkWaitingCap(me);
@@ -176,7 +177,7 @@ public class FriendService {
         // A hidden account makes no friends, as its requests go nowhere; the answer is the same.
         boolean hiddenMe = exists("select hidden_at is not null from app_user where id = ?", me);
         if (!hiddenMe && waitingSender(me, requestId) != null && people.person(me, from).isPresent()) {
-            relations.befriend(me, from);
+            relations.befriend(me, from, from);
         }
     }
 

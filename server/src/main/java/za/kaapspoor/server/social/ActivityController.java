@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import za.kaapspoor.server.social.SocialDtos.FriendsActivity;
 import za.kaapspoor.server.social.SocialDtos.HikeActivity;
 import za.kaapspoor.server.social.SocialDtos.HikeNews;
 import za.kaapspoor.server.social.SocialDtos.MyWords;
@@ -41,7 +42,27 @@ public class ActivityController {
         return service.onMyHikes(me(jwt));
     }
 
-    /** The caller has looked at what was said on their hike. 404 for anyone else's. */
+    /**
+     * What there is to tell the caller beyond their own hikes, looked at or not: friends' hikes somebody commented on
+     * after the caller did, and the caller's friend requests that were accepted. Each is worked out from what stands and
+     * what the caller may see as they ask.
+     */
+    @GetMapping("/activity/friends")
+    public FriendsActivity fromFriends(@AuthenticationPrincipal Jwt jwt) {
+        return service.fromFriends(me(jwt));
+    }
+
+    /** The caller has looked at the news that this person accepted their request. Quiet when there is none. */
+    @PostMapping("/activity/accepted/{userId}/seen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void acceptedSeen(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID userId) {
+        service.acceptedSeen(me(jwt), userId);
+    }
+
+    /**
+     * The caller has looked at what was said on their own hike, or on a friend's hike they commented on. 404 for any
+     * other.
+     */
     @PostMapping("/hikes/{id}/activity/seen")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void seen(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

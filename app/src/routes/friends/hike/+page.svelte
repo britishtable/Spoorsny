@@ -102,6 +102,10 @@
     const seen = looking;
     if (seen !== null) untrack(() => void markSeen(seen).then(refreshNews));
   });
+  // A friend's: once its comments are read, what came after the reader's own is no longer new.
+  function onread(mine: boolean) {
+    if (mine && hike && !hike.mine) void markSeen(hike.id).then(refreshNews);
+  }
   let firstName = $derived(hike ? hike.person.displayName.trim().split(/\s+/)[0] : '');
   let chips = $derived(hike ? figureChips(hike) : []);
   let reviewWords = $derived(hike?.review ? answerWords({ ...hike.review, displayName: '', reviewId: '', month: null, dateRecorded: false }) : []);
@@ -153,6 +157,7 @@
     forgetHikesOf(personId);
     if (personId === hike?.person.id) await goto(list);
     else blocks++;
+    void refreshNews();
   }
   let problem = $state<string | null>(null);
   async function block() {
@@ -162,6 +167,7 @@
     try {
       await blockPerson(hike.person.id);
       forgetHikesOf(hike.person.id);
+      void refreshNews();
       await goto(list);
     } catch (e) {
       problem = e instanceof FriendsError ? e.message : 'Something went wrong. Try again.';
@@ -178,6 +184,7 @@
     sent = true;
     forgetFriendHike(hike.id);
     if (blocked) forgetHikesOf(hike.person.id);
+    void refreshNews();
   }
   async function closeReport() {
     const opener = reporting;
@@ -293,7 +300,7 @@
 
     <SharedPhotos {photos} reportable={!hike.mine} bind:open={openPhoto} onreported={(photoId) => (reported = [...reported, photoId])} />
 
-    {#if inCompany}<Comments target={{ type: 'HIKE', id: hike.id }} onblocked={(personId) => void onblocked(personId)} />{/if}
+    {#if inCompany}<Comments target={{ type: 'HIKE', id: hike.id }} {onread} onblocked={(personId) => void onblocked(personId)} />{/if}
   {/if}
 </div>
 

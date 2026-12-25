@@ -160,8 +160,8 @@ class ActivityApiTest {
     void someoneElseCannotMarkMyHikeSeen() throws Exception {
         f.comment(b, hike, "One");
         UUID none = UUID.randomUUID();
-        String real = f.call(b, POST, "/hikes/" + hike + "/activity/seen").andReturn().getResponse().getContentAsString();
-        String unknown = f.call(b, POST, "/hikes/" + none + "/activity/seen").andReturn().getResponse().getContentAsString();
+        String real = f.call(d, POST, "/hikes/" + hike + "/activity/seen").andReturn().getResponse().getContentAsString();
+        String unknown = f.call(d, POST, "/hikes/" + none + "/activity/seen").andReturn().getResponse().getContentAsString();
         assertThat(real.replace(hike.toString(), "ID")).isEqualTo(unknown.replace(none.toString(), "ID")).contains("404");
         assertThat(news()).hasSize(1);
     }
