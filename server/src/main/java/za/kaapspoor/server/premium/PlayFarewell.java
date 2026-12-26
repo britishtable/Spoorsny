@@ -9,7 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -129,15 +128,6 @@ public class PlayFarewell {
             } catch (RuntimeException e) {
                 log.warn("Could not finish with deleted account {} at RevenueCat; it will be tried again tomorrow", userId, e);
             }
-        }
-    }
-
-    @Scheduled(initialDelay = 15 * 60 * 1000L, fixedDelay = 24 * 60 * 60 * 1000L)
-    void scheduledRetry() {
-        try {
-            retry();
-        } catch (RuntimeException e) {
-            log.warn("Finishing with deleted accounts at RevenueCat failed; it will run again tomorrow", e);
         }
     }
 

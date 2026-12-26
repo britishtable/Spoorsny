@@ -56,6 +56,7 @@ class PremiumRefreshApiTest {
     @Autowired SubscriptionCheck check;
     @Autowired SubscriptionSync sync;
     @Autowired PlayFarewell farewell;
+    @Autowired PremiumRounds rounds;
 
     private PremiumApi api;
     private Instant now;
@@ -68,6 +69,7 @@ class PremiumRefreshApiTest {
         TestData.wipe(jdbc);
         api = new PremiumApi(mvc, json, jdbc);
         now = clock.instant();
+        rounds.startAfresh();
     }
 
     /** An account whose address is confirmed. The emails sent while making it are not the test's. */
@@ -315,9 +317,9 @@ class PremiumRefreshApiTest {
         revenueCat.trial(u.id(), "GPA.1", Instant.parse("2027-03-14T22:30:00Z"), false);
         sync.ask(u.id(), Source.PLAY);
         assertThat(reminder.runOnce()).isZero();
-        clock.set(Instant.parse("2027-03-12T22:29:00Z"));
+        clock.set(Instant.parse("2027-03-12T15:29:00Z"));
         assertThat(reminder.runOnce()).isZero();
-        clock.set(Instant.parse("2027-03-12T22:30:00Z"));
+        clock.set(Instant.parse("2027-03-12T15:30:00Z"));
 
         mailer.failing = true;
         assertThat(reminder.runOnce()).isZero();
@@ -332,6 +334,27 @@ class PremiumRefreshApiTest {
                     .contains("https://play.google.com/store/account/subscriptions?sku=premium&package=za.spoorsny.app")
                     .doesNotContain("R399");
         });
+    }
+
+    @Test
+    void aReminderIsNeverLessThanTwoDaysBeforeAndWakesTheDatabaseOnce() throws Exception {
+        for (int minutes = 0; minutes < 24 * 60; minutes += 170) { // a free week begun at any time of the round's day
+            clean();
+            User u = hiker("On trial " + minutes);
+            assertThat(rounds.look()).isTrue();
+            clock.set(now.plus(Duration.ofMinutes(minutes)));
+            Instant end = clock.instant().plus(Duration.ofDays(7));
+            revenueCat.trial(u.id(), "GPA.1", end, false);
+            sync.ask(u.id(), Source.PLAY);
+            int rounded = 0;
+            while (mailer.sent.isEmpty()) {
+                clock.advance(600);
+                rounded += rounds.look() ? 1 : 0;
+                assertThat(clock.instant()).isBefore(end.minus(Duration.ofDays(2)));
+            }
+            assertThat(clock.instant()).isAfterOrEqualTo(end.minus(TrialReminder.SEND_BEFORE));
+            assertThat(rounded).isBetween(5, 6); // one a day, and at most one more for this
+        }
     }
 
     @Test

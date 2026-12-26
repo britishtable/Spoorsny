@@ -88,11 +88,26 @@ class PremiumServiceTest {
         assertThat(premium.isPremium(granted)).isFalse();
     }
 
-    @Test
-    void anActiveOnePastItsDateIsNotPremiumButIsStillLive() {
-        sub(jdbc, user, Source.PLAY, SubState.ACTIVE, in(Duration.ofDays(-1)));
+    @ParameterizedTest
+    @EnumSource(value = SubState.class, names = {"TRIAL", "ACTIVE"})
+    void aRenewalNotReportedYetKeepsPremiumForTwoDays(SubState state) {
+        Instant end = in(Duration.ofDays(3));
+        sub(jdbc, user, Source.PLAY, state, end);
+
+        clock.set(end.plus(Duration.ofHours(48)));
+        assertThat(premium.isPremium(user)).isTrue();
+        assertThat(premium.entitlement(user).periodEnd()).isEqualTo(end);
+
+        clock.set(end.plus(Duration.ofHours(48)).plusSeconds(1));
         assertThat(premium.isPremium(user)).isFalse();
         assertThat(premium.hasLiveSubscription(user)).isTrue();
+    }
+
+    @Test
+    void oneThatWillNotRenewStopsAtItsDate() {
+        String reference = sub(jdbc, user, Source.PLAY, SubState.ACTIVE, in(Duration.ofSeconds(-1)));
+        jdbc.update("update subscription set will_renew = false where reference = ?", reference);
+        assertThat(premium.isPremium(user)).isFalse();
     }
 
     @Test

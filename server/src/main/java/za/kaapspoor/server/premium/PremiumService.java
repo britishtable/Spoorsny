@@ -20,7 +20,7 @@ import za.kaapspoor.server.premium.PremiumDtos.PremiumResponse;
  * or a revoked grant takes effect at once.
  *
  * <p>An account is premium when the mode is not {@code OFF} and it has either a subscription in a state
- * that gives premium, not past its date, and which counts; or a grant that is neither revoked nor ended.
+ * that gives premium, not past its date (or, if it was to renew, not two days past it), and which counts; or a grant that is neither revoked nor ended.
  * A test (sandbox) subscription counts only for an admin or an account with a live {@code TESTER} grant.
  */
 @Service
@@ -29,6 +29,11 @@ public class PremiumService {
 
     /** A free hiker may change their free offline map this long after choosing it. */
     static final Duration FREE_REGION_CHANGE_AFTER = Duration.ofDays(30);
+    /**
+     * Google can take hours to report a renewal, and RevenueCat warns against taking anything away meanwhile: one
+     * that was going to renew goes on giving premium this long past its date.
+     */
+    static final Duration RENEWAL_ALLOWANCE = Duration.ofHours(48);
     /** A closed tester whose tester plan has ended is offered the price again for this long. */
     static final Duration TESTER_PRICE_AFTER_ENDING = Duration.ofDays(60);
 
@@ -220,14 +225,15 @@ public class PremiumService {
             UUID id, String reference, Source source, Plan plan, SubState state, Instant periodEnd, boolean willRenew, boolean trial,
             Instant graceEndsAt, boolean sandbox) {
 
-        /** The last instant this subscription gives premium, if its state does. */
+        /** What is paid for, or allowed after a failed payment, runs to here. */
         Instant end() {
             return state == SubState.GRACE && graceEndsAt != null ? graceEndsAt : periodEnd;
         }
 
         boolean gives(Instant now) {
             return switch (state) {
-                case TRIAL, ACTIVE, CANCELLED, GRACE -> !now.isAfter(end());
+                case TRIAL, ACTIVE -> !now.isAfter(willRenew ? periodEnd.plus(RENEWAL_ALLOWANCE) : periodEnd);
+                case CANCELLED, GRACE -> !now.isAfter(end());
                 case ON_HOLD, EXPIRED, REVOKED -> false;
             };
         }

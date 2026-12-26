@@ -38,12 +38,13 @@ public class SubscriptionSync {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;
     private final PremiumService premium;
+    private final Upcoming upcoming;
     private final Mailer mailer;
     private final Clock clock;
     private final String reportTo;
 
     SubscriptionSync(List<Cashier> cashiers, JdbcTemplate jdbc, PlatformTransactionManager transactions,
-            PremiumService premium, Mailer mailer, Clock clock,
+            PremiumService premium, Upcoming upcoming, Mailer mailer, Clock clock,
             @Value("${kaapspoor.moderation.report-to}") String reportTo) {
         for (Cashier cashier : cashiers) {
             if (this.cashiers.put(cashier.source(), cashier) != null) {
@@ -53,6 +54,7 @@ public class SubscriptionSync {
         this.jdbc = jdbc;
         this.transaction = new TransactionTemplate(transactions);
         this.premium = premium;
+        this.upcoming = upcoming;
         this.mailer = mailer;
         this.clock = clock;
         this.reportTo = reportTo;
@@ -86,7 +88,9 @@ public class SubscriptionSync {
      * @return false when one of them is another account's, and was left there
      */
     public boolean apply(UUID userId, Source source, List<SubscriptionSnapshot> now) {
-        return Boolean.TRUE.equals(transaction.execute(status -> write(userId, source, now)));
+        boolean theirs = Boolean.TRUE.equals(transaction.execute(status -> write(userId, source, now)));
+        upcoming.heard(userId, source, theirs ? now : List.of(), clock.instant());
+        return theirs;
     }
 
     private boolean write(UUID userId, Source source, List<SubscriptionSnapshot> snapshots) {

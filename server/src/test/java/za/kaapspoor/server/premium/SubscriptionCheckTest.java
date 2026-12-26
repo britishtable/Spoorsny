@@ -34,6 +34,8 @@ class SubscriptionCheckTest {
 
     @Autowired SubscriptionCheck check;
     @Autowired PremiumService premium;
+    @Autowired PremiumRounds rounds;
+    @Autowired SubscriptionSync sync;
     @Autowired JdbcTemplate jdbc;
     @Autowired MutableClock clock;
     @Autowired @Qualifier("playCashier") FakeCashier play;
@@ -48,6 +50,87 @@ class SubscriptionCheckTest {
         web.reset();
         TestData.wipe(jdbc);
         now = clock.instant();
+        rounds.startAfresh();
+    }
+
+    private void after(Duration d) {
+        clock.set(now.plus(d));
+    }
+
+    @Test
+    void aLostRenewalIsAskedAboutEachHourAndPremiumStaysOn() {
+        UUID user = user(jdbc);
+        // It ends in five hours. The cashier goes on saying what it last said, as it does until Google tells it more.
+        Instant end = now.plus(Duration.ofHours(5));
+        String reference = sub(jdbc, user, Source.PLAY, SubState.ACTIVE, end);
+        SubscriptionSnapshot before = new SubscriptionSnapshot(reference, Plan.YEARLY, SubState.ACTIVE, end, true,
+                false, null, false, now.minus(Duration.ofDays(360)));
+        play.held.put(user, List.of(before));
+
+        assertThat(rounds.look()).isTrue(); // the daily round
+        after(Duration.ofMinutes(5 * 60 + 59));
+        assertThat(rounds.look()).isFalse();
+        assertThat(play.calls.get()).isZero();
+
+        after(Duration.ofHours(6));
+        assertThat(rounds.look()).isTrue();
+        assertThat(play.calls.get()).isEqualTo(1);
+        assertThat(premium.isPremium(user)).isTrue();
+        after(Duration.ofMinutes(6 * 60 + 50));
+        assertThat(rounds.look()).isFalse();
+
+        Instant renewedTo = end.plus(Duration.ofDays(365));
+        play.held.put(user, List.of(new SubscriptionSnapshot(reference, Plan.YEARLY, SubState.ACTIVE, renewedTo, true,
+                false, null, false, now.minus(Duration.ofDays(360)))));
+        after(Duration.ofHours(7));
+        assertThat(rounds.look()).isTrue();
+        assertThat(play.calls.get()).isEqualTo(2);
+        assertThat(premium.entitlement(user).until()).isEqualTo(renewedTo);
+
+        after(Duration.ofHours(9));
+        assertThat(rounds.look()).isFalse();
+    }
+
+    @Test
+    void theDatabaseIsLeftAloneWhenNothingIsDue() {
+        assertThat(rounds.look()).isTrue();
+        // A row nobody told us of: seen only by asking the database.
+        row(user(jdbc), Source.PLAY, SubState.ACTIVE, Duration.ofHours(3), Duration.ofDays(3));
+        for (int minutes = 10; minutes < 24 * 60; minutes += 10) {
+            after(Duration.ofMinutes(minutes));
+            assertThat(rounds.look()).isFalse();
+        }
+        assertThat(play.calls.get()).isZero();
+        after(Duration.ofHours(24));
+        assertThat(rounds.look()).isTrue();
+        assertThat(play.calls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void aRenewalWeWereToldOfInTimeIsNotAskedAbout() {
+        UUID user = user(jdbc);
+        Instant end = now.plus(Duration.ofHours(5));
+        String reference = sub(jdbc, user, Source.PLAY, SubState.ACTIVE, end);
+        rounds.look();
+        after(Duration.ofHours(5));
+        sync.apply(user, Source.PLAY, List.of(new SubscriptionSnapshot(reference, Plan.YEARLY, SubState.ACTIVE,
+                end.plus(Duration.ofDays(365)), true, false, null, false, now)));
+        for (int hours = 6; hours < 24; hours++) {
+            after(Duration.ofHours(hours));
+            assertThat(rounds.look()).isFalse();
+        }
+    }
+
+    @Test
+    void aCashierThatDoesNotAnswerIsNotAskedMoreThanHourly() {
+        UUID user = user(jdbc);
+        row(user, Source.PLAY, SubState.ACTIVE, Duration.ofHours(2), Duration.ofDays(3));
+        play.failingFor = user;
+        for (int minutes = 0; minutes < 6 * 60; minutes += 10) {
+            after(Duration.ofMinutes(minutes));
+            rounds.look();
+        }
+        assertThat(play.calls.get()).isEqualTo(6);
     }
 
     /** A row whose period ended that long ago and which was last asked about that long ago. Returns its reference. */
@@ -87,7 +170,7 @@ class SubscriptionCheckTest {
         Instant renewedTo = now.plus(Duration.ofDays(29));
         web.held.put(user, List.of(new SubscriptionSnapshot(reference, Plan.YEARLY, SubState.ACTIVE, renewedTo, true,
                 false, null, false, now.minus(Duration.ofDays(31)))));
-        assertThat(premium.isPremium(user)).isFalse();
+        assertThat(premium.isPremium(user)).isTrue(); // for the two days it is given to be heard of
 
         assertThat(check.runOnce()).isEqualTo(1);
 
@@ -99,8 +182,10 @@ class SubscriptionCheckTest {
     void oneStillInsideItsPeriodIsNotAsked() {
         UUID user = user(jdbc);
         row(user, Source.PLAY, SubState.ACTIVE, Duration.ofDays(-5), Duration.ofDays(3));
-        // Past its end, but by less than a day: the cashier's own report is still expected.
-        row(user(jdbc), Source.PLAY, SubState.ACTIVE, Duration.ofHours(23), Duration.ofDays(3));
+        // Past its end, but by less than an hour: the cashier's own report is still expected.
+        row(user(jdbc), Source.PLAY, SubState.ACTIVE, Duration.ofMinutes(59), Duration.ofDays(3));
+        // Cancelled, and ended less than a day ago: it gives nothing, so there is no hurry.
+        row(user(jdbc), Source.PLAY, SubState.CANCELLED, Duration.ofHours(23), Duration.ofDays(3));
         // In grace to a later date.
         String grace = row(user(jdbc), Source.PLAY, SubState.GRACE, Duration.ofDays(3), Duration.ofDays(3));
         jdbc.update("update subscription set grace_ends_at = ? where reference = ?", at(now.plus(Duration.ofDays(2))), grace);
@@ -167,7 +252,7 @@ class SubscriptionCheckTest {
     void theScheduledRunSwallowsAFailure() {
         row(user(jdbc), Source.PLAY, SubState.ACTIVE, Duration.ofDays(2), Duration.ofDays(5));
         play.failing = true;
-        check.scheduledCheck();
+        rounds.look();
         assertThat(play.calls.get()).isEqualTo(1);
     }
 }

@@ -13,7 +13,6 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.mail.Mailer;
@@ -25,7 +24,11 @@ import za.kaapspoor.server.mail.Mailer;
 @Component
 public class TrialReminder {
 
-    static final Duration BEFORE_THE_CHARGE = Duration.ofDays(2);
+    /**
+     * Two days is what the hiker was promised, so it is never less. {@link PremiumRounds} sends them at most every
+     * six hours, so one can be up to seven hours early.
+     */
+    static final Duration SEND_BEFORE = Duration.ofDays(2).plus(PremiumRounds.REMIND_EVERY).plusHours(1);
     static final String TYPE = "TRIAL_REMINDER";
 
     private static final DateTimeFormatter DAY =
@@ -36,24 +39,18 @@ public class TrialReminder {
     private final JdbcTemplate jdbc;
     private final PremiumService premium;
     private final BillingEvents events;
+    private final Upcoming upcoming;
     private final Mailer mailer;
     private final Clock clock;
 
-    TrialReminder(JdbcTemplate jdbc, PremiumService premium, BillingEvents events, Mailer mailer, Clock clock) {
+    TrialReminder(JdbcTemplate jdbc, PremiumService premium, BillingEvents events, Upcoming upcoming,
+            Mailer mailer, Clock clock) {
         this.jdbc = jdbc;
         this.premium = premium;
         this.events = events;
+        this.upcoming = upcoming;
         this.mailer = mailer;
         this.clock = clock;
-    }
-
-    @Scheduled(initialDelay = 10 * 60 * 1000L, fixedDelay = 60 * 60 * 1000L)
-    void scheduled() {
-        try {
-            runOnce();
-        } catch (RuntimeException e) {
-            log.warn("The free week reminders failed; they will run again within the hour", e);
-        }
     }
 
     private record Due(UUID id, UUID userId, String email, Plan plan, Instant end) {}
@@ -68,16 +65,31 @@ public class TrialReminder {
         try {
             send(userId);
         } catch (RuntimeException e) {
-            log.warn("Could not look at account {} for a free week reminder; the hourly run will", userId, e);
+            log.warn("Could not look at account {} for a free week reminder; the next round will", userId, e);
         }
+    }
+
+    /** Notes the reminders that will be due before then. */
+    void lookAhead(Instant until) {
+        due(null, until.plus(SEND_BEFORE)).forEach(d -> upcoming.reminder(d.userId, d.end.minus(SEND_BEFORE)));
     }
 
     private int send(UUID only) {
         if (premium.mode() == PremiumMode.OFF) {
             return 0;
         }
-        Instant now = clock.instant();
-        List<Due> due = jdbc.query("select s.id, s.user_id, u.email, s.plan, s.period_end from subscription s"
+        int sent = 0;
+        for (Due d : due(only, clock.instant().plus(SEND_BEFORE))) {
+            if (remind(d)) {
+                sent++;
+            }
+        }
+        return sent;
+    }
+
+    /** The free weeks ending by then, still ahead, whose hiker can be written to and has not been. */
+    private List<Due> due(UUID only, Instant by) {
+        return jdbc.query("select s.id, s.user_id, u.email, s.plan, s.period_end from subscription s"
                         + " join app_user u on u.id = s.user_id"
                         + " where s.source = 'PLAY' and s.state = 'TRIAL' and s.will_renew"
                         + " and s.period_end > ? and s.period_end <= ?"
@@ -88,16 +100,10 @@ public class TrialReminder {
                 (rs, i) -> new Due(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class),
                         rs.getString("email"), Plan.valueOf(rs.getString("plan")),
                         rs.getObject("period_end", OffsetDateTime.class).toInstant()),
-                now.atOffset(ZoneOffset.UTC), now.plus(BEFORE_THE_CHARGE).atOffset(ZoneOffset.UTC),
-                TYPE + ":", only, only);
-        int sent = 0;
-        for (Due d : due) {
-            // A test purchase that does not count is nobody's free week.
-            if (premium.liveSubscriptions(d.userId).stream().anyMatch(l -> l.id().equals(d.id)) && remind(d)) {
-                sent++;
-            }
-        }
-        return sent;
+                clock.instant().atOffset(ZoneOffset.UTC), by.atOffset(ZoneOffset.UTC), TYPE + ":", only, only)
+                // A test purchase that does not count is nobody's free week.
+                .stream().filter(d -> premium.liveSubscriptions(d.userId).stream().anyMatch(l -> l.id().equals(d.id)))
+                .toList();
     }
 
     private boolean remind(Due d) {
