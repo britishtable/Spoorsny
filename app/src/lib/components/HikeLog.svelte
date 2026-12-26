@@ -24,9 +24,10 @@
   import StartHikeSheet from './StartHikeSheet.svelte';
   import type { finishAnyHike } from '../hike/session.svelte';
   import { claimRecording } from '../hike/recording';
+  import { emptyRecorder, UnsavedTrackError } from '../hike/unsaved-track';
   import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { NATIVE } from '../native/flag';
-  import { startTrack, trackState } from '../track/recorder';
+  import { startTrack } from '../track/recorder';
   import { loadRouteLines } from '../map/route-lines-data';
   import { isPoint3, type Point3 } from '../map/profile';
   import type { Graded } from '../map/walking-time';
@@ -155,10 +156,8 @@
 
   async function record(hikeId: string): Promise<void> {
     try {
-      // A recording the hiker started themselves is theirs to stop.
-      const ours = !get(trackState).recording;
       await startTrack();
-      if (ours) claimRecording(hikeId);
+      claimRecording(hikeId);
     } catch (e) {
       // The hike is under way either way; the recorder shows its own problem.
       console.warn('hike: recording', e);
@@ -173,11 +172,14 @@
     finishedId = null;
     try {
       const v = visit;
+      // The sheet has asked about a track of the hiker's own; one that came since is not this hike's either.
+      if (NATIVE && recording) await emptyRecorder();
       const hike = await startHike(routeId, plan);
       if (hasLocation && v === visit) liveToken = startLive();
       if (NATIVE && recording) await record(hike.id);
     } catch (e) {
-      error = e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
+      error = e instanceof ActiveHikeError ? "You're already on a hike."
+        : e instanceof UnsavedTrackError ? e.message : "Couldn't start the hike on this device.";
     }
   }
   function onFinished(id: string, done: Awaited<ReturnType<typeof finishAnyHike>>): void {

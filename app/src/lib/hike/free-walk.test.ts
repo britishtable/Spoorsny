@@ -11,6 +11,7 @@ import { get } from 'svelte/store';
 import { ActiveHikeError } from '../journal/store';
 import { currentRegion, regionById } from '../map/region';
 import { FREE_WALK_LABEL, startFreeWalk } from './free-walk';
+import { UnsavedTrackError } from './unsaved-track';
 
 const bench = { name: 'Bench', kind: 'viewpoint', lon: 18.421, lat: -33.981, text: '', sources: [] };
 
@@ -40,6 +41,11 @@ describe('startFreeWalk', () => {
   it('starts without landmarks when they cannot be read', async () => {
     expect(await startFreeWalk(() => Promise.reject(new Error('offline')))).toEqual({ hikeId: 'hike-1' });
     expect(f.beginHike.mock.calls[0][1].candidates).toEqual([]);
+  });
+
+  it("asks for the hiker's own track to be saved or cleared first", async () => {
+    f.beginHike.mockRejectedValue(new UnsavedTrackError());
+    expect(await startFreeWalk(async () => [])).toEqual({ unsaved: true });
   });
 
   it('says so when a hike is already open', async () => {

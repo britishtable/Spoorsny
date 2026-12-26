@@ -140,6 +140,35 @@ test("the hiker's own recording is paused in a tap, then resumed, saved, exporte
   await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
 });
 
+test("a track of the hiker's own is saved before a hike starts, so the hike's line is only its own", { tag: '@core' }, async ({ page }, testInfo) => {
+  await openMap(page);
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, 0);
+  await walk(page, 3000, 40);
+  await pause(page, '3.0 km · 40 min').click();
+  await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Start hike' }).click();
+  const start = page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true });
+  await start.click();
+  const ask = page.getByRole('dialog', { name: 'You have an unsaved track' });
+  await expect(ask.getByText('3.0 km · 40 min. Save it to My tracks, or clear it?')).toBeVisible();
+  await shot(page, testInfo, 'unsaved-track');
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toHaveCount(0);
+  await start.click();
+  await ask.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
+  await walk(page, 100, 60);
+  await walk(page, 300, 65);
+  await page.getByRole('main').getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+  await expect(page.getByText('Hike ended. Nice one.')).toBeVisible();
+  await page.goto('tracks', { waitUntil: 'networkidle' });
+  await expect(page.getByText(/Recorded · 3\.0 km/)).toBeVisible();
+  await expect(page.getByText(/Recorded · 200 m/)).toBeVisible();
+});
+
 for (const width of [320, 360]) {
   for (const larger of [false, true]) {
     test(`the button at ${width} px with ${larger ? 'Larger' : 'usual'} text moves nothing as it pauses`, async ({ page }, testInfo) => {

@@ -60,6 +60,7 @@ vi.mock('../track/recorder', () => ({
   startTrack: f.startTrack,
   stopTrack: f.stopTrack,
   clearTrack: f.clearTrack,
+  trackReady: async () => {},
   flushTrack: async () => {}
 }));
 vi.mock('../native/track-recorder-plugin', () => ({
@@ -507,7 +508,7 @@ describe('the recording at Finish', () => {
   it("does not file a recording the hiker started themselves", async () => {
     f.recording = true;
     const s = await load();
-    await s.beginHike(plan, opts);
+    await s.beginHike(plan, { ...opts, record: false });
     f.points = [{ at: 1 }, { at: 2 }];
     await s.endHike({ visibility: 'FRIENDS' });
     expect(f.saveRecording).not.toHaveBeenCalled();
@@ -675,10 +676,10 @@ describe('endHike', () => {
     expect(get(s.hikeSession)).toBeNull();
   });
 
-  it('leaves a recording that was already running', async () => {
+  it("leaves the hiker's own recording running, when the hike did not record", async () => {
     f.recording = true;
     const s = await load();
-    await s.beginHike(plan, opts);
+    await s.beginHike(plan, { ...opts, record: false });
     await s.endHike({ visibility: 'FRIENDS' });
     expect(f.stopTrack).not.toHaveBeenCalled();
   });

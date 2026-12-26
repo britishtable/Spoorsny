@@ -14,13 +14,14 @@ import { markOnce } from '../perf/marks';
 import { startLive, stopLive } from '../position/live';
 import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
-import { startTrack, trackState } from '../track/recorder';
+import { startTrack } from '../track/recorder';
 import { acceptFix, trackDistanceM, type TrackPoint } from '../track/track';
 import { aheadItems, crossedBetween, freeItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import { reversedPlan, type HikePlan } from './plan';
 import { pocketAlerts, syncPocketAlerts } from './pocket';
 import { claimRecording, discardRecording, fileRecording, releaseRecording } from './recording';
 import { stepProgress, type HikeProgress } from './progress';
+import { emptyRecorder } from './unsaved-track';
 
 export interface HikeSession {
   hikeId: string;
@@ -94,7 +95,8 @@ export function savedHikeId(): string | null {
 
 /**
  * Starts the journal hike, live position and, in the Android app, the recording. With a hike still
- * open the journal refuses (ActiveHikeError).
+ * open the journal refuses (ActiveHikeError); with a track of the hiker's own on the recorder, a hike that
+ * records does not start (UnsavedTrackError).
  */
 export async function beginHike(
   plan: HikePlan,
@@ -106,11 +108,13 @@ export async function beginHike(
   }
 ): Promise<string> {
   const { routeId, record } = opts;
+  const records = record && NATIVE;
+  // Before anything has begun: a track of the hiker's own is theirs to save or clear first.
+  if (records) await emptyRecorder();
   const hike = await startHike(routeId, opts.journalPlan, {
     // A hike with no route must have a name, or the account refuses it.
     title: routeId === null ? (plan.label.trim() || 'Hike').slice(0, HIKE_TITLE_MAX) : undefined
   });
-  const records = record && NATIVE;
   save({
     hikeId: hike.id,
     plan,
@@ -130,14 +134,12 @@ export async function beginHike(
   if (NATIVE) watchPocket();
   try {
     if (records) {
-      // The hiker's own recording is not this hike's to stop.
-      const ours = !get(trackState).recording;
       await startTrack();
       // Only now: the recorder raises the alerts from the recording's own fixes.
       syncPocket();
       // For the recorder log: how long from opening the page until a hike is recording.
       void markOnce('hiking-mode-ready');
-      if (ours) claimRecording(hike.id);
+      claimRecording(hike.id);
     } else if (NATIVE) {
       // Nothing to alert from: clears what an earlier hike may have left armed.
       syncPocket();

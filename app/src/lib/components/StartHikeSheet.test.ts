@@ -1,10 +1,12 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Point3 } from '../map/profile';
 import 'fake-indexeddb/auto';
 
 const h = vi.hoisted(() => ({
   native: true,
+  unsaved: false,
+  asked: 0,
   begin: vi.fn(async (_plan: unknown, _opts: unknown) => 'hike-1'),
   candidates: vi.fn(async (..._a: unknown[]): Promise<unknown[]> => []),
   goto: vi.fn(async (_url: string) => {}),
@@ -22,6 +24,17 @@ vi.mock('$lib/hike/notables', () => ({
   archiveTileFetch: () => async () => null
 }));
 vi.mock('$app/navigation', () => ({ goto: (url: string) => h.goto(url) }));
+vi.mock('$lib/hike/unsaved-track', async () => {
+  const { readable } = await import('svelte/store');
+  class UnsavedTrackError extends Error {}
+  return {
+    UnsavedTrackError,
+    unsavedTrack: readable({ figures: '6.2 km · 3 h 10', running: false }),
+    emptyRecorder: async () => { h.asked++; if (h.unsaved) throw new UnsavedTrackError(); },
+    saveUnsavedTrack: async () => { h.unsaved = false; },
+    clearUnsavedTrack: async () => { h.unsaved = false; }
+  };
+});
 
 import StartHikeSheet from './StartHikeSheet.svelte';
 import { ActiveHikeError, replaceAll, startHike } from '../journal/store';
@@ -38,6 +51,8 @@ beforeEach(async () => {
   h.session = null;
   h.summarise.mockClear();
   h.native = true;
+  h.unsaved = false;
+  h.asked = 0;
   network = null;
   h.begin.mockReset().mockResolvedValue('hike-1');
   h.candidates.mockReset().mockResolvedValue([]);
@@ -83,9 +98,43 @@ describe('StartHikeSheet', () => {
   it('with Hiking mode off, Start is the plain start: no session, no navigation', async () => {
     const { onstart } = show();
     await fireEvent.click(start());
-    expect(onstart).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(onstart).toHaveBeenCalledWith(true));
     expect(h.begin).not.toHaveBeenCalled();
     expect(h.goto).not.toHaveBeenCalled();
+  });
+
+  for (const mode of ['off', 'on']) {
+    it(`with Hiking mode ${mode} and a track not saved, asks first; Save saves it and the hike starts`, async () => {
+      h.unsaved = true;
+      const { onstart } = show();
+      const started = mode === 'on' ? h.begin : onstart;
+      if (mode === 'on') await fireEvent.click(hikingMode());
+      await fireEvent.click(start());
+      await screen.findByRole('dialog', { name: 'You have an unsaved track' });
+      expect(started).not.toHaveBeenCalled();
+      await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(started).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole('dialog', { name: 'You have an unsaved track' })).toBeNull();
+    });
+  }
+  it('Cancel at the question goes back to the sheet, with nothing started', async () => {
+    h.unsaved = true;
+    const { onstart, onclose } = show();
+    await fireEvent.click(start());
+    const ask = await screen.findByRole('dialog', { name: 'You have an unsaved track' });
+    await fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'You have an unsaved track' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Start hike' })).toBeTruthy();
+    expect(onstart).not.toHaveBeenCalled();
+    expect(onclose).not.toHaveBeenCalled();
+  });
+  it('asks nothing of a hike that does not record', async () => {
+    h.unsaved = true;
+    const { onstart } = show();
+    await fireEvent.click(screen.getByRole('checkbox', { name: "Don't record" }));
+    await fireEvent.click(start());
+    await waitFor(() => expect(onstart).toHaveBeenCalledWith(false));
+    expect(h.asked).toBe(0);
   });
 
   it("with Hiking mode off, Don't record is passed on", async () => {

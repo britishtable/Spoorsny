@@ -27,6 +27,7 @@
   import { livePosition } from '$lib/position/live';
   import { trackState } from '$lib/track/recorder';
   import { startFreeWalk } from '$lib/hike/free-walk';
+  import UnsavedTrack from './UnsavedTrack.svelte';
   import { hikeSession } from '$lib/hike/session.svelte';
   import { activeHike } from '$lib/journal/store';
   import { forgotten } from '$lib/journal/forgotten';
@@ -192,12 +193,18 @@
       clearTimeout(timer);
     }
   }
+  /** A track of the hiker's own is to be saved or cleared before the walk starts. */
+  let unsaved = $state(false);
   async function freeWalk() {
     if (walkStarting) return;
     walkStarting = true;
     walkError = '';
     try {
       const got = await startFreeWalk(regionLandmarks);
+      if ('unsaved' in got) {
+        unsaved = true;
+        return;
+      }
       if ('error' in got) {
         walkError = got.error;
         return;
@@ -332,6 +339,7 @@
 </div>
 <!-- Outside the bar, which lets taps through to the map. -->
 {#if forecastOpen}<ForecastPanel onclose={() => void closeForecast()} />{/if}
+{#if unsaved}<UnsavedTrack onready={() => { unsaved = false; void freeWalk(); }} oncancel={() => (unsaved = false)} />{/if}
 
 <style>
   .bar {

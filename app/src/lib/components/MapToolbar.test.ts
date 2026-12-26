@@ -269,6 +269,21 @@ describe('MapToolbar', () => {
     fw.session.set(null);
   });
 
+  it('asks about a track not saved before a free walk, then starts it', async () => {
+    vi.mocked(goto).mockClear();
+    fw.start.mockReset().mockResolvedValueOnce({ unsaved: true }).mockResolvedValueOnce({ hikeId: 'hike-9' });
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    await fireEvent.click(screen.getByRole('menuitem', { name: 'Free walk in hiking mode' }));
+    const ask = await screen.findByRole('dialog', { name: 'You have an unsaved track' });
+    expect(vi.mocked(goto)).not.toHaveBeenCalled();
+    const [clear] = within(ask).getAllByRole('button', { name: 'Clear' });
+    await fireEvent.click(clear);
+    await fireEvent.click(clear);
+    await vi.waitFor(() => expect(vi.mocked(goto)).toHaveBeenCalledWith(expect.stringMatching(/\/\?hike=hike-9$/)));
+    expect(screen.queryByRole('dialog', { name: 'You have an unsaved track' })).toBeNull();
+  });
+
   it('says why a free walk could not start', async () => {
     fw.start.mockReset().mockResolvedValue({ error: "You're already on a hike." });
     render(MapToolbar);

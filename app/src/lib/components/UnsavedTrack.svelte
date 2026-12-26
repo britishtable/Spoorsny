@@ -1,0 +1,74 @@
+<script lang="ts">
+  /** Asked before a hike that records starts, when the hiker's own track is still on the recorder. */
+  import { onMount } from 'svelte';
+  import { clearUnsavedTrack, saveUnsavedTrack, unsavedTrack } from '$lib/hike/unsaved-track';
+  import { closeOnBack } from '$lib/native/back';
+
+  let { onready, oncancel }: {
+    /** The recorder is empty: the hike can start. */
+    onready: () => void;
+    oncancel: () => void;
+  } = $props();
+
+  let busy = $state<'save' | 'clear' | null>(null);
+  let confirming = $state(false);
+  let problem = $state('');
+  // As it was asked about, once an answer empties the recorder.
+  let track = $state({ figures: '', running: false });
+  $effect.pre(() => { if ($unsavedTrack && !busy) track = $unsavedTrack; });
+
+  let dialog = $state<HTMLDialogElement>();
+  let title = $state<HTMLElement>();
+  function cancel(): void { if (!busy) oncancel(); }
+  onMount(() => {
+    const d = dialog!;
+    if (typeof d.showModal === 'function') d.showModal();
+    else d.setAttribute('open', '');
+    title?.focus();
+    const off = closeOnBack(cancel);
+    return () => { off(); if (typeof d.close === 'function' && d.open) d.close(); };
+  });
+
+  async function answer(what: 'save' | 'clear'): Promise<void> {
+    if (busy) return;
+    if (what === 'clear' && !confirming) { confirming = true; return; }
+    busy = what;
+    problem = '';
+    try {
+      await (what === 'save' ? saveUnsavedTrack() : clearUnsavedTrack());
+      onready();
+    } catch (e) {
+      console.warn('track: unsaved', e);
+      problem = `Couldn't ${what} the track, so the hike hasn't started. Try again.`;
+      confirming = false;
+    } finally {
+      busy = null;
+    }
+  }
+</script>
+
+<dialog bind:this={dialog} class="unsaved" aria-labelledby="ut-title" oncancel={(e) => { e.preventDefault(); cancel(); }}>
+  <h2 id="ut-title" tabindex="-1" bind:this={title}>{track.running ? "You're already recording a track" : 'You have an unsaved track'}</h2>
+  <p>{track.figures}{track.running ? ' so far. Stop it and save it to My tracks, or clear it?' : '. Save it to My tracks, or clear it?'}</p>
+  <p class="about">The hike then records a line of its own.</p>
+  {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+  <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy !== null} onclick={() => void answer('save')}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
+  <button type="button" class="ks-btn ks-btn-danger ks-btn-wide" disabled={busy !== null} onclick={() => void answer('clear')}>{confirming ? 'Tap again to clear' : 'Clear'}</button>
+  <button type="button" class="ks-btn ks-btn-quiet ks-btn-wide" disabled={busy !== null} onclick={cancel}>Cancel</button>
+</dialog>
+
+<style>
+  /* At the bottom of the screen, under the thumb, as the End hike sheet is. */
+  .unsaved {
+    width: 100%; max-width: 30rem; max-height: calc(100dvh - 2rem); overflow-y: auto; box-sizing: border-box;
+    margin: auto auto 0; padding: 1.1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); border: 0;
+    border-radius: var(--ks-radius-card) var(--ks-radius-card) 0 0; background: var(--ks-page); color: var(--ks-page-ink);
+  }
+  .unsaved::backdrop { background: rgb(12 20 16 / 0.5); }
+  .unsaved[open] { display: grid; gap: 0.75rem; }
+  h2 { margin: 0; font-size: var(--ks-text-lg); line-height: 1.25; }
+  h2:focus { outline: none; }
+  p { margin: 0; line-height: 1.4; }
+  .about { color: var(--ks-page-muted); }
+  .error { color: var(--ks-error); }
+</style>

@@ -1,0 +1,63 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const h = vi.hoisted(() => ({
+  track: null as unknown as import('svelte/store').Writable<{ figures: string; running: boolean } | null>,
+  save: vi.fn(async () => {}), clear: vi.fn(async () => {})
+}));
+vi.mock('$lib/hike/unsaved-track', async () => {
+  const { writable } = await import('svelte/store');
+  h.track = writable(null);
+  return { unsavedTrack: h.track, saveUnsavedTrack: h.save, clearUnsavedTrack: h.clear };
+});
+import UnsavedTrack from './UnsavedTrack.svelte';
+
+const show = (running = false) => {
+  h.track.set({ figures: '6.2 km · 3 h 10', running });
+  const [onready, oncancel] = [vi.fn(), vi.fn()];
+  render(UnsavedTrack, { onready, oncancel });
+  return { onready, oncancel };
+};
+const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+beforeEach(() => { h.save.mockReset().mockResolvedValue(); h.clear.mockReset().mockResolvedValue(); });
+
+describe('UnsavedTrack', () => {
+  it('asks about a paused track by its figures, and saves it before going on', async () => {
+    const { onready } = show();
+    expect(screen.getByRole('dialog', { name: 'You have an unsaved track' }).textContent).toContain('6.2 km · 3 h 10. Save it to My tracks, or clear it?');
+    await tap('Save');
+    await waitFor(() => expect(onready).toHaveBeenCalledTimes(1));
+    expect(h.save).toHaveBeenCalledTimes(1);
+    expect(h.clear).not.toHaveBeenCalled();
+  });
+  it('says a running one is being recorded and stops when answered', () => {
+    show(true);
+    expect(screen.getByRole('dialog', { name: "You're already recording a track" }).textContent)
+      .toContain('6.2 km · 3 h 10 so far. Stop it and save it to My tracks, or clear it?');
+  });
+  it('clears only on a second tap', async () => {
+    const { onready } = show();
+    await tap('Clear');
+    expect(h.clear).not.toHaveBeenCalled();
+    await tap('Tap again to clear');
+    await waitFor(() => expect(onready).toHaveBeenCalledTimes(1));
+    expect(h.clear).toHaveBeenCalledTimes(1);
+  });
+  it('Cancel changes nothing', async () => {
+    const { onready, oncancel } = show();
+    await tap('Cancel');
+    expect(oncancel).toHaveBeenCalledTimes(1);
+    expect(onready).not.toHaveBeenCalled();
+    expect(h.save).not.toHaveBeenCalled();
+  });
+  it('that could not be saved says the hike has not started, and can be tried again', async () => {
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+    h.save.mockRejectedValueOnce(new Error('disk full'));
+    const { onready } = show();
+    await tap('Save');
+    expect((await screen.findByRole('alert')).textContent).toBe("Couldn't save the track, so the hike hasn't started. Try again.");
+    expect(onready).not.toHaveBeenCalled();
+    await tap('Save');
+    await waitFor(() => expect(onready).toHaveBeenCalledTimes(1));
+  });
+});

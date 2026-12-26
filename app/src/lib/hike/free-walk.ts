@@ -10,6 +10,7 @@ import { livePosition } from '../position/live';
 import { hikeCandidates } from './notables';
 import type { HikePlan } from './plan';
 import { beginHike } from './session.svelte';
+import { UnsavedTrackError } from './unsaved-track';
 
 export const FREE_WALK_LABEL = 'Free walk';
 
@@ -21,12 +22,13 @@ function regionId(): string {
 }
 
 /**
- * Begins a free walk and gives its hike id, or the reason it could not. The region's own landmarks
+ * Begins a free walk and gives its hike id, or the reason it could not (`unsaved`: a track of the hiker's own
+ * is on the recorder, to be saved or cleared first). The region's own landmarks
  * are read first, for what is near; without signal the walk starts without them.
  */
 export async function startFreeWalk(
   readLandmarks: (regionId: string) => Promise<Landmark[]>
-): Promise<{ hikeId: string } | { error: string }> {
+): Promise<{ hikeId: string } | { error: string } | { unsaved: true }> {
   const region = regionId();
   // The map's landmarks and their write-ups are its region's: the walk's, then.
   if (get(currentRegion).id !== region) currentRegion.set(regionById(region));
@@ -41,6 +43,7 @@ export async function startFreeWalk(
     const candidates = await hikeCandidates([], async () => null, own, []);
     return { hikeId: await beginHike(plan, { routeId: null, record: true, candidates }) };
   } catch (e) {
+    if (e instanceof UnsavedTrackError) return { unsaved: true };
     console.error('hike: could not start a free walk', e);
     return { error: e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the walk on this device." };
   }

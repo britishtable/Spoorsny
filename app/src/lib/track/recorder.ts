@@ -184,16 +184,18 @@ export async function setTrackStep(m: number): Promise<void> {
 }
 
 /** Loads the saved track and, if it was recording when the app last ran, resumes it. */
-export async function initTrack(s: TrackSource): Promise<void> {
-  if (source) return; // once per app run: the Android start-up, or the web map's first mount
+export function initTrack(s: TrackSource): Promise<void> {
+  if (source) return Promise.resolve(); // once per app run: the Android start-up, or the web map's first mount
   source = s;
-  try {
-    await loadTrack(s);
-  } finally {
-    // Read or not, there is nothing more to wait for.
-    state.update((st) => ({ ...st, ready: true }));
-  }
+  // Read or not, there is then nothing more to wait for.
+  const read = loadTrack(s).finally(() => state.update((st) => ({ ...st, ready: true })));
+  reading = read.catch(() => {});
+  return read;
 }
+
+let reading: Promise<void> = Promise.resolve();
+/** Once the saved track has been read, if it is being read. Never throws. */
+export const trackReady = (): Promise<void> => reading;
 
 async function loadTrack(s: TrackSource): Promise<void> {
   const d = await db();

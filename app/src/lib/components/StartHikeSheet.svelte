@@ -11,6 +11,7 @@
   import { joinableRoutes, planFor, type StartChoice } from '../hike/plan';
   import { beginHike } from '../hike/session.svelte';
   import { inferShape } from '../hike/shape';
+  import { emptyRecorder, UnsavedTrackError } from '../hike/unsaved-track';
   import { ActiveHikeError } from '../journal/store';
   import type { Landmark } from '../map/landmarks';
   import type { Point3 } from '../map/profile';
@@ -18,6 +19,7 @@
   import { routeToTarget, trailNet } from '../map/trail-route';
   import type { Graded } from '../map/walking-time';
   import { NATIVE } from '../native/flag';
+  import UnsavedTrack from './UnsavedTrack.svelte';
 
   type Candidate = { id: string; title: string; coords: Point3[] } & Graded;
 
@@ -68,6 +70,8 @@
   let dialog = $state<HTMLDialogElement>();
   let gone = false;
   let busy = $state(false);
+  /** A track of the hiker's own is to be saved or cleared before the hike starts. */
+  let unsaved = $state(false);
   onMount(() => {
     const d = dialog;
     if (!d) return;
@@ -127,10 +131,12 @@
   async function start(): Promise<void> {
     if (busy) return;
     const record = !dontRecord;
-    if (!hikingMode || !hasLine) return onstart(record);
     busy = true;
     problem = '';
     try {
+      if (NATIVE && record) await emptyRecorder();
+      if (gone) return;
+      if (!hikingMode || !hasLine) return onstart(record);
       const regionId = regionAt({ lon: coords[0][0], lat: coords[0][1] }).id;
       const other = joins.find((j) => j.id === choice);
       const how: StartChoice = other ? { joinRouteId: other.id }
@@ -145,7 +151,8 @@
       const id = await beginHike(plan, { routeId: route.id, record, candidates: found, journalPlan });
       await goto(`${base}/?hike=${encodeURIComponent(id)}`);
     } catch (e) {
-      problem = e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
+      if (e instanceof UnsavedTrackError) unsaved = true;
+      else problem = e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
     } finally {
       busy = false;
     }
@@ -201,13 +208,14 @@
     <p class="ks-row-about">On the website, hiking mode guides you but doesn't record or alert in your pocket.</p>
   {/if}
 
-  {#if busy}<p class="ks-row-about" role="status">Getting the map ready…</p>{/if}
+  {#if busy && hikingMode}<p class="ks-row-about" role="status">Getting the map ready…</p>{/if}
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   <div class="acts">
     <button type="button" class="ks-btn ks-btn-quiet" onclick={onclose}>Cancel</button>
     <button type="button" class="ks-btn ks-btn-primary" aria-disabled={busy} onclick={() => void start()}>Start</button>
   </div>
 </dialog>
+{#if unsaved}<UnsavedTrack onready={() => { unsaved = false; void start(); }} oncancel={() => (unsaved = false)} />{/if}
 
 <style>
   .start {

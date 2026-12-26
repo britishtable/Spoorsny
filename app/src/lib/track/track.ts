@@ -45,6 +45,11 @@ export function trackSegments<P extends Pick<TrackPoint, 'resumed'>>(track: P[])
   return out;
 }
 
+/** Whether there is anything to draw or to save: a stretch of two points or more. */
+export function hasLine(track: TrackPoint[]): boolean {
+  return track.some((p, i) => i > 0 && !p.resumed);
+}
+
 /** The ground recorded; what was walked during a pause is not known, so not counted. */
 export function trackDistanceM(track: TrackPoint[]): number {
   let d = 0;
