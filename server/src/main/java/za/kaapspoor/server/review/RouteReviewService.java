@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.account.Verification;
+import za.kaapspoor.server.hike.HikeAccess;
 import za.kaapspoor.server.hike.ReviewAnswers.Difficulty;
 import za.kaapspoor.server.hike.ReviewAnswers.Navigation;
 import za.kaapspoor.server.hike.ReviewAnswers.Safety;
@@ -41,14 +42,15 @@ public class RouteReviewService {
     /** Each person's latest review of the route: their most recent hike by date, ties by update time. */
     private static final String LATEST_PER_PERSON = """
             select distinct on (h.user_id) h.*, u.display_name, u.deleted_at as user_deleted_at,
-              u.hidden_at as user_hidden_at, (%s or u.deleted_at is not null) as user_verified
+              u.hidden_at as user_hidden_at, (%s or u.deleted_at is not null) as user_verified,
+              h.visibility = 'PUBLIC' and %s as for_everyone
             from hike h join app_user u on u.id = h.user_id
             where h.route_id = ? and h.deleted_at is null
               and (h.review_difficulty is not null or h.review_enjoyment is not null
                    or h.review_safety is not null or h.review_navigation is not null
                    or h.review_water is not null or h.review_note is not null)
             order by h.user_id, h.hiked_on desc nulls last, h.client_updated_at desc
-            """.formatted(Verification.sql("u"));
+            """.formatted(Verification.sql("u"), HikeAccess.shownSql());
 
     private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
@@ -79,7 +81,8 @@ public class RouteReviewService {
             if (difficulty != null && difficulty.isGradedScale() != isGraded) {
                 difficulty = null; // an answer on the route's old scale never shows under the new one
             }
-            boolean pub = "PUBLIC".equals(rs.getString("visibility"));
+            // Shared with Everyone, and one they are shown: not one logged by hand whose owner has yet to choose.
+            boolean pub = rs.getBoolean("for_everyone");
             Date hikedOn = rs.getDate("hiked_on");
             // Only a public hike with a date ever reveals a date, and then only its month.
             String month = pub && hikedOn != null ? YearMonth.from(hikedOn.toLocalDate()).toString() : null;

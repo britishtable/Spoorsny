@@ -76,6 +76,12 @@ class RouteReviewApiTest {
     /** PUTs a hike; {@code review} may be null. Returns the hike id. */
     private UUID hike(String token, String route, String date, String visibility, ObjectNode review,
             boolean deleted, UUID id) throws Exception {
+        return hike(token, route, date, visibility, review, deleted, id, true);
+    }
+
+    /** Logged by hand; {@code confirmed} null is an app from before such hikes were shown to anyone. */
+    private UUID hike(String token, String route, String date, String visibility, ObjectNode review,
+            boolean deleted, UUID id, Boolean confirmed) throws Exception {
         ObjectNode n = json.createObjectNode();
         n.put("routeId", route);
         if (date == null) n.putNull("date"); else n.put("date", date);
@@ -87,6 +93,7 @@ class RouteReviewApiTest {
         n.putNull("finishedAt");
         n.put("updatedAt", clock.instant().toString());
         n.put("deleted", deleted);
+        if (confirmed != null) n.put("shareConfirmed", confirmed);
         if (review == null) n.putNull("review"); else n.set("review", review);
         mvc.perform(put("/api/v1/hikes/" + id)
                         .header("Authorization", "Bearer " + token)
@@ -215,6 +222,24 @@ class RouteReviewApiTest {
                 }
             }
         }
+    }
+
+    @Test
+    void aHikeLoggedByHandGivesNoMonthUntilItsOwnerHasChosenWhoSeesIt() throws Exception {
+        String a = register("Old");
+        UUID id = UUID.randomUUID();
+        hike(a, "g", "2026-03-14", "PUBLIC", difficulty("EASIER"), false, id, null);
+        hike(register("OldNoDate"), "g", null, "PUBLIC", difficulty("EASIER"), false, UUID.randomUUID(), null);
+        // The review itself stays: it is public whoever sees the hike. It says no more of the hike than a private one's.
+        JsonNode before = read("g");
+        assertEquals(2, before.get("reviews").size());
+        for (JsonNode rv : before.get("reviews")) {
+            assertTrue(rv.get("month").isNull());
+            assertTrue(rv.get("dateRecorded").asBoolean());
+        }
+
+        hike(a, "g", "2026-03-14", "PUBLIC", difficulty("EASIER"), false, id, true);
+        assertEquals("2026-03", read("g").get("reviews").get(0).get("month").asText());
     }
 
     @Test

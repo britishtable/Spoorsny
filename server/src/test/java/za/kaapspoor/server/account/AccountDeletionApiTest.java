@@ -219,7 +219,23 @@ class AccountDeletionApiTest {
 
         mvc.perform(get("/api/v1/routes/d/reviews"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reviews[0].displayName").value("Former member"));
+                .andExpect(jsonPath("$.reviews[0].displayName").value("Former member"))
+                // The times go, but it was a recorded hike shared with Everyone: its review still gives the month.
+                .andExpect(jsonPath("$.reviews[0].month").value("2026-11"));
+    }
+
+    @Test
+    void aKeptReviewOfAHikeLoggedByHandGivesNoMonthItDidNotGiveBefore() throws Exception {
+        Member m = register("sam@example.com", "Sam van Wyk");
+        UUID id = hike(m.id(), true);
+        jdbc.update("update hike set started_at = null, finished_at = null where id = ?", id);
+
+        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+
+        mvc.perform(get("/api/v1/routes/d/reviews"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviews[0].displayName").value("Former member"))
+                .andExpect(jsonPath("$.reviews[0].month").isEmpty());
     }
 
     @Test

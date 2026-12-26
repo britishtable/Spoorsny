@@ -90,7 +90,9 @@ public class AccountDeletionService {
             jdbc.update("update report set hike_id = null where user_id = ?", userId);
             jdbc.update("delete from hike where user_id = ? and (deleted_at is not null or not (" + REVIEWED + "))",
                     userId);
-            jdbc.update("update hike set notes = '', title = '', description = '', plan = null,"
+            // Without its times a walked hike looks like one logged by hand: whether it was shown is kept, for its review's month.
+            jdbc.update("update hike set share_confirmed = finished_at is not null or (started_at is null and share_confirmed),"
+                    + " notes = '', title = '', description = '', plan = null,"
                     + " summary = null,"
                     + " started_at = null, finished_at = null, track_id = null where user_id = ?", userId);
         }
