@@ -209,12 +209,16 @@
       unfinished. It receives your account's id, which is a random number; what you bought and when; your
       phone's make, model, language and country; its system version and the app's version; and, like any
       service, your internet address. It never receives your name or email address.
-      We use it only to carry out the subscription you ask for.</li>
+      We use it only to carry out the subscription you ask for, and to make sure that no subscription goes
+      on charging after an account is deleted.</li>
   </ul>
   <p>If your email address is confirmed, we write to you about two days before a free week ends, and when you
     delete your account while a subscription is set to renew. When you delete your account, we have a
     subscription that would renew cancelled at Google Play, then have RevenueCat delete what it holds about
     you. If either doesn't work the first time, we try again each day until it does.</p>
+  <p>When any account is deleted, even one that never had Premium, our server asks RevenueCat whether it has
+    a subscription, so that we can cancel it. We send only the account's id, the random number, and
+    RevenueCat's record of that id is then deleted.</p>
 
   <h2>Where it is kept</h2>
   <p>Account data is stored in Frankfurt, Germany: the server runs on Fly.io and the database is
