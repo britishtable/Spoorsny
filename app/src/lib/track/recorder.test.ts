@@ -332,8 +332,8 @@ describe('a source that records by itself (the Android recorder)', () => {
 
   it('that failed and then stopped goes on saying why, until it is started again or paused by the hiker', async () => {
     let fail: (m: string) => void = () => {};
-    const src = { ...ownSource(), async start(_f: Emit, onError: (m: string) => void, _s?: number, onStopped?: () => void) {
-      fail = (m) => { onError(m); onStopped?.(); };
+    const src = { ...ownSource(), async start(_f: Emit, onError: (m: string, ended?: boolean) => void, _s?: number, onStopped?: () => void) {
+      fail = (m) => { onError(m, true); onStopped?.(); };
       return async () => {};
     } };
     await mod.initTrack(src);
@@ -345,6 +345,26 @@ describe('a source that records by itself (the Android recorder)', () => {
     fail('Location is off for Spoorsny.');
     await mod.stopTrack();
     expect(get(mod.trackState).problem).toBeNull();
+  });
+
+  it('stopped while it waits for a fix no longer says that it waits', async () => {
+    let [say, stopped]: [(m: string, ended?: boolean) => void, () => void] = [() => {}, () => {}];
+    const src = { ...ownSource(), async start(_f: Emit, onError: (m: string, ended?: boolean) => void, _s?: number, onStopped?: () => void) {
+      [say, stopped] = [onError, onStopped!];
+      return async () => {};
+    } };
+    await mod.initTrack(src);
+    await mod.startTrack();
+    say('The phone has no GPS fix just now. The track carries on when it gets one.');
+    expect(get(mod.trackState).problem).toContain('carries on');
+    stopped();
+    expect(get(mod.trackState)).toMatchObject({ recording: false, problem: null });
+    // A reason, then waiting: what it waited for is not why it stopped.
+    await mod.startTrack();
+    say('Location is off for Spoorsny.', true);
+    say('The phone has no GPS fix just now. The track carries on when it gets one.');
+    stopped();
+    expect(get(mod.trackState).problem).toBe('Location is off for Spoorsny.');
   });
 
   it('can be started again after the phone refused the first time', async () => {

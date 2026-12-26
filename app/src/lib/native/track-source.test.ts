@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TrackPoint } from '../track/track';
 
-type Handler = (data: { lastSeq?: number; message?: string }) => void;
+type Handler = (data: { lastSeq?: number; message?: string; ended?: boolean }) => void;
 const plugin = {
 	stored: [] as { seq: number; at: number; lat: number; lon: number; accuracy: number; alt?: number }[],
 	recording: false,
@@ -39,11 +39,12 @@ function view(state: 'visible' | 'hidden') {
 let source: typeof import('./track-source').nativeTrackSource;
 let got: TrackPoint[];
 let errors: string[];
+let ends: unknown[];
 let stopped: number;
 // Every started source is stopped after its test, or its listener on the document lives on.
 let stops: (() => Promise<void>)[] = [];
 const start = async (step?: number) => {
-	const stop = await source.start((f) => got.push(f), (m) => errors.push(m), step, () => stopped++);
+	const stop = await source.start((f) => got.push(f), (m, ended) => { errors.push(m); ends.push(ended); }, step, () => stopped++);
 	stops.push(stop);
 	return stop;
 };
@@ -60,6 +61,7 @@ beforeEach(async () => {
 	plugin.startError = null;
 	got = [];
 	errors = [];
+	ends = [];
 	stopped = 0;
 	vi.resetModules();
 	source = (await import('./track-source')).nativeTrackSource;
@@ -120,8 +122,10 @@ describe('the Android recorder as the track source', () => {
 
 	it('passes on a problem the recorder reports', async () => {
 		await start();
-		plugin.handlers.problem({ message: 'The phone has no GPS fix just now.' });
-		expect(errors).toEqual(['The phone has no GPS fix just now.']);
+		plugin.handlers.problem({ message: 'The phone has no GPS fix just now.', ended: false });
+		plugin.handlers.problem({ message: 'Location is off.', ended: true });
+		expect(errors).toEqual(['The phone has no GPS fix just now.', 'Location is off.']);
+		expect(ends).toEqual([false, true]);
 	});
 
 	it('reports a recording stopped from the notification, at once or when the page next wakes', async () => {

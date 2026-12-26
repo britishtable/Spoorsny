@@ -60,8 +60,8 @@ public class TrackRecorderPlugin extends Plugin {
             }
 
             @Override
-            public void onProblem(String message) {
-                notifyListeners("problem", new JSObject().put("message", message));
+            public void onProblem(String message, boolean ended) {
+                notifyListeners("problem", new JSObject().put("message", message).put("ended", ended));
             }
 
             @Override

@@ -95,7 +95,8 @@ export interface TrackRecorderPlugin {
 	setAlerts(options: AlertsPayload): Promise<void>;
 	clearAlerts(): Promise<void>;
 	addListener(event: 'points', fn: (data: { lastSeq: number }) => void): Promise<Handle>;
-	addListener(event: 'problem', fn: (data: { message: string }) => void): Promise<Handle>;
+	/** `ended`: it is why the recording ended; otherwise the recording goes on. */
+	addListener(event: 'problem', fn: (data: { message: string; ended: boolean }) => void): Promise<Handle>;
 	addListener(event: 'stopped', fn: () => void): Promise<Handle>;
 }
 

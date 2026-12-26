@@ -40,7 +40,8 @@ export const nativeTrackSource: TrackSource = {
 			onError(
 				error.code === 'NOT_AUTHORIZED'
 					? "Location is off for Spoorsny, so the track can't record. Allow it in the phone's settings."
-					: `The track couldn't start recording: ${error.message ?? 'the phone refused'}`
+					: `The track couldn't start recording: ${error.message ?? 'the phone refused'}`,
+				true
 			);
 			return async () => {};
 		}
@@ -59,7 +60,7 @@ export const nativeTrackSource: TrackSource = {
 
 		const handles = await Promise.all([
 			TrackRecorder.addListener('points', () => void more()),
-			TrackRecorder.addListener('problem', (d) => onError(d.message)),
+			TrackRecorder.addListener('problem', (d) => onError(d.message, d.ended)),
 			TrackRecorder.addListener('stopped', () => onStopped?.())
 		]);
 		document.addEventListener('visibilitychange', woke);

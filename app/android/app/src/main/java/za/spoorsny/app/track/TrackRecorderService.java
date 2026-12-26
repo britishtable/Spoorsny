@@ -52,7 +52,8 @@ public class TrackRecorderService extends Service {
         /** New points are stored, up to this number. */
         void onPoints(long lastSeq);
 
-        void onProblem(String message);
+        /** @param ended it is why the recording ended; otherwise the recording goes on */
+        void onProblem(String message, boolean ended);
 
         /** The recording ended, from the app or from the notification's Pause. */
         void onStopped();
@@ -243,7 +244,7 @@ public class TrackRecorderService extends Service {
             boolean on = availability.isLocationAvailable();
             log.event("availability", on ? "on" : "off");
             // Cleared by the page when the next point arrives.
-            if (!on) problem("The phone has no GPS fix just now. The track carries on when it gets one.");
+            if (!on) problem("The phone has no GPS fix just now. The track carries on when it gets one.", false);
         }
     };
 
@@ -315,7 +316,7 @@ public class TrackRecorderService extends Service {
             // Android refuses a location service started while the app is not in view (a restart
             // after a kill can be one). The recording carries on when the app is next opened.
             log.event("refused", e.getClass().getSimpleName() + ": " + e.getMessage());
-            problem("Recording was interrupted by the phone. It carries on now the app is open again.");
+            problem("Recording was interrupted by the phone. It carries on now the app is open again.", false);
             stopSelf();
             return;
         }
@@ -374,7 +375,7 @@ public class TrackRecorderService extends Service {
             return true;
         } catch (SecurityException e) {
             log.event("refused", "location permission: " + e.getMessage());
-            problem("Location is off for Spoorsny, so the track can't record. Allow it in the phone's settings.");
+            problem("Location is off for Spoorsny, so the track can't record. Allow it in the phone's settings.", true);
             end();
             return false;
         }
@@ -401,7 +402,7 @@ public class TrackRecorderService extends Service {
                 kept++;
             } catch (IOException e) {
                 log.event("write-failed", String.valueOf(e.getMessage()));
-                problem("The track couldn't be saved: the phone's storage refused it.");
+                problem("The track couldn't be saved: the phone's storage refused it.", false);
             }
         }
         log.event("batch", "size=" + fixes.size() + " oldestAgeMs=" + oldestAge + " newestAgeMs=" + newestAge + " kept=" + kept);
@@ -604,9 +605,9 @@ public class TrackRecorderService extends Service {
         return null;
     }
 
-    private void problem(String message) {
+    private void problem(String message, boolean ended) {
         Listener l = listener;
-        if (l != null) new Handler(getMainLooper()).post(() -> l.onProblem(message));
+        if (l != null) new Handler(getMainLooper()).post(() -> l.onProblem(message, ended));
     }
 
     private void logPower() {

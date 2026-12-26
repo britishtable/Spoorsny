@@ -21,7 +21,8 @@ export interface TrackSource {
   /** Starts delivering fixes; resolves to a function that stops them. */
   start(
     onFix: (f: TrackPoint) => void,
-    onError: (message: string) => void,
+    /** `ended`: the message is why the recording ended, not something it is waiting for. */
+    onError: (message: string, ended?: boolean) => void,
     stepM?: number,
     /** Called when the recording was stopped outside the page (the notification's Stop). */
     onStopped?: () => void
@@ -120,6 +121,7 @@ function onFix(fix: TrackPoint): void {
   if (!acceptFix(points, fix, stepM)) return;
   const point: TrackPoint = resumed && points.length ? { ...fix, resumed: true } : fix;
   resumed = false;
+  why = null;
   points = [...points, point];
   state.update((s) => ({ ...s, points, problem: null }));
   writes = writes.then(async () => {
@@ -132,14 +134,21 @@ function onFix(fix: TrackPoint): void {
   }).catch(() => {});
 }
 
-function onError(message: string): void {
+// Why the recording ended, if its source said.
+let why: string | null = null;
+
+function onError(message: string, ended = false): void {
+  if (ended) why = message;
   state.update((s) => ({ ...s, problem: message }));
 }
 
-/** The recording was stopped outside the page: there is no watch left to stop. Why, if it said, goes on being said. */
+/**
+ * The recording was stopped outside the page: there is no watch left to stop. Why it stopped goes on being
+ * said; what it was waiting for does not.
+ */
 function onStopped(): void {
   stop = null;
-  state.update((s) => ({ ...s, recording: false }));
+  state.update((s) => ({ ...s, recording: false, problem: why }));
   writes = writes.then(async () => (await db()).put('meta', false, 'recording')).catch(() => {});
 }
 
@@ -232,6 +241,7 @@ export async function startTrack(): Promise<void> {
     }
   }
   await d.put('meta', true, 'recording');
+  why = null;
   state.update((s) => ({ ...s, recording: true, problem: null }));
   await beginWatch();
 }
