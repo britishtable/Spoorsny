@@ -203,15 +203,18 @@
     <li><strong>Google Play</strong> takes the payment and holds your payment details, under Google's own
       privacy policy.</li>
     <li><strong>RevenueCat</strong>, in the United States, confirms your purchases with Google for us and
-      acts on our instructions. The app contacts it only when you're signed in and the Premium page has
-      prices to show you, or when you buy or restore a subscription. It receives your account's id, which
-      is a random number; what you bought and when; your phone's country, its system version and the app's
-      version; and, like any service, your internet address. It never receives your name or email address.
+      acts on our instructions. The app contacts it when you're signed in and open the Premium page while
+      Premium is on sale to you, and when you buy or restore a subscription. After that it may contact it
+      again for as long as the app stays open, and when the app next starts if a purchase was left
+      unfinished. It receives your account's id, which is a random number; what you bought and when; your
+      phone's make, model, language and country; its system version and the app's version; and, like any
+      service, your internet address. It never receives your name or email address.
       We use it only to carry out the subscription you ask for.</li>
   </ul>
-  <p>We email you two days before a free week ends, and if you delete your account while a subscription is
-    running. When you delete your account, we ask Google Play to cancel the subscription and RevenueCat
-    to delete what it holds about you.</p>
+  <p>If your email address is confirmed, we write to you about two days before a free week ends, and when you
+    delete your account while a subscription is set to renew. When you delete your account, we have a
+    subscription that would renew cancelled at Google Play, then have RevenueCat delete what it holds about
+    you. If either doesn't work the first time, we try again each day until it does.</p>
 
   <h2>Where it is kept</h2>
   <p>Account data is stored in Frankfurt, Germany: the server runs on Fly.io and the database is

@@ -174,8 +174,10 @@ describe('privacy policy', () => {
 		expect(text).toContain('We never see your card or bank details.');
 		expect(text).toContain('Google Play takes the payment and holds your payment details');
 		expect(text).toContain("RevenueCat, in the United States, confirms your purchases with Google for us and acts on our instructions.");
-		expect(text).toContain("It receives your account's id, which is a random number; what you bought and when; your phone's country, its system version and the app's version; and, like any service, your internet address. It never receives your name or email address.");
-		expect(text).toContain('we ask Google Play to cancel the subscription and RevenueCat to delete what it holds about you');
+		expect(text).toContain("The app contacts it when you're signed in and open the Premium page while Premium is on sale to you, and when you buy or restore a subscription. After that it may contact it again for as long as the app stays open, and when the app next starts if a purchase was left unfinished.");
+		expect(text).toContain("It receives your account's id, which is a random number; what you bought and when; your phone's make, model, language and country; its system version and the app's version; and, like any service, your internet address. It never receives your name or email address.");
+		expect(text).toContain('If your email address is confirmed, we write to you about two days before a free week ends, and when you delete your account while a subscription is set to renew.');
+		expect(text).toContain("When you delete your account, we have a subscription that would renew cancelled at Google Play, then have RevenueCat delete what it holds about you. If either doesn't work the first time, we try again each day until it does.");
 		expect(text).toContain('So are the records of a Premium subscription, without your name or email address, for as long as tax law requires.');
 		expect(text).toContain('or write to you about your Premium, Resend delivers');
 		expect(text).toContain("26 December 2026: A hike you log by hand is shown to the people you share it with, like any other. Those logged by hand before this stay yours alone until you choose who sees them. This page now says what is kept, and who handles it, if you subscribe to Premium in the Android app. Premium isn't on sale yet.");
