@@ -10,7 +10,7 @@
  * (how far, how long) are the whole walk's. A summary is for the hiker's own screen: beside the line
  * others are shown, whole figures say how much was cut, so what is shared is made in share-picture.ts.
  */
-import { profilePoints, totalAscentM, totalDistanceM, type Point3 } from '../map/profile';
+import { joinedProfile, totalAscentM, totalDistanceM, type Point3 } from '../map/profile';
 import { haversineM } from '../map/snap';
 import { naismithS } from '../map/trip-progress';
 import type { TrackPt } from '../tracks/gpx';
@@ -118,13 +118,7 @@ function ascentOf(segments: TrackPt[][]): number | null {
 
 /** Height against distance along the segments, the gaps between them not walked. */
 function profileOf(segments: TrackPt[][]): HikeSummary['profile'] {
-  const out: { distanceM: number; elevationM: number }[] = [];
-  let offset = 0;
-  for (const s of segments) {
-    const coords = coordsOf(s);
-    for (const p of profilePoints(coords)) out.push({ distanceM: offset + p.distanceM, elevationM: p.elevationM });
-    offset += totalDistanceM(coords);
-  }
+  const out = joinedProfile(segments.map(coordsOf)).points;
   if (out.length === 0) return null;
   const picked =
     out.length <= MAX_PROFILE_POINTS

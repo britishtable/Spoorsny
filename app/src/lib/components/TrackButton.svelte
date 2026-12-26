@@ -4,7 +4,7 @@
    * starts, pauses and resumes: its icon and its name are what a tap does, its words what is going on. The hiker's own paused track can be saved, exported or cleared here; a
    * hike's cannot, since ending the hike saves it and discarding the hike throws it away.
    */
-  import { trackSummary, type TrackPoint } from '$lib/track/track';
+  import { hasLine, trackSummary, type TrackPoint } from '$lib/track/track';
   import { defaultTrackName, HikeNotSavedError, type SaveRecordingInput } from '$lib/tracks/save-recording';
   import { hideEndsDefault } from '$lib/tracks/hide-ends';
   import { SHARE_WITH } from '$lib/journal/store';
@@ -37,6 +37,8 @@
 
   let confirming = $state(false);
   let summary = $derived(trackSummary(points));
+  /** Something to save: one point, or some each alone between two pauses, make no line. */
+  let line = $derived(hasLine(points));
 
   // Saving: a name first, filled in with the day, then the track goes to My tracks.
   let naming = $state(false);
@@ -104,7 +106,7 @@
   {#if hikeFailed && !recording && !hike}<p class="problem" role="alert">{hikeFailed}</p>{/if}
   {#if hike}
     <!-- Nothing but the button. -->
-  {:else if naming && points.length > 1 && !recording}
+  {:else if naming && line && !recording}
     <form class="save ks-control" onsubmit={save}>
       <input aria-label="Track name" bind:value={name} maxlength="80" />
       <label class="check"><input type="checkbox" bind:checked={asHike} /> Save as a hike</label>
@@ -125,23 +127,24 @@
         <button type="submit" class="small go" disabled={saving}>{saving ? 'Saving…' : 'Save track'}</button>
       </div>
     </form>
-  {:else if points.length > 1 && !recording}
+  {:else if points.length && !recording}
+    {#if !line}<p class="problem">Nothing recorded yet</p>{/if}
     <div class="row">
-      {#if onsave}<button type="button" class="small ks-control" onclick={startSave}>Save</button>{/if}
-      <button type="button" class="small ks-control" aria-describedby="track-export-note" onclick={onexport}>Export GPX</button>
+      {#if onsave && line}<button type="button" class="small ks-control" onclick={startSave}>Save</button>{/if}
+      {#if line}<button type="button" class="small ks-control" aria-describedby="track-export-note" onclick={onexport}>Export GPX</button>{/if}
       <button type="button" class="small ks-control" class:danger={confirming} onclick={clear}>
         {confirming ? 'Tap again to clear' : 'Clear track'}
       </button>
     </div>
     <!-- The file is the hiker's own, so it is whole: said where it is exported, since from there it may be sent on. -->
-    <p class="export-note ks-control" class:unseen={!noteShown} id="track-export-note">The GPX file has the whole track, where it starts and ends included, and its times.</p>
+    {#if line}<p class="export-note ks-control" class:unseen={!noteShown} id="track-export-note">The GPX file has the whole track, where it starts and ends included, and its times.</p>{/if}
   {/if}
   {#if recording}
     <button type="button" class="rec on ks-control" aria-label="Pause recording ({summary})" onclick={onstop}>
       <svg data-icon="pause" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13M16 5.5v13" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" /></svg>
       <span class="says"><strong><span class="live" aria-hidden="true"></span>Recording</strong><span>{summary}</span></span>
     </button>
-  {:else if hike || points.length > 1}
+  {:else if hike || points.length}
     <button type="button" class="rec paused ks-control" aria-label="Resume recording ({summary})" onclick={start}>
       <svg data-icon="play" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
       <span class="says"><strong>Paused</strong><span>{summary}</span></span>

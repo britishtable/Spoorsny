@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import { clearTrack, flushTrack, trackState, waypoints } from '$lib/track/recorder';
-import type { TrackPoint } from '$lib/track/track';
+import { hasLine, type TrackPoint } from '$lib/track/track';
 import { hikes, isLocked, logHike, updateHike, viewer } from '$lib/journal/store';
 import { saDate } from '$lib/journal/sa-date';
 import type { Visibility } from '$lib/data/types';
@@ -50,7 +50,7 @@ export interface SaveRecordingInput {
 export async function saveRecording(input: SaveRecordingInput): Promise<{ trackId: string; hikeId: string | null }> {
   await flushTrack();
   const points = get(trackState).points;
-  if (points.length < 2) throw new Error('nothing recorded');
+  if (!hasLine(points)) throw new Error('nothing recorded');
   const from = points[0].at;
   const to = points[points.length - 1].at;
   const marks = get(waypoints).filter((w) => w.at >= from && w.at <= to);

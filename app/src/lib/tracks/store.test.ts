@@ -159,7 +159,7 @@ describe('the saved tracks', () => {
     expect(got.heightsFrom).toBe('map');
     expect(got.segments).toEqual(gps.segments);
     expect(got.uploaded).toBe(rec.uploaded);
-    const z = mod.profileCoords(got).map((p) => p[2]);
+    const z = mod.profileStretches(got).flat().map((p) => p[2]);
     expect(z.slice(0, 3)).not.toContain(220);
     expect(z[3]).toBe(500);
     expect(got.ascentM).toBe(mod.measure({ segments: got.segments, mapHeights: got.mapHeights }).ascentM);
@@ -170,7 +170,7 @@ describe('the saved tracks', () => {
     // An imported file's heights (a GPS unit's barometer, a planner's) are left as they are.
     const [own] = await mod.addTracks([gps], 'imported');
     expect(mod.wantsMapHeights(own)).toBe(false);
-    expect(mod.profileCoords(own).map((p) => p[2])).toEqual([300, 220, 330, 500]);
+    expect(mod.profileStretches(own).flat().map((p) => p[2])).toEqual([300, 220, 330, 500]);
   });
 
   it('leaves a track as it is when the terrain cannot be read', async () => {
@@ -182,9 +182,19 @@ describe('the saved tracks', () => {
 
   it('says what a track is in one line', async () => {
     const [a] = await mod.addTracks([climb], 'imported');
-    expect(mod.trackLine(a)).toBe('Imported · 334 m · 110 m up · 4 min');
+    expect(mod.trackLine(a)).toBe('Imported · 334 m · 110 m up · 3 min');
     const [b] = await mod.addTracks([flat], 'recorded');
     expect(mod.trackLine(b)).toBe('Recorded · 923 m');
+  });
+
+  it('says the time across its stretches, the pauses between them left out, as the record button did', async () => {
+    const H = 3_600_000;
+    const [t] = await mod.addTracks([{ name: 'Paused', marks: [], segments: [
+      [[19.3, -33.4, null, 0], [19.3, -33.41, null, H]], [[19.4, -33.4, null, 4 * H], [19.4, -33.41, null, 4.5 * H]]
+    ] }], 'recorded');
+    expect(mod.trackFacts(t).time).toBe('1 h 30');
+    // On the account and not fetched yet, it has no points to tell the pauses by.
+    expect(mod.trackFacts({ ...t, segments: [], needsFile: true }).time).toBe('4 h 30');
   });
 });
 

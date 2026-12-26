@@ -22,6 +22,12 @@ const upDownUp: Point3[] = [
 ];
 
 describe('RouteProfile', () => {
+  it('leaves the gaps between stretches out of the distance and the climb', () => {
+    render(RouteProfile, { stretches: [[[18.4, -34, 100], [18.4, -34.01, 200]], [[18.4, -34.1, 500], [18.4, -34.11, 550]]] });
+    expect(screen.getByText(/2\.2 km · ≈ 150 m of climb/)).toBeTruthy();
+    expect(screen.getByRole('slider').getAttribute('aria-label')).toContain('2.2 km, about 150 m of climb');
+  });
+
   it('renders nothing when the line carries no heights', () => {
     // Lines drawn before sampling existed must not produce an empty chart
     // frame that looks broken.

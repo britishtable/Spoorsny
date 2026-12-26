@@ -16,7 +16,7 @@ vi.mock('$lib/tracks/store', async () => {
   const { writable } = await import('svelte/store');
   return {
     savedTracks: writable([{ id: 't1', name: 'Sunday walk', ascentM: null }]),
-    profileCoords: () => [], setTrackVisible: vi.fn(), trackLine: () => '3 km', trackFacts: () => ({ source: 'Recorded', distance: '3 km', climb: null, time: null })
+    profileStretches: () => [], setTrackVisible: vi.fn(), trackLine: () => '3 km', trackFacts: () => ({ source: 'Recorded', distance: '3 km', climb: null, time: null })
   };
 });
 

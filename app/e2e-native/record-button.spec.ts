@@ -231,6 +231,28 @@ test("a track of the hiker's own is saved before a hike starts, so the hike's li
   await expect(page.getByText(/Recorded · 200 m/)).toBeVisible();
 });
 
+test("a track of the hiker's own still running is asked about before a free walk, and runs on until it is answered", async ({ page }) => {
+  await openMap(page);
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, 0);
+  await walk(page, 1000, 15);
+  const begin = page.getByRole('menuitem', { name: 'Free walk in hiking mode' });
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await begin.click();
+  const ask = page.getByRole('dialog', { name: "You're already recording a track" });
+  await expect(ask.getByText('1.0 km · 15 min so far. Stop it and save it to My tracks, or clear it?')).toBeVisible();
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await walk(page, 1100, 17);
+  await expect(pause(page, '1.1 km · 17 min')).toBeVisible();
+  // Back in the menu it was asked from.
+  await begin.click();
+  await ask.getByRole('button', { name: 'Clear' }).click();
+  await ask.getByRole('button', { name: 'Tap again to clear' }).click();
+  await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
+  await expect(pause(page, '0 m · 0 min')).toBeVisible();
+});
+
 for (const width of [320, 360]) {
   for (const larger of [false, true]) {
     test(`the button at ${width} px with ${larger ? 'Larger' : 'usual'} text moves nothing as it pauses`, async ({ page }, testInfo) => {

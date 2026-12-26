@@ -330,6 +330,23 @@ describe('a source that records by itself (the Android recorder)', () => {
     expect(get(mod.trackState).points.map((q) => [q.at, !!q.resumed])).toEqual([[1, false], [2, false], [3, false], [4, true], [5, false]]);
   });
 
+  it('that failed and then stopped goes on saying why, until it is started again or paused by the hiker', async () => {
+    let fail: (m: string) => void = () => {};
+    const src = { ...ownSource(), async start(_f: Emit, onError: (m: string) => void, _s?: number, onStopped?: () => void) {
+      fail = (m) => { onError(m); onStopped?.(); };
+      return async () => {};
+    } };
+    await mod.initTrack(src);
+    await mod.startTrack();
+    fail('Location is off for Spoorsny.');
+    expect(get(mod.trackState)).toMatchObject({ recording: false, problem: 'Location is off for Spoorsny.' });
+    await mod.startTrack();
+    expect(get(mod.trackState)).toMatchObject({ recording: true, problem: null });
+    fail('Location is off for Spoorsny.');
+    await mod.stopTrack();
+    expect(get(mod.trackState).problem).toBeNull();
+  });
+
   it('can be started again after the phone refused the first time', async () => {
     let refuse = true;
     const src = { ...ownSource(), starts: 0, async start(_f: Emit, onError: (m: string) => void, _s?: number, onStopped?: () => void) {

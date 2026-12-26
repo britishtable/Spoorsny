@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  cumulativeDistanceM, totalDistanceM, totalAscentM, profilePoints, pointAtDistance,
+  cumulativeDistanceM, joinedProfile, walkedAlongM, totalDistanceM, totalAscentM, profilePoints, pointAtDistance,
   totalDescentM, reverseCoords,
   nearestOnLine, locateOnLine, formatDistance, ASCENT_THRESHOLD_M, GROUND_FILL_MAX_M, type Point3
 } from './profile';
@@ -82,6 +82,23 @@ describe('totalAscentM', () => {
       [18.402, -34.0]
     ];
     expect(totalAscentM(partial)).toBe(50);
+  });
+});
+
+describe('a line in stretches, with ground between them that was not walked', () => {
+  // 0.001 deg of latitude is 111.2 m; the second stretch starts 5.6 km on.
+  const stretches: Point3[][] = [[[18.4, -34, 100], [18.4, -34.001, 150]], [[18.4, -34.05, 300], [18.4, -34.051, 340]]];
+  it('has its heights over the ground walked alone', () => {
+    const { points, totalM } = joinedProfile(stretches);
+    expect(points.map((p) => [Math.round(p.distanceM), p.elevationM])).toEqual([[0, 100], [111, 150], [111, 300], [222, 340]]);
+    expect(totalM).toBeCloseTo(222.4, 0);
+  });
+  it('puts a place along the whole of it on the ground walked', () => {
+    const gap = totalDistanceM([stretches[0][1], stretches[1][0]]);
+    expect(walkedAlongM(stretches, 50)).toBeCloseTo(50);
+    expect(walkedAlongM(stretches, 111.2 + gap / 2)).toBeCloseTo(111.2, 0);
+    expect(walkedAlongM(stretches, 111.2 + gap + 50)).toBeCloseTo(161.2, 0);
+    expect(walkedAlongM(stretches, null)).toBeNull();
   });
 });
 

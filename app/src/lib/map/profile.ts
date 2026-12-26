@@ -208,6 +208,35 @@ export function profilePoints(coords: Point3[]): { distanceM: number; elevationM
   return out;
 }
 
+/** A line walked in stretches, as one profile: the ground between two of them was not walked, so it is not counted. */
+export function joinedProfile(stretches: Point3[][]): { points: { distanceM: number; elevationM: number }[]; totalM: number } {
+  const points: { distanceM: number; elevationM: number }[] = [];
+  let totalM = 0;
+  for (const coords of stretches) {
+    for (const p of profilePoints(coords)) points.push({ distanceM: totalM + p.distanceM, elevationM: p.elevationM });
+    totalM += totalDistanceM(coords);
+  }
+  return { points, totalM };
+}
+
+/** A distance along the stretches drawn end to end, the ground between them in it, as one along joinedProfile. */
+export function walkedAlongM(stretches: Point3[][], alongM: number | null): number | null {
+  if (alongM === null) return null;
+  let [whole, walked] = [0, 0];
+  let last: Point3 | undefined;
+  for (const coords of stretches) {
+    if (!coords.length) continue;
+    if (last) whole += haversineM(ground(last), ground(coords[0]));
+    if (alongM <= whole) return walked;
+    const lengthM = totalDistanceM(coords);
+    if (alongM <= whole + lengthM) return walked + alongM - whole;
+    whole += lengthM;
+    walked += lengthM;
+    last = coords[coords.length - 1];
+  }
+  return walked;
+}
+
 /** Height at a distance along the line, interpolated between profilePoints; null when there are none. */
 export function elevationAt(points: { distanceM: number; elevationM: number }[], distanceM: number): number | null {
   if (!points.length) return null;

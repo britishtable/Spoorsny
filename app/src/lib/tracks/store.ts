@@ -133,9 +133,9 @@ export const segmentCoords = (segment: TrackPt[], heights?: (number | null)[]): 
     return z === null ? [p[0], p[1]] : [p[0], p[1], z];
   });
 
-/** The whole track for its profile: the map's heights where a recording has them, else its own. */
-export const profileCoords = (t: Pick<SavedTrack, 'segments' | 'mapHeights'>): Point3[] =>
-  t.segments.flatMap((s, i) => segmentCoords(s, t.mapHeights?.[i]));
+/** The track for its profile, stretch by stretch: the map's heights where a recording has them, else its own. */
+export const profileStretches = (t: Pick<SavedTrack, 'segments' | 'mapHeights'>): Point3[][] =>
+  t.segments.map((s, i) => segmentCoords(s, t.mapHeights?.[i]));
 
 // Newest first; tracks of one file share a time and keep the file's order.
 const order = (a: SavedTrack & { seq?: number }, b: SavedTrack & { seq?: number }) =>
@@ -406,13 +406,24 @@ function duration(ms: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 }
 
+/** Milliseconds across the track's stretches: the pauses between them are left out, as its distance leaves out their ground. */
+function walkedMs(t: SavedTrack): number {
+  // From the account and not fetched yet, it has no points to tell the pauses by.
+  if (!t.segments.length) return (t.endedAt ?? 0) - (t.startedAt ?? 0);
+  return t.segments.reduce((sum, s) => {
+    const at = s.map((p) => p[3]).filter((x) => x !== null);
+    return at.length ? sum + Math.max(0, at[at.length - 1] - at[0]) : sum;
+  }, 0);
+}
+
 /** A track's figures, each said short: climb and time only where the file has them. */
 export function trackFacts(t: SavedTrack): { source: string; distance: string; climb: string | null; time: string | null } {
+  const ms = walkedMs(t);
   return {
     source: t.source === 'imported' ? 'Imported' : 'Recorded',
     distance: formatDistance(t.distanceM),
     climb: t.ascentM === null ? null : `${t.ascentM.toLocaleString('en-US')} m up`,
-    time: t.startedAt !== null && t.endedAt !== null && t.endedAt > t.startedAt ? duration(t.endedAt - t.startedAt) : null
+    time: ms > 0 ? duration(ms) : null
   };
 }
 

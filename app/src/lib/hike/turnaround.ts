@@ -77,7 +77,7 @@ export function turnaroundLine(input: {
   // On a loop just joined, which way round and so how much is left is not known yet: all of it.
   const leftFromM = progress.leftM === null ? 0 : alongM;
   const finish = now.getTime() + (back ? takes(alongM, 0) : takes(leftFromM, endM));
-  const about = `${back ? 'Back at the start' : 'At the end'} about ${hhmm(new Date(finish))}`;
+  const about = `${back ? 'Back at the start' : 'End of the route'} about ${hhmm(new Date(finish))}`;
   return {
     // A sunset already past is no longer worth reading.
     text: now < set ? `${about} · sunset ${hhmm(set)}` : about,

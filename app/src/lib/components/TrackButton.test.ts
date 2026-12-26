@@ -77,6 +77,21 @@ describe('TrackButton', () => {
     });
   });
 
+  it('with no line recorded yet, says so and offers nothing to save or export', async () => {
+    const [onclear, onstart] = [vi.fn(), vi.fn()];
+    const lone = [pt(-33.48, 0), { ...pt(-33.49, 60_000), resumed: true as const }];
+    for (const points of [lone.slice(0, 1), lone]) {
+      const view = render(TrackButton, { ...base, onclear, onstart, onsave: vi.fn(), recording: false, points });
+      expect(screen.getByText('Nothing recorded yet')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Export GPX' })).toBeNull();
+      expect(screen.queryByText(/The GPX file/)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Clear track' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Resume recording (0 m · 0 min)' })).toBeTruthy();
+      view.unmount();
+    }
+  });
+
   it('asks twice before clearing', async () => {
     const onclear = vi.fn();
     render(TrackButton, { ...base, onclear, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });

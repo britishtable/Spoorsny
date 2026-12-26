@@ -12,11 +12,11 @@ import { closeCard, showCard, type Card, type Chip } from '$lib/map/info-card';
 import { landmarkFor, landmarkPopup, type LandmarkPopup } from '$lib/map/landmarks';
 import { placeCard, type PlaceEntry, type PlaceHit } from '$lib/map/places';
 import { alsoOn, legNear, networkSummary, tripSummary } from '$lib/map/network';
-import { profilePoints, type Point3 } from '$lib/map/profile';
+import { joinedProfile, profilePoints, walkedAlongM, type Point3 } from '$lib/map/profile';
 import { trailAnswers, type TapDecision, type TapHit } from '$lib/map/tap-pick';
 import { whatsHere } from '$lib/map/whats-here';
 import { deleteWaypoint, noteWaypoint, waypoints, type Waypoint } from '$lib/track/recorder';
-import { profileCoords, savedTracks, setTrackVisible, trackFacts, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
+import { profileStretches, savedTracks, setTrackVisible, trackFacts, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
 import type { guideOn } from './guide.svelte';
 import type { hikesOn } from './hikes.svelte';
 import type { MapHost } from './host';
@@ -145,13 +145,13 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
 
   /** A saved track's card: what it is, its height profile, and what can be done with it. */
   function openTrackCard(t: SavedTrack, at?: [number, number]): void {
-    const coords = profileCoords(t);
+    const stretches = profileStretches(t);
     const figures = trackFacts(t);
     const date = t.startedAt === null ? null : new Date(t.startedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     void open({
       title: t.name, sub: figures.source, at,
       chips: [...fact('Distance', figures.distance), ...fact('Climb', figures.climb), ...fact('Time', figures.time), ...fact('Date', date)],
-      profile: t.ascentM !== null ? { points: profilePoints(coords), markerM: guide.along('track', t.id) } : undefined,
+      profile: t.ascentM !== null ? { points: joinedProfile(stretches).points, markerM: walkedAlongM(stretches, guide.along('track', t.id)) } : undefined,
       link: { href: `${base}/tracks?id=${t.id}`, label: 'Details' },
       actions: [
         { label: 'Follow this track', tone: 'primary', run: () => guide.followTrack(t) },

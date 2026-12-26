@@ -10,6 +10,10 @@ import { acceptFix, MIN_STEP_M, type TrackPoint } from './track';
  * points and, if it was recording, starts the GPS again and carries on the same track.
  *
  * Stopping is a pause: starting again carries on the same track, in a new stretch (TrackPoint.resumed).
+ *
+ * Known limits. Fixes Android is still holding back at a pause are lost: up to about 20 seconds of
+ * walking with the screen off, a minute with the battery saver. And the break is marked in this store
+ * only: Android's own copy of the track has none, so a track read back from it alone would be one line.
  */
 
 /** Where fixes come from: the Android background service, or the browser. */
@@ -132,10 +136,10 @@ function onError(message: string): void {
   state.update((s) => ({ ...s, problem: message }));
 }
 
-/** The recording was stopped outside the page: there is no watch left to stop. */
+/** The recording was stopped outside the page: there is no watch left to stop. Why, if it said, goes on being said. */
 function onStopped(): void {
   stop = null;
-  state.update((s) => ({ ...s, recording: false, problem: null }));
+  state.update((s) => ({ ...s, recording: false }));
   writes = writes.then(async () => (await db()).put('meta', false, 'recording')).catch(() => {});
 }
 

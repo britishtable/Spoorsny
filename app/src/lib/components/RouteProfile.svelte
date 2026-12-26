@@ -12,15 +12,18 @@
    * (the same terracotta accent as the route pins, the same ink as the
    * line-icon halo).
    */
-  import { elevationAt, profilePoints, totalAscentM, totalDistanceM, type Point3 } from '$lib/map/profile';
+  import { elevationAt, joinedProfile, totalAscentM, type Point3 } from '$lib/map/profile';
 
   let {
-    coords,
+    coords = [],
+    /** The line as the stretches it was walked in, where there are gaps between them that were not. */
+    stretches = [coords],
     onscrub,
     /** Where the hiker is, in metres along the line, or null. Not the scrub marker: that follows a finger. */
     positionM = null
   }: {
-    coords: Point3[];
+    coords?: Point3[];
+    stretches?: Point3[][];
     onscrub?: (distanceM: number | null) => void;
     positionM?: number | null;
   } = $props();
@@ -30,8 +33,9 @@
   // The height labels are page text in a column of their own (below), so the plot needs no room for them.
   const PAD = { top: 8, right: 8, bottom: 18, left: 8 };
 
-  let points = $derived(profilePoints(coords));
-  let totalM = $derived(totalDistanceM(coords));
+  let joined = $derived(joinedProfile(stretches));
+  let points = $derived(joined.points);
+  let totalM = $derived(joined.totalM);
   let lowest = $derived(points.length ? Math.min(...points.map((p) => p.elevationM)) : 0);
   let highest = $derived(points.length ? Math.max(...points.map((p) => p.elevationM)) : 0);
   // Cumulative ascent, not elevation range: a line that climbs, descends and
@@ -45,8 +49,8 @@
   // precision than a whole metre (the route's line stats are rounded at build time
   // from the same source).
   let climb = $derived.by(() => {
-    const raw = totalAscentM(coords);
-    return raw === null ? null : Math.round(raw);
+    const raw = stretches.map(totalAscentM).filter((up) => up !== null);
+    return raw.length ? Math.round(raw.reduce((sum, up) => sum + up, 0)) : null;
   });
   let marker = $state<number | null>(null);
 
