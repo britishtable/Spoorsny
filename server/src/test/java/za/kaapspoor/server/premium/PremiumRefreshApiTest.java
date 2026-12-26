@@ -265,6 +265,17 @@ class PremiumRefreshApiTest {
     }
 
     @Test
+    void anEventCutShortByTheServerStoppingCountsWhenItIsSentAgain() throws Exception {
+        User u = hiker("Mid-deploy");
+        revenueCat.holds(u.id(), "GPA.1", now.plus(Duration.ofDays(365)));
+        revenueCat.stopped = true;
+        hook(SECRET, event("e1", u.id())).andExpect(status().isInternalServerError());
+        revenueCat.stopped = false;
+        hook(SECRET, event("e1", u.id())).andExpect(status().isOk());
+        assertThat(api.premiumOf(u).get("premium").asBoolean()).isTrue();
+    }
+
+    @Test
     void nobodyWeKnowIsNotAskedAbout() throws Exception {
         User gone = hiker("Deleted");
         jdbc.update("update app_user set deleted_at = now() where id = ?", gone.id());

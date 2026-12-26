@@ -30,6 +30,12 @@ public class BillingEvents {
                 source.name(), eventId, type, userId, clock.instant().atOffset(ZoneOffset.UTC)) == 1;
     }
 
+    public boolean seen(Source source, String eventId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from billing_event where source = ? and event_id = ?)", Boolean.class,
+                source.name(), eventId));
+    }
+
     /** Takes back a {@link #firstSight} that could not be acted on, so that it counts when it is sent again. */
     public void forget(Source source, String eventId) {
         jdbc.update("delete from billing_event where source = ? and event_id = ?", source.name(), eventId);

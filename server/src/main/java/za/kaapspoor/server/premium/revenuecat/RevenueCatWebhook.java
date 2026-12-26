@@ -72,7 +72,7 @@ public class RevenueCatWebhook {
             throw new BadRequestException("Not a RevenueCat event");
         }
         List<UUID> accounts = accounts(event);
-        if (!events.firstSight(Source.PLAY, id, type, accounts.isEmpty() ? null : accounts.get(0))) {
+        if (events.seen(Source.PLAY, id)) {
             return;
         }
         try {
@@ -81,11 +81,12 @@ public class RevenueCatWebhook {
                 reminder.remind(account);
             }
         } catch (RuntimeException e) {
-            // Left marked as seen, the next try would be taken for a repeat and dropped.
-            events.forget(Source.PLAY, id);
             log.warn("Could not act on RevenueCat's {} event; it will be sent again", type, e);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         }
+        // Last of all: written any earlier, a server stopped in between would take the next try for a repeat and
+        // drop it. Two of the same at once are both acted on, which does no harm: each only asks how things stand.
+        events.firstSight(Source.PLAY, id, type, accounts.isEmpty() ? null : accounts.get(0));
     }
 
     private JsonNode read(String body) {
