@@ -419,11 +419,13 @@ function walkedMs(t: SavedTrack): number {
 /** A track's figures, each said short: climb and time only where the file has them. */
 export function trackFacts(t: SavedTrack): { source: string; distance: string; climb: string | null; time: string | null } {
   const ms = walkedMs(t);
+  // Its hike may have been longer, from start to end. Only a recording's stretches are known to part at a pause.
+  const paused = t.source === 'recorded' && t.segments.length > 1;
   return {
     source: t.source === 'imported' ? 'Imported' : 'Recorded',
     distance: formatDistance(t.distanceM),
     climb: t.ascentM === null ? null : `${t.ascentM.toLocaleString('en-US')} m up`,
-    time: ms > 0 ? duration(ms) : null
+    time: ms > 0 ? `${duration(ms)}${paused ? ', pauses left out' : ''}` : null
   };
 }
 

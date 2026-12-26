@@ -107,7 +107,11 @@ test('on a hike the button pauses and resumes, and End hike saves the line witho
   await sheet.getByRole('button', { name: 'Save hike' }).click();
   await expect(page).toHaveURL(/\/hike\?id=/);
   await page.goto('tracks', { waitUntil: 'networkidle' });
-  await expect(page.getByText(/Recorded · 200 m/).first()).toBeVisible();
+  // The hike took 22 minutes from start to end: the track says that its own time is not that.
+  const said = page.getByText(/^Recorded · 200 m · 4 min, pauses left out$/);
+  await expect(said).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await shot(page, testInfo, 'my-tracks-paused-320');
   await openMap(page);
   await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
   await noChoices(page);
