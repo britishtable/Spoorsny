@@ -234,7 +234,7 @@ it('never mentions the website, a card or paying anywhere but Google Play', asyn
 it('claims no feature this version does not have', () => {
 	show(a());
 	expect(text()).toContain('The extras are still being built.');
-	expect(text()).not.toMatch(/badge|100 photos/);
+	expect(text()).not.toMatch(/badge|100 photos|every region/);
 });
 
 it('without the key there is nothing here', () => {

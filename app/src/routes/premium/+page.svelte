@@ -96,7 +96,8 @@
   {#if !BUYING}
     <p>There's nothing here.</p>
   {:else}
-    <p class="lead">Premium keeps every region on your phone, and pays for the maps and guides to keep growing.</p>
+    <!-- What it says of regions is true once the region limit is built, and is not said before. -->
+    {#if EXTRAS[0].ready}<p class="lead">Premium keeps every region on your phone, and pays for the maps and guides to keep growing.</p>{/if}
 
     {#if said}<p class="said" class:wrong={said.wrong} role={said.wrong ? 'alert' : 'status'}>{said.text}</p>{/if}
 
