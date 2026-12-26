@@ -602,11 +602,14 @@ test.describe('the narrowest phone', () => {
     const statusBar = (top: number) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top } });
 
     // Room beneath the corner, with the sheet open and no status bar. Layers there needs the buttons to
-    // start at 8 + 48 + 8 + 44 + 8 = 116 or lower, and at 148 under a status bar of 32. Between 148 and
-    // 180, a map 32 shorter has them at 116 or lower still, but not at 148: only the bar takes the room.
+    // start at 8 + 48 + 8 + 44 + 8 = 116 px or more from the top, and at 148 under a status bar of 32. Between
+    // 148 and 180, a map 32 shorter has them at 116 or more still, but not at 148: only the bar takes the room.
     await expect.poll(async () => (await box(buttons)).y).toBeLessThan(180);
     expect((await box(buttons)).y).toBeGreaterThanOrEqual(148);
     expect((await box(layers)).y).toBeGreaterThan((await box(friends)).y + 48);
+    // One above the other, on one centre line.
+    const middle = (b: Box) => b.x + b.width / 2;
+    expect(middle(await box(layers))).toBeCloseTo(middle(await box(friends)), 1);
     const top = (await box(friends)).y;
     // The map alone, that much shorter, would still hold it: the bar coming down is what uses up the room.
     await statusBar(32);

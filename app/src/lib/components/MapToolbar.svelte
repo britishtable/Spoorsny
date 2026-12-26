@@ -344,7 +344,9 @@
     /* How far Layers is below the bar's top, for its list to end inside the screen. */
     --strip-gap: 0px; --layers-down: 0px;
   }
-  .right.under { --layers-down: calc(48px + 8px + var(--strip-gap)); }
+  /* Layers is 4 px narrower than the corner: in 2 px, on its centre line, its list where it was. */
+  .right.under { --layers-down: calc(48px + 8px + var(--strip-gap)); --layers-list-right: -2px; }
+  .right.under > :global(.layers) { margin-right: 2px; }
   /* Layers at the corner's left, its list still at the screen's edge. */
   .right.beside { flex-direction: row-reverse; align-items: flex-start; --layers-list-right: calc(-1 * (48px + 8px)); }
   .right > :global(*) { pointer-events: auto; }
