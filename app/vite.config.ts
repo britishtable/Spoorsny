@@ -32,6 +32,8 @@ export default defineConfig({
   build: upload ? { sourcemap: 'hidden' } : undefined,
   // PUBLIC_SENTRY_DSN is read as import.meta.env, which, unlike $env/static/public, builds with it unset.
   envPrefix: ['VITE_', 'PUBLIC_'],
+  // src/lib/data/notices.ts imports it, and `npm run dev` serves nothing of static/ to an import unless told to.
+  server: { fs: { allow: ['static/notices.json'] } },
   resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
   test: {
     environment: 'jsdom',
