@@ -150,6 +150,20 @@ describe('fileRecording', () => {
     expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ asHike: true, activeHikeId: 'a' }));
   });
 
+  it('ended while paused, says when it ended; while recording, the last point does', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-26T11:00:00Z') });
+    try {
+      claimRecording('a');
+      await fileRecording('a', { routeId: 'r1', visibility: 'FRIENDS' });
+      expect(f.saveRecording.mock.calls[0][0].endedAt).toBeUndefined();
+      recorder({ recording: false });
+      await fileRecording('a', { routeId: 'r1', visibility: 'FRIENDS' });
+      expect(f.saveRecording.mock.calls[1][0].endedAt).toBe(Date.parse('2026-12-26T11:00:00Z'));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not throw when the track was filed but its hike was not saved', async () => {
     claimRecording('a');
     const warn = vi.spyOn(console, 'warn').mockImplementationOnce(() => {});

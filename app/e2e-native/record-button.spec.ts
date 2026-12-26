@@ -50,6 +50,16 @@ const resume = (page: Page, figures = '') => page.getByRole('button', { name: `R
 async function noChoices(page: Page): Promise<void> {
   for (const name of CHOICES) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
 }
+/** The hikes as they are kept on the phone. */
+const journal = (page: Page) => page.evaluate(() => new Promise<{ startedAt: string | null; finishedAt: string | null }[]>((done, fail) => {
+  const open = indexedDB.open('kaapspoor');
+  open.onerror = () => fail(open.error);
+  open.onsuccess = () => {
+    const all = open.result.transaction('hikes').objectStore('hikes').getAll();
+    all.onsuccess = () => { open.result.close(); done(all.result); };
+    all.onerror = () => fail(all.error);
+  };
+}));
 async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
   const path = testInfo.outputPath(`${name}.png`);
   await page.screenshot({ path });
@@ -138,6 +148,24 @@ test("the hiker's own recording is paused in a tap, then resumed, saved, exporte
   await page.getByRole('button', { name: 'Clear track' }).click();
   await page.getByRole('button', { name: 'Tap again to clear' }).click();
   await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
+});
+
+test('a hike ended while paused ends then, not when it was paused', { tag: '@core' }, async ({ page }) => {
+  await page.clock.install();
+  await startHike(page);
+  await walk(page, 0, 0);
+  await walk(page, 100, 2);
+  await pause(page, '100 m · 2 min').click();
+  await expect(resume(page)).toBeVisible();
+  // Two hours of walking with it paused.
+  await page.clock.fastForward('02:00:00');
+  await page.getByTestId('banners').getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+  await expect(page).toHaveURL(/\/hike\?id=/);
+  const [hike] = await journal(page);
+  const walkedMin = (Date.parse(hike.finishedAt!) - Date.parse(hike.startedAt!)) / 60_000;
+  expect(walkedMin).toBeGreaterThanOrEqual(120);
+  expect(walkedMin).toBeLessThan(125);
 });
 
 test("a track of the hiker's own is saved before a hike starts, so the hike's line is only its own", { tag: '@core' }, async ({ page }, testInfo) => {

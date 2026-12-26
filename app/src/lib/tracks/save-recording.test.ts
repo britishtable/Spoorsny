@@ -103,6 +103,23 @@ describe('saving a recording into My tracks', () => {
     expect(get(journal.activeHike)).toBeNull();
   });
 
+  it('ended while paused, the hike ends when it was ended, and never before its last point', async () => {
+    const started = await journal.startHike('r1');
+    const later = Date.parse(started.startedAt!) + 2 * 3_600_000;
+    await save.saveRecording(input('', { asHike: true, activeHikeId: started.id, endedAt: later }));
+    expect(get(journal.hikes).get(started.id)!.finishedAt).toBe(new Date(later).toISOString());
+    // The track's own times are its points'.
+    expect(get(store.savedTracks)[0]).toMatchObject({ startedAt: 1_000, endedAt: 60_000 });
+
+    const next = await journal.startHike('r1');
+    const last = later + 3_600_000;
+    await rec.startTrack();
+    emit(p(-33.48, last - 60_000));
+    emit(p(-33.481, last));
+    await save.saveRecording(input('', { asHike: true, activeHikeId: next.id, endedAt: last - 30_000 }));
+    expect(get(journal.hikes).get(next.id)!.finishedAt).toBe(new Date(last).toISOString());
+  });
+
   it('with a hike in progress on no route and untitled, names it after the track', async () => {
     const started = await journal.startHike('r1');
     await journal.applyServerHike({ ...get(journal.hikes).get(started.id)!, routeId: null });

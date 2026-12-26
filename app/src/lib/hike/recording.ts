@@ -92,6 +92,8 @@ export async function fileRecording(hikeId: string, open: { routeId: string | nu
   await flushTrack();
   if (get(trackState).points.length < 2) return;
   const wasRecording = get(trackState).recording;
+  // Paused, its last point is where it was paused: the hike went on to now.
+  const endedAt = wasRecording ? undefined : Date.now();
   await stopTrack();
   try {
     await saveRecording({
@@ -101,7 +103,8 @@ export async function fileRecording(hikeId: string, open: { routeId: string | nu
       visibility: open?.visibility ?? 'PRIVATE',
       // Where a walk starts and ends is kept back unless the hiker shows it from My tracks.
       hideEnds: true,
-      activeHikeId: open ? hikeId : null
+      activeHikeId: open ? hikeId : null,
+      endedAt
     });
   } catch (e) {
     if (e instanceof HikeNotSavedError) {

@@ -38,6 +38,8 @@ export interface SaveRecordingInput {
   hideEnds: boolean;
   /** The hike in progress (Start hike), if any: the track is that hike's, and finishes it. */
   activeHikeId?: string | null;
+  /** When that hike ended (ms), if it may be after the last point: the recording was paused then. */
+  endedAt?: number;
 }
 
 /**
@@ -64,7 +66,7 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ trackI
     const active = input.activeHikeId ? get(hikes).get(input.activeHikeId) : undefined;
     if (active && !active.deleted && active.finishedAt === null && !isLocked(active, get(viewer))) {
       // Never finished before it began: the recording may have started first.
-      const end = Math.max(to, active.startedAt === null ? to : Date.parse(active.startedAt));
+      const end = Math.max(to, input.endedAt ?? to, active.startedAt === null ? to : Date.parse(active.startedAt));
       await updateHike(active.id, {
         finishedAt: new Date(end).toISOString(), trackId: track.id, visibility: input.visibility, hideEnds: input.hideEnds,
         ...(active.routeId === null && !active.title.trim() ? { title: name } : {})
