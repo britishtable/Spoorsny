@@ -53,9 +53,22 @@ jobs:
       # is full-tests.yml: nightly, on a version tag, and by hand before a release.
       - run: npx playwright install --with-deps chromium
       - uses: ./.github/actions/phone-font
-      - run: npm run test:core
+      - id: core
+        run: npm run test:core
       # What only the Android app has (recording), in the app's own build with the phone's recorder faked.
-      - run: npm run test:native -- --grep @core
+      - id: native
+        run: npm run test:native -- --grep @core
+      # What the page looked like where one of the two failed (error-context.md, and what the test drew),
+      # on the run's own page for a few days.
+      - if: failure() && (steps.core.outcome == 'failure' || steps.native.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: |
+            app/test-results
+            app/playwright-report
+          retention-days: 5
+          if-no-files-found: ignore
       # The site is served from the root of its own address, spoorsny.app, so
       # the deploy build has no base path. The @subpath tests in full-tests.yml
       # are what keep the app working if it is ever served under a path again.
