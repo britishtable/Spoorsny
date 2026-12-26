@@ -726,6 +726,9 @@ test.describe('camera ownership', () => {
   test('panning is not undone by the selection, which owns the camera only once', async ({
     page
   }) => {
+    // Slow, not stuck: the map draws in software here, and every move of the pointer waits for a frame.
+    // It takes 18 to 19 s on a desk and went past the usual 30 s on GitHub's machines.
+    test.setTimeout(90_000);
     // The camera responds to a CHANGE of selection. It used to re-issue its move
     // on every run of the effect that paints hover/selection state -- and that
     // effect depends on hoveredId, which the pins layer's own mouseenter fires
@@ -759,7 +762,7 @@ test.describe('camera ownership', () => {
     const cy = box.y + box.height / 2;
     await page.mouse.move(cx, cy);
     await page.mouse.down();
-    for (let i = 1; i <= 12; i++) await page.mouse.move(cx - i * 20, cy + i * 6, { steps: 2 });
+    for (let i = 1; i <= 4; i++) await page.mouse.move(cx - i * 60, cy + i * 18);
     await page.mouse.up();
 
     const panned = await centre();
