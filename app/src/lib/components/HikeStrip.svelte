@@ -108,12 +108,20 @@
 
 {#if $hikeSession}
   <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip">
-    <div class="line1" role="status" aria-live="polite" data-tone={off ? 'warn' : 'normal'}>{line}</div>
+    <div class="line1" role="status" aria-live="polite" data-tone={off ? 'warn' : 'normal'}>
+      <span class="figures">
+        {#each line.split(' · ') as part, i (i)}
+          <span class="figure">{#if i}<span class="dot">{' · '}</span>{/if}{part}</span>
+        {/each}
+      </span>
+    </div>
     {#if ahead.length}
-      <div class="ahead">
+      <div class="ahead figures">
         {#each ahead as { item, label }, i (item.id)}
-          {#if i}<span aria-hidden="true">·</span>{/if}
-          <button type="button" onclick={() => onopen(item)}>{item.name} {label}</button>
+          <span class="figure">
+            {#if i}<span class="dot" aria-hidden="true">·</span>{/if}
+            <button type="button" onclick={() => onopen(item)}>{item.name} {label}</button>
+          </span>
         {/each}
       </div>
     {/if}
@@ -133,7 +141,12 @@
   /* While the whole map is shown, the toolbar has the top. */
   .strip.peek { top: calc(8px + var(--ks-bar-h) + 8px + env(safe-area-inset-top, 0px)); }
   .line1 { font-size: var(--ks-text-strip); font-weight: 700; line-height: 1.2; }
-  .ahead { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4rem; font-size: var(--ks-text-lg); }
+  /* A dot stands in the gap before its figure. The first figure of a line has its dot left of the list's
+     edge, where it is cut away: no line starts or ends with one. 4px is a button's focus ring. */
+  .figures { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.8em; clip-path: inset(-6px -6px -6px -4px); }
+  .figure { position: relative; min-width: 0; overflow-wrap: break-word; }
+  .dot { position: absolute; top: 50%; left: -0.8em; width: 0.8em; transform: translateY(-50%); text-align: center; }
+  .ahead { font-size: var(--ks-text-lg); }
   .ahead button {
     min-height: 44px; padding: 0 0.2rem; border: 0; background: none; color: var(--ks-link);
     font-weight: 600; text-align: left;

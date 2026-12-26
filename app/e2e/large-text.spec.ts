@@ -644,6 +644,101 @@ test.describe('the narrowest phone', () => {
   });
 });
 
+// Hiking mode's bar and strip, among the huts on the Back Table: three landmarks to list, with long names.
+for (const width of [320, 360]) {
+  for (const larger of [false, true]) {
+    const tag = width === 320 && larger ? ['@core'] : [];
+    test(`hiking mode at ${width} px${larger ? ' with Larger text' : ''}: Emergency is one whole word, and no dot hangs at a line's end`, { tag }, async ({ context, page }, testInfo) => {
+      await page.setViewportSize({ width, height: width === 320 ? 640 : 740 });
+      await context.grantPermissions(['geolocation']);
+      await context.setGeolocation({ latitude: -33.9735, longitude: 18.399, accuracy: 8 });
+      await largerText(page, 'cape-town', larger);
+      await page.goto('');
+      await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await page.getByRole('menuitem', { name: 'Free walk in hiking mode' }).click();
+      const strip = page.getByTestId('hike-strip');
+      await expect(strip).toBeVisible({ timeout: 30_000 });
+      // The walk counts from the first fix after its start.
+      await context.setGeolocation({ latitude: -33.97351, longitude: 18.399, accuracy: 8 });
+      await expect(strip.getByRole('button')).toHaveCount(3, { timeout: 15_000 });
+      await expect(strip.getByRole('status')).toHaveText(/ done · /);
+      const bar = page.getByRole('navigation', { name: 'Hike' });
+
+      for (const font of ['100%', '130%']) {
+        await page.addStyleTag({ content: `html { font-size: ${font}; }` });
+        for (const [name, other] of [['Whole map', 'Back to hike'], ['Back to hike', 'Whole map']]) {
+          await expect(bar.getByRole('button', { name })).toBeVisible();
+          await shot(page, testInfo, `hike-${width}-${larger ? 'larger' : 'usual'}-${font}-${name}`);
+          await barHolds(page, bar, width);
+          expect(await hangingDots(strip)).toEqual([]);
+          expect(await overflowing(page, '[data-testid="hike-strip"]')).toEqual([]);
+          await bar.getByRole('button', { name }).click();
+          await expect(bar.getByRole('button', { name: other })).toBeVisible();
+        }
+      }
+    });
+  }
+}
+
+/** Hiking mode's bar: Emergency on one line, no word of the others cut, all of them on screen, apart and a finger's size. */
+async function barHolds(page: Page, bar: Locator, width: number): Promise<void> {
+  const buttons = [/^Finish$/, /^Mark this spot$/, /^(Whole map|Back to hike)$/, /^Emergency$/].map((name) => bar.getByRole('button', { name }));
+  await expect(bar.getByRole('button')).toHaveCount(buttons.length);
+  const sos = buttons[3];
+  const text = await sos.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const cs = getComputedStyle(el);
+    return {
+      lines: Math.round(range.getBoundingClientRect().height / parseFloat(cs.lineHeight)),
+      fits: el.scrollWidth <= el.clientWidth,
+      size: parseFloat(cs.fontSize)
+    };
+  });
+  expect(text).toEqual({ lines: 1, fits: true, size: expect.any(Number) });
+  expect(text.size).toBeGreaterThanOrEqual(16);
+  expect((await lineBreaks(page, sos)).lines).toBe(1);
+  const boxes = await Promise.all(buttons.map(box));
+  for (const [i, b] of boxes.entries()) {
+    for (const ch of (await lineBreaks(page, buttons[i])).before) expect(ch).toMatch(WORD_END);
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(width);
+    expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    for (const other of boxes.slice(i + 1)) expect(apart(b, other)).toBe(true);
+  }
+  expect(await overflowing(page, 'nav[aria-label="Hike"]')).toEqual([]);
+}
+
+/** The strip's separator dots in sight that lack a figure on either side of them on their own line. */
+async function hangingDots(strip: Locator): Promise<string[]> {
+  return strip.evaluate((root) => {
+    type Ch = { ch: string; left: number; right: number; mid: number };
+    const chars: Ch[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+      for (let i = 0; i < n.length; i++) {
+        if (!n.data[i].trim()) continue;
+        range.setStart(n, i);
+        range.setEnd(n, i + 1);
+        const r = range.getBoundingClientRect();
+        // Cut away by a list that hides what is over 4px left of its edge: not in sight.
+        const list = n.parentElement!.closest<HTMLElement>('.figures');
+        if (list && getComputedStyle(list).clipPath !== 'none' && r.right <= list.getBoundingClientRect().left - 3.5) continue;
+        chars.push({ ch: n.data[i], left: r.left, right: r.right, mid: (r.top + r.bottom) / 2 });
+      }
+    }
+    const dots = chars.filter((c) => c.ch === '·');
+    const beside = (d: Ch, c: Ch) => c.ch !== '·' && Math.abs(c.mid - d.mid) < 6;
+    return dots
+      .filter((d) => !chars.some((c) => beside(d, c) && c.right <= d.left + 1) || !chars.some((c) => beside(d, c) && c.left >= d.right - 1))
+      .map((d) => `dot at ${Math.round(d.left)}, ${Math.round(d.mid)}`);
+  });
+}
+
 test("a route's overview beside the map: the guide's summary wraps, and its figures fit", async ({ page }, testInfo) => {
   await largerText(page);
   await mapReady(page);
