@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LayersSheet from './LayersSheet.svelte';
 import { ICON_KINDS } from '$lib/map/landmark-icons';
 import { layerVisibility, ALL_ON, readStoredVisibility } from '$lib/map/layer-groups';
@@ -31,6 +31,21 @@ describe('LayersSheet', () => {
     expect(get(terrain3d)).toBe(true);
     await fireEvent.click(first);
     expect(get(terrain3d)).toBe(false);
+  });
+
+  it("closes on the phone's Back, which then does nothing more, and leaves Back alone once closed or gone", async () => {
+    const back = () => window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true }));
+    const { unmount } = render(LayersSheet);
+    const button = screen.getByRole('button', { name: 'Layers' });
+    expect(back()).toBe(true);
+    await fireEvent.click(button);
+    expect(back()).toBe(false);
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Done' })).toBeNull());
+    expect(document.activeElement).toBe(button);
+    expect(back()).toBe(true);
+    await fireEvent.click(button);
+    unmount();
+    expect(back()).toBe(true);
   });
 
   it('shows 3D as on when the map is already in 3D', async () => {

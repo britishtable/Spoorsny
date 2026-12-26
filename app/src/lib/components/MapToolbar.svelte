@@ -33,6 +33,7 @@
   import type { Landmark } from '$lib/map/landmarks';
   import { session } from '$lib/account/session';
   import { NATIVE } from '$lib/native/flag';
+  import { closeOnBack } from '$lib/native/back';
   import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, regionForecastKey, forecastLine } from '$lib/map/forecast';
 
   /** Whether the way to Friends may be in the corner. Without it Layers has the corner. */
@@ -150,6 +151,14 @@
   });
 
   let menu = $state(false);
+  // The phone's Back closes the menu, back to its button.
+  $effect(() => {
+    if (!menu) return;
+    return closeOnBack(() => {
+      menu = false;
+      menuButton?.focus();
+    });
+  });
   let regions = $state(false);
 
   // Hiking mode with no route: only ever started from here, never by default.

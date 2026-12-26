@@ -105,7 +105,7 @@ export async function startNative(): Promise<void> {
 		// rather than exiting it (an exit would end an active hike's session). The WebView's own
 		// canGoBack stays false for pages SvelteKit reached with pushState (measured on API 36), so
 		// being anywhere but the first page counts as history too.
-		// Something open on the page (the search) takes the press first, as a phone's Back does.
+		// Something open on the page (the search, a card, the menu, Layers) takes the press first, as a phone's Back does.
 		if (!window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true }))) return;
 		if (canGoBack || address() !== firstPage) history.back();
 		else void App.minimizeApp();

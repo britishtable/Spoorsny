@@ -9,6 +9,7 @@
   import { packs, packsAvailable, downloadPack, deletePack } from '$lib/map/packs';
   import { currentRegion } from '$lib/map/region';
   import { terrain3d } from '$lib/map/terrain';
+  import { closeOnBack } from '$lib/native/back';
   import RegionPackRow from './RegionPackRow.svelte';
   import { ICON_KINDS } from '$lib/map/landmark-icons';
   import { detail, detailLabel, MAX_LEAD } from '$lib/map/detail';
@@ -30,6 +31,15 @@
   }
 
   let open = $state(false);
+  let button = $state<HTMLElement>();
+  // The phone's Back closes the list, back to its button.
+  $effect(() => {
+    if (!open) return;
+    return closeOnBack(() => {
+      open = false;
+      button?.focus();
+    });
+  });
   const SECTIONS: Section[] = ['Landmarks', 'More landmarks', 'Lines', 'Ground'];
   const groups = Object.keys(LAYER_GROUPS) as GroupId[];
 
@@ -45,7 +55,7 @@
 </script>
 
 <div class="layers">
-  <button type="button" class="open ks-control ks-hit" aria-label="Layers" title="Layers and map style" aria-expanded={open} onclick={() => (open = !open)}>
+  <button type="button" bind:this={button} class="open ks-control ks-hit" aria-label="Layers" title="Layers and map style" aria-expanded={open} onclick={() => (open = !open)}>
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <path d="M12 4 3 9l9 5 9-5z M3 14l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
     </svg>

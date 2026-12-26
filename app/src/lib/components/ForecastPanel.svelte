@@ -7,6 +7,7 @@
   import EmptyState from './EmptyState.svelte';
   import WeatherCredit from './WeatherCredit.svelte';
   import { currentRegion } from '$lib/map/region';
+  import { closeOnBack } from '$lib/native/back';
   import { ageText, dayFigures, forecast, forecastUpdate, heightText, regionForecastKey, upcoming, updateForecast } from '$lib/map/forecast';
 
   let { onclose }: { onclose: () => void } = $props();
@@ -31,15 +32,7 @@
 
   // The phone's Back closes the panel. Taken before anything else hears it: a card open under the
   // panel is for the next press.
-  $effect(() => {
-    const back = (e: Event) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      onclose();
-    };
-    window.addEventListener('kaapspoor:back', back, { capture: true });
-    return () => window.removeEventListener('kaapspoor:back', back, { capture: true });
-  });
+  $effect(() => closeOnBack(() => onclose()));
 
   async function refresh() {
     if (updating) return;

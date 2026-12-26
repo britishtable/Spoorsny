@@ -304,6 +304,35 @@ describe('MapToolbar', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(button));
   });
 
+  it("closes one thing at a time on the phone's Back: the menu, then the Layers list under it", async () => {
+    const back = () => window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true }));
+    const { unmount } = render(MapToolbar);
+    const button = screen.getByRole('button', { name: 'Menu' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
+    await fireEvent.click(button);
+    expect(back()).toBe(false);
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(document.activeElement).toBe(button);
+    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+    expect(back()).toBe(false);
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Done' })).toBeNull());
+    expect(back()).toBe(true);
+    await fireEvent.click(button);
+    unmount();
+    expect(back()).toBe(true);
+  });
+
+  it("closes the forecast on the phone's Back before the Layers list it was opened over", async () => {
+    const back = () => window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true }));
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    await fireEvent.click(screen.getByRole('menuitem', { name: /^Forecast:/ }));
+    expect(back()).toBe(false);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+  });
+
   it('says in the menu when no forecast is saved', async () => {
     localStorage.clear();
     render(MapToolbar);
