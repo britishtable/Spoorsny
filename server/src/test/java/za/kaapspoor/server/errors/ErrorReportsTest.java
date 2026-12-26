@@ -104,7 +104,9 @@ class ErrorReportsTest {
                 new IllegalArgumentException("Text 'a private note' could not be parsed")));
 
         assertThat(wire).hasSize(1);
-        assertThat(wire.get(0)).doesNotContain("secret", "example.com", "33.96", "18.40", "196.25", "private note",
+        // Without the time the report was made, which is no secret: at 33.96 seconds past the minute it looks like the latitude.
+        String sent = wire.get(0).replaceAll("\"timestamp\":\"\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z\"", "\"timestamp\":\"\"");
+        assertThat(sent).contains("\"timestamp\":\"\"").doesNotContain("secret", "example.com", "33.96", "18.40", "196.25", "private note",
                 "11111111-2222", "\"user\"", "\"request\"", "breadcrumb", "server_name");
         JsonNode e = event(wire.get(0));
         assertThat(e.get("logger").asText()).isEqualTo("za.kaapspoor.server.SomeService");

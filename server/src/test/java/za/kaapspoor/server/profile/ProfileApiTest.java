@@ -10,7 +10,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -147,19 +149,57 @@ class ProfileApiTest {
         addsUp(stranger);
     }
 
-    /** What the hidden length is worked out from: any whole figure beside the part shown. */
+    /**
+     * What the hidden length is worked out from: any whole figure beside the part shown.
+     *
+     * <p>This used to search the answer's text for "12400" and "860", and failed by chance: a hidden end is placed
+     * at random, and a walk whose shown part took 10860 seconds has "860" in it. So each number is compared whole.
+     * None can equal a whole figure by chance: the parts shown are smaller, and a time is in full minutes, which
+     * 12400 and 860 are not.
+     */
     @Test
     void noWholeFigureIsInAnythingAFriendGets() throws Exception {
         UUID hike = pf.tracked(owner, "PUBLIC", 6);
         for (String token : new String[] {friend, stranger}) {
-            for (String what : new String[] {"profile", "hikes"}) {
-                assertThat(pf.read(token, owner, what).toString()).doesNotContain("12400").doesNotContain("860");
+            JsonNode profile = pf.read(token, owner, "profile");
+            JsonNode hikes = pf.read(token, owner, "hikes");
+            for (JsonNode body : new JsonNode[] {profile, hikes}) {
+                assertThat(numbers("", body)).isNotEmpty().allSatisfy(
+                        (field, value) -> assertThat(value).as(field).isNotIn(12_400.0, 860.0, 15_000.0));
             }
+            assertThat(hikes.get("hikes")).hasSize(1);
+            JsonNode listed = hikes.get("hikes").get(0);
+            for (JsonNode shown : new JsonNode[] {profile.get("stats"), listed}) {
+                aPart(shown.get("distanceM"), 12_400, 10);
+                aPart(shown.get("ascentM"), 860, 10);
+            }
+            aPart(listed.get("durationS"), 15_000, 60);
         }
         // With the ends shown, everyone gets the whole.
         jdbc.update("update hike set hide_ends = false where id = ?", hike);
         assertThat(stats(stranger).get("distanceM").asDouble()).isEqualTo(12_400);
         addsUp(stranger);
+    }
+
+    /** Less than the whole, and rounded, so that the whole can't be worked back from it. */
+    private static void aPart(JsonNode shown, int whole, int nearest) {
+        assertThat(shown.asDouble()).isPositive().isLessThan(whole);
+        assertThat(shown.asDouble() % nearest).isZero();
+    }
+
+    /** Every number in an answer, however deep and whatever its field is called, one written as text included. */
+    private static Map<String, Double> numbers(String at, JsonNode node) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        if (node.isObject()) {
+            node.fields().forEachRemaining(e -> out.putAll(numbers(at + "/" + e.getKey(), e.getValue())));
+        } else if (node.isArray()) {
+            for (int i = 0; i < node.size(); i++) {
+                out.putAll(numbers(at + "/" + i, node.get(i)));
+            }
+        } else if (node.isNumber() || node.isTextual() && node.asText().matches("\\d+(\\.\\d+)?")) {
+            out.put(at, Double.valueOf(node.asText()));
+        }
+        return out;
     }
 
     @Test
