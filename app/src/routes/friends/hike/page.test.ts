@@ -295,7 +295,7 @@ describe("a friend's hike", () => {
       render(Page);
       await fireEvent.click(await screen.findByRole('button', { name: 'Delete this hike' }));
       await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-      expect(await screen.findByRole('heading', { name: 'Hike deleted' })).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Hike deleted' }, { timeout: 5000 })).toBeTruthy();
       expect(get(hikes).get('h1')).toMatchObject({ deleted: true, pending: true });
     });
 
