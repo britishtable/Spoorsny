@@ -30,7 +30,7 @@
   import LocateButton from './LocateButton.svelte';
   import TrackButton from './TrackButton.svelte';
   import RecordCheck from './RecordCheck.svelte';
-  import { trackState, initTrack, stopTrack, clearTrack, waypoints, addWaypoint } from '$lib/track/recorder';
+  import { trackState, TrackNotReadError, initTrack, stopTrack, clearTrack, waypoints, addWaypoint } from '$lib/track/recorder';
   import { webTrackSource } from '$lib/track/web-source';
   import { NATIVE } from '$lib/native/flag';
   import { markOnce } from '$lib/perf/marks';
@@ -182,10 +182,17 @@
   const rec = recording();
   /** A track from before the hike under way is to be saved or cleared before this hike's recording. */
   let unsaved = $state(false);
+  let notRead = $state<string | null>(null);
   async function record(): Promise<void> {
-    if ($hikeOnRecorder !== null) return resumeRecording();
-    if (await readyToRecord()) await rec.record();
-    else unsaved = true;
+    notRead = null;
+    try {
+      if ($hikeOnRecorder !== null) await resumeRecording();
+      else if (await readyToRecord()) await rec.record();
+      else unsaved = true;
+    } catch (e) {
+      console.warn('track: recording', e);
+      if (e instanceof TrackNotReadError) notRead = e.message;
+    }
   }
 
   // Each region's map is drawn on a sparse map of the whole country (map/backdrop.ts), and
@@ -840,7 +847,7 @@
       <TrackButton
         recording={$trackState.recording}
         points={$trackState.points}
-        problem={$trackState.problem}
+        problem={$trackState.problem ?? notRead}
         hike={$hikeOnRecorder !== null}
         noteShown={room !== 'no-note'}
         older={$olderTrack}

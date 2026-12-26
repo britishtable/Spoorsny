@@ -11,6 +11,7 @@ import { get } from 'svelte/store';
 import { ActiveHikeError } from '../journal/store';
 import { currentRegion, regionById } from '../map/region';
 import { FREE_WALK_LABEL, startFreeWalk } from './free-walk';
+import { TrackNotReadError } from '../track/recorder';
 import { UnsavedTrackError } from './unsaved-track';
 
 const bench = { name: 'Bench', kind: 'viewpoint', lon: 18.421, lat: -33.981, text: '', sources: [] };
@@ -46,6 +47,14 @@ describe('startFreeWalk', () => {
   it("asks for the hiker's own track to be saved or cleared first", async () => {
     f.beginHike.mockRejectedValue(new UnsavedTrackError());
     expect(await startFreeWalk(async () => [])).toEqual({ unsaved: true });
+  });
+
+  it('says so when the recorder cannot be read', async () => {
+    f.beginHike.mockRejectedValue(new TrackNotReadError());
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    expect(await startFreeWalk(async () => [])).toEqual({
+      error: "Spoorsny couldn't read its recorder, so nothing has started. Close the app and open it again."
+    });
   });
 
   it('says so when a hike is already open', async () => {

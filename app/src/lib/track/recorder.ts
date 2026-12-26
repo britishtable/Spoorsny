@@ -201,14 +201,38 @@ export function initTrack(s: TrackSource): Promise<void> {
   if (source) return Promise.resolve(); // once per app run: the Android start-up, or the web map's first mount
   source = s;
   // Read or not, there is then nothing more to wait for.
-  const read = loadTrack(s).finally(() => state.update((st) => ({ ...st, ready: true })));
-  reading = read.catch(() => {});
-  return read;
+  const reading = loadTrack(s).finally(() => state.update((st) => ({ ...st, ready: true })));
+  connected(reading.catch(() => {}));
+  return reading;
 }
 
-let reading: Promise<void> = Promise.resolve();
-/** Once the saved track has been read, if it is being read. Never throws. */
-export const trackReady = (): Promise<void> => reading;
+/** What is on the recorder is not known, so nothing may be recorded over it. */
+export class TrackNotReadError extends Error {
+  constructor() {
+    super("Spoorsny couldn't read its recorder, so nothing has started. Close the app and open it again.");
+    this.name = 'TrackNotReadError';
+  }
+}
+
+/** The app connects the recorder a moment after its page shows, later on a slow phone; this long is never. */
+export const CONNECT_MS = 10_000;
+let connected: (reading: Promise<void>) => void;
+const connection = new Promise<{ reading: Promise<void> }>((done) => (connected = (reading) => done({ reading })));
+// The saved track has been read, whatever came of starting it again.
+let known = false;
+
+/**
+ * Waits until what is on the recorder is known: a page is there to be tapped before that, and an empty
+ * recorder and one not read yet look the same. Throws TrackNotReadError when it cannot be known.
+ */
+export async function trackReady(): Promise<void> {
+  let timer: ReturnType<typeof setTimeout>;
+  const never = new Promise<never>((_, fail) => (timer = setTimeout(() => fail(new TrackNotReadError()), CONNECT_MS)));
+  const { reading } = await Promise.race([connection, never]).finally(() => clearTimeout(timer));
+  // To its end: a recording that was on is started again after it has been read, and must not be half way.
+  await reading;
+  if (!known) throw new TrackNotReadError();
+}
 
 async function loadTrack(s: TrackSource): Promise<void> {
   const d = await db();
@@ -225,12 +249,14 @@ async function loadTrack(s: TrackSource): Promise<void> {
   // Paused from outside the page while it was gone: what was recorded until then.
   if (!recording) await s.catchUp?.(onFix).catch(() => {});
   state.set({ recording, points, problem: null, ready: true });
+  known = true;
   await loadWaypoints();
   if (recording) await beginWatch();
 }
 
-/** Starts recording, or carries a paused track on in a new stretch. */
+/** Starts recording, or carries a paused track on in a new stretch. Never before what is on the recorder is known. */
 export async function startTrack(): Promise<void> {
+  await trackReady();
   const d = await db();
   if (!get(state).recording) {
     // Whatever is still to come from before the pause goes before the break.

@@ -205,6 +205,57 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
     });
   });
 
+  describe('as the app opens, before the recorder has been read', () => {
+    /** The app closed with a track paused, and opened again: nothing has reached the recorder yet. */
+    async function reopened(): Promise<void> {
+      await ownTrack();
+      await rec.stopTrack();
+      await rec.flushTrack();
+      vi.resetModules();
+      await load();
+    }
+    const connect = () => rec.initTrack({ async start(onFix) { emit = onFix; return async () => {}; } });
+    /** Whether it has settled, given time to. */
+    const settled = async (work: Promise<unknown>) => {
+      let done = false;
+      work.then(() => (done = true), () => (done = true));
+      await new Promise((r) => setTimeout(r, 50));
+      return done;
+    };
+
+    it('a hike waits for it, and the question is still asked', async () => {
+      await reopened();
+      const starting = begin();
+      starting.catch(() => {});
+      expect(await settled(starting)).toBe(false);
+      expect(get(journal.activeHike)).toBeNull();
+      await connect();
+      await expect(starting).rejects.toBeInstanceOf(mod.UnsavedTrackError);
+      expect(get(journal.activeHike)).toBeNull();
+      expect(get(rec.trackState)).toMatchObject({ recording: false });
+      expect(get(rec.trackState).points).toHaveLength(2);
+    });
+    it('the record button waits too, and asks in a hike that is on', async () => {
+      await reopened();
+      const hike = await journal.startHike('r1');
+      await journal.replaceAll({ hikes: [{ ...hike, startedAt: new Date(p(0, 24 * 60).at).toISOString() }], routeNotes: [] });
+      const ready = mod.readyToRecord();
+      expect(await settled(ready)).toBe(false);
+      await connect();
+      expect(await ready).toBe(false);
+    });
+    it('with a recorder that cannot be read, no hike starts, and it says so', async () => {
+      const { IDBDatabase } = globalThis;
+      await reopened();
+      const broken = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => { throw new Error('damaged'); });
+      const init = connect().catch(() => {});
+      await init;
+      broken.mockRestore();
+      await expect(begin()).rejects.toBeInstanceOf(rec.TrackNotReadError);
+      expect(get(journal.activeHike)).toBeNull();
+    });
+  });
+
   it('is left alone by a hike that does not record', async () => {
     await ownTrack();
     await hiking.beginHike(free, { routeId: null, record: false, candidates: [] });

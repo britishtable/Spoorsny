@@ -25,7 +25,7 @@ export class UnsavedTrackError extends Error {
   }
 }
 
-/** An empty recorder for a hike about to start, or UnsavedTrackError. With a hike under way it does nothing: that start is refused. */
+/** An empty recorder for a hike about to start, or UnsavedTrackError; TrackNotReadError when it can't be known. With a hike under way it does nothing: that start is refused. */
 export async function emptyRecorder(): Promise<void> {
   if (!NATIVE) return;
   if (!get(journalLoaded)) await hydrate();
@@ -75,6 +75,7 @@ export function saveFromMap(choice: Omit<SaveRecordingInput, 'routeId' | 'active
  */
 export async function readyToRecord(): Promise<boolean> {
   if (!get(journalLoaded)) await hydrate();
+  await trackReady();
   if (!get(olderTrack)) return true;
   if (get(unsavedTrack)) return false;
   await clearTrack();

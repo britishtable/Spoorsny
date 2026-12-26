@@ -11,6 +11,7 @@ import { hikeCandidates } from './notables';
 import type { HikePlan } from './plan';
 import { beginHike } from './session.svelte';
 import { UnsavedTrackError } from './unsaved-track';
+import { TrackNotReadError } from '../track/recorder';
 
 export const FREE_WALK_LABEL = 'Free walk';
 
@@ -45,6 +46,6 @@ export async function startFreeWalk(
   } catch (e) {
     if (e instanceof UnsavedTrackError) return { unsaved: true };
     console.error('hike: could not start a free walk', e);
-    return { error: e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the walk on this device." };
+    return { error: e instanceof ActiveHikeError ? "You're already on a hike." : e instanceof TrackNotReadError ? e.message : "Couldn't start the walk on this device." };
   }
 }

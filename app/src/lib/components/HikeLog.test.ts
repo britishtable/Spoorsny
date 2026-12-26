@@ -19,6 +19,7 @@ const nav = vi.hoisted(() => ({ native: false, startTrack: vi.fn(async () => {})
 vi.mock('$lib/native/flag', () => ({ get NATIVE() { return nav.native; } }));
 vi.mock('$lib/track/recorder', async (original) => ({
   ...(await original<typeof import('../track/recorder')>()),
+  trackReady: async () => {},
   startTrack: () => nav.startTrack(),
   stopTrack: () => nav.stopTrack()
 }));

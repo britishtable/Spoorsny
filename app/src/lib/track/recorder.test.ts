@@ -367,6 +367,36 @@ describe('a source that records by itself (the Android recorder)', () => {
     expect(get(mod.trackState).problem).toBe('Location is off for Spoorsny.');
   });
 
+  it('is not started before the saved track has been read: it carries that on, in a new stretch', async () => {
+    await mod.initTrack(ownSource());
+    await mod.startTrack();
+    const src = ownSource();
+    await mod.stopTrack();
+    vi.resetModules();
+    const again = await import('./recorder');
+    const starting = again.startTrack();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(get(again.trackState).recording).toBe(false);
+    await again.initTrack(src);
+    await starting;
+    expect(get(again.trackState).recording).toBe(true);
+    expect(src.starts).toBe(1);
+  });
+
+  it('says so when nothing has connected it after a while', async () => {
+    vi.resetModules();
+    const alone = await import('./recorder');
+    vi.useFakeTimers();
+    try {
+      const starting = alone.startTrack();
+      const said = expect(starting).rejects.toBeInstanceOf(alone.TrackNotReadError);
+      await vi.advanceTimersByTimeAsync(alone.CONNECT_MS);
+      await said;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('can be started again after the phone refused the first time', async () => {
     let refuse = true;
     const src = { ...ownSource(), starts: 0, async start(_f: Emit, onError: (m: string) => void, _s?: number, onStopped?: () => void) {

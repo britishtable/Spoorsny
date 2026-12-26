@@ -27,7 +27,7 @@
   import { emptyRecorder, UnsavedTrackError } from '../hike/unsaved-track';
   import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { NATIVE } from '../native/flag';
-  import { startTrack } from '../track/recorder';
+  import { startTrack, TrackNotReadError } from '../track/recorder';
   import { loadRouteLines } from '../map/route-lines-data';
   import { isPoint3, type Point3 } from '../map/profile';
   import type { Graded } from '../map/walking-time';
@@ -179,7 +179,7 @@
       if (NATIVE && recording) await record(hike.id);
     } catch (e) {
       error = e instanceof ActiveHikeError ? "You're already on a hike."
-        : e instanceof UnsavedTrackError ? e.message : "Couldn't start the hike on this device.";
+        : e instanceof UnsavedTrackError || e instanceof TrackNotReadError ? e.message : "Couldn't start the hike on this device.";
     }
   }
   function onFinished(id: string, done: Awaited<ReturnType<typeof finishAnyHike>>): void {

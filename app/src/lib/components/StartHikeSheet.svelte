@@ -19,6 +19,7 @@
   import { routeToTarget, trailNet } from '../map/trail-route';
   import type { Graded } from '../map/walking-time';
   import { NATIVE } from '../native/flag';
+  import { TrackNotReadError } from '../track/recorder';
   import UnsavedTrack from './UnsavedTrack.svelte';
 
   type Candidate = { id: string; title: string; coords: Point3[] } & Graded;
@@ -152,7 +153,8 @@
       await goto(`${base}/?hike=${encodeURIComponent(id)}`);
     } catch (e) {
       if (e instanceof UnsavedTrackError) unsaved = true;
-      else problem = e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
+      else problem = e instanceof ActiveHikeError ? "You're already on a hike."
+        : e instanceof TrackNotReadError ? e.message : "Couldn't start the hike on this device.";
     } finally {
       busy = false;
     }

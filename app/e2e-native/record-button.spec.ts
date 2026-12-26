@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { fakePhone, pauseFromNotification, walk } from './fake-phone';
 
@@ -9,6 +10,8 @@ import { fakePhone, pauseFromNotification, walk } from './fake-phone';
 test.describe.configure({ timeout: 90_000 });
 test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
+/** The build under test (playwright.native.config.ts). */
+const BUILT = 'build-native-test/_app';
 const ROUTE = 'table-mountain--newlands-east--skeleton-gorge';
 const CHOICES = ['Save', 'Export GPX', 'Clear track'];
 
@@ -212,6 +215,8 @@ test("a track of the hiker's own is saved before a hike starts, so the hike's li
   await walk(page, 0, 0);
   await walk(page, 3000, 40);
   await pause(page, '3.0 km · 40 min').click();
+  // Paused, before the page goes: left sooner, the phone would be recording still, and be asked about as that.
+  await expect(resume(page)).toBeVisible();
   await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Start hike' }).click();
   const start = page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true });
@@ -304,6 +309,37 @@ for (const from of ['the app, not recording', 'the website']) {
     await expect(page.getByText(/Recorded · 200 m · 4 min/)).toBeVisible();
   });
 }
+
+test('a hike started the moment the app opens still asks about a track not saved', { tag: '@core' }, async ({ page }) => {
+  await openMap(page);
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, 0);
+  await walk(page, 3000, 40);
+  await pause(page, '3.0 km · 40 min').click();
+  await expect(resume(page)).toBeVisible();
+  // A slow phone: the part of the app that reads the recorder comes late, and only once Start has been tapped.
+  let letGo = () => {};
+  const tapped = new Promise<void>((done) => (letGo = done));
+  let held = 0;
+  const late = readdirSync(BUILT, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.js') && readFileSync(join(BUILT, f), 'utf8').includes("The track couldn't start recording"))
+    .map((f) => basename(f));
+  expect(late).toHaveLength(1);
+  await page.route(`**/${late[0]}`, async (route) => {
+    held++;
+    await tapped;
+    await route.continue();
+  });
+  await page.goto(`route/${ROUTE}`);
+  await expect.poll(() => held).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Start hike' }).click();
+  await page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'End hike' })).toHaveCount(0);
+  letGo();
+  await expect(page.getByRole('dialog', { name: 'You have an unsaved track' }).getByText('3.0 km · 40 min.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'End hike' })).toHaveCount(0);
+});
 
 test("a track of the hiker's own still running is asked about before a free walk, and runs on until it is answered", async ({ page }) => {
   await openMap(page);
