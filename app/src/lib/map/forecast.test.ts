@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  ageText, fetchForecast, forecast, forecastKey, forecastLine, forecastUpdate, loadSavedForecast, regionForecastKey, routeForecast, savedForecast,
+  ageText, fetchForecast, forecast, forecastKey, forecastRow, forecastUpdate, loadSavedForecast, regionForecastKey, routeForecast, savedForecast,
   shouldAutoRefresh, upcoming, updateForecast, heightText
 } from './forecast';
 import { currentRegion, regionById } from './region';
@@ -224,21 +224,58 @@ describe('region forecast', () => {
   });
 });
 
-describe('forecastLine', () => {
-  const day = (date: string) => ({ date, minC: 11.6, maxC: 23.5, rainMm: 0.44, maxWindKmh: 19.6 });
+describe('forecastRow', () => {
+  const day = (date: string, over = {}) => ({ date, minC: 11.6, maxC: 23.5, rainMm: 0.44, maxWindKmh: 19.6, ...over });
+  const NOW = new Date('2026-12-25T09:00:00');
+  const idle = { updating: false, failed: false };
+  const saved = (days: ReturnType<typeof day>[], ageH = 1) => ({ key: 'k', fetchedAt: NOW.getTime() - ageH * 3600_000, altitudeM: 1000, hours: [], days });
+  const row = (f: ReturnType<typeof saved> | null, update = idle, now = NOW) => forecastRow(f, update, now);
 
-  it('gives today in one line', () =>
-    expect(forecastLine([day('2026-12-25')], new Date('2026-12-25T09:00:00'))).toBe('Today 12–24°, rain 0.4 mm, wind 20 km/h'));
+  it("gives today's figures and how many days there are", () =>
+    expect(row(saved([day('2026-12-25'), day('2026-12-26')]))).toEqual({
+      weather: 'fair', day: 'today', note: null, figures: '12–24°, rain 0.4 mm, wind 20 km/h', days: '2 days',
+      name: 'Forecast: Today 12–24°, rain 0.4 mm, wind 20 km/h, 2 days'
+    }));
 
-  it('names the day when the first one is not today', () =>
-    expect(forecastLine([day('2026-12-26')], new Date('2026-12-25T23:30:00'))).toMatch(/^Sat 12–24°/));
+  it('names the day when the first one is not today, and counts one as a day', () => {
+    const r = row(saved([day('2026-12-26')]), idle, new Date('2026-12-25T10:30:00'));
+    expect([r.day, r.days]).toEqual(['Sat', '1 day']);
+    expect(r.name).toMatch(/^Forecast: Sat 12–24°/);
+  });
 
-  it('passes over the days already gone', () =>
-    expect(forecastLine([{ ...day('2026-12-24'), maxC: 40 }, day('2026-12-25')], new Date('2026-12-25T09:00:00'))).toMatch(/^Today 12–24°/));
+  it('passes over the days already gone, and does not count them', () => {
+    const r = row(saved([day('2026-12-24', { maxC: 40 }), day('2026-12-25')]));
+    expect([r.figures, r.days]).toEqual(['12–24°, rain 0.4 mm, wind 20 km/h', '1 day']);
+  });
 
-  it('says so when there is none', () => {
-    expect(forecastLine([], new Date())).toBe('No forecast saved');
-    expect(forecastLine([day('2026-12-24')], new Date('2026-12-25T09:00:00'))).toBe('No forecast saved');
+  it('draws a strong wind before rain, rain from 1 mm, and else neither', () => {
+    const of = (over: object) => row(saved([day('2026-12-25', over)])).weather;
+    expect(of({ maxWindKmh: 45, rainMm: 5 })).toBe('wind');
+    expect(of({ maxWindKmh: 35, rainMm: 1 })).toBe('rain');
+    expect(of({ rainMm: 0.9 })).toBe('fair');
+  });
+
+  it('says how old it is once it is over 3 hours old, or could not be updated', () => {
+    const f = [day('2026-12-25')];
+    expect(row(saved(f, 3)).note).toBeNull();
+    expect(row(saved(f, 5)).note).toBe('5 h old');
+    expect(row(saved(f, 5)).name).toBe('Forecast: Today 12–24°, rain 0.4 mm, wind 20 km/h, 5 h old, 1 day');
+    expect(row(saved(f, 50)).note).toBe('2 days old');
+    expect(row(saved(f, 0.5), { updating: false, failed: true }).note).toBe('30 min old');
+  });
+
+  it('says when a new one is on its way', () => {
+    const r = row(saved([day('2026-12-25')], 5), { updating: true, failed: false });
+    expect(r.note).toBe('updating…');
+    expect(r.name).toContain('5 h old, updating…, 1 day');
+  });
+
+  it('says so when there is none, and why', () => {
+    const none = { weather: null, day: null, note: null, figures: 'No forecast saved', days: null, name: 'Forecast: No forecast saved' };
+    expect(row(null)).toEqual(none);
+    expect(row(saved([day('2026-12-24')]))).toEqual(none);
+    expect(row(null, { updating: false, failed: true }).name).toBe('Forecast: No forecast saved, no signal');
+    expect(row(null, { updating: true, failed: true }).name).toBe('Forecast: No forecast saved, updating…');
   });
 });
 

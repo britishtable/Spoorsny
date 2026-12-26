@@ -307,7 +307,7 @@ describe('MapToolbar', () => {
       days: [{ date: today, minC: 5, maxC: 14, rainMm: 6.4, maxWindKmh: 49 }] }));
   }
 
-  it('gives the forecast as one line, which closes the menu and opens it in full', async () => {
+  it('gives the forecast as one row, which closes the menu and opens it in full', async () => {
     localStorage.clear();
     saveForecast();
     currentRegion.set(regionById('hex-river'));
@@ -315,9 +315,11 @@ describe('MapToolbar', () => {
     const button = screen.getByRole('button', { name: 'Menu' });
     await fireEvent.click(button);
     const line = screen.getByRole('menuitem', { name: /^Forecast:/ });
-    expect(line.getAttribute('aria-label')).toBe('Forecast: Today 5–14°, rain 6.4 mm, wind 49 km/h');
-    // As it is shown, it can break only after a comma.
-    expect(line.textContent?.trim()).toBe('Today\u00a05–14°, rain\u00a06.4\u00a0mm, wind\u00a049\u00a0km/h');
+    expect(line.getAttribute('aria-label')).toBe('Forecast: Today 5–14°, rain 6.4 mm, wind 49 km/h, 1 day');
+    expect(line.querySelector('.what')?.textContent).toBe('Forecast, today');
+    expect(line.querySelector('.more')?.textContent?.trim()).toBe('1 day');
+    // As they are shown, the figures can break only after a comma.
+    expect(line.querySelector('.figures')?.textContent).toBe('5–14°, rain\u00a06.4\u00a0mm, wind\u00a049\u00a0km/h');
     expect(within(screen.getByRole('menu')).queryByRole('table')).toBeNull();
     await fireEvent.click(line);
     expect(screen.queryByRole('menu')).toBeNull();
@@ -395,7 +397,7 @@ describe('MapToolbar', () => {
     render(MapToolbar);
     await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     const items = [...screen.getByRole('menu').querySelectorAll('[role^="menuitem"]')];
-    expect(items.map((x) => x.textContent?.trim().replace(/\s+/g, ' '))).toEqual(['Emergency', 'No forecast saved', 'Battery saver',
+    expect(items.map((x) => x.textContent?.trim().replace(/\s+/g, ' '))).toEqual(['Emergency', 'Forecast No forecast saved', 'Battery saver',
       'Free walk in hiking mode', 'My tracks', "Places you've been", 'Settings', 'Account', 'Contour Golf a map-reading game']);
   });
 });

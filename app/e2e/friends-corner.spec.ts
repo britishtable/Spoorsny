@@ -87,6 +87,81 @@ test('signed out, the menu keeps your record and the forecast, and leaves Friend
   await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
+/** What the server answers: `days` days from today, the figures of the first as wide as they come. */
+const forecastOf = (days: number) => ({
+  fetchedAt: new Date().toISOString(), altitudeM: 1000, hours: [],
+  days: Array.from({ length: days }, (_, i) => {
+    const d = new Date(Date.now() + i * 86_400_000);
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return { date, minC: 12, maxC: 23, rainMm: i ? 0 : 12.4, maxWindKmh: 102 };
+  })
+});
+
+/** How many lines the row's words are on, and whether any run out of it. */
+const rowLines = (page: Page) => page.getByRole('menuitem', { name: /^Forecast: / }).evaluate((row) => {
+  const range = document.createRange();
+  range.selectNodeContents(row);
+  const box = row.getBoundingClientRect();
+  const words = [...row.querySelectorAll('span')].flatMap((s) => { range.selectNodeContents(s); return [...range.getClientRects()]; });
+  const tops = words.map((r) => (r.top + r.bottom) / 2).sort((a, b) => a - b);
+  return {
+    lines: tops.filter((t, i) => i === 0 || t - tops[i - 1] > 8).length,
+    inside: words.every((r) => r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom),
+    height: box.height >= 44
+  };
+});
+
+test('the forecast row says what it is and how many days there are, on two lines, and opens them', { tag: '@core' }, async ({ page }, testInfo) => {
+  let up = true;
+  await page.route('**/api/v1/forecast**', (route) =>
+    up ? route.fulfill({ json: forecastOf(5), headers: { 'access-control-allow-origin': '*' } }) : route.abort());
+  await openMap(page);
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  const row = page.getByRole('menuitem', { name: /^Forecast: / });
+  const shot = async (name: string) => testInfo.attach(`menu-${name}`, { body: await page.screenshot(), contentType: 'image/png' });
+  const sizes = async (name: string) => {
+    for (const [width, height] of [[360, 740], [320, 640]]) {
+      await page.setViewportSize({ width, height });
+      for (const scale of ['1', '1.25']) {
+        // As the Larger text setting does it.
+        await page.evaluate((s) => document.documentElement.style.setProperty('--ks-text-scale', s), scale);
+        if (width === 320 && scale === '1.25') await shot(name);
+        expect(await rowLines(page), `${name} at ${width} px, text ${scale}`).toEqual({ lines: 2, inside: true, height: true });
+      }
+    }
+  };
+
+  await menu.click();
+  await expect(page.getByRole('menuitem', { name: 'Forecast: No forecast saved', exact: true })).toBeVisible();
+  await sizes('none');
+  await row.click();
+  const panel = page.getByRole('dialog', { name: 'Forecast' });
+  await panel.getByRole('button', { name: 'Update forecast' }).click();
+  await expect(panel.getByRole('row')).toHaveCount(6);
+  await panel.getByRole('button', { name: 'Done' }).click();
+  await expect(panel).toHaveCount(0);
+
+  await menu.click();
+  await expect(page.getByRole('menuitem', { name: 'Forecast: Today 12–23°, rain 12.4 mm, wind 102 km/h, 5 days', exact: true })).toBeVisible();
+  await expect(row).toHaveText(/^\s*Forecast, today\s*5 days\s*12–23°, rain\s12\.4\smm, wind\s102\skm\/h\s*$/);
+  await sizes('saved');
+
+  // Five hours old and no signal: the figures stay, with their age.
+  up = false;
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('kaapspoor.forecast.'))!;
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), fetchedAt: Date.now() - 5 * 3600_000 }));
+  });
+  await page.reload();
+  await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+  await menu.click();
+  await expect(page.getByRole('menuitem', { name: 'Forecast: Today 12–23°, rain 12.4 mm, wind 102 km/h, 5 h old, 5 days', exact: true })).toBeVisible();
+  await sizes('old');
+  await row.click();
+  await expect(panel.getByText('Updated 5 h ago')).toBeVisible();
+  await expect(panel.getByRole('row')).toHaveCount(6);
+});
+
 test('3D terrain, from Layers, puts the map in 3D', { tag: '@core' }, async ({ page }) => {
   await openMap(page);
   const in3D = () => page.evaluate(() => {

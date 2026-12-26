@@ -34,7 +34,7 @@
   import { session } from '$lib/account/session';
   import { NATIVE } from '$lib/native/flag';
   import { closeOnBack } from '$lib/native/back';
-  import { forecast, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, regionForecastKey, forecastLine } from '$lib/map/forecast';
+  import { forecast, forecastRow, forecastUpdate, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, regionForecastKey, type Weather } from '$lib/map/forecast';
 
   /** Whether the way to Friends may be in the corner. Without it Layers has the corner. */
   let { social = true }: { social?: boolean } = $props();
@@ -97,7 +97,15 @@
   // Only if it is this region's.
   let regionForecast = $derived($forecast?.key === regionForecastKey($currentRegion) ? $forecast : null);
 
-  // On two lines it breaks after a comma, never between a figure and its unit.
+  // The day's weather, drawn as the choices' icons are (PurposeCards): sun and cloud where there is
+  // neither a strong wind nor rain to tell of.
+  const WEATHER: Record<Weather, string> = {
+    fair: 'M10 3.5v1.7M4.7 5.7l1.2 1.2M2.5 11h1.7M15.3 5.7l-1.2 1.2M6.3 12.6a4 4 0 1 1 7.5-2.4M10 20h7.5a3.4 3.4 0 0 0 .5-6.8 4.9 4.9 0 0 0-9.3 1.1A2.9 2.9 0 0 0 10 20Z',
+    rain: 'M7.5 15h9.3a4 4 0 0 0 .6-7.9 5.8 5.8 0 0 0-11 1.3A3.4 3.4 0 0 0 7.5 15ZM8.5 18l-1 2.5M12.7 18l-1 2.5M16.9 18l-1 2.5',
+    wind: 'M3 9h10.2a2.7 2.7 0 1 0-2.6-3.5M3 13h15.2a2.7 2.7 0 1 1-2.6 3.5M3 17h7.2a2.2 2.2 0 1 1-2.1 2.8'
+  };
+
+  // Where they need two lines they break after a comma, never between a figure and its unit.
   const breakAtCommas = (text: string) => text.split(', ').map((part) => part.replaceAll(' ', '\u00a0')).join(', ');
 
   // The forecast in full, opened from its line in the menu; closed, the menu's button has the focus.
@@ -255,12 +263,14 @@
       </button>
       {#if menu}
         <!-- Worked out as the menu opens, so that "Today" is today. -->
-        {@const line = forecastLine(regionForecast?.days ?? [])}
+        {@const row = forecastRow(regionForecast, $forecastUpdate)}
         <div class="pop menu" role="menu">
           <button type="button" role="menuitem" class="sos" onclick={() => { emergencyOpen.set(true); menu = false; }}>Emergency</button>
-          <button type="button" class="ks-row forecast" role="menuitem" aria-label="Forecast: {line}" onclick={() => { menu = false; forecastOpen = true; }}>
-            <span>{breakAtCommas(line)}</span>
-            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+          <button type="button" class="ks-row forecast" role="menuitem" aria-label={row.name} onclick={() => { menu = false; forecastOpen = true; }}>
+            <svg class="weather" class:none={!row.weather} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={WEATHER[row.weather ?? 'fair']} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /></svg>
+            <span class="what">Forecast{#if row.day}<span class="day" class:noted={row.note && row.day === 'today'}>, {row.day}</span>{/if}{#if row.note}, {row.note}{/if}</span>
+            <span class="more">{row.days ?? ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span>
+            <span class="figures">{breakAtCommas(row.figures)}</span>
           </button>
           {#if battery || sunsetText}
             <p class="now">
@@ -390,8 +400,23 @@
   .pop.menu { width: min(21rem, calc(100vw - 16px)); box-sizing: border-box; padding: 0.6rem; }
   .pop .sos { justify-content: center; min-height: 48px; border-radius: 999px; background: var(--ks-danger-fill); color: #fff; font-weight: 700; cursor: pointer; }
   .pop .sos:hover, .pop .sos:active { background: var(--ks-danger-ink); }
-  .pop .forecast { justify-content: space-between; gap: 0.5rem; margin-top: 0.4rem; font-size: var(--ks-text-sm); font-variant-numeric: tabular-nums; }
-  .forecast svg { flex: none; color: var(--ks-muted); }
+  /* The weather, then what it is and how many days there are over the day's figures. */
+  .pop .forecast {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.6rem; min-height: 56px; margin-top: 0.4rem;
+    padding-block: 0.35rem; line-height: 1.3; font-variant-numeric: tabular-nums;
+  }
+  .weather { color: var(--ks-accent-fill); }
+  .weather.none { color: var(--ks-muted); }
+  .what, .more { font-size: var(--ks-text-xs); color: var(--ks-muted); }
+  .more { display: flex; align-items: center; gap: 0.1rem; white-space: nowrap; }
+  .more svg { flex: none; margin-right: -0.25rem; }
+  .figures { grid-column: 1 / 4; font-size: var(--ks-text-sm); }
+  /* The narrowest phone: the figures stay on one line with Larger text, and a note stands in for
+     "today" (another day is always named). */
+  @media (max-width: 21rem) {
+    .figures { font-size: var(--ks-text-xs); }
+    .day.noted { display: none; }
+  }
   .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--ks-text-sm); border-bottom: 1px solid var(--ks-line); }
   .info { margin: 0; padding: 0.35rem 0.8rem; font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
   .tog { width: 30px; height: 18px; border-radius: 999px; background: #d3d9d1; position: relative; margin-left: auto; flex: none; }

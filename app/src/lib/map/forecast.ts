@@ -1,6 +1,6 @@
 import { get, readable, writable, type Readable } from 'svelte/store';
 import { apiBaseUrl } from '$lib/api/config';
-import type { Hour } from '$lib/conditions/words';
+import { STRONG_KMH, type Hour } from '$lib/conditions/words';
 import { currentRegion, regionById, type Region } from './region';
 
 /**
@@ -230,13 +230,50 @@ export const dayFigures = (d: ForecastDay) => ({
   wind: String(Math.round(d.maxWindKmh))
 });
 
-/** The first day still to come, in one line. */
-export function forecastLine(days: ForecastDay[], now = new Date()): string {
-  const first = upcoming(days, now)[0];
-  if (!first) return 'No forecast saved';
-  const label = first.date === isoDay(now) ? 'Today' : new Date(`${first.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' });
+/** What a day's figures look like, worst first, as the route page words them: a gale, rain, or neither. */
+export type Weather = 'wind' | 'rain' | 'fair';
+const weatherOf = (d: ForecastDay): Weather => (d.maxWindKmh > STRONG_KMH ? 'wind' : d.rainMm >= 1 ? 'rain' : 'fair');
+
+/** Over this it is old enough to say so: when the app itself would ask for a new one. */
+const FRESH_MS = 3 * 3600_000;
+
+export interface ForecastRow {
+  /** Null with nothing saved. */
+  weather: Weather | null;
+  /** 'today', or the day's name where the first day to come is another. */
+  day: string | null;
+  /** What is to be known of the figures, or of there being none: their age, an update, no signal. */
+  note: string | null;
+  figures: string;
+  /** How many days the panel has, '5 days'. */
+  days: string | null;
+  /** All of it, for a screen reader. */
+  name: string;
+}
+
+/** The way into the forecast, in the map's menu: the first day still to come, and what more there is. */
+export function forecastRow(f: Forecast | null, update: { updating: boolean; failed: boolean }, now = new Date()): ForecastRow {
+  const days = f ? upcoming(f.days, now) : [];
+  const first = days[0];
+  if (!f || !first) {
+    const note = update.updating ? 'updating…' : update.failed ? 'no signal' : null;
+    const figures = 'No forecast saved';
+    return { weather: null, day: null, note, figures, days: null, name: ['Forecast: ' + figures, note].filter(Boolean).join(', ') };
+  }
+  const day = first.date === isoDay(now) ? 'today' : new Date(`${first.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' });
   const { temp, rain, wind } = dayFigures(first);
-  return `${label} ${temp}, rain ${rain} mm, wind ${wind} km/h`;
+  const figures = `${temp}, rain ${rain} mm, wind ${wind} km/h`;
+  // Its age as the panel gives it, but 'old': beside a day's figures 'ago' could be read as theirs.
+  const old = update.failed || now.getTime() - f.fetchedAt > FRESH_MS ? ageText(f.fetchedAt, now.getTime()).replace(/ ago$/, ' old') : null;
+  const count = `${days.length} ${days.length === 1 ? 'day' : 'days'}`;
+  return {
+    weather: weatherOf(first),
+    day,
+    note: update.updating ? 'updating…' : old,
+    figures,
+    days: count,
+    name: [`Forecast: ${day === 'today' ? 'Today' : day} ${figures}`, old, update.updating ? 'updating…' : null, count].filter(Boolean).join(', ')
+  };
 }
 
 /** The connection type where the WebView says (Android: 'wifi', 'cellular'), else undefined. */
