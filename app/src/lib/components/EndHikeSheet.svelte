@@ -8,8 +8,8 @@
   import type { Visibility } from '$lib/data/types';
   import { whoSees } from '$lib/friends/own-hikes';
   import { recordingOf } from '$lib/hike/recording';
-  import { discardHike, finishAnyHike } from '$lib/hike/session.svelte';
-  import { hikes, isLocked, newHikeVisibility, SHARE_WITH, viewer } from '$lib/journal/store';
+  import { discardHike, finishAnyHike, HikeFinishedError, leaveHike } from '$lib/hike/session.svelte';
+  import { hikes, isLocked, newHikeVisibility, SHARE_WITH, viewer, visibilityOf } from '$lib/journal/store';
   import { closeOnBack } from '$lib/native/back';
 
   let { hikeId, at, start = 'finish', onfinished, ondiscarded, onclose }: {
@@ -25,19 +25,21 @@
 
   let hike = $derived($hikes.get(hikeId) ?? null);
   let locked = $derived(!!hike && isLocked(hike, $viewer));
-  // Chosen here; else as chosen for this hike while it was going; else the account's default, which may still be on its way.
+  // Chosen here; else as this hike is already shared, once finished or chosen while it was going; else the account's default, which may still be on its way.
   let picked = $state<Visibility | null>(null);
-  let choice = $derived<Visibility>(picked ?? (hike?.shareConfirmed ? hike.visibility : $newHikeVisibility));
+  let choice = $derived<Visibility>(picked ?? (hike && (hike.shareConfirmed || hike.finishedAt !== null) ? visibilityOf(hike) : $newHikeVisibility));
 
   // svelte-ignore state_referenced_locally
-  let step = $state(start);
-  let line = $derived(step === 'discard' && hike ? recordingOf(hike) : 'none');
+  let step = $state<'finish' | 'discard' | 'kept'>(start);
+  let line = $derived(step !== 'finish' && hike ? recordingOf(hike) : 'none');
   let busy = $state(false);
   let problem = $state('');
+  /** Finished already, by a try that could not save everything or on another phone: only who sees it is left to ask. */
+  let over = $derived(!busy && hike !== null && hike.finishedAt !== null);
   let dialog = $state<HTMLDialogElement>();
   let title = $state<HTMLElement>();
 
-  async function to(next: 'finish' | 'discard'): Promise<void> {
+  async function to(next: typeof step): Promise<void> {
     step = next;
     problem = '';
     await tick();
@@ -46,7 +48,11 @@
   function back(): void {
     if (busy) return;
     if (step === 'discard' && start === 'finish') void to('finish');
-    else onclose();
+    else close();
+  }
+  function close(): void {
+    if (over) void leaveHike(hikeId);
+    onclose();
   }
   onMount(() => {
     const d = dialog!;
@@ -65,7 +71,9 @@
       onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at }));
     } catch (err) {
       console.warn('hike: finish', err);
-      problem = "Couldn't finish the hike. It's still going: try again.";
+      problem = !(err instanceof HikeFinishedError) ? "Couldn't finish the hike. It's still going: try again."
+        : err.unsaved === 'recording' ? "The hike is finished, but its recording couldn't be saved. Try again, or close this and save it from the map."
+        : "The hike is finished, but who can see it couldn't be saved. Try again.";
     } finally {
       busy = false;
     }
@@ -75,8 +83,8 @@
     busy = true;
     problem = '';
     try {
-      await discardHike(hikeId);
-      ondiscarded();
+      if ((await discardHike(hikeId)) === 'kept') await to('kept');
+      else ondiscarded();
     } catch (err) {
       console.warn('hike: discard', err);
       problem = "Couldn't discard the hike. It's still going: try again.";
@@ -89,7 +97,7 @@
 <dialog bind:this={dialog} class="end" aria-labelledby="eh-title" oncancel={(e) => { e.preventDefault(); back(); }}>
   {#if step === 'finish'}
     <form onsubmit={save}>
-      <h2 id="eh-title" tabindex="-1" bind:this={title}>Finish this hike?</h2>
+      <h2 id="eh-title" tabindex="-1" bind:this={title}>{over ? 'This hike is finished' : 'Finish this hike?'}</h2>
       {#if locked}
         <p>You're signed out of the account this hike is saved to, so only you will see it. Sign in to share it or to discard it.</p>
       {:else}
@@ -103,9 +111,16 @@
       {/if}
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}
       <button type="submit" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy}>{busy ? 'Saving…' : 'Save hike'}</button>
-      <button type="button" class="ks-btn ks-btn-wide" disabled={busy} onclick={onclose}>Keep hiking</button>
-      {#if !locked}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger ks-btn-wide" disabled={busy} onclick={() => void to('discard')}>Discard this hike</button>{/if}
+      <button type="button" class="ks-btn ks-btn-wide" disabled={busy} onclick={close}>{over ? 'Close' : 'Keep hiking'}</button>
+      {#if !locked && !over}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger ks-btn-wide" disabled={busy} onclick={() => void to('discard')}>Discard this hike</button>{/if}
     </form>
+  {:else if step === 'kept'}
+    <div class="step">
+      <h2 id="eh-title" tabindex="-1" bind:this={title}>This hike was kept</h2>
+      <p>It's already finished, so it can't be discarded. You can delete it from its own page.</p>
+      {#if line !== 'none'}<p>What this phone recorded stays on the map for you to save or clear.</p>{/if}
+      <button type="button" class="ks-btn ks-btn-wide" onclick={close}>Close</button>
+    </div>
   {:else}
     <div class="step">
       <h2 id="eh-title" tabindex="-1" bind:this={title}>Discard this hike?</h2>

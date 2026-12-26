@@ -5,12 +5,14 @@ import 'fake-indexeddb/auto';
 
 const h = vi.hoisted(() => ({
   track: { recording: false, points: [] as { at: number }[], problem: null as string | null },
-  stopTrack: vi.fn(async () => {}), clearTrack: vi.fn(async () => {}), fail: false
+  stopTrack: vi.fn(async () => {}), clearTrack: vi.fn(async () => {}), addTracks: vi.fn(), fail: false
 }));
 vi.mock('../track/recorder', () => ({
   trackState: { subscribe(run: (v: unknown) => void) { run(h.track); return () => {}; } },
+  waypoints: { subscribe(run: (v: unknown) => void) { run([]); return () => {}; } },
   startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack, clearTrack: h.clearTrack, flushTrack: vi.fn(async () => {})
 }));
+vi.mock('../tracks/store', async (original) => ({ ...(await original<typeof import('../tracks/store')>()), addTracks: h.addTracks }));
 vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
 vi.mock('../journal/db', async (original) => {
   const db = await original<typeof import('../journal/db')>();
@@ -18,7 +20,7 @@ vi.mock('../journal/db', async (original) => {
 });
 
 import EndHikeSheet from './EndHikeSheet.svelte';
-import { hikes, newHikeVisibility, replaceAll, startHike, updateHike } from '../journal/store';
+import { finishHike, hikes, newHikeVisibility, replaceAll, startHike, updateHike } from '../journal/store';
 import { claimRecording, recordingOwner } from '../hike/recording';
 
 const now = (id: string) => get(hikes).get(id)!;
@@ -98,6 +100,42 @@ describe('finishing', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
     expect(now(hike.id).visibility).toBe('PRIVATE');
+  });
+});
+
+describe('a hike finished while the sheet is open', () => {
+  it('its recording not saved: says so, keeps asking, and the last answer is the one kept', async () => {
+    const s = await open({ at: new Date().toISOString() });
+    claimRecording(s.id);
+    h.track = { recording: true, points: [{ at: Date.now() }, { at: Date.now() }], problem: null };
+    h.addTracks.mockRejectedValue(new Error('full'));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    expect((await screen.findByRole('alert')).textContent).toBe("The hike is finished, but its recording couldn't be saved. Try again, or close this and save it from the map.");
+    expect(now(s.id)).toMatchObject({ visibility: 'FRIENDS' });
+    expect(screen.getByRole('dialog', { name: 'This hike is finished' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Discard this hike' })).toBeNull();
+    await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(now(s.id).visibility).toBe('PRIVATE'));
+    await screen.findByRole('alert');
+    // Closed as it is: the recording stops, and its line stays to be saved.
+    h.stopTrack.mockClear();
+    await fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(s.onclose).toHaveBeenCalled();
+    await waitFor(() => expect(recordingOwner()).toBeNull());
+    expect(h.clearTrack).not.toHaveBeenCalled();
+  });
+
+  it('discarding it keeps it, and says so', async () => {
+    const s = await open({ start: 'discard' });
+    await finishHike(s.id, { visibility: 'FRIENDS' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Discard hike' }));
+    expect(await screen.findByRole('dialog', { name: 'This hike was kept' })).toBeTruthy();
+    expect(screen.getByText("It's already finished, so it can't be discarded. You can delete it from its own page.")).toBeTruthy();
+    expect(s.ondiscarded).not.toHaveBeenCalled();
+    expect(now(s.id)).toMatchObject({ deleted: false, visibility: 'FRIENDS' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(s.onclose).toHaveBeenCalled();
   });
 });
 

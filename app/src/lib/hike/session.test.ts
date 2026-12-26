@@ -8,11 +8,12 @@ const f = vi.hoisted(() => ({
   recording: false,
   saver: false,
   token: Symbol('live'),
-  journal: new Map<string, { id: string; finishedAt: string | null; deleted: boolean }>(),
+  journal: new Map<string, { id: string; finishedAt: string | null; deleted: boolean; visibility?: string; locked?: boolean }>(),
   startHike: vi.fn(),
   hydrate: vi.fn(),
   finishHike: vi.fn(),
   deleteHike: vi.fn(async (_id: string) => {}),
+  updateHike: vi.fn(),
   clearTrack: vi.fn(async () => {}),
   startLive: vi.fn(),
   stopLive: vi.fn(),
@@ -45,7 +46,11 @@ vi.mock('../journal/store', () => ({
   hydrate: f.hydrate,
   startHike: f.startHike,
   finishHike: f.finishHike,
-  deleteHike: f.deleteHike
+  deleteHike: f.deleteHike,
+  updateHike: f.updateHike,
+  viewer: { subscribe(run: (v: unknown) => void) { run('u1'); return () => {}; } },
+  isLocked: (h: { locked?: boolean }) => h.locked === true,
+  visibilityOf: (h: { visibility?: string }) => h.visibility ?? 'FRIENDS'
 }));
 vi.mock('../position/live', () => ({ startLive: f.startLive, stopLive: f.stopLive }));
 vi.mock('../track/recorder', () => ({
@@ -115,7 +120,7 @@ beforeEach(() => {
   f.saver = false;
   f.journal = new Map();
   f.points = [];
-  for (const fn of [f.startHike, f.hydrate, f.finishHike, f.startLive, f.stopLive, f.startTrack, f.stopTrack, f.saveRecording, f.markOnce]) fn.mockReset();
+  for (const fn of [f.startHike, f.hydrate, f.finishHike, f.updateHike, f.startLive, f.stopLive, f.startTrack, f.stopTrack, f.saveRecording, f.markOnce]) fn.mockReset();
   f.setAlerts.mockReset().mockResolvedValue(undefined);
   f.clearAlerts.mockReset().mockResolvedValue(undefined);
   // As the real Save does: the track is filed, the recorder emptied, the open hike finished.
@@ -486,6 +491,61 @@ describe('the recording at Finish', () => {
   });
 });
 
+describe('an answer given to a hike that is already finished', () => {
+  const at = '2026-12-22T09:00:00.000Z';
+  /** The journal as it is: finishing writes the answer, and so does changing it. */
+  const real = () => {
+    f.finishHike.mockImplementation(async (id: string, a: { visibility: string; at?: string }) => {
+      Object.assign(f.journal.get(id)!, { finishedAt: a.at ?? 'now', visibility: a.visibility });
+    });
+    f.updateHike.mockImplementation(async (id: string, patch: object) => { Object.assign(f.journal.get(id)!, patch); });
+  };
+
+  it('the last answer is the one kept, when the recording could not be filed the first time', async () => {
+    real();
+    const s = await load();
+    await s.beginHike(plan, opts);
+    f.points = [{ at: 1 }, { at: 2 }];
+    f.saveRecording.mockRejectedValueOnce(new Error('disk full'));
+    const failed = await s.finishAnyHike('hike-1', { visibility: 'FRIENDS', at }).catch((e: unknown) => e);
+    // Not "still going": it is finished, and only its recording is not saved.
+    expect(failed).toBeInstanceOf(s.HikeFinishedError);
+    expect((failed as InstanceType<typeof s.HikeFinishedError>).unsaved).toBe('recording');
+    expect(f.points).toHaveLength(2);
+    await s.finishAnyHike('hike-1', { visibility: 'PRIVATE', at });
+    expect(f.journal.get('hike-1')).toMatchObject({ finishedAt: at, visibility: 'PRIVATE' });
+    expect(f.finishHike).toHaveBeenCalledTimes(1);
+    expect(f.points).toEqual([]);
+  });
+
+  it('is kept when another phone finished it while it was being asked, and nothing is written when nothing changes', async () => {
+    real();
+    const s = await load();
+    f.journal.set('h', { id: 'h', finishedAt: at, deleted: false, visibility: 'FRIENDS' });
+    await s.finishAnyHike('h', { visibility: 'FRIENDS' });
+    expect(f.updateHike).not.toHaveBeenCalled();
+    await s.finishAnyHike('h', { visibility: 'PRIVATE' });
+    expect(f.journal.get('h')).toMatchObject({ finishedAt: at, visibility: 'PRIVATE' });
+  });
+
+  it('one that cannot be written says that, not that the hike is still going', async () => {
+    const s = await load();
+    f.journal.set('h', { id: 'h', finishedAt: at, deleted: false, visibility: 'FRIENDS' });
+    f.updateHike.mockRejectedValueOnce(new Error('full'));
+    const failed = await s.finishAnyHike('h', { visibility: 'PRIVATE' }).catch((e: unknown) => e);
+    expect((failed as InstanceType<typeof s.HikeFinishedError>).unsaved).toBe('answer');
+  });
+
+  it("changes nothing on a deleted hike, or an account's while signed out of it", async () => {
+    const s = await load();
+    f.journal.set('d', { id: 'd', finishedAt: null, deleted: true, visibility: 'FRIENDS' });
+    f.journal.set('l', { id: 'l', finishedAt: at, deleted: false, visibility: 'FRIENDS', locked: true });
+    await s.finishAnyHike('d', { visibility: 'PRIVATE' });
+    await s.finishAnyHike('l', { visibility: 'PRIVATE' });
+    expect(f.updateHike).not.toHaveBeenCalled();
+  });
+});
+
 describe('discardHike', () => {
   it('throws the hike away, with its session and its own line, and files nothing', async () => {
     const s = await load();
@@ -514,13 +574,18 @@ describe('discardHike', () => {
     expect(f.clearTrack).not.toHaveBeenCalled();
   });
 
-  it('one finished meanwhile on another phone is kept', async () => {
+  it('one finished meanwhile on another phone is kept, says so, and hiking mode ends', async () => {
     const s = await load();
     await s.beginHike(plan, opts);
     f.deleteHike.mockClear();
     f.journal.get('hike-1')!.finishedAt = '2026-12-22T09:00:00Z';
-    await s.discardHike('hike-1');
+    f.clearTrack.mockClear();
+    expect(await s.discardHike('hike-1')).toBe('kept');
     expect(f.deleteHike).not.toHaveBeenCalled();
+    expect(get(s.hikeSession)).toBeNull();
+    // Stopped, with what it recorded left on it to be saved.
+    expect(f.stopTrack).toHaveBeenCalled();
+    expect(f.clearTrack).not.toHaveBeenCalled();
   });
 });
 

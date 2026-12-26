@@ -254,15 +254,15 @@ describe('home page in hiking mode', () => {
     expect(get(infoCard)).toBeNull();
   });
 
-  const openHike = () => replaceAll({
+  const openHike = (finishedAt: string | null = '2026-12-21T09:00:00.000Z') => replaceAll({
     hikes: [{ id: 'h1', routeId: null, title: 'Walk', description: '', hideEnds: false, trackId: null, date: '2026-12-21',
       notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE', startedAt: '2026-12-21T08:00:00.000Z',
-      finishedAt: '2026-12-21T09:00:00.000Z', updatedAt: '', deleted: false, owner: null, pending: false }],
+      finishedAt, updatedAt: '', deleted: false, owner: null, pending: false }],
     routeNotes: []
   });
 
   it("Finish ends the hike, stores its summary and goes to it", async () => {
-    await openHike();
+    await openHike(null);
     at('/?hike=h1');
     render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });

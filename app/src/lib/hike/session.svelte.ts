@@ -4,7 +4,9 @@
  */
 import { get, writable, type Readable } from 'svelte/store';
 import type { JournalPlan } from '../data/types';
-import { deleteHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, startHike, type Finish } from '../journal/store';
+import {
+  deleteHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, isLocked, startHike, updateHike, viewer, visibilityOf, type Finish
+} from '../journal/store';
 import { guidance } from '../map/guidance';
 import { batterySaver, liveIntervalMs } from '../map/power';
 import { NATIVE } from '../native/flag';
@@ -278,6 +280,14 @@ export function restoreHike(hikeId: string): boolean {
   return true;
 }
 
+/** The hike is finished in the journal, but something that goes with it could not be saved. */
+export class HikeFinishedError extends Error {
+  constructor(readonly unsaved: 'recording' | 'answer', cause: unknown) {
+    super(`The hike is finished, but its ${unsaved} was not saved.`, { cause });
+    this.name = 'HikeFinishedError';
+  }
+}
+
 const finishing = new Map<string, Promise<{ passed: Pass[]; plan: HikePlan | null }>>();
 
 async function finish(hikeId: string, answer: Finish): Promise<{ passed: Pass[]; plan: HikePlan | null }> {
@@ -288,6 +298,14 @@ async function finish(hikeId: string, answer: Finish): Promise<{ passed: Pass[];
   // already finished, deleted or gone altogether has nothing to finish: the session still ends,
   // so that it never holds the hiker in hiking mode.
   let open = !!hike && !hike.deleted && hike.finishedAt === null;
+  if (hike && !open && !hike.deleted && !isLocked(hike, get(viewer)) && visibilityOf(hike) !== answer.visibility) {
+    // Finished by an earlier try, or on another phone, while this was being asked: the answer still counts.
+    try {
+      await updateHike(hikeId, { visibility: answer.visibility });
+    } catch (e) {
+      throw new HikeFinishedError('answer', e);
+    }
+  }
   if (open && answer.at !== undefined) {
     // It ended before now: its recording, which ran on past that, is filed as a track alone.
     await finishHike(hikeId, answer);
@@ -295,21 +313,31 @@ async function finish(hikeId: string, answer: Finish): Promise<{ passed: Pass[];
   }
   // The recording this hike started is filed as its track, which also finishes it; a failed
   // filing keeps the points and the hike running, to be tried again.
-  await fileRecording(hikeId, open ? { routeId: hike!.routeId ?? null, visibility: answer.visibility } : null);
+  try {
+    await fileRecording(hikeId, open ? { routeId: hike!.routeId ?? null, visibility: answer.visibility } : null);
+  } catch (e) {
+    throw open ? e : new HikeFinishedError('recording', e);
+  }
   const after = get(hikes).get(hikeId);
   if (open && after && !after.deleted && after.finishedAt === null) await finishHike(hikeId, answer);
   const live = get(store);
   const session = live?.hikeId === hikeId ? live : saved();
   const passed = session?.hikeId === hikeId ? session.notices.passed : [];
   const plan = session?.hikeId === hikeId ? session.plan : null;
+  await leaveHike(hikeId);
+  return { passed, plan };
+}
+
+/** Ends hiking mode for a hike that is over, and stops the recording it started. What was recorded stays on the recorder. */
+export async function leaveHike(hikeId: string): Promise<void> {
   forget(hikeId);
   await releaseRecording(hikeId);
-  return { passed, plan };
 }
 
 /**
  * Finishes a hike however it was started: the journal hike, its session (on screen or only saved
  * on the phone) and the recording it switched on, shared as the hiker answered. Never starts live position.
+ * Throws HikeFinishedError when the hike is finished but not all of it saved; anything else leaves it going.
  */
 export function finishAnyHike(hikeId: string, answer: Finish): Promise<{ passed: Pass[]; plan: HikePlan | null }> {
   let going = finishing.get(hikeId);
@@ -322,12 +350,15 @@ export function finishAnyHike(hikeId: string, answer: Finish): Promise<{ passed:
 
 /**
  * Throws away a hike under way, with its session and the line recorded for it. A failed save leaves it going,
- * and throws. One finished meanwhile (on another phone) is kept: this is not the way to delete that.
+ * and throws. One finished meanwhile (on another phone) is 'kept': this is not the way to delete that.
  */
-export async function discardHike(hikeId: string): Promise<void> {
+export async function discardHike(hikeId: string): Promise<'discarded' | 'kept'> {
   if (!get(hikes).has(hikeId)) await hydrate();
   const hike = get(hikes).get(hikeId);
-  if (hike && !hike.deleted && hike.finishedAt !== null) return;
+  if (hike && !hike.deleted && hike.finishedAt !== null) {
+    await leaveHike(hikeId);
+    return 'kept';
+  }
   if (hike && !hike.deleted) await deleteHike(hikeId);
   forget(hikeId);
   try {
@@ -336,6 +367,7 @@ export async function discardHike(hikeId: string): Promise<void> {
   } catch (e) {
     console.warn('hike: recording', e);
   }
+  return 'discarded';
 }
 
 /** Finishes the hike on screen. */

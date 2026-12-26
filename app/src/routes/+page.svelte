@@ -657,6 +657,11 @@
     await goto(hikeSummaryHref(base, id), { replaceState: true });
     endingId = null;
   }
+  function onSheetClosed() {
+    endingId = null;
+    // Closed on a hike that turned out to be over: there is no hiking mode left to go back to.
+    if (get(hikeSession) === null && hikeParam !== null) void leaveHikeUrl();
+  }
   async function onHikeDiscarded() {
     closeCard();
     await leaveHikeUrl();
@@ -867,7 +872,7 @@
 <!-- Outside hiking mode, which ends before this has done with it. -->
 {#if endingId !== null}
   <EndHikeSheet hikeId={endingId} onfinished={(id, done) => void onHikeFinished(id, done)}
-    ondiscarded={() => void onHikeDiscarded()} onclose={() => (endingId = null)} />
+    ondiscarded={() => void onHikeDiscarded()} onclose={onSheetClosed} />
 {/if}
 
 <style>
