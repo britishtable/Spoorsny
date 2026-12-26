@@ -84,6 +84,42 @@ describe('buying', () => {
 		expect(fake.restore).toHaveBeenCalledOnce();
 	});
 
+	it('one cut short is looked for at each start until somebody can answer, and no longer than Google keeps it', async () => {
+		fake.buy.mockResolvedValue('cancelled'); // the bank's app closed Google's sheet
+		await buy('yearly', { trial: true });
+		fake.restore.mockResolvedValue('offline');
+		await resumePurchase();
+		expect(localStorage.getItem(BEGUN)).not.toBe(null);
+		fake.connect.mockRejectedValueOnce(new Error('no'));
+		await resumePurchase();
+		expect(localStorage.getItem(BEGUN)).not.toBe(null);
+		fake.restore.mockResolvedValue('done');
+		refresh = () => json({ detail: 'no' }, 503);
+		await resumePurchase();
+		expect(localStorage.getItem(BEGUN)).not.toBe(null);
+
+		refresh = () => json(paid);
+		await resumePurchase();
+		expect(get(isPremium)).toBe(true);
+		expect(localStorage.getItem(BEGUN)).toBe(null);
+
+		await buy('yearly', { trial: true });
+		const b = JSON.parse(localStorage.getItem(BEGUN)!);
+		localStorage.setItem(BEGUN, JSON.stringify({ ...b, at: Date.now() - 5 * 86_400_000 }));
+		fake.restore.mockClear();
+		await resumePurchase();
+		expect(fake.restore).not.toHaveBeenCalled();
+		expect(localStorage.getItem(BEGUN)).toBe(null);
+	});
+
+	it("one that turns out to be another account's is not looked for again", async () => {
+		fake.buy.mockResolvedValue('pending');
+		await buy('yearly', { trial: true });
+		fake.restore.mockResolvedValue('elsewhere');
+		await resumePurchase();
+		expect(localStorage.getItem(BEGUN)).toBe(null);
+	});
+
 	it('a payment still to come is waited for', async () => {
 		fake.buy.mockResolvedValue('pending');
 		expect(await buy('yearly', { trial: true })).toBe('pending');

@@ -88,10 +88,8 @@ export async function resumePurchase(): Promise<void> {
 	const user = get(session)?.id;
 	const b = begun();
 	if (!user || !b || b.user !== user) return;
-	try {
-		if (Date.now() - b.at < LOOK_FOR_MS) await restore();
-		else setBegun(null);
-	} finally {
-		if (b.once) setBegun(null);
-	}
+	if (Date.now() - b.at >= LOOK_FOR_MS) { setBegun(null); return; }
+	const outcome = await restore();
+	// Only a real answer ends the looking: with no signal, or no server, the next start looks again.
+	if (outcome === 'premium' || outcome === 'elsewhere' || (b.once && outcome === 'nothing')) setBegun(null);
 }
