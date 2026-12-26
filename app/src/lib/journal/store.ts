@@ -82,6 +82,15 @@ export function localDate(d: Date = new Date()): string {
 
 /** Who a hike is shared with, as the forms say it. */
 export const SHARE_WITH: Record<Visibility, string> = { PRIVATE: 'Just me', FRIENDS: 'Friends', PUBLIC: 'Everyone' };
+
+/** Logged by hand: no start and no finish time. */
+export const byHand = (h: Pick<Hike, 'startedAt' | 'finishedAt'>): boolean => h.startedAt === null && h.finishedAt === null;
+
+/** Who a hike is really shared with: one logged by hand is its owner's alone until they have chosen (`shareConfirmed`). */
+export function visibilityOf(h: Pick<Hike, 'startedAt' | 'finishedAt' | 'visibility' | 'shareConfirmed'>): Visibility {
+  return byHand(h) && !h.shareConfirmed ? 'PRIVATE' : h.visibility;
+}
+
 export const HIKE_TITLE_MAX = 120;
 export const HIKE_DESCRIPTION_MAX = 5000;
 
@@ -262,15 +271,19 @@ export async function logHike(input: {
     startedAt: input.startedAt ?? null, finishedAt: input.finishedAt ?? null, updatedAt: now(),
     deleted: false, owner: get(viewer), pending: true
   };
+  // The form it comes from says who will see it.
+  if (input.visibility !== undefined) hike.shareConfirmed = true;
   if (input.plan) hike.plan = input.plan;
   return localWriteHike(hike);
 }
 
+/** Changes a hike. Giving `visibility` is the hiker choosing who sees it: leave it out when they did not. */
 export async function updateHike(
   id: string,
   patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'trackId' | 'finishedAt'>>
 ): Promise<void> {
   const next = { ...requireEditable(id), ...patch };
+  if (patch.visibility !== undefined) next.shareConfirmed = true;
   // Never drop a review silently: refuse the edit that would make the server refuse it.
   if (next.review && !canReview(next, localDate())) throw new ReviewNotAllowedError();
   await localWriteHike(next);

@@ -15,11 +15,12 @@
     trackLocked
   } from '$lib/tracks/store';
   import {
-    HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, logHike, setSummary, SHARE_WITH, updateHike, viewer, visibleHikes
+    byHand, HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, logHike, setSummary, SHARE_WITH, updateHike, viewer, visibilityOf, visibleHikes
   } from '$lib/journal/store';
   import { hikeSummaryHref, makeSummary, summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
-  import { defaultHikeVisibility } from '$lib/account/session';
-  import { saDate } from '$lib/tracks/save-recording';
+  import { defaultHikeVisibility, session } from '$lib/account/session';
+  import { isToCome, whoSees } from '$lib/friends/own-hikes';
+  import { saDate } from '$lib/journal/sa-date';
   import type { Hike, Visibility } from '$lib/data/types';
   import type { SavedTrack } from '$lib/tracks/store';
   import { trackRequest } from '$lib/tracks/request';
@@ -69,13 +70,20 @@
   let fDescription = $state('');
   let fVisibility = $state<Visibility>('FRIENDS');
   let fHideEnds = $state(true);
+  /** Who it was shared with when the form opened, and whether the hiker has chosen since. */
+  let fOpened: Visibility | null = null;
+  let fPicked = $state(false);
+  // A new hike follows the account's default until they do: it may still be on its way when the form opens.
+  $effect(() => { if (editing && !openHike && !fPicked && !savingHike) fVisibility = $defaultHikeVisibility; });
   let savingHike = $state(false);
   function openHikeForm() {
     if (!open) return;
     const hk = openHike;
     fTitle = hk ? hk.title : open.name;
     fDescription = hk?.description ?? '';
-    fVisibility = hk?.visibility ?? $defaultHikeVisibility;
+    fOpened = hk ? visibilityOf(hk) : null;
+    fVisibility = fOpened ?? $defaultHikeVisibility;
+    fPicked = false;
     // Nothing on this page to measure the ends against: hidden, the safer way.
     fHideEnds = hk?.hideEnds ?? true;
     problem = null;
@@ -86,7 +94,8 @@
     if (!open || savingHike) return;
     savingHike = true;
     problem = null;
-    const fields = { title: fTitle.trim(), description: fDescription, visibility: fVisibility, hideEnds: fHideEnds };
+    const fields = { title: fTitle.trim(), description: fDescription, hideEnds: fHideEnds };
+    const visibility = fVisibility;
     try {
       if (openHike) {
         const before = openHike;
@@ -98,12 +107,12 @@
           ? summaryAfterHideEnds({ ...before, ...fields }, before.summary, trackOf(before, [open]))
           : null;
         if (next && fields.hideEnds) await setSummary(before.id, next);
-        await updateHike(before.id, fields);
+        await updateHike(before.id, visibility === fOpened ? fields : { ...fields, visibility });
         if (next && !fields.hideEnds) await setSummary(before.id, next);
       } else {
         const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
         await logHike({
-          ...fields, routeId: null, trackId: open.id, notes: '',
+          ...fields, visibility, routeId: null, trackId: open.id, notes: '',
           date: open.startedAt === null ? null : saDate(open.startedAt),
           startedAt: iso(open.startedAt), finishedAt: iso(open.endedAt)
         });
@@ -275,7 +284,7 @@
     <input class="name" aria-label="Track name" value={open.name} readonly={locked}
       onchange={(e) => void renameTrack(open!.id, e.currentTarget.value).catch(() => {})} />
     <p class="line">{waiting ? 'Downloading…' : trackLine(open)}</p>
-    {#if openHike}<p class="hike">Hike · {SHARE_WITH[openHike.visibility]}</p>{#if !editing}<SharedLine hike={openHike} known />{/if}{/if}
+    {#if openHike}<p class="hike">Hike · {SHARE_WITH[visibilityOf(openHike)]}</p>{#if !editing}<SharedLine hike={openHike} known />{/if}{/if}
     {#if editing}
       <form class="ks-group hike-form" onsubmit={saveHike}>
         <label class="field"><span>Title</span>
@@ -283,9 +292,11 @@
         <label class="field"><span>Description</span>
           <textarea class="ks-input" bind:value={fDescription} maxlength={HIKE_DESCRIPTION_MAX} rows="4"></textarea></label>
         <label class="field"><span>Share with</span>
-          <select class="ks-input" bind:value={fVisibility}>
+          <select class="ks-input" bind:value={fVisibility} onchange={() => (fPicked = true)}>
             {#each Object.entries(SHARE_WITH) as [v, label] (v)}<option value={v}>{label}</option>{/each}
           </select></label>
+        <p class="ends-shown ks-muted">{whoSees(fVisibility, openHike ? { byHand: byHand(openHike), from: isToCome(openHike) ? openHike.date : null, signedOut: !$session }
+          : { byHand: open.startedAt === null && open.endedAt === null, signedOut: !$session })}</p>
         <label class="check"><span>Hide where it starts and ends</span><input type="checkbox" role="switch" class="ks-switch" bind:checked={fHideEnds} /></label>
         {#if !fHideEnds && fVisibility !== 'PRIVATE'}<p class="ends-shown ks-muted">Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.</p>{/if}
         <div class="pair">
@@ -365,7 +376,7 @@
             <button type="button" class="row" onclick={() => show(t.id)}>
               <span class="tname">{t.name}</span>
               <span class="tline">{t.needsFile ? 'Downloading…' : trackLine(t)}</span>
-              {#if hk}<span class="tline">Hike · {SHARE_WITH[hk.visibility]}</span>{/if}
+              {#if hk}<span class="tline">Hike · {SHARE_WITH[visibilityOf(hk)]}</span>{/if}
             </button>
             <input type="checkbox" role="switch" class="ks-switch" aria-label="Show {t.name} on the map" checked={t.visible}
               onchange={(e) => void setTrackVisible(t.id, e.currentTarget.checked)} />

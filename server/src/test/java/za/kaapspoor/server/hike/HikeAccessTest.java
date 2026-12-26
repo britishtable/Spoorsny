@@ -2,6 +2,8 @@ package za.kaapspoor.server.hike;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +22,8 @@ import za.kaapspoor.server.TestcontainersConfig;
 @Import(TestcontainersConfig.class)
 @ActiveProfiles("test")
 class HikeAccessTest {
+
+    private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
     @Autowired HikeAccess access;
     @Autowired JdbcTemplate jdbc;
@@ -137,6 +141,44 @@ class HikeAccessTest {
     }
 
     @Test
+    void oneLoggedByHandIsSharedAsChosenOnceItsOwnerHasConfirmedThat() {
+        LocalDate day = LocalDate.now(SA).minusDays(3);
+        for (LocalDate d : new LocalDate[] {day, null, LocalDate.now(SA)}) {
+            UUID friends = f.byHand(owner, "FRIENDS", d, true);
+            UUID everyone = f.byHand(owner, "PUBLIC", d, true);
+            assertThat(access.canView(friend, friends)).isTrue();
+            assertThat(access.canView(stranger, friends)).isFalse();
+            assertThat(access.canView(stranger, everyone)).isTrue();
+            assertThat(access.canView(null, everyone)).isFalse();
+            assertThat(access.canView(friend, f.byHand(owner, "PRIVATE", d, true))).isFalse();
+        }
+        for (String v : new String[] {"FRIENDS", "PUBLIC"}) {
+            UUID old = f.byHand(owner, v, day, false);
+            assertThat(access.canView(friend, old)).as(v).isFalse();
+            assertThat(access.canView(stranger, old)).as(v).isFalse();
+            assertThat(access.canView(owner, old)).as(v).isTrue();
+        }
+    }
+
+    @Test
+    void oneLoggedByHandForADayToComeIsOwnerOnlyUntilThen() {
+        UUID id = f.byHand(owner, "PUBLIC", LocalDate.now(SA).plusDays(1), true);
+        assertThat(access.canView(friend, id)).isFalse();
+        assertThat(access.canView(stranger, id)).isFalse();
+        assertThat(access.canView(owner, id)).isTrue();
+        jdbc.update("update hike set hiked_on = hiked_on - 1 where id = ?", id);
+        assertThat(access.canView(friend, id)).isTrue();
+    }
+
+    @Test
+    void oneUnderWayIsOwnerOnlyWhateverWasConfirmed() {
+        UUID id = f.hike(owner, "PUBLIC", null, null);
+        jdbc.update("update hike set share_confirmed = true, hiked_on = current_date - 2 where id = ?", id);
+        assertThat(access.canView(friend, id)).isFalse();
+        assertThat(access.canView(stranger, id)).isFalse();
+    }
+
+    @Test
     void visibleSqlAgreesWithCanView() {
         UUID pub = hike("PUBLIC");
         UUID friends = hike("FRIENDS");
@@ -146,12 +188,18 @@ class HikeAccessTest {
         jdbc.update("update hike set deleted_at = now() where id = ?", deleted);
         UUID hidden = hike("PUBLIC");
         jdbc.update("update hike set hidden_at = now() where id = ?", hidden);
-        UUID[] hikes = {pub, friends, justMe, unfinished, deleted, hidden};
+        LocalDate today = LocalDate.now(SA);
+        UUID byHand = f.byHand(owner, "FRIENDS", today, true);
+        UUID[] hikes = {pub, friends, justMe, unfinished, deleted, hidden, byHand, f.byHand(owner, "PUBLIC", null, true),
+                f.byHand(owner, "PRIVATE", today, true), f.byHand(owner, "PUBLIC", today, false),
+                f.byHand(owner, "PUBLIC", today.plusDays(1), true)};
         UUID[] viewers = {owner, friend, stranger, null};
 
         compare(hikes, viewers, "as made");
         assertThat(listed(friend, friends)).isTrue();
         assertThat(listed(stranger, pub)).isTrue();
+        assertThat(listed(friend, byHand)).isTrue();
+        assertThat(listed(stranger, byHand)).isFalse();
         assertThat(listed(null, pub)).isFalse();
 
         f.block(owner, friend);

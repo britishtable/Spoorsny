@@ -4,7 +4,7 @@
   import {
     activeHike, hikesForRoute, visibleRouteNotes, setRouteNotes, startHike,
     logHike, updateHike, deleteHike, ActiveHikeError, viewer, isLocked, ownTitle,
-    setReview, canReview, localDate, ReviewNotAllowedError, InvalidReviewError, LockedHikeError
+    setReview, canReview, byHand, visibilityOf, localDate, ReviewNotAllowedError, InvalidReviewError, LockedHikeError
   } from '../journal/store';
   import { DIFFICULTY_WORDS } from '../reviews/reviews';
   import ReviewForm from './ReviewForm.svelte';
@@ -37,6 +37,7 @@
   import { savedTracks } from '../tracks/store';
   import HikePhotos from './HikePhotos.svelte';
   import SharedLine from './SharedLine.svelte';
+  import { isToCome, whoSees } from '../friends/own-hikes';
 
   let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [], lineNote = null, ready }: {
     routeId: string; plan?: JournalPlan; graded?: boolean; gradeLevel?: string | null;
@@ -207,16 +208,24 @@
   let fNotes = $state('');
   let fDescription = $state('');
   let fVis = $state<Visibility>('PRIVATE');
+  /** Who it was shared with when the form opened, and whether the hiker has chosen since. */
+  let fOpened: Visibility | null = null;
+  let fPicked = $state(false);
+  // A new hike follows the account's default until they do: it may still be on its way when the form opens.
+  $effect(() => { if (formFor === 'new' && !fPicked) fVis = $defaultHikeVisibility; });
+  let formHike = $derived($hikes.find((h) => h.id === formFor));
+  let fTimes = $derived({ startedAt: formHike?.startedAt ?? null, finishedAt: formHike?.finishedAt ?? null, date: fUnknown || !fDate ? null : fDate });
 
   function openNew(): void {
     maxDate = tomorrow();
     fDate = ''; fUnknown = false; fNotes = ''; fDescription = ''; fVis = $defaultHikeVisibility;
+    fPicked = false;
     formFor = 'new';
   }
   function openEdit(h: Hike): void {
     maxDate = tomorrow();
     fDate = h.date ?? ''; fUnknown = h.date === null; fNotes = h.notes; fDescription = h.description;
-    fVis = h.visibility;
+    fVis = fOpened = visibilityOf(h);
     formFor = h.id;
   }
   // Closing a form also drops its stale error. Only one form is open at a time:
@@ -261,7 +270,7 @@
         await logHike({ routeId, date, notes: fNotes, description: fDescription, visibility: fVis, plan });
         if (recent(date)) void askStillThere();
       } else if (formFor) {
-        await updateHike(formFor, { date, notes: fNotes, description: fDescription, visibility: fVis });
+        await updateHike(formFor, { date, notes: fNotes, description: fDescription, ...(fVis === fOpened ? {} : { visibility: fVis }) });
       }
       closeForm();
     } catch (e) {
@@ -368,13 +377,14 @@
     </div>
     <div class="field">
       <span class="label" id="hl-vis">Who can see this hike</span>
-      <div class="ks-choice" role="radiogroup" aria-labelledby="hl-vis">
+      <div class="ks-choice" role="radiogroup" aria-labelledby="hl-vis" onchange={() => (fPicked = true)}>
         <label><input type="radio" name="hl-vis" value="PRIVATE" bind:group={fVis} />Just me</label>
         <label><input type="radio" name="hl-vis" value="FRIENDS" bind:group={fVis} />Friends</label>
         <label><input type="radio" name="hl-vis" value="PUBLIC" bind:group={fVis} />Everyone</label>
       </div>
+      <p class="hint">{whoSees(fVis, { byHand: byHand(fTimes), from: isToCome(fTimes) ? fTimes.date : null, signedOut: !$session })}</p>
     </div>
-    <p class="hint">Your notes are always private. The hike is shared as you choose above. Reviews are public; the month of a hike shared with Everyone shows on its review.</p>
+    <p class="hint">Your notes are always private. Reviews are public; the month of a hike shared with Everyone shows on its review.</p>
     <div class="row">
       <button type="submit" class="primary">Save hike</button>
       <button type="button" onclick={closeForm}>Cancel</button>

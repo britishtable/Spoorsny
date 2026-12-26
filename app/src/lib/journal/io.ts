@@ -207,6 +207,7 @@ function toHike(x: unknown, version: 2 | 3): Hike | null {
     startedAt: h.startedAt as string | null, finishedAt: h.finishedAt as string | null,
     updatedAt: h.updatedAt, deleted: h.deleted, owner: null, pending: true
   };
+  if (h.shareConfirmed === true) hike.shareConfirmed = true;
   if (h.plan) hike.plan = cleanPlan(h.plan as JournalPlan);
   const summary = asSummary(h.summary);
   if (summary) hike.summary = summary;

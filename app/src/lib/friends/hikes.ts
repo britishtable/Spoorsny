@@ -19,6 +19,8 @@ export interface SharedPhoto {
 export interface FriendHike {
 	id: string; person: Person; title: string; routeId: string | null; date: string | null;
 	distanceM: number | null; ascentM: number | null; durationS: number | null; photoCount: number; firstPhotos: SharedPhoto[];
+	/** It has no start and finish time. Absent from a server that shows no such hike to anyone. */
+	loggedByHand?: boolean;
 	/** What was said on it, as the reader sees it. Absent from a server that does not count them yet. */
 	reactionCount?: number; commentCount?: number; reacted?: boolean;
 }
@@ -153,12 +155,14 @@ export function figureChips(h: Figures): { label: string; value: string }[] {
 	return chips;
 }
 
-/** "14 July 2026 · 12.4 km · 860 m up · 4 h 10", from the parts that exist. */
-export function figuresLine(h: Figures & { date: string | null }): string {
+/** "14 July 2026 · 12.4 km · 860 m up · 4 h 10", from the parts that exist; "14 July 2026 · Logged by hand" for one that was. */
+export function figuresLine(h: Figures & Pick<FriendHike, 'date' | 'loggedByHand'>): string {
 	const parts: string[] = [];
 	if (h.date) parts.push(sharedDay(h.date));
+	else if (h.loggedByHand) parts.push('Date not recorded');
 	if (h.distanceM !== null) parts.push(formatDistance(h.distanceM));
 	if (h.ascentM !== null) parts.push(`${Math.round(h.ascentM)} m up`);
 	if (h.durationS !== null && h.durationS > 0) parts.push(formatDuration(h.durationS));
+	if (h.loggedByHand) parts.push('Logged by hand');
 	return parts.join(' · ');
 }

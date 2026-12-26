@@ -36,10 +36,22 @@ describe('SharedLine', () => {
     expect(screen.getByRole('link', { name: 'Share it' }).getAttribute('href')).toBe('/friends/hike?id=h1');
   });
 
-  it('one with no finish time is not called shared', () => {
-    render(SharedLine, { hike: hike({ startedAt: null, finishedAt: null }) });
-    expect(text()).toMatch(/^Friends don't see this hike/);
-    expect(screen.queryByRole('link')).toBeNull();
+  it('one logged by hand is shared like any other once its owner has chosen, and theirs alone until then', async () => {
+    const byHand = { startedAt: null, finishedAt: null, date: '2026-07-14' };
+    const { rerender } = render(SharedLine, { hike: hike({ ...byHand, shareConfirmed: true }) });
+    expect(text()).toBe('Shared with Friends');
+    for (const visibility of ['FRIENDS', 'PUBLIC'] as const) {
+      await rerender({ hike: hike({ ...byHand, visibility }) });
+      expect(text()).toBe('Only you can see this hike until you share it. Choose who sees it');
+      expect(screen.getByRole('link').getAttribute('href')).toBe('/friends/hike?id=h1');
+    }
+    await rerender({ hike: hike({ ...byHand, visibility: 'PRIVATE' }) });
+    expect(text()).toBe('Only you can see this hike. Share it');
+  });
+
+  it('one logged by hand for a day to come says from when', () => {
+    render(SharedLine, { hike: hike({ startedAt: null, finishedAt: null, date: '2999-01-02', shareConfirmed: true }) });
+    expect(text()).toBe('Shared with Friends from 2 January 2999');
   });
 
   it('nothing for a hike under way, another account\u2019s, or signed out', () => {

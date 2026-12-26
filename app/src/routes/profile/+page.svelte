@@ -16,7 +16,7 @@
   import { loadRouteTitles } from '$lib/friends/route-titles';
   import { REGIONS } from '$lib/map/region';
   import { areaLine } from '$lib/visits/summary';
-  import { sharedWith } from '$lib/friends/own-hikes';
+  import { sharedWith, standingOf } from '$lib/friends/own-hikes';
   import { hikeSummaryHref } from '$lib/hike/summary-view';
   import { visibleHikes } from '$lib/journal/store';
   import Avatar from '$lib/components/Avatar.svelte';
@@ -95,7 +95,8 @@
   function ownRow(hikeId: string): { href?: string; note?: string } {
     const h = $visibleHikes.find((x) => x.id === hikeId);
     if (!h) return {};
-    return h.visibility === 'PRIVATE' ? { href: hikeSummaryHref(base, hikeId), note: 'Only you' } : { note: sharedWith(h) };
+    const standing = standingOf(h);
+    return standing === 'private' || standing === 'unconfirmed' ? { href: hikeSummaryHref(base, hikeId), note: 'Only you' } : { note: sharedWith(h) };
   }
 
   let loadingHikes = $state(false);
@@ -257,7 +258,7 @@
     {#if figures.length}
       <ul class="figures" aria-label="Figures">{#each figures as f (f)}<li>{f}</li>{/each}</ul>
     {:else if profile.mine}
-      <p class="ks-muted">No finished hikes yet.</p>
+      <p class="ks-muted">No hikes yet.</p>
     {:else}
       <p class="ks-muted">Nothing shared with you yet.</p>
     {/if}

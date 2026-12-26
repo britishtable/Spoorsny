@@ -26,7 +26,7 @@ describe('privacy policy', () => {
 		expect(text).toContain("The places you've been. When you finish a hike with a track, we tick the described places its line passes within about 50 metres (100 for peaks and viewpoints). You can also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks are kept with your account. For now only you can see them and the photos you add to them: a friend who opens your hike isn't told which places it ticked. If friends are ever to see the places you've been, this page will say so before that happens.");
 		expect(text).toContain("The places you've been are kept with your account, and only you can see them.");
 		expect(text).toMatch(/Your account, every hike saved to it, your profile picture and the places you've ticked are removed/);
-		expect(text).toContain('Last updated 25 December 2026');
+		expect(text).toContain('Last updated 26 December 2026');
 	});
 	it('covers profiles and profile pictures, and still says only you see your places', () => {
 		const { container } = render(Page);
@@ -115,10 +115,10 @@ describe('privacy policy', () => {
 	it('says what friends see of a hike, and what is left off when the ends are hidden', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
-		expect(text).toContain("Your friends can see your display name, and the hikes you've finished and shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your description, your review, your photos and where on the line each was taken, and the line itself.");
+		expect(text).toContain("Your friends can see your display name, and the hikes you've finished and shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your description, your review, your photos and where on the line each was taken, and the line itself. A hike you logged by hand is marked so. With no track it has no distance, climb, time or line of its own: if it was on one of our routes, they see the route's line instead.");
 		expect(text).toContain('When "Hide the ends" is on for a hike (it is unless you turn it off), at least 300 metres around where the track starts and ends is left off the line they see. The hidden area is not centred on the spot, and it stays the same for every hike you start or end there, so that where the line stops doesn\'t show exactly where you were. A photo taken inside it is shown without its place, and the distance, climb and time they see are for the part of the line that is shown. If you turn it off for one hike, the people you share that hike with see exactly where it starts and ends.');
 		expect(text).toContain('We keep each hidden area with your account, and the spot it was made for, which nobody else is shown. We forget the spot when you delete the last track that uses it, and the area when you delete your account.');
-		expect(text).toContain("They never see your notes, a hike you haven't finished, where you are now, the times you set out and got back, or a hike set to Just me.");
+		expect(text).toContain("They never see your notes, a hike you haven't finished, one logged for a day still to come, where you are now, the times you set out and got back, or a hike set to Just me.");
 		expect(text).toContain('with at least 300 metres around where it starts and ends left off, unless you turn that off');
 		expect(text).toContain('The description is the part other people read. Your notes on a hike and your notes on a route are never shown to anyone.');
 		expect(text).toContain('A photo is shown to the people who can see its hike.');
@@ -144,10 +144,16 @@ describe('privacy policy', () => {
 		expect(text).toContain('Your friends, which of you asked, the friend requests');
 		expect(text).toContain('If you accept, the person who asked is told. Declining is silent.');
 	});
+	it('says hikes logged by hand are shared as chosen, and that the earlier ones wait for their owner', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toContain('Hikes logged by hand used to be shown to nobody else, whatever was chosen: one logged then, or in an older version of the app, stays yours alone until you choose again.');
+		expect(text).toContain('26 December 2026: A hike you log by hand is shown to the people you share it with, like any other. Those logged by hand before this stay yours alone until you choose who sees them.');
+	});
 	it('dates the change that let friends see hikes', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
-		expect(text).toContain('Last updated 25 December 2026');
+		expect(text).toContain('Last updated 26 December 2026');
 		expect(text).toContain('24 December 2026: Friends can now see the hikes you share with them.');
 	});
 

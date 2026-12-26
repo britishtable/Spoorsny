@@ -472,6 +472,51 @@ class HikeApiTest {
         assertEquals(track.toString(), h.get("trackId").asText());
     }
 
+    private boolean confirmed(UUID id) {
+        return jdbc.queryForObject("select share_confirmed from hike where id = ?", Boolean.class, id);
+    }
+
+    @Test
+    void anAppFromBeforeHandLoggedHikesWereShownConfirmsNothing() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        ObjectNode b = body("n", at(0));
+        b.put("visibility", "PUBLIC");
+        assertEquals(false, putOk(t, id, b).get("shareConfirmed").asBoolean());
+        assertEquals(false, confirmed(id));
+    }
+
+    @Test
+    void theHikersAnswerIsKeptByAnOlderAppUnlessItSharesTheHikeMoreWidely() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        ObjectNode b = body("n", at(0));
+        b.put("visibility", "FRIENDS");
+        b.put("shareConfirmed", true);
+        assertEquals(true, putOk(t, id, b).get("shareConfirmed").asBoolean());
+        assertEquals(true, feed(t, "?since=0").get("hikes").get(0).get("shareConfirmed").asBoolean());
+
+        ObjectNode old = body("edited", at(1));
+        old.put("visibility", "FRIENDS");
+        assertEquals(true, putOk(t, id, old).get("shareConfirmed").asBoolean());
+        old = body("edited", at(2));
+        old.put("visibility", "PRIVATE");
+        putOk(t, id, old);
+        assertEquals(true, confirmed(id));
+        // Told there that nobody would see it, so shared again from there it is nobody's until they choose here.
+        old = body("edited", at(3));
+        old.put("visibility", "FRIENDS");
+        assertEquals(false, putOk(t, id, old).get("shareConfirmed").asBoolean());
+
+        ObjectNode again = body("edited", at(4));
+        again.put("visibility", "FRIENDS");
+        again.put("shareConfirmed", true);
+        putOk(t, id, again);
+        old = body("edited", at(5));
+        old.put("visibility", "PUBLIC");
+        assertEquals(false, putOk(t, id, old).get("shareConfirmed").asBoolean());
+    }
+
     @Test
     void newClientNullTrackIdUnlinks() throws Exception {
         String t = register("a@example.com");

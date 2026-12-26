@@ -73,7 +73,7 @@ function setStatus(me: string, status: Exclude<SyncStatus, 'off'>): void {
 function toWrite(h: Hike): HikeWrite {
 	return {
 		routeId: h.routeId, title: h.title, description: h.description, hideEnds: h.hideEnds, trackId: h.trackId,
-		date: h.date, notes: h.notes, visibility: h.visibility,
+		date: h.date, notes: h.notes, visibility: h.visibility, shareConfirmed: h.shareConfirmed === true,
 		notesVisibility: 'PRIVATE', plan: h.plan ?? null, review: h.review ?? null, startedAt: h.startedAt,
 		finishedAt: h.finishedAt, updatedAt: h.updatedAt, deleted: h.deleted,
 		// Left out when there is none: the server keeps what it has.
@@ -98,6 +98,8 @@ function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike
 		finishedAt: s.finishedAt === null ? null : canonical(s.finishedAt),
 		updatedAt: canonical(s.updatedAt), deleted: s.deleted, owner, pending: false
 	};
+	// A server from before this never says so: the hike then reads as its owner's alone, which there it is.
+	if (s.shareConfirmed) h.shareConfirmed = true;
 	// Jackson may write absent legs as null; the device never stores them so.
 	if (s.plan) h.plan = cleanPlan(s.plan);
 	if (s.review) h.review = cleanReview(s.review);

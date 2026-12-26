@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Friends, in two tabs. Hikes: what your friends have finished and shared, newest first. People: find
+   * Friends, in two tabs. Hikes: what your friends have walked and shared, newest first. People: find
    * people by name, answer requests, and see who you're friends with. Needs an account and a signal;
    * with none, it shows what it last knew.
    */
@@ -363,7 +363,7 @@
             <button type="button" class="ks-btn ks-btn-small" onclick={() => void loadHikes()}>Try again</button></p>
         {/if}
         {#if $friendsHikes.hikes.length === 0}
-          <EmptyState text="No hikes from your friends yet. When a friend finishes a hike and shares it, you'll see it here." />
+          <EmptyState text="No hikes from your friends yet. When a friend shares a hike, you'll see it here." />
         {:else}
           <ul class="ks-group" aria-label="Friends' hikes">
             {#each $friendsHikes.hikes as h (h.id)}

@@ -4,7 +4,7 @@ import 'fake-indexeddb/auto';
 import {
   hikes, visibleHikes, doneRouteIds, activeHike, hikesForRoute, viewer, routeNotes,
   logHike, updateHike, deleteHike, startHike, finishHike, setRouteNotes,
-  setReview, canReview, newHikeVisibility, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate,
+  setReview, canReview, newHikeVisibility, visibilityOf, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate,
   isForgotten, FORGOTTEN_AFTER_MS, setSummary
 } from './store';
 import { getAllHikes } from './db';
@@ -64,6 +64,21 @@ describe('hike store', () => {
     expect((await logHike({ routeId: 'r1', date: null, notes: '' })).visibility).toBe('PRIVATE');
     // A visibility given outright wins.
     expect((await logHike({ routeId: 'r1', date: null, notes: '', visibility: 'FRIENDS' })).visibility).toBe('FRIENDS');
+  });
+
+  it('saying who sees a hike logged by hand is what shares it; no other edit does', async () => {
+    const old = hike('old', { visibility: 'PUBLIC' });
+    await replaceAll({ hikes: [old], routeNotes: [] });
+    expect(visibilityOf(old)).toBe('PRIVATE');
+    await updateHike('old', { notes: 'edited', date: '2026-05-01' });
+    expect(visibilityOf(get(hikes).get('old')!)).toBe('PRIVATE');
+    await updateHike('old', { visibility: 'FRIENDS' });
+    expect(visibilityOf(get(hikes).get('old')!)).toBe('FRIENDS');
+    expect(visibilityOf(await logHike({ routeId: 'r1', date: null, notes: '', visibility: 'PUBLIC' }))).toBe('PUBLIC');
+    // Nobody was asked.
+    expect(visibilityOf(await logHike({ routeId: 'r1', date: null, notes: '' }))).toBe('PRIVATE');
+    // One with its times needs no asking.
+    expect(visibilityOf({ ...old, startedAt: '2026-05-05T06:00:00.000Z', finishedAt: '2026-05-05T10:00:00.000Z' })).toBe('PUBLIC');
   });
 
   it('startHike also uses the default', async () => {

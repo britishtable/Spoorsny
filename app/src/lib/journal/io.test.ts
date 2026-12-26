@@ -6,6 +6,7 @@ import type { Visit } from '../visits/store';
 import type { SavedTrack } from '../tracks/store';
 import type { Hike } from '../data/types';
 import type { HikeSummary } from '../hike/summary';
+import { visibilityOf } from './store';
 
 const h = (id: string, over: Partial<Hike> = {}): Hike => ({
   id, routeId: 'a--b--c', title: '', description: '', hideEnds: false, trackId: null,
@@ -30,6 +31,14 @@ describe('serialize / parse', () => {
     const { syncError: _s, ...expected } = live;
     expect(out.hikes).toEqual([{ ...expected, owner: null, pending: true }]);
     expect(out.routeNotes).toEqual([{ routeId: 'r', notes: 'p', updatedAt: 't' }]);
+  });
+
+  it('a hike logged by hand comes back as it was: shared once chosen, its owner\u2019s alone in a file from before that', () => {
+    const chosen = h('1', { visibility: 'FRIENDS', shareConfirmed: true });
+    const old = h('2', { visibility: 'FRIENDS' });
+    const out = parse(serialize({ hikes: [chosen, old], routeNotes: [] })).hikes;
+    expect(out.map(visibilityOf)).toEqual(['FRIENDS', 'PRIVATE']);
+    expect(out[1]).not.toHaveProperty('shareConfirmed');
   });
 
   it('export version 3 includes the new fields; import of version 2 still works', () => {

@@ -36,7 +36,7 @@ public class ProfileController {
     }
 
     /**
-     * The person's finished hikes the caller may see, latest day first; for the caller's own, all of them.
+     * The hikes the person has walked that the caller may see, latest day first; for the caller's own, all of them.
      * Paged as the list of friends' hikes is.
      */
     @GetMapping("/hikes")

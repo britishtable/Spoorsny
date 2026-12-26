@@ -367,7 +367,7 @@ describe('My tracks', () => {
     it('saved to an account, signed out: no hike to add or edit', async () => {
       const [t] = await addTracks([climb], 'recorded');
       const [u] = await addTracks([plan], 'recorded');
-      await logHike({ routeId: null, date: null, notes: '', title: 'x', trackId: t.id });
+      await logHike({ routeId: null, date: null, notes: '', title: 'x', trackId: t.id, visibility: 'FRIENDS' });
       for (const id of [t.id, u.id]) await applyServerTrack(id, (c) => c && { ...c, owner: 'u1', uploaded: true, pending: false });
       const [hk] = [...get(hikes).values()];
       hikes.set(new Map([[hk.id, { ...hk, owner: 'u1' }]]));
@@ -489,7 +489,7 @@ describe('My tracks', () => {
 
     it('a track with too few points to summarise offers no summary to make', async () => {
       const [t] = await addTracks([{ name: 'Blip', marks: [], segments: [[[18.4, -33.95, 100, T0]]] }], 'recorded');
-      await logHike({ routeId: null, date: '2026-12-21', notes: '', title: 'Blip', trackId: t.id });
+      await logHike({ routeId: null, date: '2026-12-21', notes: '', title: 'Blip', trackId: t.id, visibility: 'FRIENDS' });
       render(Page);
       await fireEvent.click(await screen.findByRole('button', { name: /^Blip/ }));
       expect(screen.getByText('Hike · Friends')).toBeTruthy();

@@ -72,6 +72,10 @@ public class Hike {
     @Column(name = "finished_at")
     private Instant finishedAt;
 
+    /** The owner chose who sees this hike knowing that one logged by hand is shown (see {@link HikeAccess#shownSql}). */
+    @Column(name = "share_confirmed", nullable = false)
+    private boolean shareConfirmed;
+
     @Column(name = "client_updated_at", nullable = false)
     private Instant clientUpdatedAt;
 
@@ -107,6 +111,7 @@ public class Hike {
     public HikeReview getReview() { return review; }
     public Instant getStartedAt() { return startedAt; }
     public Instant getFinishedAt() { return finishedAt; }
+    public boolean isShareConfirmed() { return shareConfirmed; }
     public Instant getClientUpdatedAt() { return clientUpdatedAt; }
     public Instant getDeletedAt() { return deletedAt; }
     public long getRevision() { return revision; }
@@ -118,13 +123,20 @@ public class Hike {
      * A build from before titles and tracks sends none of title, description and hideEnds (newer
      * builds always send title and hideEnds): its write keeps the stored title, description,
      * hideEnds and trackId rather than wiping them. A write without a summary, from any build,
-     * keeps the stored one.
+     * keeps the stored one. A write without shareConfirmed is from a build that tells the hiker nobody sees
+     * a hike logged by hand: it keeps the stored answer, unless it shares the hike more widely than that
+     * answer was given for.
      */
     void apply(HikeDtos.HikeWrite w, Instant effectiveUpdatedAt, long revision, Instant now) {
         boolean oldClient = w.title() == null && w.description() == null && w.hideEnds() == null;
         boolean keepNewFields = oldClient && this.title != null;
         this.routeId = w.routeId();
         this.hikedOn = w.date();
+        if (w.shareConfirmed() != null) {
+            this.shareConfirmed = w.shareConfirmed();
+        } else if (this.visibility == null || w.visibility().compareTo(this.visibility) > 0) {
+            this.shareConfirmed = false;
+        }
         this.visibility = w.visibility();
         this.notesVisibility = Visibility.PRIVATE;
         if (!keepNewFields) {

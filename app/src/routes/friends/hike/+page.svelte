@@ -14,7 +14,7 @@
     figureChips, forgetFriendHike, forgetHikesOf, hikeName, sharedDay, sharedHike, type SharedHike
   } from '$lib/friends/hikes';
   import { markSeen, refreshNews } from '$lib/friends/news';
-  import { isOwn, sharedWith, standingOf, UNSHOWN } from '$lib/friends/own-hikes';
+  import { isOwn, sharedWith, standingOf } from '$lib/friends/own-hikes';
   import { loadRouteTitles, routeTitles } from '$lib/friends/route-titles';
   import { hikeSummaryHref, routeLine } from '$lib/hike/summary-view';
   import { visibleHikes } from '$lib/journal/store';
@@ -205,19 +205,20 @@
 {#snippet ownPanel(words: string)}
   <section class="own" aria-label="Your hike">
     <p class="lead">{words}</p>
-    {#if own && standing !== 'going' && standing !== 'unshown'}
-      {#if standing === 'shared'}
+    {#if own && standing !== 'going'}
+      {#if standing === 'shared' || standing === 'later'}
         <p>{sharedWith(own)}.{own.visibility === 'PUBLIC' ? ' Only you and your friends see who said well done, and the comments.' : ''}</p>
       {/if}
       {#if own.syncError}<p class="error">Couldn't send it: {own.syncError}</p>
-      {:else if own.pending}<p role="status">{standing === 'private' ? 'Not sent yet. If the hike was shared before, it still is until then.' : 'Your changes are not sent yet. They go when you have signal.'}</p>{/if}
+      {:else if own.pending}<p role="status">{standing === 'private' || standing === 'unconfirmed' ? 'Not sent yet. If the hike was shared before, it still is until then.' : 'Your changes are not sent yet. They go when you have signal.'}</p>{/if}
       {#if sharing}<HikeSharing hike={own} onclose={() => void closeSharing()} />{/if}
     {/if}
     {#if !sharing}
       <div class="own-acts">
-        {#if own && (standing === 'private' || standing === 'shared')}
-          <button bind:this={changer} type="button" class="ks-btn ks-btn-small" class:ks-btn-primary={standing === 'private'}
-            onclick={() => (sharing = true)}>{standing === 'private' ? 'Share this hike' : 'Change who sees it'}</button>
+        {#if own && standing !== 'going'}
+          {@const mineAlone = standing === 'private' || standing === 'unconfirmed'}
+          <button bind:this={changer} type="button" class="ks-btn ks-btn-small" class:ks-btn-primary={mineAlone}
+            onclick={() => (sharing = true)}>{mineAlone ? 'Share this hike' : 'Change who sees it'}</button>
         {/if}
         {#if own}<a class="ks-btn ks-btn-small ks-btn-quiet" href={hikeSummaryHref(base, own.id)}>Your own page</a>{/if}
       </div>
@@ -230,7 +231,9 @@
   {#if own && kept}
     <h1>{heading}</h1>
     {@render ownPanel(standing === 'private' ? 'Only you can see this hike. Nobody can say something on it until you share it.'
-      : standing === 'going' ? 'You are still on this hike. Friends can see it once you finish it.' : UNSHOWN)}
+      : standing === 'going' ? 'You are still on this hike. Friends can see it once you finish it.'
+      : standing === 'later' ? 'Nobody else can see this hike before its day.'
+      : 'Only you can see this hike until you share it. When you logged it by hand, friends were not shown hikes like it.')}
   {:else if id === null || view.at === 'loading'}
     <p class="ks-muted" role="status">Loading…</p>
   {:else if view.at === 'gone' && own}
@@ -249,7 +252,7 @@
     <div class="top">
       <div class="title">
         <h1>{heading}</h1>
-        <p class="by"><Avatar person={hike.person} size={28} /><a href="{base}/profile?id={encodeURIComponent(hike.person.id)}">{hike.person.displayName}</a>{hike.date ? ` · ${sharedDay(hike.date)}` : ''}</p>
+        <p class="by"><Avatar person={hike.person} size={28} /><a href="{base}/profile?id={encodeURIComponent(hike.person.id)}">{hike.person.displayName}</a>{hike.date ? ` · ${sharedDay(hike.date)}` : hike.loggedByHand ? ' · Date not recorded' : ''}{hike.loggedByHand ? ' · Logged by hand' : ''}</p>
       </div>
       {#if !hike.mine}
         <PersonMenu person={hike.person} blockLabel="Block {firstName}" reportLabel="Report this hike"
@@ -277,7 +280,9 @@
         {#key map.routeOnly}
           <LocatorMap coords={map.coords} title={heading} routeId="" lines={map.lines} {pins} onpin={(photoId) => (openPhoto = photoId)} />
         {/key}
-        {#if map.routeOnly}<p class="caption">The route's line, not {hike.mine ? 'your' : `${firstName}'s`} own track.</p>{/if}
+        {#if hike.loggedByHand}<p class="caption">{map.routeOnly
+          ? `The route's line. ${hike.mine ? 'You' : firstName} logged this hike by hand.` : `${hike.mine ? 'You' : firstName} added this line from a file.`}</p>
+        {:else if map.routeOnly}<p class="caption">The route's line, not {hike.mine ? 'your' : `${firstName}'s`} own track.</p>{/if}
       </div>
     {/if}
 

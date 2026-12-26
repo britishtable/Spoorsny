@@ -280,6 +280,11 @@ export interface Hike {
   date: string | null; // YYYY-MM-DD; null = date not recorded
   notes: string;
   visibility: Visibility;
+  /**
+   * The hiker chose `visibility` knowing that a hike logged by hand is shown as they choose. Without it such a hike is
+   * theirs alone, whatever `visibility` says: those from before 26 December 2026 were said to be. See `visibilityOf`.
+   */
+  shareConfirmed?: boolean;
   notesVisibility: Visibility; // always PRIVATE: notes are never shared; kept for old exports
   plan?: JournalPlan;
   review?: Review;

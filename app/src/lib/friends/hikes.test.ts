@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import { configureSession, restoreSession, signOut, type StoredSession, type TokenStorage } from '$lib/account/session';
+import { figuresLine } from './hikes';
 import { FriendsError, NETWORK_MESSAGE, type Person } from './friends';
 import {
 	friendsHikes, loadFriendsHikes, loadMoreFriendsHikes, sharedHike, fullPhotoUrl, hikeName, forgetFriendHike, forgetHikesOf,
@@ -173,6 +174,15 @@ describe("friends' hikes", () => {
 		await sharedHike('h1');
 		expect(setItem).not.toHaveBeenCalled();
 		expect(open).not.toHaveBeenCalled();
+	});
+});
+
+describe('figuresLine', () => {
+	it('says a hike was logged by hand, after what it has to show', () => {
+		const none = { distanceM: null, ascentM: null, durationS: null };
+		expect(figuresLine({ ...none, date: '2026-07-14', loggedByHand: true })).toBe('14 July 2026 · Logged by hand');
+		expect(figuresLine({ ...none, date: null, loggedByHand: true })).toBe('Date not recorded · Logged by hand');
+		expect(figuresLine({ ...none, date: '2026-07-14' })).toBe('14 July 2026');
 	});
 });
 

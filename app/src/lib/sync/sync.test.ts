@@ -6,7 +6,7 @@ import { requeueRefused, syncNow, startSync as realStartSync, syncState } from '
 import * as photos from '$lib/photos/store';
 import * as visits from '$lib/visits/store';
 import { configureSession, signIn, signOut, type TokenStorage, type StoredSession } from '$lib/account/session';
-import { hikes, visibleHikes, replaceAll, logHike, updateHike, setReview, setSummary, setClockForTests } from '$lib/journal/store';
+import { hikes, visibleHikes, replaceAll, logHike, updateHike, setReview, setSummary, setClockForTests, visibilityOf } from '$lib/journal/store';
 import { getMeta, setMeta, getOutboxFor, resetDbForTests } from '$lib/journal/db';
 import { fileReport, answerReport, pendingOutbox, hydrateOutbox } from '$lib/reports/outbox';
 import { serialize, parse, exportableHikes } from '$lib/journal/io';
@@ -46,7 +46,7 @@ function fakeServer() {
 	const held = { count: 0 };
 	let pageSize = 50;
 	/** A server from before summaries: it ignores the field and never sends it. */
-	const forgets = { summaries: false };
+	const forgets = { summaries: false, confirming: false };
 
 	/** Jackson's default inclusion writes an absent leg as null, so the fake does too. */
 	const jacksonPlan = (p: HikeWrite['plan']) =>
@@ -59,6 +59,7 @@ function fakeServer() {
 			date: w.date ?? null, notes: w.notes, visibility: w.visibility,
 			notesVisibility: 'PRIVATE', plan: jacksonPlan(w.plan), startedAt: w.startedAt ?? null,
 			finishedAt: w.finishedAt ?? null, updatedAt: instant(w.updatedAt), deleted: w.deleted,
+			shareConfirmed: (forgets.confirming ? undefined : (w.shareConfirmed ?? false)) as boolean,
 			// A write without a summary keeps the stored one. Jackson writes none as null.
 			summary: forgets.summaries ? undefined : (w.summary ?? rows.get(id)?.hike.summary ?? null),
 			revision: ++revision, review: w.review ?? null
@@ -182,7 +183,7 @@ function write(h: Partial<HikeWrite> = {}): HikeWrite {
 	return {
 		routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null,
 		date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
-		startedAt: null, finishedAt: null, updatedAt: '2026-11-18T10:00:00.000Z', deleted: false, plan: null, review: null, ...h
+		startedAt: null, finishedAt: null, updatedAt: '2026-11-18T10:00:00.000Z', deleted: false, plan: null, review: null, shareConfirmed: false, ...h
 	};
 }
 
@@ -256,6 +257,24 @@ describe('sync engine', () => {
 		server.store('user-a', 'h2', write({ ...fields, title: 'Second', updatedAt: '2026-11-18T11:00:00.000Z' }));
 		await syncNow();
 		expect(get(hikes).get('h2')).toMatchObject({ ...fields, title: 'Second', pending: false });
+	});
+
+	it('that the hiker chose who sees a hike logged by hand goes to the account and comes back', async () => {
+		await signInAs('a');
+		await replaceAll({ hikes: [local('h1', { visibility: 'FRIENDS', shareConfirmed: true })], routeNotes: [] });
+		await syncNow();
+		expect(server.puts[0].body.shareConfirmed).toBe(true);
+		expect(get(hikes).get('h1')).toMatchObject({ visibility: 'FRIENDS', shareConfirmed: true, pending: false });
+	});
+
+	it('a server from before that never says so: the hike then reads as its owner\u2019s alone, which there it is', async () => {
+		await signInAs('a');
+		server.forgets.confirming = true;
+		await replaceAll({ hikes: [local('h1', { visibility: 'FRIENDS', shareConfirmed: true })], routeNotes: [] });
+		await syncNow();
+		expect(visibilityOf(get(hikes).get('h1')!)).toBe('PRIVATE');
+		expect(get(hikes).get('h1')).toMatchObject({ visibility: 'FRIENDS', pending: false });
+		expect(get(syncState)).toMatchObject({ status: 'idle' });
 	});
 
 	it('notesVisibility is always sent as PRIVATE', async () => {

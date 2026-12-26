@@ -606,7 +606,7 @@ describe('Friends page: the tabs', () => {
 		server.overview.friends = [sam];
 		signIn();
 		render(Page);
-		expect(await screen.findByText("No hikes from your friends yet. When a friend finishes a hike and shares it, you'll see it here.")).toBeTruthy();
+		expect(await screen.findByText("No hikes from your friends yet. When a friend shares a hike, you'll see it here.")).toBeTruthy();
 		expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
 	});
 

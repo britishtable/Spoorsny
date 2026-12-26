@@ -52,7 +52,11 @@ public final class HikeDtos {
             @Schema(requiredMode = REQUIRED) boolean deleted,
             Review review,
             @Schema(types = {"object", "null"}, additionalProperties = TRUE, description = "At most 64 KB; omitted or null keeps the stored one")
-                    Map<String, Object> summary) {}
+                    Map<String, Object> summary,
+            @Schema(description = "The hiker chose who sees this hike in an app that says hikes logged by hand are shown."
+                    + " Until then one with no start and finish time is its owner's alone. Omitted, from an older app, it"
+                    + " keeps the stored one unless the hike is shared more widely")
+                    Boolean shareConfirmed) {}
 
     /** The server's current state of one hike. Always carries every field; the nullable ones are null, not absent. */
     public record Hike(
@@ -73,7 +77,8 @@ public final class HikeDtos {
             @Schema(requiredMode = REQUIRED) boolean deleted,
             @Schema(requiredMode = REQUIRED) long revision,
             @Schema(requiredMode = REQUIRED) Review review,
-            @Schema(types = {"object", "null"}, additionalProperties = TRUE) Map<String, Object> summary) {}
+            @Schema(types = {"object", "null"}, additionalProperties = TRUE) Map<String, Object> summary,
+            @Schema(requiredMode = REQUIRED) boolean shareConfirmed) {}
 
     public record HikeChanges(
             @Schema(requiredMode = REQUIRED) List<Hike> hikes,

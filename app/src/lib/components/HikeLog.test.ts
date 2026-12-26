@@ -161,6 +161,46 @@ describe('HikeLog', () => {
     }
   });
 
+  it('the form says who will see the hike before it is saved, and follows the default until the hiker chooses', async () => {
+    try {
+      render(HikeLog, { routeId: 'r1' });
+      await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
+      expect(screen.getByText("Once you're signed in, your friends can see this hike, marked as logged by hand, and say something on it.")).toBeTruthy();
+      // The account's own default arrives while the form is open.
+      newHikeVisibility.set('PRIVATE');
+      await waitFor(() => expect((screen.getByRole('radio', { name: 'Just me' }) as HTMLInputElement).checked).toBe(true));
+      expect(screen.getByText('Only you can see this hike.')).toBeTruthy();
+      await fireEvent.click(screen.getByRole('radio', { name: 'Everyone' }));
+      newHikeVisibility.set('FRIENDS');
+      await new Promise((r) => setTimeout(r));
+      expect((screen.getByRole('radio', { name: 'Everyone' }) as HTMLInputElement).checked).toBe(true);
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+      await waitFor(() => expect(get(visibleHikes)).toHaveLength(1));
+      expect(get(visibleHikes)[0]).toMatchObject({ visibility: 'PUBLIC', shareConfirmed: true });
+    } finally {
+      newHikeVisibility.set('FRIENDS');
+    }
+  });
+
+  it('editing an old hike logged by hand shows it as only yours, and shares it only if that is changed', async () => {
+    await replaceAll({ hikes: [stored('old', { visibility: 'FRIENDS' })], routeNotes: [] });
+    render(HikeLog, { routeId: 'r1' });
+    const edit = async () => fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const save = async () => {
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Save hike' })).toBeNull());
+      return get(visibleHikes)[0];
+    };
+    await edit();
+    expect((screen.getByRole('radio', { name: 'Just me' }) as HTMLInputElement).checked).toBe(true);
+    await fireEvent.input(screen.getByLabelText('Private notes'), { target: { value: 'windy' } });
+    expect(await save()).toMatchObject({ notes: 'windy', visibility: 'FRIENDS' });
+    expect(get(visibleHikes)[0].shareConfirmed).toBeUndefined();
+    await edit();
+    await fireEvent.click(screen.getByRole('radio', { name: 'Friends' }));
+    expect(await save()).toMatchObject({ visibility: 'FRIENDS', shareConfirmed: true });
+  });
+
   it('shows a known date as D MMM YYYY without a timezone shift', async () => {
     await logHike({ routeId: 'r1', date: '2026-07-21', notes: '' });
     render(HikeLog, { routeId: 'r1' });
@@ -325,7 +365,7 @@ describe('HikeLog', () => {
   it('the hike form says reviews are public and a hike shared with Everyone shows its month', async () => {
     render(HikeLog, { routeId: 'r1' });
     await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
-    expect(screen.getByText("Your notes are always private. The hike is shared as you choose above. Reviews are public; the month of a hike shared with Everyone shows on its review.")).toBeTruthy();
+    expect(screen.getByText("Your notes are always private. Reviews are public; the month of a hike shared with Everyone shows on its review.")).toBeTruthy();
     expect(screen.queryByText(/For now only you/)).toBeNull();
   });
 

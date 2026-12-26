@@ -89,12 +89,14 @@ public class SharedHikeService {
     private static final String REPORTED_BY_ME = "exists (select 1 from content_report cr"
             + " where cr.reporter_id = :me and cr.target_type = 'HIKE' and cr.target_id = h.id)";
 
-    /** The day a finished hike is shown under: the same rule as {@link #row}. */
-    private static final String DAY = "coalesce(h.hiked_on, (h.finished_at at time zone '" + SA.getId() + "')::date)";
+    /** Where a hike whose owner doesn't remember the day stands in a list by day: after every other. */
+    private static final LocalDate NO_DAY = LocalDate.of(1, 1, 1);
+    /** The day a hike is listed under: the same rule as {@link #row}. */
+    private static final String DAY = "coalesce(h.hiked_on, (h.finished_at at time zone '" + SA.getId() + "')::date, date '" + NO_DAY + "')";
 
-    /** The finished hikes :me may be shown, but for those :me has reported: the rest of a query that starts with hike h. */
+    /** The walked hikes :me may be shown, but for those :me has reported: the rest of a query that starts with hike h. */
     private static final String SHOWN_TO_ME = " join app_user u on u.id = h.user_id" + OWN_TRACK
-            + "where h.finished_at is not null and h.deleted_at is null and " + HikeAccess.visibleSql()
+            + "where " + HikeAccess.doneSql() + " and h.deleted_at is null and " + HikeAccess.visibleSql()
             + " and not " + REPORTED_BY_ME;
     private static final String PAGE =
             " and (cast(:beforeDay as date) is null"
@@ -152,7 +154,7 @@ public class SharedHikeService {
 
     /** True while the hike's owner's friends may open it. */
     private static final String OPEN_TO_FRIENDS = "select exists (select 1 from hike h join app_user u on u.id = h.user_id"
-            + " where h.id = ? and h.visibility <> 'PRIVATE' and h.finished_at is not null and h.deleted_at is null"
+            + " where h.id = ? and h.visibility <> 'PRIVATE' and " + HikeAccess.shownSql() + " and h.deleted_at is null"
             + " and h.hidden_at is null and u.hidden_at is null)";
 
     private final JdbcTemplate jdbc;
@@ -177,7 +179,8 @@ public class SharedHikeService {
     }
 
     private record Row(UUID id, UUID owner, String title, String routeId, LocalDate date, Double distanceM, Integer ascentM,
-            Integer durationS, String description, HikeDtos.Review review, boolean endsHidden) {}
+            Integer durationS, String description, HikeDtos.Review review, boolean endsHidden,
+            boolean loggedByHand) {}
 
     /**
      * One hike as :me may see it. {@code asFriends} gives its owner exactly what a friend of theirs gets: the line,
@@ -206,7 +209,7 @@ public class SharedHikeService {
         return new SharedHike(id, person, r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(), r.durationS(),
                 r.description(), r.review(), line, bbox(line),
                 photos(me, List.of(id), !asFriends, true, Integer.MAX_VALUE).getOrDefault(id, new Photos()).first,
-                line != null && r.endsHidden(), mine);
+                line != null && r.endsHidden(), r.loggedByHand(), mine);
     }
 
     /** The caller's own hike with its ends always left off, the same line and figures a friend gets when they are hidden. */
@@ -233,7 +236,7 @@ public class SharedHikeService {
     }
 
     /**
-     * A page of one person's hikes, for their profile: the ones :me may be shown, or every finished one when they
+     * A page of one person's hikes, for their profile: the ones :me may be shown, or every one walked when they
      * are :me's own. The caller has already established that :me may open that person's profile.
      */
     @Transactional(readOnly = true)
@@ -292,10 +295,10 @@ public class SharedHikeService {
             Photos of = photos.getOrDefault(r.id(), new Photos());
             Counts talk = said.getOrDefault(r.id(), Counts.NONE);
             hikes.add(new FriendHike(r.id(), person.get(), r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(),
-                    r.durationS(), of.count, of.first, talk.reactions(), talk.comments(), talk.reacted()));
+                    r.durationS(), of.count, of.first, talk.reactions(), talk.comments(), talk.reacted(), r.loggedByHand()));
         }
         Row last = shown.isEmpty() ? null : shown.get(shown.size() - 1);
-        return new FriendHikePage(hikes, more ? new Cursor(last.date(), last.id()).write() : null);
+        return new FriendHikePage(hikes, more ? new Cursor(last.date() == null ? NO_DAY : last.date(), last.id()).write() : null);
     }
 
     /**
@@ -379,7 +382,7 @@ public class SharedHikeService {
                         : null;
         return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getString("title"), rs.getString("route_id"), date,
                 distance(rs), ascent(rs),
-                duration, rs.getString("description"), review(rs), share < 1);
+                duration, rs.getString("description"), review(rs), share < 1, started == null && finished == null);
     }
 
     /** What :me is shown of the hike's distance; null with no track, or when none of it is shown. */

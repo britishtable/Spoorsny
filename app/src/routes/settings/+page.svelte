@@ -19,7 +19,7 @@
   import { loadPhotos, photoRecords } from '$lib/photos/store';
   import { collectPhotos } from '$lib/photos/export';
   import { fullPhoto } from '$lib/photos/sync';
-  import { saDate } from '$lib/tracks/save-recording';
+  import { saDate } from '$lib/journal/sa-date';
   import { ask, loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
   import type { Visibility } from '$lib/data/types';
   import { premiumRecord } from '$lib/premium/record';

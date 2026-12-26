@@ -52,7 +52,7 @@ public class ActivityService {
 
     /** One row for each thing somebody else said on a live hike of :me's that they have not looked at since. */
     private static final String NEWS = SAID + ", news as (select s.*, h.title, h.route_id from said s"
-            + " join hike h on h.id = s.target_id and h.user_id = :me and h.deleted_at is null and h.finished_at is not null"
+            + " join hike h on h.id = s.target_id and h.user_id = :me and h.deleted_at is null and " + HikeAccess.doneSql()
             + " join app_user u on u.id = s.user_id"
             + " where s.user_id <> :me and (h.activity_seen_at is null or s.created_at > h.activity_seen_at)"
             + " and " + SocialSql.authorShown("u") + ")"
@@ -64,10 +64,10 @@ public class ActivityService {
             + " order by max(n.created_at) desc, n.target_id limit " + MAX_HIKES;
 
     /** The same for every hike anything stands said on: a word is fresh when it is somebody else's and :me has not looked since. */
-    private static final String ON_MINE = SAID + ", spoken as (select s.*, h.title, h.route_id, h.visibility <> 'PRIVATE' and h.hidden_at is null as shared,"
+    private static final String ON_MINE = SAID + ", spoken as (select s.*, h.title, h.route_id, h.visibility <> 'PRIVATE' and h.hidden_at is null and " + HikeAccess.shownSql() + " as shared,"
             + " s.user_id <> :me as theirs,"
             + " s.user_id <> :me and (h.activity_seen_at is null or s.created_at > h.activity_seen_at) as fresh from said s"
-            + " join hike h on h.id = s.target_id and h.user_id = :me and h.deleted_at is null and h.finished_at is not null"
+            + " join hike h on h.id = s.target_id and h.user_id = :me and h.deleted_at is null and " + HikeAccess.doneSql()
             + " join app_user u on u.id = s.user_id where " + SocialSql.authorShown("u")
             + "), marked as (select *, bool_or(fresh) over (partition by target_id) as any_fresh from spoken)"
             + " select m.target_id, m.title, m.route_id, m.shared, count(*) filter (where m.reaction) as reactions,"
@@ -90,7 +90,7 @@ public class ActivityService {
             + " (m.looked is null or c.created_at > m.looked) as fresh from mine m"
             + " join hike h on h.id = m.target_id join app_user u on u.id = h.user_id"
             + " join comment c on c.target_type = 'HIKE' and c.target_id = h.id join app_user w on w.id = c.user_id"
-            + " where c.user_id <> :me and c.created_at > m.since and h.finished_at is not null and " + HikeAccess.visibleSql()
+            + " where c.user_id <> :me and c.created_at > m.since and " + HikeAccess.visibleSql()
             + " and " + Relations.friendsSql("h.user_id")
             + " and not exists (select 1 from content_report hr where hr.reporter_id = :me and hr.target_type = 'HIKE' and hr.target_id = h.id)"
             + " and " + SocialSql.commentShown("c") + " and " + SocialSql.authorShown("w")

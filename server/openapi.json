@@ -732,6 +732,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "loggedByHand" : {
+            "description" : "It has no start and finish time: its owner logged it by hand",
+            "type" : "boolean"
+          },
           "person" : {
             "$ref" : "#/components/schemas/Person"
           },
@@ -765,6 +769,7 @@
           "durationS",
           "firstPhotos",
           "id",
+          "loggedByHand",
           "person",
           "photoCount",
           "reacted",
@@ -1017,6 +1022,9 @@
               "null"
             ]
           },
+          "shareConfirmed" : {
+            "type" : "boolean"
+          },
           "startedAt" : {
             "format" : "date-time",
             "type" : [
@@ -1067,6 +1075,7 @@
           "review",
           "revision",
           "routeId",
+          "shareConfirmed",
           "startedAt",
           "title",
           "trackId",
@@ -1369,6 +1378,10 @@
               "string",
               "null"
             ]
+          },
+          "shareConfirmed" : {
+            "description" : "The hiker chose who sees this hike in an app that says hikes logged by hand are shown. Until then one with no start and finish time is its owner's alone. Omitted, from an older app, it keeps the stored one unless the hike is shared more widely",
+            "type" : "boolean"
           },
           "startedAt" : {
             "format" : "date-time",
@@ -3122,6 +3135,10 @@
               }
             ]
           },
+          "loggedByHand" : {
+            "description" : "It has no start and finish time: its owner logged it by hand",
+            "type" : "boolean"
+          },
           "mine" : {
             "type" : "boolean"
           },
@@ -3164,6 +3181,7 @@
           "endsHidden",
           "id",
           "line",
+          "loggedByHand",
           "mine",
           "person",
           "photos",

@@ -14,7 +14,7 @@ import za.kaapspoor.server.web.BadRequestException;
 
 /**
  * Who may read what was said on a hike, and add to it: a verified account that may see the hike
- * ({@link HikeAccess}), which must be finished, and is its owner or the owner's friend. Whoever may not see the
+ * ({@link HikeAccess}), which must be walked and done with, and is its owner or the owner's friend. Whoever may not see the
  * hike gets the answer an unknown hike gets. Someone else who may see it (it is shared with Everyone) gets one
  * answer whether anything was said or not.
  */
@@ -55,7 +55,7 @@ public class SocialAccess {
             throw new BadRequestException("That can't be done yet.");
         }
         // A hike its reader reported is closed to them, as it is when they open it.
-        List<UUID> owner = jdbc.queryForList("select h.user_id from hike h where h.id = ? and h.finished_at is not null"
+        List<UUID> owner = jdbc.queryForList("select h.user_id from hike h where h.id = ? and " + HikeAccess.doneSql()
                 + " and not exists (select 1 from content_report cr where cr.reporter_id = ?"
                 + " and cr.target_type = 'HIKE' and cr.target_id = h.id)", UUID.class, id, me);
         if (owner.isEmpty() || !hikes.canView(me, id)) {

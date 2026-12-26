@@ -12,7 +12,7 @@ public final class ProfileDtos {
     private ProfileDtos() {}
 
     /**
-     * hikes counts every finished hike the reader is shown; distanceM and ascentM add up the figures the reader
+     * hikes counts every hike walked that the reader is shown; distanceM and ascentM add up the figures the reader
      * is shown for each, and a hike with no track adds nothing. The places are the reader's own only, for now:
      * for anyone else's profile they are 0.
      */

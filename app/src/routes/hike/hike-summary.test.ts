@@ -422,11 +422,15 @@ describe('With your friends', () => {
     expect(screen.queryByRole('link', { name: 'See it as your friends do' })).toBeNull();
   });
 
-  it('says why a hike with no finish time is not shown to friends, whatever it is shared with', async () => {
+  it('a hike logged by hand before those were shown is only yours until you choose, whatever it was shared with', async () => {
     signIn();
-    open((await onAccount({ startedAt: null, finishedAt: null })).id);
-    expect(await screen.findByText(/^Friends don't see this hike: only a hike with a start and a finish time/)).toBeTruthy();
+    const first = open((await onAccount({ startedAt: null, finishedAt: null, shareConfirmed: undefined })).id);
+    expect(await screen.findByText('Only you can see this hike until you share it.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Choose who sees it' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'See it as your friends do' })).toBeNull();
+    first.unmount();
+    open((await onAccount({ startedAt: null, finishedAt: null, shareConfirmed: true })).id);
+    expect(await screen.findByRole('link', { name: 'See it as your friends do' })).toBeTruthy();
   });
 
   it('leads to where it is edited: its route, or its track; a hike with neither has no such place', async () => {

@@ -1421,6 +1421,8 @@ export interface components {
             firstPhotos: components["schemas"]["SharedPhoto"][];
             /** Format: uuid */
             id: string;
+            /** @description It has no start and finish time: its owner logged it by hand */
+            loggedByHand: boolean;
             person: components["schemas"]["Person"];
             /** Format: int32 */
             photoCount: number;
@@ -1496,6 +1498,7 @@ export interface components {
             /** Format: int64 */
             revision: number;
             routeId: string | null;
+            shareConfirmed: boolean;
             /** Format: date-time */
             startedAt: string | null;
             summary?: {
@@ -1592,6 +1595,8 @@ export interface components {
             plan?: components["schemas"]["HikePlan"] | null;
             review?: components["schemas"]["Review"] | null;
             routeId?: string | null;
+            /** @description The hiker chose who sees this hike in an app that says hikes logged by hand are shown. Until then one with no start and finish time is its owner's alone. Omitted, from an older app, it keeps the stored one unless the hike is shared more widely */
+            shareConfirmed?: boolean;
             /** Format: date-time */
             startedAt?: string | null;
             /** @description At most 64 KB; omitted or null keeps the stored one */
@@ -2079,6 +2084,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             line: number[][][] | null;
+            /** @description It has no start and finish time: its owner logged it by hand */
+            loggedByHand: boolean;
             mine: boolean;
             person: components["schemas"]["Person"];
             photos: components["schemas"]["SharedPhoto"][];

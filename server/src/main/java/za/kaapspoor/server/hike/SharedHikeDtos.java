@@ -52,6 +52,8 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) List<SharedPhoto> photos,
             @Schema(requiredMode = REQUIRED, description = "The line leaves off where the track starts and ends, and the figures are for the part sent")
                     boolean endsHidden,
+            @Schema(requiredMode = REQUIRED, description = "It has no start and finish time: its owner logged it by hand")
+                    boolean loggedByHand,
             @Schema(requiredMode = REQUIRED) boolean mine) {}
 
     /**
@@ -79,9 +81,11 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED, description = "At most three, with no pins") List<SharedPhoto> firstPhotos,
             @Schema(requiredMode = REQUIRED) int reactionCount,
             @Schema(requiredMode = REQUIRED) int commentCount,
-            @Schema(requiredMode = REQUIRED, description = "The caller has said well done") boolean reacted) {}
+            @Schema(requiredMode = REQUIRED, description = "The caller has said well done") boolean reacted,
+            @Schema(requiredMode = REQUIRED, description = "It has no start and finish time: its owner logged it by hand")
+                    boolean loggedByHand) {}
 
-    /** A page of friends' hikes, latest day first and in no telling order within a day. next goes back as before for the page after; null on the last page. */
+    /** A page of friends' hikes, latest day first and in no telling order within a day; one with no day recorded comes after all that have one. next goes back as before for the page after; null on the last page. */
     public record FriendHikePage(
             @Schema(requiredMode = REQUIRED) List<FriendHike> hikes,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String next) {}

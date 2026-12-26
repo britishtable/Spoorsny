@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import { hikes } from '$lib/journal/store';
-import { saDate } from '$lib/tracks/save-recording';
+import { saDate } from '$lib/journal/sa-date';
 import { loadVisits, visitRecords } from '$lib/visits/store';
 import { loadPhotos, photoBlob, photoRecords, type Photo } from './store';
 import { zipStored } from './zip';

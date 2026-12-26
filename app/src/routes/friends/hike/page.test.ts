@@ -338,14 +338,42 @@ describe("a friend's hike", () => {
       expect(await screen.findByText('Your hike, as your friends see it.')).toBeTruthy();
     });
 
-    it('one with no finish time says why friends do not see it', async () => {
-      own({ startedAt: null, finishedAt: null });
+    it('one logged by hand before those were shown is theirs alone until they choose there, Everyone or not', async () => {
+      own({ startedAt: null, finishedAt: null, date: '2026-07-14', visibility: 'PUBLIC' });
       server.hike = null;
       signIn();
       render(Page);
-      expect(await screen.findByText(/only a hike with a start and a finish time/)).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'Share this hike' })).toBeNull();
+      expect(await screen.findByText('Only you can see this hike until you share it. When you logged it by hand, friends were not shown hikes like it.')).toBeTruthy();
+      await fireEvent.click(screen.getByRole('button', { name: 'Share this hike' }));
+      expect((screen.getByRole('radio', { name: 'Friends' }) as HTMLInputElement).checked).toBe(true);
+      expect(screen.getByText(/^Your friends can see this hike, marked as logged by hand, and say something on it\./)).toBeTruthy();
+      // The choice it had before can be confirmed as it was: that is a change too.
+      await fireEvent.click(screen.getByRole('radio', { name: 'Everyone' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText('Your friends can see this hike once it has been sent.')).toBeTruthy();
+      expect(get(hikes).get('h1')).toMatchObject({ visibility: 'PUBLIC', shareConfirmed: true, pending: true });
     });
+
+    it('one for a day to come says nobody else sees it before then', async () => {
+      own({ startedAt: null, finishedAt: null, date: '2999-01-02', shareConfirmed: true });
+      server.hike = null;
+      signIn();
+      render(Page);
+      expect(await screen.findByText('Nobody else can see this hike before its day.')).toBeTruthy();
+      expect(screen.getByText('Shared with Friends from 2 January 2999.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Change who sees it' })).toBeTruthy();
+    });
+  });
+
+  it('says a hike was logged by hand, with its day or without', async () => {
+    server.hike = full({ loggedByHand: true, line: null, bbox: null, distanceM: null, ascentM: null, durationS: null, endsHidden: false });
+    signIn();
+    const { unmount } = render(Page);
+    expect((await screen.findByText(/Logged by hand/)).textContent).toMatch(/Sam van Wyk · 14 July 2026 · Logged by hand$/);
+    unmount();
+    server.hike = full({ loggedByHand: true, date: null, line: null, bbox: null, distanceM: null, ascentM: null, durationS: null, endsHidden: false });
+    render(Page);
+    expect((await screen.findByText(/Logged by hand/)).textContent).toMatch(/Sam van Wyk · Date not recorded · Logged by hand$/);
   });
 
   it('the menu offers to report this hike and to block its owner', async () => {

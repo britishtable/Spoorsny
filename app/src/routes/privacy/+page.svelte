@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   // Every claim on this page was checked against the code on the date below. When what the app
   // keeps or sends changes, this page changes with it and the date moves.
-  const UPDATED = '25 December 2026';
+  const UPDATED = '26 December 2026';
   const MAIL = 'developer@studenttrove.co.za';
 </script>
 
@@ -88,7 +88,9 @@
       working after 60 days without use.</li>
     <li><strong>The hikes you log:</strong> the route, the date, your notes, your plan and the start
       and finish times. Each hike is shared as you choose: "Just me", "Friends" (the default for new
-      hikes) or "Everyone". That choice is a setting kept with the hike. Your notes are always private.
+      hikes) or "Everyone". That choice is a setting kept with the hike. Hikes
+      logged by hand used to be shown to nobody else, whatever was chosen: one logged then, or in an older
+      version of the app, stays yours alone until you choose again. Your notes are always private.
       The description is the part other people read. Your notes on a hike and your notes on a route
       are never shown to anyone.</li>
     <li><strong>Your tracks.</strong> When you're signed in, the tracks in My tracks and the tracks of
@@ -136,6 +138,8 @@
     <li><strong>Your friends</strong> can see your display name, and the hikes you've finished and
       shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your
       description, your review, your photos and where on the line each was taken, and the line itself.
+      A hike you logged by hand is marked so. With no track it has no distance, climb, time or line of
+      its own: if it was on one of our routes, they see the route's line instead.
       When "Hide the ends" is on for a hike (it is unless you turn it off), at least 300
       metres around where the track starts and ends is left off the line they see. The hidden area is
       not centred on the spot, and it stays the same for every hike you start or end there, so that
@@ -144,7 +148,8 @@
       is shown. If you turn it off for one hike, the people you share that hike with see exactly where
       it starts and ends. We keep each hidden area with your account, and the spot it was made for,
       which nobody else is shown. We forget the spot when you delete the last track that uses it, and
-      the area when you delete your account. They never see your notes, a hike you haven't finished, where you are
+      the area when you delete your account. They never see your notes, a hike you haven't finished,
+      one logged for a day still to come, where you are
       now, the times you set out and got back, or a hike set to Just me.</li>
     <li><strong>Any signed-in member</strong> who has confirmed their email address and reaches your
       profile (from a search, if you've switched that on, a friend request you sent them, or a hike
@@ -247,7 +252,9 @@
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
-    <li>{UPDATED}: Friends can say well done on the hikes you share with them and comment on
+    <li>{UPDATED}: A hike you log by hand is shown to the people you share it with, like any other.
+      Those logged by hand before this stay yours alone until you choose who sees them.</li>
+    <li>25 December 2026: Friends can say well done on the hikes you share with them and comment on
       them, and you can on theirs. You have a profile, and can add a picture to it. You are
       told when someone comments after you on a friend's hike, and when a friend request of yours is
       accepted. A link to a photo

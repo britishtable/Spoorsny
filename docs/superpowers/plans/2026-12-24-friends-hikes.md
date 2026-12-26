@@ -39,7 +39,7 @@ None. The owner agreed with every recommendation on 2026-12-24; they are recorde
 
 ## Global Constraints
 
-- Who may see a hike, everywhere: its owner; otherwise `Relations.canSee(viewer, owner, visibility, finished)`, and only while the hike is not deleted and neither the hike nor its owner is hidden. An unfinished hike is its owner's only. Not allowed is **404**, never 403, with the same words as an unknown id.
+- Who may see a hike, everywhere: its owner; otherwise `Relations.canSee(viewer, owner, visibility, finished)`, and only while the hike is not deleted and neither the hike nor its owner is hidden. An unfinished hike is its owner's only. (Changed 2026-12-26: a hike logged by hand, with neither time, is no longer counted as unfinished. It is shown as its owner chooses, from its day on, once they have chosen knowing that: `hike.share_confirmed`, V30, and `HikeAccess.shownSql`.) Not allowed is **404**, never 403, with the same words as an unknown id.
 - **The line.** The owner always gets the whole line. Anyone else gets it with everything in the hidden zones of its two ends removed when `hike.hide_ends` is true (at least 300 m around each, `HiddenEnds.PROMISED_M`), and nothing at all when the track has no zones. A hike's line is read only through a join that requires **`track.user_id = hike.user_id`** and a live track: `hike.track_id` has no foreign key, and a hike may arrive before its track.
 - A hike with no track, or whose line is cut to nothing, sends `line: null`. The app then draws the route's own line when the hike follows a route, and no line otherwise.
 - The full track file (`tracks/<user>/<id>.json.gz`) is signed for its owner only. Nothing in this plan changes that.

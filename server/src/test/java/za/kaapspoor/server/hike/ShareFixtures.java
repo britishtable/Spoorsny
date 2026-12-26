@@ -70,13 +70,24 @@ public final class ShareFixtures {
         return hike(owner, visibility, trackId, Instant.now().minusSeconds(3600));
     }
 
+    /** A hike that took five hours, or with a null finish one still under way. */
     public UUID hike(UUID owner, String visibility, UUID trackId, Instant finishedAt) {
         UUID id = UUID.randomUUID();
         OffsetDateTime finished = finishedAt == null ? null : finishedAt.atOffset(ZoneOffset.UTC);
         jdbc.update("insert into hike (id, user_id, visibility, notes_visibility, title, hide_ends, track_id, started_at,"
                         + " finished_at, client_updated_at, revision, received_at)"
                         + " values (?, ?, ?, 'PRIVATE', 'Tokai loop', true, ?, ?, ?, now(), 1, now())",
-                id, owner, visibility, trackId, finished == null ? null : finished.minusHours(5), finished);
+                id, owner, visibility, trackId, finished == null ? OffsetDateTime.now().minusHours(1) : finished.minusHours(5), finished);
+        return id;
+    }
+
+    /** A hike logged by hand, with no times: {@code day} may be null. Unconfirmed is how V30 finds every old one. */
+    public UUID byHand(UUID owner, String visibility, java.time.LocalDate day, boolean confirmed) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into hike (id, user_id, visibility, notes_visibility, title, notes, hiked_on, share_confirmed,"
+                        + " client_updated_at, revision, received_at)"
+                        + " values (?, ?, ?, 'PRIVATE', 'Echo Valley', 'My own note', ?, ?, now(), 1, now())",
+                id, owner, visibility, day, confirmed);
         return id;
     }
 
