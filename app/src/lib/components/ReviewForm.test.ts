@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, within } from '@testing-library/svelte';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { QUIET_MS, RESET_MS } from '../tap-again.svelte';
 import { readFileSync } from 'node:fs';
 import ReviewForm from './ReviewForm.svelte';
 import type { Review } from '../data/types';
@@ -104,26 +105,38 @@ describe('ReviewForm', () => {
     expect(screen.queryByRole('button', { name: 'Remove review' })).toBeNull();
   });
 
-  it('Remove review on an existing review calls onsave(null)', async () => {
-    const onsave = vi.fn();
-    render(ReviewForm, { review: { enjoyment: 5 }, graded: false, gradeLevel: null, onsave, oncancel: () => {} });
-    expect(chip('5').getAttribute('aria-checked')).toBe('true');
-    await fireEvent.click(screen.getByRole('button', { name: 'Remove review' }));
-    await fireEvent.click(screen.getByRole('button', { name: 'Tap again to remove' }));
-    expect(onsave).toHaveBeenCalledWith(null);
-  });
+  describe('Remove review', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const existing = () => {
+      const onsave = vi.fn();
+      render(ReviewForm, { review: { enjoyment: 5 }, graded: false, gradeLevel: null, onsave, oncancel: () => {} });
+      return onsave;
+    };
+    const remove = () => screen.getByRole('button', { name: 'Remove review' });
+    const again = () => screen.getByRole('button', { name: 'Tap again to remove' });
 
-  it('Remove review needs a second tap, and other interaction resets it', async () => {
-    const onsave = vi.fn();
-    render(ReviewForm, { review: { enjoyment: 5 }, graded: false, gradeLevel: null, onsave, oncancel: () => {} });
-    await fireEvent.click(screen.getByRole('button', { name: 'Remove review' }));
-    expect(onsave).not.toHaveBeenCalled();
-    await fireEvent.click(chip('3'));
-    expect(screen.getByRole('button', { name: 'Remove review' })).toBeTruthy();
-    await fireEvent.click(screen.getByRole('button', { name: 'Remove review' }));
-    await fireEvent.click(screen.getByRole('button', { name: 'Tap again to remove' }));
-    expect(onsave).toHaveBeenCalledTimes(1);
-    expect(onsave).toHaveBeenCalledWith(null);
+    it('takes the review away on a second tap, but not on a double tap', async () => {
+      const onsave = existing();
+      expect(chip('5').getAttribute('aria-checked')).toBe('true');
+      await fireEvent.click(remove());
+      await fireEvent.click(again());
+      expect(onsave).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(QUIET_MS);
+      await fireEvent.click(again());
+      expect(onsave).toHaveBeenCalledTimes(1);
+      expect(onsave).toHaveBeenCalledWith(null);
+    });
+
+    it('stops asking after a few seconds, or when something else is tapped', async () => {
+      const onsave = existing();
+      await fireEvent.click(remove());
+      await fireEvent.click(chip('3'));
+      await fireEvent.click(remove());
+      await vi.advanceTimersByTimeAsync(RESET_MS);
+      await fireEvent.click(remove());
+      expect(onsave).not.toHaveBeenCalled();
+    });
   });
 
   it('says reviews are public before Save', () => {

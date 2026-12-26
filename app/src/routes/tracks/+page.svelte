@@ -28,6 +28,7 @@
   import { guidance } from '$lib/map/guidance';
   import { openedTrack } from '$lib/tracks/opened';
   import { terrainReader } from '$lib/tracks/terrain-reader';
+  import { tapAgain } from '$lib/tap-again.svelte';
   import HikePhotos from '$lib/components/HikePhotos.svelte';
   import SharedLine from '$lib/components/SharedLine.svelte';
 
@@ -38,7 +39,9 @@
   let problem = $state<string | null>(null);
   let note = $state<string | null>(null);
   let busy = $state(false);
+  // A hike's track asks in words, and waits for the answer; any other on a second tap.
   let confirming = $state(false);
+  const deleting = tapAgain();
 
   let open = $derived($savedTracks.find((t) => t.id === openId) ?? null);
   // None yet: one sentence and one way on. In the app that is Record (on the map, where the
@@ -173,6 +176,7 @@
     if (!o) return;
     openedTrack.set(null);
     confirming = false;
+    deleting.reset();
     openId = o.id ?? null;
     problem = o.problem ?? null;
     note = o.note ?? null;
@@ -200,6 +204,7 @@
   function show(id: string | null) {
     openId = id;
     confirming = false;
+    deleting.reset();
     editing = false;
     problem = null;
   }
@@ -256,12 +261,12 @@
 
   async function remove() {
     if (!open) return;
-    if (!confirming) {
-      confirming = true;
-      // A hike's track asks in words, and waits for the answer.
-      if (!openHike) setTimeout(() => (confirming = false), 4000);
-      return;
-    }
+    if (openHike) {
+      if (!confirming) {
+        confirming = true;
+        return;
+      }
+    } else if (!deleting.tap()) return;
     const t = open;
     const hk = openHike;
     show(null);
@@ -339,7 +344,7 @@
       </div>
       <div class="pair">
         <button type="button" class="ks-btn ks-btn-quiet" aria-describedby="export-note" disabled={waiting} onclick={() => void exportGpx()}>Export GPX</button>
-        {#if deletable && !(confirming && openHike)}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger" class:sure={confirming} onclick={() => void remove()}>{confirming ? 'Tap again to delete' : 'Delete'}</button>{/if}
+        {#if deletable && !(confirming && openHike)}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger" class:sure={deleting.asking} aria-disabled={deleting.quiet} onclick={() => void remove()}>{deleting.asking ? 'Tap again to delete' : 'Delete'}</button>{/if}
       </div>
       <p class="note export-note" id="export-note">{exportNote}</p>
       {#if confirming && openHike && deletable}

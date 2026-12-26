@@ -55,7 +55,8 @@ test.describe('My tracks', () => {
     // It is still there after a reload, and deleting it empties the list and the map.
     await page.goto('tracks');
     await page.getByRole('button', { name: /^Platteklip test walk/ }).click();
-    await page.getByRole('button', { name: 'Delete' }).click();
+    // A double tap is not an answer.
+    await page.getByRole('button', { name: 'Delete' }).dblclick();
     await page.getByRole('button', { name: 'Tap again to delete' }).click();
     await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
   });

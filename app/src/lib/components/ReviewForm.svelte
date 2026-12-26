@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { tapAgain } from '../tap-again.svelte';
   import { reviewProblem } from '../journal/store';
   import {
     DIFFICULTY_GRADED, DIFFICULTY_UNGRADED, SAFETY_ANSWERS, NAVIGATION_ANSWERS, WATER_ANSWERS,
@@ -45,7 +46,7 @@
   let note = $state(start?.note ?? '');
   let noteOpen = $state(Boolean(start?.note));
   const existing = start !== undefined;
-  let confirmRemove = $state(false);
+  const removing = tapAgain();
 
   let asksWhatHappened = $derived(safety === 'MOSTLY' || safety === 'NO');
 
@@ -103,8 +104,8 @@
   </div>
 {/snippet}
 
-<form class="review" onsubmit={submit} onclickcapture={(e) => { if (!(e.target as HTMLElement).closest('.remove')) confirmRemove = false; }}
-  oninput={() => (confirmRemove = false)}>
+<form class="review" onsubmit={submit} onclickcapture={(e) => { if (!(e.target as HTMLElement).closest('.remove')) removing.reset(); }}
+  oninput={() => removing.reset()}>
   {@render question('difficulty', graded ? `Compared with ${gradeLevel ? `grade ${gradeLevel}` : 'its grade'}:` : 'How hard was it?',
     difficultyOpts, difficulty, (v) => (difficulty = pick(difficulty, v)))}
   {@render question('enjoyment', 'How much did you enjoy it?', enjoymentOpts, enjoyment,
@@ -133,9 +134,9 @@
   <div class="row">
     <button type="button" class="plain" onclick={oncancel}>Cancel</button>
     {#if existing}
-      <button type="button" class="plain danger remove"
-        onclick={() => { if (confirmRemove) onsave(null); else confirmRemove = true; }}>
-        {confirmRemove ? 'Tap again to remove' : 'Remove review'}
+      <button type="button" class="plain danger remove" aria-disabled={removing.quiet}
+        onclick={() => { if (removing.tap()) onsave(null); }}>
+        {removing.asking ? 'Tap again to remove' : 'Remove review'}
       </button>
     {/if}
   </div>

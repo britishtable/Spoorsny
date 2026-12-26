@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QUIET_MS } from '$lib/tap-again.svelte';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 
@@ -215,7 +216,12 @@ describe('My tracks', () => {
       await open();
       await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       expect(get(savedTracks)).toHaveLength(1);
-      await fireEvent.click(screen.getByRole('button', { name: 'Tap again to delete' }));
+      const again = screen.getByRole('button', { name: 'Tap again to delete' });
+      // The other half of a double tap is no answer.
+      await fireEvent.click(again);
+      expect(get(savedTracks)).toHaveLength(1);
+      await waitFor(() => expect(again.getAttribute('aria-disabled')).toBe('false'), { timeout: QUIET_MS + 500 });
+      await fireEvent.click(again);
       await waitFor(() => expect(get(savedTracks)).toEqual([]));
       expect(screen.getByLabelText('Import GPX file')).toBeTruthy();
     });
