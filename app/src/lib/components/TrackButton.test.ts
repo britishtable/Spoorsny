@@ -19,13 +19,23 @@ describe('TrackButton', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Pause recording (20 m · 25 min)' }));
     expect(onstop).toHaveBeenCalled();
     expect(screen.getByText('20 m · 25 min')).toBeTruthy();
+    expect(screen.getByText('Recording')).toBeTruthy();
+  });
+
+  it('has the icon of what a tap does: bars to pause, a play triangle to resume', async () => {
+    const icon = () => screen.getByRole('button', { name: / recording / }).querySelector('svg')!.getAttribute('data-icon');
+    const view = render(TrackButton, { ...base, recording: true, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
+    expect(icon()).toBe('pause');
+    await view.rerender({ recording: false });
+    expect(icon()).toBe('play');
+    expect(screen.queryByText('Recording')).toBeNull();
   });
 
   it('paused, says so and offers to resume beside saving, exporting and clearing', async () => {
     const onstart = vi.fn();
     render(TrackButton, { ...base, onstart, onsave: vi.fn(), recording: false, points: [pt(-33.48, 0), pt(-33.48018, 25 * 60_000)] });
     const resume = screen.getByRole('button', { name: 'Resume recording (20 m · 25 min)' });
-    expect(resume.textContent).toMatch(/Resume\s*Paused · 20 m · 25 min/);
+    expect(resume.textContent).toMatch(/^\s*Paused\s*20 m · 25 min\s*$/);
     for (const name of ['Save', 'Export GPX', 'Clear track']) expect(screen.getByRole('button', { name })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Record track' })).toBeNull();
     await fireEvent.click(resume);

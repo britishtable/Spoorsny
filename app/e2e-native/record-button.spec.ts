@@ -171,7 +171,7 @@ test("the hiker's own recording is paused in a tap, then resumed, saved, exporte
   await walk(page, 0, 0);
   await walk(page, 100, 2);
   await pause(page, '100 m · 2 min').click();
-  await expect(resume(page, '100 m · 2 min')).toContainText(/Resume\s*Paused/);
+  await expect(resume(page, '100 m · 2 min')).toContainText(/Paused\s*100 m · 2 min/);
   for (const name of CHOICES) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
   await shot(page, testInfo, 'own-paused');
   await resume(page).click();
@@ -219,6 +219,8 @@ test("a track of the hiker's own is saved before a hike starts, so the hike's li
   await start.click();
   await ask.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
+  // The hike is under way a moment before its recording is.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ks-hike-recording'))).not.toBeNull();
   await walk(page, 100, 60);
   await walk(page, 300, 65);
   await page.getByRole('main').getByRole('button', { name: 'End hike' }).click();
@@ -245,7 +247,7 @@ for (const width of [320, 360]) {
         // The map laid out again for the new size: Mark clear of Layers.
         await expect(async () => expect(apart(await box(others[0]), await box(others[1]))).toBe(true)).toPass({ timeout: 10_000 });
         const before = await Promise.all(others.map(box));
-        await fits(pause(page), width);
+        const high = (await fits(pause(page), width)).height;
         for (const name of ['End hike', 'Emergency']) await fits(page.getByTestId('banners').getByRole('button', { name }), width);
         await shot(page, testInfo, name('recording', font));
         await pause(page).click();
@@ -253,6 +255,7 @@ for (const width of [320, 360]) {
         await expect(page.getByText('Recording paused')).toBeVisible();
         await shot(page, testInfo, name('paused', font));
         const b = await fits(resume(page), width);
+        expect(b.height, 'the button is as high either way').toBe(high);
         const after = await Promise.all(others.map(box));
         expect(after).toEqual(before);
         await fits(page.getByTestId('banners').getByRole('button', { name: 'Emergency' }), width);

@@ -153,7 +153,7 @@
     font-weight: 600; text-align: left;
   }
   .turn, .paused { font-size: var(--ks-text-lg); }
-  .paused { color: var(--ks-record); font-weight: 600; }
+  .paused { font-weight: 700; }
   [data-tone='warn'] { color: var(--ks-danger-ink); }
   .turn[data-tone='warn'] { font-weight: 700; }
 </style>

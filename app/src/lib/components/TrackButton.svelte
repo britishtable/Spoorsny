@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * The breadcrumb track's controls. MapView owns the recorder; this only shows and asks. The button
-   * starts, pauses and resumes. The hiker's own paused track can be saved, exported or cleared here; a
+   * starts, pauses and resumes: its icon and its name are what a tap does, its words what is going on. The hiker's own paused track can be saved, exported or cleared here; a
    * hike's cannot, since ending the hike saves it and discarding the hike throws it away.
    */
   import { trackSummary, type TrackPoint } from '$lib/track/track';
@@ -138,12 +138,13 @@
   {/if}
   {#if recording}
     <button type="button" class="rec on ks-control" aria-label="Pause recording ({summary})" onclick={onstop}>
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13M16 5.5v13" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" /></svg><span>{summary}</span>
+      <svg data-icon="pause" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13M16 5.5v13" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" /></svg>
+      <span class="says"><strong><span class="live" aria-hidden="true"></span>Recording</strong><span>{summary}</span></span>
     </button>
   {:else if hike || points.length > 1}
-    <button type="button" class="rec ks-control" aria-label="Resume recording ({summary})" onclick={start}>
-      <span class="dot" aria-hidden="true"></span>
-      <span class="paused"><strong>{hike ? 'Paused' : 'Resume'}</strong> <span>{hike ? summary : `Paused · ${summary}`}</span></span>
+    <button type="button" class="rec paused ks-control" aria-label="Resume recording ({summary})" onclick={start}>
+      <svg data-icon="play" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+      <span class="says"><strong>Paused</strong><span>{summary}</span></span>
     </button>
   {:else}
     <button type="button" class="rec ks-control" aria-label="Record track" title="Record track" onclick={start}>
@@ -179,12 +180,17 @@
   }
   .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--ks-record); flex: none; }
   .rec svg { flex: none; }
-  .rec.on svg { animation: pulse 1.6s ease-in-out infinite; }
-  .paused { display: grid; justify-items: start; line-height: 1; white-space: nowrap; }
-  .paused strong { color: var(--ks-record); }
+  /* The same height recording and paused, so that nothing on the map moves; higher where its two lines need it. */
+  .rec.on, .rec.paused { height: max(48px, calc((var(--ks-text-md) + var(--ks-text-sm)) * 1.04)); padding-left: 12px; }
+  .says { display: grid; justify-items: start; line-height: 1.02; white-space: nowrap; }
+  .says strong { display: flex; align-items: center; gap: 6px; font-size: var(--ks-text-md); font-weight: 700; }
+  .live { width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
   .rec.on { color: var(--ks-record); font-weight: 600; }
+  /* Not red, and not the plain surface of the map's other buttons: told apart at a glance, in the sun too. */
+  .rec.paused { background: var(--ks-chip-strong); outline: 2px solid var(--ks-ink); outline-offset: -2px; font-weight: 600; }
+  .rec.paused:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
   @keyframes pulse { 50% { opacity: 0.45; } }
-  @media (prefers-reduced-motion: reduce) { .rec.on svg { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .live { animation: none; } }
   .small {
     font-size: var(--ks-text-sm); font-weight: 600; padding: 0 0.9rem; min-height: 44px;
     border-radius: 999px;
