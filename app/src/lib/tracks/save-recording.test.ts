@@ -17,6 +17,10 @@ const input = (name: string, more: Partial<Parameters<typeof save.saveRecording>
 // resetModules, so each test evaluates only the modules under test, not those again as well.
 vi.mock('svelte/store', (original) => original());
 vi.mock('idb', (original) => original());
+// The map's heights are read after a save, on their own, and nothing here is about them: the real
+// ones load the map's modules, which can still be loading as the next test begins.
+vi.mock('./layer', () => ({ trackRegion: () => null }));
+vi.mock('./terrain-reader', () => ({ terrainReader: () => null }));
 
 // Pays the one-off transform of the modules under test before the first test, so a loaded machine
 // cannot spend a test's hook on it.
@@ -26,6 +30,9 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory();
+  // Not while anything is still loading: a module half loaded at the reset can be handed, without
+  // its exports, to those loaded after it.
+  await vi.dynamicImportSettled();
   vi.resetModules();
   rec = await import('$lib/track/recorder');
   store = await import('./store');

@@ -7,6 +7,10 @@ import type { HikePlan } from './plan';
 
 vi.mock('svelte/store', (original) => original());
 vi.mock('idb', (original) => original());
+// The map's heights are read after a save, on their own, and nothing here is about them: the real
+// ones load the map's modules, which were still loading as the next test began.
+vi.mock('$lib/tracks/layer', () => ({ trackRegion: () => null }));
+vi.mock('$lib/tracks/terrain-reader', () => ({ terrainReader: () => null }));
 vi.mock('$lib/native/flag', () => ({ NATIVE: true }));
 vi.mock('$lib/native/track-recorder-plugin', () => ({
   TrackRecorder: { setAlerts: async () => {}, clearAlerts: async () => {}, mark: async () => {} }
@@ -19,6 +23,13 @@ let hiking: typeof import('./session.svelte');
 let recording: typeof import('./recording');
 let mod: typeof import('./unsaved-track');
 let emit: (f: TrackPoint) => void;
+const fresh = async () => {
+  // Not while anything is still loading: a module half loaded at the reset can be handed, without
+  // its exports, to those loaded after it (Svelte's own among them).
+  await vi.dynamicImportSettled();
+  vi.resetModules();
+  await load();
+};
 const load = async () => {
   rec = await import('$lib/track/recorder');
   tracks = await import('$lib/tracks/store');
@@ -38,8 +49,7 @@ const lats = (t: { segments: (number | null)[][][] }) => t.segments.map((s) => s
 beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory();
   localStorage.clear();
-  vi.resetModules();
-  await load();
+  await fresh();
   await rec.initTrack({ async start(onFix) { emit = onFix; return async () => {}; } });
 });
 async function ownTrack(): Promise<void> {
@@ -211,8 +221,7 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
       await ownTrack();
       await rec.stopTrack();
       await rec.flushTrack();
-      vi.resetModules();
-      await load();
+      await fresh();
     }
     const connect = () => rec.initTrack({ async start(onFix) { emit = onFix; return async () => {}; } });
     /** Whether it has settled, given time to. */
