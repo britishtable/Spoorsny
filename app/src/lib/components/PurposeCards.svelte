@@ -53,6 +53,8 @@
   .cards {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--ks-text-md) * 5.2)), 1fr));
     gap: 0.5rem; padding: 0.25rem 0 0.6rem;
+    /* Its em is a label's size, and the widths below are in it: they follow the text size too. */
+    container-type: inline-size; font-size: var(--ks-text-md);
   }
   button {
     display: flex; flex-direction: column; align-items: flex-start; min-height: 84px; padding: 0.6rem 0.7rem;
@@ -71,6 +73,12 @@
   .four button { flex-direction: row; align-items: center; gap: 0.6rem; min-height: 56px; padding-block: 0.45rem; }
   .four svg { flex: none; }
   .four .words { margin-top: 0; }
+  /* Few letters to the row, on a small phone or with large text: more of the card for its words, and
+     then the icon above them, or "Scrambles" runs out of its card. */
+  @container (max-width: 19em) { button { padding-inline: 0.45rem; } }
+  @container (max-width: 15em) {
+    .four button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.2rem; }
+  }
   /* Nothing listed, but an overview: quieter, and still a way in. */
   .none { background: var(--ks-page-raised); color: inherit; }
   .none:hover, .none:active { background: color-mix(in srgb, currentColor 14%, var(--ks-page)); }

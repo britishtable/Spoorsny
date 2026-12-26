@@ -159,6 +159,44 @@ test('home: the toolbar, the folded sheet and the choices hold', async ({ page }
   for (const c of await choices.all()) await expect(c).toBeInViewport();
 });
 
+// Three choices in Cape Town, all four in the Winelands: each card holds its own words at every size.
+for (const [region, count] of [['cape-town', 3], ['cape-winelands', 4]] as const) {
+  test(`home: each of the ${count} choices keeps its words inside its card at 320 and 360 px`, { tag: count === 4 ? ['@core'] : [] }, async ({ page }, testInfo) => {
+    await largerText(page, region);
+    await mapReady(page);
+    const cards = page.getByRole('group', { name: 'What are you here for?' });
+    await expect(cards.getByRole('button', { name: /^Scrambles, \d+ routes?$/ })).toBeVisible();
+    await expect(cards.getByRole('button')).toHaveCount(count);
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 740 });
+      for (const [scale, font] of [['1', '100%'], ['1.25', '100%'], ['1', '130%'], ['1.25', '130%']]) {
+        const size = `${width} px, Larger text ${scale === '1' ? 'off' : 'on'}, font ${font}`;
+        // As the setting and the phone do it.
+        await page.evaluate((s) => document.documentElement.style.setProperty('--ks-text-scale', s), scale);
+        await page.addStyleTag({ content: `html { font-size: ${font}; }` });
+        await shot(page, testInfo, `choices-${count}-${size}`);
+        const out = await cards.evaluate((root) => {
+          const range = document.createRange();
+          return [...root.querySelectorAll('button')].flatMap((card) => {
+            const c = card.getBoundingClientRect();
+            return [...card.querySelectorAll('svg, .label, .n')].flatMap((el) => {
+              range.selectNodeContents(el);
+              const r = (el.matches('svg') ? el : range).getBoundingClientRect();
+              const inside = r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom;
+              return inside ? [] : [`${el.textContent || 'icon'}: ${r.left.toFixed(0)}-${r.right.toFixed(0)} in ${c.left.toFixed(0)}-${c.right.toFixed(0)}`];
+            });
+          });
+        });
+        expect(out, size).toEqual([]);
+        expect(await overflowing(page, '.cards'), size).toEqual([]);
+        for (const label of await cards.locator('.label').all())
+          for (const ch of (await lineBreaks(page, label)).before) expect(ch, size).toMatch(WORD_END);
+        for (const card of await cards.getByRole('button').all()) await expect(card, size).toBeInViewport();
+      }
+    }
+  });
+}
+
 test('home: the open sheet and its list hold', async ({ page }, testInfo) => {
   await largerText(page);
   await mapReady(page);
