@@ -190,6 +190,34 @@ test("the hiker's own recording is paused in a tap, then resumed, saved, exporte
   await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
 });
 
+/** From now on the phone cannot write down that it is recording. */
+const fullPhone = (page: Page) => page.evaluate(() => {
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+    if (this.name === 'meta') throw new DOMException('full', 'QuotaExceededError');
+    return put.apply(this, args);
+  };
+});
+
+test('a recording that cannot start says so, also from the check before it', { tag: '@core' }, async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // The phone is saving power, which is asked about first.
+  await page.addInitScript(() => {
+    const cap = (window as unknown as { Capacitor: { nativePromise: (p: string, m: string, o: object) => Promise<unknown> } }).Capacitor;
+    const call = cap.nativePromise;
+    cap.nativePromise = async (p, m, o) => (m === 'health' ? { notifications: true, batteryUnrestricted: true, powerSave: true, location: 'granted' } : call(p, m, o));
+  });
+  await openMap(page);
+  await fullPhone(page);
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await page.getByRole('dialog', { name: 'Before you record' }).getByRole('button', { name: 'Record anyway' }).click();
+  await expect(page.getByText("The track couldn't start recording. Try again.")).toBeVisible();
+  await shot(page, testInfo, 'could-not-start');
+  await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('a hike ended while paused ends then, not when it was paused', { tag: '@core' }, async ({ page }) => {
   await page.clock.install();
   await startHike(page);
@@ -323,7 +351,7 @@ test('a hike started the moment the app opens still asks about a track not saved
   const tapped = new Promise<void>((done) => (letGo = done));
   let held = 0;
   const late = readdirSync(BUILT, { recursive: true, encoding: 'utf8' })
-    .filter((f) => f.endsWith('.js') && readFileSync(join(BUILT, f), 'utf8').includes("The track couldn't start recording"))
+    .filter((f) => f.endsWith('.js') && readFileSync(join(BUILT, f), 'utf8').includes("The track couldn't start recording: "))
     .map((f) => basename(f));
   expect(late).toHaveLength(1);
   await page.route(`**/${late[0]}`, async (route) => {

@@ -30,7 +30,7 @@
   import LocateButton from './LocateButton.svelte';
   import TrackButton from './TrackButton.svelte';
   import RecordCheck from './RecordCheck.svelte';
-  import { trackState, TrackNotReadError, initTrack, stopTrack, clearTrack, waypoints, addWaypoint } from '$lib/track/recorder';
+  import { trackState, initTrack, stopTrack, clearTrack, waypoints, addWaypoint } from '$lib/track/recorder';
   import { webTrackSource } from '$lib/track/web-source';
   import { NATIVE } from '$lib/native/flag';
   import { markOnce } from '$lib/perf/marks';
@@ -182,18 +182,11 @@
   const rec = recording();
   /** A track from before the hike under way is to be saved or cleared before this hike's recording. */
   let unsaved = $state(false);
-  let notRead = $state<string | null>(null);
-  async function record(): Promise<void> {
-    notRead = null;
-    try {
-      if ($hikeOnRecorder !== null) await resumeRecording();
-      else if (await readyToRecord()) await rec.record();
-      else unsaved = true;
-    } catch (e) {
-      console.warn('track: recording', e);
-      if (e instanceof TrackNotReadError) notRead = e.message;
-    }
-  }
+  const record = (): Promise<void> => rec.attempt(async () => {
+    if ($hikeOnRecorder !== null) await resumeRecording();
+    else if (await readyToRecord()) await rec.record();
+    else unsaved = true;
+  });
 
   // Each region's map is drawn on a sparse map of the whole country (map/backdrop.ts), and
   // the camera is free across it: held only to the box the backdrop is built for, so it
@@ -836,7 +829,7 @@
       onbattery={rec.openSettings}
       onrecheck={() => void rec.recheck()} />
   {/if}
-  {#if unsaved}<UnsavedTrack underWay onready={() => { unsaved = false; void rec.record(); }} oncancel={() => (unsaved = false)} />{/if}
+  {#if unsaved}<UnsavedTrack underWay onready={() => { unsaved = false; void rec.attempt(rec.record); }} oncancel={() => (unsaved = false)} />{/if}
   <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} places={wayOut.places} />
   <div class="locate-slot" style:--column-room="{most}px" class:beside={room !== 'all'} bind:this={buttons} bind:clientHeight={buttonsHeight}>
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
@@ -847,7 +840,7 @@
       <TrackButton
         recording={$trackState.recording}
         points={$trackState.points}
-        problem={$trackState.problem ?? notRead}
+        problem={$trackState.problem ?? ($trackState.recording ? null : rec.problem)}
         hike={$hikeOnRecorder !== null}
         noteShown={room !== 'no-note'}
         older={$olderTrack}
