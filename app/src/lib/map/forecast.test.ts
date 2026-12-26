@@ -255,6 +255,13 @@ describe('forecastRow', () => {
     expect(of({ rainMm: 0.9 })).toBe('fair');
   });
 
+  it('shows 100 mm and more to the whole millimetre, and says it in full', () => {
+    const r = row(saved([day('2026-12-25', { rainMm: 112.4 })]));
+    expect(r.figures).toBe('12–24°, rain 112 mm, wind 20 km/h');
+    expect(r.name).toContain('rain 112.4 mm');
+    expect(row(saved([day('2026-12-25', { rainMm: 99.94 })])).figures).toContain('rain 99.9 mm');
+  });
+
   it('says how old it is once it is over 3 hours old, or could not be updated', () => {
     const f = [day('2026-12-25')];
     expect(row(saved(f, 3)).note).toBeNull();

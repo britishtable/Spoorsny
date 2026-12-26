@@ -244,6 +244,7 @@ export interface ForecastRow {
   day: string | null;
   /** What is to be known of the figures, or of there being none: their age, an update, no signal. */
   note: string | null;
+  /** As shown: to the whole millimetre from 100 mm, to stay on one line. `name` has it in full. */
   figures: string;
   /** How many days the panel has, '5 days'. */
   days: string | null;
@@ -262,7 +263,7 @@ export function forecastRow(f: Forecast | null, update: { updating: boolean; fai
   }
   const day = first.date === isoDay(now) ? 'today' : new Date(`${first.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' });
   const { temp, rain, wind } = dayFigures(first);
-  const figures = `${temp}, rain ${rain} mm, wind ${wind} km/h`;
+  const line = (mm: string) => `${temp}, rain ${mm} mm, wind ${wind} km/h`;
   // Its age as the panel gives it, but 'old': beside a day's figures 'ago' could be read as theirs.
   const old = update.failed || now.getTime() - f.fetchedAt > FRESH_MS ? ageText(f.fetchedAt, now.getTime()).replace(/ ago$/, ' old') : null;
   const count = `${days.length} ${days.length === 1 ? 'day' : 'days'}`;
@@ -270,9 +271,9 @@ export function forecastRow(f: Forecast | null, update: { updating: boolean; fai
     weather: weatherOf(first),
     day,
     note: update.updating ? 'updating…' : old,
-    figures,
+    figures: line(first.rainMm >= 100 ? String(Math.round(first.rainMm)) : rain),
     days: count,
-    name: [`Forecast: ${day === 'today' ? 'Today' : day} ${figures}`, old, update.updating ? 'updating…' : null, count].filter(Boolean).join(', ')
+    name: [`Forecast: ${day === 'today' ? 'Today' : day} ${line(rain)}`, old, update.updating ? 'updating…' : null, count].filter(Boolean).join(', ')
   };
 }
 

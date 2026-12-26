@@ -270,7 +270,7 @@
             <svg class="weather" class:none={!row.weather} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={WEATHER[row.weather ?? 'fair']} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /></svg>
             <span class="what">Forecast{#if row.day}<span class="day" class:noted={row.note && row.day === 'today'}>, {row.day}</span>{/if}{#if row.note}, {row.note}{/if}</span>
             <span class="more">{row.days ?? ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span>
-            <span class="figures">{breakAtCommas(row.figures)}</span>
+            <span class="figures"><span>{breakAtCommas(row.figures)}</span></span>
           </button>
           {#if battery || sunsetText}
             <p class="now">
@@ -408,15 +408,15 @@
   .weather { color: var(--ks-accent-fill); }
   .weather.none { color: var(--ks-muted); }
   .what, .more { font-size: var(--ks-text-xs); color: var(--ks-muted); }
+  /* Where the longest does not fit beside the days, a note stands in for "today" (another day is always named). */
+  .what { container-type: inline-size; }
+  @container (max-width: 11.8em) { .day.noted { display: none; } }
   .more { display: flex; align-items: center; gap: 0.1rem; white-space: nowrap; }
   .more svg { flex: none; margin-right: -0.25rem; }
-  .figures { grid-column: 1 / 4; font-size: var(--ks-text-sm); }
-  /* The narrowest phone: the figures stay on one line with Larger text, and a note stands in for
-     "today" (another day is always named). */
-  @media (max-width: 21rem) {
-    .figures { font-size: var(--ks-text-xs); }
-    .day.noted { display: none; }
-  }
+  /* One line, up to the row's right edge. Its em is the usual size's, so where the longest figures do not
+     fit at that size, with Larger text on a phone, they are a size smaller. */
+  .figures { grid-column: 1 / 4; margin-right: -0.5rem; container-type: inline-size; font-size: var(--ks-text-sm); }
+  @container (max-width: 17.5em) { .figures span { font-size: var(--ks-text-xs); } }
   .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--ks-text-sm); border-bottom: 1px solid var(--ks-line); }
   .info { margin: 0; padding: 0.35rem 0.8rem; font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
   .tog { width: 30px; height: 18px; border-radius: 999px; background: #d3d9d1; position: relative; margin-left: auto; flex: none; }

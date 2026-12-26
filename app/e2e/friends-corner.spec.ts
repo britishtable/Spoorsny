@@ -93,7 +93,7 @@ const forecastOf = (days: number) => ({
   days: Array.from({ length: days }, (_, i) => {
     const d = new Date(Date.now() + i * 86_400_000);
     const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return { date, minC: 12, maxC: 23, rainMm: i ? 0 : 12.4, maxWindKmh: 102 };
+    return { date, minC: -3, maxC: 12, rainMm: i ? 0 : 112.4, maxWindKmh: 102 };
   })
 });
 
@@ -113,8 +113,11 @@ const rowLines = (page: Page) => page.getByRole('menuitem', { name: /^Forecast: 
 
 test('the forecast row says what it is and how many days there are, on two lines, and opens them', { tag: '@core' }, async ({ page }, testInfo) => {
   let up = true;
-  await page.route('**/api/v1/forecast**', (route) =>
-    up ? route.fulfill({ json: forecastOf(5), headers: { 'access-control-allow-origin': '*' } }) : route.abort());
+  let held: Promise<void> | null = null;
+  await page.route('**/api/v1/forecast**', async (route) => {
+    await held;
+    await (up ? route.fulfill({ json: forecastOf(5), headers: { 'access-control-allow-origin': '*' } }) : route.abort());
+  });
   await openMap(page);
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
   const row = page.getByRole('menuitem', { name: /^Forecast: / });
@@ -142,24 +145,36 @@ test('the forecast row says what it is and how many days there are, on two lines
   await expect(panel).toHaveCount(0);
 
   await menu.click();
-  await expect(page.getByRole('menuitem', { name: 'Forecast: Today 12–23°, rain 12.4 mm, wind 102 km/h, 5 days', exact: true })).toBeVisible();
-  await expect(row).toHaveText(/^\s*Forecast, today\s*5 days\s*12–23°, rain\s12\.4\smm, wind\s102\skm\/h\s*$/);
+  await expect(page.getByRole('menuitem', { name: 'Forecast: Today -3–12°, rain 112.4 mm, wind 102 km/h, 5 days', exact: true })).toBeVisible();
+  await expect(row).toHaveText(/^\s*Forecast, today\s*5 days\s*-3–12°, rain\s112\smm, wind\s102\skm\/h\s*$/);
   await sizes('saved');
 
-  // Five hours old and no signal: the figures stay, with their age.
+  // Most of a day old and no signal: the figures stay, with their age.
   up = false;
   await page.evaluate(() => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('kaapspoor.forecast.'))!;
-    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), fetchedAt: Date.now() - 5 * 3600_000 }));
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), fetchedAt: Date.now() - 23 * 3600_000 }));
   });
   await page.reload();
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
   await menu.click();
-  await expect(page.getByRole('menuitem', { name: 'Forecast: Today 12–23°, rain 12.4 mm, wind 102 km/h, 5 h old, 5 days', exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Forecast: Today -3–12°, rain 112.4 mm, wind 102 km/h, 23 h old, 5 days', exact: true })).toBeVisible();
   await sizes('old');
   await row.click();
-  await expect(panel.getByText('Updated 5 h ago')).toBeVisible();
+  await expect(panel.getByText('Updated 23 h ago')).toBeVisible();
   await expect(panel.getByRole('row')).toHaveCount(6);
+
+  // While a new one is on its way.
+  let release = () => {};
+  held = new Promise((r) => { release = r; });
+  await panel.getByRole('button', { name: 'Update forecast' }).click();
+  await panel.getByRole('button', { name: 'Done' }).click();
+  await expect(panel).toHaveCount(0);
+  await menu.click();
+  await expect(page.getByRole('menuitem', { name: /23 h old, updating…, 5 days$/ })).toBeVisible();
+  await sizes('updating');
+  release();
+  await expect(page.getByRole('menuitem', { name: /23 h old, 5 days$/ })).toBeVisible();
 });
 
 test('3D terrain, from Layers, puts the map in 3D', { tag: '@core' }, async ({ page }) => {
