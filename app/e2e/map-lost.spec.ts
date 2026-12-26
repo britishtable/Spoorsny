@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { turnOn3D } from './helpers';
 
 // The browser can take the map's WebGL context away (a phone short of memory, a graphics driver that
@@ -142,3 +142,59 @@ test('a region picked while the map is lost is the one that comes back, in 3D to
   await expect.poll(() => showing(page), { timeout: 60_000 }).toEqual({ hexRiver: true, in3D: true, paths: true });
   expect(errors).toEqual([]);
 });
+
+/** What lies over the notice: Layers, or a strip under the bar. */
+async function overTheNotice(page: Page, notice: Locator): Promise<string[]> {
+  return notice.evaluate((el) => {
+    const n = el.getBoundingClientRect();
+    return ['.layers > button', 'a.corner', '.strip', '.locate-slot'].filter((sel) => {
+      const r = document.querySelector(sel)?.getBoundingClientRect();
+      return !!r && r.left < n.right && n.left < r.right && r.top < n.bottom && n.top < r.bottom;
+    });
+  });
+}
+
+for (const [width, larger] of [[360, false], [320, true]] as const) {
+  test.describe(`a phone ${width} px wide${larger ? ' with Larger text' : ''}`, () => {
+    test.use({ viewport: { width, height: 640 } });
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript((on) => localStorage.setItem('ks-larger-text', on ? '1' : '0'), larger);
+    });
+    const scaled = (page: Page) =>
+      expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--ks-text-scale'))).toBe(larger ? '1.25' : '1');
+
+    test('nothing covers the notice that the map stopped, nor the one that there is no detailed map', { tag: '@core' }, async ({ page }, testInfo) => {
+      await ready(page);
+      await scaled(page);
+      await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible();
+      await page.evaluate(() => {
+        const el = document.querySelector('[data-testid="map"]') as HTMLElement & { __maplibreMap: import('maplibre-gl').Map };
+        el.__maplibreMap.jumpTo({ center: [22, -32], zoom: 12 });
+      });
+      const short = page.getByText('No detailed map here yet.');
+      await expect(short).toBeVisible();
+      await testInfo.attach('no-detail', { body: await page.screenshot(), contentType: 'image/png' });
+      expect(await overTheNotice(page, short)).toEqual([]);
+      await loseMap(page);
+      const stopped = page.getByText('The map stopped drawing.');
+      await expect(stopped).toBeVisible();
+      await testInfo.attach('stopped', { body: await page.screenshot(), contentType: 'image/png' });
+      expect(await overTheNotice(page, stopped)).toEqual([]);
+    });
+
+    test('while guiding, the notice that the map stopped is below the strip and clear of Layers', async ({ context, page }, testInfo) => {
+      await context.grantPermissions(['geolocation']);
+      await context.setGeolocation({ latitude: -33.95, longitude: 18.41, accuracy: 8 });
+      await page.addInitScript(() =>
+        localStorage.setItem('kaapspoor.guidance', JSON.stringify({ kind: 'point', name: 'Maclears Beacon', lon: 18.42, lat: -33.96 })));
+      await ready(page);
+      await scaled(page);
+      await expect(page.locator('.strip')).toBeVisible();
+      await loseMap(page);
+      const stopped = page.getByText('The map stopped drawing.');
+      await expect(stopped).toBeVisible();
+      await testInfo.attach('stopped-guiding', { body: await page.screenshot(), contentType: 'image/png' });
+      expect(await overTheNotice(page, stopped)).toEqual([]);
+    });
+  });
+}

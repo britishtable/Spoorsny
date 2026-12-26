@@ -51,7 +51,7 @@
   import GuideStrip from './GuideStrip.svelte';
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
-  import { guidance, mapButtonsTop } from '$lib/map/guidance';
+  import { guidance, guideStripHeight, mapButtonsTop } from '$lib/map/guidance';
   import { batterySaver, trackStepM } from '$lib/map/power';
   import { setTrackStep } from '$lib/track/recorder';
   import { closeCard } from '$lib/map/info-card';
@@ -210,6 +210,8 @@
 
   // Close in on a place no region covers, the backdrop has run out: the map says so.
   let nothingFiner = $state(false);
+  // The notices under the bar go below the guidance strip, which hangs lower by the status bar's height.
+  let belowStrip = $derived($guideStripHeight > 0 ? `calc(${$guideStripHeight}px + env(safe-area-inset-top, 0px))` : '0px');
   function noteDetail(): void {
     if (!map) return;
     const c = map.getCenter();
@@ -785,8 +787,8 @@
   <div class="map" class:lost bind:this={container} data-testid="map" data-map-ready={loaded}></div>
   {#if unavailable && onRegion}<MapUnavailable regionName={$currentRegion.label} />{/if}
   {#if lost}
-    <p class="no-detail stopped" role="status">The map stopped drawing. If it does not come back, reload the page.</p>
-  {:else if nothingFiner}<p class="no-detail" role="status">No detailed map here yet.</p>{/if}
+    <p class="no-detail stopped" style:--below-strip={belowStrip} role="status">The map stopped drawing. If it does not come back, reload the page.</p>
+  {:else if nothingFiner}<p class="no-detail" style:--below-strip={belowStrip} role="status">No detailed map here yet.</p>{/if}
   <GuideStrip fix={$livePosition.fix} {mapBearing} facing={$facing?.deg ?? null} info={guide.info} />
   {#if rec.check}
     <RecordCheck
@@ -829,15 +831,19 @@
   .map { width: 100%; height: 100%; min-height: 20rem; }
   /* Nothing on a lost map can answer a tap, and MapLibre throws at one. */
   .map.lost { pointer-events: none; }
-  /* Under the toolbar, out of the way of the controls in the corners; it takes no taps. */
+  /* Under the toolbar, and under the guidance strip while it is up. Its right edge stops short of the
+     column Layers and the map's own buttons stand in, wherever in it they are. It takes no taps. */
   .no-detail {
-    position: absolute; left: 50%; top: 5.25rem; transform: translateX(-50%); z-index: 1;
-    margin: 0; padding: 0.35rem 0.8rem; border-radius: 999px; pointer-events: none; white-space: nowrap;
+    position: absolute; left: 1rem; right: calc(10px + 48px + 8px); top: calc(5.25rem + var(--below-strip)); z-index: 1;
+    box-sizing: border-box; width: fit-content; margin: 0 auto; padding: 0.35rem 0.8rem; border-radius: 16px; pointer-events: none; text-align: center;
     font-size: var(--ks-text-sm); line-height: 1.3;
     background: var(--ks-surface, #fafaf7); color: var(--ks-muted, #5d6862);
     box-shadow: var(--ks-shadow-control, 0 1px 4px rgb(0 0 0 / 0.2));
   }
-  .no-detail.stopped { width: max-content; max-width: calc(100% - 2rem); box-sizing: border-box; white-space: normal; text-align: center; border-radius: 16px; }
+  /* What to do about a stopped map is read whole, over a purpose's chip too. */
+  .no-detail.stopped { z-index: 3; }
+  /* Room to be in the middle of the map again. */
+  @media (min-width: 40rem) { .no-detail { left: calc(10px + 48px + 8px); } }
   /* Above the compact attribution, where a thumb reaches on a phone. */
   .mark {
     width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
