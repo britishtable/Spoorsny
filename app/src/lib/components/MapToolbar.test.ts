@@ -209,6 +209,32 @@ describe('MapToolbar', () => {
     }
   });
 
+  it('moves the focus to the menu button when Layers goes from under it, and leaves it alone elsewhere', async () => {
+    const spy = width(308, 252);
+    try {
+      render(MapToolbar);
+      const layers = () => screen.getByRole('button', { name: 'Layers' });
+      const menuButton = screen.getByRole('button', { name: 'Menu' });
+      const go = async (top: number) => { mapButtonsTop.set(top); await tick(); };
+      layers().focus();
+      await go(91);
+      expect(document.activeElement).toBe(menuButton);
+      await go(278);
+      await fireEvent.click(layers());
+      screen.getByRole('switch', { name: '3D terrain' }).focus();
+      await go(91);
+      expect(document.activeElement).toBe(menuButton);
+      await go(278);
+      const friends = screen.getByRole('link', { name: 'Friends' });
+      friends.focus();
+      await go(91);
+      expect(document.activeElement).toBe(friends);
+    } finally {
+      spy.mockRestore();
+      mapButtonsTop.set(Infinity);
+    }
+  });
+
   it('puts Layers below a strip under the bar, but not from the corner, which no strip reaches', async () => {
     const right = () => screen.getByRole('button', { name: 'Layers' }).closest<HTMLElement>('.right')!;
     const below = () => right().style.getPropertyValue('--below-strip');

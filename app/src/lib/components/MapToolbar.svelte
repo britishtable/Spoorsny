@@ -66,6 +66,12 @@
     !corner ? 'corner' : underTop + LAYERS + GAP <= $mapButtonsTop ? 'under' : rowHasRoom ? 'beside' : 'none'
   );
 
+  // Layers about to go with the focus on it, or in its list: the focus goes to the menu's button.
+  let right = $state<HTMLElement>();
+  $effect.pre(() => {
+    if (place === 'none' && right?.querySelector('.layers')?.contains(document.activeElement)) menuButton?.focus();
+  });
+
   // Under the corner, Layers goes below the guidance strip. Where the map is too short for that, or
   // for the strip itself above the buttons, the strip leaves the right edge free. It grows as it
   // narrows, so what did not fit still does not, and the two never alternate.
@@ -306,7 +312,7 @@
       onopenchange={(open) => { searching = open; menu = false; regions = false; }} />
   </div>
   {#if !searching}
-  <div class="right" class:under={place === 'under'} class:beside={place === 'beside'} style:--below-strip="{belowStrip}px">
+  <div class="right" bind:this={right} class:under={place === 'under'} class:beside={place === 'beside'} style:--below-strip="{belowStrip}px">
     {#if corner}<FriendsCorner />{/if}
     {#if place !== 'none'}<LayersSheet />{/if}
   </div>
