@@ -174,11 +174,12 @@ describe('privacy policy', () => {
 		expect(text).toContain('We never see your card or bank details.');
 		expect(text).toContain('Google Play takes the payment and holds your payment details');
 		expect(text).toContain("RevenueCat, in the United States, confirms your purchases with Google for us and acts on our instructions.");
-		expect(text).toContain("The app contacts it when you're signed in and open the Premium page while Premium is on sale to you, and when you buy or restore a subscription. After that it may contact it again for as long as the app stays open, and when the app next starts if a purchase was left unfinished.");
+		expect(text).toContain("The app contacts it when you're signed in and open the Premium page while Premium is on sale to you, and when you buy or restore a subscription. After that it may contact it again for as long as the app stays open, and, if a purchase was left unfinished, each time the app starts for up to four days.");
 		expect(text).toContain("It receives your account's id, which is a random number; what you bought and when; your phone's make, model, language and country; its system version and the app's version; and, like any service, your internet address. It never receives your name or email address.");
 		expect(text).toContain('If your email address is confirmed, we write to you about two days before a free week ends, and when you delete your account while a subscription is set to renew.');
 		expect(text).toContain("When you delete your account, we have a subscription that would renew cancelled at Google Play, then have RevenueCat delete what it holds about you. If either doesn't work the first time, we try again each day until it does.");
 		expect(text).toContain("When any account is deleted, even one that never had Premium, our server asks RevenueCat whether it has a subscription, so that we can cancel it. We send only the account's id, the random number, and RevenueCat's record of that id is then deleted.");
+		expect(text).toContain("If you delete your account in the app, and the app had contacted RevenueCat since you last started it, the app then replaces your id there with a new random one. RevenueCat keeps a record of the new id, with the same details of your phone, but nothing in it links it to your account.");
 		expect(text).toContain("We use it only to carry out the subscription you ask for, and to make sure that no subscription goes on charging after an account is deleted.");
 		expect(text).toContain('So are the records of a Premium subscription, without your name or email address, for as long as tax law requires.');
 		expect(text).toContain('or write to you about your Premium, Resend delivers');

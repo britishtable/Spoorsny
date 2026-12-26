@@ -258,7 +258,11 @@ purchase. If one doesn't do what it says here, don't let testers in until it is 
     always declines, and wait for the renewal. The page must first say that Premium stays on (5 minutes), then
     that it is off because of the payment (10 minutes more). Fix the card, and it must come back. RevenueCat
     doesn't say outright that a subscription is on hold, so the server works it out.
-11. **Google's checks on the build.** After uploading in steps 3 and 10, read every warning and error Play
+11. **A refund that leaves the subscription running.** In Play Console, refund a subscription without revoking
+    it, then delete the Spoorsny account. Google Play must show the subscription cancelled. The server takes
+    any refunded subscription as finished and doesn't cancel it, so if Google Play still shows a next payment,
+    cancel it there, and the server must be changed before testers come in.
+12. **Google's checks on the build.** After uploading in steps 3 and 10, read every warning and error Play
     Console shows for the release, and the pre-launch report if there is one.
 
 At launch, also set `KAAPSPOOR_PREMIUM_TESTER_OFFER_UNTIL` to 30 days later, for example

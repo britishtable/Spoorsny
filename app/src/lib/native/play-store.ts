@@ -92,7 +92,9 @@ export function playStore(apiKey: string): Store {
 				if (who === null) return;
 				who = null;
 				products.clear();
-				// Should it fail, the server has had the customer deleted all the same.
+				// Otherwise the SDK would go on asking about the deleted id, and so make it again. It takes a random
+				// id instead, which RevenueCat keeps a record of, as the privacy page says: the plugin has no way to
+				// close the SDK. Should this fail, the server has had the customer deleted all the same.
 				await Purchases.logOut().catch(() => {});
 			});
 			connecting = next;

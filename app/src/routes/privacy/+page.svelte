@@ -205,8 +205,8 @@
     <li><strong>RevenueCat</strong>, in the United States, confirms your purchases with Google for us and
       acts on our instructions. The app contacts it when you're signed in and open the Premium page while
       Premium is on sale to you, and when you buy or restore a subscription. After that it may contact it
-      again for as long as the app stays open, and when the app next starts if a purchase was left
-      unfinished. It receives your account's id, which is a random number; what you bought and when; your
+      again for as long as the app stays open, and, if a purchase was left unfinished, each time the app
+      starts for up to four days. It receives your account's id, which is a random number; what you bought and when; your
       phone's make, model, language and country; its system version and the app's version; and, like any
       service, your internet address. It never receives your name or email address.
       We use it only to carry out the subscription you ask for, and to make sure that no subscription goes
@@ -218,7 +218,10 @@
     you. If either doesn't work the first time, we try again each day until it does.</p>
   <p>When any account is deleted, even one that never had Premium, our server asks RevenueCat whether it has
     a subscription, so that we can cancel it. We send only the account's id, the random number, and
-    RevenueCat's record of that id is then deleted.</p>
+    RevenueCat's record of that id is then deleted. If you delete your account in the app, and the app had
+    contacted RevenueCat since you last started it, the app then replaces your id there with a new random
+    one. RevenueCat keeps a record of the new id, with the same details of your phone, but nothing in it
+    links it to your account.</p>
 
   <h2>Where it is kept</h2>
   <p>Account data is stored in Frankfurt, Germany: the server runs on Fly.io and the database is
