@@ -6,7 +6,7 @@ import {
   ageText, fetchForecast, forecast, forecastKey, forecastLine, forecastUpdate, loadSavedForecast, regionForecastKey, routeForecast, savedForecast,
   shouldAutoRefresh, upcoming, updateForecast, heightText
 } from './forecast';
-import { regionById } from './region';
+import { currentRegion, regionById } from './region';
 
 const body = {
   fetchedAt: '2026-12-22T06:00:00Z', expires: '2026-12-22T07:00:00Z', lat: -33.99, lon: 18.43, altitudeM: 1050,
@@ -167,6 +167,7 @@ describe('a saved forecast', () => {
 describe('region forecast', () => {
   it("asks for the region's centre at hut height, keeps it, and says whether it worked", async () => {
     const region = regionById('hex-river');
+    currentRegion.set(region);
     const f = ok();
     vi.stubGlobal('fetch', f);
     expect(await updateForecast(region)).toBe(true);
@@ -247,12 +248,59 @@ describe('forecastUpdate', () => {
   it('says an update is on its way, then that it failed, until a region is loaded again', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://srv');
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    currentRegion.set(regionById('cape-town'));
+    loadSavedForecast('cape-town');
     const done = updateForecast(regionById('cape-town'));
     expect(get(forecastUpdate)).toEqual({ updating: true, failed: false });
     await done;
     expect(get(forecastUpdate)).toEqual({ updating: false, failed: true });
     loadSavedForecast('cape-town');
     expect(get(forecastUpdate).failed).toBe(false);
+  });
+
+  /** Opens a region as the map's bar does. */
+  const openRegion = (id: string) => {
+    currentRegion.set(regionById(id));
+    loadSavedForecast(id);
+  };
+  /** A server that answers each request when told to, in the order they were asked. */
+  const slow = () => {
+    const answers: ((r: Response) => void)[] = [];
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => answers.push(resolve))));
+    return answers;
+  };
+
+  it('keeps an answer for a region no longer open for that region, and off the screen', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://srv');
+    const [hex, cape] = [regionById('hex-river'), regionById('cape-town')];
+    const saved = { key: regionForecastKey(cape), fetchedAt: Date.now(), altitudeM: 1000, hours: [], days: body.days };
+    localStorage.setItem(`kaapspoor.forecast.${saved.key}`, JSON.stringify(saved));
+    const answers = slow();
+    openRegion('hex-river');
+    const done = updateForecast(hex);
+    openRegion('cape-town');
+    // The new region can ask for its own: nothing of its is on the way.
+    expect(get(forecastUpdate)).toEqual({ updating: false, failed: false });
+    answers[0](new Response(JSON.stringify(body)));
+    expect(await done).toBe(true);
+    expect(get(forecast)?.key).toBe(regionForecastKey(cape));
+    expect(savedForecast(regionForecastKey(hex))?.days).toEqual(body.days);
+  });
+
+  it("says nothing of a failure for a region no longer open, nor ends the open one's update", async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://srv');
+    const answers = slow();
+    openRegion('hex-river');
+    const old = updateForecast(regionById('hex-river'));
+    openRegion('cape-town');
+    const current = updateForecast(regionById('cape-town'));
+    answers[0](new Response('', { status: 503 }));
+    expect(await old).toBe(false);
+    expect(get(forecastUpdate)).toEqual({ updating: true, failed: false });
+    answers[1](new Response(JSON.stringify(body)));
+    await current;
+    expect(get(forecastUpdate)).toEqual({ updating: false, failed: false });
+    expect(get(forecast)?.key).toBe(regionForecastKey(regionById('cape-town')));
   });
 });
 

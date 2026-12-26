@@ -1,7 +1,7 @@
-import { readable, writable, type Readable } from 'svelte/store';
+import { get, readable, writable, type Readable } from 'svelte/store';
 import { apiBaseUrl } from '$lib/api/config';
 import type { Hour } from '$lib/conditions/words';
-import { regionById, type Region } from './region';
+import { currentRegion, regionById, type Region } from './region';
 
 /**
  * MET Norway's forecast, through our own server. The last one fetched is kept on the phone so it
@@ -195,17 +195,22 @@ export const regionForecastKey = (region: Region): string => forecastKey(...regi
 
 export function loadSavedForecast(regionId: string): void {
   forecast.set(savedForecast(regionForecastKey(regionById(regionId))));
-  forecastUpdate.update((u) => ({ ...u, failed: false }));
+  // An update still on its way is another region's: this one can ask for its own.
+  forecastUpdate.set({ updating: false, failed: false });
 }
 
-/** Fetches and saves; resolves false (keeping the saved one) when there is no signal. */
+/**
+ * Fetches and saves; resolves false (keeping the saved one) when there is no signal. An answer that
+ * comes after another region was opened is saved for its own region, and changes nothing on screen.
+ */
 export async function updateForecast(region: Region): Promise<boolean> {
   forecastUpdate.update((u) => ({ ...u, updating: true }));
   const f = await request(...regionPoint(region));
-  forecastUpdate.set({ updating: false, failed: !f });
-  if (!f) return false;
-  forecast.set(f);
-  return true;
+  if (get(currentRegion).id === region.id) {
+    forecastUpdate.set({ updating: false, failed: !f });
+    if (f) forecast.set(f);
+  }
+  return f !== null;
 }
 
 /** The date where the phone is, as the forecast writes its days. */
