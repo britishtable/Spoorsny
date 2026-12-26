@@ -99,7 +99,7 @@ public class PremiumService {
                 shown == null ? null : shown.state, shown == null ? null : shown.plan,
                 shown == null ? null : shown.source,
                 shown != null && shown.willRenew, shown != null && (shown.trial || shown.state == SubState.TRIAL),
-                shown == null ? null : shown.graceEndsAt, paid);
+                shown == null ? null : shown.graceEndsAt, shown == null ? null : shown.periodEnd, paid);
     }
 
     /** True while any counting subscription is in TRIAL, ACTIVE, CANCELLED (before its period end), GRACE or ON_HOLD. */
@@ -127,7 +127,7 @@ public class PremiumService {
                     Instant chosen = instant(rs.getObject("free_region_chosen_at", OffsetDateTime.class));
                     return new PremiumResponse(
                             e.premium(), e.until(), e.state(), e.plan(), e.source(), e.willRenew(), e.trial(),
-                            e.graceEndsAt(),
+                            e.graceEndsAt(), e.periodEnd(),
                             mayBuy && !hasLiveSubscription(userId),
                             playAvailable(),
                             tester,

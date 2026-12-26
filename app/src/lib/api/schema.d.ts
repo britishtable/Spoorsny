@@ -1361,6 +1361,8 @@ export interface components {
             /** Format: date-time */
             graceEndsAt?: string | null;
             paid: boolean;
+            /** Format: date-time */
+            periodEnd?: string | null;
             /** @enum {string|null} */
             plan?: "MONTHLY" | "YEARLY" | "YEARLY_TESTER" | null;
             premium: boolean;
@@ -1873,6 +1875,8 @@ export interface components {
             /** Format: date-time */
             graceEndsAt?: string | null;
             limits: components["schemas"]["PremiumLimits"];
+            /** Format: date-time */
+            periodEnd?: string | null;
             /** @enum {string|null} */
             plan?: "MONTHLY" | "YEARLY" | "YEARLY_TESTER" | null;
             playAvailable: boolean;

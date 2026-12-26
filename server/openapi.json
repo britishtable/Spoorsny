@@ -490,6 +490,13 @@
           "paid" : {
             "type" : "boolean"
           },
+          "periodEnd" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
           "plan" : {
             "enum" : [
               "MONTHLY",
@@ -2250,6 +2257,13 @@
           },
           "limits" : {
             "$ref" : "#/components/schemas/PremiumLimits"
+          },
+          "periodEnd" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
           },
           "plan" : {
             "enum" : [

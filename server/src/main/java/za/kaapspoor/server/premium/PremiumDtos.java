@@ -23,6 +23,7 @@ public final class PremiumDtos {
      * The answer to "is this account premium?", with what a Premium page needs to explain it.
      *
      * @param until when premium ends if nothing changes; null when not premium, and for a grant with no end
+     * @param periodEnd when the subscription itself renews or ends, whatever a grant adds to {@code until}
      * @param canBuy false while a live subscription exists on either side, and whenever buying is not open to this account
      * @param playAvailable this server can hear of purchases made through Google Play; false, the app sells nothing
      * @param testerPrice the account is offered the closed testers' yearly price in place of the ordinary one
@@ -38,6 +39,7 @@ public final class PremiumDtos {
             @Schema(requiredMode = REQUIRED) boolean willRenew,
             @Schema(requiredMode = REQUIRED) boolean trial,
             @Schema(types = {"string", "null"}) Instant graceEndsAt,
+            @Schema(types = {"string", "null"}) Instant periodEnd,
             @Schema(requiredMode = REQUIRED) boolean canBuy,
             @Schema(requiredMode = REQUIRED) boolean playAvailable,
             @Schema(requiredMode = REQUIRED) boolean foundingTester,

@@ -122,6 +122,20 @@ class PremiumRefreshApiTest {
     }
 
     @Test
+    void aTesterWhoSubscribesIsToldWhenTheyWillBeCharged() throws Exception {
+        User u = hiker("Tester");
+        Instant grantEnd = now.plus(Duration.ofDays(60));
+        PremiumFixtures.grant(jdbc, u.id(), "TESTER", grantEnd);
+        assertThat(api.premiumOf(u).hasNonNull("periodEnd")).isFalse();
+        Instant charged = now.plus(Duration.ofDays(7));
+        revenueCat.trial(u.id(), "GPA.1", charged, false);
+        refresh(u).andExpect(status().isOk());
+        JsonNode n = api.premiumOf(u);
+        assertThat(Instant.parse(n.get("until").asText())).isEqualTo(grantEnd);
+        assertThat(Instant.parse(n.get("periodEnd").asText())).isEqualTo(charged);
+    }
+
+    @Test
     void nothingBoughtChangesNothing() throws Exception {
         User u = hiker("Looking");
         refresh(u).andExpect(status().isOk()).andExpect(jsonPath("$.premium").value(false))
