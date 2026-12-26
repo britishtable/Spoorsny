@@ -135,7 +135,7 @@ public class RevenueCatCashier implements Cashier {
     }
 
     /** Google numbers an order's renewals {@code GPA.1234..0}, {@code ..1}; the order itself is the subscription. */
-    static String reference(String transaction) {
+    public static String reference(String transaction) {
         int renewal = transaction.indexOf("..");
         return renewal > 0 ? transaction.substring(0, renewal) : transaction;
     }

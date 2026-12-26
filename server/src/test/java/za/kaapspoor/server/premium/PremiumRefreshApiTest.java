@@ -516,4 +516,108 @@ class PremiumRefreshApiTest {
         assertThat(revenueCat.asked).isEmpty();
         assertThat(mailer.sent).hasSize(1);
     }
+
+    private void aDayLaterRetried() {
+        clock.advance(Duration.ofDays(1).toSeconds());
+        farewell.retry();
+    }
+
+    /** The owner hears once of an order that cannot be cancelled, and once more when a week has gone by. */
+    private void theOwnerHearsOfTheOrderOnceAndAWeekLaterOnceMore(User u) {
+        revenueCat.holds(u.id(), "GPA.1..5", now.plus(Duration.ofDays(100)));
+        revenueCat.cannotCancel = true;
+        mailer.sent.clear();
+        aDayLaterRetried();
+        assertThat(mailer.sent).singleElement().satisfies(m -> {
+            assertThat(m.subject()).isEqualTo(PlayFarewell.OWNER_SUBJECT);
+            assertThat(m.text()).contains("GPA.1..5").contains(u.id().toString());
+        });
+        // It renews meanwhile: the same order, with another ending.
+        revenueCat.holds(u.id(), "GPA.1..6", now.plus(Duration.ofDays(130)));
+        for (int day = 2; day <= 6; day++) {
+            aDayLaterRetried();
+        }
+        assertThat(mailer.sent).hasSize(1);
+        assertThat(revenueCat.asked).endsWith("read " + u.id(), "cancel " + u.id() + " GPA.1..6");
+
+        aDayLaterRetried();
+        assertThat(mailer.sent).hasSize(2);
+        assertThat(mailer.sent.get(1).subject()).isEqualTo(PlayFarewell.OWNER_STUCK_SUBJECT);
+        assertThat(mailer.sent.get(1).text()).contains("GPA.1..6").contains(u.id().toString());
+        aDayLaterRetried();
+        aDayLaterRetried();
+        assertThat(mailer.sent).hasSize(2);
+
+        revenueCat.cannotCancel = false;
+        aDayLaterRetried();
+        assertThat(mailer.sent).hasSize(3);
+        assertThat(mailer.sent.get(2).subject()).isEqualTo(PlayFarewell.OWNER_DONE_SUBJECT);
+        assertThat(jdbc.queryForObject("select count(*) from billing_event where user_id = ?", Integer.class, u.id()))
+                .isZero();
+    }
+
+    @Test
+    void anOrderFirstFoundByARetryIsReported() throws Exception {
+        User u = hiker("Unknown at the time");
+        revenueCat.failing = true;
+        delete(u, "correct-horse").andExpect(status().isNoContent());
+        assertThat(mailer.sent).singleElement().satisfies(m -> assertThat(m.text()).contains("We know of none"));
+        revenueCat.failing = false;
+        theOwnerHearsOfTheOrderOnceAndAWeekLaterOnceMore(u);
+    }
+
+    @Test
+    void anOrderTheServerStoppedBeforeTryingIsReported() throws Exception {
+        User u = hiker("Mid-deploy");
+        revenueCat.stopped = true;
+        delete(u, "correct-horse"); // deleted, whatever was answered
+        assertThat(jdbc.queryForObject("select deleted_at is not null from app_user where id = ?", Boolean.class, u.id()))
+                .isTrue();
+        assertThat(mailer.sent).isEmpty();
+        revenueCat.stopped = false;
+        theOwnerHearsOfTheOrderOnceAndAWeekLaterOnceMore(u);
+    }
+
+    @Test
+    void anOrderAlreadyReportedAtTheDeletionIsNotReportedAgain() throws Exception {
+        User u = hiker("Reported");
+        revenueCat.holds(u.id(), "GPA.1..5", now.plus(Duration.ofDays(100)));
+        refresh(u).andExpect(status().isOk());
+        revenueCat.failing = true; // told by the order number we know, which has no ending
+        delete(u, "correct-horse").andExpect(status().isNoContent());
+        mailer.sent.clear();
+        revenueCat.failing = false;
+        revenueCat.cannotCancel = true;
+        aDayLaterRetried();
+        assertThat(mailer.sent).isEmpty();
+    }
+
+    @Test
+    void anOrderWhoseReportCouldNotBeSentIsReportedTheNextDay() throws Exception {
+        User u = hiker("No mail");
+        revenueCat.holds(u.id(), "GPA.1", now.plus(Duration.ofDays(100)));
+        revenueCat.cannotCancel = true;
+        mailer.failing = true;
+        delete(u, "correct-horse").andExpect(status().isNoContent());
+        mailer.failing = false;
+        mailer.sent.clear();
+        aDayLaterRetried();
+        assertThat(mailer.sent).singleElement().satisfies(m -> assertThat(m.text()).contains("GPA.1"));
+    }
+
+    @Test
+    void aWeekOfNotBeingAbleToAskIsReportedOnce() throws Exception {
+        User u = hiker("Unreachable");
+        revenueCat.failing = true;
+        delete(u, "correct-horse").andExpect(status().isNoContent());
+        mailer.sent.clear();
+        for (int day = 1; day <= 6; day++) {
+            aDayLaterRetried();
+        }
+        assertThat(mailer.sent).isEmpty();
+        aDayLaterRetried();
+        aDayLaterRetried();
+        assertThat(mailer.sent).singleElement()
+                .satisfies(m -> assertThat(m.subject()).isEqualTo(PlayFarewell.OWNER_STUCK_SUBJECT));
+    }
 }

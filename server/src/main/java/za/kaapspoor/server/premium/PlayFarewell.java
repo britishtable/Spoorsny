@@ -1,6 +1,9 @@
 package za.kaapspoor.server.premium;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,11 +33,16 @@ public class PlayFarewell {
     static final String SUBJECT = "Your Spoorsny account is deleted";
     static final String OWNER_SUBJECT = "Cancel a Google Play subscription by hand";
     static final String OWNER_UNKNOWN_SUBJECT = "A deleted account may still have a Google Play subscription";
+    static final String OWNER_STUCK_SUBJECT = "A deleted account is still not finished with at RevenueCat";
     static final String OWNER_DONE_SUBJECT = "A deleted account's Google Play subscription is cancelled";
     private static final String AGAIN = "\nThe server tries again once a day, and writes to you if it cancels one.\n";
 
     /** The note in {@code billing_event} that an account's leaving is not finished with. */
     static final String TYPE = "ACCOUNT_DELETED";
+    /** That the owner has been told of an order that cannot be cancelled, and that a deletion is a week old. */
+    private static final String TOLD = "ACCOUNT_DELETED_TOLD";
+    private static final String STUCK = "ACCOUNT_DELETED_STUCK";
+    private static final Duration A_WEEK = Duration.ofDays(7);
 
     private static final Logger log = LoggerFactory.getLogger(PlayFarewell.class);
 
@@ -107,28 +115,52 @@ public class PlayFarewell {
         }
     }
 
-    /** Finishes what could not be done when the accounts were deleted. The hikers' addresses are gone by now. */
+    private record Unfinished(UUID userId, Instant since) {}
+
+    /**
+     * Finishes what could not be done when the accounts were deleted. The hikers' addresses are gone by now, so it
+     * is the owner who is told: of each order that cannot be cancelled, once, and once more after a week of trying.
+     */
     public void retry() {
-        if (!properties.configured()) {
-            return;
-        }
-        for (UUID userId : jdbc.queryForList("select user_id from billing_event where source = 'PLAY' and type = ?"
-                + " order by received_at limit 100", UUID.class, TYPE)) {
+        for (Unfinished u : jdbc.query("select user_id, received_at from billing_event where source = 'PLAY' and type = ?"
+                        + " order by received_at limit 100",
+                (rs, i) -> new Unfinished(rs.getObject("user_id", UUID.class),
+                        rs.getObject("received_at", OffsetDateTime.class).toInstant()), TYPE)) {
+            String wrong;
             try {
-                List<String> stuck = new ArrayList<>();
-                boolean any = cancel(userId, ask(userId), stuck);
-                if (!stuck.isEmpty()) {
-                    continue; // the owner was told the first time
-                }
-                if (any) {
-                    send(reportTo, OWNER_DONE_SUBJECT, "The Google Play subscription of deleted account " + userId
-                            + " has now been cancelled. There is nothing left to do.\n");
-                }
-                forget(userId);
+                wrong = finish(u.userId);
             } catch (RuntimeException e) {
-                log.warn("Could not finish with deleted account {} at RevenueCat; it will be tried again tomorrow", userId, e);
+                log.warn("Could not finish with deleted account {} at RevenueCat; it will be tried again tomorrow",
+                        u.userId, e);
+                wrong = "RevenueCat could not be asked whether it has a Google Play subscription."
+                        + " If it has, it is still being charged.";
+            }
+            String told = STUCK + ":" + u.userId;
+            if (wrong != null && !clock.instant().isBefore(u.since.plus(A_WEEK)) && !events.seen(Source.PLAY, told)
+                    && send(reportTo, OWNER_STUCK_SUBJECT, "Account " + u.userId + " was deleted over a week ago, and each"
+                            + " day since the server has failed to finish with it at RevenueCat.\n" + wrong + "\n"
+                            + "Look the account up in RevenueCat by the id above. The server goes on trying once a day,"
+                            + " but will not write about this delay again.\n")) {
+                events.firstSight(Source.PLAY, told, STUCK, u.userId);
             }
         }
+    }
+
+    /** @return what is still wrong, or null when it is done */
+    private String finish(UUID userId) {
+        List<String> stuck = new ArrayList<>();
+        boolean any = cancel(userId, ask(userId), stuck);
+        if (!stuck.isEmpty()) {
+            stuck.forEach(transaction -> tellOwner(userId, transaction));
+            return "Its Google Play subscription could not be cancelled and is still being charged. Order: "
+                    + String.join(", ", stuck);
+        }
+        if (any) {
+            send(reportTo, OWNER_DONE_SUBJECT, "The Google Play subscription of deleted account " + userId
+                    + " has now been cancelled. There is nothing left to do.\n");
+        }
+        return forget(userId) ? null
+                : "Nothing is being charged, but RevenueCat could not delete its record of the account.";
     }
 
     private Map<String, Subscription> ask(UUID userId) {
@@ -166,21 +198,32 @@ public class PlayFarewell {
     }
 
     /** Only once nothing is charging: until then RevenueCat's record is how the owner finds it. */
-    private void forget(UUID userId) {
+    private boolean forget(UUID userId) {
         try {
             revenueCat.forget(userId);
         } catch (RuntimeException e) {
             log.warn("RevenueCat could not delete customer {}, whose account is deleted; it will be tried again", userId, e);
-            return;
+            return false;
         }
-        events.forget(Source.PLAY, TYPE + ":" + userId);
+        // Finished with: the note that it was not, and what the owner was told meanwhile.
+        jdbc.update("delete from billing_event where source = 'PLAY' and user_id = ? and type in (?, ?, ?)",
+                userId, TYPE, TOLD, STUCK);
+        return true;
     }
 
+    /** Tells the owner of an order that cannot be cancelled, unless they have been told of it. */
     private void tellOwner(UUID userId, String order) {
+        // A renewal changes an order number's ending, and is no news.
+        String told = TOLD + ":" + userId + ":" + RevenueCatCashier.reference(order);
+        if (events.seen(Source.PLAY, told)) {
+            return;
+        }
         // The whole order number: it is what Play Console and RevenueCat are searched by.
-        send(reportTo, OWNER_SUBJECT, "Account " + userId + " was deleted, and its Google Play subscription"
+        if (send(reportTo, OWNER_SUBJECT, "Account " + userId + " was deleted, and its Google Play subscription"
                 + " could not be cancelled. It will go on being charged.\nOrder: " + order + "\n"
-                + "Cancel it in Play Console (Order management) or in RevenueCat." + AGAIN);
+                + "Cancel it in Play Console (Order management) or in RevenueCat." + AGAIN)) {
+            events.firstSight(Source.PLAY, told, TOLD, userId);
+        }
     }
 
     private void tellHiker(String email, boolean cancelled) {
@@ -195,11 +238,13 @@ public class PlayFarewell {
                 + GooglePlay.MANAGE + "\n");
     }
 
-    private void send(String to, String subject, String text) {
+    private boolean send(String to, String subject, String text) {
         try {
             mailer.send(to, subject, text);
+            return true;
         } catch (RuntimeException e) {
             log.warn("Could not send \"{}\"", subject, e);
+            return false;
         }
     }
 }
