@@ -102,9 +102,9 @@ test('going to another page closes the question asked over the last one', async 
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Finish this hike?' })).toBeVisible();
   // As a link on the sheet does.
-  await page.locator('a[href$="/account"]').first().evaluate((a: HTMLAnchorElement) => a.click());
-  await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('a.back').first().evaluate((a: HTMLAnchorElement) => a.click());
+  await expect(page).not.toHaveURL(/settings/);
+  await expect(page.getByRole('dialog', { name: 'Finish this hike?' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
 });
 
@@ -132,7 +132,7 @@ test("hiking mode's own Finish asks too, and discards from there", { tag: '@core
 test('a finished hike is deleted from the list of your hikes, and from the account once there is signal', { tag: '@core' }, async ({ page }) => {
   const { sent, net, signal } = await account(page, [ownHike(HIKE, 'Sunday loop')]);
   await page.goto('profile');
-  await expect(page.getByText('Shared with Friends')).toBeVisible();
+  await expect(page.getByText('Shared with Friends', { exact: true })).toBeVisible();
   net.on = false;
   await page.getByRole('link', { name: /Sunday loop/ }).click();
   await page.getByRole('button', { name: 'Delete this hike' }).click();

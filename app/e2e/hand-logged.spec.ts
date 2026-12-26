@@ -22,7 +22,7 @@ test.describe('Hikes logged by hand', () => {
       }
       return undefined;
     });
-    await page.goto(`route/${ROUTE}`);
+    await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Log a past hike' }).click();
     await expect(page.getByRole('radio', { name: 'Friends' })).toBeChecked();
     await expect(page.getByText('Your friends can see this hike, marked as logged by hand, and say something on it.')).toBeVisible();
