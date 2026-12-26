@@ -67,6 +67,7 @@ public class TrackRecorderService extends Service {
     private static final String ALERT_CHANNEL = "alerts";
     /** One id, so each alert replaces the last. */
     private static final int ALERT_ID = 7311;
+    private static final int PAUSED_ID = 7312;
     private static final long[] SHORT_SHORT = {0, 150, 120, 150};
     private static final long ALERT_TIMEOUT_MS = 5 * 60 * 1000;
     /**
@@ -77,6 +78,9 @@ public class TrackRecorderService extends Service {
     private static final Object ALERTS = new Object();
     // How often the GPS is asked for a fix follows the step: see GpsPlan.
     private static final long BATTERY_EVERY_MS = 15 * 60 * 1000;
+
+    /** Also held while its notification is shown or taken down, so that neither overtakes the other. */
+    private static final PausedNotice PAUSED = new PausedNotice();
 
     private static volatile Listener listener;
     private static volatile TrackRecorderService running;
@@ -164,10 +168,25 @@ public class TrackRecorderService extends Service {
         new TrackLog(dir(context)).event("alerts", "cleared");
     }
 
-    /** Takes down the alert on show, if any. Quietly: no notification to cancel is nothing to do. */
+    /** Empties the track. If it is not being recorded, there is nothing left to carry on. */
+    public static void clear(Context context) {
+        synchronized (PAUSED) {
+            TrackStore.shared(dir(context)).clear();
+            boolean recording = new TrackState(context).recording();
+            PAUSED.cleared(recording);
+            if (!recording) cancel(context, PAUSED_ID);
+        }
+    }
+
+    /** Takes down the alert on show, if any. */
     private static void cancelAlert(Context context) {
+        cancel(context, ALERT_ID);
+    }
+
+    /** Quietly: no notification to cancel is nothing to do. */
+    private static void cancel(Context context, int id) {
         try {
-            NotificationManagerCompat.from(context).cancel(ALERT_ID);
+            NotificationManagerCompat.from(context).cancel(id);
         } catch (RuntimeException ignored) {
             // nothing shown, or no notifications: nothing to take down
         }
@@ -299,6 +318,10 @@ public class TrackRecorderService extends Service {
             problem("Recording was interrupted by the phone. It carries on now the app is open again.");
             stopSelf();
             return;
+        }
+        synchronized (PAUSED) {
+            PAUSED.started();
+            cancel(this, PAUSED_ID);
         }
         if (watching) {
             // Started again with perhaps another step: ask at that step's rate.
@@ -506,19 +529,47 @@ public class TrackRecorderService extends Service {
 
     private void end() {
         state.end();
+        boolean alerts;
         synchronized (ALERTS) {
+            alerts = planner != null;
             stopWatching();
-            // The hike's alerts end with its recording.
-            if (alertsFile(this).delete()) log.event("alerts", "cleared by=stop");
+            // The hike's alerts end with its recording; the page sets them again as it resumes.
+            if (alertsFile(this).delete()) {
+                alerts = true;
+                log.event("alerts", "cleared by=stop");
+            }
         }
         cancelAlert(this);
         shownKind = null;
         logBattery();
         log.event("stop", "points=" + store.count());
         stopForeground(true);
+        sayPaused(alerts);
         stopSelf();
         Listener l = listener;
         if (l != null) new Handler(getMainLooper()).post(l::onStopped);
+    }
+
+    /** An ordinary notification, silent and swiped away like any other, until the recording goes on or its track is gone. */
+    private void sayPaused(boolean alerts) {
+        synchronized (PAUSED) {
+            if (!PAUSED.paused()) return;
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                makeChannel(nm);
+                nm.notify(PAUSED_ID, new NotificationCompat.Builder(this, CHANNEL)
+                        .setSmallIcon(R.drawable.ic_stat_track)
+                        .setContentTitle(PausedNotice.title(alerts))
+                        .setContentText(PausedNotice.TEXT)
+                        .setContentIntent(openApp())
+                        .setOnlyAlertOnce(true)
+                        .setPriority(NotificationCompat.PRIORITY_LOW)
+                        .build());
+            } catch (RuntimeException e) {
+                log.event("paused-notice-failed", e.getClass().getSimpleName() + ": " + e.getMessage());
+            }
+        }
     }
 
     private void stopWatching() {
@@ -586,16 +637,22 @@ public class TrackRecorderService extends Service {
         return battery == null ? -1 : battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
     }
 
-    private Notification notification() {
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null && nm.getNotificationChannel(CHANNEL) == null) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL, "Track recording", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Shown while Spoorsny records your track");
-            nm.createNotificationChannel(channel);
-        }
-        PendingIntent open = PendingIntent.getActivity(this, 0,
+    private void makeChannel(NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || nm.getNotificationChannel(CHANNEL) != null) return;
+        NotificationChannel channel = new NotificationChannel(CHANNEL, "Track recording", NotificationManager.IMPORTANCE_LOW);
+        channel.setDescription("Shown while Spoorsny records your track");
+        nm.createNotificationChannel(channel);
+    }
+
+    private PendingIntent openApp() {
+        return PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private Notification notification() {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null) makeChannel(nm);
         PendingIntent stop = PendingIntent.getService(this, 1,
                 new Intent(this, TrackRecorderService.class).setAction(ACTION_STOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -606,7 +663,7 @@ public class TrackRecorderService extends Service {
                 .setContentText(points == 1 ? "1 point saved" : points + " points saved")
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .setContentIntent(open)
+                .setContentIntent(openApp())
                 // The track is kept, and the app carries it on: a pause, on a hike or not.
                 .addAction(0, "Pause recording", stop)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)

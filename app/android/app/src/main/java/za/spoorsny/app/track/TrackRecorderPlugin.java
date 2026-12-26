@@ -190,7 +190,7 @@ public class TrackRecorderPlugin extends Plugin {
 
     @PluginMethod
     public void clear(PluginCall call) {
-        store().clear();
+        TrackRecorderService.clear(getContext());
         call.resolve();
     }
 

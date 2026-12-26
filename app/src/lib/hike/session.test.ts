@@ -604,6 +604,7 @@ describe('discardHike', () => {
     await s.beginHike(plan, opts);
     f.deleteHike.mockClear();
     f.journal.get('hike-1')!.finishedAt = '2026-12-22T09:00:00Z';
+    f.points = [{ at: 1 }, { at: 2 }];
     f.clearTrack.mockClear();
     expect(await s.discardHike('hike-1')).toBe('kept');
     expect(f.deleteHike).not.toHaveBeenCalled();

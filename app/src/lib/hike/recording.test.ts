@@ -5,6 +5,7 @@ const f = vi.hoisted(() => ({
   recording: true,
   state: null as unknown as import('svelte/store').Writable<unknown>,
   stopTrack: vi.fn(async () => {}),
+  clearTrack: vi.fn(async () => {}),
   startTrack: vi.fn(async () => {}),
   flushTrack: vi.fn(async () => {}),
   saveRecording: vi.fn()
@@ -16,7 +17,7 @@ vi.mock('../track/recorder', async () => {
   stopTrack: f.stopTrack,
   startTrack: f.startTrack,
   flushTrack: f.flushTrack,
-  clearTrack: async () => {},
+  clearTrack: f.clearTrack,
   trackState: f.state
   };
 });
@@ -36,7 +37,7 @@ const recorder = (over: object = {}) => f.state.set({ recording: true, points: [
 beforeEach(() => {
   localStorage.clear();
   recorder();
-  for (const fn of [f.stopTrack, f.startTrack, f.flushTrack, f.saveRecording]) fn.mockClear();
+  for (const fn of [f.stopTrack, f.clearTrack, f.startTrack, f.flushTrack, f.saveRecording]) fn.mockClear();
   f.saveRecording.mockReset();
   f.saveRecording.mockResolvedValue({ trackId: 't1', hikeId: 'a' });
 });
@@ -51,6 +52,20 @@ describe('recording ownership', () => {
     await releaseRecording('a');
     expect(f.stopTrack).toHaveBeenCalledTimes(1);
     expect(recordingOwner()).toBeNull();
+  });
+});
+
+describe('what an ended hike leaves on the recorder', () => {
+  it('is nothing when it recorded no line, so nothing goes on saying it is paused', async () => {
+    recorder({ recording: false, points: [{ at: 1 }] });
+    claimRecording('a');
+    await releaseRecording('a');
+    expect(f.clearTrack).toHaveBeenCalledTimes(1);
+  });
+  it('is its line, when that has not been filed', async () => {
+    claimRecording('a');
+    await releaseRecording('a');
+    expect(f.clearTrack).not.toHaveBeenCalled();
   });
 });
 

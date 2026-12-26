@@ -6,6 +6,7 @@ import { derived, get, writable, type Readable } from 'svelte/store';
 import type { Hike, Visibility } from '../data/types';
 import { journalLoaded, visibleHikes } from '../journal/store';
 import { clearTrack, flushTrack, startTrack, stopTrack, trackState } from '../track/recorder';
+import { hasLine } from '../track/track';
 import { HikeNotSavedError, saveRecording } from '../tracks/save-recording';
 
 export const RECORDING_KEY = 'ks-hike-recording';
@@ -44,11 +45,12 @@ export function claimRecording(hikeId: string): void {
   owner.set(recordingOwner());
 }
 
-/** Stops the recorder if this hike started it. */
+/** Stops the recorder if this hike started it, and empties it of points that make no line. */
 export async function releaseRecording(hikeId: string): Promise<void> {
   if (recordingOwner() !== hikeId) return;
   try {
     await stopTrack();
+    if (!hasLine(get(trackState).points)) await clearTrack();
   } catch (e) {
     console.warn('hike: recording', e);
   }
@@ -82,7 +84,7 @@ export async function discardRecording(hike: Pick<Hike, 'id' | 'startedAt'>): Pr
  * Files the recording this hike started in My tracks, as Save does from the recorder's own button:
  * with `open` (the hike is still under way in the journal) as the hike's track, which finishes the
  * hike; otherwise as a track alone. The recorder is emptied, so the next hike starts afresh. A
- * recording with nothing in it is left for releaseRecording to stop.
+ * recording with no line in it is left for releaseRecording to stop.
  *
  * Throws when the track could not be filed: the points stay, and the recorder runs on (or stays paused),
  * as the hike does. A track filed whose hike could not be saved is not thrown: finishing the hike tries again.
@@ -90,7 +92,7 @@ export async function discardRecording(hike: Pick<Hike, 'id' | 'startedAt'>): Pr
 export async function fileRecording(hikeId: string, open: { routeId: string | null; visibility: Visibility } | null): Promise<void> {
   if (recordingOwner() !== hikeId) return;
   await flushTrack();
-  if (get(trackState).points.length < 2) return;
+  if (!hasLine(get(trackState).points)) return;
   const wasRecording = get(trackState).recording;
   // Paused, its last point is where it was paused: the hike went on to now.
   const endedAt = wasRecording ? undefined : Date.now();
