@@ -28,8 +28,8 @@ final class PausedNotice {
         if (!recording) over = true;
     }
 
-    /** Whether to show it, now that the recording has stopped. */
-    synchronized boolean paused() {
-        return !over;
+    /** Whether to show it, now that the recording has stopped with this many points: with none there is nothing to carry on. */
+    synchronized boolean paused(int points) {
+        return !over && points > 0;
     }
 }

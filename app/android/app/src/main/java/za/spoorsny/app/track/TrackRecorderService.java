@@ -553,7 +553,10 @@ public class TrackRecorderService extends Service {
     /** An ordinary notification, silent and swiped away like any other, until the recording goes on or its track is gone. */
     private void sayPaused(boolean alerts) {
         synchronized (PAUSED) {
-            if (!PAUSED.paused()) return;
+            if (!PAUSED.paused(store.count())) {
+                cancel(this, PAUSED_ID);
+                return;
+            }
             try {
                 NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                 if (nm == null) return;

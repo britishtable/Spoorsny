@@ -18,7 +18,7 @@ public class PausedNoticeTest {
     public void isShownAfterAPause() {
         PausedNotice n = new PausedNotice();
         n.started();
-        assertTrue(n.paused());
+        assertTrue(n.paused(1));
     }
 
     /** Saving, discarding and ending a hike stop the recorder and empty it before the service has heard the stop. */
@@ -27,9 +27,18 @@ public class PausedNoticeTest {
         PausedNotice n = new PausedNotice();
         n.started();
         n.cleared(false);
-        assertFalse(n.paused());
+        assertFalse(n.paused(1));
         n.started();
-        assertTrue(n.paused());
+        assertTrue(n.paused(1));
+    }
+
+    /** Paused before the first fix: the app offers a plain Record button, so nothing is there to carry on. */
+    @Test
+    public void isNotShownWithNothingRecorded() {
+        PausedNotice n = new PausedNotice();
+        n.started();
+        assertFalse(n.paused(0));
+        assertTrue(n.paused(1));
     }
 
     @Test
@@ -37,6 +46,6 @@ public class PausedNoticeTest {
         PausedNotice n = new PausedNotice();
         n.started();
         n.cleared(true);
-        assertTrue(n.paused());
+        assertTrue(n.paused(1));
     }
 }
