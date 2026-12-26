@@ -2,7 +2,8 @@
   import { untrack } from 'svelte';
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import { activeHike, finishHike, isForgotten, now, ownTitle } from '../journal/store';
+  import { activeHike, finishHike, ownTitle } from '../journal/store';
+  import { clock, forgotten, sayStillOn } from '../journal/forgotten';
   import { finishAnyHike, hikeSession, savedHikeId } from '../hike/session.svelte';
   import { summariseFinished } from '../hike/summary-view';
   import { emergencyOpen } from '../map/emergency';
@@ -14,22 +15,8 @@
   );
   let onHikePage = $derived(backTo !== null && page.url?.searchParams.get('hike') === backTo);
 
-  // A hike started and never finished is asked about after a while, never ended by itself:
+  // A hike started and never finished ($forgotten) is asked about after a while, never ended by itself:
   // a multi-day hike must not be cut short, and a forgotten one must not count as walked.
-  const STILL_ON = 'spoorsny.stillOn.';
-  function stillOnAt(id: string): string | null {
-    try { return globalThis.localStorage?.getItem(STILL_ON + id) ?? null; } catch { return null; }
-  }
-  let clock = $state(now());
-  $effect(() => {
-    const t = setInterval(() => (clock = now()), 60_000);
-    return () => clearInterval(t);
-  });
-  let confirmed = $state(0); // bumped when the hiker says they're still on it
-  let forgotten = $derived.by(() => {
-    void confirmed;
-    return $activeHike !== null && isForgotten($activeHike, clock, stillOnAt($activeHike.id));
-  });
 
   const p = (n: number) => String(n).padStart(2, '0');
   /** An instant as a datetime-local input's value, in the phone's own time. */
@@ -44,10 +31,10 @@
   let endedAt = $state('');
   let guessedFor: string | null = null;
   $effect(() => {
-    const id = forgotten ? $activeHike?.id ?? null : null;
+    const id = $forgotten ? $activeHike?.id ?? null : null;
     if (id === guessedFor) return;
     guessedFor = id;
-    if (id) endedAt = localInput(Math.min(startedMs + 4 * 3600_000, Date.parse(untrack(() => clock))));
+    if (id) endedAt = localInput(Math.min(startedMs + 4 * 3600_000, Date.parse(untrack(() => $clock))));
   });
   let error = $state('');
   const startedWords = $derived(startedMs
@@ -58,7 +45,7 @@
     if (!$activeHike) return;
     error = '';
     const t = Date.parse(endedAt); // a datetime-local value parses as local time
-    if (Number.isNaN(t) || t < startedMs || t > Date.parse(clock)) {
+    if (Number.isNaN(t) || t < startedMs || t > Date.parse($clock)) {
       error = 'Pick a time after the start and not later than now.';
       return;
     }
@@ -74,8 +61,7 @@
   }
   function stillOn(): void {
     if (!$activeHike) return;
-    try { globalThis.localStorage?.setItem(STILL_ON + $activeHike.id, clock); } catch { /* asked again sooner */ }
-    confirmed++;
+    sayStillOn($activeHike.id);
   }
 </script>
 
@@ -96,11 +82,11 @@
   </div>
 {/if}
 {#if $activeHike}
-  {#if forgotten}
+  {#if $forgotten}
     <div class="ask" role="group" aria-labelledby="ahb-ask">
       <p id="ahb-ask"><strong>Still on this hike?</strong> You started it {startedWords} and haven't finished it.</p>
       <label>It ended at
-        <input type="datetime-local" bind:value={endedAt} min={localInput(startedMs)} max={localInput(Date.parse(clock))} />
+        <input type="datetime-local" bind:value={endedAt} min={localInput(startedMs)} max={localInput(Date.parse($clock))} />
       </label>
       <div class="row">
         <button type="button" class="primary" onclick={finish}>Finish the hike</button>

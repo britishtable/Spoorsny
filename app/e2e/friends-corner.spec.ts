@@ -5,6 +5,7 @@ import { turnOn3D } from './helpers';
 // The map's top right corner, and the menu it took Friends out of, on a phone.
 test.use({ viewport: { width: 360, height: 740 } });
 
+const ROUTE = 'table-mountain--newlands-east--skeleton-gorge';
 const HIKE = '00000000-0000-4000-8000-0000000000a1';
 const ZOLA = { id: '00000000-0000-4000-8000-000000000003', displayName: 'Zola Ndlovu', initials: 'ZN', mutualFriends: 1, relation: 'REQUEST_RECEIVED' };
 
@@ -49,6 +50,29 @@ test('signed in, the friends button counts what is new, opens Friends, and Back 
   await page.goBack();
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: 'Region: Hex River' })).toBeVisible();
+});
+
+test('on a hike started without hiking mode the map has nothing of Friends, and finishing it brings the button back', { tag: '@core' }, async ({ page }) => {
+  await serveApi(page);
+  await openMap(page);
+  const friends = page.getByRole('link', { name: /^Friends/ });
+  await expect(friends).toBeVisible();
+  await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Start hike' }).click();
+  await page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Finish hike' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Map', exact: true }).click();
+  await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+  await expect(page.getByText('Hike in progress')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible();
+  await expect(friends).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Open', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish hike' }).click();
+  await expect(page.getByText('Hike finished. Nice one.')).toBeVisible();
+  await page.getByRole('link', { name: 'Map', exact: true }).click();
+  await expect(friends).toBeVisible();
 });
 
 test('signed out, the menu keeps your record and the forecast, and leaves Friends to its button', { tag: '@core' }, async ({ page }) => {

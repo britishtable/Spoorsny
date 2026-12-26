@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { get } from 'svelte/store';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MapToolbar from './MapToolbar.svelte';
 import { currentRegion, regionById } from '$lib/map/region';
 import { guideStripAside, guideStripHeight, mapButtonsTop } from '$lib/map/guidance';
@@ -11,6 +11,9 @@ import { regionForecastKey } from '$lib/map/forecast';
 import { setPurposeState } from '$lib/map/purpose-state';
 import { FULL_RANGE } from '$lib/data/purposes';
 import { goto } from '$app/navigation';
+import 'fake-indexeddb/auto';
+import { FORGOTTEN_AFTER_MS, finishHike, replaceAll, setClockForTests, startHike } from '$lib/journal/store';
+import { sayStillOn } from '$lib/journal/forgotten';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 const fw = vi.hoisted(() => ({ start: vi.fn(), session: null as unknown as import('svelte/store').Writable<unknown> }));
@@ -87,6 +90,44 @@ describe('MapToolbar', () => {
     } finally {
       fw.session.set(null);
     }
+  });
+
+  describe('on a hike started the ordinary way, with no hike session', () => {
+    const friends = () => screen.queryByRole('link', { name: /^Friends/ });
+    const started = Date.parse('2026-12-20T06:00:00.000Z');
+    const at = (ms: number) => setClockForTests(() => new Date(started + ms).toISOString());
+    beforeEach(async () => {
+      localStorage.clear();
+      at(0);
+      await replaceAll({ hikes: [], routeNotes: [] });
+    });
+    afterEach(async () => {
+      setClockForTests(null);
+      await replaceAll({ hikes: [], routeNotes: [] });
+    });
+
+    it('has nothing social until the hike is finished, and Layers has the corner', async () => {
+      render(MapToolbar);
+      expect(friends()).toBeTruthy();
+      const h = await startHike('r9');
+      await vi.waitFor(() => expect(friends()).toBeNull());
+      const right = screen.getByRole('button', { name: 'Layers' }).closest('.right')!;
+      expect(right.classList.contains('under')).toBe(false);
+      expect(right.classList.contains('beside')).toBe(false);
+      await finishHike(h.id);
+      await vi.waitFor(() => expect(friends()).toBeTruthy());
+      expect(right.classList.contains('under')).toBe(true);
+    });
+
+    it('has Friends back once the hike looks forgotten, until the hiker says it is still on', async () => {
+      const h = await startHike('r9');
+      at(FORGOTTEN_AFTER_MS + 60_000);
+      render(MapToolbar);
+      expect(friends()).toBeTruthy();
+      sayStillOn(h.id);
+      await tick();
+      expect(friends()).toBeNull();
+    });
   });
 
   it('keeps Layers under the corner, and asks the strip for the room, where the map is too short', async () => {

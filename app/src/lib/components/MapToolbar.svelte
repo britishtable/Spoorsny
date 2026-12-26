@@ -28,6 +28,8 @@
   import { trackState } from '$lib/track/recorder';
   import { startFreeWalk } from '$lib/hike/free-walk';
   import { hikeSession } from '$lib/hike/session.svelte';
+  import { activeHike } from '$lib/journal/store';
+  import { forgotten } from '$lib/journal/forgotten';
   import type { Landmark } from '$lib/map/landmarks';
   import { session } from '$lib/account/session';
   import { NATIVE } from '$lib/native/flag';
@@ -36,8 +38,10 @@
   /** Whether the way to Friends may be in the corner. Without it Layers has the corner. */
   let { social = true }: { social?: boolean } = $props();
 
-  // Nothing social while a hike is under way, whatever the map is showing.
-  let corner = $derived(social && !$hikeSession);
+  // Nothing social while a hike is under way, whatever the map is showing: in hiking mode, or started
+  // without it, or in hiking mode before the phone closed the app. One that looks forgotten is not on.
+  let hikeOn = $derived($hikeSession !== null || ($activeHike !== null && !$forgotten));
+  let corner = $derived(social && !hikeOn);
 
   // Where Layers goes, so that it never meets the map's bottom right buttons (Mark, Record and
   // Locate: they stay put). Under the corner if the map is tall enough; else beside it, if the row
