@@ -52,6 +52,7 @@ jobs:
       # WebGL). Publishing waits for the core tests only, at least one per feature; the full set
       # is full-tests.yml: nightly, on a version tag, and by hand before a release.
       - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/phone-font
       - run: npm run test:core
       # The site is served from the root of its own address, spoorsny.app, so
       # the deploy build has no base path. The @subpath tests in full-tests.yml

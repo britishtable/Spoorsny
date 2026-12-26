@@ -1,0 +1,36 @@
+name: Phone font
+description: Makes Roboto the system font, as on an Android phone, for browser tests that measure text.
+runs:
+  using: composite
+  steps:
+    # The app's text is in system-ui. On these machines that is DejaVu Sans, a quarter wider than the
+    # Roboto of a phone, and words that fit a phone ran out of their boxes in the tests.
+    - shell: bash
+      run: |
+        sudo apt-get update -q
+        sudo apt-get install -y -q --no-install-recommends fontconfig fonts-roboto
+        sudo tee /etc/fonts/local.conf > /dev/null <<'XML'
+        <?xml version="1.0"?>
+        <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+        <fontconfig>
+          <match target="pattern">
+            <test qual="any" name="family"><string>system-ui</string></test>
+            <edit name="family" mode="prepend" binding="strong"><string>Roboto</string></edit>
+          </match>
+          <match target="pattern">
+            <test qual="any" name="family"><string>sans-serif</string></test>
+            <edit name="family" mode="prepend" binding="strong"><string>Roboto</string></edit>
+          </match>
+          <match target="pattern">
+            <test qual="any" name="family"><string>sans</string></test>
+            <edit name="family" mode="prepend" binding="strong"><string>Roboto</string></edit>
+          </match>
+        </fontconfig>
+        XML
+        sudo fc-cache -f
+        # A rule that did not take fails here, by name, not as a card too narrow for its words.
+        for name in system-ui sans-serif sans; do
+          found=$(fc-match -f '%{family}' "$name")
+          echo "$name: $found"
+          case "$found" in Roboto*) ;; *) echo "::error::$name is $found, not Roboto"; exit 1 ;; esac
+        done

@@ -54,4 +54,5 @@ jobs:
         with:
           token: ${{ github.token }}
       - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/phone-font
       - run: ${{ matrix.run }}
