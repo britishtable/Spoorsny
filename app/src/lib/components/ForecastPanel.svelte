@@ -29,6 +29,18 @@
     return () => { if (typeof d.close === 'function' && d.open) d.close(); };
   });
 
+  // The phone's Back closes the panel. Taken before anything else hears it: a card open under the
+  // panel is for the next press.
+  $effect(() => {
+    const back = (e: Event) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onclose();
+    };
+    window.addEventListener('kaapspoor:back', back, { capture: true });
+    return () => window.removeEventListener('kaapspoor:back', back, { capture: true });
+  });
+
   async function refresh() {
     if (updating) return;
     await updateForecast($currentRegion);

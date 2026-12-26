@@ -121,4 +121,22 @@ describe('ForecastPanel', () => {
     await fireEvent.keyDown(f, { key: 'Escape' });
     expect(onclose).toHaveBeenCalledTimes(2);
   });
+
+  it("closes on the phone's Back, which then does nothing more", () => {
+    const onclose = vi.fn();
+    const beneath = vi.fn();
+    // A card open under the panel waits for the next press.
+    window.addEventListener('kaapspoor:back', beneath);
+    const back = () => window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true }));
+    currentRegion.set(regionById('hex-river'));
+    const { unmount } = render(ForecastPanel, { onclose });
+    expect(back()).toBe(false);
+    expect(onclose).toHaveBeenCalledTimes(1);
+    expect(beneath).not.toHaveBeenCalled();
+    unmount();
+    expect(back()).toBe(true);
+    expect(onclose).toHaveBeenCalledTimes(1);
+    expect(beneath).toHaveBeenCalledTimes(1);
+    window.removeEventListener('kaapspoor:back', beneath);
+  });
 });
