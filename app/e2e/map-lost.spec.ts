@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { turnOn3D } from './helpers';
+import { phoneFont, turnOn3D } from './helpers';
 
 // The browser can take the map's WebGL context away (a phone short of memory, a graphics driver that
 // restarts). The map stops drawing; the menu and the emergency numbers must not stop with it.
@@ -147,7 +147,7 @@ test('a region picked while the map is lost is the one that comes back, in 3D to
 async function overTheNotice(page: Page, notice: Locator): Promise<string[]> {
   return notice.evaluate((el) => {
     const n = el.getBoundingClientRect();
-    return ['.layers > button', 'a.corner', '.strip', '.locate-slot'].filter((sel) => {
+    return ['.layers > button', 'a.corner', '.strip', '.locate-slot', 'nav[aria-label="Hike"]'].filter((sel) => {
       const r = document.querySelector(sel)?.getBoundingClientRect();
       return !!r && r.left < n.right && n.left < r.right && r.top < n.bottom && n.top < r.bottom;
     });
@@ -180,6 +180,31 @@ for (const [width, larger] of [[360, false], [320, true]] as const) {
       await expect(stopped).toBeVisible();
       await testInfo.attach('stopped', { body: await page.screenshot(), contentType: 'image/png' });
       expect(await overTheNotice(page, stopped)).toEqual([]);
+    });
+
+    test('in hiking mode, the notice that the map stopped is below the strip, whole and clear of the bar', { tag: '@core' }, async ({ context, page }, testInfo) => {
+      await phoneFont(page);
+      await context.grantPermissions(['geolocation']);
+      await context.setGeolocation({ latitude: -33.9735, longitude: 18.399, accuracy: 8 });
+      await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'cape-town'));
+      await ready(page);
+      await scaled(page);
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await page.getByRole('menuitem', { name: 'Free walk in hiking mode' }).click();
+      const strip = page.getByTestId('hike-strip');
+      await expect(strip).toBeVisible({ timeout: 30_000 });
+      await context.setGeolocation({ latitude: -33.97351, longitude: 18.399, accuracy: 8 });
+      await expect(strip.getByRole('button')).toHaveCount(3, { timeout: 15_000 });
+      await loseMap(page);
+      const stopped = page.getByText('The map stopped drawing.');
+      await expect(stopped).toBeVisible();
+      const bar = page.getByRole('navigation', { name: 'Hike' });
+      for (const other of ['Back to hike', 'Whole map']) {
+        await page.screenshot({ path: testInfo.outputPath(`stopped-hiking-${width}-${other === 'Whole map' ? 'whole-map' : 'hike'}.png`) });
+        expect(await overTheNotice(page, stopped)).toEqual([]);
+        await bar.getByRole('button', { name: /^(Whole map|Back to hike)$/ }).click();
+        await expect(bar.getByRole('button', { name: other })).toBeVisible();
+      }
     });
 
     test('while guiding, the notice that the map stopped is below the strip and clear of Layers', async ({ context, page }, testInfo) => {

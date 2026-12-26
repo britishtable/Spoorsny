@@ -56,6 +56,13 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+// The strip measures itself; jsdom has no ResizeObserver, and nothing here depends on a size.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
 describe('a paused recording', () => {
   it('is said in the strip while it lasts, without being announced over and over', async () => {
     show(progress());

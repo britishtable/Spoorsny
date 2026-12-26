@@ -59,6 +59,9 @@ guidance.subscribe((g) => {
  */
 export const guideStripHeight = writable(0);
 
+/** Where hiking mode's strip ends, in px from the top of the map; 0 without it. */
+export const hikeStripBottom = writable(0);
+
 /** Where the map's bottom right buttons begin, in px from its top: what comes down that edge stops above. */
 export const mapButtonsTop = writable(Infinity);
 /** Where the map toolbar's row of buttons ends, in pixels from the top of the map; 0 without a toolbar. */

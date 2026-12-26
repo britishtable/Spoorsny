@@ -54,7 +54,7 @@
   import GuideStrip from './GuideStrip.svelte';
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
-  import { guidance, guideStripHeight, mapBarBottom, mapButtonsTop } from '$lib/map/guidance';
+  import { guidance, guideStripHeight, hikeStripBottom, mapBarBottom, mapButtonsTop } from '$lib/map/guidance';
   import { batterySaver, trackStepM } from '$lib/map/power';
   import { setTrackStep } from '$lib/track/recorder';
   import { closeCard } from '$lib/map/info-card';
@@ -824,8 +824,8 @@
   <div class="map" class:lost bind:this={container} data-testid="map" data-map-ready={loaded}></div>
   {#if unavailable && onRegion}<MapUnavailable regionName={$currentRegion.label} />{/if}
   {#if lost}
-    <p class="no-detail stopped" style:--below-strip={belowStrip} role="status">The map stopped drawing. If it does not come back, reload the page.</p>
-  {:else if nothingFiner}<p class="no-detail" style:--below-strip={belowStrip} role="status">No detailed map here yet.</p>{/if}
+    <p class="no-detail stopped" style:--below-strip={belowStrip} style:--hike-strip="{$hikeStripBottom}px" role="status">The map stopped drawing. If it does not come back, reload the page.</p>
+  {:else if nothingFiner}<p class="no-detail" style:--below-strip={belowStrip} style:--hike-strip="{$hikeStripBottom}px" role="status">No detailed map here yet.</p>{/if}
   <GuideStrip fix={$livePosition.fix} {mapBearing} facing={$facing?.deg ?? null} info={guide.info} />
   {#if rec.check}
     <RecordCheck
@@ -872,10 +872,10 @@
   .map { width: 100%; height: 100%; min-height: 20rem; }
   /* Nothing on a lost map can answer a tap, and MapLibre throws at one. */
   .map.lost { pointer-events: none; }
-  /* Under the toolbar, and under the guidance strip while it is up. Its right edge stops short of the
+  /* Under the toolbar, and under the guidance strip or hiking mode's while it is up. Its right edge stops short of the
      column Layers and the map's own buttons stand in, wherever in it they are. It takes no taps. */
   .no-detail {
-    position: absolute; left: 1rem; right: calc(10px + 48px + 8px); top: calc(5.25rem + var(--below-strip)); z-index: 1;
+    position: absolute; left: 1rem; right: calc(10px + 48px + 8px); top: max(5.25rem + var(--below-strip), var(--hike-strip) + 8px); z-index: 1;
     box-sizing: border-box; width: fit-content; margin: 0 auto; padding: 0.35rem 0.8rem; border-radius: 16px; pointer-events: none; text-align: center;
     font-size: var(--ks-text-sm); line-height: 1.3;
     background: var(--ks-surface, #fafaf7); color: var(--ks-muted, #5d6862);

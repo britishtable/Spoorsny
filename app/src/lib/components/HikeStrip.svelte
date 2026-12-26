@@ -7,6 +7,7 @@
   import { nearby, nextAhead, type AheadItem } from '$lib/hike/ahead';
   import { hikeSession, pausedWords } from '$lib/hike/session.svelte';
   import { turnaroundLine } from '$lib/hike/turnaround';
+  import { hikeStripBottom } from '$lib/map/guidance';
   import { formatDistance } from '$lib/map/profile';
   import { formatDuration, paceFactor } from '$lib/map/trip-progress';
   import { livePosition } from '$lib/position/live';
@@ -95,6 +96,16 @@
     });
   });
 
+  // Where it ends, for a notice on the map to go below it: it grows with its lines, and moves for the toolbar.
+  let strip = $state<HTMLElement>();
+  let height = $state(0);
+  $effect(() => {
+    void height;
+    void $hikeSession?.peek;
+    hikeStripBottom.set(strip ? strip.offsetTop + strip.offsetHeight : 0);
+  });
+  onDestroy(() => hikeStripBottom.set(0));
+
   // --ks-text-strip is declared on :root, so its boost has to be set there too (app.css).
   onMount(() => {
     const root = document.documentElement;
@@ -107,7 +118,7 @@
 </script>
 
 {#if $hikeSession}
-  <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip">
+  <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip" bind:this={strip} bind:clientHeight={height}>
     <div class="line1" role="status" aria-live="polite" data-tone={off ? 'warn' : 'normal'}>
       <span class="figures">
         {#each line.split(' · ') as part, i (i)}
