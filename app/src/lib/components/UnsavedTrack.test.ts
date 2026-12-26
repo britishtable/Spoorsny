@@ -43,6 +43,14 @@ describe('UnsavedTrack', () => {
     await waitFor(() => expect(onready).toHaveBeenCalledTimes(1));
     expect(h.clear).toHaveBeenCalledTimes(1);
   });
+  it('asked in the middle of a hike, says it is the recording that has not started', async () => {
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+    h.save.mockRejectedValueOnce(new Error('disk full'));
+    h.track.set({ figures: '6.2 km · 3 h 10', running: false });
+    render(UnsavedTrack, { onready: vi.fn(), oncancel: vi.fn(), underWay: true });
+    await tap('Save');
+    expect((await screen.findByRole('alert')).textContent).toBe("Couldn't save the track, so recording hasn't started. Try again.");
+  });
   it('Cancel changes nothing', async () => {
     const { onready, oncancel } = show();
     await tap('Cancel');

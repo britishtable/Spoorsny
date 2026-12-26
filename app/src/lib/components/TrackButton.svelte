@@ -14,13 +14,15 @@
   type SaveChoice = Omit<SaveRecordingInput, 'routeId'>;
 
   let {
-    recording, points, problem, hike = false, noteShown = true, onstart, onstop, onexport, onclear, onsave, defaultVisibility = 'FRIENDS', known = []
+    recording, points, problem, hike = false, older = false, noteShown = true, onstart, onstop, onexport, onclear, onsave, defaultVisibility = 'FRIENDS', known = []
   }: {
     recording: boolean;
     points: TrackPoint[];
     problem: string | null;
     /** The recording is that of a hike under way. */
     hike?: boolean;
+    /** The track was begun before the hike under way, so it is not that hike's. */
+    older?: boolean;
     /** False where the map has no room for the note on the GPX file: a screen reader still has it. */
     noteShown?: boolean;
     onstart: () => void;
@@ -108,6 +110,7 @@
     <!-- Nothing but the button. -->
   {:else if naming && line && !recording}
     <form class="save ks-control" onsubmit={save}>
+      {#if older}<p class="shown">This track started before your hike, so it is saved on its own.</p>{/if}
       <input aria-label="Track name" bind:value={name} maxlength="80" />
       <label class="check"><input type="checkbox" bind:checked={asHike} /> Save as a hike</label>
       {#if asHike}
@@ -162,7 +165,11 @@
   .export-note { margin: 0; padding: 6px 10px; border-radius: 10px; box-sizing: border-box; width: min(17rem, 80vw); font-size: var(--ks-text-sm); }
   /* Its size kept, so the map can tell when there is room for it again. */
   .export-note.unseen { position: absolute; right: 0; bottom: 0; opacity: 0; pointer-events: none; }
-  .save { display: grid; gap: 8px; padding: 10px; border-radius: 14px; width: min(17rem, 80vw); }
+  /* No taller than the map has room for between the toolbar and the two buttons under it: it scrolls. */
+  .save {
+    display: grid; gap: 8px; padding: 10px; border-radius: 14px; width: min(17rem, 80vw);
+    max-height: max(8rem, calc(var(--column-room, 100vh) - 48px - 48px - 14px - 20px - 8px)); overflow-y: auto; overscroll-behavior: contain;
+  }
   .save input {
     font: inherit; padding: 0.5rem 0.6rem; min-height: 44px; box-sizing: border-box; width: 100%;
     border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: transparent; color: inherit;

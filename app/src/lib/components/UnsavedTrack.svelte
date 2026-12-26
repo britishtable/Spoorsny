@@ -1,13 +1,15 @@
 <script lang="ts">
-  /** Asked before a hike that records starts, when the hiker's own track is still on the recorder. */
+  /** Asked before a hike that records starts, or before one under way begins to record, when the hiker's own track is still on the recorder. */
   import { onMount } from 'svelte';
   import { clearUnsavedTrack, saveUnsavedTrack, unsavedTrack } from '$lib/hike/unsaved-track';
   import { closeOnBack } from '$lib/native/back';
 
-  let { onready, oncancel }: {
+  let { onready, oncancel, underWay = false }: {
     /** The recorder is empty: the hike can start. */
     onready: () => void;
     oncancel: () => void;
+    /** The hike is on already, and it is recording that waits. */
+    underWay?: boolean;
   } = $props();
 
   let busy = $state<'save' | 'clear' | null>(null);
@@ -39,7 +41,7 @@
       onready();
     } catch (e) {
       console.warn('track: unsaved', e);
-      problem = `Couldn't ${what} the track, so the hike hasn't started. Try again.`;
+      problem = `Couldn't ${what} the track, so ${underWay ? 'recording' : 'the hike'} hasn't started. Try again.`;
       confirming = false;
     } finally {
       busy = null;

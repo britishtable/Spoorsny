@@ -62,15 +62,22 @@ export async function releaseRecording(hikeId: string): Promise<void> {
   owner.set(recordingOwner());
 }
 
+/** The phone's first fix may be a moment older than the hike it was started for: this much older is still the hike's. */
+const FIRST_FIX_MS = 60_000;
+
+/** Whether a track was begun before the hike: then it is not the hike's, or not only the hike's. */
+export function fromBefore(hike: Pick<Hike, 'startedAt'>, points: { at: number }[]): boolean {
+  return points.length > 0 && !(points[0].at >= Date.parse(hike.startedAt ?? '') - FIRST_FIX_MS);
+}
+
 /**
  * What is on the recorder, for a hike under way: 'own', all recorded for this hike; 'other', a recording the
  * hiker started themselves, or one with points from before the hike; or 'none'.
  */
 export function recordingOf(hike: Pick<Hike, 'id' | 'startedAt'>): 'own' | 'other' | 'none' {
-  const first = get(trackState).points[0];
-  if (!first) return 'none';
-  // The phone's first fix may be a moment older than the hike.
-  return recordingOwner() === hike.id && first.at >= Date.parse(hike.startedAt ?? '') - 60_000 ? 'own' : 'other';
+  const { points } = get(trackState);
+  if (!points.length) return 'none';
+  return recordingOwner() === hike.id && !fromBefore(hike, points) ? 'own' : 'other';
 }
 
 /** Stops the recording a discarded hike started, and throws away its line. Any other recording is left as it is. */

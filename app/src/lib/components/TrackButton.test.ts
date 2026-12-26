@@ -92,6 +92,15 @@ describe('TrackButton', () => {
     }
   });
 
+  it('says why a track from before the hike under way is saved on its own', async () => {
+    const says = 'This track started before your hike, so it is saved on its own.';
+    const view = render(TrackButton, { ...base, onsave: vi.fn(), recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.queryByText(says)).toBeNull();
+    await view.rerender({ older: true });
+    expect(screen.getByText(says)).toBeTruthy();
+  });
+
   it('asks twice before clearing', async () => {
     const onclear = vi.fn();
     render(TrackButton, { ...base, onclear, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });

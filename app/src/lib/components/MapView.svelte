@@ -43,10 +43,11 @@
   import { loadPhotos, photoRecords } from '$lib/photos/store';
   import { goto } from '$app/navigation';
   import { trackRequest } from '$lib/tracks/request';
-  import { saveRecording } from '$lib/tracks/save-recording';
   import { hikeOnRecorder } from '$lib/hike/recording';
   import { resumeRecording } from '$lib/hike/session.svelte';
-  import { activeHike, visibleHikes } from '$lib/journal/store';
+  import { olderTrack, readyToRecord, saveFromMap } from '$lib/hike/unsaved-track';
+  import UnsavedTrack from './UnsavedTrack.svelte';
+  import { visibleHikes } from '$lib/journal/store';
   import { defaultHikeVisibility } from '$lib/account/session';
   import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayLayers, overviewLayers } from '$lib/map/multi-day-layer';
   import { placeCamera } from '$lib/map/places';
@@ -179,6 +180,13 @@
   const baseMap = baseMapOn(host);
   const data = regionDataOn(host);
   const rec = recording();
+  /** A track from before the hike under way is to be saved or cleared before this hike's recording. */
+  let unsaved = $state(false);
+  async function record(): Promise<void> {
+    if ($hikeOnRecorder !== null) return resumeRecording();
+    if (await readyToRecord()) await rec.record();
+    else unsaved = true;
+  }
 
   // Each region's map is drawn on a sparse map of the whole country (map/backdrop.ts), and
   // the camera is free across it: held only to the box the backdrop is built for, so it
@@ -702,9 +710,10 @@
   // that is not enough the note on the GPX file is left to a screen reader: the buttons stay clear of
   // the toolbar. Worked out from the column's height alone, which a change here changes in its turn.
   let room = $state<'all' | 'mark-beside' | 'no-note'>('all');
+  /** From the toolbar down to where the column stands. */
+  let most = $derived(wrapHeight - COLUMN_BOTTOM - $mapBarBottom);
   $effect(() => {
     const height = buttonsHeight;
-    const most = wrapHeight - COLUMN_BOTTOM - $mapBarBottom;
     if (!NATIVE || !buttons || wrapHeight === 0) return;
     const space = (selector: string, gap: number) => {
       const h = buttons!.querySelector<HTMLElement>(selector)?.offsetHeight ?? 0;
@@ -820,8 +829,9 @@
       onbattery={rec.openSettings}
       onrecheck={() => void rec.recheck()} />
   {/if}
+  {#if unsaved}<UnsavedTrack underWay onready={() => { unsaved = false; void rec.record(); }} oncancel={() => (unsaved = false)} />{/if}
   <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} places={wayOut.places} />
-  <div class="locate-slot" class:beside={room !== 'all'} bind:this={buttons} bind:clientHeight={buttonsHeight}>
+  <div class="locate-slot" style:--column-room="{most}px" class:beside={room !== 'all'} bind:this={buttons} bind:clientHeight={buttonsHeight}>
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
     {#if NATIVE}
       <button type="button" class="mark ks-control" aria-label="Mark this spot" title="Mark this spot" onclick={() => void markSpot()}>
@@ -833,13 +843,14 @@
         problem={$trackState.problem}
         hike={$hikeOnRecorder !== null}
         noteShown={room !== 'no-note'}
-        onstart={() => void ($hikeOnRecorder !== null ? resumeRecording() : rec.record())}
+        older={$olderTrack}
+        onstart={() => void record()}
         onstop={() => void stopTrack()}
         onexport={() => void rec.exportTrack().catch((e) => console.warn('track export failed', e))}
         onclear={() => void clearTrack()}
         defaultVisibility={$defaultHikeVisibility}
         known={knownPoints}
-        onsave={(choice) => saveRecording({ ...choice, routeId: $activeHike?.routeId ?? null, activeHikeId: $activeHike?.id ?? null })} />
+        onsave={saveFromMap} />
     {/if}
     <LocateButton
       on={$livePosition.on}

@@ -137,6 +137,74 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
     expect(get(rec.trackState).points[0].resumed).toBeUndefined();
   });
 
+  describe('during a hike that was started without recording', () => {
+    const HOUR = 60 * MIN;
+    const choice = { name: '', asHike: true, visibility: 'FRIENDS' as const, hideEnds: true };
+    /** A track paused before the hike, and a hike begun `min` minutes after its first point. */
+    async function hikeOver(startedMin: number, how: 'app' | 'website') {
+      await ownTrack();
+      await rec.stopTrack();
+      const id = how === 'app'
+        ? await hiking.beginHike(free, { routeId: null, record: false, candidates: [] })
+        : (await journal.startHike('r1')).id;
+      // The website's hike comes with the account, already under way.
+      const hike = { ...get(journal.hikes).get(id)!, startedAt: new Date(p(0, startedMin).at).toISOString() };
+      await journal.replaceAll({ hikes: [hike], routeNotes: [] });
+      return id;
+    }
+    for (const how of ['app', 'website'] as const) {
+      it(`an older track is saved as a hike of its own, and today's goes on (started in the ${how})`, async () => {
+        const id = await hikeOver(24 * 60, how);
+        expect(get(mod.olderTrack)).toBe(true);
+        await mod.saveFromMap(choice);
+        const today = get(journal.hikes).get(id)!;
+        expect(today).toMatchObject({ finishedAt: null, trackId: null });
+        const [own] = [...get(journal.hikes).values()].filter((h) => h.id !== id);
+        expect(own).toMatchObject({ routeId: null, startedAt: new Date(p(0, 0).at).toISOString() });
+        expect(own.trackId).toBe(get(tracks.savedTracks)[0].id);
+      });
+      it(`recording over an older track is asked about first, then starts clean (started in the ${how})`, async () => {
+        await hikeOver(24 * 60, how);
+        expect(await mod.readyToRecord()).toBe(false);
+        expect(get(rec.trackState).points).toHaveLength(2);
+        await mod.saveUnsavedTrack();
+        expect(await mod.readyToRecord()).toBe(true);
+        await rec.startTrack();
+        emit(p(-34, 25 * 60));
+        emit(p(-34.001, 25 * 60 + 10));
+        expect(get(mod.olderTrack)).toBe(false);
+        await mod.saveFromMap(choice);
+        expect(get(tracks.savedTracks).map(lats)).toContainEqual([[-34, -34.001]]);
+      });
+    }
+    it("a track recorded since it started is that hike's, and ends it; carrying it on asks nothing", async () => {
+      // The phone's first fix may be a moment older than the hike.
+      const id = await hikeOver(0.5, 'app');
+      expect(get(mod.olderTrack)).toBe(false);
+      expect(await mod.readyToRecord()).toBe(true);
+      expect(get(rec.trackState).points).toHaveLength(2);
+      await mod.saveFromMap(choice);
+      expect(get(journal.hikes).get(id)).toMatchObject({ trackId: get(tracks.savedTracks)[0].id });
+      expect(get(journal.hikes).get(id)!.finishedAt).not.toBeNull();
+      expect(get(journal.hikes).size).toBe(1);
+    });
+    it('older points that make no line are cleared without a question', async () => {
+      await rec.startTrack();
+      emit(p(-33.9, 0));
+      await rec.stopTrack();
+      const hike = await journal.startHike('r1');
+      await journal.replaceAll({ hikes: [{ ...hike, startedAt: new Date(p(0, 0).at + HOUR).toISOString() }], routeNotes: [] });
+      expect(await mod.readyToRecord()).toBe(true);
+      expect(get(rec.trackState).points).toEqual([]);
+    });
+    it('with no hike on, the hiker carries their own track on as always', async () => {
+      await ownTrack();
+      await rec.stopTrack();
+      expect(await mod.readyToRecord()).toBe(true);
+      expect(get(rec.trackState).points).toHaveLength(2);
+    });
+  });
+
   it('is left alone by a hike that does not record', async () => {
     await ownTrack();
     await hiking.beginHike(free, { routeId: null, record: false, candidates: [] });

@@ -8,8 +8,8 @@ import { activeHike, hydrate, journalLoaded } from '../journal/store';
 import { NATIVE } from '../native/flag';
 import { clearTrack, startTrack, stopTrack, trackReady, trackState } from '../track/recorder';
 import { hasLine, trackSummary } from '../track/track';
-import { saveRecording } from '../tracks/save-recording';
-import { hikeOnRecorder } from './recording';
+import { saveRecording, type SaveRecordingInput } from '../tracks/save-recording';
+import { fromBefore, hikeOnRecorder } from './recording';
 
 /** The hiker's own track on the recorder, or null. One with no line in it is nothing to keep. */
 export const unsavedTrack: Readable<{ figures: string; running: boolean } | null> = derived(
@@ -53,4 +53,30 @@ export async function saveUnsavedTrack(): Promise<void> {
 export async function clearUnsavedTrack(): Promise<void> {
   if (get(trackState).recording) await stopTrack();
   await clearTrack();
+}
+
+/** A hike is under way, and what is on the recorder was begun before it: it may have been started without recording, or on the website. */
+export const olderTrack: Readable<boolean> = derived(
+  [activeHike, trackState], ([$active, $track]) => $active !== null && fromBefore($active, $track.points)
+);
+
+/**
+ * Saves the track as the map's own button does. During a hike it is that hike's, and ends it; one begun
+ * before the hike is not, so saved as a hike it is one of its own, and the hike under way goes on.
+ */
+export function saveFromMap(choice: Omit<SaveRecordingInput, 'routeId' | 'activeHikeId'>): ReturnType<typeof saveRecording> {
+  const hike = get(olderTrack) ? null : get(activeHike);
+  return saveRecording({ ...choice, routeId: hike?.routeId ?? null, activeHikeId: hike?.id ?? null });
+}
+
+/**
+ * Whether the record button may start, or carry on, now. Not over a track from before the hike under way:
+ * false, for that to be saved or cleared first. Points of it that make no line are cleared here.
+ */
+export async function readyToRecord(): Promise<boolean> {
+  if (!get(journalLoaded)) await hydrate();
+  if (!get(olderTrack)) return true;
+  if (get(unsavedTrack)) return false;
+  await clearTrack();
+  return true;
 }
