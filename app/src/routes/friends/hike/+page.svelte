@@ -14,7 +14,8 @@
     figureChips, forgetFriendHike, forgetHikesOf, hikeName, sharedDay, sharedHike, type SharedHike
   } from '$lib/friends/hikes';
   import { markSeen, refreshNews } from '$lib/friends/news';
-  import { isOwn, sharedWith, standingOf } from '$lib/friends/own-hikes';
+  import DeleteHike from '$lib/components/DeleteHike.svelte';
+  import { deletedWords, isOwn, sharedWith, standingOf } from '$lib/friends/own-hikes';
   import { loadRouteTitles, routeTitles } from '$lib/friends/route-titles';
   import { hikeSummaryHref, routeLine } from '$lib/hike/summary-view';
   import { visibleHikes } from '$lib/journal/store';
@@ -85,6 +86,12 @@
     });
     waited = now;
   });
+  /** The reader's own, deleted from this page. */
+  let deletedId = $state<string | null>(null);
+  function deleted() {
+    deletedId = id;
+    void refreshNews();
+  }
   let sharing = $state(false);
   let changer = $state<HTMLElement>();
   async function closeSharing() {
@@ -221,6 +228,7 @@
             onclick={() => (sharing = true)}>{mineAlone ? 'Share this hike' : 'Change who sees it'}</button>
         {/if}
         {#if own}<a class="ks-btn ks-btn-small ks-btn-quiet" href={hikeSummaryHref(base, own.id)}>Your own page</a>{/if}
+        {#if own && standing !== 'going'}<DeleteHike hike={own} ondeleted={deleted} />{/if}
       </div>
     {/if}
   </section>
@@ -228,7 +236,11 @@
 
 <div class="ks-page">
   <button type="button" class="ks-btn ks-btn-small ks-btn-quiet back" onclick={back}>‹ Back</button>
-  {#if own && kept}
+  {#if id !== null && deletedId === id}
+    <h1>Hike deleted</h1>
+    <p role="status">{deletedWords(true)}</p>
+    <p><a href="{base}/profile">Your profile</a></p>
+  {:else if own && kept}
     <h1>{heading}</h1>
     {@render ownPanel(standing === 'private' ? 'Only you can see this hike. Nobody can say something on it until you share it.'
       : standing === 'going' ? 'You are still on this hike. Friends can see it once you finish it.'

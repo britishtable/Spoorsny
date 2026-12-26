@@ -6,14 +6,15 @@ import 'fake-indexeddb/auto';
 
 // The real hike session, with the recorder and live position faked: it is what a restart leaves.
 const h = vi.hoisted(() => ({
-  stopTrack: vi.fn(async () => {}),
+  stopTrack: vi.fn(async () => {}), goto: vi.fn(async () => {}),
   page: { url: new URL('http://localhost/') }
 }));
 vi.mock('../track/recorder', async () => {
   const { readable } = await import('svelte/store');
-  return { trackState: readable({ recording: true, points: [], problem: null }), startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack, flushTrack: vi.fn(async () => {}) };
+  return { trackState: readable({ recording: true, points: [], problem: null }), startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack, clearTrack: vi.fn(async () => {}), flushTrack: vi.fn(async () => {}) };
 });
 vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
+vi.mock('$app/navigation', () => ({ goto: h.goto }));
 vi.mock('$app/state', () => ({ page: h.page }));
 
 import ActiveHikeBanner from './ActiveHikeBanner.svelte';
@@ -37,7 +38,7 @@ const offRoute = (title: string): Hike => ({
   deleted: false, owner: null, pending: true
 });
 
-beforeEach(async () => { const live = get(hikeSession); if (live) await finishAnyHike(live.hikeId); h.stopTrack.mockClear(); h.page.url = new URL('http://localhost/'); setClockForTests(null); localStorage.clear(); await replaceAll({ hikes: [], routeNotes: [] }); });
+beforeEach(async () => { const live = get(hikeSession); if (live) await finishAnyHike(live.hikeId, { visibility: 'FRIENDS' }); h.stopTrack.mockClear(); h.page.url = new URL('http://localhost/'); setClockForTests(null); localStorage.clear(); await replaceAll({ hikes: [], routeNotes: [] }); });
 
 describe('ActiveHikeBanner', () => {
   it('hidden with no active hike; links to the route when active', async () => {
@@ -58,6 +59,29 @@ describe('ActiveHikeBanner', () => {
     await replaceAll({ hikes: [offRoute('  ')], routeNotes: [] });
     render(ActiveHikeBanner);
     expect(screen.getByText('Hike in progress: Untitled hike')).toBeTruthy();
+  });
+
+  it('Finish asks who sees it, then leads to what the hike came to', async () => {
+    const hike = await startHike('r9');
+    render(ActiveHikeBanner);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+    await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
+    expect(get(activeHike)).not.toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await vi.waitFor(() => expect(h.goto).toHaveBeenCalledWith(`/hike?id=${hike.id}`));
+    expect(get(hikes).get(hike.id)!.visibility).toBe('PRIVATE');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a hike started by mistake is discarded from the banner', async () => {
+    const hike = await startHike('r9');
+    render(ActiveHikeBanner);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Discard this hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Discard hike' }));
+    await vi.waitFor(() => expect(screen.queryByText('Hike in progress')).toBeNull());
+    expect(get(hikes).get(hike.id)!.deleted).toBe(true);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('opens the Emergency sheet from the banner', async () => {
@@ -91,6 +115,7 @@ describe('ActiveHikeBanner', () => {
     when.value = `${end.getFullYear()}-${p(end.getMonth() + 1)}-${p(end.getDate())}T${p(end.getHours())}:${p(end.getMinutes())}`;
     await fireEvent.input(when);
     await fireEvent.click(screen.getByRole('button', { name: 'Finish the hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await vi.waitFor(() => expect(get(activeHike)).toBeNull());
     expect(get(hikes).get(h.id)!.finishedAt).toBe(end.toISOString());
     await vi.waitFor(() => expect(get(hikes).get(h.id)!.summary).toBeTruthy());
@@ -126,6 +151,7 @@ describe('ActiveHikeBanner', () => {
       await vi.advanceTimersByTimeAsync(5 * 60_000);
       expect(when.value).toBe(value);
       await fireEvent.click(screen.getByRole('button', { name: 'Finish the hike' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       await vi.waitFor(() => expect(get(hikes).get(h.id)!.finishedAt).toBe(end.toISOString()));
       await vi.waitFor(() => expect(get(hikes).get(h.id)!.summary).toBeTruthy());
     } finally {
@@ -181,6 +207,7 @@ describe('ActiveHikeBanner', () => {
     setClockForTests(() => new Date(started + FORGOTTEN_AFTER_MS + 3600_000).toISOString());
     render(ActiveHikeBanner);
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish the hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await vi.waitFor(() => expect(localStorage.getItem(HIKE_SESSION_KEY)).toBeNull());
     await vi.waitFor(() => expect(h.stopTrack).toHaveBeenCalled());
     expect(get(hikes).get(hike.id)!.finishedAt).not.toBeNull();

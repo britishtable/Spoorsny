@@ -122,7 +122,7 @@ describe('hike store', () => {
     const h = await startHike('r1', { reversed: true });
     await updateHike(h.id, { notes: 'secret' });
     hikes.update((m) => new Map(m).set(h.id, { ...m.get(h.id)!, title: 'My walk', description: 'Where I went' }));
-    await finishHike(h.id);
+    await finishHike(h.id, { visibility: h.visibility });
     await deleteHike(h.id);
     expect(get(visibleHikes)).toHaveLength(0);
     expect(get(doneRouteIds).size).toBe(0);
@@ -172,22 +172,25 @@ describe('hike store', () => {
     await startHike('r1');
     await logHike({ routeId: 'r2', date: '2099-01-01', notes: 'planned' });
     expect(get(doneRouteIds).size).toBe(0);
-    await finishHike(get(activeHike)!.id);
+    await finishHike(get(activeHike)!.id, { visibility: 'FRIENDS' });
     expect([...get(doneRouteIds)]).toEqual(['r1']);
   });
 
   it('finishHike takes the time it ended, when the hiker gives one', async () => {
     setClockForTests(() => '2026-05-07T09:00:00.000Z');
     const h = await startHike('r1');
-    await finishHike(h.id, '2026-05-07T08:30:00.000Z');
+    await finishHike(h.id, { visibility: 'FRIENDS', at: '2026-05-07T08:30:00.000Z' });
     expect(get(hikes).get(h.id)!.finishedAt).toBe('2026-05-07T08:30:00.000Z');
   });
 
-  it('a new start can end the open hike first, or still refuses when not asked to', async () => {
+  it('a new start is refused while a hike is still open: that one is finished first, with an answer', async () => {
     const old = await startHike('r1');
     await expect(startHike('r2')).rejects.toBeInstanceOf(ActiveHikeError);
-    const next = await startHike('r2', undefined, { endOpen: true });
-    expect(get(hikes).get(old.id)!.finishedAt).not.toBeNull();
+    expect(get(hikes).get(old.id)!.finishedAt).toBeNull();
+    await finishHike(old.id, { visibility: 'PRIVATE' });
+    // The answer is kept with it, offline too, to go to the account in the one write.
+    expect(get(hikes).get(old.id)).toMatchObject({ visibility: 'PRIVATE', shareConfirmed: true, pending: true });
+    const next = await startHike('r2');
     expect(get(activeHike)?.id).toBe(next.id);
   });
 
@@ -205,7 +208,7 @@ describe('hike store', () => {
 
   it('finishHike clears activeHike', async () => {
     const h = await startHike('r1');
-    await finishHike(h.id);
+    await finishHike(h.id, { visibility: h.visibility });
     expect(get(activeHike)).toBeNull();
     expect(get(hikes).get(h.id)?.finishedAt).not.toBeNull();
   });

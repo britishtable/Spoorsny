@@ -70,6 +70,7 @@ test('on a hike started without hiking mode the map has nothing of Friends, and 
 
   await page.getByRole('link', { name: 'Open', exact: true }).click();
   await page.getByRole('button', { name: 'Finish hike' }).click();
+  await page.getByRole('dialog', { name: 'Finish this hike?' }).getByRole('button', { name: 'Save hike' }).click();
   await expect(page.getByText('Hike finished. Nice one.')).toBeVisible();
   await page.getByRole('link', { name: 'Map', exact: true }).click();
   await expect(friends).toBeVisible();

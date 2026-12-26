@@ -2,8 +2,8 @@
   import { base } from '$app/paths';
   import { apiBaseUrl } from '$lib/api/config';
   import {
-    activeHike, hikesForRoute, visibleRouteNotes, setRouteNotes, startHike,
-    logHike, updateHike, deleteHike, ActiveHikeError, viewer, isLocked, ownTitle,
+    activeHike, hikes as allHikes, hikesForRoute, visibleRouteNotes, setRouteNotes, startHike,
+    logHike, updateHike, ActiveHikeError, viewer, isLocked, ownTitle,
     setReview, canReview, byHand, visibilityOf, localDate, ReviewNotAllowedError, InvalidReviewError, LockedHikeError
   } from '../journal/store';
   import { DIFFICULTY_WORDS } from '../reviews/reviews';
@@ -22,7 +22,7 @@
   import { startLive, stopLive } from '../position/live';
   import { get } from 'svelte/store';
   import StartHikeSheet from './StartHikeSheet.svelte';
-  import { finishAnyHike } from '../hike/session.svelte';
+  import type { finishAnyHike } from '../hike/session.svelte';
   import { claimRecording } from '../hike/recording';
   import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { NATIVE } from '../native/flag';
@@ -37,6 +37,8 @@
   import { savedTracks } from '../tracks/store';
   import HikePhotos from './HikePhotos.svelte';
   import SharedLine from './SharedLine.svelte';
+  import DeleteHike from './DeleteHike.svelte';
+  import EndHikeSheet from './EndHikeSheet.svelte';
   import { isToCome, whoSees } from '../friends/own-hikes';
 
   let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [], lineNote = null, ready }: {
@@ -97,7 +99,8 @@
   $effect(() => {
     void here;
     return () => {
-      sheet = null;
+      sheet = false;
+      ending = null;
       visit++;
       if (liveToken) stopLive(liveToken);
       liveToken = undefined;
@@ -105,14 +108,19 @@
   });
 
   // ---- the start sheet ----
-  /** Open while not null; `endOpen`: the hiker chose to finish the hike left open elsewhere. */
-  let sheet = $state<{ endOpen: boolean } | null>(null);
+  let sheet = $state(false);
+  /** The hike under way being finished or discarded; `then`: Start hike follows, the hiker being here to start. */
+  let ending = $state<{ id: string; start: 'finish' | 'discard'; then: boolean } | null>(null);
   /** The other routes' lines, kept for the route they were read for. */
   let others = $state.raw<{ routeId: string; list: ({ id: string; title: string; coords: Point3[] } & Graded)[] }>({ routeId: '', list: [] });
   let loadingFor: string | null = null;
-  function openSheet(endOpen = false): void {
+  function openSheet(): void {
     error = '';
-    sheet = { endOpen };
+    sheet = true;
+  }
+  function openEnding(start: 'finish' | 'discard', then = false): void {
+    error = '';
+    if (active) ending = { id: active.id, start, then };
   }
 
   /** Every other route's default line, so the sheet can offer to join one. */
@@ -159,44 +167,37 @@
 
   /** The ordinary start, without hiking mode. */
   async function start(recording: boolean): Promise<void> {
-    const endOpen = sheet?.endOpen ?? false;
-    sheet = null;
+    sheet = false;
     error = '';
     finished = false;
     finishedId = null;
     try {
       const v = visit;
-      const closing = endOpen ? active?.id : undefined;
-      if (closing) {
-        const done = await finishAnyHike(closing);
-        // Not waited for: the new start must not wait on the old hike's track and route.
-        void summariseFinished(closing, done);
-      }
-      const hike = await startHike(routeId, plan, { endOpen });
+      const hike = await startHike(routeId, plan);
       if (hasLocation && v === visit) liveToken = startLive();
       if (NATIVE && recording) await record(hike.id);
     } catch (e) {
       error = e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
     }
   }
-  async function finish(): Promise<void> {
-    if (!active) return;
-    error = '';
-    try {
-      const id = active.id;
-      // Asked only if the hike began today or yesterday, as for a logged hike.
-      const began = active.startedAt ? localDate(new Date(active.startedAt)) : null;
-      const v = visit;
-      // Ends a hiking-mode session and the recording Start hike switched on, too.
-      const done = await finishAnyHike(id);
-      if (v === visit) stopLive();
-      finishedId = id;
-      finished = true;
-      if (recent(began)) void askStillThere();
-      await summariseFinished(id, done);
-    } catch {
-      error = "Couldn't save that on this device.";
-    }
+  function onFinished(id: string, done: Awaited<ReturnType<typeof finishAnyHike>>): void {
+    // Not waited for: it reads the hike's track and route.
+    void summariseFinished(id, done);
+    // The page was left for another route meanwhile.
+    if (!ending) return;
+    const { then } = ending;
+    ending = null;
+    stopLive();
+    if (then) return openSheet();
+    finishedId = id;
+    finished = true;
+    // Asked only if the hike began today or yesterday, as for a logged hike.
+    const startedAt = get(allHikes).get(id)?.startedAt;
+    if (recent(startedAt ? localDate(new Date(startedAt)) : null)) void askStillThere();
+  }
+  function onDiscarded(): void {
+    ending = null;
+    stopLive();
   }
 
   // ---- form (shared by "Log a past hike" and Edit) ----
@@ -277,16 +278,6 @@
       error = e instanceof ReviewNotAllowedError
         ? "This hike has a review, so its date can't be in the future. Pick another date or remove the review."
         : "Couldn't save that on this device. Your entry is still here.";
-    }
-  }
-
-  let confirming = $state<string | null>(null);
-  async function remove(id: string): Promise<void> {
-    try {
-      await deleteHike(id);
-      confirming = null;
-    } catch {
-      error = "Couldn't delete that on this device.";
     }
   }
 
@@ -395,7 +386,8 @@
 <section class="hikelog">
   {#if activeHere && active}
     <p class="since">Hike in progress since {formatTime(active.startedAt ?? active.updatedAt)}</p>
-    <button type="button" class="wide primary" onclick={finish}>Finish hike</button>
+    <button type="button" class="wide primary" onclick={() => openEnding('finish')}>Finish hike</button>
+    <button type="button" class="wide" onclick={() => openEnding('discard')}>Discard this hike</button>
     {#if $session}
       <button type="button" class="wide" onclick={() => onreport?.()}>Report something</button>
     {:else if apiBaseUrl()}
@@ -403,11 +395,11 @@
     {/if}
   {:else if activeElsewhere && active?.routeId === null}
     <p class="since">You're on another hike: {ownTitle(active)}.</p>
-    <button type="button" class="wide" onclick={() => openSheet(true)}>Finish that hike and start here</button>
+    <button type="button" class="wide" onclick={() => openEnding('finish', true)}>Finish that hike and start here</button>
   {:else if activeElsewhere && active}
     <p class="since">You're on a hike on another route.</p>
     <a class="btn wide" href="{base}/route/{active.routeId}">Go to it</a>
-    <button type="button" class="wide" onclick={() => openSheet(true)}>Finish that hike and start here</button>
+    <button type="button" class="wide" onclick={() => openEnding('finish', true)}>Finish that hike and start here</button>
   {:else}
     {#if finished && finishedId}
       <div class="done">
@@ -423,7 +415,10 @@
   {#if sheet}
     <StartHikeSheet route={route ?? { id: routeId, title: '' }} {coords} {ready} {lineNote} candidates={others.routeId === routeId ? others.list : []}
       onhiking={() => void loadOthers()}
-      journalPlan={plan} endOpen={sheet.endOpen} onstart={(r) => void start(r)} onclose={() => (sheet = null)} />
+      journalPlan={plan} onstart={(r) => void start(r)} onclose={() => (sheet = false)} />
+  {/if}
+  {#if ending}
+    <EndHikeSheet hikeId={ending.id} start={ending.start} onfinished={onFinished} ondiscarded={onDiscarded} onclose={() => (ending = null)} />
   {/if}
   {#if stillThere.length}
     <section class="still" aria-labelledby="hl-still">
@@ -496,12 +491,6 @@
             {/if}
             {#if isLocked(h, $viewer)}
               <!-- read-only: the hint above the list says why -->
-            {:else if confirming === h.id}
-              <div class="row">
-                <span class="ask">Delete this hike?</span>
-                <button type="button" class="danger-fill" onclick={() => remove(h.id)}>Delete</button>
-                <button type="button" onclick={() => (confirming = null)}>Keep</button>
-              </div>
             {:else}
               <div class="row">
                 <button type="button" disabled={formFor !== null} onclick={() => openEdit(h)}>Edit</button>
@@ -511,7 +500,8 @@
                     {h.review ? 'Edit review' : 'Add review'}
                   </button>
                 {/if}
-                <button type="button" class="danger" onclick={() => (confirming = h.id)}>Delete</button>
+                <!-- One under way is discarded instead, above: that ends its recording too. -->
+                {#if active?.id !== h.id}<DeleteHike hike={h} small />{/if}
               </div>
             {/if}
             {#if canReview(h, today)}
@@ -553,8 +543,6 @@
   }
   .wide { width: 100%; }
   .primary { background: var(--ks-accent-fill); color: #fff; font-weight: 600; }
-  .danger { color: var(--ks-error); }
-  .danger-fill { background: var(--ks-danger-fill); color: #fff; font-weight: 600; }
   .disclosure { width: 100%; }
   button:focus-visible, .btn:focus-visible, input:focus-visible, textarea:focus-visible {
     outline: 3px solid var(--ks-focus); outline-offset: 2px;
@@ -579,7 +567,6 @@
   .check { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 48px; }
   .ks-choice { justify-self: start; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-  .ask { font-weight: 600; }
   .hikes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
   .hikes li { padding: 0.25rem 0.6rem; border-left: 3px solid var(--ks-accent-fill); display: grid; gap: 0.3rem; }
   .head { display: flex; gap: 0.6rem; align-items: baseline; }

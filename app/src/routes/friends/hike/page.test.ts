@@ -45,7 +45,7 @@ vi.mock('$lib/hike/summary-view', async (real) => ({
 import Page from './+page.svelte';
 import { configureSession, restoreSession, type StoredSession, type TokenStorage } from '$lib/account/session';
 import { friendsHikes, loadFriendsHikes, type FriendHike, type SharedHike, type SharedPhoto } from '$lib/friends/hikes';
-import { hikes } from '$lib/journal/store';
+import { hikes, replaceAll } from '$lib/journal/store';
 import type { Hike } from '$lib/data/types';
 import { NETWORK_MESSAGE } from '$lib/friends/friends';
 
@@ -286,6 +286,18 @@ describe("a friend's hike", () => {
       hikes.set(new Map([[hk.id, hk]]));
     };
     afterEach(() => hikes.set(new Map()));
+
+    it('is deleted from here, and the page then says so', async () => {
+      await replaceAll({ hikes: [], routeNotes: [] });
+      own();
+      server.hike = full({ mine: true, person: me });
+      signIn();
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: 'Delete this hike' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(await screen.findByRole('heading', { name: 'Hike deleted' })).toBeTruthy();
+      expect(get(hikes).get('h1')).toMatchObject({ deleted: true, pending: true });
+    });
 
     it('as friends see it: asked for that way, said to be yours, with who it is shared with, and seen from then on', async () => {
       own();

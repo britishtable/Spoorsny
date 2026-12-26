@@ -1,0 +1,151 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { get } from 'svelte/store';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import 'fake-indexeddb/auto';
+
+const h = vi.hoisted(() => ({
+  track: { recording: false, points: [] as { at: number }[], problem: null as string | null },
+  stopTrack: vi.fn(async () => {}), clearTrack: vi.fn(async () => {}), fail: false
+}));
+vi.mock('../track/recorder', () => ({
+  trackState: { subscribe(run: (v: unknown) => void) { run(h.track); return () => {}; } },
+  startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack, clearTrack: h.clearTrack, flushTrack: vi.fn(async () => {})
+}));
+vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
+vi.mock('../journal/db', async (original) => {
+  const db = await original<typeof import('../journal/db')>();
+  return { ...db, putHike: async (x: Parameters<typeof db.putHike>[0]) => { if (h.fail) throw new Error('full'); return db.putHike(x); } };
+});
+
+import EndHikeSheet from './EndHikeSheet.svelte';
+import { hikes, newHikeVisibility, replaceAll, startHike, updateHike } from '../journal/store';
+import { claimRecording, recordingOwner } from '../hike/recording';
+
+const now = (id: string) => get(hikes).get(id)!;
+async function open(over: Record<string, unknown> = {}) {
+  const hike = await startHike('r1');
+  const on = { onfinished: vi.fn(), ondiscarded: vi.fn(), onclose: vi.fn() };
+  render(EndHikeSheet, { hikeId: hike.id, ...on, ...over });
+  return { id: hike.id, ...on };
+}
+const checked = () => (screen.getAllByRole('radio') as HTMLInputElement[]).find((r) => r.checked)?.value;
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
+});
+beforeEach(async () => {
+  h.fail = false;
+  h.track = { recording: false, points: [], problem: null };
+  h.stopTrack.mockClear(); h.clearTrack.mockClear();
+  localStorage.clear();
+  newHikeVisibility.set('FRIENDS');
+  await replaceAll({ hikes: [], routeNotes: [] });
+});
+
+describe('finishing', () => {
+  it('asks who sees it, starting on the default and saying so, and nothing is finished before the answer', async () => {
+    newHikeVisibility.set('PUBLIC');
+    const s = await open();
+    expect(screen.getByRole('dialog', { name: 'Finish this hike?' })).toBeTruthy();
+    expect(checked()).toBe('PUBLIC');
+    expect(screen.getByText(/Your default is Everyone\./)).toBeTruthy();
+    expect(now(s.id).finishedAt).toBeNull();
+    await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
+    expect(screen.getByText(/Only you can see this hike\./)).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(s.onfinished).toHaveBeenCalledWith(s.id, expect.objectContaining({ passed: [] })));
+    // In one write: it was never finished and shared as anything else.
+    expect(now(s.id)).toMatchObject({ visibility: 'PRIVATE', shareConfirmed: true, pending: true });
+    expect(now(s.id).finishedAt).not.toBeNull();
+  });
+
+  it('Keep hiking leaves it under way', async () => {
+    const s = await open();
+    await fireEvent.click(screen.getByRole('button', { name: 'Keep hiking' }));
+    expect(s.onclose).toHaveBeenCalled();
+    expect(now(s.id).finishedAt).toBeNull();
+  });
+
+  it('follows a default that arrives late, but not over an answer, or one given while hiking', async () => {
+    const s = await open();
+    newHikeVisibility.set('PRIVATE');
+    await waitFor(() => expect(checked()).toBe('PRIVATE'));
+    await updateHike(s.id, { visibility: 'PUBLIC' });
+    await waitFor(() => expect(checked()).toBe('PUBLIC'));
+    await fireEvent.click(screen.getByRole('radio', { name: 'Friends' }));
+    newHikeVisibility.set('PUBLIC');
+    await new Promise((r) => setTimeout(r));
+    expect(checked()).toBe('FRIENDS');
+  });
+
+  it('one that could not be saved is still going, and says so', async () => {
+    const s = await open();
+    h.fail = true;
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    expect((await screen.findByRole('alert')).textContent).toContain("Couldn't finish the hike. It's still going: try again.");
+    expect(now(s.id).finishedAt).toBeNull();
+    expect(s.onfinished).not.toHaveBeenCalled();
+  });
+
+  it("an account's hike, signed out: finished as its owner's alone, and not theirs to discard here", async () => {
+    const hike = await startHike('r1');
+    await replaceAll({ hikes: [{ ...now(hike.id), owner: 'u1' }], routeNotes: [] });
+    const onfinished = vi.fn();
+    render(EndHikeSheet, { hikeId: hike.id, onfinished, ondiscarded: vi.fn(), onclose: vi.fn() });
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByText("You're signed out of the account this hike is saved to, so only you will see it. Sign in to share it or to discard it.")).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Discard this hike' })).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(onfinished).toHaveBeenCalled());
+    expect(now(hike.id).visibility).toBe('PRIVATE');
+  });
+});
+
+describe('discarding', () => {
+  const discard = async () => {
+    await fireEvent.click(screen.getByRole('button', { name: 'Discard this hike' }));
+    expect(screen.getByRole('dialog', { name: 'Discard this hike?' })).toBeTruthy();
+  };
+
+  it('asks once, saying what is lost, and then the hike and its own line are gone', async () => {
+    const s = await open();
+    claimRecording(s.id);
+    h.track = { recording: true, points: [{ at: Date.now() }, { at: Date.now() }], problem: null };
+    await discard();
+    expect(screen.getByText("The hike and the line recorded for it will be lost. You can't undo this.")).toBeTruthy();
+    expect(screen.getByText('Photos you took and spots you marked stay on your phone.')).toBeTruthy();
+    expect(now(s.id).deleted).toBe(false);
+    await fireEvent.click(screen.getByRole('button', { name: 'Discard hike' }));
+    await waitFor(() => expect(s.ondiscarded).toHaveBeenCalled());
+    expect(now(s.id)).toMatchObject({ deleted: true, finishedAt: null, pending: true });
+    expect(h.stopTrack).toHaveBeenCalled();
+    expect(h.clearTrack).toHaveBeenCalled();
+    expect(recordingOwner()).toBeNull();
+  });
+
+  it('Go back asks nothing more of it', async () => {
+    const s = await open();
+    await discard();
+    await fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+    expect(screen.getByRole('dialog', { name: 'Finish this hike?' })).toBeTruthy();
+    expect(now(s.id).deleted).toBe(false);
+  });
+
+  it("a recording the hiker started themselves, or before the hike, is kept, and said to be", async () => {
+    const s = await open({ start: 'discard' });
+    expect(screen.getByText("The hike will be lost. You can't undo this.")).toBeTruthy();
+    h.track = { recording: true, points: [{ at: Date.now() - 3600_000 }, { at: Date.now() }], problem: null };
+    await fireEvent.click(screen.getByRole('button', { name: 'Discard hike' }));
+    await waitFor(() => expect(s.ondiscarded).toHaveBeenCalled());
+    expect(h.clearTrack).not.toHaveBeenCalled();
+    expect(h.stopTrack).not.toHaveBeenCalled();
+  });
+
+  it('one that could not be discarded says so and is still going', async () => {
+    const s = await open({ start: 'discard' });
+    h.fail = true;
+    await fireEvent.click(screen.getByRole('button', { name: 'Discard hike' }));
+    expect((await screen.findByRole('alert')).textContent).toContain("Couldn't discard the hike. It's still going: try again.");
+    expect(now(s.id).deleted).toBe(false);
+  });
+});

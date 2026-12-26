@@ -195,38 +195,13 @@ describe('StartHikeSheet', () => {
     expect((screen.getByRole('radio', { name: 'Back the same way' }) as HTMLInputElement).checked).toBe(true);
   });
 
-  it('a one-way route defaults to Finish somewhere else, and passes endOpen on', async () => {
-    show({ route: { ...route, shape: 'one-way' }, endOpen: true });
+  it('a one-way route defaults to Finish somewhere else', async () => {
+    show({ route: { ...route, shape: 'one-way' } });
     await fireEvent.click(hikingMode());
     expect((screen.getByRole('radio', { name: 'Finish somewhere else' }) as HTMLInputElement).checked).toBe(true);
     await fireEvent.click(start());
     await waitFor(() => expect(h.begin).toHaveBeenCalled());
     expect(plan().shape).toBe('one-way');
-    expect(opts().endOpen).toBe(true);
-  });
-
-  it('finishing the hike left open elsewhere summarises it from its session, read before the new one', async () => {
-    const old = await startHike('other');
-    const passed = [{ id: 'p', name: 'Gate', kind: 'gate', at: 1, alongM: 0 }];
-    h.session = { hikeId: old.id, plan: { label: 'Old' }, notices: { passed } };
-    // beginHike saves the new hike's session over the old one.
-    h.begin.mockImplementationOnce(async () => {
-      h.session = { hikeId: 'hike-1', plan: { label: 'New' }, notices: { passed: [] } };
-      return 'hike-1';
-    });
-    show({ endOpen: true });
-    await fireEvent.click(hikingMode());
-    await fireEvent.click(start());
-    await waitFor(() => expect(h.summarise).toHaveBeenCalledWith(old.id, { passed, plan: { label: 'Old' } }));
-  });
-
-  it("with no session for the hike left open, it is still summarised; another hike's session is not used", async () => {
-    const old = await startHike('other');
-    h.session = { hikeId: 'another', plan: { label: 'X' }, notices: { passed: [{}] } };
-    show({ endOpen: true });
-    await fireEvent.click(hikingMode());
-    await fireEvent.click(start());
-    await waitFor(() => expect(h.summarise).toHaveBeenCalledWith(old.id, { passed: [], plan: null }));
   });
 
   it('says so, and does not navigate, when a hike is already open', async () => {

@@ -324,19 +324,17 @@ export async function setSummary(hikeId: string, summary: HikeSummary): Promise<
 }
 
 /**
- * Starts a hike on the route. With one still open this refuses, unless `endOpen`: the hiker chose
- * to finish the open one (now) and start this. A hike with no route needs a `title`.
+ * Starts a hike on the route. With one still open this refuses: that one is finished first, and who sees it
+ * asked. A hike with no route needs a `title`.
  */
 export async function startHike(
-  routeId: string | null, plan?: JournalPlan, opts?: { endOpen?: boolean; title?: string }
+  routeId: string | null, plan?: JournalPlan, opts?: { title?: string }
 ): Promise<Hike> {
-  const open = get(activeHike);
-  if (open && !opts?.endOpen) throw new ActiveHikeError();
-  if (open) await finishHike(open.id);
+  if (get(activeHike)) throw new ActiveHikeError();
   const hike: Hike = {
     id: crypto.randomUUID(), routeId, title: opts?.title ?? '', description: '', hideEnds: true, trackId: null,
     date: localDate(), notes: '',
-    // A planned hike is never shown to others: the server only shows finished ones.
+    // Nobody else is shown a hike under way; finishing it asks who will be.
     visibility: get(newHikeVisibility), notesVisibility: 'PRIVATE',
     startedAt: now(), finishedAt: null, updatedAt: now(),
     deleted: false, owner: get(viewer), pending: true
@@ -345,9 +343,17 @@ export async function startHike(
   return localWriteHike(hike);
 }
 
-/** Finishes a hike now, or at `at` (an ISO instant) when the hiker says when it really ended. */
-export async function finishHike(id: string, at?: string): Promise<void> {
-  await localWriteHike({ ...requireHike(id), finishedAt: at ?? now() });
+/** What the hiker answers when a hike ends. */
+export interface Finish {
+  /** Who sees it. */
+  visibility: Visibility;
+  /** When it really ended (an ISO instant), if not now. */
+  at?: string;
+}
+
+/** Finishes a hike as answered, in one write: it is never finished and shared as anything else. */
+export async function finishHike(id: string, { visibility, at }: Finish): Promise<void> {
+  await localWriteHike({ ...requireHike(id), finishedAt: at ?? now(), visibility, shareConfirmed: true });
 }
 
 export async function setRouteNotes(routeId: string, notes: string, plan?: JournalPlan): Promise<void> {

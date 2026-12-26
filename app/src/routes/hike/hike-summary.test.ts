@@ -413,12 +413,36 @@ describe('With your friends', () => {
     expect(calls.some((c) => c.includes('/activity/seen'))).toBe(false);
   });
 
+  it('changing who sees it is one tap from here', async () => {
+    signIn();
+    const hk = await onAccount();
+    open(hk.id);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Change who sees it' }));
+    expect((screen.getByRole('radio', { name: 'Friends' }) as HTMLInputElement).checked).toBe(true);
+    await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Only you can see this hike.')).toBeTruthy();
+    expect(get(hikes).get(hk.id)).toMatchObject({ visibility: 'PRIVATE', pending: true });
+    expect(await screen.findByRole('button', { name: 'Share this hike' })).toBeTruthy();
+  });
+
+  it('is deleted from its own page, which then says so', async () => {
+    signIn();
+    const hk = await onAccount();
+    open(hk.id);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Delete this hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByRole('heading', { name: 'Hike deleted' })).toBeTruthy();
+    expect(screen.getByText('It leaves your account, and anyone you shared it with, as soon as you have signal.')).toBeTruthy();
+    expect(get(hikes).get(hk.id)).toMatchObject({ deleted: true, pending: true });
+  });
+
   it('says a Just me hike is only yours, and where to share it', async () => {
     signIn();
     const hk = await onAccount({ visibility: 'PRIVATE' });
     open(hk.id);
     expect(await screen.findByText('Only you can see this hike.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Share it' }).getAttribute('href')).toBe(`/friends/hike?id=${hk.id}`);
+    expect(screen.getByRole('button', { name: 'Share this hike' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'See it as your friends do' })).toBeNull();
   });
 
@@ -426,7 +450,7 @@ describe('With your friends', () => {
     signIn();
     const first = open((await onAccount({ startedAt: null, finishedAt: null, shareConfirmed: undefined })).id);
     expect(await screen.findByText('Only you can see this hike until you share it.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Choose who sees it' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Share this hike' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'See it as your friends do' })).toBeNull();
     first.unmount();
     open((await onAccount({ startedAt: null, finishedAt: null, shareConfirmed: true })).id);

@@ -114,7 +114,7 @@ describe('MapToolbar', () => {
       const right = screen.getByRole('button', { name: 'Layers' }).closest('.right')!;
       expect(right.classList.contains('under')).toBe(false);
       expect(right.classList.contains('beside')).toBe(false);
-      await finishHike(h.id);
+      await finishHike(h.id, { visibility: 'FRIENDS' });
       await vi.waitFor(() => expect(friends()).toBeTruthy());
       expect(right.classList.contains('under')).toBe(true);
     });

@@ -1,12 +1,14 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { base } from '$app/paths';
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { activeHike, finishHike, ownTitle } from '../journal/store';
+  import { activeHike, ownTitle } from '../journal/store';
   import { clock, forgotten, sayStillOn } from '../journal/forgotten';
-  import { finishAnyHike, hikeSession, savedHikeId } from '../hike/session.svelte';
-  import { summariseFinished } from '../hike/summary-view';
+  import { hikeSession, savedHikeId, type finishAnyHike } from '../hike/session.svelte';
+  import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { emergencyOpen } from '../map/emergency';
+  import EndHikeSheet from './EndHikeSheet.svelte';
 
   // A hike in hiking mode: the banner is the way back to it, except on its own screen. After a
   // restart the session is only saved on the phone, until the way back opens it again.
@@ -41,7 +43,15 @@
     ? new Date(startedMs).toLocaleString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
     : '');
 
-  async function finish(): Promise<void> {
+  /** The hike being finished or discarded, kept while it is: it stops being the one under way before the sheet has closed. */
+  let ending = $state<{ id: string; at?: string; start?: 'discard' } | null>(null);
+  async function onfinished(id: string, done: Awaited<ReturnType<typeof finishAnyHike>>): Promise<void> {
+    ending = null;
+    void summariseFinished(id, done);
+    await goto(hikeSummaryHref(base, id));
+  }
+
+  function finish(): void {
     if (!$activeHike) return;
     error = '';
     const t = Date.parse(endedAt); // a datetime-local value parses as local time
@@ -49,15 +59,7 @@
       error = 'Pick a time after the start and not later than now.';
       return;
     }
-    const id = $activeHike.id;
-    try {
-      await finishHike(id, new Date(t).toISOString());
-      // Hiking mode for this hike ends with it, saved or on screen, and any recording it started.
-      const done = await finishAnyHike(id);
-      void summariseFinished(id, done);
-    } catch {
-      error = "Couldn't save that on this device.";
-    }
+    ending = { id: $activeHike.id, at: new Date(t).toISOString() };
   }
   function stillOn(): void {
     if (!$activeHike) return;
@@ -68,6 +70,7 @@
 {#if backTo !== null && !onHikePage}
   <div class="banner" role="status">
     <span><a class="back" href="{base}/?hike={encodeURIComponent(backTo)}">Back to your hike</a></span>
+    {#if $activeHike}<button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>Finish</button>{/if}
     <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </div>
 {:else if $activeHike && !onHikePage}
@@ -78,6 +81,7 @@
       <span>Hike in progress</span>
       <a href="{base}/route/{$activeHike.routeId}">Open</a>
     {/if}
+    <button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>Finish</button>
     <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </div>
 {/if}
@@ -91,22 +95,31 @@
       <div class="row">
         <button type="button" class="primary" onclick={finish}>Finish the hike</button>
         <button type="button" onclick={stillOn}>I'm still on it</button>
+        <button type="button" class="discard" onclick={() => (ending = { id: $activeHike!.id, start: 'discard' })}>Discard it</button>
       </div>
       {#if error}<p class="err" role="alert">{error}</p>{/if}
     </div>
   {/if}
 {/if}
+{#if ending}
+  <EndHikeSheet hikeId={ending.id} at={ending.at} start={ending.start ?? 'finish'} onfinished={(id, done) => void onfinished(id, done)}
+    ondiscarded={() => (ending = null)} onclose={() => (ending = null)} />
+{/if}
 
 <style>
   .banner {
-    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
     padding: 0 1rem; min-height: 48px; background: var(--ks-accent-fill); color: #fff; font-weight: 600;
   }
   a {
     color: inherit; min-height: 48px; min-width: 48px; display: inline-flex;
     align-items: center; justify-content: center; text-decoration: underline;
   }
-  a:focus-visible, .sos:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+  .end {
+    min-height: 48px; min-width: 48px; padding: 0; border: 0; background: none; color: inherit;
+    font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer;
+  }
+  a:focus-visible, .end:focus-visible, .sos:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
   span { flex: 1; }
   .back { justify-content: flex-start; }
   .sos {
@@ -123,6 +136,7 @@
     background: var(--ks-page); color: inherit;
   }
   .row .primary { background: var(--ks-accent-fill); color: #fff; font-weight: 600; }
+  .row .discard { color: var(--ks-error); }
   .row button:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
   .err { color: var(--ks-error); }
 </style>

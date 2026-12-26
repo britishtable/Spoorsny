@@ -4,11 +4,13 @@
    * and the places passed. Read from the journal on this device, so it opens offline. A hike
    * finished before summaries, with its track here, can be given one.
    */
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { base } from '$app/paths';
-  import { isOwn, sharedHikeHref, standingOf } from '$lib/friends/own-hikes';
+  import { deletedWords, isOwn, sharedHikeHref, standingOf } from '$lib/friends/own-hikes';
   import HikePhotos from '$lib/components/HikePhotos.svelte';
   import SharedLine from '$lib/components/SharedLine.svelte';
+  import DeleteHike from '$lib/components/DeleteHike.svelte';
+  import HikeSharing from '$lib/components/HikeSharing.svelte';
   import CardBody from '$lib/components/CardBody.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
   import RouteProfile from '$lib/components/RouteProfile.svelte';
@@ -124,6 +126,19 @@
   // Who it is shared with, and what was said on it: once finished, for the one whose account it is. An account that
   // has not confirmed its address has no friends yet.
   let sharable = $derived(!!hike && isOwn(hike, $session?.id ?? null) && $verified !== false && standingOf(hike) !== 'going');
+  let standing = $derived(hike ? standingOf(hike) : null);
+  let mineAlone = $derived(standing === 'private' || standing === 'unconfirmed');
+  /** Choosing who sees it, here. */
+  let choosing = $state(false);
+  let chooser = $state<HTMLButtonElement>();
+  async function closeChoosing(): Promise<void> {
+    choosing = false;
+    await tick();
+    chooser?.focus();
+  }
+  /** The hike deleted from this page. */
+  let deletedId = $state<string | null>(null);
+
   // Where its day, notes and description are changed: its route's page, or its track's.
   let editHref = $derived(!hike || isLocked(hike, $viewer) ? null
     : hike.routeId !== null ? `${base}/route/${hike.routeId}`
@@ -142,6 +157,10 @@
   {#if !hike}
     {#if id === null || (id && !$journalLoaded)}
       <p class="ks-muted" role="status">Loading…</p>
+    {:else if deletedId === id}
+      <h1>Hike deleted</h1>
+      <p role="status">{deletedWords($session !== null)}</p>
+      <p><a href="{base}/">Go to the map</a></p>
     {:else}
       <h1>Hike</h1>
       <p>This hike isn't on this device.</p>
@@ -185,9 +204,14 @@
     {#if sharable}
       <section class="friends" aria-labelledby="friends-title">
         <h2 class="ks-group-title" id="friends-title">With your friends</h2>
-        <SharedLine {hike} />
-        {#if standingOf(hike) === 'shared'}
-          <a class="ks-btn ks-btn-wide" href={sharedHikeHref(base, hike.id)}>See it as your friends do</a>
+        {#if mineAlone}<p>{standing === 'private' ? 'Only you can see this hike.' : 'Only you can see this hike until you share it.'}</p>
+        {:else}<SharedLine {hike} />{/if}
+        {#if choosing}<HikeSharing {hike} onclose={() => void closeChoosing()} />
+        {:else}
+          <button bind:this={chooser} type="button" class="ks-btn ks-btn-wide" onclick={() => (choosing = true)}>{mineAlone ? 'Share this hike' : 'Change who sees it'}</button>
+        {/if}
+        {#if standing === 'shared'}
+          <a class="ks-btn ks-btn-wide see" href={sharedHikeHref(base, hike.id)}>See it as your friends do</a>
         {/if}
       </section>
     {/if}
@@ -195,6 +219,8 @@
       {#key hike.id}<HikePhotos {hike} {track} editable={!isLocked(hike, $viewer)} />{/key}
     {/if}
     {#if editHref}<p><a class="edit" href={editHref}>Edit this hike</a></p>{/if}
+    <!-- One still going is discarded, not deleted: from the banner, which ends its recording too. -->
+    {#if standing !== 'going'}{#key hike.id}<div class="delete"><DeleteHike {hike} ondeleted={() => (deletedId = id)} /></div>{/key}{/if}
   {/if}
 </div>
 
@@ -208,5 +234,7 @@
   .ptime { font-variant-numeric: tabular-nums; color: var(--ks-page-muted); }
   .share { margin-top: 0.75rem; }
   .edit { display: inline-block; padding: 0.6rem 0; color: var(--ks-accent-text); font-weight: 600; text-underline-offset: 2px; }
+  .see { margin-top: 0.6rem; }
+  .delete { margin-top: 1rem; }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
 </style>

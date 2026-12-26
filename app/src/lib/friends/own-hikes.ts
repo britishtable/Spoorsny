@@ -36,6 +36,10 @@ export function whoSees(v: Visibility, h: { byHand?: boolean; from?: string | nu
 	return when ? when + words : words[0].toUpperCase() + words.slice(1);
 }
 
+/** Said in place of a hike the reader has just deleted. */
+export const deletedWords = (signedIn: boolean): string =>
+	signedIn ? 'It leaves your account, and anyone you shared it with, as soon as you have signal.' : 'It is gone from this device.';
+
 /** The reader's own hike in the journal: theirs, or one not yet given to the account they are signed in to. */
 export const isOwn = (h: Hike, me: string | null): boolean => me !== null && (h.owner === null || h.owner === me);
 

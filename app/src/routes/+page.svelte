@@ -58,7 +58,8 @@
   import HikeStrip from '$lib/components/HikeStrip.svelte';
   import HikeNotice from '$lib/components/HikeNotice.svelte';
   import HikeBar from '$lib/components/HikeBar.svelte';
-  import { finishAnyHike, hikeSession, restoreHike, setPeek } from '$lib/hike/session.svelte';
+  import EndHikeSheet from '$lib/components/EndHikeSheet.svelte';
+  import { type finishAnyHike, hikeSession, restoreHike, setPeek } from '$lib/hike/session.svelte';
   import { hikeSummaryHref, summariseFinished } from '$lib/hike/summary-view';
   import { feedHike } from '$lib/hike/feed';
   import { peekReturn } from '$lib/hike/peek';
@@ -637,43 +638,29 @@
     aheadShown = aheadCard(item, Object.values(writeUps ?? {}).flat());
     showInfoCard(aheadShown);
   }
-  // Finish could not be saved: said over the bar, until the next try or a few seconds on.
-  let finishError = $state<string | null>(null);
-  let finishErrorTimer: ReturnType<typeof setTimeout> | undefined;
-  onDestroy(() => clearTimeout(finishErrorTimer));
+  /** The hike Finish was tapped for, while its sheet is open. */
+  let endingId = $state<string | null>(null);
   // Finishing from here leaves by its own way; ended anywhere else (the banner), the page drops
   // ?hike, so that a reload does not ask for a hike that is over.
-  let finishingHere = false;
   let wasHiking = false;
   $effect(() => {
     const now = hiking;
     const live = $hikeSession !== null;
     untrack(() => {
-      if (wasHiking && !now && !live && hikeParam !== null && !finishingHere) void leaveHikeUrl();
+      if (wasHiking && !now && !live && hikeParam !== null && endingId === null) void leaveHikeUrl();
       wasHiking = now;
     });
   });
-  async function finishWalk() {
-    const s = get(hikeSession);
-    if (!s) return;
-    clearTimeout(finishErrorTimer);
-    finishError = null;
-    finishingHere = true;
-    let done: Awaited<ReturnType<typeof finishAnyHike>>;
-    try {
-      done = await finishAnyHike(s.hikeId);
-    } catch (e) {
-      // Not saved: the hike goes on, to be finished again.
-      console.warn('hike: finish', e);
-      finishingHere = false;
-      finishError = "Couldn't finish the hike. It's still going: try Finish again.";
-      finishErrorTimer = setTimeout(() => (finishError = null), 8000);
-      return;
-    }
-    await summariseFinished(s.hikeId, done);
-    finishingHere = false;
+  async function onHikeFinished(id: string, done: Awaited<ReturnType<typeof finishAnyHike>>) {
+    await summariseFinished(id, done);
     closeCard();
-    await goto(hikeSummaryHref(base, s.hikeId), { replaceState: true });
+    await goto(hikeSummaryHref(base, id), { replaceState: true });
+    endingId = null;
+  }
+  async function onHikeDiscarded() {
+    closeCard();
+    await leaveHikeUrl();
+    endingId = null;
   }
 </script>
 
@@ -753,12 +740,9 @@
       {:else}
         <HikeNotice onread={openAhead} />
       {/if}
-      {#if finishError}
-        <p class="hike-error" role="alert" data-testid="hike-finish-error">{finishError}</p>
-      {/if}
       <HikeBar
         peeking={peeking}
-        onfinish={() => void finishWalk()}
+        onfinish={() => (endingId = get(hikeSession)?.hikeId ?? null)}
         onmark={() => void mapView?.markSpot()}
         onwholemap={() => setPeek(true)}
         onback={() => setPeek(false)}
@@ -880,6 +864,11 @@
   </BottomSheet>
   {/if}
 </div>
+<!-- Outside hiking mode, which ends before this has done with it. -->
+{#if endingId !== null}
+  <EndHikeSheet hikeId={endingId} onfinished={(id, done) => void onHikeFinished(id, done)}
+    ondiscarded={() => void onHikeDiscarded()} onclose={() => (endingId = null)} />
+{/if}
 
 <style>
   /* Fill whatever height the layout's <main> gives us. Never hard-code the
@@ -909,15 +898,7 @@
   /* Where the pane is too narrow for the notice or card to clear those buttons, they make room. */
   @media (max-width: 40rem) {
     .split.hiking .hike-card,
-    .split.hiking .hike-error,
     .split.hiking :global([data-testid='hike-notice']) { right: 68px; }
-  }
-  /* Finish not saved: in the warn tone, over whatever sits above the bar. */
-  .hike-error {
-    position: absolute; left: 8px; right: 8px; bottom: calc(8px + var(--ks-hike-bar-h, 64px) + 8px); z-index: 4;
-    max-width: 30rem; margin: 0 auto; padding: 0.6rem 0.8rem;
-    border-radius: var(--ks-radius-card); background: var(--ks-danger-tint); color: var(--ks-danger-ink);
-    box-shadow: var(--ks-shadow-pop); font-size: var(--ks-text-md); font-weight: 600;
   }
 
   /* A card over the map, where the notice sits: just above the bar. */

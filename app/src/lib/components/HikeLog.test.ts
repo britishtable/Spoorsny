@@ -44,7 +44,8 @@ const stored = (id: string, over: Partial<Hike> = {}): Hike => ({
 /** Start hike opens the sheet; its Start starts. */
 async function startViaSheet(open = 'Start hike'): Promise<void> {
   await fireEvent.click(screen.getByRole('button', { name: open }));
-  await fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  if (open !== 'Start hike') await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+  await fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
 }
 
 beforeEach(async () => { cfg.url = 'http://srv'; await replaceAll({ hikes: [], routeNotes: [] }); });
@@ -64,6 +65,7 @@ describe('HikeLog', () => {
     render(HikeLog, { routeId: 'r1' });
     await startViaSheet();
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await screen.findByText('Hike finished. Nice one.');
     expect(get(activeHike)).toBeNull();
     expect(screen.getByRole('button', { name: 'Start hike' })).toBeTruthy();
@@ -219,6 +221,17 @@ describe('HikeLog', () => {
     expect(get(visibleHikes)[0].notes).toBe('new notes');
   });
 
+  it('a hike under way is discarded, not deleted: its recording and position stop with it', async () => {
+    render(HikeLog, { routeId: 'r1' });
+    await startViaSheet();
+    await fireEvent.click(await screen.findByRole('button', { name: 'Discard this hike' }));
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Discard hike' }));
+    await waitFor(() => expect(get(visibleHikes)).toHaveLength(0));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText('Hike finished. Nice one.')).toBeNull();
+  });
+
   it('delete asks inline, Keep keeps, Delete removes', async () => {
     await logHike({ routeId: 'r1', date: '2026-07-21', notes: 'x' });
     render(HikeLog, { routeId: 'r1' });
@@ -352,6 +365,7 @@ describe('HikeLog', () => {
     render(HikeLog, { routeId: 'r1', graded: true, gradeLevel: '3' });
     await startViaSheet();
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await fireEvent.click(await screen.findByRole('button', { name: 'Review the route' }));
     expect(screen.getByText('Compared with grade 3:')).toBeTruthy();
     await fireEvent.click(screen.getByRole('radio', { name: 'Harder' }));
@@ -379,6 +393,7 @@ describe('HikeLog', () => {
     render(HikeLog, { routeId: 'r1' });
     await startViaSheet();
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     const id = get(visibleHikes)[0].id;
     await screen.findByRole('button', { name: 'Review the route' });
     viewer.set(null);
@@ -539,6 +554,7 @@ describe('HikeLog: Still there?', () => {
   async function finishAHike() {
     await startViaSheet();
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
   }
 
   it("after Finish, Still there? lists others' active reports and Skip sends nothing", async () => {
@@ -634,6 +650,7 @@ describe('HikeLog: Still there?', () => {
     await replaceAll({ hikes: [stored('old', { date: dayOffset(-3), startedAt: started.toISOString() })], routeNotes: [] });
     render(HikeLog, { routeId: 'r1' });
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await screen.findByText('Hike finished. Nice one.');
     expect(rep.load).not.toHaveBeenCalled();
     expect(screen.queryByRole('heading', { name: 'Still there?' })).toBeNull();
@@ -646,6 +663,7 @@ describe('HikeLog: Still there?', () => {
     await replaceAll({ hikes: [stored('today', { date: dayOffset(0), startedAt: started.toISOString() })], routeNotes: [] });
     render(HikeLog, { routeId: 'r1' });
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await screen.findByRole('heading', { name: 'Still there?' });
   });
 
@@ -673,6 +691,7 @@ describe('HikeLog and live position', () => {
     render(HikeLog, { routeId: 'r1', hasLocation: true });
     await startViaSheet();
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await screen.findByText('Hike finished. Nice one.');
     expect(watches).toBe(1);
     expect(stops).toBe(1);
@@ -684,6 +703,7 @@ describe('HikeLog and live position', () => {
     render(HikeLog, { routeId: 'r1', hasLocation: true });
     startLive();
     await fireEvent.click(screen.getByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await screen.findByText('Hike finished. Nice one.');
     expect(get(livePosition).on).toBe(false);
   });
@@ -749,6 +769,7 @@ describe('HikeLog: the start sheet', () => {
     await startViaSheet();
     await waitFor(() => expect(nav.startTrack).toHaveBeenCalled());
     await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(nav.stopTrack).toHaveBeenCalled());
   });
 
@@ -779,6 +800,7 @@ describe('HikeLog: the start sheet', () => {
     localStorage.setItem('ks-hike-recording', hike.id);
     render(HikeLog, { routeId: 'r1' });
     await fireEvent.click(screen.getByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await screen.findByText('Hike finished. Nice one.');
     await waitFor(() => expect(nav.stopTrack).toHaveBeenCalled());
     expect(localStorage.getItem('ks-hike-session')).toBeNull();

@@ -37,6 +37,7 @@ async function startHike(context: BrowserContext, page: Page, line: LonLat[]) {
 /** Finish in the hike's bar, which opens the summary page. */
 async function finish(page: Page) {
   await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('dialog', { name: 'Finish this hike?' }).getByRole('button', { name: 'Save hike' }).click();
   await expect(page).toHaveURL(/\/hike\?id=/, { timeout: 30_000 });
   await expect(page.getByRole('heading', { level: 1, name: /Skeleton Gorge/ })).toBeVisible();
 }

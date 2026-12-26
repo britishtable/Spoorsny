@@ -159,6 +159,7 @@ test('a Skeleton Gorge out-and-back in hiking mode', async ({ context, page }) =
   });
 
   await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('dialog', { name: 'Finish this hike?' }).getByRole('button', { name: 'Save hike' }).click();
   // Finish opens the hike's summary (e2e/hike-summary.spec.ts); the route page then offers a new start.
   await expect(page).toHaveURL(/\/hike\?id=/);
   await expect(page.getByTestId('hike-strip')).toHaveCount(0);

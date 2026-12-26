@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   stored: null as Record<string, unknown> | null,
   restoreHike: vi.fn(),
   setPeek: vi.fn(),
-  finishAnyHike: vi.fn(async (_id: string): Promise<{ passed: unknown[]; plan: unknown }> => ({ passed: [], plan: null }))
+  finishAnyHike: vi.fn(async (_id: string, _answer: unknown): Promise<{ passed: unknown[]; plan: unknown }> => ({ passed: [], plan: null }))
 }));
 
 vi.mock('$app/state', () => ({ page: h.page }));
@@ -267,8 +267,10 @@ describe('home page in hiking mode', () => {
     render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
     await fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(h.finishAnyHike).not.toHaveBeenCalled();
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/hike?id=h1', expect.objectContaining({ replaceState: true })));
-    expect(h.finishAnyHike).toHaveBeenCalledWith('h1');
+    expect(h.finishAnyHike).toHaveBeenCalledWith('h1', { visibility: 'FRIENDS', at: undefined });
     const summary = get(visibleHikes).find((x) => x.id === 'h1')!.summary!;
     expect(summary.passed.map((p) => p.name)).toEqual(['Breakfast Rock']);
     expect(summary.planned).not.toBeNull();

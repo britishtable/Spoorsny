@@ -102,6 +102,7 @@
             {#each Object.entries(SHARE_WITH) as [v, label] (v)}<option value={v}>{label}</option>{/each}
           </select>
         </label>
+        <p class="shown">Your default is {SHARE_WITH[defaultVisibility]}.</p>
         <label class="check"><input type="checkbox" bind:checked={hideEnds} /> Hide where it starts and ends</label>
         {#if !hideEnds && visibility !== 'PRIVATE'}<p class="shown">Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.</p>{/if}
       {/if}
