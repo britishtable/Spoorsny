@@ -6,6 +6,7 @@
   import { currentRegion, REGIONS, regionContaining } from '$lib/map/region';
   import type { EmergencyPlaces } from '$lib/map/view/emergency-places.svelte';
   import { EXIT_CAP_M, nearestOf, noneNear, SHELTER_CAP_M, type Nearest } from '$lib/map/ways-out';
+  import { closeOnBack } from '$lib/native/back';
   import type { Fix } from '$lib/position/source';
 
   let { fix, recorded = false, places, regionId }: {
@@ -52,6 +53,10 @@
       opener.focus();
       opener = null;
     }
+  });
+  // The phone's Back closes the sheet, whatever page or map it is over.
+  $effect(() => {
+    if ($emergencyOpen) return closeOnBack(() => emergencyOpen.set(false));
   });
   function onkey(e: KeyboardEvent) {
     if (e.key === 'Escape' && $emergencyOpen) emergencyOpen.set(false);

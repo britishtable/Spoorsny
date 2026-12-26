@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it } from 'vitest';
 import EmergencySheet from './EmergencySheet.svelte';
@@ -147,5 +148,15 @@ describe('EmergencySheet', () => {
   it('with no position yet, the map\'s region decides', () => {
     render(EmergencySheet, { fix: null, places });
     expect(screen.getByRole('link', { name: /021 937 0300/ })).toBeTruthy();
+  });
+
+  it("is closed by the phone's Back, which then does nothing more until it is open again", async () => {
+    const back = () => window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true }));
+    render(EmergencySheet, { fix, places });
+    expect(back()).toBe(false);
+    expect(get(emergencyOpen)).toBe(false);
+    await tick();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(back()).toBe(true);
   });
 });

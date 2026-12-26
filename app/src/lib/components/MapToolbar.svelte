@@ -177,6 +177,15 @@
     });
   });
   let regions = $state(false);
+  let regionButton = $state<HTMLElement>();
+  // And the region list, back to its chip.
+  $effect(() => {
+    if (!regions) return;
+    return closeOnBack(() => {
+      regions = false;
+      regionButton?.focus();
+    });
+  });
 
   // Hiking mode with no route: only ever started from here, never by default.
   let walkStarting = $state(false);
@@ -312,7 +321,7 @@
       {/if}
     </div>
     <div class="wrap">
-      <button type="button" class="chip ks-control ks-hit" aria-label="Region: {$currentRegion.label}" aria-expanded={regions} onclick={() => { regions = !regions; menu = false; }}>
+      <button type="button" bind:this={regionButton} class="chip ks-control ks-hit" aria-label="Region: {$currentRegion.label}" aria-expanded={regions} onclick={() => { regions = !regions; menu = false; }}>
         <svg class="peak" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2 19 9 7l4 6 3-4 6 10z" fill="currentColor" opacity="0.85" /></svg>
         <span class="rn">{$currentRegion.label}</span>
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>

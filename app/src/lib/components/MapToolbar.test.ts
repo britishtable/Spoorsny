@@ -366,6 +366,17 @@ describe('MapToolbar', () => {
     expect(back()).toBe(true);
   });
 
+  it("closes the region list on the phone's Back, back to its button", async () => {
+    const back = () => window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true }));
+    render(MapToolbar);
+    const chip = screen.getByRole('button', { name: /^Region:/ });
+    await fireEvent.click(chip);
+    expect(back()).toBe(false);
+    await vi.waitFor(() => expect(screen.queryByRole('menu', { name: 'Region' })).toBeNull());
+    expect(document.activeElement).toBe(chip);
+    expect(back()).toBe(true);
+  });
+
   it("closes the forecast on the phone's Back before the Layers list it was opened over", async () => {
     const back = () => window.dispatchEvent(new Event('kaapspoor:back', { cancelable: true }));
     render(MapToolbar);
