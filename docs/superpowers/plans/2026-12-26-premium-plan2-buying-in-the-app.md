@@ -15,21 +15,26 @@
 ## Builder's calls, for the owner to check
 
 1. **RevenueCat's REST API version 1, not 2.** Version 2 needs the project's id on every call: a fourth value to hand over. Version 1 answers everything needed with the three the design names. *If wrong: one class is rewritten.*
-2. **Which build shows what.** The Premium page, its row in Settings and its link on the Account page exist only in an Android build made with RevenueCat's public key. Signed in, they also need the server to say the account may buy or already has something. *If wrong: a row is shown or hidden.*
+2. **Which build shows what.** The Premium page, its row in Settings and its link on the Account page exist only in an Android build made with RevenueCat's public key, and only for someone signed in of whom the server says that they may buy or already have something. Signed out, nothing is shown: no answer the server gives without a sign-in says whether Premium is on sale. Plan 6 should show the row to everyone at launch. *If wrong: a row is shown or hidden.*
 3. **An order's renewals are one subscription.** Google numbers renewals `GPA.1234-…..0`, `..1`; the part before `..` is the reference kept. *If wrong: each renewal would make a new row, and the old one would read as ended.*
-4. **A subscription past its date that nobody has cancelled is still live, but does not give premium.** RevenueCat describes a gap of minutes to hours before Google reports a renewal. In it the page offers no second purchase; premium itself waits for the renewal. After three days it counts as ended. *If wrong: a paying hiker has the free limits for those hours. Nothing is lost.*
+4. **A renewal nobody has reported yet.** RevenueCat describes a gap of minutes to hours before Google reports a renewal, and warns against taking anything away in it. A subscription in `ACTIVE` or `TRIAL` that was to renew goes on giving premium for 48 hours past its date, and the server asks RevenueCat about it each hour of that. After it, premium is off but no second purchase is offered; after three days it counts as ended. *If wrong: someone who did not renew has up to two days of premium too many.* (Changed after review: at first it gave no premium in the gap.)
 5. **On hold is worked out:** past its date, a payment problem recorded, not cancelled by the hiker, within 60 days. Version 1 of the API has no field for it. *If wrong: the page says "ended" where it should say "fix your payment", or the reverse. The checklist's line 6 tests it.*
 6. **`canBuy` keeps its meaning** and two fields are added: `playAvailable` (this server is connected to RevenueCat) and `testerPrice` (the design's rule on who is offered R299). Older apps ignore both.
 7. **The tester price lapses as the design says:** 60 days after a tester plan ends; for one who never took it, at a date the owner sets (`KAAPSPOOR_PREMIUM_TESTER_OFFER_UNTIL`, 30 days after launch). Unset, it stays open.
 8. **The app asks for a confirmed email address before it sells.** The server cannot refuse a sale Google has made, so a purchase by an unconfirmed account that slips through is honoured.
 9. **Monthly to yearly uses `WITHOUT_PRORATION`:** the year starts now and is charged when the paid month ends. Google allows only this or an immediate full charge between plans of one subscription. *If wrong: one constant.*
 10. **The day-5 email names no amount.** The server does not know Google's price for that hiker, and a wrong figure in a charge reminder is worse than none. It says the price is the one shown when they subscribed, and links to Google Play. The design's sample wording has "R399".
-11. **Sent-once is recorded in `billing_event`** (type `TRIAL_REMINDER`), which needs no migration.
-12. **Deleting an account cancels its Google Play subscription**, which RevenueCat's API allows, then removes the customer at RevenueCat so that a new Spoorsny account can take the Google account's subscription over. If the cancelling fails the owner is emailed, and the hiker is told to do it. The delete step still warns.
+11. **Sent-once is recorded in `billing_event`** (type `TRIAL_REMINDER`), and so is an account deletion that RevenueCat has not yet been told of (type `ACCOUNT_DELETED`, removed when it is done). Neither needs a migration. *If wrong: a table of its own.*
+12. **Deleting an account cancels its Google Play subscriptions**, which RevenueCat's API allows, then removes the customer at RevenueCat so that a new Spoorsny account can take the Google account's subscription over. RevenueCat is asked what there is, since a report may never have reached us, and each is cancelled by the order number it gives, the renewal's ending included. If it cannot be asked, or the cancelling fails, the owner is emailed, a hiker we know to be subscribed is told to cancel it themselves, and the server tries again each day. The delete step still warns.
 13. **`launchMode` stays `singleTask`.** RevenueCat asks for `standard` or `singleTop`: with `singleTask`, a hiker who leaves for their bank's app and comes back by the home-screen icon finds Google's sheet closed. But `singleTop` would let a GPX file opened from another app start a second copy of the app, beside one that is recording. Instead, a purchase that was begun is remembered and checked at the next start. *If wrong: some bank-app purchases have to be tried twice. It is on the checklist.*
 14. **RevenueCat is told as little as the plugin allows:** the account's UUID; device identifiers off (`MANUAL_ONLY`); its own pop-ups off.
 15. **"What you get" is honest about today.** No premium feature is wired in yet: the region limit is plan 4, photos and the badge plan 5. Each line in the list has a `ready` mark, all off now. Until one is on, the page says the extras are still being built. **So the server's mode must not go to `ON` before plans 4 and 5.**
-16. **"Terms" is not linked**, because the page does not exist until plan 6. Privacy is.
+16. **"Terms" is not linked**, because the page does not exist until plan 6. Privacy is. *If wrong: it must be added before launch, and is on plan 6's list.*
+17. **`periodEnd` is a field of its own** in the premium answer. `until` is the end of everything that gives premium, so a tester with free Premium who also subscribed was shown the wrong day for the charge. *If wrong: one field too many.*
+18. **The notice about a first charge or a failed payment is never shown on the map, on a hike or on the Premium page.** *If wrong: it is seen later than it might be; the email does not depend on it.*
+19. **The warning when deleting an account shows on the website too** to someone with a Google Play subscription. It sells nothing and it is true there. *If wrong: one condition.*
+20. **After a purchase that is waiting for its payment, the page's button is off**, so that it is not sold twice. *If wrong: the hiker opens the page again to retry.*
+21. **What happens by the clock is remembered in memory** (`Upcoming`), so that the database, which has a limit on its waking hours, is asked once a day, hourly only while a renewal is unreported, and at most every six hours for reminders. A reminder goes out between 48 and 55 hours before the charge, never later unless the server or the mail service is down. *If wrong: with two servers at once each would do the rounds, which does no harm.*
 
 ## Global Constraints
 
@@ -106,7 +111,7 @@ Settled from the design's "Not verified": the plugin can buy a base plan without
 
 **Files:** Create `premium/TrialReminder.java`. Test: `TrialReminderTest`.
 
-Hourly, and after each refresh: a Play trial that will renew, ends within two days, and has not been reminded. The date is written in South African time.
+At most every six hours, and after each refresh: a Play trial that will renew, ends within 55 hours, and has not been reminded. The date is written in South African time.
 
 - [ ] Tests (once only; not when cancelled; not with the mode off; a failed send is tried again), then implement
 

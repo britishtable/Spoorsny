@@ -4,10 +4,11 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureSession, restoreSession, signOut } from '$lib/account/session';
 
-const m = vi.hoisted(() => ({ buying: true, page: { route: { id: '/settings' as string } } }));
+const m = vi.hoisted(() => ({ buying: true, leave: vi.fn(async () => {}), page: { route: { id: '/settings' as string } } }));
 vi.mock('$lib/premium/store', async (real) => ({ ...(await real<object>()), get BUYING() { return m.buying; } }));
 vi.mock('$lib/api/config', () => ({ apiBaseUrl: () => 'http://srv' }));
 vi.mock('$app/state', () => ({ page: m.page }));
+vi.mock('$lib/premium/buy', () => ({ leaveStore: m.leave }));
 import { fireEvent } from '@testing-library/svelte';
 import Settings from '../../routes/settings/+page.svelte';
 import Account from '../../routes/account/+page.svelte';
@@ -91,6 +92,16 @@ describe('deleting an account', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
 		expect(screen.getByText(/billed by Google Play\. We'll ask Google Play to cancel it when your account is deleted\./)).toBeTruthy();
 		expect(screen.getByRole('link', { name: 'Cancel in Google Play' }).getAttribute('href')).toContain('play.google.com/store/account/subscriptions');
+	});
+
+	it('has the store let go of the account once it is gone', async () => {
+		await signedIn(trial);
+		render(Account);
+		await fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+		await fireEvent.input(screen.getByLabelText('Password'), { target: { value: 'a-long-password' } });
+		expect(m.leave).not.toHaveBeenCalled();
+		await fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
+		await vi.waitFor(() => expect(m.leave).toHaveBeenCalledOnce());
 	});
 
 	it('says nothing of it to anyone else', async () => {

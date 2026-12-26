@@ -53,6 +53,19 @@ describe('whose purchases they are', () => {
 		expect(plugin.logOut).not.toHaveBeenCalled();
 	});
 
+	it('lets go of an account that is deleted, so that nothing asks about it again', async () => {
+		const store = playStore('goog_k');
+		await store.leave();
+		expect(plugin.logOut).not.toHaveBeenCalled(); // never connected
+		await store.connect('u1');
+		plugin.logOut.mockRejectedValueOnce(new Error('no signal'));
+		await store.leave();
+		expect(plugin.logOut).toHaveBeenCalledOnce();
+		plugin.isConfigured.mockResolvedValue({ isConfigured: true });
+		await store.connect('u2');
+		expect(plugin.logIn).toHaveBeenCalledWith({ appUserID: 'u2' });
+	});
+
 	it('a connection that failed is tried again', async () => {
 		const store = playStore('goog_k');
 		plugin.configure.mockRejectedValueOnce(new Error('no'));

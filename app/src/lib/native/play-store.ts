@@ -56,7 +56,7 @@ export function playStore(apiKey: string): Store {
 		if (who === userId) return;
 		const { isConfigured } = await Purchases.isConfigured();
 		if (isConfigured) {
-			// Never logOut: that makes up an anonymous customer.
+			// Not logOut first: that makes up an anonymous customer.
 			await Purchases.logIn({ appUserID: userId });
 		} else {
 			await Purchases.configure({
@@ -83,6 +83,18 @@ export function playStore(apiKey: string): Store {
 		connect(userId) {
 			// One at a time, so that two pages asking at once cannot leave the wrong person connected.
 			const next = connecting.catch(() => {}).then(() => connectNow(userId));
+			connecting = next;
+			return next;
+		},
+
+		leave() {
+			const next = connecting.catch(() => {}).then(async () => {
+				if (who === null) return;
+				who = null;
+				products.clear();
+				// Should it fail, the server has had the customer deleted all the same.
+				await Purchases.logOut().catch(() => {});
+			});
 			connecting = next;
 			return next;
 		},

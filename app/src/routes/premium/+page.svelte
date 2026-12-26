@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
-  import { session, verified } from '$lib/account/session';
+  import { loadAccountSettings, session, verified } from '$lib/account/session';
   import { premiumAnswer, refreshPremium } from '$lib/premium/entitlement';
   import { BUYING, PLAY_SUBSCRIPTION, type PlanId, type StorePlan } from '$lib/premium/store';
   import { buy, myStore, restore, type Outcome } from '$lib/premium/buy';
@@ -20,14 +20,19 @@
   let noPrices = $state(false);
   let loading = $state(false);
 
-  onMount(() => { void refreshPremium().then(() => { asked = true; }); });
+  /** What the account may buy, and whether its address is confirmed: not known is not confirmed. */
+  async function askServer() {
+    await Promise.all([refreshPremium(), $session && $verified === null ? loadAccountSettings() : null]);
+    asked = true;
+  }
+  onMount(() => { void askServer(); });
 
   // Prices are Google's, asked for only by someone who can use them, as themselves.
   let pricesFor: string | null = null;
   $effect(() => {
     const id = $session?.id ?? null;
     if (id !== pricesFor) { pricesFor = null; plans = null; noPrices = false; }
-    if (!BUYING || !id || pricesFor === id || !(open || maySwitch) || $verified === false) return;
+    if (!BUYING || !id || pricesFor === id || !(open || maySwitch) || $verified !== true) return;
     pricesFor = id;
     void loadPrices(id);
   });
@@ -46,9 +51,9 @@
     }
   }
   async function tryAgain() {
-    await refreshPremium();
-    asked = true;
-    if ($session && (open || maySwitch)) await loadPrices($session.id);
+    await askServer();
+    // Someone Google has not been asked for yet is asked for by the effect above.
+    if (noPrices && $session && $verified === true && (open || maySwitch)) await loadPrices($session.id);
   }
 
   // The yearly plan first. A closed tester has their own in its place.
@@ -158,7 +163,7 @@
         <a class="ks-btn ks-btn-wide" href="{base}/account">Go to your account</a>
       {:else if answer && !open && asked}
         <p class="state">Premium isn't on sale for your account yet.</p>
-      {:else if plan}
+      {:else if plan && $verified === true}
         {#if answer?.foundingTester && answer.testerPrice && yearly?.id === 'yearly-tester'}
           <p class="state">Thank you for testing. Your price is {priceLine(yearly)} for as long as you stay subscribed.</p>
         {/if}

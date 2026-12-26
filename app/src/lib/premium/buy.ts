@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { session } from '$lib/account/session';
 import { askAfterPurchase } from './entitlement';
-import { openStore, type PlanId, type Store } from './store';
+import { openedStore, openStore, type PlanId, type Store } from './store';
 
 /**
  * Buying and restoring, from the tap to the server's answer. Google saying yes gives nothing by itself:
@@ -81,6 +81,12 @@ export async function restore(): Promise<Outcome> {
 	try { store = await myStore(); } catch { return 'failed'; }
 	const result = await store.restore();
 	return result === 'done' ? told(user) : result;
+}
+
+/** After the account is deleted: the store stops asking about it. Never throws. */
+export async function leaveStore(): Promise<void> {
+	setBegun(null);
+	try { await (await openedStore())?.leave(); } catch { /* nothing more can be done from here */ }
 }
 
 /** At start-up: finishes a purchase the app was closed in the middle of. Says nothing, and never throws. */

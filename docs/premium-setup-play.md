@@ -113,6 +113,7 @@ list from step 3 and save.
 
 Use a phone with a screen PIN and only the one tester's Google account signed in. Test subscriptions run
 fast: a free week lasts 3 minutes, a month 5 minutes, a year 30 minutes, and they stop after six renewals.
+What to try is under step 11.
 Spoorsny's reminder email and notice, two days before a free week ends, will therefore come almost at once.
 
 ## 6. Let RevenueCat read your Google Play sales
@@ -182,19 +183,22 @@ on Google server notifications explains how to lift it for this project.
 
 1. Make a long random secret for the webhook, for example with a password manager: 40 or more letters and
    digits, no spaces. Keep a copy.
-2. RevenueCat, **Integrations**, **Webhooks**, **Add new configuration**:
+2. Check the RevenueCat account's plan first. RevenueCat's page says: "Webhooks are available on our Pro
+   plan. If you are on one of our legacy plans without access to webhooks, migrate to our new Pro plan to get
+   access." An older account may have to be moved over; read what that costs before you do.
+3. RevenueCat, **Integrations**, **Webhooks**, **Add new configuration**:
    - URL: `https://api.spoorsny.app/api/v1/billing/revenuecat`
    - Authorization header: the secret, exactly, with nothing before it
    - Production **and** sandbox purchases, all events
-3. RevenueCat, **API keys**, **+ New secret API key**. If it asks for a version, choose V1. It starts with
+4. RevenueCat, **API keys**, **+ New secret API key**. If it asks for a version, choose V1. It starts with
    `sk_`.
-4. Set both on the server. This restarts it:
+5. Set both on the server. This restarts it:
 
 ```sh
 fly secrets set -a spoorsny-api KAAPSPOOR_PREMIUM_REVENUECAT_API_KEY="<the sk_ key>" KAAPSPOOR_PREMIUM_REVENUECAT_WEBHOOK_SECRET="<the webhook secret>"
 ```
 
-5. Send a test event from the webhook's page in RevenueCat. It should be answered with 200. 401 means the two
+6. Send a test event from the webhook's page in RevenueCat. It should be answered with 200. 401 means the two
    secrets differ; 404 means one of the values is missing on the server.
 
 ## 10. Give the app its value and upload it again
@@ -225,7 +229,8 @@ nothing to sell.
 A test purchase gives Premium only to an admin's account or one that used a tester's code. For anyone else
 the server ignores it.
 
-Try, on the phone, with a licence tester's Google account:
+**Before you give anyone a tester's code**, try all of this on the phone with a licence tester's Google
+account:
 
 1. Settings, **Spoorsny Premium**, start a free week. The page says it is on within seconds.
 2. Cancel it in Google Play, and see the page say when it ends.
@@ -233,6 +238,28 @@ Try, on the phone, with a licence tester's Google account:
 4. Sign in to a different Spoorsny account on the first phone and press **Restore purchases**: it says the
    subscription belongs to another account.
 5. Delete a test account that has a subscription: Google Play shows it cancelled, and the email arrives.
+
+Then these, which could not be settled from the documentation or by our own tests. Each needs a real test
+purchase. If one doesn't do what it says here, don't let testers in until it is fixed.
+
+6. **Cancelling after a renewal.** Subscribe monthly, wait until it has renewed at least once (5 minutes; the
+   order number in RevenueCat then ends in `..0` or higher), and delete the Spoorsny account. Google Play must
+   show the subscription cancelled, and the email must say so.
+7. **A refunded yearly plan, then a new monthly one.** Refund a yearly test purchase in Play Console and end it,
+   then subscribe monthly from the same Spoorsny account. The page must show the monthly plan with Premium on.
+   RevenueCat keeps one entry for all our plans, the one with the latest end date, so the refunded year could
+   hide the new month.
+8. **Just after monthly to yearly.** Press **Switch to yearly**. The page must show the yearly plan with Premium
+   still on, Google Play must show one subscription and not two, and the charge must come when the month ends.
+9. **A deleted account's subscription in a new account.** Delete an account whose subscription has time left,
+   make a new one on the same phone, give it a tester's code, and press **Restore purchases**. The time left
+   must come with it.
+10. **A payment that fails.** In Google Play, change the subscription's payment method to the test card that
+    always declines, and wait for the renewal. The page must first say that Premium stays on (5 minutes), then
+    that it is off because of the payment (10 minutes more). Fix the card, and it must come back. RevenueCat
+    doesn't say outright that a subscription is on hold, so the server works it out.
+11. **Google's checks on the build.** After uploading in steps 3 and 10, read every warning and error Play
+    Console shows for the release, and the pre-launch report if there is one.
 
 At launch, also set `KAAPSPOOR_PREMIUM_TESTER_OFFER_UNTIL` to 30 days later, for example
 `2027-06-01T00:00:00Z`. After that a closed tester who never took the R299 price is no longer offered it.

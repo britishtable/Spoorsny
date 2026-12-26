@@ -8,6 +8,7 @@
   import { onMount, tick } from 'svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import { premiumAnswer } from '$lib/premium/entitlement';
+  import { leaveStore } from '$lib/premium/buy';
   import { BUYING, PLAY_SUBSCRIPTION } from '$lib/premium/store';
   import { concerns } from '$lib/premium/words';
   import { syncState } from '$lib/sync/sync';
@@ -190,6 +191,7 @@
     busy = true;
     try {
       await deleteAccount(password, removeShared);
+      void leaveStore();
       deleting = false;
       deleted = true;
       mode = 'signin';

@@ -30,6 +30,8 @@ export type StoreResult = 'done' | 'cancelled' | 'pending' | 'elsewhere' | 'offl
 export interface Store {
 	/** Says whose purchases these are: the account's id and nothing else. Call before anything below. */
 	connect(userId: string): Promise<void>;
+	/** The account is gone: asks nothing more about it. RevenueCat would otherwise make the customer anew. */
+	leave(): Promise<void>;
 	/** What is for sale. Throws with no signal. */
 	plans(): Promise<StorePlan[]>;
 	/** Opens Google's own sheet. `trial`: take the free days if there are any. `from`: the plan this replaces. */
@@ -52,6 +54,8 @@ export const BUYING: boolean = NATIVE && STORE_KEY !== null;
 export const PLAY_SUBSCRIPTION = 'https://play.google.com/store/account/subscriptions?sku=premium&package=za.spoorsny.app';
 
 let made: Promise<Store> | null = null;
+/** The store if something has opened it since the app started. */
+export const openedStore = (): Promise<Store> | null => made;
 /** Only the Android build has a store; anywhere else this throws, and nothing there calls it. */
 export async function openStore(): Promise<Store> {
 	if (NATIVE) {

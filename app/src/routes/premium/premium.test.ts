@@ -5,14 +5,14 @@ import type { PremiumAnswer } from '$lib/premium/entitlement';
 
 const m = vi.hoisted(() => ({
 	buying: true, session: null as never, verified: null as never, answer: null as never,
-	refresh: vi.fn(), plans: vi.fn(), buy: vi.fn(), restore: vi.fn()
+	refresh: vi.fn(), settings: vi.fn(), plans: vi.fn(), buy: vi.fn(), restore: vi.fn()
 }));
 vi.mock('$lib/premium/store', async (real) => ({ ...(await real<object>()), get BUYING() { return m.buying; } }));
 vi.mock('$lib/account/session', async () => {
 	const { writable } = await import('svelte/store');
 	(m as Record<string, unknown>).session = writable(null);
 	(m as Record<string, unknown>).verified = writable(null);
-	return { session: m.session, verified: m.verified };
+	return { session: m.session, verified: m.verified, loadAccountSettings: m.settings };
 });
 vi.mock('$lib/premium/entitlement', async () => {
 	const { writable } = await import('svelte/store');
@@ -42,9 +42,9 @@ const PLANS = [
 ];
 const text = () => document.body.textContent!.replace(/\s+/g, ' ');
 
-function show(answered: PremiumAnswer | null, opts: { signedIn?: boolean; verified?: boolean | null } = {}) {
+function show(answered: PremiumAnswer | null, opts: { signedIn?: boolean; verified?: boolean | 'unknown' } = {}) {
 	session().set(opts.signedIn === false ? null : { id: 'u1', displayName: 'Thandi' });
-	verified().set(opts.verified ?? true);
+	verified().set(opts.verified === 'unknown' ? null : (opts.verified ?? true));
 	answer().set(answered);
 	render(Page);
 }
@@ -52,6 +52,7 @@ function show(answered: PremiumAnswer | null, opts: { signedIn?: boolean; verifi
 beforeEach(() => {
 	m.buying = true;
 	m.refresh.mockReset().mockResolvedValue(true);
+	m.settings.mockReset().mockResolvedValue(undefined);
 	m.plans.mockReset().mockResolvedValue(PLANS);
 	m.buy.mockReset().mockResolvedValue('premium');
 	m.restore.mockReset().mockResolvedValue('nothing');
@@ -148,6 +149,18 @@ describe('for someone who may not', () => {
 		expect(text()).toContain('Confirm your email address before you subscribe');
 		expect(screen.queryByRole('button')).toBe(null);
 		expect(m.plans).not.toHaveBeenCalled();
+	});
+
+	it('not known to be confirmed is not confirmed: nothing to buy until the server says', async () => {
+		show(a(), { verified: 'unknown' });
+		expect(await screen.findByText('Connect to see prices.')).toBeTruthy();
+		expect(screen.queryByRole('button', { name: /free|Subscribe/ })).toBe(null);
+		expect(m.plans).not.toHaveBeenCalled();
+
+		m.settings.mockImplementation(async () => { verified().set(true); });
+		await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+		expect(await screen.findByRole('button', { name: 'Start 7 days free' })).toBeTruthy();
+		expect(m.plans).toHaveBeenCalledOnce();
 	});
 
 	it('not on sale for this account', async () => {

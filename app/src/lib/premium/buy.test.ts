@@ -2,9 +2,10 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureSession, restoreSession, signOut } from '$lib/account/session';
 
-const fake = vi.hoisted(() => ({ connect: vi.fn(), plans: vi.fn(), buy: vi.fn(), restore: vi.fn() }));
-vi.mock('./store', () => ({ openStore: async () => fake }));
-import { buy, restore, resumePurchase } from './buy';
+const fake = vi.hoisted(() => ({ connect: vi.fn(), plans: vi.fn(), buy: vi.fn(), restore: vi.fn(), leave: vi.fn() }));
+vi.mock('./store', () => ({ openStore: async () => fake, openedStore: () => opened }));
+let opened: Promise<typeof fake> | null = null;
+import { buy, leaveStore, restore, resumePurchase } from './buy';
 import { isPremium, startPremium } from './entitlement';
 
 const BEGUN = 'spoorsny.premiumBegun';
@@ -130,6 +131,21 @@ describe('buying', () => {
 		fake.connect.mockRejectedValue(new Error('no'));
 		expect(await buy('yearly', { trial: true })).toBe('failed');
 		expect(await restore()).toBe('failed');
+	});
+});
+
+describe('when the account is deleted', () => {
+	it('the store lets go of it and nothing is left to look for; a store never opened stays shut', async () => {
+		fake.buy.mockResolvedValue('pending');
+		await buy('yearly', { trial: true });
+		await leaveStore();
+		expect(localStorage.getItem(BEGUN)).toBe(null);
+		expect(fake.leave).not.toHaveBeenCalled();
+		opened = Promise.resolve(fake);
+		fake.leave.mockRejectedValue(new Error('no'));
+		await leaveStore(); // never throws
+		expect(fake.leave).toHaveBeenCalledOnce();
+		opened = null;
 	});
 });
 
