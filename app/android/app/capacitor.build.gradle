@@ -15,6 +15,7 @@ dependencies {
     implementation project(':capacitor-geolocation')
     implementation project(':capacitor-network')
     implementation project(':capacitor-share')
+    implementation project(':revenuecat-purchases-capacitor')
     implementation project(':sentry-capacitor')
 
 }
