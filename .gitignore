@@ -42,3 +42,6 @@ server/landmark-index.json
 
 # Older published map archives the e2e loads to check an old download still draws (app/e2e/places.spec.ts)
 app/e2e/old-archives/
+
+# Settings for one computer's builds, RevenueCat's key for the app among them.
+.env.*.local

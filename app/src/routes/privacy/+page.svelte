@@ -125,6 +125,7 @@
       received, the people you've blocked, your invite links (stored in a form we can't read back),
       and any reports you make about other people or their reviews, hikes, photos or comments. Your current invite link is also kept on
       your phone or browser, so the QR code can be shown again.</li>
+    <li><strong>Your Premium,</strong> if you have it or have had it. See <a href="#premium">Premium</a>.</li>
   </ul>
   <p>We keep this because you asked us to, by creating the account, and for no other purpose. We do
     not sell it or share it for anyone's marketing.</p>
@@ -193,10 +194,29 @@
     email addresses are included. The person you report isn't told who reported them. We may hide
     content or an account that breaks the rules, or remove a profile picture that does.</p>
 
+  <h2 id="premium">Premium</h2>
+  <p>Premium is a subscription you can choose to buy in the Android app, through Google Play. If you have
+    it, or have had it, we keep which plan it is, whether it's running, its dates, whether you've had a
+    free week, and Google Play's order number. If you used a closed tester's code, or we gave you Premium,
+    we keep that too. We never see your card or bank details.</p>
+  <ul>
+    <li><strong>Google Play</strong> takes the payment and holds your payment details, under Google's own
+      privacy policy.</li>
+    <li><strong>RevenueCat</strong>, in the United States, confirms your purchases with Google for us and
+      acts on our instructions. The app contacts it only when you're signed in and the Premium page has
+      prices to show you, or when you buy or restore a subscription. It receives your account's id, which
+      is a random number; what you bought and when; your phone's country, its system version and the app's
+      version; and, like any service, your internet address. It never receives your name or email address.
+      We use it only to carry out the subscription you ask for.</li>
+  </ul>
+  <p>We email you two days before a free week ends, and if you delete your account while a subscription is
+    running. When you delete your account, we ask Google Play to cancel the subscription and RevenueCat
+    to delete what it holds about you.</p>
+
   <h2>Where it is kept</h2>
   <p>Account data is stored in Frankfurt, Germany: the server runs on Fly.io and the database is
     with Neon. Both act on our instructions. When we send you a
-    link to confirm your email or reset your password, Resend delivers that email for us and so handles your email address.
+    link to confirm your email or reset your password, or write to you about your Premium, Resend delivers that email for us and so handles your email address.
     Resend also delivers report emails to us. Those carry display names, but no email addresses. Data there is covered by the European Union's data protection
     law (the GDPR). By creating an account you agree to your data being kept there. Connections are
     encrypted, and the Android app keeps your sign-in in the phone's secure key store.</p>
@@ -217,7 +237,8 @@
   <h2>How long we keep it</h2>
   <p>Until you delete your account. Deleting takes effect at once. Copies in the database's backups
     are gone within 30 days. Reports are the exception: they are kept after that, so we can still act
-    on them.</p>
+    on them. So are the records of a Premium subscription, without your name or email address, for as
+    long as tax law requires.</p>
 
   <h2>Seeing, correcting and deleting your data</h2>
   <ul>
@@ -253,7 +274,9 @@
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
     <li>{UPDATED}: A hike you log by hand is shown to the people you share it with, like any other.
-      Those logged by hand before this stay yours alone until you choose who sees them.</li>
+      Those logged by hand before this stay yours alone until you choose who sees them.
+      This page now says what is kept, and who handles it, if you subscribe to Premium in the
+      Android app. Premium isn't on sale yet.</li>
     <li>25 December 2026: Friends can say well done on the hikes you share with them and comment on
       them, and you can on theirs. You have a profile, and can add a picture to it. You are
       told when someone comments after you on a friend's hike, and when a friend request of yours is

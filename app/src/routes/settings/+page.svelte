@@ -22,6 +22,9 @@
   import { saDate } from '$lib/journal/sa-date';
   import { ask, loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
   import type { Visibility } from '$lib/data/types';
+  import { premiumAnswer } from '$lib/premium/entitlement';
+  import { BUYING } from '$lib/premium/store';
+  import { concerns } from '$lib/premium/words';
   import { premiumRecord } from '$lib/premium/record';
   import DownloadedMaps from '$lib/components/DownloadedMaps.svelte';
   import PersonRow from '$lib/components/PersonRow.svelte';
@@ -278,6 +281,17 @@
   <h1>Settings</h1>
 
   <DownloadedMaps />
+
+  {#if BUYING && (!$session || concerns($premiumAnswer))}
+    <h2 class="ks-group-title">Premium</h2>
+    <div class="ks-group">
+      <section>
+        <p class="ks-row-title">Spoorsny Premium</p>
+        <p class="ks-row-about">{$session && $premiumAnswer?.premium ? 'You have Premium. See your plan and how to manage it.' : 'What it adds, and everything that stays free.'}</p>
+        <a class="ks-btn ks-btn-small" href="{base}/premium">{$session && $premiumAnswer?.state ? 'See your plan' : 'See Premium'}</a>
+      </section>
+    </div>
+  {/if}
 
   <h2 class="ks-group-title">Your hikes and notes</h2>
   <div class="ks-group">

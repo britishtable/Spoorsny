@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) =>
 const CODE = 'ABCDEFGHJK';
 const answer = (over: Record<string, unknown> = {}) => ({
 	premium: true, until: '2027-02-28T21:59:59Z', state: null, plan: null, source: null, willRenew: false, trial: false,
-	graceEndsAt: null, canBuy: true, foundingTester: true, trialAvailable: true, freeRegionGroup: null,
+	graceEndsAt: null, canBuy: true, foundingTester: true, trialAvailable: true, playAvailable: false, testerPrice: false, periodEnd: null, freeRegionGroup: null,
 	freeRegionChangeFrom: null, limits: { photosPerHike: 100, photoBytes: 5_000_000_000 }, asOf: '2026-12-24T10:00:00Z', ...over
 });
 

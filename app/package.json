@@ -66,6 +66,7 @@
     "@capacitor/network": "^8.0.1",
     "@capacitor/share": "^8.0.3",
     "@mapbox/vector-tile": "3.0.0",
+    "@revenuecat/purchases-capacitor": "^15.5.1",
     "@sentry/capacitor": "4.6.0",
     "@sentry/svelte": "10.76.2",
     "exifr": "7.1.3",

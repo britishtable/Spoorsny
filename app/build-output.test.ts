@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 // Guarded like transform.test.ts's anti-drift check: CI runs the unit tests
@@ -18,6 +18,15 @@ describe('the built site', () => {
     if (!existsSync(build)) return;
     expect(existsSync(resolve(build, 'draw'))).toBe(false);
     expect(existsSync(resolve(build, 'draw.html'))).toBe(false);
+  });
+
+  it("sells nothing: no page to buy on, and none of the plugin the app buys with", () => {
+    if (!existsSync(build)) return;
+    expect(existsSync(resolve(build, 'premium.html'))).toBe(false);
+    expect(existsSync(resolve(build, 'premium'))).toBe(false);
+    const code = readdirSync(resolve(build, '_app'), { recursive: true, encoding: 'utf-8' }).filter((f) => f.endsWith('.js'))
+      .map((f) => readFileSync(resolve(build, '_app', f), 'utf-8')).join('\n');
+    expect(code).not.toMatch(/purchaseSubscriptionOption|goog_|WITHOUT_PRORATION/);
   });
 
   it('still ships the pages that matter', () => {

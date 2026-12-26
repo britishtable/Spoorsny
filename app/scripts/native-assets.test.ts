@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { missingAssets, nativeEnv, keepOnlyBackdrop, removeSourceMaps } from './native-assets.mjs';
+import { missingAssets, nativeEnv, keepOnlyBackdrop, removeSourceMaps, wrongStoreKey } from './native-assets.mjs';
 
 let dir: string;
 const MB = 1024 * 1024;
@@ -83,6 +83,18 @@ describe('nativeEnv', () => {
     expect(
       nativeEnv({ VITE_API_BASE_URL: 'http://localhost:8080', BASE_PATH: '/KaapSpoor', PATH: 'x' })
     ).toEqual({ VITE_API_BASE_URL: 'https://api.spoorsny.app', BASE_PATH: '', VITE_KS_NATIVE: '1', PATH: 'x' });
+  });
+});
+
+describe('wrongStoreKey', () => {
+  it("lets no key and RevenueCat's public Google key through, and stops a secret one", () => {
+    expect(wrongStoreKey({})).toBe(null);
+    expect(wrongStoreKey({ VITE_REVENUECAT_ANDROID_KEY: '' })).toBe(null);
+    expect(wrongStoreKey({ VITE_REVENUECAT_ANDROID_KEY: ' goog_x' })).toBe(null);
+    expect(wrongStoreKey({ VITE_REVENUECAT_ANDROID_KEY: 'appl_x' })).toContain('starts with goog_');
+    const secret = wrongStoreKey({ VITE_REVENUECAT_ANDROID_KEY: 'sk_abc' });
+    expect(secret).toContain('It is a secret key');
+    expect(secret).not.toContain('sk_abc');
   });
 });
 

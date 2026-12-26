@@ -6,7 +6,7 @@ import { premiumKey } from './kept';
 /**
  * Whether the signed-in account has Premium, as the server last said, kept so that it is still known
  * with no signal. Only a fresh answer from the server can take premium away; with no answer the last
- * one stands, for as long as `premiumNow` allows. Nothing on screen reads this yet.
+ * one stands, for as long as `premiumNow` allows.
  */
 
 export type PremiumAnswer = components['schemas']['PremiumResponse'];
@@ -80,6 +80,10 @@ export async function refreshPremium(): Promise<boolean> {
 	} catch {
 		return false;
 	}
+	return keep(id, data);
+}
+
+function keep(id: string, data: PremiumAnswer | undefined): data is PremiumAnswer {
 	// Signed out, or someone else signed in, while the answer was on its way: it is not theirs.
 	if (!data || typeof data.premium !== 'boolean' || get(session)?.id !== id) return false;
 	const kept = { answer: data, heardAt: clock() };
@@ -87,6 +91,23 @@ export async function refreshPremium(): Promise<boolean> {
 	keptStore.set(kept);
 	lookedAt.set(clock());
 	return true;
+}
+
+/**
+ * Has the server ask RevenueCat what Google Play holds for the account, and keeps what it answers.
+ * `elsewhere`: the subscription belongs to another Spoorsny account. Never throws.
+ */
+export async function askAfterPurchase(): Promise<PremiumAnswer | 'elsewhere' | 'failed'> {
+	const id = get(session)?.id;
+	const client = id ? api() : null;
+	if (!id || !client) return 'failed';
+	try {
+		const { data, response } = await client.POST('/api/v1/me/premium/refresh');
+		if (response.status === 409) return 'elsewhere';
+		return response.ok && keep(id, data) ? data : 'failed';
+	} catch {
+		return 'failed';
+	}
 }
 
 /**

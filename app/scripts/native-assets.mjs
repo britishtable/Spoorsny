@@ -72,6 +72,19 @@ export function nativeEnv(env) {
 }
 
 /**
+ * RevenueCat's key for the app is its public one for Google Play, "goog_...". What is built into the app
+ * can be read by anyone who has it, so a secret key ("sk_...") must never get this far.
+ * @param {Record<string, string | undefined>} env the build's settings, from the environment and the .env files
+ * @returns {string | null} what is wrong, or null
+ */
+export function wrongStoreKey(env) {
+  const key = env.VITE_REVENUECAT_ANDROID_KEY?.trim();
+  if (!key || key.startsWith('goog_')) return null;
+  return "VITE_REVENUECAT_ANDROID_KEY is not RevenueCat's public key for Google Play, which starts with goog_."
+    + (key.startsWith('sk_') ? ' It is a secret key: it belongs on the server and nowhere else.' : '');
+}
+
+/**
  * Deletes every source map under the built app, so none goes into the APK. Sentry's plugin
  * already deletes the maps it uploads; this also catches any it left, and any a build without
  * the token made some other way.

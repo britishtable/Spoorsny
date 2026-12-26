@@ -7,6 +7,9 @@
   import PictureCrop from '$lib/components/PictureCrop.svelte';
   import { onMount, tick } from 'svelte';
   import Avatar from '$lib/components/Avatar.svelte';
+  import { premiumAnswer } from '$lib/premium/entitlement';
+  import { BUYING, PLAY_SUBSCRIPTION } from '$lib/premium/store';
+  import { concerns } from '$lib/premium/words';
   import { syncState } from '$lib/sync/sync';
   import { now } from '$lib/journal/store';
 
@@ -218,6 +221,9 @@
         {#if $syncState.lastSyncedAt}<p class="ks-row-about">Last synced {relative($syncState.lastSyncedAt)}</p>{/if}
         <p class="ks-row-about">Your hikes stay on this device.</p>
       </div>
+      {#if BUYING && concerns($premiumAnswer)}
+        <div><a class="ks-btn ks-btn-small" href="{base}/premium">Spoorsny Premium</a></div>
+      {/if}
     </div>
     <h2 class="ks-group-title">Your picture</h2>
     <div class="ks-group">
@@ -260,6 +266,12 @@
       <form class="gone" onsubmit={confirmDelete} novalidate>
         <h2>Delete your account?</h2>
         <p class="note">This removes your account and every hike saved to it, and it can't be undone. The hikes on this device stay here.</p>
+        {#if $premiumAnswer?.source === 'PLAY' && $premiumAnswer.state && $premiumAnswer.willRenew}
+          <div class="verify">
+            <p class="note">Your Premium is billed by Google Play. We'll ask Google Play to cancel it when your account is deleted. To be certain you aren't charged again, cancel it first.</p>
+            <a class="ks-btn ks-btn-wide" href={PLAY_SUBSCRIPTION} target="_blank" rel="noopener">Cancel in Google Play</a>
+          </div>
+        {/if}
         <label class="pick">
           <input type="checkbox" bind:checked={removeShared} />
           <span>Also remove my reviews and reports

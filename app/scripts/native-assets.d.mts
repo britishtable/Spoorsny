@@ -6,3 +6,5 @@ export const CARRIED_TILES: string[];
 export function keepOnlyBackdrop(tilesDir: string): void;
 /** Deletes every source map under the built app; returns the paths deleted. */
 export function removeSourceMaps(dir: string): string[];
+/** Why the RevenueCat key a build was given must not go into the app, or null. */
+export function wrongStoreKey(env: Record<string, string | undefined>): string | null;

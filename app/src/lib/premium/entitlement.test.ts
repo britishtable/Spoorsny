@@ -12,7 +12,7 @@ const json = (body: unknown, status = 200) =>
 
 const free = (over: Partial<PremiumAnswer> = {}): PremiumAnswer => ({
 	premium: false, until: null, state: null, plan: null, source: null, willRenew: false, trial: false, graceEndsAt: null,
-	canBuy: true, foundingTester: false, trialAvailable: true, freeRegionGroup: null, freeRegionChangeFrom: null,
+	canBuy: true, foundingTester: false, trialAvailable: true, playAvailable: false, testerPrice: false, periodEnd: null, freeRegionGroup: null, freeRegionChangeFrom: null,
 	limits: { photosPerHike: 20, photoBytes: 500_000_000 }, asOf: new Date(NOW).toISOString(), ...over
 });
 const paid = (until: number, over: Partial<PremiumAnswer> = {}): PremiumAnswer =>

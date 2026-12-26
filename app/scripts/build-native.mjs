@@ -3,7 +3,8 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { keepOnlyBackdrop, missingAssets, nativeEnv, removeSourceMaps } from './native-assets.mjs';
+import { loadEnv } from 'vite';
+import { keepOnlyBackdrop, missingAssets, nativeEnv, removeSourceMaps, wrongStoreKey } from './native-assets.mjs';
 import { nativeRelease } from './sentry-upload.mjs';
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,6 +16,13 @@ function run(cmd, args, env = process.env) {
   const shell = cmd === npm && process.platform === 'win32';
   const r = spawnSync(cmd, args, { cwd: app, stdio: 'inherit', env, shell });
   if (r.status !== 0) process.exit(r.status ?? 1);
+}
+
+// Read as Vite will read them: the .env files, with the environment over them.
+const wrong = wrongStoreKey(loadEnv('production', app, 'VITE_'));
+if (wrong) {
+  console.error(`Not building: ${wrong}`);
+  process.exit(1);
 }
 
 run(npm, ['run', 'copy:maplibre']);

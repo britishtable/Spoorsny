@@ -166,4 +166,20 @@ describe('privacy policy', () => {
 		expect(text).toMatch(/copies on your phone or in your browser stay there until you delete them there/);
 		expect(text.indexOf('Your photos.')).toBeGreaterThan(text.indexOf('Your tracks.'));
 	});
+	it('says what a Premium subscription keeps, and what each company that handles it is told', () => {
+		const { container } = render(Page);
+		const text = container.textContent!.replace(/\s+/g, ' ');
+		expect(container.querySelector('#premium')).toBeTruthy();
+		expect(text).toContain("If you have it, or have had it, we keep which plan it is, whether it's running, its dates, whether you've had a free week, and Google Play's order number.");
+		expect(text).toContain('We never see your card or bank details.');
+		expect(text).toContain('Google Play takes the payment and holds your payment details');
+		expect(text).toContain("RevenueCat, in the United States, confirms your purchases with Google for us and acts on our instructions.");
+		expect(text).toContain("It receives your account's id, which is a random number; what you bought and when; your phone's country, its system version and the app's version; and, like any service, your internet address. It never receives your name or email address.");
+		expect(text).toContain('we ask Google Play to cancel the subscription and RevenueCat to delete what it holds about you');
+		expect(text).toContain('So are the records of a Premium subscription, without your name or email address, for as long as tax law requires.');
+		expect(text).toContain('or write to you about your Premium, Resend delivers');
+		expect(text).toContain("26 December 2026: A hike you log by hand is shown to the people you share it with, like any other. Those logged by hand before this stay yours alone until you choose who sees them. This page now says what is kept, and who handles it, if you subscribe to Premium in the Android app. Premium isn't on sale yet.");
+		expect(text.match(/26 December 2026: /g)).toHaveLength(1);
+		expect(text).toContain('25 December 2026: Friends can say well done on the hikes you share with them');
+	});
 });

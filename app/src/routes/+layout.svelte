@@ -13,6 +13,7 @@
   import { redeemHeldInvite } from '$lib/friends/invite';
   import { followSessionForFriends } from '$lib/friends/follow-session';
   import { startPremium } from '$lib/premium/entitlement';
+  import { BUYING } from '$lib/premium/store';
   import { useHeldTesterCode } from '$lib/premium/tester-code';
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
@@ -22,6 +23,7 @@
   import { initErrorReports } from '$lib/errors/report';
   import { guardPhotoUploads } from '$lib/photos/unload';
   import ActiveHikeBanner from '$lib/components/ActiveHikeBanner.svelte';
+  import PremiumNotice from '$lib/components/PremiumNotice.svelte';
   import UpgradeBanner from '$lib/components/UpgradeBanner.svelte';
   import PageEmergency from '$lib/components/PageEmergency.svelte';
   import { emergencyOpen } from '$lib/map/emergency';
@@ -105,6 +107,8 @@
       if (!id) return;
       void useHeldTesterCode().then((answer) => { if (answer && id === testerFor) void goto(`${base}/t`); });
     });
+    // A purchase the app was closed in the middle of. Nothing is asked unless one was begun.
+    if (BUYING) void signedIn.then(() => import('$lib/premium/buy')).then((m) => m.resumePurchase()).catch(() => {});
     void signedIn.then(refreshFriendsSoon);
     window.addEventListener('focus', refreshFriendsSoon);
     // Sync only once the sign-in, the local hikes and the queued reports are loaded, so the first run sees them.
@@ -148,6 +152,7 @@
 <div class="banners" data-testid="banners" inert={showFirstRun}>
   <UpgradeBanner />
   <ActiveHikeBanner />
+  <PremiumNotice />
 </div>
 <main inert={showFirstRun}>
   {@render children()}
