@@ -1,8 +1,8 @@
 # Setting up Premium in Google Play and RevenueCat
 
 What you do by hand so that the Android app can sell Premium, in the order it has to happen. Until step 11
-nothing changes for anyone: the app shows no way to buy and the server answers "Premium can't be bought here
-yet."
+the app shows nothing about Premium to anyone, even once it has its key, and the server answers "Premium
+can't be bought here yet."
 
 Menu names are from Google's and RevenueCat's help pages, read on 26 December 2026 (listed at the end). If a
 button has moved, go by the name of the thing.
@@ -217,7 +217,8 @@ Every later build made on this computer will have the key. To make one that can'
 fly secrets set -a spoorsny-api KAAPSPOOR_PREMIUM_MODE=TESTERS
 ```
 
-Closed testers and admins may now buy; nobody else sees it offered. **Do not set it to `ON` yet.** The app
+Closed testers and admins may now buy, once they are signed in. Nobody else sees Premium mentioned, signed in
+or not, unless they have been given it. **Do not set it to `ON` yet.** The app
 does not have Premium's extras (more regions, more photos, the badge) until plans 4 and 5, so there would be
 nothing to sell.
 

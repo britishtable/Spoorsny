@@ -282,13 +282,14 @@
 
   <DownloadedMaps />
 
-  {#if BUYING && (!$session || concerns($premiumAnswer))}
+  <!-- Signed out it is not mentioned: whether Premium is on sale is something the server says of an account. -->
+  {#if BUYING && $session && concerns($premiumAnswer)}
     <h2 class="ks-group-title">Premium</h2>
     <div class="ks-group">
       <section>
         <p class="ks-row-title">Spoorsny Premium</p>
-        <p class="ks-row-about">{$session && $premiumAnswer?.premium ? 'You have Premium. See your plan and how to manage it.' : 'What it adds, and everything that stays free.'}</p>
-        <a class="ks-btn ks-btn-small" href="{base}/premium">{$session && $premiumAnswer?.state ? 'See your plan' : 'See Premium'}</a>
+        <p class="ks-row-about">{$premiumAnswer?.premium ? 'You have Premium. See your plan and how to manage it.' : 'What it adds, and everything that stays free.'}</p>
+        <a class="ks-btn ks-btn-small" href="{base}/premium">{$premiumAnswer?.state ? 'See your plan' : 'See Premium'}</a>
       </section>
     </div>
   {/if}

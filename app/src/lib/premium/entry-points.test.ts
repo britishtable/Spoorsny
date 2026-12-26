@@ -77,9 +77,10 @@ describe('the ways to the Premium page', () => {
 		expect(container.textContent!.trim()).toBe('');
 	});
 
-	it('signed out, Settings has it: the page says to sign in', () => {
+	it('are nowhere for someone signed out: only the account can say whether Premium is on sale to it', () => {
 		render(Settings);
-		expect(wayIn()).toHaveLength(1);
+		expect(wayIn()).toHaveLength(0);
+		expect(screen.queryByText(/Premium/)).toBe(null);
 	});
 });
 
