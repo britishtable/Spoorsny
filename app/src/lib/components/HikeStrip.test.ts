@@ -9,13 +9,14 @@ import type { HikeProgress } from '$lib/hike/progress';
 const h = vi.hoisted(() => ({
   session: null as unknown as import('svelte/store').Writable<unknown>,
   live: null as unknown as import('svelte/store').Writable<unknown>,
-  paused: null as unknown as import('svelte/store').Writable<boolean>,
+  paused: null as unknown as import('svelte/store').Writable<string | null>,
   turn: vi.fn()
 }));
 vi.mock('$lib/hike/session.svelte', async () => {
   const { writable } = await import('svelte/store');
   h.session = writable(null);
-  return { hikeSession: h.session };
+  h.paused = writable(null);
+  return { hikeSession: h.session, pausedWords: h.paused };
 });
 vi.mock('$lib/position/live', async () => {
   const { writable } = await import('svelte/store');
@@ -25,11 +26,6 @@ vi.mock('$lib/position/live', async () => {
 vi.mock('$lib/track/recorder', async () => {
   const { readable } = await import('svelte/store');
   return { trackState: readable({ recording: false, points: [], problem: null }) };
-});
-vi.mock('$lib/hike/recording', async () => {
-  const { writable } = await import('svelte/store');
-  h.paused = writable(false);
-  return { recordingPaused: h.paused };
 });
 vi.mock('$lib/hike/turnaround', () => ({ turnaroundLine: h.turn }));
 
@@ -56,7 +52,7 @@ beforeEach(() => {
   h.session.set(null);
   h.live.set({ on: true, fix: null, problem: null });
   largerText.set(false);
-  h.paused.set(false);
+  h.paused.set(null);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -64,10 +60,13 @@ describe('a paused recording', () => {
   it('is said in the strip while it lasts, without being announced over and over', async () => {
     show(progress());
     expect(screen.queryByText('Recording paused')).toBeNull();
-    h.paused.set(true);
+    h.paused.set('Recording paused');
     await tick();
     expect(screen.getByText('Recording paused').closest('[aria-live], [role="status"], [role="alert"]')).toBeNull();
-    h.paused.set(false);
+    h.paused.set('Recording and pocket alerts paused');
+    await tick();
+    expect(screen.getByText('Recording and pocket alerts paused')).toBeTruthy();
+    h.paused.set(null);
     await tick();
     expect(screen.queryByText('Recording paused')).toBeNull();
   });

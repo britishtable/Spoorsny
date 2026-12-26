@@ -99,6 +99,11 @@ async function recorderPlugin() {
   throw new Error('no recorder on the web');
 }
 
+/** Whether a hike can have alerts: one that is recorded, along a line. A free walk has none of its own. */
+export function canAlert(session: { plan: HikePlan; record: boolean } | null | undefined): boolean {
+  return !!session?.record && session.plan.source !== 'free' && session.plan.coords.length >= 2;
+}
+
 /**
  * Sets the recorder's alerts for a recorded hike along a line when `on`; otherwise clears them.
  * Only in the Android app. Never throws: an alert must never stop a hike.
@@ -118,8 +123,7 @@ export async function syncPocketAlerts(
   try {
     // The module is awaited, never the plugin itself, as that answers to `then`.
     const { TrackRecorder } = await recorderPlugin();
-    // A free walk has no line of its own to alert along.
-    if (on && session?.record && session.plan.source !== 'free' && session.plan.coords.length >= 2) {
+    if (on && session && canAlert(session)) {
       await TrackRecorder.setAlerts(
         alertPayload(session.hikeId, session.plan, session.items, session.progress, session.notices)
       );

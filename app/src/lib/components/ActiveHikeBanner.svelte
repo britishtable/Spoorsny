@@ -5,7 +5,7 @@
   import { page } from '$app/state';
   import { activeHike, ownTitle } from '../journal/store';
   import { clock, forgotten, sayStillOn } from '../journal/forgotten';
-  import { hikeSession, savedHikeId, type finishAnyHike } from '../hike/session.svelte';
+  import { hikeSession, pausedWords, savedHikeId, type finishAnyHike } from '../hike/session.svelte';
   import { recordingPaused } from '../hike/recording';
   import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { emergencyOpen } from '../map/emergency';
@@ -78,7 +78,7 @@
 
 {#if backTo !== null && !onHikePage}
   <div class="banner" role="status">
-    <span><a class="back" href="{base}/?hike={encodeURIComponent(backTo)}">Back to your hike{#if $recordingPaused}{' '}<span class="paused">Recording paused</span>{/if}</a></span>
+    <span><a class="back" href="{base}/?hike={encodeURIComponent(backTo)}">Back to your hike{#if $pausedWords}{' '}<span class="paused">{$pausedWords}</span>{/if}</a></span>
     {#if $activeHike}<button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>End hike</button>{/if}
     <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </div>

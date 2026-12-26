@@ -24,6 +24,7 @@ import ActiveHikeBanner from './ActiveHikeBanner.svelte';
 import { replaceAll, startHike, setClockForTests, hikes, activeHike, FORGOTTEN_AFTER_MS } from '../journal/store';
 import type { Hike } from '../data/types';
 import { HIKE_SESSION_KEY, finishAnyHike, hikeSession, restoreHike } from '../hike/session.svelte';
+import { pocketAlerts } from '../hike/pocket';
 import { RECORDING_KEY, claimRecording, releaseRecording } from '../hike/recording';
 
 /** A hike session saved on the phone, as hiking mode leaves it when Android kills the page. */
@@ -77,6 +78,20 @@ describe('ActiveHikeBanner', () => {
     expect(screen.getByRole('button', { name: 'End hike' })).toBeTruthy();
     h.track.update((s) => ({ ...s, recording: true }));
     await waitFor(() => expect(screen.queryByText('Recording paused')).toBeNull());
+    await releaseRecording(hike.id);
+  });
+
+  it("says a hiking mode hike's pocket alerts are paused with its recording", async () => {
+    pocketAlerts.set(true);
+    const hike = await startHike('r9');
+    storeSession(hike.id);
+    claimRecording(hike.id);
+    h.track.update((s) => ({ ...s, recording: false }));
+    render(ActiveHikeBanner);
+    expect(await screen.findByRole('link', { name: 'Back to your hike Recording and pocket alerts paused' })).toBeTruthy();
+    pocketAlerts.set(false);
+    expect(await screen.findByRole('link', { name: 'Back to your hike Recording paused' })).toBeTruthy();
+    h.track.update((s) => ({ ...s, recording: true }));
     await releaseRecording(hike.id);
   });
 

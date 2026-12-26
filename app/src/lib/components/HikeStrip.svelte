@@ -5,8 +5,7 @@
    */
   import { onDestroy, onMount } from 'svelte';
   import { nearby, nextAhead, type AheadItem } from '$lib/hike/ahead';
-  import { recordingPaused } from '$lib/hike/recording';
-  import { hikeSession } from '$lib/hike/session.svelte';
+  import { hikeSession, pausedWords } from '$lib/hike/session.svelte';
   import { turnaroundLine } from '$lib/hike/turnaround';
   import { formatDistance } from '$lib/map/profile';
   import { formatDuration, paceFactor } from '$lib/map/trip-progress';
@@ -129,7 +128,7 @@
     {#if turnaround}
       <div class="turn" data-tone={turnaround.tone}>{turnaround.text}</div>
     {/if}
-    {#if $recordingPaused}<div class="paused">Recording paused</div>{/if}
+    {#if $pausedWords}<div class="paused">{$pausedWords}</div>{/if}
   </div>
 {/if}
 

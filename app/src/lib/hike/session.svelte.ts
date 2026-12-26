@@ -2,7 +2,7 @@
  * The hike being walked in hiking mode: its progress, landmarks and notices. It is saved on the
  * phone at every step, so a reload, or Android killing the page, comes back to the same walk.
  */
-import { get, writable, type Readable } from 'svelte/store';
+import { derived, get, writable, type Readable } from 'svelte/store';
 import type { JournalPlan } from '../data/types';
 import {
   deleteHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, isLocked, startHike, updateHike, viewer, visibilityOf, type Finish
@@ -18,8 +18,8 @@ import { startTrack } from '../track/recorder';
 import { acceptFix, trackDistanceM, type TrackPoint } from '../track/track';
 import { aheadItems, crossedBetween, freeItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import { reversedPlan, type HikePlan } from './plan';
-import { pocketAlerts, syncPocketAlerts } from './pocket';
-import { claimRecording, discardRecording, fileRecording, releaseRecording } from './recording';
+import { canAlert, pocketAlerts, syncPocketAlerts } from './pocket';
+import { claimRecording, discardRecording, fileRecording, recordingOwner, recordingPaused, releaseRecording } from './recording';
 import { stepProgress, type HikeProgress } from './progress';
 import { emptyRecorder } from './unsaved-track';
 
@@ -157,8 +157,20 @@ export async function beginHike(
  */
 export async function resumeRecording(): Promise<void> {
   await startTrack();
-  if (NATIVE && get(store)) syncPocket();
+  const s = onRecorder();
+  if (NATIVE && s) void syncPocketAlerts(s, get(pocketAlerts));
 }
+
+/** The session of the hike on the recorder: live, or after a reload only saved on the phone. */
+function onRecorder(): Saved | null {
+  const s = get(store) ?? saved();
+  return s && s.hikeId === recordingOwner() ? s : null;
+}
+
+/** What a pause has switched off, or null when nothing is paused. The alerts come from the recording's own fixes. */
+export const pausedWords: Readable<string | null> = derived([recordingPaused, pocketAlerts, store], ([$paused, $alerts]) =>
+  !$paused ? null : $alerts && canAlert(onRecorder()) ? 'Recording and pocket alerts paused' : 'Recording paused'
+);
 
 /** The notice to show when a step brought no new one. */
 function stillShown(notice: Notice | null, notices: NoticeState, now: number): Notice | null {

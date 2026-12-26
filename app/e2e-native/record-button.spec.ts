@@ -132,6 +132,38 @@ test('in hiking mode the button is over the bar, the strip says paused, and a pa
   await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
 });
 
+test('with pocket alerts on, a pause says that they are paused too', { tag: '@core' }, async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('ks-pocket-alerts', '1'));
+  await openMap(page);
+  await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Start hike' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Start hike' });
+  await sheet.getByRole('checkbox', { name: /Hiking mode/ }).check();
+  await sheet.getByRole('button', { name: 'Start', exact: true }).click();
+  const strip = page.getByTestId('hike-strip');
+  await expect(strip).toBeVisible({ timeout: 30_000 });
+  await mapReady(page);
+  await walk(page, 0, 0);
+  await walk(page, 12_300, 190);
+  await pause(page, '12.3 km · 3 h 10').click();
+  await expect(strip.getByText('Recording and pocket alerts paused')).toBeVisible();
+  for (const size of ['usual', 'larger']) {
+    await page.evaluate((on) => localStorage.setItem('ks-larger-text', on), size === 'larger' ? '1' : '0');
+    await page.reload();
+    await mapReady(page);
+    for (const width of [360, 320]) {
+      await page.setViewportSize({ width, height: width === 320 ? 640 : 740 });
+      await expect(strip.getByText('Recording and pocket alerts paused')).toBeVisible();
+      await fits(strip, width);
+      await fits(resume(page), width);
+      await shot(page, testInfo, `strip-paused-${width}-${size}`);
+    }
+  }
+  await page.goto('settings', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('link', { name: 'Back to your hike Recording and pocket alerts paused' })).toBeVisible();
+  await shot(page, testInfo, 'banner-paused-alerts-320');
+});
+
 test("the hiker's own recording is paused in a tap, then resumed, saved, exported or cleared", { tag: '@core' }, async ({ page }, testInfo) => {
   await openMap(page);
   await page.getByRole('button', { name: 'Record track' }).click();

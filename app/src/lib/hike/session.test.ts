@@ -451,6 +451,30 @@ describe('recording ownership', () => {
   });
 });
 
+describe('what a pause has switched off', () => {
+  const paused = async (alerts: boolean, p = plan) => {
+    localStorage.setItem('ks-pocket-alerts', alerts ? '1' : '0');
+    const s = await load();
+    await s.beginHike(p, opts);
+    f.recording = true;
+    expect(get(s.pausedWords)).toBeNull();
+    f.recording = false;
+    return s;
+  };
+  it('is the recording, or the recording and the pocket alerts', async () => {
+    expect(get((await paused(false)).pausedWords)).toBe('Recording paused');
+    f.journal.clear();
+    expect(get((await paused(true)).pausedWords)).toBe('Recording and pocket alerts paused');
+    // The session is only on the phone after a reload.
+    const s = await load();
+    expect(get(s.hikeSession)).toBeNull();
+    expect(get(s.pausedWords)).toBe('Recording and pocket alerts paused');
+  });
+  it('is the recording alone on a free walk, which has no alerts', async () => {
+    expect(get((await paused(true, { ...plan, source: 'free', coords: [] })).pausedWords)).toBe('Recording paused');
+  });
+});
+
 describe('resuming a paused recording', () => {
   it("carries the recording on and gives the recorder the hike's alerts again: pausing took them", async () => {
     localStorage.setItem('ks-pocket-alerts', '1');
@@ -461,6 +485,15 @@ describe('resuming a paused recording', () => {
     f.startTrack.mockClear();
     await s.resumeRecording();
     expect(f.startTrack).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(f.setAlerts).toHaveBeenCalledWith(expect.objectContaining({ hikeId: 'hike-1' })));
+  });
+  it('gives them again after a reload too, before hiking mode has been opened', async () => {
+    localStorage.setItem('ks-pocket-alerts', '1');
+    const s = await load();
+    await s.beginHike(plan, opts);
+    const again = await load();
+    f.setAlerts.mockClear();
+    await again.resumeRecording();
     await vi.waitFor(() => expect(f.setAlerts).toHaveBeenCalledWith(expect.objectContaining({ hikeId: 'hike-1' })));
   });
   it('only records on a hike without hiking mode', async () => {

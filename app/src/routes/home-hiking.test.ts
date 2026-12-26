@@ -37,7 +37,7 @@ vi.mock('$lib/hike/session.svelte', async () => {
     return { passed: [{ id: 'b', name: 'Breakfast Rock', kind: 'viewpoint', at: Date.now(), alongM: 2420 }], plan };
   });
   return {
-    hikeSession: h.session,
+    hikeSession: h.session, pausedWords: writable(null),
     restoreHike: h.restoreHike,
     setPeek: h.setPeek,
     finishAnyHike: h.finishAnyHike,
