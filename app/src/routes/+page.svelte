@@ -651,11 +651,18 @@
       wasHiking = now;
     });
   });
+  /** The hike finished here last: finished once, since a second time has no session left and would empty its summary. */
+  let finishedHere: string | null = null;
   async function onHikeFinished(id: string, done: Awaited<ReturnType<typeof finishAnyHike>>) {
-    await summariseFinished(id, done);
-    closeCard();
-    await goto(hikeSummaryHref(base, id), { replaceState: true });
-    endingId = null;
+    if (finishedHere === id) return;
+    finishedHere = id;
+    try {
+      await summariseFinished(id, done);
+      closeCard();
+      await goto(hikeSummaryHref(base, id), { replaceState: true });
+    } finally {
+      endingId = null;
+    }
   }
   function onSheetClosed() {
     endingId = null;
@@ -664,8 +671,11 @@
   }
   async function onHikeDiscarded() {
     closeCard();
-    await leaveHikeUrl();
-    endingId = null;
+    try {
+      await leaveHikeUrl();
+    } finally {
+      endingId = null;
+    }
   }
 </script>
 

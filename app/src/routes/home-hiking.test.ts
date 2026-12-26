@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   goto: vi.fn(async (_url: string, _opts?: unknown) => {}),
   session: null as unknown as import('svelte/store').Writable<Record<string, unknown> | null>,
   stored: null as Record<string, unknown> | null,
+  sheet: null as { onfinished: (id: string, done: unknown) => void } | null,
   restoreHike: vi.fn(),
   setPeek: vi.fn(),
   finishAnyHike: vi.fn(async (_id: string, _answer: unknown): Promise<{ passed: unknown[]; plan: unknown }> => ({ passed: [], plan: null }))
@@ -44,6 +45,11 @@ vi.mock('$lib/hike/session.svelte', async () => {
     onFixes: vi.fn(),
     dismissNotice: vi.fn()
   };
+});
+// The real sheet, with what the page gave it kept for a test to call.
+vi.mock('$lib/components/EndHikeSheet.svelte', async (original) => {
+  const real = (await original<{ default: (anchor: unknown, props: unknown) => unknown }>()).default;
+  return { default: (anchor: unknown, props: never) => { h.sheet = props; return real(anchor, props); } };
 });
 vi.mock('$lib/hike/turnaround', () => ({ turnaroundLine: () => null }));
 
@@ -276,6 +282,24 @@ describe('home page in hiking mode', () => {
     expect(summary.planned).not.toBeNull();
     // Nothing else navigates away from it: hiking mode's own exit stays out of the way.
     expect(h.goto).toHaveBeenCalledTimes(1);
+  });
+
+  it('a second finish, with the hike already over, leaves the places passed alone', async () => {
+    await openHike(null);
+    at('/?hike=h1');
+    let arrive = () => {};
+    h.goto.mockImplementationOnce(() => new Promise<void>((r) => { arrive = r; }));
+    render(Page, { data: { entries, areas, areaPages: [] } });
+    await screen.findByRole('navigation', { name: 'Hike' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    const { onfinished } = h.sheet!;
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(h.goto).toHaveBeenCalledTimes(1));
+    onfinished('h1', { passed: [], plan: null });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(get(visibleHikes).find((x) => x.id === 'h1')!.summary!.passed.map((p) => p.name)).toEqual(['Breakfast Rock']);
+    expect(h.goto).toHaveBeenCalledTimes(1);
+    arrive();
   });
 });
 

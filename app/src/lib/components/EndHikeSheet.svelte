@@ -62,6 +62,7 @@
     return closeOnBack(back);
   });
 
+  // Once it is done the sheet stays busy until it is taken down, so that a second tap while the page leaves does nothing.
   async function save(e: SubmitEvent): Promise<void> {
     e.preventDefault();
     if (busy) return;
@@ -74,7 +75,6 @@
       problem = !(err instanceof HikeFinishedError) ? "Couldn't finish the hike. It's still going: try again."
         : err.unsaved === 'recording' ? "The hike is finished, but its recording couldn't be saved. Try again, or close this and save it from the map."
         : "The hike is finished, but who can see it couldn't be saved. Try again.";
-    } finally {
       busy = false;
     }
   }
@@ -83,12 +83,12 @@
     busy = true;
     problem = '';
     try {
-      if ((await discardHike(hikeId)) === 'kept') await to('kept');
-      else ondiscarded();
+      if ((await discardHike(hikeId)) === 'discarded') return ondiscarded();
+      busy = false;
+      await to('kept');
     } catch (err) {
       console.warn('hike: discard', err);
       problem = "Couldn't discard the hike. It's still going: try again.";
-    } finally {
       busy = false;
     }
   }

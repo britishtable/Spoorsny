@@ -103,6 +103,29 @@ describe('finishing', () => {
   });
 });
 
+describe('a second tap while the page is still leaving', () => {
+  it('on Save finishes the hike once', async () => {
+    const s = await open();
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(s.onfinished).toHaveBeenCalled());
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Saving…' });
+    expect(button.disabled).toBe(true);
+    await fireEvent.submit(button.closest('form')!);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(s.onfinished).toHaveBeenCalledTimes(1);
+  });
+
+  it('on Discard discards it once', async () => {
+    const s = await open({ start: 'discard' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Discard hike' }));
+    await waitFor(() => expect(s.ondiscarded).toHaveBeenCalled());
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Discarding…' });
+    expect(button.disabled).toBe(true);
+    await fireEvent.click(button);
+    expect(s.ondiscarded).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('a hike finished while the sheet is open', () => {
   it('its recording not saved: says so, keeps asking, and the last answer is the one kept', async () => {
     const s = await open({ at: new Date().toISOString() });
