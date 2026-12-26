@@ -76,6 +76,22 @@ test('on a hike started without hiking mode the map has nothing of Friends, and 
   await expect(friends).toBeVisible();
 });
 
+test('opened on a hike under way, the map never shows the friends button, not even for a moment', { tag: '@core' }, async ({ page }) => {
+  await serveApi(page);
+  await openMap(page);
+  await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Start hike' }).click();
+  await page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
+  await page.addInitScript(() => {
+    const w = window as Window & { friendsSeen?: boolean };
+    new MutationObserver(() => { if (document.querySelector('.bar .right a')) w.friendsSeen = true; }).observe(document, { childList: true, subtree: true });
+  });
+  await openMap(page);
+  await expect(page.getByText('Hike in progress')).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { friendsSeen?: boolean }).friendsSeen ?? false)).toBe(false);
+});
+
 test('signed out, the menu keeps your record and the forecast, and leaves Friends to its button', { tag: '@core' }, async ({ page }) => {
   await serveApi(page);
   await openMap(page);

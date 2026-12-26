@@ -12,7 +12,7 @@ import { setPurposeState } from '$lib/map/purpose-state';
 import { FULL_RANGE } from '$lib/data/purposes';
 import { goto } from '$app/navigation';
 import 'fake-indexeddb/auto';
-import { FORGOTTEN_AFTER_MS, finishHike, replaceAll, setClockForTests, startHike } from '$lib/journal/store';
+import { FORGOTTEN_AFTER_MS, finishHike, journalLoaded, replaceAll, setClockForTests, startHike } from '$lib/journal/store';
 import { sayStillOn } from '$lib/journal/forgotten';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
@@ -31,7 +31,11 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-beforeEach(() => currentRegion.set(regionById('cape-town')));
+beforeEach(() => {
+  currentRegion.set(regionById('cape-town'));
+  // As once the app has read the phone.
+  journalLoaded.set(true);
+});
 
 describe('MapToolbar', () => {
   it('shows the region as one chip, and switches region from its menu', async () => {
@@ -117,6 +121,21 @@ describe('MapToolbar', () => {
       await finishHike(h.id, { visibility: 'FRIENDS' });
       await vi.waitFor(() => expect(friends()).toBeTruthy());
       expect(right.classList.contains('under')).toBe(true);
+    });
+
+    it('has nothing of Friends until the hikes on the phone have been read, and Layers waits where it will be', async () => {
+      journalLoaded.set(false);
+      try {
+        render(MapToolbar);
+        expect(friends()).toBeNull();
+        const right = screen.getByRole('button', { name: 'Layers' }).closest('.right')!;
+        expect(right.classList.contains('under')).toBe(true);
+        journalLoaded.set(true);
+        await vi.waitFor(() => expect(friends()).toBeTruthy());
+        expect(right.classList.contains('under')).toBe(true);
+      } finally {
+        journalLoaded.set(true);
+      }
     });
 
     it('has Friends back once the hike looks forgotten, until the hiker says it is still on', async () => {

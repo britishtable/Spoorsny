@@ -29,7 +29,7 @@
   import { startFreeWalk } from '$lib/hike/free-walk';
   import UnsavedTrack from './UnsavedTrack.svelte';
   import { hikeSession } from '$lib/hike/session.svelte';
-  import { activeHike } from '$lib/journal/store';
+  import { activeHike, journalLoaded } from '$lib/journal/store';
   import { forgotten } from '$lib/journal/forgotten';
   import type { Landmark } from '$lib/map/landmarks';
   import { session } from '$lib/account/session';
@@ -43,7 +43,9 @@
   // Nothing social while a hike is under way, whatever the map is showing: in hiking mode, or started
   // without it, or in hiking mode before the phone closed the app. One that looks forgotten is not on.
   let hikeOn = $derived($hikeSession !== null || ($activeHike !== null && !$forgotten));
-  let corner = $derived(social && !hikeOn);
+  // Not known until the hikes have been read from the phone: the button's place is then kept, and empty.
+  let unknown = $derived(social && !hikeOn && !$journalLoaded);
+  let corner = $derived(social && !hikeOn && !unknown);
 
   // Where Layers goes, so that it never meets the map's bottom right buttons (Mark, Record and
   // Locate: they stay put). Under the corner if the map is tall enough; else beside it, if the row
@@ -66,7 +68,7 @@
   // 2 px to spare: a row squeezed to fit has none, and then the region's name is short of room.
   let rowHasRoom = $derived(barWidth - leftWidth - (GAP + LAYERS + GAP + CORNER) >= 2);
   let place = $derived(
-    !corner ? 'corner' : underTop + LAYERS + GAP <= $mapButtonsTop ? 'under' : rowHasRoom ? 'beside' : 'none'
+    !corner && !unknown ? 'corner' : underTop + LAYERS + GAP <= $mapButtonsTop ? 'under' : rowHasRoom ? 'beside' : 'none'
   );
 
   // Layers about to go with the focus on it, or in its list: the focus goes to the menu's button.
@@ -341,7 +343,7 @@
   </div>
   {#if !searching}
   <div class="right" bind:this={right} class:under={place === 'under'} class:beside={place === 'beside'} style:--below-strip="{belowStrip}px">
-    {#if corner}<FriendsCorner />{/if}
+    {#if corner}<FriendsCorner />{:else if unknown}<div class="kept"></div>{/if}
     {#if place !== 'none'}<LayersSheet />{/if}
   </div>
   {/if}
@@ -379,6 +381,7 @@
   /* Layers at the corner's left, its list still at the screen's edge. */
   .right.beside { flex-direction: row-reverse; align-items: flex-start; --layers-list-right: calc(-1 * (48px + 8px)); }
   .right > :global(*) { pointer-events: auto; }
+  .right > .kept { width: 48px; height: 48px; pointer-events: none; }
   .right > :global(.layers) { margin-top: var(--strip-gap); }
   /* On a wide map the strip (30rem, centred) ends short of Layers, which then stays put. */
   @container (max-width: calc(32rem + 112px)) { .right { --strip-gap: var(--below-strip); } }
