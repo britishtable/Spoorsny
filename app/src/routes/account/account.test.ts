@@ -89,6 +89,8 @@ describe('account page', () => {
 			const { unmount } = render(Page);
 			expect(await screen.findByRole('heading', { name: 'Create account' })).toBeTruthy();
 			expect(screen.getByLabelText('Display name')).toBeTruthy();
+			// Read once, then gone: a reload or Back opens on what the hiker chose since.
+			expect(location.pathname + location.search).toBe('/account');
 			unmount();
 		} finally {
 			history.replaceState(null, '', '/');

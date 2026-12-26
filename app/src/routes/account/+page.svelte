@@ -19,8 +19,13 @@
   let busy = $state(false);
   const available = apiBaseUrl() !== null;
 
-  // "Create an account" elsewhere leads here with ?create. Read once: after that the form's own buttons decide.
-  onMount(() => { if (new URLSearchParams(location.search).has('create')) mode = 'create'; });
+  // "Create an account" elsewhere leads here with ?create. Read once, then out of the address: after
+  // that the form's own buttons decide, also over a reload or Back.
+  onMount(() => {
+    if (!new URLSearchParams(location.search).has('create')) return;
+    mode = 'create';
+    history.replaceState(history.state, '', location.pathname);
+  });
 
   function switchMode() {
     mode = mode === 'signin' ? 'create' : 'signin';
