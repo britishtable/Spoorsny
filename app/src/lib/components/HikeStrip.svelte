@@ -133,9 +133,10 @@
 {/if}
 
 <style>
+  /* Where it is all too much for its share of the map, the places ahead scroll and give way: when to turn back is always in sight. */
   .strip {
-    position: absolute; top: 8px; left: 8px; right: 8px; z-index: 3;
-    max-width: 30rem; max-height: 50%; overflow-y: auto; margin: 0 auto; padding: 0.6rem 0.8rem;
+    position: absolute; top: 8px; left: 8px; right: 8px; z-index: 3; display: flex; flex-direction: column; container-type: inline-size;
+    max-width: 30rem; max-height: 56%; box-sizing: border-box; overflow-y: auto; margin: 0 auto; padding: 0.6rem 0.8rem;
     border-radius: var(--ks-radius-card); background: var(--ks-surface); color: var(--ks-ink);
     box-shadow: var(--ks-shadow-pop); font-variant-numeric: tabular-nums;
   }
@@ -147,7 +148,10 @@
   .figures { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.8em; clip-path: inset(-6px -6px -6px -4px); }
   .figure { position: relative; min-width: 0; overflow-wrap: break-word; }
   .dot { position: absolute; top: 50%; left: -0.8em; width: 0.8em; transform: translateY(-50%); text-align: center; }
-  .ahead { font-size: var(--ks-text-lg); }
+  .strip > * { flex: none; }
+  .strip > .ahead { flex: 0 1 auto; min-height: 0; overflow-y: auto; font-size: var(--ks-text-lg); }
+  /* Inside the button, as what scrolls cuts what is outside. */
+  .ahead button:focus-visible { outline-offset: -3px; }
   .ahead button {
     min-height: 44px; padding: 0 0.2rem; border: 0; background: none; color: var(--ks-link);
     font-weight: 600; text-align: left;
@@ -156,4 +160,7 @@
   .paused { font-weight: 700; }
   [data-tone='warn'] { color: var(--ks-danger-ink); }
   .turn[data-tone='warn'] { font-weight: 700; }
+  /* The em is the text's own size: a small phone with large text gets each a size smaller. */
+  @container (max-width: 14.5em) { .strip > .ahead, .turn, .paused { font-size: var(--ks-text-md); } }
+  @container (max-width: 11.5em) { .line1 { font-size: var(--ks-text-lg); } }
 </style>

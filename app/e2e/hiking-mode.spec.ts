@@ -1,4 +1,5 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { phoneFont } from './helpers';
 import { at, lengthOf, metres, pointAt, routeLine, walkTo, type LonLat } from './walk';
 
 /**
@@ -209,4 +210,49 @@ test.describe('when to turn back', () => {
     expect(text).toMatch(/^Turn back by \d\d:\d\d, even short of the turnaround$/);
     expect(minutes).toBeLessThan(18 * 60 + 45);
   });
+
+  /** How much of it is cut by the strip's own edges, in px, and whether any word of it runs out at the side. */
+  const cut = (text: Locator) => text.evaluate((el) => {
+    const strip = el.closest('[data-testid="hike-strip"]')!.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { below: Math.max(0, Math.round(r.bottom - strip.bottom)), wide: el.scrollWidth > el.clientWidth };
+  });
+
+  for (const width of [320, 360]) {
+    test(`is read whole on a ${width} px phone, whatever the text size`, { tag: width === 320 ? '@core' : [] }, async ({ context, page }, testInfo) => {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 640 });
+      await page.addInitScript(() => localStorage.setItem('ks-larger-text', '1'));
+      await phoneFont(page);
+      // The longest it says.
+      const { text } = await atTheFoot(context, page, '17:30');
+      expect(text).toContain('even short of the turnaround');
+      const strip = page.getByTestId('hike-strip');
+      for (const font of ['100%', '130%']) {
+        await page.addStyleTag({ content: `html { font-size: ${font}; }` });
+        await page.screenshot({ path: testInfo.outputPath(`route-${width}-${font}.png`) });
+        expect(await cut(strip.getByText(/^Turn back by/)), `font ${font}`).toEqual({ below: 0, wide: false });
+      }
+    });
+
+    test(`is read whole on a free walk among huts on a ${width} px phone, whatever the text size`, async ({ context, page }, testInfo) => {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 640 });
+      await page.addInitScript(() => localStorage.setItem('ks-larger-text', '1'));
+      await phoneFont(page);
+      await page.clock.setFixedTime(new Date('2026-12-22T08:00:00+02:00'));
+      await context.setGeolocation({ latitude: -33.9735, longitude: 18.399, accuracy: 8 });
+      await page.goto('');
+      await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await page.getByRole('menuitem', { name: 'Free walk in hiking mode' }).click();
+      const strip = page.getByTestId('hike-strip');
+      await expect(strip).toBeVisible({ timeout: 30_000 });
+      await context.setGeolocation({ latitude: -33.97351, longitude: 18.399, accuracy: 8 });
+      await expect(strip.getByRole('button')).toHaveCount(3, { timeout: 15_000 });
+      for (const font of ['100%', '130%']) {
+        await page.addStyleTag({ content: `html { font-size: ${font}; }` });
+        await page.screenshot({ path: testInfo.outputPath(`free-${width}-${font}.png`) });
+        expect(await cut(strip.getByText(/^Turn back by/)), `font ${font}`).toEqual({ below: 0, wide: false });
+      }
+    });
+  }
 });

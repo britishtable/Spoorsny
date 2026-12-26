@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { phoneFont } from '../e2e/helpers';
 import { fakePhone, pauseFromNotification, walk } from './fake-phone';
 
 /**
@@ -17,8 +18,7 @@ const CHOICES = ['Save', 'Export GPX', 'Clear track'];
 
 test.beforeEach(async ({ context, page }) => {
   await fakePhone(page);
-  // GitHub's tests measure in Roboto: E2E_FONT, a folder with its files, has these do so too.
-  if (process.env.E2E_FONT) await useRoboto(page, process.env.E2E_FONT);
+  await phoneFont(page);
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: -33.9735, longitude: 18.399, accuracy: 8 });
   await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'cape-town'));
@@ -423,19 +423,6 @@ for (const width of [320, 360]) {
       }
     });
   }
-}
-
-/** Roboto as the page's own font, at the weights the app uses. */
-async function useRoboto(page: Page, dir: string): Promise<void> {
-  const faces = [['400', 'Regular'], ['600', 'Medium'], ['700', 'Bold']].map(([weight, file]) =>
-    `@font-face{font-family:RobotoTest;font-weight:${weight};src:url(data:font/ttf;base64,${readFileSync(`${dir}/Roboto-${file}.ttf`).toString('base64')})}`);
-  await page.addInitScript((css) => {
-    document.addEventListener('DOMContentLoaded', () => {
-      const s = document.createElement('style');
-      s.textContent = css;
-      document.head.append(s);
-    });
-  }, `${faces.join('')}body{font-family:RobotoTest!important}`);
 }
 
 type Box = { x: number; y: number; width: number; height: number };
