@@ -27,11 +27,19 @@ public class FakeRevenueCat implements RevenueCat {
     /** What was asked, in order: "read <id>", "cancel <id> <transaction>", "forget <id>". */
     public final List<String> asked = new ArrayList<>();
     public volatile boolean failing;
+    /** Only cancelling, or only deleting, does not work. */
+    public volatile boolean cannotCancel;
+    public volatile boolean cannotForget;
+    /** The server is stopped while it waits for the answer: nothing after the question runs, and nothing catches it. */
+    public volatile boolean stopped;
 
     public void reset() {
         held.clear();
         asked.clear();
         failing = false;
+        cannotCancel = false;
+        cannotForget = false;
+        stopped = false;
     }
 
     /** The account has a yearly subscription, paid and renewing, to that date. */
@@ -48,7 +56,10 @@ public class FakeRevenueCat implements RevenueCat {
 
     private void ask(String what) {
         asked.add(what);
-        if (failing) {
+        if (stopped) {
+            throw new Error("the server was stopped");
+        }
+        if (failing || cannotCancel && what.startsWith("cancel") || cannotForget && what.startsWith("forget")) {
             throw new CashierUnavailableException("RevenueCat answered 500");
         }
     }

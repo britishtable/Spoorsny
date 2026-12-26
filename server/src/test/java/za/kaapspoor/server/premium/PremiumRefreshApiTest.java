@@ -55,6 +55,7 @@ class PremiumRefreshApiTest {
     @Autowired TrialReminder reminder;
     @Autowired SubscriptionCheck check;
     @Autowired SubscriptionSync sync;
+    @Autowired PlayFarewell farewell;
 
     private PremiumApi api;
     private Instant now;
@@ -364,7 +365,9 @@ class PremiumRefreshApiTest {
         assertThat(revenueCat.asked).isEmpty();
         delete(u, "correct-horse").andExpect(status().isNoContent());
 
-        assertThat(revenueCat.asked).containsExactly("cancel " + u.id() + " GPA.1", "forget " + u.id());
+        // By the order number as RevenueCat gives it, the renewal's own ending included.
+        assertThat(revenueCat.asked)
+                .containsExactly("read " + u.id(), "cancel " + u.id() + " GPA.1..2", "forget " + u.id());
         assertThat(mailer.sent).singleElement().satisfies(m -> {
             assertThat(m.to()).isEqualTo(u.email());
             assertThat(m.subject()).isEqualTo("Your Spoorsny account is deleted");
@@ -377,17 +380,18 @@ class PremiumRefreshApiTest {
     @Test
     void whenItCannotBeCancelledTheHikerAndTheOwnerAreTold() throws Exception {
         User u = hiker("Leaving");
-        revenueCat.holds(u.id(), "GPA.1", now.plus(Duration.ofDays(100)));
+        revenueCat.holds(u.id(), "GPA.1..5", now.plus(Duration.ofDays(100)));
         refresh(u).andExpect(status().isOk());
-        revenueCat.failing = true;
+        revenueCat.cannotCancel = true;
         revenueCat.asked.clear();
 
         delete(u, "correct-horse").andExpect(status().isNoContent());
 
-        assertThat(revenueCat.asked).containsExactly("cancel " + u.id() + " GPA.1"); // its record is kept to find it by
+        // Its record is kept to find it by.
+        assertThat(revenueCat.asked).containsExactly("read " + u.id(), "cancel " + u.id() + " GPA.1..5");
         assertThat(mailer.sent).hasSize(2);
         assertThat(mailer.sent.get(0).subject()).isEqualTo(PlayFarewell.OWNER_SUBJECT);
-        assertThat(mailer.sent.get(0).text()).contains("GPA.1").doesNotContain(u.email());
+        assertThat(mailer.sent.get(0).text()).contains("GPA.1..5").doesNotContain(u.email());
         assertThat(mailer.sent.get(1).to()).isEqualTo(u.email());
         assertThat(mailer.sent.get(1).text()).contains("deleting your account did not cancel it");
     }
@@ -397,7 +401,85 @@ class PremiumRefreshApiTest {
         User u = hiker("Leaving");
         sub(jdbc, u.id(), Source.PLAY, SubState.CANCELLED, now.plus(Duration.ofDays(9)));
         delete(u, "correct-horse").andExpect(status().isNoContent());
-        assertThat(revenueCat.asked).containsExactly("forget " + u.id());
+        assertThat(revenueCat.asked).containsExactly("read " + u.id(), "forget " + u.id());
         assertThat(mailer.sent).isEmpty();
+    }
+
+    @Test
+    void oneOnlyRevenueCatKnowsOfIsCancelledToo() throws Exception {
+        User u = hiker("Bought while we were down");
+        revenueCat.holds(u.id(), "GPA.7", now.plus(Duration.ofDays(100)));
+        delete(u, "correct-horse").andExpect(status().isNoContent());
+        assertThat(revenueCat.asked)
+                .containsExactly("read " + u.id(), "cancel " + u.id() + " GPA.7", "forget " + u.id());
+        assertThat(mailer.sent).singleElement().satisfies(m -> {
+            assertThat(m.to()).isEqualTo(u.email());
+            assertThat(m.text()).contains("We've asked Google Play to cancel it");
+        });
+    }
+
+    @Test
+    void oneSubscribedToAgainWithoutOurHearingIsCancelledToo() throws Exception {
+        User u = hiker("Resubscribed");
+        sub(jdbc, u.id(), Source.PLAY, SubState.CANCELLED, now.plus(Duration.ofDays(9)));
+        revenueCat.holds(u.id(), "GPA.8", now.plus(Duration.ofDays(374)));
+        delete(u, "correct-horse").andExpect(status().isNoContent());
+        assertThat(revenueCat.asked).contains("cancel " + u.id() + " GPA.8");
+        assertThat(mailer.sent).hasSize(1);
+    }
+
+    @Test
+    void whenRevenueCatCannotBeReadAndWeKnowOfOneBothAreTold() throws Exception {
+        User u = hiker("Leaving");
+        revenueCat.holds(u.id(), "GPA.1", now.plus(Duration.ofDays(100)));
+        refresh(u).andExpect(status().isOk());
+        revenueCat.asked.clear();
+        revenueCat.failing = true;
+        delete(u, "correct-horse").andExpect(status().isNoContent());
+        assertThat(revenueCat.asked).containsExactly("read " + u.id());
+        assertThat(mailer.sent).hasSize(2);
+        assertThat(mailer.sent.get(0).subject()).isEqualTo(PlayFarewell.OWNER_SUBJECT);
+        assertThat(mailer.sent.get(0).text()).contains("GPA.1");
+        assertThat(mailer.sent.get(1).text()).contains("deleting your account did not cancel it");
+    }
+
+    @Test
+    void whenRevenueCatCannotBeReadAndWeKnowOfNoneTheOwnerIsToldAndTheRecordKept() throws Exception {
+        User u = hiker("Leaving");
+        revenueCat.failing = true;
+        delete(u, "correct-horse").andExpect(status().isNoContent());
+        assertThat(revenueCat.asked).containsExactly("read " + u.id());
+        assertThat(mailer.sent).singleElement().satisfies(m -> {
+            assertThat(m.to()).isNotEqualTo(u.email());
+            assertThat(m.text()).contains(u.id().toString()).doesNotContain(u.email());
+        });
+    }
+
+    @Test
+    void whatCouldNotBeFinishedIsTriedAgainUntilItIs() throws Exception {
+        User u = hiker("Leaving");
+        revenueCat.holds(u.id(), "GPA.1", now.plus(Duration.ofDays(100)));
+        revenueCat.failing = true;
+        delete(u, "correct-horse").andExpect(status().isNoContent());
+        mailer.sent.clear();
+        farewell.retry();
+        assertThat(mailer.sent).isEmpty();
+
+        revenueCat.failing = false;
+        revenueCat.cannotForget = true;
+        revenueCat.asked.clear();
+        farewell.retry();
+        assertThat(revenueCat.asked)
+                .containsExactly("read " + u.id(), "cancel " + u.id() + " GPA.1", "forget " + u.id());
+        assertThat(mailer.sent).singleElement()
+                .satisfies(m -> assertThat(m.subject()).isEqualTo(PlayFarewell.OWNER_DONE_SUBJECT));
+
+        revenueCat.held.clear();
+        revenueCat.cannotForget = false;
+        farewell.retry();
+        revenueCat.asked.clear();
+        farewell.retry();
+        assertThat(revenueCat.asked).isEmpty();
+        assertThat(mailer.sent).hasSize(1);
     }
 }

@@ -79,13 +79,23 @@ public class RevenueCatCashier implements Cashier {
         }
         boolean trial = "trial".equals(s.periodType());
         SubState state = state(s, trial, now);
-        boolean willRenew = switch (state) {
-            case TRIAL, ACTIVE, GRACE, ON_HOLD -> true;
-            case CANCELLED, EXPIRED, REVOKED -> false;
-        };
+        boolean willRenew = renews(state);
         return new SubscriptionSnapshot(reference(s.storeTransactionId()), plan(plan), state, s.expiresDate(), willRenew,
                 trial, state == SubState.GRACE ? s.gracePeriodExpiresDate() : null, s.isSandbox(),
                 s.originalPurchaseDate());
+    }
+
+    private static boolean renews(SubState state) {
+        return switch (state) {
+            case TRIAL, ACTIVE, GRACE, ON_HOLD -> true;
+            case CANCELLED, EXPIRED, REVOKED -> false;
+        };
+    }
+
+    /** Whether Google Play would go on charging for it. Any plan of any product: this asks what costs money, not what we sell. */
+    public static boolean wouldChargeAgain(Subscription s, Instant now) {
+        return "play_store".equals(s.store())
+                && (s.expiresDate() == null || renews(state(s, "trial".equals(s.periodType()), now)));
     }
 
     static SubState state(Subscription s, boolean trial, Instant now) {
