@@ -80,3 +80,9 @@ kaapspoor:
   #   premium-photos-per-hike: 100
   #   free-photo-bytes: 500000000
   #   premium-photo-bytes: 5000000000
+  # Buying in the Android app, through RevenueCat. Both are secrets, set where the server runs
+  # (KAAPSPOOR_PREMIUM_REVENUECAT_API_KEY and KAAPSPOOR_PREMIUM_REVENUECAT_WEBHOOK_SECRET). With either
+  # missing, nothing is asked of RevenueCat and nothing can be bought. docs/premium-setup-play.md has the steps.
+  #   revenuecat:
+  #     api-key:
+  #     webhook-secret:

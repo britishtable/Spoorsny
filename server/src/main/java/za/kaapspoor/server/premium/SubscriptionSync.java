@@ -70,31 +70,41 @@ public class SubscriptionSync {
      * cannot be reached its exception reaches the caller and the rows stay as they were.
      */
     public Entitlement refresh(UUID userId, Source source) {
-        if (canAsk(source)) {
-            // Asked outside the transaction: no row is held locked while waiting on someone else's server.
-            apply(userId, source, cashiers.get(source).fetch(userId));
-        }
+        ask(userId, source);
         return premium.entitlement(userId);
     }
 
-    /** Writes the given snapshots for the account as that source's whole truth. */
-    public void apply(UUID userId, Source source, List<SubscriptionSnapshot> now) {
-        transaction.executeWithoutResult(status -> write(userId, source, now));
+    /** As {@link #refresh}. @return false when the cashier reported a subscription that is another account's */
+    public boolean ask(UUID userId, Source source) {
+        // Asked outside the transaction: no row is held locked while waiting on someone else's server.
+        return !canAsk(source) || apply(userId, source, cashiers.get(source).fetch(userId));
     }
 
-    private void write(UUID userId, Source source, List<SubscriptionSnapshot> snapshots) {
+    /**
+     * Writes the given snapshots for the account as that source's whole truth.
+     *
+     * @return false when one of them is another account's, and was left there
+     */
+    public boolean apply(UUID userId, Source source, List<SubscriptionSnapshot> now) {
+        return Boolean.TRUE.equals(transaction.execute(status -> write(userId, source, now)));
+    }
+
+    private boolean write(UUID userId, Source source, List<SubscriptionSnapshot> snapshots) {
         // One account's reports are written one at a time. A deleted account's row is still there, as a marker.
         if (jdbc.queryForList("select id from app_user where id = ? for update", UUID.class, userId).isEmpty()) {
             log.warn("A cashier reported subscriptions for {}, which is not an account", userId);
-            return;
+            return true;
         }
         OffsetDateTime at = clock.instant().atOffset(ZoneOffset.UTC);
         Set<String> reported = new HashSet<>();
         boolean trial = false;
+        boolean allTheirs = true;
         for (SubscriptionSnapshot s : snapshots) {
             reported.add(s.reference());
             if (upsert(userId, source, s, at)) {
                 trial |= s.trial();
+            } else {
+                allTheirs = false;
             }
         }
         // What the cashier no longer reports has ended.
@@ -110,6 +120,7 @@ public class SubscriptionSync {
             jdbc.update("update app_user set trial_used_at = ? where id = ? and trial_used_at is null", at, userId);
         }
         markDuplicates(userId);
+        return allTheirs;
     }
 
     /** @return false when the reference belongs to another account, and nothing was written */
@@ -125,6 +136,11 @@ public class SubscriptionSync {
                 s.willRenew(), s.trial(), graceEndsAt, s.sandbox(), startedAt, at, at);
         if (inserted == 1) {
             return true;
+        }
+        // One whose account has been deleted follows its buyer to their new account.
+        if (jdbc.update("update subscription set user_id = ? where source = ? and reference = ? and user_id in"
+                + " (select id from app_user where deleted_at is not null)", userId, source.name(), s.reference()) == 1) {
+            log.info("{} subscription ending {} moved from a deleted account to {}", source, tail(s.reference()), userId);
         }
         Map<String, Object> row = jdbc.queryForMap(
                 "select id, user_id, plan, state, period_end, will_renew, trial, grace_ends_at, sandbox"

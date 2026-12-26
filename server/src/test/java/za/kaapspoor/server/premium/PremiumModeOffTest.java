@@ -6,6 +6,7 @@ import static za.kaapspoor.server.premium.PremiumFixtures.sub;
 import static za.kaapspoor.server.premium.PremiumFixtures.user;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -137,5 +138,25 @@ class PremiumModeOffTest {
         assertThat(play.calls.get()).isZero();
         assertThat(jdbc.queryForObject("select state from subscription where reference = ?", String.class, reference))
                 .isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void buyingInTheAppIsNotAvailable() throws Exception {
+        User u = api.user("Curious");
+        assertThat(api.premiumOf(u).get("playAvailable").asBoolean()).isFalse();
+        api.postJson(u, "/api/v1/me/premium/refresh", Map.of()).andExpect(status().isNotFound());
+        assertThat(play.calls.get()).isZero();
+        // With no secret set, no secret is right: not even an empty one.
+        mvc.perform(post("/api/v1/billing/revenuecat").header("Authorization", "")
+                .contentType("application/json").content("{\"event\": {\"id\": \"e\", \"type\": \"TEST\"}}"))
+                .andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select count(*) from billing_event", Integer.class)).isZero();
+    }
+
+    @Test
+    void deletingAnAccountAsksNothingOfRevenueCat() throws Exception {
+        User u = api.user("Leaving");
+        api.postJson(u, "/api/v1/me/deletion", Map.of("password", "correct-horse", "removeContributions", false))
+                .andExpect(status().isNoContent());
     }
 }

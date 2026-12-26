@@ -60,10 +60,11 @@ public class SubscriptionCheck {
             return 0;
         }
         Instant now = clock.instant();
-        // One call per account and source, whichever of its rows is due; the longest unasked first.
+        // A deleted account's rows are a record and no more. One call per account and source, whichever of its rows is due; the longest unasked first.
         List<Due> due = jdbc.query("""
                 select user_id, source from subscription
-                where state in ('TRIAL', 'ACTIVE', 'CANCELLED', 'GRACE', 'ON_HOLD')
+                where user_id in (select id from app_user where deleted_at is null)
+                  and state in ('TRIAL', 'ACTIVE', 'CANCELLED', 'GRACE', 'ON_HOLD')
                   and coalesce(grace_ends_at, period_end) < ? and checked_at < ?
                   and source = any (?)
                 group by user_id, source order by min(checked_at), user_id limit ?

@@ -24,6 +24,8 @@ public final class PremiumDtos {
      *
      * @param until when premium ends if nothing changes; null when not premium, and for a grant with no end
      * @param canBuy false while a live subscription exists on either side, and whenever buying is not open to this account
+     * @param playAvailable this server can hear of purchases made through Google Play; false, the app sells nothing
+     * @param testerPrice the account is offered the closed testers' yearly price in place of the ordinary one
      * @param freeRegionChangeFrom when the free offline map may next be changed; null when none is chosen
      * @param asOf the server's clock when it answered, so the phone need not trust its own
      */
@@ -37,7 +39,9 @@ public final class PremiumDtos {
             @Schema(requiredMode = REQUIRED) boolean trial,
             @Schema(types = {"string", "null"}) Instant graceEndsAt,
             @Schema(requiredMode = REQUIRED) boolean canBuy,
+            @Schema(requiredMode = REQUIRED) boolean playAvailable,
             @Schema(requiredMode = REQUIRED) boolean foundingTester,
+            @Schema(requiredMode = REQUIRED) boolean testerPrice,
             @Schema(requiredMode = REQUIRED) boolean trialAvailable,
             @Schema(types = {"string", "null"}) String freeRegionGroup,
             @Schema(types = {"string", "null"}) Instant freeRegionChangeFrom,

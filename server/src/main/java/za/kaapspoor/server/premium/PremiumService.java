@@ -8,6 +8,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -28,12 +29,17 @@ public class PremiumService {
 
     /** A free hiker may change their free offline map this long after choosing it. */
     static final Duration FREE_REGION_CHANGE_AFTER = Duration.ofDays(30);
+    /** A closed tester whose tester plan has ended is offered the price again for this long. */
+    static final Duration TESTER_PRICE_AFTER_ENDING = Duration.ofDays(60);
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final PremiumProperties properties;
 
-    PremiumService(JdbcTemplate jdbc, Clock clock, PremiumProperties properties) {
+    private final ObjectProvider<Cashier> cashiers;
+
+    PremiumService(JdbcTemplate jdbc, Clock clock, PremiumProperties properties, ObjectProvider<Cashier> cashiers) {
+        this.cashiers = cashiers;
         this.jdbc = jdbc;
         this.clock = clock;
         this.properties = properties;
@@ -123,7 +129,9 @@ public class PremiumService {
                             e.premium(), e.until(), e.state(), e.plan(), e.source(), e.willRenew(), e.trial(),
                             e.graceEndsAt(),
                             mayBuy && !hasLiveSubscription(userId),
+                            playAvailable(),
                             tester,
+                            tester && testerPrice(userId),
                             rs.getObject("trial_used_at", OffsetDateTime.class) == null,
                             rs.getString("free_region_group"),
                             chosen == null ? null : chosen.plus(FREE_REGION_CHANGE_AFTER),
@@ -134,6 +142,25 @@ public class PremiumService {
                 },
                 userId);
         return found.stream().findFirst();
+    }
+
+    /** Whether buying through Google Play is open at all: the mode is not OFF, and RevenueCat's keys are set. */
+    public boolean playAvailable() {
+        return properties.mode() != PremiumMode.OFF
+                && cashiers.stream().anyMatch(c -> c.source() == Source.PLAY && c.configured());
+    }
+
+    /** For a closed tester: kept while they subscribe, and for a while after it ends or after the launch. */
+    private boolean testerPrice(UUID userId) {
+        Instant now = clock.instant();
+        OffsetDateTime lastEnd = jdbc.queryForObject("select max(case when state in ('EXPIRED', 'REVOKED') then period_end"
+                + " else 'infinity' end) from subscription where user_id = ? and plan = 'YEARLY_TESTER'",
+                OffsetDateTime.class, userId);
+        if (lastEnd != null) {
+            return !now.atOffset(ZoneOffset.UTC).isAfter(
+                    lastEnd.equals(OffsetDateTime.MAX) ? lastEnd : lastEnd.plus(TESTER_PRICE_AFTER_ENDING));
+        }
+        return properties.testerOfferUntil() == null || !now.isAfter(properties.testerOfferUntil());
     }
 
     /**

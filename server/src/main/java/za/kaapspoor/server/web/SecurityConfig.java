@@ -36,6 +36,8 @@ public class SecurityConfig {
     static final String ROLE_CLAIM = "role";
 
     private static final String AUTH_PATH_PREFIX = "/api/v1/auth/";
+    /** Called by a cashier, with its own secret as the Authorization header. */
+    private static final String BILLING_PATH_PREFIX = "/api/v1/billing/";
 
     @Bean
     SecurityFilterChain filterChain(
@@ -63,6 +65,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/photos/*/shared/*").permitAll()
                         // The same for someone's profile picture.
                         .requestMatchers(HttpMethod.GET, "/api/v1/pictures/*").permitAll()
+                        // RevenueCat's webhook: the controller checks its secret.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/billing/revenuecat").permitAll()
                         // Reported content is for the admin alone.
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
@@ -78,14 +82,14 @@ public class SecurityConfig {
     /**
      * Ignores the Authorization header on {@code /api/v1/auth/**}. Those paths are public, but the bearer
      * filter validates any header it sees, so a stale access token would 401 the very refresh or login
-     * that replaces it.
+     * that replaces it. Nor on {@code /api/v1/billing/**}, where it holds a cashier's secret and no token.
      */
     @Bean
     BearerTokenResolver bearerTokenResolver() {
         DefaultBearerTokenResolver defaults = new DefaultBearerTokenResolver();
         return request -> {
             String path = request.getRequestURI().substring(request.getContextPath().length());
-            return path.startsWith(AUTH_PATH_PREFIX) ? null : defaults.resolve(request);
+            return path.startsWith(AUTH_PATH_PREFIX) || path.startsWith(BILLING_PATH_PREFIX) ? null : defaults.resolve(request);
         };
     }
 

@@ -836,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/premium/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["refreshPremium"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/premium/tester-code": {
         parameters: {
             query?: never;
@@ -1859,11 +1875,13 @@ export interface components {
             limits: components["schemas"]["PremiumLimits"];
             /** @enum {string|null} */
             plan?: "MONTHLY" | "YEARLY" | "YEARLY_TESTER" | null;
+            playAvailable: boolean;
             premium: boolean;
             /** @enum {string|null} */
             source?: "PLAY" | "WEB" | null;
             /** @enum {string|null} */
             state?: "TRIAL" | "ACTIVE" | "CANCELLED" | "GRACE" | "ON_HOLD" | "EXPIRED" | "REVOKED" | null;
+            testerPrice: boolean;
             trial: boolean;
             trialAvailable: boolean;
             /** Format: date-time */
@@ -3566,6 +3584,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PremiumRecord"];
+                };
+            };
+        };
+    };
+    refreshPremium: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumResponse"];
                 };
             };
         };

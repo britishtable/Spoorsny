@@ -16,6 +16,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.media.MediaStore;
 import za.kaapspoor.server.photo.PhotoService;
+import za.kaapspoor.server.premium.PlayFarewell;
 import za.kaapspoor.server.social.SocialCleanup;
 
 /**
@@ -37,9 +38,12 @@ public class AccountDeletionService {
     private final AvatarService avatars;
     private final Clock clock;
     private final SocialCleanup social;
+    private final PlayFarewell play;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    AccountDeletionService(JdbcTemplate jdbc, MediaStore media, Clock clock, SocialCleanup social, AvatarService avatars) {
+    AccountDeletionService(JdbcTemplate jdbc, MediaStore media, Clock clock, SocialCleanup social, AvatarService avatars,
+            PlayFarewell play) {
+        this.play = play;
         this.social = social;
         this.avatars = avatars;
         this.jdbc = jdbc;
@@ -65,6 +69,9 @@ public class AccountDeletionService {
         if (hash != null && (password == null || !encoder.matches(password, hash))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "That password isn't right.");
         }
+
+        // Before anything goes: it needs the address, whether it was confirmed, and the grants that make a test count.
+        play.leaving(userId);
 
         jdbc.update("delete from refresh_token where user_id = ?", userId);
         jdbc.update("delete from password_reset where user_id = ?", userId);

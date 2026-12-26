@@ -29,4 +29,9 @@ public class BillingEvents {
                         + " values (?, ?, ?, ?, ?) on conflict do nothing",
                 source.name(), eventId, type, userId, clock.instant().atOffset(ZoneOffset.UTC)) == 1;
     }
+
+    /** Takes back a {@link #firstSight} that could not be acted on, so that it counts when it is sent again. */
+    public void forget(Source source, String eventId) {
+        jdbc.update("delete from billing_event where source = ? and event_id = ?", source.name(), eventId);
+    }
 }

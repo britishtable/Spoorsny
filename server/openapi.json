@@ -2262,6 +2262,9 @@
               "null"
             ]
           },
+          "playAvailable" : {
+            "type" : "boolean"
+          },
           "premium" : {
             "type" : "boolean"
           },
@@ -2290,6 +2293,9 @@
               "null"
             ]
           },
+          "testerPrice" : {
+            "type" : "boolean"
+          },
           "trial" : {
             "type" : "boolean"
           },
@@ -2312,7 +2318,9 @@
           "canBuy",
           "foundingTester",
           "limits",
+          "playAvailable",
           "premium",
+          "testerPrice",
           "trial",
           "trialAvailable",
           "willRenew"
@@ -5399,6 +5407,26 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PremiumRecord"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "premium-controller"
+        ]
+      }
+    },
+    "/api/v1/me/premium/refresh" : {
+      "post" : {
+        "operationId" : "refreshPremium",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PremiumResponse"
                 }
               }
             },

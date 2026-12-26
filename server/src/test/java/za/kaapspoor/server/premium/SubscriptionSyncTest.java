@@ -310,7 +310,7 @@ class SubscriptionSyncTest {
         clock.advance(60);
         play.failing = true;
 
-        assertThatThrownBy(() -> sync.refresh(user, Source.PLAY)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> sync.refresh(user, Source.PLAY)).isInstanceOf(CashierUnavailableException.class);
 
         Map<String, Object> r = row("GPA.1");
         assertThat(r.get("state")).isEqualTo("ACTIVE");

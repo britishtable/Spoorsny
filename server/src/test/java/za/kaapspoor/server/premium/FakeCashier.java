@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
-/** A till the tests fill in by hand. The main source set has no {@link Cashier} of its own yet. */
+/** A till the tests fill in by hand. The real one for Google Play is a bean only when its key is set. */
 class FakeCashier implements Cashier {
 
     /** One fake for each source. */
@@ -59,7 +59,7 @@ class FakeCashier implements Cashier {
     public List<SubscriptionSnapshot> fetch(UUID userId) {
         calls.incrementAndGet();
         if (failing || userId.equals(failingFor)) {
-            throw new IllegalStateException("the cashier cannot be reached");
+            throw new CashierUnavailableException("the cashier cannot be reached");
         }
         return held.getOrDefault(userId, List.of());
     }

@@ -64,6 +64,8 @@ public class RateLimits {
         COMMENT_ACCOUNT(30, Duration.ofHours(1)),
         /** "Is this account premium?" asked: the app asks at most once a minute, on each of a person's devices. */
         PREMIUM_READ_ACCOUNT(120, Duration.ofMinutes(10)),
+        /** Each one asks RevenueCat, after a purchase or a restore. */
+        PREMIUM_REFRESH_ACCOUNT(20, Duration.ofMinutes(10)),
         /** The premium record, for "Export my data". */
         PREMIUM_RECORD_ACCOUNT(20, Duration.ofHours(1)),
         /** Tester codes tried, right or wrong: they are short enough to guess at. */

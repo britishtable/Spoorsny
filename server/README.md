@@ -27,6 +27,10 @@ bind; the table uses the underscore form.
 | `KAAPSPOOR_MET_USER_AGENT` | `kaapspoor.met.user-agent` | no | The User-Agent sent to MET Norway for the forecast; their terms require the app's name and a contact. Defaults to `Spoorsny/1.0 https://spoorsny.app`. The contact must be a project address, never a personal email. |
 | `KAAPSPOOR_MET_BASE_URL` | `kaapspoor.met.base-url` | no | MET Norway's Locationforecast `complete` endpoint. The default is in `application.yml` and does not normally need changing. |
 | `KAAPSPOOR_CORS_ALLOWED_ORIGINS` | `kaapspoor.cors.allowed-origins` | no | Comma-separated origins. Overrides the default in `application.yml`: the dev server, GitHub Pages and the Capacitor origins. |
+| `KAAPSPOOR_PREMIUM_MODE` | `kaapspoor.premium.mode` | no | `OFF` (the default: nobody has Premium), `TESTERS` (only closed testers and admins may buy) or `ON`. |
+| `KAAPSPOOR_PREMIUM_REVENUECAT_API_KEY` | `kaapspoor.premium.revenuecat.api-key` | for buying in the app | RevenueCat's secret API key. With this or the next one unset, buying in the app is not available. See `docs/premium-setup-play.md`. |
+| `KAAPSPOOR_PREMIUM_REVENUECAT_WEBHOOK_SECRET` | `kaapspoor.premium.revenuecat.webhook-secret` | for buying in the app | Exactly what RevenueCat is told to send as the `Authorization` header to `/api/v1/billing/revenuecat`. |
+| `KAAPSPOOR_PREMIUM_TESTER_OFFER_UNTIL` | `kaapspoor.premium.tester-offer-until` | no | When the closed testers' price stops being offered to a tester who never took it, e.g. `2027-06-01T00:00:00Z` (30 days after launch). Unset, it stays open. |
 
 The issuer and JWKS URLs for Google and Apple have defaults in `application.yml` and do not normally
 need changing.

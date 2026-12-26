@@ -3,6 +3,8 @@
 # Secrets, set once with `fly secrets set` and never written here:
 #   KAAPSPOOR_JWT_SECRET, SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME,
 #   SPRING_DATASOURCE_PASSWORD (the Neon database; see README.md).
+# For buying Premium in the app: KAAPSPOOR_PREMIUM_REVENUECAT_API_KEY and
+#   KAAPSPOOR_PREMIUM_REVENUECAT_WEBHOOK_SECRET (docs/premium-setup-play.md).
 app = "spoorsny-api"
 # Frankfurt: beside the Neon database, which has no African region.
 primary_region = "fra"
