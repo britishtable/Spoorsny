@@ -62,7 +62,7 @@
     <EmptyState text="The list of places needs signal the first time." />
   {:else}
     {#if total === 0}
-      <EmptyState text={`Nothing ticked yet. Finish a hike with a track, or open a place on the map and tap "I've been here".`}
+      <EmptyState text={`Nothing ticked yet. End a hike with a track, or open a place on the map and tap "I've been here".`}
         action={{ label: 'Open the map', href: `${base}/` }} />
     {:else}
       <p class="totals">{totalsLine(total, thisYear)}</p>

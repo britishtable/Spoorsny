@@ -138,7 +138,7 @@ describe('turnaroundLine, loop and one way', () => {
   const eta = (now: Date) => new Date(now.getTime() + leftS * 1000);
   it.each(['loop', 'one-way'] as const)('says when a %s finishes', (shape) => {
     expect(line(plan(shape), progress({}), NOON)).toEqual({
-      text: `Finish about ${hhmm(eta(NOON))} · sunset ${hhmm(SET)}`,
+      text: `At the end about ${hhmm(eta(NOON))} · sunset ${hhmm(SET)}`,
       tone: 'normal'
     });
   });
@@ -153,7 +153,7 @@ describe('turnaroundLine, loop and one way', () => {
   it('leaves the sunset out once it has passed', () => {
     const now = plusMin(SET, 5);
     expect(line(plan('loop'), progress({}), now)).toEqual({
-      text: `Finish about ${hhmm(eta(now))}`,
+      text: `At the end about ${hhmm(eta(now))}`,
       tone: 'warn'
     });
   });
@@ -161,7 +161,7 @@ describe('turnaroundLine, loop and one way', () => {
     const before = progress({ phase: 'to-start', doneM: 0, leftM: null, alongM: null, joinedAtM: null });
     const got = line(plan('one-way'), before, NOON)!;
     const whole = new Date(NOON.getTime() + cautiousS(ground(3000, 0, 300), null) * 1000);
-    expect(got.text).toBe(`Finish about ${hhmm(whole)} · sunset ${hhmm(SET)}`);
+    expect(got.text).toBe(`At the end about ${hhmm(whole)} · sunset ${hhmm(SET)}`);
   });
 });
 
@@ -169,7 +169,7 @@ describe('turnaroundLine, on a loop just joined', () => {
   it('counts the whole loop until the way round is known', () => {
     const joined = progress({ alongM: 2000, leftM: null, netM: 0 });
     const whole = new Date(NOON.getTime() + cautiousS(ground(3000, 0, 300), null) * 1000);
-    expect(line(plan('loop'), joined, NOON)?.text).toContain(`Finish about ${hhmm(whole)}`);
+    expect(line(plan('loop'), joined, NOON)?.text).toContain(`At the end about ${hhmm(whole)}`);
   });
 });
 

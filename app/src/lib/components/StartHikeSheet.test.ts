@@ -77,7 +77,7 @@ describe('StartHikeSheet', () => {
     expect(screen.queryByRole('radio')).toBeNull();
     await fireEvent.click(hikingMode());
     expect(screen.getByRole('radio', { name: 'Back the same way' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Finish somewhere else' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'End somewhere else' })).toBeTruthy();
   });
 
   it('with Hiking mode off, Start is the plain start: no session, no navigation', async () => {
@@ -195,10 +195,10 @@ describe('StartHikeSheet', () => {
     expect((screen.getByRole('radio', { name: 'Back the same way' }) as HTMLInputElement).checked).toBe(true);
   });
 
-  it('a one-way route defaults to Finish somewhere else', async () => {
+  it('a one-way route defaults to End somewhere else', async () => {
     show({ route: { ...route, shape: 'one-way' } });
     await fireEvent.click(hikingMode());
-    expect((screen.getByRole('radio', { name: 'Finish somewhere else' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('radio', { name: 'End somewhere else' }) as HTMLInputElement).checked).toBe(true);
     await fireEvent.click(start());
     await waitFor(() => expect(h.begin).toHaveBeenCalled());
     expect(plan().shape).toBe('one-way');

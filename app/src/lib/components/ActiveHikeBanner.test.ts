@@ -47,10 +47,10 @@ describe('ActiveHikeBanner', () => {
     h.page.url = url;
     render(ActiveHikeBanner);
     await startHike('r9');
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     url.search = '?tab=2';
     await new Promise((r) => setTimeout(r));
-    expect(screen.getByRole('dialog', { name: 'Finish this hike?' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'End this hike?' })).toBeTruthy();
     url.pathname = '/account';
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(get(activeHike)).not.toBeNull();
@@ -79,7 +79,7 @@ describe('ActiveHikeBanner', () => {
   it('Finish asks who sees it, then leads to what the hike came to', async () => {
     const hike = await startHike('r9');
     render(ActiveHikeBanner);
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
     expect(get(activeHike)).not.toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
@@ -91,7 +91,7 @@ describe('ActiveHikeBanner', () => {
   it('a hike started by mistake is discarded from the banner', async () => {
     const hike = await startHike('r9');
     render(ActiveHikeBanner);
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Discard this hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Discard hike' }));
     await vi.waitFor(() => expect(screen.queryByText('Hike in progress')).toBeNull());
@@ -129,7 +129,7 @@ describe('ActiveHikeBanner', () => {
     const p = (n: number) => String(n).padStart(2, '0');
     when.value = `${end.getFullYear()}-${p(end.getMonth() + 1)}-${p(end.getDate())}T${p(end.getHours())}:${p(end.getMinutes())}`;
     await fireEvent.input(when);
-    await fireEvent.click(screen.getByRole('button', { name: 'Finish the hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'End the hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await vi.waitFor(() => expect(get(activeHike)).toBeNull());
     expect(get(hikes).get(h.id)!.finishedAt).toBe(end.toISOString());
@@ -165,7 +165,7 @@ describe('ActiveHikeBanner', () => {
       t += 5 * 60_000;
       await vi.advanceTimersByTimeAsync(5 * 60_000);
       expect(when.value).toBe(value);
-      await fireEvent.click(screen.getByRole('button', { name: 'Finish the hike' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'End the hike' }));
       await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       await vi.waitFor(() => expect(get(hikes).get(h.id)!.finishedAt).toBe(end.toISOString()));
       await vi.waitFor(() => expect(get(hikes).get(h.id)!.summary).toBeTruthy());
@@ -221,7 +221,7 @@ describe('ActiveHikeBanner', () => {
     localStorage.setItem(RECORDING_KEY, hike.id);
     setClockForTests(() => new Date(started + FORGOTTEN_AFTER_MS + 3600_000).toISOString());
     render(ActiveHikeBanner);
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish the hike' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End the hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await vi.waitFor(() => expect(localStorage.getItem(HIKE_SESSION_KEY)).toBeNull());
     await vi.waitFor(() => expect(h.stopTrack).toHaveBeenCalled());

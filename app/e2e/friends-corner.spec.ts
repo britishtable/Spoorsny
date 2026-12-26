@@ -60,7 +60,7 @@ test('on a hike started without hiking mode the map has nothing of Friends, and 
   await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Start hike' }).click();
   await page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Finish hike' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Map', exact: true }).click();
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
@@ -69,9 +69,9 @@ test('on a hike started without hiking mode the map has nothing of Friends, and 
   await expect(friends).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Open', exact: true }).click();
-  await page.getByRole('button', { name: 'Finish hike' }).click();
-  await page.getByRole('dialog', { name: 'Finish this hike?' }).getByRole('button', { name: 'Save hike' }).click();
-  await expect(page.getByText('Hike finished. Nice one.')).toBeVisible();
+  await page.getByRole('main').getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+  await expect(page.getByText('Hike ended. Nice one.')).toBeVisible();
   await page.getByRole('link', { name: 'Map', exact: true }).click();
   await expect(friends).toBeVisible();
 });

@@ -28,7 +28,7 @@
 </script>
 
 <nav class="bar" aria-label="Hike" bind:this={bar}>
-  <button type="button" class="finish" onclick={onfinish}>Finish</button>
+  <button type="button" class="finish" onclick={onfinish}>End hike</button>
   <button type="button" class="mark" onclick={onmark}>Mark this spot</button>
   <button type="button" onclick={peeking ? onback : onwholemap}>{peeking ? 'Back to hike' : 'Whole map'}</button>
   <button type="button" class="sos" onclick={onemergency}>Emergency</button>

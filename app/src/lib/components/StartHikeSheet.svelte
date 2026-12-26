@@ -176,7 +176,7 @@
       </label>
       <label class="row">
         <input type="radio" name="hs-choice" checked={choice === 'elsewhere'} onchange={() => (picked = 'elsewhere')} />
-        <span>Finish somewhere else</span>
+        <span>End somewhere else</span>
       </label>
     </fieldset>
     {#if joins.length}

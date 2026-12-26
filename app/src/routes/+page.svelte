@@ -638,7 +638,7 @@
     aheadShown = aheadCard(item, Object.values(writeUps ?? {}).flat());
     showInfoCard(aheadShown);
   }
-  /** The hike Finish was tapped for, while its sheet is open. */
+  /** The hike End hike was tapped for, while its sheet is open. */
   let endingId = $state<string | null>(null);
   // Finishing from here leaves by its own way; ended anywhere else (the banner), the page drops
   // ?hike, so that a reload does not ask for a hike that is over.

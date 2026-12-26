@@ -48,7 +48,7 @@ describe('finishing', () => {
   it('asks who sees it, starting on the default and saying so, and nothing is finished before the answer', async () => {
     newHikeVisibility.set('PUBLIC');
     const s = await open();
-    expect(screen.getByRole('dialog', { name: 'Finish this hike?' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'End this hike?' })).toBeTruthy();
     expect(checked()).toBe('PUBLIC');
     expect(screen.getByText(/Your default is Everyone\./)).toBeTruthy();
     expect(now(s.id).finishedAt).toBeNull();
@@ -84,7 +84,7 @@ describe('finishing', () => {
     const s = await open();
     h.fail = true;
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-    expect((await screen.findByRole('alert')).textContent).toContain("Couldn't finish the hike. It's still going: try again.");
+    expect((await screen.findByRole('alert')).textContent).toContain("Couldn't end the hike. It's still going: try again.");
     expect(now(s.id).finishedAt).toBeNull();
     expect(s.onfinished).not.toHaveBeenCalled();
   });
@@ -133,9 +133,9 @@ describe('a hike finished while the sheet is open', () => {
     h.track = { recording: true, points: [{ at: Date.now() }, { at: Date.now() }], problem: null };
     h.addTracks.mockRejectedValue(new Error('full'));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-    expect((await screen.findByRole('alert')).textContent).toBe("The hike is finished, but its recording couldn't be saved. Try again, or close this and save it from the map.");
+    expect((await screen.findByRole('alert')).textContent).toBe("The hike has ended, but its recording couldn't be saved. Try again, or close this and save it from the map.");
     expect(now(s.id)).toMatchObject({ visibility: 'FRIENDS' });
-    expect(screen.getByRole('dialog', { name: 'This hike is finished' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'This hike has ended' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Discard this hike' })).toBeNull();
     await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
@@ -154,7 +154,7 @@ describe('a hike finished while the sheet is open', () => {
     await finishHike(s.id, { visibility: 'FRIENDS' });
     await fireEvent.click(screen.getByRole('button', { name: 'Discard hike' }));
     expect(await screen.findByRole('dialog', { name: 'This hike was kept' })).toBeTruthy();
-    expect(screen.getByText("It's already finished, so it can't be discarded. You can delete it from its own page.")).toBeTruthy();
+    expect(screen.getByText("It has already ended, so it can't be discarded. You can delete it from its own page.")).toBeTruthy();
     expect(s.ondiscarded).not.toHaveBeenCalled();
     expect(now(s.id)).toMatchObject({ deleted: false, visibility: 'FRIENDS' });
     await fireEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -188,7 +188,7 @@ describe('discarding', () => {
     const s = await open();
     await discard();
     await fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-    expect(screen.getByRole('dialog', { name: 'Finish this hike?' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'End this hike?' })).toBeTruthy();
     expect(now(s.id).deleted).toBe(false);
   });
 

@@ -117,6 +117,6 @@ test('the menu opens Places you\'ve been, which says what to do when nothing is 
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('menuitem', { name: "Places you've been" }).click();
   await expect(page.getByRole('heading', { level: 1, name: "Places you've been" })).toBeVisible();
-  await expect(page.getByText(/Nothing ticked yet\. Finish a hike with a track/)).toBeVisible();
+  await expect(page.getByText(/Nothing ticked yet\. End a hike with a track/)).toBeVisible();
   await expect(page.getByText(/Cape Town: 0 of \d+/)).toBeVisible();
 });

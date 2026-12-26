@@ -9,11 +9,11 @@ const props = (peeking = false) => ({
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('HikeBar', () => {
-  it('has Finish, Mark this spot, Whole map and Emergency, each doing its own job', async () => {
+  it('has End hike, Mark this spot, Whole map and Emergency, each doing its own job', async () => {
     const p = props();
     render(HikeBar, p);
     expect(screen.getAllByRole('button')).toHaveLength(4);
-    await click('Finish');
+    await click('End hike');
     await click('Mark this spot');
     await click('Whole map');
     await click('Emergency');

@@ -162,7 +162,7 @@ describe('ReportForm', () => {
     setup({ activeHikeId: 'h1' });
     await fireEvent.click(chip('Closure'));
     await fireEvent.click(send());
-    await screen.findByText('Saved. It will show once you finish your hike.');
+    await screen.findByText('Saved. It will show once you end your hike.');
     expect((fileReport.mock.calls[0][0] as { hikeId: string }).hikeId).toBe('h1');
   });
 
@@ -170,10 +170,10 @@ describe('ReportForm', () => {
     const r = setup({ activeHikeId: 'h-elsewhere' });
     await fireEvent.click(chip('Closure'));
     await fireEvent.click(send());
-    await screen.findByText('Saved. It will show once you finish your hike.');
+    await screen.findByText('Saved. It will show once you end your hike.');
     expect((fileReport.mock.calls[0][0] as { hikeId: string }).hikeId).toBe('h-elsewhere');
     await r.rerender({ activeHikeId: null });
-    expect(screen.getByText('Saved. It will show once you finish your hike.')).toBeTruthy();
+    expect(screen.getByText('Saved. It will show once you end your hike.')).toBeTruthy();
   });
 
   it('after a hike it just says Saved, and says it will send while queued', async () => {

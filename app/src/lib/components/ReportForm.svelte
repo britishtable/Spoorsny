@@ -181,7 +181,7 @@
 
 {#if savedId}
   <section class="report saved" aria-label="Report">
-    <p class="done" role="status">{sentHikeId ? 'Saved. It will show once you finish your hike.' : 'Saved.'}</p>
+    <p class="done" role="status">{sentHikeId ? 'Saved. It will show once you end your hike.' : 'Saved.'}</p>
     {#if queued}<p class="hint">Will send when you have signal</p>{/if}
     <button type="button" class="wide" bind:this={doneButton} onclick={onclose}>Done</button>
   </section>

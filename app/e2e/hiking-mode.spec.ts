@@ -158,8 +158,8 @@ test('a Skeleton Gorge out-and-back in hiking mode', async ({ context, page }) =
     await expect.poll(() => drawnAt(page, ['pins', 'pins-cluster'])).toEqual({ pins: 0, 'pins-cluster': 0 });
   });
 
-  await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'Finish' }).click();
-  await page.getByRole('dialog', { name: 'Finish this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+  await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
   // Finish opens the hike's summary (e2e/hike-summary.spec.ts); the route page then offers a new start.
   await expect(page).toHaveURL(/\/hike\?id=/);
   await expect(page.getByTestId('hike-strip')).toHaveCount(0);
@@ -172,7 +172,7 @@ test('Start with Hiking mode unticked stays on the route page', async ({ context
   const line = await routeLine(page, ROUTE);
   await context.setGeolocation(at(line[0]));
   await startHike(page, false);
-  await expect(page.getByRole('button', { name: 'Finish hike' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`route/${ROUTE}$`));
   await expect(page.getByTestId('hike-strip')).toHaveCount(0);
   expect(await session(page)).toBeNull();

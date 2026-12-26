@@ -110,7 +110,7 @@
       phone or in your browser, without the location and camera details the original carries, and only
       that copy is uploaded. It is kept where your tracks are kept, and deleted when you change it,
       remove it or delete your account.</li>
-    <li><strong>The places you've been.</strong> When you finish a hike with a track, we tick the
+    <li><strong>The places you've been.</strong> When you end a hike with a track, we tick the
       described places its line passes within about 50 metres (100 for peaks and viewpoints). You can
       also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks
       are kept with your account. For now only you can see them and the photos you add to them: a friend
@@ -136,7 +136,7 @@
       the hike, your answers and anything you wrote.</li>
     <li><strong>A report</strong> (a fallen tree, a closure, a fire) appears on the route with your
       display name, the category, your note, the time, and a place on the map if you chose to add one.</li>
-    <li><strong>Your friends</strong> can see your display name, and the hikes you've finished and
+    <li><strong>Your friends</strong> can see your display name, and the hikes you've ended and
       shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your
       description, your review, your photos and where on the line each was taken, and the line itself.
       A hike you logged by hand is marked so. With no track it has no distance, climb, time or line of
@@ -149,7 +149,7 @@
       is shown. If you turn it off for one hike, the people you share that hike with see exactly where
       it starts and ends. We keep each hidden area with your account, and the spot it was made for,
       which nobody else is shown. We forget the spot when you delete the last track that uses it, and
-      the area when you delete your account. They never see your notes, a hike you haven't finished,
+      the area when you delete your account. They never see your notes, a hike you haven't ended,
       one logged for a day still to come, where you are
       now, the times you set out and got back, or a hike set to Just me.</li>
     <li><strong>Any signed-in member</strong> who has confirmed their email address and reaches your

@@ -350,6 +350,14 @@ describe("a friend's hike", () => {
       expect(await screen.findByText('Your hike, as your friends see it.')).toBeTruthy();
     });
 
+    it('one still under way says friends see it once it ends', async () => {
+      own({ finishedAt: null });
+      server.hike = null;
+      signIn();
+      render(Page);
+      expect(await screen.findByText('You are still on this hike. Friends can see it once you end it.')).toBeTruthy();
+    });
+
     it('one logged by hand before those were shown is theirs alone until they choose there, Everyone or not', async () => {
       own({ startedAt: null, finishedAt: null, date: '2026-07-14', visibility: 'PUBLIC' });
       server.hike = null;

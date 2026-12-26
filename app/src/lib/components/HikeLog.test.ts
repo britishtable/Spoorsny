@@ -55,7 +55,7 @@ describe('HikeLog', () => {
   it('Start hike creates an active hike and shows Finish hike', async () => {
     render(HikeLog, { routeId: 'r1' });
     await startViaSheet();
-    await screen.findByRole('button', { name: 'Finish hike' });
+    await screen.findByRole('button', { name: 'End hike' });
     expect(get(activeHike)?.routeId).toBe('r1');
     expect(screen.getByText(/Hike in progress since \d\d:\d\d/)).toBeTruthy();
     expect(screen.getByText('In progress')).toBeTruthy();
@@ -64,9 +64,9 @@ describe('HikeLog', () => {
   it('Finish hike ends it and shows the finished line', async () => {
     render(HikeLog, { routeId: 'r1' });
     await startViaSheet();
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-    await screen.findByText('Hike finished. Nice one.');
+    await screen.findByText('Hike ended. Nice one.');
     expect(get(activeHike)).toBeNull();
     expect(screen.getByRole('button', { name: 'Start hike' })).toBeTruthy();
     const [hike] = get(visibleHikes);
@@ -85,7 +85,7 @@ describe('HikeLog', () => {
   it('a new Start offers to finish the hike left open elsewhere, and starts here', async () => {
     const old = await startHike('other');
     render(HikeLog, { routeId: 'r1' });
-    await startViaSheet('Finish that hike and start here');
+    await startViaSheet('End that hike and start here');
     await waitFor(() => expect(get(activeHike)?.routeId).toBe('r1'));
     expect(get(visibleHikes).find((h) => h.id === old.id)!.finishedAt).not.toBeNull();
     await waitFor(() => expect(get(visibleHikes).find((h) => h.id === old.id)!.summary).toBeTruthy());
@@ -229,7 +229,7 @@ describe('HikeLog', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Discard hike' }));
     await waitFor(() => expect(get(visibleHikes)).toHaveLength(0));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.queryByText('Hike finished. Nice one.')).toBeNull();
+    expect(screen.queryByText('Hike ended. Nice one.')).toBeNull();
   });
 
   it('delete asks inline, Keep keeps, Delete removes', async () => {
@@ -364,7 +364,7 @@ describe('HikeLog', () => {
   it('after Finish, Review the route opens the form for that hike and saving stores it', async () => {
     render(HikeLog, { routeId: 'r1', graded: true, gradeLevel: '3' });
     await startViaSheet();
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await fireEvent.click(await screen.findByRole('button', { name: 'Review the route' }));
     expect(screen.getByText('Compared with grade 3:')).toBeTruthy();
@@ -392,7 +392,7 @@ describe('HikeLog', () => {
   it('a finished hike that is locked to another account offers no review', async () => {
     render(HikeLog, { routeId: 'r1' });
     await startViaSheet();
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     const id = get(visibleHikes)[0].id;
     await screen.findByRole('button', { name: 'Review the route' });
@@ -501,7 +501,7 @@ describe('HikeLog', () => {
         await startHike('r1');
         const onreport = vi.fn();
         render(HikeLog, { routeId: 'r1', onreport });
-        const finish = await screen.findByRole('button', { name: 'Finish hike' });
+        const finish = await screen.findByRole('button', { name: 'End hike' });
         const report = screen.getByRole('button', { name: 'Report something' });
         expect(finish.compareDocumentPosition(report) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         await fireEvent.click(report);
@@ -514,7 +514,7 @@ describe('HikeLog', () => {
     it('signed out shows the sign-in line instead', async () => {
       await startHike('r1');
       render(HikeLog, { routeId: 'r1' });
-      await screen.findByRole('button', { name: 'Finish hike' });
+      await screen.findByRole('button', { name: 'End hike' });
       expect(screen.queryByRole('button', { name: 'Report something' })).toBeNull();
       const link = screen.getByRole('link', { name: 'Sign in to report what you see.' });
       expect(link.getAttribute('href')).toMatch(/\/account$/);
@@ -524,7 +524,7 @@ describe('HikeLog', () => {
       cfg.url = null;
       await startHike('r1');
       const { container } = render(HikeLog, { routeId: 'r1' });
-      await screen.findByRole('button', { name: 'Finish hike' });
+      await screen.findByRole('button', { name: 'End hike' });
       expect(screen.queryByText('Sign in to report what you see.')).toBeNull();
       expect(container.querySelector('a[href$="/account"]')).toBeNull();
     });
@@ -553,7 +553,7 @@ describe('HikeLog: Still there?', () => {
 
   async function finishAHike() {
     await startViaSheet();
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
   }
 
@@ -649,9 +649,9 @@ describe('HikeLog: Still there?', () => {
     started.setDate(started.getDate() - 3);
     await replaceAll({ hikes: [stored('old', { date: dayOffset(-3), startedAt: started.toISOString() })], routeNotes: [] });
     render(HikeLog, { routeId: 'r1' });
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-    await screen.findByText('Hike finished. Nice one.');
+    await screen.findByText('Hike ended. Nice one.');
     expect(rep.load).not.toHaveBeenCalled();
     expect(screen.queryByRole('heading', { name: 'Still there?' })).toBeNull();
   });
@@ -662,7 +662,7 @@ describe('HikeLog: Still there?', () => {
     started.setHours(0, 30, 0, 0);
     await replaceAll({ hikes: [stored('today', { date: dayOffset(0), startedAt: started.toISOString() })], routeNotes: [] });
     render(HikeLog, { routeId: 'r1' });
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await screen.findByRole('heading', { name: 'Still there?' });
   });
@@ -672,7 +672,7 @@ describe('HikeLog: Still there?', () => {
     rep.load.mockResolvedValue(view({ active: [pub('a')] }));
     render(HikeLog, { routeId: 'r1' });
     await finishAHike();
-    await screen.findByText('Hike finished. Nice one.');
+    await screen.findByText('Hike ended. Nice one.');
     expect(rep.load).not.toHaveBeenCalled();
   });
 });
@@ -690,9 +690,9 @@ describe('HikeLog and live position', () => {
   it('Start hike starts live position and Finish stops it', async () => {
     render(HikeLog, { routeId: 'r1', hasLocation: true });
     await startViaSheet();
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-    await screen.findByText('Hike finished. Nice one.');
+    await screen.findByText('Hike ended. Nice one.');
     expect(watches).toBe(1);
     expect(stops).toBe(1);
     expect(get(livePosition).on).toBe(false);
@@ -702,23 +702,23 @@ describe('HikeLog and live position', () => {
     await startHike('r1');
     render(HikeLog, { routeId: 'r1', hasLocation: true });
     startLive();
-    await fireEvent.click(screen.getByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-    await screen.findByText('Hike finished. Nice one.');
+    await screen.findByText('Hike ended. Nice one.');
     expect(get(livePosition).on).toBe(false);
   });
 
   it('a route with no map position never starts the GPS', async () => {
     render(HikeLog, { routeId: 'r1', hasLocation: false });
     await startViaSheet();
-    await screen.findByRole('button', { name: 'Finish hike' });
+    await screen.findByRole('button', { name: 'End hike' });
     expect(watches).toBe(0);
   });
 
   it('leaving the page stops a live position Start hike turned on', async () => {
     const { unmount } = render(HikeLog, { routeId: 'r1', hasLocation: true });
     await startViaSheet();
-    await screen.findByRole('button', { name: 'Finish hike' });
+    await screen.findByRole('button', { name: 'End hike' });
     await waitFor(() => expect(get(livePosition).on).toBe(true));
     unmount();
     expect(get(livePosition).on).toBe(false);
@@ -768,7 +768,7 @@ describe('HikeLog: the start sheet', () => {
     render(HikeLog, { routeId: 'r1' });
     await startViaSheet();
     await waitFor(() => expect(nav.startTrack).toHaveBeenCalled());
-    await fireEvent.click(await screen.findByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(nav.stopTrack).toHaveBeenCalled());
   });
@@ -779,14 +779,14 @@ describe('HikeLog: the start sheet', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
     await fireEvent.click(screen.getByRole('checkbox', { name: "Don't record" }));
     await fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    await screen.findByRole('button', { name: 'Finish hike' });
+    await screen.findByRole('button', { name: 'End hike' });
     expect(nav.startTrack).not.toHaveBeenCalled();
   });
 
   it('on the website nothing records', async () => {
     render(HikeLog, { routeId: 'r1' });
     await startViaSheet();
-    await screen.findByRole('button', { name: 'Finish hike' });
+    await screen.findByRole('button', { name: 'End hike' });
     expect(nav.startTrack).not.toHaveBeenCalled();
   });
 
@@ -799,22 +799,22 @@ describe('HikeLog: the start sheet', () => {
     localStorage.setItem('ks-hike-session', savedSession(hike.id));
     localStorage.setItem('ks-hike-recording', hike.id);
     render(HikeLog, { routeId: 'r1' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Finish hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'End hike' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-    await screen.findByText('Hike finished. Nice one.');
+    await screen.findByText('Hike ended. Nice one.');
     await waitFor(() => expect(nav.stopTrack).toHaveBeenCalled());
     expect(localStorage.getItem('ks-hike-session')).toBeNull();
     expect(localStorage.getItem('ks-hike-recording')).toBeNull();
     expect(get(activeHike)).toBeNull();
   });
 
-  it('Finish that hike and start here ends the old one and takes a new recording', async () => {
+  it('End that hike and start here ends the old one and takes a new recording', async () => {
     nav.native = true;
     const old = await startHike('other');
     localStorage.setItem('ks-hike-session', savedSession(old.id));
     localStorage.setItem('ks-hike-recording', old.id);
     render(HikeLog, { routeId: 'r1' });
-    await startViaSheet('Finish that hike and start here');
+    await startViaSheet('End that hike and start here');
     await waitFor(() => expect(nav.startTrack).toHaveBeenCalled());
     expect(nav.stopTrack).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('ks-hike-session')).toBeNull();
@@ -856,7 +856,7 @@ describe('the readiness check in the start sheet', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Start hike' }));
     expect(within(screen.getByRole('dialog')).getByText('Map needs a connection on the website')).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    await screen.findByRole('button', { name: 'Finish hike' });
+    await screen.findByRole('button', { name: 'End hike' });
     expect(screen.queryByText('Map needs a connection on the website')).toBeNull();
   });
 });

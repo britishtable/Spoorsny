@@ -25,11 +25,11 @@ test('a started and finished hike, and a past hike with no date, persist across 
 
   await page.getByRole('button', { name: 'Start hike' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Finish hike' }).click();
-  await page.getByRole('dialog', { name: 'Finish this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
   // The store persists to IndexedDB asynchronously; wait for the settled UI
   // (the finished line) before reloading.
-  await expect(page.getByText('Hike finished. Nice one.')).toBeVisible();
+  await expect(page.getByText('Hike ended. Nice one.')).toBeVisible();
   await page.reload();
 
   const list = page.locator('.hikes li');

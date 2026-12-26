@@ -76,7 +76,7 @@
 {#if backTo !== null && !onHikePage}
   <div class="banner" role="status">
     <span><a class="back" href="{base}/?hike={encodeURIComponent(backTo)}">Back to your hike</a></span>
-    {#if $activeHike}<button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>Finish</button>{/if}
+    {#if $activeHike}<button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>End hike</button>{/if}
     <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </div>
 {:else if $activeHike && !onHikePage}
@@ -87,19 +87,19 @@
       <span>Hike in progress</span>
       <a href="{base}/route/{$activeHike.routeId}">Open</a>
     {/if}
-    <button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>Finish</button>
+    <button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>End hike</button>
     <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </div>
 {/if}
 {#if $activeHike}
   {#if $forgotten}
     <div class="ask" role="group" aria-labelledby="ahb-ask">
-      <p id="ahb-ask"><strong>Still on this hike?</strong> You started it {startedWords} and haven't finished it.</p>
+      <p id="ahb-ask"><strong>Still on this hike?</strong> You started it {startedWords} and haven't ended it.</p>
       <label>It ended at
         <input type="datetime-local" bind:value={endedAt} min={localInput(startedMs)} max={localInput(Date.parse($clock))} />
       </label>
       <div class="row">
-        <button type="button" class="primary" onclick={finish}>Finish the hike</button>
+        <button type="button" class="primary" onclick={finish}>End the hike</button>
         <button type="button" onclick={stillOn}>I'm still on it</button>
         <button type="button" class="discard" onclick={() => (ending = { id: $activeHike!.id, start: 'discard' })}>Discard it</button>
       </div>

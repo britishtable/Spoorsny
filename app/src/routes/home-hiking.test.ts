@@ -272,7 +272,7 @@ describe('home page in hiking mode', () => {
     at('/?hike=h1');
     render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'End hike' }));
     expect(h.finishAnyHike).not.toHaveBeenCalled();
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/hike?id=h1', expect.objectContaining({ replaceState: true })));
@@ -291,7 +291,7 @@ describe('home page in hiking mode', () => {
     h.goto.mockImplementationOnce(() => new Promise<void>((r) => { arrive = r; }));
     render(Page, { data: { entries, areas, areaPages: [] } });
     await screen.findByRole('navigation', { name: 'Hike' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'End hike' }));
     const { onfinished } = h.sheet!;
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(h.goto).toHaveBeenCalledTimes(1));

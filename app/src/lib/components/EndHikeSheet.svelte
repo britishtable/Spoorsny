@@ -72,9 +72,9 @@
       onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at }));
     } catch (err) {
       console.warn('hike: finish', err);
-      problem = !(err instanceof HikeFinishedError) ? "Couldn't finish the hike. It's still going: try again."
-        : err.unsaved === 'recording' ? "The hike is finished, but its recording couldn't be saved. Try again, or close this and save it from the map."
-        : "The hike is finished, but who can see it couldn't be saved. Try again.";
+      problem = !(err instanceof HikeFinishedError) ? "Couldn't end the hike. It's still going: try again."
+        : err.unsaved === 'recording' ? "The hike has ended, but its recording couldn't be saved. Try again, or close this and save it from the map."
+        : "The hike has ended, but who can see it couldn't be saved. Try again.";
       busy = false;
     }
   }
@@ -97,7 +97,7 @@
 <dialog bind:this={dialog} class="end" aria-labelledby="eh-title" oncancel={(e) => { e.preventDefault(); back(); }}>
   {#if step === 'finish'}
     <form onsubmit={save}>
-      <h2 id="eh-title" tabindex="-1" bind:this={title}>{over ? 'This hike is finished' : 'Finish this hike?'}</h2>
+      <h2 id="eh-title" tabindex="-1" bind:this={title}>{over ? 'This hike has ended' : 'End this hike?'}</h2>
       {#if locked}
         <p>You're signed out of the account this hike is saved to, so only you will see it. Sign in to share it or to discard it.</p>
       {:else}
@@ -117,7 +117,7 @@
   {:else if step === 'kept'}
     <div class="step">
       <h2 id="eh-title" tabindex="-1" bind:this={title}>This hike was kept</h2>
-      <p>It's already finished, so it can't be discarded. You can delete it from its own page.</p>
+      <p>It has already ended, so it can't be discarded. You can delete it from its own page.</p>
       {#if line !== 'none'}<p>What this phone recorded stays on the map for you to save or clear.</p>{/if}
       <button type="button" class="ks-btn ks-btn-wide" onclick={close}>Close</button>
     </div>

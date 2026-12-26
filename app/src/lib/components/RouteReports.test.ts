@@ -221,7 +221,7 @@ describe('RouteReports', () => {
     h.load.mockResolvedValue(view({ mineHeld: [held('h1')] }));
     h.outbox!.set([queued('q1')]);
     render(RouteReports, { routeId: 'r1' });
-    await screen.findByText('Only you can see these for now. Others see them once your hike is finished, or two hours after you reported.');
+    await screen.findByText('Only you can see these for now. Others see them once your hike has ended, or two hours after you reported.');
     expect(screen.getByText('smoke on the ridge')).toBeTruthy();
     expect(screen.getByText('spring dry')).toBeTruthy();
     expect(screen.getByText('Will send when you have signal')).toBeTruthy();

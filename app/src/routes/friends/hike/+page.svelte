@@ -243,7 +243,7 @@
   {:else if own && kept}
     <h1>{heading}</h1>
     {@render ownPanel(standing === 'private' ? 'Only you can see this hike. Nobody can say something on it until you share it.'
-      : standing === 'going' ? 'You are still on this hike. Friends can see it once you finish it.'
+      : standing === 'going' ? 'You are still on this hike. Friends can see it once you end it.'
       : standing === 'later' ? 'Nobody else can see this hike before its day.'
       : 'Only you can see this hike until you share it. When you logged it by hand, friends were not shown hikes like it.')}
   {:else if id === null || view.at === 'loading'}

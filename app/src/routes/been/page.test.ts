@@ -93,7 +93,7 @@ describe("Places you've been", () => {
 
   it('says what to do when nothing is ticked, and still shows the areas', async () => {
     render(Page);
-    expect(await screen.findByText('Nothing ticked yet. Finish a hike with a track, or open a place on the map and tap "I\'ve been here".')).toBeTruthy();
+    expect(await screen.findByText('Nothing ticked yet. End a hike with a track, or open a place on the map and tap "I\'ve been here".')).toBeTruthy();
     expect(screen.queryByText(/in all/)).toBeNull();
     expect(screen.getByText('Cape Town: 0 of 3')).toBeTruthy();
   });

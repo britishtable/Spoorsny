@@ -29,7 +29,7 @@ export class ActiveHikeError extends Error {
 /** A review was refused: the hike is in progress or dated in the future. */
 export class ReviewNotAllowedError extends Error {
   constructor() {
-    super('A hike can be reviewed once it is finished and not dated in the future.');
+    super('A hike can be reviewed once it has ended and is not dated in the future.');
     this.name = 'ReviewNotAllowedError';
   }
 }

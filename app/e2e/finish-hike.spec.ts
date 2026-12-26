@@ -52,13 +52,13 @@ test.beforeEach(async ({ context, page }) => {
 test('finishing asks who sees the hike, and nothing finished is sent before the answer, which waits for signal', { tag: '@core' }, async ({ page }) => {
   const { sent, net, signal } = await account(page);
   await start(page);
-  await expect(page.getByRole('button', { name: 'Finish hike' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
   await expect.poll(() => sent.length, { timeout: 15_000 }).toBeGreaterThan(0);
   net.on = false;
 
   await page.goto('settings');
-  await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  const sheet = page.getByRole('dialog', { name: 'Finish this hike?' });
+  await page.getByTestId('banners').getByRole('button', { name: 'End hike', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'End this hike?' });
   await expect(sheet.getByRole('radio', { name: 'Friends' })).toBeChecked();
   await expect(sheet.getByText('Your friends can see this hike and say something on it. Your default is Friends.')).toBeVisible();
   await sheet.getByRole('radio', { name: 'Just me' }).check();
@@ -82,7 +82,7 @@ test('finishing asks who sees the hike, and nothing finished is sent before the 
 test('a hike started by mistake is discarded from the banner', { tag: '@core' }, async ({ page }) => {
   const { sent } = await account(page);
   await start(page);
-  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByTestId('banners').getByRole('button', { name: 'End hike', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Discard this hike' }).click();
   const ask = page.getByRole('dialog', { name: 'Discard this hike?' });
   await expect(ask.getByText("The hike will be lost. You can't undo this.")).toBeVisible();
@@ -97,15 +97,15 @@ test('a hike started by mistake is discarded from the banner', { tag: '@core' },
 test('going to another page closes the question asked over the last one', async ({ page }) => {
   await account(page);
   await start(page);
-  await expect(page.getByRole('button', { name: 'Finish hike' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
   await page.goto('settings', { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Finish this hike?' })).toBeVisible();
+  await page.getByTestId('banners').getByRole('button', { name: 'End hike', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'End this hike?' })).toBeVisible();
   // As a link on the sheet does.
   await page.locator('a.back').first().evaluate((a: HTMLAnchorElement) => a.click());
   await expect(page).not.toHaveURL(/settings/);
-  await expect(page.getByRole('dialog', { name: 'Finish this hike?' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'End this hike?' })).toHaveCount(0);
+  await expect(page.getByTestId('banners').getByRole('button', { name: 'End hike', exact: true })).toBeVisible();
 });
 
 test("hiking mode's own Finish asks too, and discards from there", { tag: '@core' }, async ({ context, page }) => {
@@ -115,12 +115,12 @@ test("hiking mode's own Finish asks too, and discards from there", { tag: '@core
   await start(page, true);
   await expect(page).toHaveURL(/\?hike=/, { timeout: 30_000 });
   const bar = page.getByRole('navigation', { name: 'Hike' });
-  await bar.getByRole('button', { name: 'Finish' }).click();
+  await bar.getByRole('button', { name: 'End hike' }).click();
   const sheet = page.getByRole('dialog');
-  await expect(sheet.getByRole('heading', { name: 'Finish this hike?' })).toBeVisible();
+  await expect(sheet.getByRole('heading', { name: 'End this hike?' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Keep hiking' }).click();
   await expect(sheet).toBeHidden();
-  await bar.getByRole('button', { name: 'Finish' }).click();
+  await bar.getByRole('button', { name: 'End hike' }).click();
   await sheet.getByRole('button', { name: 'Discard this hike' }).click();
   await sheet.getByRole('button', { name: 'Discard hike' }).click();
   await expect(bar).toBeHidden();

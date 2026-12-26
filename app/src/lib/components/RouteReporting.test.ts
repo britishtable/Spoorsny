@@ -119,7 +119,7 @@ describe('RouteReporting', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Report something on this route' }));
     await fireEvent.click(chip('Closure'));
     await fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
-    await screen.findByText('Saved. It will show once you finish your hike.');
+    await screen.findByText('Saved. It will show once you end your hike.');
     expect(fileReport.mock.calls[0][0]).toMatchObject({ routeId: 'r1', hikeId: 'h-other' });
   });
 

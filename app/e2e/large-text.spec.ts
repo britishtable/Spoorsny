@@ -721,7 +721,7 @@ for (const width of [320, 360]) {
 
 /** Hiking mode's bar: Emergency on one line, no word of the others cut, all of them on screen, apart and a finger's size. */
 async function barHolds(page: Page, bar: Locator, width: number): Promise<void> {
-  const buttons = [/^Finish$/, /^Mark this spot$/, /^(Whole map|Back to hike)$/, /^Emergency$/].map((name) => bar.getByRole('button', { name }));
+  const buttons = [/^End hike$/, /^Mark this spot$/, /^(Whole map|Back to hike)$/, /^Emergency$/].map((name) => bar.getByRole('button', { name }));
   await expect(bar.getByRole('button')).toHaveCount(buttons.length);
   const sos = buttons[3];
   const text = await sos.evaluate((el) => {

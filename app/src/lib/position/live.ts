@@ -87,7 +87,7 @@ export function startLive(): symbol {
 	return token;
 }
 
-/** Stops only if `token` is the current owner. No token always stops: the hiker's own stop (the button, Finish hike), and tests. */
+/** Stops only if `token` is the current owner. No token always stops: the hiker's own stop (the button, End hike), and tests. */
 export function stopLive(token?: symbol): void {
 	if (token !== undefined && token !== owner) return;
 	owner = null;

@@ -91,7 +91,7 @@
   }
 
   // ---- live position ----
-  // Start turns it on and Finish turns it off. Leaving this route, even while the start is still
+  // Start turns it on and End hike turns it off. Leaving this route, even while the start is still
   // being saved, must leave no GPS running behind it.
   let here = $derived(routeId);
   let liveToken: symbol | undefined;
@@ -248,7 +248,7 @@
       closeForm();
     } catch (e) {
       reviewError = e instanceof InvalidReviewError ? e.message
-        : e instanceof ReviewNotAllowedError ? "This hike can't be reviewed yet. Finish it first, and check its date."
+        : e instanceof ReviewNotAllowedError ? "This hike can't be reviewed yet. End it first, and check its date."
         : e instanceof LockedHikeError ? e.message
         : "Couldn't save that on this device. Your answers are still here.";
     }
@@ -386,7 +386,7 @@
 <section class="hikelog">
   {#if activeHere && active}
     <p class="since">Hike in progress since {formatTime(active.startedAt ?? active.updatedAt)}</p>
-    <button type="button" class="wide primary" onclick={() => openEnding('finish')}>Finish hike</button>
+    <button type="button" class="wide primary" onclick={() => openEnding('finish')}>End hike</button>
     <button type="button" class="wide" onclick={() => openEnding('discard')}>Discard this hike</button>
     {#if $session}
       <button type="button" class="wide" onclick={() => onreport?.()}>Report something</button>
@@ -395,15 +395,15 @@
     {/if}
   {:else if activeElsewhere && active?.routeId === null}
     <p class="since">You're on another hike: {ownTitle(active)}.</p>
-    <button type="button" class="wide" onclick={() => openEnding('finish', true)}>Finish that hike and start here</button>
+    <button type="button" class="wide" onclick={() => openEnding('finish', true)}>End that hike and start here</button>
   {:else if activeElsewhere && active}
     <p class="since">You're on a hike on another route.</p>
     <a class="btn wide" href="{base}/route/{active.routeId}">Go to it</a>
-    <button type="button" class="wide" onclick={() => openEnding('finish', true)}>Finish that hike and start here</button>
+    <button type="button" class="wide" onclick={() => openEnding('finish', true)}>End that hike and start here</button>
   {:else}
     {#if finished && finishedId}
       <div class="done">
-        <p class="since" role="status">Hike finished. Nice one.</p>
+        <p class="since" role="status">Hike ended. Nice one.</p>
         <a class="summary-link" href={hikeSummaryHref(base, finishedId)}>See the summary</a>
       </div>
     {/if}
