@@ -10,6 +10,7 @@ vi.mock('$lib/hike/unsaved-track', async () => {
   h.track = writable(null);
   return { unsavedTrack: h.track, saveUnsavedTrack: h.save, clearUnsavedTrack: h.clear };
 });
+import { QUIET_MS, RESET_MS } from '$lib/tap-again.svelte';
 import UnsavedTrack from './UnsavedTrack.svelte';
 
 const show = (running = false) => {
@@ -35,11 +36,18 @@ describe('UnsavedTrack', () => {
     expect(screen.getByRole('dialog', { name: "You're already recording a track" }).textContent)
       .toContain('6.2 km · 3 h 10 so far. Stop it and save it to My tracks, or clear it?');
   });
-  it('clears only on a second tap', async () => {
+  it('clears only on a second tap, which a double tap is not, asked for a few seconds', async () => {
+    vi.useFakeTimers();
     const { onready } = show();
     await tap('Clear');
-    expect(h.clear).not.toHaveBeenCalled();
     await tap('Tap again to clear');
+    expect(h.clear).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(RESET_MS);
+    await tap('Clear');
+    expect(h.clear).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    await tap('Tap again to clear');
+    vi.useRealTimers();
     await waitFor(() => expect(onready).toHaveBeenCalledTimes(1));
     expect(h.clear).toHaveBeenCalledTimes(1);
   });

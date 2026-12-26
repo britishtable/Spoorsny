@@ -279,6 +279,7 @@ describe('MapToolbar', () => {
     expect(vi.mocked(goto)).not.toHaveBeenCalled();
     const [clear] = within(ask).getAllByRole('button', { name: 'Clear' });
     await fireEvent.click(clear);
+    await vi.waitFor(() => expect(clear.getAttribute('aria-disabled')).toBe('false'), { timeout: 2000 });
     await fireEvent.click(clear);
     await vi.waitFor(() => expect(vi.mocked(goto)).toHaveBeenCalledWith(expect.stringMatching(/\/\?hike=hike-9$/)));
     expect(screen.queryByRole('dialog', { name: 'You have an unsaved track' })).toBeNull();

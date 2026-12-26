@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import TrackButton from './TrackButton.svelte';
+import { QUIET_MS } from '$lib/tap-again.svelte';
 import { HikeNotSavedError } from '$lib/tracks/save-recording';
 
 const pt = (lat: number, at: number) => ({ lon: 19.32, lat, at, accuracy: 5 });
@@ -101,13 +102,18 @@ describe('TrackButton', () => {
     expect(screen.getByText(says)).toBeTruthy();
   });
 
-  it('asks twice before clearing', async () => {
+  it('asks twice before clearing, and a double tap is not twice', async () => {
+    vi.useFakeTimers();
     const onclear = vi.fn();
     render(TrackButton, { ...base, onclear, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
     await fireEvent.click(screen.getByRole('button', { name: 'Clear track' }));
     expect(onclear).not.toHaveBeenCalled();
     await fireEvent.click(screen.getByRole('button', { name: 'Tap again to clear' }));
-    expect(onclear).toHaveBeenCalled();
+    expect(onclear).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    await fireEvent.click(screen.getByRole('button', { name: 'Tap again to clear' }));
+    expect(onclear).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('exports a GPX', async () => {

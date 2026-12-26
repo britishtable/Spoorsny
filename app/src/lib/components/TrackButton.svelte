@@ -9,6 +9,7 @@
   import { hideEndsDefault } from '$lib/tracks/hide-ends';
   import { SHARE_WITH } from '$lib/journal/store';
   import type { Visibility } from '$lib/data/types';
+  import { tapAgain } from '$lib/tap-again.svelte';
 
   /** What the hiker chose; the map adds the route being followed. */
   type SaveChoice = Omit<SaveRecordingInput, 'routeId'>;
@@ -37,7 +38,7 @@
     known?: [number, number][];
   } = $props();
 
-  let confirming = $state(false);
+  const clearing = tapAgain();
   let summary = $derived(trackSummary(points));
   /** Something to save: one point, or some each alone between two pauses, make no line. */
   let line = $derived(hasLine(points));
@@ -93,13 +94,7 @@
   }
 
   function clear() {
-    if (!confirming) {
-      confirming = true;
-      setTimeout(() => (confirming = false), 4000);
-      return;
-    }
-    confirming = false;
-    onclear();
+    if (clearing.tap()) onclear();
   }
 </script>
 
@@ -135,8 +130,8 @@
     <div class="row">
       {#if onsave && line}<button type="button" class="small ks-control" onclick={startSave}>Save</button>{/if}
       {#if line}<button type="button" class="small ks-control" aria-describedby="track-export-note" onclick={onexport}>Export GPX</button>{/if}
-      <button type="button" class="small ks-control" class:danger={confirming} onclick={clear}>
-        {confirming ? 'Tap again to clear' : 'Clear track'}
+      <button type="button" class="small ks-control" class:danger={clearing.asking} aria-disabled={clearing.quiet} onclick={clear}>
+        {clearing.asking ? 'Tap again to clear' : 'Clear track'}
       </button>
     </div>
     <!-- The file is the hiker's own, so it is whole: said where it is exported, since from there it may be sent on. -->

@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { clearUnsavedTrack, saveUnsavedTrack, unsavedTrack } from '$lib/hike/unsaved-track';
   import { closeOnBack } from '$lib/native/back';
+  import { tapAgain } from '$lib/tap-again.svelte';
 
   let { onready, oncancel, underWay = false }: {
     /** The recorder is empty: the hike can start. */
@@ -13,7 +14,7 @@
   } = $props();
 
   let busy = $state<'save' | 'clear' | null>(null);
-  let confirming = $state(false);
+  const clearing = tapAgain();
   let problem = $state('');
   // As it was asked about, once an answer empties the recorder.
   let track = $state({ figures: '', running: false });
@@ -33,7 +34,7 @@
 
   async function answer(what: 'save' | 'clear'): Promise<void> {
     if (busy) return;
-    if (what === 'clear' && !confirming) { confirming = true; return; }
+    if (what === 'clear' && !clearing.tap()) return;
     busy = what;
     problem = '';
     try {
@@ -42,7 +43,6 @@
     } catch (e) {
       console.warn('track: unsaved', e);
       problem = `Couldn't ${what} the track, so ${underWay ? 'recording' : 'the hike'} hasn't started. Try again.`;
-      confirming = false;
     } finally {
       busy = null;
     }
@@ -55,7 +55,7 @@
   <p class="about">The hike then records a line of its own.</p>
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy !== null} onclick={() => void answer('save')}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
-  <button type="button" class="ks-btn ks-btn-danger ks-btn-wide" disabled={busy !== null} onclick={() => void answer('clear')}>{confirming ? 'Tap again to clear' : 'Clear'}</button>
+  <button type="button" class="ks-btn ks-btn-danger ks-btn-wide" disabled={busy !== null} aria-disabled={clearing.quiet} onclick={() => void answer('clear')}>{clearing.asking ? 'Tap again to clear' : 'Clear'}</button>
   <button type="button" class="ks-btn ks-btn-quiet ks-btn-wide" disabled={busy !== null} onclick={cancel}>Cancel</button>
 </dialog>
 
