@@ -2,6 +2,7 @@ package za.kaapspoor.server.hike;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Map;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -41,12 +43,20 @@ class HandLoggedMigrationTest {
         for (String v : new String[] {"PRIVATE", "FRIENDS", "PUBLIC"}) {
             jdbc.update(log, UUID.randomUUID(), owner, v);
         }
+        // One with its times, shared with Everyone: seen before, and it must stay so.
+        UUID timed = UUID.randomUUID();
+        jdbc.update("insert into hike (id, user_id, visibility, notes_visibility, title, started_at, finished_at, client_updated_at,"
+                + " revision, received_at) values (?, ?, 'PUBLIC', 'PRIVATE', 'Recorded', now() - interval '5 hours',"
+                + " now() - interval '1 hour', now(), 8, now())", timed, owner);
         Flyway.configure().dataSource(source).target("30").load().migrate();
         jdbc.update(log, UUID.randomUUID(), owner, "PUBLIC");
 
-        assertThat(jdbc.queryForObject("select count(*) from hike where not share_confirmed", Integer.class)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("select count(*) from hike where revision = 7 and not share_confirmed", Integer.class)).isEqualTo(4);
         assertThat(jdbc.queryForList("select visibility from hike where revision = 7 order by visibility", String.class))
                 .containsExactly("FRIENDS", "PRIVATE", "PUBLIC", "PUBLIC");
+        // Of the five, a stranger is shown the timed one and no other.
+        assertThat(new NamedParameterJdbcTemplate(source).queryForList("select h.id from hike h join app_user u on u.id = h.user_id where "
+                + HikeAccess.visibleSql(), Map.of("me", UUID.randomUUID()), UUID.class)).containsExactly(timed);
         main.execute("drop database at_v29");
     }
 }

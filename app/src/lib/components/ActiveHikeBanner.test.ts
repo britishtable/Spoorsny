@@ -1,4 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { SvelteURL } from 'svelte/reactivity';
 import { get } from 'svelte/store';
 import { emergencyOpen } from '../map/emergency';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -41,6 +42,20 @@ const offRoute = (title: string): Hike => ({
 beforeEach(async () => { const live = get(hikeSession); if (live) await finishAnyHike(live.hikeId, { visibility: 'FRIENDS' }); h.stopTrack.mockClear(); h.page.url = new URL('http://localhost/'); setClockForTests(null); localStorage.clear(); await replaceAll({ hikes: [], routeNotes: [] }); });
 
 describe('ActiveHikeBanner', () => {
+  it('going to another page, as by Sign in, closes the sheet over it; the same page moving on does not', async () => {
+    const url = new SvelteURL('http://localhost/settings');
+    h.page.url = url;
+    render(ActiveHikeBanner);
+    await startHike('r9');
+    await fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+    url.search = '?tab=2';
+    await new Promise((r) => setTimeout(r));
+    expect(screen.getByRole('dialog', { name: 'Finish this hike?' })).toBeTruthy();
+    url.pathname = '/account';
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(get(activeHike)).not.toBeNull();
+  });
+
   it('hidden with no active hike; links to the route when active', async () => {
     render(ActiveHikeBanner);
     expect(screen.queryByText('Hike in progress')).toBeNull();

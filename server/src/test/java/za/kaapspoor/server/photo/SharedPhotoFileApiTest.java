@@ -105,6 +105,26 @@ class SharedPhotoFileApiTest {
     }
 
     @Test
+    void aFriendIsRefusedAPhotoOfAHikeLoggedByHandUntilItsOwnerHasChosen() throws Exception {
+        jdbc.update("insert into friendship (user_a, user_b, created_at) select least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now()",
+                f.userId(A), f.userId("b@example.com"), f.userId(A), f.userId("b@example.com"));
+        UUID byHand = UUID.randomUUID();
+        ObjectNode body = f.hikeBody("FRIENDS", clock.instant(), false);
+        f.putHike(a, byHand, body).andExpect(status().isOk());
+        UUID p = f.photo(a, A, byHand, clock.instant(), 10, 10);
+        for (String size : new String[] {"full", "thumb"}) {
+            mvc.perform(get("/api/v1/photos/" + p + "/file?size=" + size).header("Authorization", "Bearer " + b))
+                    .andExpect(status().isNotFound());
+        }
+
+        clock.advance(1);
+        body.put("updatedAt", clock.instant().toString()).put("shareConfirmed", true);
+        f.putHike(a, byHand, body).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/photos/" + p + "/file?size=thumb").header("Authorization", "Bearer " + b))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void aLinkWorksForAnHour() throws Exception {
         String url = link(b, "thumb");
         clock.advance(3590);

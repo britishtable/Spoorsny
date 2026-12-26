@@ -45,6 +45,12 @@
 
   /** The hike being finished or discarded, kept while it is: it stops being the one under way before the sheet has closed. */
   let ending = $state<{ id: string; at?: string; start?: 'discard' } | null>(null);
+  // The banner is on every page, so its sheet would stay open over the page a link on it (Sign in) went to.
+  let path = $derived(page.url?.pathname);
+  $effect(() => {
+    void path;
+    untrack(() => (ending = null));
+  });
   async function onfinished(id: string, done: Awaited<ReturnType<typeof finishAnyHike>>): Promise<void> {
     ending = null;
     void summariseFinished(id, done);

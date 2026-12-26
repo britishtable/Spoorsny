@@ -94,6 +94,20 @@ test('a hike started by mistake is discarded from the banner', { tag: '@core' },
   expect(sent.every((h) => h.finishedAt === null)).toBe(true);
 });
 
+test('going to another page closes the question asked over the last one', async ({ page }) => {
+  await account(page);
+  await start(page);
+  await expect(page.getByRole('button', { name: 'Finish hike' })).toBeVisible();
+  await page.goto('settings', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Finish this hike?' })).toBeVisible();
+  // As a link on the sheet does.
+  await page.locator('a[href$="/account"]').first().evaluate((a: HTMLAnchorElement) => a.click());
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
+});
+
 test("hiking mode's own Finish asks too, and discards from there", { tag: '@core' }, async ({ context, page }) => {
   test.setTimeout(120_000);
   const { sent } = await account(page);
