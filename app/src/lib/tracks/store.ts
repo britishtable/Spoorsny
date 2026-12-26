@@ -3,7 +3,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { formatDistance, totalAscentM, totalDistanceM, type Point3 } from '$lib/map/profile';
 import { haversineM } from '$lib/map/snap';
 import { now, viewer } from '$lib/journal/store';
-import type { TrackPoint } from '$lib/track/track';
+import { trackSegments, type TrackPoint } from '$lib/track/track';
 import type { ParsedTrack, TrackPt } from './gpx';
 import { mapHeightsFor, withMapHeights, type TileReader } from './heights';
 
@@ -385,15 +385,18 @@ ${segs}
 `;
 }
 
-/** A finished recording as a track: one segment, each point's own height and time. */
+/** A finished recording as a track: a segment for each stretch between pauses, each point's own height and time. */
 export function fromRecording(
   points: TrackPoint[],
   marks: { lon: number; lat: number; note: string }[],
   name: string
 ): ParsedTrack {
+  const segments = trackSegments(points).map((s) => s.map((p): TrackPt => [p.lon, p.lat, p.alt ?? null, p.at]));
+  // A stretch of one point is no line, as in a file (gpx.ts); kept only where there is nothing else.
+  const lines = segments.filter((s) => s.length >= 2);
   return {
     name,
-    segments: [points.map((p): TrackPt => [p.lon, p.lat, p.alt ?? null, p.at])],
+    segments: lines.length ? lines : segments,
     marks: marks.map((m) => ({ lon: m.lon, lat: m.lat, name: m.note || 'Marked spot' }))
   };
 }

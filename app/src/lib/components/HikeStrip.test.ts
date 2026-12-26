@@ -9,6 +9,7 @@ import type { HikeProgress } from '$lib/hike/progress';
 const h = vi.hoisted(() => ({
   session: null as unknown as import('svelte/store').Writable<unknown>,
   live: null as unknown as import('svelte/store').Writable<unknown>,
+  paused: null as unknown as import('svelte/store').Writable<boolean>,
   turn: vi.fn()
 }));
 vi.mock('$lib/hike/session.svelte', async () => {
@@ -24,6 +25,11 @@ vi.mock('$lib/position/live', async () => {
 vi.mock('$lib/track/recorder', async () => {
   const { readable } = await import('svelte/store');
   return { trackState: readable({ recording: false, points: [], problem: null }) };
+});
+vi.mock('$lib/hike/recording', async () => {
+  const { writable } = await import('svelte/store');
+  h.paused = writable(false);
+  return { recordingPaused: h.paused };
 });
 vi.mock('$lib/hike/turnaround', () => ({ turnaroundLine: h.turn }));
 
@@ -50,8 +56,22 @@ beforeEach(() => {
   h.session.set(null);
   h.live.set({ on: true, fix: null, problem: null });
   largerText.set(false);
+  h.paused.set(false);
 });
 afterEach(() => vi.useRealTimers());
+
+describe('a paused recording', () => {
+  it('is said in the strip while it lasts, without being announced over and over', async () => {
+    show(progress());
+    expect(screen.queryByText('Recording paused')).toBeNull();
+    h.paused.set(true);
+    await tick();
+    expect(screen.getByText('Recording paused').closest('[aria-live], [role="status"], [role="alert"]')).toBeNull();
+    h.paused.set(false);
+    await tick();
+    expect(screen.queryByText('Recording paused')).toBeNull();
+  });
+});
 
 describe('HikeStrip line 1', () => {
   it('says done and left to the turnaround', () => {

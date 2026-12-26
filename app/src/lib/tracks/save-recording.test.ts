@@ -56,6 +56,22 @@ describe('saving a recording into My tracks', () => {
     expect(get(journal.hikes).size).toBe(0);
   });
 
+  it('files a paused recording as a segment for each stretch: the pause is neither line, distance nor walking', async () => {
+    await rec.startTrack();
+    emit(p(-33.5, 120_000)); // 2 km on, a minute later
+    emit(p(-33.501, 180_000));
+    await rec.stopTrack();
+    await rec.startTrack();
+    emit(p(-33.6, 240_000)); // a stretch of one point is no line
+    await rec.stopTrack();
+    await save.saveRecording(input('With a rest'));
+    const [t] = get(store.savedTracks);
+    expect(t.segments.map((s) => s.map((q) => q[3]))).toEqual([[1_000, 60_000], [120_000, 180_000]]);
+    expect(t.distanceM).toBeCloseTo(222, 0);
+    expect(t.movingS).toBe(119);
+    expect(store.trackGpx(t).match(/<trkseg>/g)).toHaveLength(2);
+  });
+
   it('as a hike, makes the track and a hike pointing at it, dated by the first point in SA time', async () => {
     await rec.clearTrack();
     await rec.startTrack();

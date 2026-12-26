@@ -1,0 +1,236 @@
+import { readFileSync } from 'node:fs';
+import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { fakePhone, pauseFromNotification, walk } from './fake-phone';
+
+/**
+ * The map's record button in the Android app: on a hike it pauses and resumes the hike's recording and
+ * nothing else; a recording the hiker started themselves can be saved, exported or cleared once paused.
+ */
+test.describe.configure({ timeout: 90_000 });
+test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
+
+const ROUTE = 'table-mountain--newlands-east--skeleton-gorge';
+const CHOICES = ['Save', 'Export GPX', 'Clear track'];
+
+test.beforeEach(async ({ context, page }) => {
+  await fakePhone(page);
+  // GitHub's tests measure in Roboto: E2E_FONT, a folder with its files, has these do so too.
+  if (process.env.E2E_FONT) await useRoboto(page, process.env.E2E_FONT);
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -33.9735, longitude: 18.399, accuracy: 8 });
+  await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'cape-town'));
+});
+
+async function openMap(page: Page): Promise<void> {
+  await page.goto('');
+  await mapReady(page);
+}
+async function mapReady(page: Page): Promise<void> {
+  await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 45_000 });
+}
+/** Start hike on a route's page, recording as it does unless told not to, then back on the map. */
+async function startHike(page: Page): Promise<void> {
+  // The way back to the map is a step back.
+  await openMap(page);
+  await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Start hike' }).click();
+  await page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'End hike' }).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Map', exact: true }).click();
+  await mapReady(page);
+}
+async function freeWalk(page: Page): Promise<void> {
+  await openMap(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Free walk in hiking mode' }).click();
+  await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
+}
+const pause = (page: Page, figures = '') => page.getByRole('button', { name: `Pause recording (${figures}` });
+const resume = (page: Page, figures = '') => page.getByRole('button', { name: `Resume recording (${figures}` });
+async function noChoices(page: Page): Promise<void> {
+  for (const name of CHOICES) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+}
+async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+  const path = testInfo.outputPath(`${name}.png`);
+  await page.screenshot({ path });
+  await testInfo.attach(name, { path, contentType: 'image/png' });
+}
+
+test('on a hike the button pauses and resumes, and End hike saves the line without the pause', { tag: '@core' }, async ({ page }, testInfo) => {
+  await startHike(page);
+  await walk(page, 0, 0);
+  await walk(page, 100, 2);
+  await expect(pause(page, '100 m · 2 min')).toBeVisible();
+  await expect(page.getByText('Recording paused')).toHaveCount(0);
+  await noChoices(page);
+  await shot(page, testInfo, 'hike-recording');
+
+  await pause(page).click();
+  await expect(resume(page, '100 m · 2 min')).toContainText('Paused');
+  await expect(page.getByTestId('banners').getByText('Recording paused')).toBeVisible();
+  await noChoices(page);
+  await shot(page, testInfo, 'hike-paused');
+
+  // Walked on for a kilometre with it paused, then recorded again.
+  await walk(page, 500, 10);
+  await resume(page).click();
+  await expect(pause(page, '100 m · 2 min')).toBeVisible();
+  await walk(page, 1100, 20);
+  await walk(page, 1200, 22);
+  await expect(pause(page, '200 m · 4 min')).toBeVisible();
+  await expect(page.getByText('Recording paused')).toHaveCount(0);
+
+  // Ended while paused, it is saved as it stands.
+  await pause(page).click();
+  await expect(resume(page)).toBeVisible();
+  await page.getByTestId('banners').getByRole('button', { name: 'End hike' }).click();
+  const sheet = page.getByRole('dialog', { name: 'End this hike?' });
+  await shot(page, testInfo, 'end-hike-sheet');
+  await sheet.getByRole('button', { name: 'Save hike' }).click();
+  await expect(page).toHaveURL(/\/hike\?id=/);
+  await page.goto('tracks', { waitUntil: 'networkidle' });
+  await expect(page.getByText(/Recorded · 200 m/).first()).toBeVisible();
+  await openMap(page);
+  await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
+  await noChoices(page);
+});
+
+test('in hiking mode the button is over the bar, the strip says paused, and a pause from the notification is the same', { tag: '@core' }, async ({ page }) => {
+  await freeWalk(page);
+  const strip = page.getByTestId('hike-strip');
+  await walk(page, 0, 0);
+  await walk(page, 100, 2);
+  await expect(pause(page, '100 m · 2 min')).toBeVisible();
+  await expect(strip.getByText('Recording paused')).toHaveCount(0);
+  await pauseFromNotification(page);
+  await expect(resume(page, '100 m · 2 min')).toContainText('Paused');
+  await expect(strip.getByText('Recording paused')).toBeVisible();
+  await noChoices(page);
+
+  // The app closed and opened again on the same walk: paused still.
+  await page.reload();
+  await mapReady(page);
+  await expect(strip.getByText('Recording paused')).toBeVisible({ timeout: 30_000 });
+  await noChoices(page);
+  await resume(page, '100 m · 2 min').click();
+  await expect(pause(page)).toBeVisible();
+  await expect(strip.getByText('Recording paused')).toHaveCount(0);
+
+  await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard this hike' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard hike' }).click();
+  await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
+});
+
+test("the hiker's own recording is paused in a tap, then resumed, saved, exported or cleared", { tag: '@core' }, async ({ page }, testInfo) => {
+  await openMap(page);
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, 0);
+  await walk(page, 100, 2);
+  await pause(page, '100 m · 2 min').click();
+  await expect(resume(page, '100 m · 2 min')).toContainText(/Resume\s*Paused/);
+  for (const name of CHOICES) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  await shot(page, testInfo, 'own-paused');
+  await resume(page).click();
+  await noChoices(page);
+  await pause(page).click();
+  await page.getByRole('button', { name: 'Clear track' }).click();
+  await page.getByRole('button', { name: 'Tap again to clear' }).click();
+  await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
+});
+
+for (const width of [320, 360]) {
+  for (const larger of [false, true]) {
+    test(`the button at ${width} px with ${larger ? 'Larger' : 'usual'} text moves nothing as it pauses`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height: width === 320 ? 640 : 740 });
+      await page.addInitScript((on) => localStorage.setItem('ks-larger-text', on ? '1' : '0'), larger);
+      await startHike(page);
+      await walk(page, 0, 0);
+      await walk(page, 12_300, 190);
+      const others = [page.getByRole('button', { name: 'Layers' }), page.getByRole('button', { name: 'Mark this spot' }), page.locator('.locate-slot > :last-child')];
+      const name = (what: string, font: string) => `${what}-${width}-${larger ? 'larger' : 'usual'}-${font}`;
+      for (const font of ['100%', '130%']) {
+        await page.addStyleTag({ content: `html { font-size: ${font}; }` });
+        await expect(pause(page, '12.3 km · 3 h 10')).toBeVisible();
+        // The map laid out again for the new size: Mark clear of Layers.
+        await expect(async () => expect(apart(await box(others[0]), await box(others[1]))).toBe(true)).toPass({ timeout: 10_000 });
+        const before = await Promise.all(others.map(box));
+        await fits(pause(page), width);
+        for (const name of ['End hike', 'Emergency']) await fits(page.getByTestId('banners').getByRole('button', { name }), width);
+        await shot(page, testInfo, name('recording', font));
+        await pause(page).click();
+        await expect(resume(page)).toBeVisible();
+        await expect(page.getByText('Recording paused')).toBeVisible();
+        await shot(page, testInfo, name('paused', font));
+        const b = await fits(resume(page), width);
+        const after = await Promise.all(others.map(box));
+        expect(after).toEqual(before);
+        await fits(page.getByTestId('banners').getByRole('button', { name: 'Emergency' }), width);
+        [b, ...after].forEach((o, i, all) => all.slice(i + 1).forEach((p) => expect(apart(o, p)).toBe(true)));
+        await page.getByTestId('banners').getByRole('button', { name: 'End hike' }).click();
+        await shot(page, testInfo, name('sheet', font));
+        await page.getByRole('dialog').getByRole('button', { name: 'Keep hiking' }).click();
+        await resume(page).click();
+      }
+    });
+
+    test(`the hiker's own paused track at ${width} px with ${larger ? 'Larger' : 'usual'} text keeps its choices on the screen`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height: width === 320 ? 640 : 740 });
+      await page.addInitScript((on) => localStorage.setItem('ks-larger-text', on ? '1' : '0'), larger);
+      await openMap(page);
+      await page.getByRole('button', { name: 'Record track' }).click();
+      await expect(pause(page)).toBeVisible();
+      await walk(page, 0, 0);
+      await walk(page, 12_300, 190);
+      await pause(page, '12.3 km · 3 h 10').click();
+      for (const font of ['100%', '130%']) {
+        await page.addStyleTag({ content: `html { font-size: ${font}; }` });
+        await fits(resume(page), width);
+        // Clear of the toolbar and of one another, whatever the map has room for.
+        await expect(async () => {
+          const boxes = [await box(resume(page)), await box(page.locator('.locate-slot > :last-child')), await box(page.getByRole('button', { name: 'Menu' }))];
+          for (const c of ['Mark this spot', ...CHOICES]) boxes.push(await fits(page.getByRole('button', { name: c, exact: true }), width));
+          const layers = page.getByRole('button', { name: 'Layers' });
+          if ((await layers.count()) > 0) boxes.push(await box(layers));
+          boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
+        }).toPass({ timeout: 10_000 });
+        await shot(page, testInfo, `own-${width}-${larger ? 'larger' : 'usual'}-${font}`);
+      }
+    });
+  }
+}
+
+/** Roboto as the page's own font, at the weights the app uses. */
+async function useRoboto(page: Page, dir: string): Promise<void> {
+  const faces = [['400', 'Regular'], ['600', 'Medium'], ['700', 'Bold']].map(([weight, file]) =>
+    `@font-face{font-family:RobotoTest;font-weight:${weight};src:url(data:font/ttf;base64,${readFileSync(`${dir}/Roboto-${file}.ttf`).toString('base64')})}`);
+  await page.addInitScript((css) => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const s = document.createElement('style');
+      s.textContent = css;
+      document.head.append(s);
+    });
+  }, `${faces.join('')}body{font-family:RobotoTest!important}`);
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+const box = async (l: Locator): Promise<Box> => (await l.boundingBox())!;
+const apart = (a: Box, b: Box) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+/** On the screen, a finger's size, and no word of it cut or outside. */
+async function fits(button: Locator, width: number): Promise<Box> {
+  const b = await box(button);
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.y).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.width).toBeLessThanOrEqual(width);
+  expect(b.height).toBeGreaterThanOrEqual(44);
+  expect(b.width).toBeGreaterThanOrEqual(44);
+  // The lines of a two-line button, by their own height: a font's box is taller than its line.
+  const cut = await button.evaluate((el) => {
+    const o = el.getBoundingClientRect();
+    const high = [...el.children].map((c) => c.getBoundingClientRect()).some((r) => r.top < o.top || r.bottom > o.bottom);
+    return { wide: el.scrollWidth > el.clientWidth, high };
+  });
+  expect(cut).toEqual({ wide: false, high: false });
+  return b;
+}

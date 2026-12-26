@@ -1,5 +1,5 @@
 import type { TrackSource } from '../track/recorder';
-import { MIN_STEP_M } from '../track/track';
+import { MIN_STEP_M, type TrackPoint } from '../track/track';
 import { TrackRecorder } from './track-recorder-plugin';
 
 /**
@@ -14,6 +14,21 @@ import { TrackRecorder } from './track-recorder-plugin';
 let lastSeq = 0;
 // One ask at a time, so overlapping asks cannot hand over the same point twice.
 let asking: Promise<void> = Promise.resolve();
+
+/** Hands over the stored points not given yet, while `wanted`. */
+function take(onFix: (f: TrackPoint) => void, wanted: () => boolean = () => true): Promise<void> {
+	asking = asking
+		.then(async () => {
+			const { points } = await TrackRecorder.pointsAfter({ seq: lastSeq });
+			for (const p of points) {
+				if (!wanted() || p.seq <= lastSeq) continue;
+				lastSeq = p.seq;
+				onFix({ lon: p.lon, lat: p.lat, at: p.at, accuracy: p.accuracy, alt: p.alt });
+			}
+		})
+		.catch(() => {});
+	return asking;
+}
 
 export const nativeTrackSource: TrackSource = {
 	async start(onFix, onError, stepM = MIN_STEP_M, onStopped) {
@@ -31,36 +46,24 @@ export const nativeTrackSource: TrackSource = {
 		}
 
 		let listening = true;
-		const take = (): Promise<void> => {
-			asking = asking
-				.then(async () => {
-					const { points } = await TrackRecorder.pointsAfter({ seq: lastSeq });
-					for (const p of points) {
-						if (!listening || p.seq <= lastSeq) continue;
-						lastSeq = p.seq;
-						onFix({ lon: p.lon, lat: p.lat, at: p.at, accuracy: p.accuracy, alt: p.alt });
-					}
-				})
-				.catch(() => {});
-			return asking;
-		};
+		const more = () => take(onFix, () => listening);
 		// The page was frozen while the screen was off and heard nothing: catch up, and learn
 		// whether the recording was stopped from its notification meanwhile.
 		const woke = () => {
 			if (document.visibilityState !== 'visible' || !listening) return;
-			void take();
+			void more();
 			void TrackRecorder.status().then((s) => {
 				if (listening && !s.recording) onStopped?.();
 			}, () => {});
 		};
 
 		const handles = await Promise.all([
-			TrackRecorder.addListener('points', () => void take()),
+			TrackRecorder.addListener('points', () => void more()),
 			TrackRecorder.addListener('problem', (d) => onError(d.message)),
 			TrackRecorder.addListener('stopped', () => onStopped?.())
 		]);
 		document.addEventListener('visibilitychange', woke);
-		void take();
+		void more();
 
 		return async () => {
 			listening = false;
@@ -68,6 +71,10 @@ export const nativeTrackSource: TrackSource = {
 			await Promise.all(handles.map((h) => h.remove().catch(() => {})));
 			await TrackRecorder.stop();
 		};
+	},
+
+	catchUp(onFix) {
+		return take(onFix);
 	},
 
 	async clear() {

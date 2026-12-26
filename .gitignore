@@ -9,6 +9,7 @@ app/node_modules/
 app/.svelte-kit/
 app/build/
 app/build-native/
+app/build-native-test/
 app/static/data/
 app/static/maplibre/
 app/test-results/

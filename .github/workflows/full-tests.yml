@@ -37,6 +37,7 @@ jobs:
           - { name: 2 of 4, run: npx playwright test --shard=2/4 }
           - { name: 3 of 4, run: npx playwright test --shard=3/4 }
           - { name: 4 of 4, run: npx playwright test --shard=4/4 }
+          - { name: the app's build, run: npm run test:native }
           - { name: under a path, run: npm run test:subpath }
     name: browser (${{ matrix.name }})
     defaults:

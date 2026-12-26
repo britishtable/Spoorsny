@@ -149,6 +149,15 @@ export async function beginHike(
   return hike.id;
 }
 
+/**
+ * Carries on the paused recording of the hike under way. The Android recorder drops a hike's alerts as
+ * it pauses, so hiking mode hands them over again.
+ */
+export async function resumeRecording(): Promise<void> {
+  await startTrack();
+  if (NATIVE && get(store)) syncPocket();
+}
+
 /** The notice to show when a step brought no new one. */
 function stillShown(notice: Notice | null, notices: NoticeState, now: number): Notice | null {
   if (notice?.kind === 'passed' && now >= notice.until) return null;

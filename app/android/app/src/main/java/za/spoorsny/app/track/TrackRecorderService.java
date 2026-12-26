@@ -54,7 +54,7 @@ public class TrackRecorderService extends Service {
 
         void onProblem(String message);
 
-        /** The recording ended, from the app or from the notification's Stop. */
+        /** The recording ended, from the app or from the notification's Pause. */
         void onStopped();
     }
 
@@ -607,7 +607,8 @@ public class TrackRecorderService extends Service {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(open)
-                .addAction(0, "Stop recording", stop)
+                // The track is kept, and the app carries it on: a pause, on a hike or not.
+                .addAction(0, "Pause recording", stop)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .build();

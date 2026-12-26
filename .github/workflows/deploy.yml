@@ -54,6 +54,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - uses: ./.github/actions/phone-font
       - run: npm run test:core
+      # What only the Android app has (recording), in the app's own build with the phone's recorder faked.
+      - run: npm run test:native -- --grep @core
       # The site is served from the root of its own address, spoorsny.app, so
       # the deploy build has no base path. The @subpath tests in full-tests.yml
       # are what keep the app working if it is ever served under a path again.

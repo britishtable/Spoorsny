@@ -8,6 +8,8 @@ import { acceptFix, MIN_STEP_M, type TrackPoint } from './track';
  * Every accepted point is written to IndexedDB as it arrives, and the recording flag with
  * it, so a track survives Android killing the app: on the next start initTrack() loads the
  * points and, if it was recording, starts the GPS again and carries on the same track.
+ *
+ * Stopping is a pause: starting again carries on the same track, in a new stretch (TrackPoint.resumed).
  */
 
 /** Where fixes come from: the Android background service, or the browser. */
@@ -26,6 +28,8 @@ export interface TrackSource {
   setStep?(m: number): Promise<void>;
   /** Whether the source is recording by itself: it, not the page's note, knows. */
   recording?(): Promise<boolean>;
+  /** Hands over what a source that keeps its own copy has stored and not yet given, recording or not. */
+  catchUp?(onFix: (f: TrackPoint) => void): Promise<void>;
 }
 
 /** A spot the hiker marked, with an optional note. */
@@ -47,9 +51,11 @@ export interface TrackState {
   recording: boolean;
   points: TrackPoint[];
   problem: string | null;
+  /** False until the saved track has been read: whether it was recording is not known before. */
+  ready?: boolean;
 }
 
-const state = writable<TrackState>({ recording: false, points: [], problem: null });
+const state = writable<TrackState>({ recording: false, points: [], problem: null, ready: false });
 export const trackState: Readable<TrackState> = { subscribe: state.subscribe };
 
 let dbPromise: Promise<IDBPDatabase<TrackDB>> | null = null;
@@ -98,6 +104,8 @@ export async function deleteWaypoint(id: number): Promise<void> {
 let source: TrackSource | null = null;
 let stop: (() => Promise<void>) | null = null;
 let points: TrackPoint[] = [];
+// Recording was started again after a pause, and no point has come since. Kept on disk too.
+let resumed = false;
 // Writes in arrival order; flushTrack() waits for the queue.
 let writes: Promise<unknown> = Promise.resolve();
 
@@ -106,9 +114,18 @@ let stepM = MIN_STEP_M;
 
 function onFix(fix: TrackPoint): void {
   if (!acceptFix(points, fix, stepM)) return;
-  points = [...points, fix];
+  const point: TrackPoint = resumed && points.length ? { ...fix, resumed: true } : fix;
+  resumed = false;
+  points = [...points, point];
   state.update((s) => ({ ...s, points, problem: null }));
-  writes = writes.then(async () => (await db()).add('points', fix)).catch(() => {});
+  writes = writes.then(async () => {
+    const tx = (await db()).transaction(['points', 'meta'], 'readwrite');
+    await Promise.all([
+      tx.objectStore('points').add(point),
+      ...(point.resumed ? [tx.objectStore('meta').put(false, 'resumed')] : []),
+      tx.done
+    ]);
+  }).catch(() => {});
 }
 
 function onError(message: string): void {
@@ -118,7 +135,7 @@ function onError(message: string): void {
 /** The recording was stopped outside the page: there is no watch left to stop. */
 function onStopped(): void {
   stop = null;
-  state.update((s) => ({ ...s, recording: false }));
+  state.update((s) => ({ ...s, recording: false, problem: null }));
   writes = writes.then(async () => (await db()).put('meta', false, 'recording')).catch(() => {});
 }
 
@@ -129,8 +146,13 @@ let starting: Promise<void> | null = null;
 function beginWatch(): Promise<void> {
   if (!source || stop) return Promise.resolve();
   const s = source;
-  starting ??= s.start(onFix, onError, stepM, onStopped).then((stopFn) => {
-    stop = stopFn;
+  // Refused, or stopped, before it had started: there is no watch to stop, and the next start opens one.
+  let over = false;
+  starting ??= s.start(onFix, onError, stepM, () => {
+    over = true;
+    onStopped();
+  }).then((stopFn) => {
+    if (!over) stop = stopFn;
     starting = null;
   }, (e) => {
     starting = null;
@@ -165,8 +187,18 @@ export async function setTrackStep(m: number): Promise<void> {
 export async function initTrack(s: TrackSource): Promise<void> {
   if (source) return; // once per app run: the Android start-up, or the web map's first mount
   source = s;
+  try {
+    await loadTrack(s);
+  } finally {
+    // Read or not, there is nothing more to wait for.
+    state.update((st) => ({ ...st, ready: true }));
+  }
+}
+
+async function loadTrack(s: TrackSource): Promise<void> {
   const d = await db();
   points = await d.getAll('points');
+  resumed = (await d.get('meta', 'resumed')) === true;
   let recording = (await d.get('meta', 'recording')) === true;
   if (s.recording) {
     // A source that records by itself knows better than the page's note: it may have been
@@ -175,30 +207,49 @@ export async function initTrack(s: TrackSource): Promise<void> {
     if (really !== recording) await d.put('meta', really, 'recording');
     recording = really;
   }
-  state.set({ recording, points, problem: null });
+  // Paused from outside the page while it was gone: what was recorded until then.
+  if (!recording) await s.catchUp?.(onFix).catch(() => {});
+  state.set({ recording, points, problem: null, ready: true });
   await loadWaypoints();
   if (recording) await beginWatch();
 }
 
+/** Starts recording, or carries a paused track on in a new stretch. */
 export async function startTrack(): Promise<void> {
-  await (await db()).put('meta', true, 'recording');
+  const d = await db();
+  if (!get(state).recording) {
+    // Whatever is still to come from before the pause goes before the break.
+    await source?.catchUp?.(onFix).catch(() => {});
+    if (points.length) {
+      resumed = true;
+      await d.put('meta', true, 'resumed');
+    }
+  }
+  await d.put('meta', true, 'recording');
   state.update((s) => ({ ...s, recording: true, problem: null }));
   await beginWatch();
 }
 
+/** Stops recording and keeps the track: starting again carries it on. */
 export async function stopTrack(): Promise<void> {
   await (await db()).put('meta', false, 'recording');
+  // Asked while the GPS is still starting: wait for it, or it would run on with nothing to stop it.
+  if (starting) await starting.catch(() => {});
   const s = stop;
   stop = null;
   await s?.();
-  state.update((st) => ({ ...st, recording: false }));
+  await source?.catchUp?.(onFix).catch(() => {});
+  state.update((st) => ({ ...st, recording: false, problem: null }));
 }
 
 /** Empties the track. Recording, if on, carries on into the empty track. */
 export async function clearTrack(): Promise<void> {
   await writes;
   await source?.clear?.().catch(() => {});
-  await (await db()).clear('points');
+  const d = await db();
+  await d.clear('points');
+  await d.put('meta', false, 'resumed');
+  resumed = false;
   points = [];
   state.update((s) => ({ ...s, points }));
 }

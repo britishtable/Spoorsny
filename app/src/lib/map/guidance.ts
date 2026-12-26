@@ -61,6 +61,8 @@ export const guideStripHeight = writable(0);
 
 /** Where the map's bottom right buttons begin, in px from its top: what comes down that edge stops above. */
 export const mapButtonsTop = writable(Infinity);
+/** Where the map toolbar's row of buttons ends, in pixels from the top of the map; 0 without a toolbar. */
+export const mapBarBottom = writable(0);
 
 /** Whether the strip leaves the right edge free, for Layers and the map's buttons: on a map too short for them below it. */
 export const guideStripAside = writable(false);

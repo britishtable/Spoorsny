@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptFix, trackDistanceM, trackSummary, toGpx, type TrackPoint } from './track';
+import { acceptFix, trackDistanceM, trackSegments, trackSummary, toGpx, type TrackPoint } from './track';
 
 const p = (lon: number, lat: number, at: number, accuracy = 5): TrackPoint => ({ lon, lat, at, accuracy });
 // 0.00018 deg of latitude is ~20 m.
@@ -37,6 +37,32 @@ describe('trackDistanceM and trackSummary', () => {
     expect(trackSummary(t)).toBe('40 m · 3 h 10');
     expect(trackSummary([])).toBe('0 m · 0 min');
     expect(trackSummary([A, p(19.32, -33.48018, 25 * 60_000)])).toBe('20 m · 25 min');
+  });
+});
+
+describe('a track with a pause in it', () => {
+  // 20 m in a minute, a pause of an hour while the hiker went 1 km on, then 20 m in two minutes.
+  const paused: TrackPoint[] = [
+    A, p(19.32, -33.48018, 60_000),
+    { ...p(19.32, -33.489, 3_660_000), resumed: true }, p(19.32, -33.48918, 3_780_000)
+  ];
+  it('is a segment for each stretch recorded', () => {
+    expect(trackSegments(paused).map((s) => s.length)).toEqual([2, 2]);
+    expect(trackSegments([A])).toEqual([[A]]);
+    expect(trackSegments([])).toEqual([]);
+  });
+  it('measures neither the ground nor the time of the pause', () => {
+    expect(trackDistanceM(paused)).toBeCloseTo(40, 0);
+    expect(trackSummary(paused)).toBe('40 m · 3 min');
+  });
+  it('is written to a GPX as a track segment for each stretch, with every point', () => {
+    const gpx = toGpx(paused, 'T');
+    expect(gpx.match(/<trkseg>/g)).toHaveLength(2);
+    expect(gpx.match(/<\/trkseg>/g)).toHaveLength(2);
+    expect(gpx.match(/<trkpt /g)).toHaveLength(4);
+    const [, first, second] = gpx.split('<trkseg>');
+    expect(first).toContain('lat="-33.48018"');
+    expect(second).toContain('lat="-33.489"');
   });
 });
 

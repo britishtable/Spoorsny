@@ -44,6 +44,8 @@
   import { goto } from '$app/navigation';
   import { trackRequest } from '$lib/tracks/request';
   import { saveRecording } from '$lib/tracks/save-recording';
+  import { hikeOnRecorder } from '$lib/hike/recording';
+  import { resumeRecording } from '$lib/hike/session.svelte';
   import { activeHike, visibleHikes } from '$lib/journal/store';
   import { defaultHikeVisibility } from '$lib/account/session';
   import { HIKE_ALL_SOURCE, HIKE_LINE_SOURCE, HIKE_POINT_SOURCE, dayLayers, overviewLayers } from '$lib/map/multi-day-layer';
@@ -51,7 +53,7 @@
   import GuideStrip from './GuideStrip.svelte';
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
-  import { guidance, guideStripHeight, mapButtonsTop } from '$lib/map/guidance';
+  import { guidance, guideStripHeight, mapBarBottom, mapButtonsTop } from '$lib/map/guidance';
   import { batterySaver, trackStepM } from '$lib/map/power';
   import { setTrackStep } from '$lib/track/recorder';
   import { closeCard } from '$lib/map/info-card';
@@ -688,12 +690,31 @@
   let buttons = $state<HTMLElement>();
   let wrapHeight = $state(0);
   let buttonsHeight = $state(0);
+  const COLUMN_BOTTOM = 36;
   $effect(() => {
     void buttonsHeight;
     // Not before the map is laid out.
     mapButtonsTop.set(buttons && wrapHeight > 0 ? buttons.offsetTop : Infinity);
   });
   onDestroy(() => mapButtonsTop.set(Infinity));
+
+  // On a map too short for the whole column (a small phone, large text) Mark goes beside Locate, and if
+  // that is not enough the note on the GPX file is left to a screen reader: the buttons stay clear of
+  // the toolbar. Worked out from the column's height alone, which a change here changes in its turn.
+  let room = $state<'all' | 'mark-beside' | 'no-note'>('all');
+  $effect(() => {
+    const height = buttonsHeight;
+    const most = wrapHeight - COLUMN_BOTTOM - $mapBarBottom;
+    if (!NATIVE || !buttons || wrapHeight === 0) return;
+    const space = (selector: string, gap: number) => {
+      const h = buttons!.querySelector<HTMLElement>(selector)?.offsetHeight ?? 0;
+      return h > 0 ? h + gap : 0;
+    };
+    const mark = space('.mark', 8), note = space('.export-note', 6);
+    const now = untrack(() => room);
+    const whole = height + (now === 'all' ? 0 : mark) + (now === 'no-note' ? note : 0);
+    room = whole <= most ? 'all' : whole - mark <= most || note === 0 ? 'mark-beside' : 'no-note';
+  });
 
   onDestroy(() => {
     // If WebGL2 never initialized (e.g. no GPU context, as under jsdom in unit
@@ -800,7 +821,7 @@
       onrecheck={() => void rec.recheck()} />
   {/if}
   <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} places={wayOut.places} />
-  <div class="locate-slot" bind:this={buttons} bind:clientHeight={buttonsHeight}>
+  <div class="locate-slot" class:beside={room !== 'all'} bind:this={buttons} bind:clientHeight={buttonsHeight}>
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
     {#if NATIVE}
       <button type="button" class="mark ks-control" aria-label="Mark this spot" title="Mark this spot" onclick={() => void markSpot()}>
@@ -810,7 +831,9 @@
         recording={$trackState.recording}
         points={$trackState.points}
         problem={$trackState.problem}
-        onstart={() => void rec.record()}
+        hike={$hikeOnRecorder !== null}
+        noteShown={room !== 'no-note'}
+        onstart={() => void ($hikeOnRecorder !== null ? resumeRecording() : rec.record())}
         onstop={() => void stopTrack()}
         onexport={() => void rec.exportTrack().catch((e) => console.warn('track export failed', e))}
         onclear={() => void clearTrack()}
@@ -853,5 +876,6 @@
     position: absolute; right: 10px; bottom: 36px; z-index: 2;
     display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
   }
+  .locate-slot.beside .mark { position: absolute; right: 56px; bottom: 0; }
 
 </style>

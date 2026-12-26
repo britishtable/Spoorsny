@@ -6,6 +6,7 @@
   import { activeHike, ownTitle } from '../journal/store';
   import { clock, forgotten, sayStillOn } from '../journal/forgotten';
   import { hikeSession, savedHikeId, type finishAnyHike } from '../hike/session.svelte';
+  import { recordingPaused } from '../hike/recording';
   import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { emergencyOpen } from '../map/emergency';
   import EndHikeSheet from './EndHikeSheet.svelte';
@@ -26,6 +27,8 @@
     const d = new Date(t);
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
   };
+  // One in the place of the other, with room kept for both: the banner over the map is the same height either way.
+  let [going, other] = $derived($recordingPaused ? ['Recording paused', 'Hike in progress'] : ['Hike in progress', 'Recording paused']);
   let startedMs = $derived($activeHike?.startedAt ? Date.parse($activeHike.startedAt) : 0);
   // A first guess the hiker corrects: four hours after the start, never later than now.
   // Guessed once each time the question comes up, never again while it is open: the clock ticks
@@ -75,16 +78,16 @@
 
 {#if backTo !== null && !onHikePage}
   <div class="banner" role="status">
-    <span><a class="back" href="{base}/?hike={encodeURIComponent(backTo)}">Back to your hike</a></span>
+    <span><a class="back" href="{base}/?hike={encodeURIComponent(backTo)}">Back to your hike{#if $recordingPaused}{' '}<span class="paused">Recording paused</span>{/if}</a></span>
     {#if $activeHike}<button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>End hike</button>{/if}
     <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </div>
 {:else if $activeHike && !onHikePage}
   <div class="banner" role="status">
     {#if $activeHike.routeId === null}
-      <span>Hike in progress: {ownTitle($activeHike)}</span>
+      <span class="going" data-other="{other}: {ownTitle($activeHike)}"><b>{going}: {ownTitle($activeHike)}</b></span>
     {:else}
-      <span>Hike in progress</span>
+      <span class="going" data-other={other}><b>{going}</b></span>
       <a href="{base}/route/{$activeHike.routeId}">Open</a>
     {/if}
     <button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>End hike</button>
@@ -114,7 +117,7 @@
 
 <style>
   .banner {
-    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 0.75rem;
     padding: 0 1rem; min-height: 48px; background: var(--ks-accent-fill); color: #fff; font-weight: 600;
   }
   a {
@@ -127,9 +130,18 @@
   }
   a:focus-visible, .end:focus-visible, .sos:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
   span { flex: 1; }
-  .back { justify-content: flex-start; }
+  .going { display: grid; }
+  .going b, .going::after { grid-area: 1 / 1; font-weight: inherit; align-self: center; }
+  .going::after { content: attr(data-other); visibility: hidden; }
+  /* A phone's width: Emergency stays whole and on the screen, on a row of its own where large text needs it. */
+  @media (max-width: 26rem) {
+    .banner { padding: 0 0.5rem; column-gap: 0.4rem; }
+    .end { width: min-content; line-height: 1.2; }
+  }
+  .back { justify-content: flex-start; flex-wrap: wrap; align-content: center; column-gap: 0.4rem; }
+  .paused { display: block; flex: 1 0 100%; font-size: var(--ks-text-sm); line-height: 1.2; }
   .sos {
-    min-height: 40px; padding: 0 0.9rem; border: 0; border-radius: 999px; font: inherit; font-weight: 650;
+    min-height: 44px; padding: 0 0.9rem; border: 0; border-radius: 999px; font: inherit; font-weight: 650;
     background: #fdecea; color: #8c1d18; cursor: pointer;
   }
   .ask { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; background: var(--ks-page-tonal); color: var(--ks-page-ink); }

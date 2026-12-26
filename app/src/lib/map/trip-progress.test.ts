@@ -36,6 +36,14 @@ describe('paceFactor', () => {
   it('stays within 0.6-2.5', () => {
     expect(paceFactor([pt(-33.5, 0), pt(-33.5001, 3 * 3600_000)], 3 * 3600_000)).toBe(2.5);
   });
+  it('leaves out a pause in the recording: its ground, its climb and its time', () => {
+    const walked = Array.from({ length: 7 }, (_, i) => pt(-33.5 + i * 0.002, i * 6 * 60_000, 1000));
+    const after = Array.from({ length: 7 }, (_, i) => pt(-33.47 + i * 0.002, (66 + i * 6) * 60_000, 1400));
+    const now = 102 * 60_000;
+    const pace = paceFactor([...walked, { ...after[0], resumed: true }, ...after.slice(1)], now);
+    expect(pace).toBeCloseTo(paceFactor(walked, now), 5);
+    expect(paceFactor([...walked, ...after], now)).not.toBeCloseTo(pace, 1);
+  });
   it('counts only today', () => {
     const yesterday = -24 * 3600_000;
     expect(paceFactor([pt(-33.5, yesterday), pt(-33.4, yesterday + 3600_000)], 0)).toBe(1);

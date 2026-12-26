@@ -8,6 +8,8 @@ export interface TrackPoint {
   accuracy: number;
   /** Height in metres, when the GPS gave one. */
   alt?: number;
+  /** The first point after a pause: nothing is known of the ground between the last one and it. */
+  resumed?: true;
 }
 
 export const MIN_STEP_M = 15;
@@ -33,9 +35,20 @@ export function acceptFix(track: TrackPoint[], fix: TrackPoint, stepM = MIN_STEP
   return fix.at > last.at && metres(last, fix) >= stepM;
 }
 
+/** The track as the stretches between its pauses. */
+export function trackSegments<P extends Pick<TrackPoint, 'resumed'>>(track: P[]): P[][] {
+  const out: P[][] = [];
+  for (const p of track) {
+    if (p.resumed || !out.length) out.push([]);
+    out[out.length - 1].push(p);
+  }
+  return out;
+}
+
+/** The ground recorded; what was walked during a pause is not known, so not counted. */
 export function trackDistanceM(track: TrackPoint[]): number {
   let d = 0;
-  for (let i = 1; i < track.length; i++) d += metres(track[i - 1], track[i]);
+  for (let i = 1; i < track.length; i++) if (!track[i].resumed) d += metres(track[i - 1], track[i]);
   return d;
 }
 
@@ -44,15 +57,15 @@ function duration(ms: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 }
 
-/** "6.2 km · 3 h 10": distance walked and time from the first point to the last. */
+/** "6.2 km · 3 h 10": distance walked and time from the first point to the last, the pauses left out. */
 export function trackSummary(track: TrackPoint[]): string {
-  const span = track.length ? track[track.length - 1].at - track[0].at : 0;
+  const span = trackSegments(track).reduce((ms, s) => ms + s[s.length - 1].at - s[0].at, 0);
   return `${formatDistance(trackDistanceM(track))} · ${duration(span)}`;
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** The track as GPX 1.1, one segment, with each point's own time. */
+/** The track as GPX 1.1, a segment for each stretch between pauses, with each point's own time. */
 export function toGpx(
   track: TrackPoint[],
   name: string,
@@ -61,17 +74,20 @@ export function toGpx(
   const wpts = marks
     .map((w) => `<wpt lat="${w.lat}" lon="${w.lon}"><time>${new Date(w.at).toISOString()}</time><name>${esc(w.note || 'Marked spot')}</name></wpt>`)
     .join('\n  ');
-  const pts = track
-    .map((p) => `<trkpt lat="${p.lat}" lon="${p.lon}">${p.alt != null ? `<ele>${Math.round(p.alt)}</ele>` : ''}<time>${new Date(p.at).toISOString()}</time></trkpt>`)
-    .join('\n      ');
+  const segs = trackSegments(track)
+    .map((s) => {
+      const pts = s
+        .map((p) => `<trkpt lat="${p.lat}" lon="${p.lon}">${p.alt != null ? `<ele>${Math.round(p.alt)}</ele>` : ''}<time>${new Date(p.at).toISOString()}</time></trkpt>`)
+        .join('\n      ');
+      return `<trkseg>\n      ${pts}\n    </trkseg>`;
+    })
+    .join('\n    ');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Spoorsny" xmlns="http://www.topografix.com/GPX/1/1">
   ${wpts}
   <trk>
     <name>${esc(name)}</name>
-    <trkseg>
-      ${pts}
-    </trkseg>
+    ${segs}
   </trk>
 </gpx>
 `;

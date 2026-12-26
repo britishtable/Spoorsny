@@ -13,12 +13,58 @@ describe('TrackButton', () => {
     expect(screen.queryByRole('button', { name: 'Export GPX' })).toBeNull();
   });
 
-  it('shows distance and time while recording, and stops', async () => {
+  it('shows distance and time while recording, and pauses', async () => {
     const onstop = vi.fn();
     render(TrackButton, { ...base, onstop, recording: true, points: [pt(-33.48, 0), pt(-33.48018, 25 * 60_000)] });
-    await fireEvent.click(screen.getByRole('button', { name: /Stop recording/ }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Pause recording (20 m · 25 min)' }));
     expect(onstop).toHaveBeenCalled();
     expect(screen.getByText('20 m · 25 min')).toBeTruthy();
+  });
+
+  it('paused, says so and offers to resume beside saving, exporting and clearing', async () => {
+    const onstart = vi.fn();
+    render(TrackButton, { ...base, onstart, onsave: vi.fn(), recording: false, points: [pt(-33.48, 0), pt(-33.48018, 25 * 60_000)] });
+    const resume = screen.getByRole('button', { name: 'Resume recording (20 m · 25 min)' });
+    expect(resume.textContent).toMatch(/Resume\s*Paused · 20 m · 25 min/);
+    for (const name of ['Save', 'Export GPX', 'Clear track']) expect(screen.getByRole('button', { name })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Record track' })).toBeNull();
+    await fireEvent.click(resume);
+    expect(onstart).toHaveBeenCalledTimes(1);
+  });
+
+  it('says why it is not recording, on or off', () => {
+    render(TrackButton, { ...base, problem: 'Location is off for Spoorsny.', recording: false, points: [] });
+    expect(screen.getByRole('status').textContent).toBe('Location is off for Spoorsny.');
+  });
+
+  describe('while the recording is a hike’s', () => {
+    const points = [pt(-33.48, 0), pt(-33.48018, 25 * 60_000)];
+    const only = (name: string) => {
+      expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([name]);
+      return screen.getByRole('button', { name });
+    };
+    it('pauses and resumes, and nothing else', async () => {
+      const [onstart, onstop] = [vi.fn(), vi.fn()];
+      const view = render(TrackButton, { ...base, onstart, onstop, onsave: vi.fn(), hike: true, recording: true, points });
+      await fireEvent.click(only('Pause recording (20 m · 25 min)'));
+      expect(onstop).toHaveBeenCalledTimes(1);
+      await view.rerender({ recording: false });
+      const resume = only('Resume recording (20 m · 25 min)');
+      expect(resume.textContent).toMatch(/Paused\s*20 m · 25 min/);
+      expect(screen.queryByText(/The GPX file/)).toBeNull();
+      await fireEvent.click(resume);
+      expect(onstart).toHaveBeenCalledTimes(1);
+    });
+    it('is paused before the first point too', () => {
+      render(TrackButton, { ...base, hike: true, recording: false, points: [] });
+      expect(only('Resume recording (0 m · 0 min)').textContent).toContain('Paused');
+    });
+    it('puts the form for saving away when a hike takes the recording up', async () => {
+      const view = render(TrackButton, { ...base, onsave: vi.fn(), recording: false, points });
+      await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await view.rerender({ hike: true });
+      expect(screen.queryByLabelText('Track name')).toBeNull();
+    });
   });
 
   it('asks twice before clearing', async () => {
@@ -127,7 +173,7 @@ describe('TrackButton', () => {
     };
     await sayIt();
     expect(screen.queryByLabelText('Track name')).toBeNull();
-    await fireEvent.click(screen.getByRole('button', { name: 'Record track' }));
+    await fireEvent.click(screen.getByRole('button', { name: /^Resume recording/ }));
     expect(onstart).toHaveBeenCalled();
     expect(screen.queryByText(/hike couldn't be saved/)).toBeNull();
     await sayIt();

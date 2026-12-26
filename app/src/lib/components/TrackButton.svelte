@@ -1,5 +1,9 @@
 <script lang="ts">
-  /** The breadcrumb track's controls. MapView owns the recorder; this only shows and asks. */
+  /**
+   * The breadcrumb track's controls. MapView owns the recorder; this only shows and asks. The button
+   * starts, pauses and resumes. The hiker's own paused track can be saved, exported or cleared here; a
+   * hike's cannot, since ending the hike saves it and discarding the hike throws it away.
+   */
   import { trackSummary, type TrackPoint } from '$lib/track/track';
   import { defaultTrackName, HikeNotSavedError, type SaveRecordingInput } from '$lib/tracks/save-recording';
   import { hideEndsDefault } from '$lib/tracks/hide-ends';
@@ -10,11 +14,15 @@
   type SaveChoice = Omit<SaveRecordingInput, 'routeId'>;
 
   let {
-    recording, points, problem, onstart, onstop, onexport, onclear, onsave, defaultVisibility = 'FRIENDS', known = []
+    recording, points, problem, hike = false, noteShown = true, onstart, onstop, onexport, onclear, onsave, defaultVisibility = 'FRIENDS', known = []
   }: {
     recording: boolean;
     points: TrackPoint[];
     problem: string | null;
+    /** The recording is that of a hike under way. */
+    hike?: boolean;
+    /** False where the map has no room for the note on the GPX file: a screen reader still has it. */
+    noteShown?: boolean;
     onstart: () => void;
     onstop: () => void;
     onexport: () => void;
@@ -44,6 +52,9 @@
   let failedOver: TrackPoint[] | null = null;
   $effect(() => {
     if (points !== failedOver) hikeFailed = null;
+  });
+  $effect(() => {
+    if (hike) naming = false;
   });
   function start() {
     hikeFailed = null;
@@ -89,9 +100,11 @@
 </script>
 
 <div class="track">
-  {#if problem && recording}<p class="problem" role="status">{problem}</p>{/if}
-  {#if hikeFailed && !recording}<p class="problem" role="alert">{hikeFailed}</p>{/if}
-  {#if naming && points.length > 1 && !recording}
+  {#if problem}<p class="problem" role="status">{problem}</p>{/if}
+  {#if hikeFailed && !recording && !hike}<p class="problem" role="alert">{hikeFailed}</p>{/if}
+  {#if hike}
+    <!-- Nothing but the button. -->
+  {:else if naming && points.length > 1 && !recording}
     <form class="save ks-control" onsubmit={save}>
       <input aria-label="Track name" bind:value={name} maxlength="80" />
       <label class="check"><input type="checkbox" bind:checked={asHike} /> Save as a hike</label>
@@ -121,15 +134,20 @@
       </button>
     </div>
     <!-- The file is the hiker's own, so it is whole: said where it is exported, since from there it may be sent on. -->
-    <p class="export-note ks-control" id="track-export-note">The GPX file has the whole track, where it starts and ends included, and its times.</p>
+    <p class="export-note ks-control" class:unseen={!noteShown} id="track-export-note">The GPX file has the whole track, where it starts and ends included, and its times.</p>
   {/if}
   {#if recording}
-    <button type="button" class="rec on ks-control" aria-label="Stop recording ({summary})" onclick={onstop}>
-      <span class="dot" aria-hidden="true"></span><span>{summary}</span>
+    <button type="button" class="rec on ks-control" aria-label="Pause recording ({summary})" onclick={onstop}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13M16 5.5v13" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" /></svg><span>{summary}</span>
+    </button>
+  {:else if hike || points.length > 1}
+    <button type="button" class="rec ks-control" aria-label="Resume recording ({summary})" onclick={start}>
+      <span class="dot" aria-hidden="true"></span>
+      <span class="paused"><strong>{hike ? 'Paused' : 'Resume'}</strong> <span>{hike ? summary : `Paused · ${summary}`}</span></span>
     </button>
   {:else}
     <button type="button" class="rec ks-control" aria-label="Record track" title="Record track" onclick={start}>
-      <span class="dot" aria-hidden="true"></span>{#if points.length > 1}<span>{summary}</span>{/if}
+      <span class="dot" aria-hidden="true"></span>
     </button>
   {/if}
 </div>
@@ -137,7 +155,9 @@
 <style>
   .track { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
   .row { display: flex; gap: 6px; justify-content: flex-end; }
-  .export-note { margin: 0; padding: 6px 10px; border-radius: 10px; max-width: min(17rem, 80vw); font-size: var(--ks-text-sm); }
+  .export-note { margin: 0; padding: 6px 10px; border-radius: 10px; box-sizing: border-box; width: min(17rem, 80vw); font-size: var(--ks-text-sm); }
+  /* Its size kept, so the map can tell when there is room for it again. */
+  .export-note.unseen { position: absolute; right: 0; bottom: 0; opacity: 0; pointer-events: none; }
   .save { display: grid; gap: 8px; padding: 10px; border-radius: 14px; width: min(17rem, 80vw); }
   .save input {
     font: inherit; padding: 0.5rem 0.6rem; min-height: 44px; box-sizing: border-box; width: 100%;
@@ -158,10 +178,13 @@
     font-size: var(--ks-text-sm); font-variant-numeric: tabular-nums;
   }
   .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--ks-record); flex: none; }
-  .rec.on .dot { border-radius: 3px; animation: pulse 1.6s ease-in-out infinite; }
+  .rec svg { flex: none; }
+  .rec.on svg { animation: pulse 1.6s ease-in-out infinite; }
+  .paused { display: grid; justify-items: start; line-height: 1; white-space: nowrap; }
+  .paused strong { color: var(--ks-record); }
   .rec.on { color: var(--ks-record); font-weight: 600; }
   @keyframes pulse { 50% { opacity: 0.45; } }
-  @media (prefers-reduced-motion: reduce) { .rec.on .dot { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .rec.on svg { animation: none; } }
   .small {
     font-size: var(--ks-text-sm); font-weight: 600; padding: 0 0.9rem; min-height: 44px;
     border-radius: 999px;

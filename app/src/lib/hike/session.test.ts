@@ -41,6 +41,8 @@ vi.mock('../journal/store', () => ({
       return () => {};
     }
   },
+  visibleHikes: { subscribe(run: (v: unknown) => void) { run([...f.journal.values()]); return () => {}; } },
+  journalLoaded: { subscribe(run: (v: boolean) => void) { run(true); return () => {}; } },
   HIKE_TITLE_MAX: 120,
   newHikeVisibility: { subscribe(run: (v: unknown) => void) { run('FRIENDS'); return () => {}; } },
   hydrate: f.hydrate,
@@ -448,6 +450,27 @@ describe('recording ownership', () => {
   });
 });
 
+describe('resuming a paused recording', () => {
+  it("carries the recording on and gives the recorder the hike's alerts again: pausing took them", async () => {
+    localStorage.setItem('ks-pocket-alerts', '1');
+    const s = await load();
+    await s.beginHike(plan, opts);
+    await vi.waitFor(() => expect(f.setAlerts).toHaveBeenCalled());
+    f.setAlerts.mockClear();
+    f.startTrack.mockClear();
+    await s.resumeRecording();
+    expect(f.startTrack).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(f.setAlerts).toHaveBeenCalledWith(expect.objectContaining({ hikeId: 'hike-1' })));
+  });
+  it('only records on a hike without hiking mode', async () => {
+    const s = await load();
+    await s.resumeRecording();
+    expect(f.startTrack).toHaveBeenCalledTimes(1);
+    expect(f.setAlerts).not.toHaveBeenCalled();
+    expect(f.clearAlerts).not.toHaveBeenCalled();
+  });
+});
+
 describe('the recording at Finish', () => {
   it("files the hike's own recording as its track, which finishes the hike and empties the recorder", async () => {
     const s = await load();
@@ -466,6 +489,7 @@ describe('the recording at Finish', () => {
     const s = await load();
     await s.beginHike(plan, opts);
     f.points = [{ at: 1 }, { at: 2 }];
+    f.recording = true;
     f.saveRecording.mockRejectedValueOnce(new Error('disk full'));
     await expect(s.endHike({ visibility: 'FRIENDS' })).rejects.toThrow('disk full');
     expect(f.points).toHaveLength(2);

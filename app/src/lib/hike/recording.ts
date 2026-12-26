@@ -2,8 +2,9 @@
  * Which hike switched the recorder on, so that finishing it, however that is done, switches it
  * off again. A recording the hiker started themselves belongs to no hike.
  */
-import { get } from 'svelte/store';
+import { derived, get, writable, type Readable } from 'svelte/store';
 import type { Hike, Visibility } from '../data/types';
+import { journalLoaded, visibleHikes } from '../journal/store';
 import { clearTrack, flushTrack, startTrack, stopTrack, trackState } from '../track/recorder';
 import { HikeNotSavedError, saveRecording } from '../tracks/save-recording';
 
@@ -17,6 +18,22 @@ export function recordingOwner(): string | null {
   }
 }
 
+const owner = writable<string | null>(recordingOwner());
+
+/**
+ * The hike under way whose recording is on the recorder, or null. Such a recording is paused and resumed;
+ * it is saved by ending the hike and thrown away by discarding it. Null too when the hike is over, gone or
+ * another account's: nothing here could end it, so its line is the hiker's to save or clear.
+ */
+export const hikeOnRecorder: Readable<string | null> = derived([owner, visibleHikes, journalLoaded], ([$owner, $hikes, $loaded]) =>
+  $owner !== null && (!$loaded || $hikes.some((h) => h.id === $owner && h.startedAt !== null && h.finishedAt === null)) ? $owner : null
+);
+
+/** The hike under way has a recording, and it is paused. */
+export const recordingPaused: Readable<boolean> = derived(
+  [hikeOnRecorder, trackState], ([$hike, $track]) => $hike !== null && !$track.recording && $track.ready !== false
+);
+
 /** Call once the recorder has started. */
 export function claimRecording(hikeId: string): void {
   try {
@@ -24,6 +41,7 @@ export function claimRecording(hikeId: string): void {
   } catch {
     // Full or blocked: the hiker stops this recording from its own button.
   }
+  owner.set(recordingOwner());
 }
 
 /** Stops the recorder if this hike started it. */
@@ -39,6 +57,7 @@ export async function releaseRecording(hikeId: string): Promise<void> {
   } catch {
     /* blocked: nothing was saved */
   }
+  owner.set(recordingOwner());
 }
 
 /**
@@ -65,13 +84,14 @@ export async function discardRecording(hike: Pick<Hike, 'id' | 'startedAt'>): Pr
  * hike; otherwise as a track alone. The recorder is emptied, so the next hike starts afresh. A
  * recording with nothing in it is left for releaseRecording to stop.
  *
- * Throws when the track could not be filed: the points stay, and the recorder runs on, as the hike
- * does. A track filed whose hike could not be saved is not thrown: finishing the hike tries again.
+ * Throws when the track could not be filed: the points stay, and the recorder runs on (or stays paused),
+ * as the hike does. A track filed whose hike could not be saved is not thrown: finishing the hike tries again.
  */
 export async function fileRecording(hikeId: string, open: { routeId: string | null; visibility: Visibility } | null): Promise<void> {
   if (recordingOwner() !== hikeId) return;
   await flushTrack();
   if (get(trackState).points.length < 2) return;
+  const wasRecording = get(trackState).recording;
   await stopTrack();
   try {
     await saveRecording({
@@ -89,7 +109,7 @@ export async function fileRecording(hikeId: string, open: { routeId: string | nu
       return;
     }
     // Not filed: the hike is still running, so is its recording.
-    await startTrack().catch((err) => console.warn('hike: recording', err));
+    if (wasRecording) await startTrack().catch((err) => console.warn('hike: recording', err));
     throw e;
   }
 }

@@ -8,11 +8,13 @@ import 'fake-indexeddb/auto';
 // The real hike session, with the recorder and live position faked: it is what a restart leaves.
 const h = vi.hoisted(() => ({
   stopTrack: vi.fn(async () => {}), goto: vi.fn(async () => {}),
-  page: { url: new URL('http://localhost/') }
+  page: { url: new URL('http://localhost/') },
+  track: null as unknown as import('svelte/store').Writable<{ recording: boolean; points: unknown[]; problem: null }>
 }));
 vi.mock('../track/recorder', async () => {
-  const { readable } = await import('svelte/store');
-  return { trackState: readable({ recording: true, points: [], problem: null }), startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack, clearTrack: vi.fn(async () => {}), flushTrack: vi.fn(async () => {}) };
+  const { writable } = await import('svelte/store');
+  h.track = writable({ recording: true, points: [], problem: null });
+  return { trackState: h.track, startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack, clearTrack: vi.fn(async () => {}), flushTrack: vi.fn(async () => {}) };
 });
 vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
 vi.mock('$app/navigation', () => ({ goto: h.goto }));
@@ -22,7 +24,7 @@ import ActiveHikeBanner from './ActiveHikeBanner.svelte';
 import { replaceAll, startHike, setClockForTests, hikes, activeHike, FORGOTTEN_AFTER_MS } from '../journal/store';
 import type { Hike } from '../data/types';
 import { HIKE_SESSION_KEY, finishAnyHike, hikeSession, restoreHike } from '../hike/session.svelte';
-import { RECORDING_KEY } from '../hike/recording';
+import { RECORDING_KEY, claimRecording, releaseRecording } from '../hike/recording';
 
 /** A hike session saved on the phone, as hiking mode leaves it when Android kills the page. */
 const storeSession = (hikeId: string) =>
@@ -62,6 +64,20 @@ describe('ActiveHikeBanner', () => {
     await startHike('r9');
     await screen.findByText('Hike in progress');
     expect(screen.getByRole('link', { name: 'Open' }).getAttribute('href')).toMatch(/\/route\/r9$/);
+  });
+
+  it("says the hike's recording is paused, and nothing of one that records or is not the hike's", async () => {
+    render(ActiveHikeBanner);
+    const hike = await startHike('r9');
+    h.track.update((s) => ({ ...s, recording: false }));
+    await screen.findByText('Hike in progress');
+    expect(screen.queryByText('Recording paused')).toBeNull();
+    claimRecording(hike.id);
+    expect(await screen.findByText('Recording paused')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'End hike' })).toBeTruthy();
+    h.track.update((s) => ({ ...s, recording: true }));
+    await waitFor(() => expect(screen.queryByText('Recording paused')).toBeNull());
+    await releaseRecording(hike.id);
   });
 
   it('a hike with no route shows its title, or "Untitled hike", and no route link', async () => {

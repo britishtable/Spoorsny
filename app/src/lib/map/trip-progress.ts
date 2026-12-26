@@ -37,19 +37,25 @@ export function paceFactor(track: TrackPoint[], now: number, rough: number | nul
   const today = track.filter((p) => p.at >= startOfDay.getTime() && p.at <= now);
   let dist = 0;
   let takenMs = 0;
-  const heights: Point3[] = [];
+  // A list for each stretch between pauses: the climb across one was not timed.
+  const heights: Point3[][] = [[]];
   for (let i = 1; i < today.length; i++) {
+    if (today[i].resumed) {
+      heights.push([]);
+      continue;
+    }
     const d = haversineM([today[i - 1].lon, today[i - 1].lat], [today[i].lon, today[i].lat]);
     const dt = today[i].at - today[i - 1].at;
     if (dt <= 0 || d / (dt / 1000) > MAX_WALK_MS) continue; // a drive to the trailhead
     dist += d;
     takenMs += dt;
     const b = today[i].alt;
-    if (b != null) heights.push([0, 0, b]);
+    if (b != null) heights[heights.length - 1].push([0, 0, b]);
   }
   if (takenMs < MIN_SAMPLE_MS) return 1;
   // GPS heights wander by metres from fix to fix: the same 10 m hysteresis as the cards' climb.
-  const expected = walkS({ distanceM: dist, climbM: totalAscentM(heights) ?? 0, descentM: totalDescentM(heights) ?? 0 }, rough);
+  const sum = (of: (h: Point3[]) => number | null) => heights.reduce((m, h) => m + (of(h) ?? 0), 0);
+  const expected = walkS({ distanceM: dist, climbM: sum(totalAscentM), descentM: sum(totalDescentM) }, rough);
   if (expected <= 0) return 2.5;
   const taken = takenMs / 1000;
   return Math.min(2.5, Math.max(0.6, taken / expected));

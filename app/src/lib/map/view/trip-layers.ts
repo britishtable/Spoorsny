@@ -1,12 +1,19 @@
 import type { GeoJSONSourceSpecification, Map as MapLibreMap } from 'maplibre-gl';
 import { GUIDE_COLOUR } from '$lib/map/guidance';
 import type { Waypoint } from '$lib/track/recorder';
+import { trackSegments } from '$lib/track/track';
 
-export function trackLine(points: { lon: number; lat: number }[]) {
+type LinePoint = { lon: number; lat: number; resumed?: true };
+
+/** A line for each stretch between pauses: none is drawn over ground that was not recorded. */
+export function trackLine(points: LinePoint[]) {
   return {
     type: 'Feature' as const,
     properties: {},
-    geometry: { type: 'LineString' as const, coordinates: points.map((p) => [p.lon, p.lat]) }
+    geometry: {
+      type: 'MultiLineString' as const,
+      coordinates: trackSegments(points).filter((s) => s.length > 1).map((s) => s.map((p) => [p.lon, p.lat]))
+    }
   };
 }
 
@@ -21,7 +28,7 @@ export function waypointFeatures(list: Waypoint[]) {
 }
 
 /** The track being recorded and the spots marked on it. */
-export function addTrackLayers(map: MapLibreMap, points: { lon: number; lat: number }[], marks: Waypoint[]): void {
+export function addTrackLayers(map: MapLibreMap, points: LinePoint[], marks: Waypoint[]): void {
   // The breadcrumb track, under the hiker's dot: a white casing so it reads over any line.
   map.addSource('track', { type: 'geojson', data: trackLine(points) });
   map.addLayer({

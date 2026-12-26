@@ -5,6 +5,7 @@
    */
   import { onDestroy, onMount } from 'svelte';
   import { nearby, nextAhead, type AheadItem } from '$lib/hike/ahead';
+  import { recordingPaused } from '$lib/hike/recording';
   import { hikeSession } from '$lib/hike/session.svelte';
   import { turnaroundLine } from '$lib/hike/turnaround';
   import { formatDistance } from '$lib/map/profile';
@@ -128,6 +129,7 @@
     {#if turnaround}
       <div class="turn" data-tone={turnaround.tone}>{turnaround.text}</div>
     {/if}
+    {#if $recordingPaused}<div class="paused">Recording paused</div>{/if}
   </div>
 {/if}
 
@@ -151,7 +153,8 @@
     min-height: 44px; padding: 0 0.2rem; border: 0; background: none; color: var(--ks-link);
     font-weight: 600; text-align: left;
   }
-  .turn { font-size: var(--ks-text-lg); }
+  .turn, .paused { font-size: var(--ks-text-lg); }
+  .paused { color: var(--ks-record); font-weight: 600; }
   [data-tone='warn'] { color: var(--ks-danger-ink); }
   .turn[data-tone='warn'] { font-weight: 700; }
 </style>

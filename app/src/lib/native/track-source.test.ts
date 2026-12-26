@@ -134,6 +134,14 @@ describe('the Android recorder as the track source', () => {
 		expect(stopped).toBe(2);
 	});
 
+	it('hands over what was stored but not yet given, with the recorder off', async () => {
+		plugin.stored = [stored(1), stored(2)];
+		await source.catchUp!((f) => got.push(f));
+		await source.catchUp!((f) => got.push(f));
+		expect(got.map((f) => f.at)).toEqual([1000, 2000]);
+		expect(plugin.calls).toEqual(['after 0', 'after 2']);
+	});
+
 	it('stops the recorder and stops listening', async () => {
 		const stop = await start();
 		await stop();

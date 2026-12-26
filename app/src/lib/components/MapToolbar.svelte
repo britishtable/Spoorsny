@@ -20,7 +20,7 @@
   import { routeAndAreaSources, searchCatalog } from '$lib/data/search-sources';
   import { noticeState } from '$lib/data/notices';
   import type { SearchResult } from '$lib/data/search';
-  import { guideStripAside, guideStripHeight, mapButtonsTop } from '$lib/map/guidance';
+  import { guideStripAside, guideStripHeight, mapBarBottom, mapButtonsTop } from '$lib/map/guidance';
   import { emergencyOpen } from '$lib/map/emergency';
   import { batterySaver, batteryBaseline, drainPerHour } from '$lib/map/power';
   import { sunset, hhmm } from '$lib/map/sun';
@@ -60,6 +60,8 @@
     return bar?.offsetTop ?? GAP;
   });
   let underTop = $derived(barTop + CORNER + GAP);
+  $effect(() => mapBarBottom.set(barTop + BAR));
+  onDestroy(() => mapBarBottom.set(0));
   // 2 px to spare: a row squeezed to fit has none, and then the region's name is short of room.
   let rowHasRoom = $derived(barWidth - leftWidth - (GAP + LAYERS + GAP + CORNER) >= 2);
   let place = $derived(

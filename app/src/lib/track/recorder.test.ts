@@ -80,6 +80,82 @@ describe('track recorder', () => {
   });
 });
 
+describe('a pause', () => {
+  const resumedAt = () => get(mod.trackState).points.filter((q) => q.resumed).map((q) => q.at);
+  it('begins a new stretch at the first point after it, once, and keeps that through a restart', async () => {
+    const src = fakeSource();
+    await mod.initTrack(src);
+    await mod.startTrack();
+    src.emit!(p(-33.48, 1));
+    src.emit!(p(-33.481, 2));
+    await mod.stopTrack();
+    await mod.startTrack();
+    src.emit!(p(-33.49, 3));
+    src.emit!(p(-33.491, 4));
+    await mod.flushTrack();
+    expect(resumedAt()).toEqual([3]);
+    vi.resetModules();
+    const again = await import('./recorder');
+    const src2 = fakeSource();
+    await again.initTrack(src2);
+    src2.emit!(p(-33.492, 5)); // recording still: a restart is not a pause
+    expect(get(again.trackState).points.map((q) => !!q.resumed)).toEqual([false, false, true, false, false]);
+  });
+
+  it('is remembered when the app is closed before the first point after it', async () => {
+    const src = fakeSource();
+    await mod.initTrack(src);
+    await mod.startTrack();
+    src.emit!(p(-33.48, 1));
+    await mod.stopTrack();
+    await mod.startTrack();
+    vi.resetModules();
+    mod = await import('./recorder');
+    const src2 = fakeSource();
+    await mod.initTrack(src2);
+    src2.emit!(p(-33.49, 3));
+    expect(resumedAt()).toEqual([3]);
+  });
+
+  it('is none for a recording started afresh, tapped twice, or cleared', async () => {
+    const src = fakeSource();
+    await mod.initTrack(src);
+    await mod.startTrack();
+    src.emit!(p(-33.48, 1));
+    await mod.startTrack(); // already recording: a hike started over the hiker's own recording
+    src.emit!(p(-33.481, 2));
+    await mod.stopTrack();
+    await mod.startTrack();
+    await mod.clearTrack();
+    src.emit!(p(-33.49, 3));
+    src.emit!(p(-33.491, 4));
+    await mod.flushTrack();
+    expect(resumedAt()).toEqual([]);
+  });
+
+  it('tapped while the GPS is still starting stops it all the same', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let stops = 0;
+    await mod.initTrack({ async start() { await gate; return async () => { stops++; }; } });
+    const started = mod.startTrack();
+    await vi.waitFor(() => expect(get(mod.trackState).recording).toBe(true));
+    const paused = mod.stopTrack();
+    release();
+    await Promise.all([started, paused]);
+    expect(stops).toBe(1);
+    expect(get(mod.trackState).recording).toBe(false);
+  });
+});
+
+describe('before the saved track has been read', () => {
+  it('the recorder says it is not ready, so nothing is called paused', async () => {
+    expect(get(mod.trackState).ready).toBe(false);
+    await mod.initTrack(fakeSource());
+    expect(get(mod.trackState).ready).toBe(true);
+  });
+});
+
 describe('track recorder start-up', () => {
   it('starts one watch even when start is tapped while the GPS is still starting', async () => {
     let release!: () => void;
@@ -237,6 +313,37 @@ describe('a source that records by itself (the Android recorder)', () => {
     // tapping Record again starts a fresh watch
     await again.startTrack();
     expect(src2.starts).toBe(1);
+  });
+
+  it('takes what the source stored before the pause as walked before it', async () => {
+    const waiting: TrackPoint[] = [];
+    const src = { ...ownSource(false), async catchUp(onFix: Emit) { for (const q of waiting.splice(0)) onFix(q); } };
+    // Paused from its notification while the page was gone: read as the app opens.
+    waiting.push(p(-33.48, 1), p(-33.481, 2));
+    await mod.initTrack(src);
+    await vi.waitFor(() => expect(get(mod.trackState).points).toHaveLength(2));
+    expect(get(mod.trackState).recording).toBe(false);
+    waiting.push(p(-33.482, 3));
+    await mod.startTrack();
+    waiting.push(p(-33.49, 4), p(-33.491, 5));
+    await mod.stopTrack();
+    expect(get(mod.trackState).points.map((q) => [q.at, !!q.resumed])).toEqual([[1, false], [2, false], [3, false], [4, true], [5, false]]);
+  });
+
+  it('can be started again after the phone refused the first time', async () => {
+    let refuse = true;
+    const src = { ...ownSource(), starts: 0, async start(_f: Emit, onError: (m: string) => void, _s?: number, onStopped?: () => void) {
+      src.starts++;
+      if (refuse) { onStopped?.(); onError('Location is off.'); }
+      return async () => {};
+    } };
+    await mod.initTrack(src);
+    await mod.startTrack();
+    expect(get(mod.trackState)).toMatchObject({ recording: false, problem: 'Location is off.' });
+    refuse = false;
+    await mod.startTrack();
+    expect(src.starts).toBe(2);
+    expect(get(mod.trackState)).toMatchObject({ recording: true, problem: null });
   });
 
   it('believes the source, not its own note, about whether a recording is on at start-up', async () => {
