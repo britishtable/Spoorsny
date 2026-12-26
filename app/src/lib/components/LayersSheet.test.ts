@@ -24,6 +24,8 @@ describe('LayersSheet', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
     const first = screen.getAllByRole('switch')[0] as HTMLInputElement;
     expect(first).toBe(screen.getByRole('switch', { name: '3D terrain' }));
+    const style = screen.getByRole('heading', { name: 'Map style' });
+    expect(first.compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(first.checked).toBe(false);
     await fireEvent.click(first);
     expect(get(terrain3d)).toBe(true);

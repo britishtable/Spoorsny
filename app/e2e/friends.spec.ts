@@ -201,7 +201,7 @@ test.describe('Friends', () => {
     await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
   });
 
-  test('signed out, Friends says what it is for and leads to an account, and asks the server for nothing', async ({ page }) => {
+  test('signed out, Friends says what it is for and leads to an account, and asks the server for nothing', { tag: '@core' }, async ({ page }) => {
     const calls = await serveApi(page);
     await page.goto('friends');
     await expect(page.getByRole('heading', { name: 'Hike with friends' })).toBeVisible();

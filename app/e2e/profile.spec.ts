@@ -49,7 +49,7 @@ test.describe('Profiles', () => {
     await page.goto('');
     await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Your profile' }).click();
+    await page.getByRole('menuitem', { name: 'Your hikes' }).click();
     await expect(page.getByText(/^This is your profile\./)).toContainText('Only you can see your places.');
     await expect(page.getByText('31 places, 7 this year')).toBeVisible();
     await page.getByText('Cape Town: 23 of 131').click();
