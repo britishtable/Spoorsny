@@ -77,7 +77,7 @@
   {:else}
     <div class="none" role="status">
       <EmptyState text={failed ? 'No signal: no forecast saved yet.' : 'No forecast saved yet.'}
-        action={{ label: updating ? 'Updating…' : 'Update forecast', run: () => void refresh() }} />
+        action={{ label: updating ? 'Updating…' : 'Update forecast', run: () => void refresh(), busy: updating }} />
     </div>
   {/if}
   <div class="acts">

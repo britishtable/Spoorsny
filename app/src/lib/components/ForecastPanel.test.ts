@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from '@testing-library/svelte';
+import { cleanup, render, screen, fireEvent, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ForecastPanel from './ForecastPanel.svelte';
 import { currentRegion, regionById } from '$lib/map/region';
@@ -89,6 +89,23 @@ describe('ForecastPanel', () => {
     await fireEvent.click(within(f).getByRole('button', { name: 'Update forecast' }));
     expect(await within(f).findByText('No signal: no forecast saved yet.')).toBeTruthy();
     expect(within(f).getByRole('button', { name: 'Update forecast' })).toBeTruthy();
+  });
+
+  it('marks its update button busy while it updates, with or without a saved forecast', async () => {
+    for (const saved of [false, true]) {
+      if (saved) save(3600_000, [{ date: today(), minC: 7, maxC: 19, rainMm: 0, maxWindKmh: 10 }]);
+      vi.stubEnv('VITE_API_BASE_URL', 'http://srv');
+      let fail = () => {};
+      vi.stubGlobal('fetch', vi.fn(() => new Promise((_, reject) => { fail = () => reject(new TypeError('offline')); })));
+      const f = open();
+      const button = within(f).getByRole('button', { name: 'Update forecast' });
+      expect(button.getAttribute('aria-disabled')).toBe('false');
+      await fireEvent.click(button);
+      expect(within(f).getByRole('button', { name: 'Updating…' }).getAttribute('aria-disabled')).toBe('true');
+      fail();
+      expect((await within(f).findByRole('button', { name: 'Update forecast' })).getAttribute('aria-disabled')).toBe('false');
+      cleanup();
+    }
   });
 
   it('knows of an update that failed before it was opened', async () => {
