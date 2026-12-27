@@ -47,6 +47,8 @@ export const nativeTrackSource: TrackSource = {
 		}
 
 		let listening = true;
+		// Being stopped from here: the recorder saying that it has stopped is then no news.
+		let stopping = false;
 		const more = () => take(onFix, () => listening);
 		// The page was frozen while the screen was off and heard nothing: catch up, and learn
 		// whether the recording was stopped from its notification meanwhile.
@@ -54,23 +56,30 @@ export const nativeTrackSource: TrackSource = {
 			if (document.visibilityState !== 'visible' || !listening) return;
 			void more();
 			void TrackRecorder.status().then((s) => {
-				if (listening && !s.recording) onStopped?.();
+				if (listening && !stopping && !s.recording) onStopped?.();
 			}, () => {});
 		};
 
 		const handles = await Promise.all([
 			TrackRecorder.addListener('points', () => void more()),
 			TrackRecorder.addListener('problem', (d) => onError(d.message, d.ended)),
-			TrackRecorder.addListener('stopped', () => onStopped?.())
+			TrackRecorder.addListener('stopped', () => { if (!stopping) onStopped?.(); })
 		]);
 		document.addEventListener('visibilitychange', woke);
 		void more();
 
 		return async () => {
+			stopping = true;
+			try {
+				await TrackRecorder.stop();
+			} catch (e) {
+				// It records on, so its points are still wanted.
+				stopping = false;
+				throw e;
+			}
 			listening = false;
 			document.removeEventListener('visibilitychange', woke);
 			await Promise.all(handles.map((h) => h.remove().catch(() => {})));
-			await TrackRecorder.stop();
 		};
 	},
 

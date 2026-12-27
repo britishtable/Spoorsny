@@ -157,6 +157,18 @@ describe('the Android recorder as the track source', () => {
 		expect(got).toEqual([]);
 	});
 
+	it('goes on listening when the recorder could not be stopped', async () => {
+		const stop = await start();
+		const real = plugin.stop;
+		plugin.stop = async () => { throw new Error('bridge gone'); };
+		await expect(stop()).rejects.toThrow('bridge gone');
+		plugin.stop = real;
+		plugin.stored = [stored(1)];
+		plugin.handlers.points({ lastSeq: 1 });
+		await settle();
+		expect(got.map((f) => f.at)).toEqual([1000]);
+	});
+
 	it('changes the step on the running recorder', async () => {
 		await source.setStep!(40);
 		expect(plugin.calls).toEqual(['step 40']);

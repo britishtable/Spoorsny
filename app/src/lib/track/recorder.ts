@@ -299,14 +299,26 @@ async function start(): Promise<void> {
   await beginWatch();
 }
 
-/** Stops recording and keeps the track: starting again carries it on. */
+/** Stops recording and keeps the track: starting again carries it on. Throws when it could not, and has then said that it goes on. */
 export async function stopTrack(): Promise<void> {
-  await (await db()).put('meta', false, 'recording');
-  // Asked while the GPS is still starting: wait for it, or it would run on with nothing to stop it.
-  if (starting) await starting.catch(() => {});
-  const s = stop;
-  stop = null;
-  await s?.();
+  try {
+    await (await db()).put('meta', false, 'recording');
+    // Asked while the GPS is still starting: wait for it, or it would run on with nothing to stop it.
+    if (starting) await starting.catch(() => {});
+    const s = stop;
+    stop = null;
+    await s?.().catch((e) => {
+      // Still there to be stopped at the next try.
+      stop = s;
+      throw e;
+    });
+  } catch (e) {
+    if (get(state).recording) {
+      state.update((s) => ({ ...s, problem: "The track couldn't pause, so it is still recording. Try again." }));
+      await db().then((d) => d.put('meta', true, 'recording')).catch(() => {});
+    }
+    throw e;
+  }
   await source?.catchUp?.(onFix).catch(() => {});
   state.update((st) => ({ ...st, recording: false, problem: null }));
 }

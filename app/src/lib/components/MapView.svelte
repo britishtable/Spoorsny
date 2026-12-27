@@ -845,7 +845,7 @@
         noteShown={room !== 'no-note'}
         older={$olderTrack}
         onstart={() => void record()}
-        onstop={() => void stopTrack()}
+        onstop={() => void stopTrack().catch((e) => console.warn('track: pause', e))}
         onexport={() => void rec.exportTrack().catch((e) => console.warn('track export failed', e))}
         onclear={() => void clearTrack()}
         defaultVisibility={$defaultHikeVisibility}

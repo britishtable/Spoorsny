@@ -435,6 +435,20 @@ describe('a source that records by itself (the Android recorder)', () => {
     expect(get(mod.trackState).problem).toBeNull();
   });
 
+  it('that cannot be paused goes on, says so, and can be paused after all', async () => {
+    let stuck = true;
+    let stops = 0;
+    const src = { ...ownSource(), start: async () => async () => { stops++; if (stuck) throw new Error('bridge gone'); } };
+    await mod.initTrack(src);
+    await mod.startTrack();
+    await expect(mod.stopTrack()).rejects.toThrow('bridge gone');
+    expect(get(mod.trackState)).toMatchObject({ recording: true, problem: "The track couldn't pause, so it is still recording. Try again." });
+    stuck = false;
+    await mod.stopTrack();
+    expect(stops).toBe(2);
+    expect(get(mod.trackState)).toMatchObject({ recording: false, problem: null });
+  });
+
   it('whose source fails is not called recording', async () => {
     const src = { ...ownSource(), start: async () => { throw new Error('no plugin'); } };
     await mod.initTrack(src);

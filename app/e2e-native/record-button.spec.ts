@@ -195,13 +195,13 @@ test("the hiker's own recording is paused in a tap, then resumed, saved, exporte
 });
 
 const NOT_STARTED = "The track couldn't start recording. Try again.";
-/** Until `full` is turned off again, the phone cannot write down that it is recording. */
+/** Until `full` is turned off again, the phone cannot write down whether it is recording. */
 const fullPhone = (page: Page, full = true) => page.evaluate((on) => {
   const w = window as Window & { full?: boolean };
   if (w.full === undefined) {
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
-      if (w.full && args[0] === true && args[1] === 'recording') throw new DOMException('full', 'QuotaExceededError');
+      if (w.full && args[1] === 'recording') throw new DOMException('full', 'QuotaExceededError');
       return put.apply(this, args);
     };
   }
@@ -241,6 +241,23 @@ test('an old failure to record is not said again once a hike has recorded', { ta
   await pause(page, '100 m · 2 min').click();
   await expect(resume(page)).toBeVisible();
   await expect(page.getByText(NOT_STARTED)).toHaveCount(0);
+});
+
+test('a recording that cannot be paused says that it is still recording', { tag: '@core' }, async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await freeWalk(page);
+  await fullPhone(page);
+  await pause(page).click();
+  const why = page.getByText("The track couldn't pause, so it is still recording. Try again.");
+  await expect(why).toBeVisible();
+  await expect(pause(page)).toBeVisible();
+  await shot(page, testInfo, 'not-paused');
+  await fullPhone(page, false);
+  await pause(page).click();
+  await expect(resume(page)).toBeVisible();
+  await expect(why).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
 
 test('a hike whose recording cannot start says so, in hiking mode and on the route, and Resume records it', { tag: '@core' }, async ({ page }, testInfo) => {
