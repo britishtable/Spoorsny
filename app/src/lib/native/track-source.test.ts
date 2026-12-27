@@ -113,6 +113,47 @@ describe('the Android recorder as the track source', () => {
 		expect(plugin.calls.at(-1)).toBe('after 2');
 	});
 
+	it('hears a refusal that comes before the recorder has answered', async () => {
+		const real = plugin.start;
+		plugin.start = async (o) => {
+			await real(o);
+			// The service is up and turned away before the page is told that it was asked for.
+			plugin.recording = false;
+			plugin.handlers.problem?.({ message: 'Location is off.', ended: true });
+			plugin.handlers.stopped?.({});
+		};
+		await start().finally(() => (plugin.start = real));
+		expect(errors).toEqual(['Location is off.']);
+		expect(stopped).toBe(1);
+	});
+
+	it('takes a stop still on its way from the pause before for what it is', async () => {
+		const real = plugin.start;
+		plugin.start = async (o) => { plugin.handlers.stopped?.({}); await real(o); };
+		await start().finally(() => (plugin.start = real));
+		expect(stopped).toBe(0);
+		plugin.handlers.stopped({});
+		expect(stopped).toBe(1);
+	});
+
+	it('starts nothing that it could not hear from, and so could not stop', async () => {
+		const real = plugin.addListener;
+		plugin.addListener = async (name, fn) => {
+			if (name === 'stopped') throw new Error('no listener');
+			return real(name, fn);
+		};
+		await expect(start().finally(() => (plugin.addListener = real))).rejects.toThrow('no listener');
+		expect(plugin.recording).toBe(false);
+		expect(plugin.calls).toEqual([]);
+		expect(Object.keys(plugin.handlers)).toEqual([]);
+	});
+
+	it('leaves no listener behind when it is refused', async () => {
+		plugin.startError = { code: 'NOT_STARTED', message: 'x' };
+		await start();
+		expect(Object.keys(plugin.handlers)).toEqual([]);
+	});
+
 	it('says so in plain words when location is refused, and reports the recording as off', async () => {
 		plugin.startError = { code: 'NOT_AUTHORIZED', message: 'x' };
 		await start();

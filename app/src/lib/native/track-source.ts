@@ -32,23 +32,12 @@ function take(onFix: (f: TrackPoint) => void, wanted: () => boolean = () => true
 
 export const nativeTrackSource: TrackSource = {
 	async start(onFix, onError, stepM = MIN_STEP_M, onStopped) {
-		try {
-			await TrackRecorder.start({ stepM });
-		} catch (e) {
-			const error = e as { code?: string; message?: string };
-			onStopped?.();
-			onError(
-				error.code === 'NOT_AUTHORIZED'
-					? "Location is off for Spoorsny, so the track can't record. Allow it in the phone's settings."
-					: `The track couldn't start recording: ${error.message ?? 'the phone refused'}`,
-				true
-			);
-			return async () => {};
-		}
-
 		let listening = true;
 		// Being stopped from here: the recorder saying that it has stopped is then no news.
 		let stopping = false;
+		// Until the recorder has answered, a stop that gives no reason is the pause before, still on its way.
+		let answered = false;
+		let refused = false;
 		const more = () => take(onFix, () => listening);
 		// The page was frozen while the screen was off and heard nothing: catch up, and learn
 		// whether the recording was stopped from its notification meanwhile.
@@ -60,11 +49,40 @@ export const nativeTrackSource: TrackSource = {
 			}, () => {});
 		};
 
-		const handles = await Promise.all([
+		// Before it starts: the service can be turned away a moment after it was asked for, and what it
+		// then says is said once. And one that could not be heard could not be stopped either.
+		const adding = await Promise.allSettled([
 			TrackRecorder.addListener('points', () => void more()),
-			TrackRecorder.addListener('problem', (d) => onError(d.message, d.ended)),
-			TrackRecorder.addListener('stopped', () => { if (!stopping) onStopped?.(); })
+			TrackRecorder.addListener('problem', (d) => {
+				if (d.ended) refused = true;
+				onError(d.message, d.ended);
+			}),
+			TrackRecorder.addListener('stopped', () => {
+				if (!stopping && (answered || refused)) onStopped?.();
+			})
 		]);
+		const deafen = () => Promise.all(adding.map((a) => (a.status === 'fulfilled' ? a.value.remove().catch(() => {}) : undefined)));
+		const failed = adding.find((a) => a.status === 'rejected');
+		if (failed) {
+			await deafen();
+			throw failed.reason;
+		}
+
+		try {
+			await TrackRecorder.start({ stepM });
+		} catch (e) {
+			await deafen();
+			const error = e as { code?: string; message?: string };
+			onStopped?.();
+			onError(
+				error.code === 'NOT_AUTHORIZED'
+					? "Location is off for Spoorsny, so the track can't record. Allow it in the phone's settings."
+					: `The track couldn't start recording: ${error.message ?? 'the phone refused'}`,
+				true
+			);
+			return async () => {};
+		}
+		answered = true;
 		document.addEventListener('visibilitychange', woke);
 		void more();
 
@@ -79,7 +97,7 @@ export const nativeTrackSource: TrackSource = {
 			}
 			listening = false;
 			document.removeEventListener('visibilitychange', woke);
-			await Promise.all(handles.map((h) => h.remove().catch(() => {})));
+			await deafen();
 		};
 	},
 
