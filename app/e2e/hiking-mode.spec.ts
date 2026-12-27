@@ -218,6 +218,12 @@ test.describe('when to turn back', () => {
     return { below: Math.max(0, Math.round(r.bottom - strip.bottom)), wide: el.scrollWidth > el.clientWidth };
   });
 
+  /** The places ahead: whether some are out of sight below, and whether the last of what shows fades. */
+  const below = (strip: Locator) => strip.locator('.ahead').evaluate((el) => ({
+    more: el.scrollHeight - el.scrollTop - el.clientHeight > 1,
+    fades: getComputedStyle(el).maskImage !== 'none'
+  }));
+
   for (const width of [320, 360]) {
     test(`is read whole on a ${width} px phone, whatever the text size`, { tag: width === 320 ? '@core' : [] }, async ({ context, page }, testInfo) => {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 640 });
@@ -232,6 +238,15 @@ test.describe('when to turn back', () => {
         await page.screenshot({ path: testInfo.outputPath(`route-${width}-${font}.png`) });
         expect(await cut(strip.getByText(/^Turn back by/)), `font ${font}`).toEqual({ below: 0, wide: false });
       }
+      if (width !== 320) return;
+      // The places that are out of sight are hinted at, until they have been scrolled to.
+      const places = strip.locator('.ahead');
+      await expect.poll(() => below(strip)).toEqual({ more: true, fades: true });
+      await places.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await expect.poll(() => below(strip)).toEqual({ more: false, fades: false });
+      await page.screenshot({ path: testInfo.outputPath(`route-${width}-scrolled.png`) });
+      await places.evaluate((el) => el.scrollTo(0, 0));
+      await expect.poll(() => below(strip)).toEqual({ more: true, fades: true });
     });
 
     test(`is read whole on a free walk among huts on a ${width} px phone, whatever the text size`, async ({ context, page }, testInfo) => {

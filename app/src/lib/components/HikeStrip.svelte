@@ -103,6 +103,12 @@
   /** Less than a place's own height shows no place. */
   const PLACE = 44;
   let strip = $state<HTMLElement>();
+  /** Some of the places ahead are out of sight, below those that show. */
+  let more = $state(false);
+  function look(): void {
+    const places = strip?.querySelector('.ahead');
+    more = !!places && places.scrollHeight - places.scrollTop - places.clientHeight > 1;
+  }
   function fit(): void {
     const el = strip;
     if (!el) return;
@@ -126,6 +132,7 @@
       el.toggleAttribute('data-no-places', height - need < PLACE);
     }
     hikeStripBottom.set(el.offsetTop + el.offsetHeight);
+    look();
   }
   $effect(() => {
     void [$mapButtonsTop, $hikeSession?.peek, line, ahead, turnaround, $pausedWords];
@@ -162,7 +169,7 @@
       </span>
     </div>
     {#if ahead.length}
-      <div class="ahead figures">
+      <div class="ahead figures" class:more onscroll={look}>
         {#each ahead as { item, label }, i (item.id)}
           <span class="figure">
             {#if i}<span class="dot" aria-hidden="true">·</span>{/if}
@@ -197,6 +204,8 @@
   .dot { position: absolute; top: 50%; left: -0.8em; width: 0.8em; transform: translateY(-50%); text-align: center; }
   .strip > * { flex: none; }
   .strip > .ahead { flex: 0 1 auto; min-height: 0; overflow-y: auto; font-size: var(--ks-text-lg); }
+  /* It scrolls: the last that shows fades away, and does so onto the strip's own colour. */
+  .ahead.more { mask-image: linear-gradient(to top, transparent, var(--ks-ink) 1.6em); }
   /* Inside the button, as what scrolls cuts what is outside. */
   .ahead button:focus-visible { outline-offset: -3px; }
   .ahead button {
