@@ -83,12 +83,12 @@ export function recordingOf(hike: Pick<Hike, 'id' | 'startedAt'>): 'own' | 'othe
 /**
  * Whether ending a hike under way leaves it with no line, and what then becomes of the recorder's: 'nothing' is
  * there, one that is not this hike's is 'kept' on the recorder, or this hike's is filed 'alone', as the hike ended
- * before now (`earlier`). Null when it has its line, or that is not known yet.
+ * before now (`earlier`), or as a hike 'apart', as this one is an account's that is signed out (`locked`). Null when it has its line, or that is not known yet.
  */
-export function withoutLine(hike: Pick<Hike, 'id' | 'trackId'>, track: TrackState, earlier: boolean): 'nothing' | 'kept' | 'alone' | null {
+export function withoutLine(hike: Pick<Hike, 'id' | 'trackId'>, track: TrackState, { earlier, locked }: { earlier: boolean; locked: boolean }): 'nothing' | 'kept' | 'alone' | 'apart' | null {
   if (hike.trackId !== null || track.ready === false) return null;
   const line = hasLine(track.points);
-  if (recordingOwner() === hike.id) return !line ? 'nothing' : earlier ? 'alone' : null;
+  if (recordingOwner() === hike.id) return !line ? 'nothing' : earlier ? 'alone' : locked ? 'apart' : null;
   return line || track.recording ? 'kept' : 'nothing';
 }
 

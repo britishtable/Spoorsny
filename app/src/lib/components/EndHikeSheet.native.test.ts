@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { tick } from 'svelte';
+import { get } from 'svelte/store';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 
@@ -22,22 +23,24 @@ vi.mock('../tracks/layer', () => ({ trackRegion: () => null }));
 vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
 
 import EndHikeSheet from './EndHikeSheet.svelte';
-import { replaceAll, startHike } from '../journal/store';
+import { hikes, replaceAll, startHike } from '../journal/store';
 import { claimRecording } from '../hike/recording';
 
 /** The End hike sheet of the app, over `points` recorded, each a minute after the last. */
-async function open(points: number, { own = false, recording = true, at = undefined as string | undefined } = {}) {
+async function open(points: number, { own = false, recording = true, locked = false, at = undefined as string | undefined } = {}) {
   const hike = await startHike('r1');
+  if (locked) await replaceAll({ hikes: [{ ...get(hikes).get(hike.id)!, owner: 'u1' }], routeNotes: [] });
   if (own) claimRecording(hike.id);
   const from = Date.now();
   h.track.set({ recording, points: Array.from({ length: points }, (_, i) => ({ lon: 18.4, lat: -33.9 + i / 100, at: from + i * 60_000, accuracy: 5 })), problem: null });
   const onfinished = vi.fn();
   render(EndHikeSheet, { hikeId: hike.id, at, onfinished, ondiscarded: vi.fn(), onclose: vi.fn() });
-  return { onfinished };
+  return { id: hike.id, onfinished };
 }
 const NONE = 'This hike will be saved without a line.';
 const KEPT = 'This hike will be saved without a line, and the recording on the map stays there for you to save or clear.';
 const ALONE = 'This hike will be saved without a line, and its recording goes to My tracks on its own.';
+const APART = 'This hike will be saved without a line, and what was recorded is saved as a separate hike that only you can see.';
 const said = () => screen.queryByText(/without a line/)?.textContent ?? null;
 
 beforeAll(() => {
@@ -76,6 +79,22 @@ describe('ending a hike that is saved with no line', () => {
 
   it('says where the recording goes when the hike ended before now', async () => {
     await open(2, { own: true, at: new Date().toISOString() });
+    expect(said()).toBe(ALONE);
+  });
+
+  it("says that the line goes to a separate hike when signed out of the hike's account, as it then does", async () => {
+    const { id, onfinished } = await open(2, { own: true, locked: true });
+    expect(said()).toBe(APART);
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(onfinished).toHaveBeenCalled());
+    const all = get(hikes);
+    expect(all.get(id)!.finishedAt).not.toBeNull();
+    expect(all.get(id)!.trackId).toBeNull();
+    expect([...all.values()].filter((h) => h.id !== id)).toEqual([expect.objectContaining({ trackId: 't1', visibility: 'PRIVATE' })]);
+  });
+
+  it('signed out, one that ended before now has its recording in My tracks alone', async () => {
+    await open(2, { own: true, locked: true, at: new Date().toISOString() });
     expect(said()).toBe(ALONE);
   });
 
