@@ -115,8 +115,9 @@
     const map = el.offsetParent?.clientHeight ?? 0;
     if (map > 0) {
       const places = el.querySelector<HTMLElement>('.ahead');
-      const { paddingTop, paddingBottom } = getComputedStyle(el);
-      const kept = () => Math.ceil([...el.children].reduce((sum, c) => (c === places ? sum : sum + c.getBoundingClientRect().height), parseFloat(paddingTop) + parseFloat(paddingBottom)));
+      const style = getComputedStyle(el);
+      // Its padding is read with its lines: it is less where the text is smaller.
+      const kept = () => Math.ceil([...el.children].reduce((sum, c) => (c === places ? sum : sum + c.getBoundingClientRect().height), parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)));
       const most = Math.min($mapButtonsTop - GAP, map) - el.offsetTop;
       const needs = [0, 1, 2].map((tight) => {
         el.dataset.tight = `${tight}`;

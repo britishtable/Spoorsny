@@ -700,11 +700,6 @@
   const STOPPED = 'The map stopped drawing. If it does not come back, reload the page.';
   let buttonsHeight = $state(0);
   const COLUMN_BOTTOM = 36;
-  $effect(() => {
-    void [buttonsHeight, $hikeBarHeight];
-    // Not before the map is laid out.
-    mapButtonsTop.set(buttons && wrapHeight > 0 ? buttons.offsetTop : Infinity);
-  });
   onDestroy(() => mapButtonsTop.set(Infinity));
 
   // On a map too short for the whole column (a small phone, large text) Mark goes beside Locate, and if
@@ -714,28 +709,30 @@
   /** From the toolbar down to where the column stands. */
   let most = $derived(wrapHeight - COLUMN_BOTTOM - $mapBarBottom);
   $effect(() => {
-    const height = buttonsHeight;
-    if (!NATIVE || !buttons || wrapHeight === 0) return;
-    const space = (selector: string, gap: number) => {
-      const h = buttons!.querySelector<HTMLElement>(selector)?.offsetHeight ?? 0;
-      return h > 0 ? h + gap : 0;
-    };
-    const mark = space('.mark', 8), note = space('.export-note', 6);
-    const now = untrack(() => room);
-    const whole = height + (now === 'all' ? 0 : mark) + (now === 'no-note' ? note : 0);
-    room = whole <= most ? 'all' : whole - mark <= most || note === 0 ? 'mark-beside' : 'no-note';
-  });
-
-  // In hiking mode the strip comes down from the top: where even its smallest and the column do not both fit,
-  // Locate goes beside the record button. With something to say, Locate keeps its place.
-  let locateBeside = $state(false);
-  $effect(() => {
-    void [wrapHeight, $hikeBarHeight];
-    const height = buttonsHeight;
-    if (!NATIVE || !buttons || $hikeStripLeast === 0) return void (locateBeside = false);
-    const locateHeight = buttons.querySelector<HTMLElement>('.locate')?.offsetHeight ?? 0;
-    const stacked = height + (untrack(() => locateBeside) ? locateHeight + 8 : 0);
-    locateBeside = locateHeight <= 48 && stacked > buttons.offsetTop + height - 8 - $hikeStripLeast;
+    void [buttonsHeight, $hikeBarHeight, room];
+    const column = buttons;
+    if (!column) return;
+    // How tall it is with Locate under the record button is measured, never worked out from how it stands
+    // now: then what is chosen below does not change what it was chosen by.
+    column.removeAttribute('data-locate-beside');
+    const stacked = column.offsetHeight;
+    const top = column.offsetTop;
+    if (NATIVE && wrapHeight > 0) {
+      const space = (selector: string, gap: number) => {
+        const h = column.querySelector<HTMLElement>(selector)?.offsetHeight ?? 0;
+        return h > 0 ? h + gap : 0;
+      };
+      const mark = space('.mark', 8), note = space('.export-note', 6);
+      const now = untrack(() => room);
+      const whole = stacked + (now === 'all' ? 0 : mark) + (now === 'no-note' ? note : 0);
+      room = whole <= most ? 'all' : whole - mark <= most || note === 0 ? 'mark-beside' : 'no-note';
+      // In hiking mode the strip comes down from the top: where even its smallest and the column do not both
+      // fit, Locate goes beside the record button. With something to say, Locate keeps its place.
+      const says = (column.querySelector<HTMLElement>('.locate')?.offsetHeight ?? 0) > 48;
+      column.toggleAttribute('data-locate-beside', $hikeStripLeast > 0 && !says && top - 8 < $hikeStripLeast);
+    }
+    // Where the column begins, once the map is laid out.
+    mapButtonsTop.set(wrapHeight > 0 ? column.offsetTop : Infinity);
   });
 
   onDestroy(() => {
@@ -844,7 +841,7 @@
   {/if}
   {#if unsaved}<UnsavedTrack underWay onready={() => { unsaved = false; void rec.attempt(rec.record); }} oncancel={() => (unsaved = false)} />{/if}
   <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} places={wayOut.places} />
-  <div class="locate-slot" style:--column-room="{most}px" class:beside={room !== 'all'} class:locate-beside={locateBeside} bind:this={buttons} bind:clientHeight={buttonsHeight}>
+  <div class="locate-slot" style:--column-room="{most}px" class:beside={room !== 'all'} bind:this={buttons} bind:clientHeight={buttonsHeight}>
     <!-- Under hiking mode's strip there may be no room of its own: the strip makes room for what the buttons say. -->
     {#if lost && $hikeStripBottom > 0}<p class="stopped-note" role="status">{STOPPED}</p>{/if}
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
@@ -906,9 +903,9 @@
     margin: 0; max-width: 16rem; padding: 0.35rem 0.8rem; border-radius: var(--ks-radius-row); font-size: var(--ks-text-sm); line-height: 1.3;
     background: var(--ks-surface); color: var(--ks-ink); box-shadow: var(--ks-shadow-control);
   }
-  .locate-slot.locate-beside > :global(.locate) { position: absolute; right: 0; bottom: 0; }
-  .locate-slot.locate-beside :global(.track > .rec) { margin-right: 56px; }
-  .locate-slot.locate-beside :global(.track > .problem) { padding-block: 0.25rem; }
+  .locate-slot:global([data-locate-beside]) > :global(.locate) { position: absolute; right: 0; bottom: 0; }
+  .locate-slot:global([data-locate-beside]) :global(.track > .rec) { margin-right: 56px; }
+  .locate-slot:global([data-locate-beside]) :global(.track > .problem) { padding-block: 0.25rem; }
   .locate-slot.beside .mark { position: absolute; right: 56px; bottom: 0; }
 
 </style>
