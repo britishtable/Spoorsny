@@ -288,7 +288,122 @@ test('a hike whose recording cannot start says so, in hiking mode and on the rou
   await expect(page.getByTestId('banners').getByText('Recording paused')).toBeVisible();
   await page.getByRole('main').getByText(NOT_STARTED).scrollIntoViewIfNeeded();
   await shot(page, testInfo, 'route-not-recording');
-  await fullPhone(page, false);
+  // The app closed and opened again: why is forgotten, that it is not recorded is not.
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByTestId('banners').getByText('Recording paused')).toBeVisible();
+  await expect(page.getByRole('main').getByText("This hike isn't being recorded.")).toBeVisible();
+  await page.getByRole('button', { name: 'Try recording again' }).click();
+  await expect(page.getByRole('button', { name: 'Try recording again' })).toHaveCount(0);
+  await expect(page.getByTestId('banners').getByText('Recording paused')).toHaveCount(0);
+});
+
+test('a hike ended while paused ends then, not when it was paused', { tag: '@core' }, async ({ page }) => {
+  await page.clock.install();
+  await startHike(page);
+  await walk(page, 0, 0);
+  await walk(page, 100, 2);
+  await pause(page, '100 m · 2 min').click();
+  await expect(resume(page)).toBeVisible();
+  // Two hours of walking with it paused.
+  await page.clock.fastForward('02:00:00');
+  await page.getByTestId('banners').getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+  await expect(page).toHaveURL(/\/hike\?id=/);
+  const [hike] = await journal(page);
+  const walkedMin = (Date.parse(hike.finishedAt!) - Date.parse(hike.startedAt!)) / 60_000;
+  expect(walkedMin).toBeGreaterThanOrEqual(120);
+  expect(walkedMin).toBeLessThan(125);
+});
+
+test("a track of the hiker's own is saved before a hike starts, so the hike's line is only its own", { tag: '@core' }, async ({ page }, testInfo) => {
+  await openMap(page);
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, 0);
+  await walk(page, 3000, 40);
+  await pause(page, '3.0 km · 40 min').click();
+  // Paused, before the page goes: left sooner, the phone would be recording still, and be asked about as that.
+  await expect(resume(page)).toBeVisible();
+  await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Start hike' }).click();
+  const start = page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true });
+  await start.click();
+  const ask = page.getByRole('dialog', { name: 'You have an unsaved track' });
+  await expect(ask.getByText('3.0 km · 40 min. Save it to My tracks, or clear it?')).toBeVisible();
+  await shot(page, testInfo, 'unsaved-track');
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toHaveCount(0);
+  await start.click();
+  await ask.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
+  // The hike is under way a moment before its recording is.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ks-hike-recording'))).not.toBeNull();
+  await walk(page, 100, 60);
+  await walk(page, 300, 65);
+  await page.getByRole('main').getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+  await expect(page.getByText('Hike ended. Nice one.')).toBeVisible();
+  await page.goto('tracks', { waitUntil: 'networkidle' });
+  await expect(page.getByText(/Recorded · 3\.0 km/)).toBeVisible();
+  await expect(page.getByText(/Recorded · 200 m/)).toBeVisible();
+});
+
+for (const from of ['the app, not recording', 'the website']) {
+  test(`yesterday's track stays out of a hike started on ${from}`, { tag: '@core' }, async ({ page }, testInfo) => {
+    await openMap(page);
+    await page.getByRole('button', { name: 'Record track' }).click();
+    await expect(pause(page)).toBeVisible();
+    await walk(page, 0, -1500);
+    await walk(page, 3000, -1460);
+    await pause(page, '3.0 km · 40 min').click();
+    await expect(resume(page)).toBeVisible();
+    if (from === 'the website') {
+      // As the account hands it over: under way, and nothing on this phone started it.
+      await page.evaluate((routeId) => new Promise<void>((done, fail) => {
+        const now = new Date().toISOString();
+        const open = indexedDB.open('kaapspoor');
+        open.onsuccess = () => {
+          const tx = open.result.transaction('hikes', 'readwrite');
+          tx.objectStore('hikes').put({
+            id: 'from-the-website', routeId, title: '', description: '', hideEnds: true, trackId: null, date: now.slice(0, 10), notes: '',
+            visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: now, finishedAt: null, updatedAt: now, deleted: false, owner: null, pending: false
+          });
+          tx.oncomplete = () => { open.result.close(); done(); };
+          tx.onerror = () => fail(tx.error);
+        };
+      }), ROUTE);
+      await page.reload();
+    } else {
+      await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: 'Start hike' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Start hike' });
+      await sheet.getByRole('checkbox', { name: "Don't record" }).check();
+      await sheet.getByRole('button', { name: 'Start', exact: true }).click();
+      await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
+      await page.getByRole('link', { name: 'Map', exact: true }).click();
+    }
+    await mapReady(page);
+    await expect(page.getByTestId('banners').getByRole('button', { name: 'End hike' })).toBeVisible();
+
+    // The form says whose it is.
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    const why = page.getByText('This track started before your hike, so it is saved on its own.');
+    // In sight, not under the toolbar, and the form scrolled to its end has its buttons in reach.
+    await expect.poll(() => uncovered(why)).toBe(true);
+    await shot(page, testInfo, 'older-track');
+    const save = page.getByRole('button', { name: 'Save track' });
+    await save.scrollIntoViewIfNeeded();
+    expect(await uncovered(save)).toBe(true);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // Recording is asked about first, and then starts clean.
+    await resume(page).click();
+    const ask = page.getByRole('dialog', { name: 'You have an unsaved track' });
+    await fullPhone(page);
+    await ask.getByRole('button', { name: 'Save' }).click();
+    // Saved, but the recording that was to follow could not start.
+    await expect(page.getByText(NOT_STARTED)).toBeVisible();
+    await fullPhone(page, false);
     await page.getByRole('button', { name: 'Record track' }).click();
     await expect(pause(page, '0 m · 0 min')).toBeVisible();
     await expect(page.getByText(NOT_STARTED)).toHaveCount(0);

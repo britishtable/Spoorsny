@@ -23,7 +23,7 @@
   import { get } from 'svelte/store';
   import StartHikeSheet from './StartHikeSheet.svelte';
   import { resumeRecording, type finishAnyHike } from '../hike/session.svelte';
-  import { claimRecording, hikeOnRecorder } from '../hike/recording';
+  import { claimRecording, hikeOnRecorder, recordingPaused } from '../hike/recording';
   import { emptyRecorder, UnsavedTrackError } from '../hike/unsaved-track';
   import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { NATIVE } from '../native/flag';
@@ -163,8 +163,9 @@
       console.warn('hike: recording', e);
     }
   }
-  /** Why this hike is not being recorded, or null. */
-  let notRecording = $derived(activeHere && $hikeOnRecorder === active?.id && !$trackState.recording ? $trackState.problem : null);
+  /** Why this hike is not being recorded, or null. The reason is not kept when the app closes: that nothing has been recorded is. */
+  let notRecording = $derived(activeHere && $recordingPaused && $hikeOnRecorder === active?.id
+    ? $trackState.problem ?? ($trackState.points.length ? null : "This hike isn't being recorded.") : null);
 
   /** The ordinary start, without hiking mode. */
   async function start(recording: boolean): Promise<void> {
