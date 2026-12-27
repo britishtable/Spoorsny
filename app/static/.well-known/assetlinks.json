@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "za.spoorsny.app",
       "sha256_cert_fingerprints": [
-        "D8:8B:3D:32:2C:1F:71:AD:5D:E0:D8:1F:23:4E:D1:8F:90:40:72:BF:C8:A2:8C:C5:A4:97:82:91:B9:52:A9:D9"
+        "D8:8B:3D:32:2C:1F:71:AD:5D:E0:D8:1F:23:4E:D1:8F:90:40:72:BF:C8:A2:8C:C5:A4:97:82:91:B9:52:A9:D9",
+        "2D:28:C8:55:AA:34:F6:DF:89:B2:F8:65:51:A0:78:2A:66:C7:E9:EA:E8:78:C2:1C:8C:FD:B9:F3:3A:A9:03:9C"
       ]
     }
   }

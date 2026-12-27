@@ -82,18 +82,23 @@ describe('the manifest', () => {
 });
 
 describe('assetlinks.json', () => {
-	it('names the package and the one signing key, in the form Android wants', () => {
+	it('names the package and both keys a build can be signed with, in the form Android wants', () => {
 		const file = JSON.parse(readFileSync(resolve(process.cwd(), 'static/.well-known/assetlinks.json'), 'utf8'));
-		const recorded = readFileSync(resolve(process.cwd(), 'android/signing-cert.sha256'), 'utf8').trim();
-		const colons = recorded
-			.toUpperCase()
-			.match(/../g)!
-			.join(':');
+		// Our own key signs builds installed from this computer, and is the upload key for Google Play.
+		// Google Play signs what it hands out with a key it made and keeps.
+		const colons = ['android/signing-cert.sha256', 'android/play-signing-cert.sha256'].map((path) =>
+			readFileSync(resolve(process.cwd(), path), 'utf8')
+				.trim()
+				.toUpperCase()
+				.match(/../g)!
+				.join(':')
+		);
 		expect(file).toHaveLength(1);
 		expect(file[0].relation).toEqual(['delegate_permission/common.handle_all_urls']);
 		expect(file[0].target.namespace).toBe('android_app');
 		expect(file[0].target.package_name).toBe('za.spoorsny.app');
-		expect(file[0].target.sha256_cert_fingerprints).toEqual([colons]);
-		expect(colons).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+		expect(file[0].target.sha256_cert_fingerprints).toEqual(colons);
+		for (const one of colons) expect(one).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+		expect(new Set(colons).size).toBe(2);
 	});
 });

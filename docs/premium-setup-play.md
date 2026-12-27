@@ -41,15 +41,15 @@ Setting up payments can put the address on your payments profile on the public s
    a contact email.
 2. Accept the declarations and the Play App Signing terms.
 
-**The signing key: decide this before anyone installs from Google Play.** Phones that have Spoorsny now have
-it signed with your own key. If Google makes a new key, the Google Play version cannot install over those,
-and uninstalling deletes the hikes on the phone. So tell Google to use yours:
+**The signing key: Google Play's own.** Decided on 27 December 2026, when the first build went up: Google
+made the key that signs what Google Play hands out, and keeps it, so it cannot be lost. Our own key
+(`app/android/signing-cert.sha256`) signs each upload and the builds installed from this computer.
 
-1. In your app, **Protected with Play**, **Play Store distribution**, **Go to Play app signing**.
-2. Choose to change the key, and to use your own key. Google shows the steps for exporting it from
-   `kaapspoor-test.jks` (in the `.kaapspoor` folder of your home folder).
-3. Compare the SHA-256 fingerprint shown there with `app/android/signing-cert.sha256`. They must be the
-   same. If they are not, the links that open the app from spoorsny.app also stop working.
+- A phone with a build installed from this computer cannot update to the Google Play one. Save any unsaved
+  track, uninstall, then install from Google Play.
+- Links from spoorsny.app open either build: `app/static/.well-known/assetlinks.json` names both keys. Google's
+  fingerprint is recorded in `app/android/play-signing-cert.sha256`, and is shown in Play Console under
+  **Protected with Play**, **App signing**.
 
 ## 3. Upload a build to the internal track
 

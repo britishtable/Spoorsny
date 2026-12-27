@@ -34,6 +34,10 @@ The build also refuses any other key. `android/signing-cert.sha256` records the 
 public certificate, which is not a secret. Build with `npm run android`: the build refuses Android Studio's
 Generate Signed App Bundle or APK, which signs with whatever key it is given.
 
+Builds from Google Play are signed by a second key, which Google made and keeps: its fingerprint is in
+`android/play-signing-cert.sha256`. Ours is the upload key there. A phone cannot move between the two
+without uninstalling.
+
 `npm run android:key` made the key, and refuses to make another while one is recorded. Only if the key is
 lost for good and no phone has the app: `npm run android:key -- --replace-recorded-key`, then put the
 fingerprint it prints in `signing-cert.sha256`, and back up the new pair. It never overwrites either file.
