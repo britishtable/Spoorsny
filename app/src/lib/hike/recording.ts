@@ -35,7 +35,7 @@ export const recordingPaused: Readable<boolean> = derived(
   [hikeOnRecorder, trackState], ([$hike, $track]) => $hike !== null && !$track.recording && $track.ready !== false
 );
 
-/** Call once the recorder has started. */
+/** Call once the recorder has started, or has failed to: the hike's recording is then paused. */
 export function claimRecording(hikeId: string): void {
   try {
     globalThis.localStorage?.setItem(RECORDING_KEY, hikeId);

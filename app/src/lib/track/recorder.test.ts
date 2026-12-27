@@ -413,6 +413,35 @@ describe('a source that records by itself (the Android recorder)', () => {
     expect(get(mod.trackState)).toMatchObject({ recording: true, problem: null });
   });
 
+  /** The phone can't write down that it is recording. */
+  function fullPhone() {
+    const put = IDBObjectStore.prototype.put;
+    return vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args: Parameters<typeof put>) {
+      if (args[1] === 'recording') throw new DOMException('full', 'QuotaExceededError');
+      return put.apply(this, args);
+    });
+  }
+
+  it('that cannot start says so to whoever started it and on the map, until one does', async () => {
+    const src = ownSource();
+    await mod.initTrack(src);
+    const full = fullPhone();
+    await expect(mod.startTrack()).rejects.toThrow('full');
+    expect(get(mod.trackState)).toMatchObject({ recording: false, problem: "The track couldn't start recording. Try again." });
+    full.mockRestore();
+    await mod.startTrack();
+    expect(get(mod.trackState)).toMatchObject({ recording: true, problem: null });
+    await mod.stopTrack();
+    expect(get(mod.trackState).problem).toBeNull();
+  });
+
+  it('whose source fails is not called recording', async () => {
+    const src = { ...ownSource(), start: async () => { throw new Error('no plugin'); } };
+    await mod.initTrack(src);
+    await expect(mod.startTrack()).rejects.toThrow('no plugin');
+    expect(get(mod.trackState)).toMatchObject({ recording: false, problem: "The track couldn't start recording. Try again." });
+  });
+
   it('believes the source, not its own note, about whether a recording is on at start-up', async () => {
     const src = ownSource();
     await mod.initTrack(src);

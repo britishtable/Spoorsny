@@ -254,8 +254,31 @@ async function loadTrack(s: TrackSource): Promise<void> {
   if (recording) await beginWatch();
 }
 
-/** Starts recording, or carries a paused track on in a new stretch. Never before what is on the recorder is known. */
+/** Says why nothing is being recorded, wherever the recorder's problem is shown. */
+export function sayNotStarted(e: unknown): void {
+  const problem = e instanceof TrackNotReadError ? e.message : "The track couldn't start recording. Try again.";
+  state.update((s) => ({ ...s, problem }));
+}
+
+/**
+ * Starts recording, or carries a paused track on in a new stretch. Never before what is on the recorder is
+ * known. Throws when it could not, and has then said so: every start there is comes through here.
+ */
 export async function startTrack(): Promise<void> {
+  const before = get(state).recording;
+  try {
+    await start();
+  } catch (e) {
+    if (!before && get(state).recording) {
+      state.update((s) => ({ ...s, recording: false }));
+      await db().then((d) => d.put('meta', false, 'recording')).catch(() => {});
+    }
+    sayNotStarted(e);
+    throw e;
+  }
+}
+
+async function start(): Promise<void> {
   await trackReady();
   const d = await db();
   if (!get(state).recording) {

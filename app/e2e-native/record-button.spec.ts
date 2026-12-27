@@ -194,14 +194,19 @@ test("the hiker's own recording is paused in a tap, then resumed, saved, exporte
   await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
 });
 
-/** From now on the phone cannot write down that it is recording. */
-const fullPhone = (page: Page) => page.evaluate(() => {
-  const put = IDBObjectStore.prototype.put;
-  IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
-    if (this.name === 'meta') throw new DOMException('full', 'QuotaExceededError');
-    return put.apply(this, args);
-  };
-});
+const NOT_STARTED = "The track couldn't start recording. Try again.";
+/** Until `full` is turned off again, the phone cannot write down that it is recording. */
+const fullPhone = (page: Page, full = true) => page.evaluate((on) => {
+  const w = window as Window & { full?: boolean };
+  if (w.full === undefined) {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+      if (w.full && args[0] === true && args[1] === 'recording') throw new DOMException('full', 'QuotaExceededError');
+      return put.apply(this, args);
+    };
+  }
+  w.full = on;
+}, full);
 
 test('a recording that cannot start says so, also from the check before it', { tag: '@core' }, async ({ page }, testInfo) => {
   const errors: string[] = [];
@@ -220,6 +225,39 @@ test('a recording that cannot start says so, also from the check before it', { t
   await shot(page, testInfo, 'could-not-start');
   await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('a hike whose recording cannot start says so, in hiking mode and on the route, and Resume records it', { tag: '@core' }, async ({ page }, testInfo) => {
+  await openMap(page);
+  await fullPhone(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Free walk in hiking mode' }).click();
+  const strip = page.getByTestId('hike-strip');
+  await expect(strip).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(NOT_STARTED)).toBeVisible();
+  await expect(strip.getByText('Recording paused')).toBeVisible();
+  await shot(page, testInfo, 'walk-not-recording');
+  await fullPhone(page, false);
+  await resume(page).click();
+  await expect(pause(page)).toBeVisible();
+  await expect(page.getByText(NOT_STARTED)).toHaveCount(0);
+  await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard this hike' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard hike' }).click();
+  await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
+
+  await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
+  await fullPhone(page);
+  await page.getByRole('button', { name: 'Start hike' }).click();
+  await page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('main').getByText(NOT_STARTED)).toBeVisible();
+  await expect(page.getByTestId('banners').getByText('Recording paused')).toBeVisible();
+  await page.getByRole('main').getByText(NOT_STARTED).scrollIntoViewIfNeeded();
+  await shot(page, testInfo, 'route-not-recording');
+  await fullPhone(page, false);
+  await page.getByRole('button', { name: 'Try recording again' }).click();
+  await expect(page.getByRole('main').getByText(NOT_STARTED)).toHaveCount(0);
+  await expect(page.getByTestId('banners').getByText('Recording paused')).toHaveCount(0);
 });
 
 test('a hike ended while paused ends then, not when it was paused', { tag: '@core' }, async ({ page }) => {
@@ -324,8 +362,14 @@ for (const from of ['the app, not recording', 'the website']) {
     // Recording is asked about first, and then starts clean.
     await resume(page).click();
     const ask = page.getByRole('dialog', { name: 'You have an unsaved track' });
+    await fullPhone(page);
     await ask.getByRole('button', { name: 'Save' }).click();
+    // Saved, but the recording that was to follow could not start.
+    await expect(page.getByText(NOT_STARTED)).toBeVisible();
+    await fullPhone(page, false);
+    await page.getByRole('button', { name: 'Record track' }).click();
     await expect(pause(page, '0 m · 0 min')).toBeVisible();
+    await expect(page.getByText(NOT_STARTED)).toHaveCount(0);
     await walk(page, 100, 1);
     await walk(page, 300, 5);
     await pause(page, '200 m · 4 min').click();

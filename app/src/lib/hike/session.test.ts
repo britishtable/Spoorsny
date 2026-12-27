@@ -442,12 +442,13 @@ describe('a reload', () => {
 });
 
 describe('recording ownership', () => {
-  it('is not claimed when the recorder could not start', async () => {
+  it('is the hike’s when the recorder could not start, so Resume records the hike', async () => {
     f.startTrack.mockRejectedValue(new Error('denied'));
     vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
     const s = await load();
     await s.beginHike(plan, opts);
-    expect(localStorage.getItem('ks-hike-recording')).toBeNull();
+    expect(localStorage.getItem('ks-hike-recording')).toBe('hike-1');
+    expect(get(s.pausedWords)).toContain('Recording');
   });
 });
 

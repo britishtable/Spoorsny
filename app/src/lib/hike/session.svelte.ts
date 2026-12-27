@@ -134,18 +134,18 @@ export async function beginHike(
   if (NATIVE) watchPocket();
   try {
     if (records) {
-      await startTrack();
+      // Not started, it is still this hike's: paused, for Resume to try again.
+      await startTrack().finally(() => claimRecording(hike.id));
       // Only now: the recorder raises the alerts from the recording's own fixes.
       syncPocket();
       // For the recorder log: how long from opening the page until a hike is recording.
       void markOnce('hiking-mode-ready');
-      claimRecording(hike.id);
     } else if (NATIVE) {
       // Nothing to alert from: clears what an earlier hike may have left armed.
       syncPocket();
     }
   } catch (e) {
-    // The hike is under way either way; the recorder shows its own problem.
+    // The hike is under way either way; the recorder has said what went wrong.
     console.warn('hike: recording', e);
   }
   return hike.id;

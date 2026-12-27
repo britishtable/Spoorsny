@@ -22,12 +22,12 @@
   import { startLive, stopLive } from '../position/live';
   import { get } from 'svelte/store';
   import StartHikeSheet from './StartHikeSheet.svelte';
-  import type { finishAnyHike } from '../hike/session.svelte';
-  import { claimRecording } from '../hike/recording';
+  import { resumeRecording, type finishAnyHike } from '../hike/session.svelte';
+  import { claimRecording, hikeOnRecorder } from '../hike/recording';
   import { emptyRecorder, UnsavedTrackError } from '../hike/unsaved-track';
   import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { NATIVE } from '../native/flag';
-  import { startTrack, TrackNotReadError } from '../track/recorder';
+  import { startTrack, TrackNotReadError, trackState } from '../track/recorder';
   import { loadRouteLines } from '../map/route-lines-data';
   import { isPoint3, type Point3 } from '../map/profile';
   import type { Graded } from '../map/walking-time';
@@ -156,13 +156,15 @@
 
   async function record(hikeId: string): Promise<void> {
     try {
-      await startTrack();
-      claimRecording(hikeId);
+      // Not started, it is still this hike's: paused, for another try.
+      await startTrack().finally(() => claimRecording(hikeId));
     } catch (e) {
-      // The hike is under way either way; the recorder shows its own problem.
+      // The hike is under way either way; the recorder has said what went wrong, and it shows below.
       console.warn('hike: recording', e);
     }
   }
+  /** Why this hike is not being recorded, or null. */
+  let notRecording = $derived(activeHere && $hikeOnRecorder === active?.id && !$trackState.recording ? $trackState.problem : null);
 
   /** The ordinary start, without hiking mode. */
   async function start(recording: boolean): Promise<void> {
@@ -388,6 +390,10 @@
 <section class="hikelog">
   {#if activeHere && active}
     <p class="since">Hike in progress since {formatTime(active.startedAt ?? active.updatedAt)}</p>
+    {#if notRecording}
+      <p class="err" role="alert">{notRecording}</p>
+      <button type="button" class="wide" onclick={() => void resumeRecording().catch((e) => console.warn('hike: recording', e))}>Try recording again</button>
+    {/if}
     <button type="button" class="wide primary" onclick={() => openEnding('finish')}>End hike</button>
     <button type="button" class="wide" onclick={() => openEnding('discard')}>Discard this hike</button>
     {#if $session}
