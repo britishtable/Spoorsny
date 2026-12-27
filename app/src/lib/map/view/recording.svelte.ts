@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { NATIVE } from '$lib/native/flag';
 import { needsAttention, type RecordingHealth } from '$lib/track/health';
-import { startTrack, TrackNotReadError, trackState, waypoints } from '$lib/track/recorder';
+import { clearProblem, sayNotStarted, startTrack, trackState, waypoints } from '$lib/track/recorder';
 import { toGpx } from '$lib/track/track';
 
 /** Starting a recording, with the phone checked first, and sharing the track as GPX. */
@@ -27,15 +27,15 @@ export function recording() {
     }
     await startTrack();
   }
-  // Why the last start came to nothing. The recorder says the rest itself (trackState.problem).
-  let problem = $state<string | null>(null);
+  // What comes before the recorder can fail as well. All of it is said in the one place (trackState.problem),
+  // so that the next recording to start, wherever it is started from, takes it away.
   async function attempt(start: () => Promise<void>): Promise<void> {
-    problem = null;
+    clearProblem();
     try {
       await start();
     } catch (e) {
       console.warn('track: recording', e);
-      problem = e instanceof TrackNotReadError ? e.message : "The track couldn't start recording. Try again.";
+      sayNotStarted(e);
     }
   }
   async function recheck(): Promise<void> {
@@ -73,9 +73,7 @@ export function recording() {
   return {
     /** What the phone needs put right before a recording, or null. */
     get check() { return recordCheck; },
-    /** Why the last `attempt` to record failed, or null. */
-    get problem() { return problem; },
-    /** Runs what starts a recording; it never throws. */
+    /** Runs what starts a recording; it never throws, and what went wrong is in trackState.problem. */
     attempt,
     record, recheck, allowNotifications, exportTrack,
     startAnyway(): void { recordCheck = null; void attempt(startTrack); },

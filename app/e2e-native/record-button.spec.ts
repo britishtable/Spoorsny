@@ -227,6 +227,22 @@ test('a recording that cannot start says so, also from the check before it', { t
   expect(errors).toEqual([]);
 });
 
+test('an old failure to record is not said again once a hike has recorded', { tag: '@core' }, async ({ page }) => {
+  await openMap(page);
+  await fullPhone(page);
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await expect(page.getByText(NOT_STARTED)).toBeVisible();
+  await fullPhone(page, false);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Free walk in hiking mode' }).click();
+  await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
+  await walk(page, 0, 0);
+  await walk(page, 100, 2);
+  await pause(page, '100 m · 2 min').click();
+  await expect(resume(page)).toBeVisible();
+  await expect(page.getByText(NOT_STARTED)).toHaveCount(0);
+});
+
 test('a hike whose recording cannot start says so, in hiking mode and on the route, and Resume records it', { tag: '@core' }, async ({ page }, testInfo) => {
   await openMap(page);
   await fullPhone(page);

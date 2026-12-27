@@ -260,6 +260,10 @@ export function sayNotStarted(e: unknown): void {
   state.update((s) => ({ ...s, problem }));
 }
 
+export function clearProblem(): void {
+  state.update((s) => ({ ...s, problem: null }));
+}
+
 /**
  * Starts recording, or carries a paused track on in a new stretch. Never before what is on the recorder is
  * known. Throws when it could not, and has then said so: every start there is comes through here.

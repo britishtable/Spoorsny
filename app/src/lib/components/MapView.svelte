@@ -840,7 +840,7 @@
       <TrackButton
         recording={$trackState.recording}
         points={$trackState.points}
-        problem={$trackState.problem ?? ($trackState.recording ? null : rec.problem)}
+        problem={$trackState.problem}
         hike={$hikeOnRecorder !== null}
         noteShown={room !== 'no-note'}
         older={$olderTrack}
