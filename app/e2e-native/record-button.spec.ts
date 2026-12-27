@@ -393,6 +393,34 @@ test("Record tapped during a hike that isn't recording records that hike, and En
   await noChoices(page);
 });
 
+test('End hike says when the hike has no line, and what becomes of a recording that is not its own', { tag: '@core' }, async ({ page }, testInfo) => {
+  await startHike(page, false);
+  const end = page.getByTestId('banners').getByRole('button', { name: 'End hike' });
+  const sheet = page.getByRole('dialog', { name: 'End this hike?' });
+  await end.click();
+  await expect(sheet.getByText('This hike will be saved without a line.')).toBeVisible();
+  await shot(page, testInfo, 'end-hike-no-line');
+  await sheet.getByRole('button', { name: 'Discard this hike' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard hike' }).click();
+  await expect(end).toHaveCount(0);
+
+  // The hiker's own, running since before the hike.
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, -60);
+  await walk(page, 1000, -45);
+  await expect(pause(page, '1.0 km · 15 min')).toBeVisible();
+  await startHike(page, false);
+  await end.click();
+  await expect(sheet.getByText('This hike will be saved without a line, and the recording on the map stays there for you to save or clear.')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await shot(page, testInfo, 'end-hike-other-recording');
+  await sheet.getByRole('button', { name: 'Save hike' }).click();
+  await expect(page).toHaveURL(/\/hike\?id=/);
+  await openMap(page);
+  await expect(pause(page, '1.0 km · 15 min')).toBeVisible();
+});
+
 for (const from of ['the app, not recording', 'the website']) {
   test(`yesterday's track stays out of a hike started on ${from}`, { tag: '@core' }, async ({ page }, testInfo) => {
     await openMap(page);

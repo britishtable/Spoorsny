@@ -61,6 +61,11 @@ describe('finishing', () => {
     expect(now(s.id).finishedAt).not.toBeNull();
   });
 
+  it('on the website, which has no recorder, says nothing of a line', async () => {
+    await open();
+    expect(screen.queryByText(/without a line/)).toBeNull();
+  });
+
   it('Keep hiking leaves it under way', async () => {
     const s = await open();
     await fireEvent.click(screen.getByRole('button', { name: 'Keep hiking' }));

@@ -1,0 +1,106 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { tick } from 'svelte';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import 'fake-indexeddb/auto';
+
+const h = vi.hoisted(() => ({ track: null as unknown as import('svelte/store').Writable<unknown>, fail: false }));
+vi.mock('$lib/native/flag', () => ({ NATIVE: true }));
+vi.mock('$lib/native/track-recorder-plugin', () => ({ TrackRecorder: { setAlerts: async () => {}, clearAlerts: async () => {}, mark: async () => {} } }));
+vi.mock('../track/recorder', async () => {
+  const { writable } = await import('svelte/store');
+  h.track = writable({ recording: false, points: [], problem: null });
+  return {
+    trackState: h.track, waypoints: writable([]), startTrack: async () => {}, stopTrack: async () => {}, flushTrack: async () => {},
+    clearTrack: async () => h.track.set({ recording: false, points: [], problem: null })
+  };
+});
+vi.mock('../tracks/store', async (original) => ({
+  ...(await original<typeof import('../tracks/store')>()),
+  addTracks: async () => { if (h.fail) throw new Error('full'); return [{ id: 't1' }]; }
+}));
+vi.mock('../tracks/layer', () => ({ trackRegion: () => null }));
+vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
+
+import EndHikeSheet from './EndHikeSheet.svelte';
+import { replaceAll, startHike } from '../journal/store';
+import { claimRecording } from '../hike/recording';
+
+/** The End hike sheet of the app, over `points` recorded, each a minute after the last. */
+async function open(points: number, { own = false, recording = true, at = undefined as string | undefined } = {}) {
+  const hike = await startHike('r1');
+  if (own) claimRecording(hike.id);
+  const from = Date.now();
+  h.track.set({ recording, points: Array.from({ length: points }, (_, i) => ({ lon: 18.4, lat: -33.9 + i / 100, at: from + i * 60_000, accuracy: 5 })), problem: null });
+  const onfinished = vi.fn();
+  render(EndHikeSheet, { hikeId: hike.id, at, onfinished, ondiscarded: vi.fn(), onclose: vi.fn() });
+  return { onfinished };
+}
+const NONE = 'This hike will be saved without a line.';
+const KEPT = 'This hike will be saved without a line, and the recording on the map stays there for you to save or clear.';
+const ALONE = 'This hike will be saved without a line, and its recording goes to My tracks on its own.';
+const said = () => screen.queryByText(/without a line/)?.textContent ?? null;
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
+});
+beforeEach(async () => {
+  h.fail = false;
+  localStorage.clear();
+  h.track.set({ recording: false, points: [], problem: null });
+  await replaceAll({ hikes: [], routeNotes: [] });
+});
+
+describe('ending a hike that is saved with no line', () => {
+  it('says so when nothing was recorded, and not as an error', async () => {
+    await open(0, { recording: false });
+    expect(said()).toBe(NONE);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText(NONE).className).not.toContain('error');
+  });
+
+  it("says so when the hike's own recording has no line in it, until it has", async () => {
+    await open(1, { own: true });
+    expect(said()).toBe(NONE);
+    h.track.set({ recording: true, points: [{ at: 1 }, { at: 2 }], problem: null });
+    await tick();
+    expect(said()).toBeNull();
+  });
+
+  it("says that a recording that is not the hike's stays on the recorder, paused or running", async () => {
+    await open(2, { recording: false });
+    expect(said()).toBe(KEPT);
+    h.track.set({ recording: true, points: [], problem: null });
+    await tick();
+    expect(said()).toBe(KEPT);
+  });
+
+  it('says where the recording goes when the hike ended before now', async () => {
+    await open(2, { own: true, at: new Date().toISOString() });
+    expect(said()).toBe(ALONE);
+  });
+
+  it('says nothing when the hike has its line, nor while it is saved', async () => {
+    const { onfinished } = await open(2, { own: true });
+    expect(said()).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(onfinished).toHaveBeenCalled());
+    // The recorder is empty by now, and the sheet not yet gone.
+    expect(said()).toBeNull();
+  });
+
+  it('says nothing before the recorder has been read', async () => {
+    await open(0, { recording: false });
+    h.track.set({ recording: false, points: [], problem: null, ready: false });
+    await tick();
+    expect(said()).toBeNull();
+  });
+
+  it('says nothing of it once the hike has ended', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    h.fail = true;
+    await open(2, { own: true, at: new Date().toISOString() });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await screen.findByRole('alert');
+    expect(said()).toBeNull();
+  });
+});

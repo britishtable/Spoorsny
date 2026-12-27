@@ -5,7 +5,7 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
 import type { Hike, Visibility } from '../data/types';
 import { journalLoaded, visibleHikes } from '../journal/store';
-import { clearTrack, flushTrack, startTrack, stopTrack, trackState } from '../track/recorder';
+import { clearTrack, flushTrack, startTrack, stopTrack, trackState, type TrackState } from '../track/recorder';
 import { hasLine } from '../track/track';
 import { HikeNotSavedError, saveRecording } from '../tracks/save-recording';
 
@@ -78,6 +78,18 @@ export function recordingOf(hike: Pick<Hike, 'id' | 'startedAt'>): 'own' | 'othe
   const { points } = get(trackState);
   if (!points.length) return 'none';
   return recordingOwner() === hike.id && !fromBefore(hike, points) ? 'own' : 'other';
+}
+
+/**
+ * Whether ending a hike under way leaves it with no line, and what then becomes of the recorder's: 'nothing' is
+ * there, one that is not this hike's is 'kept' on the recorder, or this hike's is filed 'alone', as the hike ended
+ * before now (`earlier`). Null when it has its line, or that is not known yet.
+ */
+export function withoutLine(hike: Pick<Hike, 'id' | 'trackId'>, track: TrackState, earlier: boolean): 'nothing' | 'kept' | 'alone' | null {
+  if (hike.trackId !== null || track.ready === false) return null;
+  const line = hasLine(track.points);
+  if (recordingOwner() === hike.id) return !line ? 'nothing' : earlier ? 'alone' : null;
+  return line || track.recording ? 'kept' : 'nothing';
 }
 
 /** Stops the recording of a discarded hike, and throws away its line. Any other recording is left as it is. */

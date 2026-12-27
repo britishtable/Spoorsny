@@ -7,10 +7,12 @@
   import { base } from '$app/paths';
   import type { Visibility } from '$lib/data/types';
   import { whoSees } from '$lib/friends/own-hikes';
-  import { recordingOf } from '$lib/hike/recording';
+  import { recordingOf, withoutLine } from '$lib/hike/recording';
   import { discardHike, finishAnyHike, HikeFinishedError, leaveHike } from '$lib/hike/session.svelte';
   import { hikes, isLocked, newHikeVisibility, SHARE_WITH, viewer, visibilityOf } from '$lib/journal/store';
   import { closeOnBack } from '$lib/native/back';
+  import { NATIVE } from '$lib/native/flag';
+  import { trackState } from '$lib/track/recorder';
 
   let { hikeId, at, start = 'finish', onfinished, ondiscarded, onclose }: {
     hikeId: string;
@@ -36,6 +38,17 @@
   let problem = $state('');
   /** Finished already, by a try that could not save everything or on another phone: only who sees it is left to ask. */
   let over = $derived(!busy && hike !== null && hike.finishedAt !== null);
+  const NO_LINE = {
+    nothing: 'This hike will be saved without a line.',
+    kept: 'This hike will be saved without a line, and the recording on the map stays there for you to save or clear.',
+    alone: 'This hike will be saved without a line, and its recording goes to My tracks on its own.'
+  };
+  /** Said before it is saved, in the app: the website has no recorder. As it was asked about, while saving empties the recorder. */
+  let noLine = $state<keyof typeof NO_LINE | null>(null);
+  $effect.pre(() => {
+    const track = $trackState;
+    if (!busy) noLine = NATIVE && hike && !over ? withoutLine(hike, track, at !== undefined) : null;
+  });
   let dialog = $state<HTMLDialogElement>();
   let title = $state<HTMLElement>();
 
@@ -109,6 +122,7 @@
         </div>
         <p class="about">{whoSees(choice, { signedOut: $viewer === null })}{' '}Your default is {SHARE_WITH[$newHikeVisibility]}.</p>
       {/if}
+      {#if noLine}<p>{NO_LINE[noLine]}</p>{/if}
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}
       <button type="submit" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy}>{busy ? 'Saving…' : 'Save hike'}</button>
       <button type="button" class="ks-btn ks-btn-wide" disabled={busy} onclick={close}>{over ? 'Close' : 'Keep hiking'}</button>
