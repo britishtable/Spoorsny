@@ -7,6 +7,7 @@
   import { bearingDeg, guideStripAside, guideStripHeight, guidance, pointReadout } from '$lib/map/guidance';
   import type { GuideInfo } from '$lib/map/view/guide.svelte';
   import type { Fix } from '$lib/position/source';
+  import UnsavedTrack from './UnsavedTrack.svelte';
 
   let { fix, mapBearing = 0, facing = null, info = null }: {
     fix: Fix | null;
@@ -22,6 +23,8 @@
   // The guidance whose hike is being got ready.
   let starting = $state.raw<unknown>(null);
   let busy = $derived(!!$guidance && starting === $guidance);
+  /** A track of the hiker's own is to be saved or cleared before the hike starts. */
+  let unsaved = $state(false);
   let gone = false;
   onDestroy(() => (gone = true));
   async function hikingMode(): Promise<void> {
@@ -29,9 +32,10 @@
     if (busy || !info?.hike) return;
     problem = null;
     starting = of;
-    const text = await info.hike(() => gone);
+    const why = await info.hike(() => gone);
     if (starting === of) starting = null;
-    if (text) problem = { of, text };
+    if (typeof why === 'string') problem = { of, text: why };
+    else if (why) unsaved = true;
   }
 
   // With nothing worked out yet (no network, no day line), a point is guided to straight.
@@ -80,6 +84,7 @@
     </button>
   </div>
 {/if}
+{#if unsaved}<UnsavedTrack onready={() => { unsaved = false; void hikingMode(); }} oncancel={() => (unsaved = false)} />{/if}
 
 <style>
   /* The whole width under the toolbar: what it says is safety text, so Layers goes below it

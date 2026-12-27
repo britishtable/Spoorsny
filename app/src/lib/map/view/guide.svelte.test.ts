@@ -4,13 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { guidance } from '$lib/map/guidance';
 import type { Point3 } from '$lib/map/profile';
 import { currentRegion, regionById } from '$lib/map/region';
+import { UnsavedTrackError } from '$lib/hike/unsaved-track';
+import { TrackNotReadError } from '$lib/track/recorder';
 import { guideOn, type GuideData } from './guide.svelte';
 import type { MapHost } from './host';
 
-const h = vi.hoisted(() => ({ begin: vi.fn(), goto: vi.fn(), candidates: vi.fn(), tracks: [] as unknown[] }));
+const h = vi.hoisted(() => ({ begin: vi.fn(), empty: vi.fn(), goto: vi.fn(), candidates: vi.fn(), tracks: [] as unknown[] }));
 vi.mock('$app/navigation', () => ({ goto: h.goto }));
 vi.mock('$app/paths', () => ({ base: '' }));
 vi.mock('$lib/hike/session.svelte', () => ({ beginHike: h.begin }));
+vi.mock('$lib/hike/unsaved-track', async (original) => ({ ...(await original<object>()), emptyRecorder: h.empty }));
 vi.mock('$lib/hike/notables', () => ({ hikeCandidates: h.candidates, archiveTileFetch: () => async () => null }));
 vi.mock('$lib/tracks/store', async (original) => {
   const { writable } = await import('svelte/store');
@@ -37,6 +40,7 @@ function start() {
 beforeEach(() => {
   guidance.set(null);
   h.begin.mockReset().mockResolvedValue('hike-1');
+  h.empty.mockReset().mockResolvedValue(undefined);
   h.goto.mockReset();
   h.candidates.mockReset().mockResolvedValue(['found']);
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ landmarks: own }))));
@@ -60,17 +64,46 @@ describe('guidance and hiking mode', () => {
     expect(guide.info?.hike).toBeUndefined();
   });
 
-  it('begins a hike from a followed day, without recording, and clears the guidance', async () => {
+  it('begins a hike from a followed day, which records, and clears the guidance', async () => {
     const guide = start();
     guide.followDay('d2', 'Day 2');
     flushSync();
     expect(await guide.info!.hike!()).toBeNull();
     const [plan, opts] = h.begin.mock.calls[0];
     expect(plan).toEqual({ source: 'day', routeIds: [], label: 'Day 2', shape: 'one-way', coords: day, regionId: 'cape-town' });
-    expect(opts).toEqual({ routeId: null, record: false, candidates: ['found'] });
+    expect(opts).toEqual({ routeId: null, record: true, candidates: ['found'] });
     expect(h.candidates.mock.calls[0].slice(2)).toEqual([own, []]);
     expect(get(guidance)).toBeNull();
     expect(h.goto).toHaveBeenCalledWith('/?hike=hike-1');
+  });
+
+  it("asks about a track of the hiker's own on the recorder before the map is read, and keeps guiding", async () => {
+    h.empty.mockRejectedValue(new UnsavedTrackError());
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const guide = start();
+    guide.followTrack(h.tracks[0] as never);
+    flushSync();
+    expect(await guide.info!.hike!()).toEqual({ unsaved: true });
+    expect(h.candidates).not.toHaveBeenCalled();
+    expect(h.begin).not.toHaveBeenCalled();
+    expect(get(guidance)).not.toBeNull();
+    expect(logged).not.toHaveBeenCalled();
+    // One recorded while the map was being read is asked about too.
+    h.empty.mockResolvedValue(undefined);
+    h.begin.mockRejectedValueOnce(new UnsavedTrackError());
+    expect(await guide.info!.hike!()).toEqual({ unsaved: true });
+    expect(get(guidance)).not.toBeNull();
+  });
+
+  it('says so when the recorder cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const why = new TrackNotReadError();
+    h.empty.mockRejectedValue(why);
+    const guide = start();
+    guide.followDay('d2', 'Day 2');
+    flushSync();
+    expect(await guide.info!.hike!()).toBe(why.message);
+    expect(h.begin).not.toHaveBeenCalled();
   });
 
   it('begins a hike from a reversed track with the reversed line', async () => {

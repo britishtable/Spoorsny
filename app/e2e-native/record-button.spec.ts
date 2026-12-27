@@ -49,13 +49,24 @@ async function freeWalk(page: Page): Promise<void> {
   await page.getByRole('menuitem', { name: 'Free walk in hiking mode' }).click();
   await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
 }
+/** A track imported and followed, on the map: 3 km north from where the phone is. */
+async function follow(page: Page): Promise<void> {
+  const gpx = '<gpx><trk><name>Contour path</name><trkseg><trkpt lat="-33.9735" lon="18.399"><ele>300</ele></trkpt><trkpt lat="-33.9600" lon="18.399"><ele>400</ele></trkpt><trkpt lat="-33.9465" lon="18.399"><ele>350</ele></trkpt></trkseg></trk></gpx>';
+  await page.goto('tracks', { waitUntil: 'networkidle' });
+  await page.getByLabel('Import GPX file').setInputFiles({ name: 'contour.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(gpx) });
+  await expect(page.getByLabel('Track name')).toHaveValue('Contour path');
+  await page.getByRole('button', { name: 'Show on map' }).click();
+  await mapReady(page);
+  await page.getByRole('button', { name: 'Follow this track' }).click();
+  await expect(page.getByRole('button', { name: 'Hiking mode' })).toBeVisible();
+}
 const pause = (page: Page, figures = '') => page.getByRole('button', { name: `Pause recording (${figures}` });
 const resume = (page: Page, figures = '') => page.getByRole('button', { name: `Resume recording (${figures}` });
 async function noChoices(page: Page): Promise<void> {
   for (const name of CHOICES) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
 }
 /** The hikes as they are kept on the phone. */
-const journal = (page: Page) => page.evaluate(() => new Promise<{ startedAt: string | null; finishedAt: string | null }[]>((done, fail) => {
+const journal = (page: Page) => page.evaluate(() => new Promise<{ id: string; startedAt: string | null; finishedAt: string | null; trackId: string | null }[]>((done, fail) => {
   const open = indexedDB.open('kaapspoor');
   open.onerror = () => fail(open.error);
   open.onsuccess = () => {
@@ -472,6 +483,45 @@ test("a track of the hiker's own still running is asked about before a free walk
   await begin.click();
   await ask.getByRole('button', { name: 'Clear' }).click();
   await ask.getByRole('button', { name: 'Tap again to clear' }).click();
+  await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
+  await expect(pause(page, '0 m · 0 min')).toBeVisible();
+});
+
+test('a hike started from a followed track records, and End hike saves its line', { tag: '@core' }, async ({ page }, testInfo) => {
+  await follow(page);
+  await page.getByRole('button', { name: 'Hiking mode' }).click();
+  await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
+  await expect(pause(page)).toBeVisible();
+  await noChoices(page);
+  await walk(page, 0, 0);
+  await walk(page, 300, 5);
+  await expect(pause(page, '300 m · 5 min')).toBeVisible();
+  await shot(page, testInfo, 'followed-track-recording');
+  await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+  await expect(page).toHaveURL(/\/hike\?id=/);
+  const [hike] = await journal(page);
+  expect(hike.trackId).not.toBeNull();
+  await page.goto('tracks', { waitUntil: 'networkidle' });
+  await expect(page.getByText(/Recorded · 300 m · 5 min/)).toBeVisible();
+});
+
+test("a track of the hiker's own is asked about before a followed track becomes a hike", { tag: '@core' }, async ({ page }, testInfo) => {
+  await follow(page);
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, 0);
+  await walk(page, 1000, 15);
+  const begin = page.getByRole('button', { name: 'Hiking mode' });
+  await begin.click();
+  const ask = page.getByRole('dialog', { name: "You're already recording a track" });
+  await expect(ask.getByText('1.0 km · 15 min so far. Stop it and save it to My tracks, or clear it?')).toBeVisible();
+  await shot(page, testInfo, 'followed-track-unsaved');
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(begin).toBeVisible();
+  await expect(pause(page, '1.0 km · 15 min')).toBeVisible();
+  await begin.click();
+  await ask.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
   await expect(pause(page, '0 m · 0 min')).toBeVisible();
 });

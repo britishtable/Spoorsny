@@ -4,6 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import GuideStrip from './GuideStrip.svelte';
 import { bearingDeg, guidance } from '$lib/map/guidance';
 
+vi.mock('$lib/hike/unsaved-track', async () => {
+  const { writable } = await import('svelte/store');
+  return { unsavedTrack: writable({ figures: '3.0 km · 40 min', running: false }), saveUnsavedTrack: async () => {}, clearUnsavedTrack: async () => {} };
+});
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
+
 // The strip measures its own height for the purpose chip; jsdom has no ResizeObserver, and
 // nothing here depends on a size.
 globalThis.ResizeObserver ??= class {
@@ -101,6 +107,24 @@ describe('GuideStrip', () => {
     done(null);
     await waitFor(() => expect(text()).not.toContain('Getting the map ready'));
     expect(button.getAttribute('aria-busy')).toBe('false');
+  });
+
+  it("asks about a track of the hiker's own first, then starts the hike; Cancel goes on guiding", async () => {
+    guidance.set({ kind: 'track', id: 't1', label: 'Sunday walk', reverse: false });
+    const hike = vi.fn<() => Promise<{ unsaved: true } | null>>(async () => ({ unsaved: true }));
+    render(GuideStrip, { fix: null, mapBearing: 0, info: { hike } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Hiking mode' }));
+    await screen.findByRole('dialog', { name: 'You have an unsaved track' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(hike).toHaveBeenCalledTimes(1);
+    expect(get(guidance)).not.toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Hiking mode' }));
+    await screen.findByRole('dialog');
+    hike.mockResolvedValue(null);
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(hike).toHaveBeenCalledTimes(3));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('has no Hiking mode button for Navigate here', () => {

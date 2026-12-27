@@ -6,6 +6,7 @@ import type { GeoJSONSource } from 'maplibre-gl';
 import { archiveTileFetch, hikeCandidates } from '$lib/hike/notables';
 import { planForLine } from '$lib/hike/plan';
 import { beginHike } from '$lib/hike/session.svelte';
+import { emptyRecorder, UnsavedTrackError } from '$lib/hike/unsaved-track';
 import { ActiveHikeError } from '$lib/journal/store';
 import { guidance, type Guidance } from '$lib/map/guidance';
 import { closeCard } from '$lib/map/info-card';
@@ -18,7 +19,7 @@ import { AIM_AHEAD_M, aimPoint, pointGuide, routeToTarget, type TrailNet, type T
 import { dayProgress, paceFactor } from '$lib/map/trip-progress';
 import { livePosition } from '$lib/position/live';
 import type { RouteStatus } from '$lib/position/route-status';
-import { trackState } from '$lib/track/recorder';
+import { TrackNotReadError, trackState } from '$lib/track/recorder';
 import { followCoords, hops } from '$lib/tracks/follow';
 import { savedTracks, tracksLoaded, type SavedTrack } from '$lib/tracks/store';
 import type { MapHost } from './host';
@@ -32,6 +33,9 @@ export interface GuideData {
   readonly trailNetwork: { id: string; net: TrailNet } | null;
 }
 
+/** Why hiking mode did not start: words to show, or a track of the hiker's own to be saved or cleared first. */
+export type NoHike = string | { unsaved: true };
+
 /** What the strip shows beside the name. Without a fix there may be only the way into hiking mode. */
 export interface GuideInfo {
   headline?: string;
@@ -41,7 +45,7 @@ export interface GuideInfo {
    * A followed day or track only: walk it in hiking mode instead. Resolves to why it could not,
    * or null. `cancelled` is asked after the map has been read.
    */
-  hike?: (cancelled?: () => boolean) => Promise<string | null>;
+  hike?: (cancelled?: () => boolean) => Promise<NoHike | null>;
 }
 
 /** Weak signal must not hold up a start. */
@@ -72,16 +76,18 @@ async function lineCandidates(coords: Point3[], regionId: string) {
 }
 
 /**
- * Leaves the guidance strip for hiking mode on the line being followed. The recorder is not
- * started: it has its own button. Nothing happens if the guiding was stopped or changed meanwhile.
+ * Leaves the guidance strip for hiking mode on the line being followed, recorded as every hike is
+ * (in the Android app). Nothing happens if the guiding was stopped or changed meanwhile.
  */
 async function hikeFromGuidance(
   g: Extract<Guidance, { kind: 'day' | 'track' }>,
   coords: Point3[],
   cancelled: () => boolean
-): Promise<string | null> {
+): Promise<NoHike | null> {
   let id: string;
   try {
+    // Asked before the map is read, which can take a while.
+    await emptyRecorder();
     const from = { lon: coords[0][0], lat: coords[0][1] };
     // Outside every region, the one on the map is the better guess than regionAt's default.
     const found = regionAt(from);
@@ -89,10 +95,12 @@ async function hikeFromGuidance(
     const plan = planForLine(g.kind, g.label, coords, regionId);
     const candidates = await lineCandidates(coords, regionId);
     if (cancelled() || get(guidance) !== g) return null;
-    id = await beginHike(plan, { routeId: null, record: false, candidates });
+    id = await beginHike(plan, { routeId: null, record: true, candidates });
   } catch (e) {
+    if (e instanceof UnsavedTrackError) return { unsaved: true };
     console.error('hike: could not start from the guidance', e);
-    return e instanceof ActiveHikeError ? "You're already on a hike." : "Couldn't start the hike on this device.";
+    return e instanceof ActiveHikeError ? "You're already on a hike."
+      : e instanceof TrackNotReadError ? e.message : "Couldn't start the hike on this device.";
   }
   guidance.set(null);
   try {
@@ -238,7 +246,7 @@ export function guideOn(host: MapHost, data: GuideData) {
   });
 
   // One tap, one hike: the map takes a moment to read. A change of guidance is a new tap.
-  let starting: { of: Guidance; work: Promise<string | null> } | null = null;
+  let starting: { of: Guidance; work: Promise<NoHike | null> } | null = null;
   let hike = $derived.by((): GuideInfo['hike'] => {
     const g = guide.current;
     const coords = followedLine;
