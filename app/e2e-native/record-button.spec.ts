@@ -592,6 +592,12 @@ test.describe('the strip on the smallest phone with Larger text', () => {
       };
       const emergency = bar.getByRole('button', { name: 'Emergency' });
       await clear('hiking', [pause(page), locate, emergency]);
+      // What fades is a place that is cut or has others whole above it, never the only one there is to read.
+      expect(await strip.locator('.ahead').evaluate((el) => {
+        const view = el.getBoundingClientRect();
+        const whole = [...el.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().bottom <= view.bottom + 1).length;
+        return whole > 0 || getComputedStyle(el).maskImage === 'none';
+      })).toBe(true);
       await bar.getByRole('button', { name: 'Whole map' }).click();
       await clear('whole-map', [pause(page), locate, emergency]);
       // Paused, and then it could not start again: a line more in the strip, and the reason over the button.

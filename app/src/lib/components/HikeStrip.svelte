@@ -103,11 +103,21 @@
   /** Less than a place's own height shows no place. */
   const PLACE = 44;
   let strip = $state<HTMLElement>();
-  /** Some of the places ahead are out of sight, below those that show. */
-  let more = $state(false);
+  /**
+   * How much of the places ahead fades at the bottom, in px, where some are out of sight below: the one that is
+   * cut, or the last whole one where others are whole above it. Never the only one there is to read.
+   */
+  let fade = $state(0);
   function look(): void {
     const places = strip?.querySelector('.ahead');
-    more = !!places && places.scrollHeight - places.scrollTop - places.clientHeight > 1;
+    fade = 0;
+    if (!places || places.scrollHeight - places.scrollTop - places.clientHeight <= 1) return;
+    const view = places.getBoundingClientRect();
+    const whole = [...places.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((r) => r.top >= view.top - 1 && r.bottom <= view.bottom + 1);
+    if (!whole.length) return;
+    const most = 1.6 * parseFloat(getComputedStyle(places).fontSize);
+    const cut = view.bottom - whole[whole.length - 1].bottom;
+    fade = cut >= 8 ? Math.min(cut, most) : whole[0].bottom < whole[whole.length - 1].top + 1 ? most : 0;
   }
   function fit(): void {
     const el = strip;
@@ -170,7 +180,7 @@
       </span>
     </div>
     {#if ahead.length}
-      <div class="ahead figures" class:more onscroll={look}>
+      <div class="ahead figures" class:more={fade > 0} style:--fade="{fade}px" onscroll={look}>
         {#each ahead as { item, label }, i (item.id)}
           <span class="figure">
             {#if i}<span class="dot" aria-hidden="true">·</span>{/if}
@@ -205,8 +215,8 @@
   .dot { position: absolute; top: 50%; left: -0.8em; width: 0.8em; transform: translateY(-50%); text-align: center; }
   .strip > * { flex: none; }
   .strip > .ahead { flex: 0 1 auto; min-height: 0; overflow-y: auto; font-size: var(--ks-text-lg); }
-  /* It scrolls: the last that shows fades away, and does so onto the strip's own colour. */
-  .ahead.more { mask-image: linear-gradient(to top, transparent, var(--ks-ink) 1.6em); }
+  /* It scrolls: what is cut at the bottom fades away, onto the strip's own colour. */
+  .ahead.more { mask-image: linear-gradient(to top, transparent, var(--ks-ink) var(--fade)); }
   /* Inside the button, as what scrolls cuts what is outside. */
   .ahead button:focus-visible { outline-offset: -3px; }
   .ahead button {
