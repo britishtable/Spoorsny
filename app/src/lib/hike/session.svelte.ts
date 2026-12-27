@@ -3,9 +3,9 @@
  * phone at every step, so a reload, or Android killing the page, comes back to the same walk.
  */
 import { derived, get, writable, type Readable } from 'svelte/store';
-import type { JournalPlan } from '../data/types';
+import type { Hike, JournalPlan } from '../data/types';
 import {
-  activeHike, deleteHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, isLocked, startHike, updateHike, viewer, visibilityOf, type Finish
+  activeHike, deleteHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, isLocked, startHike, updateHike, viewer, visibilityOf, visibleHikes, type Finish
 } from '../journal/store';
 import { guidance } from '../map/guidance';
 import { batterySaver, liveIntervalMs } from '../map/power';
@@ -165,13 +165,20 @@ export async function resumeRecording(): Promise<void> {
   if (NATIVE && s) void syncPocketAlerts(s, get(pocketAlerts));
 }
 
+/** The hike under way on this phone: the one in hiking mode, or else the journal's, which can hold one from the website too. */
+function hikeHere(): Hike | null {
+  const id = (get(store) ?? saved())?.hikeId;
+  const own = get(visibleHikes).find((h) => h.id === id && h.startedAt !== null && h.finishedAt === null);
+  return own ?? get(activeHike);
+}
+
 /**
  * Starts recording from the record button. During a hike under way the recording is that hike's from then on,
  * as if the hike had started it; with points from before the hike it stays the hiker's own.
  */
 export async function startFromButton(): Promise<void> {
   await startTrack();
-  const hike = get(activeHike);
+  const hike = hikeHere();
   if (!hike || fromBefore(hike, get(trackState).points)) return;
   claimRecording(hike.id);
   const s = onRecorder();

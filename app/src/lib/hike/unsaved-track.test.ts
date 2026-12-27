@@ -252,6 +252,38 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
         expect(JSON.parse(localStorage.getItem(hiking.HIKE_SESSION_KEY)!)).toMatchObject({ hikeId: id, record: true });
         alerts.mockRestore();
       });
+      it.each(['on the screen', 'only saved on the phone'])("is this phone's hike's, not one that came in from the website, hiking mode %s", async (where) => {
+        const id = await hikeFrom(0);
+        const here = get(journal.hikes).get(id)!;
+        const web = { ...here, id: 'web', startedAt: new Date(p(0, -120).at).toISOString() };
+        // First in the journal, so the one it calls under way.
+        await journal.replaceAll({ hikes: [web, here], routeNotes: [] });
+        if (where !== 'on the screen') {
+          await fresh();
+          await rec.initTrack({ async start(onFix) { emit = onFix; return async () => {}; } });
+          await journal.hydrate();
+          const all = get(journal.hikes);
+          await journal.replaceAll({ hikes: [all.get('web')!, all.get(id)!], routeNotes: [] });
+        }
+        expect(get(journal.activeHike)!.id).toBe('web');
+        await hiking.startFromButton();
+        expect(recording.recordingOwner()).toBe(id);
+        emit(p(-34, 1));
+        emit(p(-34.001, 10));
+        await hiking.finishAnyHike(id, { visibility: 'FRIENDS' });
+        expect(get(journal.hikes).get(id)!.trackId).toBe(get(tracks.savedTracks)[0].id);
+        expect(get(journal.hikes).get('web')).toMatchObject({ finishedAt: null, trackId: null });
+        // This phone's hike over, the website's is the one under way.
+        await hiking.startFromButton();
+        expect(recording.recordingOwner()).toBe('web');
+      });
+      it("is the journal's hike's when the one in hiking mode has ended elsewhere", async () => {
+        const id = await hikeFrom(0);
+        const here = get(journal.hikes).get(id)!;
+        await journal.replaceAll({ hikes: [{ ...here, finishedAt: new Date(p(0, 30).at).toISOString() }, { ...here, id: 'web' }], routeNotes: [] });
+        await hiking.startFromButton();
+        expect(recording.recordingOwner()).toBe('web');
+      });
       it("carried on from before the hike, stays the hiker's own", async () => {
         await ownTrack();
         await rec.stopTrack();
