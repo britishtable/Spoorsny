@@ -287,7 +287,7 @@ public class TrackRecorderService extends Service {
             if (!state.recording()) log.rotate();
             boolean resumed = state.recording();
             state.begin(stepM);
-            begin(resumed ? "resume" : "start", "by=app");
+            begin(resumed ? "resume" : "start", true);
             return START_STICKY;
         }
         // Restarted by Android after it killed the process, with no instructions: carry on the
@@ -297,12 +297,12 @@ public class TrackRecorderService extends Service {
             return START_NOT_STICKY;
         }
         stepM = state.stepM();
-        begin("resume", "by=android");
+        begin("resume", false);
         return START_STICKY;
     }
 
-    private void begin(String kind, String how) {
-        log.event(kind, how + " stepM=" + stepM + " points=" + store.count());
+    private void begin(String kind, boolean byApp) {
+        log.event(kind, (byApp ? "by=app" : "by=android") + " stepM=" + stepM + " points=" + store.count());
         logPower();
         logBattery();
         try {
@@ -314,10 +314,13 @@ public class TrackRecorderService extends Service {
             }
         } catch (RuntimeException e) {
             // Android refuses a location service started while the app is not in view (a restart
-            // after a kill can be one). The recording carries on when the app is next opened.
+            // after a kill can be one). That recording carries on when the app is next opened. One the
+            // app asked for is over: the page would otherwise say that it records when nothing does.
             log.event("refused", e.getClass().getSimpleName() + ": " + e.getMessage());
-            problem("Recording was interrupted by the phone. It carries on now the app is open again.", false);
-            stopSelf();
+            Refusal refusal = Refusal.of(byApp);
+            problem(refusal.message, refusal.ended);
+            if (refusal.ended) end();
+            else stopSelf();
             return;
         }
         synchronized (PAUSED) {
