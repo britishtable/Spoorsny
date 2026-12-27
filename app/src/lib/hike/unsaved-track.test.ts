@@ -198,6 +198,81 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
       expect(get(journal.hikes).get(id)!.finishedAt).not.toBeNull();
       expect(get(journal.hikes).size).toBe(1);
     });
+    describe('a recording started from the record button', () => {
+      /** Under way since `startedMin`, started without recording, along a line. */
+      async function hikeFrom(startedMin: number) {
+        const line: HikePlan = { ...free, source: 'track', shape: 'one-way', coords: [[18.4, -34], [18.4, -34.1]] };
+        const id = await hiking.beginHike(line, { routeId: null, record: false, candidates: [] });
+        await journal.replaceAll({ hikes: [{ ...get(journal.hikes).get(id)!, startedAt: new Date(p(0, startedMin).at).toISOString() }], routeNotes: [] });
+        return id;
+      }
+      it("is that hike's: ending the hike saves it as the hike's line", async () => {
+        const id = await hikeFrom(0);
+        await hiking.startFromButton();
+        expect(recording.recordingOwner()).toBe(id);
+        expect(get(recording.hikeOnRecorder)).toBe(id);
+        // The phone's first fix may be a moment older than the hike.
+        emit(p(-34, -0.5));
+        emit(p(-34.001, 10));
+        expect(recording.recordingOf(get(journal.hikes).get(id)!)).toBe('own');
+        await hiking.endHike({ visibility: 'FRIENDS' });
+        const [track] = get(tracks.savedTracks);
+        expect(lats(track)).toEqual([[-34, -34.001]]);
+        expect(get(journal.hikes).get(id)).toMatchObject({ trackId: track.id });
+        expect(get(journal.hikes).get(id)!.finishedAt).not.toBeNull();
+        expect(get(rec.trackState)).toMatchObject({ recording: false, points: [] });
+        expect(recording.recordingOwner()).toBeNull();
+      });
+      it('goes with the hike when it is discarded', async () => {
+        const id = await hikeFrom(0);
+        await hiking.startFromButton();
+        emit(p(-34, 1));
+        emit(p(-34.001, 10));
+        await hiking.discardHike(id);
+        expect(get(rec.trackState)).toMatchObject({ recording: false, points: [] });
+        expect(get(tracks.savedTracks)).toEqual([]);
+      });
+      it.each(['on the screen', 'only saved on the phone'])('can alert in the pocket, hiking mode %s', async (where) => {
+        const plugin = (await import('$lib/native/track-recorder-plugin')).TrackRecorder;
+        const alerts = vi.spyOn(plugin, 'setAlerts');
+        localStorage.setItem('ks-pocket-alerts', '1');
+        await fresh();
+        await rec.initTrack({ async start(onFix) { emit = onFix; return async () => {}; } });
+        const id = await hikeFrom(0);
+        if (where !== 'on the screen') {
+          // The app closed and opened again.
+          await fresh();
+          await rec.initTrack({ async start(onFix) { emit = onFix; return async () => {}; } });
+          await journal.hydrate();
+        }
+        await hiking.startFromButton();
+        await vi.waitFor(() => expect(alerts).toHaveBeenCalledWith(expect.objectContaining({ hikeId: id })));
+        if (where === 'on the screen') expect(get(hiking.hikeSession)).toMatchObject({ record: true });
+        else expect(get(hiking.hikeSession)).toBeNull();
+        expect(JSON.parse(localStorage.getItem(hiking.HIKE_SESSION_KEY)!)).toMatchObject({ hikeId: id, record: true });
+        alerts.mockRestore();
+      });
+      it("carried on from before the hike, stays the hiker's own", async () => {
+        await ownTrack();
+        await rec.stopTrack();
+        const id = await hikeFrom(24 * 60);
+        await hiking.startFromButton();
+        expect(recording.recordingOwner()).toBeNull();
+        emit(p(-34, 24 * 60 + 5));
+        expect(recording.recordingOf(get(journal.hikes).get(id)!)).toBe('other');
+      });
+      it("that could not start is not the hike's, and with no hike on, is nobody's but the hiker's", async () => {
+        await hikeFrom(0);
+        const full = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => { throw new Error('full'); });
+        await expect(hiking.startFromButton()).rejects.toThrow('full');
+        full.mockRestore();
+        expect(recording.recordingOwner()).toBeNull();
+        await journal.replaceAll({ hikes: [], routeNotes: [] });
+        await hiking.startFromButton();
+        expect(recording.recordingOwner()).toBeNull();
+        expect(get(rec.trackState).recording).toBe(true);
+      });
+    });
     it('older points that make no line are cleared without a question', async () => {
       await rec.startTrack();
       emit(p(-33.9, 0));

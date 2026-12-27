@@ -1,7 +1,8 @@
 import { get } from 'svelte/store';
+import { startFromButton } from '$lib/hike/session.svelte';
 import { NATIVE } from '$lib/native/flag';
 import { needsAttention, type RecordingHealth } from '$lib/track/health';
-import { clearProblem, sayNotStarted, startTrack, trackState, waypoints } from '$lib/track/recorder';
+import { clearProblem, sayNotStarted, trackState, waypoints } from '$lib/track/recorder';
 import { toGpx } from '$lib/track/track';
 
 /** Starting a recording, with the phone checked first, and sharing the track as GPX. */
@@ -25,7 +26,7 @@ export function recording() {
         // The check must never be what stops a recording.
       }
     }
-    await startTrack();
+    await startFromButton();
   }
   // What comes before the recorder can fail as well. All of it is said in the one place (trackState.problem),
   // so that the next recording to start, wherever it is started from, takes it away.
@@ -76,7 +77,7 @@ export function recording() {
     /** Runs what starts a recording; it never throws, and what went wrong is in trackState.problem. */
     attempt,
     record, recheck, allowNotifications, exportTrack,
-    startAnyway(): void { recordCheck = null; void attempt(startTrack); },
+    startAnyway(): void { recordCheck = null; void attempt(startFromButton); },
     cancel(): void { recordCheck = null; },
     openSettings(): void { void phoneHealth().then((m) => m.openAppSettings()).catch(() => {}); }
   };

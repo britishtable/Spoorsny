@@ -1,6 +1,6 @@
 /**
- * Which hike switched the recorder on, so that finishing it, however that is done, switches it
- * off again. A recording the hiker started themselves belongs to no hike.
+ * Which hike the recording is for, so that finishing it, however that is done, switches the recorder
+ * off again. A recording begun with no hike under way belongs to none.
  */
 import { derived, get, writable, type Readable } from 'svelte/store';
 import type { Hike, Visibility } from '../data/types';
@@ -45,7 +45,7 @@ export function claimRecording(hikeId: string): void {
   owner.set(recordingOwner());
 }
 
-/** Stops the recorder if this hike started it, and empties it of points that make no line. */
+/** Stops the recorder if it is recording this hike, and empties it of points that make no line. */
 export async function releaseRecording(hikeId: string): Promise<void> {
   if (recordingOwner() !== hikeId) return;
   try {
@@ -71,8 +71,8 @@ export function fromBefore(hike: Pick<Hike, 'startedAt'>, points: { at: number }
 }
 
 /**
- * What is on the recorder, for a hike under way: 'own', all recorded for this hike; 'other', a recording the
- * hiker started themselves, or one with points from before the hike; or 'none'.
+ * What is on the recorder, for a hike under way: 'own', all recorded for this hike; 'other', a recording
+ * that is not this hike's, or one with points from before the hike; or 'none'.
  */
 export function recordingOf(hike: Pick<Hike, 'id' | 'startedAt'>): 'own' | 'other' | 'none' {
   const { points } = get(trackState);
@@ -80,7 +80,7 @@ export function recordingOf(hike: Pick<Hike, 'id' | 'startedAt'>): 'own' | 'othe
   return recordingOwner() === hike.id && !fromBefore(hike, points) ? 'own' : 'other';
 }
 
-/** Stops the recording a discarded hike started, and throws away its line. Any other recording is left as it is. */
+/** Stops the recording of a discarded hike, and throws away its line. Any other recording is left as it is. */
 export async function discardRecording(hike: Pick<Hike, 'id' | 'startedAt'>): Promise<void> {
   const own = recordingOf(hike) === 'own';
   await releaseRecording(hike.id);
@@ -88,7 +88,7 @@ export async function discardRecording(hike: Pick<Hike, 'id' | 'startedAt'>): Pr
 }
 
 /**
- * Files the recording this hike started in My tracks, as Save does from the recorder's own button:
+ * Files this hike's recording in My tracks, as Save does from the recorder's own button:
  * with `open` (the hike is still under way in the journal) as the hike's track, which finishes the
  * hike; otherwise as a track alone. The recorder is emptied, so the next hike starts afresh. A
  * recording with no line in it is left for releaseRecording to stop.

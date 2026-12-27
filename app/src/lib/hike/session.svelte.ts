@@ -5,7 +5,7 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
 import type { JournalPlan } from '../data/types';
 import {
-  deleteHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, isLocked, startHike, updateHike, viewer, visibilityOf, type Finish
+  activeHike, deleteHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, isLocked, startHike, updateHike, viewer, visibilityOf, type Finish
 } from '../journal/store';
 import { guidance } from '../map/guidance';
 import { batterySaver, liveIntervalMs } from '../map/power';
@@ -14,19 +14,19 @@ import { markOnce } from '../perf/marks';
 import { startLive, stopLive } from '../position/live';
 import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
-import { startTrack } from '../track/recorder';
+import { startTrack, trackState } from '../track/recorder';
 import { acceptFix, trackDistanceM, type TrackPoint } from '../track/track';
 import { aheadItems, crossedBetween, freeItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import { reversedPlan, type HikePlan } from './plan';
 import { canAlert, pocketAlerts, syncPocketAlerts } from './pocket';
-import { claimRecording, discardRecording, fileRecording, recordingOwner, recordingPaused, releaseRecording } from './recording';
+import { claimRecording, discardRecording, fileRecording, fromBefore, recordingOwner, recordingPaused, releaseRecording } from './recording';
 import { stepProgress, type HikeProgress } from './progress';
 import { emptyRecorder } from './unsaved-track';
 
 export interface HikeSession {
   hikeId: string;
   plan: HikePlan;
-  /** The hiker's choice at Start. Only the Android app records, whatever it says. */
+  /** The hiker's choice at Start, or since, from the record button. Only the Android app records, whatever it says. */
   record: boolean;
   startedAt: number;
   progress: HikeProgress | null;
@@ -55,6 +55,10 @@ let ending: Promise<{ hikeId: string; passed: Pass[] }> | null = null;
 
 function save(s: Saved): void {
   store.set(s);
+  keep(s);
+}
+
+function keep(s: Saved): void {
   try {
     globalThis.localStorage?.setItem(HIKE_SESSION_KEY, JSON.stringify(s));
   } catch {
@@ -159,6 +163,24 @@ export async function resumeRecording(): Promise<void> {
   await startTrack();
   const s = onRecorder();
   if (NATIVE && s) void syncPocketAlerts(s, get(pocketAlerts));
+}
+
+/**
+ * Starts recording from the record button. During a hike under way the recording is that hike's from then on,
+ * as if the hike had started it; with points from before the hike it stays the hiker's own.
+ */
+export async function startFromButton(): Promise<void> {
+  await startTrack();
+  const hike = get(activeHike);
+  if (!hike || fromBefore(hike, get(trackState).points)) return;
+  claimRecording(hike.id);
+  const s = onRecorder();
+  if (!s) return;
+  const recorded = { ...s, record: true };
+  // Only saved on the phone, it is not opened by this.
+  if (get(store)) save(recorded);
+  else keep(recorded);
+  void syncPocketAlerts(recorded, get(pocketAlerts));
 }
 
 /** The session of the hike on the recorder: live, or after a reload only saved on the phone. */

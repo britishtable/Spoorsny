@@ -61,8 +61,9 @@ export const olderTrack: Readable<boolean> = derived(
 );
 
 /**
- * Saves the track as the map's own button does. During a hike it is that hike's, and ends it; one begun
- * before the hike is not, so saved as a hike it is one of its own, and the hike under way goes on.
+ * Saves the track as the map's own button does. During a hike, one recorded since it began is that hike's,
+ * and ends it; one begun before the hike is not, so saved as a hike it is one of its own, and the hike
+ * under way goes on.
  */
 export function saveFromMap(choice: Omit<SaveRecordingInput, 'routeId' | 'activeHikeId'>): ReturnType<typeof saveRecording> {
   const hike = get(olderTrack) ? null : get(activeHike);

@@ -33,12 +33,14 @@ async function mapReady(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 45_000 });
 }
 /** Start hike on a route's page, recording as it does unless told not to, then back on the map. */
-async function startHike(page: Page): Promise<void> {
+async function startHike(page: Page, record = true): Promise<void> {
   // The way back to the map is a step back.
   await openMap(page);
   await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Start hike' }).click();
-  await page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Start hike' });
+  if (!record) await sheet.getByRole('checkbox', { name: "Don't record" }).check();
+  await sheet.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('button', { name: 'End hike' }).first()).toBeVisible();
   await page.getByRole('link', { name: 'Map', exact: true }).click();
   await mapReady(page);
@@ -359,6 +361,38 @@ test("a track of the hiker's own is saved before a hike starts, so the hike's li
   await expect(page.getByText(/Recorded · 200 m/)).toBeVisible();
 });
 
+test("Record tapped during a hike that isn't recording records that hike, and End hike saves its line", { tag: '@core' }, async ({ page }, testInfo) => {
+  // Asked about the phone first, as Record does.
+  await page.addInitScript(() => {
+    const cap = (window as unknown as { Capacitor: { nativePromise: (p: string, m: string, o: object) => Promise<unknown> } }).Capacitor;
+    const call = cap.nativePromise;
+    cap.nativePromise = async (p, m, o) => (m === 'health' ? { notifications: true, batteryUnrestricted: true, powerSave: true, location: 'granted' } : call(p, m, o));
+  });
+  await startHike(page, false);
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await page.getByRole('dialog', { name: 'Before you record' }).getByRole('button', { name: 'Record anyway' }).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, 0);
+  await walk(page, 300, 5);
+  // Paused as a hike's recording is: nothing here to clear it with.
+  await pause(page, '300 m · 5 min').click();
+  await expect(resume(page)).toBeVisible();
+  await expect(page.getByTestId('banners').getByText('Recording paused')).toBeVisible();
+  await noChoices(page);
+  await shot(page, testInfo, 'record-tapped-paused');
+  await resume(page).click();
+  await expect(pause(page)).toBeVisible();
+  await page.getByTestId('banners').getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+  await expect(page).toHaveURL(/\/hike\?id=/);
+  const [hike, ...others] = await journal(page);
+  expect(others).toEqual([]);
+  expect(hike.trackId).not.toBeNull();
+  await openMap(page);
+  await expect(page.getByRole('button', { name: 'Record track' })).toBeVisible();
+  await noChoices(page);
+});
+
 for (const from of ['the app, not recording', 'the website']) {
   test(`yesterday's track stays out of a hike started on ${from}`, { tag: '@core' }, async ({ page }, testInfo) => {
     await openMap(page);
@@ -421,13 +455,16 @@ for (const from of ['the app, not recording', 'the website']) {
     await walk(page, 100, 1);
     await walk(page, 300, 5);
     await pause(page, '200 m · 4 min').click();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByText('This track started before your hike')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Save track' }).click();
-    await expect(page.getByTestId('banners').getByRole('button', { name: 'End hike' })).toHaveCount(0);
+    // It is the hike's: saved by ending the hike.
+    await expect(resume(page)).toBeVisible();
+    await noChoices(page);
+    await page.getByTestId('banners').getByRole('button', { name: 'End hike' }).click();
+    await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+    await expect(page).toHaveURL(/\/hike\?id=/);
     const [hike, ...others] = await journal(page);
     expect(others).toEqual([]);
     expect(hike.finishedAt).not.toBeNull();
+    expect(hike.trackId).not.toBeNull();
     await page.goto('tracks', { waitUntil: 'networkidle' });
     await expect(page.getByText(/Recorded · 3\.0 km · 40 min/)).toBeVisible();
     await expect(page.getByText(/Recorded · 200 m · 4 min/)).toBeVisible();
