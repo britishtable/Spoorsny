@@ -697,6 +697,7 @@
   // come and go or speak: the toolbar keeps Layers above them.
   let buttons = $state<HTMLElement>();
   let wrapHeight = $state(0);
+  const STOPPED = 'The map stopped drawing. If it does not come back, reload the page.';
   let buttonsHeight = $state(0);
   const COLUMN_BOTTOM = 36;
   $effect(() => {
@@ -828,9 +829,9 @@
 <div class="wrap" bind:clientHeight={wrapHeight}>
   <div class="map" class:lost bind:this={container} data-testid="map" data-map-ready={loaded}></div>
   {#if unavailable && onRegion}<MapUnavailable regionName={$currentRegion.label} />{/if}
-  {#if lost}
-    <p class="no-detail stopped" style:--below-strip={belowStrip} style:--hike-strip="{$hikeStripBottom}px" role="status">The map stopped drawing. If it does not come back, reload the page.</p>
-  {:else if nothingFiner}<p class="no-detail" style:--below-strip={belowStrip} style:--hike-strip="{$hikeStripBottom}px" role="status">No detailed map here yet.</p>{/if}
+  {#if lost && $hikeStripBottom === 0}
+    <p class="no-detail stopped" style:--below-strip={belowStrip} role="status">{STOPPED}</p>
+  {:else if !lost && nothingFiner}<p class="no-detail" style:--below-strip={belowStrip} style:--hike-strip="{$hikeStripBottom}px" role="status">No detailed map here yet.</p>{/if}
   <GuideStrip fix={$livePosition.fix} {mapBearing} facing={$facing?.deg ?? null} info={guide.info} />
   {#if rec.check}
     <RecordCheck
@@ -844,6 +845,8 @@
   {#if unsaved}<UnsavedTrack underWay onready={() => { unsaved = false; void rec.attempt(rec.record); }} oncancel={() => (unsaved = false)} />{/if}
   <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} places={wayOut.places} />
   <div class="locate-slot" style:--column-room="{most}px" class:beside={room !== 'all'} class:locate-beside={locateBeside} bind:this={buttons} bind:clientHeight={buttonsHeight}>
+    <!-- Under hiking mode's strip there may be no room of its own: the strip makes room for what the buttons say. -->
+    {#if lost && $hikeStripBottom > 0}<p class="stopped-note" role="status">{STOPPED}</p>{/if}
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
     {#if NATIVE}
       <button type="button" class="mark ks-control" aria-label="Mark this spot" title="Mark this spot" onclick={() => void markSpot()}>
@@ -898,6 +901,10 @@
   .locate-slot {
     position: absolute; right: 10px; bottom: 36px; z-index: 2;
     display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100% - 18px);
+  }
+  .stopped-note {
+    margin: 0; max-width: 16rem; padding: 0.35rem 0.8rem; border-radius: var(--ks-radius-row); font-size: var(--ks-text-sm); line-height: 1.3;
+    background: var(--ks-surface); color: var(--ks-ink); box-shadow: var(--ks-shadow-control);
   }
   .locate-slot.locate-beside > :global(.locate) { position: absolute; right: 0; bottom: 0; }
   .locate-slot.locate-beside :global(.track > .rec) { margin-right: 56px; }

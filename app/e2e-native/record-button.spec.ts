@@ -594,6 +594,21 @@ test.describe('the strip on the smallest phone with Larger text', () => {
       await clear('whole-map-failed', [resume(page), locate, emergency, why]);
       await bar.getByRole('button', { name: 'Back to hike' }).click();
       await clear('hiking-failed', [resume(page), locate, emergency, why]);
+      // Recording again, and the map stops drawing.
+      await fullPhone(page, false);
+      await resume(page).click();
+      await expect(pause(page)).toBeVisible();
+      await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="map"] canvas.maplibregl-canvas')!;
+        (canvas.getContext('webgl2') ?? canvas.getContext('webgl'))!.getExtension('WEBGL_lose_context')!.loseContext();
+      });
+      const stopped = page.getByText('The map stopped drawing.');
+      await expect(stopped).toBeVisible();
+      await clear('hiking-stopped', [pause(page), locate, emergency, stopped]);
+      await bar.getByRole('button', { name: 'Whole map' }).click();
+      await clear('whole-map-stopped', [pause(page), locate, emergency, stopped]);
+      expect(apart(await box(stopped), await box(pause(page)))).toBe(true);
+      expect(apart(await box(stopped), await box(bar))).toBe(true);
     });
   }
 });

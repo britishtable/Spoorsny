@@ -143,11 +143,11 @@ test('a region picked while the map is lost is the one that comes back, in 3D to
   expect(errors).toEqual([]);
 });
 
-/** What lies over the notice: Layers, or a strip under the bar. */
+/** What lies over the notice: Layers, a strip, one of the map's buttons, or hiking mode's bar. */
 async function overTheNotice(page: Page, notice: Locator): Promise<string[]> {
   return notice.evaluate((el) => {
     const n = el.getBoundingClientRect();
-    return ['.layers > button', 'a.corner', '.strip', '.locate-slot', 'nav[aria-label="Hike"]'].filter((sel) => {
+    return ['.layers > button', 'a.corner', '.strip', '.locate-slot button', 'nav[aria-label="Hike"]'].filter((sel) => {
       const r = document.querySelector(sel)?.getBoundingClientRect();
       return !!r && r.left < n.right && n.left < r.right && r.top < n.bottom && n.top < r.bottom;
     });
@@ -182,31 +182,6 @@ for (const [width, larger] of [[360, false], [320, true]] as const) {
       expect(await overTheNotice(page, stopped)).toEqual([]);
     });
 
-    test('in hiking mode, the notice that the map stopped is below the strip, whole and clear of the bar', { tag: '@core' }, async ({ context, page }, testInfo) => {
-      await phoneFont(page);
-      await context.grantPermissions(['geolocation']);
-      await context.setGeolocation({ latitude: -33.9735, longitude: 18.399, accuracy: 8 });
-      await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'cape-town'));
-      await ready(page);
-      await scaled(page);
-      await page.getByRole('button', { name: 'Menu' }).click();
-      await page.getByRole('menuitem', { name: 'Free walk in hiking mode' }).click();
-      const strip = page.getByTestId('hike-strip');
-      await expect(strip).toBeVisible({ timeout: 30_000 });
-      await context.setGeolocation({ latitude: -33.97351, longitude: 18.399, accuracy: 8 });
-      await expect(strip.getByRole('button')).toHaveCount(3, { timeout: 15_000 });
-      await loseMap(page);
-      const stopped = page.getByText('The map stopped drawing.');
-      await expect(stopped).toBeVisible();
-      const bar = page.getByRole('navigation', { name: 'Hike' });
-      for (const other of ['Back to hike', 'Whole map']) {
-        await page.screenshot({ path: testInfo.outputPath(`stopped-hiking-${width}-${other === 'Whole map' ? 'whole-map' : 'hike'}.png`) });
-        expect(await overTheNotice(page, stopped)).toEqual([]);
-        await bar.getByRole('button', { name: /^(Whole map|Back to hike)$/ }).click();
-        await expect(bar.getByRole('button', { name: other })).toBeVisible();
-      }
-    });
-
     test('while guiding, the notice that the map stopped is below the strip and clear of Layers', async ({ context, page }, testInfo) => {
       await context.grantPermissions(['geolocation']);
       await context.setGeolocation({ latitude: -33.95, longitude: 18.41, accuracy: 8 });
@@ -221,5 +196,34 @@ for (const [width, larger] of [[360, false], [320, true]] as const) {
       await testInfo.attach('stopped-guiding', { body: await page.screenshot(), contentType: 'image/png' });
       expect(await overTheNotice(page, stopped)).toEqual([]);
     });
+  });
+}
+
+for (const [width, height, larger, font] of [[360, 640, false, '100%'], [320, 640, true, '100%'], [320, 568, true, '130%']] as const) {
+  test(`in hiking mode at ${width} x ${height}, ${larger ? 'Larger' : 'usual'} text, font ${font}: the notice that the map stopped is clear of the strip, the buttons and the bar`, { tag: '@core' }, async ({ context, page }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript((on) => localStorage.setItem('ks-larger-text', on ? '1' : '0'), larger);
+    await phoneFont(page);
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: -33.9735, longitude: 18.399, accuracy: 8 });
+    await page.addInitScript(() => localStorage.setItem('kaapspoor.region', 'cape-town'));
+    await ready(page);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('menuitem', { name: 'Free walk in hiking mode' }).click();
+    const strip = page.getByTestId('hike-strip');
+    await expect(strip).toBeVisible({ timeout: 30_000 });
+    await context.setGeolocation({ latitude: -33.97351, longitude: 18.399, accuracy: 8 });
+    await expect(strip.getByRole('button')).toHaveCount(3, { timeout: 15_000 });
+    await page.addStyleTag({ content: `html { font-size: ${font}; }` });
+    await loseMap(page);
+    const stopped = page.getByText('The map stopped drawing.');
+    await expect(stopped).toBeVisible();
+    const bar = page.getByRole('navigation', { name: 'Hike' });
+    for (const other of ['Back to hike', 'Whole map']) {
+      await page.screenshot({ path: testInfo.outputPath(`stopped-hiking-${width}x${height}-${other === 'Whole map' ? 'whole-map' : 'hike'}.png`) });
+      await expect.poll(() => overTheNotice(page, stopped)).toEqual([]);
+      await bar.getByRole('button', { name: /^(Whole map|Back to hike)$/ }).click();
+      await expect(bar.getByRole('button', { name: other })).toBeVisible();
+    }
   });
 }
