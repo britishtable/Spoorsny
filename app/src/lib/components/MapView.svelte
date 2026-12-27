@@ -54,7 +54,7 @@
   import GuideStrip from './GuideStrip.svelte';
   import EmergencySheet from './EmergencySheet.svelte';
   import { ageOf, bestSheetFix, emergencyOpen } from '$lib/map/emergency';
-  import { guidance, guideStripHeight, hikeStripBottom, mapBarBottom, mapButtonsTop } from '$lib/map/guidance';
+  import { guidance, guideStripHeight, hikeBarHeight, hikeStripBottom, hikeStripLeast, mapBarBottom, mapButtonsTop } from '$lib/map/guidance';
   import { batterySaver, trackStepM } from '$lib/map/power';
   import { setTrackStep } from '$lib/track/recorder';
   import { closeCard } from '$lib/map/info-card';
@@ -700,7 +700,7 @@
   let buttonsHeight = $state(0);
   const COLUMN_BOTTOM = 36;
   $effect(() => {
-    void buttonsHeight;
+    void [buttonsHeight, $hikeBarHeight];
     // Not before the map is laid out.
     mapButtonsTop.set(buttons && wrapHeight > 0 ? buttons.offsetTop : Infinity);
   });
@@ -723,6 +723,18 @@
     const now = untrack(() => room);
     const whole = height + (now === 'all' ? 0 : mark) + (now === 'no-note' ? note : 0);
     room = whole <= most ? 'all' : whole - mark <= most || note === 0 ? 'mark-beside' : 'no-note';
+  });
+
+  // In hiking mode the strip comes down from the top: where even its smallest and the column do not both fit,
+  // Locate goes beside the record button. With something to say, Locate keeps its place.
+  let locateBeside = $state(false);
+  $effect(() => {
+    void [wrapHeight, $hikeBarHeight];
+    const height = buttonsHeight;
+    if (!NATIVE || !buttons || $hikeStripLeast === 0) return void (locateBeside = false);
+    const locateHeight = buttons.querySelector<HTMLElement>('.locate')?.offsetHeight ?? 0;
+    const stacked = height + (untrack(() => locateBeside) ? locateHeight + 8 : 0);
+    locateBeside = locateHeight <= 48 && stacked > buttons.offsetTop + height - 8 - $hikeStripLeast;
   });
 
   onDestroy(() => {
@@ -831,7 +843,7 @@
   {/if}
   {#if unsaved}<UnsavedTrack underWay onready={() => { unsaved = false; void rec.attempt(rec.record); }} oncancel={() => (unsaved = false)} />{/if}
   <EmergencySheet fix={sheet?.fix ?? null} recorded={sheet?.recorded ?? false} places={wayOut.places} />
-  <div class="locate-slot" style:--column-room="{most}px" class:beside={room !== 'all'} bind:this={buttons} bind:clientHeight={buttonsHeight}>
+  <div class="locate-slot" style:--column-room="{most}px" class:beside={room !== 'all'} class:locate-beside={locateBeside} bind:this={buttons} bind:clientHeight={buttonsHeight}>
     <!-- Recording is the phone's: nobody carries a computer on a hike. -->
     {#if NATIVE}
       <button type="button" class="mark ks-control" aria-label="Mark this spot" title="Mark this spot" onclick={() => void markSpot()}>
@@ -885,8 +897,11 @@
   }
   .locate-slot {
     position: absolute; right: 10px; bottom: 36px; z-index: 2;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100% - 18px);
   }
+  .locate-slot.locate-beside > :global(.locate) { position: absolute; right: 0; bottom: 0; }
+  .locate-slot.locate-beside :global(.track > .rec) { margin-right: 56px; }
+  .locate-slot.locate-beside :global(.track > .problem) { padding-block: 0.25rem; }
   .locate-slot.beside .mark { position: absolute; right: 56px; bottom: 0; }
 
 </style>

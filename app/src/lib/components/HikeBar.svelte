@@ -1,6 +1,7 @@
 <script lang="ts">
   /** Hiking mode's bottom bar: the four things a walker may need. */
   import { onMount } from 'svelte';
+  import { hikeBarHeight } from '$lib/map/guidance';
 
   let { onfinish, onmark, onwholemap, onemergency, peeking, onback }: {
     onfinish: () => void;
@@ -18,11 +19,15 @@
   onMount(() => {
     if (!bar || typeof ResizeObserver === 'undefined') return;
     const root = document.documentElement;
-    const watch = new ResizeObserver(() => root.style.setProperty('--ks-hike-bar-h', `${bar!.offsetHeight}px`));
+    const watch = new ResizeObserver(() => {
+      root.style.setProperty('--ks-hike-bar-h', `${bar!.offsetHeight}px`);
+      hikeBarHeight.set(bar!.offsetHeight);
+    });
     watch.observe(bar);
     return () => {
       watch.disconnect();
       root.style.removeProperty('--ks-hike-bar-h');
+      hikeBarHeight.set(0);
     };
   });
 </script>

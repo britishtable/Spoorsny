@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { phoneFont } from '../e2e/helpers';
+import { at, routeLine } from '../e2e/walk';
 import { fakePhone, pauseFromNotification, walk } from './fake-phone';
 
 /**
@@ -533,6 +534,69 @@ for (const width of [320, 360]) {
     });
   }
 }
+
+test.describe('the strip on the smallest phone with Larger text', () => {
+  test.use({ viewport: { width: 320, height: 568 }, timezoneId: 'Africa/Johannesburg' });
+  for (const font of ['100%', '130%']) {
+    test(`leaves the buttons and what they say clear, and when to turn back whole, font ${font}`, { tag: '@core' }, async ({ context, page }, testInfo) => {
+      // With the pocket alerts on, a pause takes the most words.
+      await page.addInitScript(() => { localStorage.setItem('ks-larger-text', '1'); localStorage.setItem('ks-pocket-alerts', '1'); });
+      await page.clock.setFixedTime(new Date('2026-12-22T17:30:00+02:00'));
+      await openMap(page);
+      const line = await routeLine(page, ROUTE);
+      await context.setGeolocation(at(line[0]));
+      await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: 'Start hike' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Start hike' });
+      await sheet.getByRole('checkbox', { name: /Hiking mode/ }).check();
+      await sheet.getByRole('radio', { name: 'Back the same way' }).check();
+      await sheet.getByRole('button', { name: 'Start', exact: true }).click();
+      const strip = page.getByTestId('hike-strip');
+      const turn = strip.getByText(/^Turn back by .+ even short of the turnaround$/);
+      await expect(turn).toBeVisible({ timeout: 30_000 });
+      // The paths beside the route are not in this build: two of them, by name, and all three places are ahead.
+      await page.evaluate(() => {
+        const s = JSON.parse(localStorage.getItem('ks-hike-session')!) as { items: { id: string; name: string; alongM: number }[] };
+        const [first] = s.items;
+        s.items.unshift({ ...first, id: 'a', name: 'Boekenhout Trail', alongM: 400 }, { ...first, id: 'b', name: 'Smuts Track', alongM: 800 });
+        localStorage.setItem('ks-hike-session', JSON.stringify(s));
+      });
+      await page.reload();
+      await expect(strip.getByRole('button')).toHaveCount(3, { timeout: 30_000 });
+      await mapReady(page);
+      await page.addStyleTag({ content: `html { font-size: ${font}; }` });
+      const bar = page.getByRole('navigation', { name: 'Hike' });
+      const locate = page.locator('.locate-slot > :last-child');
+
+      const clear = async (name: string, over: Locator[]) => {
+        // The strip is laid out again for what the buttons take.
+        await expect(async () => {
+          const s = await box(strip);
+          for (const l of over) expect(apart(s, await box(l)), `${name}: ${l}`).toBe(true);
+          const t = await box(turn);
+          expect(t.y + t.height, `${name}: when to turn back`).toBeLessThanOrEqual(s.y + s.height + 0.5);
+          const words = await strip.evaluate((el) => [...el.children].filter((c) => !c.classList.contains('ahead')).some((c) => c.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 0.5));
+          expect(words, `${name}: a line of the strip is cut`).toBe(false);
+        }).toPass({ timeout: 5_000 }).finally(() => shot(page, testInfo, `strip-${name}-${font}`));
+        for (const l of over) expect(await uncovered(l), `${name}: ${l}`).toBe(true);
+      };
+      const emergency = bar.getByRole('button', { name: 'Emergency' });
+      await clear('hiking', [pause(page), locate, emergency]);
+      await bar.getByRole('button', { name: 'Whole map' }).click();
+      await clear('whole-map', [pause(page), locate, emergency]);
+      // Paused, and then it could not start again: a line more in the strip, and the reason over the button.
+      await pause(page).click();
+      await expect(resume(page)).toBeVisible();
+      await fullPhone(page);
+      await resume(page).click();
+      const why = page.getByText(NOT_STARTED);
+      await expect(strip.getByText('Recording and pocket alerts paused')).toBeVisible();
+      await clear('whole-map-failed', [resume(page), locate, emergency, why]);
+      await bar.getByRole('button', { name: 'Back to hike' }).click();
+      await clear('hiking-failed', [resume(page), locate, emergency, why]);
+    });
+  }
+});
 
 type Box = { x: number; y: number; width: number; height: number };
 const box = async (l: Locator): Promise<Box> => (await l.boundingBox())!;

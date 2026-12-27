@@ -62,6 +62,12 @@ export const guideStripHeight = writable(0);
 /** Where hiking mode's strip ends, in px from the top of the map; 0 without it. */
 export const hikeStripBottom = writable(0);
 
+/** Where it would end at its smallest, with every line it may not lose; 0 without it. The buttons below keep clear of that. */
+export const hikeStripLeast = writable(0);
+
+/** How tall hiking mode's bottom bar is, 0 without it: the map's buttons stand on it. */
+export const hikeBarHeight = writable(0);
+
 /** Where the map's bottom right buttons begin, in px from its top: what comes down that edge stops above. */
 export const mapButtonsTop = writable(Infinity);
 /** Where the map toolbar's row of buttons ends, in pixels from the top of the map; 0 without a toolbar. */

@@ -7,7 +7,7 @@
   import { nearby, nextAhead, type AheadItem } from '$lib/hike/ahead';
   import { hikeSession, pausedWords } from '$lib/hike/session.svelte';
   import { turnaroundLine } from '$lib/hike/turnaround';
-  import { hikeStripBottom } from '$lib/map/guidance';
+  import { hikeStripBottom, hikeStripLeast, mapButtonsTop } from '$lib/map/guidance';
   import { formatDistance } from '$lib/map/profile';
   import { formatDuration, paceFactor } from '$lib/map/trip-progress';
   import { livePosition } from '$lib/position/live';
@@ -96,15 +96,50 @@
     });
   });
 
-  // Where it ends, for a notice on the map to go below it: it grows with its lines, and moves for the toolbar.
+  // It ends above the map's buttons, whatever they have grown to. The places ahead give way first, then the
+  // text gets smaller; the figures, when to turn back and what is paused are never cut.
+  const SHARE = 0.56;
+  const GAP = 8;
+  /** Less than a place's own height shows no place. */
+  const PLACE = 44;
   let strip = $state<HTMLElement>();
-  let height = $state(0);
+  function fit(): void {
+    const el = strip;
+    if (!el) return;
+    const map = el.offsetParent?.clientHeight ?? 0;
+    if (map > 0) {
+      const places = el.querySelector<HTMLElement>('.ahead');
+      const { paddingTop, paddingBottom } = getComputedStyle(el);
+      const kept = () => Math.ceil([...el.children].reduce((sum, c) => (c === places ? sum : sum + c.getBoundingClientRect().height), parseFloat(paddingTop) + parseFloat(paddingBottom)));
+      const most = Math.min($mapButtonsTop - GAP, map) - el.offsetTop;
+      const needs = [0, 1, 2].map((tight) => {
+        el.dataset.tight = `${tight}`;
+        return kept();
+      });
+      hikeStripLeast.set(el.offsetTop + needs[2]);
+      const fits = needs.findIndex((n) => n <= most);
+      const tight = fits < 0 ? 2 : fits;
+      el.dataset.tight = `${tight}`;
+      const need = needs[tight];
+      const height = Math.min(most, Math.max(need, map * SHARE));
+      el.style.maxHeight = `${height}px`;
+      el.toggleAttribute('data-no-places', height - need < PLACE);
+    }
+    hikeStripBottom.set(el.offsetTop + el.offsetHeight);
+  }
   $effect(() => {
-    void height;
-    void $hikeSession?.peek;
-    hikeStripBottom.set(strip ? strip.offsetTop + strip.offsetHeight : 0);
+    void [$mapButtonsTop, $hikeSession?.peek, line, ahead, turnaround, $pausedWords];
+    if (!strip) return;
+    fit();
+    // Its own size, for the map's; its lines', for the size of the text.
+    const watch = new ResizeObserver(fit);
+    for (const el of [strip, ...strip.children]) watch.observe(el);
+    return () => watch.disconnect();
   });
-  onDestroy(() => hikeStripBottom.set(0));
+  onDestroy(() => {
+    hikeStripBottom.set(0);
+    hikeStripLeast.set(0);
+  });
 
   // --ks-text-strip is declared on :root, so its boost has to be set there too (app.css).
   onMount(() => {
@@ -118,7 +153,7 @@
 </script>
 
 {#if $hikeSession}
-  <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip" bind:this={strip} bind:clientHeight={height}>
+  <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip" data-tight="0" bind:this={strip}>
     <div class="line1" role="status" aria-live="polite" data-tone={off ? 'warn' : 'normal'}>
       <span class="figures">
         {#each line.split(' · ') as part, i (i)}
@@ -144,7 +179,8 @@
 {/if}
 
 <style>
-  /* Where it is all too much for its share of the map, the places ahead scroll and give way: when to turn back is always in sight. */
+  /* Where it is all too much for its share of the map, the places ahead scroll and give way: when to turn back is
+     always in sight. How far down it may come is measured (fit). */
   .strip {
     position: absolute; top: 8px; left: 8px; right: 8px; z-index: 3; display: flex; flex-direction: column; container-type: inline-size;
     max-width: 30rem; max-height: 56%; box-sizing: border-box; overflow-y: auto; margin: 0 auto; padding: 0.6rem 0.8rem;
@@ -174,4 +210,10 @@
   /* The em is the text's own size: a small phone with large text gets each a size smaller. */
   @container (max-width: 14.5em) { .strip > .ahead, .turn, .paused { font-size: var(--ks-text-md); } }
   @container (max-width: 11.5em) { .line1 { font-size: var(--ks-text-lg); } }
+  .strip:global([data-no-places]) > .ahead { display: none; }
+  .strip:global(:not([data-tight='0'])) { padding: 0.4rem 0.7rem; }
+  .strip:global([data-tight='1']) .line1 { font-size: var(--ks-text-md); }
+  .strip:global(:not([data-tight='0'])) > :is(.turn, .paused) { font-size: var(--ks-text-sm); line-height: 1.3; }
+  .strip:global([data-tight='2']) { padding-block: 0.25rem; }
+  .strip:global([data-tight='2']) .line1 { font-size: var(--ks-text-sm); }
 </style>
