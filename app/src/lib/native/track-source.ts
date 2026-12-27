@@ -45,8 +45,19 @@ export const nativeTrackSource: TrackSource = {
 			if (document.visibilityState !== 'visible' || !listening) return;
 			void more();
 			void TrackRecorder.status().then((s) => {
-				if (listening && !stopping && !s.recording) onStopped?.();
+				if (listening && !stopping && !s.recording) over();
 			}, () => {});
+		};
+
+		// Stopped, and not from here: nothing more is to come from this start, and the next one listens for itself.
+		// Points already asked for are still handed over.
+		let ended = false;
+		const over = () => {
+			if (ended) return;
+			ended = true;
+			document.removeEventListener('visibilitychange', woke);
+			void deafen();
+			onStopped?.();
 		};
 
 		// Before it starts: the service can be turned away a moment after it was asked for, and what it
@@ -58,7 +69,7 @@ export const nativeTrackSource: TrackSource = {
 				onError(d.message, d.ended);
 			}),
 			TrackRecorder.addListener('stopped', () => {
-				if (!stopping && (answered || refused)) onStopped?.();
+				if (!stopping && (answered || refused)) over();
 			})
 		]);
 		const deafen = () => Promise.all(adding.map((a) => (a.status === 'fulfilled' ? a.value.remove().catch(() => {}) : undefined)));
@@ -83,6 +94,8 @@ export const nativeTrackSource: TrackSource = {
 			return async () => {};
 		}
 		answered = true;
+		// Turned away already.
+		if (ended) return async () => {};
 		document.addEventListener('visibilitychange', woke);
 		void more();
 

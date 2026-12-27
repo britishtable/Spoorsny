@@ -169,14 +169,47 @@ describe('the Android recorder as the track source', () => {
 		expect(ends).toEqual([false, true]);
 	});
 
-	it('reports a recording stopped from the notification, at once or when the page next wakes', async () => {
+	it('reports a recording stopped from the notification, and stops listening', async () => {
 		await start();
+		const old = plugin.handlers.stopped;
+		plugin.recording = false;
 		plugin.handlers.stopped({});
+		await settle();
 		expect(stopped).toBe(1);
+		expect(Object.keys(plugin.handlers)).toEqual([]);
+		// Resumed: neither what is left of the first start nor the page coming back into view says it is paused.
+		await start();
+		old({});
 		plugin.recording = false;
 		view('visible');
 		await settle();
 		expect(stopped).toBe(2);
+	});
+
+	it('learns of a stop it did not hear when the page next wakes, and once', async () => {
+		await start();
+		plugin.recording = false;
+		view('visible');
+		await settle();
+		view('visible');
+		await settle();
+		expect(stopped).toBe(1);
+		expect(Object.keys(plugin.handlers)).toEqual([]);
+	});
+
+	it('does not wait to hear from a recorder that was refused as it started', async () => {
+		const real = plugin.start;
+		plugin.start = async (o) => {
+			await real(o);
+			plugin.recording = false;
+			plugin.handlers.problem({ message: 'x', ended: true });
+			plugin.handlers.stopped({});
+		};
+		await start().finally(() => (plugin.start = real));
+		view('visible');
+		await settle();
+		expect(stopped).toBe(1);
+		expect(Object.keys(plugin.handlers)).toEqual([]);
 	});
 
 	it('hands over what was stored but not yet given, with the recorder off', async () => {
