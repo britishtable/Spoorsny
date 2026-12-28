@@ -318,7 +318,9 @@
 <style>
   p { margin: 0; overflow-wrap: anywhere; }
   form { display: grid; gap: 0.9rem; }
-  .find { grid-template-columns: 1fr auto; align-items: end; margin-bottom: 0.75rem; }
+  /* The button goes under the field where an address would not fit beside it. */
+  .find { display: flex; flex-wrap: wrap; align-items: end; margin-bottom: 0.75rem; }
+  .find .field { flex: 1 1 calc(12rem * var(--ks-text-scale, 1)); }
   .new { margin-top: 1rem; }
   .field { display: grid; gap: 0.35rem; }
   .field label { font-weight: 600; font-size: var(--ks-text-md); }

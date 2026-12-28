@@ -41,6 +41,17 @@ describe('the lighter look', () => {
     expect(token(dark, '--ks-sheet')).toBe('#1c211f');
   });
 
+  // The rule that draws each surface takes the sheet's colour for its page, and is painted with it.
+  it.each([['BottomSheet', '.sheet'], ['EndHikeSheet', '.end'], ['UnsavedTrack', '.unsaved'], ['FirstRun', '.card']])(
+    'draws %s over the map on that surface', (component, selector) => {
+      const style = readFileSync(join(__dirname, `components/${component}.svelte`), 'utf-8').split('<style>')[1];
+      const rules = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, of]) => of.trim().split('\n').at(-1)!.trim() === selector);
+      const drawn = rules.map(([, , said]) => said).filter((said) => said.includes('--ks-page: var(--ks-sheet)'));
+      expect(drawn, `${selector} in ${component}.svelte`).toHaveLength(1);
+      expect(drawn[0]).toContain('background: var(--ks-page)');
+    }
+  );
+
   it('lists rows on the page itself, with a line between them and no box', () => {
     const group = rule('.ks-group');
     expect(group).not.toMatch(/background|border-radius|overflow/);

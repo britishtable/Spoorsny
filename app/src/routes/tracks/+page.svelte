@@ -309,15 +309,15 @@
           <button type="submit" class="ks-btn ks-btn-primary" disabled={savingHike}>{savingHike ? 'Saving…' : 'Save hike'}</button>
         </div>
       </form>
-    {:else if hikeEditable}
-      <button type="button" class="ks-btn ks-btn-small" onclick={openHikeForm}>{openHike ? 'Edit hike' : 'Add as a hike'}</button>
-    {/if}
-    {#if openHike && !editing}
-      {#if openHike.summary}
-        <a class="ks-btn ks-btn-small summary" href={hikeSummaryHref(base, openHike.id)}>Summary</a>
-      {:else if trackOf(openHike, [open])}
-        <button type="button" class="ks-btn ks-btn-small summary" disabled={summarising} onclick={() => void summarise()}>{summarising ? 'Making…' : 'Make a summary'}</button>
-      {/if}
+    {:else if hikeEditable || openHike}
+      <div class="hike-acts">
+        {#if hikeEditable}<button type="button" class="ks-btn ks-btn-small" onclick={openHikeForm}>{openHike ? 'Edit hike' : 'Add as a hike'}</button>{/if}
+        {#if openHike?.summary}
+          <a class="ks-btn ks-btn-small" href={hikeSummaryHref(base, openHike.id)}>Summary</a>
+        {:else if openHike && trackOf(openHike, [open])}
+          <button type="button" class="ks-btn ks-btn-small" disabled={summarising} onclick={() => void summarise()}>{summarising ? 'Making…' : 'Make a summary'}</button>
+        {/if}
+      </div>
     {/if}
     {#if openHike}
       {#key openHike.id}<HikePhotos hike={openHike} track={open} editable={hikeEditable} openId={photoId} />{/key}
@@ -351,7 +351,7 @@
         <div class="ks-ask-box confirm" role="alertdialog" aria-labelledby="del-q">
           <p id="del-q">This also removes the line from your hike. Delete the track?</p>
           <div class="pair">
-            <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (confirming = false)}>Cancel</button>
+            <button type="button" class="ks-btn" onclick={() => (confirming = false)}>Cancel</button>
             <button type="button" class="ks-btn ks-btn-danger sure" onclick={() => void remove()}>Delete the track</button>
           </div>
         </div>
@@ -425,7 +425,7 @@
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .sure { background: color-mix(in srgb, var(--ks-error) 14%, transparent); }
   .hike { margin: 0 0 0.6rem; font-weight: 600; }
-  .summary { margin-left: 0.4rem; }
+  .hike-acts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
   .ends-shown { margin: 0; line-height: 1.4; font-size: var(--ks-text-sm); }
   .hike-form { display: grid; gap: 1.1rem; margin: 0.5rem 0 1.75rem; }
   .field { display: grid; gap: 0.3rem; font-weight: 600; }
