@@ -45,7 +45,7 @@ public class MapPictures {
     /** Every map picture of one account together: about 3,000 hikes at a typical 100 KB each. */
     static final long MAX_ACCOUNT_BYTES = 300_000_000;
     static final String NO_HIKE = "We couldn't find that hike.";
-    static final String NOT_A_PICTURE = "That file isn't a JPEG or WebP picture of at most 2,000 pixels a side.";
+    static final String NOT_A_PICTURE = "That file isn't a JPEG picture of at most 1,280 pixels a side.";
     static final String ACCOUNT_FULL = "Your hikes' map pictures fill the space an account can keep.";
     static final String LINE_CHANGED = "The hike's line has changed. Draw its map again.";
 
@@ -108,7 +108,7 @@ public class MapPictures {
         // picture in place is left alone until this one replaces it.
         UUID fileId = UUID.randomUUID();
         String key = key(me, fileId);
-        media.put(key, file.contentType(), image);
+        media.put(key, PictureFile.CONTENT_TYPE, image);
         try {
             transaction.executeWithoutResult(tx -> record(me, hikeId, fileId, file, image.length, stamp));
         } catch (RuntimeException e) {
@@ -128,7 +128,7 @@ public class MapPictures {
                 (rs, n) -> key(me, rs.getObject(1, UUID.class)), hikeId);
         jdbc.update("insert into hike_map_picture (hike_id, user_id, file_id, stamp, content_type, width, height, bytes,"
                         + " received_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                hikeId, me, fileId, stamp, file.contentType(), file.width(), file.height(), bytes,
+                hikeId, me, fileId, stamp, PictureFile.CONTENT_TYPE, file.width(), file.height(), bytes,
                 Timestamp.from(clock.instant()));
         tellPhones(me, List.of(hikeId));
         deleteAfterCommit(before);

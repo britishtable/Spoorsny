@@ -1,6 +1,12 @@
 package za.kaapspoor.server.web;
 
+import java.io.EOFException;
+import java.net.SocketTimeoutException;
 import java.time.Duration;
+import org.apache.catalina.connector.ClientAbortException;
+import org.apache.tomcat.util.http.fileupload.FileUploadException;
+import org.apache.tomcat.util.http.fileupload.MultipartStream;
+import org.apache.tomcat.util.http.fileupload.impl.IOFileUploadException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,9 +43,17 @@ public class ProblemHandlers extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    /** A form that broke off or cannot be read: the signal went, or it was never one. (One too large is a 413, above.) */
+    /**
+     * A form that broke off or cannot be read is a 400: the signal went, or it was never one. (One too large is a 413,
+     * above.) Anything else that stops a form being read, such as a missing or full temporary folder, is the server's
+     * own fault: logged, and a 500.
+     */
     @ExceptionHandler(MultipartException.class)
     ProblemDetail brokenForm(MultipartException e) {
+        if (!sentBroken(e)) {
+            log.error("An upload could not be read", e);
+            return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR);
+        }
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The upload did not arrive whole. Try again.");
     }
 
@@ -94,6 +108,18 @@ public class ProblemHandlers extends ResponseEntityExceptionHandler {
         }
         log.error("Unhandled exception", e);
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR);
+    }
+
+    private static boolean sentBroken(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            // Tomcat wraps every IOException met on the way in an IOFileUploadException: its cause says whose fault it was.
+            if (t instanceof FileUploadException && !(t instanceof IOFileUploadException)
+                    || t instanceof MultipartStream.MalformedStreamException || t instanceof EOFException
+                    || t instanceof ClientAbortException || t instanceof SocketTimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean violates(Throwable e, String constraint) {

@@ -135,10 +135,8 @@ public class R2MediaStore implements MediaStore, AutoCloseable {
             return Optional.of(new StoredFile(body, body.response().contentLength()));
         } catch (NoSuchKeyException e) {
             return Optional.empty();
-        } catch (S3Exception e) {
-            if (e.statusCode() == 404) return Optional.empty();
-            throw e;
         }
+        // Any other 404 (a wrong bucket) is a fault of ours and not a lost file: it is thrown, and nothing is forgotten.
     }
 
     @Override

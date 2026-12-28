@@ -14,6 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.multipart.MultipartException;
 import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.account.AppUser;
@@ -46,6 +47,19 @@ class ProblemHandlersTest {
         ProblemDetail problem = handlers.dataIntegrity(e);
         assertThat(problem.getStatus()).isEqualTo(409);
         assertThat(problem.getDetail()).isEqualTo("An account with this email already exists");
+    }
+
+    @Test
+    void anUploadThatBrokeOffIs400AndOneTheServerCouldNotTakeIs500() {
+        for (Exception theirs : new Exception[] {new java.io.EOFException(), new java.net.SocketTimeoutException(),
+            new org.apache.tomcat.util.http.fileupload.FileUploadException("no boundary")}) {
+            assertThat(handlers.brokenForm(new MultipartException("x", theirs)).getStatus()).isEqualTo(400);
+        }
+        ProblemDetail ours = handlers.brokenForm(new MultipartException("x", new java.io.IOException("The folder /tmp/x is not valid")));
+        assertThat(ours.getStatus()).isEqualTo(500);
+        assertThat(ours.getDetail()).doesNotContain("/tmp");
+        assertThat(handlers.brokenForm(new MultipartException("x", new org.apache.tomcat.util.http.fileupload.impl.IOFileUploadException(
+                "failed", new java.io.IOException("No space left on device")))).getStatus()).isEqualTo(500);
     }
 
     @Test

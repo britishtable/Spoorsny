@@ -5255,12 +5255,6 @@
                   "format" : "binary",
                   "type" : "string"
                 }
-              },
-              "image/webp" : {
-                "schema" : {
-                  "format" : "binary",
-                  "type" : "string"
-                }
               }
             },
             "description" : "OK"

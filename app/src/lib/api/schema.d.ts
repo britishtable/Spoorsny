@@ -3410,7 +3410,6 @@ export interface operations {
                 };
                 content: {
                     "image/jpeg": string;
-                    "image/webp": string;
                 };
             };
         };

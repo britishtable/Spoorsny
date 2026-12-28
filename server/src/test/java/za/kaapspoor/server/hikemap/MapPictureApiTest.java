@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static za.kaapspoor.server.hike.ShareFixtures.run;
 import static za.kaapspoor.server.hike.ShareFixtures.wkt;
@@ -30,7 +31,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -109,13 +109,22 @@ class MapPictureApiTest {
     }
 
     static byte[] jpeg(int width, int height) {
-        return encoded(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB));
+        return encoded(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), 0.75f, false);
     }
 
-    private static byte[] encoded(BufferedImage image) {
+    static byte[] encoded(BufferedImage image, float quality, boolean progressive) {
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            ImageIO.write(image, "jpeg", out);
+            var writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+            var how = writer.getDefaultWriteParam();
+            how.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+            how.setCompressionQuality(quality);
+            how.setProgressiveMode(progressive ? javax.imageio.ImageWriteParam.MODE_DEFAULT : javax.imageio.ImageWriteParam.MODE_DISABLED);
+            try (var to = ImageIO.createImageOutputStream(out)) {
+                writer.setOutput(to);
+                writer.write(null, new javax.imageio.IIOImage(image, null, null), how);
+            }
+            writer.dispose();
             return out.toByteArray();
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -125,14 +134,14 @@ class MapPictureApiTest {
     /** A true JPEG of noise, of exactly so many bytes: the last few thousand are a comment in its header. */
     static byte[] jpegOf(int bytes) {
         java.util.Random random = new java.util.Random(1);
-        for (int height = 2000; height > 0; height -= 8) {
+        for (int height = 1280; height > 0; height -= 8) {
             BufferedImage noise = new BufferedImage(960, height, BufferedImage.TYPE_INT_RGB);
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < 960; x++) {
                     noise.setRGB(x, y, random.nextInt());
                 }
             }
-            byte[] made = encoded(noise);
+            byte[] made = encoded(noise, 0.9f, false);
             int comment = bytes - made.length;
             if (comment >= 4 && comment < 60_000) {
                 byte[] out = new byte[bytes];
@@ -304,7 +313,15 @@ class MapPictureApiTest {
             write(body(hide)).andExpect(status().isOk());
             JsonNode mine = read(ask(a, "/hikes/" + hike + "/as-friends"));
             assertThat(mine.get("line")).isEqualTo(read(ask(b, "/hikes/" + hike + "/shared")).get("line"));
-            assertThat(mine.get("line").get(0).size()).isEqualTo(hide ? mine.get("line").get(0).size() : 61);
+            JsonNode whole = read(ask(a, "/hikes/" + hike + "/shared")).get("line");
+            assertThat(whole.get(0)).hasSize(61);
+            if (hide) {
+                assertThat(mine.get("line")).hasSize(1);
+                assertThat(mine.get("line").get(0).size()).isBetween(2, 45);
+                assertThat(mine.get("line").get(0).get(0)).isNotEqualTo(whole.get(0).get(0));
+            } else {
+                assertThat(mine.get("line")).isEqualTo(whole);
+            }
             assertThat(mine.get("stamp").asText()).hasSize(64);
         }
         ask(b, "/hikes/" + hike + "/as-friends").andExpect(status().isNotFound());
@@ -375,13 +392,16 @@ class MapPictureApiTest {
     }
 
     @Test
-    void aWebpIsKeptAsOne() throws Exception {
-        byte[] webp = new ClassPathResource("pictures/lossy.webp").getContentAsByteArray();
-        send(a, hike, webp, stamp()).andExpect(status().isNoContent());
-        JsonNode picture = sharedPicture(b);
-        assertThat(picture.get("width").asInt()).isEqualTo(96);
-        assertThat(picture.get("height").asInt()).isEqualTo(72);
-        assertThat(open(picture.get("url").asText()).getContentType()).isEqualTo("image/webp");
+    void whileAnotherPictureIsLookedAtOneIsToldToComeBack() throws Exception {
+        String stamp = stamp();
+        PictureFile.ONE_AT_A_TIME.acquire();
+        try {
+            send(a, hike, JPEG, stamp).andExpect(status().isServiceUnavailable()).andExpect(header().string("Retry-After", "30"));
+        } finally {
+            PictureFile.ONE_AT_A_TIME.release();
+        }
+        assertThat(files()).isEmpty();
+        send(a, hike, JPEG, stamp).andExpect(status().isNoContent());
     }
 
     @Test
@@ -419,12 +439,12 @@ class MapPictureApiTest {
     }
 
     @Test
-    void onlyASmallJpegOrWebpIsTaken() throws Exception {
+    void onlyASmallJpegIsTaken() throws Exception {
         String stamp = stamp();
         send(a, hike, new byte[0], stamp).andExpect(status().isBadRequest());
         send(a, hike, "<html>hello</html>".getBytes(), stamp).andExpect(status().isBadRequest());
         send(a, hike, Arrays.copyOf(JPEG, 10), stamp).andExpect(status().isBadRequest());
-        send(a, hike, jpeg(2001, 10), stamp).andExpect(status().isBadRequest());
+        send(a, hike, jpeg(1281, 10), stamp).andExpect(status().isBadRequest());
         send(a, hike, jpegOf(1_000_001), stamp).andExpect(status().isBadRequest());
         send(a, hike, Arrays.copyOf(JPEG, JPEG.length + 1), stamp).andExpect(status().isBadRequest());
         send(a, hike, Arrays.copyOf(JPEG, JPEG.length - 200), stamp).andExpect(status().isBadRequest());

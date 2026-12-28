@@ -29,7 +29,7 @@ public interface MediaStore {
     /** The first {@code n} bytes of the object (fewer when it is shorter), asked for as a range; empty when it is absent. */
     byte[] firstBytes(String key, int n);
 
-    /** The whole object, read as it is consumed; empty when it is absent. */
+    /** The whole object, read as it is consumed; empty only when storage says there is no such object. */
     Optional<StoredFile> open(String key);
 
     /** Stores a small object from memory. */

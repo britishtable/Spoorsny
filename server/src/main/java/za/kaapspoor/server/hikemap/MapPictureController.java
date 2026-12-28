@@ -44,7 +44,7 @@ public class MapPictureController {
     }
 
     /**
-     * Keeps a JPEG or WebP of the caller's own hike's map, at most 1 MB, in place of any before it. {@code stamp} is the
+     * Keeps a JPEG of the caller's own hike's map, at most 1 MB and 1,280 pixels a side, in place of any before it. {@code stamp} is the
      * one that came with the line it was drawn from ({@code as-friends}); 409 when the hike's line is no longer that one.
      */
     @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -57,9 +57,8 @@ public class MapPictureController {
 
     /** The picture, for whoever may see the hike; 404 for anyone else, and when there is none of the line as it is now. */
     @GetMapping("/file")
-    @ApiResponse(responseCode = "200", content = {
-        @Content(mediaType = "image/jpeg", schema = @Schema(type = "string", format = "binary")),
-        @Content(mediaType = "image/webp", schema = @Schema(type = "string", format = "binary"))})
+    @ApiResponse(responseCode = "200", content =
+            @Content(mediaType = "image/jpeg", schema = @Schema(type = "string", format = "binary")))
     public void file(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, HttpServletResponse response)
             throws InterruptedException {
         send(pictures.forViewer(UUID.fromString(jwt.getSubject()), id), response);

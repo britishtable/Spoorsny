@@ -42,8 +42,9 @@ class R2MediaStoreTest {
         server.createContext("/", exchange -> {
             range.set(exchange.getRequestHeaders().getFirst("Range"));
             path.set(exchange.getRequestURI().getPath());
-            if (exchange.getRequestURI().getPath().endsWith("/missing")) {
-                byte[] body = "<Error><Code>NoSuchKey</Code></Error>".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if (exchange.getRequestURI().getPath().endsWith("/missing") || exchange.getRequestURI().getPath().endsWith("/nowhere")) {
+                String code = exchange.getRequestURI().getPath().endsWith("/missing") ? "NoSuchKey" : "NoSuchBucket";
+                byte[] body = ("<Error><Code>" + code + "</Code></Error>").getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/xml");
                 exchange.sendResponseHeaders(404, body.length);
                 exchange.getResponseBody().write(body);
@@ -70,6 +71,8 @@ class R2MediaStoreTest {
             assertThat(whole.body().readAllBytes()).containsExactly(0xFF, 0xD8, 0xFF);
             assertThat(range.get()).as("the whole file, not a range").isNull();
             assertThat(local.open("photos/u/p/missing")).isEmpty();
+            // A bucket that is not there says nothing about the file.
+            assertThatThrownBy(() -> local.open("photos/u/p/nowhere")).isInstanceOf(software.amazon.awssdk.services.s3.model.S3Exception.class);
         } finally {
             server.stop(0);
         }
