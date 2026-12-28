@@ -29,7 +29,8 @@
   import { startFreeWalk } from '$lib/hike/free-walk';
   import UnsavedTrack from './UnsavedTrack.svelte';
   import { hikeSession } from '$lib/hike/session.svelte';
-  import { activeHike, journalLoaded } from '$lib/journal/store';
+  import { activeHike, journalLoaded, walkedHikes } from '$lib/journal/store';
+  import { beenIds, loadVisits } from '$lib/visits/store';
   import { forgotten } from '$lib/journal/forgotten';
   import type { Landmark } from '$lib/map/landmarks';
   import { session } from '$lib/account/session';
@@ -168,6 +169,10 @@
   $effect(() => {
     if (menu) void readBattery();
   });
+  // The places ticked are read from the phone as the menu opens; the hikes already have been.
+  $effect(() => {
+    if (menu) void loadVisits().catch(() => {});
+  });
 
   let menu = $state(false);
   // The phone's Back closes the menu, back to its button.
@@ -273,6 +278,11 @@
   }
 </script>
 
+<!-- A row that says how many this phone holds; nothing where it holds none. Read out as "Your hikes, 12". -->
+{#snippet counted(name: string, href: string, count: number)}
+  <a class="ks-row" role="menuitem" {href} aria-label={count ? `${name}, ${count}` : undefined}>{name}{#if count}<span class="hint">{count}</span>{/if}</a>
+{/snippet}
+
 <div class="bar" bind:this={bar} bind:clientWidth={barWidth}>
   <div class="status-bar" bind:clientHeight={statusBar}></div>
   <div class="left" class:searching bind:clientWidth={leftWidth}>
@@ -307,9 +317,9 @@
           {/if}
           <div class="record" role="group" aria-labelledby="record-h">
             <p class="record-h" id="record-h">Your record</p>
-            {#if $session}<a class="ks-row" role="menuitem" href="{base}/profile">Your hikes</a>{/if}
+            {#if $session}{@render counted('Your hikes', `${base}/profile`, $walkedHikes.length)}{/if}
             <a class="ks-row" role="menuitem" href="{base}/tracks">My tracks</a>
-            <a class="ks-row" role="menuitem" href="{base}/been">Places you've been</a>
+            {@render counted("Places you've been", `${base}/been`, $beenIds.size)}
           </div>
           <a class="ks-row" role="menuitem" href="{base}/settings">Settings</a>
           <a class="ks-row" role="menuitem" href="{base}/account">Account</a>
@@ -317,7 +327,7 @@
                the site, so the Android build leaves the row out. rel="external" keeps the router
                and the prerender crawl away from an address the game's own build serves. -->
           {#if !NATIVE}
-            <a class="ks-row extra" role="menuitem" rel="external" href="{base}/games/contourgolf/">Contour Golf <span class="sub">a map-reading game</span></a>
+            <a class="ks-row" role="menuitem" rel="external" href="{base}/games/contourgolf/">Contour Golf <span class="hint">a map-reading game</span></a>
           {/if}
         </div>
       {/if}
@@ -416,11 +426,13 @@
     border-radius: var(--ks-radius-pop); box-shadow: var(--ks-shadow-pop);
   }
   .pop a, .pop button {
-    display: flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border: 0; border-radius: var(--ks-radius-row);
+    display: flex; align-items: center; min-height: var(--row-h, 44px); padding: 0 0.8rem; border: 0; border-radius: var(--ks-radius-row);
     background: none; color: var(--ks-ink, #1b2420); font: inherit; font-size: var(--ks-text-md); text-align: left; text-decoration: none;
   }
-  .pop.menu { width: min(21rem, calc(100vw - 16px)); box-sizing: border-box; padding: 0.6rem; }
-  .pop .sos { justify-content: center; min-height: 48px; border-radius: 999px; background: var(--ks-danger-fill); color: #fff; font-weight: 700; cursor: pointer; }
+  .pop.menu { width: min(21rem, calc(100vw - 16px)); box-sizing: border-box; padding: 0.6rem; --row-h: 48px; }
+  /* Too tall for the screen, it scrolls: no row gives up its height. */
+  .pop.menu > :global(*) { flex: none; }
+  .pop .sos { justify-content: center; border-radius: 999px; background: var(--ks-danger-fill); color: #fff; font-weight: 700; cursor: pointer; }
   .pop .sos:hover, .pop .sos:active { background: var(--ks-danger-ink); }
   /* The weather, then what it is and how many days there are over the day's figures. */
   .pop .forecast {
@@ -439,18 +451,21 @@
      fit at that size, with Larger text on a phone, they are a size smaller. */
   .figures { grid-column: 1 / 4; margin-right: -0.5rem; container-type: inline-size; font-size: var(--ks-text-sm); }
   @container (max-width: 17.5em) { .figures span { font-size: var(--ks-text-xs); } }
-  .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--ks-text-sm); border-bottom: 1px solid var(--ks-line); }
+  .now { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--ks-text-sm); }
   .info { margin: 0; padding: 0.35rem 0.8rem; font-size: var(--ks-text-sm); color: var(--ks-muted, #5d6862); }
   .tog { width: 30px; height: 18px; border-radius: 999px; background: #d3d9d1; position: relative; margin-left: auto; flex: none; }
   .tog::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 150ms; }
   @media (prefers-reduced-motion: reduce) { .tog::after { transition: none; } }
   .tog.on { background: #2f7d4f; }
   .tog.on::after { left: 14px; }
-  /* What the hiker has walked: a group between two lines, under its name. */
-  .record { display: flex; flex-direction: column; margin: 0.3rem 0; padding: 0.3rem 0; border: solid var(--ks-line); border-width: 1px 0; }
-  .record-h { margin: 0; padding: 0.35rem 0.8rem 0.1rem; font-size: var(--ks-text-sm); font-weight: 600; color: var(--ks-muted); }
-  /* The game: set apart from the app's own rows by a line, with its description in the quiet tone. */
-  .pop .extra { border-top: 1px solid var(--ks-line); }
-  .extra .sub { margin-left: auto; padding-left: 0.75rem; font-size: var(--ks-text-sm); font-weight: 400; color: var(--ks-muted, #5d6862); }
+  /* What the hiker has walked: a group set apart by the space around it, under its name. The heading is the
+     pages' .ks-group-title, in the ink of what lies over the map. */
+  .record { display: flex; flex-direction: column; margin: 0.75rem 0; }
+  .record-h {
+    margin: 0; padding: 0 0.8rem 0.25rem; font-size: var(--ks-text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--ks-muted);
+  }
+  /* A little of what is behind a row, at its end. */
+  .hint { margin-left: auto; padding-left: 0.75rem; font-size: var(--ks-text-sm); color: var(--ks-muted); font-variant-numeric: tabular-nums; }
   .pop [aria-checked='true'] { font-weight: 650; background: var(--ks-chip, #e9ece6); }
 </style>

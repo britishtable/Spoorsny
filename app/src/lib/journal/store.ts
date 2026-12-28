@@ -131,14 +131,16 @@ export const visibleHikes: Readable<Hike[]> = derived([hikes, viewer], ([$h, $v]
 /** A hike started and not yet finished. */
 const inProgress = (h: Hike) => h.startedAt !== null && h.finishedAt === null;
 
-// A hike saved on a retired route id counts for the route that took its place (former-ids.ts).
-// Done means walked: a hike still in progress, or one logged for a day still to come, doesn't count.
-export const doneRouteIds: Readable<Set<string>> = derived(visibleHikes, ($v) => {
+/** The hikes walked: not one still in progress, nor one logged for a day still to come. */
+export const walkedHikes: Readable<Hike[]> = derived(visibleHikes, ($v) => {
   const today = localDate();
-  return new Set($v.flatMap((h) =>
-    h.routeId === null || inProgress(h) || (h.date !== null && h.date > today) ? [] : [currentRouteId(h.routeId)]
-  ));
+  return $v.filter((h) => !inProgress(h) && (h.date === null || h.date <= today));
 });
+
+// A hike saved on a retired route id counts for the route that took its place (former-ids.ts).
+export const doneRouteIds: Readable<Set<string>> = derived(walkedHikes, ($w) =>
+  new Set($w.flatMap((h) => (h.routeId === null ? [] : [currentRouteId(h.routeId)])))
+);
 
 /** After this long without finishing, the banner asks whether the hike is still going. */
 export const FORGOTTEN_AFTER_MS = 14 * 3600_000;

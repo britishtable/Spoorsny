@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { ME, signedIn } from './friends-fixtures';
+import { ME, ownHike, signedIn } from './friends-fixtures';
 
 /** Lists are part of the page: rows with a line between them and no box. A question keeps its outline. */
 
@@ -86,4 +86,67 @@ test("the admin's email field shows a whole address on a small phone, at the lar
     await textScale(page, scale);
     expect(await field.evaluate((el) => el.scrollWidth - el.clientWidth), `text at ${scale}`).toBeLessThanOrEqual(0);
   }
+});
+
+test('the menu is plain rows under a small heading, with counts from the phone alone, and scrolls where it is too tall', { tag: '@core' }, async ({ context, page }) => {
+  const calls = await signedIn(page, ({ method, path }) => {
+    if (method === 'GET' && path === '/api/v1/hikes') {
+      return { json: { hikes: [1, 2, 3].map((n) => ownHike(`00000000-0000-4000-8000-0000000000a${n}`, `Hike ${n}`)), next: 1, hasMore: false } };
+    }
+    if (method === 'GET' && path === '/api/v1/tracks') return { json: { tracks: [], next: 1, hasMore: false } };
+    if (method === 'GET' && path === '/api/v1/visits') {
+      const visits = ['kings-blockhouse', 'devils-peak'].map((place, n) => ({
+        id: `00000000-0000-4000-8000-0000000000b${n}`, landmarkId: `cape-town/${place}`, hikeId: null, visitedOn: '2019', description: '',
+        visibility: 'PRIVATE', updatedAt: '2026-07-14T09:10:00Z', deleted: false
+      }));
+      return { json: { visits, next: 1, hasMore: false } };
+    }
+    return undefined;
+  });
+  await page.goto('');
+  await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+  // The last thing the app asks for as it syncs: after it, any request would be the menu's.
+  await expect.poll(() => calls.includes('GET /api/v1/route-notes'), { timeout: 15_000 }).toBe(true);
+  await page.waitForLoadState('networkidle');
+
+  // Opened with no signal: the counts are there, and nothing was asked for.
+  await context.setOffline(true);
+  const asked: string[] = [];
+  page.on('request', (r) => { if (/\/(api|data)\//.test(r.url())) asked.push(r.url()); });
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const hikes = page.getByRole('menuitem', { name: 'Your hikes, 3', exact: true });
+  await expect(hikes).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: "Places you've been, 2", exact: true })).toBeVisible();
+
+  const menu = page.getByRole('menu');
+  const heading = await menu.getByText('Your record').evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { transform: s.textTransform, weight: s.fontWeight, spacing: parseFloat(s.letterSpacing) / parseFloat(s.fontSize) };
+  });
+  expect(heading).toMatchObject({ transform: 'uppercase', weight: '600' });
+  expect(heading.spacing).toBeCloseTo(0.05);
+
+  for (const scale of ['1', '1.25']) {
+    await textScale(page, scale);
+    const inside = await menu.evaluate((m) => ({
+      ruled: [...m.querySelectorAll('*')].filter((el) => {
+        const s = getComputedStyle(el);
+        return parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth) > 0;
+      }).length,
+      low: [...m.querySelectorAll('[role^="menuitem"]')].filter((el) => el.getBoundingClientRect().height < 48).length,
+      wide: m.scrollWidth - m.clientWidth,
+      tall: m.scrollHeight > m.clientHeight,
+      onScreen: m.getBoundingClientRect().bottom <= innerHeight
+    }));
+    expect(inside, `text at ${scale}`).toEqual({ ruled: 0, low: 0, wide: 0, tall: true, onScreen: true });
+    // The count ends the row, on the name's own line.
+    const [row, count] = await hikes.evaluate((el) => [el, el.querySelector('.hint')!].map((x) => x.getBoundingClientRect().toJSON()));
+    expect(row.right - count.right, `text at ${scale}`).toBeLessThan(16);
+    expect(Math.abs((row.top + row.bottom) / 2 - (count.top + count.bottom) / 2), `text at ${scale}`).toBeLessThan(2);
+  }
+  // The last row can be reached.
+  const last = menu.getByRole('menuitem').last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 0.98 });
+  expect(asked).toEqual([]);
 });

@@ -12,7 +12,10 @@ import { setPurposeState } from '$lib/map/purpose-state';
 import { FULL_RANGE } from '$lib/data/purposes';
 import { goto } from '$app/navigation';
 import 'fake-indexeddb/auto';
-import { FORGOTTEN_AFTER_MS, finishHike, journalLoaded, replaceAll, setClockForTests, startHike } from '$lib/journal/store';
+import { FORGOTTEN_AFTER_MS, finishHike, journalLoaded, replaceAll, setClockForTests, startHike, viewer } from '$lib/journal/store';
+import { applyServerVisit, loadVisits, resetVisitsForTests, tickByHand, visitRecords } from '$lib/visits/store';
+import { configureSession, restoreSession } from '$lib/account/session';
+import type { Hike } from '$lib/data/types';
 import { sayStillOn } from '$lib/journal/forgotten';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
@@ -445,6 +448,69 @@ describe('MapToolbar', () => {
     const items = [...screen.getByRole('menu').querySelectorAll('[role^="menuitem"]')];
     expect(items.map((x) => x.textContent?.trim().replace(/\s+/g, ' '))).toEqual(['Emergency', 'Forecast No forecast saved', 'Battery saver',
       'Free walk in hiking mode', 'My tracks', "Places you've been", 'Settings', 'Account', 'Contour Golf a map-reading game']);
+  });
+});
+
+describe("the counts at the end of the menu's rows", () => {
+  const user = { id: 'u1', displayName: 'T', initials: 'T', role: 'USER' as const };
+  const hike = (id: string, over: Partial<Hike> = {}): Hike => ({
+    id, routeId: null, title: id, description: '', hideEnds: true, trackId: null, date: '2026-07-14', notes: '', visibility: 'FRIENDS',
+    notesVisibility: 'PRIVATE', startedAt: '2026-07-14T05:00:00Z', finishedAt: '2026-07-14T09:00:00Z', updatedAt: '2026-07-14T09:00:00Z',
+    deleted: false, owner: 'u1', pending: false, ...over
+  });
+  const fetched = vi.fn(async () => { throw new Error('no signal'); });
+  const row = (name: string) => screen.getByRole('menuitem', { name });
+
+  beforeEach(async () => {
+    localStorage.clear();
+    fetched.mockClear();
+    vi.stubGlobal('fetch', fetched);
+    await resetVisitsForTests();
+    const s = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user };
+    configureSession({ baseUrl: null, storage: { load: () => s, save: () => {}, clear: () => {} } });
+    restoreSession();
+    viewer.set('u1');
+  });
+  afterEach(async () => {
+    for (const v of get(visitRecords)) await applyServerVisit(v.id, () => null);
+    await replaceAll({ hikes: [], routeNotes: [] });
+    viewer.set(null);
+    configureSession({ baseUrl: null });
+    vi.unstubAllGlobals();
+  });
+
+  it('are what this phone holds, read with their row, and nothing is asked of the network', async () => {
+    await replaceAll({ hikes: [
+      hike('a'), hike('b'), hike('by-hand', { startedAt: null, finishedAt: null }),
+      // Not walked, gone, or somebody else's.
+      hike('under-way', { finishedAt: null }), hike('to-come', { startedAt: null, finishedAt: null, date: '2999-01-01' }),
+      hike('gone', { deleted: true }), hike('theirs', { owner: 'u2' })
+    ], routeNotes: [] });
+    // Two ticks of one place are one place.
+    const when = { visitedOn: null, description: '', visibility: 'PRIVATE' as const };
+    const hut = await tickByHand('cape-town/hut', when);
+    await tickByHand('cape-town/peak', when);
+    await applyServerVisit('by-hike', () => ({ ...hut, id: 'by-hike', hikeId: 'a', visibility: null }));
+    // As when the app has just been opened: still on the phone, not yet read.
+    await resetVisitsForTests();
+    expect(get(visitRecords)).toEqual([]);
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(row('Your hikes, 3').querySelector('.hint')?.textContent).toBe('3');
+    await vi.waitFor(() => expect(row("Places you've been, 2").querySelector('.hint')?.textContent).toBe('2'));
+    expect(screen.getByRole('group', { name: 'Your record' }).querySelectorAll('.hint')).toHaveLength(2);
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
+  it('are left out when there is nothing to count', async () => {
+    render(MapToolbar);
+    await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    await loadVisits();
+    await tick();
+    expect(row('Your hikes').textContent?.trim()).toBe('Your hikes');
+    expect(row("Places you've been").textContent?.trim()).toBe("Places you've been");
+    expect(screen.getByRole('group', { name: 'Your record' }).querySelector('.hint')).toBeNull();
+    expect(fetched).not.toHaveBeenCalled();
   });
 });
 
