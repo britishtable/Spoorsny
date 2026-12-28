@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   stopTrack: vi.fn(async () => {}), clearTrack: vi.fn(async () => {}), addTracks: vi.fn(), fail: false
 }));
 vi.mock('../track/recorder', () => ({
+  TrackNotReadError: class extends Error {}, trackReady: async () => {},
   trackState: { subscribe(run: (v: unknown) => void) { run(h.track); return () => {}; } },
   waypoints: { subscribe(run: (v: unknown) => void) { run([]); return () => {}; } },
   startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack, clearTrack: h.clearTrack, flushTrack: vi.fn(async () => {})

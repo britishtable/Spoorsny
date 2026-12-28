@@ -499,15 +499,8 @@ for (const from of ['the app, not recording', 'the website']) {
   });
 }
 
-test('a hike started the moment the app opens still asks about a track not saved', { tag: '@core' }, async ({ page }) => {
-  await openMap(page);
-  await page.getByRole('button', { name: 'Record track' }).click();
-  await expect(pause(page)).toBeVisible();
-  await walk(page, 0, 0);
-  await walk(page, 3000, 40);
-  await pause(page, '3.0 km · 40 min').click();
-  await expect(resume(page)).toBeVisible();
-  // A slow phone: the part of the app that reads the recorder comes late, and only once Start has been tapped.
+/** A slow phone: from the next page on, the part of the app that reads the recorder comes only once it is let go. */
+async function slowRecorder(page: Page): Promise<{ held: () => number; letGo: () => void }> {
   let letGo = () => {};
   const tapped = new Promise<void>((done) => (letGo = done));
   let held = 0;
@@ -520,8 +513,41 @@ test('a hike started the moment the app opens still asks about a track not saved
     await tapped;
     await route.continue();
   });
+  return { held: () => held, letGo };
+}
+
+test('a hike ended the moment the app opens again keeps its line', { tag: '@core' }, async ({ page }) => {
+  await startHike(page);
+  await walk(page, 0, 0);
+  await walk(page, 300, 5);
+  await expect(pause(page, '300 m · 5 min')).toBeVisible();
+  const { held, letGo } = await slowRecorder(page);
+  await page.goto('settings');
+  await expect.poll(held).toBeGreaterThan(0);
+  await page.getByTestId('banners').getByRole('button', { name: 'End hike' }).click();
+  const sheet = page.getByRole('dialog', { name: 'End this hike?' });
+  await sheet.getByRole('button', { name: 'Save hike' }).click();
+  await expect(sheet.getByRole('button', { name: 'Saving…' })).toBeVisible();
+  await expect(sheet.getByText(/without a line/)).toHaveCount(0);
+  expect((await journal(page))[0].finishedAt).toBeNull();
+  letGo();
+  await expect(page).toHaveURL(/\/hike\?id=/);
+  const [hike] = await journal(page);
+  expect(hike.finishedAt).not.toBeNull();
+  expect(hike.trackId).not.toBeNull();
+});
+
+test('a hike started the moment the app opens still asks about a track not saved', { tag: '@core' }, async ({ page }) => {
+  await openMap(page);
+  await page.getByRole('button', { name: 'Record track' }).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, 0);
+  await walk(page, 3000, 40);
+  await pause(page, '3.0 km · 40 min').click();
+  await expect(resume(page)).toBeVisible();
+  const { held, letGo } = await slowRecorder(page);
   await page.goto(`route/${ROUTE}`);
-  await expect.poll(() => held).toBeGreaterThan(0);
+  await expect.poll(held).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Start hike' }).click();
   await page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('button', { name: 'End hike' })).toHaveCount(0);
@@ -569,6 +595,26 @@ test('a hike started from a followed track records, and End hike saves its line'
   expect(hike.trackId).not.toBeNull();
   await page.goto('tracks', { waitUntil: 'networkidle' });
   await expect(page.getByText(/Recorded · 300 m · 5 min/)).toBeVisible();
+});
+
+test('a hike from a followed track whose recorder fails at first is recorded once resumed, and keeps its line', { tag: '@core' }, async ({ page }) => {
+  await follow(page);
+  await fullPhone(page);
+  await page.getByRole('button', { name: 'Hiking mode' }).click();
+  await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(NOT_STARTED)).toBeVisible();
+  await fullPhone(page, false);
+  await resume(page).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, 0);
+  await walk(page, 300, 5);
+  await expect(pause(page, '300 m · 5 min')).toBeVisible();
+  await page.getByRole('navigation', { name: 'Hike' }).getByRole('button', { name: 'End hike' }).click();
+  const sheet = page.getByRole('dialog', { name: 'End this hike?' });
+  await expect(sheet.getByText(/without a line/)).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Save hike' }).click();
+  await expect(page).toHaveURL(/\/hike\?id=/);
+  expect((await journal(page))[0].trackId).not.toBeNull();
 });
 
 test("a track of the hiker's own is asked about before a followed track becomes a hike", { tag: '@core' }, async ({ page }, testInfo) => {

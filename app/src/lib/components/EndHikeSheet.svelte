@@ -7,12 +7,12 @@
   import { base } from '$app/paths';
   import type { Visibility } from '$lib/data/types';
   import { whoSees } from '$lib/friends/own-hikes';
-  import { recordingOf, withoutLine } from '$lib/hike/recording';
+  import { recordingOf, recordingOwner, withoutLine } from '$lib/hike/recording';
   import { discardHike, finishAnyHike, HikeFinishedError, leaveHike } from '$lib/hike/session.svelte';
   import { hikes, isLocked, newHikeVisibility, SHARE_WITH, viewer, visibilityOf } from '$lib/journal/store';
   import { closeOnBack } from '$lib/native/back';
   import { NATIVE } from '$lib/native/flag';
-  import { trackState } from '$lib/track/recorder';
+  import { TrackNotReadError, trackReady, trackState } from '$lib/track/recorder';
 
   let { hikeId, at, start = 'finish', onfinished, ondiscarded, onclose }: {
     hikeId: string;
@@ -46,9 +46,14 @@
   };
   /** Said before it is saved, in the app: the website has no recorder. As it was asked about, while saving empties the recorder. */
   let noLine = $state<keyof typeof NO_LINE | null>(null);
+  /** What is on the recorder is known only once it has been read, a moment after the app opens. */
+  let recorder = $state<'unread' | 'read' | 'unreadable'>('unread');
+  const reading = NATIVE ? trackReady().then(() => { recorder = 'read'; }, () => { recorder = 'unreadable'; }) : null;
   $effect.pre(() => {
     const track = $trackState;
-    if (!busy) noLine = NATIVE && hike && !over ? withoutLine(hike, track, { earlier: at !== undefined, locked }) : null;
+    // Unreadable, a hike that was never recorded still has no line; of one that was, nothing is known.
+    const known = recorder === 'read' || (recorder === 'unreadable' && recordingOwner() !== hikeId);
+    if (!busy) noLine = NATIVE && known && hike && !over ? withoutLine(hike, track, { earlier: at !== undefined, locked }) : null;
   });
   let dialog = $state<HTMLDialogElement>();
   let title = $state<HTMLElement>();
@@ -82,11 +87,20 @@
     if (busy) return;
     busy = true;
     problem = '';
+    if (reading && recorder === 'unread') {
+      await reading;
+      busy = false;
+      await tick();
+      // Not known when they answered: said now, and asked again.
+      if (noLine) return;
+      busy = true;
+    }
     try {
       onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at }));
     } catch (err) {
       console.warn('hike: finish', err);
-      problem = !(err instanceof HikeFinishedError) ? "Couldn't end the hike. It's still going: try again."
+      problem = err instanceof TrackNotReadError ? "Spoorsny couldn't read what was recorded for this hike, so it hasn't ended. Close the app and open it again."
+        : !(err instanceof HikeFinishedError) ? "Couldn't end the hike. It's still going: try again."
         : err.unsaved === 'recording' ? "The hike has ended, but its recording couldn't be saved. Try again, or close this and save it from the map."
         : "The hike has ended, but who can see it couldn't be saved. Try again.";
       busy = false;
@@ -123,7 +137,7 @@
         </div>
         <p class="about">{whoSees(choice, { signedOut: $viewer === null })}{' '}Your default is {SHARE_WITH[$newHikeVisibility]}.</p>
       {/if}
-      {#if noLine}<p>{NO_LINE[noLine]}</p>{/if}
+      {#if noLine}<p role="status">{NO_LINE[noLine]}</p>{/if}
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}
       <button type="submit" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy}>{busy ? 'Saving…' : 'Save hike'}</button>
       <button type="button" class="ks-btn ks-btn-wide" disabled={busy} onclick={close}>{over ? 'Close' : 'Keep hiking'}</button>

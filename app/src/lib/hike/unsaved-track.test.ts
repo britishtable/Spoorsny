@@ -360,6 +360,45 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
       await connect();
       expect(await ready).toBe(false);
     });
+    /** A hike with a line recorded, and the app closed and opened again on it. */
+    async function reopenedOnHike(): Promise<string> {
+      const id = await begin();
+      emit(p(-34, 0));
+      emit(p(-34.001, 10));
+      await rec.flushTrack();
+      await fresh();
+      await journal.hydrate();
+      return id;
+    }
+    it('ending the hike waits for it, and saves the line', async () => {
+      const id = await reopenedOnHike();
+      const ending = hiking.finishAnyHike(id, { visibility: 'FRIENDS' });
+      expect(await settled(ending)).toBe(false);
+      expect(get(journal.hikes).get(id)!.finishedAt).toBeNull();
+      await connect();
+      await ending;
+      expect(get(journal.hikes).get(id)!.finishedAt).not.toBeNull();
+      expect(get(journal.hikes).get(id)!.trackId).toBe(get(tracks.savedTracks)[0].id);
+    });
+    it.each([undefined, '2026-12-26T07:00:00.000Z'])('a hike whose recorder cannot be read is not ended (ended at %s)', async (at) => {
+      const id = await reopenedOnHike();
+      const broken = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => { throw new Error('damaged'); });
+      await connect().catch(() => {});
+      broken.mockRestore();
+      await expect(hiking.finishAnyHike(id, { visibility: 'FRIENDS', at })).rejects.toBeInstanceOf(rec.TrackNotReadError);
+      expect(get(journal.hikes).get(id)!.finishedAt).toBeNull();
+      expect(recording.recordingOwner()).toBe(id);
+    });
+    it('a hike ended on another phone meanwhile leaves its line on the recorder', async () => {
+      const id = await reopenedOnHike();
+      await journal.replaceAll({ hikes: [{ ...get(journal.hikes).get(id)!, finishedAt: new Date().toISOString() }], routeNotes: [] });
+      expect(hiking.restoreHike(id)).toBe(false);
+      await new Promise((r) => setTimeout(r, 50));
+      await connect();
+      await vi.waitFor(() => expect(recording.recordingOwner()).toBeNull());
+      expect(get(rec.trackState)).toMatchObject({ recording: false });
+      expect(get(rec.trackState).points).toHaveLength(2);
+    });
     it('with a recorder that cannot be read, no hike starts, and it says so', async () => {
       const { IDBDatabase } = globalThis;
       await reopened();

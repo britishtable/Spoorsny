@@ -14,7 +14,7 @@ import { markOnce } from '../perf/marks';
 import { startLive, stopLive } from '../position/live';
 import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
-import { startTrack, trackState } from '../track/recorder';
+import { startTrack, trackReady, trackState } from '../track/recorder';
 import { acceptFix, trackDistanceM, type TrackPoint } from '../track/track';
 import { aheadItems, crossedBetween, freeItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import { reversedPlan, type HikePlan } from './plan';
@@ -356,6 +356,14 @@ async function finish(hikeId: string, answer: Finish): Promise<{ passed: Pass[];
       await updateHike(hikeId, { visibility: answer.visibility });
     } catch (e) {
       throw new HikeFinishedError('answer', e);
+    }
+  }
+  if (hike && !hike.deleted && recordingOwner() === hikeId) {
+    // Just after the app opens its recording may not have been read yet, and would look like none.
+    try {
+      await trackReady();
+    } catch (e) {
+      throw open ? e : new HikeFinishedError('recording', e);
     }
   }
   if (open && answer.at !== undefined) {

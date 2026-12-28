@@ -689,7 +689,7 @@ describe('finishAnyHike', () => {
     expect(s.restoreHike('hike-1')).toBe(false);
     expect(localStorage.getItem(s.HIKE_SESSION_KEY)).toBeNull();
     expect(f.startLive).not.toHaveBeenCalled();
-    expect(f.stopTrack).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(f.stopTrack).toHaveBeenCalledTimes(1));
   });
 });
 

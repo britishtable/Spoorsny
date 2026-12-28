@@ -5,7 +5,7 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
 import type { Hike, Visibility } from '../data/types';
 import { journalLoaded, visibleHikes } from '../journal/store';
-import { clearTrack, flushTrack, startTrack, stopTrack, trackState, type TrackState } from '../track/recorder';
+import { clearTrack, flushTrack, startTrack, stopTrack, trackReady, trackState, type TrackState } from '../track/recorder';
 import { hasLine } from '../track/track';
 import { HikeNotSavedError, saveRecording } from '../tracks/save-recording';
 
@@ -45,12 +45,26 @@ export function claimRecording(hikeId: string): void {
   owner.set(recordingOwner());
 }
 
+/** Waits until what is on the recorder is known; false when it cannot be. */
+async function recorderRead(): Promise<boolean> {
+  try {
+    await trackReady();
+    return true;
+  } catch (e) {
+    console.warn('hike: recording', e);
+    return false;
+  }
+}
+
 /** Stops the recorder if it is recording this hike, and empties it of points that make no line. */
 export async function releaseRecording(hikeId: string): Promise<void> {
   if (recordingOwner() !== hikeId) return;
+  // Not read yet, a recorder with a line in it looks empty: it is emptied only once it is known to be.
+  const read = await recorderRead();
+  if (recordingOwner() !== hikeId) return;
   try {
     await stopTrack();
-    if (!hasLine(get(trackState).points)) await clearTrack();
+    if (read && !hasLine(get(trackState).points)) await clearTrack();
   } catch (e) {
     console.warn('hike: recording', e);
   }
@@ -94,6 +108,7 @@ export function withoutLine(hike: Pick<Hike, 'id' | 'trackId'>, track: TrackStat
 
 /** Stops the recording of a discarded hike, and throws away its line. Any other recording is left as it is. */
 export async function discardRecording(hike: Pick<Hike, 'id' | 'startedAt'>): Promise<void> {
+  if (recordingOwner() === hike.id) await recorderRead();
   const own = recordingOf(hike) === 'own';
   await releaseRecording(hike.id);
   if (own) await clearTrack();

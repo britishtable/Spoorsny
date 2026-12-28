@@ -18,6 +18,7 @@ vi.mock('../track/recorder', async () => {
   startTrack: f.startTrack,
   flushTrack: f.flushTrack,
   clearTrack: f.clearTrack,
+  trackReady: async () => {},
   trackState: f.state
   };
 });
