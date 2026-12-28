@@ -262,6 +262,7 @@ export async function logHike(input: {
   visibility?: Visibility; plan?: JournalPlan;
   /** ISO instants, for a hike made from a recording: when its first and last points were taken. */
   startedAt?: string | null; finishedAt?: string | null;
+  routeFirst?: boolean;
 }): Promise<Hike> {
   const hike: Hike = {
     id: crypto.randomUUID(), routeId: input.routeId,
@@ -275,6 +276,7 @@ export async function logHike(input: {
   };
   // The form it comes from says who will see it.
   if (input.visibility !== undefined) hike.shareConfirmed = true;
+  if (input.routeFirst !== undefined) hike.routeFirst = input.routeFirst;
   if (input.plan) hike.plan = input.plan;
   return localWriteHike(hike);
 }
@@ -282,7 +284,7 @@ export async function logHike(input: {
 /** Changes a hike. Giving `visibility` is the hiker choosing who sees it: leave it out when they did not. */
 export async function updateHike(
   id: string,
-  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'trackId' | 'finishedAt'>>
+  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'trackId' | 'finishedAt' | 'routeFirst'>>
 ): Promise<void> {
   const next = { ...requireEditable(id), ...patch };
   if (patch.visibility !== undefined) next.shareConfirmed = true;
@@ -299,6 +301,7 @@ export async function deleteHike(id: string): Promise<void> {
   delete next.plan;
   delete next.review;
   delete next.summary;
+  delete next.routeFirst;
   await localWriteHike(next);
 }
 
@@ -351,11 +354,15 @@ export interface Finish {
   visibility: Visibility;
   /** When it really ended (an ISO instant), if not now. */
   at?: string;
+  /** The hike's map comes before its photos for others. Left out when it was not asked. */
+  routeFirst?: boolean;
 }
 
 /** Finishes a hike as answered, in one write: it is never finished and shared as anything else. */
-export async function finishHike(id: string, { visibility, at }: Finish): Promise<void> {
-  await localWriteHike({ ...requireHike(id), finishedAt: at ?? now(), visibility, shareConfirmed: true });
+export async function finishHike(id: string, { visibility, at, routeFirst }: Finish): Promise<void> {
+  await localWriteHike({
+    ...requireHike(id), finishedAt: at ?? now(), visibility, shareConfirmed: true, ...(routeFirst === undefined ? {} : { routeFirst })
+  });
 }
 
 export async function setRouteNotes(routeId: string, notes: string, plan?: JournalPlan): Promise<void> {

@@ -276,3 +276,110 @@ describe("a post's pictures", () => {
 		expect(pictures()[1].src).toBe('https://media.test/b');
 	});
 });
+
+describe("the picture of the hike's map", () => {
+	const MAP = { url: 'https://media.test/map/f1?expires=1', width: 960, height: 720 };
+	const map = () => pictures().find((i) => i.alt === 'Map of the hike');
+	const alts = () => pictures().map((i) => i.alt);
+	const dots = () => document.querySelectorAll('.dots > *').length;
+	const lead = (over: Partial<FriendHike> = {}) => hike({ photoCount: 5, firstPhotos: three(), mapPicture: MAP, routeFirst: true, ...over });
+
+	it('with no photos stands alone, asked for once the post comes into view, and a tap opens the hike', async () => {
+		render(FriendHikeRow, { hike: hike({ mapPicture: MAP }) });
+		expect(alts()).toEqual(['Map of the hike']);
+		expect(dots()).toBe(0);
+		expect(strip().hasAttribute('tabindex')).toBe(false);
+		expect(document.body.textContent).not.toContain('+');
+		expect(map()!.hasAttribute('src')).toBe(false);
+		watched[0].see(false);
+		expect(map()!.hasAttribute('src')).toBe(false);
+		watched[0].see();
+		await waitFor(() => expect(map()!.src).toBe(MAP.url));
+		expect(mocks.fullPhotoUrl).not.toHaveBeenCalled();
+		const opened = vi.fn((e: Event) => e.preventDefault());
+		screen.getByRole('link', { name: /Sunday loop/ }).addEventListener('click', opened);
+		await fireEvent.click(map()!);
+		expect(opened).toHaveBeenCalledTimes(1);
+	});
+
+	it('comes after the photos, with a dot of its own, and "+2" stays on the last photo; it loads once the strip first moves', async () => {
+		render(FriendHikeRow, { hike: lead({ routeFirst: false }) });
+		expect(alts()).toEqual(['The saddle', 'Photo', 'Photo', 'Map of the hike']);
+		expect(dots()).toBe(4);
+		expect(screen.getByText('+2').closest('.picture')).toBe(pictures()[2].closest('.picture'));
+		watched[0].see();
+		await waitFor(() => expect(pictures()[0].src).toBe('https://media.test/a-full'));
+		expect(map()!.hasAttribute('src')).toBe(false);
+		await swipe();
+		await waitFor(() => expect(map()!.src).toBe(MAP.url));
+	});
+
+	it('leads when the walker put the route first; then the photos are the ones that wait for the strip to move', async () => {
+		render(FriendHikeRow, { hike: lead() });
+		expect(alts()).toEqual(['Map of the hike', 'The saddle', 'Photo', 'Photo']);
+		expect(dots()).toBe(4);
+		expect(screen.getByText('+2').closest('.picture')).toBe(document.querySelector('.picture:last-child'));
+		watched[0].see();
+		await waitFor(() => expect(map()!.src).toBe(MAP.url));
+		expect(mocks.fullPhotoUrl).not.toHaveBeenCalled();
+		await swipe();
+		await waitFor(() => expect(mocks.fullPhotoUrl.mock.calls.map(([id]) => id)).toEqual(['a', 'b', 'c']));
+	});
+
+	it('beside one photo makes two, with no "+"', () => {
+		render(FriendHikeRow, { hike: lead({ photoCount: 1, firstPhotos: [photo('a')], routeFirst: false }) });
+		expect(alts()).toEqual(['Photo', 'Map of the hike']);
+		expect(dots()).toBe(2);
+		expect(strip().getAttribute('tabindex')).toBe('0');
+		expect(document.body.textContent).not.toContain('+');
+	});
+
+	it('is out of sight until it has loaded: its place is plain meanwhile', async () => {
+		render(FriendHikeRow, { hike: hike({ mapPicture: MAP }) });
+		watched[0].see();
+		await waitFor(() => expect(map()!.src).toBe(MAP.url));
+		expect(map()!.classList.contains('waiting')).toBe(true);
+		await fireEvent.load(map()!);
+		expect(map()!.classList.contains('waiting')).toBe(false);
+	});
+
+	it('gone from the server, leaves nothing in its place, until the list brings another', async () => {
+		const { rerender } = render(FriendHikeRow, { hike: hike({ mapPicture: MAP }) });
+		watched[0].see();
+		await waitFor(() => expect(map()!.src).toBe(MAP.url));
+		await fireEvent.error(map()!);
+		expect(post().querySelector('img, .strip, .dots, .pictures')).toBeNull();
+		await rerender({ hike: hike({ mapPicture: { ...MAP, url: 'https://media.test/map/f2?expires=2' } }) });
+		watched.at(-1)!.see();
+		await waitFor(() => expect(map()!.src).toBe('https://media.test/map/f2?expires=2'));
+	});
+
+	it('gone while it led, gives its place to the photos, and the first of them is asked for', async () => {
+		render(FriendHikeRow, { hike: lead() });
+		watched[0].see();
+		await waitFor(() => expect(map()!.src).toBe(MAP.url));
+		await fireEvent.error(map()!);
+		expect(alts()).toEqual(['The saddle', 'Photo', 'Photo']);
+		expect(dots()).toBe(3);
+		expect(screen.getByText('+2')).toBeTruthy();
+		watched.at(-1)!.see();
+		await waitFor(() => expect(mocks.fullPhotoUrl.mock.calls.map(([id]) => id)).toEqual(['a']));
+	});
+
+	it('is not fetched again when the list loads again with a new link to the same picture', async () => {
+		const { rerender } = render(FriendHikeRow, { hike: hike({ mapPicture: MAP }) });
+		watched[0].see();
+		await waitFor(() => expect(map()!.src).toBe(MAP.url));
+		await fireEvent.load(map()!);
+		await rerender({ hike: hike({ mapPicture: { ...MAP, url: 'https://media.test/map/f1?expires=2' } }) });
+		watched.at(-1)!.see();
+		expect(map()!.src).toBe(MAP.url);
+		expect(map()!.classList.contains('waiting')).toBe(false);
+	});
+
+	it('none, or a server that does not keep them: as before', () => {
+		render(FriendHikeRow, { hike: hike({ mapPicture: null, routeFirst: true, photoCount: 2, firstPhotos: [photo('a'), photo('b')] }) });
+		expect(alts()).toEqual(['Photo', 'Photo']);
+		expect(dots()).toBe(2);
+	});
+});

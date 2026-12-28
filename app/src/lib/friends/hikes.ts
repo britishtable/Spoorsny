@@ -16,11 +16,18 @@ export interface SharedPhoto {
 	id: string; description: string; takenAt: string | null; pin: [number, number] | null;
 	width: number; height: number; thumbUrl: string;
 }
+/** The stored picture of a hike's map: `url` is a link good for a while, and answers 404 once the hike's line has changed. */
+export type MapPicture = components['schemas']['MapPicture'];
+
 export interface FriendHike {
 	id: string; person: Person; title: string; routeId: string | null; date: string | null;
 	distanceM: number | null; ascentM: number | null; durationS: number | null; photoCount: number; firstPhotos: SharedPhoto[];
 	/** It has no start and finish time. Absent from a server that shows no such hike to anyone. */
 	loggedByHand?: boolean;
+	/** Null, or absent from a server that keeps none, when there is none of its line as the reader is shown it. */
+	mapPicture?: MapPicture | null;
+	/** The map picture comes before the photos. */
+	routeFirst?: boolean;
 	/** What was said on it, as the reader sees it. Absent from a server that does not count them yet. */
 	reactionCount?: number; commentCount?: number; reacted?: boolean;
 }

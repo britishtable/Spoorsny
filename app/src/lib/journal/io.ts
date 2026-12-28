@@ -208,6 +208,7 @@ function toHike(x: unknown, version: 2 | 3): Hike | null {
     updatedAt: h.updatedAt, deleted: h.deleted, owner: null, pending: true
   };
   if (h.shareConfirmed === true) hike.shareConfirmed = true;
+  if (typeof h.routeFirst === 'boolean') hike.routeFirst = h.routeFirst;
   if (h.plan) hike.plan = cleanPlan(h.plan as JournalPlan);
   const summary = asSummary(h.summary);
   if (summary) hike.summary = summary;

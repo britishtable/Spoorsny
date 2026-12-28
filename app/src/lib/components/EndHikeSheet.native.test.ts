@@ -159,3 +159,35 @@ describe('ending a hike that is saved with no line', () => {
     expect(said()).toBeNull();
   });
 });
+
+describe('Show the route first', () => {
+  const lead = () => screen.queryByRole('switch', { name: 'Show the route first' }) as HTMLInputElement | null;
+
+  it('is asked of a hike with its line, off, and is saved with it', async () => {
+    const { id, onfinished } = await open(2, { own: true });
+    expect(lead()!.checked).toBe(false);
+    expect(screen.getByText('Friends see the map before your photos.')).toBeTruthy();
+    await fireEvent.click(lead()!);
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(onfinished).toHaveBeenCalled());
+    expect(get(hikes).get(id)).toMatchObject({ trackId: 't1', routeFirst: true });
+  });
+
+  it('is not asked of one that only the hiker will see, nor sent for it', async () => {
+    const { id, onfinished } = await open(2, { own: true });
+    await fireEvent.click(lead()!);
+    await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
+    expect(lead()).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(onfinished).toHaveBeenCalled());
+    expect(get(hikes).get(id)).not.toHaveProperty('routeFirst');
+  });
+
+  it.each([
+    ['nothing was recorded', 0, {}], ["the recording is not the hike's", 2, {}], ['it ended before now', 2, { own: true, at: new Date().toISOString() }],
+    ['it is an account\'s, signed out', 2, { own: true, locked: true }]
+  ] as const)('is not asked when %s', async (_why, points, how) => {
+    await open(points, how);
+    expect(lead()).toBeNull();
+  });
+});

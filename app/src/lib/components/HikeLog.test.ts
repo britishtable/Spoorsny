@@ -204,6 +204,22 @@ describe('HikeLog', () => {
     expect(await save()).toMatchObject({ visibility: 'FRIENDS', shareConfirmed: true });
   });
 
+  it('a hike here with a line can show the route first; one logged by hand cannot', async () => {
+    const walked = { startedAt: '2026-07-21T06:00:00.000Z', finishedAt: '2026-07-21T10:00:00.000Z', visibility: 'FRIENDS' as const };
+    await replaceAll({ hikes: [stored('h1', { ...walked, trackId: 't1' })], routeNotes: [] });
+    render(HikeLog, { routeId: 'r1' });
+    const lead = () => screen.queryByRole('switch', { name: 'Show the route first' }) as HTMLInputElement | null;
+    await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
+    await fireEvent.click(screen.getByRole('radio', { name: 'Friends' }));
+    expect(lead()).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(lead()!.checked).toBe(false);
+    await fireEvent.click(lead()!);
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(get(visibleHikes)[0].routeFirst).toBe(true));
+  });
+
   it('shows a known date as D MMM YYYY without a timezone shift', async () => {
     await logHike({ routeId: 'r1', date: '2026-07-21', notes: '' });
     render(HikeLog, { routeId: 'r1' });

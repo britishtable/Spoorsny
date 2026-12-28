@@ -316,6 +316,36 @@ describe('My tracks', () => {
       await waitFor(() => expect(screen.queryByLabelText('Title')).toBeNull());
     });
 
+    it('its hike can show the route first, and only a change is saved', async () => {
+      const [t] = await addTracks([climb], 'recorded');
+      const hike = await logHike({ routeId: null, date: '2026-12-17', notes: '', title: 'Hex day 2', trackId: t.id, visibility: 'FRIENDS' });
+      const lead = () => screen.queryByRole('switch', { name: 'Show the route first' }) as HTMLInputElement | null;
+      const save = async () => {
+        await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+        await waitFor(() => expect(screen.queryByLabelText('Title')).toBeNull());
+      };
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: /^Hex day 2/ }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Edit hike' }));
+      expect(lead()!.checked).toBe(false);
+      expect(screen.getByText('Friends see the map before your photos.')).toBeTruthy();
+      await save();
+      // Untouched, it says nothing of it: another phone may have turned it on.
+      expect(get(hikes).get(hike.id)).not.toHaveProperty('routeFirst');
+      await fireEvent.click(screen.getByRole('button', { name: 'Edit hike' }));
+      await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'PRIVATE' } });
+      expect(lead()).toBeNull();
+      await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'FRIENDS' } });
+      await fireEvent.click(lead()!);
+      await save();
+      expect(get(hikes).get(hike.id)).toMatchObject({ routeFirst: true, visibility: 'FRIENDS' });
+      await fireEvent.click(screen.getByRole('button', { name: 'Edit hike' }));
+      expect(lead()!.checked).toBe(true);
+      await fireEvent.click(lead()!);
+      await save();
+      expect(get(hikes).get(hike.id)!.routeFirst).toBe(false);
+    });
+
     it('with no hike, is added as one from a form filled in from the track', async () => {
       const t = await open();
       await fireEvent.click(screen.getByRole('button', { name: 'Add as a hike' }));

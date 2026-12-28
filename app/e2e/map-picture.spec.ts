@@ -37,6 +37,24 @@ test('saving a finished hike sends a picture of its map, drawn from the line fri
   expect(errors).toEqual([]);
 });
 
+test('where who sees a hike is chosen, Show the route first is off, and turned on it goes to the account', { tag: '@core' }, async ({ page }) => {
+  const { handler } = account(cut(ROUTE));
+  const saved: Record<string, unknown>[] = [];
+  await signedIn(page, (at) => {
+    if (at.method === 'PUT' && at.path === `/api/v1/hikes/${HIKE}`) saved.push(at.body as Record<string, unknown>);
+    return handler(at);
+  });
+  await page.goto(`hike?id=${HIKE}`);
+  await page.getByRole('button', { name: 'Change who sees it' }).click();
+  const lead = page.getByRole('switch', { name: 'Show the route first' });
+  expect(await lead.evaluate((i: HTMLInputElement) => i.checked)).toBe(false);
+  await expect(page.getByText('Friends see the map before your photos.')).toBeVisible();
+  await lead.click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(() => saved.at(-1)?.routeFirst, { timeout: 20_000 }).toBe(true);
+  expect(saved.at(-1)?.visibility).toBe('FRIENDS');
+});
+
 test('with the map out of reach no picture is sent, and the hiker is told nothing', async ({ page }) => {
   await page.route('**/tiles/contours-*.pmtiles', (route) => route.abort());
   // Every map there has been on the page, the ones off its edge too.

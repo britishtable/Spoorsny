@@ -128,6 +128,12 @@ describe('fileRecording', () => {
     });
   });
 
+  it('files it with the route first when the hiker said so', async () => {
+    claimRecording('a');
+    await fileRecording('a', { routeId: 'r1', visibility: 'FRIENDS', routeFirst: true });
+    expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ activeHikeId: 'a', routeFirst: true }));
+  });
+
   it('files a track alone for a hike that is no longer open', async () => {
     claimRecording('a');
     await fileRecording('a', null);

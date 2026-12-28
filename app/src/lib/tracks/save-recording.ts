@@ -36,6 +36,8 @@ export interface SaveRecordingInput {
   routeId: string | null;
   visibility: Visibility;
   hideEnds: boolean;
+  /** Its map comes before its photos for others; left out when it was not asked. */
+  routeFirst?: boolean;
   /** The hike in progress (Start hike), if any: the track is that hike's, and finishes it. */
   activeHikeId?: string | null;
   /** When that hike ended (ms), if it may be after the last point: the recording was paused then. */
@@ -61,6 +63,7 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ trackI
   // The phone's GPS heights wander by tens of metres: the map's, where it can be read now (My
   // tracks tries again when the track is opened).
   void mapHeights(track);
+  const lead = input.routeFirst === undefined ? {} : { routeFirst: input.routeFirst };
   if (!input.asHike) return { trackId: track.id, hikeId: null };
   try {
     const active = input.activeHikeId ? get(hikes).get(input.activeHikeId) : undefined;
@@ -68,7 +71,7 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ trackI
       // Never finished before it began: the recording may have started first.
       const end = Math.max(to, input.endedAt ?? to, active.startedAt === null ? to : Date.parse(active.startedAt));
       await updateHike(active.id, {
-        finishedAt: new Date(end).toISOString(), trackId: track.id, visibility: input.visibility, hideEnds: input.hideEnds,
+        finishedAt: new Date(end).toISOString(), trackId: track.id, visibility: input.visibility, hideEnds: input.hideEnds, ...lead,
         ...(active.routeId === null && !active.title.trim() ? { title: name } : {})
       });
       return { trackId: track.id, hikeId: active.id };
@@ -76,7 +79,7 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ trackI
     const hike = await logHike({
       routeId: input.routeId, title: name, trackId: track.id, notes: '',
       date: saDate(from), startedAt: new Date(from).toISOString(), finishedAt: new Date(to).toISOString(),
-      visibility: input.visibility, hideEnds: input.hideEnds
+      visibility: input.visibility, hideEnds: input.hideEnds, ...lead
     });
     return { trackId: track.id, hikeId: hike.id };
   } catch (err) {

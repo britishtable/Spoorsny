@@ -18,7 +18,7 @@ const h = (id: string, over: Partial<Hike> = {}): Hike => ({
 
 describe('serialize / parse', () => {
   it('round-trip strips owner/pending/syncError and tombstones', () => {
-    const live = h('1', { syncError: 'x', mapPictureCurrent: true, plan: { main: 'a--b--c/main/main', reversed: true } });
+    const live = h('1', { syncError: 'x', routeFirst: true, mapPictureCurrent: true, plan: { main: 'a--b--c/main/main', reversed: true } });
     const dead = h('2', { deleted: true });
     const json = serialize({ hikes: [live, dead], routeNotes: [{ routeId: 'r', notes: 'p', updatedAt: 't' }] });
     const raw = JSON.parse(json);

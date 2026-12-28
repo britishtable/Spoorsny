@@ -62,6 +62,8 @@ function fakeServer() {
 			shareConfirmed: (forgets.confirming ? undefined : (w.shareConfirmed ?? false)) as boolean,
 			// A write without a summary keeps the stored one. Jackson writes none as null.
 			summary: forgets.summaries ? undefined : (w.summary ?? rows.get(id)?.hike.summary ?? null),
+			// A write that does not say keeps the stored one; a server from before says nothing.
+			...((w.routeFirst ?? rows.get(id)?.hike.routeFirst) === undefined ? {} : { routeFirst: w.routeFirst ?? rows.get(id)!.hike.routeFirst }),
 			revision: ++revision, review: w.review ?? null
 		};
 		rows.set(id, { owner, hike });
@@ -271,6 +273,23 @@ describe('sync engine', () => {
 		await updateHike('h1', { notes: 'windy' });
 		await syncNow();
 		expect(server.puts.at(-1)!.body).not.toHaveProperty('mapPictureCurrent');
+	});
+
+	it('that the route leads goes to the account and comes back, and is left out while this phone has not been told', async () => {
+		await signInAs('a');
+		await replaceAll({ hikes: [local('h1', {})], routeNotes: [] });
+		await syncNow();
+		expect(server.puts.at(-1)!.body).not.toHaveProperty('routeFirst');
+		await updateHike('h1', { routeFirst: true });
+		await syncNow();
+		expect(server.puts.at(-1)!.body).toMatchObject({ routeFirst: true });
+		expect(get(hikes).get('h1')).toMatchObject({ routeFirst: true, pending: false });
+		await updateHike('h1', { routeFirst: false });
+		await syncNow();
+		expect(server.puts.at(-1)!.body).toMatchObject({ routeFirst: false });
+		server.store('user-a', 'h2', write({ routeFirst: true }));
+		await syncNow();
+		expect(get(hikes).get('h2')).toMatchObject({ routeFirst: true });
 	});
 
 	it('that the hiker chose who sees a hike logged by hand goes to the account and comes back', async () => {

@@ -285,6 +285,8 @@ export interface Hike {
    * theirs alone, whatever `visibility` says: those from before 26 December 2026 were said to be. See `visibilityOf`.
    */
   shareConfirmed?: boolean;
+  /** The picture of the hike's map comes before its photos where others see it. Absent: never chosen here, nor said by the server. */
+  routeFirst?: boolean;
   notesVisibility: Visibility; // always PRIVATE: notes are never shared; kept for old exports
   plan?: JournalPlan;
   review?: Review;

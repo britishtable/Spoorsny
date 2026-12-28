@@ -426,6 +426,29 @@ describe('With your friends', () => {
     expect(await screen.findByRole('button', { name: 'Share this hike' })).toBeTruthy();
   });
 
+  it('where who sees it is chosen, a hike with a line can show the route first; one without cannot', async () => {
+    signIn();
+    const hk = await onAccount({ trackId: 't1' });
+    const page = open(hk.id);
+    const choose = async () => fireEvent.click(await screen.findByRole('button', { name: 'Change who sees it' }));
+    const lead = () => screen.queryByRole('switch', { name: 'Show the route first' }) as HTMLInputElement | null;
+    await choose();
+    expect(lead()!.checked).toBe(false);
+    const save = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
+    expect(save().disabled).toBe(true);
+    await fireEvent.click(lead()!);
+    await fireEvent.click(save());
+    await waitFor(() => expect(get(hikes).get(hk.id)).toMatchObject({ routeFirst: true, visibility: 'FRIENDS', pending: true }));
+    await choose();
+    expect(lead()!.checked).toBe(true);
+    await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
+    expect(lead()).toBeNull();
+    page.unmount();
+    open((await onAccount({ trackId: null })).id);
+    await choose();
+    expect(lead()).toBeNull();
+  });
+
   it('is deleted from its own page, which then says so', async () => {
     signIn();
     const hk = await onAccount();

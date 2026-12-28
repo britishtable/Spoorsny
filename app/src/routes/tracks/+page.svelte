@@ -31,6 +31,7 @@
   import { tapAgain } from '$lib/tap-again.svelte';
   import HikePhotos from '$lib/components/HikePhotos.svelte';
   import SharedLine from '$lib/components/SharedLine.svelte';
+  import RouteFirstSwitch from '$lib/components/RouteFirstSwitch.svelte';
 
   let ready = $state(false);
   let openId = $state<string | null>(null);
@@ -73,6 +74,7 @@
   let fDescription = $state('');
   let fVisibility = $state<Visibility>('FRIENDS');
   let fHideEnds = $state(true);
+  let fRouteFirst = $state(false);
   /** Who it was shared with when the form opened, and whether the hiker has chosen since. */
   let fOpened: Visibility | null = null;
   let fPicked = $state(false);
@@ -89,6 +91,7 @@
     fPicked = false;
     // Nothing on this page to measure the ends against: hidden, the safer way.
     fHideEnds = hk?.hideEnds ?? true;
+    fRouteFirst = hk?.routeFirst ?? false;
     problem = null;
     editing = true;
   }
@@ -97,8 +100,11 @@
     if (!open || savingHike) return;
     savingHike = true;
     problem = null;
-    const fields = { title: fTitle.trim(), description: fDescription, hideEnds: fHideEnds };
     const visibility = fVisibility;
+    const fields = {
+      title: fTitle.trim(), description: fDescription, hideEnds: fHideEnds,
+      ...(visibility !== 'PRIVATE' && fRouteFirst !== (openHike?.routeFirst ?? false) ? { routeFirst: fRouteFirst } : {})
+    };
     try {
       if (openHike) {
         const before = openHike;
@@ -304,6 +310,7 @@
           : { byHand: open.startedAt === null && open.endedAt === null, signedOut: !$session })}</p>
         <label class="check"><span>Hide where it starts and ends</span><input type="checkbox" role="switch" class="ks-switch" bind:checked={fHideEnds} /></label>
         {#if !fHideEnds && fVisibility !== 'PRIVATE'}<p class="ends-shown ks-muted">Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.</p>{/if}
+        {#if fVisibility !== 'PRIVATE'}<RouteFirstSwitch bind:checked={fRouteFirst} />{/if}
         <div class="pair">
           <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (editing = false)}>Cancel</button>
           <button type="submit" class="ks-btn ks-btn-primary" disabled={savingHike}>{savingHike ? 'Saving…' : 'Save hike'}</button>

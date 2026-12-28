@@ -40,6 +40,7 @@
   import SharedLine from './SharedLine.svelte';
   import DeleteHike from './DeleteHike.svelte';
   import EndHikeSheet from './EndHikeSheet.svelte';
+  import RouteFirstSwitch from './RouteFirstSwitch.svelte';
   import { isToCome, whoSees } from '../friends/own-hikes';
 
   let { routeId, plan, graded = false, gradeLevel = null, hasLocation = false, onreport, route, coords = [], lineNote = null, ready }: {
@@ -217,9 +218,12 @@
   /** Who it was shared with when the form opened, and whether the hiker has chosen since. */
   let fOpened: Visibility | null = null;
   let fPicked = $state(false);
+  let fRouteFirst = $state(false);
   // A new hike follows the account's default until they do: it may still be on its way when the form opens.
   $effect(() => { if (formFor === 'new' && !fPicked) fVis = $defaultHikeVisibility; });
   let formHike = $derived($hikes.find((h) => h.id === formFor));
+  /** Only a hike with a line has a map to show. */
+  let canLead = $derived(!!formHike && formHike.trackId !== null && fVis !== 'PRIVATE');
   let fTimes = $derived({ startedAt: formHike?.startedAt ?? null, finishedAt: formHike?.finishedAt ?? null, date: fUnknown || !fDate ? null : fDate });
 
   function openNew(): void {
@@ -232,6 +236,7 @@
     maxDate = tomorrow();
     fDate = h.date ?? ''; fUnknown = h.date === null; fNotes = h.notes; fDescription = h.description;
     fVis = fOpened = visibilityOf(h);
+    fRouteFirst = h.routeFirst ?? false;
     formFor = h.id;
   }
   // Closing a form also drops its stale error. Only one form is open at a time:
@@ -276,7 +281,10 @@
         await logHike({ routeId, date, notes: fNotes, description: fDescription, visibility: fVis, plan });
         if (recent(date)) void askStillThere();
       } else if (formFor) {
-        await updateHike(formFor, { date, notes: fNotes, description: fDescription, ...(fVis === fOpened ? {} : { visibility: fVis }) });
+        await updateHike(formFor, {
+          date, notes: fNotes, description: fDescription, ...(fVis === fOpened ? {} : { visibility: fVis }),
+          ...(canLead && fRouteFirst !== (formHike?.routeFirst ?? false) ? { routeFirst: fRouteFirst } : {})
+        });
       }
       closeForm();
     } catch (e) {
@@ -380,6 +388,7 @@
       </div>
       <p class="hint">{whoSees(fVis, { byHand: byHand(fTimes), from: isToCome(fTimes) ? fTimes.date : null, signedOut: !$session })}</p>
     </div>
+    {#if canLead}<RouteFirstSwitch bind:checked={fRouteFirst} />{/if}
     <p class="hint">Your notes are always private. Reviews are public; the month of a hike shared with Everyone shows on its review.</p>
     <div class="row">
       <button type="submit" class="primary">Save hike</button>

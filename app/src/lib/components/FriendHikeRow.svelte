@@ -46,8 +46,8 @@
   {:else if when}
     <span class="when">{when}</span>
   {/if}
-  {#if shown.length}
-    <PostPhotos photos={shown} more={Math.max(0, hike.photoCount - shown.length)} onopen={open} />
+  {#if shown.length || hike.mapPicture}
+    <PostPhotos photos={shown} more={Math.max(0, hike.photoCount - shown.length)} map={hike.mapPicture} mapFirst={hike.routeFirst} onopen={open} />
   {/if}
   <a class="hike" bind:this={link} href={href ?? `${base}/friends/hike?id=${encodeURIComponent(hike.id)}`}>
     <span class="name">{name}</span>

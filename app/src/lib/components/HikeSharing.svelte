@@ -4,12 +4,20 @@
   import { isToCome, whoSees } from '$lib/friends/own-hikes';
   import { byHand, LockedHikeError, SHARE_WITH, updateHike, visibilityOf } from '$lib/journal/store';
   import type { Hike, Visibility } from '$lib/data/types';
+  import RouteFirstSwitch from './RouteFirstSwitch.svelte';
 
   let { hike, onclose }: { hike: Hike; onclose: () => void } = $props();
 
   let now = $derived(visibilityOf(hike));
   // A private hike is opened here to be shared: it starts on Friends, the smaller step.
   let choice = $state<Visibility>(untrack(() => (now === 'PRIVATE' ? 'FRIENDS' : now)));
+  let leads = $derived(hike.routeFirst ?? false);
+  let routeFirst = $state(untrack(() => leads));
+  let change = $derived({
+    ...(choice === now ? {} : { visibility: choice }),
+    ...(hike.trackId !== null && choice !== 'PRIVATE' && routeFirst !== leads ? { routeFirst } : {})
+  });
+  let unchanged = $derived(Object.keys(change).length === 0);
   let saving = $state(false);
   let problem = $state<string | null>(null);
   let form = $state<HTMLFormElement>();
@@ -21,7 +29,7 @@
     saving = true;
     problem = null;
     try {
-      if (choice !== now) await updateHike(hike.id, { visibility: choice });
+      if (!unchanged) await updateHike(hike.id, change);
       onclose();
     } catch (err) {
       problem = err instanceof LockedHikeError ? err.message : "Couldn't save that on this device. Try again.";
@@ -42,11 +50,12 @@
   {:else}
     <p>{whoSees(choice, { byHand: byHand(hike), from: isToCome(hike) ? hike.date : null })}{' '}Your notes stay private.</p>
     {#if !hike.hideEnds && hike.trackId !== null}<p>Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.</p>{/if}
+    {#if hike.trackId !== null}<RouteFirstSwitch bind:checked={routeFirst} />{/if}
   {/if}
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   <div class="pair">
     <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={onclose}>Cancel</button>
-    <button type="submit" class="ks-btn ks-btn-small ks-btn-primary" disabled={saving || choice === now}>{saving ? 'Saving…' : 'Save'}</button>
+    <button type="submit" class="ks-btn ks-btn-small ks-btn-primary" disabled={saving || unchanged}>{saving ? 'Saving…' : 'Save'}</button>
   </div>
 </form>
 

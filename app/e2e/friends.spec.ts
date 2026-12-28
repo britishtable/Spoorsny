@@ -214,6 +214,72 @@ test.describe('Friends', () => {
       await expect.poll(() => showing(page)).toBe(1);
       await expect(page).toHaveURL(/\/friends$/);
     });
+
+    /** Sam's hikes, each with the picture of its map: one with no photos, one with five, and one whose picture is gone. */
+    async function openMaps(page: Page, routeFirst = false): Promise<string[]> {
+      const asked: string[] = [];
+      await page.route('https://media.test/**', (route) => {
+        const at = new URL(route.request().url()).pathname;
+        asked.push(at);
+        return at === '/map/gone' ? route.fulfill({ status: 404 }) : route.fulfill({ contentType: 'image/jpeg', headers: { 'cache-control': 'no-store' }, body: Buffer.from(JPEG.split(',')[1], 'base64') });
+      });
+      const map = (n: string) => ({ url: `https://media.test/map/${n}?expires=1`, width: 960, height: 720 });
+      await signedIn(page, (at) => {
+        if (at.path === '/api/v1/friends/hikes') {
+          return { json: { hikes: [
+            listed(HIKE, 'Platteklip in the wind', { mapPicture: map('alone'), routeFirst: false }),
+            listed(FAR, 'Kasteelspoort', { photoCount: 5, firstPhotos: [picture(1), picture(2), picture(3)], mapPicture: map('with'), routeFirst }),
+            listed('00000000-0000-4000-8000-0000000000aa', 'Devil\'s Peak', { mapPicture: map('gone'), routeFirst: false })
+          ], next: null } };
+        }
+        const file = /\/photos\/[^/]+c(\d)\/file$/.exec(at.path);
+        if (file) return { json: { url: `https://media.test/full/${file[1]}`, headers: {}, expiresAt: '2030-01-01T00:00:00Z' } };
+        return withSam(at);
+      });
+      await page.goto('friends');
+      return asked;
+    }
+    const post = (page: Page, name: string) => page.getByRole('list', { name: "Friends' hikes" }).getByRole('listitem').filter({ hasText: name });
+
+    test("a hike with no photos shows the picture of its map, and a tap on it opens the hike", { tag: '@core' }, async ({ page }) => {
+      const asked = await openMaps(page);
+      const map = post(page, 'Platteklip').getByRole('img', { name: 'Map of the hike' });
+      await expect.poll(() => map.evaluate((i: HTMLImageElement) => [i.naturalWidth, getComputedStyle(i).opacity])).toEqual([16, '1']);
+      expect(await map.evaluate((i) => { const b = i.getBoundingClientRect(); return [b.left, b.width, Math.round(b.height)]; })).toEqual([0, 412, 309]);
+      expect(asked.filter((a) => a === '/map/alone')).toHaveLength(1);
+      await map.tap();
+      await expect(page).toHaveURL(new RegExp(`friends/hike\\?id=${HIKE}$`));
+    });
+
+    test('with photos the map comes last with its own dot, and is fetched once swiped; one gone from the server leaves nothing', { tag: '@core' }, async ({ page }) => {
+      const asked = await openMaps(page);
+      const with5 = post(page, 'Kasteelspoort');
+      await with5.scrollIntoViewIfNeeded();
+      await expect(with5.getByRole('img')).toHaveCount(4);
+      await expect(with5.getByRole('img').last()).toHaveAttribute('alt', 'Map of the hike');
+      await expect(with5.locator('.dots span')).toHaveCount(4);
+      await expect.poll(() => asked.includes('/full/1')).toBe(true);
+      expect(asked).not.toContain('/map/with');
+      await with5.getByRole('group').focus();
+      for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+      await expect.poll(() => asked.includes('/map/with')).toBe(true);
+      await expect.poll(() => with5.getByRole('group').evaluate((s) => s.scrollLeft / s.clientWidth)).toBe(3);
+      await expect(with5.getByText('+2')).not.toBeInViewport();
+      const gone = post(page, 'Peak');
+      await gone.scrollIntoViewIfNeeded();
+      await expect.poll(() => asked.includes('/map/gone')).toBe(true);
+      await expect(gone.getByRole('img', { name: 'Map of the hike' })).toHaveCount(0);
+      await expect(gone.locator('.pictures')).toHaveCount(0);
+    });
+
+    test('the map leads when the walker put the route first', async ({ page }) => {
+      const asked = await openMaps(page, true);
+      const with5 = post(page, 'Kasteelspoort');
+      await with5.scrollIntoViewIfNeeded();
+      await expect(with5.getByRole('img').first()).toHaveAttribute('alt', 'Map of the hike');
+      await expect.poll(() => asked.includes('/map/with')).toBe(true);
+      expect(asked).not.toContain('/full/1');
+    });
   });
 
   test('People: a search finds someone, and Add friend becomes Request sent', { tag: '@core' }, async ({ page }) => {

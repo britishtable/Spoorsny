@@ -3,7 +3,7 @@
    * The end of a hike under way, however it was started: who sees it, asked before it is saved, or thrown
    * away. Until one is answered the hike is still going, and a hike still going is shown to nobody.
    */
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { base } from '$app/paths';
   import type { Visibility } from '$lib/data/types';
   import { whoSees } from '$lib/friends/own-hikes';
@@ -13,6 +13,7 @@
   import { closeOnBack } from '$lib/native/back';
   import { NATIVE } from '$lib/native/flag';
   import { TrackNotReadError, trackReady, trackState } from '$lib/track/recorder';
+  import RouteFirstSwitch from './RouteFirstSwitch.svelte';
 
   let { hikeId, at, start = 'finish', onfinished, ondiscarded, onclose }: {
     hikeId: string;
@@ -46,6 +47,10 @@
   };
   /** Said before it is saved, in the app: the website has no recorder. As it was asked about, while saving empties the recorder. */
   let noLine = $state<keyof typeof NO_LINE | null>(null);
+  /** It is known to be saved with its line, or was. */
+  let hasLine = $state(false);
+  let routeFirst = $state(untrack(() => hike?.routeFirst ?? false));
+  let canLead = $derived(hasLine && !locked && choice !== 'PRIVATE');
   /** What is on the recorder is known only once it has been read, a moment after the app opens. */
   let recorder = $state<'unread' | 'read' | 'unreadable'>('unread');
   const reading = NATIVE ? trackReady().then(() => { recorder = 'read'; }, () => { recorder = 'unreadable'; }) : null;
@@ -53,7 +58,9 @@
     const track = $trackState;
     // Unreadable, a hike that was never recorded still has no line; of one that was, nothing is known.
     const known = recorder === 'read' || (recorder === 'unreadable' && recordingOwner() !== hikeId);
-    if (!busy) noLine = NATIVE && known && hike && !over ? withoutLine(hike, track, { earlier: at !== undefined, locked }) : null;
+    if (busy) return;
+    noLine = NATIVE && known && hike && !over ? withoutLine(hike, track, { earlier: at !== undefined, locked }) : null;
+    hasLine = !!hike && (hike.trackId !== null || (NATIVE && recorder === 'read' && !over && noLine === null));
   });
   let dialog = $state<HTMLDialogElement>();
   let title = $state<HTMLElement>();
@@ -96,7 +103,7 @@
       busy = true;
     }
     try {
-      onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at }));
+      onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at, routeFirst: canLead ? routeFirst : undefined }));
     } catch (err) {
       console.warn('hike: finish', err);
       problem = err instanceof TrackNotReadError ? "Spoorsny couldn't read what was recorded for this hike, so it hasn't ended. Close the app and open it again."
@@ -136,6 +143,7 @@
           {/each}
         </div>
         <p class="about">{whoSees(choice, { signedOut: $viewer === null })}{' '}Your default is {SHARE_WITH[$newHikeVisibility]}.</p>
+        {#if canLead}<RouteFirstSwitch bind:checked={routeFirst} />{/if}
       {/if}
       {#if noLine}<p role="status">{NO_LINE[noLine]}</p>{/if}
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}
