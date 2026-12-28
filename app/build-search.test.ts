@@ -32,6 +32,13 @@ const pages = built
   : [];
 const byPath = new Map(pages.map((p) => [p.path, p]));
 const locs = built ? [...readFileSync(resolve(build, 'sitemap.xml'), 'utf-8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]) : [];
+// The parts of a trail whose longest part is another page (scripts/same-trail.ts).
+const partOf = new Map(
+  built
+    ? (JSON.parse(readFileSync(resolve(build, 'data', 'routes-index.json'), 'utf-8')) as { id: string; slug?: string; sameTrailAs?: string }[])
+        .filter((r) => r.sameTrailAs).map((r) => [`/route/${r.slug ?? r.id}`, `/route/${r.sameTrailAs}`])
+    : []
+);
 
 describe.runIf(built)('the built site, as a search engine reads it', () => {
   it('has pages to read', () => {
@@ -45,10 +52,11 @@ describe.runIf(built)('the built site, as a search engine reads it', () => {
     expect(readFileSync(resolve(build, 'robots.txt'), 'utf-8')).not.toContain('Disallow');
   });
 
-  it('gives every page that may be listed exactly one address of its own, whole and as it is served', () => {
+  it('gives every page that may be listed exactly one address to list, whole and as it is served: its own, or the longest part of the same trail', () => {
+    for (const to of partOf.values()) expect(locs).toContain(SITE + to);
     const wrong = pages
       .filter((p) => p.refresh === null)
-      .filter((p) => (p.noindex ? p.canonicals.length > 0 : p.canonicals.length !== 1 || p.canonicals[0] !== SITE + p.path))
+      .filter((p) => (p.noindex ? p.canonicals.length > 0 : p.canonicals.length !== 1 || p.canonicals[0] !== SITE + (partOf.get(p.path) ?? p.path)))
       .map((p) => `${p.path}: ${p.canonicals.join(' ')}`);
     expect(wrong).toEqual([]);
   });

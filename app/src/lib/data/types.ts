@@ -58,6 +58,12 @@ export interface RouteEntry {
    * The id's own address still answers, and forwards here. Read it through `routeSlug`.
    */
   slug?: string;
+  /**
+   * The address (as `slug`) of the longest part of the same trail, where OpenStreetMap holds one trail
+   * in parts and this is another of them (scripts/same-trail.ts): the page names that one to search
+   * engines as the one to list, and the sitemap lists only that one. Absent on that one, and on every other route.
+   */
+  sameTrailAs?: string;
   title: string;
   area: string[];
   coords: Coords | null;

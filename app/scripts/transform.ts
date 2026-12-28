@@ -1,5 +1,6 @@
 import { readExits, validateExits } from './exits';
 import { withSharedPaths } from './shares-path';
+import { sameTrails } from './same-trail';
 import { areaLinks, buildSeo } from '../src/lib/seo/seo';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
@@ -775,6 +776,11 @@ async function main() {
   for (const e of [...index, ...content]) {
     const slug = seo.slugs.get(e.id);
     if (slug) e.slug = slug;
+  }
+  const parts = sameTrails(content, multiDay.lines);
+  for (const e of [...index, ...content]) {
+    const whole = parts.get(e.id);
+    if (whole) e.sameTrailAs = seo.slugs.get(whole) ?? whole;
   }
   const out = resolve(here, '../static/data');
   // Emptied first, so a route that left the list leaves no file behind: a local build serves what CI does.
