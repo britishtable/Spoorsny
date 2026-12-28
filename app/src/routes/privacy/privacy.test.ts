@@ -26,7 +26,6 @@ describe('privacy policy', () => {
 		expect(text).toContain("The places you've been. When you end a hike with a track, we tick the described places its line passes within about 50 metres (100 for peaks and viewpoints). You can also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks are kept with your account. For now only you can see them and the photos you add to them: a friend who opens your hike isn't told which places it ticked. If friends are ever to see the places you've been, this page will say so before that happens.");
 		expect(text).toContain("The places you've been are kept with your account, and only you can see them.");
 		expect(text).toMatch(/Your account, every hike saved to it, your profile picture and the places you've ticked are removed/);
-		expect(text).toContain('Last updated 26 December 2026');
 	});
 	it('covers profiles and profile pictures, and still says only you see your places', () => {
 		const { container } = render(Page);
@@ -153,8 +152,15 @@ describe('privacy policy', () => {
 	it('dates the change that let friends see hikes', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
-		expect(text).toContain('Last updated 26 December 2026');
+		expect(text).toContain('Last updated 28 December 2026');
 		expect(text).toContain('24 December 2026: Friends can now see the hikes you share with them.');
+	});
+
+	it('says that a picture of the map of a hike is kept, what it shows, and when it goes', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toContain('A picture of the map of each hike with a track, showing only the line that the people you share the hike with can see; it is kept where your tracks are kept, replaced when you change what they can see, and deleted with the hike or your account.');
+		expect(text).toContain('28 December 2026: We now keep a picture of the map of each hike with a track.');
 	});
 
 	it('says how photos are kept, and who sees them', () => {

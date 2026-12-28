@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   // Every claim on this page was checked against the code on the date below. When what the app
   // keeps or sends changes, this page changes with it and the date moves.
-  const UPDATED = '26 December 2026';
+  const UPDATED = '28 December 2026';
   const MAIL = 'developer@studenttrove.co.za';
 </script>
 
@@ -106,6 +106,9 @@
       and its size. Photos are kept where your tracks are kept, and deleted when you delete them, their hike
       or your account; copies on your phone or in your browser stay there until you delete them there. A
       photo is shown to the people who can see its hike.</li>
+    <li><strong>A picture of the map of each hike with a track,</strong> showing only the line that the
+      people you share the hike with can see; it is kept where your tracks are kept, replaced when you
+      change what they can see, and deleted with the hike or your account.</li>
     <li><strong>Your profile picture,</strong> if you add one. The app makes a small square copy on your
       phone or in your browser, without the location and camera details the original carries, and only
       that copy is uploaded. It is kept where your tracks are kept, and deleted when you change it,
@@ -283,7 +286,8 @@
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
-    <li>{UPDATED}: A hike you log by hand is shown to the people you share it with, like any other.
+    <li>{UPDATED}: We now keep a picture of the map of each hike with a track.</li>
+    <li>26 December 2026: A hike you log by hand is shown to the people you share it with, like any other.
       Those logged by hand before this stay yours alone until you choose who sees them.
       This page now says what is kept, and who handles it, if you subscribe to Premium in the
       Android app. Premium isn't on sale yet.</li>
