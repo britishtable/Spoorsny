@@ -110,7 +110,7 @@ async function send(id: string, image: Blob, stamp: string): Promise<void> {
     body: { image: image as unknown as string, stamp },
     bodySerializer: () => {
       const form = new FormData();
-      form.append('image', image, image.type === 'image/webp' ? 'map.webp' : 'map.jpg');
+      form.append('image', image, 'map.jpg');
       form.append('stamp', stamp);
       return form;
     }
@@ -208,6 +208,11 @@ async function run(): Promise<void> {
       // An email address not proven yet, or too much asked: nothing else would get through either.
       if (status === 403 || status === 429) {
         restUntil = Date.now() + HOUR;
+        return;
+      }
+      if (status === 503) {
+        // Busy: it asks for a little time, and no hike is to blame.
+        restUntil = Date.now() + 10 * MINUTE;
         return;
       }
       // 409: its line changed while it was drawn. 404: the server does not have the hike, or is from before map

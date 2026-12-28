@@ -106,7 +106,10 @@ export async function look(page: Page, { image, type }: Sent) {
 /** The picture is a drawn map with the whole of the line in it, and room round the line. */
 export async function expectDrawn(page: Page, sent: Sent): Promise<void> {
   expect(sent.stamp).toBe('stamp-of-the-cut-line');
-  expect(['image/webp', 'image/jpeg']).toContain(sent.type);
+  expect(sent.type).toBe('image/jpeg');
+  // Baseline: what follows its tables is a frame of the plain kind, never a progressive one.
+  expect(sent.image.includes(Buffer.from([0xff, 0xc0, 0x00, 0x11]))).toBe(true);
+  expect(sent.image.includes(Buffer.from([0xff, 0xc2, 0x00, 0x11]))).toBe(false);
   expect(sent.image.length).toBeLessThan(1_000_000);
   const { width, height, colours, box } = await look(page, sent);
   expect([width, height]).toEqual([960, 720]);
@@ -120,9 +123,9 @@ export async function expectDrawn(page: Page, sent: Sent): Promise<void> {
 }
 
 /** Keeps a picture to look at, when KS_PICTURES names a folder. */
-export function keep(name: string, { image, type }: Sent): void {
+export function keep(name: string, { image }: Sent): void {
   const dir = process.env.KS_PICTURES;
   if (!dir) return;
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, `${name}.${type === 'image/webp' ? 'webp' : 'jpg'}`), image);
+  writeFileSync(join(dir, `${name}.jpg`), image);
 }

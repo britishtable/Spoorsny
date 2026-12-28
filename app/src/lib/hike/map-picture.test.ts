@@ -31,7 +31,7 @@ const trackState = realTrackState as unknown as Writable<{ recording: boolean; p
 const hikeSession = realHikeSession as unknown as Writable<unknown>;
 
 const CUT: [number, number][][] = [[[18.41, -33.96], [18.42, -33.95]]];
-const image = new Blob(['picture'], { type: 'image/webp' });
+const image = new Blob(['picture'], { type: 'image/jpeg' });
 const OLD = '2020-01-01T10:00:00.000Z';
 
 function hike(id: string, over: Partial<Hike> = {}): Hike {
@@ -102,7 +102,7 @@ describe('what is drawn and sent', () => {
     await have(hike('a'));
     await refreshMapPictures();
     expect(at.draw.mock.calls[0][0]).toEqual(CUT);
-    expect(sent).toMatchObject([{ stamp: 'stamp-a', type: 'image/webp', size: image.size }]);
+    expect(sent).toMatchObject([{ stamp: 'stamp-a', type: 'image/jpeg', size: image.size }]);
     expect(puts()).toEqual(['PUT a map-picture']);
     expect(stored('a').mapPictureCurrent).toBe(true);
     await refreshMapPictures();
@@ -257,11 +257,26 @@ describe('what goes wrong', () => {
     expect(puts()).toHaveLength(1);
   });
 
-  it('stops at a server that fails, and draws nothing for one from before map pictures, trying again in an hour', async () => {
+  it.each(['as-friends', 'map-picture'])('waits ten minutes when the server is busy (%s), and blames no hike', async (what) => {
+    await have(hike('a'));
+    answers[what] = () => json({ detail: 'Busy' }, 503);
+    await refreshMapPictures();
+    const asked = calls.length;
+    await refreshMapPictures();
+    expect(calls).toHaveLength(asked);
+    delete answers[what];
+    await after(11 * 60_000);
+    expect(stored('a').mapPictureCurrent).toBe(true);
+  });
+
+  it('stops at a server that fails', async () => {
     await have(hike('a'), hike('b'));
-    answers['as-friends'] = () => json({ detail: 'Down' }, 503);
+    answers['as-friends'] = () => json({ detail: 'Down' }, 500);
     await refreshMapPictures();
     expect(calls).toHaveLength(1);
+  });
+
+  it('draws nothing for a server from before map pictures, and tries again in an hour', async () => {
     await have(hike('c'));
     calls = [];
     answers['as-friends'] = () => json({ detail: 'Not found' }, 404);

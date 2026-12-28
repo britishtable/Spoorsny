@@ -113,15 +113,12 @@ function drawCredit(ctx: CanvasRenderingContext2D): void {
   ctx.fillText(CREDIT, x + 12, y + h / 2 + 1);
 }
 
-const encode = (canvas: HTMLCanvasElement, type: string, quality: number) =>
-  new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
-
-/** WebP, or JPEG where the browser cannot write WebP; null when neither comes out small enough. */
+/** A baseline JPEG, the one kind the server takes: names stay crisp at the first quality. Null when none comes out small enough. */
 async function toFile(canvas: HTMLCanvasElement): Promise<Blob | null> {
-  for (const [type, quality] of [['image/webp', 0.85], ['image/jpeg', 0.85], ['image/jpeg', 0.6]] as const) {
-    const blob = await encode(canvas, type, quality);
+  for (const quality of [0.88, 0.75, 0.6]) {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
     // Asked for a type it cannot write, a browser gives a PNG.
-    if (blob && blob.type === type && blob.size > 0 && blob.size <= PICTURE_MAX_BYTES) return blob;
+    if (blob && blob.type === 'image/jpeg' && blob.size > 0 && blob.size <= PICTURE_MAX_BYTES) return blob;
   }
   return null;
 }
@@ -130,7 +127,7 @@ async function toFile(canvas: HTMLCanvasElement): Promise<Blob | null> {
 let drawing = false;
 
 /**
- * The line on its map as a WebP or JPEG of 960 by 720. Null, and never a throw, when it could not be
+ * The line on its map as a JPEG of 960 by 720. Null, and never a throw, when it could not be
  * drawn whole: a tile did not come, it took too long, the page went out of sight, or `signal` stopped it.
  */
 export async function drawMapPicture(line: Line, opts: { signal?: AbortSignal } = {}): Promise<Blob | null> {

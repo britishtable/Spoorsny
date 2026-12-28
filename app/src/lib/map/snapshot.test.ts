@@ -45,7 +45,7 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 describe('the picture', () => {
   it('shows the line it is given, framed on that line, with the credit in it, and cleans up after itself', async () => {
     const got = await drawMapPicture(LINE);
-    expect(got?.type).toBe('image/webp');
+    expect(got?.type).toBe('image/jpeg');
     const [map] = gl.maps;
     expect(map.options.bounds).toEqual([[18.40, -33.97], [18.43, -33.94]]);
     expect(map.sources).toMatchObject({ walk: { data: { geometry: { coordinates: LINE } } } });
@@ -60,6 +60,18 @@ describe('the picture', () => {
     gl.behaviour = how;
     expect(await drawMapPicture(LINE)).toBeNull();
     expect(gl.maps[0].removed).toBe(true);
+  });
+
+  it('is squeezed harder when it is too large to send, and is never a PNG', async () => {
+    const tried: number[] = [];
+    const toBlob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done, type, q) => {
+      tried.push(q!);
+      done(new Blob([new Uint8Array(q! > 0.8 ? 1_000_001 : 10)], { type }));
+    });
+    expect((await drawMapPicture(LINE))?.size).toBe(10);
+    expect(tried).toEqual([0.88, 0.75]);
+    toBlob.mockImplementation((done) => done(new Blob(['x'], { type: 'image/png' })));
+    expect(await drawMapPicture(LINE)).toBeNull();
   });
 
   it('is not made of a blank map', async () => {
