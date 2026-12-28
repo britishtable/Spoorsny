@@ -53,6 +53,28 @@ describe.runIf(built)('the built site, as a search engine reads it', () => {
     expect(wrong).toEqual([]);
   });
 
+  it('forwards every old address, by either kind of OpenStreetMap number, to a page that may be listed, and says that page is the one', () => {
+    const forwards = pages.filter((p) => p.refresh !== null);
+    expect(forwards.filter((p) => p.path.startsWith('/route/osm-way-')).length).toBeGreaterThan(400);
+    expect(forwards.filter((p) => /^\/route\/osm-\d/.test(p.path)).length).toBeGreaterThan(80);
+    const wrong = forwards.filter((p) => {
+      const to = byPath.get(p.refresh!);
+      const said = p.refresh!.startsWith('/route/') ? !p.noindex && p.canonicals.join() === SITE + p.refresh : p.noindex && p.canonicals.length === 0;
+      return !said || !to || to.noindex || to.refresh !== null || !p.html.includes(`<a href="${p.refresh}">`);
+    });
+    expect(wrong.map((p) => `${p.path} -> ${p.refresh}`)).toEqual([]);
+    // No route's own page is at a number.
+    expect(pages.filter((p) => p.refresh === null && p.path.startsWith('/route/osm-')).map((p) => p.path)).toEqual([]);
+  });
+
+  it('links to no old address from any page', () => {
+    const old = new Set(pages.filter((p) => p.refresh !== null).map((p) => p.path));
+    const wrong = pages.flatMap((p) => [...p.html.matchAll(/<a\b[^>]*\bhref="([^"#?]+)/g)]
+      .map((m) => new URL(m[1], SITE + p.path).pathname)
+      .filter((to) => old.has(to)).map((to) => `${p.path} links to ${to}`));
+    expect(wrong).toEqual([]);
+  });
+
   it('lists in the sitemap only pages that are in the build and may be listed, each once', () => {
     expect(new Set(locs).size).toBe(locs.length);
     const wrong = locs.filter((l) => {
