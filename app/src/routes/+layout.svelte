@@ -31,7 +31,7 @@
   import FirstRun from '$lib/components/FirstRun.svelte';
   import { FIRST_RUN_KEY, shouldShowFirstRun } from '$lib/first-run';
   import SiteCredit from '$lib/components/SiteCredit.svelte';
-  import { SITE, SHARE_IMAGE } from '$lib/seo/seo';
+  import { inSearch, SITE, SHARE_IMAGE } from '$lib/seo/seo';
   import type { LayoutProps } from './$types';
   let { children }: LayoutProps = $props();
   const FRIENDS_REFRESH_MS = 60_000;
@@ -133,10 +133,14 @@
 </script>
 
 <!-- Every page's address for search engines and shared links. The title is each page's own: one set
-     here as well would win over the map page's. The Android app is not a website and has none of this. -->
+     here as well would win over the map page's. A page of the reader's own is kept out of search. The Android app is not a website and has none of this. -->
 <svelte:head>
   {#if !NATIVE}
-    <link rel="canonical" href="{SITE}{page.url.pathname}" />
+    {#if inSearch(page.route.id)}
+      <link rel="canonical" href="{SITE}{page.url.pathname}" />
+    {:else}
+      <meta name="robots" content="noindex" />
+    {/if}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Spoorsny" />
     <meta property="og:url" content="{SITE}{page.url.pathname}" />

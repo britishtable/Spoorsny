@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSeo, inPlace, type SeoRegion } from './seo';
+import { buildSeo, inPlace, inSearch, type SeoRegion } from './seo';
 import type { AreaDef } from '../data/area-map';
 import type { RouteContent } from '../data/types';
 
@@ -164,5 +164,13 @@ describe('inPlace', () => {
     expect(inPlace('Silvermine, Cape Town')).toBe('in Silvermine, Cape Town');
     expect(inPlace('Cederberg')).toBe('in the Cederberg');
     expect(inPlace('Hex River')).toBe('in the Hex River mountains');
+  });
+});
+
+describe('inSearch', () => {
+  it('is the map, the routes, the areas and the privacy page, and nothing else', () => {
+    for (const id of ['/', '/route/[id]', '/area/[id]', '/privacy']) expect(inSearch(id)).toBe(true);
+    for (const id of ['/account', '/admin', '/been', '/f', '/friends', '/friends/hike', '/hike', '/profile', '/reset-password', '/settings', '/t', '/tracks', '/verify-email', '/premium', '/draw', '/a-page-not-made-yet', null])
+      expect(inSearch(id)).toBe(false);
   });
 });
