@@ -36,9 +36,8 @@
       asked.delete(id);
     }
   }
-  let ids = $derived(photos.map((p) => p.id).join());
   $effect(() => {
-    void ids;
+    void photos; // the list loaded again: watched afresh, so what failed is asked for again if it is in view
     if (!strip || typeof IntersectionObserver === 'undefined') return;
     const seen = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) untrack(() => photos.forEach((p) => void askFull(p.id)));
@@ -55,6 +54,7 @@
     strip.scrollLeft = at * strip.clientWidth;
   }
   function onkeydown(e: KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; // the browser's own: Alt and Left goes back
     const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!by || photos.length < 2) return;
     e.preventDefault();
@@ -126,7 +126,7 @@
   .strip.dragged { cursor: grabbing; }
   /* Over the picture, which would hide the strip's own ring, and inside it: outside, the edges of the screen
      would cut it off. White within, so it shows on a green slope too. */
-  .frame { position: relative; }
+  .frame { position: relative; z-index: 1; }
   .strip:focus-visible { outline: none; }
   .frame:has(:focus-visible)::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 3px solid var(--ks-focus); box-shadow: inset 0 0 0 2px #fff; }
   .picture { position: relative; flex: 0 0 100%; aspect-ratio: 4 / 3; scroll-snap-align: start; scroll-snap-stop: always; background: var(--ks-page-raised); }
@@ -135,6 +135,7 @@
     position: absolute; right: 0.75rem; bottom: 0.75rem; padding: 0.2rem 0.65rem; border-radius: 999px;
     background: var(--ks-ink); color: #fff; font-weight: 600; font-size: var(--ks-text-sm);
   }
+  /* Under the post's link, which a tap here opens. */
   .dots { display: flex; justify-content: center; gap: 0.4rem; margin-top: 0.6rem; }
   .dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--ks-page-outline); }
   .dots .on { background: var(--ks-accent-text); transform: scale(1.35); }

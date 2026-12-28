@@ -61,11 +61,10 @@
 
 <style>
   .post { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-  /* The whole post opens the hike: its link reaches over all of it, under the top and the pictures,
-     which answer for themselves. The person's link reaches over the top in the same way. */
+  /* The whole post opens the hike: its link reaches over all of it, under the top and the pictures
+     (PostPhotos), which answer for themselves. The person's link reaches over the top in the same way. */
   .hike::after, .person::after { content: ''; position: absolute; inset: 0; }
-  .who, .post > :global(.pictures) { position: relative; z-index: 1; }
-  .who { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; width: fit-content; max-width: 100%; }
+  .who { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.65rem; min-height: 44px; width: fit-content; max-width: 100%; }
   .names { display: grid; min-width: 0; }
   .person { color: inherit; font-weight: 600; font-size: var(--ks-text-md); line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
   @media (hover: hover) { .who:hover .person { text-decoration: underline; text-underline-offset: 2px; } }

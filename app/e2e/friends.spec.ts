@@ -187,6 +187,15 @@ test.describe('Friends', () => {
       await expect(page).toHaveURL(new RegExp(`friends/hike\\?id=${HIKE}$`));
     });
 
+    test('a tap in the row of dots opens the hike, as the rest of the post does', { tag: '@core' }, async ({ page }) => {
+      await open(page);
+      const dots = page.locator('.dots').first();
+      await dots.scrollIntoViewIfNeeded();
+      const box = (await dots.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 4, box.y + box.height / 2);
+      await expect(page).toHaveURL(new RegExp(`friends/hike\\?id=${HIKE}$`));
+    });
+
     test('move with the arrow keys', { tag: '@core' }, async ({ page }) => {
       await open(page);
       await page.getByRole('link', { name: 'Sam van Wyk' }).first().focus();

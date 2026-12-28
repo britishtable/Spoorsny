@@ -20,7 +20,7 @@ const hike = (over: Partial<FriendHike> = {}): FriendHike => ({
 });
 
 /** The pictures wait for the post to come into view: a test says when. */
-let watched: { see: (inView?: boolean) => void }[] = [];
+let watched: { see: (inView?: boolean) => void; stopped: boolean }[] = [];
 /** What loads: every address but these. */
 let broken: string[] = [];
 
@@ -30,10 +30,12 @@ beforeEach(() => {
 	mocks.fullPhotoUrl.mockReset().mockImplementation(async (id: string) => `https://media.test/${id}-full`);
 	vi.stubGlobal('IntersectionObserver', class {
 		constructor(told: (entries: { isIntersecting: boolean }[]) => void) {
-			watched.push({ see: (inView = true) => told([{ isIntersecting: inView }]) });
+			this.mine = { see: (inView = true) => told([{ isIntersecting: inView }]), stopped: false };
+			watched.push(this.mine);
 		}
+		mine: (typeof watched)[number];
 		observe() {}
-		disconnect() {}
+		disconnect() { this.mine.stopped = true; }
 	});
 	vi.stubGlobal('Image', class {
 		onload?: () => void;
@@ -147,7 +149,15 @@ describe("a post's pictures", () => {
 		render(FriendHikeRow, { hike: hike({ photoCount: 5, firstPhotos: three() }) });
 		expect(pictures().map((i) => i.alt)).toEqual(['The saddle', 'Photo', 'Photo']);
 		expect(document.querySelectorAll('.dots > *')).toHaveLength(3);
+		expect(pictures().every((i) => i.getAttribute('loading') === 'lazy')).toBe(true);
 		expect(screen.getByText('+2').closest('.picture')).toBe(document.querySelector('.picture:last-child'));
+	});
+
+	it('two, and no more inside: a dot for each and no "+"', () => {
+		render(FriendHikeRow, { hike: hike({ photoCount: 2, firstPhotos: [photo('a'), photo('b')] }) });
+		expect(pictures()).toHaveLength(2);
+		expect(document.querySelectorAll('.dots > *')).toHaveLength(2);
+		expect(document.body.textContent).not.toContain('+');
 	});
 
 	it('are not inside the link that opens the hike, and a tap on one opens it', async () => {
@@ -196,6 +206,35 @@ describe("a post's pictures", () => {
 		strip().scrollLeft = 0;
 		await fireEvent.scroll(strip());
 		expect(showing()).toBe(0);
+	});
+
+	it('leave the arrow keys alone when another key is held: Alt and Left goes back a page', async () => {
+		render(FriendHikeRow, { hike: hike({ photoCount: 3, firstPhotos: three() }) });
+		Object.defineProperty(strip(), 'clientWidth', { value: 320 });
+		await fireEvent.keyDown(strip(), { key: 'ArrowRight' });
+		for (const held of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+			// fireEvent gives false when the key was taken.
+			expect(await fireEvent.keyDown(strip(), { key: 'ArrowLeft', [held]: true }), held).toBe(true);
+			expect(strip().scrollLeft, held).toBe(320);
+		}
+	});
+
+	it('are asked for again when the list is loaded again with the post still on screen, and no longer watched once it goes', async () => {
+		mocks.fullPhotoUrl.mockRejectedValue(new Error('no signal'));
+		const of = () => hike({ photoCount: 1, firstPhotos: [photo('a')] });
+		const { rerender, unmount } = render(FriendHikeRow, { hike: of() });
+		watched[0].see();
+		await waitFor(() => expect(mocks.fullPhotoUrl).toHaveBeenCalledTimes(1));
+		await new Promise((r) => setTimeout(r, 0));
+		mocks.fullPhotoUrl.mockImplementation(async (id: string) => `https://media.test/${id}-full`);
+		await rerender({ hike: of() });
+		// Watching afresh: a real observer says at once what is in view.
+		expect(watched).toHaveLength(2);
+		expect(watched[0].stopped).toBe(true);
+		watched[1].see();
+		await waitFor(() => expect(pictures()[0].src).toBe('https://media.test/a-full'));
+		unmount();
+		expect(watched[1].stopped).toBe(true);
 	});
 
 	it('are the small files until the post comes into view, then the full ones', async () => {
