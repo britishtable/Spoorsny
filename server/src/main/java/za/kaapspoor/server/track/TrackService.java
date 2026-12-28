@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.hikemap.MapPictures;
 import za.kaapspoor.server.media.MediaStore;
 import za.kaapspoor.server.media.MediaStore.Signed;
 import za.kaapspoor.server.track.TrackDtos.TrackChanges;
@@ -55,9 +56,11 @@ public class TrackService {
 
     private final Verification verification;
     private final VisitTicker ticker;
+    private final MapPictures mapPictures;
 
     TrackService(TrackRepository tracks, MediaStore media, JdbcTemplate jdbc, Clock clock, Verification verification,
-            VisitTicker ticker) {
+            VisitTicker ticker, MapPictures mapPictures) {
+        this.mapPictures = mapPictures;
         this.verification = verification;
         this.ticker = ticker;
         this.tracks = tracks;
@@ -166,6 +169,8 @@ public class TrackService {
                 + " else ST_GeogFromText(?::text) end where id = ?", wkt, wkt, id);
         // The hikes that follow this track tick the places its line passes now.
         ticker.retickHikesOf(userId, id);
+        // A picture of the map with the line as it was goes with that line.
+        mapPictures.dropStale(userId, null);
         if (w.deleted()) {
             deleteObjectAfterCommit(objectKey);
         }

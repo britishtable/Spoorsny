@@ -63,6 +63,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/forecast").permitAll()
                         // A shared photo's file: the signed link is the permission, and an <img> sends no token.
                         .requestMatchers(HttpMethod.GET, "/api/v1/photos/*/shared/*").permitAll()
+                        // The same for a hike's map picture.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/hikes/*/map-picture/shared/*").permitAll()
                         // The same for someone's profile picture.
                         .requestMatchers(HttpMethod.GET, "/api/v1/pictures/*").permitAll()
                         // RevenueCat's webhook: the controller checks its secret.

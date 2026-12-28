@@ -76,6 +76,10 @@ public class Hike {
     @Column(name = "share_confirmed", nullable = false)
     private boolean shareConfirmed;
 
+    /** "Show the route first": the hike's map picture leads its photos. */
+    @Column(name = "route_first", nullable = false)
+    private boolean routeFirst;
+
     @Column(name = "client_updated_at", nullable = false)
     private Instant clientUpdatedAt;
 
@@ -112,6 +116,7 @@ public class Hike {
     public Instant getStartedAt() { return startedAt; }
     public Instant getFinishedAt() { return finishedAt; }
     public boolean isShareConfirmed() { return shareConfirmed; }
+    public boolean isRouteFirst() { return routeFirst; }
     public Instant getClientUpdatedAt() { return clientUpdatedAt; }
     public Instant getDeletedAt() { return deletedAt; }
     public long getRevision() { return revision; }
@@ -125,7 +130,7 @@ public class Hike {
      * hideEnds and trackId rather than wiping them. A write without a summary, from any build,
      * keeps the stored one. A write without shareConfirmed is from a build that tells the hiker nobody sees
      * a hike logged by hand: it keeps the stored answer, unless it shares the hike more widely than that
-     * answer was given for.
+     * answer was given for. A write without routeFirst, from an older build, keeps the stored one.
      */
     void apply(HikeDtos.HikeWrite w, Instant effectiveUpdatedAt, long revision, Instant now) {
         boolean oldClient = w.title() == null && w.description() == null && w.hideEnds() == null;
@@ -136,6 +141,9 @@ public class Hike {
             this.shareConfirmed = w.shareConfirmed();
         } else if (this.visibility == null || w.visibility().compareTo(this.visibility) > 0) {
             this.shareConfirmed = false;
+        }
+        if (w.routeFirst() != null) {
+            this.routeFirst = w.routeFirst();
         }
         this.visibility = w.visibility();
         this.notesVisibility = Visibility.PRIVATE;
@@ -161,6 +169,7 @@ public class Hike {
             this.description = "";
             this.plan = null;
             this.summary = null;
+            this.routeFirst = false;
             this.review = null;
         } else {
             this.notes = w.notes();

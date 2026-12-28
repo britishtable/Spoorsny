@@ -30,6 +30,12 @@ class SharedHikeOpenApi {
                     }
                 }
             });
+            for (String name : new String[] {"SharedHike", "FriendHike"}) {
+                Schema<?> schema = openApi.getComponents().getSchemas().get(name);
+                if (schema != null && schema.getProperties() != null) {
+                    schema.getProperties().put("mapPicture", orNull(new Schema<>().$ref("#/components/schemas/MapPicture")));
+                }
+            }
             Schema<?> hike = openApi.getComponents().getSchemas().get("SharedHike");
             if (hike != null && hike.getProperties() != null) {
                 hike.getProperties().put("review", orNull(new Schema<>().$ref("#/components/schemas/Review")));

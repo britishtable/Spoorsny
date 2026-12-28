@@ -52,6 +52,8 @@ public class RateLimits {
         UPLOAD_URL_ACCOUNT(30, Duration.ofHours(1)),
         /** Signed photo upload URLs: each lets at most 3.3 MB in. Enough for a premium hike's 100 in an hour. */
         PHOTO_UPLOAD_URL_ACCOUNT(120, Duration.ofHours(1)),
+        /** Map pictures of hikes sent: each is at most 1 MB, and takes the place of the hike's last. */
+        MAP_PICTURE_ACCOUNT(120, Duration.ofHours(1)),
         /** Signed links to upload a profile picture: each lets at most 300 KB in. */
         AVATAR_UPLOAD_ACCOUNT(10, Duration.ofHours(1)),
         /** Profiles opened: far more than a person reads, too few to walk through everyone. */

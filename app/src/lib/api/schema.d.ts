@@ -644,6 +644,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hikes/{id}/map-picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_6"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hikes/{id}/map-picture/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["file_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hikes/{id}/reaction": {
         parameters: {
             query?: never;
@@ -1441,6 +1473,7 @@ export interface components {
             id: string;
             /** @description It has no start and finish time: its owner logged it by hand */
             loggedByHand: boolean;
+            mapPicture?: components["schemas"]["MapPicture"] | null;
             person: components["schemas"]["Person"];
             /** Format: int32 */
             photoCount: number;
@@ -1448,6 +1481,8 @@ export interface components {
             reacted: boolean;
             /** Format: int32 */
             reactionCount: number;
+            /** @description The map picture leads the photos */
+            routeFirst?: boolean;
             routeId: string | null;
             title: string;
         };
@@ -1505,6 +1540,8 @@ export interface components {
             hideEnds: boolean;
             /** Format: uuid */
             id: string;
+            /** @description A map picture is kept of the line friends get now. False with no line to draw, too */
+            mapPictureCurrent?: boolean;
             notes: string;
             /**
              * @description Always PRIVATE
@@ -1515,6 +1552,8 @@ export interface components {
             review: components["schemas"]["Review"] | null;
             /** Format: int64 */
             revision: number;
+            /** @description The hike's map picture leads its photos */
+            routeFirst?: boolean;
             routeId: string | null;
             shareConfirmed: boolean;
             /** Format: date-time */
@@ -1597,6 +1636,8 @@ export interface components {
             /** Format: int32 */
             durationS: number | null;
             line: number[][][];
+            /** @description Sent back with a picture drawn from this line. It changes with the line friends get; null when there is no line here to draw */
+            stamp?: string | null;
         };
         HikeWrite: {
             /** Format: date */
@@ -1612,6 +1653,8 @@ export interface components {
             notesVisibility?: "PRIVATE" | "FRIENDS" | "PUBLIC";
             plan?: components["schemas"]["HikePlan"] | null;
             review?: components["schemas"]["Review"] | null;
+            /** @description The hike's map picture leads its photos. Omitted, from an older app, it keeps the stored one */
+            routeFirst?: boolean;
             routeId?: string | null;
             /** @description The hiker chose who sees this hike in an app that says hikes logged by hand are shown. Until then one with no start and finish time is its owner's alone. Omitted, from an older app, it keeps the stored one unless the hike is shared more widely */
             shareConfirmed?: boolean;
@@ -1638,6 +1681,13 @@ export interface components {
         Login: {
             email: string;
             password: string;
+        };
+        MapPicture: {
+            /** Format: int32 */
+            height: number;
+            url: string;
+            /** Format: int32 */
+            width: number;
         };
         MeResponse: {
             /** @description A signed link to the account's picture; null when it has none */
@@ -2108,10 +2158,13 @@ export interface components {
             line: number[][][] | null;
             /** @description It has no start and finish time: its owner logged it by hand */
             loggedByHand: boolean;
+            mapPicture?: components["schemas"]["MapPicture"] | null;
             mine: boolean;
             person: components["schemas"]["Person"];
             photos: components["schemas"]["SharedPhoto"][];
             review: components["schemas"]["Review"] | null;
+            /** @description The map picture leads the photos */
+            routeFirst?: boolean;
             routeId: string | null;
             title: string;
         };
@@ -3266,6 +3319,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Comment"];
+                };
+            };
+        };
+    };
+    put_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    image: string;
+                    stamp: string;
+                };
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    file_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/webp": string;
                 };
             };
         };

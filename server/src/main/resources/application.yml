@@ -7,6 +7,12 @@ spring:
       minimum-idle: 0
       idle-timeout: 120000
       keepalive-time: 0
+  # The only form sent here is a hike's map picture, of 1 MB at most: held in memory, never on the disk.
+  servlet:
+    multipart:
+      max-file-size: 1100KB
+      max-request-size: 1100KB
+      file-size-threshold: 1100KB
   jpa:
     hibernate:
       ddl-auto: validate

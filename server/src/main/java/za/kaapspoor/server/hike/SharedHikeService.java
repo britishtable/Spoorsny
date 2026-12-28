@@ -35,8 +35,10 @@ import za.kaapspoor.server.hike.ReviewAnswers.Water;
 import za.kaapspoor.server.hike.SharedHikeDtos.FriendHike;
 import za.kaapspoor.server.hike.SharedHikeDtos.FriendHikePage;
 import za.kaapspoor.server.hike.SharedHikeDtos.HikeWithoutEnds;
+import za.kaapspoor.server.hike.SharedHikeDtos.MapPicture;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedHike;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedPhoto;
+import za.kaapspoor.server.hikemap.MapPictures;
 import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.social.SocialCounts;
 import za.kaapspoor.server.social.SocialCounts.Counts;
@@ -71,12 +73,18 @@ public class SharedHikeService {
             h.id, h.user_id, h.title, h.route_id, h.hiked_on, h.started_at, h.finished_at, h.description,
               h.review_difficulty, h.review_enjoyment, h.review_safety, h.review_safety_note,
               h.review_navigation, h.review_water, h.review_note,
+              h.route_first, mp.file_id as map_file, mp.width as map_width, mp.height as map_height,
               %s
             """.formatted(FIGURES);
     private static final String OWN_TRACK =
             " left join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null ";
+    /**
+     * The hike's current map picture, one look by primary key. Whatever changes the line makes it stale in the same
+     * transaction (V31), so no line is read here to compare stamps; opening the file does that.
+     */
+    private static final String MAP_PICTURE = " left join hike_map_picture mp on mp.hike_id = h.id and not mp.stale ";
 
-    private static final String ONE = "select " + COLUMNS + " from hike h" + OWN_TRACK
+    private static final String ONE = "select " + COLUMNS + " from hike h" + OWN_TRACK + MAP_PICTURE
             + "where h.id = :id and h.deleted_at is null";
 
     /** The caller's own hike's track, and how much of it is left without its ends. */
@@ -95,7 +103,7 @@ public class SharedHikeService {
     private static final String DAY = "coalesce(h.hiked_on, (h.finished_at at time zone '" + SA.getId() + "')::date, date '" + NO_DAY + "')";
 
     /** The walked hikes :me may be shown, but for those :me has reported: the rest of a query that starts with hike h. */
-    private static final String SHOWN_TO_ME = " join app_user u on u.id = h.user_id" + OWN_TRACK
+    private static final String SHOWN_TO_ME = " join app_user u on u.id = h.user_id" + OWN_TRACK + MAP_PICTURE
             + "where " + HikeAccess.doneSql() + " and h.deleted_at is null and " + HikeAccess.visibleSql()
             + " and not " + REPORTED_BY_ME;
     private static final String PAGE =
@@ -165,9 +173,12 @@ public class SharedHikeService {
     private final PeopleSearchService people;
     private final Verification verification;
     private final SocialCounts social;
+    private final MapPictures mapPictures;
 
     SharedHikeService(JdbcTemplate jdbc, NamedParameterJdbcTemplate named, PhotoService photoFiles, HikeAccess access,
-            SharedLines lines, PeopleSearchService people, Verification verification, SocialCounts social) {
+            SharedLines lines, PeopleSearchService people, Verification verification, SocialCounts social,
+            MapPictures mapPictures) {
+        this.mapPictures = mapPictures;
         this.social = social;
         this.jdbc = jdbc;
         this.named = named;
@@ -180,7 +191,7 @@ public class SharedHikeService {
 
     private record Row(UUID id, UUID owner, String title, String routeId, LocalDate date, Double distanceM, Integer ascentM,
             Integer durationS, String description, HikeDtos.Review review, boolean endsHidden,
-            boolean loggedByHand) {}
+            boolean loggedByHand, UUID mapFile, int mapWidth, int mapHeight, boolean routeFirst) {}
 
     /**
      * One hike as :me may see it. {@code asFriends} gives its owner exactly what a friend of theirs gets: the line,
@@ -209,7 +220,7 @@ public class SharedHikeService {
         return new SharedHike(id, person, r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(), r.durationS(),
                 r.description(), r.review(), line, bbox(line),
                 photos(me, List.of(id), !asFriends, true, Integer.MAX_VALUE).getOrDefault(id, new Photos()).first,
-                line != null && r.endsHidden(), r.loggedByHand(), mine);
+                line != null && r.endsHidden(), r.loggedByHand(), mine, mapPicture(me, r), r.routeFirst());
     }
 
     /** The caller's own hike with its ends always left off, the same line and figures a friend gets when they are hidden. */
@@ -218,11 +229,12 @@ public class SharedHikeService {
         if (!isActive(me)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        double[][][] line = lines.withoutEnds(id);
+        SharedLines.Cut cut = lines.cut(id);
+        double[][][] line = cut.line();
         return jdbc.query(WITHOUT_ENDS, (rs, n) -> {
             double share = line == null ? 0 : rs.getDouble("shown_share");
             return new HikeWithoutEnds(line, shown(rs.getDouble("distance_m"), share),
-                    shown((Integer) rs.getObject("ascent_m"), share, 10), shown((Integer) rs.getObject("moving_s"), share, 60));
+                    shown((Integer) rs.getObject("ascent_m"), share, 10), shown((Integer) rs.getObject("moving_s"), share, 60), cut.stamp());
         }, id, me).stream().findFirst().orElseThrow(SharedHikeService::notFound);
     }
 
@@ -295,7 +307,8 @@ public class SharedHikeService {
             Photos of = photos.getOrDefault(r.id(), new Photos());
             Counts talk = said.getOrDefault(r.id(), Counts.NONE);
             hikes.add(new FriendHike(r.id(), person.get(), r.title(), r.routeId(), r.date(), r.distanceM(), r.ascentM(),
-                    r.durationS(), of.count, of.first, talk.reactions(), talk.comments(), talk.reacted(), r.loggedByHand()));
+                    r.durationS(), of.count, of.first, talk.reactions(), talk.comments(), talk.reacted(), r.loggedByHand(),
+                    mapPicture(me, r), r.routeFirst()));
         }
         Row last = shown.isEmpty() ? null : shown.get(shown.size() - 1);
         return new FriendHikePage(hikes, more ? new Cursor(last.date() == null ? NO_DAY : last.date(), last.id()).write() : null);
@@ -382,7 +395,14 @@ public class SharedHikeService {
                         : null;
         return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getString("title"), rs.getString("route_id"), date,
                 distance(rs), ascent(rs),
-                duration, rs.getString("description"), review(rs), share < 1, started == null && finished == null);
+                duration, rs.getString("description"), review(rs), share < 1, started == null && finished == null,
+                rs.getObject("map_file", UUID.class), rs.getInt("map_width"), rs.getInt("map_height"), rs.getBoolean("route_first"));
+    }
+
+    /** The caller has already established that :me may see the hike. */
+    private MapPicture mapPicture(UUID me, Row r) {
+        return r.mapFile() == null ? null
+                : new MapPicture(mapPictures.url(me, r.id(), r.mapFile()), r.mapWidth(), r.mapHeight());
     }
 
     /** What :me is shown of the hike's distance; null with no track, or when none of it is shown. */

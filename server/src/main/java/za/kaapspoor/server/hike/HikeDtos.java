@@ -56,7 +56,9 @@ public final class HikeDtos {
             @Schema(description = "The hiker chose who sees this hike in an app that says hikes logged by hand are shown."
                     + " Until then one with no start and finish time is its owner's alone. Omitted, from an older app, it"
                     + " keeps the stored one unless the hike is shared more widely")
-                    Boolean shareConfirmed) {}
+                    Boolean shareConfirmed,
+            @Schema(description = "The hike's map picture leads its photos. Omitted, from an older app, it keeps the stored one")
+                    Boolean routeFirst) {}
 
     /** The server's current state of one hike. Always carries every field; the nullable ones are null, not absent. */
     public record Hike(
@@ -78,7 +80,10 @@ public final class HikeDtos {
             @Schema(requiredMode = REQUIRED) long revision,
             @Schema(requiredMode = REQUIRED) Review review,
             @Schema(types = {"object", "null"}, additionalProperties = TRUE) Map<String, Object> summary,
-            @Schema(requiredMode = REQUIRED) boolean shareConfirmed) {}
+            @Schema(requiredMode = REQUIRED) boolean shareConfirmed,
+            @Schema(description = "The hike's map picture leads its photos") boolean routeFirst,
+            @Schema(description = "A map picture is kept of the line friends get now. False with no line to draw, too")
+                    boolean mapPictureCurrent) {}
 
     public record HikeChanges(
             @Schema(requiredMode = REQUIRED) List<Hike> hikes,

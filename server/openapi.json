@@ -743,6 +743,16 @@
             "description" : "It has no start and finish time: its owner logged it by hand",
             "type" : "boolean"
           },
+          "mapPicture" : {
+            "oneOf" : [
+              {
+                "$ref" : "#/components/schemas/MapPicture"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
           "person" : {
             "$ref" : "#/components/schemas/Person"
           },
@@ -757,6 +767,10 @@
           "reactionCount" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "routeFirst" : {
+            "description" : "The map picture leads the photos",
+            "type" : "boolean"
           },
           "routeId" : {
             "type" : [
@@ -987,6 +1001,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "mapPictureCurrent" : {
+            "description" : "A map picture is kept of the line friends get now. False with no line to draw, too",
+            "type" : "boolean"
+          },
           "notes" : {
             "type" : "string"
           },
@@ -1022,6 +1040,10 @@
           "revision" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "routeFirst" : {
+            "description" : "The hike's map picture leads its photos",
+            "type" : "boolean"
           },
           "routeId" : {
             "type" : [
@@ -1313,6 +1335,13 @@
               "type" : "array"
             },
             "type" : "array"
+          },
+          "stamp" : {
+            "description" : "Sent back with a picture drawn from this line. It changes with the line friends get; null when there is no line here to draw",
+            "type" : [
+              "string",
+              "null"
+            ]
           }
         },
         "required" : [
@@ -1379,6 +1408,10 @@
                 "type" : "null"
               }
             ]
+          },
+          "routeFirst" : {
+            "description" : "The hike's map picture leads its photos. Omitted, from an older app, it keeps the stored one",
+            "type" : "boolean"
           },
           "routeId" : {
             "type" : [
@@ -1468,6 +1501,27 @@
         "required" : [
           "email",
           "password"
+        ],
+        "type" : "object"
+      },
+      "MapPicture" : {
+        "properties" : {
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "height",
+          "url",
+          "width"
         ],
         "type" : "object"
       },
@@ -3161,6 +3215,16 @@
             "description" : "It has no start and finish time: its owner logged it by hand",
             "type" : "boolean"
           },
+          "mapPicture" : {
+            "oneOf" : [
+              {
+                "$ref" : "#/components/schemas/MapPicture"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
           "mine" : {
             "type" : "boolean"
           },
@@ -3182,6 +3246,10 @@
                 "type" : "null"
               }
             ]
+          },
+          "routeFirst" : {
+            "description" : "The map picture leads the photos",
+            "type" : "boolean"
           },
           "routeId" : {
             "type" : [
@@ -5056,6 +5124,90 @@
         },
         "tags" : [
           "hike-social-controller"
+        ]
+      }
+    },
+    "/api/v1/hikes/{id}/map-picture" : {
+      "put" : {
+        "operationId" : "put_6",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "image" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  },
+                  "stamp" : {
+                    "type" : "string"
+                  }
+                },
+                "required" : [
+                  "image",
+                  "stamp"
+                ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [
+          "map-picture-controller"
+        ]
+      }
+    },
+    "/api/v1/hikes/{id}/map-picture/file" : {
+      "get" : {
+        "operationId" : "file_2",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "image/webp" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "map-picture-controller"
         ]
       }
     },

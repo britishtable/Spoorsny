@@ -10,6 +10,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.hike.HikeDtos.HikeChanges;
 import za.kaapspoor.server.hike.HikeDtos.HikePlan;
 import za.kaapspoor.server.hike.HikeDtos.HikeWrite;
+import za.kaapspoor.server.hikemap.MapPictures;
 import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.route.RouteRepository;
 import za.kaapspoor.server.social.SocialCleanup;
@@ -52,9 +54,12 @@ public class HikeService {
     private final PhotoService photos;
     private final VisitTicker ticker;
     private final SocialCleanup social;
+    private final MapPictures mapPictures;
 
     HikeService(HikeRepository hikes, RouteRepository routes, TrackRepository tracks, JdbcTemplate jdbc,
-            ObjectMapper json, Clock clock, PhotoService photos, VisitTicker ticker, SocialCleanup social) {
+            ObjectMapper json, Clock clock, PhotoService photos, VisitTicker ticker, SocialCleanup social,
+            MapPictures mapPictures) {
+        this.mapPictures = mapPictures;
         this.social = social;
         this.photos = photos;
         this.ticker = ticker;
@@ -85,7 +90,7 @@ public class HikeService {
             // A stored tombstone is final. An incoming delete skips last-write-wins (deletion beats any
             // edit, whichever is newer), but the LWW key never moves backwards.
             if (stored.isTombstone() || (!w.deleted() && stored.getClientUpdatedAt().isAfter(effective))) {
-                return toDto(stored);
+                return toDto(stored, mapPictures.current(userId, List.of(id)));
             }
             if (stored.getClientUpdatedAt().isAfter(effective)) {
                 effective = stored.getClientUpdatedAt();
@@ -97,7 +102,10 @@ public class HikeService {
         Hike hike = found.orElseGet(() -> new Hike(id, userId));
         hike.apply(w, effective, revision, now);
         // Flushed, because the ticker reads the hike with SQL.
-        HikeDtos.Hike saved = toDto(hikes.saveAndFlush(hike));
+        hike = hikes.saveAndFlush(hike);
+        // What hid the ends, took the track off or deleted the hike took its map picture with it.
+        mapPictures.dropStale(userId, id);
+        HikeDtos.Hike saved = toDto(hike, mapPictures.current(userId, List.of(id)));
         if (w.deleted()) {
             // The stored hike was live (a stored tombstone returned above): its photos, and what was said on it, go with it.
             photos.tombstoneAllOf(userId, id);
@@ -125,7 +133,8 @@ public class HikeService {
         boolean hasMore = page.size() > size;
         List<Hike> shown = hasMore ? page.subList(0, size) : page;
         long next = shown.isEmpty() ? since : shown.get(shown.size() - 1).getRevision();
-        return new HikeChanges(shown.stream().map(HikeService::toDto).toList(), next, hasMore);
+        Set<UUID> pictured = mapPictures.current(userId, shown.stream().map(Hike::getId).toList());
+        return new HikeChanges(shown.stream().map(h -> toDto(h, pictured)).toList(), next, hasMore);
     }
 
     private boolean isActive(UUID userId) {
@@ -242,10 +251,10 @@ public class HikeService {
                 r.getSafetyNote(), r.getNavigation(), r.getWater(), r.getNote());
     }
 
-    private static HikeDtos.Hike toDto(Hike h) {
+    private static HikeDtos.Hike toDto(Hike h, Set<UUID> pictured) {
         return new HikeDtos.Hike(h.getId(), h.getRouteId(), h.getHikedOn(), h.getNotes(), h.getVisibility(),
                 h.getNotesVisibility(), h.getTitle(), h.getDescription(), h.isHideEnds(), h.getTrackId(), h.getPlan(), h.getStartedAt(), h.getFinishedAt(),
                 h.getClientUpdatedAt(), h.isTombstone(), h.getRevision(), toReviewDto(h.getReview()),
-                h.getSummary(), h.isShareConfirmed());
+                h.getSummary(), h.isShareConfirmed(), h.isRouteFirst(), pictured.contains(h.getId()));
     }
 }

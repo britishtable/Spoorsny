@@ -24,7 +24,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Caps request bodies before anything reads them: 16 KB on {@code /api/v1/auth/**} (emails, passwords, tokens)
- * and 1 MB elsewhere (the largest real body, a track with its 2,000-point line, is under 100 KB). A declared
+ * and 1 MB elsewhere (the largest real body, a track with its 2,000-point line, is under 100 KB), with a little over it for a
+ * hike's map picture, which may be 1 MB itself and comes in a form. A declared
  * length over the cap is a 413 at once; a body sent without one is cut off at the cap, which fails its parse.
  * Jackson is bounded the same way, so no single string or document can grow past 1 MB in memory.
  */
@@ -34,6 +35,7 @@ public class RequestSizeLimit extends OncePerRequestFilter {
 
     static final long AUTH_MAX_BYTES = 16 * 1024;
     static final long MAX_BYTES = 1_000_000;
+    static final long MAP_PICTURE_MAX_BYTES = MAX_BYTES + 16 * 1024;
 
     private final ObjectMapper json;
 
@@ -55,7 +57,8 @@ public class RequestSizeLimit extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        long max = path.startsWith("/api/v1/auth/") ? AUTH_MAX_BYTES : MAX_BYTES;
+        long max = path.startsWith("/api/v1/auth/") ? AUTH_MAX_BYTES
+                : path.startsWith("/api/v1/hikes/") && path.endsWith("/map-picture") ? MAP_PICTURE_MAX_BYTES : MAX_BYTES;
         long declared = request.getContentLengthLong();
         if (declared > max) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE, "The request is too large.");

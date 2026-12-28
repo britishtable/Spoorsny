@@ -72,6 +72,12 @@ public class InMemoryMediaStoreConfig {
         }
 
         @Override
+        public void put(String key, String contentType, byte[] body) {
+            objects.put(key, new StoredObject(key, body.length, Instant.now()));
+            heads.put(key, body);
+        }
+
+        @Override
         public void delete(String key) {
             if (failing) throw new IllegalStateException("media storage is down");
             objects.remove(key);

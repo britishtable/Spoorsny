@@ -11,6 +11,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
 import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -138,6 +139,13 @@ public class R2MediaStore implements MediaStore, AutoCloseable {
             if (e.statusCode() == 404) return Optional.empty();
             throw e;
         }
+    }
+
+    @Override
+    public void put(String key, String contentType, byte[] body) {
+        requireConfigured();
+        client.putObject(PutObjectRequest.builder().bucket(properties.bucket()).key(key).contentType(contentType).build(),
+                RequestBody.fromBytes(body));
     }
 
     @Override

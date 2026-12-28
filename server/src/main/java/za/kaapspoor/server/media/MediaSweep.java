@@ -27,6 +27,7 @@ public class MediaSweep {
     static final String TRACKS = "tracks/";
     static final String PHOTOS = "photos/";
     static final String AVATARS = "avatars/";
+    static final String MAPS = "maps/";
     private static final String SUFFIX = ".json.gz";
     static final Duration MIN_AGE = Duration.ofHours(24);
 
@@ -67,6 +68,8 @@ public class MediaSweep {
         }
         live.addAll(jdbc.query("select id, avatar_id from app_user where avatar_id is not null",
                 (rs, n) -> AVATARS + rs.getObject(1) + "/" + rs.getObject(2)));
+        live.addAll(jdbc.query("select user_id, file_id from hike_map_picture where not stale",
+                (rs, n) -> MAPS + rs.getObject(1) + "/" + rs.getObject(2)));
         return sweep(live);
     }
 
@@ -77,6 +80,7 @@ public class MediaSweep {
         List<MediaStore.StoredObject> objects = new ArrayList<>(media.list(TRACKS));
         objects.addAll(media.list(PHOTOS));
         objects.addAll(media.list(AVATARS));
+        objects.addAll(media.list(MAPS));
         for (MediaStore.StoredObject o : objects) {
             if (live.contains(o.key()) || !o.lastModified().isBefore(cutoff) || liveNow(o.key())) {
                 continue;
@@ -108,11 +112,17 @@ public class MediaSweep {
                     "select exists (select 1 from photo where user_id = ? and id = ? and deleted_at is null)",
                     Boolean.class, photo[0], photo[1]));
         }
-        UUID[] avatar = avatarIds(key);
+        UUID[] avatar = pairIds(AVATARS, key);
         if (avatar != null) {
             return Boolean.TRUE.equals(jdbc.queryForObject(
                     "select exists (select 1 from app_user where id = ? and avatar_id = ?)",
                     Boolean.class, avatar[0], avatar[1]));
+        }
+        UUID[] map = pairIds(MAPS, key);
+        if (map != null) {
+            return Boolean.TRUE.equals(jdbc.queryForObject(
+                    "select exists (select 1 from hike_map_picture where user_id = ? and file_id = ? and not stale)",
+                    Boolean.class, map[0], map[1]));
         }
         return false;
     }
@@ -138,12 +148,12 @@ public class MediaSweep {
         return uuids(parts[0], parts[1]);
     }
 
-    /** The user and picture id of a key shaped avatars/{user}/{id}, or null for any other key. */
-    private static UUID[] avatarIds(String key) {
-        if (!key.startsWith(AVATARS)) {
+    /** The user and picture id of a key shaped {prefix}{user}/{id}, or null for any other key. */
+    private static UUID[] pairIds(String prefix, String key) {
+        if (!key.startsWith(prefix)) {
             return null;
         }
-        String[] parts = key.substring(AVATARS.length()).split("/", -1);
+        String[] parts = key.substring(prefix.length()).split("/", -1);
         return parts.length == 2 ? uuids(parts[0], parts[1]) : null;
     }
 

@@ -54,7 +54,18 @@ public final class SharedHikeDtos {
                     boolean endsHidden,
             @Schema(requiredMode = REQUIRED, description = "It has no start and finish time: its owner logged it by hand")
                     boolean loggedByHand,
-            @Schema(requiredMode = REQUIRED) boolean mine) {}
+            @Schema(requiredMode = REQUIRED) boolean mine,
+            MapPicture mapPicture,
+            @Schema(description = "The map picture leads the photos") boolean routeFirst) {}
+
+    /**
+     * The kept picture of the hike's map, with no more of the line in it than friends get. url is a signed link, good
+     * for an hour and only while the picture is of the line as it is.
+     */
+    public record MapPicture(
+            @Schema(requiredMode = REQUIRED) String url,
+            @Schema(requiredMode = REQUIRED) int width,
+            @Schema(requiredMode = REQUIRED) int height) {}
 
     /**
      * The owner's own hike as others would be shown it with its ends hidden, for a picture they share: the line
@@ -64,7 +75,9 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) double[][][] line,
             @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double") Double distanceM,
             @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer ascentM,
-            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS) {}
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS,
+            @Schema(types = {"string", "null"}, description = "Sent back with a picture drawn from this line."
+                    + " It changes with the line friends get; null when there is no line here to draw") String stamp) {}
 
     /** One row of the list of friends' hikes: the figures (for the part of the track the reader is shown) and the
      * first photos, and no line. */
@@ -83,7 +96,9 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) int commentCount,
             @Schema(requiredMode = REQUIRED, description = "The caller has said well done") boolean reacted,
             @Schema(requiredMode = REQUIRED, description = "It has no start and finish time: its owner logged it by hand")
-                    boolean loggedByHand) {}
+                    boolean loggedByHand,
+            MapPicture mapPicture,
+            @Schema(description = "The map picture leads the photos") boolean routeFirst) {}
 
     /** A page of friends' hikes, latest day first and in no telling order within a day; one with no day recorded comes after all that have one. next goes back as before for the page after; null on the last page. */
     public record FriendHikePage(

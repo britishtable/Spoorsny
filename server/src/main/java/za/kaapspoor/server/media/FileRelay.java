@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.media.MediaStore.StoredFile;
 
-/** Hands on a stored JPEG with none of storage's own headers, which say when it was uploaded. */
+/** Hands on a stored picture with none of storage's own headers, which say when it was uploaded. */
 @Component
 public class FileRelay {
 
@@ -29,8 +29,12 @@ public class FileRelay {
         this.media = media;
     }
 
-    /** 404 when there is no such file. The caller has established that whoever asks may have it. */
+    /** A stored JPEG: 404 when there is no such file. The caller has established that whoever asks may have it. */
     public void send(String key, Duration keep, HttpServletResponse response) throws InterruptedException {
+        send(key, "image/jpeg", keep, response);
+    }
+
+    public void send(String key, String contentType, Duration keep, HttpServletResponse response) throws InterruptedException {
         if (!room.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS)) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         }
@@ -40,7 +44,7 @@ public class FileRelay {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             }
             try (InputStream body = found.get().body()) {
-                response.setContentType("image/jpeg");
+                response.setContentType(contentType);
                 response.setContentLengthLong(found.get().bytes());
                 response.setHeader(HttpHeaders.CACHE_CONTROL, "private, max-age=" + keep.toSeconds());
                 OutputStream out = response.getOutputStream();

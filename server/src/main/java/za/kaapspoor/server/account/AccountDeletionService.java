@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.hikemap.MapPictures;
 import za.kaapspoor.server.media.MediaStore;
 import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.premium.PlayFarewell;
@@ -84,6 +85,7 @@ public class AccountDeletionService {
         jdbc.update("delete from route_note where user_id = ?", userId);
         // Photos go too, whoever could see them, and must go before any hike row they point at.
         removePhotos(userId);
+        removeMapPictures(userId);
         // The places they ticked ("Been here") are theirs alone: they go whatever is decided about the rest,
         // after their photos and before any hike row they point at.
         removeVisits(userId);
@@ -100,7 +102,7 @@ public class AccountDeletionService {
             // Without its times a walked hike looks like one logged by hand: whether it was shown is kept, for its review's month.
             jdbc.update("update hike set share_confirmed = finished_at is not null or (started_at is null and share_confirmed),"
                     + " notes = '', title = '', description = '', plan = null,"
-                    + " summary = null,"
+                    + " summary = null, route_first = false,"
                     + " started_at = null, finished_at = null, track_id = null where user_id = ?", userId);
         }
 
@@ -152,6 +154,12 @@ public class AccountDeletionService {
         deleteObjectsAfterCommit(keys);
     }
 
+    /** Deletes the kept map picture of every hike of the user, and each one's file once the transaction commits. */
+    void removeMapPictures(UUID userId) {
+        deleteObjectsAfterCommit(jdbc.query("delete from hike_map_picture where user_id = ? returning file_id",
+                (rs, n) -> MapPictures.key(userId, rs.getObject(1, UUID.class)), userId));
+    }
+
     /**
      * Deletes every visit of the user, by hand and from hikes, tombstones included. Runs after
      * {@link #removePhotos} (a photo may point at a visit) and before any of the user's hikes are deleted
@@ -167,6 +175,7 @@ public class AccountDeletionService {
      */
     void removeHikesAndReports(UUID userId) {
         removePhotos(userId);
+        removeMapPictures(userId);
         removeVisits(userId);
         social.ofUser(userId);
         jdbc.update("delete from report_confirmation where user_id = ?"
