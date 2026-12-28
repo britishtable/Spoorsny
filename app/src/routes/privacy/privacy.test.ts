@@ -156,6 +156,14 @@ describe('privacy policy', () => {
 		expect(text).toContain('24 December 2026: Friends can now see the hikes you share with them.');
 	});
 
+	it('says that the website counts visits, how, and that the app does not', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toContain('There are no adverts and no tracking. The website counts visits with Cloudflare Web Analytics, which uses no cookies and does not follow you between sites or visits; the Android app does not.');
+		expect(text).toContain('28 December 2026: The website now counts visits, without cookies.');
+		expect(text).not.toContain('no analytics');
+	});
+
 	it('says that a picture of the map of a hike is kept, what it shows, and when it goes', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');

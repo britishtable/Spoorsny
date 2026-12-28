@@ -21,6 +21,7 @@
   import { NATIVE } from '$lib/native/flag';
   import { followTextScale } from '$lib/text-scale';
   import { initErrorReports } from '$lib/errors/report';
+  import { countVisits } from '$lib/visits';
   import { guardPhotoUploads } from '$lib/photos/unload';
   import ActiveHikeBanner from '$lib/components/ActiveHikeBanner.svelte';
   import PremiumNotice from '$lib/components/PremiumNotice.svelte';
@@ -60,6 +61,7 @@
   onMount(() => {
     // First, so that what goes wrong while the rest starts is reported.
     void initErrorReports();
+    countVisits();
     const stopTextScale = followTextScale();
     firstRunStored = readFirstRun();
     if (NATIVE) void import('$lib/native/start').then((m) => m.startNative());

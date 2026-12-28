@@ -27,7 +27,8 @@
       for up to an hour, so it can finish once you've signed in. It isn't sent to us until then.</li>
     <li>Your position is used on the device to show where you are and to record a track. It is not
       sent to us.</li>
-    <li>There are no adverts, no analytics and no tracking.</li>
+    <li>There are no adverts and no tracking. The website counts visits with Cloudflare Web Analytics,
+      which uses no cookies and does not follow you between sites or visits; the Android app does not.</li>
   </ul>
   <p>The app and the website still ask our servers for what they show you. Like any request, each
     carries your internet address. None says who you are.</p>
@@ -286,6 +287,7 @@
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
+    <li>{UPDATED}: The website now counts visits, without cookies.</li>
     <li>{UPDATED}: We now keep a picture of the map of each hike with a track.</li>
     <li>26 December 2026: A hike you log by hand is shown to the people you share it with, like any other.
       Those logged by hand before this stay yours alone until you choose who sees them.
