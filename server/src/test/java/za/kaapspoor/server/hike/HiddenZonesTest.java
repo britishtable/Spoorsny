@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -346,11 +348,18 @@ class HiddenZonesTest {
         UUID noLine = f.track(owner, wkt(run(0, 0, 3000, 0, 50)));
         jdbc.update("update track set line = null where id = ?", noLine);
         // The tables as they were before the migration, with these rows in them.
+        jdbc.execute("drop trigger hike_map_picture_stale on track");
         jdbc.execute("alter table track drop column start_zone_id, drop column end_zone_id");
         jdbc.execute("drop trigger track_hide_zones on track");
         jdbc.execute("drop function track_hide_zones(), hide_zone_for(uuid, geography, bigint), hide_zone_random()");
         jdbc.execute("drop table hide_zone");
         jdbc.execute(new ClassPathResource("db/migration/V25__hide_zones.sql").getContentAsString(StandardCharsets.UTF_8));
+        // V31's triggers on the columns and the table that went are put back, for the tests that use this database next.
+        String later = new ClassPathResource("db/migration/V31__hike_map_picture.sql").getContentAsString(StandardCharsets.UTF_8);
+        List<String> triggers = Pattern.compile("create trigger hike_map_picture_stale after update on (track|hide_zone)[^;]+;")
+                .matcher(later).results().map(MatchResult::group).toList();
+        assertThat(triggers).hasSize(2);
+        triggers.forEach(jdbc::execute);
 
         assertThat(jdbc.queryForObject("select count(*) from track where line is not null"
                 + " and (start_zone_id is null or end_zone_id is null)", Integer.class)).isZero();

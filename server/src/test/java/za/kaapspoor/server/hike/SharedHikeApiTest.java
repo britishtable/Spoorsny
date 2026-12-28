@@ -549,7 +549,11 @@ class SharedHikeApiTest {
         UUID hike = hikeWithTrack("FRIENDS");
         JsonNode hidden = withoutEndsOk(hike);
         jdbc.update("update hike set hide_ends = false where id = ?", hike);
-        assertThat(withoutEndsOk(hike)).isEqualTo(hidden);
+        JsonNode shown = withoutEndsOk(hike);
+        // The stamp is of the line friends get, which is now the whole one; what is sent here is cut all the same.
+        assertThat(shown.get("stamp").asText()).isNotEqualTo(hidden.get("stamp").asText());
+        ((ObjectNode) shown).set("stamp", hidden.get("stamp"));
+        assertThat(shown).isEqualTo(hidden);
     }
 
     @Test
