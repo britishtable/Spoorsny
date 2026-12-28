@@ -76,7 +76,7 @@ public class MapPictureController {
         Stored file = found.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         try {
             // Never kept by a browser: once the walker hides the ends, it must not show the old picture from its own store.
-            relay.sendUnkept(file.key(), file.contentType(), response);
+            relay.sendUnkept(file.key(), response);
         } catch (FileLost lost) {
             pictures.forget(file);
             throw lost;

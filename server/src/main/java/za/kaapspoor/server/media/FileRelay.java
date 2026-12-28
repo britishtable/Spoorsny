@@ -31,12 +31,17 @@ public class FileRelay {
 
     /** A stored JPEG: 404 when there is no such file. The caller has established that whoever asks may have it. */
     public void send(String key, Duration keep, HttpServletResponse response) throws InterruptedException {
-        send(key, "image/jpeg", "private, max-age=" + keep.toSeconds(), response);
+        send(key, "private, max-age=" + keep.toSeconds(), response);
     }
 
-    /** The same for a picture no browser may keep, not even to show it to the same person again. */
-    public void sendUnkept(String key, String contentType, HttpServletResponse response) throws InterruptedException {
-        send(key, contentType, "no-store", response);
+    /**
+     * The same for a picture no browser may keep, not even to show it to the same person again. Nor may one take it for
+     * anything but a picture, whatever its owner sent.
+     */
+    public void sendUnkept(String key, HttpServletResponse response) throws InterruptedException {
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "inline");
+        send(key, "no-store", response);
     }
 
     /** The 404 for a file that storage does not have, though something here points at it. */
@@ -46,7 +51,7 @@ public class FileRelay {
         }
     }
 
-    private void send(String key, String contentType, String cacheControl, HttpServletResponse response) throws InterruptedException {
+    private void send(String key, String cacheControl, HttpServletResponse response) throws InterruptedException {
         if (!room.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS)) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         }
@@ -56,7 +61,7 @@ public class FileRelay {
                 throw new FileLost();
             }
             try (InputStream body = found.get().body()) {
-                response.setContentType(contentType);
+                response.setContentType("image/jpeg");
                 response.setContentLengthLong(found.get().bytes());
                 response.setHeader(HttpHeaders.CACHE_CONTROL, cacheControl);
                 OutputStream out = response.getOutputStream();

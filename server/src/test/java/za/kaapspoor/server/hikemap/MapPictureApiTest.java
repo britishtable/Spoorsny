@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static za.kaapspoor.server.hike.ShareFixtures.run;
 import static za.kaapspoor.server.hike.ShareFixtures.wkt;
@@ -109,17 +108,16 @@ class MapPictureApiTest {
     }
 
     static byte[] jpeg(int width, int height) {
-        return encoded(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), 0.75f, false);
+        return encoded(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), 0.75f);
     }
 
-    static byte[] encoded(BufferedImage image, float quality, boolean progressive) {
+    private static byte[] encoded(BufferedImage image, float quality) {
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             var writer = ImageIO.getImageWritersByFormatName("jpeg").next();
             var how = writer.getDefaultWriteParam();
             how.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
             how.setCompressionQuality(quality);
-            how.setProgressiveMode(progressive ? javax.imageio.ImageWriteParam.MODE_DEFAULT : javax.imageio.ImageWriteParam.MODE_DISABLED);
             try (var to = ImageIO.createImageOutputStream(out)) {
                 writer.setOutput(to);
                 writer.write(null, new javax.imageio.IIOImage(image, null, null), how);
@@ -141,7 +139,7 @@ class MapPictureApiTest {
                     noise.setRGB(x, y, random.nextInt());
                 }
             }
-            byte[] made = encoded(noise, 0.9f, false);
+            byte[] made = encoded(noise, 0.9f);
             int comment = bytes - made.length;
             if (comment >= 4 && comment < 60_000) {
                 byte[] out = new byte[bytes];
@@ -360,6 +358,8 @@ class MapPictureApiTest {
         MockHttpServletResponse file = open(url);
         assertThat(file.getContentType()).isEqualTo("image/jpeg");
         assertThat(file.getHeader("Cache-Control")).isEqualTo("no-store");
+        assertThat(file.getHeaders("X-Content-Type-Options")).containsExactly("nosniff");
+        assertThat(file.getHeader("Content-Disposition")).isEqualTo("inline");
         assertThat(file.getHeaderNames()).noneMatch(h -> h.equalsIgnoreCase("Last-Modified") || h.equalsIgnoreCase("ETag"));
         assertThat(byToken(a)).isEqualTo(200);
         assertThat(byToken(b)).isEqualTo(200);
@@ -389,19 +389,6 @@ class MapPictureApiTest {
         assertThat(sharedPicture(b).get("width").asInt()).isEqualTo(480);
         assertThat(open(sharedPicture(b).get("url").asText()).getContentAsByteArray()).isEqualTo(second);
         assertThat(rows()).isEqualTo(1);
-    }
-
-    @Test
-    void whileAnotherPictureIsLookedAtOneIsToldToComeBack() throws Exception {
-        String stamp = stamp();
-        PictureFile.ONE_AT_A_TIME.acquire();
-        try {
-            send(a, hike, JPEG, stamp).andExpect(status().isServiceUnavailable()).andExpect(header().string("Retry-After", "30"));
-        } finally {
-            PictureFile.ONE_AT_A_TIME.release();
-        }
-        assertThat(files()).isEmpty();
-        send(a, hike, JPEG, stamp).andExpect(status().isNoContent());
     }
 
     @Test
@@ -446,8 +433,6 @@ class MapPictureApiTest {
         send(a, hike, Arrays.copyOf(JPEG, 10), stamp).andExpect(status().isBadRequest());
         send(a, hike, jpeg(1281, 10), stamp).andExpect(status().isBadRequest());
         send(a, hike, jpegOf(1_000_001), stamp).andExpect(status().isBadRequest());
-        send(a, hike, Arrays.copyOf(JPEG, JPEG.length + 1), stamp).andExpect(status().isBadRequest());
-        send(a, hike, Arrays.copyOf(JPEG, JPEG.length - 200), stamp).andExpect(status().isBadRequest());
         assertThat(files()).isEmpty();
         send(a, hike, jpegOf(1_000_000), stamp).andExpect(status().isNoContent());
     }

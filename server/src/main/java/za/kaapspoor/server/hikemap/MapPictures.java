@@ -157,7 +157,7 @@ public class MapPictures {
         }
     }
 
-    record Stored(UUID hikeId, UUID owner, UUID fileId, String contentType) {
+    record Stored(UUID hikeId, UUID owner, UUID fileId) {
         String key() {
             return MapPictures.key(owner, fileId);
         }
@@ -180,18 +180,18 @@ public class MapPictures {
         return links.opens(hikeId, fileId, expires, reader) ? stored(hikeId, fileId) : Optional.empty();
     }
 
-    private record Row(UUID owner, UUID fileId, String contentType, String stamp) {}
+    private record Row(UUID owner, UUID fileId, String stamp) {}
 
     private Optional<Stored> stored(UUID hikeId, UUID fileId) {
-        Optional<Row> found = jdbc.query("select user_id, file_id, content_type, stamp from hike_map_picture"
+        Optional<Row> found = jdbc.query("select user_id, file_id, stamp from hike_map_picture"
                         + " where hike_id = ? and not stale",
-                (rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4)),
+                (rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3)),
                 hikeId).stream().filter(r -> fileId == null || fileId.equals(r.fileId())).findFirst();
         if (found.isEmpty()) {
             return Optional.empty();
         }
         Row r = found.get();
-        Stored file = new Stored(hikeId, r.owner(), r.fileId(), r.contentType());
+        Stored file = new Stored(hikeId, r.owner(), r.fileId());
         if (!r.stamp().equals(lines.stamp(hikeId))) {
             // No trigger saw this coming: the way lines are cut has changed since.
             forget(file);
