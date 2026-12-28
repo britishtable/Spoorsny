@@ -354,6 +354,18 @@ describe("the picture of the hike's map", () => {
 		await waitFor(() => expect(map()!.src).toBe('https://media.test/map/f2?expires=2'));
 	});
 
+	it('gone because its link had run out, is back when the list brings a new link to the same picture', async () => {
+		const { rerender } = render(FriendHikeRow, { hike: hike({ mapPicture: MAP }) });
+		watched[0].see();
+		await waitFor(() => expect(map()!.src).toBe(MAP.url));
+		await fireEvent.error(map()!);
+		expect(map()).toBeUndefined();
+		const fresh = 'https://media.test/map/f1?expires=2';
+		await rerender({ hike: hike({ mapPicture: { ...MAP, url: fresh } }) });
+		watched.at(-1)!.see();
+		await waitFor(() => expect(map()!.src).toBe(fresh));
+	});
+
 	it('gone while it led, gives its place to the photos, and the first of them is asked for', async () => {
 		render(FriendHikeRow, { hike: lead() });
 		watched[0].see();
