@@ -42,6 +42,10 @@ test("a route's old address, by its id, forwards to its readable one @core", asy
   await page.goto(`route/${ROUTE_ID}`);
   await expect(page).toHaveURL(new RegExp(`route/${ROUTE}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("Elephant's Eye Trail");
+  // And tells it which of the two addresses to list.
+  const old = await (await page.request.get(`route/${ROUTE_ID}`)).text();
+  expect(old).toContain(`<link rel="canonical" href="https://spoorsny.app/route/${ROUTE}">`);
+  expect(old).toContain(`<a href="/route/${ROUTE}">`);
 });
 
 test('no two route pages share a title, and the sitemap lists every route @core', async ({ request }) => {
