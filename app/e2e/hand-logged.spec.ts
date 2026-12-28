@@ -46,7 +46,8 @@ test.describe('Hikes logged by hand', () => {
     });
     await page.goto('friends?tab=hikes');
     const row = page.getByRole('link', { name: /Skeleton Gorge/ });
-    await expect(row).toContainText('14 July 2026 · Logged by hand');
+    await expect(row).toContainText('Logged by hand');
+    await expect(page.getByRole('list', { name: "Friends' hikes" }).getByText('14 July 2026', { exact: true })).toBeVisible();
     await row.click();
     await expect(page.getByText('Sam van Wyk · 14 July 2026 · Logged by hand')).toBeVisible();
     await expect(page.getByText("The route's line. Sam logged this hike by hand.")).toBeVisible();

@@ -1,5 +1,12 @@
-import { render, screen } from '@testing-library/svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({ fullPhotoUrl: vi.fn() }));
+vi.mock('$lib/friends/hikes', async (original) => ({
+	...(await original<typeof import('$lib/friends/hikes')>()),
+	fullPhotoUrl: mocks.fullPhotoUrl
+}));
+
 import type { FriendHike, SharedPhoto } from '$lib/friends/hikes';
 import { loadRouteTitles } from '$lib/friends/route-titles';
 import FriendHikeRow from './FriendHikeRow.svelte';
@@ -12,30 +19,87 @@ const hike = (over: Partial<FriendHike> = {}): FriendHike => ({
 	photoCount: 0, firstPhotos: [], ...over
 });
 
-afterEach(() => vi.unstubAllGlobals());
+/** The pictures wait for the post to come into view: a test says when. */
+let watched: { see: (inView?: boolean) => void }[] = [];
+/** What loads: every address but these. */
+let broken: string[] = [];
+
+beforeEach(() => {
+	watched = [];
+	broken = [];
+	mocks.fullPhotoUrl.mockReset().mockImplementation(async (id: string) => `https://media.test/${id}-full`);
+	vi.stubGlobal('IntersectionObserver', class {
+		constructor(told: (entries: { isIntersecting: boolean }[]) => void) {
+			watched.push({ see: (inView = true) => told([{ isIntersecting: inView }]) });
+		}
+		observe() {}
+		disconnect() {}
+	});
+	vi.stubGlobal('Image', class {
+		onload?: () => void;
+		onerror?: () => void;
+		set src(url: string) { queueMicrotask(() => (broken.includes(url) ? this.onerror?.() : this.onload?.())); }
+	});
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+const post = () => document.querySelector<HTMLElement>('.post')!;
+const strip = () => document.querySelector<HTMLElement>('.strip')!;
+const pictures = () => [...document.querySelectorAll<HTMLImageElement>('.strip img')];
+const three = () => [photo('a', 'The saddle'), photo('b'), photo('c')];
+/** Each part's class and text, from the top. */
+const order = (...selectors: string[]) => {
+	const at = selectors.map((s) => document.querySelector(s)!);
+	expect(at.every(Boolean), selectors.join()).toBe(true);
+	for (let i = 1; i < at.length; i++) {
+		expect(at[i - 1].compareDocumentPosition(at[i]) & Node.DOCUMENT_POSITION_FOLLOWING, `${selectors[i]} after ${selectors[i - 1]}`).toBeTruthy();
+	}
+};
 
 describe('FriendHikeRow', () => {
-	it('every figure present', () => {
-		render(FriendHikeRow, { hike: hike() });
-		expect(screen.getByText('Sam van Wyk')).toBeTruthy();
+	it('reads as a post: who and when, the picture, the name, the figures, the muted line, what was said', () => {
+		render(FriendHikeRow, { hike: hike({ photoCount: 1, firstPhotos: [photo('a')], loggedByHand: true, reactionCount: 3, commentCount: 2 }), note: 'Shared with Friends' });
+		order('.avatar', '.person', '.when', '.strip', '.name', '.figures', '.about', '.said');
 		expect(screen.getByText('SV').getAttribute('aria-hidden')).toBe('true');
-		expect(screen.getByText('Sunday loop')).toBeTruthy();
-		expect(screen.getByText('14 July 2026 · 12.4 km · 860 m up · 4 h 10')).toBeTruthy();
+		expect(document.querySelector<HTMLElement>('.avatar')!.style.getPropertyValue('--size')).toBe('34px');
+		expect(screen.getByText('Sam van Wyk')).toBeTruthy();
+		expect(document.querySelector('.when')?.textContent).toBe('14 July 2026');
+		expect(document.querySelector('.name')?.textContent).toBe('Sunday loop');
+		expect(document.querySelector('.about')?.textContent).toBe('Shared with Friends · Logged by hand');
+		expect(document.querySelector('.said')?.textContent).toBe('3 well done · 2 comments');
+	});
+
+	it('its figures, each number above what it is, and none it does not have', async () => {
+		const shown = () => [...document.querySelectorAll('.figures > *')].map((f) => [...f.children].map((x) => x.textContent));
+		const { rerender } = render(FriendHikeRow, { hike: hike() });
+		expect(shown()).toEqual([['12.4 km', 'Distance'], ['860 m', 'Climb'], ['4 h 10', 'Time']]);
+		await rerender({ hike: hike({ ascentM: null }) });
+		expect(shown()).toEqual([['12.4 km', 'Distance'], ['4 h 10', 'Time']]);
+		await rerender({ hike: hike({ distanceM: null, ascentM: null, durationS: null }) });
+		expect(document.querySelector('.figures')).toBeNull();
+	});
+
+	it('says "Today" and "Yesterday" for a hike just walked', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 6, 15, 0, 30) });
+		const { rerender } = render(FriendHikeRow, { hike: hike({ date: '2026-07-15' }) });
+		expect(document.querySelector('.when')?.textContent).toBe('Today');
+		await rerender({ hike: hike({ date: '2026-07-14' }) });
+		expect(document.querySelector('.when')?.textContent).toBe('Yesterday');
+	});
+
+	it('one logged by hand with no day says so in the muted line, and has no day at the top', () => {
+		render(FriendHikeRow, { hike: hike({ date: null, distanceM: null, ascentM: null, durationS: null, loggedByHand: true }) });
+		expect(document.querySelector('.when')).toBeNull();
+		expect(document.querySelector('.about')?.textContent).toBe('Date not recorded · Logged by hand');
 	});
 
 	it('what was said on it, each part only above zero', async () => {
-		const { rerender } = render(FriendHikeRow, { hike: hike({ reactionCount: 3, commentCount: 2, reacted: true }) });
-		expect(screen.getByText('3 well done · 2 comments')).toBeTruthy();
-		await rerender({ hike: hike({ reactionCount: 0, commentCount: 1 }) });
+		const { rerender } = render(FriendHikeRow, { hike: hike({ reactionCount: 0, commentCount: 1 }) });
 		expect(screen.getByText('1 comment')).toBeTruthy();
 		await rerender({ hike: hike({ reactionCount: 0, commentCount: 0 }) });
 		expect(document.body.textContent).not.toMatch(/well done|comment/);
-	});
-
-	it('none present: the date only', () => {
-		render(FriendHikeRow, { hike: hike({ distanceM: null, ascentM: null, durationS: null }) });
-		expect(screen.getByText('14 July 2026')).toBeTruthy();
-		expect(document.body.textContent).not.toContain('·');
+		expect(document.querySelector('.said')).toBeNull();
+		expect(document.querySelector('.about')).toBeNull();
 	});
 
 	it('a hike with neither a title nor a known route is "A hike"', () => {
@@ -50,33 +114,117 @@ describe('FriendHikeRow', () => {
 		expect(screen.getByText('Skeleton Gorge')).toBeTruthy();
 	});
 
-	it('up to three thumbnails, and "+9" when there are more', () => {
-		render(FriendHikeRow, { hike: hike({ photoCount: 12, firstPhotos: [photo('a', 'The saddle'), photo('b'), photo('c')] }) });
-		const imgs = [...document.querySelectorAll('img')];
-		expect(imgs.map((i) => i.getAttribute('alt'))).toEqual(['The saddle', 'Photo', 'Photo']);
-		expect(imgs.every((i) => i.getAttribute('loading') === 'lazy')).toBe(true);
-		expect(imgs[0].getAttribute('src')).toBe('https://media.test/a');
-		expect(screen.getByText('+9')).toBeTruthy();
-	});
-
-	it('no "+" when every photo is shown, and no strip with none', () => {
-		const { unmount } = render(FriendHikeRow, { hike: hike({ photoCount: 2, firstPhotos: [photo('a'), photo('b')] }) });
-		expect(document.querySelectorAll('img')).toHaveLength(2);
-		expect(document.body.textContent).not.toContain('+');
-		unmount();
-		render(FriendHikeRow, { hike: hike() });
-		expect(document.querySelector('.thumbs')).toBeNull();
-	});
-
-	it("the link's address", () => {
+	it("the links' addresses", () => {
 		render(FriendHikeRow, { hike: hike({ id: 'a b' }) });
 		expect(screen.getByRole('link', { name: /Sunday loop/ }).getAttribute('href')).toBe('/friends/hike?id=a%20b');
 		expect(screen.getByRole('link', { name: 'Sam van Wyk' }).getAttribute('href')).toBe('/profile?id=p1');
 	});
 
-	it('on a profile: no name, and your own hike opens as your own', () => {
+	it('on a profile: no picture of them and no name, only the day, and your own hike opens as your own', () => {
 		render(FriendHikeRow, { hike: hike(), by: false, href: '/hike?id=h1' });
 		expect(screen.queryByText('Sam van Wyk')).toBeNull();
+		expect(document.querySelector('.avatar')).toBeNull();
+		expect(document.querySelector('.when')?.textContent).toBe('14 July 2026');
 		expect(screen.getByRole('link').getAttribute('href')).toBe('/hike?id=h1');
+	});
+});
+
+describe("a post's pictures", () => {
+	it('no photo: no picture and nothing in its place', () => {
+		render(FriendHikeRow, { hike: hike() });
+		expect(post().querySelector('img, .strip, .dots')).toBeNull();
+	});
+
+	it('one: the picture alone, with no dots and nothing to move', () => {
+		render(FriendHikeRow, { hike: hike({ photoCount: 1, firstPhotos: [photo('a', 'The saddle')] }) });
+		expect(pictures().map((i) => i.alt)).toEqual(['The saddle']);
+		expect(document.querySelector('.dots')).toBeNull();
+		expect(strip().hasAttribute('tabindex')).toBe(false);
+		expect(document.body.textContent).not.toContain('+');
+	});
+
+	it('up to three, each with its own words, and "+2" on the last when there are more inside', () => {
+		render(FriendHikeRow, { hike: hike({ photoCount: 5, firstPhotos: three() }) });
+		expect(pictures().map((i) => i.alt)).toEqual(['The saddle', 'Photo', 'Photo']);
+		expect(document.querySelectorAll('.dots > *')).toHaveLength(3);
+		expect(screen.getByText('+2').closest('.picture')).toBe(document.querySelector('.picture:last-child'));
+	});
+
+	it('are not inside the link that opens the hike, and a tap on one opens it', async () => {
+		render(FriendHikeRow, { hike: hike({ photoCount: 3, firstPhotos: three() }) });
+		expect(strip().closest('a')).toBeNull();
+		const opened = vi.fn((e: Event) => e.preventDefault());
+		screen.getByRole('link', { name: /Sunday loop/ }).addEventListener('click', opened);
+		await fireEvent.click(pictures()[1]);
+		expect(opened).toHaveBeenCalledTimes(1);
+	});
+
+	it('dragged sideways with a mouse, move and do not open the hike; the next tap does', async () => {
+		render(FriendHikeRow, { hike: hike({ photoCount: 3, firstPhotos: three() }) });
+		const opened = vi.fn((e: Event) => e.preventDefault());
+		screen.getByRole('link', { name: /Sunday loop/ }).addEventListener('click', opened);
+		const at = (type: string, clientX: number) => {
+			const e = new MouseEvent(type, { bubbles: true, clientX, button: 0, buttons: type === 'pointerup' ? 0 : 1 });
+			Object.defineProperties(e, { pointerType: { value: 'mouse' }, pointerId: { value: 1 } });
+			return fireEvent(pictures()[0], e);
+		};
+		await at('pointerdown', 200);
+		await at('pointermove', 80);
+		expect(strip().scrollLeft).toBe(120);
+		await at('pointerup', 80);
+		await fireEvent.click(pictures()[0]);
+		expect(opened).not.toHaveBeenCalled();
+		await at('pointerdown', 80);
+		await at('pointerup', 80);
+		await fireEvent.click(pictures()[0]);
+		expect(opened).toHaveBeenCalledTimes(1);
+	});
+
+	it('move with the arrow keys, and the dots say which one is showing', async () => {
+		render(FriendHikeRow, { hike: hike({ photoCount: 3, firstPhotos: three() }) });
+		Object.defineProperty(strip(), 'clientWidth', { value: 320 });
+		expect(strip().getAttribute('tabindex')).toBe('0');
+		const showing = () => [...document.querySelectorAll('.dots > *')].findIndex((d) => d.classList.contains('on'));
+		expect(showing()).toBe(0);
+		await fireEvent.keyDown(strip(), { key: 'ArrowRight' });
+		await fireEvent.keyDown(strip(), { key: 'ArrowRight' });
+		await fireEvent.keyDown(strip(), { key: 'ArrowRight' });
+		expect([strip().scrollLeft, showing()]).toEqual([640, 2]);
+		await fireEvent.keyDown(strip(), { key: 'ArrowLeft' });
+		expect([strip().scrollLeft, showing()]).toEqual([320, 1]);
+		// Swiped: the dots follow where the strip is.
+		strip().scrollLeft = 0;
+		await fireEvent.scroll(strip());
+		expect(showing()).toBe(0);
+	});
+
+	it('are the small files until the post comes into view, then the full ones', async () => {
+		render(FriendHikeRow, { hike: hike({ photoCount: 2, firstPhotos: [photo('a'), photo('b')] }) });
+		expect(pictures().map((i) => i.src)).toEqual(['https://media.test/a', 'https://media.test/b']);
+		watched[0].see(false);
+		expect(mocks.fullPhotoUrl).not.toHaveBeenCalled();
+		watched[0].see();
+		await waitFor(() => expect(pictures().map((i) => i.src)).toEqual(['https://media.test/a-full', 'https://media.test/b-full']));
+		watched[0].see();
+		expect(mocks.fullPhotoUrl).toHaveBeenCalledTimes(2);
+	});
+
+	it('keep the small file when the full one may not be had or does not load, and ask again next time', async () => {
+		mocks.fullPhotoUrl.mockImplementation(async (id: string) => {
+			if (id === 'a') throw new Error('no signal');
+			return id === 'b' ? null : `https://media.test/${id}-full`;
+		});
+		broken = ['https://media.test/c-full'];
+		render(FriendHikeRow, { hike: hike({ photoCount: 3, firstPhotos: three() }) });
+		watched[0].see();
+		await new Promise((r) => setTimeout(r, 0));
+		expect(pictures().map((i) => i.src)).toEqual(['https://media.test/a', 'https://media.test/b', 'https://media.test/c']);
+		broken = [];
+		mocks.fullPhotoUrl.mockImplementation(async (id: string) => `https://media.test/${id}-full`);
+		watched[0].see();
+		await waitFor(() => expect(pictures()[2].src).toBe('https://media.test/c-full'));
+		expect(pictures()[0].src).toBe('https://media.test/a-full');
+		// The server said the reader may not have this one: that is not asked twice.
+		expect(pictures()[1].src).toBe('https://media.test/b');
 	});
 });

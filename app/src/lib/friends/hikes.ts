@@ -137,6 +137,13 @@ export function sharedDay(iso: string): string {
 	return date && !Number.isNaN(date.getTime()) ? dayFmt.format(date) : iso;
 }
 
+/** When a hike was walked, beside `today`: "Today", "Yesterday", else its day. The server gives no hour, and it stays unsaid. */
+export function walkedWhen(date: string, today: string): string {
+	if (date === today) return 'Today';
+	const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
+	return day(today) - day(date) === 86_400_000 ? 'Yesterday' : sharedDay(date);
+}
+
 /** "3 well done · 2 comments", from the parts above zero. */
 export function saidLine(h: Pick<FriendHike, 'reactionCount' | 'commentCount'>): string {
 	const parts: string[] = [];
@@ -145,24 +152,13 @@ export function saidLine(h: Pick<FriendHike, 'reactionCount' | 'commentCount'>):
 	return parts.join(' · ');
 }
 
+export interface Figure { label: 'Distance' | 'Climb' | 'Time'; value: string }
 type Figures = Pick<FriendHike, 'distanceM' | 'ascentM' | 'durationS'>;
 /** The figures a hike has (for the part of its track the reader is shown), each with its name, in the words a hike's own summary uses. */
-export function figureChips(h: Figures): { label: string; value: string }[] {
-	const chips: { label: string; value: string }[] = [];
+export function figures(h: Figures): Figure[] {
+	const chips: Figure[] = [];
 	if (h.distanceM !== null) chips.push({ label: 'Distance', value: formatDistance(h.distanceM) });
 	if (h.ascentM !== null) chips.push({ label: 'Climb', value: `${Math.round(h.ascentM)} m` });
 	if (h.durationS !== null && h.durationS > 0) chips.push({ label: 'Time', value: formatDuration(h.durationS) });
 	return chips;
-}
-
-/** "14 July 2026 · 12.4 km · 860 m up · 4 h 10", from the parts that exist; "14 July 2026 · Logged by hand" for one that was. */
-export function figuresLine(h: Figures & Pick<FriendHike, 'date' | 'loggedByHand'>): string {
-	const parts: string[] = [];
-	if (h.date) parts.push(sharedDay(h.date));
-	else if (h.loggedByHand) parts.push('Date not recorded');
-	if (h.distanceM !== null) parts.push(formatDistance(h.distanceM));
-	if (h.ascentM !== null) parts.push(`${Math.round(h.ascentM)} m up`);
-	if (h.durationS !== null && h.durationS > 0) parts.push(formatDuration(h.durationS));
-	if (h.loggedByHand) parts.push('Logged by hand');
-	return parts.join(' · ');
 }

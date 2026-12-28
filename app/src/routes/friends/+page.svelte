@@ -365,7 +365,7 @@
         {#if $friendsHikes.hikes.length === 0}
           <EmptyState text="No hikes from your friends yet. When a friend shares a hike, you'll see it here." />
         {:else}
-          <ul class="ks-group" aria-label="Friends' hikes">
+          <ul class="ks-posts" aria-label="Friends' hikes">
             {#each $friendsHikes.hikes as h (h.id)}
               <li><FriendHikeRow hike={h} /></li>
             {/each}
@@ -505,15 +505,15 @@
   /* A 44 px target around the 36 px picture, which still lines up with the page's right edge. */
   .me { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px; border-radius: 50%; text-decoration: none; }
   .me:focus-visible { outline: 2px solid var(--ks-focus); }
-  /* Two tabs across the page: the one showing is underlined in the page's own ink. */
-  .tabs { display: flex; gap: 0.25rem; margin: 0.5rem 0 1rem; border-bottom: 1px solid var(--ks-page-line); }
+  /* Two pills: the one showing is filled. The dark page takes the accent itself, which stands out from it (3.2:1). */
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.25rem; }
   .tabs [role='tab'] {
-    flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-    padding: 0.4rem 0.75rem; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none;
+    min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.4rem 1.15rem; border: 0; border-radius: 999px; background: none;
     font: inherit; font-weight: 600; color: var(--ks-page-muted); cursor: pointer;
   }
-  .tabs [role='tab'][aria-selected='true'] { color: var(--ks-page-ink); border-bottom-color: var(--ks-accent-text); }
-  .tabs [role='tab']:focus-visible { outline: 2px solid var(--ks-focus); outline-offset: -2px; border-radius: var(--ks-radius-row); }
+  .tabs [role='tab'][aria-selected='true'] { color: #fff; background: var(--ks-accent-fill); }
+  @media (prefers-color-scheme: dark) { .tabs [role='tab'][aria-selected='true'] { background: var(--ks-accent); } }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ks-mark); flex: none; }
   .news { margin-bottom: 1.25rem; }
   .news-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.25rem; }
@@ -521,7 +521,7 @@
   .news .dot { margin-left: auto; }
   .seen { display: grid; min-width: 0; }
   .news li a { text-decoration: none; display: flex; align-items: center; gap: 0.6rem; min-height: 28px; color: inherit; line-height: 1.4; overflow-wrap: anywhere; }
-  .more { margin-top: 0.75rem; width: 100%; }
+  .more { margin-top: 1.75rem; width: 100%; }
   .offline .ks-btn { margin-left: 0.5rem; }
   .offline, .note { margin: 0.5rem 0; font-size: var(--ks-text-md); line-height: 1.4; }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }

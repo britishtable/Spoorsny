@@ -197,7 +197,7 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
   --ks-page-tonal: color-mix(in srgb, var(--ks-page-ink) 9%, transparent);
   --ks-page-tonal-strong: color-mix(in srgb, var(--ks-page-ink) 16%, transparent);
 }
-.ks-page { padding: 0.5rem 1.25rem 3rem; max-width: 30rem; margin: 0 auto; }
+.ks-page { --ks-page-side: 1.25rem; padding: 0.5rem var(--ks-page-side) 3rem; max-width: 30rem; margin: 0 auto; }
 .ks-page h1 { margin: 0.25rem 0 1.25rem; font-size: var(--ks-text-xl); line-height: 1.15; letter-spacing: -0.015em; }
 .ks-muted { color: var(--ks-page-muted); }
 /* A link in a page's text: the accent, the same before and after a visit, never the browser's
@@ -229,6 +229,8 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
 .ks-group { margin: 0; padding: 0; list-style: none; }
 .ks-group > * { padding: 0.85rem 0; }
 .ks-group > * + * { border-top: 1px solid var(--ks-page-line); }
+/* Friends' hikes, one post after another: space parts them, with no line. */
+.ks-posts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; margin: 0; padding: 0.5rem 0 0; list-style: none; }
 /* What a group is, said above it. */
 .ks-group-title { margin: 1.75rem 0 0.25rem; font-size: var(--ks-text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ks-page-muted); }
 /* A question on a page ("Delete the track?"), its answers with it: outlined, being a thing and not a group. */

@@ -13,7 +13,7 @@ import { session } from '../account/session';
 import type { components } from '../api/schema';
 import type { Hike } from '../data/types';
 import { ask, FriendsError } from '../friends/friends';
-import { figureChips } from '../friends/hikes';
+import { figures } from '../friends/hikes';
 import type { Chip } from '../map/info-card';
 import type { ShareCardInput } from './share-image';
 import type { HikeSummary } from './summary';
@@ -60,7 +60,7 @@ const figuresOf = (chips: Chip[]) => {
 export function pictureOf(hike: Hike, s: HikeSummary, cut: Cut | null): Picture {
   if (hidesEnds(hike, s)) {
     if (cut === null || typeof cut === 'string') return { distance: '', climb: '', time: '', shape: [], note: '' };
-    return { ...figuresOf(figureChips(cut)), shape: cut.line ?? [], note: 'Start and end not shown' };
+    return { ...figuresOf(figures(cut)), shape: cut.line ?? [], note: 'Start and end not shown' };
   }
   // On no route, a plan is a line of the hiker's own: with the ends hidden its length is not told.
   const ownPlan = hike.hideEnds && hike.routeId === null;

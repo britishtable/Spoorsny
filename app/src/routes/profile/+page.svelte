@@ -287,7 +287,7 @@
     {#if hikes.length || hikesProblem || loadingHikes}
       <h2 class="ks-group-title">Hikes</h2>
       {#if hikes.length}
-        <ul class="ks-group" aria-label="Hikes">
+        <ul class="ks-posts" aria-label="Hikes">
           {#each hikes as h (h.id)}
             <li><FriendHikeRow hike={h} by={false} {...(profile.mine ? ownRow(h.id) : {})} /></li>
           {/each}
@@ -333,5 +333,5 @@
   .places li { min-height: 44px; display: flex; align-items: center; overflow-wrap: anywhere; }
   .places li + li { border-top: 1px solid var(--ks-page-line); }
   .note { margin: 0; padding: 0.25rem 0 0.75rem; color: var(--ks-page-muted); }
-  .more { margin-top: 0.75rem; width: 100%; }
+  .more { margin-top: 1.75rem; width: 100%; }
 </style>

@@ -67,17 +67,21 @@ test.describe('Friends', () => {
     await expect(page.getByRole('tab', { name: 'People', exact: true })).toBeVisible();
   });
 
-  test("the Hikes tab lists a friend's hike, and opening it shows the line, the figures and a photo", { tag: '@core' }, async ({ page }) => {
+  test("the Hikes tab shows a friend's hike as a post, and opening it shows the line, the figures and a photo", { tag: '@core' }, async ({ page }) => {
     const calls = await signedIn(page, withSam);
     await page.goto('friends');
 
     await expect(page.getByRole('tab', { name: 'Hikes' })).toHaveAttribute('aria-selected', 'true');
     const row = page.getByRole('link', { name: /Platteklip in the wind/ });
     await expect(page.getByRole('link', { name: 'Sam van Wyk' })).toHaveAttribute('href', /profile\?id=/);
-    await expect(row).toContainText('14 July 2026 · 12.4 km · 860 m up · 4 h 10');
-    const thumb = row.getByRole('img', { name: 'The top of the gorge' });
-    await expect(thumb).toBeVisible();
-    await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(16);
+    const post = page.getByRole('list', { name: "Friends' hikes" }).getByRole('listitem');
+    await expect(post.getByText('14 July 2026', { exact: true })).toBeVisible();
+    for (const [value, label] of [['12.4 km', 'Distance'], ['860 m', 'Climb'], ['4 h 10', 'Time']]) {
+      await expect(row.locator('.figure').filter({ hasText: label })).toContainText(value);
+    }
+    const picture = post.getByRole('img', { name: 'The top of the gorge' });
+    await expect(picture).toBeVisible();
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(16);
 
     await row.click();
     await expect(page).toHaveURL(new RegExp(`friends/hike\\?id=${HIKE}$`));
@@ -112,6 +116,92 @@ test.describe('Friends', () => {
         .filter(([k, v]) => k !== 'kaapspoor.session' && /Platteklip in the wind|Sam van Wyk|south-easter behind us|top of the gorge/.test(v))
         .map(([k]) => k));
     expect(kept).toEqual([]);
+  });
+
+  test.describe('the pictures of a post', () => {
+    test.use({ viewport: { width: 412, height: 780 }, hasTouch: true });
+    const picture = (n: number) => ({ ...photo(`00000000-0000-4000-8000-0000000000c${n}`, `Picture ${n}`, null), thumbUrl: `https://media.test/thumb/${n}` });
+    const FAR = '00000000-0000-4000-8000-0000000000a9';
+
+    /** Sam's post with three of its five pictures, and another far below it. Full files: 2 is refused, 3 is broken. */
+    async function open(page: Page): Promise<string[]> {
+      await page.route('https://media.test/**', (route) => {
+        const at = new URL(route.request().url()).pathname;
+        return at === '/full/3' ? route.abort() : route.fulfill({ contentType: 'image/jpeg', body: Buffer.from(JPEG.split(',')[1], 'base64') });
+      });
+      const calls = await signedIn(page, (at) => {
+        if (at.path === '/api/v1/friends/hikes') {
+          return { json: { hikes: [
+            listed(HIKE, 'Platteklip in the wind', { photoCount: 5, firstPhotos: [picture(1), picture(2), picture(3)] }),
+            ...['a5', 'a6', 'a7', 'a8'].map((n) => listed(`00000000-0000-4000-8000-0000000000${n}`, `Loop ${n}`)),
+            listed(FAR, 'Kasteelspoort', { photoCount: 1, firstPhotos: [picture(4)] })
+          ], next: null } };
+        }
+        const file = /\/photos\/[^/]+c(\d)\/file$/.exec(at.path);
+        if (file) return file[1] === '2' ? { status: 404, json: { detail: 'Not found' } } : { json: { url: `https://media.test/full/${file[1]}`, headers: {}, expiresAt: '2030-01-01T00:00:00Z' } };
+        return withSam(at);
+      });
+      await page.goto('friends');
+      await expect(page.getByRole('img', { name: 'Picture 1' })).toBeVisible();
+      return calls;
+    }
+    const strip = (page: Page) => page.getByRole('group', { name: 'Photos' }).first();
+    const showing = (page: Page) => strip(page).evaluate((s) => s.scrollLeft / s.clientWidth);
+
+    test('reach both edges of a phone, and are the full files once the post is in view, or the small ones if those fail', { tag: '@core' }, async ({ page }) => {
+      const calls = await open(page);
+      expect(await strip(page).evaluate((s) => { const b = s.getBoundingClientRect(); return [b.left, b.width, Math.round(b.height)]; })).toEqual([0, 412, 309]);
+      const src = (n: number) => page.getByRole('img', { name: `Picture ${n}` }).getAttribute('src');
+      await strip(page).scrollIntoViewIfNeeded();
+      await expect.poll(() => src(1)).toBe('https://media.test/full/1');
+      const asked = (n: number) => calls.filter((c) => c.endsWith(`c${n}/file`)).length;
+      await expect.poll(() => [asked(1), asked(2), asked(3)]).toEqual([1, 1, 1]);
+      expect([await src(2), await src(3), await src(4)]).toEqual([2, 3, 4].map((n) => `https://media.test/thumb/${n}`));
+      expect(asked(4)).toBe(0);
+      await page.getByRole('img', { name: 'Picture 4' }).scrollIntoViewIfNeeded();
+      await expect.poll(() => src(4)).toBe('https://media.test/full/4');
+    });
+
+    test('swipe sideways without opening the hike; a tap on one opens it', { tag: '@core' }, async ({ page }) => {
+      await open(page);
+      await strip(page).scrollIntoViewIfNeeded();
+      const box = (await strip(page).boundingBox())!;
+      const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const cdp = await page.context().newCDPSession(page);
+      const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: middle.y }] });
+      await finger('touchStart', middle.x + 120);
+      for (let i = 1; i <= 12; i++) await finger('touchMove', middle.x + 120 - i * 20);
+      await page.waitForTimeout(300); // held still before it lifts: a flick's glide is not played here
+      await finger('touchEnd');
+      await expect.poll(() => showing(page)).toBe(1);
+      // With a mouse, the strip follows the pointer in the same way.
+      await page.mouse.move(middle.x, middle.y);
+      await page.mouse.down();
+      await page.mouse.move(middle.x - 180, middle.y, { steps: 6 });
+      await page.mouse.up();
+      await expect.poll(() => showing(page)).toBe(2);
+      await expect(strip(page).getByText('+2')).toBeInViewport();
+      await expect(page).toHaveURL(/\/friends$/);
+      await page.touchscreen.tap(middle.x, middle.y);
+      await expect(page).toHaveURL(new RegExp(`friends/hike\\?id=${HIKE}$`));
+    });
+
+    test('move with the arrow keys', { tag: '@core' }, async ({ page }) => {
+      await open(page);
+      await page.getByRole('link', { name: 'Sam van Wyk' }).first().focus();
+      await page.keyboard.press('Tab');
+      await expect(strip(page)).toBeFocused();
+      // The ring is drawn over the picture, which would hide the strip's own.
+      expect(await strip(page).evaluate((s) => getComputedStyle(s.parentElement!, '::after').borderTopWidth)).toBe('3px');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(() => showing(page)).toBe(2);
+      await expect(page.locator('.dots').first().locator('span').nth(2)).toHaveClass(/\bon\b/);
+      await page.keyboard.press('ArrowLeft');
+      await expect.poll(() => showing(page)).toBe(1);
+      await expect(page).toHaveURL(/\/friends$/);
+    });
   });
 
   test('People: a search finds someone, and Add friend becomes Request sent', { tag: '@core' }, async ({ page }) => {

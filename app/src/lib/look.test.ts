@@ -66,6 +66,24 @@ describe('the lighter look', () => {
     }
   });
 
+  it('parts posts by space, with no line and no box', () => {
+    const posts = rule('.ks-posts');
+    expect(posts).toContain('gap: 1.75rem');
+    expect(posts).not.toMatch(/border|background/);
+  });
+
+  // The Friends page's tabs: white on the chosen pill, which stands out from the page in either scheme.
+  it('fills the chosen pill with a colour that its words and the page both stand out from', () => {
+    const page = readFileSync(join(__dirname, '../routes/friends/+page.svelte'), 'utf-8').split('<style>')[1];
+    const fills = [...page.matchAll(/\[aria-selected='true'\] \{[^}]*background: var\((--ks-[a-z-]+)\)/g)].map((m) => m[1]);
+    expect(fills).toHaveLength(2);
+    for (const [fill, block] of [[fills[0], light], [fills[1], dark]]) {
+      const colour = token(block, fill) || token(light, fill);
+      expect(contrast(colour, '#ffffff'), fill).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colour, token(block, '--ks-page')), fill).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('keeps an outline around a question', () => {
     const ask = rule('.ks-ask-box');
     expect(ask).toContain('border: 1px solid var(--ks-page-outline)');

@@ -2,10 +2,9 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import { configureSession, restoreSession, signOut, type StoredSession, type TokenStorage } from '$lib/account/session';
-import { figuresLine } from './hikes';
 import { FriendsError, NETWORK_MESSAGE, type Person } from './friends';
 import {
-	friendsHikes, loadFriendsHikes, loadMoreFriendsHikes, sharedHike, fullPhotoUrl, hikeName, forgetFriendHike, forgetHikesOf,
+	friendsHikes, loadFriendsHikes, loadMoreFriendsHikes, sharedHike, fullPhotoUrl, hikeName, forgetFriendHike, forgetHikesOf, figures, walkedWhen,
 	type FriendHike
 } from './hikes';
 
@@ -177,12 +176,30 @@ describe("friends' hikes", () => {
 	});
 });
 
-describe('figuresLine', () => {
-	it('says a hike was logged by hand, after what it has to show', () => {
-		const none = { distanceM: null, ascentM: null, durationS: null };
-		expect(figuresLine({ ...none, date: '2026-07-14', loggedByHand: true })).toBe('14 July 2026 · Logged by hand');
-		expect(figuresLine({ ...none, date: null, loggedByHand: true })).toBe('Date not recorded · Logged by hand');
-		expect(figuresLine({ ...none, date: '2026-07-14' })).toBe('14 July 2026');
+describe('figures', () => {
+	it('distance, climb and time, in that order', () => {
+		expect(figures(hike('h1'))).toEqual([
+			{ label: 'Distance', value: '12.4 km' }, { label: 'Climb', value: '860 m' }, { label: 'Time', value: '4 h 10' }]);
+	});
+	it('leaves out what a hike does not have', () => {
+		expect(figures(hike('h1', { ascentM: null })).map((f) => f.label)).toEqual(['Distance', 'Time']);
+		expect(figures(hike('h1', { durationS: 0 })).map((f) => f.label)).toEqual(['Distance', 'Climb']);
+		expect(figures(hike('h1', { distanceM: null, ascentM: null, durationS: null }))).toEqual([]);
+	});
+});
+
+describe('walkedWhen', () => {
+	it('today, yesterday, then the day itself', () => {
+		expect(walkedWhen('2026-07-14', '2026-07-14')).toBe('Today');
+		expect(walkedWhen('2026-07-13', '2026-07-14')).toBe('Yesterday');
+		expect(walkedWhen('2026-07-12', '2026-07-14')).toBe('12 July 2026');
+	});
+	it('across the end of a month and of a year', () => {
+		expect(walkedWhen('2026-02-28', '2026-03-01')).toBe('Yesterday');
+		expect(walkedWhen('2025-12-31', '2026-01-01')).toBe('Yesterday');
+	});
+	it('a day still to come is that day', () => {
+		expect(walkedWhen('2026-07-15', '2026-07-14')).toBe('15 July 2026');
 	});
 });
 

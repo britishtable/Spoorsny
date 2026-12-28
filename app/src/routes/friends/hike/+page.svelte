@@ -11,7 +11,7 @@
   import { session } from '$lib/account/session';
   import { blockPerson, blockQuestion, FriendsError } from '$lib/friends/friends';
   import {
-    figureChips, forgetFriendHike, forgetHikesOf, hikeName, sharedDay, sharedHike, type SharedHike
+    figures, forgetFriendHike, forgetHikesOf, hikeName, sharedDay, sharedHike, type SharedHike
   } from '$lib/friends/hikes';
   import { markSeen, refreshNews } from '$lib/friends/news';
   import DeleteHike from '$lib/components/DeleteHike.svelte';
@@ -114,7 +114,7 @@
     if (mine && hike && !hike.mine) void markSeen(hike.id).then(refreshNews);
   }
   let firstName = $derived(hike ? hike.person.displayName.trim().split(/\s+/)[0] : '');
-  let chips = $derived(hike ? figureChips(hike) : []);
+  let chips = $derived(hike ? figures(hike) : []);
   let reviewWords = $derived(hike?.review ? answerWords({ ...hike.review, displayName: '', reviewId: '', month: null, dateRecorded: false }) : []);
   let hasReview = $derived(!!hike?.review && (reviewWords.length > 0 || !!hike.review.note || !!hike.review.safetyNote));
 
