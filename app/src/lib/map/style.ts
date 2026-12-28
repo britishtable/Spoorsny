@@ -7,7 +7,7 @@ import type {
 } from 'maplibre-gl';
 import { SHIPPED_REGION, REGIONS, type Region } from './region';
 import { REGION_FROM_ZOOM, REGION_RELIEF_OPACITY, backdropLayers, backdropLabels, regionFloor, regionOutlines } from './backdrop';
-import { backdropSources } from './backdrop-archives';
+import { ATTRIBUTION_OSM, backdropSources } from './backdrop-archives';
 import { iconId } from './landmark-icons';
 import {
   routeLineFilter, routeLinePaint, routeLineCasingPaint,
@@ -40,7 +40,6 @@ export const tileArchiveUrl = (
   region: Region = SHIPPED_REGION
 ) => (NATIVE || REMOTE_TILES ? tileFileUrl(name, region.id) : `${base}/tiles/${name}-${region.id}.pmtiles`);
 
-export const ATTRIBUTION_OSM = '© OpenStreetMap contributors';
 const ATTRIBUTION_OPENTOPO = `${ATTRIBUTION_OSM}, © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)`;
 const ATTRIBUTION_SELF = `${ATTRIBUTION_OSM}, elevation data from Copernicus DEM`;
 

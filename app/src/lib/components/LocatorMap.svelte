@@ -7,9 +7,9 @@
     removeProtocol,
     setWorkerUrl,
     Map as MapLibreMap,
-    Marker,
-    AttributionControl
+    Marker
   } from 'maplibre-gl';
+  import { FoldedCredit } from '$lib/map/credit';
   import { createTileProtocol } from '$lib/map/tiles';
   import { loadRouteLines } from '$lib/map/route-lines-data';
   import 'maplibre-gl/dist/maplibre-gl.css';
@@ -336,7 +336,7 @@
       interactive: false,
       attributionControl: false
     });
-    map.addControl(new AttributionControl({ compact: true }));
+    map.addControl(new FoldedCredit());
     ready = true;
 
     // Test-only hook, mirroring MapView's: WebGL pixels are not queryable from

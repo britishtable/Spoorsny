@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { ATTRIBUTION_OSM } from './backdrop-archives';
 import {
-  buildStyle, ATTRIBUTION_OSM, SHIPPED_BASEMAP,
+  buildStyle, SHIPPED_BASEMAP,
   pathNameFilter, NAMED_PATH_LAYER, terrainSource, POI_KINDS,
   bikeState, BIKE_STATE, PLACE_LAYERS, poiGateFilter, bandOpacity, BAND_ZOOM } from './style';
 import { createExpression, featureFilter, latest, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
@@ -72,7 +73,7 @@ describe('buildStyle(opentopo)', () => {
     expect(style.sources.basemap.type).toBe('raster');
   });
   it('attributes OpenStreetMap, which the ODbL requires', () => {
-    expect(JSON.stringify(style.sources)).toContain(ATTRIBUTION_OSM);
+    expect(style.sources.basemap).toMatchObject({ attribution: expect.stringContaining(ATTRIBUTION_OSM) });
   });
   it('renders the raster as the only basemap layer', () => {
     expect(style.layers.map((l) => l.id)).toContain('basemap');
@@ -100,7 +101,7 @@ describe('buildStyle(selfhosted)', () => {
     expect(ids).toContain('paths');
   });
   it('attributes OpenStreetMap', () => {
-    expect(JSON.stringify(style.sources)).toContain(ATTRIBUTION_OSM);
+    expect(style.sources.trails).toMatchObject({ attribution: expect.stringContaining(ATTRIBUTION_OSM) });
   });
 });
 

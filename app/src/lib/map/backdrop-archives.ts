@@ -16,7 +16,11 @@ export const BACKDROP_ARCHIVES = ['backdrop', 'backdrop-relief'] as const;
 export const backdropArchiveUrl = (name: (typeof BACKDROP_ARCHIVES)[number], base: string) =>
   REMOTE_TILES && !NATIVE ? countryFileUrl(name) : `${base}/tiles/${name}-za.pmtiles`;
 
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+/**
+ * OpenStreetMap's credit. Every source that names OpenStreetMap builds its credit from this exact
+ * string: MapLibre drops a credit only when another one contains it, letter for letter.
+ */
+export const ATTRIBUTION_OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 export function backdropSources(base: string): Record<string, SourceSpecification> {
   return {
@@ -25,14 +29,14 @@ export function backdropSources(base: string): Record<string, SourceSpecificatio
       url: `pmtiles://${backdropArchiveUrl('backdrop', base)}`,
       // Built zoom 0-9: past it MapLibre draws the zoom-9 tiles larger.
       maxzoom: 9,
-      attribution: ATTRIBUTION
+      attribution: ATTRIBUTION_OSM
     },
     'backdrop-relief': {
       type: 'raster',
       url: `pmtiles://${backdropArchiveUrl('backdrop-relief', base)}`,
       tileSize: 256,
       maxzoom: 8,
-      attribution: ATTRIBUTION
+      attribution: ATTRIBUTION_OSM
     }
   };
 }

@@ -135,6 +135,33 @@ test.describe('map', () => {
     // take longer than expect's default 5 s.
     await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
     await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap', { timeout: 15_000 });
+    await expect(page.locator('.maplibregl-ctrl-attrib-inner')).toHaveText('© OpenStreetMap contributors, elevation data from Copernicus DEM');
+  });
+
+  test('the small map keeps its credit folded until its (i) is tapped, and names OpenStreetMap once', { tag: '@core' }, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('route/table-mountain--atlantic-west--kasteelspoort');
+    const small = page.getByTestId('locator-map');
+    const words = small.locator('.maplibregl-ctrl-attrib-inner');
+    const button = small.locator('.maplibregl-ctrl-attrib-button');
+    await expect(words).toHaveText('© OpenStreetMap contributors, elevation data from Copernicus DEM', { timeout: 30_000 });
+    await expect(button).toBeVisible();
+    await expect(words).toBeHidden();
+
+    // 21 px from its middle is still the button: a finger has 44 px.
+    await button.scrollIntoViewIfNeeded();
+    const box = (await button.boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await page.mouse.click(at.x - 21, at.y);
+    await expect(words).toBeVisible();
+    await button.click();
+    await expect(words).toBeHidden();
+
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(words).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(words).toBeHidden();
   });
 
   test('offers one locate button', async ({ page }) => {

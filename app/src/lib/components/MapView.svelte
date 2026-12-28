@@ -7,11 +7,11 @@
     setWorkerUrl,
     Map as MapLibreMap,
     NavigationControl,
-    AttributionControl,
     type GeoJSONSource
   } from 'maplibre-gl';
   import { createTileProtocol, releaseRegion } from '$lib/map/tiles';
   import 'maplibre-gl/dist/maplibre-gl.css';
+  import { FoldedCredit } from '$lib/map/credit';
   import { buildStyle, SHIPPED_BASEMAP, type Basemap } from '$lib/map/style';
   import { AREA_WASH_MAX_ZOOM } from '$lib/map/area-style';
   import { addOwnPlaces } from '$lib/map/own-places';
@@ -351,12 +351,7 @@
     // tile that asked, and that tile draws without its icons.
     map.setMissingStyleImageResolver((id) => { if (map) onMissingImage(map, id); });
 
-    map.addControl(new AttributionControl({ compact: true }));
-    // MapLibre opens a compact attribution expanded; on a phone that is a two-line bar over
-    // the map and the locate button. Folded to its (i), it opens on a tap.
-    map.once('load', () =>
-      container.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
-    );
+    map.addControl(new FoldedCredit());
     // The compass shows once the map can tilt and turn (3D), and resets north.
     // No +/- on a touch screen (pinch does it), and the compass out of the toolbar's way.
     const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
