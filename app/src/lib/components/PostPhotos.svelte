@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
    * A post's pictures, edge to edge: one, or a strip that swipes sideways with a dot for each. A tap opens
-   * the hike. The list's small files show at first; the full ones are asked for once the post is in view,
-   * and each takes its small one's place only when it has loaded.
+   * the hike. The list's small files show at first; the first one's full file is asked for once the post
+   * is in view, the others' once the strip is first moved, and each takes its small one's place only when it
+   * has loaded.
    */
   import { untrack } from 'svelte';
   import { fullPhotoUrl, type SharedPhoto } from '$lib/friends/hikes';
@@ -36,18 +37,27 @@
       asked.delete(id);
     }
   }
+  /** Most posts are only scrolled past: the pictures after the first wait until someone moves to them. */
+  let swiped = false;
+  const askInView = () => photos.slice(0, swiped ? undefined : 1).forEach((p) => void askFull(p.id));
   $effect(() => {
     void photos; // the list loaded again: watched afresh, so what failed is asked for again if it is in view
     if (!strip || typeof IntersectionObserver === 'undefined') return;
     const seen = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) untrack(() => photos.forEach((p) => void askFull(p.id)));
+      if (entries.some((e) => e.isIntersecting)) untrack(askInView);
     });
     seen.observe(strip);
     return () => seen.disconnect();
   });
 
   let at = $state(0);
-  const onscroll = () => { if (strip) at = Math.round(strip.scrollLeft / (strip.clientWidth || 1)); };
+  function onscroll() {
+    if (!strip) return;
+    at = Math.round(strip.scrollLeft / (strip.clientWidth || 1));
+    if (swiped) return;
+    swiped = true;
+    askInView();
+  }
   function show(i: number) {
     if (!strip) return;
     at = Math.max(0, Math.min(photos.length - 1, i));

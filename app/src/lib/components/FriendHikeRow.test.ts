@@ -49,6 +49,8 @@ const post = () => document.querySelector<HTMLElement>('.post')!;
 const strip = () => document.querySelector<HTMLElement>('.strip')!;
 const pictures = () => [...document.querySelectorAll<HTMLImageElement>('.strip img')];
 const three = () => [photo('a', 'The saddle'), photo('b'), photo('c')];
+/** Any move of the strip, by finger, mouse or key, is a scroll to the browser. */
+const swipe = () => { strip().scrollLeft += 10; return fireEvent.scroll(strip()); };
 /** Each part's class and text, from the top. */
 const order = (...selectors: string[]) => {
 	const at = selectors.map((s) => document.querySelector(s)!);
@@ -237,15 +239,21 @@ describe("a post's pictures", () => {
 		expect(watched[1].stopped).toBe(true);
 	});
 
-	it('are the small files until the post comes into view, then the full ones', async () => {
-		render(FriendHikeRow, { hike: hike({ photoCount: 2, firstPhotos: [photo('a'), photo('b')] }) });
-		expect(pictures().map((i) => i.src)).toEqual(['https://media.test/a', 'https://media.test/b']);
+	it('are small until the post comes into view, then the first is the full file, and the rest once the strip first moves', async () => {
+		render(FriendHikeRow, { hike: hike({ photoCount: 3, firstPhotos: three() }) });
+		const srcs = () => pictures().map((i) => i.src.replace('https://media.test/', ''));
+		const asked = () => mocks.fullPhotoUrl.mock.calls.map(([id]) => id);
 		watched[0].see(false);
-		expect(mocks.fullPhotoUrl).not.toHaveBeenCalled();
+		expect(asked()).toEqual([]);
 		watched[0].see();
-		await waitFor(() => expect(pictures().map((i) => i.src)).toEqual(['https://media.test/a-full', 'https://media.test/b-full']));
+		await waitFor(() => expect(srcs()).toEqual(['a-full', 'b', 'c']));
 		watched[0].see();
-		expect(mocks.fullPhotoUrl).toHaveBeenCalledTimes(2);
+		expect(asked()).toEqual(['a']);
+		await swipe();
+		await waitFor(() => expect(srcs()).toEqual(['a-full', 'b-full', 'c-full']));
+		await swipe();
+		watched[0].see();
+		expect(asked()).toEqual(['a', 'b', 'c']);
 	});
 
 	it('keep the small file when the full one may not be had or does not load, and ask again next time', async () => {
@@ -256,6 +264,7 @@ describe("a post's pictures", () => {
 		broken = ['https://media.test/c-full'];
 		render(FriendHikeRow, { hike: hike({ photoCount: 3, firstPhotos: three() }) });
 		watched[0].see();
+		await swipe();
 		await new Promise((r) => setTimeout(r, 0));
 		expect(pictures().map((i) => i.src)).toEqual(['https://media.test/a', 'https://media.test/b', 'https://media.test/c']);
 		broken = [];

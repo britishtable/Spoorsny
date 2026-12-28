@@ -148,13 +148,16 @@ test.describe('Friends', () => {
     const strip = (page: Page) => page.getByRole('group', { name: 'Photos' }).first();
     const showing = (page: Page) => strip(page).evaluate((s) => s.scrollLeft / s.clientWidth);
 
-    test('reach both edges of a phone, and are the full files once the post is in view, or the small ones if those fail', { tag: '@core' }, async ({ page }) => {
+    test('reach both edges of a phone, and show the first in full once the post is in view and the rest once swiped, or the small ones if those fail', { tag: '@core' }, async ({ page }) => {
       const calls = await open(page);
       expect(await strip(page).evaluate((s) => { const b = s.getBoundingClientRect(); return [b.left, b.width, Math.round(b.height)]; })).toEqual([0, 412, 309]);
       const src = (n: number) => page.getByRole('img', { name: `Picture ${n}` }).getAttribute('src');
       await strip(page).scrollIntoViewIfNeeded();
       await expect.poll(() => src(1)).toBe('https://media.test/full/1');
       const asked = (n: number) => calls.filter((c) => c.endsWith(`c${n}/file`)).length;
+      expect([asked(1), asked(2), asked(3)]).toEqual([1, 0, 0]);
+      await strip(page).focus();
+      await page.keyboard.press('ArrowRight');
       await expect.poll(() => [asked(1), asked(2), asked(3)]).toEqual([1, 1, 1]);
       expect([await src(2), await src(3), await src(4)]).toEqual([2, 3, 4].map((n) => `https://media.test/thumb/${n}`));
       expect(asked(4)).toBe(0);
