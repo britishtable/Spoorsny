@@ -24,7 +24,7 @@ vi.mock('./session.svelte', async () => {
 
 import { configureSession, signIn } from '$lib/account/session';
 import { hikes, replaceAll, journalLoaded } from '$lib/journal/store';
-import { getMeta, resetDbForTests } from '$lib/journal/db';
+import { getMeta, resetDbForTests, setMeta } from '$lib/journal/db';
 import { photosWifiOnly } from '$lib/photos/settings';
 import { trackState as realTrackState } from '$lib/track/recorder';
 import { hikeSession as realHikeSession } from './session.svelte';
@@ -77,6 +77,7 @@ const puts = () => calls.filter((c) => c.startsWith('PUT'));
 
 beforeEach(async () => {
   await resetDbForTests();
+  await setMeta('mapPicturesFull:me', 0);
   calls = []; answers = {}; sent = []; hang = false;
   at.native = false; at.conn = 'wifi'; at.region = { id: 'cape-town' }; at.listeners.clear();
   at.draw = vi.fn(async () => image);
@@ -310,6 +311,22 @@ describe('what goes wrong', () => {
     expect(stored('a').mapPictureCurrent).toBe(true);
   });
 
+  it('draws nothing more for a day once the account is full of pictures, even after the app starts again', async () => {
+    await have(hike('a'), hike('b'));
+    answers['map-picture'] = () => json({ type: 'urn:spoorsny:map-pictures-full', detail: 'Full' }, 409);
+    await refreshMapPictures();
+    expect(puts()).toHaveLength(1);
+    delete answers['map-picture'];
+    const asked = calls.length;
+    resetMapPicturesForTests();
+    await after(23 * 3_600_000);
+    expect(calls).toHaveLength(asked);
+    expect(at.draw).toHaveBeenCalledTimes(1);
+    await after(25 * 3_600_000);
+    expect(stored('a').mapPictureCurrent).toBe(true);
+    expect(stored('b').mapPictureCurrent).toBe(true);
+  });
+
   it.each([429, 403])('stops for an hour at a %i', async (status) => {
     await have(hike('a'), hike('b'));
     answers['map-picture'] = () => json({ detail: 'No' }, status);
@@ -318,9 +335,9 @@ describe('what goes wrong', () => {
     expect(puts()).toHaveLength(1);
   });
 
-  it.each(['as-friends', 'map-picture'])('waits ten minutes when the server is busy (%s), and blames no hike', async (what) => {
+  it.each(['as-friends', 'map-picture'])('waits ten minutes when the server is away (%s), and blames no hike', async (what) => {
     await have(hike('a'));
-    answers[what] = () => json({ detail: 'Busy' }, 503);
+    answers[what] = () => json({ detail: 'Away' }, 503);
     await refreshMapPictures();
     const asked = calls.length;
     await refreshMapPictures();

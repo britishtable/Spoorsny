@@ -52,6 +52,10 @@ let running: Promise<void> | null = null;
 let again = false;
 
 const latersKey = (me: string) => `mapPicturesLater:${me}`;
+/** When an account whose pictures fill what it may keep is next tried. */
+const fullKey = (me: string) => `mapPicturesFull:${me}`;
+/** The type of the server's 409 for such an account (MapPictures.java). Its other 409 has none. */
+const FULL = 'urn:spoorsny:map-pictures-full';
 const meNow = () => get(session)?.id ?? null;
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -153,6 +157,7 @@ async function run(): Promise<void> {
   const me = meNow();
   if (me === null || api() === null || get(verified) === false || Date.now() < restUntil) return;
   if (!get(journalLoaded) || !mayDraw() || !(await mayUploadPhotos())) return;
+  if (((await getMeta<number>(fullKey(me))) ?? 0) > Date.now()) return;
   await loadTracks();
   const laters = (await getMeta<Laters>(latersKey(me))) ?? {};
   // Deleted since, or gone from the account.
@@ -235,8 +240,13 @@ async function run(): Promise<void> {
         return;
       }
       if (status === 503) {
-        // Busy: it asks for a little time, and no hike is to blame.
+        // No server behind the address for now, as while it starts again: what stands before it says so, and no hike is to blame.
         restUntil = Date.now() + 10 * MINUTE;
+        return;
+      }
+      // No more room in the account: none of its hikes would get through, and drawing them would be for nothing.
+      if (status === 409 && (e as FriendsError).type === FULL) {
+        await setMeta(fullKey(me), Date.now() + DAY);
         return;
       }
       // 409: its line changed while it was drawn. 404: the server does not have the hike, or is from before map

@@ -14,9 +14,12 @@ const FALLBACK_MESSAGE = 'Something went wrong. Try again.';
 export class FriendsError extends Error {
 	/** The HTTP status, when the server answered. */
 	status?: number;
-	constructor(message: string, status?: number) {
+	/** The problem's own type, where the server gives one: what tells apart two refusals with the same status. */
+	type?: string;
+	constructor(message: string, status?: number, type?: string) {
 		super(message);
 		this.status = status;
+		this.type = type;
 		this.name = 'FriendsError';
 	}
 }
@@ -73,6 +76,11 @@ function detailOf(error: unknown): string {
 	return typeof detail === 'string' && detail ? detail : FALLBACK_MESSAGE;
 }
 
+function typeOf(error: unknown): string | undefined {
+	const type = (error as { type?: unknown } | undefined)?.type;
+	return typeof type === 'string' ? type : undefined;
+}
+
 /** Makes a signed-in call and returns its body; a server `detail`, or no signal, becomes a FriendsError. */
 export async function ask(call: (c: NonNullable<ReturnType<typeof api>>) => Promise<Answer>): Promise<unknown> {
 	const c = api();
@@ -83,7 +91,7 @@ export async function ask(call: (c: NonNullable<ReturnType<typeof api>>) => Prom
 	} catch {
 		throw new FriendsError(NETWORK_MESSAGE);
 	}
-	if (!res.response.ok) throw new FriendsError(detailOf(res.error), res.response.status);
+	if (!res.response.ok) throw new FriendsError(detailOf(res.error), res.response.status, typeOf(res.error));
 	return res.data;
 }
 

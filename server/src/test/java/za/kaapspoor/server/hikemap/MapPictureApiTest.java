@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static za.kaapspoor.server.hike.ShareFixtures.run;
 import static za.kaapspoor.server.hike.ShareFixtures.wkt;
@@ -23,6 +24,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import javax.imageio.ImageIO;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -483,7 +485,11 @@ class MapPictureApiTest {
         String keep = "insert into hike_map_picture (hike_id, user_id, file_id, stamp, content_type, width, height, bytes, received_at)"
                 + " values (?, ?, ?, 'x', 'image/jpeg', 1, 1, ?, now())";
         jdbc.update(keep, other, owner, UUID.randomUUID(), 300_000_000L - JPEG.length + 1);
-        send(a, hike, JPEG, stamp()).andExpect(status().isConflict());
+        // Told apart from a line that has changed, which has no type of its own.
+        send(a, hike, JPEG, stamp()).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("urn:spoorsny:map-pictures-full"));
+        send(a, hike, JPEG, "nonsense").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value(Matchers.not("urn:spoorsny:map-pictures-full")));
         assertThat(files()).isEmpty();
         jdbc.update("update hike_map_picture set bytes = bytes - 1");
         send(a, hike, JPEG, stamp()).andExpect(status().isNoContent());

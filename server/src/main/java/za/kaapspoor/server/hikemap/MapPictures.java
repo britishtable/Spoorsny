@@ -1,5 +1,6 @@
 package za.kaapspoor.server.hikemap;
 
+import java.net.URI;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.Collection;
@@ -47,6 +48,8 @@ public class MapPictures {
     static final String NO_HIKE = "We couldn't find that hike.";
     static final String NOT_A_PICTURE = "That file isn't a JPEG picture of at most 1,280 pixels a side.";
     static final String ACCOUNT_FULL = "Your hikes' map pictures fill the space an account can keep.";
+    /** The full account's 409 has this type, so that the app can tell it from the line's. */
+    static final URI ACCOUNT_FULL_TYPE = URI.create("urn:spoorsny:map-pictures-full");
     static final String LINE_CHANGED = "The hike's line has changed. Draw its map again.";
 
     private final JdbcTemplate jdbc;
@@ -153,7 +156,9 @@ public class MapPictures {
         Long stored = jdbc.queryForObject(
                 "select coalesce(sum(bytes), 0) from hike_map_picture where user_id = ? and hike_id <> ?", Long.class, me, hikeId);
         if (stored != null && stored + adding > MAX_ACCOUNT_BYTES) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, ACCOUNT_FULL);
+            ResponseStatusException full = new ResponseStatusException(HttpStatus.CONFLICT, ACCOUNT_FULL);
+            full.setType(ACCOUNT_FULL_TYPE);
+            throw full;
         }
     }
 
