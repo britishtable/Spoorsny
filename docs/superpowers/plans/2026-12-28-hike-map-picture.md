@@ -38,8 +38,8 @@
 **Files:** `server/src/main/java/za/kaapspoor/server/hike/` (DTOs, service, controller), `.../photo/` or a new `.../hikemap/` package, a new migration, `server/openapi.json`, `app/src/lib/api/schema.d.ts` (generated), server tests.
 
 **Interfaces (Produces):**
-- `HikeWithoutEnds` gains `stamp: string | null` (null when nothing of the line is shown).
-- `PUT /hikes/{id}/map-picture` (owner only): multipart image plus `stamp`; replaces any earlier one; 409 when `stamp` is not the hike's current stamp; same size and type checks as a photo upload, at most 1 MB.
+- `GET /hikes/{id}/as-friends` (owner only): `line` exactly as friends get it now, and its `stamp: string | null` (both null when nothing of the line is shown). `/without-ends` is unchanged.
+- `PUT /hikes/{id}/map-picture` (owner only): multipart image plus `stamp`; replaces any earlier one; 409 when `stamp` is not the hike's current stamp, and 409 with type `urn:spoorsny:map-pictures-full` when the account's map pictures would pass 300 MB; baseline JPEG only, at most 1 MB and 1,280 px a side, checked without decoding it.
 - `GET /hikes/{id}/map-picture/file` : the image, to whoever may see the hike, only while current; 404 otherwise.
 - `FriendHike` and `SharedHike` gain `mapPicture: { url: string; width: number; height: number } | null` (non-null only while current) and `routeFirst: boolean`.
 - The owner's hike write and read gain `routeFirst` (absent in a write = keep).
@@ -56,12 +56,12 @@
 **Files:** new `app/src/lib/hike/map-picture.ts` (when to draw, what to draw from, upload), new `app/src/lib/map/snapshot.ts` (off-screen map to image), where the journal syncs; tests beside each.
 
 **Interfaces:**
-- Consumes Task 1's `stamp`, `mapPictureCurrent`, `PUT /hikes/{id}/map-picture`.
-- Produces: `drawMapPicture(line: [number, number][][]): Promise<Blob | null>` (null when the map did not fully load in time) and `refreshMapPictures(): Promise<void>` (finds the owner's hikes with a line and no current picture, draws and uploads a few).
+- Consumes Task 1's `GET /hikes/{id}/as-friends` (`line` and `stamp`), `mapPictureCurrent`, `PUT /hikes/{id}/map-picture`.
+- Produces: `drawMapPicture(line: [number, number][][]): Promise<Blob | null>` (null when the map did not fully load in time, or no one region's map holds the whole line) and `refreshMapPictures(): Promise<void>` (finds the owner's hikes with a line and no current picture, draws and uploads a few).
 
 - [ ] **Step 1:** Failing tests: draws from the cut line only and frames on its bounds; returns null and uploads nothing when tiles did not load; skips while a hike is under way or recording, and on mobile data when "Upload photos on Wi-Fi only" is on; a 409 leaves it for next time; failure never surfaces to the hiker.
 - [ ] **Step 2:** Run; they fail.
-- [ ] **Step 3:** Build it as the spec's Drawing and When it is drawn say: 960 x 720, the look of `LocatorMap` without pins or controls, "© OpenStreetMap" drawn in a bottom corner. Prove the read-back on the Android WebView build (`npm run test:native`) as well as the browser.
+- [ ] **Step 3:** Build it as the spec's Drawing and When it is drawn say: 960 x 720, the look of `LocatorMap` without pins or controls, names and lines at twice the size, "© OpenStreetMap, Copernicus DEM" drawn in a bottom corner. Prove the read-back on the Android WebView build (`npm run test:native`) as well as the browser.
 - [ ] **Step 4:** One e2e test: after a hike with a line is saved, an upload with the server's stamp is made and its image is not blank (more than one colour).
 - [ ] **Step 5:** Checks; commit.
 

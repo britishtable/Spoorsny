@@ -83,6 +83,27 @@ once, kept, and shown as a picture: no map is drawn while a friend scrolls.
   Off by default. Shown only for a hike with a line.
 - The opened hike keeps its live map; nothing changes there.
 
+## Changed while building
+
+Where these differ from the sections above, these hold.
+
+- **Line and stamp** come from a new `GET /hikes/{id}/as-friends`, for the owner only: exactly what
+  friends see now, the whole line or the cut one as the walker chose, with its stamp. Both are null when
+  they are shown none of it. `/without-ends` is unchanged and has no stamp.
+- **The file** is a baseline JPEG only, at most 1 MB and 1,280 px a side.
+- **The server does not decode uploads.** It reads the file's structure and size and refuses what is not
+  such a JPEG.
+- **300 MB per account** for all its map pictures. The refusal is a 409 like the one for a changed line,
+  told apart by its type, `urn:spoorsny:map-pictures-full`; the app then stops drawing for that account
+  for a day and says nothing.
+- **No picture unless one region's map holds the whole line** with its margin. A walk across two regions
+  has none.
+- **Names and lines are drawn at twice the size** (scale 2), to be read in a post on a phone.
+- **The credit** reads "© OpenStreetMap, Copernicus DEM": the contours and the shading come from the
+  elevation data, and a picture has nothing to tap for the rest.
+- **Showing.** "+N" stays on the last photo and counts photos only; the map has its own dot. A map
+  picture whose link has run out leaves the post until the list is loaded again.
+
 ## Left to the builder
 
 - How the picture is stored (a marked row in the photo table, or its own table), provided the rules
