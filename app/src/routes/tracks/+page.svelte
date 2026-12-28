@@ -433,5 +433,7 @@
   .check { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-weight: 600; }
   .confirm { margin-top: 0.2rem; }
   .confirm p { margin: 0 0 0.6rem; line-height: 1.4; }
+  /* One under the other where the answer would not fit on one line. */
+  .confirm .pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(8.5rem * var(--ks-text-scale, 1))), 1fr)); }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
 </style>
