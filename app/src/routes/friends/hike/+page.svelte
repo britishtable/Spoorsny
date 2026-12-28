@@ -275,7 +275,7 @@
       {@render ownPanel(own?.visibility === 'PUBLIC' ? 'Your hike, as others see it.' : 'Your hike, as your friends see it.')}
     {/if}
     {#if confirming}
-      <div class="ks-group confirm" role="group" aria-label="Block {hike.person.displayName}">
+      <div class="ks-ask-box confirm" role="group" aria-label="Block {hike.person.displayName}">
         <div>
           <p>{blockQuestion(hike.person.displayName)}</p>
           <div class="pair">
@@ -334,7 +334,7 @@
   .by a { color: inherit; padding: 0.35rem 0; }
   .by :global(.avatar) { display: inline-grid; vertical-align: middle; margin-right: 0.5rem; }
   .by { margin: 0.25rem 0 0; color: var(--ks-page-muted); overflow-wrap: anywhere; }
-  .own { margin: 0.75rem 0 1rem; padding: 0.75rem; display: grid; gap: 0.5rem; background: var(--ks-page-raised); border-radius: var(--ks-radius-card); }
+  .own { margin: 1rem 0 1.25rem; display: grid; gap: 0.5rem; }
   .own p { margin: 0; line-height: 1.45; }
   .own .lead { font-weight: 600; }
   .own-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }

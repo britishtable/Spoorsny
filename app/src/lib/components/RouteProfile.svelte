@@ -183,12 +183,12 @@
   }
   /* Area wash at ~10% opacity: the series colour, never saturated. */
   .fill {
-    fill: color-mix(in srgb, var(--ks-accent-fill) 10%, transparent);
+    fill: color-mix(in srgb, var(--ks-accent-text) 10%, transparent);
     stroke: none;
   }
   .line {
     fill: none;
-    stroke: var(--ks-accent-fill);
+    stroke: var(--ks-accent-text);
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
@@ -202,7 +202,7 @@
   /* End-marker: >=8px, filled with the series colour, ringed in the surface
      colour so it stays legible where it sits on the line. */
   .marker {
-    fill: var(--ks-accent-fill);
+    fill: var(--ks-accent-text);
     stroke: var(--ks-page);
     stroke-width: 2;
   }

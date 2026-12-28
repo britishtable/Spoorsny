@@ -291,7 +291,7 @@
     <p class="line">{waiting ? 'Downloading…' : trackLine(open)}</p>
     {#if openHike}<p class="hike">Hike · {SHARE_WITH[visibilityOf(openHike)]}</p>{#if !editing}<SharedLine hike={openHike} known />{/if}{/if}
     {#if editing}
-      <form class="ks-group hike-form" onsubmit={saveHike}>
+      <form class="hike-form" onsubmit={saveHike}>
         <label class="field"><span>Title</span>
           <input class="ks-input" bind:value={fTitle} maxlength={HIKE_TITLE_MAX} /></label>
         <label class="field"><span>Description</span>
@@ -348,7 +348,7 @@
       </div>
       <p class="note export-note" id="export-note">{exportNote}</p>
       {#if confirming && openHike && deletable}
-        <div class="ks-group confirm" role="alertdialog" aria-labelledby="del-q">
+        <div class="ks-ask-box confirm" role="alertdialog" aria-labelledby="del-q">
           <p id="del-q">This also removes the line from your hike. Delete the track?</p>
           <div class="pair">
             <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (confirming = false)}>Cancel</button>
@@ -407,7 +407,7 @@
   .line { margin: 0.2rem 0 0.9rem; }
   .note { margin: 0.5rem 0; line-height: 1.4; }
   .export-note { margin: 0; font-size: var(--ks-text-sm); }
-  .key { padding: 0 0.25rem; font-size: var(--ks-text-sm); }
+  .key { font-size: var(--ks-text-sm); }
   .import { display: inline-block; position: relative; flex: none; }
   .import[hidden] { display: none; }
   .import input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
@@ -420,14 +420,14 @@
     border: 1px solid transparent; border-radius: 12px;
   }
   .name:hover, .name:focus { border-color: var(--ks-page-outline); }
-  .profile { margin: 0.5rem 0; padding: 0.75rem; background: var(--ks-page-raised); border-radius: var(--ks-radius-card); }
+  .profile { margin: 1rem 0; }
   .actions { display: grid; gap: 0.6rem; margin-top: 1.25rem; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .sure { background: color-mix(in srgb, var(--ks-error) 14%, transparent); }
   .hike { margin: 0 0 0.6rem; font-weight: 600; }
   .summary { margin-left: 0.4rem; }
   .ends-shown { margin: 0; line-height: 1.4; font-size: var(--ks-text-sm); }
-  .hike-form { display: grid; gap: 0.75rem; margin: 0.5rem 0 1rem; }
+  .hike-form { display: grid; gap: 1.1rem; margin: 0.5rem 0 1.75rem; }
   .field { display: grid; gap: 0.3rem; font-weight: 600; }
   .field textarea { resize: vertical; line-height: 1.4; padding-top: 0.6rem; }
   .check { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-weight: 600; }

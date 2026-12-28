@@ -158,7 +158,7 @@
   .card {
     display: grid; gap: 0.9rem; width: 100%; max-width: 26rem; max-height: 100%; overflow-y: auto;
     padding: 1.25rem 1.1rem 1rem; border-radius: var(--ks-radius-card);
-    background: var(--ks-page); color: var(--ks-page-ink); outline: none;
+    --ks-page: var(--ks-sheet); background: var(--ks-page); color: var(--ks-page-ink); outline: none;
   }
   .step { margin: 0; font-size: var(--ks-text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
   h2 { margin: 0; font-size: var(--ks-text-lg); line-height: 1.25; outline: none; }

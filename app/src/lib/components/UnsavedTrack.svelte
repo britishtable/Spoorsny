@@ -64,7 +64,7 @@
   .unsaved {
     width: 100%; max-width: 30rem; max-height: calc(100dvh - 2rem); overflow-y: auto; box-sizing: border-box;
     margin: auto auto 0; padding: 1.1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); border: 0;
-    border-radius: var(--ks-radius-card) var(--ks-radius-card) 0 0; background: var(--ks-page); color: var(--ks-page-ink);
+    border-radius: var(--ks-radius-card) var(--ks-radius-card) 0 0; --ks-page: var(--ks-sheet); background: var(--ks-page); color: var(--ks-page-ink);
   }
   .unsaved::backdrop { background: rgb(12 20 16 / 0.5); }
   .unsaved[open] { display: grid; gap: 0.75rem; }

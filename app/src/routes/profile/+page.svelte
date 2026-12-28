@@ -243,7 +243,7 @@
       </div>
     </div>
     {#if confirming}
-      <div class="ks-group confirm" role="group" aria-label="Block {person.displayName}">
+      <div class="ks-ask-box confirm" role="group" aria-label="Block {person.displayName}">
         <div>
           <p>{blockQuestion(person.displayName)}</p>
           <div class="pair">
@@ -265,10 +265,10 @@
 
     {#if profile.places.length}
       <h2 class="ks-group-title">Places</h2>
-      <div class="areas">
+      <div class="ks-group areas">
         {#each profile.places as a (a.region)}
           {@const held = places[a.region]}
-          <details class="ks-group" ontoggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void openPlaces(a.region); }}>
+          <details ontoggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void openPlaces(a.region); }}>
             <summary>{areaLine({ name: regionName(a.region), been: a.been, of: a.of })}</summary>
             {#if Array.isArray(held)}
               <ul class="places">
@@ -321,7 +321,7 @@
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
   ul { margin: 0; }
   .figures { display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; margin: 1rem 0; padding: 0; list-style: none; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .areas { display: grid; gap: 0.6rem; }
+  .areas > details { padding: 0.35rem 0; }
   summary { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; list-style: none; cursor: pointer; font-weight: 600; }
   summary::-webkit-details-marker { display: none; }
   summary::after {
@@ -329,9 +329,9 @@
     border: solid var(--ks-page-muted); border-width: 0 2px 2px 0; transform: rotate(45deg);
   }
   details[open] > summary::after { transform: rotate(225deg); }
-  .places { list-style: none; padding: 0.25rem 1rem 0.5rem; }
+  .places { list-style: none; padding: 0 0 0.5rem; }
   .places li { min-height: 44px; display: flex; align-items: center; overflow-wrap: anywhere; }
   .places li + li { border-top: 1px solid var(--ks-page-line); }
-  .note { margin: 0; padding: 0.25rem 1rem 0.75rem; color: var(--ks-page-muted); }
+  .note { margin: 0; padding: 0.25rem 0 0.75rem; color: var(--ks-page-muted); }
   .more { margin-top: 0.75rem; width: 100%; }
 </style>

@@ -112,7 +112,7 @@
 
 <section aria-labelledby="invite-title">
   <h2 class="ks-group-title" id="invite-title">Invite a friend</h2>
-  <div class="ks-group card">
+  <div class="card">
     <p class="words">Anyone who opens this link can become your friend, so only give it to people you know. It works for 7 days.</p>
     {#if svg}
       <div class="qr">
@@ -130,7 +130,7 @@
         <button type="button" class="ks-btn ks-btn-quiet" disabled={busy} onclick={() => (confirming = true)}>Reset link</button>
       </div>
       {#if confirming}
-        <div class="confirm" role="group" aria-label="Reset link">
+        <div class="ks-ask-box confirm" role="group" aria-label="Reset link">
           <p>Reset your invite link? The old link and QR code stop working.</p>
           <div class="pair">
             <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (confirming = false)}>Cancel</button>
@@ -146,7 +146,7 @@
 </section>
 
 <style>
-  .card { padding: 1rem; display: grid; gap: 0.9rem; justify-items: center; }
+  .card { padding: 0.6rem 0; display: grid; gap: 0.9rem; justify-items: center; }
   .words { margin: 0; line-height: 1.45; justify-self: stretch; }
   /* A QR code must scan, so it is black on white whatever the theme. */
   .qr { background: #fff; padding: 0.5rem; border-radius: var(--ks-radius-card); line-height: 0; }

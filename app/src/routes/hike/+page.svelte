@@ -229,7 +229,7 @@
   .ks-page h1 { margin-bottom: 0.2rem; }
   .day { margin: 0 0 0.6rem; color: var(--ks-page-muted); }
   .note { font-size: var(--ks-text-md); color: var(--ks-page-muted); line-height: 1.4; }
-  .profile { margin: 0.5rem 0; padding: 0.75rem; background: var(--ks-page-raised); border-radius: var(--ks-radius-card); }
+  .profile { margin: 1rem 0; }
   .passed li { display: flex; justify-content: space-between; gap: 1rem; }
   .ptime { font-variant-numeric: tabular-nums; color: var(--ks-page-muted); }
   .share { margin-top: 0.75rem; }

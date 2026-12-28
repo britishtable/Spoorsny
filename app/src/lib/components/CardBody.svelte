@@ -53,7 +53,7 @@
     {#each card.sections ?? [] as sec, i (i)}
       <details open={sec.open}>
         <summary>
-          <h3 class="ks-group-title">{sec.heading}</h3>
+          <h3>{sec.heading}</h3>
           {#if sec.firstLine}<span class="first">{sec.firstLine}</span>{/if}
         </summary>
         {#each [sec.body, ...(sec.more ?? [])] as body, b (b)}
@@ -119,7 +119,7 @@
   details[open] > summary::after { transform: rotate(225deg); }
   /* A warning that is all its section holds has nothing to unfold. */
   summary:only-child::after { display: none; }
-  summary .ks-group-title { margin: 0; padding: 0; font-size: var(--ks-text-sm); }
+  summary h3 { margin: 0; font-size: var(--ks-text-sm); font-weight: 600; color: var(--ks-page-muted); }
   .first { order: 2; flex-basis: 100%; padding-bottom: 0.35rem; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-caveat); }
   /* Shut, a warning says three lines of itself; opened, all of it. */
   details:not([open]) .first { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; padding-bottom: 0; margin-bottom: 0.35rem; }

@@ -79,6 +79,7 @@
       border-left: none;
       border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
       border-radius: var(--ks-radius-card) var(--ks-radius-card) 0 0;
+      --ks-page: var(--ks-sheet);
       background: var(--ks-page);
       max-height: 55vh;
       box-shadow: 0 -4px 16px rgb(12 20 16 / 0.16);

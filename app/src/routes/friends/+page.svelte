@@ -253,7 +253,7 @@
 {#snippet confirm(p: Person, where: string)}
   {#if confirming?.person.id === p.id && confirming.where === where}
     {@const block = confirming.kind === 'block'}
-    <div class="confirm" role="group" aria-label="{block ? 'Block' : 'Remove'} {p.displayName}">
+    <div class="ks-ask-box confirm" role="group" aria-label="{block ? 'Block' : 'Remove'} {p.displayName}">
       <p>{block
         ? blockQuestion(p.displayName)
         : `Remove ${p.displayName} from your friends? They won't be told.`}</p>
@@ -525,6 +525,7 @@
   .offline .ks-btn { margin-left: 0.5rem; }
   .offline, .note { margin: 0.5rem 0; font-size: var(--ks-text-md); line-height: 1.4; }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
+  .ks-group-title + .ks-input { margin-top: 0.4rem; }
   .results { margin-top: 0.75rem; }
   li { position: relative; }
   .confirm { margin-top: 0.6rem; }

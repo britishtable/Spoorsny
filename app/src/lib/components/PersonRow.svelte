@@ -25,12 +25,13 @@
 </div>
 
 <style>
-  .person { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; }
-  .who { flex: 1; min-width: 0; display: grid; }
+  /* Where the name and the buttons don't fit side by side, the buttons go under it. */
+  .person { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; min-height: 48px; }
+  .who { flex: 1 1 7rem; min-width: 0; display: grid; }
   .name { font-weight: 600; overflow-wrap: anywhere; }
   a.name { color: inherit; text-decoration: none; padding: 0.35rem 0; }
   a.name:focus-visible { outline: 2px solid var(--ks-focus); outline-offset: 2px; border-radius: var(--ks-radius-row); }
   @media (hover: hover) { a.name:hover { text-decoration: underline; text-underline-offset: 2px; } }
   .who .ks-row-about { margin: 0; }
-  .acts { flex: none; display: flex; align-items: center; gap: 0.4rem; }
+  .acts { flex: none; margin-left: auto; display: flex; align-items: center; gap: 0.4rem; }
 </style>

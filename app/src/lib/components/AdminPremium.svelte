@@ -208,7 +208,7 @@
               {#if g.note}<span class="ks-row-about">{g.note}</span>{/if}
               {#if live(g)}
                 {#if ending === g.id}
-                  <div class="confirm" role="group" aria-label="End this Premium">
+                  <div class="ks-ask-box confirm" role="group" aria-label="End this Premium">
                     <p>End this Premium for {account.displayName} now?</p>
                     <div class="pair">
                       <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (ending = null)}>Cancel</button>
@@ -242,7 +242,7 @@
           <p class="ks-row-about" id="premium-note-about">They can read this: it is in the copy of their data they can export.</p>
         </div>
         {#if giving}
-          <div class="confirm" role="group" aria-label="Give Premium">
+          <div class="ks-ask-box confirm" role="group" aria-label="Give Premium">
             <p>Give {account.displayName} Premium {endsOn ? `until ${when(endOfDay(endsOn))}` : 'with no end date'}?</p>
             <div class="pair">
               <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (giving = false)}>Cancel</button>
@@ -275,7 +275,7 @@
           {#if copied === c.code}<p class="ks-row-about" role="status">Link copied.</p>{/if}
           {#if shownLink === c.code}<p class="link">{testerUrl(c.code)}</p>{/if}
           {#if closing === c.code}
-            <div class="confirm" role="group" aria-label="Close {c.label}">
+            <div class="ks-ask-box confirm" role="group" aria-label="Close {c.label}">
               <p>Close this code? Nobody new can use it. People who already have keep their Premium.</p>
               <div class="pair">
                 <button type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => (closing = null)}>Cancel</button>

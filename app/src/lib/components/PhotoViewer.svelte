@@ -225,7 +225,7 @@
       {/if}
       {#if canEdit}
         {#if confirming}
-          <div class="ks-group confirm" role="alertdialog" aria-labelledby="photo-del-q">
+          <div class="ks-ask-box confirm" role="alertdialog" aria-labelledby="photo-del-q">
             <p id="photo-del-q">Delete this photo? It's removed from {own(photo).visitId ? 'this place' : 'your hike'} and your account.</p>
             <div class="pair">
               <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (confirming = false)}>Cancel</button>

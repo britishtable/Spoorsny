@@ -67,9 +67,9 @@
     {:else}
       <p class="totals">{totalsLine(total, thisYear)}</p>
     {/if}
-    <div class="areas">
+    <div class="ks-group areas">
       {#each areas as a (a.region)}
-        <details class="ks-group">
+        <details>
           <summary><span class="area">{areaLine(a)}</span></summary>
           <ul>
             {#each a.landmarks as l (l.id)}
@@ -92,7 +92,7 @@
 
 <style>
   .totals { margin: 0 0 1rem; font-size: var(--ks-text-md); }
-  .areas { display: grid; gap: 0.6rem; margin-top: 1rem; }
+  .areas > details { padding: 0.35rem 0; }
   summary { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; list-style: none; cursor: pointer; font-weight: 600; }
   summary::-webkit-details-marker { display: none; }
   summary::after {
@@ -100,7 +100,7 @@
     border: solid var(--ks-page-muted); border-width: 0 2px 2px 0; transform: rotate(45deg);
   }
   details[open] > summary::after { transform: rotate(225deg); }
-  ul { list-style: none; margin: 0; padding: 0.25rem 1rem 0.5rem; }
+  ul { list-style: none; margin: 0; padding: 0 0 0.5rem; }
   li { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
   li + li { border-top: 1px solid var(--ks-page-line); }
   li svg, .gap { flex: none; width: 18px; color: var(--ks-accent); }

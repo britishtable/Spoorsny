@@ -21,7 +21,7 @@
   }
 </script>
 
-<section class="intro" aria-labelledby="intro-title">
+<section class="intro ks-ask-box" aria-labelledby="intro-title">
   <h2 id="intro-title">Can people find you by name?</h2>
   <p class="ks-row-about">If you switch this on, other hikers can search for your name and ask to be your friend. If you leave it off, only people you give your invite link to can add you. You can change this in Settings at any time.</p>
   <label class="choice">
@@ -33,7 +33,7 @@
 </section>
 
 <style>
-  .intro { display: grid; gap: 0.9rem; padding: 1.1rem 1rem; background: var(--ks-page-raised); border-radius: var(--ks-radius-card); }
+  .intro { display: grid; gap: 0.9rem; }
   h2 { margin: 0; font-size: var(--ks-text-lg); line-height: 1.25; }
   .ks-row-about { margin: 0; }
   .choice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 600; }

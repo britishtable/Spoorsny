@@ -204,12 +204,12 @@
   .ks-group > div > .ks-btn:only-child { margin-top: 0; }
   p.state + .ks-btn, p.state + .ks-group { margin-top: 0.8rem; }
   ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; line-height: 1.4; }
-  .ks-group > ul { padding: 0.9rem 1rem 0.9rem 2.2rem; }
+  .ks-group > ul { padding: 0.85rem 0 0.85rem 1.2rem; }
   p.state + ul { margin-top: 0.6rem; }
   .plan { display: flex; gap: 0.8rem; align-items: center; cursor: pointer; }
   .plan input { width: 1.3rem; height: 1.3rem; margin: 0; flex: none; accent-color: var(--ks-accent-fill); }
   .plan .ks-row-title, .plan .ks-row-about { display: block; }
-  .terms { margin: 0.8rem 0.25rem; line-height: 1.45; }
+  .terms { margin: 0.8rem 0; line-height: 1.45; }
   .said { margin: 0 0 1rem; padding: 0.8rem 1rem; border-radius: var(--ks-radius-card); background: var(--ks-page-raised); line-height: 1.45; }
   .said.wrong { color: var(--ks-error); }
   .foot { margin: 1.25rem 0 0; text-align: center; font-size: var(--ks-text-sm); }

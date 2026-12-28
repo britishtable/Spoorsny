@@ -117,11 +117,11 @@
 {/if}
 
 <style>
-  .maps { display: grid; gap: 0.4rem; --ks-link: var(--ks-accent-text); }
+  .maps { display: grid; gap: 0.4rem; --ks-link: var(--ks-accent-text); --ks-muted: var(--ks-page-muted); }
   h2 { margin-bottom: 0.1rem; }
-  .lead, .used { margin: 0; padding: 0 0.25rem; font-size: var(--ks-text-md); line-height: 1.4; }
+  .lead, .used { margin: 0; font-size: var(--ks-text-md); line-height: 1.4; }
   .used { color: var(--ks-page-muted); margin-bottom: 0.4rem; }
-  .none { padding: 0.2rem 0.25rem 0.6rem; }
+  .none { padding: 0.2rem 0 0.6rem; }
   li { padding-top: 0.45rem; padding-bottom: 0.45rem; }
   .sat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.8rem; padding: 0; font-size: var(--ks-text-sm); }
   .sat .name { font-weight: 600; }

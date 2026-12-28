@@ -58,10 +58,13 @@
   --ks-page-line: color-mix(in srgb, currentColor 15%, transparent);
   /* The canvas itself: the list beside the map and every page wear the chrome's stone paper and
      ink by day and a green-black by night, so the app is one material, not a map bar beside
-     a system-white or system-black panel. Ink on paper is 16:1 by day, 13.6:1 by night. */
-  --ks-page: #f6f6f2;
+     a system-white or system-black panel. Ink on paper is 15.5:1 by day, 13.6:1 by night. */
+  --ks-page: #fcfcfa;
   --ks-page-ink: #1b2420;
-  /* A surface lifted off the canvas: a group of settings, a list of tracks. */
+  /* What is laid over the map (the bottom sheet, the sheets that ask something) keeps the stone,
+     so that it is read against the map; there --ks-page is this. */
+  --ks-sheet: #f6f6f2;
+  /* A surface lifted off the canvas, for a thing and never to group: a notice, a photo's backing. */
   --ks-page-raised: #eaede7;
   /* The edge of a control on the canvas (a button, a field, a choice): 3.2:1 by day, 4.5:1 by
      night. The hairline above is for dividers, which need no such contrast. */
@@ -80,6 +83,7 @@
     --ks-here: #93c5fd;
     --ks-page-muted: #a7b0aa;
     --ks-page: #1c211f;
+    --ks-sheet: #1c211f;
     --ks-page-ink: #e9ede8;
     --ks-caveat: #f0a654;
     --ks-water: #93c5fd;
@@ -186,14 +190,14 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
 
 /* ---- The pages behind the menu (Settings, My tracks, Account, a route) ----------------------
    The same cloth as the map's chrome, on the page's own canvas: round controls, one filled
-   action a screen, quiet ones beside it, and rows of settings gathered on a lifted surface.
+   action a screen, quiet ones beside it, and rows of settings straight on the page.
    Everything here follows the colour scheme, as the pages do. */
 :root {
   /* The fill of a quiet button, on the canvas or on a lifted surface. */
   --ks-page-tonal: color-mix(in srgb, var(--ks-page-ink) 9%, transparent);
   --ks-page-tonal-strong: color-mix(in srgb, var(--ks-page-ink) 16%, transparent);
 }
-.ks-page { padding: 0.5rem 1rem 3rem; max-width: 30rem; margin: 0 auto; }
+.ks-page { padding: 0.5rem 1.25rem 3rem; max-width: 30rem; margin: 0 auto; }
 .ks-page h1 { margin: 0.25rem 0 1.25rem; font-size: var(--ks-text-xl); line-height: 1.15; letter-spacing: -0.015em; }
 .ks-muted { color: var(--ks-page-muted); }
 /* A link in a page's text: the accent, the same before and after a visit, never the browser's
@@ -220,12 +224,15 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
 .ks-btn-small { min-height: 44px; padding: 0 1rem; font-size: var(--ks-text-sm); }
 .ks-btn-wide { width: 100%; }
 
-/* Rows that belong together (a group of settings, a list of tracks) on one lifted surface. */
-.ks-group { margin: 0; padding: 0; list-style: none; background: var(--ks-page-raised); border-radius: var(--ks-radius-card); overflow: hidden; }
-.ks-group > * { padding: 0.9rem 1rem; }
+/* Rows that belong together (a group of settings, a list of tracks): part of the page, as wide as
+   its column, with a line between them and no box around them. */
+.ks-group { margin: 0; padding: 0; list-style: none; }
+.ks-group > * { padding: 0.85rem 0; }
 .ks-group > * + * { border-top: 1px solid var(--ks-page-line); }
 /* What a group is, said above it. */
-.ks-group-title { margin: 1.75rem 0 0.5rem; padding: 0 0.25rem; font-size: var(--ks-text-md); font-weight: 600; color: var(--ks-page-muted); }
+.ks-group-title { margin: 1.75rem 0 0.25rem; font-size: var(--ks-text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ks-page-muted); }
+/* A question on a page ("Delete the track?"), its answers with it: outlined, being a thing and not a group. */
+.ks-ask-box { border: 1px solid var(--ks-page-outline); border-radius: var(--ks-radius-card); padding: 0.9rem 1rem; }
 .ks-row-title { margin: 0; font-weight: 600; }
 .ks-row-about { margin: 0.15rem 0 0; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); }
 
