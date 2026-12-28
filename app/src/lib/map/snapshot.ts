@@ -28,7 +28,8 @@ const SCALE = 2;
 const MARGIN = 72;
 /** As close as the small map goes. */
 const MAX_ZOOM = 15;
-const CREDIT = '© OpenStreetMap';
+/** The contours and the shading of the slopes are drawn from the elevation data. */
+const CREDIT = '© OpenStreetMap, Copernicus DEM';
 /** All of it: the map, the line and the reading back. A slower map is left for another time. */
 export const TIME_LIMIT_MS = 30_000;
 

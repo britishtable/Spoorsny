@@ -56,7 +56,7 @@ describe('the picture', () => {
     expect(map.options).toMatchObject({ pixelRatio: 2, fitBoundsOptions: { padding: 36, maxZoom: 15 } });
     expect(size).toEqual(['480px', '360px']);
     expect(map.sources).toMatchObject({ walk: { data: { geometry: { coordinates: LINE } } } });
-    expect(texts).toEqual(['© OpenStreetMap']);
+    expect(texts).toEqual(['© OpenStreetMap, Copernicus DEM']);
     expect(map.removed).toBe(true);
     // Never the map on screen's own protocol.
     expect(gl.protocols).toEqual(['+pmtiles-picture', '-pmtiles-picture']);

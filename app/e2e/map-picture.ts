@@ -108,7 +108,7 @@ export async function look(page: Page, { image, type }: Sent) {
     }
     for (let i = 0; i < data.length; i += 4) {
       const [x, y] = [(i / 4) % bitmap.width, Math.floor(i / 4 / bitmap.width)];
-      if ((x > 700 && y > 650) || byLine.has(Math.floor(y / CELL) * across + Math.floor(x / CELL))) continue;
+      if ((x > 500 && y > 650) || byLine.has(Math.floor(y / CELL) * across + Math.floor(x / CELL))) continue;
       colours.add(((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4));
     }
     return { width: bitmap.width, height: bitmap.height, colours: colours.size, box };

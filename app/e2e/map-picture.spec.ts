@@ -89,10 +89,10 @@ test('what says a picture is drawn is not taken in by a bare map with a line and
       for (let x = 72; x <= 888; x += 12) ctx.lineTo(x, 360 + 280 * Math.sin(x / 90));
       ctx.stroke();
     }
-    fill('rgba(255, 255, 255, 0.82)', 740, 672, 208, 36);
+    fill('rgba(255, 255, 255, 0.82)', 540, 672, 408, 36);
     ctx.fillStyle = '#22302a';
     ctx.font = '600 22px sans-serif';
-    ctx.fillText('\u00a9 OpenStreetMap', 752, 698);
+    ctx.fillText('\u00a9 OpenStreetMap, Copernicus DEM', 552, 698);
     return canvas.toDataURL('image/jpeg', 0.88).split(',')[1];
   });
   const { colours } = await look(page, { image: Buffer.from(b64, 'base64'), stamp: '', type: 'image/jpeg' });
