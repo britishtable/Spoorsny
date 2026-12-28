@@ -34,6 +34,9 @@
   import { inSearch, SITE, SHARE_IMAGE } from '$lib/seo/seo';
   import type { LayoutProps } from './$types';
   let { children }: LayoutProps = $props();
+  // A page's own address; for a part of a trail that has a longer part, that one's (scripts/same-trail.ts).
+  // Made from the page's own path: `base` is relative while the site is being built.
+  let canonical = $derived(SITE + (page.data.route?.sameTrailAs ? page.url.pathname.replace(/[^/]+$/, page.data.route.sameTrailAs) : page.url.pathname));
   const FRIENDS_REFRESH_MS = 60_000;
   // Back to the map as it was left (its area, its open route), when the map is where this page
   // was reached from; a page opened on its own goes to the map afresh.
@@ -137,13 +140,13 @@
 <svelte:head>
   {#if !NATIVE}
     {#if inSearch(page.route.id)}
-      <link rel="canonical" href="{SITE}{page.url.pathname}" />
+      <link rel="canonical" href={canonical} />
     {:else}
       <meta name="robots" content="noindex" />
     {/if}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Spoorsny" />
-    <meta property="og:url" content="{SITE}{page.url.pathname}" />
+    <meta property="og:url" content={canonical} />
     <meta property="og:image" content={SHARE_IMAGE} />
   {/if}
 </svelte:head>

@@ -4,7 +4,8 @@ import { SITE, type AreaLink } from '$lib/seo/seo';
 import type { RouteIndexEntry } from '$lib/data/types';
 
 // Written once, at build time, from the same generated files the pages are prerendered from
-// (cwd is app/): the map, every area page and every route in the catalogue.
+// (cwd is app/): the map, every area page and every route in the catalogue, each trail once: of the
+// parts of one trail, only the one the others name as the page to list.
 export const prerender = !NATIVE;
 
 export function GET(): Response {
@@ -12,7 +13,7 @@ export function GET(): Response {
   const paths = [
     '/',
     ...read<AreaLink[]>('area-pages.json').map((a) => `/area/${a.id}`),
-    ...read<RouteIndexEntry[]>('routes-index.json').map((r) => `/route/${r.slug ?? r.id}`),
+    ...read<RouteIndexEntry[]>('routes-index.json').filter((r) => !r.sameTrailAs).map((r) => `/route/${r.slug ?? r.id}`),
     '/privacy'
   ];
   const xml =

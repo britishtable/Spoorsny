@@ -37,6 +37,14 @@ test('a route page has its own title, description and a link to its area @core',
   await expect(page.locator(`ul.routes a[href$="route/${ROUTE}"]`)).toHaveText("Elephant's Eye Trail");
 });
 
+test('a trail OpenStreetMap holds in parts is listed at its longest, and a name two places use at both @core', async ({ request }) => {
+  const listed = async (path: string) => /<link rel="canonical" href="([^"]*)"/.exec(await (await request.get(path)).text())?.[1];
+  const whole = 'https://spoorsny.app/route/oubaai-heritage-trail-1430830699';
+  expect(await listed('route/oubaai-heritage-trail-1430830696')).toBe(whole);
+  expect(await listed('route/oubaai-heritage-trail-1430830699')).toBe(whole);
+  for (const path of ['route/waterfall-trail-overberg', 'route/waterfall-trail-mpumalanga-escarpment']) expect(await listed(path)).toBe(`https://spoorsny.app/${path}`);
+});
+
 test("a route's old address, by its id, forwards to its readable one @core", async ({ page }) => {
   // With scripts off, as a search engine first reads it: the page itself sends the reader on.
   await page.goto(`route/${ROUTE_ID}`);
@@ -48,10 +56,10 @@ test("a route's old address, by its id, forwards to its readable one @core", asy
   expect(old).toContain(`<a href="/route/${ROUTE}">`);
 });
 
-test('no two route pages share a title, and the sitemap lists every route @core', async ({ request }) => {
+test('no two route pages share a title, and the sitemap lists every trail once @core', async ({ request }) => {
   // One request per route: quick alone, slow beside a machine's worth of map tests.
   test.setTimeout(120_000);
-  const index = (await (await request.get('data/routes-index.json')).json()) as { id: string; slug?: string }[];
+  const index = (await (await request.get('data/routes-index.json')).json()) as { id: string; slug?: string; sameTrailAs?: string }[];
   const titles = new Set<string>();
   for (const { id } of index) {
     const route = (await (await request.get(`data/routes/${id}.json`)).json()) as { seo: { title: string } };
@@ -61,7 +69,7 @@ test('no two route pages share a title, and the sitemap lists every route @core'
 
   const sitemap = await (await request.get('sitemap.xml')).text();
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  expect(locs.filter((l) => l.includes('/route/')).sort()).toEqual(index.map((r) => `https://spoorsny.app/route/${r.slug ?? r.id}`).sort());
+  expect(locs.filter((l) => l.includes('/route/')).sort()).toEqual(index.filter((r) => !r.sameTrailAs).map((r) => `https://spoorsny.app/route/${r.slug ?? r.id}`).sort());
   // No address is an OpenStreetMap number.
   expect(locs.filter((l) => /\/route\/osm-/.test(l))).toEqual([]);
   expect(locs).toContain('https://spoorsny.app/');
