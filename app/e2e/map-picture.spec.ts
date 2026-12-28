@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { signedIn } from './friends-fixtures';
-import { account, cut, expectDrawn, HIKE, keep } from './map-picture';
+import { account, cut, expectDrawn, HIKE, keep, look } from './map-picture';
 
 /** A finished hike's map picture: drawn by its owner's app after the hike is saved, and sent to the server. */
 test.describe.configure({ timeout: 120_000 });
@@ -55,6 +55,30 @@ test('with the map out of reach no picture is sent, and the hiker is told nothin
   await expect(page.locator('.maplibregl-canvas')).toHaveCount(1, { timeout: 40_000 });
   expect(sent).toHaveLength(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('what says a picture is drawn is not taken in by a bare map with a line and the credit on it', async ({ page }) => {
+  const b64 = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 960, height: 720 });
+    const ctx = canvas.getContext('2d')!;
+    const fill = (colour: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = colour; ctx.fillRect(x, y, w, h); };
+    fill('#e9e6df', 0, 0, 960, 720);
+    fill('#a9cbe0', 0, 400, 960, 320);
+    for (const [colour, width] of [['#ffffff', 14], ['#7c3aed', 8]] as const) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (let x = 72; x <= 888; x += 12) ctx.lineTo(x, 360 + 280 * Math.sin(x / 90));
+      ctx.stroke();
+    }
+    fill('rgba(255, 255, 255, 0.82)', 740, 672, 208, 36);
+    ctx.fillStyle = '#22302a';
+    ctx.font = '600 22px sans-serif';
+    ctx.fillText('\u00a9 OpenStreetMap', 752, 698);
+    return canvas.toDataURL('image/jpeg', 0.88).split(',')[1];
+  });
+  const { colours } = await look(page, { image: Buffer.from(b64, 'base64'), stamp: '', type: 'image/jpeg' });
+  expect(colours).toBeLessThan(10);
 });
 
 /** Pictures to look at, of other maps: only when asked for (KS_PICTURES). */

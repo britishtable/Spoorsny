@@ -16,3 +16,11 @@ export async function connection(): Promise<Connection> {
 		return 'unknown';
 	}
 }
+
+/** Calls `then` each time the connection changes; the answer stops it. */
+export function onConnectionChange(then: () => void): () => void {
+	const handle = Network.addListener('networkStatusChange', () => then());
+	// A phone without the plugin says nothing: whoever needs to know asks as well.
+	handle.catch(() => {});
+	return () => void handle.then((h) => h.remove()).catch(() => {});
+}

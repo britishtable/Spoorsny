@@ -4,12 +4,15 @@ import 'fake-indexeddb/auto';
 import type { Hike } from '$lib/data/types';
 
 const at = vi.hoisted(() => ({
-  native: false, conn: 'wifi',
+  native: false, conn: 'wifi', region: { id: 'cape-town' } as object | null, listeners: new Set<() => void>(),
   draw: null as unknown as ReturnType<typeof import('vitest')['vi']['fn']>
 }));
 vi.mock('$lib/native/flag', () => ({ get NATIVE() { return at.native; } }));
-vi.mock('$lib/native/connection', () => ({ connection: async () => at.conn }));
-vi.mock('$lib/map/snapshot', () => ({ drawMapPicture: (...a: unknown[]) => at.draw(...a) }));
+vi.mock('$lib/native/connection', () => ({
+  connection: async () => at.conn,
+  onConnectionChange: (then: () => void) => { at.listeners.add(then); return () => at.listeners.delete(then); }
+}));
+vi.mock('$lib/map/snapshot', () => ({ drawMapPicture: (...a: unknown[]) => at.draw(...a), regionFor: () => at.region }));
 vi.mock('$lib/track/recorder', async (original) => {
   const { writable } = await import('svelte/store');
   return { ...(await original<object>()), trackState: writable({ recording: false, points: [], problem: null, ready: true }) };
@@ -21,7 +24,7 @@ vi.mock('./session.svelte', async () => {
 
 import { configureSession, signIn } from '$lib/account/session';
 import { hikes, replaceAll, journalLoaded } from '$lib/journal/store';
-import { resetDbForTests } from '$lib/journal/db';
+import { getMeta, resetDbForTests } from '$lib/journal/db';
 import { photosWifiOnly } from '$lib/photos/settings';
 import { trackState as realTrackState } from '$lib/track/recorder';
 import { hikeSession as realHikeSession } from './session.svelte';
@@ -45,6 +48,8 @@ function hike(id: string, over: Partial<Hike> = {}): Hike {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 let calls: string[];
 let answers: Record<string, () => Response>;
+/** The server takes an upload and never answers. */
+let hang = false;
 let sent: { id: string; stamp: string; type: string; size: number }[];
 
 const server = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -56,6 +61,9 @@ const server = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (p === '/api/v1/me') return json({ id: 'me', displayName: 'Me', initials: 'M', role: 'USER', verified: true });
   const [, id, what] = p.match(/^\/api\/v1\/hikes\/([^/]+)\/(.+)$/) ?? [];
   calls.push(`${req.method} ${id} ${what}`);
+  if (hang && req.method === 'PUT') {
+    return new Promise<Response>((_, no) => req.signal.addEventListener('abort', () => no(req.signal.reason)));
+  }
   const own = answers[`${id} ${what}`] ?? answers[what];
   if (own) return own();
   if (what === 'as-friends') return json({ line: CUT, stamp: `stamp-${id}` });
@@ -69,8 +77,8 @@ const puts = () => calls.filter((c) => c.startsWith('PUT'));
 
 beforeEach(async () => {
   await resetDbForTests();
-  calls = []; answers = {}; sent = [];
-  at.native = false; at.conn = 'wifi';
+  calls = []; answers = {}; sent = []; hang = false;
+  at.native = false; at.conn = 'wifi'; at.region = { id: 'cape-town' }; at.listeners.clear();
   at.draw = vi.fn(async () => image);
   photosWifiOnly.set(false);
   hikeSession.set(null);
@@ -143,8 +151,30 @@ describe('what is drawn and sent', () => {
   it('asks about no more than so many hikes in one run of the app', async () => {
     await have(...Array.from({ length: ASKS_PER_START + 5 }, (_, i) => hike(`h${i}`, { mapPictureCurrent: undefined })));
     answers.shared = () => json({ mapPicture: { url: 'x', width: 1, height: 1 } });
+    const waits = vi.spyOn(globalThis, 'setTimeout');
+    resetMapPicturesForTests({ between: 7 });
     await refreshMapPictures();
     expect(calls).toHaveLength(ASKS_PER_START);
+    // Those past the limit are passed over at once, not after a wait each.
+    expect(waits.mock.calls.filter(([, ms]) => ms === 7)).toHaveLength(ASKS_PER_START - 1);
+  });
+
+  it('looks again when asked during a run: a hike changed meanwhile gets its picture without another sync', async () => {
+    await have(hike('a'));
+    let first = true;
+    at.draw = vi.fn(async () => {
+      if (first) {
+        first = false;
+        // Changed, and sent to the account, while the old one was drawn.
+        await have({ ...stored('a'), updatedAt: new Date(Date.now() + 1000).toISOString() });
+        void refreshMapPictures();
+      }
+      return image;
+    });
+    await refreshMapPictures();
+    expect(at.draw).toHaveBeenCalledTimes(2);
+    expect(puts()).toHaveLength(1);
+    expect(stored('a').mapPictureCurrent).toBe(true);
   });
 });
 
@@ -198,6 +228,37 @@ describe('when it is not the time', () => {
     at.draw = vi.fn(async () => image);
     await refreshMapPictures();
     expect(puts()).toHaveLength(1);
+  });
+});
+
+describe('on Wi-Fi only, when the phone goes over to mobile data', () => {
+  beforeEach(async () => {
+    at.native = true;
+    photosWifiOnly.set(true);
+    await have(hike('a'));
+  });
+
+  it('stops the drawing, sends nothing, and does it another time', async () => {
+    at.draw = vi.fn((_line: unknown, { signal }: { signal: AbortSignal }) => new Promise((resolve) => {
+      signal.addEventListener('abort', () => resolve(null));
+      void vi.waitFor(() => expect(at.listeners.size).toBe(1)).then(() => {
+        at.conn = 'cellular';
+        for (const told of at.listeners) told();
+      });
+    }));
+    await refreshMapPictures();
+    expect(puts()).toEqual([]);
+    expect(at.listeners.size).toBe(0);
+    at.conn = 'wifi';
+    at.draw = vi.fn(async () => image);
+    await refreshMapPictures();
+    expect(puts()).toHaveLength(1);
+  });
+
+  it('asks again once it is drawn, for a phone that did not say so', async () => {
+    at.draw = vi.fn(async () => { at.conn = 'cellular'; return image; });
+    await refreshMapPictures();
+    expect(puts()).toEqual([]);
   });
 });
 
@@ -297,13 +358,55 @@ describe('what goes wrong', () => {
     expect(puts()).toEqual([]);
   });
 
-  it('does not mark a hike that changed while its picture was on its way', async () => {
+  it.each([
+    ['and it waits to be sent', { updatedAt: '2020-03-03T00:00:00.000Z', pending: true, hideEnds: false }],
+    ['and it is on the account already', { updatedAt: '2020-03-03T00:00:00.000Z' }],
+    ['it is deleted', { deleted: true, updatedAt: '2020-03-03T00:00:00.000Z', pending: true }]
+  ])('sends no picture of a hike that changed while it was drawn: %s', async (_how, change) => {
     await have(hike('a'));
     at.draw = vi.fn(async () => {
-      await have({ ...stored('a'), updatedAt: '2020-03-03T00:00:00.000Z', pending: true });
+      await have({ ...stored('a'), ...change });
       return image;
     });
     await refreshMapPictures();
+    expect(at.draw).toHaveBeenCalledTimes(1);
+    expect(puts()).toEqual([]);
     expect(stored('a').mapPictureCurrent).toBe(false);
+  });
+
+  it('draws no walk that is not all on one detailed map, and seldom asks again', async () => {
+    await have(hike('a'));
+    at.region = null;
+    await refreshMapPictures();
+    expect(at.draw).not.toHaveBeenCalled();
+    expect(puts()).toEqual([]);
+    at.region = { id: 'cape-town' };
+    await after(2 * 60 * 60_000);
+    expect(puts()).toEqual([]);
+    await after(25 * 60 * 60_000);
+    expect(puts()).toHaveLength(1);
+  });
+
+  it('gives up an upload that hangs, and is free for the next run', async () => {
+    await have(hike('a'));
+    const real = AbortSignal.timeout.bind(AbortSignal);
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => real(ms === 60_000 ? 20 : ms));
+    hang = true;
+    await refreshMapPictures();
+    expect(puts()).toHaveLength(1);
+    hang = false;
+    await after(11 * 60_000);
+    expect(stored('a').mapPictureCurrent).toBe(true);
+  });
+
+  it('forgets what it was to try later for a hike that is no longer there', async () => {
+    await have(hike('a'), hike('b'));
+    at.draw = vi.fn(async () => null);
+    await refreshMapPictures();
+    const laters = async () => Object.keys((await getMeta<object>('mapPicturesLater:me')) ?? {});
+    expect((await laters()).sort()).toEqual(['a', 'b']);
+    await have(stored('b'));
+    await refreshMapPictures();
+    expect(await laters()).toEqual(['b']);
   });
 });

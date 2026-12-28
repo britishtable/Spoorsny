@@ -5,7 +5,8 @@ const gl = vi.hoisted(() => ({
   maps: [] as { options: Record<string, unknown>; removed: boolean; sources: Record<string, unknown> }[],
   protocols: [] as string[], behaviour: 'loads' as 'loads' | 'fails a tile' | 'never settles' | 'half loaded'
 }));
-vi.mock('maplibre-gl', () => ({
+vi.mock('maplibre-gl', async (original) => ({
+  MercatorCoordinate: (await original<typeof import('maplibre-gl')>()).MercatorCoordinate,
   setWorkerUrl() {},
   addProtocol: (name: string) => gl.protocols.push(`+${name}`),
   removeProtocol: (name: string) => gl.protocols.push(`-${name}`),
@@ -22,7 +23,7 @@ vi.mock('maplibre-gl', () => ({
   }
 }));
 
-import { boundsOf, drawMapPicture, isBlank, pictureStyle, regionOf, TIME_LIMIT_MS } from './snapshot';
+import { boundsOf, drawMapPicture, isBlank, pictureStyle, regionFor, TIME_LIMIT_MS } from './snapshot';
 import { buildStyle } from './style';
 
 const LINE: [number, number][][] = [[[18.40, -33.97], [18.42, -33.95]], [[18.43, -33.96], [18.41, -33.94]]];
@@ -121,10 +122,30 @@ it("takes the hiker's own trip and the routes off the style, and keeps the map's
   expect(urls.every((u) => u.startsWith('pmtiles-picture://'))).toBe(true);
 });
 
-it('finds the region of a line from its middle, else from a point in one', () => {
-  expect(regionOf(LINE, boundsOf(LINE)!).id).toBe('cape-town');
-  const out: [number, number][][] = [[[19.4, -32.3], [21.0, -32.3]]];
-  expect(regionOf(out, boundsOf(out)!).id).toBe('cederberg');
+describe('the map a line is drawn on', () => {
+  const run = (...points: [number, number][]) => [points];
+  it.each([
+    ['all inside a region', LINE, 'cape-town'],
+    // The Hex River's box, listed first, holds this one's middle but not all of it.
+    ['inside the second of two that overlap', run([19.1, -33.12], [19.3, -33.2]), 'groot-winterhoek'],
+    ['from one region into the next', run([18.9, -34.1], [18.95, -34.2]), undefined],
+    ['partly outside every region', run([19.4, -32.3], [21.0, -32.3]), undefined],
+    ['outside every region', run([20.5, -31.5], [20.52, -31.51]), undefined],
+    ['up to the very edge, so the room round it is off the map', run([18.45, -33.95], [18.509, -33.96]), undefined],
+    ['nothing', [], undefined]
+  ] as const)('%s', (_what, line, id) => {
+    expect(regionFor(line as [number, number][][])?.id).toBe(id);
+  });
+
+  it('is not begun without one', async () => {
+    expect(await drawMapPicture(run([18.9, -34.1], [18.95, -34.2]))).toBeNull();
+    expect(gl.maps).toHaveLength(0);
+  });
+
+  it('leaves a short walk near an edge only the room its closest zoom shows', () => {
+    // About 100 m long: the margin at zoom 15 is under 200 m, not a share of the line.
+    expect(regionFor(run([18.505, -33.95], [18.506, -33.95]))?.id).toBe('cape-town');
+  });
 });
 
 it('calls a picture of one colour blank, even with a little on it', () => {

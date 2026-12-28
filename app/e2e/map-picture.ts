@@ -80,7 +80,10 @@ export function account(line: Line, over: Record<string, unknown> = {}) {
   return { handler, sent };
 }
 
-/** What the picture is, read by a browser: its size, its colours, and where the walk's own violet is. */
+/**
+ * What the picture is, read by a browser: its size, where the walk's own violet is, and the colours of the map alone:
+ * away from the line and the credit, whose edges blend into dozens of their own on a map with nothing on it.
+ */
 export async function look(page: Page, { image, type }: Sent) {
   return page.evaluate(async ([b64, mime]) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:${mime};base64,${b64}`)).blob());
@@ -89,15 +92,24 @@ export async function look(page: Page, { image, type }: Sent) {
     ctx.drawImage(bitmap, 0, 0);
     const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
     const colours = new Set<number>();
+    const CELL = 16;
+    const across = Math.ceil(bitmap.width / CELL);
+    const byLine = new Set<number>();
     const box = { left: bitmap.width, top: bitmap.height, right: 0, bottom: 0 };
     for (let i = 0; i < data.length; i += 4) {
       const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-      colours.add(((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4));
       if (Math.abs(r - 0x7c) < 24 && Math.abs(g - 0x3a) < 24 && Math.abs(b - 0xed) < 24) {
         const [x, y] = [(i / 4) % bitmap.width, Math.floor(i / 4 / bitmap.width)];
         box.left = Math.min(box.left, x); box.right = Math.max(box.right, x);
         box.top = Math.min(box.top, y); box.bottom = Math.max(box.bottom, y);
+        const cell = Math.floor(y / CELL) * across + Math.floor(x / CELL);
+        for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) byLine.add(cell + dy * across + dx);
       }
+    }
+    for (let i = 0; i < data.length; i += 4) {
+      const [x, y] = [(i / 4) % bitmap.width, Math.floor(i / 4 / bitmap.width)];
+      if ((x > 700 && y > 650) || byLine.has(Math.floor(y / CELL) * across + Math.floor(x / CELL))) continue;
+      colours.add(((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4));
     }
     return { width: bitmap.width, height: bitmap.height, colours: colours.size, box };
   }, [image.toString('base64'), type] as const);

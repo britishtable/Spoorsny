@@ -6,13 +6,13 @@
 import { base } from '$app/paths';
 import { get } from 'svelte/store';
 import {
-  addProtocol, removeProtocol, setWorkerUrl, Map as MapLibreMap,
+  addProtocol, removeProtocol, setWorkerUrl, Map as MapLibreMap, MercatorCoordinate,
   type LineLayerSpecification, type StyleSpecification
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { NATIVE } from '$lib/native/flag';
 import { myTrackLayers } from '$lib/tracks/layer';
-import { currentRegion, regionAt, regionContaining, type Region } from './region';
+import { currentRegion, REGIONS, type Region } from './region';
 import { buildStyle, SHIPPED_BASEMAP } from './style';
 import { createTileProtocol, releaseProtocol, releaseRegion } from './tiles';
 
@@ -53,15 +53,22 @@ export function boundsOf(line: Line): Bounds | null {
   return w === Infinity ? null : [[w, s], [e, n]];
 }
 
-/** The region whose map shows the line: that of its middle, else that of the first point in one. */
-export function regionOf(line: Line, [[w, s], [e, n]]: Bounds): Region {
-  const middle = regionContaining((w + e) / 2, (s + n) / 2);
-  if (middle) return middle;
-  for (const [lon, lat] of line.flat()) {
-    const r = regionContaining(lon, lat);
-    if (r) return r;
-  }
-  return regionAt({ lon: w, lat: s });
+/**
+ * The region whose map shows the whole line and the room left round it; null when none does. Only one region's
+ * map is loaded, and past its edge there is only the bare country: such a walk gets no picture.
+ */
+export function regionFor(line: Line): Region | null {
+  const bounds = boundsOf(line);
+  if (!bounds) return null;
+  // As the picture will be framed, in shares of the world's width.
+  const [a, b] = bounds.map((p) => MercatorCoordinate.fromLngLat(p));
+  const perPixel = Math.max(
+    (b.x - a.x) / (PICTURE.width - 2 * MARGIN), (a.y - b.y) / (PICTURE.height - 2 * MARGIN), 1 / (512 * 2 ** MAX_ZOOM * SCALE)
+  );
+  const room = perPixel * MARGIN;
+  const { lng: west, lat: south } = new MercatorCoordinate(a.x - room, a.y + room).toLngLat();
+  const { lng: east, lat: north } = new MercatorCoordinate(b.x + room, b.y - room).toLngLat();
+  return REGIONS.find(({ bbox }) => west >= bbox.west && east <= bbox.east && south >= bbox.south && north <= bbox.north) ?? null;
 }
 
 /** What other maps add to the style for the hiker alone, their own trip above all: never in a picture others see. */
@@ -128,13 +135,13 @@ let drawing = false;
 
 /**
  * The line on its map as a JPEG of 960 by 720. Null, and never a throw, when it could not be
- * drawn whole: a tile did not come, it took too long, the page went out of sight, or `signal` stopped it.
+ * drawn whole: no region's map holds it (regionFor), a tile did not come, it took too long, the page went out of sight, or `signal` stopped it.
  */
 export async function drawMapPicture(line: Line, opts: { signal?: AbortSignal } = {}): Promise<Blob | null> {
   const bounds = boundsOf(line);
-  if (!bounds || drawing || opts.signal?.aborted || document.visibilityState !== 'visible') return null;
+  const region = regionFor(line);
+  if (!bounds || !region || drawing || opts.signal?.aborted || document.visibilityState !== 'visible') return null;
   drawing = true;
-  const region = regionOf(line, bounds);
   const protocol = createTileProtocol();
   const box = document.createElement('div');
   // On the page, or the map has no size and is never painted; off its edge, so it is never seen.

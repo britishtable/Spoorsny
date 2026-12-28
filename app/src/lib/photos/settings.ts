@@ -28,6 +28,27 @@ async function phoneConnection(): Promise<Connection> {
   return 'unknown';
 }
 
+/** Calls `then` whenever mayUploadPhotos may answer otherwise: the setting, or in the app the phone's connection, changed. */
+export function onMayUploadChange(then: () => void): () => void {
+  let over = false;
+  let offConnection = () => {};
+  if (NATIVE) {
+    void import('$lib/native/connection').then(({ onConnectionChange }) => {
+      if (!over) offConnection = onConnectionChange(then);
+    });
+  }
+  let first = true;
+  const offSetting = photosWifiOnly.subscribe(() => {
+    if (first) first = false;
+    else then();
+  });
+  return () => {
+    over = true;
+    offConnection();
+    offSetting();
+  };
+}
+
 /** False only in the Android app, with Wi-Fi only on, when the phone isn't on Wi-Fi. */
 export async function mayUploadPhotos(conn: () => Promise<Connection> = phoneConnection): Promise<boolean> {
   if (!NATIVE || !get(photosWifiOnly)) return true;

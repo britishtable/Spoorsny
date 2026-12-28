@@ -15,7 +15,7 @@ import { ask, FriendsError } from '$lib/friends/friends';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { activeHike, applyServerHike, hikes, journalLoaded } from '$lib/journal/store';
 import { NATIVE } from '$lib/native/flag';
-import { mayUploadPhotos, photosWifiOnly } from '$lib/photos/settings';
+import { mayUploadPhotos, onMayUploadChange, photosWifiOnly } from '$lib/photos/settings';
 import { syncState } from '$lib/sync/sync';
 import { trackState } from '$lib/track/recorder';
 import { loadTracks, trackRecords } from '$lib/tracks/store';
@@ -31,6 +31,8 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const MONTH = 30 * DAY;
 const ANSWER_MS = 15_000;
+/** A picture of up to a megabyte on a weak signal. One that hangs must not hold up every later run. */
+const UPLOAD_MS = 60_000;
 
 /** How the work is spread out, in ms. */
 const pace = { afterSync: 8_000, between: 10_000, quiet: 4_000 };
@@ -46,6 +48,8 @@ let asked = 0;
 let restUntil = 0;
 let lastTouch = 0;
 let running: Promise<void> | null = null;
+/** Asked for during a run, whose list of hikes was made before: it looks once more when it is done. */
+let again = false;
 
 const latersKey = (me: string) => `mapPicturesLater:${me}`;
 const meNow = () => get(session)?.id ?? null;
@@ -105,7 +109,7 @@ async function hasPicture(id: string): Promise<boolean> {
 
 async function send(id: string, image: Blob, stamp: string): Promise<void> {
   await ask((c) => c.PUT('/api/v1/hikes/{id}/map-picture', {
-    params: { path: { id } },
+    params: { path: { id } }, signal: AbortSignal.timeout(UPLOAD_MS),
     // The contract says "a string" of a file, as it can say no better.
     body: { image: image as unknown as string, stamp },
     bodySerializer: () => {
@@ -125,13 +129,18 @@ async function note(tried: Hike, current: boolean): Promise<void> {
   }
 }
 
-/** Draws, stopping at once when the app goes out of sight or a hike or recording begins. */
-async function draw(line: FriendsLine['line']): Promise<Blob | null> {
-  const { drawMapPicture } = await import('$lib/map/snapshot');
+/**
+ * Draws, stopping at once when the app goes out of sight, a hike or recording begins, or photos wait for Wi-Fi
+ * and the phone leaves it. 'off the map' for a line that no region's map holds.
+ */
+async function draw(line: FriendsLine['line']): Promise<Blob | null | 'off the map'> {
+  const { drawMapPicture, regionFor } = await import('$lib/map/snapshot');
+  if (!regionFor(line)) return 'off the map';
   const stop = new AbortController();
   const check = () => { if (!mayDraw()) stop.abort(); };
+  const checkNetwork = () => void mayUploadPhotos().then((may) => { if (!may) stop.abort(); });
   document.addEventListener('visibilitychange', check);
-  const offs = [hikeSession.subscribe(check), activeHike.subscribe(check), trackState.subscribe(check)];
+  const offs = [hikeSession.subscribe(check), activeHike.subscribe(check), trackState.subscribe(check), onMayUploadChange(checkNetwork)];
   try {
     return await drawMapPicture(line, { signal: stop.signal });
   } finally {
@@ -146,6 +155,12 @@ async function run(): Promise<void> {
   if (!get(journalLoaded) || !mayDraw() || !(await mayUploadPhotos())) return;
   await loadTracks();
   const laters = (await getMeta<Laters>(latersKey(me))) ?? {};
+  // Deleted since, or gone from the account.
+  const gone = Object.keys(laters).filter((id) => get(hikes).get(id)?.deleted !== false);
+  if (gone.length) {
+    for (const id of gone) delete laters[id];
+    await setMeta(latersKey(me), laters);
+  }
   const later = async (h: Hike, ms: number) => {
     const times = laters[h.id]?.at === h.updatedAt ? laters[h.id].times : 0;
     laters[h.id] = { at: h.updatedAt, until: Date.now() + Math.min(ms * 2 ** times, MONTH), times: times + 1 };
@@ -156,7 +171,9 @@ async function run(): Promise<void> {
   for (const { id } of wanting(me)) {
     const isNew = (h: Hike) => Date.parse(h.updatedAt) >= openedAt.ms;
     const ready = (h: Hike | undefined): h is Hike =>
-      !!h && wants(h, me) && !(laters[id]?.at === h.updatedAt && laters[id].until > Date.now()) && (isNew(h) || drawn < PER_START);
+      !!h && wants(h, me) && !(laters[id]?.at === h.updatedAt && laters[id].until > Date.now()) &&
+      // Before any wait for its turn: past what one run of the app draws or asks, it has none.
+      (isNew(h) || (drawn < PER_START && (h.mapPictureCurrent !== undefined || asked < ASKS_PER_START)));
     if (!ready(get(hikes).get(id))) continue;
     if (!first) await wait(pace.between);
     first = false;
@@ -168,7 +185,6 @@ async function run(): Promise<void> {
     let image: Blob | null = null;
     try {
       if (hike.mapPictureCurrent === undefined) {
-        if (!isNew(hike) && asked >= ASKS_PER_START) continue;
         asked++;
         const has = await hasPicture(id);
         if (meNow() !== me) return;
@@ -182,15 +198,23 @@ async function run(): Promise<void> {
         await later(hike, DAY);
         continue;
       }
+      const got = await draw(from.line);
+      if (got === 'off the map') {
+        await later(hike, DAY);
+        continue;
+      }
+      image = got;
       if (!isNew(hike)) drawn++;
-      image = await draw(from.line);
-      // Stopped, not failed: the hiker put the phone away or set off. Next time.
-      if (!mayDraw() || meNow() !== me) return;
+      // Stopped, not failed: the hiker put the phone away, set off or left the Wi-Fi. Next time.
+      if (!mayDraw() || meNow() !== me || !(await mayUploadPhotos())) return;
       if (!image) {
         await later(hike, HOUR);
         continue;
       }
-      if (!(await mayUploadPhotos())) return;
+      // Changed since its line was asked for, by the hiker's own hand above all: what was drawn may show an end now
+      // hidden, and the server cannot know until the change reaches it. Drawn afresh after that.
+      const now = get(hikes).get(id);
+      if (!now || !wants(now, me) || now.updatedAt !== hike.updatedAt) continue;
       await send(id, image, from.stamp);
       if (meNow() === me) await note(hike, true);
       if (laters[id]) {
@@ -223,11 +247,19 @@ async function run(): Promise<void> {
   }
 }
 
-/** Draws and sends the pictures that this account's hikes lack, a few of them. Never throws, and one run at a time. */
+/** Draws and sends the pictures that this account's hikes lack, a few of them. Never throws, and one run at a time: asked again during one, it looks again after it. */
 export function refreshMapPictures(): Promise<void> {
-  running ??= run()
-    .catch((e) => console.warn('hike: map pictures', e))
-    .finally(() => (running = null));
+  if (running) {
+    again = true;
+    return running;
+  }
+  const runs = async () => {
+    do {
+      again = false;
+      await run().catch((e) => console.warn('hike: map pictures', e));
+    } while (again);
+  };
+  running = runs().finally(() => (running = null));
   return running;
 }
 
