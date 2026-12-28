@@ -1,13 +1,7 @@
 User-agent: *
 Allow: /
-Disallow: /account
-# Pages that show only what is on the reader's own phone or account.
-Disallow: /admin
-Disallow: /been
-Disallow: /f
-Disallow: /friends
-Disallow: /hike
-Disallow: /reset-password
-Disallow: /tracks
+# The pages that show only what is on the reader's own phone or account say noindex themselves
+# (src/lib/seo/seo.ts). They are not disallowed here: a page a search engine may not read is one
+# whose noindex it never sees, and it lists the address all the same.
 
 Sitemap: https://spoorsny.app/sitemap.xml

@@ -64,6 +64,21 @@ test('no two route pages share a title, and the sitemap lists every route @core'
   expect(locs).toContain('https://spoorsny.app/area/table-mountain');
 
   const robots = await (await request.get('robots.txt')).text();
-  expect(robots).toContain('Disallow: /account');
+  // A page robots.txt keeps a search engine from reading is one whose noindex it never sees.
+  expect(robots).not.toContain('Disallow');
   expect(robots).toContain('Sitemap: https://spoorsny.app/sitemap.xml');
+});
+
+test('no personal page is offered to a search engine, and every public one is @core', async ({ request }) => {
+  const head = async (path: string) => (await (await request.get(path)).text()).split('</head>')[0];
+  for (const path of ['account', 'admin', 'been', 'f', 'friends', 'friends/hike', 'hike', 'profile', 'reset-password', 'settings', 't', 'tracks', 'verify-email']) {
+    const html = await head(path);
+    expect(html.match(/<meta name="robots" content="noindex"\s*\/?>/g), path).toHaveLength(1);
+    expect(html, path).not.toContain('rel="canonical"');
+  }
+  for (const path of ['', `route/${ROUTE}`, 'area/table-mountain', 'privacy']) {
+    const html = await head(path);
+    expect(html, path).not.toContain('noindex');
+    expect(html.match(/<link rel="canonical" href="[^"]*"/g), path).toEqual([`<link rel="canonical" href="https://spoorsny.app/${path}"`]);
+  }
 });
