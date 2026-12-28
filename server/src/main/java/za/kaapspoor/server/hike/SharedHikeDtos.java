@@ -75,9 +75,17 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) double[][][] line,
             @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double") Double distanceM,
             @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer ascentM,
-            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS,
-            @Schema(types = {"string", "null"}, description = "Sent back with a picture drawn from this line."
-                    + " It changes with the line friends get; null when there is no line here to draw") String stamp) {}
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS) {}
+
+    /**
+     * The line of the owner's own hike exactly as its friends get it now, whoever it is shared with: whole while its
+     * ends are shown, and cut while they are hidden. The hike's map picture is drawn from this and sent with the
+     * stamp. Both null when friends get no line: there is then no picture to draw.
+     */
+    public record HikeAsFriends(
+            @Schema(requiredMode = REQUIRED) double[][][] line,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}, description = "Changes whenever the line does")
+                    String stamp) {}
 
     /** One row of the list of friends' hikes: the figures (for the part of the track the reader is shown) and the
      * first photos, and no line. */

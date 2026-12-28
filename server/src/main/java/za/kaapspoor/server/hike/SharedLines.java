@@ -1,6 +1,5 @@
 package za.kaapspoor.server.hike;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import org.locationtech.jts.geom.MultiLineString;
@@ -19,8 +18,11 @@ import za.kaapspoor.server.track.TrackLines;
 @Component
 public class SharedLines {
 
-    private static final String SQL = "select ST_AsText(case when h.user_id = ? or not h.hide_ends"
-            + " then t.line::geometry else " + HiddenEnds.trimmedSql("t") + " end)"
+    /** What anyone but the owner is given of the line: every answer to a friend, and the stamp, is made from this. */
+    private static final String FRIENDS_LINE = "case when not h.hide_ends then t.line::geometry else "
+            + HiddenEnds.trimmedSql("t") + " end";
+
+    private static final String SQL = "select ST_AsText(case when h.user_id = ? then t.line::geometry else " + FRIENDS_LINE + " end)"
             + " from hike h join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null"
             + " where h.id = ?";
 
@@ -29,22 +31,18 @@ public class SharedLines {
             + " where h.id = ?";
 
     /**
-     * The line without its ends, and the stamp of the line friends get: a SHA-256 of that very line, which is cut or
-     * whole as the hike says. So the stamp changes when the ends are hidden or shown, and with the line, the zones and
-     * the way of cutting. Null when nothing is left without the ends: there is then nothing to draw a picture from.
-     * Both come from one statement, so a stamp is never that of a line other than the one it is sent with. The stamp
-     * goes to the hike's owner only.
+     * The line friends get, with its stamp: a SHA-256 of that very line. So the stamp changes when the ends are hidden
+     * or shown, and with the line, the zones and the way of cutting. Both come from one statement, so a stamp is never
+     * that of another line than the one it is sent with. Whether friends may open the hike at all is not asked here.
      */
-    private static final String CUT = "with line as materialized (select h.hide_ends, t.line::geometry as whole, "
-            + HiddenEnds.trimmedSql("t") + " as cut"
+    private static final String AS_FRIENDS = "with friends as materialized (select " + FRIENDS_LINE + " as line"
             + " from hike h join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null"
             + " where h.id = ? and h.deleted_at is null)"
-            + " select case when cut is not null then"
-            + " encode(sha256(ST_AsBinary(case when hide_ends then cut else whole end, 'NDR')), 'hex') end as stamp,"
-            + " ST_AsText(cut) as cut from line";
+            + " select ST_AsText(line), encode(sha256(ST_AsBinary(line, 'NDR')), 'hex') from friends"
+            + " where line is not null and not ST_IsEmpty(line)";
 
-    /** A hike's line without its ends, with the stamp of the line its friends get; both null when none of it is left. */
-    public record Cut(double[][][] line, String stamp) {}
+    /** The line a hike's friends get, and its stamp, which goes to the hike's owner only; both null when they get none. */
+    public record Stamped(double[][][] line, String stamp) {}
 
     private final JdbcTemplate jdbc;
 
@@ -62,14 +60,15 @@ public class SharedLines {
         return read(jdbc.query(WITHOUT_ENDS, (rs, n) -> rs.getString(1), hikeId));
     }
 
-    public Cut cut(UUID hikeId) {
-        return jdbc.query(CUT, (rs, n) -> new Cut(read(Collections.singletonList(rs.getString("cut"))), rs.getString("stamp")), hikeId)
-                .stream().findFirst().orElse(new Cut(null, null));
+    /** What anyone but the owner is given of the line now, with its stamp. */
+    public Stamped asFriends(UUID hikeId) {
+        return jdbc.query(AS_FRIENDS, (rs, n) -> new Stamped(read(List.of(rs.getString(1))), rs.getString(2)), hikeId)
+                .stream().findFirst().orElse(new Stamped(null, null));
     }
 
-    /** The stamp of the line the hike's friends get now ({@link #CUT}), or null. */
+    /** The stamp of the line the hike's friends get now, or null. */
     public String stamp(UUID hikeId) {
-        return cut(hikeId).stamp();
+        return asFriends(hikeId).stamp();
     }
 
     private static double[][][] read(List<String> wkt) {

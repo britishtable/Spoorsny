@@ -42,9 +42,11 @@ public class MapPictures {
     private static final Logger log = LoggerFactory.getLogger(MapPictures.class);
 
     static final int MAX_BYTES = 1_000_000;
-    static final int MAX_SIDE = 4000;
+    /** Every map picture of one account together: about 3,000 hikes at a typical 100 KB each. */
+    static final long MAX_ACCOUNT_BYTES = 300_000_000;
     static final String NO_HIKE = "We couldn't find that hike.";
-    static final String NOT_A_PICTURE = "That file isn't a picture.";
+    static final String NOT_A_PICTURE = "That file isn't a JPEG or WebP picture of at most 2,000 pixels a side.";
+    static final String ACCOUNT_FULL = "Your hikes' map pictures fill the space an account can keep.";
     static final String LINE_CHANGED = "The hike's line has changed. Draw its map again.";
 
     private final JdbcTemplate jdbc;
@@ -101,9 +103,7 @@ public class MapPictures {
             throw new BadRequestException("A map picture can be at most 1 MB.");
         }
         PictureFile file = PictureFile.read(image).orElseThrow(() -> new BadRequestException(NOT_A_PICTURE));
-        if (file.width() > MAX_SIDE || file.height() > MAX_SIDE) {
-            throw new BadRequestException("A picture's size must be between 1 and 4,000 pixels.");
-        }
+        requireRoom(me, hikeId, image.length);
         // Under a name of its own and before the lock is taken: a slow store holds up nobody's writes, and the
         // picture in place is left alone until this one replaces it.
         UUID fileId = UUID.randomUUID();
@@ -123,6 +123,7 @@ public class MapPictures {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         requireStamp(me, hikeId, stamp);
+        requireRoom(me, hikeId, bytes);
         List<String> before = jdbc.query("delete from hike_map_picture where hike_id = ? returning file_id",
                 (rs, n) -> key(me, rs.getObject(1, UUID.class)), hikeId);
         jdbc.update("insert into hike_map_picture (hike_id, user_id, file_id, stamp, content_type, width, height, bytes,"
@@ -147,7 +148,20 @@ public class MapPictures {
         }
     }
 
-    record Stored(String key, String contentType) {}
+    /** 409, as for photos, when the account's other map pictures and this one would pass what an account may keep. */
+    private void requireRoom(UUID me, UUID hikeId, long adding) {
+        Long stored = jdbc.queryForObject(
+                "select coalesce(sum(bytes), 0) from hike_map_picture where user_id = ? and hike_id <> ?", Long.class, me, hikeId);
+        if (stored != null && stored + adding > MAX_ACCOUNT_BYTES) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ACCOUNT_FULL);
+        }
+    }
+
+    record Stored(UUID hikeId, UUID owner, UUID fileId, String contentType) {
+        String key() {
+            return MapPictures.key(owner, fileId);
+        }
+    }
 
     /** The picture for a signed-in viewer; empty when they may not see the hike or it has no current picture. */
     Optional<Stored> forViewer(UUID viewer, UUID hikeId) {
@@ -177,16 +191,22 @@ public class MapPictures {
             return Optional.empty();
         }
         Row r = found.get();
+        Stored file = new Stored(hikeId, r.owner(), r.fileId(), r.contentType());
         if (!r.stamp().equals(lines.stamp(hikeId))) {
-            // No trigger saw this coming: the way lines are cut has changed since. It goes, and is drawn again.
-            transaction.executeWithoutResult(tx -> {
-                lock(r.owner());
-                jdbc.update("update hike_map_picture set stale = true where hike_id = ? and file_id = ?", hikeId, r.fileId());
-                dropStale(r.owner(), null);
-            });
+            // No trigger saw this coming: the way lines are cut has changed since.
+            forget(file);
             return Optional.empty();
         }
-        return Optional.of(new Stored(key(r.owner(), r.fileId()), r.contentType()));
+        return Optional.of(file);
+    }
+
+    /** Drops a picture found, as it was asked for, to be of another line or without its file: its owner's app draws it again. */
+    void forget(Stored file) {
+        transaction.executeWithoutResult(tx -> {
+            lock(file.owner());
+            jdbc.update("update hike_map_picture set stale = true where hike_id = ? and file_id = ?", file.hikeId(), file.fileId());
+            dropStale(file.owner(), null);
+        });
     }
 
     /**

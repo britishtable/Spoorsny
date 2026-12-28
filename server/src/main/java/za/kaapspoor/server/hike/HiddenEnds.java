@@ -10,6 +10,11 @@ package za.kaapspoor.server.hike;
  * server for someone who is not the owner. Everything here fails closed: a track without both of its zones,
  * or with a zone that is not its owner's or does not hide {@link #PROMISED_M} around the end, has no line to
  * show and nothing outside its hidden ends.
+ *
+ * <p>Changing how a line is cut (the metres, the margin, the zones' radius, or the SQL below) needs a migration that
+ * marks every kept map picture stale: {@code update hike_map_picture set stale = true}. V31's triggers see a line, a
+ * zone or a hike change, and cannot see this code change. Without it an old picture is still refused when it is opened,
+ * but until then it is listed, and its owner's app is told that it is current.
  */
 public final class HiddenEnds {
 

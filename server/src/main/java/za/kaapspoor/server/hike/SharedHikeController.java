@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import za.kaapspoor.server.hike.SharedHikeDtos.FriendHikePage;
+import za.kaapspoor.server.hike.SharedHikeDtos.HikeAsFriends;
 import za.kaapspoor.server.hike.SharedHikeDtos.HikeWithoutEnds;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedHike;
 
@@ -42,6 +43,15 @@ public class SharedHikeController {
     @GetMapping("/hikes/{id}/without-ends")
     public HikeWithoutEnds hikeWithoutEnds(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return service.withoutEnds(UUID.fromString(jwt.getSubject()), id);
+    }
+
+    /**
+     * The caller's own hike's line exactly as its friends get it now, with the stamp a map picture drawn from it is sent
+     * with. 404 for anyone else's hike; a hike with no line to show answers with nulls.
+     */
+    @GetMapping("/hikes/{id}/as-friends")
+    public HikeAsFriends hikeAsFriends(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return service.asFriends(UUID.fromString(jwt.getSubject()), id);
     }
 
     /**

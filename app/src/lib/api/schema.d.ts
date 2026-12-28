@@ -628,6 +628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hikes/{id}/as-friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["hikeAsFriends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hikes/{id}/comments": {
         parameters: {
             query?: never;
@@ -1604,6 +1620,11 @@ export interface components {
             routeId: string | null;
             title: string;
         };
+        HikeAsFriends: {
+            line: number[][][] | null;
+            /** @description Changes whenever the line does */
+            stamp: string | null;
+        };
         HikeChanges: {
             hasMore: boolean;
             hikes: components["schemas"]["Hike"][];
@@ -1636,8 +1657,6 @@ export interface components {
             /** Format: int32 */
             durationS: number | null;
             line: number[][][];
-            /** @description Sent back with a picture drawn from this line. It changes with the line friends get; null when there is no line here to draw */
-            stamp?: string | null;
         };
         HikeWrite: {
             /** Format: date */
@@ -3272,6 +3291,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    hikeAsFriends: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HikeAsFriends"];
+                };
             };
         };
     };

@@ -5,7 +5,6 @@ import static za.kaapspoor.server.hike.ShareFixtures.run;
 import static za.kaapspoor.server.hike.ShareFixtures.wkt;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -57,15 +56,23 @@ class MapPictureUploadTest {
         UUID hike = f.hike(me, "FRIENDS", f.track(me, wkt(run(0, 0, 0, 3000, 50))));
         HttpHeaders auth = new HttpHeaders();
         auth.setBearerAuth(token);
-        String stamp = http.exchange("/api/v1/hikes/" + hike + "/without-ends", HttpMethod.GET, new HttpEntity<>(auth),
+        String stamp = http.exchange("/api/v1/hikes/" + hike + "/as-friends", HttpMethod.GET, new HttpEntity<>(auth),
                 JsonNode.class).getBody().get("stamp").asText();
 
-        assertThat(send(auth, hike, Arrays.copyOf(MapPictureApiTest.JPEG, 1_000_000), stamp)).isEqualTo(204);
+        assertThat(send(auth, hike, MapPictureApiTest.jpegOf(1_000_000), stamp)).isEqualTo(204);
         byte[] back = http.exchange("/api/v1/hikes/" + hike + "/map-picture/file", HttpMethod.GET, new HttpEntity<>(auth),
                 byte[].class).getBody();
         assertThat(back).hasSize(1_000_000);
-        assertThat(send(auth, hike, Arrays.copyOf(MapPictureApiTest.JPEG, 1_000_001), stamp)).isEqualTo(400);
+        assertThat(send(auth, hike, MapPictureApiTest.jpegOf(1_000_001), stamp)).isEqualTo(400);
         assertThat(send(auth, hike, new byte[1_200_000], stamp)).isEqualTo(413);
+
+        // The signal went half-way: the form has no end.
+        HttpHeaders cut = new HttpHeaders();
+        cut.addAll(auth);
+        cut.setContentType(MediaType.parseMediaType("multipart/form-data; boundary=xyz"));
+        byte[] half = "--xyz\r\nContent-Disposition: form-data; name=\"image\"; filename=\"m\"\r\n\r\nabc".getBytes();
+        assertThat(http.exchange("/api/v1/hikes/" + hike + "/map-picture", HttpMethod.PUT, new HttpEntity<>(half, cut),
+                String.class).getStatusCode().value()).isEqualTo(400);
     }
 
     private int send(HttpHeaders auth, UUID hike, byte[] image, String stamp) {

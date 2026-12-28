@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -25,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.hikemap.MapPictures.Stored;
 import za.kaapspoor.server.media.FileRelay;
+import za.kaapspoor.server.media.FileRelay.FileLost;
 import za.kaapspoor.server.web.RateLimits;
 import za.kaapspoor.server.web.RateLimits.Limit;
 
@@ -32,9 +32,6 @@ import za.kaapspoor.server.web.RateLimits.Limit;
 @RestController
 @RequestMapping("/api/v1/hikes/{id}/map-picture")
 public class MapPictureController {
-
-    /** Not kept at all: once the walker hides the ends, a phone that had the old picture must not show it from its own store. */
-    private static final Duration KEEP = Duration.ZERO;
 
     private final MapPictures pictures;
     private final FileRelay relay;
@@ -48,7 +45,7 @@ public class MapPictureController {
 
     /**
      * Keeps a JPEG or WebP of the caller's own hike's map, at most 1 MB, in place of any before it. {@code stamp} is the
-     * one that came with the line it was drawn from ({@code without-ends}); 409 when the hike's line is no longer that one.
+     * one that came with the line it was drawn from ({@code as-friends}); 409 when the hike's line is no longer that one.
      */
     @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -78,6 +75,12 @@ public class MapPictureController {
 
     private void send(Optional<Stored> found, HttpServletResponse response) throws InterruptedException {
         Stored file = found.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        relay.send(file.key(), file.contentType(), KEEP, response);
+        try {
+            // Never kept by a browser: once the walker hides the ends, it must not show the old picture from its own store.
+            relay.sendUnkept(file.key(), file.contentType(), response);
+        } catch (FileLost lost) {
+            pictures.forget(file);
+            throw lost;
+        }
     }
 }

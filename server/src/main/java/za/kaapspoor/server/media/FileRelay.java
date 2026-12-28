@@ -31,22 +31,34 @@ public class FileRelay {
 
     /** A stored JPEG: 404 when there is no such file. The caller has established that whoever asks may have it. */
     public void send(String key, Duration keep, HttpServletResponse response) throws InterruptedException {
-        send(key, "image/jpeg", keep, response);
+        send(key, "image/jpeg", "private, max-age=" + keep.toSeconds(), response);
     }
 
-    public void send(String key, String contentType, Duration keep, HttpServletResponse response) throws InterruptedException {
+    /** The same for a picture no browser may keep, not even to show it to the same person again. */
+    public void sendUnkept(String key, String contentType, HttpServletResponse response) throws InterruptedException {
+        send(key, contentType, "no-store", response);
+    }
+
+    /** The 404 for a file that storage does not have, though something here points at it. */
+    public static final class FileLost extends ResponseStatusException {
+        FileLost() {
+            super(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    private void send(String key, String contentType, String cacheControl, HttpServletResponse response) throws InterruptedException {
         if (!room.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS)) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         }
         try {
             Optional<StoredFile> found = media.open(key);
             if (found.isEmpty()) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+                throw new FileLost();
             }
             try (InputStream body = found.get().body()) {
                 response.setContentType(contentType);
                 response.setContentLengthLong(found.get().bytes());
-                response.setHeader(HttpHeaders.CACHE_CONTROL, "private, max-age=" + keep.toSeconds());
+                response.setHeader(HttpHeaders.CACHE_CONTROL, cacheControl);
                 OutputStream out = response.getOutputStream();
                 body.transferTo(out);
                 out.flush();

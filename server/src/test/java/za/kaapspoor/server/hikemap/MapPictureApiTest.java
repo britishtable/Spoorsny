@@ -1,6 +1,7 @@
 package za.kaapspoor.server.hikemap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -29,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -38,10 +40,13 @@ import org.springframework.mock.web.MockPart;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import za.kaapspoor.server.MutableClock;
 import za.kaapspoor.server.TestClockConfig;
 import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
+import za.kaapspoor.server.account.ClaimedAccount;
 import za.kaapspoor.server.hike.ShareFixtures;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
@@ -66,6 +71,8 @@ class MapPictureApiTest {
     @Autowired MutableClock clock;
     @Autowired InMemoryMediaStore store;
     @Autowired MediaSweep sweep;
+    @Autowired ClaimedAccount claimed;
+    @Autowired PlatformTransactionManager transactions;
 
     PhotoFixtures p;
     ShareFixtures f;
@@ -102,13 +109,43 @@ class MapPictureApiTest {
     }
 
     static byte[] jpeg(int width, int height) {
+        return encoded(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB));
+    }
+
+    private static byte[] encoded(BufferedImage image) {
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "jpeg", out);
+            ImageIO.write(image, "jpeg", out);
             return out.toByteArray();
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    /** A true JPEG of noise, of exactly so many bytes: the last few thousand are a comment in its header. */
+    static byte[] jpegOf(int bytes) {
+        java.util.Random random = new java.util.Random(1);
+        for (int height = 2000; height > 0; height -= 8) {
+            BufferedImage noise = new BufferedImage(960, height, BufferedImage.TYPE_INT_RGB);
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < 960; x++) {
+                    noise.setRGB(x, y, random.nextInt());
+                }
+            }
+            byte[] made = encoded(noise);
+            int comment = bytes - made.length;
+            if (comment >= 4 && comment < 60_000) {
+                byte[] out = new byte[bytes];
+                System.arraycopy(made, 0, out, 0, 2);
+                out[2] = (byte) 0xFF;
+                out[3] = (byte) 0xFE;
+                out[4] = (byte) (comment - 2 >> 8);
+                out[5] = (byte) (comment - 2);
+                System.arraycopy(made, 2, out, 2 + comment, made.length - 2);
+                return out;
+            }
+        }
+        throw new IllegalStateException("No JPEG of that size");
     }
 
     /** The hike as the app writes it, each time a second later than the last. */
@@ -132,7 +169,7 @@ class MapPictureApiTest {
     }
 
     private String stamp() throws Exception {
-        JsonNode stamp = read(ask(a, "/hikes/" + hike + "/without-ends")).get("stamp");
+        JsonNode stamp = read(ask(a, "/hikes/" + hike + "/as-friends")).get("stamp");
         return stamp.isNull() ? null : stamp.asText();
     }
 
@@ -260,6 +297,36 @@ class MapPictureApiTest {
         assertThat(h.get("routeFirst").asBoolean()).isFalse();
     }
 
+    /** What a picture is drawn from is what a friend's phone is sent, whichever way "hide the ends" stands. */
+    @Test
+    void theOwnerReadsTheLineExactlyAsFriendsGetIt() throws Exception {
+        for (boolean hide : new boolean[] {true, false}) {
+            write(body(hide)).andExpect(status().isOk());
+            JsonNode mine = read(ask(a, "/hikes/" + hike + "/as-friends"));
+            assertThat(mine.get("line")).isEqualTo(read(ask(b, "/hikes/" + hike + "/shared")).get("line"));
+            assertThat(mine.get("line").get(0).size()).isEqualTo(hide ? mine.get("line").get(0).size() : 61);
+            assertThat(mine.get("stamp").asText()).hasSize(64);
+        }
+        ask(b, "/hikes/" + hike + "/as-friends").andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/hikes/" + hike + "/as-friends")).andExpect(status().isUnauthorized());
+        assertThat(read(ask(a, "/hikes/" + hike + "/without-ends")).has("stamp")).isFalse();
+        write(body(true).put("deleted", true)).andExpect(status().isOk());
+        ask(a, "/hikes/" + hike + "/as-friends").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aShortWalkWithItsEndsShownHasAPictureUntilTheyAreHidden() throws Exception {
+        jdbc.update("update track set line = ST_GeogFromText(?) where id = ?", wkt(run(0, 0, 0, 400, 50)), track);
+        write(body(false)).andExpect(status().isOk());
+        String url = pictured();
+        assertThat(open(url).getStatus()).isEqualTo(200);
+        write(body(true)).andExpect(status().isOk());
+        gone(url);
+        JsonNode nothing = read(ask(a, "/hikes/" + hike + "/as-friends"));
+        assertThat(nothing.get("line").isNull()).isTrue();
+        assertThat(nothing.get("stamp").isNull()).isTrue();
+    }
+
     // Keeping and showing
 
     @Test
@@ -275,7 +342,7 @@ class MapPictureApiTest {
                 .doesNotContain(owner.toString()).doesNotContain(friend.toString()).doesNotContain(stamp());
         MockHttpServletResponse file = open(url);
         assertThat(file.getContentType()).isEqualTo("image/jpeg");
-        assertThat(file.getHeader("Cache-Control")).isEqualTo("private, max-age=0");
+        assertThat(file.getHeader("Cache-Control")).isEqualTo("no-store");
         assertThat(file.getHeaderNames()).noneMatch(h -> h.equalsIgnoreCase("Last-Modified") || h.equalsIgnoreCase("ETag"));
         assertThat(byToken(a)).isEqualTo(200);
         assertThat(byToken(b)).isEqualTo(200);
@@ -309,17 +376,11 @@ class MapPictureApiTest {
 
     @Test
     void aWebpIsKeptAsOne() throws Exception {
-        byte[] webp = new byte[60];
-        System.arraycopy("RIFF....WEBPVP8X".getBytes(), 0, webp, 0, 16);
-        webp[16] = 10;
-        webp[24] = (byte) 0xBF; // 959
-        webp[25] = 0x03;
-        webp[27] = (byte) 0xCF; // 719
-        webp[28] = 0x02;
+        byte[] webp = new ClassPathResource("pictures/lossy.webp").getContentAsByteArray();
         send(a, hike, webp, stamp()).andExpect(status().isNoContent());
         JsonNode picture = sharedPicture(b);
-        assertThat(picture.get("width").asInt()).isEqualTo(960);
-        assertThat(picture.get("height").asInt()).isEqualTo(720);
+        assertThat(picture.get("width").asInt()).isEqualTo(96);
+        assertThat(picture.get("height").asInt()).isEqualTo(72);
         assertThat(open(picture.get("url").asText()).getContentType()).isEqualTo("image/webp");
     }
 
@@ -363,10 +424,12 @@ class MapPictureApiTest {
         send(a, hike, new byte[0], stamp).andExpect(status().isBadRequest());
         send(a, hike, "<html>hello</html>".getBytes(), stamp).andExpect(status().isBadRequest());
         send(a, hike, Arrays.copyOf(JPEG, 10), stamp).andExpect(status().isBadRequest());
-        send(a, hike, jpeg(4001, 10), stamp).andExpect(status().isBadRequest());
-        send(a, hike, Arrays.copyOf(JPEG, 1_000_001), stamp).andExpect(status().isBadRequest());
+        send(a, hike, jpeg(2001, 10), stamp).andExpect(status().isBadRequest());
+        send(a, hike, jpegOf(1_000_001), stamp).andExpect(status().isBadRequest());
+        send(a, hike, Arrays.copyOf(JPEG, JPEG.length + 1), stamp).andExpect(status().isBadRequest());
+        send(a, hike, Arrays.copyOf(JPEG, JPEG.length - 200), stamp).andExpect(status().isBadRequest());
         assertThat(files()).isEmpty();
-        send(a, hike, Arrays.copyOf(JPEG, 1_000_000), stamp).andExpect(status().isNoContent());
+        send(a, hike, jpegOf(1_000_000), stamp).andExpect(status().isNoContent());
     }
 
     @Test
@@ -406,6 +469,58 @@ class MapPictureApiTest {
         clock.advance(3590);
         assertThat(open(url).getStatus()).isEqualTo(200);
         clock.advance(20);
+        assertThat(open(url).getStatus()).isEqualTo(404);
+    }
+
+    @Test
+    void anAccountKeepsOnlySoManyBytesOfThem() throws Exception {
+        UUID other = f.hike(owner, "FRIENDS", null);
+        String keep = "insert into hike_map_picture (hike_id, user_id, file_id, stamp, content_type, width, height, bytes, received_at)"
+                + " values (?, ?, ?, 'x', 'image/jpeg', 1, 1, ?, now())";
+        jdbc.update(keep, other, owner, UUID.randomUUID(), 300_000_000L - JPEG.length + 1);
+        send(a, hike, JPEG, stamp()).andExpect(status().isConflict());
+        assertThat(files()).isEmpty();
+        jdbc.update("update hike_map_picture set bytes = bytes - 1");
+        send(a, hike, JPEG, stamp()).andExpect(status().isNoContent());
+        // A new one in place of the hike's own takes no more room.
+        send(a, hike, JPEG, stamp()).andExpect(status().isNoContent());
+        assertThat(files()).hasSize(1);
+    }
+
+    @Test
+    void aPictureWhoseFileStorageHasLostIsForgottenSoThatItIsDrawnAgain() throws Exception {
+        String url = pictured();
+        long before = mine().get("revision").asLong();
+        files().forEach(store::delete);
+        assertThat(open(url).getStatus()).isEqualTo(404);
+        gone(url);
+        assertThat(rows()).isZero();
+        assertThat(mine().get("revision").asLong()).isGreaterThan(before);
+        assertThat(open(pictured()).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void aFriendWhoIsRemovedAndAHikeAnAdminHidStopIt() throws Exception {
+        String url = pictured();
+        jdbc.update("update hike set hidden_at = now() where id = ?", hike);
+        assertThat(open(url).getStatus()).isEqualTo(404);
+        assertThat(byToken(b)).isEqualTo(404);
+        assertThat(read(ask(b, "/friends/hikes")).get("hikes")).isEmpty();
+        assertThat(byToken(a)).isEqualTo(200);
+        jdbc.update("update hike set hidden_at = null where id = ?", hike);
+        assertThat(open(url).getStatus()).isEqualTo(200);
+
+        mvc.perform(delete("/api/v1/friends/" + friend).header("Authorization", "Bearer " + a)).andExpect(status().is2xxSuccessful());
+        assertThat(open(url).getStatus()).isEqualTo(404);
+        assertThat(byToken(b)).isEqualTo(404);
+    }
+
+    @Test
+    void itGoesWhenTheAccountIsClaimedByItsRealOwner() throws Exception {
+        String url = pictured();
+        new TransactionTemplate(transactions).executeWithoutResult(tx -> claimed.dropWhatOthersCanReach(owner, "Sam"));
+        assertThat(rows()).isZero();
+        assertThat(files()).isEmpty();
         assertThat(open(url).getStatus()).isEqualTo(404);
     }
 

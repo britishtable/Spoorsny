@@ -13,6 +13,7 @@ class SharedHikeOpenApi {
 
     private static final Map<String, String[]> NULLABLE = Map.of(
             "SharedHike", new String[] {"line", "bbox"},
+            "HikeAsFriends", new String[] {"line"},
             "SharedPhoto", new String[] {"pin"});
 
     @Bean

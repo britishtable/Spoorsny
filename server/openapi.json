@@ -1216,6 +1216,42 @@
         ],
         "type" : "object"
       },
+      "HikeAsFriends" : {
+        "properties" : {
+          "line" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "items" : {
+                    "items" : {
+                      "format" : "double",
+                      "type" : "number"
+                    },
+                    "type" : "array"
+                  },
+                  "type" : "array"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "stamp" : {
+            "description" : "Changes whenever the line does",
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "line",
+          "stamp"
+        ],
+        "type" : "object"
+      },
       "HikeChanges" : {
         "properties" : {
           "hasMore" : {
@@ -1335,13 +1371,6 @@
               "type" : "array"
             },
             "type" : "array"
-          },
-          "stamp" : {
-            "description" : "Sent back with a picture drawn from this line. It changes with the line friends get; null when there is no line here to draw",
-            "type" : [
-              "string",
-              "null"
-            ]
           }
         },
         "required" : [
@@ -5051,6 +5080,37 @@
         },
         "tags" : [
           "activity-controller"
+        ]
+      }
+    },
+    "/api/v1/hikes/{id}/as-friends" : {
+      "get" : {
+        "operationId" : "hikeAsFriends",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HikeAsFriends"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "shared-hike-controller"
         ]
       }
     },

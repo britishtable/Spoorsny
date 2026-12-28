@@ -13,6 +13,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import za.kaapspoor.server.auth.InvalidTokenException;
 import za.kaapspoor.server.auth.PasswordAuthService;
@@ -34,6 +35,12 @@ public class ProblemHandlers extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     ProblemDetail badRequest(BadRequestException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    /** A form that broke off or cannot be read: the signal went, or it was never one. (One too large is a 413, above.) */
+    @ExceptionHandler(MultipartException.class)
+    ProblemDetail brokenForm(MultipartException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The upload did not arrive whole. Try again.");
     }
 
     @ExceptionHandler(InvalidTokenException.class)

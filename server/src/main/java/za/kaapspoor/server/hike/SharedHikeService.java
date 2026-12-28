@@ -34,6 +34,7 @@ import za.kaapspoor.server.hike.ReviewAnswers.Safety;
 import za.kaapspoor.server.hike.ReviewAnswers.Water;
 import za.kaapspoor.server.hike.SharedHikeDtos.FriendHike;
 import za.kaapspoor.server.hike.SharedHikeDtos.FriendHikePage;
+import za.kaapspoor.server.hike.SharedHikeDtos.HikeAsFriends;
 import za.kaapspoor.server.hike.SharedHikeDtos.HikeWithoutEnds;
 import za.kaapspoor.server.hike.SharedHikeDtos.MapPicture;
 import za.kaapspoor.server.hike.SharedHikeDtos.SharedHike;
@@ -223,18 +224,30 @@ public class SharedHikeService {
                 line != null && r.endsHidden(), r.loggedByHand(), mine, mapPicture(me, r), r.routeFirst());
     }
 
+    /** The line of the caller's own hike as a friend who may open it gets it now, to draw its map picture from. */
+    @Transactional(readOnly = true)
+    public HikeAsFriends asFriends(UUID me, UUID id) {
+        if (!isActive(me)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        if (jdbc.queryForList("select id from hike where id = ? and user_id = ? and deleted_at is null", UUID.class, id, me).isEmpty()) {
+            throw notFound();
+        }
+        SharedLines.Stamped friends = lines.asFriends(id);
+        return new HikeAsFriends(friends.line(), friends.stamp());
+    }
+
     /** The caller's own hike with its ends always left off, the same line and figures a friend gets when they are hidden. */
     @Transactional(readOnly = true)
     public HikeWithoutEnds withoutEnds(UUID me, UUID id) {
         if (!isActive(me)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        SharedLines.Cut cut = lines.cut(id);
-        double[][][] line = cut.line();
+        double[][][] line = lines.withoutEnds(id);
         return jdbc.query(WITHOUT_ENDS, (rs, n) -> {
             double share = line == null ? 0 : rs.getDouble("shown_share");
             return new HikeWithoutEnds(line, shown(rs.getDouble("distance_m"), share),
-                    shown((Integer) rs.getObject("ascent_m"), share, 10), shown((Integer) rs.getObject("moving_s"), share, 60), cut.stamp());
+                    shown((Integer) rs.getObject("ascent_m"), share, 10), shown((Integer) rs.getObject("moving_s"), share, 60));
         }, id, me).stream().findFirst().orElseThrow(SharedHikeService::notFound);
     }
 
