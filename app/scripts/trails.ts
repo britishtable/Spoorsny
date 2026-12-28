@@ -82,6 +82,15 @@ export function midpoint(pieces: number[][][]): number[] {
   return all[0];
 }
 
+/**
+ * A name on OpenStreetMap that is no trail's: a parkrun's course, or a warning a mapper wrote where the
+ * name goes ("Forest Buzzard (caution)"). Only what is plain from the name alone: 'Danger Point' is a
+ * place, and whether a road or a promenade is a walk is for a person to say (tools/network/<region>-osm-drop.json).
+ * The path itself stays drawn on the map.
+ */
+export const notATrail = (name: string): boolean =>
+  /\bpark ?run\b(?!-)/i.test(name) || /\((?:caution|warning|danger|closed)\b[^)]*\)|^(?:caution|warning|danger)\s*[:!–-]|^no entry\b/i.test(name);
+
 export function trailRoutes(args: {
   networks: NetworkInput[];
   shapes: FeatureCollection<Polygon, { areaId: string; parent: string | null }>;
@@ -322,7 +331,17 @@ export function withTrails(args: {
   titles?: Record<string, string>;
   direction?: RouteDirection;
 }) {
-  const raw = new Map(args.regionIds.map((id) => [id, args.readNetwork(id)]));
+  const dropped = new Set<string>();
+  const raw = new Map(args.regionIds.map((id) => {
+    const fc = args.readNetwork(id);
+    const features = fc.features.filter(({ properties: p }) => {
+      const from = typeof p.osmRelation === 'number' ? `osm-${p.osmRelation}` : typeof p.osmWay === 'number' ? `osm-way-${p.osmWay}` : null;
+      if (from === null || !notATrail(String(p.name ?? ''))) return true;
+      dropped.add(from);
+      return false;
+    });
+    return [id, { ...fc, features }];
+  }));
   const t = trailRoutes({
     networks: [...raw].map(([regionId, fc]) => ({ regionId, features: fc.features })),
     shapes: args.shapes, guides: args.guide.index, sameAs: args.sameAs, notes: args.notes, titles: args.titles, direction: args.direction
@@ -357,6 +376,8 @@ export function withTrails(args: {
     index: [...index, ...t.entries],
     content: [...content, ...t.content],
     allLines: { ...args.lines, features: [...args.lines.features, ...t.lines] },
-    networks
+    networks,
+    /** The ids of the OpenStreetMap routes left out for their names (notATrail). */
+    dropped: [...dropped]
   };
 }

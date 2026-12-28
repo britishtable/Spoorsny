@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trailRoutes, type NetworkInput } from './trails';
+import { notATrail, trailRoutes, withTrails, type NetworkInput } from './trails';
 import type { RouteIndexEntry } from '../src/lib/data/types';
 import type { TrailNote } from '../src/lib/map/trail-notes';
 
@@ -335,5 +335,28 @@ describe('trailRoutes: a route drawn in several pieces', () => {
     const { lineStats } = trailRoutes({ networks: [{ regionId: 'cape-town', features: [own(main), own(up)] }], shapes, guides, sameAs: {}, notes }).content[0];
     expect(km(lineStats!.distanceM)).toBe('2.3');
     expect(lineStats!.pieces).toBe('apart');
+  });
+});
+
+describe('a mapped name that is no trail', () => {
+  it('is a parkrun, or a warning written where the name goes', () => {
+    for (const name of ['Parkrun', 'Parkrun / Parkrun', 'ParkRun Benguela Cove', 'Root 44 park run', 'Forest Buzzard (caution)', 'Kloof Path (closed)', 'CAUTION: steep', 'Warning - rockfall', 'No entry'])
+      expect(notATrail(name), name).toBe(true);
+  });
+
+  it('is not a road, a promenade, or a place whose name holds such a word', () => {
+    for (const name of ['Danger Point Walk', 'Rocket Road', 'Sea Point Promenade Walk', 'Origin Avenue', 'Park Run-off Path', 'Closed Kloof', 'Dog Walk'])
+      expect(notATrail(name), name).toBe(false);
+  });
+
+  it('is in neither the route list nor what the map opens a route by, and the rest stay; a line of our own is never judged by its name', () => {
+    const own = line({ id: 'x-1', route: 'x', name: 'Ridge (caution)', basis: 'osm' }, [[18.3, -34, 1], [18.31, -34, 2]]);
+    const r = withTrails({
+      guide: { index: guides, content: [] }, lines: { features: [] }, shapes, regionIds: ['cape-town'], notes: {}, sameAs: {},
+      readNetwork: () => ({ type: 'FeatureCollection', features: [osm(7, 'Parkrun', [[18.3, -34], [18.31, -34]]), osm(8, 'Kloof Path', [[18.3, -34], [18.31, -34]]), own] })
+    });
+    expect(r.index.map((e) => e.id).filter((id) => !guides.some((g) => g.id === id))).toEqual(['osm-8', 'cape-town--x']);
+    expect(r.networks.get('cape-town')!.features.map((f) => f.properties.routeId)).toEqual(['osm-8', 'cape-town--x']);
+    expect(r.dropped).toEqual(['osm-7']);
   });
 });

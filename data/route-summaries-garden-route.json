@@ -1,6 +1,6 @@
 {
  "region": "garden-route",
- "generated": "2026-12-25",
+ "generated": "2026-12-28",
  "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
  "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
  "summaries": {
@@ -66,7 +66,6 @@
   "osm-way-533622778": "A loop from Garden of Eden. There is little climbing, and the high point, about 260 m, is about halfway round.",
   "osm-way-559451096": "The line starts near Ebb and Flow Rest Camp - North. Most of the climbing is in the first half, and the high point, about 160 m, is about a third of the way along. It meets Half Collared Kingfisher Trail and Dewaal Drive to Bosduif.",
   "osm-way-588336649": "The line starts near Woodville Big Tree. There is little climbing, and the high point, about 290 m, is about halfway along. It meets Woodville Forest Trail. OSM records the surface as mostly gravel.",
-  "osm-way-67050372": "The line is not a loop. The high point is about 350 m.",
   "osm-way-67712744": "A loop from Dalene Matthee. The high point, about 430 m, is at the start.",
   "osm-way-770371057": "The line starts near Buffelsbaai Wildside Parking. There is little climbing, and the high point, about 10 m, is at the start. It meets Buffalo Bay Trail. OSM records the surface as mostly sand.",
   "osm-way-834283585": "A loop. There is little climbing, and the high point, about 240 m, is at the start.",

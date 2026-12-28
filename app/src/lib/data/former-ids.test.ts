@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { currentRouteId, FORMER_IDS, formerIdProblems } from './former-ids';
+import { currentRouteId, FORMER_IDS, formerIdProblems, GONE_ROUTES, goneRouteProblems } from './former-ids';
 
 describe('former route ids', () => {
   it("reads OSM's retired Nursery Ravine as the guide's Nursery Ravine", () => {
@@ -21,5 +21,19 @@ describe('former route ids', () => {
       'osm-7057849 is listed again: drop it from FORMER_IDS',
       'osm-7057849 now opens table-mountain--newlands-east--nursery-ravine, which is not in the route list'
     ]);
+  });
+});
+
+describe('goneRouteProblems', () => {
+  const areas = new Set(Object.values(GONE_ROUTES));
+
+  it('accepts the committed list against the routes the build drops', () => {
+    expect(goneRouteProblems(Object.keys(GONE_ROUTES).filter((a) => a.startsWith('osm-')), new Set(), areas)).toEqual([]);
+  });
+
+  it('reports a dropped route whose old address would be a dead link, one that is back, and an area with no page', () => {
+    expect(goneRouteProblems(['osm-way-1'], new Set(), areas)[0]).toContain('osm-way-1');
+    expect(goneRouteProblems([], new Set(['parkrun-parkrun']), areas)[0]).toContain('parkrun-parkrun');
+    expect(goneRouteProblems([], new Set(), new Set(['overberg', 'garden-route']))[0]).toContain('magaliesberg');
   });
 });
