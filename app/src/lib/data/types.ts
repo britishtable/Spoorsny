@@ -287,6 +287,8 @@ export interface Hike {
   shareConfirmed?: boolean;
   /** The picture of the hike's map comes before its photos where others see it. Absent: never chosen here, nor said by the server. */
   routeFirst?: boolean;
+  /** The server's last answer said nothing of `routeFirst`, as one from before it does: to be sent again (sync/sync.ts). This phone's own. */
+  routeFirstWaiting?: true;
   notesVisibility: Visibility; // always PRIVATE: notes are never shared; kept for old exports
   plan?: JournalPlan;
   review?: Review;

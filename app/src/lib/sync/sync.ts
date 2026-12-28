@@ -35,6 +35,11 @@ export interface SyncState {
 
 const DEBOUNCE_MS = 2000;
 
+/** How long a server that said nothing of `routeFirst` is left before it is sent again. */
+const ROUTE_FIRST_AGAIN_MS = 60 * 60_000;
+/** Not before then, unless an answer shows that the server knows of it. */
+let routeFirstAgainAt = 0;
+
 /** The engine's state belongs to the user it last ran for; another user starts from scratch. */
 const engine = writable<{ user: string | null; status: Exclude<SyncStatus, 'off'>; lastSyncedAt: string | null }>({
 	user: null, status: 'idle', lastSyncedAt: null
@@ -87,7 +92,8 @@ const canonical = (iso: string) => new Date(iso).toISOString();
 /**
  * `local` is this phone's copy. A live hike that comes without a summary (the server has none, or
  * is from before summaries) keeps the local one, and is not queued again for it; ends hidden
- * since it was made here are taken out of it.
+ * since it was made here are taken out of it. A choice to lead with the route that the server says
+ * nothing of is kept, and marked to be sent again.
  */
 function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike {
 	const h: Hike = {
@@ -102,6 +108,10 @@ function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike
 	if (s.shareConfirmed) h.shareConfirmed = true;
 	// Only a server that keeps map pictures says these; without that they stay unknown.
 	if (typeof s.routeFirst === 'boolean') h.routeFirst = s.routeFirst;
+	else if (!s.deleted && local?.routeFirst !== undefined) {
+		h.routeFirst = local.routeFirst;
+		if (local.pending || local.routeFirstWaiting) h.routeFirstWaiting = true;
+	}
 	if (typeof s.mapPictureCurrent === 'boolean') h.mapPictureCurrent = s.mapPictureCurrent;
 	// Jackson may write absent legs as null; the device never stores them so.
 	if (s.plan) h.plan = cleanPlan(s.plan);
@@ -119,15 +129,25 @@ const problemDetail = (error: unknown) => detailOr(error, "The server didn't acc
 /** Instants compare as times: the server may drop zero millis ("…:00Z" vs "…:00.000Z"). */
 const time = (iso: string) => Date.parse(iso);
 
+/** Learns from an answer whether the server knows of `routeFirst`; `sent` is the hike it answers, for a push. */
+function heardOfRouteFirst(s: ServerHike, sent?: Hike): void {
+	if (typeof s.routeFirst === 'boolean') routeFirstAgainAt = 0;
+	else if (sent?.routeFirst !== undefined && !s.deleted) routeFirstAgainAt = Date.now() + ROUTE_FIRST_AGAIN_MS;
+}
+
 async function push(client: Client, me: string): Promise<void> {
-	const queue = [...get(hikes).values()].filter((h) => h.pending && (h.owner === null || h.owner === me));
+	const queue = [...get(hikes).values()].filter((h) =>
+		(h.pending || (h.routeFirstWaiting && !h.deleted && !h.syncError)) && (h.owner === null || h.owner === me));
 	for (const sent of queue) {
+		// Here only for its routeFirst. The first one that gets no answer about it speaks for the rest.
+		if (!sent.pending && Date.now() < routeFirstAgainAt) continue;
 		const res = await request(() =>
 			client.PUT('/api/v1/hikes/{id}', { params: { path: { id: sent.id } }, body: toWrite(sent) })
 		);
 		const current = get(hikes).get(sent.id);
 		const status = res.response.status;
 		if (res.data) {
+			heardOfRouteFirst(res.data, sent);
 			// The server now holds this hike under `me`. Record that even if the user signed out
 			// meanwhile, or it would stay unowned and show up for the next person on this phone.
 			if (current === sent) await applyServerHike(fromServer(res.data, me, current));
@@ -155,6 +175,7 @@ async function pull(client: Client, me: string): Promise<void> {
 		stillSignedInAs(me);
 		if (!res.data) throw new Error(`GET ${res.response.status}`);
 		for (const s of res.data.hikes) {
+			heardOfRouteFirst(s);
 			const local = get(hikes).get(s.id);
 			if (!local || !local.pending || time(s.updatedAt) >= time(local.updatedAt)) {
 				await applyServerHike(fromServer(s, me, local));

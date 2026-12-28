@@ -46,7 +46,7 @@ function fakeServer() {
 	const held = { count: 0 };
 	let pageSize = 50;
 	/** A server from before summaries: it ignores the field and never sends it. */
-	const forgets = { summaries: false, confirming: false };
+	const forgets = { summaries: false, confirming: false, routeFirst: false };
 
 	/** Jackson's default inclusion writes an absent leg as null, so the fake does too. */
 	const jacksonPlan = (p: HikeWrite['plan']) =>
@@ -63,7 +63,7 @@ function fakeServer() {
 			// A write without a summary keeps the stored one. Jackson writes none as null.
 			summary: forgets.summaries ? undefined : (w.summary ?? rows.get(id)?.hike.summary ?? null),
 			// A write that does not say keeps the stored one; a server from before says nothing.
-			...((w.routeFirst ?? rows.get(id)?.hike.routeFirst) === undefined ? {} : { routeFirst: w.routeFirst ?? rows.get(id)!.hike.routeFirst }),
+			...(forgets.routeFirst || (w.routeFirst ?? rows.get(id)?.hike.routeFirst) === undefined ? {} : { routeFirst: w.routeFirst ?? rows.get(id)!.hike.routeFirst }),
 			revision: ++revision, review: w.review ?? null
 		};
 		rows.set(id, { owner, hike });
@@ -114,7 +114,7 @@ function fakeServer() {
 			const existing = rows.get(id);
 			if (existing && existing.owner !== user.id) return json({ detail: 'Not yours.' }, 409);
 			if (existing?.hike.deleted) return json(existing.hike);
-			if (!existing || body.deleted || Date.parse(body.updatedAt) > Date.parse(existing.hike.updatedAt)) {
+			if (!existing || body.deleted || Date.parse(body.updatedAt) >= Date.parse(existing.hike.updatedAt)) {
 				return json(store(user.id, id, body));
 			}
 			return json(existing.hike);
@@ -290,6 +290,61 @@ describe('sync engine', () => {
 		server.store('user-a', 'h2', write({ routeFirst: true }));
 		await syncNow();
 		expect(get(hikes).get('h2')).toMatchObject({ routeFirst: true });
+	});
+
+	it('a server that does not know of the route leading leaves the choice on, and is sent it again when it does', async () => {
+		const real = Date.now;
+		let ahead = 0;
+		vi.spyOn(Date, 'now').mockImplementation(() => real() + ahead);
+		try {
+			await signInAs('a');
+			server.forgets.routeFirst = true;
+			await replaceAll({ hikes: [local('h1', { routeFirst: true }), local('h2', { routeFirst: true })], routeNotes: [] });
+			await syncNow();
+			expect(get(hikes).get('h1')).toMatchObject({ routeFirst: true, pending: false });
+			expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, errorCount: 0 });
+			expect(server.puts).toHaveLength(2);
+			// Never the phone's own mark.
+			expect(server.puts[0].body).toEqual(write({ routeFirst: true }));
+			// Not at every sync: nothing says the server has learnt of it.
+			await syncNow();
+			await syncNow();
+			expect(server.puts).toHaveLength(2);
+			// An hour on, one hike asks for them all.
+			ahead = 61 * 60_000;
+			await signInAs('a');
+			await syncNow();
+			await syncNow();
+			expect(server.puts).toHaveLength(3);
+			expect(get(hikes).get('h1')).toMatchObject({ routeFirst: true, pending: false });
+			server.forgets.routeFirst = false;
+			ahead *= 2;
+			await signInAs('a');
+			await syncNow();
+			expect(server.puts).toHaveLength(5);
+			for (const id of ['h1', 'h2']) {
+				expect(server.rows.get(id)!.hike.routeFirst).toBe(true);
+				expect(get(hikes).get(id)).toMatchObject({ routeFirst: true, pending: false });
+				expect(get(hikes).get(id)).not.toHaveProperty('routeFirstWaiting');
+			}
+			await syncNow();
+			expect(server.puts).toHaveLength(5);
+		} finally {
+			vi.mocked(Date.now).mockRestore();
+		}
+	});
+
+	it('sends the choice again as soon as another hike shows that the server knows of it', async () => {
+		await signInAs('a');
+		server.forgets.routeFirst = true;
+		await replaceAll({ hikes: [local('h1', { routeFirst: true })], routeNotes: [] });
+		await syncNow();
+		server.forgets.routeFirst = false;
+		server.store('user-a', 'h2', write({ routeFirst: false }));
+		await syncNow();
+		await syncNow();
+		expect(server.rows.get('h1')!.hike.routeFirst).toBe(true);
+		expect(server.puts).toHaveLength(2);
 	});
 
 	it('that the hiker chose who sees a hike logged by hand goes to the account and comes back', async () => {
