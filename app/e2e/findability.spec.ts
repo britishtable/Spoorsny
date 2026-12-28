@@ -56,6 +56,13 @@ test("a route's old address, by its id, forwards to its readable one @core", asy
   expect(old).toContain(`<a href="/route/${ROUTE}">`);
 });
 
+test("a parkrun's old address opens its area, and says it is not to be listed @core", async ({ page }) => {
+  await page.goto('route/parkrun-parkrun');
+  await expect(page).toHaveURL(/area\/overberg$/);
+  await expect(page.locator('ul.routes').getByText(/parkrun/i)).toHaveCount(0);
+  expect(await (await page.request.get('route/parkrun-parkrun')).text()).toContain('<meta name="robots" content="noindex">');
+});
+
 test('no two route pages share a title, and the sitemap lists every trail once @core', async ({ request }) => {
   // One request per route: quick alone, slow beside a machine's worth of map tests.
   test.setTimeout(120_000);

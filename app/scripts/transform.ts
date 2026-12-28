@@ -38,7 +38,7 @@ import type { Landmark } from '../src/lib/map/landmarks';
 import type { TrailheadEntry, TrailheadsFile } from '../src/lib/data/trailheads';
 import type { RegionOverviews } from '../src/lib/data/overviews';
 import { PURPOSES } from '../src/lib/data/purposes';
-import { formerIdProblems } from '../src/lib/data/former-ids';
+import { formerIdProblems, goneRouteProblems } from '../src/lib/data/former-ids';
 import {
   resolvePlan, assemble, planSegments, planStats, gapM, joins, JUNCTION_TOLERANCE_M, type PlanSegment
 } from '../src/lib/data/plan';
@@ -777,6 +777,8 @@ async function main() {
     const slug = seo.slugs.get(e.id);
     if (slug) e.slug = slug;
   }
+  const goneProblems = goneRouteProblems(trails.dropped, new Set(index.flatMap((e) => [e.id, e.slug ?? e.id])), new Set(seo.areas.map((a) => a.id)));
+  if (goneProblems.length) throw new Error(`Routes taken off the list are inconsistent:\n${goneProblems.join('\n')}`);
   const parts = sameTrails(content, multiDay.lines);
   for (const e of [...index, ...content]) {
     const whole = parts.get(e.id);

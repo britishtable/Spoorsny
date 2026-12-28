@@ -32,6 +32,12 @@ describe('the route page load', () => {
     await expect(run(fetch, 'osm-way-101560371')).rejects.toMatchObject({ status: 301, location: '/route/giants-cup-trail' });
   });
 
+  it('sends the address of a route that was no trail on to its area, asking for no route file', async () => {
+    const fetch = vi.fn();
+    for (const id of ['parkrun-parkrun', 'osm-way-468814000']) await expect(run(fetch, id)).rejects.toMatchObject({ status: 301, location: '/area/overberg' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("forwards a route's id address to its readable one", async () => {
     const fetch = vi.fn(async () => new Response(JSON.stringify({ id: 'osm-2616770', slug: 'giants-cup-trail' })));
     await expect(run(fetch, 'osm-2616770')).rejects.toMatchObject({ status: 308, location: '/route/giants-cup-trail' });

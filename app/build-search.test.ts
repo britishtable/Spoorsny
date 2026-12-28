@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { GONE_ROUTES } from './src/lib/data/former-ids';
 import { SITE } from './src/lib/seo/seo';
 
 /**
@@ -73,6 +74,14 @@ describe.runIf(built)('the built site, as a search engine reads it', () => {
     expect(wrong.map((p) => `${p.path} -> ${p.refresh}`)).toEqual([]);
     // No route's own page is at a number.
     expect(pages.filter((p) => p.refresh === null && p.path.startsWith('/route/osm-')).map((p) => p.path)).toEqual([]);
+  });
+
+  it('lists no parkrun and no warning as a trail, and leaves their old addresses out of search, each opening its area', () => {
+    expect(pages.filter((p) => p.refresh === null && /^\/route\/.*(park-?run|caution)/.test(p.path)).map((p) => p.path)).toEqual([]);
+    for (const [address, area] of Object.entries(GONE_ROUTES)) {
+      expect(byPath.get(`/route/${address}`)).toMatchObject({ refresh: `/area/${area}`, noindex: true });
+      expect(locs).not.toContain(`${SITE}/route/${address}`);
+    }
   });
 
   it('links to no old address from any page', () => {

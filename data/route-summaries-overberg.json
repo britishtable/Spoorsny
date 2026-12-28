@@ -1,6 +1,6 @@
 {
  "region": "overberg",
- "generated": "2026-12-25",
+ "generated": "2026-12-28",
  "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
  "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
  "summaries": {
@@ -32,8 +32,6 @@
   "osm-way-461324590": "The line is not a loop. The high point, about 200 m, is at one end.",
   "osm-way-464371261": "The line is not a loop. There is little climbing, and the high point is about 10 m.",
   "osm-way-467887877": "There is little climbing, and the high point is about 140 m. It crosses Onrusrivier.",
-  "osm-way-468814000": "A loop. There is little climbing, and the high point is about 80 m. It meets Parkrun.",
-  "osm-way-468834885": "There is little climbing, and the high point is about 70 m. It meets Parkrun / Parkrun.",
   "osm-way-482717530": "The line ends near Jean's Hill. The high point, about 180 m, is at one end. It meets Contour Path and Three Sisters Trail.",
   "osm-way-482717534": "The line starts near Jean's Hill. There is little climbing, and the high point, about 100 m, is at the end.",
   "osm-way-487531082": "The line is not a loop. There is little climbing, and the high point, about 470 m, is at one end.",
@@ -53,7 +51,6 @@
   "osm-way-783349137": "The line is not a loop. There is little climbing, and the high point, about 10 m, is at one end.",
   "osm-way-823584950": "The line runs from Spooknek to Perdeberg Piek Viewpoint. Going that way, most of the climbing is in the first half, and the high point, about 680 m, is about halfway along. It meets Dot's Dash and Highlands Trail.",
   "osm-way-823584955": "The high point, about 400 m, is at one end. It meets Jeans Hill and Three Sisters Trail.",
-  "osm-way-839931111": "The line is not a loop. There is little climbing, and the high point, about 30 m, is at one end.",
   "osm-way-848872835": "The high point, about 640 m, is at one end. It meets Perdeberg Trail.",
   "osm-way-851471745": "The line is not a loop. The high point is about 140 m.",
   "osm-way-950040675": "The high point is about 520 m. It crosses the Steenbras River. It meets Biskloof Ridge C, Crystal Pools at Steenbras and Crystal Pool Hiking Trail.",

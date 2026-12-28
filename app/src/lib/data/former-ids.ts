@@ -40,3 +40,35 @@ export function formerIdProblems(routeIds: Set<string>): string[] {
   }
   return problems;
 }
+
+/**
+ * Addresses of routes that were taken off the list and have no route in their place: what stood there
+ * was no trail (`notATrail`, scripts/trails.ts). Each is the route's id and its readable address, with the
+ * area whose page a link to it opens, so a search result or a saved link is never a dead end.
+ */
+export const GONE_ROUTES: Readonly<Record<string, string>> = {
+  'osm-way-468814000': 'overberg',
+  'parkrun-parkrun': 'overberg',
+  'osm-way-468834885': 'overberg',
+  'parkrun-overberg': 'overberg',
+  'osm-way-839931111': 'overberg',
+  'parkrun-benguela-cove': 'overberg',
+  'osm-way-534816404': 'magaliesberg',
+  'parkrun-magaliesberg': 'magaliesberg',
+  'osm-way-67050372': 'garden-route',
+  'forest-buzzard-caution': 'garden-route'
+};
+
+/**
+ * What is wrong with GONE_ROUTES (scripts/transform.ts throws on any): `dropped` are the ids the build
+ * left out, `addresses` every listed route's id and readable address, `areaIds` the areas with a page.
+ */
+export function goneRouteProblems(dropped: string[], addresses: Set<string>, areaIds: Set<string>): string[] {
+  return [
+    ...dropped.filter((id) => !Object.hasOwn(GONE_ROUTES, id)).map((id) => `${id} is left off the list: give its id and its old address an area in GONE_ROUTES`),
+    ...Object.entries(GONE_ROUTES).flatMap(([address, area]) => [
+      ...(addresses.has(address) ? [`${address} is listed again: drop it from GONE_ROUTES`] : []),
+      ...(areaIds.has(area) ? [] : [`${address} now opens the area ${area}, which has no page`])
+    ])
+  ];
+}
