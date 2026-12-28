@@ -297,6 +297,8 @@ export interface Hike {
   owner: string | null; // user id this hike is synced to; null = never synced
   pending: boolean; // has local changes the server has not accepted
   syncError?: string; // server 400/409 detail; cleared by the next edit
+  /** The account keeps a picture of this hike's map as friends get it now. Absent: the server has not said (hike/map-picture.ts). */
+  mapPictureCurrent?: boolean;
 }
 
 /** Per-route planning notes, separate from any hike. */

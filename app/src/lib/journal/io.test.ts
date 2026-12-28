@@ -18,7 +18,7 @@ const h = (id: string, over: Partial<Hike> = {}): Hike => ({
 
 describe('serialize / parse', () => {
   it('round-trip strips owner/pending/syncError and tombstones', () => {
-    const live = h('1', { syncError: 'x', plan: { main: 'a--b--c/main/main', reversed: true } });
+    const live = h('1', { syncError: 'x', mapPictureCurrent: true, plan: { main: 'a--b--c/main/main', reversed: true } });
     const dead = h('2', { deleted: true });
     const json = serialize({ hikes: [live, dead], routeNotes: [{ routeId: 'r', notes: 'p', updatedAt: 't' }] });
     const raw = JSON.parse(json);
@@ -27,8 +27,9 @@ describe('serialize / parse', () => {
     expect(raw.hikes[0]).not.toHaveProperty('owner');
     expect(raw.hikes[0]).not.toHaveProperty('pending');
     expect(raw.hikes[0]).not.toHaveProperty('syncError');
+    expect(raw.hikes[0]).not.toHaveProperty('mapPictureCurrent');
     const out = parse(json);
-    const { syncError: _s, ...expected } = live;
+    const { syncError: _s, mapPictureCurrent: _m, ...expected } = live;
     expect(out.hikes).toEqual([{ ...expected, owner: null, pending: true }]);
     expect(out.routeNotes).toEqual([{ routeId: 'r', notes: 'p', updatedAt: 't' }]);
   });

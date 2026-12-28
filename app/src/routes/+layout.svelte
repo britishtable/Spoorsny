@@ -114,11 +114,17 @@
     // Sync only once the sign-in, the local hikes and the queued reports are loaded, so the first run sees them.
     let stop: (() => void) | null = null;
     let gone = false;
-    Promise.allSettled([signedIn, hydrate(), hydrateOutbox()]).then(() => { if (!gone) stop = startSync(); });
+    // The pictures of finished hikes' maps, last of all and only once there has been a sync.
+    let stopPictures: (() => void) | null = null;
+    Promise.allSettled([signedIn, hydrate(), hydrateOutbox()]).then(() => {
+      if (gone) return;
+      stop = startSync();
+      void import('$lib/hike/map-picture').then((m) => { if (!gone) stopPictures = m.startMapPictures(); }).catch(() => {});
+    });
     // The website uploads photos only while it's open: it warns before closing while any wait.
     const unguard = guardPhotoUploads();
     return () => {
-      gone = true; stop?.(); stopWatching(); stopPremium(); stopTester(); stopTextScale(); unguard(); window.removeEventListener('focus', refreshFriendsSoon);
+      gone = true; stop?.(); stopPictures?.(); stopWatching(); stopPremium(); stopTester(); stopTextScale(); unguard(); window.removeEventListener('focus', refreshFriendsSoon);
       document.removeEventListener('visibilitychange', onVisibleNotices);
     };
   });

@@ -100,6 +100,8 @@ function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike
 	};
 	// A server from before this never says so: the hike then reads as its owner's alone, which there it is.
 	if (s.shareConfirmed) h.shareConfirmed = true;
+	// Only a server that keeps map pictures says so; without that it stays unknown.
+	if (typeof s.mapPictureCurrent === 'boolean') h.mapPictureCurrent = s.mapPictureCurrent;
 	// Jackson may write absent legs as null; the device never stores them so.
 	if (s.plan) h.plan = cleanPlan(s.plan);
 	if (s.review) h.review = cleanReview(s.review);

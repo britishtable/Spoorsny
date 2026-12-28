@@ -259,6 +259,20 @@ describe('sync engine', () => {
 		expect(get(hikes).get('h2')).toMatchObject({ ...fields, title: 'Second', pending: false });
 	});
 
+	it("keeps whether the server has a hike's map picture, and leaves it unknown when the server does not say", async () => {
+		await signInAs('a');
+		server.store('user-a', 'h1', write({}));
+		server.rows.get('h1')!.hike.mapPictureCurrent = false;
+		server.store('user-a', 'h2', write({}));
+		await syncNow();
+		expect(get(hikes).get('h1')!.mapPictureCurrent).toBe(false);
+		expect(get(hikes).get('h2')).not.toHaveProperty('mapPictureCurrent');
+		// It never goes back up.
+		await updateHike('h1', { notes: 'windy' });
+		await syncNow();
+		expect(server.puts.at(-1)!.body).not.toHaveProperty('mapPictureCurrent');
+	});
+
 	it('that the hiker chose who sees a hike logged by hand goes to the account and comes back', async () => {
 		await signInAs('a');
 		await replaceAll({ hikes: [local('h1', { visibility: 'FRIENDS', shareConfirmed: true })], routeNotes: [] });
