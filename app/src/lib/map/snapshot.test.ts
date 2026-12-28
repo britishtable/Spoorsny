@@ -44,10 +44,16 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('the picture', () => {
   it('shows the line it is given, framed on that line, with the credit in it, and cleans up after itself', async () => {
-    const got = await drawMapPicture(LINE);
+    const drawn = drawMapPicture(LINE);
+    const { width, height } = document.querySelector<HTMLElement>('[aria-hidden="true"]')!.style;
+    const size = [width, height];
+    const got = await drawn;
     expect(got?.type).toBe('image/jpeg');
     const [map] = gl.maps;
     expect(map.options.bounds).toEqual([[18.40, -33.97], [18.43, -33.94]]);
+    // Names and lines twice the size: a map half as wide, drawn at twice the detail, is still 960 by 720.
+    expect(map.options).toMatchObject({ pixelRatio: 2, fitBoundsOptions: { padding: 36, maxZoom: 15 } });
+    expect(size).toEqual(['480px', '360px']);
     expect(map.sources).toMatchObject({ walk: { data: { geometry: { coordinates: LINE } } } });
     expect(texts).toEqual(['© OpenStreetMap']);
     expect(map.removed).toBe(true);

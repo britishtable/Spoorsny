@@ -20,10 +20,10 @@ export const PICTURE = { width: 960, height: 720 } as const;
 /** The server takes no more than this. */
 export const PICTURE_MAX_BYTES = 1_000_000;
 /**
- * How large the map draws its lines and names: 1 gives a map 960 wide, 2 a map 480 wide at twice the
- * detail, so everything on it comes out twice the size in the same picture.
+ * How large the map draws its lines and names: at 2 it is a map 480 wide at twice the detail, so everything
+ * on it comes out twice the size in the same picture. At 1 the names could not be read on a phone.
  */
-const SCALE = 1;
+const SCALE = 2;
 /** Room around the line, clear of the credit in the corner. */
 const MARGIN = 72;
 /** As close as the small map goes. */
