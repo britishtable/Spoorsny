@@ -11,9 +11,10 @@ import type { RouteContent, RouteIndexEntry } from '../data/types';
  * page, its area's page and the sitemap can never disagree.
  */
 export const SITE = 'https://spoorsny.app';
-export const HOME_TITLE = 'Spoorsny – Hiking routes and offline maps across South Africa';
+// What it is, in both: another site is called Spoorsny too.
+export const HOME_TITLE = 'Spoorsny – Hiking app for South Africa, with trails and offline maps';
 export const HOME_DESCRIPTION =
-  'Hiking routes across South Africa, from Cape Town to the Drakensberg, on a detailed trail map, with elevation profiles, offline maps and trail reports from other hikers.';
+  'Spoorsny is a hiking app for South Africa. Find hikes from Cape Town to the Drakensberg on a detailed trail map, with elevation profiles, offline maps and trail reports from other hikers.';
 /** The picture a shared link shows. */
 export const SHARE_IMAGE = `${SITE}/icons/icon-512.png`;
 
@@ -74,7 +75,7 @@ export function inPlace(place: string): string {
   return `in ${WITH_THE.has(place) ? 'the ' : ''}${place}${place === 'Hex River' ? ' mountains' : ''}`;
 }
 
-/** "a 2.9 km route", "an 8.0 km route", "an 11.4 km route". */
+/** "a 2.9 km hike", "an 8.0 km hike", "an 11.4 km hike". */
 const aKm = (distance: string) => `${/^(8|11\.|18\.)/.test(distance) ? 'an' : 'a'} ${distance} km`;
 
 interface Filed { id: string; name: string; side: string | null; overview: string }
@@ -139,24 +140,41 @@ function areaLength(r: RouteContent): Pick<AreaPageRoute, 'distanceKm' | 'of'> {
   return { distanceKm: km(wholeWalk(r.lineStats, r.shape).distanceM), ...(of ? { of: LENGTH_WORDS[of] } : {}) };
 }
 
+const daysOf = (hike: NonNullable<RouteContent['multiDay']>) =>
+  // Published distances are each day's, and never summed; a hike with a gap measures less than it is.
+  `${hike.days}-day${hike.publishedDistancesM || hike.partial ? '' : `, ${km(hike.distanceM)} km`} hike`;
+
 function routeTitle(name: string, r: RouteContent, place: string): string {
-  // A multi-day hike's figures are its days': the whole line's distance is not the walk's. Nor is
-  // that of a line drawn in pieces, unless a source gives the walk's.
-  const kind = r.multiDay ? 'multi-day hike' : r.publishedLength ? `${publishedKm(r.publishedLength)} hike` : r.lineStats && !r.lineStats.pieces ? `${km(wholeWalk(r.lineStats, r.shape).distanceM)} km hike` : 'hike';
+  // Nor does a line drawn in pieces give the walk's distance, unless a source does.
+  const kind = r.multiDay ? daysOf(r.multiDay) : r.publishedLength ? `${publishedKm(r.publishedLength)} hike` : r.lineStats && !r.lineStats.pieces ? `${km(wholeWalk(r.lineStats, r.shape).distanceM)} km hike` : 'hike';
   return `${name}: ${kind} ${inPlace(place)} | Spoorsny`;
 }
 
+/** "with 111 m of climb"; nothing for a line with no heights, or for one that is flat to the metre. */
+const climbOf = (m: number | null, about = '') => (m ? `with ${about}${Math.round(m)} m of climb` : '');
+
+/** What the route is, how long and how much climb, where it starts when the data says, and what the page holds. */
 function routeDescription(r: RouteContent, place: string): string {
   const where = inPlace(place);
-  if (r.multiDay) return `${r.title} is a multi-day hike ${where}. Each day's map, elevation profile and trail reports on Spoorsny.`;
-  if (!r.lineStats) return `${r.title} is a hiking route ${where}. Route notes, map and trail reports on Spoorsny.`;
-  if (r.publishedLength) return `${r.title} is ${aKm(km(r.publishedLength.distanceM))} route ${where}. Map, elevation profile and trail reports on Spoorsny.`;
-  if (r.lineStats.pieces === 'joined') return `${r.title} is a hiking route ${where}, with a main line of ${km(r.lineStats.distanceM)} km and side paths. Map, elevation profile and trail reports on Spoorsny.`;
-  if (r.lineStats.pieces) return `${r.title} is a hiking route ${where}, with ${km(r.lineStats.distanceM)} km of it mapped. Map, elevation profile and trail reports on Spoorsny.`;
-  // No ascent figure for a line with no heights, or for one that is flat to the metre.
+  const start = r.start ? ` Starts ${r.start}.` : '';
+  const holds = `${r.multiDay ? "Each day's map" : 'Map'}, elevation profile and trail reports on Spoorsny.`;
+  const say = (what: string, climb: string, then = '') => `${r.title} is ${what} ${where}${climb && `, ${climb}`}.${then}${start} ${holds}`;
+  if (r.multiDay) {
+    const hike = r.multiDay;
+    if (hike.partial) return say(`a ${daysOf(hike)}`, '', ` ${km(hike.distanceM)} km of it is mapped, ${climbOf(hike.ascentM)}.`);
+    return say(`a ${daysOf(hike)}`, climbOf(hike.ascentM, hike.publishedDistancesM ? 'about ' : ''));
+  }
+  // Named "Trail" or not, a scramble in the guide or on alpine ground is no trail to stroll.
+  const kind = r.source === 'openstreetmap' && !/alpine/i.test(r.difficulty ?? '') ? 'hiking trail' : 'hike';
+  if (!r.lineStats) return `${r.title} is a ${kind} ${where}.${start} Route notes, map and trail reports on Spoorsny.`;
+  if (r.publishedLength) return say(`${aKm(km(r.publishedLength.distanceM))} ${kind}`, '');
+  const { pieces, ascentM } = r.lineStats;
+  const line = `${km(r.lineStats.distanceM)} km`;
+  const climb = climbOf(ascentM);
+  if (pieces === 'joined') return say(`a ${kind}`, '', ` Its main line is ${line}${climb && ` ${climb}`}, and there are side paths.`);
+  if (pieces) return say(`a ${kind}`, '', ` ${line} of it is mapped${climb && `, ${climb}`}.`);
   const walk = wholeWalk(r.lineStats, r.shape);
-  const ascent = walk.ascentM ? ` with ${walk.ascentM} m of ascent` : '';
-  return `${r.title} is ${aKm(km(walk.distanceM))} route${r.shape === 'out-and-back' ? ' there and back' : ''}${ascent} ${where}. Map, elevation profile and trail reports on Spoorsny.`;
+  return say(`${aKm(km(walk.distanceM))} ${kind}${r.shape === 'out-and-back' ? ' there and back' : ''}`, climbOf(walk.ascentM));
 }
 
 /**

@@ -22,7 +22,7 @@
   import TrailFacts from '$lib/components/TrailFacts.svelte';
   import MapSummary from '$lib/components/MapSummary.svelte';
   import MultiDayHike from '$lib/components/MultiDayHike.svelte';
-  import { closureLabel } from '$lib/data/multi-day';
+  import { closureLabel, hikeChips } from '$lib/data/multi-day';
   import { noticeState, routeClosure } from '$lib/data/notices';
   import { noWriteUp } from '$lib/data/summary';
   import RouteNotices from '$lib/components/RouteNotices.svelte';
@@ -51,11 +51,17 @@
   let lineCoords = $derived(assemble(plan.chosen, plan.choice.reversed));
 
   // The figures, as chips. Distance and climb are the chosen plan's, so they agree with the plan's
-  // own header after a pick. A multi-day hike's are its days' (below), not the whole line's; a line
+  // own header after a pick. A multi-day hike's are the hike's, as its days below add up to; a line
   // drawn in pieces has figures of its own, where the plan has only its main line.
-  let chips = $derived(
+  let figures = $derived(
     routeChips(r, r.multiDay ? null : plan.choice.main && !r.lineStats?.pieces ? planStats(lineCoords) : r.lineStats, { estimate: !plan.choice.main })
   );
+  // Where it starts, when our data names the place: the chosen approach's, once one is chosen.
+  let start = $derived.by(() => {
+    const from = /^From (.+)$/.exec(plan.chosen.find((s) => s.role === 'approach')?.name ?? '')?.[1];
+    return from ? `at ${from}` : r.start;
+  });
+  let chips = $derived([...(r.multiDay ? hikeChips(r.multiDay) : []), ...figures, ...(start ? [{ label: 'Starts', value: start }] : [])]);
   // Under the name: the guide's sentence about the grade, where its warnings are, or a grade too
   // long for a chip.
   let top = $derived({

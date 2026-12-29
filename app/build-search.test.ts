@@ -84,6 +84,17 @@ describe.runIf(built)('the built site, as a search engine reads it', () => {
     }
   });
 
+  it("says on every route's page, in its title and its description, the route's name and that it is a hike", () => {
+    const said = (html: string, of: RegExp) => (of.exec(html)?.[1] ?? '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+    const routes = pages.filter((p) => p.refresh === null && p.path.startsWith('/route/'));
+    const wrong = routes.filter(({ html }) => {
+      const name = said(html, /<h1[^>]*>([^<]*)<\/h1>/);
+      return !name || [said(html, /<title>([^<]*)<\/title>/), said(html, /<meta name="description" content="([^"]*)"/)]
+        .some((text) => !text.startsWith(name) || !/\b(hike|hiking trail)\b/.test(text.slice(name.length)));
+    });
+    expect(wrong.map((p) => p.path)).toEqual([]);
+  });
+
   it('links to no old address from any page', () => {
     const old = new Set(pages.filter((p) => p.refresh !== null).map((p) => p.path));
     const wrong = pages.flatMap((p) => [...p.html.matchAll(/<a\b[^>]*\bhref="([^"#?]+)/g)]

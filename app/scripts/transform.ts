@@ -1,6 +1,7 @@
 import { readExits, validateExits } from './exits';
 import { withSharedPaths } from './shares-path';
 import { sameTrails } from './same-trail';
+import { withStarts } from './starts';
 import { areaLinks, buildSeo } from '../src/lib/seo/seo';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
@@ -770,6 +771,17 @@ async function main() {
   if (placeProblems.length) throw new Error(`Place outlines are inconsistent:\n${placeProblems.join('\n')}`);
   const formerProblems = formerIdProblems(new Set(index.map((e) => e.id)));
   if (formerProblems.length) throw new Error(`Former route ids are inconsistent:\n${formerProblems.join('\n')}`);
+  const trailheadFiles = regionIds.map((id) => readTrailheads(dataDir, id));
+  const trailheads = trailheadFiles.flatMap((f) => f.trailheads);
+  withTrailheads(content, trailheads);
+  const mapSummaries = regionIds
+    .map((id) => resolve(dataDir, `route-summaries-${id}.json`))
+    .filter((path) => existsSync(path))
+    .map((path) => JSON.parse(readFileSync(path, 'utf-8')) as SummariesFile);
+  withStarts(
+    content, JSON.parse(readFileSync(resolve(dataDir, 'route-starts.json'), 'utf-8')).starts,
+    new Map(trailheads.map((t) => [t.id, t.name])), new Map(mapSummaries.flatMap((f) => Object.entries(f.summaries)))
+  );
   // What search engines read: each route's title, description and readable address, and the area
   // pages that link to every route. Before the index is written: a list row links by the slug.
   const seo = buildSeo(content, areasFile.areas, REGIONS);
@@ -801,12 +813,7 @@ async function main() {
   const exposurePath = resolve(dataDir, 'route-exposure.json');
   if (existsSync(exposurePath)) withExposure(content, JSON.parse(readFileSync(exposurePath, 'utf-8')).exposure);
   const routeIds = new Set(index.map((e) => e.id));
-  const trailheadFiles = regionIds.map((id) => readTrailheads(dataDir, id));
-  withTrailheads(content, trailheadFiles.flatMap((f) => f.trailheads));
-  withMapSummaries(content, regionIds
-    .map((id) => resolve(dataDir, `route-summaries-${id}.json`))
-    .filter((path) => existsSync(path))
-    .map((path) => JSON.parse(readFileSync(path, 'utf-8')) as SummariesFile));
+  withMapSummaries(content, mapSummaries);
   const summariesPath = resolve(dataDir, 'route-summaries.json');
   if (existsSync(summariesPath)) withSummaries(content, JSON.parse(readFileSync(summariesPath, 'utf-8')).summaries);
   for (const c of content) {
