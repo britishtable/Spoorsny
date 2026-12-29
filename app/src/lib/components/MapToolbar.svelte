@@ -20,7 +20,7 @@
   import { routeAndAreaSources, searchCatalog } from '$lib/data/search-sources';
   import { noticeState } from '$lib/data/notices';
   import type { SearchResult } from '$lib/data/search';
-  import { guideStripAside, guideStripHeight, mapBarBottom, mapButtonsTop } from '$lib/map/guidance';
+  import { guideStripAside, guideStripHeight, hikeBarHeight, hikeStripBottom, mapBarBottom, mapButtonsTop } from '$lib/map/guidance';
   import { emergencyOpen } from '$lib/map/emergency';
   import { batterySaver, batteryBaseline, drainPerHour } from '$lib/map/power';
   import { sunset, hhmm } from '$lib/map/sun';
@@ -87,6 +87,10 @@
   let belowStrip = $derived(place === 'under' && strip > 0 && !aside ? strip + GAP : 0);
   $effect(() => guideStripAside.set(aside));
   onDestroy(() => guideStripAside.set(false));
+
+  // With the whole map shown on a hike, the Layers list goes between hiking mode's strip and its bar.
+  let listDown = $derived($hikeStripBottom > 0 ? Math.max(0, $hikeStripBottom - (barTop + BAR)) : 0);
+  let listFoot = $derived($hikeBarHeight > 0 ? $hikeBarHeight + GAP : 0);
 
   // The saved forecast for the region on screen; refreshed by itself only on Wi-Fi when stale.
   // Runs on a region change only: it must not read the forecast it writes, or a saved forecast
@@ -283,7 +287,7 @@
   <a class="ks-row" role="menuitem" {href} aria-label={count ? `${name}, ${count}` : undefined}>{name}{#if count}<span class="hint">{count}</span>{/if}</a>
 {/snippet}
 
-<div class="bar" bind:this={bar} bind:clientWidth={barWidth}>
+<div class="bar" class:over={$hikeStripBottom > 0} bind:this={bar} bind:clientWidth={barWidth}>
   <div class="status-bar" bind:clientHeight={statusBar}></div>
   <div class="left" class:searching bind:clientWidth={leftWidth}>
     {#if !searching}
@@ -352,7 +356,8 @@
       onopenchange={(open) => { searching = open; menu = false; regions = false; }} />
   </div>
   {#if !searching}
-  <div class="right" bind:this={right} class:under={place === 'under'} class:beside={place === 'beside'} style:--below-strip="{belowStrip}px">
+  <div class="right" bind:this={right} class:under={place === 'under'} class:beside={place === 'beside'} style:--below-strip="{belowStrip}px"
+    style:--list-down="{listDown}px" style:--list-foot="{listFoot}px">
     {#if corner}<FriendsCorner />{:else if unknown}<div class="kept"></div>{/if}
     {#if place !== 'none'}<LayersSheet />{/if}
   </div>
@@ -368,6 +373,8 @@
     display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none;
     container-type: inline-size;
   }
+  /* What it opens is over hiking mode's strip, notice and bar, which come later in the page. */
+  .bar.over { z-index: 4; }
   .left { display: flex; gap: 8px; align-items: flex-start; pointer-events: auto; }
   /* Nothing to see: as tall as the status bar, to be measured. */
   .status-bar { position: absolute; width: 0; height: env(safe-area-inset-top, 0px); }

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HikeStrip from './HikeStrip.svelte';
+import { layersOpen } from '$lib/map/guidance';
 import { largerText } from '$lib/text-scale';
 import type { HikeProgress } from '$lib/hike/progress';
 
@@ -76,6 +77,31 @@ describe('a paused recording', () => {
     h.paused.set(null);
     await tick();
     expect(screen.queryByText('Recording paused')).toBeNull();
+  });
+});
+
+describe('how high and how long', () => {
+  it("says the line's height where the hiker is and the time since the start, unannounced, and no height off the line", async () => {
+    const line = { ...plan, coords: [[18.4, -34, 100], [18.4, -33.999, 200]] };
+    const over = { plan: line, startedAt: Date.now() - 65 * 60_000 };
+    h.session.set(session(progress({ alongM: 55.6 }), over));
+    render(HikeStrip, { onopen: vi.fn() });
+    expect(screen.getByText('Elevation 150 m').closest('[aria-live], [role="status"]')).toBeNull();
+    expect(screen.getByText('1 h 05')).toBeTruthy();
+    h.session.set(session(progress({ alongM: 55.6, off: true, offM: 60 }), over));
+    await tick();
+    expect(screen.queryByText(/^Elevation/)).toBeNull();
+  });
+  it('with the Layers list open over the whole map, keeps to its first line', async () => {
+    h.session.set(session(progress(), { peek: true }));
+    render(HikeStrip, { onopen: vi.fn() });
+    expect(screen.getByTestId('hike-strip').classList.contains('folded')).toBe(false);
+    layersOpen.set(true);
+    await tick();
+    expect(screen.getByTestId('hike-strip').classList.contains('folded')).toBe(true);
+    layersOpen.set(false);
+    await tick();
+    expect(screen.getByTestId('hike-strip').classList.contains('folded')).toBe(false);
   });
 });
 
