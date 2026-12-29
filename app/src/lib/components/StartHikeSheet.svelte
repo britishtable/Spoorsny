@@ -169,7 +169,7 @@
     <label class="row">
       <span>
         <span class="ks-row-title">Hiking mode</span>
-        <span class="ks-row-about">The map shows only this hike, with distance left and what's ahead</span>
+        <span class="ks-row-about">Shows only this hike on the map, what's ahead and when to turn back, and warns you if you leave the route.</span>
       </span>
       <input type="checkbox" class="box" bind:checked={hikingMode} onchange={() => { if (hikingMode) onhiking?.(); }} />
     </label>
@@ -234,7 +234,11 @@
   input { width: 1.4rem; height: 1.4rem; flex: none; margin: 0; accent-color: var(--ks-accent-fill); }
   p { margin: 0; }
   .error { color: var(--ks-error); font-size: var(--ks-text-md); }
-  .acts { display: flex; gap: 0.6rem; justify-content: flex-end; }
+  /* Always on the screen, however much there is to choose: the sheet scrolls under it. */
+  .acts {
+    display: flex; gap: 0.6rem; justify-content: flex-end; position: sticky; bottom: -1.1rem;
+    margin-bottom: -1.1rem; padding: 0.5rem 0 1.1rem; background: var(--ks-surface);
+  }
   .acts [aria-disabled='true'] { opacity: 0.5; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
