@@ -13,8 +13,8 @@ const ROUTE_ID = 'osm-way-75481531';
 
 test('the map page says what the app is and links to every area page @core', async ({ page }) => {
   await page.goto('');
-  await expect(page).toHaveTitle('Spoorsny – Hiking routes and offline maps across South Africa');
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /across South Africa/);
+  await expect(page).toHaveTitle('Spoorsny – Hiking app for South Africa, with trails and offline maps');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Spoorsny is a hiking app for South Africa\./);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://spoorsny.app/');
   const areas = page.getByRole('navigation', { name: 'Browse by area' }).getByRole('link');
   await expect(areas.filter({ hasText: /^Silvermine$/ })).toHaveAttribute('href', /area\/peninsula--silvermine$/);
@@ -26,9 +26,13 @@ test('a route page has its own title, description and a link to its area @core',
   await page.goto(`route/${ROUTE}`);
   // Drawn in several pieces on OpenStreetMap: no distance is claimed for the walk, only its main line's.
   await expect(page).toHaveTitle(/^Elephant's Eye Trail: hike in .+ \| Spoorsny$/);
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Elephant's Eye Trail is a hiking route in .+, with a main line of \d+\.\d km and side paths\./);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Elephant's Eye Trail is a hiking trail in .+\. Its main line is \d+\.\d km with \d+ m of climb, and there are side paths\. Starts at Upper Tokai parking\./);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://spoorsny.app/route/${ROUTE}`);
   for (const tag of ['og:title', 'og:description', 'og:image']) await expect(page.locator(`meta[property="${tag}"]`)).toHaveAttribute('content', /.+/);
+  // The figures at the top say it too, before any script runs.
+  const figures = page.locator('.top .chips');
+  await expect(figures).toContainText(/Distance \d+\.\d km/);
+  await expect(figures).toContainText('Starts at Upper Tokai parking');
   const area = page.locator('.crumb a');
   await expect(area).toHaveAttribute('href', /area\/[a-z0-9-]+$/);
   // The area's page lists the route back, as a plain link.

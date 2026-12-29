@@ -182,6 +182,8 @@ export interface RouteContent extends RouteEntry {
   related: { id: string; slug?: string; title: string }[];
   /** Different outings that walk much of the same ground (data/route-shares-path.json). */
   sharesPath?: { id: string; slug?: string; title: string }[];
+  /** Where the walk starts, to follow "Starts": 'at Upper Tokai parking'. Absent where our data names no place (scripts/starts.ts). */
+  start?: string;
   /** The ids of the trailheads this route starts from (data/trailheads-<region>.json). */
   trailheads?: string[];
   attachments: string[];

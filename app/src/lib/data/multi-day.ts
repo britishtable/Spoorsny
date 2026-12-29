@@ -145,6 +145,15 @@ export function climb(m: number, besidePublished: boolean): string {
   return `↑ ${besidePublished ? '≈' : ''}${Math.round(m).toLocaleString('en-US')} m`;
 }
 
+/** The hike's key facts, for the figures under its name: its days, its distance as everywhere else, its climb. */
+export function hikeChips(s: MultiDaySummary): { label: string; value: string }[] {
+  return [
+    { label: 'Days', value: String(s.days) },
+    { label: 'Distance', value: hikeDistance(s) },
+    { label: 'Climb', value: `≈ ${Math.round(s.ascentM)} m${s.partial ? ' mapped' : ''}` }
+  ];
+}
+
 /** A list row's line: "4 days · 26.1 km · 3 huts". Published distances are said as published. */
 export function hikeLine(s: MultiDaySummary): string {
   const distance = hikeDistance(s);
