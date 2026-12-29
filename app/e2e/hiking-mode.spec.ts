@@ -239,8 +239,6 @@ test.describe('when to turn back', () => {
         expect(await cut(strip.getByText(/^Turn back (early, )?by/)), `font ${font}`).toEqual({ below: 0, wide: false });
       }
       if (width !== 320) return;
-      // At the largest size that line can take all the room there is, and the places give way to it.
-      await page.addStyleTag({ content: 'html { font-size: 100%; }' });
       // The places that are out of sight are hinted at, until they have been scrolled to.
       const places = strip.locator('.ahead');
       await expect.poll(() => below(strip)).toEqual({ more: true, fades: true });
