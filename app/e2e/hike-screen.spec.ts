@@ -62,6 +62,8 @@ for (const { width, height, larger } of [
     expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await mode.check();
     await shot(page, info, `start-${width}-ticked`);
+    // What does not fit scrolls: nothing it asks is squeezed over the next.
+    expect(await sheet.locator('.asks').evaluate((el) => [...el.children].filter((c) => c.scrollHeight > c.clientHeight + 1).map((c) => c.textContent))).toEqual([]);
     // Start is on the screen without scrolling, however much the sheet asks.
     const start = sheet.getByRole('button', { name: 'Start', exact: true });
     const s = await box(start);
@@ -146,7 +148,8 @@ for (const { width, height, larger } of [
     const layers = page.getByRole('button', { name: 'Layers' });
     expect(await reached(layers)).toBe(true);
     await shot(page, info, `whole-map-${width}`);
-    const full = (await box(strip)).height;
+    const rest = strip.getByText(/^Turn back|^Elevation/);
+    await expect(rest.first()).toBeVisible();
     await layers.click();
     const list = page.locator('.layers .sheet');
     await expect(list).toBeVisible();
@@ -161,6 +164,7 @@ for (const { width, height, larger } of [
     }).toPass({ timeout: 5_000 });
     // How far there is to go stays in sight.
     await expect(strip.getByRole('status')).toBeVisible();
+    await expect(rest.first()).toBeHidden();
     const controls = list.locator('input, button');
     const count = await controls.count();
     expect(count).toBeGreaterThan(5);
@@ -176,7 +180,7 @@ for (const { width, height, larger } of [
     expect(await relief.isChecked()).toBe(true);
     await list.getByRole('button', { name: 'Done' }).click();
     await expect(list).toHaveCount(0);
-    await expect.poll(async () => (await box(strip)).height).toBe(full);
+    await expect(rest.first()).toBeVisible();
     // The compass, which 3D brings, is not under the bar.
     const compass = page.locator('.maplibregl-ctrl-compass');
     await expect(compass).toBeVisible();
