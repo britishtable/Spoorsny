@@ -68,8 +68,11 @@ test.describe('My tracks', () => {
     await expect(page.getByLabel('Track name')).toHaveValue('Timed walk');
     await expect(page.getByText('The GPX file has the whole track, where it starts and ends included, and its times.')).toBeVisible();
 
-    // Logged as a hike, which hides its ends unless told otherwise.
+    // Logged as a hike that hides its ends, which it does only when told to.
     await page.getByRole('button', { name: 'Add as a hike' }).click();
+    const hide = page.getByRole('switch', { name: 'Hide where it starts and ends' });
+    await expect(hide).not.toBeChecked();
+    await hide.click();
     await page.getByRole('button', { name: 'Save hike' }).click();
     const says = 'The GPX file has the whole track, where it starts and ends included, and its times, even though your hike hides the ends.';
     await expect(page.getByText(says)).toBeVisible();
