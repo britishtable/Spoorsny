@@ -1,5 +1,5 @@
 import { Geolocation, type PermissionStatus, type PositionOptions } from '@capacitor/geolocation';
-import type { PositionProblem, PositionSource } from '../position/source';
+import { seaHeight, type PositionProblem, type PositionSource } from '../position/source';
 import { get } from 'svelte/store';
 import { batterySaver, liveIntervalMs } from '../map/power';
 
@@ -121,7 +121,8 @@ export const nativeSource: PositionSource = {
 						lon: p.coords.longitude,
 						lat: p.coords.latitude,
 						accuracy: p.coords.accuracy,
-						at: p.timestamp
+						at: p.timestamp,
+						...seaHeight(p.coords, true)
 					});
 				}
 			});

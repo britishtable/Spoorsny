@@ -4,7 +4,9 @@
    * starts, pauses and resumes: its icon and its name are what a tap does, its words what is going on. The hiker's own paused track can be saved, exported or cleared here; a
    * hike's cannot, since ending the hike saves it and discarding the hike throws it away.
    */
-  import { hasLine, trackSummary, type TrackPoint } from '$lib/track/track';
+  import { elapsedWords, hikeClock } from '$lib/hike/clock';
+  import { formatDistance } from '$lib/map/profile';
+  import { hasLine, trackSummary, walkedM, type TrackPoint } from '$lib/track/track';
   import { defaultTrackName, HikeNotSavedError, type SaveRecordingInput } from '$lib/tracks/save-recording';
   import { hideEndsDefault } from '$lib/tracks/hide-ends';
   import { SHARE_WITH } from '$lib/journal/store';
@@ -15,13 +17,15 @@
   type SaveChoice = Omit<SaveRecordingInput, 'routeId'>;
 
   let {
-    recording, points, problem, hike = false, older = false, noteShown = true, onstart, onstop, onexport, onclear, onsave, defaultVisibility = 'FRIENDS', known = []
+    recording, points, problem, hike = false, startedAt = null, older = false, noteShown = true, onstart, onstop, onexport, onclear, onsave, defaultVisibility = 'FRIENDS', known = []
   }: {
     recording: boolean;
     points: TrackPoint[];
     problem: string | null;
     /** The recording is that of a hike under way. */
     hike?: boolean;
+    /** When that hike began: its time runs on through rests, which record no point. */
+    startedAt?: number | null;
     /** The track was begun before the hike under way, so it is not that hike's. */
     older?: boolean;
     /** False where the map has no room for the note on the GPX file: a screen reader still has it. */
@@ -39,7 +43,7 @@
   } = $props();
 
   const clearing = tapAgain();
-  let summary = $derived(trackSummary(points));
+  let summary = $derived(startedAt === null ? trackSummary(points) : `${formatDistance(walkedM(points))} · ${elapsedWords(startedAt, $hikeClock)}`);
   /** Something to save: one point, or some each alone between two pauses, make no line. */
   let line = $derived(hasLine(points));
 

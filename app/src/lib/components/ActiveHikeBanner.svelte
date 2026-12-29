@@ -6,10 +6,11 @@
   import { activeHike, ownTitle } from '../journal/store';
   import { clock, forgotten, sayStillOn } from '../journal/forgotten';
   import { hikeSession, pausedWords, savedHikeId, type finishAnyHike } from '../hike/session.svelte';
-  import { recordingPaused } from '../hike/recording';
+  import { hikeOnRecorder, recordingPaused } from '../hike/recording';
   import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { emergencyOpen } from '../map/emergency';
   import EndHikeSheet from './EndHikeSheet.svelte';
+  import LiveFigures from './LiveFigures.svelte';
 
   // A hike in hiking mode: the banner is the way back to it, except on its own screen. After a
   // restart the session is only saved on the phone, until the way back opens it again.
@@ -17,6 +18,9 @@
     $hikeSession?.hikeId ?? ($activeHike && savedHikeId() === $activeHike.id ? $activeHike.id : null)
   );
   let onHikePage = $derived(backTo !== null && page.url?.searchParams.get('hike') === backTo);
+
+  // On the map the record button says how far and how long too: where there is no room to say it twice, it does.
+  let brief = $derived(page.url?.pathname === `${base}/` && $activeHike !== null && !$forgotten && $hikeOnRecorder === $activeHike.id);
 
   // A hike started and never finished ($forgotten) is asked about after a while, never ended by itself:
   // a multi-day hike must not be cut short, and a forgotten one must not count as walked.
@@ -76,14 +80,19 @@
   }
 </script>
 
+{#snippet figures()}
+  {#if $activeHike && !$forgotten}<LiveFigures hike={$activeHike} {path} {brief} />{/if}
+{/snippet}
+
 {#if backTo !== null && !onHikePage}
-  <div class="banner" role="status">
+  <div class="banner" class:brief role="status">
     <span><a class="back" href="{base}/?hike={encodeURIComponent(backTo)}">Back to your hike{#if $pausedWords}{' '}<span class="paused">{$pausedWords}</span>{/if}</a></span>
     {#if $activeHike}<button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>End hike</button>{/if}
+    {@render figures()}
     <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </div>
 {:else if $activeHike && !onHikePage}
-  <div class="banner" role="status">
+  <div class="banner" class:brief role="status">
     {#if $activeHike.routeId === null}
       <span class="going" data-other="{other}: {ownTitle($activeHike)}"><b>{going}: {ownTitle($activeHike)}</b></span>
     {:else}
@@ -91,6 +100,7 @@
       <a href="{base}/route/{$activeHike.routeId}">Open</a>
     {/if}
     <button type="button" class="end" onclick={() => (ending = { id: $activeHike!.id })}>End hike</button>
+    {@render figures()}
     <button type="button" class="sos" onclick={() => emergencyOpen.set(true)}>Emergency</button>
   </div>
 {/if}
@@ -133,6 +143,9 @@
   .going { display: grid; }
   .going b, .going::after { grid-area: 1 / 1; font-weight: inherit; align-self: center; }
   .going::after { content: attr(data-other); visibility: hidden; }
+  /* A small phone with large text: how high goes beside Emergency on its row, so the map loses nothing to it. */
+  .banner { container-type: inline-size; }
+  @container (max-width: 17.5em) { .banner.brief > span { flex-basis: 45%; } }
   /* A phone's width: Emergency stays whole and on the screen, on a row of its own where large text needs it. */
   @media (max-width: 26rem) {
     .banner { padding: 0 0.5rem; column-gap: 0.4rem; }

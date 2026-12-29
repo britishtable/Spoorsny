@@ -94,7 +94,7 @@ function session(p: Partial<HikeProgress> | null, names: string[] = []): HikeSes
     notices: { shownIds: [], lastNoticeAtWalkedM: null, passed: [] },
     notice: null,
     crumbs: [],
-    peek: false
+    peek: false, lastFixAt: null
   };
 }
 

@@ -162,56 +162,58 @@
 </script>
 
 <dialog bind:this={dialog} class="start" aria-labelledby="hs-title" oncancel={(e) => { e.preventDefault(); onclose(); }}>
-  <h2 id="hs-title">Start hike</h2>
-  {@render ready?.()}
+  <div class="asks">
+    <h2 id="hs-title">Start hike</h2>
+    {@render ready?.()}
 
-  {#if hasLine}
-    <label class="row">
-      <span>
-        <span class="ks-row-title">Hiking mode</span>
-        <span class="ks-row-about">The map shows only this hike, with distance left and what's ahead</span>
-      </span>
-      <input type="checkbox" class="box" bind:checked={hikingMode} onchange={() => { if (hikingMode) onhiking?.(); }} />
-    </label>
-  {/if}
-
-  {#if hikingMode && hasLine}
-    {#if lineNote}<p class="ks-row-about">{lineNote}</p>{/if}
-    <fieldset>
-      <legend class="sr">How you'll walk it</legend>
+    {#if hasLine}
       <label class="row">
-        <input type="radio" name="hs-choice" checked={choice === 'back'} onchange={() => (picked = 'back')} />
-        <span>{loops ? 'Round the loop' : 'Back the same way'}</span>
+        <span>
+          <span class="ks-row-title">Hiking mode</span>
+          <span class="ks-row-about">Shows only this hike on the map, what's ahead and when to turn back, and warns you if you leave the route.</span>
+        </span>
+        <input type="checkbox" class="box" bind:checked={hikingMode} onchange={() => { if (hikingMode) onhiking?.(); }} />
       </label>
-      <label class="row">
-        <input type="radio" name="hs-choice" checked={choice === 'elsewhere'} onchange={() => (picked = 'elsewhere')} />
-        <span>End somewhere else</span>
-      </label>
-    </fieldset>
-    {#if joins.length}
-      <fieldset>
-        <legend>Join another route</legend>
-        {#each joins as j (j.id)}
-          <label class="row">
-            <input type="radio" name="hs-choice" checked={choice === j.id} onchange={() => (picked = j.id)} />
-            <span>{j.title}</span>
-          </label>
-        {/each}
-      </fieldset>
     {/if}
-  {/if}
 
-  {#if NATIVE}
-    <label class="row">
-      <input type="checkbox" class="box" bind:checked={dontRecord} />
-      <span>Don't record</span>
-    </label>
-  {:else if hasLine}
-    <p class="ks-row-about">On the website, hiking mode guides you but doesn't record or alert in your pocket.</p>
-  {/if}
+    {#if hikingMode && hasLine}
+      {#if lineNote}<p class="ks-row-about">{lineNote}</p>{/if}
+      <fieldset>
+        <legend class="sr">How you'll walk it</legend>
+        <label class="row">
+          <input type="radio" name="hs-choice" checked={choice === 'back'} onchange={() => (picked = 'back')} />
+          <span>{loops ? 'Round the loop' : 'Back the same way'}</span>
+        </label>
+        <label class="row">
+          <input type="radio" name="hs-choice" checked={choice === 'elsewhere'} onchange={() => (picked = 'elsewhere')} />
+          <span>End somewhere else</span>
+        </label>
+      </fieldset>
+      {#if joins.length}
+        <fieldset>
+          <legend>Join another route</legend>
+          {#each joins as j (j.id)}
+            <label class="row">
+              <input type="radio" name="hs-choice" checked={choice === j.id} onchange={() => (picked = j.id)} />
+              <span>{j.title}</span>
+            </label>
+          {/each}
+        </fieldset>
+      {/if}
+    {/if}
 
-  {#if busy && hikingMode}<p class="ks-row-about" role="status">Getting the map ready…</p>{/if}
-  {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+    {#if NATIVE}
+      <label class="row">
+        <input type="checkbox" class="box" bind:checked={dontRecord} />
+        <span>Don't record</span>
+      </label>
+    {:else if hasLine}
+      <p class="ks-row-about">On the website, hiking mode guides you but doesn't record or alert in your pocket.</p>
+    {/if}
+
+    {#if busy && hikingMode}<p class="ks-row-about" role="status">Getting the map ready…</p>{/if}
+    {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+  </div>
   <div class="acts">
     <button type="button" class="ks-btn ks-btn-quiet" onclick={onclose}>Cancel</button>
     <button type="button" class="ks-btn ks-btn-primary" aria-disabled={busy} onclick={() => void start()}>Start</button>
@@ -221,11 +223,14 @@
 
 <style>
   .start {
-    width: min(26rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; box-sizing: border-box;
+    width: min(26rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: hidden; box-sizing: border-box;
     padding: 1.1rem 1rem; border: 0; border-radius: var(--ks-radius-card); background: var(--ks-surface); color: var(--ks-ink);
   }
   .start::backdrop { background: rgb(12 20 16 / 0.5); }
-  .start[open] { display: grid; gap: 0.9rem; }
+  .start[open] { display: flex; flex-direction: column; gap: 0.9rem; }
+  /* What it asks scrolls; Start is always on the screen. Room at the edges for a focus ring. */
+  .asks { display: flex; flex-direction: column; gap: 0.9rem; min-height: 0; overflow-y: auto; margin: -4px; padding: 4px; }
+  .asks > :global(*) { flex: none; }
   h2 { margin: 0; font-size: var(--ks-text-lg); line-height: 1.25; }
   fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 0.2rem; }
   legend { padding: 0; margin-bottom: 0.3rem; font-weight: 600; }
@@ -234,7 +239,7 @@
   input { width: 1.4rem; height: 1.4rem; flex: none; margin: 0; accent-color: var(--ks-accent-fill); }
   p { margin: 0; }
   .error { color: var(--ks-error); font-size: var(--ks-text-md); }
-  .acts { display: flex; gap: 0.6rem; justify-content: flex-end; }
+  .acts { display: flex; gap: 0.6rem; justify-content: flex-end; flex: none; }
   .acts [aria-disabled='true'] { opacity: 0.5; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

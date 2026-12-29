@@ -4,15 +4,18 @@
    * Read at arm's length, so it has the app's largest type.
    */
   import { onDestroy, onMount } from 'svelte';
+  import { elapsedWords, hikeClock } from '$lib/hike/clock';
   import { nearby, nextAhead, type AheadItem } from '$lib/hike/ahead';
   import { hikeSession, pausedWords } from '$lib/hike/session.svelte';
   import { finishEstimator } from '$lib/hike/finish';
+  import { heightNow, heightWords, lineHeights, stillThere } from '$lib/hike/height';
+  import { phoneReadings } from '$lib/hike/readings.svelte';
   import { turnaroundLine } from '$lib/hike/turnaround';
-  import { hikeStripBottom, hikeStripLeast, mapButtonsTop } from '$lib/map/guidance';
+  import { hikeStripBottom, hikeStripLeast, layersOpen, mapButtonsTop } from '$lib/map/guidance';
   import { formatDistance } from '$lib/map/profile';
-  import { formatDuration } from '$lib/map/trip-progress';
   import { livePosition } from '$lib/position/live';
   import { textScale } from '$lib/text-scale';
+  import { trackState } from '$lib/track/recorder';
 
   let { onopen }: { onopen: (item: AheadItem) => void } = $props();
 
@@ -62,23 +65,29 @@
         : 'Waiting for a better GPS fix';
     }
     const done = `${formatDistance(p.doneM)} done`;
-    if (free && $hikeSession) return `${done} · ${formatDuration((now - $hikeSession.startedAt) / 1000)}`;
+    if (free && $hikeSession) return `${done} · ${elapsedWords($hikeSession.startedAt, now)}`;
     return p.leftM === null ? done : `${done} · ${formatDistance(p.leftM)} ${p.leftLabel}`;
   });
 
   // The turn-back time, and a free walk's time out, run on the clock, with or without a new fix.
-  let now = $state(Date.now());
-  onMount(() => {
-    const tickNow = () => (now = Date.now());
-    const clock = setInterval(tickNow, 60_000);
-    // Back from the background the clock may have been frozen.
-    const shown = () => document.visibilityState === 'visible' && tickNow();
-    document.addEventListener('visibilitychange', shown);
-    return () => {
-      clearInterval(clock);
-      document.removeEventListener('visibilitychange', shown);
-    };
-  });
+  let now = $derived($hikeClock);
+
+  // How high the hiker is, and, where the line above does not say it, how long they have been going.
+  const readings = phoneReadings();
+  let plan = $derived($hikeSession?.plan ?? null);
+  let heights = $derived(lineHeights(plan));
+  let placedAt = $derived($hikeSession?.lastFixAt ?? null);
+  let height = $derived(
+    placedAt !== null && stillThere(placedAt, now, $trackState.recording)
+      ? heightNow(heights, progress && !progress.off ? progress.alongM : null, readings.list, placedAt) : null
+  );
+  let startedAt = $derived($hikeSession?.startedAt);
+  let sofar = $derived([
+    ...(height === null ? [] : [{ words: heightWords(height), time: false }]),
+    ...(free || startedAt === undefined ? [] : [{ words: elapsedWords(startedAt, now), time: true }])
+  ]);
+  /** The Layers list is open over the whole map: above it stay how far there is to go, a warning to turn back and what is paused. */
+  let folded = $derived($layersOpen && ($hikeSession?.peek ?? false));
 
   // When they will finish, once this walk has shown their pace.
   const estimator = finishEstimator();
@@ -102,7 +111,7 @@
   });
 
   // It ends above the map's buttons, whatever they have grown to. The places ahead give way first, then the
-  // text gets smaller; the figures, when to turn back and what is paused are never cut.
+  // text gets smaller, then how high and how long goes; how far, when to turn back and what is paused are never cut.
   const SHARE = 0.56;
   const GAP = 8;
   /** Less than a place's own height shows no place. */
@@ -134,13 +143,13 @@
       // Its padding is read with its lines: it is less where the text is smaller.
       const kept = () => Math.ceil([...el.children].reduce((sum, c) => (c === places ? sum : sum + c.getBoundingClientRect().height), parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)));
       const most = Math.min($mapButtonsTop - GAP, map) - el.offsetTop;
-      const needs = [0, 1, 2].map((tight) => {
+      const needs = [0, 1, 2, 3].map((tight) => {
         el.dataset.tight = `${tight}`;
         return kept();
       });
-      hikeStripLeast.set(el.offsetTop + needs[2]);
+      hikeStripLeast.set(el.offsetTop + needs[3]);
       const fits = needs.findIndex((n) => n <= most);
-      const tight = fits < 0 ? 2 : fits;
+      const tight = fits < 0 ? 3 : fits;
       el.dataset.tight = `${tight}`;
       const need = needs[tight];
       const height = Math.min(most, Math.max(need, map * SHARE));
@@ -151,7 +160,7 @@
     look();
   }
   $effect(() => {
-    void [$mapButtonsTop, $hikeSession?.peek, line, ahead, finish, turnaround, $pausedWords];
+    void [$mapButtonsTop, $hikeSession?.peek, line, ahead, finish, turnaround, $pausedWords, sofar, folded];
     if (!strip) return;
     fit();
     // Its own size, for the map's; its lines', for the size of the text.
@@ -176,7 +185,7 @@
 </script>
 
 {#if $hikeSession}
-  <div class="strip" class:peek={$hikeSession.peek} data-testid="hike-strip" data-tight="0" bind:this={strip}>
+  <div class="strip" class:peek={$hikeSession.peek} class:folded data-testid="hike-strip" data-tight="0" bind:this={strip}>
     <div class="line1" role="status" aria-live="polite" data-tone={off ? 'warn' : 'normal'}>
       <span class="figures">
         {#each line.split(' · ') as part, i (i)}
@@ -184,6 +193,13 @@
         {/each}
       </span>
     </div>
+    {#if sofar.length}
+      <div class="sofar figures">
+        {#each sofar as { words, time }, i (time)}
+          <span class="figure" class:time={time && i > 0}>{#if i}<span class="dot" aria-hidden="true">·</span>{/if}<span>{words}</span></span>
+        {/each}
+      </div>
+    {/if}
     {#if ahead.length}
       <div class="ahead figures" class:more={fade > 0} style:--fade="{fade}px" onscroll={look}>
         {#each ahead as { item, label }, i (item.id)}
@@ -230,19 +246,23 @@
     min-height: 44px; padding: 0 0.2rem; border: 0; background: none; color: var(--ks-link);
     font-weight: 600; text-align: left;
   }
-  .turn, .paused { font-size: var(--ks-text-lg); }
+  .turn, .paused, .sofar { font-size: var(--ks-text-lg); }
+  .sofar { font-weight: 600; line-height: 1.3; }
+  .strip.folded > :is(.sofar, .ahead), .strip.folded > .turn:not([data-tone='warn']) { display: none; }
+  .strip.folded > .line1 { font-size: var(--ks-text-lg); }
   .paused { font-weight: 700; }
   [data-tone='warn'] { color: var(--ks-danger-ink); }
   .turn[data-tone='warn'] { font-weight: 700; }
   /* The em is the text's own size: a small phone with large text gets each a size smaller. */
-  @container (max-width: 14.5em) { .strip > .ahead, .turn, .paused { font-size: var(--ks-text-md); } }
-  @container (max-width: 11.5em) { .line1 { font-size: var(--ks-text-lg); } }
+  @container (max-width: 14.5em) { .strip > .ahead, .turn, .paused, .sofar { font-size: var(--ks-text-md); } }
+  /* The smallest of all: a place ahead is worth more than the time, which the phone has too. */
+  @container (max-width: 11.5em) { .line1 { font-size: var(--ks-text-lg); } .turn, .paused, .sofar { font-size: var(--ks-text-sm); line-height: 1.3; } .time { display: none; } }
   .strip:global([data-no-places]) > .ahead { display: none; }
   .strip:global(:not([data-tight='0'])) { padding: 0.4rem 0.7rem; }
   .strip:global([data-tight='1']) .line1 { font-size: var(--ks-text-md); }
-  .strip:global(:not([data-tight='0'])) > :is(.turn, .paused) { font-size: var(--ks-text-sm); line-height: 1.3; }
-  .strip:global([data-tight='2']) { padding-block: 0.25rem; }
+  .strip:global(:not([data-tight='0'])) > :is(.turn, .paused, .sofar) { font-size: var(--ks-text-sm); line-height: 1.3; }
+  .strip:global(:is([data-tight='2'], [data-tight='3'])) { padding-block: 0.25rem; }
+  .strip:global(:is([data-tight='2'], [data-tight='3'])) .line1 { font-size: var(--ks-text-sm); }
   /* With no room for it all, when to turn back and the sunset stay. */
-  .strip:global([data-tight='2']) > .turn:not([data-tone]), .strip:global([data-tight='2']) .why { display: none; }
-  .strip:global([data-tight='2']) .line1 { font-size: var(--ks-text-sm); }
+  .strip:global([data-tight='3']) > :is(.sofar, .turn:not([data-tone])), .strip:global([data-tight='3']) .why { display: none; }
 </style>

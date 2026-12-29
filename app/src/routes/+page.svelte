@@ -15,7 +15,7 @@
     type AreaDef
   } from '$lib/data/area-map';
   import { doneRouteIds, hydrate } from '$lib/journal/store';
-  import { guideStripHeight } from '$lib/map/guidance';
+  import { guideStripHeight, layersOpen } from '$lib/map/guidance';
   import { layerVisibility } from '$lib/map/layer-groups';
   import AreaList from '$lib/components/AreaList.svelte';
   import AreaCard from '$lib/components/AreaCard.svelte';
@@ -614,15 +614,22 @@
     if (sessionLive) return feedHike();
   });
   // The whole map, for a moment: back after 30 s without a touch, never while something tapped
-  // on it is open (a card, a What's here list, a route's preview).
-  const tappedOpen = derived([infoCard, whatsHere, selection], ([c, w, s]) => c !== null || w !== null || s.selectedId !== null);
+  // on it is open (a card, a What's here list, a route's preview, Layers).
+  const tappedOpen = derived([infoCard, whatsHere, selection, layersOpen], ([c, w, s, l]) => c !== null || w !== null || s.selectedId !== null || l);
   let peekTimer: ReturnType<typeof peekReturn> | null = null;
   $effect(() => {
     if (!peeking) return;
     const timer = peekReturn(() => setPeek(false));
     peekTimer = timer;
+    // Layers is used to look at the map: closing it is a touch, and leaves the time to look. Heard before the next, which would go back at once.
+    let listed = false;
+    const offLayers = layersOpen.subscribe((open) => {
+      if (listed && !open) timer.touch();
+      listed = open;
+    });
     const off = tappedOpen.subscribe((open) => timer.card(open));
     return () => {
+      offLayers();
       off();
       timer.stop();
       peekTimer = null;
@@ -910,6 +917,10 @@
      The bar has its own Mark this spot, so the map's is not shown twice. */
   .split.hiking :global(.locate-slot) { bottom: calc(8px + var(--ks-hike-bar-h, 64px) + 8px); }
   .split.hiking :global(.locate-slot .mark) { display: none; }
+  /* And the compass, on the other side. */
+  /* No room between hiking mode's strip and bar for more than the compass; two fingers or a wheel still zoom. */
+  @media (max-height: 600px) { .split.hiking :global(:is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out)) { display: none; } }
+  .split.hiking :global(.maplibregl-ctrl-bottom-left) { bottom: calc(8px + var(--ks-hike-bar-h, 64px)); }
   /* Where the pane is too narrow for the notice or card to clear those buttons, they make room. */
   @media (max-width: 40rem) {
     .split.hiking .hike-card,

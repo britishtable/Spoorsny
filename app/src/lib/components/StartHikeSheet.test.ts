@@ -88,7 +88,7 @@ describe('StartHikeSheet', () => {
   it('has Hiking mode unchecked, explained, and no route choices until it is ticked', async () => {
     show();
     expect(hikingMode().checked).toBe(false);
-    expect(text(screen.getByRole('dialog'))).toContain("The map shows only this hike, with distance left and what's ahead");
+    expect(text(screen.getByRole('dialog'))).toContain("Shows only this hike on the map, what's ahead and when to turn back, and warns you if you leave the route.");
     expect(screen.queryByRole('radio')).toBeNull();
     await fireEvent.click(hikingMode());
     expect(screen.getByRole('radio', { name: 'Back the same way' })).toBeTruthy();
