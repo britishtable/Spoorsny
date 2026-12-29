@@ -150,15 +150,14 @@ class ProfileApiTest {
     }
 
     /**
-     * What the hidden length is worked out from: any whole figure beside the part shown.
+     * What the hidden length is worked out from: a whole distance or climb beside the part shown.
      *
      * <p>This used to search the answer's text for "12400" and "860", and failed by chance: a hidden end is placed
      * at random, and a walk whose shown part took 10860 seconds has "860" in it. So each number is compared whole.
-     * None can equal a whole figure by chance: the parts shown are smaller, and a time is in full minutes, which
-     * 12400 and 860 are not.
+     * None can equal a whole figure by chance: the parts shown are smaller, and the time is five hours.
      */
     @Test
-    void noWholeFigureIsInAnythingAFriendGets() throws Exception {
+    void noWholeDistanceOrClimbIsInAnythingAFriendGets() throws Exception {
         UUID hike = pf.tracked(owner, "PUBLIC", 6);
         for (String token : new String[] {friend, stranger}) {
             JsonNode profile = pf.read(token, owner, "profile");
@@ -173,7 +172,8 @@ class ProfileApiTest {
                 aPart(shown.get("distanceM"), 12_400, 10);
                 aPart(shown.get("ascentM"), 860, 10);
             }
-            aPart(listed.get("durationS"), 15_000, 60);
+            // The time is the whole hike's, start to finish, and never the time moving.
+            assertThat(listed.get("durationS").asInt()).isEqualTo(5 * 3600);
         }
         // With the ends shown, everyone gets the whole.
         jdbc.update("update hike set hide_ends = false where id = ?", hike);

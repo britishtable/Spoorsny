@@ -15,6 +15,11 @@ import za.kaapspoor.server.friends.FriendDtos.Person;
  */
 public final class SharedHikeDtos {
 
+    private static final String OF_WHAT = " of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent";
+    static final String DISTANCE = "Metres" + OF_WHAT;
+    static final String CLIMB = "Metres climbed" + OF_WHAT;
+    static final String TIME = "Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden";
+
     private SharedHikeDtos() {}
 
     /**
@@ -33,8 +38,8 @@ public final class SharedHikeDtos {
 
     /**
      * One hike in full. line is segments of [longitude, latitude], without the hidden ends for anyone but
-     * the owner, and for the owner too when they ask for it as friends get it; bbox is [west, south, east, north] of the line that is sent. The figures are for the line that
-     * is sent, and endsHidden says when that is less than the whole track.
+     * the owner, and for the owner too when they ask for it as friends get it; bbox is [west, south, east, north] of the line that is sent. The distance and climb are for
+     * the line that is sent ({@link FiguresOthersSee}), and endsHidden says when that is less than the whole track; the time is the whole hike's.
      */
     public record SharedHike(
             @Schema(requiredMode = REQUIRED) UUID id,
@@ -42,15 +47,18 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) String title,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String routeId,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date") LocalDate date,
-            @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double") Double distanceM,
-            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer ascentM,
-            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS,
+            @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double",
+                    description = DISTANCE) Double distanceM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32",
+                    description = CLIMB) Integer ascentM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32",
+                    description = TIME) Integer durationS,
             @Schema(requiredMode = REQUIRED) String description,
             @Schema(requiredMode = REQUIRED) HikeDtos.Review review,
             @Schema(requiredMode = REQUIRED) double[][][] line,
             @Schema(requiredMode = REQUIRED) double[] bbox,
             @Schema(requiredMode = REQUIRED) List<SharedPhoto> photos,
-            @Schema(requiredMode = REQUIRED, description = "The line leaves off where the track starts and ends, and the figures are for the part sent")
+            @Schema(requiredMode = REQUIRED, description = "The line leaves off where the track starts and ends, and the distance and climb are for the part sent; the time is the whole hike's")
                     boolean endsHidden,
             @Schema(requiredMode = REQUIRED, description = "It has no start and finish time: its owner logged it by hand")
                     boolean loggedByHand,
@@ -69,13 +77,16 @@ public final class SharedHikeDtos {
 
     /**
      * The owner's own hike as others would be shown it with its ends hidden, for a picture they share: the line
-     * without the ends, and the figures for that part. All null when none of the line may be shown.
+     * without the ends, and the figures others get beside it. All but the time null when none of the line may be shown.
      */
     public record HikeWithoutEnds(
             @Schema(requiredMode = REQUIRED) double[][][] line,
-            @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double") Double distanceM,
-            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer ascentM,
-            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS) {}
+            @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double",
+                    description = DISTANCE) Double distanceM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32",
+                    description = CLIMB) Integer ascentM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32",
+                    description = TIME) Integer durationS) {}
 
     /**
      * The line of the owner's own hike exactly as its friends get it now, whoever it is shared with: whole while its
@@ -87,7 +98,7 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, description = "Changes whenever the line does")
                     String stamp) {}
 
-    /** One row of the list of friends' hikes: the figures (for the part of the track the reader is shown) and the
+    /** One row of the list of friends' hikes: the figures (distance and climb for the part of the track the reader is shown, the whole time) and the
      * first photos, and no line. */
     public record FriendHike(
             @Schema(requiredMode = REQUIRED) UUID id,
@@ -95,9 +106,12 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) String title,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}) String routeId,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date") LocalDate date,
-            @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double") Double distanceM,
-            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer ascentM,
-            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32") Integer durationS,
+            @Schema(requiredMode = REQUIRED, types = {"number", "null"}, format = "double",
+                    description = DISTANCE) Double distanceM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32",
+                    description = CLIMB) Integer ascentM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32",
+                    description = TIME) Integer durationS,
             @Schema(requiredMode = REQUIRED) int photoCount,
             @Schema(requiredMode = REQUIRED, description = "At most three, with no pins") List<SharedPhoto> firstPhotos,
             @Schema(requiredMode = REQUIRED) int reactionCount,

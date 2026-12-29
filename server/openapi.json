@@ -697,6 +697,7 @@
       "FriendHike" : {
         "properties" : {
           "ascentM" : {
+            "description" : "Metres climbed of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "int32",
             "type" : [
               "integer",
@@ -715,6 +716,7 @@
             ]
           },
           "distanceM" : {
+            "description" : "Metres of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "double",
             "type" : [
               "number",
@@ -722,6 +724,7 @@
             ]
           },
           "durationS" : {
+            "description" : "Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden",
             "format" : "int32",
             "type" : [
               "integer",
@@ -1339,6 +1342,7 @@
       "HikeWithoutEnds" : {
         "properties" : {
           "ascentM" : {
+            "description" : "Metres climbed of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "int32",
             "type" : [
               "integer",
@@ -1346,6 +1350,7 @@
             ]
           },
           "distanceM" : {
+            "description" : "Metres of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "double",
             "type" : [
               "number",
@@ -1353,6 +1358,7 @@
             ]
           },
           "durationS" : {
+            "description" : "Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden",
             "format" : "int32",
             "type" : [
               "integer",
@@ -3168,6 +3174,7 @@
       "SharedHike" : {
         "properties" : {
           "ascentM" : {
+            "description" : "Metres climbed of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "int32",
             "type" : [
               "integer",
@@ -3199,6 +3206,7 @@
             "type" : "string"
           },
           "distanceM" : {
+            "description" : "Metres of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "double",
             "type" : [
               "number",
@@ -3206,6 +3214,7 @@
             ]
           },
           "durationS" : {
+            "description" : "Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden",
             "format" : "int32",
             "type" : [
               "integer",
@@ -3213,7 +3222,7 @@
             ]
           },
           "endsHidden" : {
-            "description" : "The line leaves off where the track starts and ends, and the figures are for the part sent",
+            "description" : "The line leaves off where the track starts and ends, and the distance and climb are for the part sent; the time is the whole hike's",
             "type" : "boolean"
           },
           "id" : {

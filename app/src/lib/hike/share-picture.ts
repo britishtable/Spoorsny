@@ -1,12 +1,15 @@
 /**
  * What the picture of a hike may show. The picture leaves the app, so a hike that hides its ends is
- * drawn from the server's answer only: the line cut at the hidden zones and the figures for that part,
- * as friends get it. The phone's own cut (hide-ends.ts) is a plain circle around each end, which gives
+ * drawn from the server's answer only: the line cut at the hidden zones, the distance and climb for that part,
+ * and the whole hike's time from start to finish, as friends get it. The phone's own cut (hide-ends.ts) is a plain circle around each end, which gives
  * its centre away, so it is never drawn here.
  *
- * Without that answer the picture has the name and day and nothing else. The whole distance, climb or
- * time would not be safe even with no line beside it: anyone who can open the hike has the line and
- * figures for the part shown, and the difference is how far from the end of the line the start is.
+ * Without that answer the picture has the name and day and nothing else. The phone's whole distance or climb
+ * would not be safe even with no line beside it: anyone who can open the hike has the line and those figures for
+ * the part shown, and the difference is how long the hidden parts are together. The time is the whole hike's
+ * either way: it says roughly the same, and is shown because it is the hike's true time. Whether others get
+ * the whole distance and climb too is one switch on the server (hike/FiguresOthersSee.java); change the
+ * words in pictureNote with it.
  */
 import { get } from 'svelte/store';
 import { session } from '../account/session';
@@ -17,6 +20,7 @@ import { figures } from '../friends/hikes';
 import type { Chip } from '../map/info-card';
 import type { ShareCardInput } from './share-image';
 import type { HikeSummary } from './summary';
+import { formatDuration } from '../map/trip-progress';
 import { summaryChips } from './summary-view';
 
 type WithoutEnds = Omit<components['schemas']['HikeWithoutEnds'], 'line'> & { line: [number, number][][] | null };
@@ -64,7 +68,9 @@ export function pictureOf(hike: Hike, s: HikeSummary, cut: Cut | null): Picture 
   }
   // On no route, a plan is a line of the hiker's own: with the ends hidden its length is not told.
   const ownPlan = hike.hideEnds && hike.routeId === null;
-  return { ...figuresOf(summaryChips(ownPlan ? { ...s, planned: null } : s)), shape: s.shape, note: '' };
+  // The time others are shown is from start to finish, never the time moving.
+  const time = s.actual.elapsedS > 0 ? formatDuration(s.actual.elapsedS) : '';
+  return { ...figuresOf(summaryChips(ownPlan ? { ...s, planned: null } : s)), time, shape: s.shape, note: '' };
 }
 
 const ONLY = 'The picture shows only the name and day, because';
@@ -77,6 +83,6 @@ export function pictureNote(cut: Cut): string {
     case 'not-sent': return `${FROM_ACCOUNT} this hike isn't there yet.`;
     case 'unreachable': return `${FROM_ACCOUNT} we can't reach it right now.`;
     case 'all-hidden': return `${ONLY} the whole walk is close to where it starts or ends.`;
-    default: return 'The picture leaves out the start and end, and its distance, climb and time are for the part it shows.';
+    default: return 'The picture leaves out the start and end, and its distance and climb are for the part it shows. The time is for the whole hike.';
   }
 }

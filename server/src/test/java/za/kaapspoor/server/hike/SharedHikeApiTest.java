@@ -21,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import za.kaapspoor.server.MutableClock;
@@ -48,6 +49,7 @@ class SharedHikeApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired MutableClock clock;
     @Autowired InMemoryMediaStore store;
+    @Autowired SharedHikeService sharedHikes;
 
     PhotoFixtures p;
     ShareFixtures f;
@@ -122,12 +124,13 @@ class SharedHikeApiTest {
         assertThat(h.get("title").asText()).isEqualTo("Tokai loop");
         assertThat(h.get("routeId").isNull()).isTrue();
         assertThat(h.get("date").asText()).isEqualTo("2026-07-14");
-        // The figures are for the part of the line that is sent, to 10 m and a minute.
+        // The distance and climb are for the part of the line that is sent, to 10 m. The time is the whole hike's,
+        // from start to finish: five hours in the fixture, of which 4 h 10 moving.
         double share = f.lengthM(json.treeToValue(h.get("line"), double[][][].class)) / 2000;
         assertThat(share).isLessThan(0.6);
         assertThat(h.get("distanceM").asDouble()).isCloseTo(12400 * share, within(40.0));
         assertThat(h.get("ascentM").asInt()).isCloseTo((int) (860 * share), within(10));
-        assertThat(h.get("durationS").asInt()).isCloseTo((int) (15000 * share), within(90));
+        assertThat(h.get("durationS").asInt()).isEqualTo(5 * 3600);
         assertThat(h.get("endsHidden").asBoolean()).isTrue();
         assertThat(h.get("description").asText()).isEqualTo("Up the gorge and down the ravine");
         assertThat(h.get("review").get("enjoyment").asInt()).isEqualTo(5);
@@ -158,8 +161,103 @@ class SharedHikeApiTest {
         assertThat(points(h.get("line"))).isEqualTo(41);
         assertThat(h.get("distanceM").asDouble()).isEqualTo(12400);
         assertThat(h.get("ascentM").asInt()).isEqualTo(860);
-        assertThat(h.get("durationS").asInt()).isEqualTo(15000);
+        assertThat(h.get("durationS").asInt()).isEqualTo(5 * 3600);
         assertThat(h.get("endsHidden").asBoolean()).isFalse();
+    }
+
+    /** The figures of the summary the owner's phone made. A stand is not walked, so its distance is not quite the track's. */
+    private void summarised(UUID hike, String actual) {
+        jdbc.update("update hike set summary = ('{\"version\":1,\"actual\":' || ? || '}')::jsonb where id = ?", actual, hike);
+    }
+
+    private static void figures(JsonNode h, double distanceM, int ascentM, int durationS) {
+        assertThat(h.get("distanceM").asDouble()).isEqualTo(distanceM);
+        assertThat(h.get("ascentM").asInt()).isEqualTo(ascentM);
+        assertThat(h.get("durationS").asInt()).isEqualTo(durationS);
+    }
+
+    private JsonNode read(String token, String path) throws Exception {
+        return json.readTree(mvc.perform(get("/api/v1" + path).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    private JsonNode listed(String token) throws Exception {
+        return read(token, "/friends/hikes").get("hikes").get(0);
+    }
+
+    private JsonNode stats(String token) throws Exception {
+        return read(token, "/people/" + owner + "/profile").get("stats");
+    }
+
+    @Test
+    void withItsEndsShownOthersGetExactlyTheFiguresItsOwnerReads() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        jdbc.update("update hike set hide_ends = false where id = ?", hike);
+        // Before there is a summary: the track's own, and from start to finish.
+        figures(sharedOk(b, hike), 12400, 860, 5 * 3600);
+        summarised(hike, "{\"distanceM\":12150,\"ascentM\":845,\"elapsedS\":17990,\"movingS\":14000,\"stoppedS\":3990}");
+        for (JsonNode h : new JsonNode[] {sharedOk(b, hike), sharedOk(a, hike), asFriendsOk(a, hike), listed(b)}) {
+            figures(h, 12150, 845, 17990);
+        }
+        for (String token : new String[] {a, b}) {
+            assertThat(stats(token).get("distanceM").asDouble()).isEqualTo(12150);
+            assertThat(stats(token).get("ascentM").asInt()).isEqualTo(845);
+        }
+    }
+
+    @Test
+    void withItsEndsHiddenOthersGetTheWholeTimeAndPartOfTheDistanceAndItsOwnersTotalsStayWhole() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        summarised(hike, "{\"distanceM\":12150,\"ascentM\":845,\"elapsedS\":17990,\"movingS\":14000,\"stoppedS\":3990}");
+        for (JsonNode h : new JsonNode[] {sharedOk(b, hike), asFriendsOk(a, hike), listed(b), withoutEndsOk(hike)}) {
+            assertThat(h.get("durationS").asInt()).isEqualTo(17990);
+            assertThat(h.get("distanceM").asDouble()).isPositive().isLessThan(0.6 * 12150);
+            assertThat(h.get("ascentM").asInt()).isPositive().isLessThan((int) (0.6 * 845));
+        }
+        assertThat(stats(a).get("distanceM").asDouble()).isEqualTo(12150);
+        assertThat(stats(a).get("ascentM").asInt()).isEqualTo(845);
+        assertThat(stats(b).get("distanceM").asDouble()).isEqualTo(listed(b).get("distanceM").asDouble());
+    }
+
+    @Test
+    void theSwitchGivesOthersTheWholeDistanceAndClimbBesideTheSameCutLine() throws Exception {
+        assertThat(FiguresOthersSee.NOW).isEqualTo(FiguresOthersSee.SHOWN_PART);
+        UUID hike = hikeWithTrack("FRIENDS");
+        JsonNode part = sharedOk(b, hike);
+        ReflectionTestUtils.setField(sharedHikes, "othersSee", FiguresOthersSee.WHOLE_HIKE);
+        try {
+            JsonNode whole = sharedOk(b, hike);
+            assertThat(whole.get("line")).isEqualTo(part.get("line"));
+            assertThat(whole.get("endsHidden").asBoolean()).isTrue();
+            for (JsonNode h : new JsonNode[] {whole, listed(b), withoutEndsOk(hike)}) {
+                figures(h, 12400, 860, 5 * 3600);
+            }
+            assertThat(stats(b).get("distanceM").asDouble()).isEqualTo(12400);
+        } finally {
+            ReflectionTestUtils.setField(sharedHikes, "othersSee", FiguresOthersSee.NOW);
+        }
+        assertThat(sharedOk(b, hike).get("distanceM")).isEqualTo(part.get("distanceM"));
+    }
+
+    @Test
+    void aSummaryWithNoSoundFiguresFallsBackToTheTrack() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        jdbc.update("update hike set hide_ends = false where id = ?", hike);
+        for (String actual : new String[] {"null", "[]", "\"x\"", "{}",
+                "{\"distanceM\":\"12\",\"ascentM\":null,\"elapsedS\":0}",
+                "{\"distanceM\":1e400,\"ascentM\":-1,\"elapsedS\":1e400}"}) {
+            summarised(hike, actual);
+            figures(sharedOk(b, hike), 12400, 860, 5 * 3600);
+        }
+    }
+
+    @Test
+    void aHikeWithNoTimesOfItsOwnTookAsLongAsItsTrackAndNeverItsMovingTime() throws Exception {
+        UUID hike = hikeWithTrack("FRIENDS");
+        jdbc.update("update hike set started_at = null, finished_at = null, hiked_on = '2026-07-14', share_confirmed = true where id = ?", hike);
+        assertThat(sharedOk(b, hike).get("durationS").isNull()).isTrue();
+        jdbc.update("update track set started_at = '2026-07-14T06:00:00Z', ended_at = '2026-07-14T10:30:00Z'");
+        assertThat(sharedOk(b, hike).get("durationS").asInt()).isEqualTo(16200);
     }
 
     private ResultActions asFriends(String token, UUID hike) throws Exception {
@@ -248,7 +346,7 @@ class SharedHikeApiTest {
     }
 
     private static void nothingOfWhere(JsonNode h) {
-        for (String field : new String[] {"line", "bbox", "distanceM", "ascentM", "durationS"}) {
+        for (String field : new String[] {"line", "bbox", "distanceM", "ascentM"}) {
             assertThat(h.get(field).isNull()).as(field).isTrue();
         }
         assertThat(h.get("endsHidden").asBoolean()).isFalse();
@@ -560,9 +658,10 @@ class SharedHikeApiTest {
                 + " (select track_id from hike where id = ?)", unzoned);
         for (UUID hike : new UUID[] {small, unzoned}) {
             JsonNode h = withoutEndsOk(hike);
-            for (String field : new String[] {"line", "distanceM", "ascentM", "durationS"}) {
+            for (String field : new String[] {"line", "distanceM", "ascentM"}) {
                 assertThat(h.get(field).isNull()).as(field).isTrue();
             }
+            assertThat(h.get("durationS").asInt()).isEqualTo(5 * 3600);
         }
     }
 

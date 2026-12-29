@@ -37,8 +37,8 @@ public class TrackService {
     private static final Logger log = LoggerFactory.getLogger(TrackService.class);
 
     static final int MAX_NAME = 120;
-    static final double MAX_DISTANCE_M = 5_000_000;
-    static final int MAX_ASCENT_M = 100_000;
+    public static final double MAX_DISTANCE_M = 5_000_000;
+    public static final int MAX_ASCENT_M = 100_000;
     static final int MAX_MOVING_S = 30 * 24 * 60 * 60;
     static final int MAX_POINTS = 2000;
     static final long MAX_FILE_BYTES = 5_000_000;

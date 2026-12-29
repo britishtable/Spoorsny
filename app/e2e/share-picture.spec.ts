@@ -56,7 +56,7 @@ test("a shared picture has the line and figures without the ends, and the hiker'
   await openHike(page, {
     json: { line: [[[18.407, -33.956], [18.404, -33.958], [18.402, -33.960]]], distanceM: 9800, ascentM: 680, durationS: 11880 }
   });
-  await expect(page.getByText('The picture leaves out the start and end, and its distance, climb and time are for the part it shows.')).toBeVisible();
+  await expect(page.getByText('The picture leaves out the start and end, and its distance and climb are for the part it shows. The time is for the whole hike.')).toBeVisible();
   await expect(page.locator('.chips li').filter({ hasText: 'Distance' })).toContainText('12.4 km');
   const { texts, lines } = await share(page);
   expect(texts).toEqual(['Up the kloof', '14 Jul 2026', 'Distance', '9.8 km', 'Climb', '680 m', 'Time', '3 h 18', 'Start and end not shown', 'Spoorsny']);
