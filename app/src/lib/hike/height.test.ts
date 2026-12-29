@@ -12,8 +12,8 @@ describe('the height the hiker is at', () => {
     expect(heightNow(line, 556, said(900, 900, 900))).toBeCloseTo(550, 0);
   });
   it("is the phone's off the line, and on a line with no heights", () => {
-    expect(heightNow(line, null, said(640, 642, 641))).toBe(641);
-    expect(heightNow(lineHeights({ source: 'route', coords: coords.map((c): Point3 => [c[0], c[1]]) }), 500, said(640, 642, 641))).toBe(641);
+    expect(heightNow(line, null, said(640, 642, 641))).toBe(640);
+    expect(heightNow(lineHeights({ source: 'route', coords: coords.map((c): Point3 => [c[0], c[1]]) }), 500, said(640, 642, 641))).toBe(640);
   });
   it("does not take a followed track's heights, which are a phone's, for the ground's", () => {
     expect(lineHeights({ source: 'track', coords })).toEqual([]);
@@ -31,7 +31,7 @@ describe('the height the hiker is at', () => {
 describe("the phone's height", () => {
   it('leaves out one wild reading', () => {
     expect(phoneHeight(said(640, 19_452, 642))).toBeNull();
-    expect(phoneHeight(said(640, 2900, 642, 641))).toBe(642);
+    expect(phoneHeight(said(640, 2900, 642, 641))).toBe(640);
   });
   it('waits for readings that agree', () => {
     expect(phoneHeight(said(640, 641))).toBeNull();
@@ -41,7 +41,10 @@ describe("the phone's height", () => {
     expect(phoneHeight(said(640, 641, 642).map((r) => ({ ...r, accuracy: 80 })))).toBeNull();
     expect(phoneHeight([...said(640, 641), { at: 3_600_000, accuracy: 8, heightM: 642 }])).toBeNull();
   });
+  it('is said to 5 m, as it is no surer than that', () => {
+    expect(phoneHeight(said(643, 644, 643))).toBe(645);
+  });
   it('is counted from the sea, not from the ellipsoid Android gives it from', () => {
-    expect(fromEllipsoid(668)).toBe(640);
+    expect(fromEllipsoid(670)).toBe(640);
   });
 });

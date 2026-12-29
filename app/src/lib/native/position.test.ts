@@ -200,7 +200,7 @@ describe('nativeSource fixes and errors', () => {
 		watch(true);
 		await settle();
 		report()(position);
-		expect(fixes).toEqual([{ lon: 18.4, lat: -33.9, accuracy: 12, at: 1234, altM: 272 }]);
+		expect(fixes).toEqual([{ lon: 18.4, lat: -33.9, accuracy: 12, at: 1234, altM: 270 }]);
 	});
 
 	it.each([
