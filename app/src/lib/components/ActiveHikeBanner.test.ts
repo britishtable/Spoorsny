@@ -16,7 +16,7 @@ vi.mock('../track/recorder', async () => {
   h.track = writable({ recording: true, points: [], problem: null });
   return { TrackNotReadError: class extends Error {}, trackReady: async () => {}, trackState: h.track, startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack, clearTrack: vi.fn(async () => {}), flushTrack: vi.fn(async () => {}) };
 });
-vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
+vi.mock('../position/live', async () => ({ startLive: () => Symbol('live'), stopLive: () => {}, livePosition: (await import('svelte/store')).readable({ on: false, fix: null, problem: null }) }));
 vi.mock('$app/navigation', () => ({ goto: h.goto }));
 vi.mock('$app/state', () => ({ page: h.page }));
 

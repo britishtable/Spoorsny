@@ -77,7 +77,7 @@ export async function releaseRecording(hikeId: string): Promise<void> {
 }
 
 /** The phone's first fix may be a moment older than the hike it was started for: this much older is still the hike's. */
-const FIRST_FIX_MS = 60_000;
+export const FIRST_FIX_MS = 60_000;
 
 /** Whether a track was begun before the hike: then it is not the hike's, or not only the hike's. */
 export function fromBefore(hike: Pick<Hike, 'startedAt'>, points: { at: number }[]): boolean {

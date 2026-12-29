@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
 export async function fakePhone(page: Page): Promise<void> {
   await page.route((url) => url.hostname !== 'localhost', (route) => route.abort());
   await page.addInitScript(() => {
-    type Stored = { seq: number; at: number; lat: number; lon: number; accuracy: number };
+    type Stored = { seq: number; at: number; lat: number; lon: number; accuracy: number; alt?: number };
     const KEY = 'fake-recorder';
     const read = () => JSON.parse(localStorage.getItem(KEY) ?? '{"recording":false,"points":[]}') as { recording: boolean; points: Stored[] };
     const write = (s: ReturnType<typeof read>) => localStorage.setItem(KEY, JSON.stringify(s));
@@ -51,10 +51,10 @@ export async function fakePhone(page: Page): Promise<void> {
         }
       },
       fakeRecorder: {
-        fix(lat: number, lon: number, at: number) {
+        fix(lat: number, lon: number, at: number, alt?: number) {
           const s = read();
           if (!s.recording) return;
-          s.points.push({ seq: s.points.length + 1, at, lat, lon, accuracy: 5 });
+          s.points.push({ seq: s.points.length + 1, at, lat, lon, accuracy: 5, alt });
           write(s);
           tell('points', { lastSeq: s.points.length });
         },
@@ -69,7 +69,7 @@ export async function fakePhone(page: Page): Promise<void> {
 
 declare global {
   interface Window {
-    fakeRecorder: { fix(lat: number, lon: number, at: number): void; notificationPause(): void };
+    fakeRecorder: { fix(lat: number, lon: number, at: number, alt?: number): void; notificationPause(): void };
   }
 }
 
