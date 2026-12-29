@@ -70,7 +70,7 @@ function duration(ms: number): string {
 
 /** "6.2 km · 3 h 10": distance walked and time from the first point to the last, pauses and all, as its hike says it. */
 export function trackSummary(track: TrackPoint[]): string {
-  const span = track.length ? track[track.length - 1].at - track[0].at : 0;
+  const span = hasLine(track) ? track[track.length - 1].at - track[0].at : 0;
   const { distanceM } = walkedTrack(trackSegments(track).map((s) => s.map((p) => [p.lon, p.lat, null, p.at])));
   return `${formatDistance(distanceM)} · ${duration(span)}`;
 }
