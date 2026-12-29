@@ -156,7 +156,7 @@ for (const { width, height, larger } of [
       await row.scrollIntoViewIfNeeded();
       expect(await reached(row), await row.innerText()).toBe(true);
     }
-    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Menu' }).click();
     await expect(page.getByRole('menu')).toHaveCount(0);
 
     await layers.click();
