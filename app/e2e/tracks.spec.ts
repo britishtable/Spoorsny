@@ -84,6 +84,31 @@ test.describe('My tracks', () => {
     expect(gpx).toContain('<trkpt lat="-33.96" lon="18.402"><ele>900</ele><time>2026-12-01T08:00:00.000Z</time></trkpt>');
   });
 
+  test("a recorded walk's summary has its whole distance, climb and time, though the phone's heights wander", { tag: '@core' }, async ({ page }) => {
+    // 2 km up 200 m at a metre a second, ten minutes standing halfway, the heights 12 m out either way.
+    const start = Date.parse('2026-12-01T06:00:00Z');
+    const pts = Array.from({ length: 201 }, (_, i) => {
+      const time = new Date(start + i * 10_000 + (i > 100 ? 600_000 : 0)).toISOString();
+      return `<trkpt lat="${-33.96 + (i * 10) / 111_195}" lon="18.41"><ele>${300 + i + (i % 2 ? 12 : -12)}</ele><time>${time}</time></trkpt>`;
+    });
+    await openEmpty(page);
+    await page.getByLabel('Import GPX file').setInputFiles({
+      name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(`<gpx><trk><name>Noisy walk</name><trkseg>${pts.join('')}</trkseg></trk></gpx>`)
+    });
+    await expect(page.getByLabel('Track name')).toHaveValue('Noisy walk');
+    // Added as a hike, it hides its ends: from others, not from the hiker.
+    await page.getByRole('button', { name: 'Add as a hike' }).click();
+    await page.getByRole('button', { name: 'Save hike' }).click();
+    await page.getByRole('button', { name: 'Make a summary' }).click();
+    await page.getByRole('link', { name: 'Summary' }).click();
+    const chip = (label: string) => page.locator('.chips li').filter({ hasText: label });
+    await expect(chip('Distance')).toHaveText(/^\s*Distance\s+2\.0 km\s*$/);
+    await expect(chip('Climb')).toHaveText(/^\s*Climb\s+(19|20)\d m\s*$/);
+    await expect(chip('Time')).toHaveText(/^\s*Time\s+43 min\s*$/);
+    await expect(chip('Moving')).toHaveText(/^\s*Moving\s+3[34] min · (9|10) min stopped\s*$/);
+    await expect(page.getByText(/^2\.0 km · ≈ (19|20)\d m of climb$/)).toBeVisible();
+  });
+
   test('showing a track from another region switches the map to that region', async ({ page }) => {
     await openEmpty(page);
     const hex = `<gpx><trk><name>Hex ridge</name><trkseg><trkpt lat="-33.4950" lon="19.3300"/><trkpt lat="-33.4960" lon="19.3400"/><trkpt lat="-33.4970" lon="19.3500"/></trkseg></trk></gpx>`;
