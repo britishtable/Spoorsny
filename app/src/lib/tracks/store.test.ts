@@ -187,16 +187,15 @@ describe('the saved tracks', () => {
     expect(mod.trackLine(b)).toBe('Recorded · 923 m');
   });
 
-  it('says the time across its stretches, the pauses between them left out, as the record button did', async () => {
+  it('says the whole time of a recording, pauses and all, as its hike does', async () => {
     const H = 3_600_000;
     const [t] = await mod.addTracks([{ name: 'Paused', marks: [], segments: [
       [[19.3, -33.4, null, 0], [19.3, -33.41, null, H]], [[19.4, -33.4, null, 4 * H], [19.4, -33.41, null, 4.5 * H]]
     ] }], 'recorded');
-    expect(mod.trackFacts(t).time).toBe('1 h 30, pauses left out');
-    expect(mod.trackLine(t)).toMatch(/ · 1 h 30, pauses left out$/);
+    expect(mod.trackFacts(t).time).toBe('4 h 30');
+    expect(mod.trackLine(t)).toMatch(/ · 4 h 30$/);
     // A file's own stretches say nothing of pauses.
     expect(mod.trackFacts({ ...t, source: 'imported' }).time).toBe('1 h 30');
-    // On the account and not fetched yet, it has no points to tell the pauses by.
     expect(mod.trackFacts({ ...t, segments: [], needsFile: true }).time).toBe('4 h 30');
   });
 });

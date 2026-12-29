@@ -19,7 +19,13 @@ import { loadTracks, trackRecords, type SavedTrack } from '../tracks/store';
 import type { Pass } from './ahead';
 import { planFor, type HikePlan } from './plan';
 import { inferShape } from './shape';
-import { buildSummary, type HikeSummary } from './summary';
+import { buildSummary, walkedFigures, type HikeSummary } from './summary';
+
+/** The time moving against Naismith's rule (5 km an hour, and an hour more for each 600 m up), said so that quicker reads as quicker. */
+function paceWords(pace: number): string {
+  const off = Math.round(Math.abs(pace - 1) * 20) * 5;
+  return off === 0 ? "as Naismith's rule" : `${off}% ${pace < 1 ? 'less' : 'more'} time than Naismith's rule`;
+}
 
 /** Distance, climb, time and pace, as chips. A figure there is nothing to say of is left out. */
 export function summaryChips(s: HikeSummary): Chip[] {
@@ -34,13 +40,14 @@ export function summaryChips(s: HikeSummary): Chip[] {
   if (distance) chips.push({ label: 'Distance', value: distance });
   const climb = of(actual.ascentM === null ? null : `${actual.ascentM} m`, planned ? `${planned.ascentM} m` : null);
   if (climb) chips.push({ label: 'Climb', value: climb });
-  if (actual.movingS !== null) {
-    const stopped = actual.stoppedS !== null && actual.stoppedS >= 60 ? ` · ${formatDuration(actual.stoppedS)} stopped` : '';
-    chips.push({ label: 'Time', value: `${formatDuration(actual.movingS)} moving${stopped}` });
-  } else if (actual.elapsedS > 0) {
+  if (actual.elapsedS > 0) {
     chips.push({ label: 'Time', value: formatDuration(actual.elapsedS) });
+    // In whole minutes, so the two add up to the time above them as it is read.
+    const minutes = (s: number) => Math.round(s / 60);
+    const stoppedMin = actual.movingS === null ? 0 : minutes(actual.elapsedS) - minutes(actual.movingS);
+    if (stoppedMin > 0) chips.push({ label: 'Moving', value: `${formatDuration(actual.movingS!)} · ${formatDuration(stoppedMin * 60)} stopped` });
   }
-  if (s.pace !== null) chips.push({ label: 'Pace', value: `${s.pace.toFixed(1)}× Naismith` });
+  if (s.pace !== null) chips.push({ label: 'Pace', value: paceWords(s.pace) });
   return chips;
 }
 
@@ -162,6 +169,14 @@ export async function routePlan(hike: Hike): Promise<HikePlan | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * The summary with its figures and profile read afresh from the hike's own track, where that is here: they
+ * may have been kept before the map's heights were read, or by a build that measured them wrongly.
+ */
+export function withWalked(s: HikeSummary, track: TrackTimes): HikeSummary {
+  return { ...s, ...walkedFigures(track, s.actual.elapsedS) };
 }
 
 /** A summary for a hike finished without one, from its track: no places passed are known. */

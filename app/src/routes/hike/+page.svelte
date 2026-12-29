@@ -18,9 +18,11 @@
   import { renderShareCard, shareHike } from '$lib/hike/share-image';
   import { cutOf, hidesEnds, pictureNote, pictureOf, type Cut } from '$lib/hike/share-picture';
   import { canReview, isLocked, journalLoaded, localDate, ownTitle, setSummary, viewer, visibleHikes } from '$lib/journal/store';
-  import { loadTracks, trackRecords } from '$lib/tracks/store';
+  import { giveHeights, loadTracks, trackLocked, trackRecords, wantsMapHeights } from '$lib/tracks/store';
+  import { trackRegion } from '$lib/tracks/layer';
+  import { terrainReader } from '$lib/tracks/terrain-reader';
   import {
-    clockTime, hikeDay, makeSummary, mapLines, profileLine, routeTitle, summaryChips, trackOf
+    clockTime, hikeDay, makeSummary, mapLines, profileLine, routeTitle, summaryChips, trackOf, withWalked
   } from '$lib/hike/summary-view';
 
   // The hike named in the address (?id=), read in the browser: the page is prerendered as one shell.
@@ -35,8 +37,24 @@
   });
 
   let hike = $derived(id ? ($visibleHikes.find((h) => h.id === id) ?? null) : null);
-  let summary = $derived(hike?.summary ?? null);
   let track = $derived(hike && tracksRead ? trackOf(hike, $trackRecords) : null);
+  let kept = $derived(hike?.summary ?? null);
+  // The figures are the whole recording's, read from it where it is here.
+  let summary = $derived(kept && track ? withWalked(kept, track) : kept);
+
+  // A phone's own heights wander: the map's, where it can be read, as My tracks asks for them.
+  $effect(() => {
+    const t = track;
+    if (!t || !wantsMapHeights(t) || trackLocked(t, $viewer)) return;
+    const region = trackRegion(t);
+    if (region) void giveHeights(t.id, terrainReader(region)).catch(() => {});
+  });
+  // Read from the map's heights, they are as good as they get: kept, for when the track is gone or on another phone.
+  $effect(() => {
+    if (!hike || !kept || !summary || track?.heightsFrom !== 'map' || isLocked(hike, $viewer)) return;
+    if (JSON.stringify([kept.actual, kept.pace]) === JSON.stringify([summary.actual, summary.pace])) return;
+    void setSummary(hike.id, summary).catch(() => {});
+  });
 
   // The route's name, read once per route; the hike's own until then, or with no route.
   let routeId = $derived(hike?.routeId ?? null);
@@ -177,7 +195,7 @@
         </div>
       {/if}
       {#if summary.profile && summary.profile.length > 1}
-        <div class="profile"><RouteProfile coords={profileLine(summary.profile)} /></div>
+        <div class="profile"><RouteProfile coords={profileLine(summary.profile)} climbM={track ? summary.actual.ascentM : null} /></div>
       {/if}
       {#if summary.passed.length}
         <h2 class="ks-group-title">Landmarks passed</h2>

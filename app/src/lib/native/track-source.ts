@@ -1,5 +1,5 @@
 import type { TrackSource } from '../track/recorder';
-import { MIN_STEP_M, type TrackPoint } from '../track/track';
+import { RECORD_STEP_M, type TrackPoint } from '../track/track';
 import { TrackRecorder } from './track-recorder-plugin';
 
 /**
@@ -31,7 +31,7 @@ function take(onFix: (f: TrackPoint) => void, wanted: () => boolean = () => true
 }
 
 export const nativeTrackSource: TrackSource = {
-	async start(onFix, onError, stepM = MIN_STEP_M, onStopped) {
+	async start(onFix, onError, stepM = RECORD_STEP_M, onStopped) {
 		let listening = true;
 		// Being stopped from here: the recorder saying that it has stopped is then no news.
 		let stopping = false;

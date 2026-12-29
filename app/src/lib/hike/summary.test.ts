@@ -6,7 +6,9 @@ import type { TrackPt } from '../tracks/gpx';
 import type { Pass } from './ahead';
 import type { HikePlan } from './plan';
 import type { RouteShape } from './shape';
-import { buildSummary, STOP_MIN_S, STOP_SPEED_MS } from './summary';
+import { STOP_MIN_S, STOP_SPEED_MS } from '../tracks/walked';
+import { syntheticWalk } from './fixtures/synthetic-walk';
+import { buildSummary } from './summary';
 
 const LON = 19.32;
 const LAT = -33.48;
@@ -61,8 +63,8 @@ const plan = (shape: RouteShape | null, coords: Point3[] = line, source: HikePla
 const pass = (id: string, atMs: number, alongM: number): Pass => ({ id, name: `Place ${id}`, kind: 'viewpoint', at: atMs, alongM });
 
 describe('buildSummary: actual', () => {
-  it('stops of 2 minutes or more slower than 0.3 m/s are stopped, and their drift is no distance', () => {
-    expect(STOP_SPEED_MS).toBe(0.3);
+  it('stops of 2 minutes or more slower than 0.2 m/s are stopped, and their drift is no distance', () => {
+    expect(STOP_SPEED_MS).toBe(0.2);
     expect(STOP_MIN_S).toBe(120);
     const { segments, finishedAt } = walkWithStop();
     const s = buildSummary({ plan: plan('one-way'), track: { segments }, passes: [], startedAt: T0, finishedAt, hideEnds: false });
@@ -91,9 +93,9 @@ describe('buildSummary: actual', () => {
     const later = pts.map((p): TrackPt => [p[0] + 0.1, p[1], p[2], p[3]! + 3_600_000]);
     const s = buildSummary({ plan: null, track: { segments: [pts, later] }, passes: [], startedAt: T0, finishedAt: later.at(-1)![3]!, hideEnds: false });
     expect(Math.abs(s.actual.distanceM! - 2000)).toBeLessThan(40);
-    // The hour between the segments is neither moving nor stopped.
+    // The time between the segments is stopped: the two add up to the whole.
     expect(Math.abs(s.actual.movingS! - 1800)).toBeLessThan(30);
-    expect(s.actual.stoppedS).toBe(0);
+    expect(s.actual.stoppedS).toBe(s.actual.elapsedS - s.actual.movingS!);
   });
 
   it('reads the map heights beside a recording before its own', () => {
@@ -120,6 +122,29 @@ describe('buildSummary: actual', () => {
     const expected = s.actual.movingS! / naismithS(s.actual.distanceM!, s.actual.ascentM!);
     // Kept to two decimals.
     expect(Math.abs(s.pace! - expected)).toBeLessThanOrEqual(0.005);
+  });
+});
+
+describe('buildSummary: a whole day out, recorded by a phone', () => {
+  it.each([false, true])('every figure is the walk\'s own, ends hidden or not (%s)', (hideEnds) => {
+    const w = syntheticWalk();
+    const s = buildSummary({ plan: null, track: { segments: w.segments }, passes: [], startedAt: w.startedAt, finishedAt: w.finishedAt, hideEnds });
+    const { actual } = s;
+    expect(Math.abs(actual.distanceM! - w.truth.distanceM) / w.truth.distanceM).toBeLessThan(0.02);
+    expect(Math.abs(actual.ascentM! - w.truth.ascentM) / w.truth.ascentM).toBeLessThan(0.1);
+    expect(actual.elapsedS).toBe(w.truth.elapsedS);
+    expect(actual.movingS! + actual.stoppedS!).toBe(actual.elapsedS);
+    // The ten-minute stop and the quarter of an hour paused.
+    expect(Math.abs(actual.stoppedS! - 1500)).toBeLessThan(120);
+    const pace = w.truth.movingS / naismithS(w.truth.distanceM, w.truth.ascentM);
+    expect(Math.abs(s.pace! - pace)).toBeLessThan(0.1);
+    // The profile is as long as the walk, and never steeper than the hill (30 in 100) by much.
+    const profile = s.profile!;
+    expect(Math.abs(profile.at(-1)!.distanceM - actual.distanceM!)).toBeLessThanOrEqual(1);
+    for (let i = 1; i < profile.length; i++) {
+      const run = profile[i].distanceM - profile[i - 1].distanceM;
+      expect(Math.abs(profile[i].elevationM - profile[i - 1].elevationM)).toBeLessThanOrEqual(run * 0.6 + 2);
+    }
   });
 });
 
@@ -232,7 +257,8 @@ describe('buildSummary: hidden ends', () => {
     const { segments, finishedAt } = walkWithStop(0, 500);
     const s = buildSummary({ plan: null, track: { segments }, passes: [pass('a', T0 + 200_000, 250)], startedAt: T0, finishedAt, hideEnds: true });
     expect(s.shape).toEqual([]);
-    expect(s.profile).toBeNull();
+    // How high and how far, not where: the hiker's own, like the figures.
+    expect(s.profile!.at(-1)!.distanceM).toBe(s.actual.distanceM);
     expect(s.passed[0].at).toBeNull();
   });
 

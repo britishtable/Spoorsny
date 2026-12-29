@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { naismithS, paceFactor, dayProgress, formatDuration } from './trip-progress';
-import type { TrackPoint } from '$lib/track/track';
+import { syntheticWalk } from '$lib/hike/fixtures/synthetic-walk';
+import { acceptFix, RECORD_STEP_M, type TrackPoint } from '$lib/track/track';
+import { walkS } from './walking-time';
 
 describe('naismithS', () => {
   it('allows an hour per 5 km plus an hour per 600 m of climb', () => {
@@ -84,6 +86,18 @@ describe('low-risk review fixes', () => {
     const walk = Array.from({ length: 31 }, (_, i) => ({ lon: 19.215 + i * 0.000715, lat: -33.5, at: t0 + 20 * 60_000 + i * 60_000, accuracy: 5 }));
     const f = paceFactor([...drive, ...walk], t0 + 50 * 60_000);
     expect(f).toBeCloseTo(0.71, 1); // 30 min for 2 km, timed at 42
+  });
+  it("reads a noisy recording's climb as the hill's", () => {
+    const w = syntheticWalk();
+    const kept: TrackPoint[] = [];
+    // The way up, all of it climbing, at half the speed: within what a pace may be.
+    for (const [lon, lat, alt, at] of w.segments[0]) {
+      const fix: TrackPoint = { lon, lat, alt: alt!, at: w.startedAt + (at! - w.startedAt) * 2, accuracy: 5 };
+      if (acceptFix(kept, fix, RECORD_STEP_M)) kept.push(fix);
+    }
+    const now = kept.at(-1)!.at;
+    const truth = (now - kept[0].at) / 1000 / walkS({ distanceM: 4480, climbM: 1000, descentM: 0 }, 2);
+    expect(Math.abs(paceFactor(kept, now, 2) - truth) / truth).toBeLessThan(0.15);
   });
   it('does not count GPS height jitter as climb', () => {
     const t0 = new Date(2026, 11, 10, 6).getTime();

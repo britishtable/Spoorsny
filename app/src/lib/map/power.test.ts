@@ -10,7 +10,7 @@ describe('battery saver', () => {
   });
   it('records less often and updates the dot less often when on', () => {
     batterySaver.set(false);
-    expect(trackStepM(get(batterySaver))).toBe(15);
+    expect(trackStepM(get(batterySaver))).toBe(5);
     expect(liveIntervalMs(get(batterySaver))).toBe(10_000);
     expect(trackStepM(true)).toBe(40);
     expect(liveIntervalMs(true)).toBe(30_000);

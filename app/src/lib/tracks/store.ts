@@ -1,10 +1,11 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import { formatDistance, totalAscentM, totalDistanceM, type Point3 } from '$lib/map/profile';
+import { formatDistance, type Point3 } from '$lib/map/profile';
 import { haversineM } from '$lib/map/snap';
 import { now, viewer } from '$lib/journal/store';
 import { trackSegments, type TrackPoint } from '$lib/track/track';
 import type { ParsedTrack, TrackPt } from './gpx';
+import { walkedTrack, type Walked } from './walked';
 import { mapHeightsFor, withMapHeights, type TileReader } from './heights';
 
 /**
@@ -133,9 +134,21 @@ export const segmentCoords = (segment: TrackPt[], heights?: (number | null)[]): 
     return z === null ? [p[0], p[1]] : [p[0], p[1], z];
   });
 
-/** The track for its profile, stretch by stretch: the map's heights where a recording has them, else its own. */
-export const profileStretches = (t: Pick<SavedTrack, 'segments' | 'mapHeights'>): Point3[][] =>
-  t.segments.map((s, i) => segmentCoords(s, t.mapHeights?.[i]));
+type Points = Pick<SavedTrack, 'segments' | 'mapHeights'>;
+const measured = new WeakMap<object, Walked & { of: Points['mapHeights'] }>();
+/** The track measured (walked.ts), once for the points it has. */
+export function walkedOf(t: Points): Walked {
+  let m = measured.get(t.segments);
+  if (!m || m.of !== t.mapHeights) measured.set(t.segments, (m = { ...walkedTrack(t.segments, t.mapHeights), of: t.mapHeights }));
+  return m;
+}
+
+/** Every point of the track, stretch by stretch, at its height: the map's where a recording has them, else its own, cleaned. */
+export const profileStretches = (t: Points): Point3[][] =>
+  t.segments.map((s, i) => segmentCoords(s, walkedOf(t).stretches[i].heights));
+
+/** The line walked, stretch by stretch, as its distance and climb are read from it. */
+export const walkedStretches = (t: Points): Point3[][] => walkedOf(t).stretches.map((s) => s.line);
 
 // Newest first; tracks of one file share a time and keep the file's order.
 const order = (a: SavedTrack & { seq?: number }, b: SavedTrack & { seq?: number }) =>
@@ -179,16 +192,11 @@ function movingSeconds(segments: TrackPt[][]): number | null {
 export function measure(
   t: Pick<ParsedTrack, 'segments'> & { mapHeights?: (number | null)[][] }
 ): Pick<SavedTrack, 'distanceM' | 'ascentM' | 'startedAt' | 'endedAt' | 'bbox' | 'movingS'> {
-  let distanceM = 0;
-  let ascentM: number | null = null;
+  const { distanceM, ascentM } = walkedTrack(t.segments, t.mapHeights);
   let startedAt: number | null = null;
   let endedAt: number | null = null;
   const bbox: SavedTrack['bbox'] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [si, segment] of t.segments.entries()) {
-    const coords = segmentCoords(segment, t.mapHeights?.[si]);
-    distanceM += totalDistanceM(coords);
-    const up = totalAscentM(coords);
-    if (up !== null) ascentM = (ascentM ?? 0) + up;
+  for (const segment of t.segments) {
     for (const [lon, lat, , time] of segment) {
       bbox[0] = Math.min(bbox[0], lon);
       bbox[1] = Math.min(bbox[1], lat);
@@ -406,10 +414,12 @@ function duration(ms: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 }
 
-/** Milliseconds across the track's stretches: the pauses between them are left out, as its distance leaves out their ground. */
-function walkedMs(t: SavedTrack): number {
-  // From the account and not fetched yet, it has no points to tell the pauses by.
-  if (!t.segments.length) return (t.endedAt ?? 0) - (t.startedAt ?? 0);
+/**
+ * How long a track took: a recording from its start to its end, pauses and all, as its hike says it. A file's
+ * stretches may be days apart, so only the time across each counts.
+ */
+function takenMs(t: SavedTrack): number {
+  if (t.source === 'recorded' || !t.segments.length) return (t.endedAt ?? 0) - (t.startedAt ?? 0);
   return t.segments.reduce((sum, s) => {
     const at = s.map((p) => p[3]).filter((x) => x !== null);
     return at.length ? sum + Math.max(0, at[at.length - 1] - at[0]) : sum;
@@ -418,14 +428,14 @@ function walkedMs(t: SavedTrack): number {
 
 /** A track's figures, each said short: climb and time only where the file has them. */
 export function trackFacts(t: SavedTrack): { source: string; distance: string; climb: string | null; time: string | null } {
-  const ms = walkedMs(t);
-  // Its hike may have been longer, from start to end. Only a recording's stretches are known to part at a pause.
-  const paused = t.source === 'recorded' && t.segments.length > 1;
+  const ms = takenMs(t);
+  // Read afresh from the points where they are here: a track may have been measured by an older build.
+  const { distanceM, ascentM } = t.segments.length ? walkedOf(t) : t;
   return {
     source: t.source === 'imported' ? 'Imported' : 'Recorded',
-    distance: formatDistance(t.distanceM),
-    climb: t.ascentM === null ? null : `${t.ascentM.toLocaleString('en-US')} m up`,
-    time: ms > 0 ? `${duration(ms)}${paused ? ', pauses left out' : ''}` : null
+    distance: formatDistance(distanceM),
+    climb: ascentM === null ? null : `${Math.round(ascentM).toLocaleString('en-US')} m up`,
+    time: ms > 0 ? duration(ms) : null
   };
 }
 

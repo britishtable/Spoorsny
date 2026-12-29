@@ -1,4 +1,5 @@
 import { formatDistance } from '$lib/map/profile';
+import { walkedTrack } from '$lib/tracks/walked';
 
 /** One recorded point of the breadcrumb track. `at` is the fix's own time, in ms. */
 export interface TrackPoint {
@@ -13,6 +14,11 @@ export interface TrackPoint {
 }
 
 export const MIN_STEP_M = 15;
+/**
+ * The step the recorder keeps. At 15 m it cut the corners off every zigzag: an 8.3 km walk up a steep
+ * path was kept as 7.3 km.
+ */
+export const RECORD_STEP_M = 5;
 export const MAX_ACCURACY_M = 30;
 
 function metres(a: TrackPoint, b: TrackPoint): number {
@@ -26,7 +32,7 @@ function metres(a: TrackPoint, b: TrackPoint): number {
 
 /**
  * Whether a fix belongs on the track: good enough (within 30 m), far enough on from the last
- * point (15 m), and newer than it. Background fixes arrive in late batches, sometimes twice.
+ * point (`stepM`), and newer than it. Background fixes arrive in late batches, sometimes twice.
  */
 export function acceptFix(track: TrackPoint[], fix: TrackPoint, stepM = MIN_STEP_M): boolean {
   if (!(fix.accuracy <= MAX_ACCURACY_M)) return false;
@@ -62,10 +68,11 @@ function duration(ms: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 }
 
-/** "6.2 km · 3 h 10": distance walked and time from the first point to the last, the pauses left out. */
+/** "6.2 km · 3 h 10": distance walked and time from the first point to the last, pauses and all, as its hike says it. */
 export function trackSummary(track: TrackPoint[]): string {
-  const span = trackSegments(track).reduce((ms, s) => ms + s[s.length - 1].at - s[0].at, 0);
-  return `${formatDistance(trackDistanceM(track))} · ${duration(span)}`;
+  const span = track.length ? track[track.length - 1].at - track[0].at : 0;
+  const { distanceM } = walkedTrack(trackSegments(track).map((s) => s.map((p) => [p.lon, p.lat, null, p.at])));
+  return `${formatDistance(distanceM)} · ${duration(span)}`;
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

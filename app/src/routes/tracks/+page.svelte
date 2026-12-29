@@ -11,8 +11,8 @@
   import EmptyState from '$lib/components/EmptyState.svelte';
   import { GpxError, parseGpx } from '$lib/tracks/gpx';
   import {
-    addTracks, deleteTrack, giveHeights, wantsMapHeights, loadTracks, renameTrack, savedTracks, profileStretches, setTrackVisible, trackGpx, trackLine,
-    trackLocked
+    addTracks, deleteTrack, giveHeights, wantsMapHeights, loadTracks, renameTrack, savedTracks, setTrackVisible, trackGpx, trackLine,
+    trackLocked, walkedOf, walkedStretches
   } from '$lib/tracks/store';
   import {
     byHand, HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, logHike, setSummary, SHARE_WITH, updateHike, viewer, visibilityOf, visibleHikes
@@ -53,7 +53,7 @@
   // Saved to an account and signed out: shown and used, but not changed.
   let locked = $derived(open ? trackLocked(open, $viewer) : false);
   // Its segments end to end for the profile. The ground between two is not counted: it shows as a step.
-  let stretches = $derived(open ? profileStretches(open) : []);
+  let stretches = $derived(open ? walkedStretches(open) : []);
   let hasHeights = $derived(open?.ascentM != null);
   // Anywhere on the country map, in a region or not.
   let mapped = $derived(open ? trackOnMap(open) : false);
@@ -332,7 +332,7 @@
     {#if waiting}
       <!-- No points yet: no profile to draw. -->
     {:else if hasHeights}
-      <div class="profile"><RouteProfile {stretches} /></div>
+      <div class="profile"><RouteProfile {stretches} climbM={walkedOf(open).ascentM} /></div>
       {#if open.heightsFrom === 'map'}<p class="note">{open.mapHeights ? "Profile and climb on the map's heights: a phone's GPS heights wander too far to draw. The track keeps its own." : 'Heights read from the map: the file had none.'}</p>{/if}
     {:else if reading === open.id}
       <p class="note">Reading heights from the map…</p>

@@ -37,6 +37,7 @@ vi.mock('$lib/hike/summary', async (real) => {
 
 import Page from './+page.svelte';
 import { renderShareCard, shareHike } from '$lib/hike/share-image';
+import { syntheticWalk } from '$lib/hike/fixtures/synthetic-walk';
 import { buildSummary, type HikeSummary } from '$lib/hike/summary';
 import { configureSession, restoreSession } from '$lib/account/session';
 import { hikes, journalLoaded, logHike, viewer } from '$lib/journal/store';
@@ -98,6 +99,30 @@ beforeEach(async () => {
 });
 
 describe('The hike summary page', () => {
+  it("reads the figures from the whole recording, whatever was kept, with the ends hidden", async () => {
+    const w = syntheticWalk();
+    const [t] = await addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
+    const elapsedS = w.truth.elapsedS;
+    // As an older build kept them: the phone's own heights summed, and the zigzags taken for a stop.
+    const hk = await hikeWith({ trackId: t.id, hideEnds: true }, summary({
+      planned: { distanceM: 8300, ascentM: 1002, naismithS: 11988 },
+      actual: { distanceM: 6305, ascentM: 19452, elapsedS, movingS: 4030, stoppedS: 1100 }, pace: 0.07
+    }));
+    const { container } = open(hk.id);
+    const chips = () => Object.fromEntries([...container.querySelectorAll('.chips li')].map((li) => {
+      const [, label, value] = /^(\S+) (.*)$/.exec(norm(li.textContent))!;
+      return [label, value];
+    }));
+    await waitFor(() => expect(chips().Distance).toBe('8.3 km of 8.3 km planned'));
+    const climb = Number(/^(\d+) m of 1002 m planned$/.exec(chips().Climb)![1]);
+    expect(Math.abs(climb - w.truth.ascentM)).toBeLessThan(100);
+    expect(chips().Time).toBe('3 h 04');
+    expect(chips().Moving).toMatch(/^2 h 3\d · 2\d min stopped$/);
+    expect(chips().Pace).toBe("20% less time than Naismith's rule");
+    // The profile is the whole walk's too, and says the same climb.
+    expect(norm(container.querySelector('figcaption')!.textContent)).toBe(`8.3 km · ≈ ${climb} m of climb`);
+  });
+
   it('shows the figures as chips', async () => {
     const hk = await hikeWith({}, summary());
     const { container } = open(hk.id);
@@ -105,8 +130,9 @@ describe('The hike summary page', () => {
     expect([...container.querySelectorAll('.chips li')].map((li) => norm(li.textContent))).toEqual([
       'Distance 5.2 km of 5.6 km planned',
       'Climb 320 m of 350 m planned',
-      'Time 1 h 40 moving · 20 min stopped',
-      'Pace 1.1× Naismith'
+      'Time 2 h',
+      'Moving 1 h 40 · 20 min stopped',
+      "Pace 10% more time than Naismith's rule"
     ]);
   });
 
@@ -233,7 +259,7 @@ describe('The hike summary page', () => {
       date: '21 Dec 2026',
       distance: '5.2 km of 5.6 km planned',
       climb: '320 m of 350 m planned',
-      time: '1 h 40 moving · 20 min stopped',
+      time: '2 h',
       shape: summary().shape
     });
     const blob = new Blob(['x']);

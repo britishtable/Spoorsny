@@ -51,9 +51,9 @@ describe('a track with a pause in it', () => {
     expect(trackSegments([A])).toEqual([[A]]);
     expect(trackSegments([])).toEqual([]);
   });
-  it('measures neither the ground nor the time of the pause', () => {
+  it('measures the time of the pause, not its ground', () => {
     expect(trackDistanceM(paused)).toBeCloseTo(40, 0);
-    expect(trackSummary(paused)).toBe('40 m · 3 min');
+    expect(trackSummary(paused)).toBe('40 m · 1 h 03');
   });
   it('is written to a GPX as a track segment for each stretch, with every point', () => {
     const gpx = toGpx(paused, 'T');

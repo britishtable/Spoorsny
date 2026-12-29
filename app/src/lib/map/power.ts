@@ -1,7 +1,8 @@
 import { writable } from 'svelte/store';
+import { RECORD_STEP_M } from '$lib/track/track';
 
 /**
- * Battery saver: the breadcrumb records every 40 m instead of 15 m, and the live dot updates
+ * Battery saver: the breadcrumb records every 40 m instead of 5 m, and the live dot updates
  * every 30 s instead of 10 s. On Android the recorder reads the 40 m step as saver and asks the GPS
  * for a fix every 10 s instead of 2 s (GpsPlan.java). Remembered on the phone.
  */
@@ -28,7 +29,7 @@ batterySaver.subscribe((on) => {
   }
 });
 
-export const trackStepM = (saver: boolean) => (saver ? 40 : 15);
+export const trackStepM = (saver: boolean) => (saver ? 40 : RECORD_STEP_M);
 export const liveIntervalMs = (saver: boolean) => (saver ? 30_000 : 10_000);
 
 /** Percent of battery used per hour between two readings; null below half an hour or while charging. */

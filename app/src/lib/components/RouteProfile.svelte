@@ -20,12 +20,15 @@
     stretches = [coords],
     onscrub,
     /** Where the hiker is, in metres along the line, or null. Not the scrub marker: that follows a finger. */
-    positionM = null
+    positionM = null,
+    /** The climb, where it is known better than from the line drawn. */
+    climbM = null
   }: {
     coords?: Point3[];
     stretches?: Point3[][];
     onscrub?: (distanceM: number | null) => void;
     positionM?: number | null;
+    climbM?: number | null;
   } = $props();
 
   const WIDTH = 640;
@@ -49,6 +52,7 @@
   // precision than a whole metre (the route's line stats are rounded at build time
   // from the same source).
   let climb = $derived.by(() => {
+    if (climbM !== null) return Math.round(climbM);
     const raw = stretches.map(totalAscentM).filter((up) => up !== null);
     return raw.length ? Math.round(raw.reduce((sum, up) => sum + up, 0)) : null;
   });

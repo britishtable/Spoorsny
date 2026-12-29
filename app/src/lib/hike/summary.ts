@@ -3,19 +3,19 @@
  * the places passed, and a small line and profile to draw it by. Pure: built once at Finish and
  * kept as it is, so it stays small (whole metres, five decimals, a few hundred points).
  *
- * A hike that hides its ends never shows where its track starts or ends: the line and profile
- * lose every point within HIDDEN_END_M of either end, wherever in the walk, and a place passed
+ * A hike that hides its ends never shows where its track starts or ends: the line
+ * loses every point within HIDDEN_END_M of either end, wherever in the walk, and a place passed
  * there loses its time. A followed track (a GPX file or an earlier recording) may start at home
  * too: its own line is not drawn, and a place near either end of it loses its time. The figures
- * (how far, how long) are the whole walk's. A summary is for the hiker's own screen: beside the line
+ * (how far, how long, the profile) are the whole walk's. A summary is for the hiker's own screen: beside the line
  * others are shown, whole figures say how much was cut, so what is shared is made in share-picture.ts.
  */
-import { joinedProfile, totalAscentM, totalDistanceM, type Point3 } from '../map/profile';
-import { haversineM } from '../map/snap';
+import { cumulativeDistanceM, totalAscentM, totalDistanceM, type Point3 } from '../map/profile';
 import { naismithS } from '../map/trip-progress';
 import type { TrackPt } from '../tracks/gpx';
 import { HIDDEN_END_M, inHiddenEnd, trimEnds } from '../tracks/hide-ends';
 import { simplify } from '../tracks/simplify';
+import { walkedTrack } from '../tracks/walked';
 import type { Pass } from './ahead';
 import type { HikePlan } from './plan';
 
@@ -23,9 +23,9 @@ export interface HikeSummary {
   version: 1;
   /** Null for a free walk. */
   planned: { distanceM: number; ascentM: number; naismithS: number } | null;
-  /** distanceM and ascentM are null with no recording; movingS and stoppedS with no times. */
+  /** distanceM and ascentM are null with no recording; movingS and stoppedS, which add up to elapsedS, with no times. */
   actual: { distanceM: number | null; ascentM: number | null; elapsedS: number; movingS: number | null; stoppedS: number | null };
-  /** Time taken over Naismith's time for the distance and climb walked: 1.2 is 20% slower. */
+  /** Time moving over Naismith's time for the distance and climb walked: 1.2 is 20% slower. */
   pace: number | null;
   /** `at` null when hidden. */
   passed: { name: string; kind: string; at: number | null }[];
@@ -42,10 +42,6 @@ export interface HikeSummary {
   profile: { distanceM: number; elevationM: number }[] | null;
 }
 
-/** Slower than this for STOP_MIN_S or more is a stop, not walking. m/s. */
-export const STOP_SPEED_MS = 0.3;
-export const STOP_MIN_S = 120;
-
 const MAX_LINE_POINTS = 300;
 const MAX_PROFILE_POINTS = 200;
 
@@ -56,9 +52,6 @@ export interface SummaryTrack {
 }
 
 const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
-const metres = (a: TrackPt, b: TrackPt) => haversineM([a[0], a[1]], [b[0], b[1]]);
-const coordsOf = (segment: TrackPt[]): Point3[] =>
-  segment.map((p): Point3 => (p[2] === null ? [p[0], p[1]] : [p[0], p[1], p[2]]));
 
 /** Runs of a line for drawing: at most MAX_LINE_POINTS in all, five decimals. */
 function linesOf(segments: TrackPt[][]): [number, number][][] {
@@ -67,64 +60,38 @@ function linesOf(segments: TrackPt[][]): [number, number][][] {
   );
 }
 
-/**
- * Distance and time along the segments. A stop is a run of timed points that stays within
- * STOP_SPEED_MS × STOP_MIN_S of where it began for STOP_MIN_S or more: its time is stopped, and
- * only the ground from its first point to its last counts as distance, not the drift between.
- */
-function walked(segments: TrackPt[][]): { distanceM: number; movingS: number | null; stoppedS: number | null } {
-  const reach = STOP_SPEED_MS * STOP_MIN_S;
-  let distanceM = 0;
-  let movingMs = 0;
-  let stoppedMs = 0;
-  let timed = false;
-  for (const s of segments) {
-    if (s.some((p) => p[3] !== null)) timed = true;
-    let i = 0;
-    while (i < s.length - 1) {
-      const a = s[i];
-      if (a[3] !== null) {
-        let j = i;
-        while (j + 1 < s.length && s[j + 1][3] !== null && metres(a, s[j + 1]) <= reach) j++;
-        const span = s[j][3]! - a[3];
-        if (j > i && span >= STOP_MIN_S * 1000) {
-          stoppedMs += span;
-          distanceM += metres(a, s[j]);
-          i = j;
-          continue;
-        }
-      }
-      const b = s[i + 1];
-      distanceM += metres(a, b);
-      if (a[3] !== null && b[3] !== null && b[3] > a[3]) movingMs += b[3] - a[3];
-      i++;
-    }
+/** Height against distance along the stretches, the gaps between them not walked. */
+function profileOf(lines: Point3[][]): HikeSummary['profile'] {
+  const out: { distanceM: number; elevationM: number }[] = [];
+  let before = 0;
+  for (const line of lines) {
+    const at = cumulativeDistanceM(line);
+    line.forEach((p, i) => { if (p.length === 3) out.push({ distanceM: before + at[i], elevationM: p[2] }); });
+    before += at.at(-1) ?? 0;
   }
-  return {
-    distanceM,
-    movingS: timed ? Math.round(movingMs / 1000) : null,
-    stoppedS: timed ? Math.round(stoppedMs / 1000) : null
-  };
-}
-
-function ascentOf(segments: TrackPt[][]): number | null {
-  let up: number | null = null;
-  for (const s of segments) {
-    const a = totalAscentM(coordsOf(s));
-    if (a !== null) up = (up ?? 0) + a;
-  }
-  return up;
-}
-
-/** Height against distance along the segments, the gaps between them not walked. */
-function profileOf(segments: TrackPt[][]): HikeSummary['profile'] {
-  const out = joinedProfile(segments.map(coordsOf)).points;
   if (out.length === 0) return null;
   const picked =
     out.length <= MAX_PROFILE_POINTS
       ? out
       : Array.from({ length: MAX_PROFILE_POINTS }, (_, k) => out[Math.round((k * (out.length - 1)) / (MAX_PROFILE_POINTS - 1))]);
   return picked.map((p) => ({ distanceM: Math.round(p.distanceM), elevationM: Math.round(p.elevationM) }));
+}
+
+/**
+ * What the whole recording comes to, for the hiker's own eyes: nothing is left out of it for hidden
+ * ends. All the time of the hike not spent moving is stopped, the recorder's pauses with it.
+ */
+export function walkedFigures(track: SummaryTrack, elapsedS: number): Pick<HikeSummary, 'actual' | 'pace' | 'profile'> {
+  const walk = walkedTrack(track.segments, track.mapHeights);
+  const distanceM = Math.round(walk.distanceM);
+  const ascentM = walk.ascentM === null ? null : Math.round(walk.ascentM);
+  const movingS = walk.movingS === null ? null : Math.min(elapsedS, Math.round(walk.movingS));
+  const expected = naismithS(distanceM, ascentM ?? 0);
+  return {
+    actual: { distanceM, ascentM, elapsedS, movingS, stoppedS: movingS === null ? null : elapsedS - movingS },
+    pace: expected > 0 ? Math.round(((movingS ?? elapsedS) / expected) * 100) / 100 : null,
+    profile: profileOf(walk.stretches.map((s) => s.line))
+  };
 }
 
 function plannedOf(plan: HikePlan | null): HikeSummary['planned'] {
@@ -153,8 +120,8 @@ export function buildSummary(input: {
   const routeLine =
     planned && !(hideEnds && ownLine) ? linesOf([plan!.coords.map((p): TrackPt => [p[0], p[1], null, null])])[0] : null;
 
-  const points = (track?.segments ?? []).map((s, si) =>
-    s.map((p, i): TrackPt => [p[0], p[1], track!.mapHeights?.[si]?.[i] ?? p[2], p[3]])
+  const points = (track?.segments ?? []).map((s) =>
+    s.map((p): TrackPt => [p[0], p[1], null, p[3]])
   );
   const recorded = points.reduce((n, s) => n + s.length, 0) >= 2;
   const inEnd = inHiddenEnd(points, HIDDEN_END_M);
@@ -193,21 +160,12 @@ export function buildSummary(input: {
     };
   }
 
-  const walk = walked(points);
-  const up = ascentOf(points);
-  const distanceM = Math.round(walk.distanceM);
-  const ascentM = up === null ? null : Math.round(up);
-  const expected = naismithS(distanceM, ascentM ?? 0);
-  const pace = expected > 0 ? Math.round(((walk.movingS ?? elapsedS) / expected) * 100) / 100 : null;
-
   return {
     version: 1,
     planned,
-    actual: { distanceM, ascentM, elapsedS, movingS: walk.movingS, stoppedS: walk.stoppedS },
-    pace,
+    ...walkedFigures(track!, elapsedS),
     passed,
     shape: linesOf(kept),
-    routeLine,
-    profile: profileOf(kept)
+    routeLine
   };
 }

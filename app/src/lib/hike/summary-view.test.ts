@@ -47,12 +47,13 @@ const summary = (over: Partial<HikeSummary> = {}): HikeSummary => ({
 });
 
 describe('summary figures', () => {
-  it('as chips: distance and climb of the plan, time moving and stopped, pace against Naismith', () => {
+  it('as chips: distance and climb of the plan, the whole time, then moving and stopped, pace against Naismith', () => {
     expect(summaryChips(summary()).map((c) => `${c.label} ${c.value}`)).toEqual([
       'Distance 5.2 km of 5.6 km planned',
       'Climb 320 m of 350 m planned',
-      'Time 1 h 40 moving · 20 min stopped',
-      'Pace 1.1× Naismith'
+      'Time 2 h',
+      'Moving 1 h 40 · 20 min stopped',
+      "Pace 10% more time than Naismith's rule"
     ]);
   });
 
@@ -67,7 +68,18 @@ describe('summary figures', () => {
 
   it('a free walk says only what was walked, and no stop when there was none', () => {
     const s = summary({ planned: null, actual: { distanceM: 5200, ascentM: null, elapsedS: 3600, movingS: 3600, stoppedS: 0 } });
-    expect(summaryChips(s).map((c) => `${c.label} ${c.value}`)).toEqual(['Distance 5.2 km', 'Time 1 h moving', 'Pace 1.1× Naismith']);
+    expect(summaryChips(s).map((c) => `${c.label} ${c.value}`)).toEqual(['Distance 5.2 km', 'Time 1 h', "Pace 10% more time than Naismith's rule"]);
+  });
+
+  it('a quick hiker reads as quick', () => {
+    const pace = (p: number) => summaryChips(summary({ pace: p })).find((c) => c.label === 'Pace')!.value;
+    expect(pace(0.7)).toBe("30% less time than Naismith's rule");
+    expect(pace(1.02)).toBe("as Naismith's rule");
+  });
+
+  it('moving and stopped add up to the time as they are read', () => {
+    const s = summary({ actual: { distanceM: 5200, ascentM: 320, elapsedS: 7199, movingS: 6031, stoppedS: 1168 } });
+    expect(summaryChips(s).slice(2, 4).map((c) => c.value)).toEqual(['2 h', '1 h 41 · 19 min stopped']);
   });
 
   it('times as local HH:MM, days as the journal says them', () => {

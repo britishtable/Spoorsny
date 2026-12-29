@@ -33,7 +33,7 @@ describe('track recorder', () => {
     await mod.initTrack(src);
     await mod.startTrack();
     src.emit!(p(-33.48, 1));
-    src.emit!(p(-33.48005, 2)); // 5 m on: dropped
+    src.emit!(p(-33.48003, 2)); // 3 m on: dropped
     src.emit!(p(-33.4802, 3));
     await mod.flushTrack();
     expect(get(mod.trackState).points).toHaveLength(2);
@@ -204,7 +204,7 @@ describe('battery saver while recording', () => {
     await mod.initTrack(src as never);
     await mod.startTrack();
     await mod.setTrackStep(40);
-    expect(steps).toEqual([15, 40]);
+    expect(steps).toEqual([5, 40]);
     emit!(p(-33.48, 1));
     emit!(p(-33.4802, 2)); // 22 m on: under the 40 m step
     await mod.flushTrack();
@@ -229,7 +229,7 @@ describe('battery saver while recording', () => {
     release!();
     await started;
     await changed;
-    expect(steps).toEqual([15, 40]);
+    expect(steps).toEqual([5, 40]);
   });
 
   it('does not restart the GPS when recording stopped during a step change', async () => {

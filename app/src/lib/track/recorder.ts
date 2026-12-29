@@ -1,6 +1,6 @@
 import { get, writable, type Readable } from 'svelte/store';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import { acceptFix, MIN_STEP_M, type TrackPoint } from './track';
+import { acceptFix, RECORD_STEP_M, type TrackPoint } from './track';
 
 /**
  * The breadcrumb track: where the hiker has walked, recorded until they stop it.
@@ -114,8 +114,8 @@ let resumed = false;
 // Writes in arrival order; flushTrack() waits for the queue.
 let writes: Promise<unknown> = Promise.resolve();
 
-// Metres between recorded points: 15, or 40 with the battery saver on.
-let stepM = MIN_STEP_M;
+// Metres between recorded points: 5, or 40 with the battery saver on.
+let stepM = RECORD_STEP_M;
 
 function onFix(fix: TrackPoint): void {
   if (!acceptFix(points, fix, stepM)) return;
