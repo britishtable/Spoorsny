@@ -137,7 +137,7 @@ for (const { width, height, larger } of [
   { width: 320, height: 568, larger: true }
 ]) {
   test(`the whole map during a hike at ${width} x ${height}${larger ? ' with larger text' : ''}: every one of Layers' controls can be read and tapped`, { tag: '@core' }, async ({ context, page }, info) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     await page.setViewportSize({ width, height });
     if (larger) await page.addInitScript(() => localStorage.setItem('ks-larger-text', '1'));
     await phoneFont(page);
@@ -150,6 +150,15 @@ for (const { width, height, larger } of [
     await shot(page, info, `whole-map-${width}`);
     const rest = strip.getByText(/^Turn back|^Elevation/);
     await expect(rest.first()).toBeVisible();
+    // The menu is over the strip. Before 3D: a slow machine draws that for longer than the whole map stays without a touch.
+    await page.getByRole('button', { name: 'Menu' }).click();
+    for (const row of await page.getByRole('menu').getByRole('menuitem').all()) {
+      await row.scrollIntoViewIfNeeded();
+      expect(await reached(row), await row.innerText()).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+
     await layers.click();
     const list = page.locator('.layers .sheet');
     await expect(list).toBeVisible();
@@ -186,11 +195,5 @@ for (const { width, height, larger } of [
     await expect(compass).toBeVisible();
     await shot(page, info, `whole-map-3d-${width}`);
     expect(await reached(compass)).toBe(true);
-    // The menu is over the strip too.
-    await page.getByRole('button', { name: 'Menu' }).click();
-    for (const row of await page.getByRole('menu').getByRole('menuitem').all()) {
-      await row.scrollIntoViewIfNeeded();
-      expect(await reached(row), await row.innerText()).toBe(true);
-    }
   });
 }
