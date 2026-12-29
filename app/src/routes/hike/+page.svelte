@@ -18,7 +18,8 @@
   import { renderShareCard, shareHike } from '$lib/hike/share-image';
   import { cutOf, hidesEnds, pictureNote, pictureOf, type Cut } from '$lib/hike/share-picture';
   import { canReview, isLocked, journalLoaded, localDate, ownTitle, setSummary, viewer, visibleHikes } from '$lib/journal/store';
-  import { giveHeights, loadTracks, trackLocked, trackRecords, wantsMapHeights } from '$lib/tracks/store';
+  import { loadTracks, trackRecords, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
+  import { mapHeightsFor } from '$lib/tracks/heights';
   import { trackRegion } from '$lib/tracks/layer';
   import { terrainReader } from '$lib/tracks/terrain-reader';
   import {
@@ -37,24 +38,26 @@
   });
 
   let hike = $derived(id ? ($visibleHikes.find((h) => h.id === id) ?? null) : null);
-  let track = $derived(hike && tracksRead ? trackOf(hike, $trackRecords) : null);
+  let saved = $derived(hike && tracksRead ? trackOf(hike, $trackRecords) : null);
+  // A phone's own heights wander: the map's, where it can be read. Only for this page: opening a hike changes
+  // nothing kept, or an old copy of it here could undo what was changed on another phone.
+  let ground = $state.raw<{ of: SavedTrack['segments']; heights: (number | null)[][] } | null>(null);
+  $effect(() => {
+    const t = saved;
+    if (!t || !wantsMapHeights(t) || ground?.of === t.segments) return;
+    const region = trackRegion(t);
+    if (!region) return;
+    let gone = false;
+    void mapHeightsFor(t, terrainReader(region)).then(
+      (heights) => { if (heights && !gone) ground = { of: t.segments, heights }; },
+      () => {}
+    );
+    return () => { gone = true; };
+  });
+  let track = $derived(saved && ground?.of === saved.segments ? { ...saved, mapHeights: ground.heights } : saved);
   let kept = $derived(hike?.summary ?? null);
   // The figures are the whole recording's, read from it where it is here.
   let summary = $derived(kept && track ? withWalked(kept, track) : kept);
-
-  // A phone's own heights wander: the map's, where it can be read, as My tracks asks for them.
-  $effect(() => {
-    const t = track;
-    if (!t || !wantsMapHeights(t) || trackLocked(t, $viewer)) return;
-    const region = trackRegion(t);
-    if (region) void giveHeights(t.id, terrainReader(region)).catch(() => {});
-  });
-  // Read from the map's heights, they are as good as they get: kept, for when the track is gone or on another phone.
-  $effect(() => {
-    if (!hike || !kept || !summary || track?.heightsFrom !== 'map' || isLocked(hike, $viewer)) return;
-    if (JSON.stringify([kept.actual, kept.pace]) === JSON.stringify([summary.actual, summary.pace])) return;
-    void setSummary(hike.id, summary).catch(() => {});
-  });
 
   // The route's name, read once per route; the hike's own until then, or with no route.
   let routeId = $derived(hike?.routeId ?? null);

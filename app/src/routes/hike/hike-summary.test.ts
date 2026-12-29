@@ -29,6 +29,8 @@ vi.mock('maplibre-gl', () => {
   return { Map, Marker, AttributionControl, addProtocol: () => {}, removeProtocol: () => {}, setWorkerUrl: () => {} };
 });
 vi.mock('$lib/hike/share-image', () => ({ renderShareCard: vi.fn(), shareHike: vi.fn() }));
+const terrain = vi.hoisted(() => ({ read: async (): Promise<{ size: number; data: Uint8ClampedArray } | null> => null }));
+vi.mock('$lib/tracks/terrain-reader', () => ({ terrainReader: () => () => terrain.read() }));
 vi.mock('pmtiles', () => ({ Protocol: class { tile = () => {}; add() {} }, PMTiles: class {} }));
 vi.mock('$lib/hike/summary', async (real) => {
   const mod = await real<typeof import('$lib/hike/summary')>();
@@ -86,6 +88,7 @@ function routesIndex(entries: { id: string; title: string }[]) {
 
 beforeEach(async () => {
   h.calls.length = 0;
+  terrain.read = async () => null;
   vi.mocked(buildSummary).mockClear();
   vi.mocked(renderShareCard).mockReset().mockResolvedValue(new Blob());
   vi.mocked(shareHike).mockReset().mockResolvedValue();
@@ -118,9 +121,39 @@ describe('The hike summary page', () => {
     expect(Math.abs(climb - w.truth.ascentM)).toBeLessThan(100);
     expect(chips().Time).toBe('3 h 04');
     expect(chips().Moving).toMatch(/^2 h 3\d · 2\d min stopped$/);
-    expect(chips().Pace).toBe("20% less time than Naismith's rule");
+    expect(chips().Pace).toBe('Faster than a typical hiker by about 20%');
     // The profile is the whole walk's too, and says the same climb.
     expect(norm(container.querySelector('figcaption')!.textContent)).toBe(`8.3 km · ≈ ${climb} m of climb`);
+  });
+
+  it('writes nothing when opened, whatever order the account gave the kept figures back in', async () => {
+    const w = syntheticWalk();
+    const [t] = await addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
+    await applyServerTrack(t.id, (c) => c && { ...c, mapHeights: w.ground, heightsFrom: 'map', pending: false });
+    const { actual, ...rest } = summary({ pace: 0.07 });
+    const kept = { ...rest, actual: Object.fromEntries(Object.entries(actual).reverse()) as unknown as HikeSummary['actual'] };
+    const hk = await hikeWith({ trackId: t.id }, kept);
+    const before = [get(hikes).get(hk.id), get(trackRecords).find((x) => x.id === t.id)];
+    const { container } = open(hk.id);
+    await waitFor(() => expect(norm(container.querySelector('.chips')?.textContent)).toContain('8.3 km of'));
+    await new Promise((r) => setTimeout(r, 100));
+    expect([get(hikes).get(hk.id), get(trackRecords).find((x) => x.id === t.id)]).toEqual(before);
+    expect(get(hikes).get(hk.id)).toBe(before[0]);
+  });
+
+  it("reads the map's heights for a recording without them, and leaves the track as it was", async () => {
+    const w = syntheticWalk();
+    const [t] = await addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
+    // The map's ground here is level, at 250 m.
+    terrain.read = async () => {
+      const v = (250 + 10000) * 10;
+      return { size: 1, data: new Uint8ClampedArray([(v >> 16) & 255, (v >> 8) & 255, v & 255, 255]) };
+    };
+    const before = get(trackRecords).find((x) => x.id === t.id);
+    const hk = await hikeWith({ trackId: t.id }, summary());
+    const { container } = open(hk.id);
+    await waitFor(() => expect(norm(container.querySelector('.chips')?.textContent)).toContain('Climb 0 m of'));
+    expect(get(trackRecords).find((x) => x.id === t.id)).toBe(before);
   });
 
   it('shows the figures as chips', async () => {
@@ -132,7 +165,7 @@ describe('The hike summary page', () => {
       'Climb 320 m of 350 m planned',
       'Time 2 h',
       'Moving 1 h 40 · 20 min stopped',
-      "Pace 10% more time than Naismith's rule"
+      'Pace Slower than a typical hiker by about 10%'
     ]);
   });
 
