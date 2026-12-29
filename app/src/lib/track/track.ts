@@ -68,11 +68,14 @@ function duration(ms: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 }
 
+/** The ground walked, as a saved track says it. */
+export const walkedM = (track: TrackPoint[]): number =>
+  walkedTrack(trackSegments(track).map((s) => s.map((p) => [p.lon, p.lat, null, p.at]))).distanceM;
+
 /** "6.2 km · 3 h 10": distance walked and time from the first point to the last, pauses and all, as its hike says it. */
 export function trackSummary(track: TrackPoint[]): string {
   const span = hasLine(track) ? track[track.length - 1].at - track[0].at : 0;
-  const { distanceM } = walkedTrack(trackSegments(track).map((s) => s.map((p) => [p.lon, p.lat, null, p.at])));
-  return `${formatDistance(distanceM)} · ${duration(span)}`;
+  return `${formatDistance(walkedM(track))} · ${duration(span)}`;
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

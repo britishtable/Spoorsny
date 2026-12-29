@@ -289,6 +289,25 @@ describe('onFix', () => {
     expect(p.phase).toBe('free');
     expect(p.doneM).toBeCloseTo(200, -1);
   });
+
+  it('counts the zigzags of a free walk whole, and not the wander of a stop', async () => {
+    const s = await load();
+    await s.beginHike(free, { routeId: null, record: false, candidates: [] });
+    // Legs of 24 m across and 6 m up, a fix every 6 m: cut at 15 m, a tenth of it went.
+    let sec = 0;
+    const fix = (n: number, e: number) => {
+      sec += 6;
+      vi.setSystemTime(T0 + sec * 1000);
+      s.onFix(fixAt(n, sec, { offM: e }), Date.now());
+    };
+    for (let leg = 0; leg < 40; leg++) for (let k = 0; k < 4; k++) fix(leg * 6 + k * 1.5, leg % 2 ? 24 - k * 6 : k * 6);
+    const walked = 40 * Math.hypot(24, 6);
+    const zigzags = get(s.hikeSession)!.progress!.doneM;
+    expect(Math.abs(zigzags - walked) / walked).toBeLessThan(0.04);
+    // Half an hour's stop, the fixes wandering 9 m either way.
+    for (let k = 0; k < 300; k++) fix(240 + 9 * Math.sin(k / 9), 9 * Math.cos(k / 7));
+    expect(get(s.hikeSession)!.progress!.doneM - zigzags).toBeLessThan(60);
+  });
 });
 
 describe('a loop walked against its drawing', () => {

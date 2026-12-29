@@ -15,7 +15,7 @@ import { startLive, stopLive } from '../position/live';
 import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
 import { startTrack, trackReady, trackState } from '../track/recorder';
-import { acceptFix, trackDistanceM, type TrackPoint } from '../track/track';
+import { acceptFix, MIN_STEP_M, RECORD_STEP_M, walkedM, type TrackPoint } from '../track/track';
 import { aheadItems, crossedBetween, freeItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import { reversedPlan, type HikePlan } from './plan';
 import { canAlert, pocketAlerts, syncPocketAlerts } from './pocket';
@@ -222,13 +222,15 @@ export function onFixes(fixes: Fix[], now: number): void {
   let turned = false;
   // When each landmark was gone by: the fix that went past it, not the batch's arrival.
   const crossedAt = new Map<string, number>();
+  // On a free walk how far is read from the crumbs: as close as the recorder's, and measured once for the batch.
+  const freely = plan.source === 'free';
   for (const fix of [...fixes].sort((a, b) => a.at - b.at)) {
     if (fix.accuracy > ROUGH_FIX_M || (lastFixAt !== null && fix.at <= lastFixAt)) continue;
     lastFixAt = fix.at;
     const point = { lon: fix.lon, lat: fix.lat, at: fix.at, accuracy: fix.accuracy };
-    if (acceptFix(crumbs, point)) crumbs = [...crumbs, point];
+    if (acceptFix(crumbs, point, freely ? RECORD_STEP_M : MIN_STEP_M)) crumbs = [...crumbs, point];
     let before = progress;
-    progress = stepProgress(progress, fix, plan, now, plan.source === 'free' ? trackDistanceM(crumbs) : 0);
+    progress = stepProgress(progress, fix, plan, now, s.progress?.doneM ?? 0);
     if (progress.reversedNow) {
       // A loop walked against its drawing: from here on the line and its landmarks go the way walked.
       plan = reversedPlan(plan);
@@ -242,6 +244,7 @@ export function onFixes(fixes: Fix[], now: number): void {
   }
   if (lastFixAt === s.lastFixAt || !progress) return;
   progress = { ...progress, turnedNow: turned };
+  if (freely && crumbs !== s.crumbs) progress = { ...progress, doneM: walkedM(crumbs) };
 
   // The battery saver's fixes are further apart than a gap, with the screen on all along.
   const gap = Math.max(BURST_GAP_MS, 2 * liveIntervalMs(get(batterySaver)));

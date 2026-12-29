@@ -2,7 +2,7 @@ package za.spoorsny.app.track;
 
 /**
  * How often the recorder asks the GPS for a fix, read from the breadcrumb step the page sends:
- * 15 m normally, 40 m with battery saver (src/lib/map/power.ts). With saver on the GPS is asked
+ * 5 m normally, 40 m with battery saver (src/lib/map/power.ts). With saver on the GPS is asked
  * for a fix every 10 s instead of 2 s, only once the walker has moved half a step, and out of
  * view the fixes may wait a minute for one wake-up, so saver saves battery and not only storage.
  *
