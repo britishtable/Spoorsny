@@ -526,7 +526,10 @@ describe('figures an older build measured', () => {
 	/** A synced hike and its track, with the figures an older build gave them. */
 	async function oldHike(over: Partial<tracks.SavedTrack> = {}) {
 		await signInAs('a');
-		const w = syntheticWalk();
+		// A fix every five seconds: enough to measure, and quick to store.
+		const whole = syntheticWalk();
+		const thin = <T,>(all: T[][]) => all.map((s) => s.filter((_, i) => i % 5 === 0 || i === s.length - 1));
+		const w = { ...whole, segments: thin(whole.segments), ground: thin(whole.ground) };
 		const [t] = await tracks.addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
 		await tracks.applyServerTrack(t.id, (c) => c && {
 			...c, mapHeights: w.ground, heightsFrom: 'map', distanceM: 6305, ascentM: 19452, movingS: 4030, figures: undefined, ...over
