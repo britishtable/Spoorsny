@@ -40,6 +40,8 @@ export interface SyntheticWalk {
   truth: { distanceM: number; ascentM: number; elapsedS: number; movingS: number };
   /** The ground's height under each point. */
   ground: number[][];
+  /** The path walked, as a route's line is drawn: [lon, lat, height]. */
+  path: [number, number, number][];
   startedAt: number;
   finishedAt: number;
 }
@@ -99,5 +101,6 @@ export function syntheticWalk({ seed = 1, posM = 5, altM = 15, spikes = true } =
       fix(...b);
     }
   }
-  return { segments, ground, truth: { distanceM, ascentM, elapsedS: (t - T0) / 1000, movingS }, startedAt: T0, finishedAt: t };
+  const line = path.map(([e, n, z]): [number, number, number] => [LON + e / KX, LAT + n / PER_DEG, z]);
+  return { segments, ground, path: line, truth: { distanceM, ascentM, elapsedS: (t - T0) / 1000, movingS }, startedAt: T0, finishedAt: t };
 }

@@ -121,55 +121,47 @@ describe('turnaroundLine, out and back', () => {
       tone: 'warn'
     });
   });
-  it('says when the hiker is back, once turned', () => {
+  it('once turned, says nothing while a slow walk back is down well before dark, then warns', () => {
     const back = progress({ phase: 'back', doneM: 2000, leftM: 2000, alongM: 2000 });
     // 2 km and the 300 m back up to the start.
-    const eta = new Date(NOON.getTime() + cautiousS(ground(2000, 300, 0), null) * 1000);
-    expect(line(out, back, NOON)).toEqual({
-      text: `Back at the start about ${hhmm(eta)} · sunset ${hhmm(SET)}`,
-      tone: 'normal'
-    });
+    const last = -SUNSET_MARGIN_MIN - cautiousS(ground(2000, 300, 0), null) / 60;
+    expect(line(out, back, NOON)).toBeNull();
+    expect(line(out, back, plusMin(SET, last - 1))).toBeNull();
+    expect(line(out, back, plusMin(SET, last + 1))).toEqual(DARK);
   });
 });
+
+/** What is said of a walk that could end in the dark: a caution, with no time it will finish. */
+const DARK = { text: `At a slow pace this could run into dark · sunset ${hhmm(SET)}`, tone: 'warn' };
 
 describe('turnaroundLine, loop and one way', () => {
   // 1 km of level ground left.
-  const leftS = cautiousS(ground(1000, 0, 0), null);
-  const eta = (now: Date) => new Date(now.getTime() + leftS * 1000);
-  it.each(['loop', 'one-way'] as const)('says when a %s finishes', (shape) => {
-    expect(line(plan(shape), progress({}), NOON)).toEqual({
-      text: `End of the route about ${hhmm(eta(NOON))} · sunset ${hhmm(SET)}`,
-      tone: 'normal'
-    });
+  const last = -SUNSET_MARGIN_MIN - cautiousS(ground(1000, 0, 0), null) / 60;
+  it.each(['loop', 'one-way'] as const)('gives a %s no finish time, and warns when it could end inside the margin before sunset', (shape) => {
+    expect(line(plan(shape), progress({}), NOON)).toBeNull();
+    expect(line(plan(shape), progress({}), plusMin(SET, last - 1))).toBeNull();
+    expect(line(plan(shape), progress({}), plusMin(SET, last + 1))).toEqual(DARK);
   });
-  it('is no sooner for a quick hiker', () => {
-    expect(line(plan('loop'), progress({}), NOON, 0.6)).toEqual(line(plan('loop'), progress({}), NOON));
+  it('warns no later for a quick hiker', () => {
+    expect(line(plan('loop'), progress({}), plusMin(SET, last + 1), 0.6)).toEqual(DARK);
   });
-  it('warns when the finish is inside the margin before sunset', () => {
-    const last = -SUNSET_MARGIN_MIN - leftS / 60;
-    expect(line(plan('loop'), progress({}), plusMin(SET, last - 1))?.tone).toBe('normal');
-    expect(line(plan('loop'), progress({}), plusMin(SET, last + 1))?.tone).toBe('warn');
+  it('says when the sun set once it has', () => {
+    expect(line(plan('loop'), progress({}), plusMin(SET, 5))).toEqual({ text: `Sunset was at ${hhmm(SET)}`, tone: 'warn' });
   });
-  it('leaves the sunset out once it has passed', () => {
-    const now = plusMin(SET, 5);
-    expect(line(plan('loop'), progress({}), now)).toEqual({
-      text: `End of the route about ${hhmm(eta(now))}`,
-      tone: 'warn'
-    });
+  /** The minutes from noon at which the warning starts with the whole line to walk. */
+  const wholeLast = -SUNSET_MARGIN_MIN - cautiousS(ground(3000, 0, 300), null) / 60;
+  it.each([
+    ['before the start', progress({ phase: 'to-start', doneM: 0, leftM: null, alongM: null, joinedAtM: null }), 'one-way'],
+    ['on a loop just joined, until the way round is known', progress({ alongM: 2000, leftM: null, netM: 0 }), 'loop']
+  ] as const)('%s, allows for the whole line, its way down too', (_when, pr, shape) => {
+    expect(line(plan(shape), pr, plusMin(SET, wholeLast - 1))).toBeNull();
+    expect(line(plan(shape), pr, plusMin(SET, wholeLast + 1))).toEqual(DARK);
   });
-  it('takes the whole line before the start, its way down too', () => {
-    const before = progress({ phase: 'to-start', doneM: 0, leftM: null, alongM: null, joinedAtM: null });
-    const got = line(plan('one-way'), before, NOON)!;
-    const whole = new Date(NOON.getTime() + cautiousS(ground(3000, 0, 300), null) * 1000);
-    expect(got.text).toBe(`End of the route about ${hhmm(whole)} · sunset ${hhmm(SET)}`);
-  });
-});
-
-describe('turnaroundLine, on a loop just joined', () => {
-  it('counts the whole loop until the way round is known', () => {
-    const joined = progress({ alongM: 2000, leftM: null, netM: 0 });
-    const whole = new Date(NOON.getTime() + cautiousS(ground(3000, 0, 300), null) * 1000);
-    expect(line(plan('loop'), joined, NOON)?.text).toContain(`End of the route about ${hhmm(whole)}`);
+  it('never says a morning walk of 8.3 km and 1,000 m ends at night', () => {
+    const morning = new Date(2026, 11, 28, 7, 0);
+    const coords = Array.from({ length: 84 }, (_, i): Point3 => [AT[0], AT[1] + (i * 100) / 111_195, 200 + (i * 1000) / 83]);
+    const start = progress({ doneM: 0, alongM: 0, furthestM: 0, leftM: 8300 });
+    expect(line({ ...plan('one-way'), coords }, start, morning)).toBeNull();
   });
 });
 

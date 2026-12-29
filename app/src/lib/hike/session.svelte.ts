@@ -15,7 +15,8 @@ import { startLive, stopLive } from '../position/live';
 import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
 import { startTrack, trackReady, trackState } from '../track/recorder';
-import { acceptFix, MIN_STEP_M, RECORD_STEP_M, walkedM, type TrackPoint } from '../track/track';
+import { walkedM, type TrackPoint } from '../track/track';
+import { crumbAt } from './finish';
 import { aheadItems, crossedBetween, freeItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import { reversedPlan, type HikePlan } from './plan';
 import { canAlert, pocketAlerts, syncPocketAlerts } from './pocket';
@@ -33,8 +34,10 @@ export interface HikeSession {
   items: AheadItem[];
   notices: NoticeState;
   notice: Notice | null;
-  /** Where the hiker has been while this page was watching, 15 m apart. */
+  /** Where the hiker has been while this page was watching, 15 m apart (5 m on a free walk), at the line's heights. */
   crumbs: TrackPoint[];
+  /** When the hiker first came on to the line; absent on a hike begun by an older build. */
+  joinedAt?: number | null;
   peek: boolean;
 }
 
@@ -129,6 +132,7 @@ export async function beginHike(
     notices: { shownIds: [], lastNoticeAtWalkedM: null, passed: [] },
     notice: null,
     crumbs: [],
+    joinedAt: null,
     peek: false,
     lastFixAt: null
   });
@@ -218,6 +222,7 @@ export function onFixes(fixes: Fix[], now: number): void {
   let lastFixAt = s.lastFixAt;
   let progress = s.progress;
   let crumbs = s.crumbs;
+  let joinedAt = s.joinedAt ?? null;
   let { plan, items } = s;
   let turned = false;
   // When each landmark was gone by: the fix that went past it, not the batch's arrival.
@@ -228,9 +233,11 @@ export function onFixes(fixes: Fix[], now: number): void {
     if (fix.accuracy > ROUGH_FIX_M || (lastFixAt !== null && fix.at <= lastFixAt)) continue;
     lastFixAt = fix.at;
     const point = { lon: fix.lon, lat: fix.lat, at: fix.at, accuracy: fix.accuracy };
-    if (acceptFix(crumbs, point, freely ? RECORD_STEP_M : MIN_STEP_M)) crumbs = [...crumbs, point];
     let before = progress;
     progress = stepProgress(progress, fix, plan, now, s.progress?.doneM ?? 0);
+    crumbs = crumbAt(crumbs, point, progress, plan);
+    // A loop turned round below is the same walk: joined when it was.
+    if (progress.joinedAtM !== null) joinedAt ??= fix.at;
     if (progress.reversedNow) {
       // A loop walked against its drawing: from here on the line and its landmarks go the way walked.
       plan = reversedPlan(plan);
@@ -261,6 +268,7 @@ export function onFixes(fixes: Fix[], now: number): void {
     items,
     progress,
     crumbs,
+    joinedAt,
     lastFixAt,
     notices: step.state,
     notice: step.notice ?? stillShown(s.notice, step.state, now)

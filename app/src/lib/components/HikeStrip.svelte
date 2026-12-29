@@ -6,6 +6,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { nearby, nextAhead, type AheadItem } from '$lib/hike/ahead';
   import { hikeSession, pausedWords } from '$lib/hike/session.svelte';
+  import { finishEstimator } from '$lib/hike/finish';
   import { turnaroundLine } from '$lib/hike/turnaround';
   import { hikeStripBottom, hikeStripLeast, mapButtonsTop } from '$lib/map/guidance';
   import { formatDistance } from '$lib/map/profile';
@@ -96,6 +97,10 @@
     });
   });
 
+  // When they will finish, once this walk has shown their pace.
+  const estimator = finishEstimator();
+  let finish = $derived(estimator.at($hikeSession, now));
+
   // It ends above the map's buttons, whatever they have grown to. The places ahead give way first, then the
   // text gets smaller; the figures, when to turn back and what is paused are never cut.
   const SHARE = 0.56;
@@ -146,7 +151,7 @@
     look();
   }
   $effect(() => {
-    void [$mapButtonsTop, $hikeSession?.peek, line, ahead, turnaround, $pausedWords];
+    void [$mapButtonsTop, $hikeSession?.peek, line, ahead, finish, turnaround, $pausedWords];
     if (!strip) return;
     fit();
     // Its own size, for the map's; its lines', for the size of the text.
@@ -189,6 +194,7 @@
         {/each}
       </div>
     {/if}
+    {#if finish}<div class="turn">{finish}</div>{/if}
     {#if turnaround}
       <div class="turn" data-tone={turnaround.tone}>{turnaround.text}</div>
     {/if}

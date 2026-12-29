@@ -1,5 +1,5 @@
 /**
- * When to turn back, or when the walk ends, set against sunset. Pure, and worked out from the
+ * When to turn back, or that the walk may not be down by dark, set against sunset. Pure, and worked out from the
  * line, the progress and the clock alone, so it needs no signal.
  *
  * Every time here is to err early for turning back and late for being down, never the other way:
@@ -73,15 +73,15 @@ export function turnaroundLine(input: {
     return turnBackBy(downBy - takes(near, 0), now, true);
   }
 
-  // Every other walk gets a finish time, a plan of no known shape (not a free walk) included.
+  // Every other walk has only to be down by dark, a plan of no known shape (not a free walk) included. The time
+  // allowed is not said as one: it is what a slow walk could take, not when this one will finish (finish.ts).
   // On a loop just joined, which way round and so how much is left is not known yet: all of it.
   const leftFromM = progress.leftM === null ? 0 : alongM;
   const finish = now.getTime() + (back ? takes(alongM, 0) : takes(leftFromM, endM));
-  const about = `${back ? 'Back at the start' : 'End of the route'} about ${hhmm(new Date(finish))}`;
+  if (finish <= downBy) return null;
   return {
-    // A sunset already past is no longer worth reading.
-    text: now < set ? `${about} · sunset ${hhmm(set)}` : about,
-    tone: finish > downBy ? 'warn' : 'normal'
+    text: now < set ? `At a slow pace this could run into dark · sunset ${hhmm(set)}` : `Sunset was at ${hhmm(set)}`,
+    tone: 'warn'
   };
 }
 
