@@ -168,6 +168,14 @@ describe('HikeStrip ahead and turnaround', () => {
     // Whether that is in the dark is the warning's to say.
     expect(h.turn).toHaveBeenLastCalledWith(expect.objectContaining({ finishAt: 123 }));
   });
+
+  it('reads the warning whole, with the part that can go set apart', async () => {
+    const why = ". At your pace you'd finish after dark";
+    h.turn.mockReturnValueOnce({ text: `Turn back by 14:25${why} · sunset 17:44`, why, tone: 'warn' });
+    show(progress());
+    const part = screen.getByText(why);
+    expect(part.parentElement!.textContent).toBe(`Turn back by 14:25${why} · sunset 17:44`);
+  });
   it('uses the start of the line when there is no fix, and shows a normal tone', () => {
     h.turn.mockReturnValue({ text: 'Turn back by 15:10', tone: 'normal' });
     show(progress());

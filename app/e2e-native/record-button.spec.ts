@@ -703,7 +703,7 @@ test.describe('the strip on the smallest phone with Larger text', () => {
   test.use({ viewport: { width: 320, height: 568 }, timezoneId: 'Africa/Johannesburg' });
 
   /** Up and back the same way late in the day, three places ahead, recording: the most the strip has to say. */
-  async function skeletonGorge(context: BrowserContext, page: Page, font: string) {
+  async function skeletonGorge(context: BrowserContext, page: Page, font: string, slow = false) {
     // With the pocket alerts on, a pause takes the most words.
     await page.addInitScript(() => { localStorage.setItem('ks-larger-text', '1'); localStorage.setItem('ks-pocket-alerts', '1'); });
     await page.clock.setFixedTime(new Date('2026-12-22T17:30:00+02:00'));
@@ -717,7 +717,7 @@ test.describe('the strip on the smallest phone with Larger text', () => {
     await sheet.getByRole('radio', { name: 'Back the same way' }).check();
     await sheet.getByRole('button', { name: 'Start', exact: true }).click();
     const strip = page.getByTestId('hike-strip');
-    const turn = strip.getByText(/^Turn back by .+ even short of the turnaround$/);
+    const turn = strip.getByText(/^Turn back .*by \d\d:\d\d.* · sunset \d\d:\d\d$/);
     await expect(turn).toBeVisible({ timeout: 30_000 });
     // The paths beside the route are not in this build: two of them, by name, and all three places are ahead.
     await page.evaluate(() => {
@@ -726,16 +726,30 @@ test.describe('the strip on the smallest phone with Larger text', () => {
       s.items.unshift({ ...first, id: 'a', name: 'Boekenhout Trail', alongM: 400 }, { ...first, id: 'b', name: 'Smuts Track', alongM: 800 });
       localStorage.setItem('ks-hike-session', JSON.stringify(s));
     });
+    // A slow walk so far: when they will finish, and that it is after dark, as well.
+    if (slow) await page.evaluate((line) => {
+      const s = JSON.parse(localStorage.getItem('ks-hike-session')!);
+      const now = Date.now();
+      let alongM = 0;
+      s.crumbs = [];
+      for (let i = 0; i < line.length && alongM < 1500; i++) {
+        if (i) alongM += Math.hypot((line[i][0] - line[i - 1][0]) * 92_300, (line[i][1] - line[i - 1][1]) * 111_195);
+        s.crumbs.push({ lon: line[i][0], lat: line[i][1], accuracy: 5, alongM, at: now - 9_000_000 + alongM * 4_000 });
+      }
+      localStorage.setItem('ks-hike-session', JSON.stringify(s));
+    }, line as number[][]);
     await page.reload();
-    await expect(strip.getByRole('button')).toHaveCount(3, { timeout: 30_000 });
+    if (slow) await expect(turn).toContainText("At your pace you'd finish after dark", { timeout: 30_000 });
+    // The places may have given way to all that.
+    await expect(strip.getByRole('button', { includeHidden: slow })).toHaveCount(3, { timeout: 30_000 });
     await mapReady(page);
     await page.addStyleTag({ content: `html { font-size: ${font}; }` });
     return { strip, turn };
   }
 
-  for (const font of ['100%', '130%']) {
-    test(`leaves the buttons and what they say clear, and when to turn back whole, font ${font}`, { tag: '@core' }, async ({ context, page }, testInfo) => {
-      const { strip, turn } = await skeletonGorge(context, page, font);
+  for (const [font, slow] of [['100%', false], ['130%', false], ['100%', true], ['130%', true]] as const) {
+    test(`leaves the buttons and what they say clear, and when to turn back whole, font ${font}${slow ? ', slow so far' : ''}`, { tag: '@core' }, async ({ context, page }, testInfo) => {
+      const { strip, turn } = await skeletonGorge(context, page, font, slow);
       const bar = page.getByRole('navigation', { name: 'Hike' });
       const locate = page.locator('.locate-slot > :last-child');
 
@@ -748,7 +762,7 @@ test.describe('the strip on the smallest phone with Larger text', () => {
           expect(t.y + t.height, `${name}: when to turn back`).toBeLessThanOrEqual(s.y + s.height + 0.5);
           const words = await strip.evaluate((el) => [...el.children].filter((c) => !c.classList.contains('ahead')).some((c) => c.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 0.5));
           expect(words, `${name}: a line of the strip is cut`).toBe(false);
-        }).toPass({ timeout: 5_000 }).finally(() => shot(page, testInfo, `strip-${name}-${font}`));
+        }).toPass({ timeout: 5_000 }).finally(() => shot(page, testInfo, `strip-${name}-${font}${slow ? '-slow' : ''}`));
         for (const l of over) expect(await uncovered(l), `${name}: ${l}`).toBe(true);
       };
       const emergency = bar.getByRole('button', { name: 'Emergency' });

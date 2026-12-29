@@ -54,7 +54,6 @@ const ground = (distanceM: number, climbM = 0, descentM = 0): Ground => ({ dista
 const BACK_S = cautiousS(ground(3000, 300, 0), null);
 /** The latest to leave the far end. */
 const BY = plusMin(SET, -SUNSET_MARGIN_MIN - BACK_S / 60);
-const TOO_FAR = 'even short of the turnaround';
 
 describe('turnaroundLine, out and back', () => {
   const out = plan('out-and-back');
@@ -62,7 +61,7 @@ describe('turnaroundLine, out and back', () => {
   const at = (alongM: number) => progress({ doneM: alongM, alongM, furthestM: alongM, leftM: 3000 - alongM });
   /** The time in "Turn back by 15:10", as minutes of the day. */
   const minutes = (l: ReturnType<typeof line>) => {
-    const [, h, m] = /^Turn back by (\d\d):(\d\d)/.exec(l!.text)!;
+    const [, h, m] = /^Turn back (?:early, )?by (\d\d):(\d\d)/.exec(l!.text)!;
     return Number(h) * 60 + Number(m);
   };
 
@@ -79,7 +78,7 @@ describe('turnaroundLine, out and back', () => {
   it('says plainly when the far end is too far to come back from', () => {
     // Even at Naismith's pace the far end is out of reach.
     const late = line(out, start, plusMin(SET, -SUNSET_MARGIN_MIN - 90))!;
-    expect(late.text).toMatch(new RegExp(`^Turn back by \\d\\d:\\d\\d, ${TOO_FAR} · sunset ${hhmm(SET)}$`));
+    expect(late.text).toMatch(new RegExp(`^Turn back early, by \\d\\d:\\d\\d · sunset ${hhmm(SET)}$`));
     // Turning then leaves time for the way back from as far as a quick hiker could have come.
     const [start0, by] = [plusMin(SET, -SUNSET_MARGIN_MIN - 90), minutes(late)];
     const outMin = by - (start0.getHours() * 60 + start0.getMinutes());
@@ -88,7 +87,7 @@ describe('turnaroundLine, out and back', () => {
   });
   it('warns that the far end may be too far when only a quick hiker could reach it', () => {
     const now = plusMin(BY, -45);
-    expect(line(out, start, now)).toEqual({ text: `Turn back by ${hhmm(BY)}, ${TOO_FAR} · sunset ${hhmm(SET)}`, tone: 'warn' });
+    expect(line(out, start, now)).toEqual({ text: `Turn back early, by ${hhmm(BY)} · sunset ${hhmm(SET)}`, tone: 'warn' });
   });
   it('never moves earlier as the hiker walks on at a steady pace', () => {
     const now = plusMin(SET, -SUNSET_MARGIN_MIN - 100);
@@ -103,12 +102,12 @@ describe('turnaroundLine, out and back', () => {
   it('is earlier for a slow hiker, and no later for a quick one', () => {
     const slow = plusMin(SET, -SUNSET_MARGIN_MIN - walkS(ground(3000, 300), null, 2.2) / 60);
     expect(slow < BY).toBe(true);
-    expect(line(out, at(0), NOON, 2.2)?.text).toContain(`Turn back by ${hhmm(slow)}`);
+    expect(line(out, at(0), NOON, 2.2)?.text).toContain(`by ${hhmm(slow)}`);
     expect(line(out, at(0), NOON, 0.6)?.text).toBe(`Turn back by ${hhmm(BY)}`);
   });
   it('is earlier on rougher ground', () => {
     const rough = plusMin(SET, -SUNSET_MARGIN_MIN - cautiousS(ground(3000, 300, 0), 5) / 60);
-    expect(line({ ...out, rough: 5 }, at(0), NOON)?.text).toContain(`Turn back by ${hhmm(rough)}`);
+    expect(line({ ...out, rough: 5 }, at(0), NOON)?.text).toContain(`by ${hhmm(rough)}`);
     expect(rough < BY).toBe(true);
   });
   it('warns from 30 minutes before', () => {

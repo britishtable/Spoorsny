@@ -28,7 +28,7 @@ export function turnaroundLine(input: {
   startedAt?: number;
   /** When it will finish at the hiker's own pace (finish.ts), once that is known. It can only add a warning. */
   finishAt?: number | null;
-}): { text: string; tone: 'normal' | 'warn' } | null {
+}): { text: string; tone: 'normal' | 'warn'; why?: string } | null {
   const { plan, progress, now, pace, at, startedAt, finishAt } = input;
   const { coords, shape } = plan;
   const free = plan.source === 'free' || progress.phase === 'free';
@@ -67,7 +67,10 @@ export function turnaroundLine(input: {
   const turn = (by: number, short: boolean) => {
     const said = turnBackBy(by, now, short && !slow);
     if (now.getTime() >= by || !(short || slow)) return said;
-    return { text: slow ? `${said.text}. ${slow}` : `${said.text} · ${dark}`, tone: 'warn' as const };
+    if (!slow) return { text: `${said.text} · ${dark}`, tone: 'warn' as const };
+    // The part that can go where there is no room for it all.
+    const why = `. ${slow.slice(0, slow.lastIndexOf(' · '))}`;
+    return { text: `${said.text}${why} · ${dark}`, why, tone: 'warn' as const };
   };
 
   if (shape === 'out-and-back' && !back) {
@@ -109,7 +112,7 @@ export function turnaroundLine(input: {
 function turnBackBy(by: number, now: Date, short = false): { text: string; tone: 'normal' | 'warn' } {
   if (now.getTime() >= by) return { text: 'Turn back now to be down before dark', tone: 'warn' };
   return {
-    text: `Turn back by ${hhmm(new Date(by))}${short ? ', even short of the turnaround' : ''}`,
+    text: `Turn back ${short ? 'early, ' : ''}by ${hhmm(new Date(by))}`,
     tone: now.getTime() >= by - WARN_MIN * 60_000 ? 'warn' : 'normal'
   };
 }

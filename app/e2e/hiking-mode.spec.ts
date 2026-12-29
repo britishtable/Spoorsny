@@ -190,10 +190,10 @@ test.describe('when to turn back', () => {
     await context.setGeolocation(at(line[0]));
     await startHike(page, true);
     await expect(page).toHaveURL(/\?hike=/, { timeout: 30_000 });
-    const turn = page.getByTestId('hike-strip').getByText(/^Turn back by/);
+    const turn = page.getByTestId('hike-strip').getByText(/^Turn back (early, )?by/);
     await expect(turn).toBeVisible({ timeout: 15_000 });
     const text = (await turn.innerText()).trim();
-    const [, h, m] = /^Turn back by (\d\d):(\d\d)/.exec(text)!;
+    const [, h, m] = /^Turn back (?:early, )?by (\d\d):(\d\d)/.exec(text)!;
     return { text, minutes: Number(h) * 60 + Number(m) };
   }
 
@@ -205,9 +205,9 @@ test.describe('when to turn back', () => {
     expect(minutes).toBeGreaterThan(14 * 60);
   });
 
-  test('late in the day, says to turn even short of the top', async ({ context, page }) => {
+  test('late in the day, says to turn back early, with the sunset', async ({ context, page }) => {
     const { text, minutes } = await atTheFoot(context, page, '17:30');
-    expect(text).toMatch(/^Turn back by \d\d:\d\d, even short of the turnaround · sunset 19:5\d$/);
+    expect(text).toMatch(/^Turn back early, by \d\d:\d\d · sunset 19:5\d$/);
     expect(minutes).toBeLessThan(18 * 60 + 45);
   });
 
@@ -231,16 +231,15 @@ test.describe('when to turn back', () => {
       await phoneFont(page);
       // The longest it says.
       const { text } = await atTheFoot(context, page, '17:30');
-      expect(text).toContain('even short of the turnaround');
+      expect(text).toContain('Turn back early');
       const strip = page.getByTestId('hike-strip');
       for (const font of ['100%', '130%']) {
         await page.addStyleTag({ content: `html { font-size: ${font}; }` });
         await page.screenshot({ path: testInfo.outputPath(`route-${width}-${font}.png`) });
-        expect(await cut(strip.getByText(/^Turn back by/)), `font ${font}`).toEqual({ below: 0, wide: false });
+        expect(await cut(strip.getByText(/^Turn back (early, )?by/)), `font ${font}`).toEqual({ below: 0, wide: false });
       }
       if (width !== 320) return;
-      // At the largest size that line has all the room there is, and the places have given way to it.
-      await expect(strip.locator('.ahead')).toBeHidden();
+      // At the largest size that line can take all the room there is, and the places give way to it.
       await page.addStyleTag({ content: 'html { font-size: 100%; }' });
       // The places that are out of sight are hinted at, until they have been scrolled to.
       const places = strip.locator('.ahead');
@@ -269,7 +268,7 @@ test.describe('when to turn back', () => {
       for (const font of ['100%', '130%']) {
         await page.addStyleTag({ content: `html { font-size: ${font}; }` });
         await page.screenshot({ path: testInfo.outputPath(`free-${width}-${font}.png`) });
-        expect(await cut(strip.getByText(/^Turn back by/)), `font ${font}`).toEqual({ below: 0, wide: false });
+        expect(await cut(strip.getByText(/^Turn back (early, )?by/)), `font ${font}`).toEqual({ below: 0, wide: false });
       }
     });
   }
