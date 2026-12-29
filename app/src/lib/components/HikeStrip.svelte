@@ -89,8 +89,8 @@
   let height = $derived(heightNow(heights, progress && !progress.off ? progress.alongM : null, readings.list));
   let startedAt = $derived($hikeSession?.startedAt);
   let sofar = $derived([
-    ...(height === null ? [] : [heightWords(height)]),
-    ...(free || startedAt === undefined ? [] : [formatDuration((now - startedAt) / 1000)])
+    ...(height === null ? [] : [{ words: heightWords(height), time: false }]),
+    ...(free || startedAt === undefined ? [] : [{ words: formatDuration((now - startedAt) / 1000), time: true }])
   ]);
   /** The Layers list is open over the whole map: only how far there is to go stays, above it. */
   let folded = $derived($layersOpen && ($hikeSession?.peek ?? false));
@@ -196,8 +196,8 @@
     </div>
     {#if sofar.length}
       <div class="sofar figures">
-        {#each sofar as part, i (i)}
-          <span class="figure">{#if i}<span class="dot" aria-hidden="true">·</span>{/if}<span>{part}</span></span>
+        {#each sofar as { words, time }, i (time)}
+          <span class="figure" class:time={time && i > 0}>{#if i}<span class="dot" aria-hidden="true">·</span>{/if}<span>{words}</span></span>
         {/each}
       </div>
     {/if}
@@ -254,7 +254,8 @@
   .turn[data-tone='warn'] { font-weight: 700; }
   /* The em is the text's own size: a small phone with large text gets each a size smaller. */
   @container (max-width: 14.5em) { .strip > .ahead, .turn, .paused, .sofar { font-size: var(--ks-text-md); } }
-  @container (max-width: 11.5em) { .line1 { font-size: var(--ks-text-lg); } }
+  /* The smallest of all: a place ahead is worth more than the time, which the phone has too. */
+  @container (max-width: 11.5em) { .line1 { font-size: var(--ks-text-lg); } .turn, .paused, .sofar { font-size: var(--ks-text-sm); line-height: 1.3; } .time { display: none; } }
   .strip:global([data-no-places]) > .ahead { display: none; }
   .strip:global(:not([data-tight='0'])) { padding: 0.4rem 0.7rem; }
   .strip:global([data-tight='1']) .line1 { font-size: var(--ks-text-md); }
