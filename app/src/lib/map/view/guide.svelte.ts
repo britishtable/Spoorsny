@@ -16,7 +16,7 @@ import { currentRegion, isInRegion, regionAt } from '$lib/map/region';
 import { haversineM } from '$lib/map/snap';
 import { hhmm, sunset } from '$lib/map/sun';
 import { AIM_AHEAD_M, aimPoint, pointGuide, routeToTarget, type TrailNet, type TrailRoute } from '$lib/map/trail-route';
-import { dayProgress, paceFactor } from '$lib/map/trip-progress';
+import { dayProgress, NO_PACE, paceFactor } from '$lib/map/trip-progress';
 import { livePosition } from '$lib/position/live';
 import type { RouteStatus } from '$lib/position/route-status';
 import { TrackNotReadError, trackState } from '$lib/track/recorder';
@@ -174,13 +174,14 @@ export function guideOn(host: MapHost, data: GuideData) {
       dayPrev = dayStatus;
       dayStatusFix = fix;
     }
-    const p = dayProgress({ coords, fix, prev: dayPrev, now, pace: paceFactor(track.current.points, now) });
+    const pace = paceFactor(track.current.points, now);
+    const p = dayProgress({ coords, fix, prev: dayPrev, now, pace });
     if (!p) return null;
     dayStatus = p.status;
     const sun = sunset(new Date(now), fix.lat, fix.lon);
     const late = sun && p.etaS > 0 && now + p.etaS * 1000 > sun.getTime();
     const detail = !sun || !p.detail ? p.detail
-      : late ? `${p.detail} · after sunset (${hhmm(sun)})` : `${p.detail} · sunset ${hhmm(sun)}`;
+      : late ? `${p.detail} · ${pace === NO_PACE ? 'could run past' : 'after'} sunset (${hhmm(sun)})` : `${p.detail} · sunset ${hhmm(sun)}`;
     const st = p.status.kind === 'rough' ? p.status.prevGood : p.status;
     const along = st && (st.kind === 'on' || st.kind === 'off') ? st.alongM : null;
     return { headline: p.headline, detail, aim: aimPoint(coords, fix, AIM_AHEAD_M, along) };

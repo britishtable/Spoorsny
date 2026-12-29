@@ -5,7 +5,7 @@
  */
 import { buildGraph, haversineM, nodeKey, routeEdges, snapToGraph, type Point } from './snap';
 import { formatDistance, locateOnLine, pointAtDistance, totalAscentM, totalDescentM, type Point3 } from './profile';
-import { formatDuration } from './trip-progress';
+import { formatDuration, NO_PACE } from './trip-progress';
 import { walkS } from './walking-time';
 import { pointReadout } from './guidance';
 
@@ -238,7 +238,7 @@ export function pointGuide(route: TrailRoute | null, fix: LL, target: LL, pace: 
   }
   const time = formatDuration(walkS({ distanceM: route.walkM, climbM: route.climbM, descentM: route.descentM }, null, pace));
   return {
-    headline: `${formatDistance(route.walkM)} to walk · +${route.climbM} m · ~${time}`,
+    headline: `${formatDistance(route.walkM)} to walk · +${route.climbM} m · ${pace === NO_PACE ? 'allow ' : '~'}${time}`,
     detail: straight,
     aim: aimPoint(route.pieces.flatMap((p, i) => (i ? p.coords.slice(1) : p.coords)), fix)
   };

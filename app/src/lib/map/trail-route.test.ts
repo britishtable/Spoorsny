@@ -147,7 +147,8 @@ describe('pointGuide', () => {
     const route = { kind: 'route' as const, pieces: [piece('osm', eastLine(0, 1000))], walkM: 6400, climbM: 820, descentM: 100, offLineM: 10, rejoin: null };
     const g = pointGuide(route, fix, target, 1);
     const read = pointReadout(fix, target);
-    expect(g.headline).toBe(`6.4 km to walk · +820 m · ~${formatDuration(walkS({ distanceM: 6400, climbM: 820, descentM: 100 }, null))}`);
+    expect(g.headline).toBe(`6.4 km to walk · +820 m · allow ${formatDuration(walkS({ distanceM: 6400, climbM: 820, descentM: 100 }, null))}`);
+    expect(pointGuide(route, fix, target, 0.8).headline).toBe(`6.4 km to walk · +820 m · ~${formatDuration(walkS({ distanceM: 6400, climbM: 820, descentM: 100 }, null, 0.8))}`);
     expect(g.detail).toBe(`straight ${read.distance}, ${read.bearing}`);
     expect(haversineM([g.aim.lon, g.aim.lat], [at(150, 0)[0], at(150, 0)[1]])).toBeLessThan(1);
   });

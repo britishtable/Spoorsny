@@ -56,12 +56,16 @@ describe('dayProgress', () => {
   // A 2 km line due north, climbing 300 m evenly.
   const coords = Array.from({ length: 21 }, (_, i) => [19.3, -33.5 + i * 0.0009045, 1000 + i * 15] as [number, number, number]);
   const fix = (lat: number, lon = 19.3) => ({ lon, lat, accuracy: 6, at: 1_000_000 });
-  it('on the line: distance and climb left, time left and arrival', () => {
+  it('on the line: distance and climb left, and before a pace is known what to allow, with no arrival', () => {
     const p = dayProgress({ coords, fix: fix(-33.5 + 10 * 0.0009045), prev: null, now: 1_000_000, pace: 1 })!;
     expect(p.status.kind).toBe('on');
     expect(p.headline).toBe('1.0 km · +150 m to go');
     // 1 km is 21 min; 150 m up, on ground of no known grade, 27.
-    expect(p.detail).toMatch(/^~48 min left · arrive \d\d:\d\d$/);
+    expect(p.detail).toBe('allow 48 min');
+  });
+  it("once the hiker's pace is known, the time left and the arrival", () => {
+    const p = dayProgress({ coords, fix: fix(-33.5 + 10 * 0.0009045), prev: null, now: 1_000_000, pace: 0.8 })!;
+    expect(p.detail).toMatch(/^~38 min left · arrive \d\d:\d\d$/);
   });
   it('off the line: says by how far', () => {
     const p = dayProgress({ coords, fix: fix(-33.5 + 10 * 0.0009045, 19.302), prev: null, now: 1_000_000, pace: 1 })!;

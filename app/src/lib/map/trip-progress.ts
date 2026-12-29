@@ -23,6 +23,8 @@ export function formatDuration(s: number): string {
   return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
 }
 
+/** The pace of a hiker who has not shown one yet: as the times come. */
+export const NO_PACE = 1;
 const MIN_SAMPLE_MS = 30 * 60_000;
 /** Faster than this between two points is a vehicle, not walking: left out of the pace. */
 const MAX_WALK_MS = 8000 / 3600;
@@ -59,7 +61,7 @@ export function paceFactor(track: TrackPoint[], now: number, rough: number | nul
       if (b !== null) walked.push(b);
     }
   }
-  if (takenMs < MIN_SAMPLE_MS) return 1;
+  if (takenMs < MIN_SAMPLE_MS) return NO_PACE;
   const climbM = heights.reduce((m, h) => m + climbOf(h), 0);
   const descentM = heights.reduce((m, h) => m + climbOf([...h].reverse()), 0);
   const expected = walkS({ distanceM: dist, climbM, descentM }, rough);
@@ -125,11 +127,13 @@ export function dayProgress(input: {
   const etaS = walkS(groundBetween(coords, measured.alongM, Infinity), null, pace);
   const arrive = new Date(now + etaS * 1000);
   const hhmm = `${String(arrive.getHours()).padStart(2, '0')}:${String(arrive.getMinutes()).padStart(2, '0')}`;
+  // With no pace of the hiker's own yet this is what to allow, not when they will arrive.
+  const time = pace === NO_PACE ? `allow ${formatDuration(etaS)}` : `~${formatDuration(etaS)} left · arrive ${hhmm}`;
   const headline = measured.kind === 'off'
     ? `Off the day's line by ${formatDistance(measured.offM)}`
     : `${formatDistance(remainingM)} · +${climbLeftM} m to go`;
   const detail = measured.kind === 'off'
     ? `${formatDistance(remainingM)} · +${climbLeftM} m left once back on it`
-    : `~${formatDuration(etaS)} left · arrive ${hhmm}`;
+    : time;
   return { status, headline, detail, remainingM, climbLeftM, etaS };
 }
