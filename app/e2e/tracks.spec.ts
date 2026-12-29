@@ -101,7 +101,7 @@ test.describe('My tracks', () => {
     await page.getByRole('button', { name: 'Save hike' }).click();
     await page.getByRole('button', { name: 'Make a summary' }).click();
     await page.getByRole('link', { name: 'Summary' }).click();
-    const chip = (label: string) => page.locator('.chips li').filter({ hasText: label });
+    const chip = (label: string) => page.locator('.chips li').filter({ hasText: new RegExp(`^\\s*${label}\\s`) });
     await expect(chip('Distance')).toHaveText(/^\s*Distance\s+2\.0 km\s*$/);
     await expect(chip('Climb')).toHaveText(/^\s*Climb\s+(19|20)\d m\s*$/);
     await expect(chip('Time')).toHaveText(/^\s*Time\s+43 min\s*$/);
