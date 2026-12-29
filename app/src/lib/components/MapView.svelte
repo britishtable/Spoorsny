@@ -79,6 +79,9 @@
   import { recording } from '$lib/map/view/recording.svelte';
   import { hikingLayersOn } from '$lib/map/view/hiking-layers';
 
+  /** When the hike on the recorder began, once the hikes have been read. */
+  let hikeBegan = $derived(Date.parse($visibleHikes.find((h) => h.id === $hikeOnRecorder)?.startedAt ?? '') || null);
+
   // The area props all default to inert: no washes drawn, nothing hovered,
   // no fit, callbacks that do nothing. Until the page passes them the map
   // looks and behaves exactly as it did before areas existed.
@@ -849,6 +852,7 @@
         points={$trackState.points}
         problem={$trackState.problem}
         hike={$hikeOnRecorder !== null}
+        startedAt={hikeBegan}
         noteShown={room !== 'no-note'}
         older={$olderTrack}
         onstart={() => void record()}

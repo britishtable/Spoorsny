@@ -23,6 +23,11 @@ describe('TrackButton', () => {
     expect(screen.getByText('Recording')).toBeTruthy();
   });
 
+  it("during a hike says the hike's time, as the banner does, though a rest records no point", () => {
+    render(TrackButton, { ...base, hike: true, startedAt: Date.now() - 65 * 60_000, recording: true, points: [pt(-33.48, 0), pt(-33.48018, 25 * 60_000)] });
+    expect(screen.getByText('20 m · 1 h 05')).toBeTruthy();
+  });
+
   it('has the icon of what a tap does: bars to pause, a play triangle to resume', async () => {
     const icon = () => screen.getByRole('button', { name: / recording / }).querySelector('svg')!.getAttribute('data-icon');
     const view = render(TrackButton, { ...base, recording: true, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });

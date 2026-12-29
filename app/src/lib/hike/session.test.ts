@@ -914,6 +914,8 @@ describe('alerts in your pocket', () => {
     await sent();
     expect(f.clearAlerts).not.toHaveBeenCalled();
     expect(s.savedHikeId()).toBe('hike-1');
+    expect(s.savedPlan('hike-1')?.coords).toEqual(plan.coords);
+    expect(s.savedPlan('hike-2')).toBeNull();
     // With nothing saved at all, finishing a hike still clears whatever the recorder holds.
     localStorage.removeItem(s.HIKE_SESSION_KEY);
     f.journal.set('third', { id: 'third', finishedAt: null, deleted: false });

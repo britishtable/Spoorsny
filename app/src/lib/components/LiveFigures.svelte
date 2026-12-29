@@ -3,20 +3,20 @@
    * How far, how high and how long a hike under way has been, however it was started. The distance is all
    * that has been recorded since it began, its ends included: hiding them is for those it is shared with.
    */
-  import { onDestroy, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import type { Hike } from '../data/types';
-  import { heightNow, heightWords, lineHeights } from '../hike/height';
+  import { elapsedWords, hikeClock } from '../hike/clock';
+  import { heightNow, heightWords, lineHeights, stillThere } from '../hike/height';
   import type { HikePlan } from '../hike/plan';
   import { phoneReadings } from '../hike/readings.svelte';
   import { FIRST_FIX_MS } from '../hike/recording';
-  import { hikeSession } from '../hike/session.svelte';
+  import { hikeSession, savedPlan } from '../hike/session.svelte';
   import { routePlan } from '../hike/summary-view';
   import { formatDistance, linePasses, totalDistanceM } from '../map/profile';
-  import { formatDuration } from '../map/trip-progress';
   import { livePosition } from '../position/live';
   import { OFF_ROUTE_M } from '../position/route-status';
   import { trackState } from '../track/recorder';
-  import { trackDistanceM } from '../track/track';
+  import { walkedM } from '../track/track';
 
   let { hike, path, brief = false }: {
     hike: Hike;
@@ -26,23 +26,21 @@
     path?: string;
   } = $props();
 
-  let now = $state(Date.now());
-  const tick = setInterval(() => (now = Date.now()), 15_000);
-  onDestroy(() => clearInterval(tick));
-
   let startedAt = $derived(Date.parse(hike.startedAt ?? ''));
   // What was on the recorder from before the hike is not this hike's.
   let points = $derived($trackState.points.filter((p) => p.at >= startedAt - FIRST_FIX_MS));
-  let walked = $derived(points.length || $trackState.recording ? trackDistanceM(points) : null);
+  let walked = $derived(points.length || $trackState.recording ? walkedM(points) : null);
 
   let read = $state.raw<{ id: string; plan: HikePlan } | null>(null);
+  // The way chosen at Start, live or after a restart, before the route's own.
+  let chosen = $derived($hikeSession?.hikeId === hike.id ? $hikeSession.plan : savedPlan(hike.id));
   $effect(() => {
     const id = hike.id;
     void path;
-    if (untrack(() => read?.id) === id) return;
+    if (chosen || untrack(() => read?.id) === id) return;
     void routePlan(untrack(() => hike)).then((plan) => { if (plan && hike.id === id) read = { id, plan }; });
   });
-  let plan = $derived($hikeSession?.hikeId === hike.id ? $hikeSession.plan : read?.id === hike.id ? read.plan : null);
+  let plan = $derived(chosen ?? (read?.id === hike.id ? read.plan : null));
   // As the summary counts what was planned: there and back is the line twice.
   let whole = $derived(plan && plan.coords.length > 1 ? totalDistanceM(plan.coords) * (plan.shape === 'out-and-back' ? 2 : 1) : null);
 
@@ -52,9 +50,11 @@
     const fix = $livePosition.fix;
     const last = points.at(-1);
     const here = fix && !(last && last.at > fix.at) ? fix : last;
+    // Paused, not recording, or with no signal: no height rather than that of a place left behind.
+    if (!here || !stillThere(here.at, $hikeClock, $trackState.recording)) return null;
     // The nearest part of the line: which way along it the hiker is going makes no difference to its height.
-    const on = here && plan ? linePasses(plan.coords, [here.lon, here.lat]).sort((a, b) => a.offM - b.offM)[0] : undefined;
-    return heightNow(line, on && on.offM <= OFF_ROUTE_M ? on.alongM : null, readings.list);
+    const on = plan ? linePasses(plan.coords, [here.lon, here.lat]).sort((a, b) => a.offM - b.offM)[0] : undefined;
+    return heightNow(line, on && on.offM <= OFF_ROUTE_M ? on.alongM : null, readings.list, here.at);
   });
 
   let distance = $derived(walked === null ? null : whole === null ? formatDistance(walked) : `${formatDistance(walked)} of ${formatDistance(whole)}`);
@@ -64,7 +64,7 @@
 <div class="live" class:brief role="group" aria-label="This hike so far" aria-live="off">
   {#if distance}<span class="twice">{distance}</span>{/if}
   {#if height !== null}<span>{heightWords(height)}</span>{/if}
-  {#if !Number.isNaN(startedAt)}<span class="twice">{formatDuration((now - startedAt) / 1000)}</span>{/if}
+  {#if !Number.isNaN(startedAt)}<span class="twice">{elapsedWords(startedAt, $hikeClock)}</span>{/if}
 </div>
 
 <style>

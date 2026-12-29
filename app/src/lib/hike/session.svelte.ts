@@ -36,11 +36,11 @@ export interface HikeSession {
   /** Where the hiker has been while this page was watching, 15 m apart. */
   crumbs: TrackPoint[];
   peek: boolean;
-}
-
-interface Saved extends HikeSession {
+  /** When the newest fix heard was taken. */
   lastFixAt: number | null;
 }
+
+type Saved = HikeSession;
 
 export const HIKE_SESSION_KEY = 'ks-hike-session';
 /** A longer wait than this between fixes means the page was not watching. */
@@ -97,6 +97,12 @@ export function savedHikeId(): string | null {
   return saved()?.hikeId ?? null;
 }
 
+/** The way chosen for that hike when it was started in hiking mode, kept on the phone through a restart. */
+export function savedPlan(hikeId: string): HikePlan | null {
+  const s = saved();
+  return s?.hikeId === hikeId ? s.plan : null;
+}
+
 /**
  * Starts the journal hike, live position and, in the Android app, the recording. With a hike still
  * open the journal refuses (ActiveHikeError); with a track of the hiker's own on the recorder, a hike that
@@ -123,7 +129,8 @@ export async function beginHike(
     hikeId: hike.id,
     plan,
     record,
-    startedAt: Date.now(),
+    // The journal's own, so that all who say how long it has been agree.
+    startedAt: Date.parse(hike.startedAt ?? '') || Date.now(),
     progress: null,
     items: plan.source === 'free' ? freeItems(opts.candidates) : aheadItems(plan.coords, opts.candidates),
     notices: { shownIds: [], lastNoticeAtWalkedM: null, passed: [] },

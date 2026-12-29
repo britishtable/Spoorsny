@@ -10,6 +10,7 @@ import type { HikeProgress } from '$lib/hike/progress';
 const h = vi.hoisted(() => ({
   session: null as unknown as import('svelte/store').Writable<unknown>,
   live: null as unknown as import('svelte/store').Writable<unknown>,
+  track: null as unknown as import('svelte/store').Writable<unknown>,
   paused: null as unknown as import('svelte/store').Writable<string | null>,
   turn: vi.fn()
 }));
@@ -25,8 +26,8 @@ vi.mock('$lib/position/live', async () => {
   return { livePosition: h.live };
 });
 vi.mock('$lib/track/recorder', async () => {
-  const { readable } = await import('svelte/store');
-  return { trackState: readable({ recording: false, points: [], problem: null }) };
+  const { writable } = await import('svelte/store');
+  return { trackState: (h.track = writable({ recording: false, points: [], problem: null })) };
 });
 vi.mock('$lib/hike/turnaround', () => ({ turnaroundLine: h.turn }));
 
@@ -83,7 +84,7 @@ describe('a paused recording', () => {
 describe('how high and how long', () => {
   it("says the line's height where the hiker is and the time since the start, unannounced, and no height off the line", async () => {
     const line = { ...plan, coords: [[18.4, -34, 100], [18.4, -33.999, 200]] };
-    const over = { plan: line, startedAt: Date.now() - 65 * 60_000 };
+    const over = { plan: line, startedAt: Date.now() - 65 * 60_000, lastFixAt: Date.now() };
     h.session.set(session(progress({ alongM: 55.6 }), over));
     render(HikeStrip, { onopen: vi.fn() });
     expect(screen.getByText('Elevation 150 m').closest('[aria-live], [role="status"]')).toBeNull();
@@ -91,6 +92,16 @@ describe('how high and how long', () => {
     h.session.set(session(progress({ alongM: 55.6, off: true, offM: 60 }), over));
     await tick();
     expect(screen.queryByText(/^Elevation/)).toBeNull();
+  });
+  it('says no height once the last fix is minutes old, unless the hiker is being recorded, at rest', async () => {
+    const line = { ...plan, coords: [[18.4, -34, 100], [18.4, -33.999, 200]] };
+    h.session.set(session(progress({ alongM: 55.6 }), { plan: line, startedAt: Date.now() - 65 * 60_000, lastFixAt: Date.now() - 180_000 }));
+    render(HikeStrip, { onopen: vi.fn() });
+    expect(screen.queryByText(/^Elevation/)).toBeNull();
+    h.track.set({ recording: true, points: [], problem: null });
+    await tick();
+    expect(screen.getByText('Elevation 150 m')).toBeTruthy();
+    h.track.set({ recording: false, points: [], problem: null });
   });
   it('with the Layers list open over the whole map, keeps to its first line', async () => {
     h.session.set(session(progress(), { peek: true }));

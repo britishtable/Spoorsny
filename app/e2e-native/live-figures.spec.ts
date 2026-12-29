@@ -24,7 +24,7 @@ const mapReady = (page: Page) => expect(page.locator('[data-testid="map"][data-m
 const recorded = (page: Page, p: LonLat, min: number, alt?: number) =>
   page.evaluate(([lon, lat, m, a]) => window.fakeRecorder.fix(lat!, lon!, Date.now() + m! * 60_000, a ?? undefined), [p[0], p[1], min, alt ?? null]);
 
-async function start(page: Page, hikingMode: boolean): Promise<LonLat[]> {
+async function start(page: Page, hikingMode: boolean, record = true): Promise<LonLat[]> {
   const line = await routeLine(page, ROUTE);
   await mapReady(page);
   await page.context().setGeolocation({ longitude: line[0][0], latitude: line[0][1], accuracy: 8 });
@@ -32,7 +32,9 @@ async function start(page: Page, hikingMode: boolean): Promise<LonLat[]> {
   await page.getByRole('button', { name: 'Start hike' }).click();
   const sheet = page.getByRole('dialog', { name: 'Start hike' });
   if (hikingMode) await sheet.getByRole('checkbox', { name: /Hiking mode/ }).check();
+  if (!record) await sheet.getByRole('checkbox', { name: "Don't record" }).check();
   await sheet.getByRole('button', { name: 'Start', exact: true }).click();
+  if (!record) return line;
   // Starting the hike starts the recorder: what it has walked is read from there.
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('fake-recorder') ?? '{}') as { recording?: boolean }).recording)).toBe(true);
   return line;
@@ -79,6 +81,7 @@ for (const { width, height, larger } of [
     if (larger) await expect(distance).toBeHidden();
     else await expect(distance).toBeVisible();
     await expect(button).toContainText('1.2 km');
+    if (!larger) expect((await button.innerText()).split(' · ')[1].trim()).toBe((await banner.getByText(/^\d+ min$/).innerText()).trim());
     expect(await button.evaluate((el) => {
       const r = el.getBoundingClientRect();
       return [r.top + 3, r.top + r.height / 2].every((y) => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
@@ -88,9 +91,51 @@ for (const { width, height, larger } of [
     // Well off the line the phone's own height is said, one wild reading of it left out.
     const off = (m: number): LonLat => [line[0][0] + 0.02, line[0][1] + m / 111_320];
     for (const [i, alt] of [628, 630, 2900, 631, 629].entries()) await recorded(page, off(i * 40), (min += 1), alt);
-    await expect(banner.getByText(/^Elevation 60\d m$/)).toBeVisible();
+    await expect(banner.getByText(/^Elevation 600 m$/)).toBeVisible();
   });
 }
+
+test("with Don't record, a hike says how long everywhere, and how high only where the phone is asked where it is", { tag: '@core' }, async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page, false, false);
+  const figures = page.getByRole('group', { name: 'This hike so far' });
+  await expect(figures.getByText(/^Elevation \d+ m$/)).toBeVisible();
+  await page.getByRole('link', { name: 'Map', exact: true }).click();
+  await mapReady(page);
+  await expect(figures.getByText(/^\d+ min$/)).toBeVisible();
+  await expect(figures.getByText(/^Elevation/)).toHaveCount(0);
+  await expect(figures.getByText(/km| m /)).toHaveCount(0);
+  await page.reload();
+  await mapReady(page);
+  await expect(figures.getByText(/^\d+ min$/)).toBeVisible();
+  await expect(figures.getByText(/^Elevation/)).toHaveCount(0);
+});
+
+test('paused, and then after a restart, a hike in Hiking mode keeps to what is known', { tag: '@core' }, async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 360, height: 740 });
+  const line = await routeLine(page, ROUTE);
+  await mapReady(page);
+  await page.context().setGeolocation({ longitude: line[0][0], latitude: line[0][1], accuracy: 8 });
+  await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Start hike' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Start hike' });
+  await sheet.getByRole('checkbox', { name: /Hiking mode/ }).check();
+  await sheet.getByRole('radio', { name: 'End somewhere else' }).check();
+  await sheet.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByTestId('hike-strip')).toBeVisible();
+  for (let i = 0; i <= 5; i++) await recorded(page, pointAt(line, i * 40), i);
+  await page.getByRole('button', { name: /^Pause recording/ }).click();
+  await expect(page.getByTestId('hike-strip').getByText('Recording paused')).toBeVisible();
+  // Opened again on another page: the way chosen at Start, once along the line, not there and back.
+  await page.goto('settings');
+  const figures = page.getByRole('group', { name: 'This hike so far' });
+  await expect(figures.getByText(new RegExp(`of ${(lengthOf(line) / 1000).toFixed(1)} km$`))).toBeVisible();
+  // Walked on, paused: the last height recorded is not theirs any more, and the time goes on.
+  await page.clock.fastForward('00:10:00');
+  await expect(figures.getByText(/^Elevation/)).toHaveCount(0);
+  await expect(figures.getByText(/^1\d min$/)).toBeVisible();
+});
 
 test('in Hiking mode the strip says how high and how long too', { tag: '@core' }, async ({ page }, info) => {
   await page.setViewportSize({ width: 360, height: 740 });
