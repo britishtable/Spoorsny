@@ -13,6 +13,7 @@
   import { closeOnBack } from '$lib/native/back';
   import { NATIVE } from '$lib/native/flag';
   import { TrackNotReadError, trackReady, trackState } from '$lib/track/recorder';
+  import HideEndsSwitch from './HideEndsSwitch.svelte';
   import RouteFirstSwitch from './RouteFirstSwitch.svelte';
 
   let { hikeId, at, start = 'finish', onfinished, ondiscarded, onclose }: {
@@ -50,6 +51,7 @@
   /** It is known to be saved with its line, or was. */
   let hasLine = $state(false);
   let routeFirst = $state(untrack(() => hike?.routeFirst ?? false));
+  let hideEnds = $state(untrack(() => hike?.hideEnds ?? false));
   let canLead = $derived(hasLine && !locked && choice !== 'PRIVATE');
   /** What is on the recorder is known only once it has been read, a moment after the app opens. */
   let recorder = $state<'unread' | 'read' | 'unreadable'>('unread');
@@ -103,7 +105,7 @@
       busy = true;
     }
     try {
-      onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at, routeFirst: canLead ? routeFirst : undefined }));
+      onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at, routeFirst: canLead ? routeFirst : undefined, hideEnds: canLead ? hideEnds : undefined }));
     } catch (err) {
       console.warn('hike: finish', err);
       problem = err instanceof TrackNotReadError ? "Spoorsny couldn't read what was recorded for this hike, so it hasn't ended. Close the app and open it again."
@@ -143,7 +145,7 @@
           {/each}
         </div>
         <p class="about">{whoSees(choice, { signedOut: $viewer === null })}{' '}Your default is {SHARE_WITH[$newHikeVisibility]}.</p>
-        {#if canLead}<RouteFirstSwitch bind:checked={routeFirst} />{/if}
+        {#if canLead}<HideEndsSwitch bind:checked={hideEnds} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
       {/if}
       {#if noLine}<p role="status">{NO_LINE[noLine]}</p>{/if}
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}

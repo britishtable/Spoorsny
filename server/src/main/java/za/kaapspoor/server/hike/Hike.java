@@ -148,8 +148,8 @@ public class Hike {
         this.visibility = w.visibility();
         this.notesVisibility = Visibility.PRIVATE;
         if (!keepNewFields) {
-            // On unless the hiker turned it off (M4): a line must not start at someone's door by default.
-            this.hideEnds = w.hideEnds() == null || w.hideEnds();
+            // Off unless the hiker turns it on. A write that does not say keeps what is stored: false in a new hike.
+            this.hideEnds = w.hideEnds() == null ? this.hideEnds : w.hideEnds();
             this.trackId = w.trackId();
         }
         this.startedAt = w.startedAt();

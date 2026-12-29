@@ -8,7 +8,7 @@
   import { formatDistance } from '$lib/map/profile';
   import { hasLine, trackSummary, walkedM, type TrackPoint } from '$lib/track/track';
   import { defaultTrackName, HikeNotSavedError, type SaveRecordingInput } from '$lib/tracks/save-recording';
-  import { hideEndsDefault } from '$lib/tracks/hide-ends';
+  import { endsWords } from '$lib/tracks/hide-ends';
   import { SHARE_WITH } from '$lib/journal/store';
   import type { Visibility } from '$lib/data/types';
   import { tapAgain } from '$lib/tap-again.svelte';
@@ -17,7 +17,7 @@
   type SaveChoice = Omit<SaveRecordingInput, 'routeId'>;
 
   let {
-    recording, points, problem, hike = false, startedAt = null, older = false, noteShown = true, onstart, onstop, onexport, onclear, onsave, defaultVisibility = 'FRIENDS', known = []
+    recording, points, problem, hike = false, startedAt = null, older = false, noteShown = true, onstart, onstop, onexport, onclear, onsave, defaultVisibility = 'FRIENDS'
   }: {
     recording: boolean;
     points: TrackPoint[];
@@ -38,8 +38,6 @@
     onsave?: (choice: SaveChoice) => Promise<unknown>;
     /** Who a new hike is shared with unless the hiker says otherwise. */
     defaultVisibility?: Visibility;
-    /** Route starts and written places, [lon, lat]: ends near one of them need no hiding. */
-    known?: [number, number][];
   } = $props();
 
   const clearing = tapAgain();
@@ -52,7 +50,7 @@
   let name = $state('');
   let asHike = $state(true);
   let visibility = $state<Visibility>('FRIENDS');
-  let hideEnds = $state(true);
+  let hideEnds = $state(false);
   let saving = $state(false);
   let saveFailed = $state(false);
   /** The track was filed but its hike was not: said outside the form, which has gone. */
@@ -73,7 +71,7 @@
     name = defaultTrackName(points);
     asHike = true;
     visibility = defaultVisibility;
-    hideEnds = hideEndsDefault([points.map((p) => [p.lon, p.lat, null, null])], known);
+    hideEnds = false;
     saveFailed = false;
     hikeFailed = null;
     naming = true;
@@ -120,8 +118,8 @@
           </select>
         </label>
         <p class="shown">Your default is {SHARE_WITH[defaultVisibility]}.</p>
-        <label class="check"><input type="checkbox" bind:checked={hideEnds} /> Hide where it starts and ends</label>
-        {#if !hideEnds && visibility !== 'PRIVATE'}<p class="shown">Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.</p>{/if}
+        <label class="check"><input type="checkbox" aria-describedby="track-ends-note" bind:checked={hideEnds} /> Hide where it starts and ends</label>
+        <p class="shown" id="track-ends-note">{endsWords(hideEnds)}</p>
       {/if}
       {#if saveFailed}<p class="problem" role="alert">Couldn't save the track. Try again.</p>{/if}
       <div class="row">

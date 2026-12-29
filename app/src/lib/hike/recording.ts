@@ -123,7 +123,7 @@ export async function discardRecording(hike: Pick<Hike, 'id' | 'startedAt'>): Pr
  * Throws when the track could not be filed: the points stay, and the recorder runs on (or stays paused),
  * as the hike does. A track filed whose hike could not be saved is not thrown: finishing the hike tries again.
  */
-export async function fileRecording(hikeId: string, open: { routeId: string | null; visibility: Visibility; routeFirst?: boolean } | null): Promise<void> {
+export async function fileRecording(hikeId: string, open: { routeId: string | null; visibility: Visibility; routeFirst?: boolean; hideEnds?: boolean } | null): Promise<void> {
   if (recordingOwner() !== hikeId) return;
   await flushTrack();
   if (!hasLine(get(trackState).points)) return;
@@ -137,8 +137,8 @@ export async function fileRecording(hikeId: string, open: { routeId: string | nu
       asHike: open !== null,
       routeId: open?.routeId ?? null,
       visibility: open?.visibility ?? 'PRIVATE',
-      // Where a walk starts and ends is kept back unless the hiker shows it from My tracks.
-      hideEnds: true,
+      // Shown whole unless the hiker asked for the ends to be hidden.
+      hideEnds: open?.hideEnds ?? false,
       routeFirst: open?.routeFirst,
       activeHikeId: open ? hikeId : null,
       endedAt

@@ -560,12 +560,6 @@
     });
   });
 
-  // What a saved recording's ends are measured against for hiding: the routes this map has and
-  // the written places of the region it has loaded. Nothing is fetched for it.
-  let knownPoints = $derived<[number, number][]>([
-    ...(openingEntries ?? entries).flatMap((e): [number, number][] => (e.coords ? [[e.coords.lon, e.coords.lat]] : [])),
-    ...data.landmarks.list.map((l): [number, number] => [l.lon, l.lat])
-  ]);
   // The best position there is: the live fix, else a breadcrumb point under two hours old,
   // labelled as such. An older point is never offered as where the hiker is.
   let sheet = $derived(bestSheetFix($livePosition.fix, lastTrackFix(), Date.now()));
@@ -860,7 +854,6 @@
         onexport={() => void rec.exportTrack().catch((e) => console.warn('track export failed', e))}
         onclear={() => void clearTrack()}
         defaultVisibility={$defaultHikeVisibility}
-        known={knownPoints}
         onsave={saveFromMap} />
     {/if}
     <LocateButton

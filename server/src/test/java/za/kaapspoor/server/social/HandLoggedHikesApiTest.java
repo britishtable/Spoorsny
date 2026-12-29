@@ -253,7 +253,7 @@ class HandLoggedHikesApiTest {
     void oneOnATrackWithNoTimesHasItsEndsLeftOff() throws Exception {
         List<double[]> run = ShareFixtures.run(0, 0, 4000, 0, 50);
         UUID track = f.share.track(anna.id(), ShareFixtures.wkt(run));
-        jdbc.update("update hike set track_id = ? where id = ?", track, hike);
+        jdbc.update("update hike set track_id = ?, hide_ends = true where id = ?", track, hike);
         JsonNode one = f.read(ben, "/hikes/" + hike + "/shared");
         assertThat(one.get("endsHidden").asBoolean()).isTrue();
         double[][][] line = json.treeToValue(one.get("line"), double[][][].class);

@@ -143,7 +143,7 @@ describe('TrackButton', () => {
     expect(name.value).toBe('Track 17 Dec 2026');
     await fireEvent.input(name, { target: { value: 'Morning loop' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
-    expect(onsave).toHaveBeenCalledWith({ name: 'Morning loop', asHike: true, visibility: 'FRIENDS', hideEnds: true });
+    expect(onsave).toHaveBeenCalledWith({ name: 'Morning loop', asHike: true, visibility: 'FRIENDS', hideEnds: false });
   });
 
   it('shows share-with and hide-ends only while "Save as a hike" is checked', async () => {
@@ -161,24 +161,22 @@ describe('TrackButton', () => {
     expect(onsave).toHaveBeenCalledWith(expect.objectContaining({ asHike: false }));
   });
 
-  it('shares with the account default, and hides the ends only away from known places', async () => {
+  it('shares with the account default, and hides the ends only when asked to, wherever it was', async () => {
     const onsave = vi.fn(async () => {});
     const points = [pt(-33.48, 0), pt(-33.48018, 1000)];
-    const view = render(TrackButton, { ...base, onsave, recording: false, points, defaultVisibility: 'PUBLIC', known: [[19.32, -33.4801]] });
+    const view = render(TrackButton, { ...base, onsave, recording: false, points, defaultVisibility: 'PUBLIC' });
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect((screen.getByLabelText('Share with') as HTMLSelectElement).value).toBe('PUBLIC');
     expect([...(screen.getByLabelText('Share with') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Just me', 'Friends', 'Everyone']);
     const hide = screen.getByLabelText('Hide where it starts and ends') as HTMLInputElement;
     expect(hide.checked).toBe(false);
-    // With the ends showing, it says what that gives away; not to someone sharing with nobody.
-    const warning = /^Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place\.$/;
+    // With the ends showing, it says what that gives away.
+    const warning = /^Others see exactly where your line starts and ends\./;
     expect(screen.getByText(warning)).toBeTruthy();
     await fireEvent.click(hide);
     expect(screen.queryByText(warning)).toBeNull();
-    await fireEvent.click(hide);
+    expect(screen.getByText("Others don't see the first and last part of your line, at least 300 m at each end.")).toBeTruthy();
     await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'PRIVATE' } });
-    expect(screen.queryByText(warning)).toBeNull();
-    await fireEvent.click(hide);
     await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
     expect(onsave).toHaveBeenCalledWith({ name: 'Track 1 Jan 1970', asHike: true, visibility: 'PRIVATE', hideEnds: true });
     view.unmount();

@@ -160,6 +160,20 @@ describe('ending a hike that is saved with no line', () => {
   });
 });
 
+describe('Hide where it starts and ends', () => {
+  const hide = () => screen.queryByRole('switch', { name: 'Hide where it starts and ends' }) as HTMLInputElement | null;
+
+  it.each([[false], [true]])('is asked of a hike with its line, off, and saved as answered: %s', async (on) => {
+    const { id, onfinished } = await open(2, { own: true });
+    expect(hide()!.checked).toBe(false);
+    expect(screen.getByText(/^Others see exactly where your line starts and ends\./)).toBeTruthy();
+    if (on) await fireEvent.click(hide()!);
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(onfinished).toHaveBeenCalled());
+    expect(get(hikes).get(id)).toMatchObject({ trackId: 't1', hideEnds: on });
+  });
+});
+
 describe('Show the route first', () => {
   const lead = () => screen.queryByRole('switch', { name: 'Show the route first' }) as HTMLInputElement | null;
 

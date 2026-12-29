@@ -17,7 +17,7 @@
   import {
     byHand, HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, logHike, setSummary, SHARE_WITH, updateHike, viewer, visibilityOf, visibleHikes
   } from '$lib/journal/store';
-  import { hikeSummaryHref, makeSummary, summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
+  import { hikeSummaryHref, makeSummary, trackOf } from '$lib/hike/summary-view';
   import { defaultHikeVisibility, session } from '$lib/account/session';
   import { isToCome, whoSees } from '$lib/friends/own-hikes';
   import { saDate } from '$lib/journal/sa-date';
@@ -31,6 +31,8 @@
   import { tapAgain } from '$lib/tap-again.svelte';
   import HikePhotos from '$lib/components/HikePhotos.svelte';
   import SharedLine from '$lib/components/SharedLine.svelte';
+  import { changeHike } from '$lib/hike/change-hike';
+  import HideEndsSwitch from '$lib/components/HideEndsSwitch.svelte';
   import RouteFirstSwitch from '$lib/components/RouteFirstSwitch.svelte';
 
   let ready = $state(false);
@@ -73,7 +75,7 @@
   let fTitle = $state('');
   let fDescription = $state('');
   let fVisibility = $state<Visibility>('FRIENDS');
-  let fHideEnds = $state(true);
+  let fHideEnds = $state(false);
   let fRouteFirst = $state(false);
   /** Who it was shared with when the form opened, and whether the hiker has chosen since. */
   let fOpened: Visibility | null = null;
@@ -89,8 +91,7 @@
     fOpened = hk ? visibilityOf(hk) : null;
     fVisibility = fOpened ?? $defaultHikeVisibility;
     fPicked = false;
-    // Nothing on this page to measure the ends against: hidden, the safer way.
-    fHideEnds = hk?.hideEnds ?? true;
+    fHideEnds = hk?.hideEnds ?? false;
     fRouteFirst = hk?.routeFirst ?? false;
     problem = null;
     editing = true;
@@ -107,17 +108,7 @@
     };
     try {
       if (openHike) {
-        const before = openHike;
-        // Its summary follows: hiding the ends takes them out of it, and showing them puts back the
-        // line, though never a time once hidden. Worked out before anything is saved, and when
-        // hiding, saved first: a failure then leaves the hike as it was, never hidden with its
-        // summary still showing the ends.
-        const next = before.summary && before.hideEnds !== fields.hideEnds
-          ? summaryAfterHideEnds({ ...before, ...fields }, before.summary, trackOf(before, [open]))
-          : null;
-        if (next && fields.hideEnds) await setSummary(before.id, next);
-        await updateHike(before.id, visibility === fOpened ? fields : { ...fields, visibility });
-        if (next && !fields.hideEnds) await setSummary(before.id, next);
+        await changeHike(openHike, visibility === fOpened ? fields : { ...fields, visibility }, [open]);
       } else {
         const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
         await logHike({
@@ -308,8 +299,7 @@
           </select></label>
         <p class="ends-shown ks-muted">{whoSees(fVisibility, openHike ? { byHand: byHand(openHike), from: isToCome(openHike) ? openHike.date : null, signedOut: !$session }
           : { byHand: open.startedAt === null && open.endedAt === null, signedOut: !$session })}</p>
-        <label class="check"><span>Hide where it starts and ends</span><input type="checkbox" role="switch" class="ks-switch" bind:checked={fHideEnds} /></label>
-        {#if !fHideEnds && fVisibility !== 'PRIVATE'}<p class="ends-shown ks-muted">Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.</p>{/if}
+        <HideEndsSwitch bind:checked={fHideEnds} />
         {#if fVisibility !== 'PRIVATE'}<RouteFirstSwitch bind:checked={fRouteFirst} />{/if}
         <div class="pair">
           <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (editing = false)}>Cancel</button>
@@ -437,7 +427,6 @@
   .hike-form { display: grid; gap: 1.1rem; margin: 0.5rem 0 1.75rem; }
   .field { display: grid; gap: 0.3rem; font-weight: 600; }
   .field textarea { resize: vertical; line-height: 1.4; padding-top: 0.6rem; }
-  .check { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-weight: 600; }
   .confirm { margin-top: 0.2rem; }
   .confirm p { margin: 0 0 0.6rem; line-height: 1.4; }
   /* One under the other where the answer would not fit on one line. */

@@ -267,8 +267,8 @@ export async function logHike(input: {
   const hike: Hike = {
     id: crypto.randomUUID(), routeId: input.routeId,
     title: input.title ?? '', description: input.description ?? '',
-    // On unless the hiker turns it off: a shared line must not start at someone's door by default.
-    hideEnds: input.hideEnds ?? true, trackId: input.trackId ?? null,
+    // Off unless the hiker turns it on, where the hike is saved or edited.
+    hideEnds: input.hideEnds ?? false, trackId: input.trackId ?? null,
     date: input.date, notes: input.notes,
     visibility: input.visibility ?? get(newHikeVisibility), notesVisibility: 'PRIVATE',
     startedAt: input.startedAt ?? null, finishedAt: input.finishedAt ?? null, updatedAt: now(),
@@ -337,7 +337,7 @@ export async function startHike(
 ): Promise<Hike> {
   if (get(activeHike)) throw new ActiveHikeError();
   const hike: Hike = {
-    id: crypto.randomUUID(), routeId, title: opts?.title ?? '', description: '', hideEnds: true, trackId: null,
+    id: crypto.randomUUID(), routeId, title: opts?.title ?? '', description: '', hideEnds: false, trackId: null,
     date: localDate(), notes: '',
     // Nobody else is shown a hike under way; finishing it asks who will be.
     visibility: get(newHikeVisibility), notesVisibility: 'PRIVATE',
@@ -356,12 +356,15 @@ export interface Finish {
   at?: string;
   /** The hike's map comes before its photos for others. Left out when it was not asked. */
   routeFirst?: boolean;
+  /** Others don't see where its line starts and ends. Left out when it was not asked: it stays as it is. */
+  hideEnds?: boolean;
 }
 
 /** Finishes a hike as answered, in one write: it is never finished and shared as anything else. */
-export async function finishHike(id: string, { visibility, at, routeFirst }: Finish): Promise<void> {
+export async function finishHike(id: string, { visibility, at, routeFirst, hideEnds }: Finish): Promise<void> {
   await localWriteHike({
-    ...requireHike(id), finishedAt: at ?? now(), visibility, shareConfirmed: true, ...(routeFirst === undefined ? {} : { routeFirst })
+    ...requireHike(id), finishedAt: at ?? now(), visibility, shareConfirmed: true, ...(routeFirst === undefined ? {} : { routeFirst }),
+    ...(hideEnds === undefined ? {} : { hideEnds })
   });
 }
 

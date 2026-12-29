@@ -424,18 +424,25 @@ class HikeApiTest {
         JsonNode h = putOk(t, UUID.randomUUID(), body("n", at(0)));
         assertEquals("", h.get("title").asText());
         assertEquals("", h.get("description").asText());
-        // M4: the ends of a line are hidden unless the hiker says otherwise.
-        assertEquals(true, h.get("hideEnds").asBoolean());
+        // The ends of a line are shown unless the hiker says otherwise.
+        assertEquals(false, h.get("hideEnds").asBoolean());
     }
 
     @Test
-    void hideEndsIsOnUnlessTheHikerTurnsItOff() throws Exception {
+    void hideEndsIsOffUntilTheHikerTurnsItOnAndThenStaysOn() throws Exception {
         String t = register("a@example.com");
         ObjectNode b = body("n", at(0));
         b.put("title", "Walk");
-        assertEquals(true, putOk(t, UUID.randomUUID(), b).get("hideEnds").asBoolean());
-        b.put("hideEnds", false);
         assertEquals(false, putOk(t, UUID.randomUUID(), b).get("hideEnds").asBoolean());
+        assertEquals("false", jdbc.queryForObject("select column_default from information_schema.columns"
+                + " where table_name = 'hike' and column_name = 'hide_ends'", String.class));
+        UUID id = UUID.randomUUID();
+        b.put("hideEnds", true);
+        assertEquals(true, putOk(t, id, b).get("hideEnds").asBoolean());
+        // A write that does not say shows nobody ends that were hidden.
+        ObjectNode silent = body("n", at(1));
+        silent.put("title", "Walk");
+        assertEquals(true, putOk(t, id, silent).get("hideEnds").asBoolean());
     }
 
     @Test

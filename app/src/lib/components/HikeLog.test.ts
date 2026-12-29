@@ -218,6 +218,13 @@ describe('HikeLog', () => {
     await fireEvent.click(lead()!);
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(get(visibleHikes)[0].routeFirst).toBe(true));
+    // And hide its ends, which it does not until asked.
+    await fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const hide = screen.getByRole('switch', { name: 'Hide where it starts and ends' }) as HTMLInputElement;
+    expect(hide.checked).toBe(false);
+    await fireEvent.click(hide);
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(get(visibleHikes)[0].hideEnds).toBe(true));
   });
 
   it('shows a known date as D MMM YYYY without a timezone shift', async () => {

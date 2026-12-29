@@ -305,9 +305,9 @@ describe('My tracks', () => {
       await fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Up the kloof' } });
       await fireEvent.input(screen.getByLabelText('Description'), { target: { value: 'Hot day.' } });
       await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'PUBLIC' } });
-      expect(screen.queryByText(/will see exactly where it starts and ends/)).toBeNull();
+      expect(screen.queryByText(/^Others see exactly where/)).toBeNull();
       await fireEvent.click(screen.getByLabelText('Hide where it starts and ends'));
-      expect(screen.getByText('Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.')).toBeTruthy();
+      expect(screen.getByText(/^Others see exactly where your line starts and ends\./)).toBeTruthy();
       await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       await waitFor(() => expect(get(hikes).get(hike.id)).toMatchObject({
         title: 'Up the kloof', description: 'Hot day.', visibility: 'PUBLIC', hideEnds: false, trackId: t.id
@@ -355,7 +355,7 @@ describe('My tracks', () => {
       await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       await waitFor(() => expect([...get(hikes).values()]).toHaveLength(1));
       expect([...get(hikes).values()][0]).toMatchObject({
-        routeId: null, title: 'Hex day 2', trackId: t.id, visibility: 'FRIENDS', hideEnds: true,
+        routeId: null, title: 'Hex day 2', trackId: t.id, visibility: 'FRIENDS', hideEnds: false,
         date: '1970-01-01', startedAt: new Date(1_000).toISOString(), finishedAt: new Date(3_601_000).toISOString()
       });
       expect(await screen.findByText('Hike · Friends')).toBeTruthy();

@@ -42,7 +42,7 @@ import { renderShareCard, shareHike } from '$lib/hike/share-image';
 import { syntheticWalk } from '$lib/hike/fixtures/synthetic-walk';
 import { buildSummary, type HikeSummary } from '$lib/hike/summary';
 import { configureSession, restoreSession } from '$lib/account/session';
-import { hikes, journalLoaded, logHike, viewer } from '$lib/journal/store';
+import { hikes, journalLoaded, logHike, setSummary, viewer } from '$lib/journal/store';
 import { addTracks, applyServerTrack, loadTracks, trackRecords } from '$lib/tracks/store';
 import { resetRouteLinesForTests } from '$lib/map/route-lines-data';
 
@@ -292,6 +292,7 @@ describe('The hike summary page', () => {
       date: '21 Dec 2026',
       distance: '5.2 km of 5.6 km planned',
       climb: '320 m of 350 m planned',
+      // As others are shown it: from start to finish.
       time: '2 h',
       shape: summary().shape
     });
@@ -341,7 +342,7 @@ describe('The hike summary page', () => {
       account(() => json(cut));
       const hk = await hidden();
       const { container } = open(hk.id);
-      expect(await screen.findByText('The picture leaves out the start and end, and its distance, climb and time are for the part it shows.')).toBeTruthy();
+      expect(await screen.findByText('The picture leaves out the start and end, and its distance and climb are for the part it shows. The time is for the whole hike.')).toBeTruthy();
       await tap();
       expect(asked).toEqual([`/api/v1/hikes/${hk.id}/without-ends`]);
       expect(card()).toMatchObject({ distance: '3.4 km', climb: '210 m', time: '1 h 05', shape: cut.line, note: 'Start and end not shown' });
@@ -483,6 +484,21 @@ describe('With your friends', () => {
     expect(await screen.findByText('Only you can see this hike.')).toBeTruthy();
     expect(get(hikes).get(hk.id)).toMatchObject({ visibility: 'PRIVATE', pending: true });
     expect(await screen.findByRole('button', { name: 'Share this hike' })).toBeTruthy();
+  });
+
+  it('a hike that hides its ends shows them again with one switch, where who sees it is chosen, its summary with it', async () => {
+    signIn();
+    const [t] = await addTracks([{ name: 'Walk', marks: [], segments: [Array.from({ length: 41 }, (_, i): [number, number, number, number] => [18.4, -33.95 + i / 1000, 100, 1_000 + i * 90_000])] }], 'recorded');
+    const hk = await onAccount({ trackId: t.id, hideEnds: true });
+    await setSummary(hk.id, { ...summary(), shape: [] });
+    open(hk.id);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Change who sees it' }));
+    const hide = screen.getByRole('switch', { name: 'Hide where it starts and ends' }) as HTMLInputElement;
+    expect(hide.checked).toBe(true);
+    await fireEvent.click(hide);
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(get(hikes).get(hk.id)).toMatchObject({ hideEnds: false, visibility: 'FRIENDS', pending: true }));
+    await waitFor(() => expect(get(hikes).get(hk.id)!.summary!.shape.flat()).toContainEqual([18.4, -33.95]));
   });
 
   it('where who sees it is chosen, a hike with a line can show the route first; one without cannot', async () => {

@@ -2,8 +2,10 @@
   /** Choosing who one of the reader's own hikes is shared with. Saved on the device, and sent when there is signal. */
   import { onMount, untrack } from 'svelte';
   import { isToCome, whoSees } from '$lib/friends/own-hikes';
-  import { byHand, LockedHikeError, SHARE_WITH, updateHike, visibilityOf } from '$lib/journal/store';
+  import { byHand, LockedHikeError, SHARE_WITH, visibilityOf } from '$lib/journal/store';
   import type { Hike, Visibility } from '$lib/data/types';
+  import { changeHike } from '$lib/hike/change-hike';
+  import HideEndsSwitch from './HideEndsSwitch.svelte';
   import RouteFirstSwitch from './RouteFirstSwitch.svelte';
 
   let { hike, onclose }: { hike: Hike; onclose: () => void } = $props();
@@ -13,9 +15,11 @@
   let choice = $state<Visibility>(untrack(() => (now === 'PRIVATE' ? 'FRIENDS' : now)));
   let leads = $derived(hike.routeFirst ?? false);
   let routeFirst = $state(untrack(() => leads));
+  let hideEnds = $state(untrack(() => hike.hideEnds));
   let change = $derived({
     ...(choice === now ? {} : { visibility: choice }),
-    ...(hike.trackId !== null && choice !== 'PRIVATE' && routeFirst !== leads ? { routeFirst } : {})
+    ...(hike.trackId !== null && choice !== 'PRIVATE' && routeFirst !== leads ? { routeFirst } : {}),
+    ...(hike.trackId !== null && choice !== 'PRIVATE' && hideEnds !== hike.hideEnds ? { hideEnds } : {})
   });
   let unchanged = $derived(Object.keys(change).length === 0);
   let saving = $state(false);
@@ -29,7 +33,7 @@
     saving = true;
     problem = null;
     try {
-      if (!unchanged) await updateHike(hike.id, change);
+      if (!unchanged) await changeHike(hike, change);
       onclose();
     } catch (err) {
       problem = err instanceof LockedHikeError ? err.message : "Couldn't save that on this device. Try again.";
@@ -49,8 +53,7 @@
     {#if now !== 'PRIVATE'}<p>Nobody else will see this hike or what was said on it. That is kept, and shows again if you share the hike again.</p>{/if}
   {:else}
     <p>{whoSees(choice, { byHand: byHand(hike), from: isToCome(hike) ? hike.date : null })}{' '}Your notes stay private.</p>
-    {#if !hike.hideEnds && hike.trackId !== null}<p>Everyone you share this hike with will see exactly where it starts and ends, even if your other hikes hide that place.</p>{/if}
-    {#if hike.trackId !== null}<RouteFirstSwitch bind:checked={routeFirst} />{/if}
+    {#if hike.trackId !== null}<HideEndsSwitch bind:checked={hideEnds} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
   {/if}
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   <div class="pair">
