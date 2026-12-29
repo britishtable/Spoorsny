@@ -5,7 +5,9 @@ import { haversineM } from '$lib/map/snap';
 import { now, viewer } from '$lib/journal/store';
 import { trackSegments, type TrackPoint } from '$lib/track/track';
 import type { ParsedTrack, TrackPt } from './gpx';
-import { walkedTrack, type Walked } from './walked';
+import { FIGURES, walkedTrack, type Walked } from './walked';
+
+export { FIGURES };
 import { mapHeightsFor, withMapHeights, type TileReader } from './heights';
 
 /**
@@ -40,8 +42,10 @@ export interface SavedTrack extends ParsedTrack {
    * Kept on this device, read again on another.
    */
   mapHeights?: (number | null)[][];
-  /** Seconds spent walking: see movingSeconds. Null when the track has no times. */
+  /** Seconds spent walking (walked.ts). Null when the track has no times. */
   movingS: number | null;
+  /** Which way of measuring the figures are from; kept on this device. Absent on one from before there were two. */
+  figures?: number;
   /** The last local change (or the server's, once synced); last write wins. ISO. */
   updatedAt: string;
   /** A tombstone: its points are gone, and it waits for the server to confirm. */
@@ -73,7 +77,7 @@ interface TracksDB extends DBSchema {
 function upgraded(t: SavedTrack): SavedTrack {
   if (typeof t.updatedAt === 'string') return t;
   let movingS: number | null = null;
-  try { movingS = movingSeconds(t.segments ?? []); } catch { /* a figure, not the track: leave it unknown */ }
+  try { movingS = whole(walkedTrack(t.segments ?? []).movingS); } catch { /* a figure, not the track: leave it unknown */ }
   const at = new Date(Number.isFinite(t.addedAt) ? t.addedAt : Date.now());
   return { ...t, updatedAt: at.toISOString(), deleted: false, owner: null, pending: true, uploaded: false, movingS };
 }
@@ -163,36 +167,12 @@ export function loadTracks(): Promise<void> {
   })());
 }
 
-const MAX_GAP_MS = 5 * 60_000;
-const MIN_SPEED = 0.3;
-
-/**
- * Seconds spent walking: the steps between timed points of one segment, at most 5 minutes
- * apart and at least 0.3 m/s. A stand or a gap in the signal is not walking. Null when the
- * track has no times.
- */
-function movingSeconds(segments: TrackPt[][]): number | null {
-  let timed = false;
-  let ms = 0;
-  for (const segment of segments) {
-    for (let i = 0; i < segment.length; i++) {
-      const b = segment[i];
-      if (b[3] !== null) timed = true;
-      if (i === 0) continue;
-      const a = segment[i - 1];
-      if (a[3] === null || b[3] === null) continue;
-      const dt = b[3] - a[3];
-      if (dt <= 0 || dt > MAX_GAP_MS) continue;
-      if (haversineM([a[0], a[1]], [b[0], b[1]]) / (dt / 1000) >= MIN_SPEED) ms += dt;
-    }
-  }
-  return timed ? Math.round(ms / 1000) : null;
-}
+const whole = (n: number | null) => (n === null ? null : Math.round(n));
 
 export function measure(
   t: Pick<ParsedTrack, 'segments'> & { mapHeights?: (number | null)[][] }
-): Pick<SavedTrack, 'distanceM' | 'ascentM' | 'startedAt' | 'endedAt' | 'bbox' | 'movingS'> {
-  const { distanceM, ascentM } = walkedTrack(t.segments, t.mapHeights);
+): Pick<SavedTrack, 'distanceM' | 'ascentM' | 'startedAt' | 'endedAt' | 'bbox' | 'movingS' | 'figures'> {
+  const { distanceM, ascentM, movingS } = walkedTrack(t.segments, t.mapHeights);
   let startedAt: number | null = null;
   let endedAt: number | null = null;
   const bbox: SavedTrack['bbox'] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -209,8 +189,7 @@ export function measure(
     }
   }
   return {
-    distanceM, ascentM: ascentM === null ? null : Math.round(ascentM), startedAt, endedAt, bbox,
-    movingS: movingSeconds(t.segments)
+    distanceM, ascentM: whole(ascentM), startedAt, endedAt, bbox, movingS: whole(movingS), figures: FIGURES
   };
 }
 

@@ -9,6 +9,7 @@ import { summaryAfterHideEnds } from '$lib/hike/summary-view';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
 import { applyServerTrack, loadTracks, onTrackWrite, trackRecords } from '$lib/tracks/store';
 import { pullTracks, pushTracks } from '$lib/tracks/sync';
+import { repairFigures } from './figures';
 import { pullNotes, pushNotes } from './notes';
 import { applyServerPhoto, loadPhotos, onPhotoWrite, photoRecords } from '$lib/photos/store';
 import { pullPhotos, pushPhotos } from '$lib/photos/sync';
@@ -250,6 +251,12 @@ async function runOnce(): Promise<void> {
 		if (tracksFailed || visitsFailed || photosFailed) {
 			setStatus(me, 'error');
 			return;
+		}
+		// Only now is what is here what the account has: figures an older build got wrong are put right on both.
+		if (await repairFigures(me)) {
+			await pushTracks(client, me);
+			stillSignedInAs(me);
+			await push(client, me);
 		}
 		engine.set({ user: me, status: 'idle', lastSyncedAt: now() });
 	} catch (e) {

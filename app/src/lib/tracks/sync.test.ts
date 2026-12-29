@@ -10,6 +10,9 @@ import { requeueRefused, syncNow, syncState } from '$lib/sync/sync';
 import * as tracks from './store';
 import { decodeTrackFile, encodeTrackFile } from './file';
 import type { ParsedTrack } from './gpx';
+import { syntheticWalk } from '../hike/fixtures/synthetic-walk';
+import { makeSummary } from '../hike/summary-view';
+import { getMeta } from '$lib/journal/db';
 
 type ServerTrack = components['schemas']['Track'];
 type TrackWrite = components['schemas']['TrackWrite'];
@@ -35,6 +38,7 @@ function fakeServer() {
 	const log: string[] = [];
 	const net = { down: false, r2Down: false, r2Put: 200, r2Get: 200, failTrackPut: new Set<string>(), garbleTrackPut: new Set<string>() };
 	const trackPuts: TrackWrite[] = [];
+	const hikePuts: HikeWrite[] = [];
 	/** The size each upload URL was signed for: storage refuses a body of any other length, as R2 does. */
 	const signed = new Map<string, number>();
 	const key = (owner: string, id: string) => `tracks/${owner}/${id}.json.gz`;
@@ -133,12 +137,20 @@ function fakeServer() {
 			// Task 3: a hike may name a track the server does not hold yet.
 			const body = (await req.json()) as HikeWrite;
 			log.push(`hike:${m[1]}`);
-			const r = { owner: user.id, body, revision: ++revision };
+			const old = hikeRows.get(m[1]);
+			// Last write wins, a write as old as the stored one too.
+			const r = old && Date.parse(old.body.updatedAt) > Date.parse(body.updatedAt) ? old : { owner: user.id, body, revision: ++revision };
 			hikeRows.set(m[1], r);
-			return json({ id: m[1], ...body, plan: null, review: null, revision: r.revision });
+			hikePuts.push(body);
+			return json({ id: m[1], ...r.body, plan: null, review: null, revision: r.revision });
 		}
 		if (p === '/api/v1/hikes' && req.method === 'GET') {
-			return json({ hikes: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
+			const since = Number(url.searchParams.get('since') ?? 0);
+			const mine = [...hikeRows].filter(([, r]) => r.owner === user.id && r.revision > since).sort((x, y) => x[1].revision - y[1].revision);
+			return json({
+				hikes: mine.map(([id, r]) => ({ id, ...r.body, plan: null, review: null, revision: r.revision })),
+				next: mine.at(-1)?.[1].revision ?? since, hasMore: false
+			});
 		}
 		if (p === '/api/v1/visits' && req.method === 'GET') {
 			return json({ visits: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
@@ -149,7 +161,7 @@ function fakeServer() {
 		return json({ detail: 'Not found' }, 404);
 	}) as typeof fetch;
 
-	return { f, rows, objects, hikeRows, log, net, store, key, trackPuts };
+	return { f, rows, objects, hikeRows, log, net, store, key, trackPuts, hikePuts };
 }
 
 function memoryStorage(): TokenStorage {
@@ -507,5 +519,87 @@ describe('tracks sync', () => {
 		expect(server.log).toContain(`hike:${h.id}`);
 		expect(get(hikes).get(h.id)).toMatchObject({ pending: false });
 		expect(get(syncState).status).toBe('error');
+	});
+});
+
+describe('figures an older build measured', () => {
+	/** A synced hike and its track, with the figures an older build gave them. */
+	async function oldHike(over: Partial<tracks.SavedTrack> = {}) {
+		await signInAs('a');
+		const w = syntheticWalk();
+		const [t] = await tracks.addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
+		await tracks.applyServerTrack(t.id, (c) => c && {
+			...c, mapHeights: w.ground, heightsFrom: 'map', distanceM: 6305, ascentM: 19452, movingS: 4030, figures: undefined, ...over
+		});
+		const hike = await logHike({ routeId: null, title: 'Walk', date: '2026-12-21', notes: '', trackId: t.id });
+		const right = await makeSummary(hike, record(t.id)!);
+		const wrong = { ...right, pace: 0.07, actual: { ...right.actual, distanceM: 6305, ascentM: 19452 } };
+		hikes.update((m) => new Map(m).set(hike.id, { ...hike, summary: wrong }));
+		return { w, track: record(t.id)!, hike, right };
+	}
+	const near = (got: number, want: number) => expect(Math.abs(got - want) / want).toBeLessThan(0.03);
+
+	it('are put right once, after a sync, on the account too, with nothing else touched', async () => {
+		const { w, track, hike, right } = await oldHike();
+		await syncNow();
+		const t = record(track.id)!;
+		near(t.distanceM, w.truth.distanceM);
+		near(t.ascentM!, w.truth.ascentM);
+		near(t.movingS!, w.truth.movingS);
+		expect(t).toMatchObject({ pending: false, updatedAt: track.updatedAt, name: 'Walk' });
+		const row = server.rows.get(t.id)!.track;
+		expect([row.distanceM, row.ascentM, row.updatedAt]).toEqual([t.distanceM, t.ascentM, track.updatedAt]);
+		const h = get(hikes).get(hike.id)!;
+		expect(h).toMatchObject({ pending: false, updatedAt: hike.updatedAt, title: 'Walk' });
+		expect(h.summary).toMatchObject({ actual: right.actual, pace: right.pace });
+		expect(server.hikeRows.get(hike.id)!.body).toMatchObject({ updatedAt: hike.updatedAt, summary: { actual: right.actual } });
+		// The points went up once, and nothing goes up again.
+		expect(trackLog().filter((l) => l.startsWith('r2put'))).toHaveLength(1);
+		const sent = [server.trackPuts.length, server.hikePuts.length];
+		await syncNow();
+		await syncNow();
+		expect([server.trackPuts.length, server.hikePuts.length]).toEqual(sent);
+	});
+
+	it('are left alone when they are right, whatever order the account gives them back in', async () => {
+		const { hike, right, track } = await oldHike();
+		const actual = Object.fromEntries(Object.entries(right.actual).reverse()) as unknown as typeof right.actual;
+		hikes.update((m) => new Map(m).set(hike.id, { ...hike, summary: { ...right, actual: { ...actual, distanceM: right.actual.distanceM! + 0.4 } } }));
+		await syncNow();
+		expect(server.hikePuts).toHaveLength(1);
+		expect(record(track.id)!.figures).toBe(tracks.FIGURES);
+		expect(await getMeta(`hikeFigures:${tracks.FIGURES}:user-a`)).toEqual([hike.id]);
+	});
+
+	it("never undo what another phone changed", async () => {
+		const { hike, track } = await oldHike();
+		// Both were changed elsewhere since: this phone's copies are stale and waiting for nothing.
+		await syncNow();
+		const later = '2026-12-22T09:00:00.000Z';
+		const row = server.hikeRows.get(hike.id)!;
+		const theirs = { ...row.body, title: 'Theirs', hideEnds: true, updatedAt: later };
+		server.store('user-a', track.id, { ...server.trackPuts[0], name: 'Theirs', updatedAt: later }, 9);
+		server.hikeRows.set(hike.id, { ...row, body: theirs, revision: 50 });
+		await setMeta(`hikeFigures:${tracks.FIGURES}:user-a`, []);
+		await tracks.applyServerTrack(track.id, (c) => c && { ...c, distanceM: 6305, figures: undefined });
+		await syncNow();
+		expect(server.hikeRows.get(hike.id)!.body).toMatchObject({ title: 'Theirs', hideEnds: true, updatedAt: later });
+		expect(get(hikes).get(hike.id)).toMatchObject({ title: 'Theirs', hideEnds: true, updatedAt: later });
+		expect(server.rows.get(track.id)!.track).toMatchObject({ name: 'Theirs', updatedAt: later });
+		expect(record(track.id)!.distanceM).toBeGreaterThan(8000);
+	});
+
+	it("wait for the map's heights: the phone's own are no better than what is kept", async () => {
+		const { hike, track } = await oldHike({ heightsFrom: undefined, mapHeights: undefined });
+		await syncNow();
+		expect(record(track.id)!.distanceM).toBe(6305);
+		expect(get(hikes).get(hike.id)!.summary!.actual.distanceM).toBe(6305);
+	});
+
+	it('are not put right without the account having been read first', async () => {
+		const { track } = await oldHike();
+		server.net.down = true;
+		await syncNow();
+		expect(record(track.id)!.distanceM).toBe(6305);
 	});
 });

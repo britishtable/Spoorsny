@@ -3,6 +3,8 @@ import { IDBFactory } from 'fake-indexeddb';
 import { get } from 'svelte/store';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseGpx, type ParsedTrack } from './gpx';
+import { syntheticWalk } from '../hike/fixtures/synthetic-walk';
+import { walkedTrack } from './walked';
 
 // Svelte's store runtime and idb hold nothing of a test's: a mocked module is kept across
 // resetModules, so each test evaluates only the modules under test, not those again as well.
@@ -203,7 +205,7 @@ describe('the saved tracks', () => {
 describe('the saved tracks and the account', () => {
   const journal = () => import('$lib/journal/store');
 
-  it('works out the moving time: steps of at least 0.3 m/s, gaps of at most 5 minutes', async () => {
+  it('works out the moving time as every other figure is: a stand and a gap with little ground in it are not walking', async () => {
     // climb: 111.2 m a minute in both segments, so every step moves: 120 s + 60 s.
     const [t] = await mod.addTracks([climb], 'imported');
     expect(t.movingS).toBe(180);
@@ -216,6 +218,11 @@ describe('the saved tracks and the account', () => {
       marks: []
     }], 'imported');
     expect(stops.movingS).toBe(60);
+    expect(stops.movingS).toBe(mod.walkedOf(stops).movingS);
+    // A real walk's is the one its hike says, not a second way of counting.
+    const w = syntheticWalk();
+    const [t2] = await mod.addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
+    expect(t2.movingS).toBe(Math.round(walkedTrack(w.segments).movingS!));
   });
 
   it('starts a new track waiting to sync, and a rename waits again; showing it on the map does not', async () => {
