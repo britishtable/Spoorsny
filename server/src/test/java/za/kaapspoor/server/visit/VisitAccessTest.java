@@ -268,7 +268,9 @@ class VisitAccessTest {
         UUID car = v.visitOf(hike, "cape-town/by-the-car");
         UUID along = v.visitOf(hike, "cape-town/along");
 
-        assertTrue(jdbc.queryForObject("select hide_ends from hike where id = ?", Boolean.class, hike));
+        // Its hiker has asked for the ends to be hidden: they are not unless asked.
+        assertFalse(jdbc.queryForObject("select hide_ends from hike where id = ?", Boolean.class, hike));
+        jdbc.update("update hike set hide_ends = true where id = ?", hike);
         assertFalse(sees(other, gate));
         assertFalse(sees(other, car));
         assertFalse(sees(other, v.visitOf(hike, "cape-town/past-the-gate")));
@@ -290,6 +292,7 @@ class VisitAccessTest {
     void aByHandVisitIsNotHiddenByAnotherHikesEnds() throws Exception {
         v.landmark("cape-town/by-the-gate", "hut", 120, 0);
         hike("FRIENDS");
+        jdbc.update("update hike set hide_ends = true");
         befriend();
         UUID byHand = v.tick(a, "cape-town/by-the-gate", "FRIENDS", at(1));
         assertTrue(sees(other, byHand));
