@@ -106,7 +106,7 @@ test.describe('My tracks', () => {
     await expect(chip('Climb')).toHaveText(/^\s*Climb\s+(19|20)\d m\s*$/);
     await expect(chip('Time')).toHaveText(/^\s*Time\s+43 min\s*$/);
     await expect(chip('Moving')).toHaveText(/^\s*Moving\s+3[34] min · (9|10) min stopped\s*$/);
-    await expect(page.getByText(/^2\.0 km · ≈ (19|20)\d m of climb$/)).toBeVisible();
+    await expect(page.locator('figcaption')).toHaveText(/^\s*2\.0 km\s+· ≈ (19|20)\d m of climb\s*$/);
   });
 
   test('showing a track from another region switches the map to that region', async ({ page }) => {
