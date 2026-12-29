@@ -5,7 +5,7 @@
  */
 import { buildGraph, haversineM, nodeKey, routeEdges, snapToGraph, type Point } from './snap';
 import { formatDistance, locateOnLine, pointAtDistance, totalAscentM, totalDescentM, type Point3 } from './profile';
-import { formatDuration, NO_PACE } from './trip-progress';
+import { formatDuration } from './trip-progress';
 import { walkS } from './walking-time';
 import { pointReadout } from './guidance';
 
@@ -221,7 +221,7 @@ const WHY: Record<'no-path' | 'far' | 'near', string> = {
 };
 
 /** What the strip says while guiding to a point, and where its arrow aims. */
-export function pointGuide(route: TrailRoute | null, fix: LL, target: LL, pace: number): PointGuide {
+export function pointGuide(route: TrailRoute | null, fix: LL, target: LL, pace: number | null): PointGuide {
   const read = pointReadout(fix, target);
   if (!route || route.kind === 'straight') {
     return { headline: `${read.distance} ${read.bearing}`, detail: route ? WHY[route.reason] : '', aim: target };
@@ -236,9 +236,9 @@ export function pointGuide(route: TrailRoute | null, fix: LL, target: LL, pace: 
       aim: route.rejoin
     };
   }
-  const time = formatDuration(walkS({ distanceM: route.walkM, climbM: route.climbM, descentM: route.descentM }, null, pace));
+  const time = formatDuration(walkS({ distanceM: route.walkM, climbM: route.climbM, descentM: route.descentM }, null, pace ?? 1));
   return {
-    headline: `${formatDistance(route.walkM)} to walk · +${route.climbM} m · ${pace === NO_PACE ? 'allow ' : '~'}${time}`,
+    headline: `${formatDistance(route.walkM)} to walk · +${route.climbM} m · ${pace === null ? 'allow ' : '~'}${time}`,
     detail: straight,
     aim: aimPoint(route.pieces.flatMap((p, i) => (i ? p.coords.slice(1) : p.coords)), fix)
   };

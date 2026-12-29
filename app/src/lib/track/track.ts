@@ -9,6 +9,8 @@ export interface TrackPoint {
   accuracy: number;
   /** Height in metres, when the GPS gave one. */
   alt?: number;
+  /** How far along the line of the hike it was taken, where it was on it. */
+  alongM?: number;
   /** The first point after a pause: nothing is known of the ground between the last one and it. */
   resumed?: true;
 }

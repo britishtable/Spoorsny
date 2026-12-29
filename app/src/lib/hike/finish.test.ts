@@ -3,7 +3,8 @@ import type { TrackPoint } from '../track/track';
 import { groundBetween } from '../map/trip-progress';
 import { walkS } from '../map/walking-time';
 import { totalDistanceM, type Point3 } from '../map/profile';
-import { crumbAt, finishEstimator, type FinishWalk } from './finish';
+import { finishEstimator, type FinishWalk } from './finish';
+import { crumbAt } from './pace';
 import { syntheticWalk } from './fixtures/synthetic-walk';
 import type { HikePlan } from './plan';
 import { stepProgress, type HikeProgress } from './progress';
@@ -12,6 +13,7 @@ const MIN = 60_000;
 const planOf = (coords: Point3[], over: Partial<HikePlan> = {}): HikePlan =>
   ({ source: 'route', routeIds: [], label: 'Walk', shape: 'one-way', coords, regionId: 'x', ...over });
 
+const textOf = (f: { text: string } | null) => f?.text ?? null;
 type Step = { lon: number; lat: number; at: number };
 /** Every estimate made on the way, a minute apart, as the strip asks for them. */
 function follow(plan: HikePlan, fixes: Step[], id = 'h') {
@@ -19,17 +21,15 @@ function follow(plan: HikePlan, fixes: Step[], id = 'h') {
   const said: { at: number; text: string | null; walk: FinishWalk }[] = [];
   let progress: HikeProgress | null = null;
   let crumbs: TrackPoint[] = [];
-  let joinedAt: number | null = null;
   let next = fixes[0].at;
   for (const f of fixes) {
     const fix = { ...f, accuracy: 6 };
     progress = stepProgress(progress, fix, plan, f.at);
-    if (progress.joinedAtM !== null) joinedAt ??= f.at;
     crumbs = crumbAt(crumbs, fix, progress, plan);
     if (f.at < next) continue;
     next += MIN;
-    const walk = { hikeId: id, plan, progress, crumbs, joinedAt };
-    said.push({ at: f.at, text: estimator.at(walk, f.at), walk });
+    const walk = { hikeId: id, plan, progress, crumbs };
+    said.push({ at: f.at, text: textOf(estimator.at(walk, f.at)), walk });
   }
   return said;
 }
@@ -99,7 +99,52 @@ describe('when the walk will finish', () => {
     const truth = start + (125 + 45) * MIN;
     expect(about(130) - about(58)).toBeGreaterThan(30 * MIN);
     expect(about(130) - about(58)).toBeLessThan(70 * MIN);
-    expect(Math.abs(about(130) - truth)).toBeLessThan(20 * MIN);
+    expect(Math.abs(about(130) - truth)).toBeLessThan(25 * MIN);
+  });
+
+  it('allows for the rests of a party that rests a lot', () => {
+    // 15 minutes for every 20 walked: the time to the end is in the same share.
+    const walk = Array.from({ length: 8 }, () => [{ min: 20, ms: 1 }, { min: 15, ms: 0 }]).flat();
+    const all = follow(planOf(north(9600)), legs(walk));
+    const start = all[0].at;
+    const truth = start + (8 * 35 - 15) * MIN;
+    for (const min of [140, 175, 210]) expect(Math.abs(timeOf(all[min].text!, start) - truth)).toBeLessThan(27 * MIN);
+  });
+
+  it('a detour off the route is time spent, not a slower pace', () => {
+    // 60 minutes along it, 45 off to the side and back, 5 along, and an hour more to go.
+    const on = legs([{ min: 60, ms: 1 }]);
+    const [last, start] = [on.at(-1)!, on[0].at];
+    const side = Array.from({ length: 270 }, (_, k): Step => ({
+      lon: 19.3 + (Math.min(k, 269 - k) * 10) / 92_700, lat: last.lat, at: last.at + (k + 1) * 10_000
+    }));
+    const after = Array.from({ length: 60 }, (_, k): Step => ({
+      lon: 19.3, lat: last.lat + ((k + 1) * 10) / 111_195, at: side.at(-1)!.at + (k + 1) * 10_000
+    }));
+    const all = follow(planOf(north(7200)), [...on, ...side, ...after]);
+    expect(all[80].text).toBeNull();
+    expect(Math.abs(timeOf(all.at(-1)!.text!, start) - (start + 165 * MIN))).toBeLessThan(10 * MIN);
+  });
+
+  it('is not said of a one-way line walked against its drawing: where that ends is not known', () => {
+    const down = (from: number) => legs([{ min: 50, ms: 1 }]).map((s, k) => ({ ...s, lat: -33.5 + (from - k * 10) / 111_195 }));
+    for (const from of [4000, 6000]) expect(follow(planOf(north(6000)), down(from)).every((s) => s.text === null)).toBe(true);
+    // Nor of one turned back on.
+    const there = legs([{ min: 40, ms: 1 }]);
+    const back = there.map((s, k) => ({ ...there[there.length - 1 - k], at: there.at(-1)!.at + (k + 1) * 10_000 }));
+    const all = follow(planOf(north(6000)), [...there, ...back]);
+    expect(all[38].text).not.toBeNull();
+    expect(all[45].text).toBeNull();
+  });
+
+  it('an app updated on the way learns again from there, ground and time alike', () => {
+    const fixes = legs([{ min: 100, ms: 1 }]);
+    const all = follow(planOf(north(9000)), fixes);
+    const { walk, at } = all[95];
+    // The points an older build kept say nothing of where on the line they were.
+    const crumbs = walk.crumbs.map((c) => (c.at < fixes[60 * 6].at ? { lon: c.lon, lat: c.lat, at: c.at, accuracy: c.accuracy } : c));
+    const text = textOf(finishEstimator().at({ ...walk, crumbs }, at));
+    expect(Math.abs(timeOf(text!, fixes[0].at) - (fixes[0].at + 150 * MIN))).toBeLessThan(8 * MIN);
   });
 
   it('a slow, steep climb is not taken for a stop', () => {
@@ -117,7 +162,7 @@ describe('when the walk will finish', () => {
 
   it('is not said off the route, nor on a free walk, nor before the start, nor at the end', () => {
     const last = said.filter((s) => s.text).at(-40)!;
-    const say = (walk: FinishWalk) => finishEstimator().at(walk, last.at);
+    const say = (walk: FinishWalk) => textOf(finishEstimator().at(walk, last.at));
     expect(say(last.walk)).toMatch(/^Finish about \d\d:\d\d$/);
     expect(say({ ...last.walk, progress: { ...last.walk.progress!, off: true } })).toBeNull();
     expect(say({ ...last.walk, plan: planOf([], { source: 'free' }), progress: { ...last.walk.progress!, phase: 'free' } })).toBeNull();

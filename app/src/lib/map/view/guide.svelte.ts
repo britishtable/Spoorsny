@@ -5,7 +5,8 @@ import { base } from '$app/paths';
 import type { GeoJSONSource } from 'maplibre-gl';
 import { archiveTileFetch, hikeCandidates } from '$lib/hike/notables';
 import { planForLine } from '$lib/hike/plan';
-import { beginHike } from '$lib/hike/session.svelte';
+import { paceKeeper, wholePace } from '$lib/hike/pace';
+import { beginHike, hikeSession } from '$lib/hike/session.svelte';
 import { emptyRecorder, UnsavedTrackError } from '$lib/hike/unsaved-track';
 import { ActiveHikeError } from '$lib/journal/store';
 import { guidance, type Guidance } from '$lib/map/guidance';
@@ -16,7 +17,7 @@ import { currentRegion, isInRegion, regionAt } from '$lib/map/region';
 import { haversineM } from '$lib/map/snap';
 import { hhmm, sunset } from '$lib/map/sun';
 import { AIM_AHEAD_M, aimPoint, pointGuide, routeToTarget, type TrailNet, type TrailRoute } from '$lib/map/trail-route';
-import { dayProgress, NO_PACE, paceFactor } from '$lib/map/trip-progress';
+import { dayProgress } from '$lib/map/trip-progress';
 import { livePosition } from '$lib/position/live';
 import type { RouteStatus } from '$lib/position/route-status';
 import { TrackNotReadError, trackState } from '$lib/track/recorder';
@@ -121,6 +122,14 @@ export function guideOn(host: MapHost, data: GuideData) {
   const track = fromStore(trackState);
   const region = fromStore(currentRegion);
 
+  const session = fromStore(hikeSession);
+  // The same pace as the hike under way gives, where there is one; else from today's recording.
+  const [ofHike, ofTrack] = [paceKeeper(), paceKeeper()];
+  const paceNow = (now: number): number | null => {
+    const s = session.current;
+    return wholePace((s && ofHike(s.hikeId, s, now)) ?? ofTrack('track', { track: track.current.points }, now));
+  };
+
   /** Follows a saved track, from its start or backwards from its end, as a trip day is followed. */
   function followTrack(t: SavedTrack, reverse = false): void {
     dayStatus = null;
@@ -174,14 +183,14 @@ export function guideOn(host: MapHost, data: GuideData) {
       dayPrev = dayStatus;
       dayStatusFix = fix;
     }
-    const pace = paceFactor(track.current.points, now);
+    const pace = paceNow(now);
     const p = dayProgress({ coords, fix, prev: dayPrev, now, pace });
     if (!p) return null;
     dayStatus = p.status;
     const sun = sunset(new Date(now), fix.lat, fix.lon);
     const late = sun && p.etaS > 0 && now + p.etaS * 1000 > sun.getTime();
     const detail = !sun || !p.detail ? p.detail
-      : late ? `${p.detail} · ${pace === NO_PACE ? 'could run past' : 'after'} sunset (${hhmm(sun)})` : `${p.detail} · sunset ${hhmm(sun)}`;
+      : late ? `${p.detail} · ${pace === null ? 'could run past' : 'after'} sunset (${hhmm(sun)})` : `${p.detail} · sunset ${hhmm(sun)}`;
     const st = p.status.kind === 'rough' ? p.status.prevGood : p.status;
     const along = st && (st.kind === 'on' || st.kind === 'off') ? st.alongM : null;
     return { headline: p.headline, detail, aim: aimPoint(coords, fix, AIM_AHEAD_M, along) };
@@ -207,7 +216,7 @@ export function guideOn(host: MapHost, data: GuideData) {
     const g = guide.current;
     const fix = live.current.fix;
     if (g?.kind !== 'point' || !fix) return null;
-    return pointGuide(pointRoute, fix, g, paceFactor(track.current.points, Date.now()));
+    return pointGuide(pointRoute, fix, g, paceNow(Date.now()));
   });
 
   /** Guides to a point: the strip, a line from the dot, and live position on if it was off. */

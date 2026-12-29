@@ -79,7 +79,7 @@ describe('turnaroundLine, out and back', () => {
   it('says plainly when the far end is too far to come back from', () => {
     // Even at Naismith's pace the far end is out of reach.
     const late = line(out, start, plusMin(SET, -SUNSET_MARGIN_MIN - 90))!;
-    expect(late.text).toMatch(new RegExp(`^Turn back by \\d\\d:\\d\\d, ${TOO_FAR}$`));
+    expect(late.text).toMatch(new RegExp(`^Turn back by \\d\\d:\\d\\d, ${TOO_FAR} · sunset ${hhmm(SET)}$`));
     // Turning then leaves time for the way back from as far as a quick hiker could have come.
     const [start0, by] = [plusMin(SET, -SUNSET_MARGIN_MIN - 90), minutes(late)];
     const outMin = by - (start0.getHours() * 60 + start0.getMinutes());
@@ -88,7 +88,7 @@ describe('turnaroundLine, out and back', () => {
   });
   it('warns that the far end may be too far when only a quick hiker could reach it', () => {
     const now = plusMin(BY, -45);
-    expect(line(out, start, now)?.text).toBe(`Turn back by ${hhmm(BY)}, ${TOO_FAR}`);
+    expect(line(out, start, now)).toEqual({ text: `Turn back by ${hhmm(BY)}, ${TOO_FAR} · sunset ${hhmm(SET)}`, tone: 'warn' });
   });
   it('never moves earlier as the hiker walks on at a steady pace', () => {
     const now = plusMin(SET, -SUNSET_MARGIN_MIN - 100);
@@ -162,6 +162,58 @@ describe('turnaroundLine, loop and one way', () => {
     const coords = Array.from({ length: 84 }, (_, i): Point3 => [AT[0], AT[1] + (i * 100) / 111_195, 200 + (i * 1000) / 83]);
     const start = progress({ doneM: 0, alongM: 0, furthestM: 0, leftM: 8300 });
     expect(line({ ...plan('one-way'), coords }, start, morning)).toBeNull();
+  });
+});
+
+describe('turnaroundLine, with the finish at the hiker\'s own pace', () => {
+  const say = (shape: HikePlan['shape'], now: Date, finishAt: Date, pr = progress({})) =>
+    turnaroundLine({ plan: plan(shape), progress: pr, now, pace: 1, at: AT, finishAt: finishAt.getTime() });
+  it.each(['loop', 'one-way'] as const)('warns when a %s would end in the dark or close to it, whatever a cautious time says', (shape) => {
+    expect(say(shape, NOON, plusMin(SET, -31))).toBeNull();
+    expect(say(shape, NOON, plusMin(SET, -10))).toEqual({ text: `At your pace you'd finish close to dark · sunset ${hhmm(SET)}`, tone: 'warn' });
+    expect(say(shape, NOON, plusMin(SET, 60))).toEqual({ text: `At your pace you'd finish after dark · sunset ${hhmm(SET)}`, tone: 'warn' });
+  });
+  it('keeps the cautious warning for a quick hiker', () => {
+    expect(say('loop', plusMin(SET, -50), plusMin(SET, -45))).toEqual(DARK);
+  });
+  it('on the way out of an out and back, says so with the time to turn', () => {
+    const got = say('out-and-back', NOON, plusMin(SET, 60))!;
+    expect(got.tone).toBe('warn');
+    expect(got.text).toMatch(new RegExp(`^Turn back by \\d\\d:\\d\\d\\. At your pace you'd finish after dark · sunset ${hhmm(SET)}$`));
+    expect(say('out-and-back', NOON, plusMin(SET, -120))!.tone).toBe('normal');
+  });
+  it('a party slow from midday in June is warned on every shape of walk', () => {
+    const june = new Date(2026, 5, 21, 12, 40);
+    const set = sunset(june, AT[1], AT[0])!;
+    for (const shape of ['one-way', 'loop', 'out-and-back', null] as const) {
+      const got = say(shape, june, new Date(2026, 5, 21, 19, 0));
+      expect(got).toMatchObject({ tone: 'warn', text: expect.stringContaining(`after dark · sunset ${hhmm(set)}`) });
+    }
+  });
+});
+
+describe('turnaroundLine, on a line walked against its drawing', () => {
+  it('allows for the longer way, as where it ends is not known', () => {
+    // Joined at the far end and 1 km back from it: 2 km and 300 m up to its start.
+    const pr = progress({ alongM: 2000, furthestM: 3000, joinedAtM: 3000 });
+    const last = -SUNSET_MARGIN_MIN - cautiousS(ground(2000, 300, 0), null) / 60;
+    expect(line(plan('one-way'), pr, plusMin(SET, last - 1))).toBeNull();
+    expect(line(plan('one-way'), pr, plusMin(SET, last + 1))).toEqual(DARK);
+  });
+});
+
+describe('turnaroundLine, through the night', () => {
+  const say = (now: Date, startedAt: Date) =>
+    turnaroundLine({ plan: plan('one-way'), progress: progress({}), now, pace: 1, at: AT, startedAt: startedAt.getTime() });
+  it('the warning stays after midnight, until it is light', () => {
+    const late = { text: `Sunset was at ${hhmm(SET)}`, tone: 'warn' };
+    expect(say(plusMin(NOON, 11.5 * 60), NOON)).toEqual(late);
+    expect(say(plusMin(NOON, 13 * 60), NOON)).toEqual(late);
+    expect(say(plusMin(NOON, 16 * 60), NOON)).toEqual(late);
+    expect(say(plusMin(NOON, 20 * 60), NOON)).toBeNull();
+  });
+  it('but a walk begun before dawn is not told of the night before', () => {
+    expect(say(plusMin(NOON, 16.5 * 60), plusMin(NOON, 16 * 60))).toBeNull();
   });
 });
 

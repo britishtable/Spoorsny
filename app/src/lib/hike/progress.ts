@@ -55,6 +55,13 @@ export const TURN_END_M = 50;
 /** or after falling back this far from the furthest point. */
 export const TURN_FALL_M = 150;
 const TURN_FALL_FIXES = 3;
+/**
+ * Whether the hiker is well back from the furthest they have been, on a line that is not walked back: they have
+ * turned round, or came on to it at the far end, and which end they make for is not known.
+ */
+export const goneBack = (plan: HikePlan, p: HikeProgress): boolean =>
+  plan.shape !== 'out-and-back' && p.phase === 'out' && p.alongM !== null && p.furthestM - p.alongM >= TURN_FALL_M;
+
 /** Going back on themselves costs a hiker this many times going on, choosing between passes. */
 const BACKWARD_COST = 3;
 /** A loop's way round is settled once the hiker is this far round it from where they joined. */

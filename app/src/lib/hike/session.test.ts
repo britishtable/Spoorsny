@@ -310,6 +310,19 @@ describe('onFix', () => {
   });
 });
 
+describe('the points kept of a hike', () => {
+  it('have their place along the route, and none off it', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    walk(s, 0, 0);
+    walk(s, 100, 100);
+    vi.setSystemTime(T0 + 200_000);
+    s.onFix(fixAt(150, 200, { offM: 120 }), Date.now());
+    walk(s, 200, 300);
+    expect(get(s.hikeSession)!.crumbs.map((c) => (c.alongM === undefined ? null : Math.round(c.alongM)))).toEqual([0, 100, null, 200]);
+  });
+});
+
 describe('a loop walked against its drawing', () => {
   // 1 km north, 500 m east, back south and west to the start: 3 km round, drawn north first.
   const corner = (n: number, e: number) => [east(e), north(n), 0] as [number, number, number];
@@ -336,6 +349,8 @@ describe('a loop walked against its drawing', () => {
     expect(h.progress!.doneM).toBeCloseTo(60, -1);
     expect(h.progress!.leftM).toBeCloseTo(2940, -1);
     expect(h.notice).toMatchObject({ kind: 'close', item: { id: 'b' } });
+    // Its points have their places the way walked, once that is known.
+    expect(h.crumbs.map((c) => c.alongM === undefined ? null : Math.round(c.alongM / 10) * 10)).toEqual([null, 60]);
     // Saved turned round, for a reload.
     expect(JSON.parse(localStorage.getItem(s.HIKE_SESSION_KEY)!).plan.coords[1]).toEqual(corner(0, 500));
   });

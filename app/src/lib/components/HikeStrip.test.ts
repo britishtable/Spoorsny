@@ -11,7 +11,8 @@ const h = vi.hoisted(() => ({
   live: null as unknown as import('svelte/store').Writable<unknown>,
   paused: null as unknown as import('svelte/store').Writable<string | null>,
   turn: vi.fn(),
-  finish: vi.fn()
+  finish: vi.fn(),
+  pace: null as number | null
 }));
 vi.mock('$lib/hike/session.svelte', async () => {
   const { writable } = await import('svelte/store');
@@ -24,11 +25,7 @@ vi.mock('$lib/position/live', async () => {
   h.live = writable({ on: true, fix: null, problem: null });
   return { livePosition: h.live };
 });
-vi.mock('$lib/track/recorder', async () => {
-  const { readable } = await import('svelte/store');
-  return { trackState: readable({ recording: false, points: [], problem: null }) };
-});
-vi.mock('$lib/hike/finish', () => ({ finishEstimator: () => ({ at: h.finish }) }));
+vi.mock('$lib/hike/finish', () => ({ finishEstimator: () => ({ at: h.finish, pace: () => h.pace }) }));
 vi.mock('$lib/hike/turnaround', () => ({ turnaroundLine: h.turn }));
 
 const progress = (over: Partial<HikeProgress> = {}): HikeProgress => ({
@@ -164,10 +161,12 @@ describe('HikeStrip ahead and turnaround', () => {
   it('says when the walk will finish once there is an estimate, and nothing in its place before', async () => {
     show(progress());
     expect(screen.queryByText(/^Finish/)).toBeNull();
-    h.finish.mockReturnValue('Finish about 11:40');
+    h.finish.mockReturnValue({ text: 'Finish about 11:40', at: 123 });
     h.session.set(session(progress({ doneM: 2200 })));
     await tick();
     expect(screen.getByText('Finish about 11:40')).toBeTruthy();
+    // Whether that is in the dark is the warning's to say.
+    expect(h.turn).toHaveBeenLastCalledWith(expect.objectContaining({ finishAt: 123 }));
   });
   it('uses the start of the line when there is no fix, and shows a normal tone', () => {
     h.turn.mockReturnValue({ text: 'Turn back by 15:10', tone: 'normal' });

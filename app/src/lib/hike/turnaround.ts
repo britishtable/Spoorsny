@@ -6,12 +6,12 @@
  * the ground is timed on the cautious side, and the hiker's own pace can only add to that. A quick
  * first half hour, or a pace learned on the way up, says too little about the way back.
  */
-import { hhmm, sunset } from '../map/sun';
+import { hhmm, sunrise, sunset } from '../map/sun';
 import { groundBetween, naismithS } from '../map/trip-progress';
 import { cautiousS, walkS } from '../map/walking-time';
 import { totalDistanceM, type Point3 } from '../map/profile';
 import type { HikePlan } from './plan';
-import type { HikeProgress } from './progress';
+import { goneBack, type HikeProgress } from './progress';
 
 /** The walk should end this long before sunset. */
 export const SUNSET_MARGIN_MIN = 30;
@@ -26,8 +26,10 @@ export function turnaroundLine(input: {
   at: [number, number];
   /** When the walk began: a free walk turns back halfway from then to dark. */
   startedAt?: number;
+  /** When it will finish at the hiker's own pace (finish.ts), once that is known. It can only add a warning. */
+  finishAt?: number | null;
 }): { text: string; tone: 'normal' | 'warn' } | null {
-  const { plan, progress, now, pace, at, startedAt } = input;
+  const { plan, progress, now, pace, at, startedAt, finishAt } = input;
   const { coords, shape } = plan;
   const free = plan.source === 'free' || progress.phase === 'free';
   if (free ? startedAt === undefined : coords.length < 2) return null;
@@ -40,7 +42,11 @@ export function turnaroundLine(input: {
     if (startedAt! >= downBy) return null;
     return turnBackBy(startedAt! + (downBy - startedAt!) / 2, now);
   }
-  const set = sunset(now, at[1], at[0]);
+  // Past midnight, a walk begun the day before is still in that day's dark, until the sun is up.
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  const up = sunrise(now, at[1], at[0]);
+  const night = startedAt !== undefined && startedAt < midnight && up !== null && now < up;
+  const set = sunset(night ? new Date(midnight - 1) : now, at[1], at[0]);
   if (!set) return null;
 
   const downBy = set.getTime() - SUNSET_MARGIN_MIN * 60_000;
@@ -53,6 +59,17 @@ export function turnaroundLine(input: {
   const alongM = progress.alongM ?? 0;
   const endM = totalDistanceM(coords);
 
+  const dark = `sunset ${hhmm(set)}`;
+  /** Said when the hiker's own pace is too slow for the light, however cautious the rest is. */
+  const slow = finishAt != null && finishAt > downBy && now < set
+    ? `At your pace you'd finish ${finishAt > set.getTime() ? 'after' : 'close to'} dark · ${dark}` : null;
+  /** When to turn; with too little light for the far end and back, a warning with the sunset. */
+  const turn = (by: number, short: boolean) => {
+    const said = turnBackBy(by, now, short && !slow);
+    if (now.getTime() >= by || !(short || slow)) return said;
+    return { text: slow ? `${said.text}. ${slow}` : `${said.text} · ${dark}`, tone: 'warn' as const };
+  };
+
   if (shape === 'out-and-back' && !back) {
     // Back to the start of the line, not just to where the hiker joined it: the safe side.
     const fromEnd = downBy - takes(endM, 0);
@@ -62,7 +79,7 @@ export function turnaroundLine(input: {
       const ground = groundBetween(coords, alongM, toM);
       return now.getTime() + Math.min(naismithS(ground.distanceM, ground.climbM), walkS(ground, rough, pace)) * 1000;
     };
-    if (soonest(endM) <= fromEnd) return turnBackBy(fromEnd, now, now.getTime() + takes(alongM, endM) > fromEnd);
+    if (soonest(endM) <= fromEnd) return turn(fromEnd, now.getTime() + takes(alongM, endM) > fromEnd);
     // The far end is out of reach: as far as can be walked back from in time.
     let [near, far] = [alongM, endM];
     for (let i = 0; i < 12; i++) {
@@ -70,17 +87,20 @@ export function turnaroundLine(input: {
       if (soonest(mid) + takes(mid, 0) <= downBy) near = mid;
       else far = mid;
     }
-    return turnBackBy(downBy - takes(near, 0), now, true);
+    return turn(downBy - takes(near, 0), true);
   }
 
   // Every other walk has only to be down by dark, a plan of no known shape (not a free walk) included. The time
   // allowed is not said as one: it is what a slow walk could take, not when this one will finish (finish.ts).
   // On a loop just joined, which way round and so how much is left is not known yet: all of it.
   const leftFromM = progress.leftM === null ? 0 : alongM;
-  const finish = now.getTime() + (back ? takes(alongM, 0) : takes(leftFromM, endM));
+  // Gone back along it, it could be to either end: the longer.
+  const finish = now.getTime() + (back ? takes(alongM, 0)
+    : Math.max(takes(leftFromM, endM), goneBack(plan, progress) ? takes(alongM, 0) : 0));
+  if (slow) return { text: slow, tone: 'warn' };
   if (finish <= downBy) return null;
   return {
-    text: now < set ? `At a slow pace this could run into dark · sunset ${hhmm(set)}` : `Sunset was at ${hhmm(set)}`,
+    text: now < set ? `At a slow pace this could run into dark · ${dark}` : `Sunset was at ${hhmm(set)}`,
     tone: 'warn'
   };
 }

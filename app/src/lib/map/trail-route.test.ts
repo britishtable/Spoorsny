@@ -145,7 +145,7 @@ describe('pointGuide', () => {
     const { walkS } = await import('./walking-time');
     const { pointReadout } = await import('./guidance');
     const route = { kind: 'route' as const, pieces: [piece('osm', eastLine(0, 1000))], walkM: 6400, climbM: 820, descentM: 100, offLineM: 10, rejoin: null };
-    const g = pointGuide(route, fix, target, 1);
+    const g = pointGuide(route, fix, target, null);
     const read = pointReadout(fix, target);
     expect(g.headline).toBe(`6.4 km to walk · +820 m · allow ${formatDuration(walkS({ distanceM: 6400, climbM: 820, descentM: 100 }, null))}`);
     expect(pointGuide(route, fix, target, 0.8).headline).toBe(`6.4 km to walk · +820 m · ~${formatDuration(walkS({ distanceM: 6400, climbM: 820, descentM: 100 }, null, 0.8))}`);
@@ -162,7 +162,7 @@ describe('pointGuide', () => {
       pieces: [piece('straight', [at(0, 0), at(0, -340)]), piece('osm', eastLine(0, 1000, -340))],
       walkM: 6440, climbM: 820, descentM: 100, offLineM: 340, rejoin
     };
-    const g = pointGuide(route, fix, target, 1);
+    const g = pointGuide(route, fix, target, null);
     expect(g.headline).toBe(`Off the line: 340 m to rejoin, ${pointReadout(fix, rejoin).bearing}`);
     expect(g.detail).toBe(`then 6.1 km · +820 m · straight ${pointReadout(fix, target).distance}, ${pointReadout(fix, target).bearing}`);
     expect(g.aim).toEqual(rejoin);
@@ -172,12 +172,12 @@ describe('pointGuide', () => {
     const { pointGuide } = await import('./trail-route');
     const { pointReadout } = await import('./guidance');
     const read = pointReadout(fix, target);
-    const none = pointGuide({ kind: 'straight', reason: 'no-path' }, fix, target, 1);
+    const none = pointGuide({ kind: 'straight', reason: 'no-path' }, fix, target, null);
     expect(none.headline).toBe(`${read.distance} ${read.bearing}`);
     expect(none.detail).toBe('No mapped way there: straight line only');
     expect(none.aim).toEqual(target);
-    expect(pointGuide({ kind: 'straight', reason: 'far' }, fix, target, 1).detail).toBe('Too far from the mapped lines: straight line only');
-    const early = pointGuide(null, fix, target, 1);
+    expect(pointGuide({ kind: 'straight', reason: 'far' }, fix, target, null).detail).toBe('Too far from the mapped lines: straight line only');
+    const early = pointGuide(null, fix, target, null);
     expect(early.headline).toBe(`${read.distance} ${read.bearing}`);
     expect(early.detail).toBe('');
   });

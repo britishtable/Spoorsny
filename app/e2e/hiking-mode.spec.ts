@@ -207,7 +207,7 @@ test.describe('when to turn back', () => {
 
   test('late in the day, says to turn even short of the top', async ({ context, page }) => {
     const { text, minutes } = await atTheFoot(context, page, '17:30');
-    expect(text).toMatch(/^Turn back by \d\d:\d\d, even short of the turnaround$/);
+    expect(text).toMatch(/^Turn back by \d\d:\d\d, even short of the turnaround · sunset 19:5\d$/);
     expect(minutes).toBeLessThan(18 * 60 + 45);
   });
 
@@ -239,6 +239,9 @@ test.describe('when to turn back', () => {
         expect(await cut(strip.getByText(/^Turn back by/)), `font ${font}`).toEqual({ below: 0, wide: false });
       }
       if (width !== 320) return;
+      // At the largest size that line has all the room there is, and the places have given way to it.
+      await expect(strip.locator('.ahead')).toBeHidden();
+      await page.addStyleTag({ content: 'html { font-size: 100%; }' });
       // The places that are out of sight are hinted at, until they have been scrolled to.
       const places = strip.locator('.ahead');
       await expect.poll(() => below(strip)).toEqual({ more: true, fades: true });

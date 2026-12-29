@@ -9,12 +9,23 @@ import { TrackNotReadError } from '$lib/track/recorder';
 import { guideOn, type GuideData } from './guide.svelte';
 import type { MapHost } from './host';
 
-const h = vi.hoisted(() => ({ begin: vi.fn(), empty: vi.fn(), goto: vi.fn(), candidates: vi.fn(), tracks: [] as unknown[] }));
+const h = vi.hoisted(() => ({ begin: vi.fn(), empty: vi.fn(), goto: vi.fn(), candidates: vi.fn(), tracks: [] as unknown[],
+  live: null as unknown as import('svelte/store').Writable<unknown>, recording: null as unknown as import('svelte/store').Writable<unknown> }));
 vi.mock('$app/navigation', () => ({ goto: h.goto }));
 vi.mock('$app/paths', () => ({ base: '' }));
-vi.mock('$lib/hike/session.svelte', () => ({ beginHike: h.begin }));
+vi.mock('$lib/hike/session.svelte', () => ({ beginHike: h.begin, hikeSession: { subscribe: (run: (s: null) => void) => { run(null); return () => {}; } } }));
 vi.mock('$lib/hike/unsaved-track', async (original) => ({ ...(await original<object>()), emptyRecorder: h.empty }));
 vi.mock('$lib/hike/notables', () => ({ hikeCandidates: h.candidates, archiveTileFetch: () => async () => null }));
+vi.mock('$lib/position/live', async (original) => {
+  const { writable } = await import('svelte/store');
+  h.live = writable({ on: true, fix: null, problem: null });
+  return { ...(await original<object>()), livePosition: h.live };
+});
+vi.mock('$lib/track/recorder', async (original) => {
+  const { writable } = await import('svelte/store');
+  h.recording = writable({ recording: false, points: [], problem: null });
+  return { ...(await original<object>()), trackState: h.recording };
+});
 vi.mock('$lib/tracks/store', async (original) => {
   const { writable } = await import('svelte/store');
   return { ...(await original<object>()), savedTracks: writable(h.tracks), tracksLoaded: writable(true) };
@@ -55,6 +66,29 @@ describe('guidance and hiking mode', () => {
     guide.followTrack(h.tracks[0] as never, true);
     expect(get(guidance)).toEqual({ kind: 'track', id: 't1', label: 'Sunday walk', reverse: true });
     expect(h.begin).not.toHaveBeenCalled();
+  });
+
+  it('allows time for a followed day until the pace of the walk is known, then says when they arrive at it', () => {
+    const now = new Date(2026, 11, 10, 9, 0).getTime();
+    vi.useFakeTimers({ toFake: ['Date'], now });
+    try {
+      const guide = start();
+      guide.followDay('d2', 'Day 2');
+      h.live.set({ on: true, fix: { lon: 18.41, lat: -33.98, accuracy: 5, at: now }, problem: null });
+      flushSync();
+      expect(guide.info!.detail).toMatch(/^allow 1 h 5\d · sunset/);
+      // 3 km in the last 30 minutes on the flat, where 63 are allowed.
+      h.recording.set({ recording: true, problem: null, points: Array.from({ length: 31 }, (_, i) =>
+        ({ lon: 18.3 + (i * 100) / 92_300, lat: -33.98, at: now - (30 - i) * 60_000 + 11_000, accuracy: 5 })) });
+      vi.setSystemTime(now + 12_000);
+      h.live.set({ on: true, fix: { lon: 18.41, lat: -33.98, accuracy: 5, at: now + 12_000 }, problem: null });
+      flushSync();
+      expect(guide.info!.detail).toMatch(/^~5\d min left · arrive 09:5\d · sunset/);
+    } finally {
+      vi.useRealTimers();
+      h.live.set({ on: true, fix: null, problem: null });
+      h.recording.set({ recording: false, points: [], problem: null });
+    }
   });
 
   it('offers no hiking mode for Navigate here', () => {

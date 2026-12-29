@@ -10,10 +10,9 @@
   import { turnaroundLine } from '$lib/hike/turnaround';
   import { hikeStripBottom, hikeStripLeast, mapButtonsTop } from '$lib/map/guidance';
   import { formatDistance } from '$lib/map/profile';
-  import { formatDuration, paceFactor } from '$lib/map/trip-progress';
+  import { formatDuration } from '$lib/map/trip-progress';
   import { livePosition } from '$lib/position/live';
   import { textScale } from '$lib/text-scale';
-  import { trackState } from '$lib/track/recorder';
 
   let { onopen }: { onopen: (item: AheadItem) => void } = $props();
 
@@ -81,6 +80,10 @@
     };
   });
 
+  // When they will finish, once this walk has shown their pace.
+  const estimator = finishEstimator();
+  let finish = $derived(estimator.at($hikeSession, now));
+
   let turnaround = $derived.by(() => {
     const s = $hikeSession;
     if (!s?.progress) return null;
@@ -91,15 +94,12 @@
       plan: s.plan,
       progress: s.progress,
       now: new Date(now),
-      pace: paceFactor($trackState.points, now, s.plan.rough ?? null),
+      pace: estimator.pace(s, now) ?? 1,
       at,
-      startedAt: s.startedAt
+      startedAt: s.startedAt,
+      finishAt: finish?.at
     });
   });
-
-  // When they will finish, once this walk has shown their pace.
-  const estimator = finishEstimator();
-  let finish = $derived(estimator.at($hikeSession, now));
 
   // It ends above the map's buttons, whatever they have grown to. The places ahead give way first, then the
   // text gets smaller; the figures, when to turn back and what is paused are never cut.
@@ -194,7 +194,7 @@
         {/each}
       </div>
     {/if}
-    {#if finish}<div class="turn">{finish}</div>{/if}
+    {#if finish}<div class="turn">{finish.text}</div>{/if}
     {#if turnaround}
       <div class="turn" data-tone={turnaround.tone}>{turnaround.text}</div>
     {/if}

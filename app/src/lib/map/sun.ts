@@ -2,7 +2,11 @@
  * Sunset, computed offline: the NOAA solar calculator's equations (fractional year, equation of
  * time, declination, hour angle at the standard -0.833° altitude). Good to a minute or two.
  */
-export function sunset(date: Date, lat: number, lon: number): Date | null {
+export const sunset = (date: Date, lat: number, lon: number): Date | null => sunAt(date, lat, lon, 1);
+/** The same day's sunrise. */
+export const sunrise = (date: Date, lat: number, lon: number): Date | null => sunAt(date, lat, lon, -1);
+
+function sunAt(date: Date, lat: number, lon: number, side: 1 | -1): Date | null {
   const rad = Math.PI / 180;
   // The phone's own calendar day: between midnight and 02:00 SAST the UTC date is still
   // yesterday's, and that would give last night's sunset.
@@ -16,7 +20,7 @@ export function sunset(date: Date, lat: number, lon: number): Date | null {
   const cosH = Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl)) - Math.tan(lat * rad) * Math.tan(decl);
   if (cosH < -1 || cosH > 1) return null; // polar day or night
   const ha = Math.acos(cosH) / rad;
-  const minutesUtc = 720 - 4 * (lon - ha) - eqTime;
+  const minutesUtc = 720 - 4 * (lon - side * ha) - eqTime;
   return new Date(Date.UTC(y, mo, d) + minutesUtc * 60_000);
 }
 
