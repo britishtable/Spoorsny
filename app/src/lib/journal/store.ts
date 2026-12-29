@@ -237,6 +237,9 @@ async function localWriteHike(hike: Hike): Promise<Hike> {
   const owner = hike.owner ?? get(viewer);
   const stamped: Hike = { ...hike, owner, updatedAt: now(), pending: true };
   delete stamped.syncError;
+  // As the server has it: hidden ends are shown only when the hiker chose that, never by an old copy.
+  if (get(hikes).get(hike.id)?.hideEnds && !stamped.showEndsChosen) stamped.hideEnds = true;
+  if (stamped.hideEnds) delete stamped.showEndsChosen;
   await writeHike(stamped);
   notifyLocalWrite();
   return stamped;
@@ -281,10 +284,13 @@ export async function logHike(input: {
   return localWriteHike(hike);
 }
 
-/** Changes a hike. Giving `visibility` is the hiker choosing who sees it: leave it out when they did not. */
+/**
+ * Changes a hike. Giving `visibility` is the hiker choosing who sees it: leave it out when they did not. Hidden ends
+ * are shown only with `showEndsChosen`, the hiker's own doing.
+ */
 export async function updateHike(
   id: string,
-  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'trackId' | 'finishedAt' | 'routeFirst'>>
+  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'showEndsChosen' | 'trackId' | 'finishedAt' | 'routeFirst'>>
 ): Promise<void> {
   const next = { ...requireEditable(id), ...patch };
   if (patch.visibility !== undefined) next.shareConfirmed = true;
@@ -358,13 +364,15 @@ export interface Finish {
   routeFirst?: boolean;
   /** Others don't see where its line starts and ends. Left out when it was not asked: it stays as it is. */
   hideEnds?: boolean;
+  /** They turned hiding them off: without it, hidden ends stay hidden. */
+  showEndsChosen?: true;
 }
 
 /** Finishes a hike as answered, in one write: it is never finished and shared as anything else. */
-export async function finishHike(id: string, { visibility, at, routeFirst, hideEnds }: Finish): Promise<void> {
+export async function finishHike(id: string, { visibility, at, routeFirst, hideEnds, showEndsChosen }: Finish): Promise<void> {
   await localWriteHike({
     ...requireHike(id), finishedAt: at ?? now(), visibility, shareConfirmed: true, ...(routeFirst === undefined ? {} : { routeFirst }),
-    ...(hideEnds === undefined ? {} : { hideEnds })
+    ...(hideEnds === undefined ? {} : { hideEnds }), ...(showEndsChosen ? { showEndsChosen } : {})
   });
 }
 

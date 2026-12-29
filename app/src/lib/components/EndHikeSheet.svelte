@@ -13,6 +13,8 @@
   import { closeOnBack } from '$lib/native/back';
   import { NATIVE } from '$lib/native/flag';
   import { TrackNotReadError, trackReady, trackState } from '$lib/track/recorder';
+  import { EndsChoice } from '$lib/hike/ends-choice.svelte';
+  import { endsOf } from '$lib/hike/ends-nearby';
   import HideEndsSwitch from './HideEndsSwitch.svelte';
   import RouteFirstSwitch from './RouteFirstSwitch.svelte';
 
@@ -51,7 +53,10 @@
   /** It is known to be saved with its line, or was. */
   let hasLine = $state(false);
   let routeFirst = $state(untrack(() => hike?.routeFirst ?? false));
-  let hideEnds = $state(untrack(() => hike?.hideEnds ?? false));
+  const ends = new EndsChoice(() => hike?.hideEnds ?? false);
+  /** Saved before the recorder was read, which then had its line: how others see it is asked first. */
+  let lineFound = $state(false);
+  let recorded = $derived({ segments: [$trackState.points.map((p): [number, number, null, null] => [p.lon, p.lat, null, null])] });
   let canLead = $derived(hasLine && !locked && choice !== 'PRIVATE');
   /** What is on the recorder is known only once it has been read, a moment after the app opens. */
   let recorder = $state<'unread' | 'read' | 'unreadable'>('unread');
@@ -96,16 +101,22 @@
     if (busy) return;
     busy = true;
     problem = '';
+    lineFound = false;
     if (reading && recorder === 'unread') {
+      const asked = canLead;
       await reading;
       busy = false;
       await tick();
       // Not known when they answered: said now, and asked again.
       if (noLine) return;
+      if (canLead && !asked) {
+        lineFound = true;
+        return;
+      }
       busy = true;
     }
     try {
-      onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at, routeFirst: canLead ? routeFirst : undefined, hideEnds: canLead ? hideEnds : undefined }));
+      onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at, routeFirst: canLead ? routeFirst : undefined, ...(canLead ? ends.patch : {}) }));
     } catch (err) {
       console.warn('hike: finish', err);
       problem = err instanceof TrackNotReadError ? "Spoorsny couldn't read what was recorded for this hike, so it hasn't ended. Close the app and open it again."
@@ -145,9 +156,10 @@
           {/each}
         </div>
         <p class="about">{whoSees(choice, { signedOut: $viewer === null })}{' '}Your default is {SHARE_WITH[$newHikeVisibility]}.</p>
-        {#if canLead}<HideEndsSwitch bind:checked={hideEnds} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
+        {#if canLead}<HideEndsSwitch bind:checked={ends.hidden} {hike} ends={hike?.trackId ? undefined : endsOf(recorded)} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
       {/if}
       {#if noLine}<p role="status">{NO_LINE[noLine]}</p>{/if}
+      {#if lineFound && canLead}<p role="status">This hike has a line. Check how others see it, then save.</p>{/if}
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}
       <button type="submit" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy}>{busy ? 'Saving…' : 'Save hike'}</button>
       <button type="button" class="ks-btn ks-btn-wide" disabled={busy} onclick={close}>{over ? 'Close' : 'Keep hiking'}</button>

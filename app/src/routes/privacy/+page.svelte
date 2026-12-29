@@ -145,7 +145,7 @@
       description, your review, your photos and where on the line each was taken, and the line itself.
       A hike you logged by hand is marked so. With no track it has no distance, climb, time or line of
       its own: if it was on one of our routes, they see the route's line instead.
-      When "Hide the ends" is on for a hike (it is off unless you turn it on), at least 300
+      When "Hide where it starts and ends" is on for a hike (it is off unless you turn it on), at least 300
       metres around where the track starts and ends is left off the line they see. The hidden area is
       not centred on the spot, and it stays the same for every hike you start or end there, so that
       where the line stops doesn't show exactly where you were. A photo taken inside it is shown
@@ -287,7 +287,7 @@
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
-    <li>{UPDATED}: "Hide the ends" is now off for a new hike unless you turn it on. Hikes you already have
+    <li>{UPDATED}: "Hide where it starts and ends" is now off for a new hike unless you turn it on. Hikes you already have
       stay as they are. Friends see the whole time a hike took, whether or not its ends are hidden.</li>
     <li>28 December 2026: The website now counts visits, without cookies.</li>
     <li>28 December 2026: We now keep a picture of the map of each hike with a track.</li>

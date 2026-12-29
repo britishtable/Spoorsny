@@ -55,7 +55,8 @@ function fakeServer() {
 	function store(owner: string, id: string, w: HikeWrite): ServerHike {
 		const hike: ServerHike = {
 			id, routeId: w.routeId ?? null, title: w.title ?? '', description: w.description ?? '',
-			hideEnds: w.hideEnds ?? false, trackId: w.trackId ?? null,
+			// Hidden ends stay hidden unless the hiker chose to show them.
+			hideEnds: (w.hideEnds ?? false) || (rows.get(id)?.hike.hideEnds === true && w.showEndsChosen !== true), trackId: w.trackId ?? null,
 			date: w.date ?? null, notes: w.notes, visibility: w.visibility,
 			notesVisibility: 'PRIVATE', plan: jacksonPlan(w.plan), startedAt: w.startedAt ?? null,
 			finishedAt: w.finishedAt ?? null, updatedAt: instant(w.updatedAt), deleted: w.deleted,
@@ -290,6 +291,35 @@ describe('sync engine', () => {
 		server.store('user-a', 'h2', write({ routeFirst: true }));
 		await syncNow();
 		expect(get(hikes).get('h2')).toMatchObject({ routeFirst: true });
+	});
+
+	it('an old copy sent before the pull does not show ends hidden on another phone, and is put right by the answer', async () => {
+		await signInAs('a');
+		server.store('user-a', 'h1', write({ hideEnds: true, updatedAt: '2026-11-18T11:00:00.000Z' }));
+		await replaceAll({ hikes: [local('h1', { hideEnds: false, owner: 'user-a', pending: false })], routeNotes: [] });
+		await updateHike('h1', { notes: 'edited here' });
+		await syncNow();
+		expect(server.puts[0].body).toMatchObject({ notes: 'edited here', hideEnds: false });
+		expect(server.puts[0].body.showEndsChosen).toBeUndefined();
+		expect(server.rows.get('h1')!.hike).toMatchObject({ notes: 'edited here', hideEnds: true });
+		expect(get(hikes).get('h1')).toMatchObject({ notes: 'edited here', hideEnds: true, pending: false });
+	});
+
+	it('ends the hiker chose to show are shown, and the choice is sent once', async () => {
+		await signInAs('a');
+		await replaceAll({ hikes: [local('h1', { hideEnds: true })], routeNotes: [] });
+		await syncNow();
+		await updateHike('h1', { hideEnds: false, showEndsChosen: true });
+		// Kept through another change before it is sent, and never in an export.
+		await updateHike('h1', { notes: 'n' });
+		expect(serialize({ hikes: [get(hikes).get('h1')!], routeNotes: [] })).not.toContain('showEndsChosen');
+		await syncNow();
+		expect(server.puts.at(-1)!.body).toMatchObject({ hideEnds: false, showEndsChosen: true });
+		expect(get(hikes).get('h1')).toMatchObject({ hideEnds: false, pending: false });
+		expect(get(hikes).get('h1')).not.toHaveProperty('showEndsChosen');
+		await updateHike('h1', { notes: 'later' });
+		await syncNow();
+		expect(server.puts.at(-1)!.body.showEndsChosen).toBeUndefined();
 	});
 
 	it('a server that does not know of the route leading leaves the choice on, and is sent it again when it does', async () => {

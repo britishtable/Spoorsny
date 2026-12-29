@@ -83,7 +83,9 @@ function toWrite(h: Hike): HikeWrite {
 		notesVisibility: 'PRIVATE', plan: h.plan ?? null, review: h.review ?? null, startedAt: h.startedAt,
 		finishedAt: h.finishedAt, updatedAt: h.updatedAt, deleted: h.deleted,
 		// Left out when there is none, or this phone does not know: the server keeps what it has.
-		summary: h.summary as HikeWrite['summary'], routeFirst: h.routeFirst
+		summary: h.summary as HikeWrite['summary'], routeFirst: h.routeFirst,
+		// Only while the hiker's own choice to show the ends has not been answered.
+		showEndsChosen: h.showEndsChosen
 	};
 }
 
@@ -94,7 +96,8 @@ const canonical = (iso: string) => new Date(iso).toISOString();
  * `local` is this phone's copy. A live hike that comes without a summary (the server has none, or
  * is from before summaries) keeps the local one, and is not queued again for it; ends hidden
  * since it was made here are taken out of it. A choice to lead with the route that the server says
- * nothing of is kept, and marked to be sent again.
+ * nothing of is kept, and marked to be sent again. Whether the ends are hidden is always as the server
+ * says: it keeps them hidden when this phone sent an old copy that shows them.
  */
 function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike {
 	const h: Hike = {

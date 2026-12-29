@@ -11,7 +11,8 @@ import { summaryAfterHideEnds, trackOf } from './summary-view';
  * still showing the ends.
  */
 export async function changeHike(hike: Hike, patch: Parameters<typeof updateHike>[1], tracks?: SavedTrack[]): Promise<void> {
-  const changed = patch.hideEnds !== undefined && patch.hideEnds !== hike.hideEnds;
+  // Showing them is only the hiker's own doing: the store keeps them hidden otherwise.
+  const changed = patch.hideEnds !== undefined && patch.hideEnds !== hike.hideEnds && (patch.hideEnds || patch.showEndsChosen);
   if (!changed || !hike.summary) return updateHike(hike.id, patch);
   if (!tracks) await loadTracks();
   const next = summaryAfterHideEnds({ ...hike, ...patch }, hike.summary, trackOf(hike, tracks ?? get(trackRecords)));

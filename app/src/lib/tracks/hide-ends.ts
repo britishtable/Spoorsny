@@ -15,9 +15,17 @@ export const HIDDEN_END_M = 300;
  * What the switch for hiding the ends says, on or off. It is off until the hiker turns it on. "At least": the
  * server's hidden zone is wider than HIDDEN_END_M, and not centred on the end.
  */
-export const endsWords = (hidden: boolean): string => hidden
+export const endsWords = (hidden: boolean, others: OthersHide): string => hidden
   ? "Others don't see the first and last part of your line, at least 300 m at each end."
-  : 'Others see exactly where your line starts and ends. Turn this on to leave out at least 300 m at each end.';
+  : `Others see exactly where your line starts and ends${SHOWN_ANYWAY[others]} Turn this on to leave out at least 300 m at each end.`;
+
+/** Whether the hiker's other hikes hide the place where this one starts or ends (hike/ends-nearby.ts). */
+export type OthersHide = 'yes' | 'no' | 'unknown';
+const SHOWN_ANYWAY: Record<OthersHide, string> = {
+  yes: '. Your other hikes hide this place. This one will show it.',
+  no: '.',
+  unknown: ', even if your other hikes hide that place.'
+};
 
 /**
  * Whether a point is in a hidden end: within `m` metres, in a straight line, of the track's first

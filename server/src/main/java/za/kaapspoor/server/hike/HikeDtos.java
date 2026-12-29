@@ -43,7 +43,11 @@ public final class HikeDtos {
             Visibility notesVisibility,
             @Schema(description = "Up to 120 characters; defaults to empty") String title,
             @Schema(description = "Up to 5,000 characters; defaults to empty") String description,
-            Boolean hideEnds,
+            @Schema(description = "Others don't see where the hike's line starts and ends. True is always taken. False is"
+                    + " taken for a new hike, and for one stored as true only with showEndsChosen; otherwise the stored true"
+                    + " stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is"
+                    + " false in a new hike")
+                    Boolean hideEnds,
             @Schema(types = {"string", "null"}, format = "uuid") UUID trackId,
             HikePlan plan,
             @Schema(types = {"string", "null"}, format = "date-time") Instant startedAt,
@@ -58,7 +62,10 @@ public final class HikeDtos {
                     + " keeps the stored one unless the hike is shared more widely")
                     Boolean shareConfirmed,
             @Schema(description = "The hike's map picture leads its photos. Omitted, from an older app, it keeps the stored one")
-                    Boolean routeFirst) {}
+                    Boolean routeFirst,
+            @Schema(description = "The hiker turned hiding the ends off in this edit. Without it, from an older app or a"
+                    + " phone with an old copy of the hike, hidden ends stay hidden")
+                    Boolean showEndsChosen) {}
 
     /** The server's current state of one hike. Always carries every field; the nullable ones are null, not absent. */
     public record Hike(

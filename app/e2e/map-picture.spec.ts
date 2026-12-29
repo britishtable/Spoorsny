@@ -69,6 +69,8 @@ test('a hike that hides its ends says so where who sees it is chosen, and one sw
   await expect(page.getByText(/^Others see exactly where your line starts and ends\./)).toBeVisible();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect.poll(() => saved.at(-1)?.hideEnds, { timeout: 20_000 }).toBe(false);
+  // Without this the account keeps them hidden.
+  expect(saved.some((b) => b.hideEnds === false && b.showEndsChosen === true)).toBe(true);
 });
 
 test('with the map out of reach no picture is sent, and the hiker is told nothing', async ({ page }) => {

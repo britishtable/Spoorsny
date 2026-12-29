@@ -11,7 +11,7 @@ vi.mock('$app/navigation', () => ({ goto: h.goto }));
 
 import Page from './+page.svelte';
 import { addTracks, applyServerTrack, savedTracks, loadTracks, trackRecords } from '$lib/tracks/store';
-import { hikes, logHike, setSummary, viewer } from '$lib/journal/store';
+import { applyServerHike, hikes, logHike, setSummary, viewer } from '$lib/journal/store';
 import { buildSummary } from '$lib/hike/summary';
 import { trackRequest } from '$lib/tracks/request';
 import { guidance } from '$lib/map/guidance';
@@ -316,6 +316,27 @@ describe('My tracks', () => {
       await waitFor(() => expect(screen.queryByLabelText('Title')).toBeNull());
     });
 
+    it('its hike keeps ends hidden on another phone while it is edited, and says so when the other hikes hide the place', async () => {
+      const [t, u] = await addTracks([climb, { ...climb, name: 'Hex day 3' }], 'recorded');
+      const hike = await logHike({ routeId: null, date: '2026-12-17', notes: '', title: 'Hex day 2', trackId: t.id, visibility: 'FRIENDS' });
+      await logHike({ routeId: null, date: '2026-12-18', notes: '', title: 'Hex day 3', trackId: u.id, visibility: 'FRIENDS', hideEnds: true });
+      const hide = () => screen.queryByLabelText('Hide where it starts and ends') as HTMLInputElement | null;
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: /^Hex day 2/ }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Edit hike' }));
+      expect(hide()!.checked).toBe(false);
+      expect(screen.getByText(/Your other hikes hide this place\. This one will show it\./)).toBeTruthy();
+      await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'PRIVATE' } });
+      expect(hide()).toBeNull();
+      expect(screen.queryByText(/^Others see exactly/)).toBeNull();
+      await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'FRIENDS' } });
+      await applyServerHike({ ...get(hikes).get(hike.id)!, hideEnds: true });
+      await waitFor(() => expect(hide()!.checked).toBe(true));
+      await fireEvent.input(screen.getByLabelText('Description'), { target: { value: 'Hot day.' } });
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+      await waitFor(() => expect(get(hikes).get(hike.id)).toMatchObject({ description: 'Hot day.', hideEnds: true }));
+    });
+
     it('its hike can show the route first, and only a change is saved', async () => {
       const [t] = await addTracks([climb], 'recorded');
       const hike = await logHike({ routeId: null, date: '2026-12-17', notes: '', title: 'Hex day 2', trackId: t.id, visibility: 'FRIENDS' });
@@ -459,7 +480,7 @@ describe('My tracks', () => {
     ];
     async function hikeOn(hideEnds: boolean, summary: boolean) {
       const [t] = await addTracks([walk], 'recorded');
-      const hk = await logHike({ routeId: null, date: '2026-12-21', notes: '', title: 'Kloof walk', trackId: t.id, hideEnds });
+      const hk = await logHike({ routeId: null, date: '2026-12-21', notes: '', title: 'Kloof walk', trackId: t.id, hideEnds, visibility: 'FRIENDS' });
       if (summary) {
         const s = buildSummary({
           plan: null, track: { segments: walk.segments }, hideEnds, startedAt: T0, finishedAt: T0 + 3_600_000,

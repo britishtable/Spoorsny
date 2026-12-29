@@ -131,10 +131,15 @@ public class Hike {
      * keeps the stored one. A write without shareConfirmed is from a build that tells the hiker nobody sees
      * a hike logged by hand: it keeps the stored answer, unless it shares the hike more widely than that
      * answer was given for. A write without routeFirst, from an older build, keeps the stored one.
+     * Hidden ends are shown again only by a write that says the hiker chose it: a phone sends its whole copy
+     * of a hike before it hears what another phone changed, so false alone may only be out of date. The
+     * summary that comes with such a write was made with the ends in it, and is not taken either.
      */
     void apply(HikeDtos.HikeWrite w, Instant effectiveUpdatedAt, long revision, Instant now) {
         boolean oldClient = w.title() == null && w.description() == null && w.hideEnds() == null;
         boolean keepNewFields = oldClient && this.title != null;
+        boolean staysHidden = this.hideEnds && Boolean.FALSE.equals(w.hideEnds())
+                && !Boolean.TRUE.equals(w.showEndsChosen());
         this.routeId = w.routeId();
         this.hikedOn = w.date();
         if (w.shareConfirmed() != null) {
@@ -149,7 +154,7 @@ public class Hike {
         this.notesVisibility = Visibility.PRIVATE;
         if (!keepNewFields) {
             // Off unless the hiker turns it on. A write that does not say keeps what is stored: false in a new hike.
-            this.hideEnds = w.hideEnds() == null ? this.hideEnds : w.hideEnds();
+            this.hideEnds = w.hideEnds() == null || staysHidden ? this.hideEnds : w.hideEnds();
             this.trackId = w.trackId();
         }
         this.startedAt = w.startedAt();
@@ -178,7 +183,7 @@ public class Hike {
                 this.description = w.description() == null ? "" : w.description();
             }
             this.plan = w.plan();
-            if (w.summary() != null) {
+            if (w.summary() != null && !staysHidden) {
                 this.summary = w.summary();
             }
             HikeDtos.Review r = w.review();

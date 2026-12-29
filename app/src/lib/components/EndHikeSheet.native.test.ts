@@ -127,10 +127,25 @@ describe('ending a hike that is saved with no line', () => {
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
   });
 
-  it('tapped before the recorder has been read, a hike with its line is saved without another question', async () => {
+  it('tapped before the recorder has been read, a hike with its line is asked how others see it before it is saved', async () => {
     let read = () => {};
     h.ready = new Promise((done) => (read = done));
     const { id, onfinished } = await open(2, { own: true });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    read();
+    await fireEvent.click(await screen.findByRole('switch', { name: 'Hide where it starts and ends' }));
+    expect(screen.getByRole('status').textContent).toBe('This hike has a line. Check how others see it, then save.');
+    expect(onfinished).not.toHaveBeenCalled();
+    await fireEvent.click(await screen.findByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(onfinished).toHaveBeenCalled());
+    expect(get(hikes).get(id)).toMatchObject({ trackId: 't1', hideEnds: true });
+  });
+
+  it('tapped before then, one that only the hiker will see is saved without another question', async () => {
+    let read = () => {};
+    h.ready = new Promise((done) => (read = done));
+    const { id, onfinished } = await open(2, { own: true });
+    await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     read();
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
@@ -171,6 +186,19 @@ describe('Hide where it starts and ends', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
     expect(get(hikes).get(id)).toMatchObject({ trackId: 't1', hideEnds: on });
+  });
+
+  it.each([[false], [true]])('of one that hides them, is on, and shows them only when turned off: %s', async (off) => {
+    const { id, onfinished } = await open(2, { own: true });
+    // From another phone, after the sheet opened.
+    await replaceAll({ hikes: [{ ...get(hikes).get(id)!, hideEnds: true }], routeNotes: [] });
+    await tick();
+    expect(hide()!.checked).toBe(true);
+    if (off) await fireEvent.click(hide()!);
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(onfinished).toHaveBeenCalled());
+    expect(get(hikes).get(id)).toMatchObject({ trackId: 't1', hideEnds: !off });
+    expect(get(hikes).get(id)!.showEndsChosen).toBe(off ? true : undefined);
   });
 });
 

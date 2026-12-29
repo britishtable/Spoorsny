@@ -135,7 +135,7 @@ export function serialize(
   d: Data & { tracks?: ExportedTrack[]; visits?: ExportedVisit[]; words?: ExportedWords; premium?: components['schemas']['PremiumRecord'] }
 ): string {
   const hikes = d.hikes.filter((h) => !h.deleted).map((h) => {
-    const { owner: _o, pending: _p, syncError: _s, mapPictureCurrent: _m, routeFirstWaiting: _w, ...rest } = h;
+    const { owner: _o, pending: _p, syncError: _s, mapPictureCurrent: _m, routeFirstWaiting: _w, showEndsChosen: _e, ...rest } = h;
     return rest;
   });
   const routeNotes = d.routeNotes.map((n) => {

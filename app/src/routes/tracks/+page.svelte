@@ -32,6 +32,8 @@
   import HikePhotos from '$lib/components/HikePhotos.svelte';
   import SharedLine from '$lib/components/SharedLine.svelte';
   import { changeHike } from '$lib/hike/change-hike';
+  import { EndsChoice } from '$lib/hike/ends-choice.svelte';
+  import { endsOf } from '$lib/hike/ends-nearby';
   import HideEndsSwitch from '$lib/components/HideEndsSwitch.svelte';
   import RouteFirstSwitch from '$lib/components/RouteFirstSwitch.svelte';
 
@@ -75,7 +77,7 @@
   let fTitle = $state('');
   let fDescription = $state('');
   let fVisibility = $state<Visibility>('FRIENDS');
-  let fHideEnds = $state(false);
+  const fEnds = new EndsChoice(() => openHike?.hideEnds ?? false);
   let fRouteFirst = $state(false);
   /** Who it was shared with when the form opened, and whether the hiker has chosen since. */
   let fOpened: Visibility | null = null;
@@ -91,7 +93,7 @@
     fOpened = hk ? visibilityOf(hk) : null;
     fVisibility = fOpened ?? $defaultHikeVisibility;
     fPicked = false;
-    fHideEnds = hk?.hideEnds ?? false;
+    fEnds.reset();
     fRouteFirst = hk?.routeFirst ?? false;
     problem = null;
     editing = true;
@@ -103,7 +105,7 @@
     problem = null;
     const visibility = fVisibility;
     const fields = {
-      title: fTitle.trim(), description: fDescription, hideEnds: fHideEnds,
+      title: fTitle.trim(), description: fDescription, ...(visibility === 'PRIVATE' ? {} : fEnds.patch),
       ...(visibility !== 'PRIVATE' && fRouteFirst !== (openHike?.routeFirst ?? false) ? { routeFirst: fRouteFirst } : {})
     };
     try {
@@ -299,8 +301,7 @@
           </select></label>
         <p class="ends-shown ks-muted">{whoSees(fVisibility, openHike ? { byHand: byHand(openHike), from: isToCome(openHike) ? openHike.date : null, signedOut: !$session }
           : { byHand: open.startedAt === null && open.endedAt === null, signedOut: !$session })}</p>
-        <HideEndsSwitch bind:checked={fHideEnds} />
-        {#if fVisibility !== 'PRIVATE'}<RouteFirstSwitch bind:checked={fRouteFirst} />{/if}
+        {#if fVisibility !== 'PRIVATE'}<HideEndsSwitch bind:checked={fEnds.hidden} hike={openHike} ends={endsOf(open)} /><RouteFirstSwitch bind:checked={fRouteFirst} />{/if}
         <div class="pair">
           <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (editing = false)}>Cancel</button>
           <button type="submit" class="ks-btn ks-btn-primary" disabled={savingHike}>{savingHike ? 'Saving…' : 'Save hike'}</button>

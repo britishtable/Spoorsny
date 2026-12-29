@@ -445,6 +445,58 @@ class HikeApiTest {
         assertEquals(true, putOk(t, id, silent).get("hideEnds").asBoolean());
     }
 
+    /** A hike as an app from before showEndsChosen writes it, and as a newer one does when the switch was not touched. */
+    private ObjectNode walk(String notes, int second, boolean hideEnds) {
+        ObjectNode b = body(notes, at(second));
+        b.put("title", "Walk");
+        b.put("hideEnds", hideEnds);
+        return b;
+    }
+
+    @Test
+    void anotherPhonesStaleCopyNeverShowsEndsThatWereHidden() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        // Both phones have the hike with its ends shown. The first hides them.
+        ObjectNode shown = walk("n", 0, false);
+        shown.putObject("summary").put("line", "whole");
+        putOk(t, id, shown);
+        ObjectNode hidden = walk("n", 1, true);
+        hidden.putObject("summary").put("line", "cut");
+        putOk(t, id, hidden);
+        // The second has not heard, and sends its whole copy with new notes.
+        ObjectNode stale = walk("written on the other phone", 2, false);
+        stale.putObject("summary").put("line", "whole");
+        JsonNode h = putOk(t, id, stale);
+        assertEquals("written on the other phone", h.get("notes").asText());
+        assertEquals(true, h.get("hideEnds").asBoolean());
+        // Nor does its summary, made with the ends in it, take the place of the one without.
+        assertEquals("cut", h.get("summary").get("line").asText());
+        assertEquals(true, feed(t, "?since=0").get("hikes").get(0).get("hideEnds").asBoolean());
+    }
+
+    @Test
+    void hiddenEndsAreShownOnlyWhenTheHikerChoseIt() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        putOk(t, id, walk("n", 0, true));
+        assertEquals(true, putOk(t, id, walk("n", 1, false)).get("hideEnds").asBoolean());
+        ObjectNode no = walk("n", 2, false);
+        no.put("showEndsChosen", false);
+        assertEquals(true, putOk(t, id, no).get("hideEnds").asBoolean());
+        ObjectNode chosen = walk("n", 3, false);
+        chosen.put("showEndsChosen", true);
+        chosen.putObject("summary").put("line", "whole");
+        JsonNode h = putOk(t, id, chosen);
+        assertEquals(false, h.get("hideEnds").asBoolean());
+        assertEquals("whole", h.get("summary").get("line").asText());
+        // Hiding them is always taken, whatever else is said, and the choice made before counts for that time only.
+        ObjectNode both = walk("n", 4, true);
+        both.put("showEndsChosen", true);
+        assertEquals(true, putOk(t, id, both).get("hideEnds").asBoolean());
+        assertEquals(true, putOk(t, id, walk("n", 5, false)).get("hideEnds").asBoolean());
+    }
+
     @Test
     void deletingAHikeClearsTitleAndDescription() throws Exception {
         String t = register("a@example.com");

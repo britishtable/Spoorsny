@@ -118,6 +118,18 @@ describe('hike store', () => {
     expect([...get(doneRouteIds)]).toEqual(['r1']);
   });
 
+  it('hidden ends are shown again only by a change that says the hiker chose it', async () => {
+    const hike = await logHike({ routeId: 'r1', date: null, notes: '', hideEnds: true });
+    const now = () => get(hikes).get(hike.id)!;
+    await updateHike(hike.id, { hideEnds: false, notes: 'n' });
+    expect(now()).toMatchObject({ hideEnds: true, notes: 'n' });
+    await updateHike(hike.id, { hideEnds: false, showEndsChosen: true });
+    expect(now()).toMatchObject({ hideEnds: false, showEndsChosen: true });
+    await updateHike(hike.id, { hideEnds: true });
+    expect(now().hideEnds).toBe(true);
+    expect(now()).not.toHaveProperty('showEndsChosen');
+  });
+
   it('deleteHike hides it and scrubs notes, plan and when it was hiked', async () => {
     const h = await startHike('r1', { reversed: true });
     await updateHike(h.id, { notes: 'secret' });

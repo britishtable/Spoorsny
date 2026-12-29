@@ -7,8 +7,8 @@ import { haversineM } from '$lib/map/snap';
 const pt = (lat: number): TrackPt => [19.32, lat, null, null];
 describe('endsWords', () => {
   it('says what others see, on and off', () => {
-    expect(endsWords(true)).toBe("Others don't see the first and last part of your line, at least 300 m at each end.");
-    expect(endsWords(false)).toMatch(/^Others see exactly where your line starts and ends\./);
+    expect(endsWords(true, 'no')).toBe("Others don't see the first and last part of your line, at least 300 m at each end.");
+    expect(endsWords(false, 'no')).toMatch(/^Others see exactly where your line starts and ends\./);
   });
 });
 
@@ -69,5 +69,14 @@ describe('trimEnds', () => {
   it('leaves a walk alone with nothing to trim', () => {
     const w = [walk(100)];
     expect(trimEnds(w, 0)).toEqual(w);
+  });
+});
+
+describe('endsWords', () => {
+  it('with the ends shown, says so of a place the other hikes hide, or may', () => {
+    expect(endsWords(false, 'yes')).toBe('Others see exactly where your line starts and ends. Your other hikes hide this place. This one will show it. Turn this on to leave out at least 300 m at each end.');
+    expect(endsWords(false, 'unknown')).toBe('Others see exactly where your line starts and ends, even if your other hikes hide that place. Turn this on to leave out at least 300 m at each end.');
+    expect(endsWords(false, 'no')).toBe('Others see exactly where your line starts and ends. Turn this on to leave out at least 300 m at each end.');
+    expect(endsWords(true, 'yes')).toBe("Others don't see the first and last part of your line, at least 300 m at each end.");
   });
 });

@@ -9,7 +9,10 @@
   import { hasLine, trackSummary, walkedM, type TrackPoint } from '$lib/track/track';
   import { defaultTrackName, HikeNotSavedError, type SaveRecordingInput } from '$lib/tracks/save-recording';
   import { endsWords } from '$lib/tracks/hide-ends';
-  import { SHARE_WITH } from '$lib/journal/store';
+  import { loadTracks } from '$lib/tracks/store';
+  import { EndsChoice } from '$lib/hike/ends-choice.svelte';
+  import { endsOf, othersHideNow } from '$lib/hike/ends-nearby';
+  import { activeHike, SHARE_WITH } from '$lib/journal/store';
   import type { Visibility } from '$lib/data/types';
   import { tapAgain } from '$lib/tap-again.svelte';
 
@@ -50,7 +53,10 @@
   let name = $state('');
   let asHike = $state(true);
   let visibility = $state<Visibility>('FRIENDS');
-  let hideEnds = $state(false);
+  // Saved as the line of the hike under way, it starts as that hike has it. One begun before it is a hike of its own.
+  let current = $derived(older ? null : $activeHike);
+  const ends = new EndsChoice(() => current?.hideEnds ?? false);
+  let place = $derived(line && naming ? endsOf({ segments: [[points[0], points[points.length - 1]].map((p) => [p.lon, p.lat, null, null])] }) : null);
   let saving = $state(false);
   let saveFailed = $state(false);
   /** The track was filed but its hike was not: said outside the form, which has gone. */
@@ -71,7 +77,9 @@
     name = defaultTrackName(points);
     asHike = true;
     visibility = defaultVisibility;
-    hideEnds = false;
+    ends.reset();
+    // To say whether the other hikes hide this place.
+    void loadTracks().catch(() => {});
     saveFailed = false;
     hikeFailed = null;
     naming = true;
@@ -82,7 +90,7 @@
     saving = true;
     saveFailed = false;
     try {
-      await onsave({ name, asHike, visibility, hideEnds });
+      await onsave({ name, asHike, visibility, ...(asHike && visibility !== 'PRIVATE' ? ends.patch : {}) });
       naming = false;
     } catch (err) {
       if (err instanceof HikeNotSavedError) {
@@ -118,8 +126,10 @@
           </select>
         </label>
         <p class="shown">Your default is {SHARE_WITH[defaultVisibility]}.</p>
-        <label class="check"><input type="checkbox" aria-describedby="track-ends-note" bind:checked={hideEnds} /> Hide where it starts and ends</label>
-        <p class="shown" id="track-ends-note">{endsWords(hideEnds)}</p>
+        {#if visibility !== 'PRIVATE'}
+          <label class="check"><input type="checkbox" aria-describedby="track-ends-note" bind:checked={ends.hidden} /> Hide where it starts and ends</label>
+          <p class="shown" id="track-ends-note">{endsWords(ends.hidden, $othersHideNow(place, current?.id ?? null))}</p>
+        {/if}
       {/if}
       {#if saveFailed}<p class="problem" role="alert">Couldn't save the track. Try again.</p>{/if}
       <div class="row">

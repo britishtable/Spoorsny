@@ -161,7 +161,7 @@ class MapPictureApiTest {
     private ObjectNode body(boolean hideEnds) {
         clock.advance(1);
         ObjectNode n = p.hikeBody("FRIENDS", clock.instant(), true);
-        n.put("trackId", track.toString()).put("hideEnds", hideEnds);
+        n.put("trackId", track.toString()).put("hideEnds", hideEnds).put("showEndsChosen", !hideEnds);
         return n;
     }
 

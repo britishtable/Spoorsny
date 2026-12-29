@@ -276,6 +276,8 @@ export interface Hike {
   title: string; // '' when the route names it
   description: string;
   hideEnds: boolean; // hide the track's start and end from others
+  /** The hiker turned hiding the ends off, and the server has not heard: it shows hidden ends for nothing less. This phone's own. */
+  showEndsChosen?: true;
   trackId: string | null; // the account track this hike was walked on
   date: string | null; // YYYY-MM-DD; null = date not recorded
   notes: string;

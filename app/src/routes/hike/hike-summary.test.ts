@@ -42,7 +42,7 @@ import { renderShareCard, shareHike } from '$lib/hike/share-image';
 import { syntheticWalk } from '$lib/hike/fixtures/synthetic-walk';
 import { buildSummary, type HikeSummary } from '$lib/hike/summary';
 import { configureSession, restoreSession } from '$lib/account/session';
-import { hikes, journalLoaded, logHike, setSummary, viewer } from '$lib/journal/store';
+import { applyServerHike, hikes, journalLoaded, logHike, setSummary, viewer } from '$lib/journal/store';
 import { addTracks, applyServerTrack, loadTracks, trackRecords } from '$lib/tracks/store';
 import { resetRouteLinesForTests } from '$lib/map/route-lines-data';
 
@@ -499,6 +499,20 @@ describe('With your friends', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(get(hikes).get(hk.id)).toMatchObject({ hideEnds: false, visibility: 'FRIENDS', pending: true }));
     await waitFor(() => expect(get(hikes).get(hk.id)!.summary!.shape.flat()).toContainEqual([18.4, -33.95]));
+  });
+
+  it('ends hidden on another phone while who sees it is being chosen stay hidden', async () => {
+    signIn();
+    const hk = await onAccount({ trackId: 't1' });
+    open(hk.id);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Change who sees it' }));
+    const hide = () => screen.getByRole('switch', { name: 'Hide where it starts and ends' }) as HTMLInputElement;
+    expect(hide().checked).toBe(false);
+    await applyServerHike({ ...get(hikes).get(hk.id)!, hideEnds: true });
+    await waitFor(() => expect(hide().checked).toBe(true));
+    await fireEvent.click(screen.getByRole('radio', { name: 'Everyone' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(get(hikes).get(hk.id)).toMatchObject({ visibility: 'PUBLIC', hideEnds: true }));
   });
 
   it('where who sees it is chosen, a hike with a line can show the route first; one without cannot', async () => {
