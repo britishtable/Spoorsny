@@ -55,6 +55,22 @@ test('where who sees a hike is chosen, Show the route first is off, and turned o
   expect(saved.at(-1)?.visibility).toBe('FRIENDS');
 });
 
+test('a hike that hides its ends says so where who sees it is chosen, and one switch shows them', { tag: '@core' }, async ({ page }) => {
+  const { handler } = account(cut(ROUTE));
+  const saved: Record<string, unknown>[] = [];
+  await signedIn(page, (at) => {
+    if (at.method === 'PUT' && at.path === `/api/v1/hikes/${HIKE}`) saved.push(at.body as Record<string, unknown>);
+    return handler(at);
+  });
+  await page.goto(`hike?id=${HIKE}`);
+  await page.getByRole('button', { name: 'Change who sees it' }).click();
+  await expect(page.getByText("Others don't see the first and last part of your line, at least 300 m at each end.")).toBeVisible();
+  await page.getByRole('switch', { name: 'Hide where it starts and ends' }).click();
+  await expect(page.getByText(/^Others see exactly where your line starts and ends\./)).toBeVisible();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(() => saved.at(-1)?.hideEnds, { timeout: 20_000 }).toBe(false);
+});
+
 test('with the map out of reach no picture is sent, and the hiker is told nothing', async ({ page }) => {
   await page.route('**/tiles/contours-*.pmtiles', (route) => route.abort());
   // Every map there has been on the page, the ones off its edge too.
