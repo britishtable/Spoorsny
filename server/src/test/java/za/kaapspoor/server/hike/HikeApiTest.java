@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -490,11 +492,51 @@ class HikeApiTest {
         JsonNode h = putOk(t, id, chosen);
         assertEquals(false, h.get("hideEnds").asBoolean());
         assertEquals("whole", h.get("summary").get("line").asText());
-        // Hiding them is always taken, whatever else is said, and the choice made before counts for that time only.
+        // In the newest write, hiding them is taken whatever else is said, and the choice made before counts for that time only.
         ObjectNode both = walk("n", 4, true);
         both.put("showEndsChosen", true);
         assertEquals(true, putOk(t, id, both).get("hideEnds").asBoolean());
         assertEquals(true, putOk(t, id, walk("n", 5, false)).get("hideEnds").asBoolean());
+    }
+
+    /** The app measures old hikes again and sends each back as it is stored, with a new summary and the same updatedAt. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void figuresPutRightAreTakenAndLeaveTheEndsAsTheyAre(boolean hideEnds) throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        ObjectNode b = walk("n", 0, hideEnds);
+        b.putObject("summary").put("distanceM", 19000);
+        putOk(t, id, b);
+        ObjectNode repair = walk("n", 0, hideEnds);
+        repair.putObject("summary").put("distanceM", 8300);
+        JsonNode h = putOk(t, id, repair);
+        assertEquals(8300, h.get("summary").get("distanceM").asInt());
+        assertEquals(hideEnds, h.get("hideEnds").asBoolean());
+    }
+
+    @Test
+    void figuresPutRightFromACopyThatStillShowsTheEndsDoNotShowThem() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        putOk(t, id, walk("n", 0, false));
+        ObjectNode hidden = walk("n", 1, true);
+        hidden.putObject("summary").put("distanceM", 7600);
+        putOk(t, id, hidden);
+        // The old copy, and one as old as what is stored.
+        for (int second : new int[] {0, 1}) {
+            ObjectNode repair = walk("n", second, false);
+            repair.putObject("summary").put("distanceM", 8300);
+            JsonNode h = putOk(t, id, repair);
+            assertEquals(true, h.get("hideEnds").asBoolean());
+            assertEquals(7600, h.get("summary").get("distanceM").asInt());
+        }
+        // Put right again from the copy the answer gave: taken.
+        ObjectNode again = walk("n", 1, true);
+        again.putObject("summary").put("distanceM", 8300);
+        JsonNode h = putOk(t, id, again);
+        assertEquals(true, h.get("hideEnds").asBoolean());
+        assertEquals(8300, h.get("summary").get("distanceM").asInt());
     }
 
     @Test

@@ -305,6 +305,67 @@ describe('sync engine', () => {
 		expect(get(hikes).get('h1')).toMatchObject({ notes: 'edited here', hideEnds: true, pending: false });
 	});
 
+	describe('ends hidden here with no signal, while another phone changed the hike later', () => {
+		const at = (hhmm: string) => `2026-11-18T${hhmm}:00.000Z`;
+		beforeEach(async () => {
+			await signInAs('a');
+			server.store('user-a', 'h1', write({ updatedAt: at('09:00') }));
+			await syncNow();
+			server.net.down = true;
+			setClockForTests(() => at('10:00'));
+			await updateHike('h1', { hideEnds: true });
+			await syncNow();
+			server.store('user-a', 'h1', write({ notes: 'from the other phone', updatedAt: at('10:05') }));
+		});
+		afterEach(() => setClockForTests(null));
+		const settled = () => {
+			expect(server.rows.get('h1')!.hike).toMatchObject({ notes: 'from the other phone', hideEnds: true });
+			expect(get(hikes).get('h1')).toMatchObject({ notes: 'from the other phone', hideEnds: true, pending: false });
+			expect(get(hikes).get('h1')).not.toHaveProperty('hideEndsChosen');
+		};
+
+		it('are hidden all the same, on the newer copy, as a new change', async () => {
+			expect(serialize({ hikes: [get(hikes).get('h1')!], routeNotes: [] })).not.toContain('hideEndsChosen');
+			server.net.down = false;
+			setClockForTests(() => at('10:10'));
+			await syncNow();
+			settled();
+			expect(server.puts.map((p) => [p.body.hideEnds, p.body.updatedAt])).toEqual([[true, at('10:00')], [true, at('10:10')]]);
+			expect(server.puts[1].body).not.toHaveProperty('hideEndsChosen');
+			await syncNow();
+			expect(server.puts).toHaveLength(2);
+		});
+
+		it('are hidden by a phone whose clock is behind', async () => {
+			server.net.down = false;
+			setClockForTests(() => at('10:01'));
+			await syncNow();
+			settled();
+		});
+
+		it('are hidden when the newer copy comes with what the account sends, not as an answer', async () => {
+			// Refused once, it waits for the next edit, and the pull brings the other phone's copy.
+			server.refuse.add('h1');
+			server.net.down = false;
+			setClockForTests(() => at('10:10'));
+			await syncNow();
+			expect(get(hikes).get('h1')).toMatchObject({ hideEnds: true });
+			server.refuse.clear();
+			await updateHike('h1', { notes: 'from the other phone' });
+			await syncNow();
+			settled();
+		});
+
+		it('are shown if the hiker turned that off again before it was sent', async () => {
+			await updateHike('h1', { hideEnds: false, showEndsChosen: true });
+			server.net.down = false;
+			setClockForTests(() => at('10:10'));
+			await syncNow();
+			expect(server.rows.get('h1')!.hike.hideEnds).toBe(false);
+			expect(get(hikes).get('h1')).toMatchObject({ hideEnds: false, pending: false });
+		});
+	});
+
 	it('ends the hiker chose to show are shown, and the choice is sent once', async () => {
 		await signInAs('a');
 		await replaceAll({ hikes: [local('h1', { hideEnds: true })], routeNotes: [] });

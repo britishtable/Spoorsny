@@ -12,7 +12,7 @@
   import { loadTracks } from '$lib/tracks/store';
   import { EndsChoice } from '$lib/hike/ends-choice.svelte';
   import { endsOf, othersHideNow } from '$lib/hike/ends-nearby';
-  import { activeHike, SHARE_WITH } from '$lib/journal/store';
+  import { activeHike, isLocked, SHARE_WITH, viewer } from '$lib/journal/store';
   import type { Visibility } from '$lib/data/types';
   import { tapAgain } from '$lib/tap-again.svelte';
 
@@ -53,8 +53,9 @@
   let name = $state('');
   let asHike = $state(true);
   let visibility = $state<Visibility>('FRIENDS');
-  // Saved as the line of the hike under way, it starts as that hike has it. One begun before it is a hike of its own.
-  let current = $derived(older ? null : $activeHike);
+  // Saved as the line of the hike under way, it starts as that hike has it. A track begun before that hike, or with
+  // the hiker signed out of its account, is a hike of its own (tracks/save-recording.ts).
+  let current = $derived(older || !$activeHike || isLocked($activeHike, $viewer) ? null : $activeHike);
   const ends = new EndsChoice(() => current?.hideEnds ?? false);
   let place = $derived(line && naming ? endsOf({ segments: [[points[0], points[points.length - 1]].map((p) => [p.lon, p.lat, null, null])] }) : null);
   let saving = $state(false);
@@ -90,7 +91,7 @@
     saving = true;
     saveFailed = false;
     try {
-      await onsave({ name, asHike, visibility, ...(asHike && visibility !== 'PRIVATE' ? ends.patch : {}) });
+      await onsave({ name, asHike, visibility, ...(asHike && visibility !== 'PRIVATE' ? { hideEnds: ends.hidden, ...ends.patch } : {}) });
       naming = false;
     } catch (err) {
       if (err instanceof HikeNotSavedError) {

@@ -278,6 +278,8 @@ export interface Hike {
   hideEnds: boolean; // hide the track's start and end from others
   /** The hiker turned hiding the ends off, and the server has not heard: it shows hidden ends for nothing less. This phone's own. */
   showEndsChosen?: true;
+  /** The hiker turned hiding the ends on, and the server has not said that they are hidden: a newer copy that shows them is hidden again (sync/sync.ts). This phone's own. */
+  hideEndsChosen?: true;
   trackId: string | null; // the account track this hike was walked on
   date: string | null; // YYYY-MM-DD; null = date not recorded
   notes: string;

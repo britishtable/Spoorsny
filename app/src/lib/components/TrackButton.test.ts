@@ -5,7 +5,7 @@ import 'fake-indexeddb/auto';
 import TrackButton from './TrackButton.svelte';
 import { QUIET_MS } from '$lib/tap-again.svelte';
 import { HikeNotSavedError } from '$lib/tracks/save-recording';
-import { hikes, replaceAll, startHike } from '$lib/journal/store';
+import { hikes, replaceAll, startHike, viewer } from '$lib/journal/store';
 
 const pt = (lat: number, at: number) => ({ lon: 19.32, lat, at, accuracy: 5 });
 const base = { problem: null, onstart: vi.fn(), onstop: vi.fn(), onexport: vi.fn(), onclear: vi.fn() };
@@ -146,7 +146,7 @@ describe('TrackButton', () => {
     expect(name.value).toBe('Track 17 Dec 2026');
     await fireEvent.input(name, { target: { value: 'Morning loop' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
-    expect(onsave).toHaveBeenCalledWith({ name: 'Morning loop', asHike: true, visibility: 'FRIENDS' });
+    expect(onsave).toHaveBeenCalledWith({ name: 'Morning loop', asHike: true, visibility: 'FRIENDS', hideEnds: false });
   });
 
   it('shows share-with and hide-ends only while "Save as a hike" is checked', async () => {
@@ -191,9 +191,9 @@ describe('TrackButton', () => {
 
   describe('saving the line of a hike under way that hides its ends', () => {
     const hide = () => screen.getByLabelText('Hide where it starts and ends') as HTMLInputElement;
-    async function open(older = false, onsave = vi.fn(async (_: unknown) => {})) {
+    async function open(older = false, onsave = vi.fn(async (_: unknown) => {}), owner: string | null = null) {
       const hike = await startHike(null, undefined, { title: 'Walk' });
-      await replaceAll({ hikes: [{ ...get(hikes).get(hike.id)!, hideEnds: true }], routeNotes: [] });
+      await replaceAll({ hikes: [{ ...get(hikes).get(hike.id)!, hideEnds: true, owner }], routeNotes: [] });
       const points = [pt(-33.48, 1_000_000), pt(-33.481, 1_060_000)];
       render(TrackButton, { ...base, onsave, older, recording: false, points });
       await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -203,11 +203,19 @@ describe('TrackButton', () => {
       await replaceAll({ hikes: [], routeNotes: [] });
     });
 
-    it('starts on, and left alone says nothing of it', async () => {
+    it('starts on, and left alone is saved so', async () => {
       const onsave = await open();
       expect(hide().checked).toBe(true);
       await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
-      expect(onsave.mock.calls[0][0]).toEqual({ name: 'Track 1 Jan 1970', asHike: true, visibility: 'FRIENDS' });
+      expect(onsave.mock.calls[0][0]).toEqual({ name: 'Track 1 Jan 1970', asHike: true, visibility: 'FRIENDS', hideEnds: true });
+    });
+
+    it("signed out of that hike's account, the track is a hike of its own: off, and saved so", async () => {
+      const onsave = await open(false, undefined, 'u1');
+      expect(get(viewer)).toBeNull();
+      expect(hide().checked).toBe(false);
+      await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
+      expect(onsave.mock.calls[0][0]).toMatchObject({ hideEnds: false });
     });
 
     it('turned off, says that the hiker chose it', async () => {
@@ -218,8 +226,10 @@ describe('TrackButton', () => {
     });
 
     it('a track from before that hike is a hike of its own: off', async () => {
-      await open(true);
+      const onsave = await open(true);
       expect(hide().checked).toBe(false);
+      await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
+      expect(onsave.mock.calls[0][0]).toMatchObject({ hideEnds: false });
     });
   });
 

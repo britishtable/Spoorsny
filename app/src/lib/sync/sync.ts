@@ -5,7 +5,7 @@ import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, onLocalWrite, now } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
-import { summaryAfterHideEnds } from '$lib/hike/summary-view';
+import { summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
 import { applyServerTrack, loadTracks, onTrackWrite, trackRecords } from '$lib/tracks/store';
 import { pullTracks, pushTracks } from '$lib/tracks/sync';
@@ -128,6 +128,30 @@ function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike
 	return h;
 }
 
+/**
+ * Keeps the server's copy of a hike. Ends hidden here are never lost to a newer copy that shows them, made on a
+ * phone that had not heard: they are hidden on that copy, as a new change. True when that now waits to be sent.
+ */
+async function keepServerHike(s: ServerHike, owner: string, local: Hike | undefined): Promise<boolean> {
+	const h = fromServer(s, owner, local);
+	if (!local?.hideEndsChosen || h.hideEnds || h.deleted) {
+		await applyServerHike(h);
+		return false;
+	}
+	// Later than the copy it changes, even by a clock that is behind.
+	const updatedAt = new Date(Math.max(Date.parse(now()), Date.parse(h.updatedAt) + 1)).toISOString();
+	const hidden: Hike = { ...h, hideEnds: true, hideEndsChosen: true, updatedAt, pending: true };
+	if (h.summary) {
+		// Without the track to measure, everything that could show the ends goes.
+		await loadTracks().catch(() => {});
+		hidden.summary = summaryAfterHideEnds(hidden, h.summary, trackOf(hidden, get(trackRecords))) ?? h.summary;
+	}
+	// Changed here meanwhile: that change is newer, waits to be sent, and has the choice with it.
+	if (get(hikes).get(h.id) !== local) return true;
+	await applyServerHike(hidden);
+	return true;
+}
+
 const problemDetail = (error: unknown) => detailOr(error, "The server didn't accept this hike.");
 
 /** Instants compare as times: the server may drop zero millis ("…:00Z" vs "…:00.000Z"). */
@@ -142,6 +166,7 @@ function heardOfRouteFirst(s: ServerHike, sent?: Hike): void {
 async function push(client: Client, me: string): Promise<void> {
 	const queue = [...get(hikes).values()].filter((h) =>
 		(h.pending || (h.routeFirstWaiting && !h.deleted && !h.syncError)) && (h.owner === null || h.owner === me));
+	const again = new Set<string>();
 	for (const sent of queue) {
 		// Here only for its routeFirst. The first one that gets no answer about it speaks for the rest.
 		if (!sent.pending && Date.now() < routeFirstAgainAt) continue;
@@ -154,7 +179,13 @@ async function push(client: Client, me: string): Promise<void> {
 			heardOfRouteFirst(res.data, sent);
 			// The server now holds this hike under `me`. Record that even if the user signed out
 			// meanwhile, or it would stay unowned and show up for the next person on this phone.
-			if (current === sent) await applyServerHike(fromServer(res.data, me, current));
+			if (current === sent) {
+				// Its hidden ends were put on a newer copy: sent once more now, or with the next sync.
+				if ((await keepServerHike(res.data, me, current)) && !again.has(sent.id)) {
+					again.add(sent.id);
+					queue.push(get(hikes).get(sent.id)!);
+				}
+			}
 			// Edited while in flight: the server's answer is already stale. Claim it and keep it queued.
 			else if (current) await applyServerHike({ ...current, owner: me });
 			stillSignedInAs(me);
@@ -171,9 +202,11 @@ async function push(client: Client, me: string): Promise<void> {
 	}
 }
 
-async function pull(client: Client, me: string): Promise<void> {
+/** True when a hike it brought was changed here, and waits to be sent. */
+async function pull(client: Client, me: string): Promise<boolean> {
 	const key = `syncCursor:${me}`;
 	let since = (await getMeta<number>(key)) ?? 0;
+	let waiting = false;
 	for (;;) {
 		const res = await request(() => client.GET('/api/v1/hikes', { params: { query: { since } } }));
 		stillSignedInAs(me);
@@ -182,12 +215,12 @@ async function pull(client: Client, me: string): Promise<void> {
 			heardOfRouteFirst(s);
 			const local = get(hikes).get(s.id);
 			if (!local || !local.pending || time(s.updatedAt) >= time(local.updatedAt)) {
-				await applyServerHike(fromServer(s, me, local));
+				if (await keepServerHike(s, me, local)) waiting = true;
 			}
 		}
 		since = res.data.next;
 		await setMeta(key, since);
-		if (!res.data.hasMore) return;
+		if (!res.data.hasMore) return waiting;
 	}
 }
 
@@ -243,7 +276,7 @@ async function runOnce(): Promise<void> {
 		// After the hikes: a report may name a hike the server must already hold.
 		await flushOutbox(client, me);
 		stillSignedInAs(me);
-		await pull(client, me);
+		if (await pull(client, me)) await push(client, me);
 		await pullTracks(client, me);
 		// After the hikes (a hike's tick shows only with its hike) and before the photos (a visit's photo needs its visit).
 		await visitPhase(() => pullVisits(client, me));

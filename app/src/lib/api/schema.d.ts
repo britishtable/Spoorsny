@@ -1684,7 +1684,7 @@ export interface components {
             description?: string;
             /** Format: date-time */
             finishedAt?: string | null;
-            /** @description Others don't see where the hike's line starts and ends. True is always taken. False is taken for a new hike, and for one stored as true only with showEndsChosen; otherwise the stored true stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is false in a new hike */
+            /** @description Others don't see where the hike's line starts and ends. True is taken unless the whole write is older than what is stored and so not taken: the answer then shows the ends, and the app sends the hiding again as a new edit. False is taken for a new hike, and for one stored as true only with showEndsChosen; otherwise the stored true stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is false in a new hike */
             hideEnds?: boolean;
             notes: string;
             /** @enum {string} */
