@@ -41,6 +41,78 @@ describe('climbOf', () => {
   });
 });
 
+/** A walk of a fix a second whose speeds, east and up in m/s, are given for so many seconds each. */
+function legs(parts: { s: number; east?: number; up?: number }[], { posM = 0, altM = 0, seed = 1 } = {}): TrackPt[] {
+  let state = seed;
+  const rand = () => ((state = (state * 48271) % 2147483647) / 2147483647);
+  const normal = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+  const wander = (m: number, tauS: number) => {
+    const k = Math.exp(-1 / tauS);
+    let v = m * normal();
+    return () => (v = k * v + Math.sqrt(1 - k * k) * m * normal());
+  };
+  const [x, y, z] = [wander(posM, 60), wander(posM, 60), wander(altM, 40)];
+  const out: TrackPt[] = [];
+  let [e, h, t] = [0, 500, 0];
+  for (const p of parts) {
+    for (let i = 0; i < p.s; i++) {
+      out.push([19 + (e + x()) / 92_700, -33.5 + y() / 111_195, h + z(), t]);
+      [e, h, t] = [e + (p.east ?? 0), h + (p.up ?? 0), t + 1000];
+    }
+  }
+  return out;
+}
+
+describe('moving and stopped', () => {
+  // 630 m of climb an hour on ground so steep that the map moves by 0.18 m a second.
+  it.each([1, 2, 3])('a slow, steep climb is moving, however little ground it covers (walk %i)', (seed) => {
+    const s = legs([{ s: 3600, east: 0.18, up: 0.175 }], { posM: 3, altM: 12, seed });
+    expect(walkedStretch(s).movingS!).toBeGreaterThan(3300);
+    expect(walkedStretch(s, s.map((_, i) => 500 + i * 0.175)).movingS!).toBeGreaterThan(3400);
+  });
+
+  it('and so is a slow, steep way down', () => {
+    expect(walkedStretch(legs([{ s: 3600, east: 0.15, up: -0.175 }], { posM: 3, altM: 12 })).movingS!).toBeGreaterThan(3300);
+  });
+
+  it('a rest on such a climb is still a stop', () => {
+    const s = legs([{ s: 1800, east: 0.18, up: 0.175 }, { s: 1200 }, { s: 1800, east: 0.18, up: 0.175 }], { posM: 3, altM: 5 });
+    expect(Math.abs(walkedStretch(s).movingS! - 3600)).toBeLessThan(420);
+  });
+
+  it.each([1, 2, 3, 4])('a phone lying still under a rough sky walks nowhere (stand %i)', (seed) => {
+    const s = legs([{ s: 600, east: 1.2 }, { s: 5400 }, { s: 600, east: 1.2 }], { posM: 8, altM: 12, seed });
+    for (const got of [walkedStretch(s), walkedStretch(recorded([s], RECORD_STEP_M)[0])]) {
+      expect(got.distanceM).toBeGreaterThan(1350);
+      expect(got.distanceM).toBeLessThan(1650);
+      expect(got.movingS!).toBeLessThan(1500);
+    }
+  });
+});
+
+describe('a clock that goes wrong', () => {
+  const walk = () => syntheticWalk().segments[0].slice(0, 6000);
+  const figures = (s: TrackPt[]) => walkedStretch(s);
+  const spoil = (at: number, time: number | null) => walk().map((p, i): TrackPt => (i === at ? [p[0], p[1], p[2], time] : p));
+
+  it.each([
+    ['one missing time', 3000, null],
+    ['one missing at the start', 0, null],
+    ['one a year ahead', 3000, 366 * 86_400_000],
+    ['one an hour ahead', 3000, 3_600_000],
+    ['the last a year ahead', 5999, 366 * 86_400_000],
+    ['the first a year ahead', 0, 366 * 86_400_000],
+    ['one an hour back', 3000, -3_600_000],
+    ['the first from 1970', 0, -Infinity]
+  ])('%s changes nothing to speak of', (_what, at, off) => {
+    const good = figures(walk());
+    const got = figures(spoil(at, off === null ? null : off === -Infinity ? 0 : walk()[at][3]! + off));
+    within(got.distanceM, good.distanceM, 0.01);
+    within(got.ascentM!, good.ascentM!, 0.02);
+    within(got.movingS!, good.movingS!, 0.02);
+  });
+});
+
 describe('a noisy recording of a walk of known length', () => {
   it.each([1, 2, 3, 4])('comes to what was walked, a fix a second (walk %i)', (seed) => {
     const w = syntheticWalk({ seed });

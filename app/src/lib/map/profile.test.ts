@@ -5,6 +5,8 @@ import {
   nearestOnLine, locateOnLine, formatDistance, ASCENT_THRESHOLD_M, GROUND_FILL_MAX_M, type Point3
 } from './profile';
 import { haversineM } from './snap';
+import { readFileSync } from 'node:fs';
+import { walkedTrack } from '../tracks/walked';
 
 // A line running due east at a constant latitude: each step is ~92 m here.
 const flat: Point3[] = [
@@ -507,5 +509,17 @@ describe('groundHeights: heights at the DEM resolution', () => {
   it('leaves heights alone where the line covers no ground (heights alone, as the pace reads them)', () => {
     const still: Point3[] = [[0, 0, 100], [0, 0, 130], [0, 0, 110], [0, 0, 150]];
     expect(totalAscentM(still)).toBe(70);
+  });
+});
+
+describe('a drawn route', () => {
+  it('comes to the distance and climb it always has, however recordings are measured', () => {
+    const lines = JSON.parse(readFileSync('../data/route-lines.geojson', 'utf8')) as
+      { features: { properties: { segmentId: string }; geometry: { coordinates: Point3[] } }[] };
+    const line = lines.features.find((f) => f.properties.segmentId === 'table-mountain--atlantic-west--grootkop-yellowwood-traverse/main/main')!.geometry.coordinates;
+    expect([Math.round(totalDistanceM(line)), Math.round(totalAscentM(line)!)]).toEqual([1499, 163]);
+    // And saved as a track of the hiker's own: it has no times, so it is measured as drawn.
+    const track = walkedTrack([line.map((p) => [p[0], p[1], p[2] ?? null, null])]);
+    expect([Math.round(track.distanceM), Math.round(track.ascentM!)]).toEqual([1499, 163]);
   });
 });
