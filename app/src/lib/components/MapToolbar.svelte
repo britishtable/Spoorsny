@@ -43,7 +43,8 @@
 
   // Nothing social while a hike is under way, whatever the map is showing: in hiking mode, or started
   // without it, or in hiking mode before the phone closed the app. One that looks forgotten is not on.
-  let hikeOn = $derived($hikeSession !== null || ($activeHike !== null && !$forgotten));
+  const FRIENDS_ON_A_HIKE = false;
+  let hikeOn = $derived(!FRIENDS_ON_A_HIKE && ($hikeSession !== null || ($activeHike !== null && !$forgotten)));
   // Not known until the hikes have been read from the phone: the button's place is then kept, and empty.
   let unknown = $derived(social && !hikeOn && !$journalLoaded);
   let corner = $derived(social && !hikeOn && !unknown);

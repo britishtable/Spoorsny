@@ -192,7 +192,7 @@ describe('home page in hiking mode', () => {
     expect(h.setPeek).toHaveBeenLastCalledWith(false);
   });
 
-  it('the Layers list open at 30 s holds the peek until it is done with', async () => {
+  it('the Layers list open at 30 s holds the peek, and closing it leaves 30 s more to look', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     at('/?hike=h1');
     render(Page, { data: { entries, areas, areaPages: [] } });
@@ -203,6 +203,9 @@ describe('home page in hiking mode', () => {
     expect(get(h.session)?.peek).toBe(true);
     await fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     await tick();
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(get(h.session)?.peek).toBe(true);
+    await vi.advanceTimersByTimeAsync(1_500);
     expect(h.setPeek).toHaveBeenLastCalledWith(false);
   });
 

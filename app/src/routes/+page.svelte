@@ -621,8 +621,15 @@
     if (!peeking) return;
     const timer = peekReturn(() => setPeek(false));
     peekTimer = timer;
+    // Layers is used to look at the map: closing it is a touch, and leaves the time to look. Heard before the next, which would go back at once.
+    let listed = false;
+    const offLayers = layersOpen.subscribe((open) => {
+      if (listed && !open) timer.touch();
+      listed = open;
+    });
     const off = tappedOpen.subscribe((open) => timer.card(open));
     return () => {
+      offLayers();
       off();
       timer.stop();
       peekTimer = null;
@@ -911,6 +918,8 @@
   .split.hiking :global(.locate-slot) { bottom: calc(8px + var(--ks-hike-bar-h, 64px) + 8px); }
   .split.hiking :global(.locate-slot .mark) { display: none; }
   /* And the compass, on the other side. */
+  /* No room between hiking mode's strip and bar for more than the compass; two fingers or a wheel still zoom. */
+  @media (max-height: 600px) { .split.hiking :global(:is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out)) { display: none; } }
   .split.hiking :global(.maplibregl-ctrl-bottom-left) { bottom: calc(8px + var(--ks-hike-bar-h, 64px)); }
   /* Where the pane is too narrow for the notice or card to clear those buttons, they make room. */
   @media (max-width: 40rem) {

@@ -141,6 +141,8 @@ for (const { width, height, larger } of [
     await page.setViewportSize({ width, height });
     if (larger) await page.addInitScript(() => localStorage.setItem('ks-larger-text', '1'));
     await phoneFont(page);
+    // Late enough in the day to be told to turn back.
+    await page.clock.setFixedTime(new Date('2026-12-22T18:20:00+02:00'));
     await onTheHike(context, page);
     const bar = page.getByRole('navigation', { name: 'Hike' });
     const strip = page.getByTestId('hike-strip');
@@ -148,7 +150,14 @@ for (const { width, height, larger } of [
     const layers = page.getByRole('button', { name: 'Layers' });
     expect(await reached(layers)).toBe(true);
     await shot(page, info, `whole-map-${width}`);
-    const rest = strip.getByText(/^Turn back|^Elevation/);
+    const rest = strip.getByText(/^Elevation/);
+    const turn = strip.getByText(/^Turn back by/);
+    await expect(turn).toHaveAttribute('data-tone', 'warn');
+    if (width === 320) {
+      // The map's own controls have room above the bar, clear of the strip.
+      const s = await box(strip);
+      for (const c of await page.locator('.maplibregl-ctrl-bottom-left button').all()) if (await c.isVisible()) expect(apart(s, await box(c))).toBe(true);
+    }
     await expect(rest.first()).toBeVisible();
     // The menu is over the strip. Before 3D: a slow machine draws that for longer than the whole map stays without a touch.
     await page.getByRole('button', { name: 'Menu' }).click();
@@ -174,6 +183,8 @@ for (const { width, height, larger } of [
     // How far there is to go stays in sight.
     await expect(strip.getByRole('status')).toBeVisible();
     await expect(rest.first()).toBeHidden();
+    // So does a warning to turn back.
+    await expect(turn).toBeVisible();
     const controls = list.locator('input, button');
     const count = await controls.count();
     expect(count).toBeGreaterThan(5);
