@@ -47,8 +47,10 @@ export interface Row {
 
 type Lines = Parameters<typeof planSegments>[0];
 
-export function truthRows(): Row[] {
-  const truth = readJson<{ rows: TruthRow[] }>(resolve(TOOLS, 'truth.json')).rows;
+/** `more`: with the times found since the fitting (more-times.json), which it never saw. */
+export function truthRows(more = false): Row[] {
+  const from = [resolve(TOOLS, 'truth.json'), ...(more ? [resolve(app, 'scripts/walking-time/more-times.json')] : [])];
+  const truth = from.flatMap((path) => readJson<{ rows: TruthRow[] }>(path).rows);
   const index = new Map(readJson<RouteIndexEntry[]>(resolve(DATA, 'routes-index.json')).map((e) => [e.id, e]));
   const lines = readJson<Lines>(resolve(DATA, 'route-lines.geojson'));
   return truth.map((t) => {

@@ -28,12 +28,12 @@ export interface Ground {
 }
 
 /**
- * Fitted to published walking times for South African routes, stops included, and set to come out
- * long rather than short (docs/superpowers/specs/2026-12-24-walking-time-model.md). Each step of the guide's
- * grade makes the climbing and the way down, not the level walking, this much slower.
+ * The middle of the walking times published for South African routes, stops included: as often too long as too
+ * short (scripts/walking-time/calibrate.test.ts holds it to them). Each step of the guide's grade makes the
+ * climbing and the way down, not the level walking, this much slower.
  */
-const MIN_PER_KM = 21;
-const MIN_PER_100_M_UP = 11.5;
+const MIN_PER_KM = 17.5;
+const MIN_PER_100_M_UP = 9.6;
 const DOWN_SHARE = 0.5;
 const PER_GRADE = 1.25;
 
@@ -41,24 +41,38 @@ const PER_GRADE = 1.25;
 const UNGRADED_AS = 2;
 
 /**
- * Seconds a stretch takes. `pace` is one hiker's own against this: 1.2 is a fifth slower. With no
- * grade (`rough` null) the time is less sure.
+ * The fair time for a stretch, in seconds: what a guide would give. `pace` is one hiker's own against this: 1.2
+ * is a fifth slower. With no grade (`rough` null) the time is less sure.
  */
-export function walkS(ground: Ground, rough: number | null, pace = 1): number {
+export function typicalS(ground: Ground, rough: number | null, pace = 1): number {
   const vertical = (ground.climbM + ground.descentM * DOWN_SHARE) / 100;
   const slower = PER_GRADE ** (rough ?? UNGRADED_AS);
   return ((ground.distanceM / 1000) * MIN_PER_KM + vertical * MIN_PER_100_M_UP * slower) * 60 * pace;
 }
 
+/** The middle half of the published times fall between these times typicalS. */
+export const SPREAD: readonly [number, number] = [0.9, 1.3];
+
+/** What a hiker on the way is told to allow, over typicalS. */
+const ALLOW = 1.2;
+/** What a hiker who must be down by dark is given, over typicalS. */
+export const SAFETY = 1.5;
+
+/**
+ * Seconds to allow for a stretch, on the long side: the time left while walking, and what a hiker's own `pace`
+ * is measured against.
+ */
+export function walkS(ground: Ground, rough: number | null, pace = 1): number {
+  return typicalS(ground, rough, pace) * ALLOW;
+}
+
 /** What a route of no known grade counts as where too short a time would matter: middling. */
 export const UNGRADED = 3;
-/** Added for safety where a hiker must be down by dark. */
-const CAUTION = 1.25;
 
 /**
  * Seconds a stretch takes when it had better not take longer: the time to turn back by. The
- * hiker's own pace can add to it, never take from it.
+ * hiker's own pace, against walkS, can add to it, never take from it.
  */
 export function cautiousS(ground: Ground, rough: number | null, pace = 1): number {
-  return Math.max(walkS(ground, rough ?? UNGRADED) * CAUTION, walkS(ground, rough, pace));
+  return Math.max(typicalS(ground, rough ?? UNGRADED) * SAFETY, walkS(ground, rough, pace));
 }

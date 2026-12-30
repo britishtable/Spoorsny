@@ -15,7 +15,7 @@ import type { Row } from './rows';
 import { tables, training } from './score';
 
 type Params = [flat: number, up: number, grade: number];
-/** What the fitted middle is lengthened by, so that the estimate errs long: LATE in the write-up. */
+/** What a hiker on the way is told to allow, over the fitted middle: ALLOW in walking-time.ts. */
 const LATE = 1.2;
 const UNGRADED_AS = 2;
 

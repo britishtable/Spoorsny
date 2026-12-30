@@ -1,0 +1,9 @@
+{
+  "about": "Published times found after tools/walking-time/truth.json was made, by its rule and in its form. The model was not fitted to them.",
+  "rows": [
+    {"route": "osm-way-746880508", "leg": "once", "hours": [1, 2], "publishedKm": 2.4, "says": "Trail note: 2.4 km, 1 to 2 hours, moderate, by the reserve's figures"},
+    {"route": "osm-way-1425341170", "leg": "round", "hours": [0.75, 1], "publishedKm": 1.1, "says": "Trail note: 1.1 km, 45 minutes to an hour, easy"},
+    {"route": "osm-way-844547249", "leg": "round", "hours": [2, 3], "publishedKm": 5.2, "says": "Trail note: 5.2 km by the green route, 2 to 3 hours"},
+    {"route": "osm-way-1325427388", "leg": "once", "hours": [0.5, 0.5], "publishedKm": 0.7, "says": "Trail note: The farm allows about 30 minutes; the mapped line is about 700 m"}
+  ]
+}

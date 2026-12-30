@@ -18,13 +18,15 @@ import { JSDOM } from 'jsdom';
 import { buildSummary } from '../../src/lib/hike/summary';
 import { parseGpx } from '../../src/lib/tracks/gpx';
 import type { Point3 } from '../../src/lib/map/profile';
-import { cautious, naismith, spoorsny, tobler, type Formula } from './formulas';
+import { cautious, langmuir, naismith, spoorsny, tobler, typical, type Formula } from './formulas';
 import { readJson, TOOLS, truthRows, type Row } from './rows';
 
 export const FORMULAS: Record<string, Formula> = {
   Naismith: naismith,
+  'Naismith, Langmuir': langmuir,
   Tobler: tobler,
-  Spoorsny: spoorsny,
+  'Spoorsny, typical': typical,
+  'Spoorsny, to allow': spoorsny,
   'Spoorsny, to be safe': cautious
 };
 
@@ -41,16 +43,21 @@ export interface Score {
   worst: { by: number; id: string } | null;
 }
 
+export function quantile(of: number[], p: number): number {
+  const sorted = [...of].sort((a, b) => a - b);
+  const at = (sorted.length - 1) * p;
+  const [lo, hi] = [sorted[Math.floor(at)], sorted[Math.ceil(at)]];
+  return lo + (hi - lo) * (at - Math.floor(at));
+}
+
 export function score(rows: Row[], f: Formula): Score {
   const all = rows.map((r) => ({ r, ratio: f(r) / r.hours, below: f(r) < r.range[0] }));
   const share = (k: number) => k / rows.length;
-  const sorted = all.map((x) => x.ratio).sort((a, b) => a - b);
   const low = all.reduce((m, x) => (x.ratio < m.ratio ? x : m), all[0]);
-  const mid = (sorted.length - 1) / 2;
   return {
     n: rows.length,
     miss: share(all.reduce((s, x) => s + Math.abs(x.ratio - 1), 0)),
-    ratio: (sorted[Math.floor(mid)] + sorted[Math.ceil(mid)]) / 2,
+    ratio: quantile(all.map((x) => x.ratio), 0.5),
     short: share(all.filter((x) => x.ratio < 1).length),
     belowRange: share(all.filter((x) => x.below).length),
     worst: low.ratio < 1 ? { by: 1 - low.ratio, id: low.r.id } : null
