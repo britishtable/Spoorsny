@@ -44,13 +44,13 @@ async function waited(me: string | null, now: number): Promise<Adoption[]> {
  *
  * Signed in, only for after a sync has read the account's hikes and tracks: until then a hike not
  * here may be there. Makes nothing before the device's own hikes have been read. A recording first
- * seen just now, or still being saved, is left for a later run.
+ * seen just now (unless told not to `wait`), or still being saved, is left for a later run.
  */
-export async function adoptRecordings(now = Date.now()): Promise<{ adopted: number }> {
+export async function adoptRecordings(now = Date.now(), wait = true): Promise<{ adopted: number }> {
   const me = get(viewer);
   if (!get(journalLoaded)) return { adopted: 0 };
   await loadTracks();
-  const due = await waited(me, now);
+  const due = wait ? await waited(me, now) : missing(me);
   if (!due.length) return { adopted: 0 };
   // The hikes count as loaded even when reading them failed: one on the device and not in memory would
   // be made again, over what the hiker wrote in it.
@@ -69,7 +69,10 @@ export async function adoptRecordings(now = Date.now()): Promise<{ adopted: numb
   return { adopted };
 }
 
-/** At app start, once the sign-in and the hikes have been read. With a session it does nothing: the sync adopts, once it has pulled. */
+/**
+ * At app start, once the sign-in and the hikes have been read. With a session it does nothing: the sync
+ * adopts, once it has pulled. Without one there is no wait: no other device can send a hike.
+ */
 export async function adoptWhenSignedOut(): Promise<void> {
-  if (!get(session)) await adoptRecordings();
+  if (!get(session)) await adoptRecordings(Date.now(), false);
 }

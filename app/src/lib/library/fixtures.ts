@@ -126,6 +126,13 @@ export const CASES: Case[] = [
     expected: { ...NOTHING, hikes: [{ id: 't1', line: 't1' }] }
   },
   {
+    name: 'a hike made for a recording is not listed beside the hiker’s own hike when their track is deleted',
+    hikes: [hikeOf({ id: 't1', trackId: 't1' }), hikeOf({ id: 'own', trackId: 't1' })],
+    tracks: [trackOf({ id: 't1', deleted: true, segments: [] })],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 'own', line: null }] }
+  },
+  {
     name: 'a hike made for a recording is still listed when its track is gone',
     hikes: [hikeOf({ id: 't1', trackId: 't1' })],
     tracks: [],

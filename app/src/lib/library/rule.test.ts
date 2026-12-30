@@ -49,6 +49,15 @@ it('of two hikes on one track the older takes the line', () => {
   expect(lib.hikes.find((h) => h.hike.id === 'old')?.line?.id).toBe('t8');
   expect(lib.hikes.find((h) => h.hike.id === 'new')?.line).toBeNull();
 });
+it('a hike made for a track is not listed while another live hike points at it, whether the track is here, deleted or missing', () => {
+  const made = hikeOf({ id: 't', trackId: 't' });
+  const own = hikeOf({ id: 'own', trackId: 't' });
+  const listed = (hikes: typeof made[], tracks: ReturnType<typeof trackOf>[]) => library(hikes, tracks).hikes.map((h) => h.hike.id);
+  for (const tracks of [[trackOf({ id: 't' })], [trackOf({ id: 't', deleted: true, segments: [] })], []]) {
+    expect(listed([made, own], tracks)).toEqual(['own']);
+    expect(listed([made, { ...own, deleted: true }], tracks)).toEqual(['t']);
+  }
+});
 it('a hike with no line and a recording of the same day whose times overlap it are paired, not adopted', () => {
   const h = hikeOf({ id: 'h9', trackId: null, date: '2026-12-21', startedAt: '2026-12-21T05:00:00Z', finishedAt: '2026-12-21T07:30:00Z' });
   const t = trackOf({ id: 't9', source: 'recorded', startedAt: Date.parse('2026-12-21T05:01:00Z'), endedAt: Date.parse('2026-12-21T08:10:00Z') });

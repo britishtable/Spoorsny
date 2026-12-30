@@ -250,13 +250,23 @@ describe('adopting at app start', () => {
   it('with no session, adopts once the hikes and the tracks have been read', async () => {
     const device = globalThis.indexedDB as IDBFactory;
     await app.seedTrack({ id: 't1' });
-    await app.adoptRecordings(SEEN);
     const again = await open(device);
     await again.adoptWhenSignedOut();
     expect(get(again.hikes).size).toBe(0);
     await again.hydrate();
     await again.adoptWhenSignedOut();
     expect(get(again.hikes).get('t1')).toMatchObject({ visibility: 'PRIVATE', owner: null });
+  });
+
+  it('with no session, does not wait, but leaves a recording that is being saved', async () => {
+    await app.seedTrack({ id: 't1', addedAt: Date.now() });
+    await app.seedTrack({ id: 't2', addedAt: Date.now() });
+    const saved = app.markBeingSaved('t1');
+    await app.adoptWhenSignedOut();
+    expect([...get(app.hikes).keys()]).toEqual(['t2']);
+    saved();
+    await app.adoptWhenSignedOut();
+    expect([...get(app.hikes).keys()].sort()).toEqual(['t1', 't2']);
   });
 
   it('with a session, leaves it to the sync', async () => {
@@ -266,7 +276,8 @@ describe('adopting at app start', () => {
     await app.adoptRecordings(SEEN);
     await app.adoptWhenSignedOut();
     expect(get(app.hikes).size).toBe(0);
-    // It is only the session that holds it back.
-    expect(await app.adopt()).toEqual({ adopted: 1 });
+    // The sync's own run waits, then makes it.
+    expect(await app.adoptRecordings(SEEN + 9 * MIN)).toEqual({ adopted: 0 });
+    expect(await app.adoptRecordings(SEEN + 11 * MIN)).toEqual({ adopted: 1 });
   });
 });

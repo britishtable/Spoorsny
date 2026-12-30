@@ -14,7 +14,7 @@ export interface OwnHike { hike: Hike; line: SavedTrack | null }
 export interface Adoption { id: string; title: string; date: string | null; startedAt: string | null; finishedAt: string | null; trackId: string }
 export interface Pairing { hikeId: string; trackId: string }
 export interface Library {
-  /** Live hikes, each with the line it owns, newest first. Not one made for a track another hike owns. */
+  /** Live hikes, each with the line it owns, newest first. Not one made for a track another hike points at. */
   hikes: OwnHike[];
   /** Imported tracks no live hike owns. */
   routes: SavedTrack[];
@@ -147,8 +147,9 @@ export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: Readonl
   const paired = new Set(pair.map((p) => p.trackId));
   const adopt = [...recordings.keys()].filter((id) => !paired.has(id)).map((id) => adoptionOf(liveTracks.get(id)!));
 
-  /** Made for a track that is another hike's line: the same walk twice. It is kept, and not listed. */
-  const redundant = (h: Hike) => madeForTrack(h) && owned.has(h.id) && !lines.has(h.id);
+  // Made for a track another hike points at: the same walk twice, with the track or without. It is kept, and not listed.
+  const pointedAt = new Set(live.filter((h) => !madeForTrack(h)).map((h) => h.trackId));
+  const redundant = (h: Hike) => madeForTrack(h) && pointedAt.has(h.id);
   return {
     hikes: live.filter((h) => !redundant(h)).sort(newestFirst).map((hike) => ({ hike, line: lines.get(hike.id) ?? null })),
     routes, adopt, pair, unread
