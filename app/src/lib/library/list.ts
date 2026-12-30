@@ -64,7 +64,11 @@ const ELSEWHERE = 'Elsewhere';
 // A hike's day is a day and no instant: read and said in one zone, so that no phone's own zone moves it.
 const dayFmt = new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const monthFmt = new Intl.DateTimeFormat('en-ZA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const said = (fmt: Intl.DateTimeFormat, date: string): string => fmt.format(new Date(`${date}T00:00:00Z`));
+/** A day that is none, as an edited backup can carry, is said as it stands (`raw`). */
+function said(fmt: Intl.DateTimeFormat, date: string, raw = date): string {
+  const at = new Date(`${date}T00:00:00Z`);
+  return Number.isNaN(at.getTime()) ? raw : fmt.format(at);
+}
 
 const metres = (m: number): string => `${Math.round(m).toLocaleString('en-US')} m`;
 const counted = (n: number, one: string): string => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`;
@@ -186,7 +190,7 @@ export function group(rows: Row[], by: GroupBy, sort: SortBy): Group[] {
     : gathered(rows, (r) => r.date?.slice(0, 7) ?? '').sort(([a], [b]) => byText(b, a));
   return groups.map(([key, of]) => ({
     key: key || 'none',
-    heading: by === 'area' ? of[0].regionLabel || ELSEWHERE : key ? said(monthFmt, `${key}-01`) : NO_DATE,
+    heading: by === 'area' ? of[0].regionLabel || ELSEWHERE : key ? said(monthFmt, `${key}-01`, key) : NO_DATE,
     note: countAndDistance(of),
     rows: of.sort(ORDER[sort])
   }));

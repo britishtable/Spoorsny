@@ -94,7 +94,7 @@ test('no two route pages share a title, and the sitemap lists every trail once @
 
 test('no personal page is offered to a search engine, and every public one is @core', async ({ request }) => {
   const head = async (path: string) => (await (await request.get(path)).text()).split('</head>')[0];
-  for (const path of ['account', 'admin', 'been', 'f', 'friends', 'friends/hike', 'hike', 'profile', 'reset-password', 'settings', 't', 'tracks', 'verify-email']) {
+  for (const path of ['account', 'admin', 'been', 'f', 'friends', 'friends/hike', 'hike', 'hikes', 'profile', 'reset-password', 'settings', 't', 'tracks', 'verify-email']) {
     const html = await head(path);
     expect(html.match(/<meta name="robots" content="noindex"\s*\/?>/g), path).toHaveLength(1);
     expect(html, path).not.toContain('rel="canonical"');

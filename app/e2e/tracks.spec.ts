@@ -184,12 +184,4 @@ test.describe('My tracks', () => {
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'notes.gpx', mimeType: 'text/plain', buffer: Buffer.from('hello') });
     await expect(page.getByRole('alert')).toHaveText("This isn't a GPX file.");
   });
-
-  test('the menu leads to My tracks', async ({ page }) => {
-    await page.goto('');
-    await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'Menu' }).click();
-    await page.getByRole('menuitem', { name: 'My tracks' }).click();
-    await expect(page.getByRole('heading', { name: 'My tracks' })).toBeVisible();
-  });
-});
+});

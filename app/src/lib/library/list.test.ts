@@ -132,6 +132,15 @@ describe('rowOf', () => {
   });
 });
 
+describe('a day that is no day, as an edited backup can carry', () => {
+  const odd = row({ hike: hikeOf({ id: 'h-odd', date: '2026-13-45' }), line: null });
+
+  it('is said as it stands, and so is its month', () => {
+    expect(odd.day).toBe('2026-13-45');
+    expect(group([odd, ...rows], 'date', 'newest').map((g) => g.heading)).toEqual(['2026-13', 'December 2026', 'November 2026']);
+  });
+});
+
 describe('totals', () => {
   it('counts the hikes and adds up their figures', () => {
     expect(totals(rows)).toBe('3 hikes · 29.4 km · 1,670 m climbed');

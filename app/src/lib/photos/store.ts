@@ -123,6 +123,13 @@ export function photosOf(hikeId: string): Readable<Photo[]> {
   });
 }
 
+/** How many live photos each hike has that the viewer may see, by the hike's id; one with none is left out. */
+export const photoCounts: Readable<ReadonlyMap<string, number>> = derived([list, viewer], ([$l, $v]) => {
+  const counts = new Map<string, number>();
+  for (const p of $l) if (p.hikeId && shown(p, $v)) counts.set(p.hikeId, (counts.get(p.hikeId) ?? 0) + 1);
+  return counts;
+});
+
 /** Live photos of a by-hand visit that the viewer may see, in the same order. */
 export function photosOfVisit(visitId: string): Readable<Photo[]> {
   return derived([list, viewer], ([$l, $v]) => $l.filter((p) => p.visitId === visitId && shown(p, $v)).sort(byTaken));

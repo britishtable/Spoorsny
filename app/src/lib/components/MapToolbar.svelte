@@ -29,10 +29,10 @@
   import { startFreeWalk } from '$lib/hike/free-walk';
   import UnsavedTrack from './UnsavedTrack.svelte';
   import { hikeSession } from '$lib/hike/session.svelte';
-  import { activeHike, walkedHikes } from '$lib/journal/store';
+  import { activeHike } from '$lib/journal/store';
+  import { ownHikes, ownRoutes } from '$lib/library/store';
   import { beenIds, loadVisits } from '$lib/visits/store';
   import type { Landmark } from '$lib/map/landmarks';
-  import { session } from '$lib/account/session';
   import { NATIVE } from '$lib/native/flag';
   import { closeOnBack } from '$lib/native/back';
   import { forecast, forecastRow, forecastUpdate, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, regionForecastKey, type Weather } from '$lib/map/forecast';
@@ -289,7 +289,7 @@
   }
 </script>
 
-<!-- A row that says how many this phone holds; nothing where it holds none. Read out as "Your hikes, 12". -->
+<!-- A row that says how many this phone holds; nothing where it holds none. Read out as "Hikes, 12". -->
 {#snippet counted(name: string, href: string, count: number)}
   <a class="ks-row" role="menuitem" {href} aria-label={count ? `${name}, ${count}` : undefined}>{name}{#if count}<span class="hint">{count}</span>{/if}</a>
 {/snippet}
@@ -328,9 +328,12 @@
           {/if}
           <div class="record" role="group" aria-labelledby="record-h">
             <p class="record-h" id="record-h">Your record</p>
-            {#if $session}{@render counted('Your hikes', `${base}/profile`, $walkedHikes.length)}{/if}
-            <a class="ks-row" role="menuitem" href="{base}/tracks">My tracks</a>
+            {@render counted('Hikes', `${base}/hikes`, $ownHikes.length)}
             {@render counted("Places you've been", `${base}/been`, $beenIds.size)}
+          </div>
+          <div class="record" role="group" aria-labelledby="planning-h">
+            <p class="record-h" id="planning-h">Planning</p>
+            {@render counted('Routes to follow', `${base}/routes`, $ownRoutes.length)}
           </div>
           <a class="ks-row" role="menuitem" href="{base}/settings">Settings</a>
           <a class="ks-row" role="menuitem" href="{base}/account">Account</a>
@@ -474,8 +477,8 @@
   @media (prefers-reduced-motion: reduce) { .tog::after { transition: none; } }
   .tog.on { background: #2f7d4f; }
   .tog.on::after { left: 14px; }
-  /* What the hiker has walked: a group set apart by the space around it, under its name. The heading is the
-     pages' .ks-group-title, in the ink of what lies over the map. */
+  /* What the hiker has walked, then what they plan to: each a group set apart by the space around it, under its
+     name. The heading is the pages' .ks-group-title, in the ink of what lies over the map. */
   .record { display: flex; flex-direction: column; margin: 0.75rem 0; }
   .record-h {
     margin: 0; padding: 0 0.8rem 0.25rem; font-size: var(--ks-text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;

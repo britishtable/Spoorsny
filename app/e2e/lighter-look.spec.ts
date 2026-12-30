@@ -114,7 +114,7 @@ test('the menu is plain rows under a small heading, with counts from the phone a
   const asked: string[] = [];
   page.on('request', (r) => { if (/\/(api|data)\//.test(r.url())) asked.push(r.url()); });
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  const hikes = page.getByRole('menuitem', { name: 'Your hikes, 3', exact: true });
+  const hikes = page.getByRole('menuitem', { name: 'Hikes, 3', exact: true });
   await expect(hikes).toBeVisible();
   await expect(page.getByRole('menuitem', { name: "Places you've been, 2", exact: true })).toBeVisible();
 

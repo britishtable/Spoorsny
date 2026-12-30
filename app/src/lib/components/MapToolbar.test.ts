@@ -52,7 +52,7 @@ describe('MapToolbar', () => {
     render(MapToolbar);
     await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     expect(screen.getByRole('menuitem', { name: 'Settings' })).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: 'My tracks' }).getAttribute('href')).toMatch(/\/tracks$/);
+    expect(screen.getByRole('menuitem', { name: 'Hikes' }).getAttribute('href')).toMatch(/\/hikes$/);
     expect(screen.getByRole('menuitem', { name: 'Account' })).toBeTruthy();
   });
 
@@ -410,14 +410,15 @@ describe('MapToolbar', () => {
     expect(screen.getByRole('menuitem', { name: 'Forecast: No forecast saved' })).toBeTruthy();
   });
 
-  it('gathers what you have walked as your record, and leaves Friends to the corner', async () => {
+  it('gathers what you have walked as your record, signed in or not, and what you plan to walk, and leaves Friends to the corner', async () => {
     const { configureSession, restoreSession } = await import('$lib/account/session');
-    const rows = () => within(screen.getByRole('group', { name: 'Your record' })).getAllByRole('menuitem')
+    const rows = (group = 'Your record') => within(screen.getByRole('group', { name: group })).getAllByRole('menuitem')
       .map((x) => [x.textContent?.trim(), x.getAttribute('href')]);
-    const own = [['My tracks', '/tracks'], ["Places you've been", '/been']];
+    const own = [['Hikes', '/hikes'], ["Places you've been", '/been']];
     const { unmount } = render(MapToolbar);
     await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     expect(rows()).toEqual(own);
+    expect(rows('Planning')).toEqual([['Routes to follow', '/routes']]);
     expect(screen.queryByRole('menuitem', { name: /^Friends/ })).toBeNull();
     unmount();
     const s = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user: { id: 'u1', displayName: 'T', initials: 'T', role: 'USER' as const } };
@@ -426,7 +427,7 @@ describe('MapToolbar', () => {
     try {
       render(MapToolbar);
       await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-      expect(rows()).toEqual([['Your hikes', '/profile'], ...own]);
+      expect(rows()).toEqual(own);
       expect(screen.queryByRole('menuitem', { name: /^Friends/ })).toBeNull();
       expect(screen.queryByRole('menuitem', { name: 'Your profile' })).toBeNull();
     } finally {
@@ -440,7 +441,7 @@ describe('MapToolbar', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     const items = [...screen.getByRole('menu').querySelectorAll('[role^="menuitem"]')];
     expect(items.map((x) => x.textContent?.trim().replace(/\s+/g, ' '))).toEqual(['Emergency', 'Forecast No forecast saved', 'Battery saver',
-      'Free walk in hiking mode', 'My tracks', "Places you've been", 'Settings', 'Account', 'Contour Golf a map-reading game']);
+      'Free walk in hiking mode', 'Hikes', "Places you've been", 'Routes to follow', 'Settings', 'Account', 'Contour Golf a map-reading game']);
   });
 });
 
@@ -475,8 +476,9 @@ describe("the counts at the end of the menu's rows", () => {
   it('are what this phone holds, read with their row, and nothing is asked of the network', async () => {
     await replaceAll({ hikes: [
       hike('a'), hike('b'), hike('by-hand', { startedAt: null, finishedAt: null }),
-      // Not walked, gone, or somebody else's.
+      // In the list too, though not walked yet.
       hike('under-way', { finishedAt: null }), hike('to-come', { startedAt: null, finishedAt: null, date: '2999-01-01' }),
+      // Gone, or somebody else's.
       hike('gone', { deleted: true }), hike('theirs', { owner: 'u2' })
     ], routeNotes: [] });
     // Two ticks of one place are one place.
@@ -489,7 +491,7 @@ describe("the counts at the end of the menu's rows", () => {
     expect(get(visitRecords)).toEqual([]);
     render(MapToolbar);
     await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    expect(row('Your hikes, 3').querySelector('.hint')?.textContent).toBe('3');
+    expect(row('Hikes, 5').querySelector('.hint')?.textContent).toBe('5');
     await vi.waitFor(() => expect(row("Places you've been, 2").querySelector('.hint')?.textContent).toBe('2'));
     expect(screen.getByRole('group', { name: 'Your record' }).querySelectorAll('.hint')).toHaveLength(2);
     expect(fetched).not.toHaveBeenCalled();
@@ -500,7 +502,7 @@ describe("the counts at the end of the menu's rows", () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     await loadVisits();
     await tick();
-    expect(row('Your hikes').textContent?.trim()).toBe('Your hikes');
+    expect(row('Hikes').textContent?.trim()).toBe('Hikes');
     expect(row("Places you've been").textContent?.trim()).toBe("Places you've been");
     expect(screen.getByRole('group', { name: 'Your record' }).querySelector('.hint')).toBeNull();
     expect(fetched).not.toHaveBeenCalled();
