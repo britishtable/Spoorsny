@@ -709,13 +709,21 @@ describe('LocatorMap photo pins', () => {
       { source: string; minzoom?: number; paint: Record<string, unknown> };
     expect(layer.source).toBe('photo-pins');
     expect(layer.paint['circle-color']).toBe('#ffffff');
-    expect(layer.paint['circle-stroke-color']).toBe('#7c3aed');
+    expect(layer.paint['circle-stroke-color']).toBe('#2f5d4e');
     // A long walk is framed from far out: the pins show at any zoom.
     expect(layer.minzoom).toBeUndefined();
     const data = calls.filter((c) => c.name === 'setData' && c.args[0] === 'photo-pins').at(-1)!.args[1] as GeoJSON.FeatureCollection;
     expect(data.features.map((f) => [f.properties?.id, (f.geometry as GeoJSON.Point).coordinates])).toEqual([
       ['ph1', [18.41, -33.955]], ['ph2', [18.415, -33.957]]
     ]);
+  });
+
+  it("a walk's own line is drawn as the main map draws the chosen one", () => {
+    render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk });
+    // Its layers go on once the style has loaded.
+    const paint = (id: string) => (calls.find((c) => c.name === 'addLayer' && (c.args[0] as { id: string }).id === id)!.args[0] as { paint: unknown }).paint;
+    expect(paint('summary-track')).toEqual({ 'line-color': '#2f5d4e', 'line-width': 4.2, 'line-opacity': 1 });
+    expect(paint('summary-track-casing')).toMatchObject({ 'line-color': '#fafaf7' });
   });
 
   it('a change of pins redraws them', async () => {

@@ -38,7 +38,7 @@ async function openAt(page: Page, [lon, lat]: readonly [number, number], z: numb
 }
 
 // Layers a tap can answer to: a spot found for one kind of tap must be clear of the others.
-const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-label|own-places-outline|area-trails|route-line|landmark|explore|peaks|pois|pin|trip|hike|my-tracks|waypoints)/;
+const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-label|own-places-outline|area-trails|route-line|landmark|explore|peaks|pois|pin|trip|hike|my-tracks|own-hikes|own-chosen|own-routes|waypoints)/;
 
 /** A page point for a tap, the place's name (or path's outline) it is on, and the place's OSM id where read. */
 type Spot = { x: number; y: number; name: string; osmId: string };

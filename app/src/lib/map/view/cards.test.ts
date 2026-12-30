@@ -1,9 +1,32 @@
 import { get } from 'svelte/store';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeCard, infoCard, type Card } from '$lib/map/info-card';
 import type { Landmark } from '$lib/map/landmarks';
-import type { SavedTrack } from '$lib/tracks/store';
-import { cardsOn } from './cards';
+import { hikeOf, trackOf } from '$lib/library/fixtures';
+import { whatsHere } from '$lib/map/whats-here';
+import { savedTracks } from '$lib/tracks/store';
+import { cardsOn, chosenLine } from './cards';
+
+const walked = trackOf({
+  id: 'line', name: 'Saturday recording', distanceM: 14200, ascentM: 1120, segments: [],
+  startedAt: Date.UTC(2026, 11, 21, 6), endedAt: Date.UTC(2026, 11, 21, 11, 10), visible: true
+});
+const plan = trackOf({ id: 'plan', name: 'Over the back', source: 'imported', distanceM: 9000, ascentM: null, startedAt: null, endedAt: null, segments: [] });
+/** A recording whose hike is not made yet. */
+const waiting = trackOf({ id: 'waiting', name: 'Just now', segments: [], distanceM: 3000, startedAt: Date.UTC(2026, 11, 22, 23), endedAt: null });
+const own = vi.hoisted(() => ({ hikes: [] as unknown[] }));
+vi.mock('$lib/library/store', async () => {
+  const { readable } = await import('svelte/store');
+  return {
+    kindOfLine: (id: string) => (({ line: 'hike', waiting: 'hike', plan: 'route' }) as Record<string, string>)[id] ?? null,
+    ownHikes: { subscribe: (run: (v: unknown) => void) => { run(own.hikes); return () => {}; } },
+    ownRoutes: readable([{ id: 'plan' }])
+  };
+});
+vi.mock('$lib/tracks/store', async (original) => {
+  const { writable } = await import('svelte/store');
+  return { ...(await original<typeof import('$lib/tracks/store')>()), savedTracks: writable([]), setTrackVisible: vi.fn() };
+});
 
 const region = 'hex-river';
 const hut: Landmark = {
@@ -45,7 +68,7 @@ const cards = cardsOn(
       },
       days: { features: [line(walk, { routeId: 'h', day: 1 })] }
     } as never,
-    routeTitle: () => undefined,
+    routeTitle: (id) => (id === 'r1' ? 'Skeleton Gorge' : undefined),
     select: () => {},
     zoomTo: () => {},
     openPhoto: () => {}
@@ -63,7 +86,12 @@ const chips = (c: Card) => (c.chips ?? []).map((x) => [x.label, x.value, ...(x.t
 const tap = (kind: string, properties: Record<string, unknown>, at = [hut.lon, hut.lat]) =>
   ({ layer: { id: kind }, properties, geometry: { type: 'Point', coordinates: at } }) as never;
 
-beforeEach(() => closeCard());
+beforeEach(() => {
+  closeCard();
+  whatsHere.set(null);
+  own.hikes = [{ hike: hikeOf({ id: 'h1', title: 'Up the kloof', trackId: 'line', date: '2026-12-21' }), line: walked }];
+  (savedTracks as unknown as import('svelte/store').Writable<unknown>).set([walked, plan, waiting]);
+});
 
 describe('every card in the one shape', () => {
   it('a landmark: a summary, the height a chip, the rest folded', () => {
@@ -117,18 +145,33 @@ describe('every card in the one shape', () => {
     expect(c.chips![0].value).toContain('09:05');
     expect(c.chips![1]).toEqual({ label: 'Where', value: 'at your position', tone: 'muted' });
   });
-  it('a track: distance, climb, time and date', () => {
-    const t = {
-      id: 't', name: 'Walk', source: 'recorded', distanceM: 14200, ascentM: 1120, segments: [], waypoints: [],
-      startedAt: new Date(2026, 11, 21, 8, 0).getTime(), endedAt: new Date(2026, 11, 21, 13, 10).getTime()
-    } as unknown as SavedTrack;
-    cards.openTrackCard(t);
+  it("a hike's own line: named as the hike, its day and distance, and the way to its page", () => {
+    cards.openTrackCard(walked, [18.4, -34]);
     const c = shown();
-    expect(c.sub).toBe('Recorded');
-    expect(c.chips!.map((x) => x.label)).toEqual(['Distance', 'Climb', 'Time', 'Date']);
-    expect(c.chips![1].value).toBe('1,120 m up');
-    expect(c.chips![2].value).toBe('5 h 10');
-    expect(c.chips![3].value).toContain('2026');
+    expect([c.title, c.sub]).toEqual(['Up the kloof', '21 Dec 2026 · 14.2 km']);
+    expect(chips(c)).toEqual([['Climb', '1,120 m up'], ['Time', '5 h 10']]);
+    expect(c.link).toEqual({ href: '/hike?id=h1', label: 'Details' });
+    expect(c.actions?.map((a) => a.label)).toEqual(['Follow again', 'Hide']);
+    expect(JSON.stringify(c)).not.toMatch(/track/i);
+  });
+  it('a hike on a written route is named as the lists name it, by the route', () => {
+    own.hikes = [{ hike: hikeOf({ id: 'h1', title: '', routeId: 'r1', trackId: 'line', date: '2026-12-21' }), line: walked }];
+    cards.openTrackCard(walked);
+    expect(shown().title).toBe('Skeleton Gorge');
+  });
+  it('a recording still without its hike: its own name and day in South Africa, and no page', () => {
+    cards.openTrackCard(waiting);
+    const c = shown();
+    expect([c.title, c.sub, c.link]).toEqual(['Just now', '23 Dec 2026 · 3.0 km', undefined]);
+  });
+  it('a route to follow: says so, and leads to its page', () => {
+    cards.openTrackCard(plan);
+    const c = shown();
+    expect([c.title, c.sub]).toEqual(['Over the back', 'Route to follow']);
+    expect(chips(c)).toEqual([['Distance', '9.0 km']]);
+    expect(c.link).toEqual({ href: '/routes?id=plan', label: 'Details' });
+    expect(c.actions?.map((a) => a.label)).toEqual(['Follow', 'Hide']);
+    expect(JSON.stringify(c)).not.toMatch(/track/i);
   });
   it("a hike's day: its figures, and an approximate line warned of", () => {
     cards.openDayCard(1, [19.3, -33.5]);
@@ -167,5 +210,39 @@ describe('every card in the one shape', () => {
     ]);
     expect(c.sections).toBeUndefined();
     expect(c.profile).toBeTruthy();
+  });
+});
+
+describe('the chosen line', () => {
+  const lineHit = (id: string, kind: 'own-hike' | 'own-route') => ({
+    kind, key: `line:${id}`, name: id === 'plan' ? 'Over the back' : 'As recorded', layer: 'own-hikes-line', under: true, data: { properties: { id } }
+  });
+  const AT: [number, number] = [18.4, -34];
+
+  it('is the one whose card is open, one at a time, until the card goes', () => {
+    expect(get(chosenLine)).toBeNull();
+    cards.answerTap({ kind: 'open', hit: lineHit('line', 'own-hike') }, AT);
+    expect(get(chosenLine)).toBe('line');
+    cards.answerTap({ kind: 'open', hit: lineHit('plan', 'own-route') }, AT);
+    expect(get(chosenLine)).toBe('plan');
+    closeCard();
+    expect(get(chosenLine)).toBeNull();
+  });
+  it('is none after a tap elsewhere, another thing’s card, or Hide', () => {
+    const choose = () => cards.openTrackCard(walked, AT);
+    choose();
+    cards.answerTap({ kind: 'none' }, AT);
+    expect(get(chosenLine)).toBeNull();
+    choose();
+    cards.showInfo({ title: 'Path', chips: [] }, { lng: 18.4, lat: -34 });
+    expect(get(chosenLine)).toBeNull();
+    choose();
+    get(infoCard)!.actions!.find((a) => a.label === 'Hide')!.run();
+    expect(get(chosenLine)).toBeNull();
+  });
+  it('is listed by the name of its hike, with the day, among several things', () => {
+    cards.showWhatsHere([lineHit('line', 'own-hike'), lineHit('plan', 'own-route')], AT);
+    expect(get(whatsHere)?.hits.map((h) => [h.name, h.fact])).toEqual([['Up the kloof', '21 Dec 2026'], ['Over the back', undefined]]);
+    expect(get(chosenLine)).toBeNull();
   });
 });

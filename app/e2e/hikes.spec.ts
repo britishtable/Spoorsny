@@ -133,8 +133,8 @@ async function linesOnMap(page: Page): Promise<string[]> {
   return page.evaluate(([lon, lat]) => {
     const map = (document.querySelector('[data-testid="map"]') as unknown as { __maplibreMap: import('maplibre-gl').Map }).__maplibreMap;
     if (map.getZoom() !== 11) map.jumpTo({ center: [lon, lat], zoom: 11 });
-    if (!map.getLayer('my-tracks-line')) return [];
-    return [...new Set(map.queryRenderedFeatures({ layers: ['my-tracks-line'] }).map((f) => String(f.properties.name)))].sort();
+    if (!map.getLayer('own-hikes-line')) return [];
+    return [...new Set(map.queryRenderedFeatures({ layers: ['own-hikes-line'] }).map((f) => String(f.properties.name)))].sort();
   }, TABLE_MOUNTAIN);
 }
 

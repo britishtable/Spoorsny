@@ -51,6 +51,8 @@ export interface Card {
   landmarkId?: string;
   /** The route this card is a stretch of. While that route is open, the card sits on top of it. */
   routeId?: string;
+  /** The line of the hiker's own that this card is about: it stands out on the map while the card is open. */
+  lineId?: string;
   /** Where on the map it was tapped, so the map can keep that spot in view. */
   at?: [number, number];
 }

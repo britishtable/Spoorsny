@@ -39,10 +39,11 @@
   import { placeRequest, placeFate } from '$lib/map/place-request';
   import { hikeSummaryHref } from '$lib/hike/summary-view';
   import { savedTracks, loadTracks } from '$lib/tracks/store';
-  import { MY_TRACKS_SOURCE, myTrackLayers, framing, tracksGeoJson } from '$lib/tracks/layer';
+  import { MY_TRACKS_SOURCE, addOwnLines, framing, tracksGeoJson } from '$lib/tracks/layer';
   import { PHOTO_PINS_SOURCE, photoPinLayers, photoPinsGeoJson } from '$lib/photos/layer';
   import { loadPhotos, photoRecords } from '$lib/photos/store';
   import { goto } from '$app/navigation';
+  import { kindOfLine, lineKinds } from '$lib/library/store';
   import { trackRequest } from '$lib/tracks/request';
   import { hikeOnRecorder } from '$lib/hike/recording';
   import { resumeRecording } from '$lib/hike/session.svelte';
@@ -76,7 +77,7 @@
   import { hikesOn } from '$lib/map/view/hikes.svelte';
   import { emergencyPlacesOn } from '$lib/map/view/emergency-places.svelte';
   import { regionDataOn } from '$lib/map/view/region-data.svelte';
-  import { cardsOn, type Leg } from '$lib/map/view/cards';
+  import { cardsOn, chosenLine, type Leg } from '$lib/map/view/cards';
   import { recording } from '$lib/map/view/recording.svelte';
   import { hikingLayersOn } from '$lib/map/view/hiking-layers';
 
@@ -454,10 +455,9 @@
       map.addSource(HIKE_POINT_SOURCE, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       for (const layer of dayLayers()) map.addLayer(layer);
 
-      // Saved tracks (My tracks), under the track being recorded.
-      map.addSource(MY_TRACKS_SOURCE, { type: 'geojson', data: tracksGeoJson($savedTracks) });
-      for (const layer of myTrackLayers()) map.addLayer(layer);
-      // Photos on those tracks: each where it was taken.
+      // The hiker's own lines: their hikes, and the routes they mean to follow.
+      addOwnLines(map, tracksGeoJson($savedTracks, kindOfLine, $chosenLine));
+      // Photos on those hikes: each where it was taken.
       map.addSource(PHOTO_PINS_SOURCE, { type: 'geojson', data: photoPinsGeoJson($photoRecords, $visibleHikes, $savedTracks) });
       for (const layer of photoPinLayers()) map.addLayer(layer);
 
@@ -503,19 +503,29 @@
     quietLandmarks(map, q !== null, q?.keep);
   });
 
-  // My tracks: read once from the device, redrawn whenever one is added, hidden or deleted.
+  // The hiker's own lines: read once from the device, redrawn whenever one is added, hidden, deleted or
+  // chosen, or becomes a hike's.
   void loadTracks().catch(() => {});
   void loadPhotos().catch(() => {});
   $effect(() => {
+    // What each line is can change without the lines, and is known only once this has told of it.
+    void $lineKinds;
+    const chosen = $chosenLine;
     const tracks = $savedTracks;
     const photos = $photoRecords;
     const hikes = $visibleHikes;
     if (!map || !loaded) return;
-    (map.getSource(MY_TRACKS_SOURCE) as GeoJSONSource | undefined)?.setData(tracksGeoJson(tracks));
+    (map.getSource(MY_TRACKS_SOURCE) as GeoJSONSource | undefined)?.setData(tracksGeoJson(tracks, kindOfLine, chosen));
     (map.getSource(PHOTO_PINS_SOURCE) as GeoJSONSource | undefined)?.setData(photoPinsGeoJson(photos, hikes, tracks));
   });
 
-  // "Show on map" in My tracks: frame the track, in its own region's map. A track in another
+  // A line taken off the map (hidden, deleted, or all of them switched off in Layers) takes its card with it.
+  $effect(() => {
+    const id = $chosenLine;
+    if (id && !($layerVisibility.myTracks && $lineKinds.has(id) && $savedTracks.some((t) => t.id === id && t.visible))) untrack(closeCard);
+  });
+
+  // "Show on map" on a hike's or a route's page: frame the track, in its own region's map. A track in another
   // region switches to it first, and this runs again once that map is up. A track in no
   // region is framed on the country map, no closer than the backdrop still reads. Several are framed
   // together, on the country map too when they are not all in one region.

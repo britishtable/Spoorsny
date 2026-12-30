@@ -85,7 +85,7 @@ function figuresFor({ hike, line }: OwnHike): Figures {
 }
 
 /** As the hike's own page is headed: by its route's name, else its own. */
-function titleOf(hike: Hike, routeName: string | null): string {
+export function titleOf(hike: Hike, routeName: string | null): string {
   return routeName ?? (hike.routeId !== null && !hike.title.trim() ? 'Hike' : ownTitle(hike));
 }
 
@@ -96,6 +96,9 @@ function shapeOf(segments: SavedTrack['segments']): string | null {
   if (shape === undefined) shapes.set(segments, (shape = shapePath(segments)));
   return shape;
 }
+
+/** A hike's day as it is read: "21 Dec 2026". */
+export const dayOf = (date: string | null): string => (date === null ? NO_DATE : said(dayFmt, date));
 
 export function rowOf(h: OwnHike, ctx: RowContext): Row {
   const { hike, line } = h;
@@ -111,7 +114,7 @@ export function rowOf(h: OwnHike, ctx: RowContext): Row {
     id: hike.id,
     title: titleOf(hike, routeName),
     date: hike.date,
-    day: hike.date === null ? NO_DATE : said(dayFmt, hike.date),
+    day: dayOf(hike.date),
     figures: joined([distanceM === null ? null : formatDistance(distanceM), ascentM === null ? null : metres(ascentM), time]),
     about: joined([regionLabel, visibility === 'PRIVATE' ? 'Only you' : SHARE_WITH[visibility], photos > 0 ? counted(photos, 'photo') : null]),
     region,

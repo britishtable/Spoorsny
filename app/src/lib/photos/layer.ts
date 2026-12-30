@@ -1,10 +1,10 @@
 import type { LayerSpecification } from 'maplibre-gl';
 import type { Hike } from '$lib/data/types';
 import type { SavedTrack } from '$lib/tracks/store';
-import { TRACK_COLOUR } from '$lib/tracks/layer';
+import { HIKE_LINE_COLOUR } from '$lib/tracks/layer';
 import type { Photo } from './store';
 
-/** The viewer's photos as pins on their hikes' tracks: a white dot ringed in the track colour. */
+/** The viewer's photos as pins on their hikes' lines: a white dot ringed in the lines' colour. */
 export const PHOTO_PINS_SOURCE = 'photo-pins';
 export const PHOTO_PIN_LAYERS = ['photo-pins-halo', 'photo-pins'] as const;
 
@@ -35,7 +35,7 @@ export function photoPinLayers(): LayerSpecification[] {
     },
     {
       id: 'photo-pins', type: 'circle', source: PHOTO_PINS_SOURCE, minzoom: 11,
-      paint: { 'circle-radius': 6, 'circle-color': '#ffffff', 'circle-stroke-color': TRACK_COLOUR, 'circle-stroke-width': 2.5 },
+      paint: { 'circle-radius': 6, 'circle-color': '#ffffff', 'circle-stroke-color': HIKE_LINE_COLOUR, 'circle-stroke-width': 2.5 },
     },
   ];
 }

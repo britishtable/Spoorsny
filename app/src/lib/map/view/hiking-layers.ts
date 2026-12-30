@@ -28,7 +28,7 @@ export const GUIDE_LAYERS: readonly string[] = ['guide-casing', 'guide-solid', '
 
 /**
  * Hidden while hiking: the planning map's route pins and clusters, the area washes and their trail
- * lines, the place tints, Explore's places, My tracks, the multi-day hike drawn whole or by day,
+ * lines, the place tints, Explore's places, the hiker's own lines, the multi-day hike drawn whole or by day,
  * the trip, the guide line, and the selected route's own line (the hiked line takes its place). A multi-day hike's
  * warnings and nights stay: they are about the ground being walked.
  */
@@ -38,7 +38,7 @@ export const HIDDEN_WHEN_HIKING: readonly string[] = [
   ...TRAIL_LAYERS,
   'parks-fill', 'own-places-fill',
   EXPLORE_LAYER,
-  'my-tracks-casing', 'my-tracks-line', 'my-tracks-marks', 'my-tracks-mark-label',
+  ...LAYER_GROUPS.myTracks,
   'hike-all-casing', 'hike-all-line', 'hike-all-name',
   ...HIKE_LINE_LAYERS, 'hike-day-badge', 'hike-day-number',
   'trip-line', 'trip-badge', 'trip-label',

@@ -26,7 +26,7 @@ export interface TapSource {
 
 export const TAP_RADIUS_PX = 22;
 
-/** The reach of a plain path, stream, cliff or place outline. */
+/** The reach of a plain path, stream, cliff or place outline, and of a line of the hiker's own. */
 const LINE_PX = 8;
 
 /** The base map's landmarks: peaks, named places, park gates and every POI kind's icon and name. */
@@ -152,7 +152,7 @@ export const TAP_SOURCES: TapSource[] = [
     layers: ['trip-line'],
     hit: (f) => ({ kind: 'trip-day', key: `trip:${props(f).id}`, name: text(props(f).label) || 'Day', data: f })
   },
-  // Before its track's line: the pin is drawn on it.
+  // Before its hike's line: the pin is drawn on it.
   {
     layers: ['photo-pins'],
     hit: (f) => {
@@ -162,8 +162,10 @@ export const TAP_SOURCES: TapSource[] = [
     }
   },
   {
-    layers: ['my-tracks-line'],
-    hit: (f) => ({ kind: 'track', key: `track:${props(f).id}`, name: text(props(f).name), data: f })
+    layers: ['own-chosen-line', 'own-hikes-line', 'own-routes-line'],
+    hit: (f) => ({ kind: props(f).kind === 'route' ? 'own-route' : 'own-hike', key: `line:${props(f).id}`, name: text(props(f).name), data: f }),
+    // As thin as the path it follows, so as easy to hit.
+    underPx: LINE_PX
   },
   { layers: ['paths', 'paths-bike-only'], hit: plain('path'), underPx: LINE_PX },
   { layers: ['waterways'], hit: plain('waterway'), underPx: LINE_PX },

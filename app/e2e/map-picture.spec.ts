@@ -100,7 +100,7 @@ test('what says a picture is drawn is not taken in by a bare map with a line and
     const fill = (colour: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = colour; ctx.fillRect(x, y, w, h); };
     fill('#e9e6df', 0, 0, 960, 720);
     fill('#a9cbe0', 0, 400, 960, 320);
-    for (const [colour, width] of [['#ffffff', 14], ['#7c3aed', 8]] as const) {
+    for (const [colour, width] of [['#ffffff', 14], ['#2f5d4e', 8]] as const) {
       ctx.strokeStyle = colour;
       ctx.lineWidth = width;
       ctx.beginPath();

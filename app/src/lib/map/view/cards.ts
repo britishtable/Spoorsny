@@ -1,5 +1,5 @@
 import { tick } from 'svelte';
-import { get } from 'svelte/store';
+import { derived, get, type Readable } from 'svelte/store';
 import { noticeState } from '$lib/data/notices';
 import { noticeChips } from '$lib/map/card-shape';
 import type { MapGeoJSONFeature } from 'maplibre-gl';
@@ -7,9 +7,14 @@ import { base } from '$app/paths';
 import { climb, dayDistance } from '$lib/data/multi-day';
 import { lineEnd, lineStart } from '$lib/map/guidance';
 import { drivingUrl, openExternal, trailheadCard, trailheadPlace, type TrailheadEntry } from '$lib/data/trailheads';
+import { currentRouteId } from '$lib/data/former-ids';
+import { routeTitles } from '$lib/friends/route-titles';
+import { saDate } from '$lib/journal/sa-date';
+import { dayOf, titleOf } from '$lib/library/list';
 import { pageOfLine } from '$lib/library/pages';
+import { kindOfLine, ownHikes } from '$lib/library/store';
 import { featureInfo } from '$lib/map/feature-info';
-import { closeCard, showCard, type Card, type Chip } from '$lib/map/info-card';
+import { closeCard, infoCard, showCard, type Card, type Chip } from '$lib/map/info-card';
 import { landmarkFor, landmarkPopup, type LandmarkPopup } from '$lib/map/landmarks';
 import { placeCard, type PlaceEntry, type PlaceHit } from '$lib/map/places';
 import { alsoOn, legNear, networkSummary, tripSummary } from '$lib/map/network';
@@ -17,7 +22,7 @@ import { joinedProfile, profilePoints, walkedAlongM, type Point3 } from '$lib/ma
 import { trailAnswers, type TapDecision, type TapHit } from '$lib/map/tap-pick';
 import { whatsHere } from '$lib/map/whats-here';
 import { deleteWaypoint, noteWaypoint, waypoints, type Waypoint } from '$lib/track/recorder';
-import { profileStretches, savedTracks, setTrackVisible, trackFacts, trackLine as savedTrackLine, type SavedTrack } from '$lib/tracks/store';
+import { profileStretches, savedTracks, setTrackVisible, trackFacts, type SavedTrack } from '$lib/tracks/store';
 import type { guideOn } from './guide.svelte';
 import type { hikesOn } from './hikes.svelte';
 import type { MapHost } from './host';
@@ -31,6 +36,9 @@ const NOTHING_PUBLISHED = 'Nothing published about this place was found when the
 /** A key fact as a chip; nothing for a fact there is not. */
 const fact = (label: string, value: string | null | undefined, tone?: Chip['tone']): Chip[] =>
   value ? [{ label, value, ...(tone && { tone }) }] : [];
+
+/** The line of the hiker's own that stands out on the map: the one whose card is open. */
+export const chosenLine: Readable<string | null> = derived(infoCard, ($card) => $card?.lineId ?? null);
 
 type Parts = {
   data: ReturnType<typeof regionDataOn>;
@@ -144,19 +152,29 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
     });
   }
 
-  /** A saved track's card: what it is, its height profile, and what can be done with it. */
+  /** What a line of the hiker's own is called, and its day when it is a hike's: as the lists have them. */
+  function lineName(t: SavedTrack): { title: string; day?: string } {
+    if (kindOfLine(t.id) !== 'hike') return { title: t.name };
+    const hike = get(ownHikes).find(({ line }) => line?.id === t.id)?.hike;
+    // Its hike is still to be made: the recording's own.
+    if (!hike) return { title: t.name, day: dayOf(t.startedAt === null ? null : saDate(t.startedAt)) };
+    const routeId = hike.routeId === null ? null : currentRouteId(hike.routeId);
+    return { title: titleOf(hike, routeId === null ? null : (routeTitle(routeId) ?? get(routeTitles)(routeId))), day: dayOf(hike.date) };
+  }
+
+  /** The card of a hike's line or a route to follow: what it is, its height profile, and what can be done with it. */
   function openTrackCard(t: SavedTrack, at?: [number, number]): void {
     const stretches = profileStretches(t);
     const figures = trackFacts(t);
     const page = pageOfLine(base, t.id);
-    const date = t.startedAt === null ? null : new Date(t.startedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    const { title, day } = lineName(t);
     void open({
-      title: t.name, sub: figures.source, at,
-      chips: [...fact('Distance', figures.distance), ...fact('Climb', figures.climb), ...fact('Time', figures.time), ...fact('Date', date)],
+      title, sub: day ? `${day} · ${figures.distance}` : 'Route to follow', at, lineId: t.id,
+      chips: [...fact('Distance', day ? null : figures.distance), ...fact('Climb', figures.climb), ...fact('Time', figures.time)],
       profile: t.ascentM !== null ? { points: joinedProfile(stretches).points, markerM: walkedAlongM(stretches, guide.along('track', t.id)) } : undefined,
       link: page ? { href: page, label: 'Details' } : undefined,
       actions: [
-        { label: 'Follow this track', tone: 'primary', run: () => guide.followTrack(t) },
+        { label: day ? 'Follow again' : 'Follow', tone: 'primary', run: () => guide.followTrack({ ...t, name: title }) },
         { label: 'Hide', run: () => { closeCard(); void setTrackVisible(t.id, false); } }
       ]
     });
@@ -280,11 +298,18 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
     void open(landmarkCard(pop, [req.lon, req.lat]));
   }
 
-  /** A route hit from a trail line alone has no name: it takes the route's title. */
+  /** A route hit from a trail line alone has no name: it takes the route's title. A hike's line takes its hike's, and its day. */
   function named(hit: TapHit): TapHit {
+    if (hit.kind === 'own-hike') {
+      const t = lineOf(hit);
+      const its = t && lineName(t);
+      return its ? { ...hit, name: its.title, fact: its.day } : hit;
+    }
     if (hit.name || (hit.kind !== 'route' && hit.kind !== 'hike-all')) return hit;
     return { ...hit, name: routeTitle((hit.data as { routeId: string }).routeId) ?? '' };
   }
+
+  const lineOf = (hit: TapHit) => get(savedTracks).find((x) => x.id === (hit.data as MapGeoJSONFeature).properties?.id);
 
   /** True while a row of the list is being opened: its card keeps the list behind it. */
   let picking = false;
@@ -342,8 +367,9 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
         whatsHere.set(null);
         return openPhoto((hit.data as { id: string }).id);
       }
-      case 'track': {
-        const t = get(savedTracks).find((x) => x.id === f.properties?.id);
+      case 'own-hike':
+      case 'own-route': {
+        const t = lineOf(hit);
         if (t) openTrackCard(t, at);
         return;
       }

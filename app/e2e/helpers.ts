@@ -48,8 +48,12 @@ export async function keepLines(page: Page, tracks: Record<string, unknown>[], h
   await page.reload();
 }
 
-/** How many pieces of saved lines the map draws. */
-export const drawn = (page: Page) => page.evaluate(() => {
+/** The layers that draw the hiker's own lines (tracks/layer.ts). */
+export const LINE_LAYERS = ['own-hikes-line', 'own-chosen-casing', 'own-chosen-line', 'own-routes-line'];
+
+/** How many pieces of the hiker's own lines the map draws, on these layers of them. */
+export const drawn = (page: Page, layers = LINE_LAYERS) => page.evaluate((layers) => {
   const map = (document.querySelector('[data-testid="map"]') as unknown as { __maplibreMap?: import('maplibre-gl').Map } | null)?.__maplibreMap;
-  return map?.getLayer('my-tracks-line') ? map.queryRenderedFeatures({ layers: ['my-tracks-line'] }).length : 0;
-});
+  const up = layers.filter((id) => map?.getLayer(id));
+  return map && up.length ? map.queryRenderedFeatures({ layers: up }).length : 0;
+}, layers);

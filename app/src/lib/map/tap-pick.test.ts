@@ -80,7 +80,7 @@ describe('dedupe', () => {
 describe('rankHits', () => {
   it('puts under before near, then in-band, then the tap order, then input order', () => {
     const hits = [
-      h('place', 'place'), h('cliff', 'cliff'), h('waterway', 'waterway'), h('path', 'path'), h('track', 'track'),
+      h('place', 'place'), h('cliff', 'cliff'), h('waterway', 'waterway'), h('path', 'path'), h('own-hike', 'own-hike'), h('own-route', 'own-route'),
       h('trip-day', 'trip-day'), h('hike-all', 'hike-all'), h('water', 'water'), h('gate', 'gate'), h('landmark', 'lm'),
       h('cluster', 'cluster'), h('route', 'route'), h('hike-day', 'hike-day'), h('explore-place', 'explore'),
       h('hike-mark', 'mark'), h('waypoint', 'waypoint'), h('waypoint', 'near', false)
@@ -88,7 +88,7 @@ describe('rankHits', () => {
     // Out band emphasises only places, so everything else shows the tap order.
     expect(rankHits(hits, 'out').map((x) => x.key)).toEqual([
       'place', 'waypoint', 'mark', 'explore', 'hike-day', 'route', 'cluster', 'water', 'gate', 'lm', 'hike-all',
-      'trip-day', 'track', 'path', 'waterway', 'cliff', 'near'
+      'trip-day', 'own-hike', 'own-route', 'path', 'waterway', 'cliff', 'near'
     ]);
     expect(rankHits([h('waypoint', 'w'), h('path', 'p')], 'close').map((x) => x.key)).toEqual(['p', 'w']);
   });
@@ -255,17 +255,17 @@ describe('a route line over its own path (R20)', () => {
     expect(decideTap([h('route', 'route:a', false, { layer: 'area-trails' }), path], 'mid')).toMatchObject({ kind: 'open', hit: { key: 'path:contour' } });
   });
 
-  it("a photo's pin under the finger opens over its track's line", () => {
-    expect(decideTap([h('photo', 'photo:1', true, { layer: 'photo-pins' }), h('track', 'track:1')], 'close'))
+  it("a photo's pin under the finger opens over its hike's line", () => {
+    expect(decideTap([h('photo', 'photo:1', true, { layer: 'photo-pins' }), h('own-hike', 'line:1')], 'close'))
       .toMatchObject({ kind: 'open', hit: { key: 'photo:1' } });
   });
 
   it('a photo pin and a marked spot on one point make a list', () => {
-    expect(chosen([h('photo', 'photo:1'), h('waypoint', 'wp:1'), h('track', 'track:1')], 'close')).toEqual(['wp:1', 'photo:1', 'track:1']);
+    expect(chosen([h('photo', 'photo:1'), h('waypoint', 'wp:1'), h('own-hike', 'line:1')], 'close')).toEqual(['wp:1', 'photo:1', 'line:1']);
   });
 
   it('other lines under the finger still make a list with it', () => {
-    expect(chosen([line('a'), h('track', 'track:1'), path], 'mid')).toEqual(['route:a', 'track:1', 'path:contour']);
+    expect(chosen([line('a'), h('own-hike', 'line:1'), path], 'mid')).toEqual(['route:a', 'line:1', 'path:contour']);
   });
 });
 
@@ -306,7 +306,7 @@ describe('trailAnswers', () => {
 
 describe('KIND_LABEL', () => {
   it('has a short word for every kind', () => {
-    for (const word of Object.values(KIND_LABEL)) expect(word).toMatch(/^[A-Z][a-z]+( [a-z]+)?$/);
+    for (const word of Object.values(KIND_LABEL)) expect(word).toMatch(/^[A-Z][a-z]+( [a-z]+){0,2}$/);
     expect(KIND_LABEL).toMatchObject({ route: 'Route', place: 'Place', cluster: 'Routes' });
   });
 });

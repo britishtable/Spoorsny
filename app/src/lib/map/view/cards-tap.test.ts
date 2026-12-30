@@ -15,7 +15,7 @@ vi.mock('$lib/track/recorder', async () => {
 vi.mock('$lib/tracks/store', async () => {
   const { writable } = await import('svelte/store');
   return {
-    savedTracks: writable([{ id: 't1', name: 'Sunday walk', ascentM: null }]),
+    savedTracks: writable([{ id: 't1', name: 'Sunday walk', source: 'recorded', ascentM: null, startedAt: null, endedAt: null, segments: [] }]),
     profileStretches: () => [], setTrackVisible: vi.fn(), trackLine: () => '3 km', trackFacts: () => ({ source: 'Recorded', distance: '3 km', climb: null, time: null })
   };
 });
@@ -105,8 +105,8 @@ describe('openHit', () => {
     expect(get(infoCard)?.actions?.[0].label).toBe('Follow this day');
   });
 
-  it('opens a saved track by its id', () => {
-    cards().openHit(hit('track', line({ id: 't1' })), AT);
+  it.each(['own-hike', 'own-route'] as TapKind[])('opens the line of an %s by its id', (kind) => {
+    cards().openHit(hit(kind, line({ id: 't1' })), AT);
     expect(title()).toBe('Sunday walk');
   });
 

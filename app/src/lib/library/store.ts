@@ -1,5 +1,6 @@
 import { derived, type Readable } from 'svelte/store';
 import { hikes, visibleHikes, walkedHikes } from '$lib/journal/store';
+import { layerVisibility } from '$lib/map/layer-groups';
 import { loadTracks, savedTracks, setTrackVisible, type SavedTrack } from '$lib/tracks/store';
 import { library, type OwnHike } from './rule';
 
@@ -66,9 +67,13 @@ export const kindOfLine = (id: string): Kind | null => current.kinds.get(id) ?? 
 /** The lines the lists show: those the hiker can put on the map. */
 const listedLines = (): SavedTrack[] => [...current.hikes.flatMap(({ line }) => line ?? []), ...current.routes];
 
-/** Writes those of `tracks` that are not so already. */
+/**
+ * Writes those of `tracks` that are not so already. One shown is to be seen: the map's own switch for all
+ * of them, in Layers, goes back on if it was off.
+ */
 async function put(tracks: SavedTrack[], on: boolean): Promise<void> {
   await Promise.all(tracks.filter((t) => t.visible !== on).map((t) => setTrackVisible(t.id, on)));
+  if (on && tracks.length) layerVisibility.update((v) => (v.myTracks ? v : { ...v, myTracks: true }));
 }
 
 /** Puts one line on the map, or takes it off. */

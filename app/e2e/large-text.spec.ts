@@ -508,7 +508,7 @@ test.describe('the narrowest phone', () => {
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
     await page.getByRole('button', { name: 'Show on map' }).click();
     await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'Follow this track' }).click();
+    await page.getByRole('button', { name: 'Follow', exact: true }).click();
     const stop = page.getByRole('button', { name: 'Stop guiding' });
     const layers = page.getByRole('button', { name: 'Layers' });
     await expect(stop).toBeVisible();

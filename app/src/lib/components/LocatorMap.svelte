@@ -19,7 +19,7 @@
     ROUTE_LINE_SOURCE, routeLineFilter, activeSegmentFilter, lineBounds,
     ARROW_IMAGE, arrowImage, routeLinePaint, routeLineCasingPaint
   } from '$lib/map/route-lines';
-  import { myTrackLayers } from '$lib/tracks/layer';
+  import { chosenLinePaint } from '$lib/tracks/layer';
   import { PHOTO_PINS_SOURCE, PHOTO_PIN_LAYERS, photoPinLayers } from '$lib/photos/layer';
   import { uncertaintyPaint, uncertaintyBounds, uncertaintyRadiusExpression } from '$lib/map/pins';
   import { pointAtDistance, type Point3 } from '$lib/map/profile';
@@ -64,7 +64,7 @@
      * joined) over its plan's line. The map frames them, and says no position: it is a walk's map.
      */
     lines = null,
-    /** Photos to mark, each at [lon, lat]: white dots ringed in the track colour, as the main map draws them. */
+    /** Photos to mark, each at [lon, lat]: white dots ringed in the line's colour, as the main map draws them. */
     pins = undefined,
     /** Called with a photo's id when its dot is tapped (outside pick mode). */
     onpin = undefined
@@ -402,20 +402,20 @@
         if (!map) return;
         try {
           const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
-          // The plan in a route's colours, the track over it in a track's: as the main map draws them.
+          // The plan in a route's colours, the walk over it as the main map draws the hike chosen.
           map.addSource('summary-route', {
             type: 'geojson',
             data: { type: 'Feature', geometry: { type: 'LineString', coordinates: walk.route ?? [] }, properties: {} }
           });
           map.addLayer({ id: 'summary-route-casing', type: 'line', source: 'summary-route', layout: round, paint: routeLineCasingPaint() });
           map.addLayer({ id: 'summary-route', type: 'line', source: 'summary-route', layout: round, paint: routeLinePaint() });
-          const [casing, line] = myTrackLayers() as import('maplibre-gl').LineLayerSpecification[];
+          const { casing, line } = chosenLinePaint();
           map.addSource('summary-track', {
             type: 'geojson',
             data: { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: walk.track }, properties: {} }
           });
-          map.addLayer({ id: 'summary-track-casing', type: 'line', source: 'summary-track', layout: round, paint: casing.paint });
-          map.addLayer({ id: 'summary-track', type: 'line', source: 'summary-track', layout: round, paint: line.paint });
+          map.addLayer({ id: 'summary-track-casing', type: 'line', source: 'summary-track', layout: round, paint: casing });
+          map.addLayer({ id: 'summary-track', type: 'line', source: 'summary-track', layout: round, paint: line });
         } catch (err) {
           console.warn('LocatorMap: could not draw the walk', err);
         }

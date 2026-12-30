@@ -59,7 +59,7 @@ async function follow(page: Page): Promise<void> {
   await expect(page.getByLabel('Track name')).toHaveValue('Contour path');
   await page.getByRole('button', { name: 'Show on map' }).click();
   await mapReady(page);
-  await page.getByRole('button', { name: 'Follow this track' }).click();
+  await page.getByRole('button', { name: 'Follow', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Hiking mode' })).toBeVisible();
 }
 /** On a hike the figures end with the time since it began, whatever times the fixes say. */

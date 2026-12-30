@@ -150,14 +150,15 @@ describe('gatherHits', () => {
     expect(hits[0].kind).toBe('explore-place');
   });
 
-  it('reads marks, days, trip, tracks, spots and clusters', () => {
+  it('reads marks, days, trip, own lines, spots and clusters', () => {
     const at: [number, number] = [19, -34];
     const hits = gather([
       { layer: 'waypoints-dot', px: 0, properties: { id: 7, note: '' } },
       { layer: 'hike-night', px: 0, properties: { kind: 'night', name: 'Night 1 · Hut' }, at },
       { layer: 'hike-day-line', px: 0, properties: { day: 2, from: 'A', to: 'B' } },
       { layer: 'trip-line', px: 0, properties: { id: 'd1', label: 'Day 1' } },
-      { layer: 'my-tracks-line', px: 0, properties: { id: 't1', name: 'Sunday' } },
+      { layer: 'own-hikes-line', px: 0, properties: { id: 't1', name: 'Sunday', kind: 'hike', chosen: false } },
+      { layer: 'own-routes-line', px: 0, properties: { id: 't2', name: 'A plan', kind: 'route', chosen: false } },
       { layer: 'pins-cluster', px: 0, properties: { cluster_id: 3, point_count: 4 }, at }
     ]);
     expect(hits.map((h) => [h.kind, h.key, h.name])).toEqual([
@@ -166,10 +167,18 @@ describe('gatherHits', () => {
       ['cluster', 'cluster:3', '4 routes'],
       ['hike-day', 'day:2', 'A to B'],
       ['trip-day', 'trip:d1', 'Day 1'],
-      ['track', 'track:t1', 'Sunday']
+      ['own-hike', 'line:t1', 'Sunday'],
+      ['own-route', 'line:t2', 'A plan']
     ]);
     expect(hits.find((h) => h.kind === 'cluster')?.data).toEqual({ center: at });
     expect(hits.find((h) => h.kind === 'waypoint')?.data).toEqual({ id: 7 });
+  });
+
+  it("counts an own line within 8 px as under the finger, as the path it follows, and the chosen one as one thing", () => {
+    const own = (layer: string, px: number) => ({ layer, px, properties: { id: 't1', name: 'Sunday', kind: 'hike', chosen: true } });
+    const under = (px: number) => gather([own('own-hikes-line', px)]).map((h) => h.under);
+    expect([under(0), under(8), under(9)]).toEqual([[true], [true], [false]]);
+    expect(decideTap(gather([own('own-chosen-line', 0), own('own-hikes-line', 0)]), 'close')).toMatchObject({ kind: 'open', hit: { key: 'line:t1' } });
   });
 
   it('queries once for each box size', () => {

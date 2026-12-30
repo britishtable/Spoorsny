@@ -30,8 +30,8 @@ export const LAYER_GROUPS: Record<GroupId, string[]> = {
   shelters: poi('shelter'),
   places: ['landmark-places'],
   trip: ['trip-line', 'trip-badge', 'trip-label'],
-  // Added by the page, not the style (tracks/layer.ts): the tracks kept in My tracks.
-  myTracks: ['my-tracks-casing', 'my-tracks-line', 'my-tracks-marks', 'my-tracks-mark-label'],
+  // Added by the page, not the style (tracks/layer.ts): the hiker's own lines.
+  myTracks: ['own-hikes-line', 'own-chosen-casing', 'own-chosen-line', 'own-routes-line', 'my-tracks-marks', 'my-tracks-mark-label'],
   // No style layers of its own: the page turns this toggle into the list of routes drawn faintly.
   allRoutes: [],
   rivers: ['waterways', 'waterways-label'],
@@ -68,7 +68,7 @@ export const GROUP_INFO: Record<GroupId, { label: string; section: Section; help
   shelters: { label: 'Other shelters', section: 'More landmarks', help: 'Picnic shelters, gazebos and shelters of unknown kind; not huts.', swatch: 'icon:shelter' },
   places: { label: 'Named places', section: 'Landmarks', help: 'Described places with no map point of their own, such as Milner Vlakte.', swatch: 'text:#5a5040' },
   trip: { label: 'My trip', section: 'Lines', help: 'Your planned days, with distance and climb. Tap a day for its notes.', swatch: 'band:#f28c28' },
-  myTracks: { label: 'My tracks', section: 'Lines', help: 'Tracks you imported or saved, each switched on in My tracks. Tap one to follow it.', swatch: 'line:#7c3aed' },
+  myTracks: { label: 'Hikes and routes to follow', section: 'Lines', help: 'The hikes and routes you have switched on. Hikes are green, routes to follow are dotted. Tap one to pick it out.', swatch: 'line:#2f5d4e' },
   allRoutes: { label: 'All routes, faintly', section: 'Lines', help: 'Every route with a line, drawn faintly at any zoom. Solid: follows mapped paths. Dashed: approximate, placed from route descriptions and the terrain.', swatch: 'lines:#7a6e62:#7a6e62' },
   rivers: { label: 'Rivers and streams', section: 'Lines', help: 'Dashed where a stream is seasonal and may be dry.', swatch: 'line:#4a90c8' },
   cliffs: { label: 'Cliffs', section: 'Ground', help: 'Cliff lines. The teeth point downhill, down the face.', swatch: 'line:#5c4f42' },

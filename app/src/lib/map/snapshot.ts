@@ -7,11 +7,11 @@ import { base } from '$app/paths';
 import { get } from 'svelte/store';
 import {
   addProtocol, removeProtocol, setWorkerUrl, Map as MapLibreMap, MercatorCoordinate,
-  type LineLayerSpecification, type StyleSpecification
+  type StyleSpecification
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { NATIVE } from '$lib/native/flag';
-import { myTrackLayers } from '$lib/tracks/layer';
+import { chosenLinePaint } from '$lib/tracks/layer';
 import { currentRegion, REGIONS, type Region } from './region';
 import { buildStyle, SHIPPED_BASEMAP } from './style';
 import { createTileProtocol, releaseProtocol, releaseRegion } from './tiles';
@@ -203,14 +203,14 @@ export async function drawMapPicture(line: Line, opts: { signal?: AbortSignal } 
     read();
     if (isBlank(ctx.getImageData(0, 0, PICTURE.width, PICTURE.height).data)) return null;
 
-    const [casing, stroke] = myTrackLayers() as LineLayerSpecification[];
+    const { casing, line: stroke } = chosenLinePaint();
     const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
     m.addSource('walk', {
       type: 'geojson',
       data: { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: drawable(line) }, properties: {} }
     });
-    m.addLayer({ id: 'walk-casing', type: 'line', source: 'walk', layout: round, paint: casing.paint });
-    m.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: round, paint: stroke.paint });
+    m.addLayer({ id: 'walk-casing', type: 'line', source: 'walk', layout: round, paint: casing });
+    m.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: round, paint: stroke });
     if (!(await settled()) || !m.areTilesLoaded()) return null;
     read();
     drawCredit(ctx);

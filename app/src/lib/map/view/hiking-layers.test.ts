@@ -1,3 +1,4 @@
+import { OWN_LINE_LAYERS } from '$lib/tracks/layer';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_VISIBILITY, layerVisibility } from '$lib/map/layer-groups';
 import type { HikeSession } from '$lib/hike/session.svelte';
@@ -109,21 +110,25 @@ describe('hiking layers', () => {
     expect(hidden.sort()).toEqual(['area-fill', 'explore-places', 'pins']);
     expect(HIDDEN_WHEN_HIKING).toEqual(expect.arrayContaining([
       'pins', 'pins-cluster', 'area-fill', 'area-line', 'area-label', 'area-trails', 'parks-fill', 'own-places-fill',
-      'explore-places', 'my-tracks-line', 'hike-all-line'
+      'explore-places', 'own-hikes-line', 'hike-all-line'
     ]));
     expect(HIDDEN_WHEN_HIKING).not.toContain('paths');
   });
 
+  it("hides every one of the hiker's own lines", () => {
+    expect(HIDDEN_WHEN_HIKING).toEqual(expect.arrayContaining([...OWN_LINE_LAYERS]));
+  });
+
   it('puts each hidden layer back as it was: one the Layers sheet had off stays off', () => {
-    const map = stubMap([{ id: 'pins' }, { id: 'pins-cluster', layout: { visibility: 'none' } }, { id: 'my-tracks-line', layout: { visibility: 'visible' } }]);
+    const map = stubMap([{ id: 'pins' }, { id: 'pins-cluster', layout: { visibility: 'none' } }, { id: 'own-hikes-line', layout: { visibility: 'visible' } }]);
     const layers = createHikingLayers(map as never);
     layers.update('hiking', session(null), null);
     expect(map.byId.get('pins')!.layout.visibility).toBe('none');
-    expect(map.byId.get('my-tracks-line')!.layout.visibility).toBe('none');
+    expect(map.byId.get('own-hikes-line')!.layout.visibility).toBe('none');
     layers.update('planning', session(null), null);
     expect(map.byId.get('pins')!.layout.visibility).toBe('visible');
     expect(map.byId.get('pins-cluster')!.layout.visibility).toBe('none');
-    expect(map.byId.get('my-tracks-line')!.layout.visibility).toBe('visible');
+    expect(map.byId.get('own-hikes-line')!.layout.visibility).toBe('visible');
   });
 
   it('hides a layer added again while hiking (a region switch), and never throws on one that went away', () => {
@@ -186,16 +191,16 @@ describe('hiking layers', () => {
   });
 
   it('gives a Layers-sheet layer back as the sheet says on planning, even when it changed while hiking', () => {
-    const map = stubMap([{ id: 'my-tracks-line', layout: { visibility: 'visible' } }, { id: 'pins' }]);
+    const map = stubMap([{ id: 'own-hikes-line', layout: { visibility: 'visible' } }, { id: 'pins' }]);
     const layers = createHikingLayers(map as never);
     layerVisibility.set({ ...DEFAULT_VISIBILITY, myTracks: true });
     layers.update('hiking', session(null), null);
-    // The sheet turns My tracks off while hiking (MapView applies it: 'none').
+    // The sheet turns the hiker's own lines off while hiking (MapView applies it: 'none').
     layerVisibility.set({ ...DEFAULT_VISIBILITY, myTracks: false });
-    map.byId.get('my-tracks-line')!.layout.visibility = 'none';
+    map.byId.get('own-hikes-line')!.layout.visibility = 'none';
     layers.update('hiking', session(null), null);
     layers.update('planning', session(null), null);
-    expect(map.byId.get('my-tracks-line')!.layout.visibility).toBe('none');
+    expect(map.byId.get('own-hikes-line')!.layout.visibility).toBe('none');
     expect(map.byId.get('pins')!.layout.visibility).toBe('visible');
   });
 

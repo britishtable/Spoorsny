@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** MapLibre stood in for: jsdom has no WebGL. The real drawing is proven in e2e/map-picture.spec.ts. */
 const gl = vi.hoisted(() => ({
-  maps: [] as { options: Record<string, unknown>; removed: boolean; sources: Record<string, unknown> }[],
+  maps: [] as { options: Record<string, unknown>; removed: boolean; sources: Record<string, unknown>; layers: { id: string; paint?: unknown }[] }[],
   protocols: [] as string[], behaviour: 'loads' as 'loads' | 'fails a tile' | 'never settles' | 'half loaded'
 }));
 vi.mock('maplibre-gl', async (original) => ({
@@ -11,14 +11,14 @@ vi.mock('maplibre-gl', async (original) => ({
   addProtocol: (name: string) => gl.protocols.push(`+${name}`),
   removeProtocol: (name: string) => gl.protocols.push(`-${name}`),
   Map: class {
-    state = { options: {} as Record<string, unknown>, removed: false, sources: {} as Record<string, unknown> };
+    state = { options: {} as Record<string, unknown>, removed: false, sources: {} as Record<string, unknown>, layers: [] as { id: string; paint?: unknown }[] };
     constructor(options: Record<string, unknown>) { this.state.options = options; gl.maps.push(this.state); }
     on(event: string, fn: () => void) { if (event === 'error' && gl.behaviour === 'fails a tile') queueMicrotask(fn); }
     once(_event: string, fn: () => void) { if (gl.behaviour !== 'never settles') setTimeout(fn); }
     areTilesLoaded() { return gl.behaviour !== 'half loaded'; }
     getCanvas() { return document.createElement('canvas'); }
     addSource(id: string, s: unknown) { this.state.sources[id] = s; }
-    addLayer() {}
+    addLayer(l: { id: string; paint?: unknown }) { this.state.layers.push(l); }
     remove() { this.state.removed = true; }
   }
 }));
@@ -56,6 +56,8 @@ describe('the picture', () => {
     expect(map.options).toMatchObject({ pixelRatio: 2, fitBoundsOptions: { padding: 36, maxZoom: 15 } });
     expect(size).toEqual(['480px', '360px']);
     expect(map.sources).toMatchObject({ walk: { data: { geometry: { coordinates: LINE } } } });
+    expect(map.layers.map((l) => l.id)).toEqual(['walk-casing', 'walk']);
+    expect(map.layers[1].paint).toEqual({ 'line-color': '#2f5d4e', 'line-width': 4.2, 'line-opacity': 1 });
     expect(texts).toEqual(['© OpenStreetMap, Copernicus DEM']);
     expect(map.removed).toBe(true);
     // Never the map on screen's own protocol.

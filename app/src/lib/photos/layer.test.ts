@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Hike } from '$lib/data/types';
 import type { SavedTrack } from '$lib/tracks/store';
-import { TRACK_COLOUR } from '$lib/tracks/layer';
+import { HIKE_LINE_COLOUR } from '$lib/tracks/layer';
 import type { Photo } from './store';
 import { PHOTO_PIN_LAYERS, PHOTO_PINS_SOURCE, photoPinLayers, photoPinsGeoJson } from './layer';
 
@@ -47,7 +47,7 @@ describe('photo pins', () => {
     expect(photoPinsGeoJson([photo('p1', 'h1')], [hike('h1', 't1')], []).features).toEqual([]);
   });
 
-  it('draws white circles ringed in the track colour from zoom 11', () => {
+  it("draws white circles ringed in the colour of a hike's line from zoom 11", () => {
     const layers = photoPinLayers();
     expect(layers.map((l) => l.id)).toEqual([...PHOTO_PIN_LAYERS]);
     for (const l of layers) {
@@ -57,6 +57,6 @@ describe('photo pins', () => {
     }
     const pin = layers.find((l) => l.id === 'photo-pins')! as { paint: Record<string, unknown> };
     expect(pin.paint['circle-color']).toBe('#ffffff');
-    expect(pin.paint['circle-stroke-color']).toBe(TRACK_COLOUR);
+    expect(pin.paint['circle-stroke-color']).toBe(HIKE_LINE_COLOUR);
   });
 });

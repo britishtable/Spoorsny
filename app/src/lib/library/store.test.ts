@@ -201,6 +201,25 @@ describe('putting lines on the map', () => {
     expect(app.onMap()).toEqual(['theirs']);
   });
 
+  it('turns the map’s switch for them back on when one is shown, and not for one taken off or for none', async () => {
+    const { layerVisibility } = await import('$lib/map/layer-groups');
+    const off = () => layerVisibility.update((v) => ({ ...v, myTracks: false, peaks: false }));
+    const on = () => get(layerVisibility).myTracks;
+    off();
+    await app.setOnMap('line', false);
+    await app.setOnMap('nothing', true);
+    await app.showOnMap([]);
+    await app.hideAll();
+    expect(on()).toBe(false);
+    await app.setOnMap('line', true);
+    expect(on()).toBe(true);
+    off();
+    // On already, but not to be seen: asked for all the same.
+    await app.showOnMap(['line']);
+    expect(on()).toBe(true);
+    expect(get(layerVisibility).peaks).toBe(false);
+  });
+
   it('writes only the tracks that change', async () => {
     const before = ['line', 'line2', 'gpx', 'gpx2'].map(app.track);
     await app.setOnMap('line', true);

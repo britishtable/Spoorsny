@@ -28,7 +28,7 @@ const rows = (page: Page) => page.getByTestId('route-row');
 const name = (page: Page) => page.getByLabel('Route name');
 
 test.describe('Routes to follow', () => {
-  test('an imported GPX is a route to follow, drawn on the map, and is not in Hikes', { tag: '@core' }, async ({ page }) => {
+  test('an imported GPX is a route to follow, drawn dotted, and is not in Hikes', { tag: '@core' }, async ({ page }) => {
     await openEmpty(page);
     // The empty screen's one action opens the file picker.
     const chooser = page.waitForEvent('filechooser');
@@ -45,11 +45,13 @@ test.describe('Routes to follow', () => {
     await page.getByRole('button', { name: 'Show on map' }).click();
     await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
     await expect(page.getByRole('heading', { name: 'Platteklip test walk' })).toBeVisible();
-    await expect.poll(() => drawn(page), { timeout: 15_000 }).toBeGreaterThan(0);
+    await expect.poll(() => drawn(page, ['own-routes-line']), { timeout: 15_000 }).toBeGreaterThan(0);
+    expect(await drawn(page, ['own-hikes-line', 'own-chosen-line'])).toBe(0);
+    await expect(page.getByRole('dialog', { name: 'Platteklip test walk' })).toContainText('Route to follow');
     await expect(page.getByRole('link', { name: 'Details' })).toHaveAttribute('href', /\/routes\?id=/);
 
     // Followed: the strip at the top names it.
-    await page.getByRole('button', { name: 'Follow this track' }).click();
+    await page.getByRole('button', { name: 'Follow', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Platteklip test walk' })).toBeVisible();
     await page.getByRole('button', { name: 'Stop guiding' }).click();
 
@@ -153,6 +155,8 @@ test.describe('Routes to follow', () => {
     expect(await name(page).evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight])).toEqual([0, 0]);
     await name(page).fill('Up Kasteelspoort');
     await name(page).press('Enter');
+    // Named so once it is written: left before then, the new name is lost.
+    await expect(page).toHaveTitle(/^Up Kasteelspoort/);
     await page.goto('routes');
     await expect(rows(page)).toHaveText(/Up Kasteelspoort/);
   });
@@ -213,7 +217,7 @@ test.describe('Routes to follow', () => {
     await expect
       .poll(() => drawn(page), { timeout: 30_000 })
       .toBeGreaterThan(0);
-    await expect(page.getByRole('button', { name: 'Follow this track' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
   });
 
   test('a route in the Drakensberg opens the Northern Drakensberg, close in', async ({ page }) => {

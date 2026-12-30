@@ -71,7 +71,7 @@ type Spot = { x: number; y: number; name: string };
 type Kind = 'landmark' | 'label' | 'bare-place';
 
 // Everything a tap can reach, by layer. Fills are left out: they are the ground itself.
-const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-label|own-places-outline|area-trails|landmark|explore|peaks|pois|pins|trip|hike|my-tracks|waypoints)/;
+const TAPPABLE = /^(paths|waterways|cliffs|parks-label|parks-outline|own-places-label|own-places-outline|area-trails|landmark|explore|peaks|pois|pins|trip|hike|my-tracks|own-hikes|own-chosen|own-routes|waypoints)/;
 
 /**
  * A page point for a tap, read off the drawn map:

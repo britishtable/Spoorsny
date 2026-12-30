@@ -8,7 +8,7 @@ import { TRAIL_LAYERS } from './area-style';
 
 export type TapKind =
   | 'waypoint' | 'hike-mark' | 'explore-place' | 'landmark' | 'gate' | 'water' | 'trailhead'
-  | 'route' | 'cluster' | 'hike-day' | 'hike-all' | 'trip-day' | 'photo' | 'track'
+  | 'route' | 'cluster' | 'hike-day' | 'hike-all' | 'trip-day' | 'photo' | 'own-hike' | 'own-route'
   | 'path' | 'waterway' | 'cliff' | 'place';
 
 export interface TapHit {
@@ -60,7 +60,7 @@ const ORDER_KINDS: Record<string, TapKind[]> = {
 /** Kinds top first: TAP_ORDER's, then the plain features it does not list, then places. */
 const KIND_ORDER: TapKind[][] = [
   ...TAP_ORDER.map((id) => ORDER_KINDS[id] ?? []),
-  ['trip-day'], ['photo'], ['track'], ['path'], ['waterway'], ['cliff'], ['place']
+  ['trip-day'], ['photo'], ['own-hike', 'own-route'], ['path'], ['waterway'], ['cliff'], ['place']
 ];
 
 const orderOf = (kind: TapKind): number => KIND_ORDER.findIndex((kinds) => kinds.includes(kind));
@@ -128,7 +128,7 @@ export function decideTap(hits: TapHit[], band: ZoomBand): TapDecision {
   return { kind: 'choose', hits: led.slice(0, LIST_MAX) };
 }
 
-/** Drawn at a point: a pin, cluster, marked spot, hike mark, landmark of any kind, or a photo's pin on its track. */
+/** Drawn at a point: a pin, cluster, marked spot, hike mark, landmark of any kind, or a photo's pin on its hike's line. */
 const POINT_KINDS: TapKind[] = ['waypoint', 'hike-mark', 'explore-place', 'landmark', 'gate', 'water', 'trailhead', 'cluster', 'photo'];
 
 /**
@@ -137,7 +137,7 @@ const POINT_KINDS: TapKind[] = ['waypoint', 'hike-mark', 'explore-place', 'landm
  * under only through its 8 px reach (a path, stream or cliff) or a route's trail line.
  *
  * Broader than R16's letter on purpose: a lone point target (or, with none, the day line) beats every
- * tier-2 hit under the finger too (a trip line, a saved track's line, a whole hike's line, a place's
+ * tier-2 hit under the finger too (a trip line, a line of the hiker's own, a whole hike's line, a place's
  * name), as the old drawn-on-top order had it.
  */
 function tier(hit: TapHit): number {
@@ -233,7 +233,8 @@ export const KIND_LABEL: Record<TapKind, string> = {
   'hike-all': 'Hike',
   'trip-day': 'Day',
   photo: 'Photo',
-  track: 'Track',
+  'own-hike': 'Hike',
+  'own-route': 'Route to follow',
   path: 'Path',
   waterway: 'Stream',
   cliff: 'Cliff',

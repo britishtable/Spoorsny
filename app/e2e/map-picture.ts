@@ -83,7 +83,7 @@ export function account(line: Line, over: Record<string, unknown> = {}) {
 }
 
 /**
- * What the picture is, read by a browser: its size, where the walk's own violet is, and the colours of the map alone:
+ * What the picture is, read by a browser: its size, where the walk's own green is, and the colours of the map alone:
  * away from the line and the credit, whose edges blend into dozens of their own on a map with nothing on it.
  */
 export async function look(page: Page, { image, type }: Sent) {
@@ -100,7 +100,8 @@ export async function look(page: Page, { image, type }: Sent) {
     const box = { left: bitmap.width, top: bitmap.height, right: 0, bottom: 0 };
     for (let i = 0; i < data.length; i += 4) {
       const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-      if (Math.abs(r - 0x7c) < 24 && Math.abs(g - 0x3a) < 24 && Math.abs(b - 0xed) < 24) {
+      // Close: the edges of the credit's dark letters are not far off it.
+      if (Math.abs(r - 0x2f) < 12 && Math.abs(g - 0x5d) < 12 && Math.abs(b - 0x4e) < 12) {
         const [x, y] = [(i / 4) % bitmap.width, Math.floor(i / 4 / bitmap.width)];
         box.left = Math.min(box.left, x); box.right = Math.max(box.right, x);
         box.top = Math.min(box.top, y); box.bottom = Math.max(box.bottom, y);
