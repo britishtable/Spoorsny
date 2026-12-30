@@ -160,6 +160,13 @@ function findCandidates(g: Grid, places: Place[], random: () => number, want: Wa
 }
 
 /** Cuts the ground around a hole out of the region and moves the hole onto it. */
+/**
+ * The terrain archives are wrong round 3 107 m: the tiling blended their encoded bytes, which near that height
+ * decode to walls and pits hundreds of metres out (and the grid's decimetres stop at 3 276.7 m besides). No hole
+ * is cut from ground that reaches near it. Only the Drakensberg does. Take this out once the archives are rebuilt.
+ */
+const UNSOUND_FROM = 3000;
+
 function crop(g: Grid, meta: Meta, pts: Pt[]) {
   const x0 = Math.max(0, Math.min(...pts.map((p) => p[0])) - PAD), x1 = Math.min(g.w - 1, Math.max(...pts.map((p) => p[0])) + PAD);
   const y0 = Math.max(0, Math.min(...pts.map((p) => p[1])) - PAD), y1 = Math.min(g.h - 1, Math.max(...pts.map((p) => p[1])) + PAD);
@@ -211,6 +218,7 @@ function build(region: { id: string; label: string }): { holes: Hole[]; course: 
     for (let i = 0; i < stops.length - 1; i++) { const leg = fastest(grid, stops[i], stops[i + 1]); if (!leg) return null; around.push(...leg.path); }
     const cut = crop(grid, meta, around);
     if (cut.grid.w > 230 || cut.grid.h > 230) return null;
+    if (cut.grid.z.some((v) => v >= UNSOUND_FROM)) return null;
     const rules: HoleRules = { a: cut.move(c.a), b: cut.move(c.b), pins: pinsGiven ?? (want === 'beacons' ? 3 : c.ideal > 55 ? 5 : 4) };
     if (beacons.length) rules.beacons = beacons.map((x) => cut.move(x.at));
     let ref: Reference | null = solve(cut.grid, rules);
