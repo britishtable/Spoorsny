@@ -113,7 +113,11 @@ export interface Sighting {
   az: number; d: number; el: number;
   /** Nothing stands in front of the summit. */
   seen: boolean;
-  /** Metres by which the line of sight clears the ground on the way (not counting the summit's own last 200 m). */
+  /**
+   * Metres by which the line of sight clears the ground on the way, not counting the summit's own
+   * last 200 m. Within 400 m of the walker it is scaled up, since ground so near shares any error
+   * in the height they stand at.
+   */
   clear: number;
   /** The ground behind it drops out of sight, so the summit is on a line of the drawing. */
   crest: boolean;
@@ -129,7 +133,7 @@ export function sight(g: Ground, eye: Eye, at: LonLat, h: number): Sighting {
     if (z !== z) return { az, d, el, seen: false, clear: -Infinity, crest: false };
     top = Math.max(top, lift(eye.h, z, s));
     if (top > el) return { az, d, el, seen: false, clear: -Infinity, crest: false };
-    if (s < d - 200) clear = Math.min(clear, sightHeight(eye.h, el, s) - z);
+    if (s < d - 200) clear = Math.min(clear, (sightHeight(eye.h, el, s) - z) * Math.max(1, 400 / s));
   }
   for (let s = d + 45; s < d + 150; s += 15) {
     const [lon, lat] = travel(from, az, s);

@@ -43,7 +43,7 @@
 </div>
 
 <style>
-  .round { min-height: 100dvh; display: flex; flex-direction: column; max-width: 1080px; margin: 0 auto; }
+  .round { flex: 1; display: flex; flex-direction: column; max-width: 1080px; margin: 0 auto; }
   header { display: flex; align-items: center; gap: 4px; padding-right: 16px; min-height: 48px; }
   header b { flex: 1; font-size: 0.98rem; line-height: 1.2; }
   .back { width: 48px; height: 48px; display: grid; place-items: center; }

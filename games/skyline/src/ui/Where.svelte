@@ -16,16 +16,21 @@
   const marks = $derived.by(() => {
     const used: { x: number; y: number; w: number }[] = [{ x: me.x - 7, y: me.y, w: 14 }];
     const pts = places.map((i) => ({ i, name: view.peaks[i].name.replace(/\s*\(.*\)/, ''), x: at.x(view.peaks[i].lon), y: at.y(view.peaks[i].lat) }));
-    for (const p of pts) used.push({ x: p.x - 6, y: p.y, w: 12 });
+    for (const p of pts) used.push({ x: p.x - 7, y: p.y - 2, w: 14 });
     return pts.map((p) => {
       const w = p.name.length * 6.1 + 4;
-      const spots = [[p.x + 9, p.y + 4], [p.x - 9 - w, p.y + 4], [p.x - w / 2, p.y + 19], [p.x - w / 2, p.y - 10], [p.x + 5, p.y + 17], [p.x + 5, p.y - 9], [p.x - w - 5, p.y + 17], [p.x - w - 5, p.y - 9]];
-      const cost = ([x, y]: number[]) => Math.max(0, 3 - x) * 3 + Math.max(0, x + w - size + 3) * 3 + Math.max(0, 12 - y) * 9 + Math.max(0, y - size + 4) * 9
-        + used.filter((u) => Math.abs(u.y - (y - 4)) < 13 && x < u.x + u.w && x + w > u.x).length * 60;
+      const spots = [[p.x + 9, p.y + 4], [p.x - 9 - w, p.y + 4], [p.x - w / 2, p.y + 19], [p.x - w / 2, p.y - 10], [p.x + 5, p.y + 17], [p.x + 5, p.y - 9], [p.x - w - 5, p.y + 17], [p.x - w - 5, p.y - 9], [p.x - w / 2, p.y + 32], [p.x - w / 2, p.y - 23]].map(([x, y]) => [Math.min(Math.max(3, x), size - w - 3), y]);
+      const cost = ([x, y]: number[]) => Math.max(0, 12 - y) * 9 + Math.max(0, y - size + 4) * 9
+        + used.filter((u) => Math.abs(u.y - (y - 4)) < 13 && x < u.x + u.w + 2 && x + w + 2 > u.x).length * 60 + (Math.abs(y - p.y) > 20 ? 25 : 0);
       const [x, y] = spots.reduce((a, b) => (cost(b) < cost(a) ? b : a));
       used.push({ x, y: y - 4, w });
       return { ...p, tx: x, ty: y };
     });
+  });
+  // North stands in whichever upper corner is emptier.
+  const north = $derived.by(() => {
+    const near = (x: number) => Math.min(...[me, ...marks].map((m) => Math.hypot(m.x - x, m.y - 18)), ...(named ? marks.map((m) => (Math.abs(m.ty - 14) < 22 && x > m.tx - 12 && x < m.tx + m.name.length * 6.1 + 12 ? 0 : 99)) : []));
+    return near(size - 15) >= Math.min(30, near(15)) ? size - 15 : 15;
   });
 </script>
 
@@ -38,7 +43,7 @@
       <path d="M{m.x} {m.y - 7}l6.5 11h-13z" class={['tri', m.i === answer && 'ans']} />
       {#if named}<text x={m.tx} y={m.ty} class={{ ans: m.i === answer }}>{m.name}</text>{/if}
     {/each}
-    <g transform="translate({size - 15} 18)"><path d="M0-10l4.5 9h-9z" class="north" /><text y="11" x="-4.4" class="n">N</text></g>
+    <g transform="translate({north} 18)"><path d="M0-10l4.5 9h-9z" class="north" /><text y="11" x="-4.4" class="n">N</text></g>
   </svg>
 </div>
 

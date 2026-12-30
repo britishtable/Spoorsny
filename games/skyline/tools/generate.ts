@@ -3,6 +3,8 @@
  *
  *   npm run heights && npm run views          real ground, every region
  *   npm run views -- cape-town cederberg      only these, then the list is put together again
+ *   npm run views -- --no-list hex-river   makes one region and leaves the list alone, so several can run at once
+ *   npm run views -- --list                only puts the list together
  *   npm run views:sample                      the made-up island
  *
  * Seeded: the same heights and names give the same views.
@@ -19,7 +21,7 @@ import type { Content, View, ViewEntry } from '../src/content/types';
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const REPO = here('../../../'), WORK = here('../work/'), OUT = here('../public/views/'), LIST = here('../src/content/views.json');
 const args = process.argv.slice(2), sample = args.includes('--sample'), only = args.filter((a) => !a.startsWith('--'));
-const PER_REGION = 16, json = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
+const PER_REGION = 14, json = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 mkdirSync(WORK, { recursive: true });
 
 function loadGrid(id: string): GridGround {
@@ -46,7 +48,7 @@ if (sample) {
   for (const id of only) if (!regions.some((r) => r.id === id)) throw new Error(`No region is called ${id}`);
   const area = areaFinder(json(`${REPO}data/areas.json`).areas, json(`${REPO}data/areas.geojson`).features);
   for (const r of regions) {
-    if (only.length && !only.includes(r.id)) continue;
+    if (args.includes('--list') || (only.length && !only.includes(r.id))) continue;
     if (!existsSync(`${WORK}${r.id}.f32`)) throw new Error(`No heights for ${r.id}: run "npm run heights" first`);
     const g = loadGrid(r.id), names = json(`${REPO}data/map-names-${r.id}.json`).names as Named[], fame = fameIn(r.id);
     // Things a person who has stood there knows. If the numbers disagree, nothing is written.
@@ -60,7 +62,7 @@ if (sample) {
   const all = new Map<string, Made[]>(), missing: string[] = [];
   for (const r of regions) if (existsSync(saved(r.id))) all.set(r.id, json(saved(r.id))); else missing.push(r.id);
   if (missing.length) console.log(`Not in the list yet, because their views have not been made: ${missing.join(', ')}`);
-  assemble(regions, all, false);
+  if (!args.includes('--no-list')) assemble(regions, all, false);
 }
 
 function assemble(regions: { id: string; label: string }[], all: Map<string, Made[]>, isSample: boolean) {

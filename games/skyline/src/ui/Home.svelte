@@ -55,7 +55,7 @@
 
 <style>
   main { max-width: 620px; margin: 0 auto; padding-bottom: 48px; }
-  .hero { position: relative; aspect-ratio: 2000 / 1500; background: var(--sheet); overflow: hidden; }
+  .hero { position: relative; aspect-ratio: 2000 / 1600; background: var(--sheet); overflow: hidden; }
   .art { position: absolute; inset: auto 0 0; }
   .hero::after { content: ''; position: absolute; inset: auto 0 0; height: 26%; background: linear-gradient(to top, var(--paper), rgb(246 246 242 / 0)); }
   .over { position: absolute; left: 20px; top: 16px; z-index: 1; }

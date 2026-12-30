@@ -85,7 +85,11 @@
   .after .btn { padding-inline: 12px; font-size: 0.96rem; }
   .facts { margin-top: auto; }
   .stage { border-block: 1px solid var(--line); }
-  @media (max-height: 700px) { .ask { grid-template-columns: minmax(0, 1fr) 150px; } }
+  @media (max-height: 700px) {
+    main { gap: 8px; padding-block: 10px; }
+    .ask { grid-template-columns: minmax(0, 1fr) 150px; }
+    .choice { min-height: 48px; }
+  }
   @media (min-width: 860px) {
     .stage { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
     main { padding: 0; justify-content: flex-start; }

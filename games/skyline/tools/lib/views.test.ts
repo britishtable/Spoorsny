@@ -5,9 +5,9 @@ import list from '../../src/content/views.json';
 import type { Content, View } from '../../src/content/types';
 import { areaFinder } from './areas';
 import { gridGround, latOf, lonOf } from './ground';
-import { audit, CLEAR, knownPeaks, pickViews } from './pick';
+import { audit, CLEAR, knownPeaks, pickViews, standsOf } from './pick';
 import { sampleLand, SAMPLE_REGION } from './sampleland';
-import { clearLine, EYE, sight } from './sight';
+import { clearLine, sight } from './sight';
 import { isOpenSea } from './coast';
 import { toSheet } from './sketch';
 import { TRUTHS } from './truths';
@@ -30,9 +30,9 @@ describe.runIf(content.sample)('the sample views, against the land they were mad
     expect(content.regions).toEqual([SAMPLE_REGION]); expect(SAMPLE_REGION.label).toMatch(/made up/);
   });
   it('shows every named summit where it is, seen by both methods, and the answer with room to spare', () => {
-    const peaks = knownPeaks(g, names, () => 1);
+    const peaks = knownPeaks(g, names, () => 1), stands = standsOf(g, names, peaks, () => 1);
     for (const v of views) {
-      const eye = { lon: v.from.lon, lat: v.from.lat, h: v.from.ele + EYE }, frame = { bearing: v.bearing, fov: v.fov, tall: v.tall, top: 0 };
+      const eye = stands.find((q) => q.name === v.from.name)!.eye, frame = { bearing: v.bearing, fov: v.fov, tall: v.tall, top: 0 };
       // The sheet's top is not stored: the answer's own place gives it back.
       const a = v.peaks[v.answer], ka = peaks.find((p) => p.name === a.name)!, base = toSheet(frame, 0, sight(g, eye, [ka.lon, ka.lat], ka.h).el)[1] - a.at![1];
       v.peaks.forEach((p, i) => {
@@ -40,7 +40,7 @@ describe.runIf(content.sample)('the sample views, against the land they were mad
         const k = peaks.find((q) => q.name === p.name)!, s = sight(g, eye, [k.lon, k.lat], k.h), [x, y] = toSheet(frame, s.az, s.el);
         expect(s.seen && clearLine(g, eye, [k.lon, k.lat], k.h), `${p.name} in ${v.id}`).toBe(true);
         expect(Math.hypot(x - p.at[0], y - base - p.at[1]), `${p.name} in ${v.id}`).toBeLessThan(8);
-        if (i === v.answer) expect(s.clear).toBeGreaterThanOrEqual(CLEAR - 1.5);
+        if (i === v.answer) expect(s.clear).toBeGreaterThanOrEqual(CLEAR);
       });
     }
   });
@@ -58,8 +58,8 @@ describe('the picker', () => {
   }
   const g = gridGround({ ox, oy, w: N, h: N, z });
   const names = [...cones.map(([name, x, y, t]) => ({ name, kind: 'peak', lon: lonOf(ox + x + 0.5), lat: latOf(oy + y + 0.5), ele: t })), { name: 'South Beach', kind: 'viewpoint', lon: lonOf(ox + 230), lat: latOf(oy + 330) }];
+  const run = () => pickViews({ id: 'test', label: 'Test' }, g, names, () => 1, 3), made = run();
   it('never asks about a summit behind a wall, nor says it is in the view', () => {
-    const made = pickViews({ id: 'test', label: 'Test' }, g, names, () => 1, 20);
     const beach = made.filter((m) => m.view.from.name === 'South Beach');
     expect(beach.length).toBeGreaterThan(0);
     for (const { view } of beach) { expect(view.peaks[view.answer].name).not.toBe('Hidden'); expect(view.peaks.find((p) => p.name === 'Hidden')?.at).toBeUndefined(); }
@@ -70,8 +70,7 @@ describe('the picker', () => {
     expect(pickViews({ id: 'test', label: 'Test' }, lost, names, () => 1, 20)).toEqual([]);
   });
   it('gives the same views again from the same ground', () => {
-    const run = () => JSON.stringify(pickViews({ id: 'test', label: 'Test' }, g, names, () => 1, 3));
-    expect(run()).toBe(run());
+    expect(JSON.stringify(run())).toBe(JSON.stringify(made));
   });
   it('refuses a listed height the ground does not bear out', () => {
     const wrong = names.map((n) => (n.name === 'North' ? { ...n, ele: 900 } : n));
@@ -85,6 +84,7 @@ describe('the data beside the repository', () => {
     const area = areaFinder(json('areas.json').areas, json('areas.geojson').features);
     expect(area(18.38914, -33.93504)?.id).toBe('table-mountain--lions-head');
     expect(area(18.44039, -33.95461)?.id).toBe('table-mountain--devils-peak');
+    expect(area(18.35961, -34.08843)?.id).toBe('peninsula--chapmans-peak-drive-noordhoek');
     expect(area(24, -30)).toBeUndefined();
   });
   it('names real peaks in the truths', () => {

@@ -1,6 +1,6 @@
 /** Lengths in a drawing are in units of 1/2000 of its width. It is 2000 wide and SHEET_H high. */
 export const SHEET_W = 2000;
-export const SHEET_H = 1760;
+export const SHEET_H = 1600;
 
 export interface Peak {
   name: string;

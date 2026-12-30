@@ -31,7 +31,7 @@ export function drawView(canvas: HTMLCanvasElement, v: View, width: number) {
     // the heights are too coarse there to be worth a firm line.
     const lip = r.km < 0.3 ? 0.45 : 1, n = nearness(r.km) * lip, bold = Math.min(1, r.w * 1.6);
     ctx.strokeStyle = `rgba(${INK},${Math.min(1, (0.36 + 0.68 * n) * (0.5 + 0.5 * bold) + 0.1)})`;
-    ctx.lineWidth = (0.6 + 1.7 * n * n * (0.35 + 0.65 * bold) + 0.5 * bold) * pen;
+    ctx.lineWidth = (0.6 + 1.4 * n * n * (0.35 + 0.65 * bold) + 0.5 * bold) * pen;
     ctx.beginPath(); trace(ctx, r.p, 0, s); ctx.stroke();
   }
 }
@@ -81,7 +81,7 @@ export function drawMap(canvas: HTMLCanvasElement, v: View, size: number) {
     }
     ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke();
   };
-  ctx.fillStyle = 'rgba(31,95,139,0.17)';
+  ctx.fillStyle = '#d5e0e4';
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (z[j * n + i] === 0) ctx.fillRect((i - 0.5) * c - 0.2, (j - 0.5) * c - 0.2, c + 0.4, c + 0.4);
   for (let h = every; h < top; h += every) lines(h / unit, 'rgba(155,118,80,0.6)', (h / every) % 5 === 0 ? 1.2 : 0.7);
   lines(0.5, 'rgba(31,95,139,0.75)', 1);

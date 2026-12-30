@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tableMountain } from './fixtures/table-mountain';
 import { topNear } from './lib/ground';
-import { knownPeaks } from './lib/pick';
+import { knownPeaks, SKY } from './lib/pick';
 import { castRay, distance, sight } from './lib/sight';
 import { sketch, toSheet, type Frame } from './lib/sketch';
 import { SHEET_H, SHEET_W } from '../src/content/types';
@@ -19,8 +19,8 @@ for (const [id, name, bearing, fov] of [['devils-peak', "Devil's Peak", 232, 50]
   const n = names.find((q: any) => q.name === name), top = topNear(g, [n.lon, n.lat], 90)!, h = top.h + 1.7, eye = { lon: top.lon, lat: top.lat, h };
   let hi = -91, lo = 91;
   for (let a = -fov / 2; a <= fov / 2; a += 0.5) { const e = castRay(g, eye, bearing + a).el.at(-1) ?? -91; hi = Math.max(hi, e); lo = Math.min(lo, e); }
-  const unit = SHEET_W / fov, tall = +Math.min(2.4, Math.max(1, (0.36 * SHEET_H) / (Math.max(1.6, hi - Math.max(lo - 0.6, hi - 25)) * unit))).toFixed(1);
-  const frame: Frame = { bearing, fov, tall, top: hi + (0.36 * SHEET_H) / (unit * tall) };
+  const unit = SHEET_W / fov, tall = +Math.min(2.4, Math.max(1, (0.4 * SHEET_H) / (Math.max(1.6, hi - Math.max(lo - 0.6, hi - 25)) * unit))).toFixed(1);
+  const frame: Frame = { bearing, fov, tall, top: hi + (SKY * SHEET_H) / (unit * tall) };
   const seen = peaks.map((p) => ({ p, s: sight(g, eye, [p.lon, p.lat], p.h) })).filter((o) => o.s.seen && o.s.d > 400 && o.s.crest)
     .map((o) => ({ ...o, xy: toSheet(frame, o.s.az, o.s.el) })).filter((o) => o.xy[0] > 40 && o.xy[0] < SHEET_W - 40);
   const t = Date.now(), art = sketch(g, eye, frame, 1, seen.map((o) => o.s));

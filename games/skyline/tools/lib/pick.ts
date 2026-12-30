@@ -13,6 +13,8 @@ export interface Stand { name: string; kind: string; lon: number; lat: number; g
 export const CLEAR = 8;
 /** An asked summit must stand up from the line on both sides by this many degrees. */
 export const STANDS_UP = 0.2;
+/** The share of the sheet left as sky over the highest ground: room for the names. */
+export const SKY = 0.32;
 const ALONE = 1.6, APART = 5, TAP_APART = 4.6, NEAREST = 700, FARTHEST = 60000;
 const NOT_A_SUMMIT = /\b(buttress|needle|pinnacle|pinacle|face|wall|ledge|col|nek|neck|ridge peak path)\b|commonly known|\bERF\b|#|^\d/i;
 const NOT_A_LOOKOUT = /\bhide\b|\bbench\b|\bjetty\b|^view ?(point|site)?$|commonly known|#|^\d/i;
@@ -34,7 +36,7 @@ export function knownPeaks(g: GridGround, names: Named[], fame: (name: string) =
       fair: top.summit && agrees && named && count.get(plain(p.name)) === 1 && !NOT_A_SUMMIT.test(p.name) });
   }
   // Two names on one top: which is right cannot be told from here, so neither is asked.
-  for (const a of out) for (const b of out) if (a !== b && distance([a.lon, a.lat], [b.lon, b.lat]) < 250) a.fair = false;
+  for (const a of out) for (const b of out) if (a !== b && distance([a.lon, a.lat], [b.lon, b.lat]) < 100) a.fair = false;
   return out;
 }
 export function standsOf(g: GridGround, names: Named[], peaks: Known[], fame: (name: string) => number): Stand[] {
@@ -81,7 +83,7 @@ export function pickViews(region: Region, g: GridGround, names: Named[], fame: (
       const d = distance(from, [p.lon, p.lat]);
       if (d < 250 || d > FARTHEST) continue;
       const s = sight(g, stand.eye, [p.lon, p.lat], p.h);
-      if (s.seen) seen.push({ p, s });
+      if (s.seen && clearLine(g, stand.eye, [p.lon, p.lat], p.h)) seen.push({ p, s });
     }
     if (!seen.length) continue;
     const N = 720, sky = round(g, stand.eye, N);
@@ -103,15 +105,15 @@ export function pickViews(region: Region, g: GridGround, names: Named[], fame: (
         }
         if (!ok) continue;
         const unit = SHEET_W / fov, relief = Math.max(1.6, hi - Math.max(lo - 0.6, hi - 25));
-        const tall = +Math.min(2.4, Math.max(1, (0.36 * SHEET_H) / (relief * unit))).toFixed(1);
-        const frame: Frame = { bearing: +mid.toFixed(2), fov, tall, top: +(hi + (0.36 * SHEET_H) / (unit * tall)).toFixed(3) };
+        const tall = +Math.min(2.4, Math.max(1, (0.4 * SHEET_H) / (relief * unit))).toFixed(1);
+        const frame: Frame = { bearing: +mid.toFixed(2), fov, tall, top: +(hi + (SKY * SHEET_H) / (unit * tall)).toFixed(3) };
         const inFrame = seen.filter((o) => {
           const [x, y] = toSheet(frame, o.s.az, o.s.el);
           return x > 90 && x < SHEET_W - 90 && y > 0 && y < SHEET_H * 0.9 && o.s.crest;
         });
         const apart = tapable(inFrame).length;
         const height = (relief * unit * tall) / SHEET_H;
-        const score = Math.min(6, inFrame.length) * 0.55 + Math.min(4, apart) * 0.5 + Math.min(0.9, up) * 2 + Math.min(4, Math.log1p(p.fame)) * 0.9 + Math.min(0.36, height) * 6
+        const score = Math.min(6, inFrame.length) * 0.55 + Math.min(4, apart) * 0.5 + Math.min(0.9, up) * 2 + Math.min(4, Math.log1p(p.fame)) * 0.9 + Math.min(0.4, height) * 6
           + Math.min(3, Math.log1p(stand.fame)) * 0.3 + (stand.kind === 'viewpoint' ? 0.7 : 0) - fov / 100 + rnd() * 0.5;
         if (!best || score > best.score) best = { stand, target, frame, inFrame, score, up };
       }
@@ -153,7 +155,6 @@ function tapable(list: Seen[]): Seen[] {
 function make(region: Region, g: GridGround, peaks: Known[], plan: Plan): Made | string {
   const { stand, target, frame } = plan, id = `${region.id}-${slug(stand.name)}-${slug(target.p.name)}`, rnd = random(seedOf(id));
   const from: [number, number] = [stand.eye.lon, stand.eye.lat];
-  if (!clearLine(g, stand.eye, [target.p.lon, target.p.lat], target.p.h)) return 'the two ways of looking disagree';
 
   const art = sketch(g, stand.eye, frame, seedOf(id), plan.inFrame.map((o) => o.s));
   // A summit that did not come out on a drawn line is not marked, named or offered for tapping.

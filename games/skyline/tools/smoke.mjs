@@ -44,8 +44,9 @@ if (process.argv.includes('--study')) {
   await shot(page, 'all', { fullPage: true });
 } else {
   const sizes = [['phone', { width: 390, height: 844 }, { hasTouch: true, isMobile: true }], ['small', { width: 360, height: 640 }, { hasTouch: true, isMobile: true }], ['desk', { width: 1280, height: 800 }, { deviceScaleFactor: 1 }]];
-  for (const [size, viewport, more] of process.env.SMOKE_QUICK === '1' ? sizes.slice(0, 1) : sizes) {
+  await Promise.all((process.env.SMOKE_QUICK === '1' ? sizes.slice(0, 1) : sizes).map(async ([size, viewport, more]) => {
     const page = await open(viewport, more);
+    page.setDefaultTimeout(10000);
     await page.goto(URL_);
     await page.waitForSelector('.hero canvas'); await page.waitForTimeout(400);
     await shot(page, `${size}-home`);
@@ -89,7 +90,7 @@ if (process.argv.includes('--study')) {
     check(true, `${size}: practice opens`);
     await page.goto(`${URL_}#/how`); await page.waitForTimeout(200); await shot(page, `${size}-how`);
     await page.context().close();
-  }
+  }));
 }
 await browser.close();
 console.log(failed ? `${failed} problems` : 'all good');

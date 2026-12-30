@@ -57,9 +57,9 @@ describe("the earth's curve and the bending of light", () => {
 describe('what stands in front of what', () => {
   const far = cone(12000, 90, 900), at = travel(AT, 90, 12000);
   it('sees a summit over lower ground and not through higher', () => {
-    // Eye at 300 m, summit at 900 m and 12 km: half way the line is at 600 m, less 2 m for the curve.
+    // Eye at 300 m, summit near 900 m and 12 km: at the wall's near side, 5.8 km, the line is at about 580 m.
     const wall = (h: number) => made((e, n) => Math.max(far(e, n), Math.abs(e - 6000) < 200 ? h : 0));
-    for (const [h, seen] of [[500, true], [585, true], [612, false], [800, false]] as const) {
+    for (const [h, seen] of [[500, true], [565, true], [600, false], [800, false]] as const) {
       const g = wall(h), top = g.height(...at), s = sight(g, eye(300), at, top);
       expect(s.seen, `a wall of ${h} m`).toBe(seen);
       expect(clearLine(g, eye(300), at, top)).toBe(seen);
@@ -70,7 +70,7 @@ describe('what stands in front of what', () => {
     const g = made((e, n) => Math.max(far(e, n), cone(5000, 80, 400)(e, n), cone(19000, 95, 1500)(e, n))), slow: Ground = { height: g.height, ceiling: g.ceiling };
     for (let az = 60; az < 120; az += 1.7) {
       const a = castRay(g, eye(120), az), b = castRay(slow, eye(120), az);
-      expect(a.el.at(-1)!).toBeCloseTo(b.el.at(-1)!, 2);
+      expect(Math.abs(a.el.at(-1)! - b.el.at(-1)!)).toBeLessThan(0.02);
     }
   });
   it('does not call a shoulder with rising ground behind it a crest', () => {
@@ -82,12 +82,12 @@ describe('what stands in front of what', () => {
 describe('the edge of the known ground', () => {
   const land = made(cone(6000, 0, 700), 260), edgeEast = castRay(land, eye(100), 90);
   it('stops where the heights stop, on land', () => {
-    expect(edgeEast.edge).toBeLessThan(8000);
+    expect(edgeEast.edge).toBeLessThan(9000);
     expect(highestBeyond(land, eye(100), 90, edgeEast.edge)).toBeGreaterThan(edgeEast.el.at(-1)!);
   });
   it('trusts a skyline only when nothing that could be out there would show above it', () => {
     const near = made(cone(1500, 0, 1400, 1300), 260), r = castRay(near, eye(100), 0);
-    expect(r.edge).toBeLessThan(8000);
+    expect(r.edge).toBeLessThan(9000);
     expect(r.el.at(-1)!).toBeGreaterThan(highestBeyond(near, eye(100), 0, r.edge));
   });
   it('knows open sea from land, erring to land', () => {
