@@ -45,7 +45,7 @@ await Promise.all(sizes.map(async ([size, options]) => {
   const opened = async () => {
     await page.waitForFunction('window.__which', null, { timeout: 30000 });
     if (NO_MAP) await page.waitForTimeout(1500);
-    else await page.waitForFunction('window.__which.map.areTilesLoaded() && window.__which.map.getLayer("line-3")', null, { timeout: 60000 });
+    else await page.waitForFunction('window.__which.map.loaded() && window.__which.map.areTilesLoaded() && window.__which.map.getLayer("line-3")', null, { timeout: 60000 });
     await page.waitForTimeout(700);
     return page.evaluate('({ answer: window.__which.q.answer, titles: window.__which.lines.map((l) => l.title) })');
   };

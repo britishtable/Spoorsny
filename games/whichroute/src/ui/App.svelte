@@ -20,7 +20,7 @@
     if (r.page === 'daily') {
       const i = reached();
       if (i >= QUESTIONS) { go('#/result'); return; }
-      table = { id: round[i].id, label: `Daily round ${today}, ${i + 1} of ${QUESTIONS}`, daily: i, before: get(progress).daily[today]?.[i] ?? [] };
+      table = { id: round[i].id, label: `Round ${today}, ${i + 1} of ${QUESTIONS}`, daily: i, before: get(progress).daily[today]?.[i] ?? [] };
     } else if (r.page === 'practice') {
       const id = nextPractice(practiceIds(r.region), Object.keys(get(progress).practice));
       if (!id) { go('#/'); return; }

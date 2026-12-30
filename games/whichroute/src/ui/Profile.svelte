@@ -11,7 +11,7 @@
     const Y = (z: number) => H - BOTTOM - ((z - lo) / span) * (H - TOP - BOTTOM);
     const d = path.map((p) => `L${((p[2] / total) * W).toFixed(1)} ${Y(p[3]).toFixed(1)}`).join('');
     // Two or three round heights to read the ground against.
-    const step = [50, 100, 200, 250, 500, 1000].find((s) => span / s <= 3.4) ?? 1000;
+    const step = [50, 100, 200, 250, 500, 1000].find((s) => span / s <= 4.2) ?? 1000;
     const marks: { z: number; y: number }[] = [];
     for (let z = Math.ceil((lo + span * 0.06) / step) * step; z <= lo + span * 0.97; z += step) marks.push({ z, y: Y(z) });
     return { lo, hi, Y, line: `M${d.slice(1)}`, area: `M0 ${H}${d}L${W} ${H}Z`, marks };
@@ -51,10 +51,10 @@
 </div>
 
 <style>
-  .plot { position: relative; height: 108px; border-radius: 8px; background: var(--raised); touch-action: pan-y; cursor: ew-resize; }
+  .plot { position: relative; margin-right: 46px; height: 108px; border-radius: 8px; background: var(--raised); touch-action: pan-y; cursor: ew-resize; }
   svg { display: block; width: 100%; height: 100%; border-radius: 8px; }
-  .mark { position: absolute; right: 4px; transform: translateY(-50%); font-size: 0.72rem; line-height: 1; padding: 1px 3px; border-radius: 3px; background: rgb(246 246 242 / 0.82); color: var(--ink); font-variant-numeric: tabular-nums; pointer-events: none; }
+  .mark { position: absolute; left: calc(100% + 5px); white-space: nowrap; transform: translateY(-50%); font-size: 0.72rem; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
   .rule { position: absolute; top: 0; bottom: 0; width: 1.5px; margin-left: -0.75px; background: var(--ink); opacity: 0.5; pointer-events: none; }
   .dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--ink); border: 3px solid var(--mark); pointer-events: none; }
-  .axis { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .axis { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin: 3px 46px 0 0; font-variant-numeric: tabular-nums; }
 </style>

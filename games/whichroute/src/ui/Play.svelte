@@ -1,7 +1,7 @@
 <script lang="ts">
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { onMount, onDestroy, untrack } from 'svelte';
-  import { Map as MapLibre, Marker, ScaleControl, AttributionControl, addProtocol, setWorkerUrl } from 'maplibre-gl';
+  import { Map as MapLibre, Marker, ScaleControl, addProtocol, setWorkerUrl } from 'maplibre-gl';
   import { Protocol } from 'pmtiles';
   import type { Question } from '../content/types';
   import { at, isDone, lengthOf, LEVELS, pointsFor, type P } from '../engine/rules';
@@ -86,15 +86,17 @@
 
   function frame(which: number[], animate = true) {
     const pts = which.flatMap((i) => lines[i].path), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    map?.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 34, bottom: 40, left: 34, right: 34 }, maxZoom: 15, duration: animate && !still ? 700 : 0 });
+    map?.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 48, bottom: 46, left: 34, right: 34 }, maxZoom: 15, duration: animate && !still ? 700 : 0 });
   }
 
   /** A small arrowhead, pointing the way the line is walked. */
   function arrow(): ImageData {
     const c = document.createElement('canvas'); c.width = c.height = 30;
     const x = c.getContext('2d')!;
-    x.beginPath(); x.moveTo(8, 5); x.lineTo(25, 15); x.lineTo(8, 25); x.closePath();
-    x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = '#1b2420'; x.stroke(); x.fillStyle = '#fff'; x.fill();
+    // Open and long in the arms: a filled triangle this small reads as pointing three ways.
+    x.beginPath(); x.moveTo(9, 4); x.lineTo(21, 15); x.lineTo(9, 26);
+    x.lineJoin = x.lineCap = 'round';
+    x.lineWidth = 8; x.strokeStyle = '#1b2420'; x.stroke(); x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke();
     return x.getImageData(0, 0, 30, 30);
   }
 
@@ -106,7 +108,6 @@
       dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 16
     });
     m.touchZoomRotate.disableRotation();
-    m.addControl(new AttributionControl({ compact: true }), 'bottom-right');
     m.addControl(new ScaleControl({ maxWidth: 90, unit: 'metric' }), 'bottom-left');
     frame(lines.map((_, i) => i), false);
     // With no map to be had, the lines, the letters and the scale are still there to play with.
@@ -120,7 +121,7 @@
         const base = { source: 'lines', filter: ['==', ['get', 'i'], i] as ['==', ['get', string], number] };
         m.addLayer({ id: `case-${i}`, type: 'line', ...base, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': 8 } });
         m.addLayer({ id: `line-${i}`, type: 'line', ...base, layout: { 'line-join': 'round' }, paint: { 'line-color': STYLES[i].color, 'line-width': 4.5, ...(STYLES[i].dash ? { 'line-dasharray': [...STYLES[i].dash!] } : {}) } });
-        m.addLayer({ id: `way-${i}`, type: 'symbol', ...base, layout: { 'symbol-placement': 'line', 'symbol-spacing': 70, 'icon-image': 'arrow', 'icon-size': 0.85, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+        m.addLayer({ id: `way-${i}`, type: 'symbol', ...base, layout: { 'symbol-placement': 'line', 'symbol-spacing': 70, 'icon-image': 'arrow', 'icon-size': 1, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
       });
       ready = true;
     });
@@ -158,7 +159,6 @@
     // A bigger or smaller sheet changes the room there is: frame the lines again when it settles.
     const fit = new ResizeObserver(() => { m.resize(); frame(done ? [q.answer] : lines.map((_, i) => i), false); });
     fit.observe(mapEl);
-    setTimeout(() => mapEl?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 50);
     // For the smoke test (tools/smoke.mjs, which opens the page with ?smoke).
     if (location.search.includes('smoke')) (window as unknown as Record<string, unknown>).__which = { q, lines, map: m };
     return () => fit.disconnect();
@@ -207,6 +207,8 @@
   <div class="mapbox">
     <div class="map" bind:this={mapEl}></div>
     <p class="key" aria-hidden="true"><b>A</b> start <i></i> end</p>
+    <!-- Written out rather than in MapLibre's own box, which opens over the lines and the scale on a phone. -->
+    <p class="by"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, Copernicus DEM</p>
     {#if mapGone}<p class="gone">The map did not load, but the lines are here to play with.</p>{/if}
   </div>
 
@@ -259,6 +261,8 @@
   .key { position: absolute; top: 8px; left: 8px; display: flex; align-items: center; gap: 5px; font-size: 0.76rem; padding: 3px 9px 3px 4px; border-radius: 999px; background: rgb(246 246 242 / 0.9); pointer-events: none; }
   .key b { width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 0.68rem; }
   .key i { width: 10px; height: 10px; margin-left: 5px; background: #fff; border: 2.5px solid var(--ink); }
+  .by { position: absolute; right: 0; bottom: 0; font-size: 0.68rem; line-height: 1.3; padding: 2px 6px; background: rgb(246 246 242 / 0.85); border-radius: 6px 0 0 0; }
+  .by a { color: var(--ink); }
   .gone { position: absolute; bottom: 34px; left: 8px; right: 8px; text-align: center; font-size: 0.84rem; padding: 4px 8px; border-radius: 8px; background: rgb(246 246 242 / 0.92); }
 
   .dock { flex: none; background: var(--paper); box-shadow: var(--shadow); z-index: 2; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); display: grid; gap: 8px; max-height: 66vh; overflow-y: auto; }

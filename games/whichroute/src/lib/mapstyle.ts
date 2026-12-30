@@ -20,7 +20,6 @@ function archive(name: string, place: string): string {
 // Fonts come from the site the game is on: spoorsny.app/fonts when published, the dev server otherwise.
 const glyphs = () => `${local()}/fonts/{fontstack}/{range}.pbf`;
 
-export const ATTRIBUTION = '© OpenStreetMap contributors, elevation data from Copernicus DEM';
 const FONT = ['Open Sans Regular'];
 const CONTOUR = '#9b7650';
 
@@ -73,7 +72,7 @@ export function mapStyle(region: string): StyleSpecification {
     version: 8,
     glyphs: glyphs(),
     sources: {
-      trails: { type: 'vector', url: archive('trails', region), attribution: ATTRIBUTION },
+      trails: { type: 'vector', url: archive('trails', region) },
       contours: { type: 'vector', url: archive('contours', region) },
       shade: { type: 'raster-dem', url: archive('terrain', region), encoding: 'mapbox', tileSize: 256, minzoom: 8, maxzoom: 12 },
       backdrop: { type: 'vector', url: archive('backdrop', 'za') }
