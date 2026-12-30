@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { SAM, ownHike, serveApi, signedIn } from './friends-fixtures';
+import { SAM, ownHike, serveApi, signedIn, type Handler } from './friends-fixtures';
 import { turnOn3D } from './helpers';
 
 // The map's top right corner, and the menu it took Friends out of, on a phone.
@@ -52,44 +52,86 @@ test('signed in, the friends button counts what is new, opens Friends, and Back 
   await expect(page.getByRole('button', { name: 'Region: Hex River' })).toBeVisible();
 });
 
-test('on a hike started without hiking mode the map has nothing of Friends, and finishing it brings the button back', { tag: '@core' }, async ({ page }) => {
-  await serveApi(page);
-  await openMap(page);
-  const friends = page.getByRole('link', { name: /^Friends/ });
-  await expect(friends).toBeVisible();
+/** Two things new: a friend request, and a reaction to a hike. */
+const news: Handler = ({ path }) => {
+  if (path === '/api/v1/friends') {
+    return { json: { friends: [SAM], incoming: [{ id: 'req-1', person: ZOLA, sentAt: '2026-12-24T10:00:00Z' }], outgoing: [] } };
+  }
+  if (path === '/api/v1/activity/hikes') {
+    return { json: [{ hikeId: HIKE, title: 'Platteklip in the wind', routeId: null, shared: true, reactionCount: 1, commentCount: 0, newReactions: 1, newComments: 0, people: [SAM] }] };
+  }
+  return undefined;
+};
+
+async function startHike(page: Page, hikingMode: boolean): Promise<void> {
   await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Start hike' }).click();
-  await page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Start hike' });
+  if (hikingMode) await sheet.getByRole('checkbox', { name: /Hiking mode/ }).check();
+  await sheet.getByRole('button', { name: 'Start', exact: true }).click();
+}
+
+test('on a hike started without hiking mode the friends button stays top right with its count, and after it too', { tag: '@core' }, async ({ page }) => {
+  await signedIn(page, news);
+  await openMap(page);
+  const friends = page.getByRole('link', { name: 'Friends, 2 new', exact: true });
+  await expect(friends).toBeVisible();
+  await startHike(page, false);
   await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Map', exact: true }).click();
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
   await expect(page.getByText('Hike in progress')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible();
-  await expect(friends).toHaveCount(0);
+  await expect(friends).toBeVisible();
+  await expect(friends.locator('.badge')).toHaveText('2');
+  const at = (await friends.boundingBox())!;
+  expect(at.x + at.width).toBeGreaterThan(360 - 16);
+  expect(at.y).toBeLessThan((await page.getByRole('button', { name: 'Layers' }).boundingBox())!.y);
 
   await page.getByRole('link', { name: 'Open', exact: true }).click();
   await page.getByRole('main').getByRole('button', { name: 'End hike' }).click();
   await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
   await expect(page.getByText('Hike ended. Nice one.')).toBeVisible();
   await page.getByRole('link', { name: 'Map', exact: true }).click();
-  await expect(friends).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Friends/ })).toBeVisible();
 });
 
-test('opened on a hike under way, the map never shows the friends button, not even for a moment', { tag: '@core' }, async ({ page }) => {
-  await serveApi(page);
-  await openMap(page);
-  await page.goto(`route/${ROUTE}`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Start hike' }).click();
-  await page.getByRole('dialog', { name: 'Start hike' }).getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByRole('main').getByRole('button', { name: 'End hike' })).toBeVisible();
+test('hiking mode has nothing of Friends, over its own map, the whole map or as it opens again; leaving it brings the button back', { tag: '@core' }, async ({ context, page }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -33.98, longitude: 18.43, accuracy: 8 });
+  await signedIn(page, news);
+  await startHike(page, true);
+  const friends = page.getByRole('link', { name: /^Friends/ });
+  const bar = page.getByRole('navigation', { name: 'Hike' });
+  await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
+  await expect(friends).toHaveCount(0);
+  await bar.getByRole('button', { name: 'Whole map' }).click();
+  await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible();
+  await expect(friends).toHaveCount(0);
+
+  // Opened again on the same hike: not even for a moment.
   await page.addInitScript(() => {
     const w = window as Window & { friendsSeen?: boolean };
-    new MutationObserver(() => { if (document.querySelector('.bar .right a')) w.friendsSeen = true; }).observe(document, { childList: true, subtree: true });
+    new MutationObserver(() => { if (location.search.includes('hike=') && document.querySelector('.bar .right a')) w.friendsSeen = true; }).observe(document, { childList: true, subtree: true });
   });
-  await openMap(page);
-  await expect(page.getByText('Hike in progress')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => (window as Window & { friendsSeen?: boolean }).friendsSeen ?? false)).toBe(false);
+
+  // Off to another page and to the ordinary map, the hike still going.
+  await page.goto('settings', { waitUntil: 'networkidle' });
+  await page.getByRole('link', { name: 'Map', exact: true }).click();
+  await expect(page.getByRole('link', { name: /^Back to your hike/ })).toBeVisible();
+  await expect(friends).toBeVisible();
+  await page.getByRole('link', { name: /^Back to your hike/ }).click();
+  await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
+  await expect(friends).toHaveCount(0);
+
+  await bar.getByRole('button', { name: 'End hike' }).click();
+  await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
+  await expect(page).toHaveURL(/\/hike\?id=/);
+  await openMap(page);
+  await expect(friends).toBeVisible();
 });
 
 test('signed out, the menu keeps your record and the forecast, and leaves Friends to its button', { tag: '@core' }, async ({ page }) => {

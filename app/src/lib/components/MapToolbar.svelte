@@ -4,7 +4,7 @@
    * with Layers beneath it. It replaces the page header on the map, so the map keeps the screen.
    */
   import { base } from '$app/paths';
-  import { onDestroy, tick, untrack } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { get } from 'svelte/store';
   import { REGIONS, currentRegion, regionById } from '$lib/map/region';
   import { goto } from '$app/navigation';
@@ -20,7 +20,7 @@
   import { routeAndAreaSources, searchCatalog } from '$lib/data/search-sources';
   import { noticeState } from '$lib/data/notices';
   import type { SearchResult } from '$lib/data/search';
-  import { guideStripAside, guideStripHeight, hikeBarHeight, hikeStripBottom, mapBarBottom, mapButtonsTop } from '$lib/map/guidance';
+  import { guideStripAside, guideStripHeight, hikeBarHeight, hikeStripBottom, layersLeft, mapBarBottom, mapButtonsTop } from '$lib/map/guidance';
   import { emergencyOpen } from '$lib/map/emergency';
   import { batterySaver, batteryBaseline, drainPerHour } from '$lib/map/power';
   import { sunset, hhmm } from '$lib/map/sun';
@@ -29,30 +29,27 @@
   import { startFreeWalk } from '$lib/hike/free-walk';
   import UnsavedTrack from './UnsavedTrack.svelte';
   import { hikeSession } from '$lib/hike/session.svelte';
-  import { activeHike, journalLoaded, walkedHikes } from '$lib/journal/store';
+  import { activeHike, walkedHikes } from '$lib/journal/store';
   import { beenIds, loadVisits } from '$lib/visits/store';
-  import { forgotten } from '$lib/journal/forgotten';
   import type { Landmark } from '$lib/map/landmarks';
   import { session } from '$lib/account/session';
   import { NATIVE } from '$lib/native/flag';
   import { closeOnBack } from '$lib/native/back';
   import { forecast, forecastRow, forecastUpdate, loadSavedForecast, updateForecast, shouldAutoRefresh, connectionType, regionForecastKey, type Weather } from '$lib/map/forecast';
 
-  /** Whether the way to Friends may be in the corner. Without it Layers has the corner. */
+  /** Whether the way to Friends is in the corner: not in hiking mode, nor over its whole map. Without it Layers has the corner. */
   let { social = true }: { social?: boolean } = $props();
 
-  // Nothing social while a hike is under way, whatever the map is showing: in hiking mode, or started
-  // without it, or in hiking mode before the phone closed the app. One that looks forgotten is not on.
-  const FRIENDS_ON_A_HIKE = false;
-  let hikeOn = $derived(!FRIENDS_ON_A_HIKE && ($hikeSession !== null || ($activeHike !== null && !$forgotten)));
-  // Not known until the hikes have been read from the phone: the button's place is then kept, and empty.
-  let unknown = $derived(social && !hikeOn && !$journalLoaded);
-  let corner = $derived(social && !hikeOn && !unknown);
+  // The page is written in advance, for any address: until it runs, a hike in hiking mode may be what it opens,
+  // so the button's place is kept, and empty.
+  let running = $state(false);
+  onMount(() => { running = true; });
 
   // Where Layers goes, so that it never meets the map's bottom right buttons (Mark, Record and
   // Locate: they stay put). Under the corner if the map is tall enough; else beside it, if the row
   // has room; else nowhere, until the map has room again (the sheet lowered). Taken out, not only
   // hidden, so its list closes and it cannot be reached. With no corner button it has the corner.
+  // On a hike it is never out of reach: with nowhere at the right it goes under the menu, at the left.
   let bar = $state<HTMLElement>();
   let barWidth = $state(0);
   let leftWidth = $state(0);
@@ -70,8 +67,11 @@
   // 2 px to spare: a row squeezed to fit has none, and then the region's name is short of room.
   let rowHasRoom = $derived(barWidth - leftWidth - (GAP + LAYERS + GAP + CORNER) >= 2);
   let place = $derived(
-    !corner && !unknown ? 'corner' : underTop + LAYERS + GAP <= $mapButtonsTop ? 'under' : rowHasRoom ? 'beside' : 'none'
+    !social ? 'corner' : underTop + LAYERS + GAP <= $mapButtonsTop ? 'under' : rowHasRoom ? 'beside'
+      : ($activeHike !== null || $hikeSession !== null) && $guideStripHeight === 0 ? 'left' : 'none'
   );
+  $effect(() => layersLeft.set(place === 'left'));
+  onDestroy(() => layersLeft.set(false));
 
   // Layers about to go with the focus on it, or in its list: the focus goes to the menu's button.
   let right = $state<HTMLElement>();
@@ -92,6 +92,12 @@
   // With the whole map shown on a hike, the Layers list goes between hiking mode's strip and its bar.
   let listDown = $derived($hikeStripBottom > 0 ? Math.max(0, $hikeStripBottom - (barTop + BAR)) : 0);
   let listFoot = $derived($hikeBarHeight > 0 ? $hikeBarHeight + GAP : 0);
+
+  // What stands over the map (a hike's banner): the list ends on the screen all the same. Read again as the map's height changes.
+  let above = $derived.by(() => {
+    void $mapButtonsTop;
+    return bar ? Math.max(0, Math.round(bar.getBoundingClientRect().top - bar.offsetTop)) : 0;
+  });
 
   // The saved forecast for the region on screen; refreshed by itself only on Wi-Fi when stale.
   // Runs on a region change only: it must not read the forecast it writes, or a saved forecast
@@ -357,9 +363,9 @@
       onopenchange={(open) => { searching = open; menu = false; regions = false; }} />
   </div>
   {#if !searching}
-  <div class="right" bind:this={right} class:under={place === 'under'} class:beside={place === 'beside'} style:--below-strip="{belowStrip}px"
-    style:--list-down="{listDown}px" style:--list-foot="{listFoot}px">
-    {#if corner}<FriendsCorner />{:else if unknown}<div class="kept"></div>{/if}
+  <div class="right" bind:this={right} class:under={place === 'under'} class:beside={place === 'beside'} class:left-side={place === 'left'} style:--below-strip="{belowStrip}px"
+    style:--list-down="{listDown}px" style:--list-foot="{listFoot}px" style:--above-map="{above}px">
+    {#if social && running}<FriendsCorner />{:else if social}<div class="kept"></div>{/if}
     {#if place !== 'none'}<LayersSheet />{/if}
   </div>
   {/if}
@@ -398,6 +404,8 @@
   .right.under > :global(.layers) { margin-right: 2px; }
   /* Layers at the corner's left, its list still at the screen's edge. */
   .right.beside { flex-direction: row-reverse; align-items: flex-start; --layers-list-right: calc(-1 * (48px + 8px)); }
+  .right.left-side { --layers-down: calc(var(--ks-bar-h) + 8px); --layers-list-right: auto; --layers-list-left: 0px; }
+  .right.left-side > :global(.layers) { position: absolute; left: 0; top: calc(var(--ks-bar-h) + 8px); }
   .right > :global(*) { pointer-events: auto; }
   .right > .kept { width: 48px; height: 48px; pointer-events: none; }
   .right > :global(.layers) { margin-top: var(--strip-gap); }

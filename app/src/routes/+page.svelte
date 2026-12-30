@@ -15,7 +15,7 @@
     type AreaDef
   } from '$lib/data/area-map';
   import { doneRouteIds, hydrate } from '$lib/journal/store';
-  import { guideStripHeight, layersOpen } from '$lib/map/guidance';
+  import { guideStripHeight, layersLeft, layersOpen } from '$lib/map/guidance';
   import { layerVisibility } from '$lib/map/layer-groups';
   import AreaList from '$lib/components/AreaList.svelte';
   import AreaCard from '$lib/components/AreaCard.svelte';
@@ -724,12 +724,12 @@
       hikes={overviewHikes}
       mode={hiking && !peeking ? 'hiking' : 'planning'}
     />
-    {#if !hiking || peeking}<MapToolbar social={!hiking} />{/if}
+    {#if !hiking || peeking}<MapToolbar social={hikeParam === null} />{/if}
     <!-- On the map, not in the panel: the tuned map is never taken for the whole one, even
          with a route open or the phone's sheet folded. -->
     {#if purposeDef && !hiking}
       <!-- Navigate here's strip keeps the top left; while it is up, the chip sits under it. -->
-      <div class="purpose-chip" style:--below-guide="{$guideStripHeight > 0 ? $guideStripHeight + 8 : 0}px">
+      <div class="purpose-chip" style:--below-guide="{($guideStripHeight > 0 ? $guideStripHeight + 8 : 0) + ($layersLeft ? 52 : 0)}px">
         <PurposeChip label={purposeDef.label} onclear={() => choosePurpose(null)} />
       </div>
     {/if}

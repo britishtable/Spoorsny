@@ -4,7 +4,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MapToolbar from './MapToolbar.svelte';
 import { currentRegion, regionById } from '$lib/map/region';
-import { guideStripAside, guideStripHeight, mapButtonsTop } from '$lib/map/guidance';
+import { guideStripAside, guideStripHeight, layersLeft, mapButtonsTop } from '$lib/map/guidance';
 import { emergencyOpen } from '$lib/map/emergency';
 import { batterySaver } from '$lib/map/power';
 import { regionForecastKey } from '$lib/map/forecast';
@@ -12,11 +12,10 @@ import { setPurposeState } from '$lib/map/purpose-state';
 import { FULL_RANGE } from '$lib/data/purposes';
 import { goto } from '$app/navigation';
 import 'fake-indexeddb/auto';
-import { FORGOTTEN_AFTER_MS, finishHike, journalLoaded, replaceAll, setClockForTests, startHike, viewer } from '$lib/journal/store';
+import { finishHike, journalLoaded, replaceAll, setClockForTests, startHike, viewer } from '$lib/journal/store';
 import { applyServerVisit, loadVisits, resetVisitsForTests, tickByHand, visitRecords } from '$lib/visits/store';
 import { configureSession, restoreSession } from '$lib/account/session';
 import type { Hike } from '$lib/data/types';
-import { sayStillOn } from '$lib/journal/forgotten';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 const fw = vi.hoisted(() => ({ start: vi.fn(), session: null as unknown as import('svelte/store').Writable<unknown> }));
@@ -88,12 +87,11 @@ describe('MapToolbar', () => {
     expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
   });
 
-  it('has nothing social while a hike is under way, whatever the map is showing', () => {
+  it('has Friends beside a hike in hiking mode that is not on the screen', () => {
     fw.session.set({ hikeId: 'h' });
     try {
       render(MapToolbar, { social: true });
-      expect(screen.queryByRole('link', { name: /^Friends/ })).toBeNull();
-      expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
+      expect(screen.getByRole('link', { name: /^Friends/ })).toBeTruthy();
     } finally {
       fw.session.set(null);
     }
@@ -113,42 +111,37 @@ describe('MapToolbar', () => {
       await replaceAll({ hikes: [], routeNotes: [] });
     });
 
-    it('has nothing social until the hike is finished, and Layers has the corner', async () => {
-      render(MapToolbar);
-      expect(friends()).toBeTruthy();
-      const h = await startHike('r9');
-      await vi.waitFor(() => expect(friends()).toBeNull());
-      const right = screen.getByRole('button', { name: 'Layers' }).closest('.right')!;
-      expect(right.classList.contains('under')).toBe(false);
-      expect(right.classList.contains('beside')).toBe(false);
-      await finishHike(h.id, { visibility: 'FRIENDS' });
-      await vi.waitFor(() => expect(friends()).toBeTruthy());
-      expect(right.classList.contains('under')).toBe(true);
-    });
-
-    it('has nothing of Friends until the hikes on the phone have been read, and Layers waits where it will be', async () => {
-      journalLoaded.set(false);
+    it('puts Layers under the menu where the right has no room for it beside Friends, so it is never out of reach', async () => {
       try {
         render(MapToolbar);
-        expect(friends()).toBeNull();
-        const right = screen.getByRole('button', { name: 'Layers' }).closest('.right')!;
-        expect(right.classList.contains('under')).toBe(true);
-        journalLoaded.set(true);
-        await vi.waitFor(() => expect(friends()).toBeTruthy());
-        expect(right.classList.contains('under')).toBe(true);
+        mapButtonsTop.set(60);
+        await tick();
+        // Without a hike it waits for the sheet to be lowered.
+        expect(screen.queryByRole('button', { name: 'Layers' })).toBeNull();
+        const h = await startHike('r9');
+        await tick();
+        expect(friends()).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Layers' }).closest('.right')!.classList.contains('left-side')).toBe(true);
+        expect(get(layersLeft)).toBe(true);
+        await finishHike(h.id, { visibility: 'FRIENDS' });
+        await tick();
+        expect(get(layersLeft)).toBe(false);
       } finally {
-        journalLoaded.set(true);
+        mapButtonsTop.set(Infinity);
       }
     });
 
-    it('has Friends back once the hike looks forgotten, until the hiker says it is still on', async () => {
-      const h = await startHike('r9');
-      at(FORGOTTEN_AFTER_MS + 60_000);
+    it('keeps Friends in the corner and Layers under it, from the start of the hike to its end', async () => {
       render(MapToolbar);
-      expect(friends()).toBeTruthy();
-      sayStillOn(h.id);
+      const right = screen.getByRole('button', { name: 'Layers' }).closest('.right')!;
+      const h = await startHike('r9');
       await tick();
-      expect(friends()).toBeNull();
+      expect(friends()).toBeTruthy();
+      expect(right.classList.contains('under')).toBe(true);
+      await finishHike(h.id, { visibility: 'FRIENDS' });
+      await tick();
+      expect(friends()).toBeTruthy();
+      expect(right.classList.contains('under')).toBe(true);
     });
   });
 

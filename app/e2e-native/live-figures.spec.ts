@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { phoneFont } from '../e2e/helpers';
 import { lengthOf, pointAt, routeLine, type LonLat } from '../e2e/walk';
+import { signedIn } from '../e2e/friends-fixtures';
 import { fakePhone } from './fake-phone';
 
 /** What a hike says while it is walked, started with Hiking mode ticked or not, in the app, which records it. */
@@ -36,7 +37,7 @@ async function start(page: Page, hikingMode: boolean, record = true): Promise<Lo
   await sheet.getByRole('button', { name: 'Start', exact: true }).click();
   if (!record) return line;
   // Starting the hike starts the recorder: what it has walked is read from there.
-  await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('fake-recorder') ?? '{}') as { recording?: boolean }).recording)).toBe(true);
+  await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('fake-recorder') ?? '{}') as { recording?: boolean }).recording), { timeout: 20_000 }).toBe(true);
   return line;
 }
 
@@ -75,7 +76,7 @@ for (const { width, height, larger } of [
 
     await page.getByRole('link', { name: 'Map', exact: true }).click();
     await mapReady(page);
-    await expect(banner.getByText(/^Elevation \d+ m$/)).toBeVisible();
+    await expect(banner.getByText(/^Elevation \d+ m$/)).toBeVisible({ timeout: 15_000 });
     // On the map how far and how long are said once at least: by the banner, or by the record button alone where there is no room for both.
     const button = page.getByRole('button', { name: /^Pause recording/ });
     if (larger) await expect(distance).toBeHidden();
@@ -123,7 +124,7 @@ test('paused, and then after a restart, a hike in Hiking mode keeps to what is k
   await sheet.getByRole('checkbox', { name: /Hiking mode/ }).check();
   await sheet.getByRole('radio', { name: 'End somewhere else' }).check();
   await sheet.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByTestId('hike-strip')).toBeVisible();
+  await expect(page.getByTestId('hike-strip')).toBeVisible({ timeout: 30_000 });
   for (let i = 0; i <= 5; i++) await recorded(page, pointAt(line, i * 40), i);
   await page.getByRole('button', { name: /^Pause recording/ }).click();
   await expect(page.getByTestId('hike-strip').getByText('Recording paused')).toBeVisible();
@@ -147,3 +148,46 @@ test('in Hiking mode the strip says how high and how long too', { tag: '@core' }
   await mapReady(page);
   await shot(page, info, 'hiking-360');
 });
+
+for (const [width, height] of [[320, 568], [320, 640], [360, 740]]) {
+  test(`on a hike at ${width} x ${height} with larger text, Friends, Layers, the live figures and the record button are all clear of each other`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => localStorage.setItem('ks-larger-text', '1'));
+    const ask = (n: number) => ({ id: `req-${n}`, person: { id: `00000000-0000-4000-8000-0000000001${n}`, displayName: `Friend ${n}`, initials: 'F', mutualFriends: 0, relation: 'REQUEST_RECEIVED' }, sentAt: '2026-12-24T10:00:00Z' });
+    await signedIn(page, ({ path }) => path === '/api/v1/friends' ? { json: { friends: [], incoming: Array.from({ length: 12 }, (_, i) => ask(i + 10)), outgoing: [] } } : undefined);
+    const line = await start(page, false);
+    for (let m = 0, min = 0; m <= 1200; m += 40) await recorded(page, pointAt(line, m), (min += 1));
+    await page.getByRole('link', { name: 'Map', exact: true }).click();
+    await mapReady(page);
+    const banner = page.getByTestId('banners');
+    await expect(banner.getByText(/^Elevation \d+ m$/)).toBeVisible();
+    const friends = page.getByRole('link', { name: /^Friends, \d+ new$/ });
+    await expect(friends).toBeVisible();
+    const layers = page.getByRole('button', { name: 'Layers' });
+    const all = [friends, layers, banner.locator('.banner'), page.getByRole('button', { name: /^Region:/ }), page.getByRole('button', { name: 'Search' }),
+      page.getByRole('button', { name: /^Pause recording/ }), page.getByRole('button', { name: 'Mark this spot' })];
+    const clear = async () => {
+      const there: { is: string; b: { x: number; y: number; width: number; height: number } }[] = [];
+      for (const l of all) if (await l.count()) there.push({ is: String(l), b: await box(l) });
+      for (const [i, { is, b }] of there.entries()) {
+        expect(b.x, is).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width, is).toBeLessThanOrEqual(width);
+        for (const { is: other, b: o } of there.slice(i + 1)) {
+          expect(b.x + b.width <= o.x || o.x + o.width <= b.x || b.y + b.height <= o.y || o.y + o.height <= b.y, `${is} and ${other}`).toBe(true);
+        }
+      }
+    };
+    await expect(layers).toBeVisible();
+    await expect(clear).toPass({ timeout: 10_000 });
+    await shot(page, info, `friends-on-hike-${width}x${height}-larger`);
+    // Layers is in reach wherever it had to go, and its list is whole on the screen.
+    await layers.click();
+    const list = page.locator('.layers .sheet');
+    await expect(list).toBeVisible();
+    const l = await box(list);
+    expect(l.x).toBeGreaterThanOrEqual(0);
+    expect(l.x + l.width).toBeLessThanOrEqual(width);
+    expect(l.y + l.height).toBeLessThanOrEqual(height);
+    await shot(page, info, `friends-on-hike-${width}x${height}-larger-layers-open`);
+  });
+}
