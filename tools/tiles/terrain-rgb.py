@@ -7,6 +7,8 @@ import sys
 import numpy as np
 from osgeo import gdal
 
+gdal.UseExceptions()
+
 src_path, out_path = sys.argv[1], sys.argv[2]
 src = gdal.Open(src_path)
 band = src.GetRasterBand(1)
