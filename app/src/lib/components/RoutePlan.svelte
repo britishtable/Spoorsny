@@ -13,6 +13,7 @@
     from '$lib/data/plan';
 
   import { estimatedTime, estimateNote } from '$lib/data/estimate';
+  import EstimateNote from './EstimateNote.svelte';
   import { kmOf, lengthOf } from '$lib/data/line-words';
   import { wholeWalk } from '$lib/data/whole-walk';
   import type { RouteShape } from '$lib/hike/shape';
@@ -79,6 +80,7 @@
         ⇄ reverse
       </button>
     </header>
+    {#if time}<EstimateNote note={estimateNote(rough, back)} />{/if}
     {#if back}<p class="pieces way-out">These figures are for the whole walk, there and back the same way. The line and the profile below are one way of it only.</p>{/if}
 
     <ul>

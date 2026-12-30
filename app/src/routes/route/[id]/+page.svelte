@@ -34,6 +34,7 @@
   import type { RouteStatus } from '$lib/position/route-status';
   import { setPlanSegments } from '$lib/map/selection';
   import { summariseGrade, gradeProse } from '$lib/data/grade';
+  import EstimateNote from '$lib/components/EstimateNote.svelte';
   import { roughness } from '$lib/map/walking-time';
   import type { PublicReport } from '$lib/reports/types';
   import type { PageData } from './$types';
@@ -56,6 +57,8 @@
   let chips = $derived(
     routeChips(r, r.multiDay ? null : plan.choice.main && !r.lineStats?.pieces ? planStats(lineCoords) : r.lineStats, { estimate: !plan.choice.main })
   );
+  // The estimate is among them until there is a plan to say it.
+  let estimated = $derived(chips.find((c) => c.label === 'Time' && c.tone === 'muted')?.title);
   // Under the name: the guide's sentence about the grade, where its warnings are, or a grade too
   // long for a chip.
   let top = $derived({
@@ -191,7 +194,7 @@
   {:else if routeClosure($noticeState.file.notices, r.id)}<p class="closure-line" data-testid="route-closure">{routeClosure($noticeState.file.notices, r.id)}</p>{/if}
   <!-- Closures and notices published on the site (notices.json), so they arrive without an app release. -->
   <RouteNotices routeId={r.id} />
-  <div class="top"><CardBody card={top} short quality /></div>
+  <div class="top"><CardBody card={top} short quality />{#if estimated}<EstimateNote note={estimated} />{/if}</div>
   <!-- Spoorsny's own few sentences about the route, once someone has written them (data/route-summaries.json). -->
   {#if r.summary}<p class="summary" data-testid="route-summary">{r.summary}</p>{/if}
 

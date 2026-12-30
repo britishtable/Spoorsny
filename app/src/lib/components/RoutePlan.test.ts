@@ -23,6 +23,13 @@ describe('RoutePlan', () => {
     expect(t.getAttribute('title')).toMatch(/Nothing says how rough it is/);
   });
 
+  it('says beside it, where a touch screen shows it, that it is a typical time, and the rest a tap away', () => {
+    const { container } = render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true, rough: 2 });
+    const line = screen.getByText('A typical time with stops. Slow or large groups take longer.');
+    expect(line.tagName).toBe('SUMMARY');
+    expect(container.querySelector('details')!.textContent).toMatch(/A quick hiker can take less.*No source gives a time/);
+  });
+
   it('makes it longer on rougher ground', () => {
     const hours = (rough: number) => {
       const { container, unmount } = render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true, rough });
@@ -55,7 +62,7 @@ describe('RoutePlan', () => {
 
   it('adds no estimate when the route has a time of its own', () => {
     render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn() });
-    expect(screen.queryByText(/estimate/)).toBeNull();
+    expect(screen.queryByText(/estimate|typical time/)).toBeNull();
   });
 
   it('shows the three rows in walking order', () => {

@@ -206,6 +206,33 @@ test('a route no source gives a time for says a time as an estimate, and one wit
   await expect(page.getByText(/\(estimate\)/)).toHaveCount(0);
 });
 
+const TYPICAL = 'A typical time with stops. Slow or large groups take longer.';
+
+test('what kind of time the estimate is is on the screen, whole on a small phone with large text, and says more on a tap @core', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('route/osm-14150751', { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.documentElement.style.setProperty('--ks-text-scale', '1.3'));
+  const line = page.getByText(TYPICAL);
+  await expect(line).toHaveCount(1);
+  await expect(line).toBeVisible();
+  const box = (await line.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const more = page.getByText(/A quick hiker can take less/);
+  await expect(more).toBeHidden();
+  await line.click();
+  await expect(more).toBeVisible();
+  if (process.env.SHOT) await page.locator('.plan').evaluate((el) => el.scrollIntoView({ block: 'center' })).then(() => page.screenshot({ path: process.env.SHOT }));
+});
+
+test('where the line cannot be read, the estimate among the figures says what kind of time it is too', async ({ page }) => {
+  await page.route('**/route-lines.geojson*', (r) => r.abort());
+  await page.goto('route/osm-14150751');
+  await expect(page.locator('.chips li').filter({ hasText: '(estimate)' })).toBeVisible();
+  await expect(page.getByText(TYPICAL)).toBeVisible();
+});
+
 test('a route of side paths, one too long for a day and one with gaps each say what their distance is, and no estimated time @core', async ({ page }) => {
   // Twelve Apostles is two paths side by side that meet near one end: the card's distance is the plan's, and the other path is apart from it.
   await page.goto('route/osm-way-817485759', { waitUntil: 'networkidle' });
