@@ -30,7 +30,7 @@ npm run grid       # python: reads the map archives into work/<region>.* (height
 npm run holes      # every region in turn, then src/content/holes.json and public/holes/*.png
 ```
 
-`npm run holes` takes about ten minutes a region. To make regions side by side, run
+`npm run holes` takes a minute or two a region. To make regions side by side, run
 `npx tsx tools/generate.ts <region>` once per region at the same time, then
 `npx tsx tools/generate.ts --assemble`. `npm run grid` needs Python with `numpy`, `pmtiles` and
 `mapbox-vector-tile`.
@@ -113,5 +113,7 @@ The game is published at https://spoorsny.app/games/contourgolf/ by the site's o
 - The holes are made from the same archives that list names (checked byte for byte on 2026-12-24). If a
   region's maps are rebuilt, the paths and heights under a hole can shift: run `npm run grid` and
   `npm run holes` again.
-- Daily hole 1 is 24 December 2026 (`EPOCH` in `src/lib/content.ts`).
+- Daily hole 1 is 24 December 2026 (`EPOCH` in `src/lib/content.ts`). The first fourteen days are dealt from the five
+  regions the game opened with and never change; regions added since join the daily holes after them
+  (`SETTLED_DAYS` in `tools/generate.ts`). Adding a region must not change a day already dealt.
 - The website's menu ends with a row for the game (`app/e2e/game-link.spec.ts`); the Android app leaves it out.

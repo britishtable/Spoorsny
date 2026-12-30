@@ -65,6 +65,8 @@ for (const [size, viewport, touch] of [['phone', { width: 390, height: 844 }, tr
   await playHole('#/course/first-steps/1', 'first');
   if (!QUICK) await playHole('#/course/cape-town/3', 'course3');
   await playHole('#/course/cape-town/5', 'course5');
+  // A region added after the game opened, on its own map archives.
+  if (!QUICK) await playHole('#/course/drakensberg-north/2', 'berg2');
   await page.goto(URL_ + '#/course/cape-town');
   await page.waitForSelector('ol li');
   await page.waitForTimeout(1200);
