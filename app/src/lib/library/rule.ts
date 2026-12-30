@@ -1,0 +1,144 @@
+import type { Hike } from '$lib/data/types';
+import type { SavedTrack } from '$lib/tracks/store';
+
+/**
+ * The moving rule: from hikes and tracks kept apart, which walk owns which line, which recordings
+ * are walks still without a hike, and which lines are routes to follow. It only says; it changes
+ * nothing. The server moves its own copy by the same rule (fixtures.ts holds the cases both are
+ * run on), so that devices agree without talking.
+ */
+
+export interface OwnHike { hike: Hike; line: SavedTrack | null }
+/** A hike to be made for a recording. Its id is the track's, so every device makes the same one. */
+export interface Adoption { id: string; title: string; date: string | null; startedAt: string | null; finishedAt: string | null; trackId: string }
+export interface Pairing { hikeId: string; trackId: string }
+export interface Library {
+  /** Live hikes, each with the line it owns, newest first. */
+  hikes: OwnHike[];
+  /** Imported tracks no live hike owns. */
+  routes: SavedTrack[];
+  /** Recorded tracks that need a hike made. */
+  adopt: Adoption[];
+  /** A hike with no line and its recording, split by "ended earlier". */
+  pair: Pairing[];
+  /** Recorded tracks that are neither: no times, or under two points. */
+  unread: number;
+}
+
+/** The least a hike and a recording must share to be one walk. */
+const OVERLAP_MS = 60_000;
+
+/** As localDate in journal/store.ts, which is not imported: it brings the stores and the database with it. */
+function localDay(ms: number): string {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+const instant = (iso: string | null): number | null => {
+  const ms = iso === null ? NaN : Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+};
+
+/** When a hike was walked: its start, else the first moment of its day; null when neither is known. */
+const walkedAt = (h: Hike): number | null => instant(h.startedAt) ?? instant(h.date === null ? null : `${h.date}T00:00:00`);
+
+const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Newest first, those of no known day last. Ties go by id, the same on every device. */
+function newestFirst(a: Hike, b: Hike): number {
+  const x = walkedAt(a);
+  const y = walkedAt(b);
+  if (x === y) return byId(a.id, b.id);
+  if (x === null) return 1;
+  if (y === null) return -1;
+  return y - x;
+}
+
+/** Oldest first, for who takes a line two hikes point at. One of no known day is not taken to be the older. */
+function oldestFirst(a: Hike, b: Hike): number {
+  const x = walkedAt(a);
+  const y = walkedAt(b);
+  return x === null || y === null ? newestFirst(a, b) : x - y || byId(a.id, b.id);
+}
+
+interface Times { start: number; end: number }
+
+/** When a recording was walked; null when it cannot be read as a walk. One still to be downloaded has its points elsewhere. */
+function timesOf(t: SavedTrack): Times | null {
+  if (!Number.isFinite(t.startedAt) || !Number.isFinite(t.endedAt)) return null;
+  if (!t.needsFile && t.segments.reduce((n, s) => n + s.length, 0) < 2) return null;
+  return { start: t.startedAt!, end: t.endedAt! };
+}
+
+/**
+ * Hikes and the recordings of the same walk, nearest starts first, each used once. Only a hike that
+ * points at no track: one whose track is missing or deleted had a line, and is not given another.
+ * One logged by hand has no times to go by.
+ */
+function pairs(hikes: Hike[], recordings: Map<string, Times>): Pairing[] {
+  const found: (Pairing & { apart: number })[] = [];
+  for (const h of hikes) {
+    const start = instant(h.startedAt);
+    const end = instant(h.finishedAt);
+    if (h.trackId !== null || start === null || end === null) continue;
+    for (const [trackId, t] of recordings) {
+      const shared = Math.min(end, t.end) - Math.max(start, t.start);
+      if (shared < OVERLAP_MS || localDay(t.start) !== h.date) continue;
+      found.push({ hikeId: h.id, trackId, apart: Math.abs(start - t.start) });
+    }
+  }
+  found.sort((a, b) => a.apart - b.apart || byId(a.hikeId, b.hikeId) || byId(a.trackId, b.trackId));
+  const used = new Set<string>();
+  const out: Pairing[] = [];
+  for (const { hikeId, trackId } of found) {
+    if (used.has(`h ${hikeId}`) || used.has(`t ${trackId}`)) continue;
+    used.add(`h ${hikeId}`).add(`t ${trackId}`);
+    out.push({ hikeId, trackId });
+  }
+  return out;
+}
+
+/** `tombstones`: ids of deleted hikes not among `hikes`. A recording under one is never made a hike again. */
+export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: ReadonlySet<string> = new Set()): Library {
+  const live = hikes.filter((h) => !h.deleted);
+  const liveTracks = new Map(tracks.filter((t) => !t.deleted).map((t) => [t.id, t]));
+
+  /** Track id to the id of the hike whose line it is. */
+  const owner = new Map<string, string>();
+  for (const h of [...live].sort(oldestFirst)) {
+    if (h.trackId !== null && liveTracks.has(h.trackId) && !owner.has(h.trackId)) owner.set(h.trackId, h.id);
+  }
+
+  const routes: SavedTrack[] = [];
+  const recordings = new Map<string, Times>();
+  // An id a hike already has, live or deleted, is never given to a new one.
+  const taken = new Set([...tombstones, ...hikes.map((h) => h.id)]);
+  let unread = 0;
+  for (const t of liveTracks.values()) {
+    if (owner.has(t.id)) continue;
+    if (t.source === 'imported') { routes.push(t); continue; }
+    if (taken.has(t.id)) continue;
+    const times = timesOf(t);
+    if (times) recordings.set(t.id, times);
+    else unread++;
+  }
+
+  const pair = pairs(live, recordings);
+  const paired = new Set(pair.map((p) => p.trackId));
+  const adopt: Adoption[] = [];
+  for (const [id, { start, end }] of recordings) {
+    if (paired.has(id)) continue;
+    adopt.push({
+      id, trackId: id, title: liveTracks.get(id)!.name, date: localDay(start),
+      startedAt: new Date(start).toISOString(), finishedAt: new Date(end).toISOString()
+    });
+  }
+
+  return {
+    hikes: live.sort(newestFirst).map((hike) => ({
+      hike, line: hike.trackId !== null && owner.get(hike.trackId) === hike.id ? liveTracks.get(hike.trackId)! : null
+    })),
+    routes, adopt, pair, unread
+  };
+}
