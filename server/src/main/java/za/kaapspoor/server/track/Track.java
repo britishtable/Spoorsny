@@ -51,6 +51,9 @@ public class Track {
     @Column(name = "moving_s")
     private Integer movingS;
 
+    /** The app's word for which map terrain the figures were measured on, and how; kept as sent, null when it says nothing. */
+    private Integer terrain;
+
     @Column(columnDefinition = "double precision[]")
     private double[] bbox;
 
@@ -89,6 +92,7 @@ public class Track {
     public double getDistanceM() { return distanceM; }
     public Integer getAscentM() { return ascentM; }
     public Integer getMovingS() { return movingS; }
+    public Integer getTerrain() { return terrain; }
     public double[] getBbox() { return bbox; }
     public String getLineWkt() { return lineWkt; }
     public long getFileBytes() { return fileBytes; }
@@ -114,6 +118,7 @@ public class Track {
             this.distanceM = 0;
             this.ascentM = null;
             this.movingS = null;
+            this.terrain = null;
             this.bbox = null;
             this.lineWkt = null;
             this.fileBytes = 0;
@@ -124,6 +129,7 @@ public class Track {
             this.distanceM = w.distanceM();
             this.ascentM = w.ascentM();
             this.movingS = w.movingS();
+            this.terrain = w.terrain();
             this.bbox = w.bbox();
             this.lineWkt = lineWkt;
             this.fileBytes = fileBytes;

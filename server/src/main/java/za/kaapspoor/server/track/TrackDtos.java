@@ -11,6 +11,10 @@ public final class TrackDtos {
 
     private TrackDtos() {}
 
+    private static final String TERRAIN = "What the figures were measured on and how, as the app numbers it: 100 for each"
+            + " edition of the map's terrain, plus the way of measuring. A greater one is never replaced by a lesser when"
+            + " a device puts figures right. Null when not from the map, or from an app that does not say.";
+
     public enum Source { IMPORTED, RECORDED }
 
     /** Everything the client may set. Required fields are checked by the service (a missing one is a 400). */
@@ -29,6 +33,7 @@ public final class TrackDtos {
             @Schema(types = {"integer", "null"}) Integer movingS,
             double[] bbox,
             double[][][] line,
+            @Schema(types = {"integer", "null"}, description = TERRAIN) Integer terrain,
             @Schema(requiredMode = REQUIRED) Instant updatedAt,
             @Schema(requiredMode = REQUIRED) boolean deleted) {}
 
@@ -45,6 +50,7 @@ public final class TrackDtos {
             @Schema(requiredMode = REQUIRED, types = {"integer", "null"}) Integer movingS,
             @Schema(requiredMode = REQUIRED) double[] bbox,
             @Schema(requiredMode = REQUIRED) double[][][] line,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, description = TERRAIN) Integer terrain,
             @Schema(requiredMode = REQUIRED) long fileBytes,
             @Schema(requiredMode = REQUIRED) Instant updatedAt,
             @Schema(requiredMode = REQUIRED) boolean deleted,

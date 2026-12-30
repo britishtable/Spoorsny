@@ -47,7 +47,8 @@ function fakeServer() {
 		const track: ServerTrack = {
 			id, name: w.name, source: w.source, addedAt: w.addedAt, startedAt: w.startedAt ?? null, endedAt: w.endedAt ?? null,
 			distanceM: w.distanceM, ascentM: w.ascentM ?? null, movingS: w.movingS ?? null, bbox: w.bbox ?? null,
-			line: w.deleted ? null : (w.line ?? null), updatedAt: w.updatedAt, deleted: w.deleted, fileBytes, revision: ++revision
+			line: w.deleted ? null : (w.line ?? null), updatedAt: w.updatedAt, deleted: w.deleted, fileBytes, revision: ++revision,
+			terrain: w.deleted ? null : (w.terrain ?? null)
 		};
 		rows.set(id, { owner, track });
 		return track;

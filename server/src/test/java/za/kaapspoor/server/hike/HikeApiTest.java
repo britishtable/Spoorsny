@@ -105,6 +105,25 @@ class HikeApiTest {
     }
 
     @Test
+    void aTimeIsComparedToTheMillisecondTheAppKeeps() throws Exception {
+        String token = register("fast@example.com");
+        UUID id = UUID.randomUUID();
+        // The phone's clock runs ahead, and the server's own time has microseconds.
+        Instant now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+        clock.set(now.plusNanos(456_000));
+        JsonNode first = putOk(token, id, body("first", now.plusSeconds(600)));
+        assertEquals(now, Instant.parse(first.get("updatedAt").asText()));
+        assertEquals("same", putOk(token, id, body("same", now)).get("notes").asText());
+
+        // A row from before times were kept to the millisecond.
+        jdbc.update("update hike set client_updated_at = ? where id = ?", java.sql.Timestamp.from(now.plusNanos(456_000)), id);
+        clock.advance(10);
+        assertEquals("same", putOk(token, id, body("older", now.minusMillis(1))).get("notes").asText());
+        assertEquals("equal", putOk(token, id, body("equal", now)).get("notes").asText());
+        assertEquals("newer", putOk(token, id, body("newer", now.plusMillis(1))).get("notes").asText());
+    }
+
+    @Test
     void putCreatesThenGetReturnsIt() throws Exception {
         String t = register("a@example.com");
         UUID id = UUID.randomUUID();

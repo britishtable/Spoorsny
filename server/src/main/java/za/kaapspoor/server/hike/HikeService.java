@@ -84,16 +84,19 @@ public class HikeService {
         if (found.isPresent() && !found.get().getUserId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This hike id is already in use.");
         }
-        Instant effective = min(w.updatedAt().truncatedTo(ChronoUnit.MICROS), now);
+        // To the millisecond, as the app keeps it: it sends a copy put right with the time it was given, and that must
+        // not read as older than the copy it is of. Rows from before this may hold microseconds.
+        Instant effective = min(w.updatedAt(), now).truncatedTo(ChronoUnit.MILLIS);
         if (found.isPresent()) {
             Hike stored = found.get();
+            Instant storedAt = stored.getClientUpdatedAt().truncatedTo(ChronoUnit.MILLIS);
             // A stored tombstone is final. An incoming delete skips last-write-wins (deletion beats any
             // edit, whichever is newer), but the LWW key never moves backwards.
-            if (stored.isTombstone() || (!w.deleted() && stored.getClientUpdatedAt().isAfter(effective))) {
+            if (stored.isTombstone() || (!w.deleted() && storedAt.isAfter(effective))) {
                 return toDto(stored, mapPictures.current(userId, List.of(id)));
             }
-            if (stored.getClientUpdatedAt().isAfter(effective)) {
-                effective = stored.getClientUpdatedAt();
+            if (storedAt.isAfter(effective)) {
+                effective = storedAt;
             }
         }
         long revision = jdbc.queryForObject(

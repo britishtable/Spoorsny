@@ -3620,6 +3620,14 @@
               "null"
             ]
           },
+          "terrain" : {
+            "description" : "What the figures were measured on and how, as the app numbers it: 100 for each edition of the map's terrain, plus the way of measuring. A greater one is never replaced by a lesser when a device puts figures right. Null when not from the map, or from an app that does not say.",
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
           "updatedAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -3640,6 +3648,7 @@
           "revision",
           "source",
           "startedAt",
+          "terrain",
           "updatedAt"
         ],
         "type" : "object"
@@ -3749,6 +3758,14 @@
             "format" : "date-time",
             "type" : [
               "string",
+              "null"
+            ]
+          },
+          "terrain" : {
+            "description" : "What the figures were measured on and how, as the app numbers it: 100 for each edition of the map's terrain, plus the way of measuring. A greater one is never replaced by a lesser when a device puts figures right. Null when not from the map, or from an app that does not say.",
+            "format" : "int32",
+            "type" : [
+              "integer",
               "null"
             ]
           },

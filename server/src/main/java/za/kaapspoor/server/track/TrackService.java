@@ -40,6 +40,7 @@ public class TrackService {
     public static final double MAX_DISTANCE_M = 5_000_000;
     public static final int MAX_ASCENT_M = 100_000;
     static final int MAX_MOVING_S = 30 * 24 * 60 * 60;
+    static final int MAX_TERRAIN = 10_000;
     static final int MAX_POINTS = 2000;
     static final long MAX_FILE_BYTES = 5_000_000;
     /** All of one account's track files together (about a thousand typical tracks). */
@@ -129,16 +130,19 @@ public class TrackService {
         if (found.isPresent() && !found.get().getUserId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This track id is already in use.");
         }
-        Instant effective = min(w.updatedAt().truncatedTo(ChronoUnit.MICROS), now);
+        // To the millisecond, as the app keeps it: it sends a copy put right with the time it was given, and that must
+        // not read as older than the copy it is of. Rows from before this may hold microseconds.
+        Instant effective = min(w.updatedAt(), now).truncatedTo(ChronoUnit.MILLIS);
         if (found.isPresent()) {
             Track stored = found.get();
+            Instant storedAt = stored.getClientUpdatedAt().truncatedTo(ChronoUnit.MILLIS);
             // A stored tombstone is final. An incoming delete skips last-write-wins, but the LWW key
             // never moves backwards.
-            if (stored.isTombstone() || (!w.deleted() && stored.getClientUpdatedAt().isAfter(effective))) {
+            if (stored.isTombstone() || (!w.deleted() && storedAt.isAfter(effective))) {
                 return toDto(stored);
             }
-            if (stored.getClientUpdatedAt().isAfter(effective)) {
-                effective = stored.getClientUpdatedAt();
+            if (storedAt.isAfter(effective)) {
+                effective = storedAt;
             }
         }
         String objectKey = key(userId, id);
@@ -246,6 +250,9 @@ public class TrackService {
         if (w.movingS() != null && (w.movingS() < 0 || w.movingS() > MAX_MOVING_S)) {
             throw new BadRequestException("Moving time must be between 0 and 30 days.");
         }
+        if (w.terrain() != null && (w.terrain() < 0 || w.terrain() > MAX_TERRAIN)) {
+            throw new BadRequestException("terrain must be between 0 and 10,000.");
+        }
         if (w.startedAt() != null && w.endedAt() != null && w.endedAt().isBefore(w.startedAt())) {
             throw new BadRequestException("A track cannot end before it starts.");
         }
@@ -301,6 +308,6 @@ public class TrackService {
         }
         return new TrackDtos.Track(t.getId(), t.getName(), t.getSource(), t.getAddedAt(), t.getStartedAt(),
                 t.getEndedAt(), t.getDistanceM(), t.getAscentM(), t.getMovingS(), t.getBbox(), line,
-                t.getFileBytes(), t.getClientUpdatedAt(), t.isTombstone(), t.getRevision());
+                t.getTerrain(), t.getFileBytes(), t.getClientUpdatedAt(), t.isTombstone(), t.getRevision());
     }
 }

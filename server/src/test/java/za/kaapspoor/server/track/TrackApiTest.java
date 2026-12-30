@@ -138,6 +138,41 @@ class TrackApiTest {
     }
 
     @Test
+    void aTimeIsComparedToTheMillisecondTheAppKeeps() throws Exception {
+        String token = register("fast@example.com");
+        UUID id = UUID.randomUUID();
+        plant("fast@example.com", id, 100);
+        // The phone's clock runs ahead, and the server's own time has microseconds.
+        Instant now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+        clock.set(now.plusNanos(456_000));
+        JsonNode first = putOk(token, id, body("first", now.plusSeconds(600)));
+        assertEquals(now, Instant.parse(first.get("updatedAt").asText()));
+        assertEquals("same", putOk(token, id, body("same", now)).get("name").asText());
+
+        // A row from before times were kept to the millisecond.
+        jdbc.update("update track set client_updated_at = ? where id = ?", java.sql.Timestamp.from(now.plusNanos(456_000)), id);
+        clock.advance(10);
+        assertEquals("same", putOk(token, id, body("older", now.minusMillis(1))).get("name").asText());
+        assertEquals("equal", putOk(token, id, body("equal", now)).get("name").asText());
+        assertEquals("newer", putOk(token, id, body("newer", now.plusMillis(1))).get("name").asText());
+    }
+
+    @Test
+    void keepsTheTerrainTheFiguresAreFromOnlyWithTheWriteThatSaysIt() throws Exception {
+        String token = register("terrain@example.com");
+        UUID id = UUID.randomUUID();
+        plant("terrain@example.com", id, 100);
+        ObjectNode said = body("Walk", at(-60));
+        said.put("terrain", 2);
+        assertEquals(2, putOk(token, id, said).get("terrain").asInt());
+        assertEquals(2, feed(token, "").get("tracks").get(0).get("terrain").asInt());
+        // The same version again, from an app that does not say: the figures are its own, so the mark goes.
+        assertTrue(putOk(token, id, body("Walk", at(-60))).get("terrain").isNull());
+        said.put("terrain", -1);
+        putRaw(token, id, said).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void putWithoutFileIs409() throws Exception {
         String t = register("a@example.com");
         putRaw(t, UUID.randomUUID(), body("Walk", at(0)))

@@ -2305,6 +2305,11 @@ export interface components {
             source: "IMPORTED" | "RECORDED";
             /** Format: date-time */
             startedAt: string | null;
+            /**
+             * Format: int32
+             * @description What the figures were measured on and how, as the app numbers it: 100 for each edition of the map's terrain, plus the way of measuring. A greater one is never replaced by a lesser when a device puts figures right. Null when not from the map, or from an app that does not say.
+             */
+            terrain: number | null;
             /** Format: date-time */
             updatedAt: string;
         };
@@ -2333,6 +2338,11 @@ export interface components {
             source: "IMPORTED" | "RECORDED";
             /** Format: date-time */
             startedAt?: string | null;
+            /**
+             * Format: int32
+             * @description What the figures were measured on and how, as the app numbers it: 100 for each edition of the map's terrain, plus the way of measuring. A greater one is never replaced by a lesser when a device puts figures right. Null when not from the map, or from an app that does not say.
+             */
+            terrain?: number | null;
             /** Format: date-time */
             updatedAt: string;
         };
