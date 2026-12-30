@@ -37,7 +37,7 @@ describe('typicalS', () => {
   it('is longer for a scramble than for the same climb on a path', () => {
     expect(typicalS(ground(2500, 757, 40), 4)).toBeGreaterThan(1.5 * typicalS(ground(2500, 757, 40), 1));
   });
-  it('is a fifth less than what a hiker on the way is told to allow', () => {
+  it('is a sixth less than what a hiker on the way is told to allow', () => {
     expect(walkS(ground(3000, 400, 100), 2)).toBeCloseTo(1.2 * typicalS(ground(3000, 400, 100), 2), 6);
   });
 });

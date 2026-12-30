@@ -8,13 +8,14 @@
  * guide's time up and its time down together. `--write` measures the ground again into stated-times.json, which
  * calibrate.test.ts holds the model to: the tests run without the built data.
  */
-import { writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { roughness, type Ground } from '../../src/lib/map/walking-time';
 import { FORMULAS, quantile } from './score';
 import { ground } from './formulas';
-import { truthRows, type Leg, type Row } from './rows';
+import { readJson, truthRows, type Leg, type Row } from './rows';
 
 export interface StatedTime {
   route: string;
@@ -27,7 +28,27 @@ export interface StatedTime {
   /** Walked one after the other. */
   legs: Ground[];
 }
-export const STATED = resolve(dirname(fileURLToPath(import.meta.url)), 'stated-times.json');
+export interface StatedFile {
+  about: string;
+  refresh: string;
+  /** linesPrint of the routes when their ground was measured. */
+  lines: string;
+  times: StatedTime[];
+}
+const here = dirname(fileURLToPath(import.meta.url));
+export const STATED = resolve(here, 'stated-times.json');
+const LINES = resolve(here, '../../../data');
+
+/** A fingerprint of the lines these routes are drawn by, as committed in data/: it changes when one of them does. */
+export function linesPrint(routes: string[]): string {
+  const wanted = new Set(routes);
+  type Lines = { features: { properties: { routeId?: string; route?: string }; geometry: unknown }[] };
+  const drawn = readdirSync(LINES).filter((f) => /^(route-lines|network-.+)\.geojson$/.test(f)).sort().flatMap((f) =>
+    readJson<Lines>(resolve(LINES, f)).features
+      .filter(({ properties: p }) => wanted.has(p.routeId ?? p.route ?? ''))
+      .map(({ properties: p, geometry }) => JSON.stringify([p.routeId ?? p.route, geometry])));
+  return createHash('sha256').update(drawn.sort().join('\n')).digest('hex').slice(0, 16);
+}
 
 export const stated = (rows: Row[]): StatedTime[] =>
   rows.map((r) => ({
@@ -48,7 +69,11 @@ export function days<T extends { leg: Leg; hours: number; legs: unknown[] }>(row
 function main(write: boolean): void {
   const rows = truthRows(true);
   if (write) {
-    writeFileSync(STATED, `[\n${stated(rows).map((r) => `  ${JSON.stringify(r)}`).join(',\n')}\n]\n`);
+    const about = 'Published walking times with the ground each covers, made by calibrate.ts from truth.json and more-times.json.';
+    const refresh = 'Measure it again, in app/: npm run build:data && npx tsx --tsconfig tsconfig.scripts.json scripts/walking-time/calibrate.ts --write';
+    const times = stated(rows).map((r) => `    ${JSON.stringify(r)}`).join(',\n');
+    writeFileSync(STATED, `{\n  "about": ${JSON.stringify(about)},\n  "refresh": ${JSON.stringify(refresh)},\n` +
+      `  "lines": "${linesPrint(rows.map((r) => r.id))}",\n  "times": [\n${times}\n  ]\n}\n`);
     console.log(`${rows.length} times written to ${STATED}`);
   }
   const sets: [string, Row[]][] = [
