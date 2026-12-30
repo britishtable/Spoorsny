@@ -2,8 +2,8 @@
  "regions": [
   {
    "id": "cape-town",
-   "bytes": 7960976,
-   "version": "14b5072d62743619",
+   "bytes": 7966106,
+   "version": "ba52c9896841f0b6",
    "files": [
     {
      "name": "trails",
@@ -22,15 +22,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 982208,
-     "sha256": "1dc7feffcee78da696213aa8941f569ac5b3a2b6e3bc8de0f72d0f61d6bde73d"
+     "bytes": 987338,
+     "sha256": "a0f130aea277d0c5a43f977a3799b0553a1741b5e48defc178700c006f72e92a"
     }
    ]
   },
   {
    "id": "hex-river",
-   "bytes": 53579799,
-   "version": "860e7f533ec80941",
+   "bytes": 53496229,
+   "version": "88ead0e19ec842fe",
    "files": [
     {
      "name": "trails",
@@ -49,15 +49,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 10639968,
-     "sha256": "ae5aa43a8a590fe1915c66338fa44263f138e6ac12d944ad3dbe1a45a626a74c"
+     "bytes": 10556398,
+     "sha256": "286605a99f0bfd4c739c9d2b32036c9a84062e9e6bf557daf0b7072f1d2ec25d"
     }
    ]
   },
   {
    "id": "cape-winelands",
-   "bytes": 36713889,
-   "version": "5ca07742799e425a",
+   "bytes": 36651710,
+   "version": "738d1c2093c8da51",
    "files": [
     {
      "name": "trails",
@@ -76,15 +76,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 6038820,
-     "sha256": "afa7e45cd701ba9137a9c6dab20a7b436fffcce7d2da2d7010ebdd9cfe964187"
+     "bytes": 5976641,
+     "sha256": "51ba8a33f556133f9166ee27977b43b50a5e331ae0b6e5cc6f4dea38235ef3da"
     }
    ]
   },
   {
    "id": "cederberg",
-   "bytes": 27891465,
-   "version": "281805b445245566",
+   "bytes": 27878441,
+   "version": "eb48bbdabe6739b0",
    "files": [
     {
      "name": "trails",
@@ -103,15 +103,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 6230103,
-     "sha256": "0c6db9d9281b2f79c84b7170f316adc7520f435b6151e632f76b5d64bd5b3707"
+     "bytes": 6217079,
+     "sha256": "cd3d781b29da7db1f36ce1bb600431c7ebe912ce50af5a34d866ef5499d1bdf9"
     }
    ]
   },
   {
    "id": "overberg",
-   "bytes": 24122703,
-   "version": "6dd41d0008d5af36",
+   "bytes": 23988171,
+   "version": "8ea53f3b820678f4",
    "files": [
     {
      "name": "trails",
@@ -130,15 +130,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 5067794,
-     "sha256": "4f04529f3df624118e9870e349e88ad03ebe6666da65129d68e472a9caad567d"
+     "bytes": 4933262,
+     "sha256": "233a851dab3a3d30cb77c90146d98e9ec90c94054fa523d9e7c6a83b2b1b317b"
     }
    ]
   },
   {
    "id": "garden-route",
-   "bytes": 45379211,
-   "version": "5b290f3785ff3836",
+   "bytes": 45334710,
+   "version": "00fd02c584a52703",
    "files": [
     {
      "name": "trails",
@@ -157,15 +157,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 9219441,
-     "sha256": "b7aac8bf7ef5ea56fb011fc693a5cb61012a55bca7b65720ce1e13ddbd201de6"
+     "bytes": 9174940,
+     "sha256": "16899c95d649bf9e74d7527832758a968195f4f3de54e4f6a49dad43614482f0"
     }
    ]
   },
   {
    "id": "little-karoo",
-   "bytes": 65959886,
-   "version": "4fac22309651f257",
+   "bytes": 65892194,
+   "version": "72d56c9a08fbbb6a",
    "files": [
     {
      "name": "trails",
@@ -184,15 +184,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 14087070,
-     "sha256": "e2a9246d74001e7c94498c65fd281c9decf4b8982a77d0e59d917570c9fd2f73"
+     "bytes": 14019378,
+     "sha256": "065a0d973a09342782e7f1d2b87246e4f6c5d038c2c5b170179c51872649277f"
     }
    ]
   },
   {
    "id": "magaliesberg",
-   "bytes": 22292811,
-   "version": "7da86555031901a2",
+   "bytes": 22205246,
+   "version": "1e8415fa5661f833",
    "files": [
     {
      "name": "trails",
@@ -211,15 +211,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 4559930,
-     "sha256": "a604d400e549a6146078675b3988ade5fb7b33c428f3ecf7de50208fa9440799"
+     "bytes": 4472365,
+     "sha256": "f08ef837b06412ef121372a57d2c807bcdc6f928e4b4a34b4c2d5a07f2c3e2cb"
     }
    ]
   },
   {
    "id": "drakensberg-north",
-   "bytes": 47580168,
-   "version": "7edd53e1356fc0e4",
+   "bytes": 47428106,
+   "version": "1712cd247d898f28",
    "files": [
     {
      "name": "trails",
@@ -238,16 +238,16 @@
     },
     {
      "name": "terrain",
-     "bytes": 9762107,
-     "sha256": "543fa8af71ecb7fc29e8bf8328eb43a7858c6c6e0f12c398a066fb82d3c36db7"
+     "bytes": 9610045,
+     "sha256": "b2ab27f6f21f59c3f6965d0c865bd61e38a274e2b15e745c23763d6f3f91c2d0"
     }
    ],
    "group": "drakensberg"
   },
   {
    "id": "drakensberg-south",
-   "bytes": 55825244,
-   "version": "3ba16fd6a27b297e",
+   "bytes": 55721671,
+   "version": "477f7fce81ec7443",
    "files": [
     {
      "name": "trails",
@@ -266,16 +266,16 @@
     },
     {
      "name": "terrain",
-     "bytes": 11673810,
-     "sha256": "030cc9e4bac9f3bb5364a699b5a93cc60f6a7dcf7dcd21be42597e6ac467dc30"
+     "bytes": 11570237,
+     "sha256": "eb45e72c799ef52da8ef1087556caf05c48da45d59e4588ca6fc4958bae88294"
     }
    ],
    "group": "drakensberg"
   },
   {
    "id": "mpumalanga-escarpment",
-   "bytes": 36854702,
-   "version": "80c92a40cdaea104",
+   "bytes": 36808890,
+   "version": "3afed8895dd3ceae",
    "files": [
     {
      "name": "trails",
@@ -294,15 +294,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 7560466,
-     "sha256": "267cb2a0d00caf14aecc43200089af035ea1cdd66dc38f3a4951cda55179d4af"
+     "bytes": 7514654,
+     "sha256": "a3face670d1927259cf8d0193d106f59ec9e4f6b0dab523dcbb9c3a909380dc9"
     }
    ]
   },
   {
    "id": "amathole",
-   "bytes": 16806035,
-   "version": "0c6dd249b74ac9fe",
+   "bytes": 16708990,
+   "version": "34b9ef6f5f3772e6",
    "files": [
     {
      "name": "trails",
@@ -321,15 +321,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 4200448,
-     "sha256": "e4848f07ea8875808d23c4736f238ffe8bb29604dc361bb3b9f565067e3c072d"
+     "bytes": 4103403,
+     "sha256": "196fa90d37a7dd9f3f0353cbd2f38ba838b1ef874c48d5b40034e510a9c49306"
     }
    ]
   },
   {
    "id": "west-coast",
-   "bytes": 16760482,
-   "version": "92fc4a0f5245c610",
+   "bytes": 16676323,
+   "version": "a9dce4df488eef92",
    "files": [
     {
      "name": "trails",
@@ -348,15 +348,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 3049733,
-     "sha256": "deb4dd7a7623c40d0f547936dde61bf078057f7cb4d00f9686e2295c5ff21185"
+     "bytes": 2965574,
+     "sha256": "dc1b9085aa0d1bd5d4c4ff1a90f7d6e0ae84baec08c9c57122c9e91a8943e74f"
     }
    ]
   },
   {
    "id": "groot-winterhoek",
-   "bytes": 16097816,
-   "version": "cfc4add230c5cb2e",
+   "bytes": 16092432,
+   "version": "40a5ba174d333014",
    "files": [
     {
      "name": "trails",
@@ -375,15 +375,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 3276103,
-     "sha256": "902077239647274cce157a1bc1610447497d6f6efa9086661e18f61aafa98e66"
+     "bytes": 3270719,
+     "sha256": "adf2d4e749ed1e4b23119a027a496b15c0d59d17ca5bc483436f4bade00fcc14"
     }
    ]
   },
   {
    "id": "golden-gate",
-   "bytes": 17938726,
-   "version": "f2d32e622fa182bd",
+   "bytes": 17917861,
+   "version": "335828ce5a28e218",
    "files": [
     {
      "name": "trails",
@@ -402,15 +402,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 3624746,
-     "sha256": "e3c18c9e0aa7f2ea23b6b1d90aab4f1fe7c00e9b35a6aa065691e767b5199845"
+     "bytes": 3603881,
+     "sha256": "4fcc17f7d9e7114450620709d1ee6dba0329fac24239b1441cea65f5f41a429b"
     }
    ]
   },
   {
    "id": "durban",
-   "bytes": 16506681,
-   "version": "92bd60f40ad61686",
+   "bytes": 16496061,
+   "version": "55ce99db6d4e9156",
    "files": [
     {
      "name": "trails",
@@ -429,15 +429,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 2321080,
-     "sha256": "5fb46861e5e22f1668745b5342b5af39942c97c99c13e61c04cf571dcbda9e6c"
+     "bytes": 2310460,
+     "sha256": "5fee72eff008ce0e5d6a10fbd6b578776774045500c2ec175bd48e238f695138"
     }
    ]
   },
   {
    "id": "nelson-mandela-bay",
-   "bytes": 12366276,
-   "version": "98acc72458cef01d",
+   "bytes": 12339254,
+   "version": "d1721af4e44aae4b",
    "files": [
     {
      "name": "trails",
@@ -456,15 +456,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 2184760,
-     "sha256": "9393da871aa051d6b89be895e2b17885375c1566c13f556a55a6c957425cb2d9"
+     "bytes": 2157738,
+     "sha256": "a9712ad0922296d2cb0c04b9b0b6cddef0349847374be81804a7fc1ea2b66b57"
     }
    ]
   },
   {
    "id": "magoebaskloof",
-   "bytes": 24443832,
-   "version": "32b964c592ebd4a2",
+   "bytes": 24446905,
+   "version": "7072560ade7225a0",
    "files": [
     {
      "name": "trails",
@@ -483,15 +483,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 4911672,
-     "sha256": "16ac846bc71b11e2c81b49680e4f00448ba34d3330accf6f1c67bc23cb4b00f7"
+     "bytes": 4914745,
+     "sha256": "6ff2c15f05fe2115147f671807aacefa97a142acecb324a40d9b0c86a88abba0"
     }
    ]
   },
   {
    "id": "kzn-midlands",
-   "bytes": 23402823,
-   "version": "f6368263156b485c",
+   "bytes": 23324402,
+   "version": "c625292f35ad542a",
    "files": [
     {
      "name": "trails",
@@ -510,15 +510,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 4561666,
-     "sha256": "b8b950c263b97001bc8053cd5fea9776f8a0815cb28fd778ea68cb949217d194"
+     "bytes": 4483245,
+     "sha256": "6ceb920c768b34d448f5329332a9d2584877570293410e265be972a261159920"
     }
    ]
   },
   {
    "id": "kzn-south-coast",
-   "bytes": 55480973,
-   "version": "8a58e921d30c03b5",
+   "bytes": 55425702,
+   "version": "b96d1950305e8264",
    "files": [
     {
      "name": "trails",
@@ -537,15 +537,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 10882293,
-     "sha256": "0fa808351eb028b6814b716a5b5c66b81ebe436b737388b05c2b92c1c9dc2bee"
+     "bytes": 10827022,
+     "sha256": "bb1c9fee427cc46811adc51485b168955509df8eb97d7d90d248eba1babe4129"
     }
    ]
   },
   {
    "id": "wild-coast",
-   "bytes": 41811620,
-   "version": "1d156eac270efa57",
+   "bytes": 41671559,
+   "version": "2779310cada0c6ad",
    "files": [
     {
      "name": "trails",
@@ -564,16 +564,16 @@
     },
     {
      "name": "terrain",
-     "bytes": 9466468,
-     "sha256": "34dcd1d5b2a2c759942f0a4e1d5577449212e1cd0d9c9d9314ab8254d9f22511"
+     "bytes": 9326407,
+     "sha256": "1cd53016dc33fa25516a97344793e3325196f5a7cfa550bd92fb7b9e6e7717f6"
     }
    ],
    "group": "wild-coast"
   },
   {
    "id": "pondoland",
-   "bytes": 28520332,
-   "version": "8046b0569688c15a",
+   "bytes": 28465299,
+   "version": "b8347de3992461d7",
    "files": [
     {
      "name": "trails",
@@ -592,8 +592,8 @@
     },
     {
      "name": "terrain",
-     "bytes": 6366819,
-     "sha256": "4c62e87468befd35892e5d9b0409eb5b8ff8ee65cb552fa4196bf6b92cbb139c"
+     "bytes": 6311786,
+     "sha256": "0ba8f88c2d1ccd2d59297243170eb42622aa26d7b33ad40a76bcbfa330bbccf4"
     }
    ],
    "group": "wild-coast"
