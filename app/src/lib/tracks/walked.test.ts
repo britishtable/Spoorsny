@@ -143,3 +143,21 @@ describe('a noisy recording of a walk of known length', () => {
     expect(Math.abs(spanS - STOP_S - walkedStretch(s).movingS!)).toBeLessThan(60);
   });
 });
+
+describe("the map's heights gone wrong", () => {
+  it('are in no figure: a hike keeps its climb and its top with a spoilt map kept beside it', () => {
+    const s = legs([{ s: 1800, east: 1, up: 0.1 }]);
+    const ground = s.map((_, i) => Math.round(3000 + i * 0.1));
+    // Along a band of 80 m, each cell's height is one of those an old map can hold there.
+    const spoilt = ground.map((h, i) => (i >= 1000 && i < 1080 ? [6358, -195, 2723][Math.floor(i / 30) % 3] : h));
+    const [good, bad] = [walkedStretch(s, ground), walkedStretch(s, spoilt)];
+    expect(Math.abs(bad.ascentM! - good.ascentM!)).toBeLessThan(1);
+    expect(Math.max(...bad.heights.map((h) => h!))).toBeLessThan(3181);
+    expect(Math.min(...bad.heights.map((h) => h!))).toBeGreaterThan(2995);
+  });
+
+  it('nor in those of a drawn line', () => {
+    const line = legs([{ s: 600, east: 1 }]).map((p): TrackPt => [p[0], p[1], null, null]);
+    expect(walkedStretch(line, line.map((_, i) => (i === 300 ? 6000 : 3000))).ascentM).toBe(0);
+  });
+});

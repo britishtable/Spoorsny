@@ -46,6 +46,17 @@ node report-size.mjs
 `build-contours.sh` already produced for that region. Run contours before hillshade for any
 given region, or hillshade will fail with a missing-file error rather than silently refetching.
 
+### Heights (`terrain`)
+
+`./build-terrain.sh <region>` makes the 3D view's archive from the same `dem-<region>.tif`; a recorded
+hike's climb and height graph are read from it too. Terrain-RGB spreads a height over three bytes, so
+encoded cells must never be averaged or blended. The script resamples real heights onto each zoom's own
+cells and encodes last. Until 2026-12-30 the MBTiles driver blended the encoded bytes (`gdal_translate -r`
+does not reach that driver; `-co RESAMPLING` does): a fifth of cells were over 5 m off, and thousands by
+up to 3 km where the ground crosses 3,107.2 m. The build now ends with `check-terrain.py`, which compares every
+cell of every zoom with the DEM and stops the build at one over 1 m off. It also runs on its own:
+`python3 -I check-terrain.py <region> [archive.pmtiles]`.
+
 ### Landmarks (`pois`)
 
 Planetiler builds every layer but `pois`, `parks` and `parks_label`. `build-trails.sh` then

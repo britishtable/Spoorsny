@@ -1,3 +1,4 @@
+import { haversineM } from '../map/snap';
 import type { ParsedTrack, TrackPt } from './gpx';
 
 /**
@@ -17,14 +18,98 @@ export type TileReader = (z: number, x: number, y: number) => Promise<DemTile | 
 /** The terrain archives' deepest zoom. */
 export const DEM_ZOOM = 12;
 
-function metres(t: DemTile, px: number, py: number): number {
+/**
+ * What ground here can be. The highest is Thabana Ntlenyana, 3,482 m, just over the border in Lesotho and on
+ * the Southern Drakensberg map (South Africa's own is Mafadi, 3,450 m); the lowest the maps hold is a
+ * quarry near Durban, 41 m below the sea.
+ *
+ * The maps made before 2027 have heights far outside it (6,358 m, -195 m) where the ground crosses
+ * 3,107.2 m, and a phone keeps the region it downloaded.
+ */
+const LOWEST_M = -50;
+const HIGHEST_M = 3500;
+/** Metres up for each along: steeper than all but one in a million neighbouring heights of the ground the maps are made from. */
+const STEEPEST = 4;
+/** Two heights this close are never a jump, however close the points. */
+const JUMP_MIN_M = 5;
+
+const possible = (h: number) => h >= LOWEST_M && h <= HIGHEST_M;
+
+/** The height of a cell, held at the tile's edge; null where the tile is empty, past the region's own edge. */
+function metres(t: DemTile, px: number, py: number): number | null {
   const x = Math.min(t.size - 1, Math.max(0, px));
   const y = Math.min(t.size - 1, Math.max(0, py));
   const i = (y * t.size + x) * 4;
-  return -10000 + (t.data[i] * 65536 + t.data[i + 1] * 256 + t.data[i + 2]) * 0.1;
+  const v = t.data[i] * 65536 + t.data[i + 1] * 256 + t.data[i + 2];
+  return v === 0 || t.data[i + 3] === 0 ? null : -10000 + v * 0.1;
 }
 
-/** The height at each [lon, lat], to the metre; null where no terrain could be read. */
+/** Where the first of a height's three bytes changes: an old map's cells on this contour are a blend of the two. */
+const SPOILT_M = 3107.2;
+/** Further than this from the middle height of the nine cells about it, one on that contour is such a blend. */
+const SPOILT_OFF_M = 20;
+
+/** The height of a cell when it can be the ground's, 'wrong' when it cannot, null where the tile is empty. */
+function cell(t: DemTile, px: number, py: number): number | 'wrong' | null {
+  const h = metres(t, px, py);
+  if (h === null) return null;
+  if (!possible(h)) return 'wrong';
+  const about: number[] = [];
+  for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+    const z = metres(t, px + x, py + y);
+    if (z !== null) about.push(z);
+  }
+  about.sort((a, b) => a - b);
+  const crosses = about[0] < SPOILT_M && about[about.length - 1] >= SPOILT_M;
+  return crosses && Math.abs(h - about[about.length >> 1]) > SPOILT_OFF_M ? 'wrong' : h;
+}
+
+/**
+ * The heights along a line with those no ground has taken out: outside the country's range, or a jump from
+ * their neighbours steeper than any slope. Of heights that disagree the longest run that agrees is believed,
+ * and each further one, either way, that can be reached from the last believed. One taken out is read
+ * between the believed ones either side, or is as the nearest at an end. Null stays null.
+ */
+export function soundHeights(points: readonly (readonly [number, number, ...unknown[]])[], heights: (number | null)[]): (number | null)[] {
+  const apart = (i: number, j: number) => haversineM([points[i][0], points[i][1]], [points[j][0], points[j][1]]);
+  const agree = (i: number, j: number) => {
+    const rise = Math.abs(heights[i]! - heights[j]!);
+    return rise <= JUMP_MIN_M || rise <= JUMP_MIN_M + STEEPEST * apart(i, j);
+  };
+  const could = heights.flatMap((h, i) => (h !== null && possible(h) ? [i] : []));
+  let [from, to] = [0, 0];
+  for (let k = 0; k < could.length; ) {
+    const start = k++;
+    while (k < could.length && agree(could[k - 1], could[k])) k++;
+    if (k - start > to - from) [from, to] = [start, k];
+  }
+  const good = could.slice(from, to);
+  for (let k = to; k < could.length; k++) if (agree(good[good.length - 1], could[k])) good.push(could[k]);
+  const before: number[] = [];
+  for (let k = from - 1; k >= 0; k--) if (agree(before[before.length - 1] ?? good[0], could[k])) before.push(could[k]);
+  good.unshift(...before.reverse());
+  if (good.length === heights.length) return heights;
+
+  const out = [...heights];
+  for (let i = 0, g = 0; i < out.length; i++) {
+    while (g < good.length && good[g] < i) g++;
+    if (heights[i] === null || good[g] === i) continue;
+    const [a, b] = [good[g - 1], good[g]];
+    if (a === undefined || b === undefined) {
+      out[i] = heights[a ?? b] ?? null;
+      continue;
+    }
+    let [done, all] = [0, 0];
+    for (let k = a; k < b; k++) {
+      if (k === i) done = all;
+      all += apart(k, k + 1);
+    }
+    out[i] = Math.round(heights[a]! + (all > 0 ? done / all : 0) * (heights[b]! - heights[a]!));
+  }
+  return out;
+}
+
+/** The height at each [lon, lat] along a line, to the metre and sound; null where no terrain could be read. */
 export async function heightsFor(points: [number, number][], read: TileReader): Promise<(number | null)[]> {
   const n = 2 ** DEM_ZOOM;
   const tiles = new Map<string, Promise<DemTile | null>>();
@@ -49,11 +134,19 @@ export async function heightsFor(points: [number, number][], read: TileReader): 
     const y0 = Math.floor(py);
     const ax = px - x0;
     const ay = py - y0;
-    const top = metres(tile, x0, y0) * (1 - ax) + metres(tile, x0 + 1, y0) * ax;
-    const bottom = metres(tile, x0, y0 + 1) * (1 - ax) + metres(tile, x0 + 1, y0 + 1) * ax;
-    out.push(Math.round(top * (1 - ay) + bottom * ay));
+    // Only the possible ones of the four: one that is not says nothing of the ground beside it.
+    let [sum, weight] = [0, 0];
+    let wrong = false;
+    for (const [dx, dy, w] of [[0, 0, (1 - ax) * (1 - ay)], [1, 0, ax * (1 - ay)], [0, 1, (1 - ax) * ay], [1, 1, ax * ay]]) {
+      const h = cell(tile, x0 + dx, y0 + dy);
+      if (h === null) continue;
+      if (h === 'wrong') wrong = true;
+      else [sum, weight] = [sum + w * h, weight + w];
+    }
+    // With none, a height that cannot be: read from the points either side, below.
+    out.push(weight > 0 ? Math.round(sum / weight) : wrong ? -10000 : null);
   }
-  return out;
+  return soundHeights(points, out);
 }
 
 /**

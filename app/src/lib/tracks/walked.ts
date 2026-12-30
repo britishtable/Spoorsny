@@ -7,9 +7,10 @@
 import { totalAscentM, totalDistanceM, type Point3 } from '../map/profile';
 import { haversineM } from '../map/snap';
 import type { TrackPt } from './gpx';
+import { soundHeights } from './heights';
 
 /** Goes up when the way tracks are measured changes: a track kept with figures of an older one is measured again (sync/figures.ts). */
-export const FIGURES = 2;
+export const FIGURES = 3;
 
 /** Slower than this along the path walked, for STOP_MIN_S or more, is a stop. m/s. */
 export const STOP_SPEED_MS = 0.2;
@@ -352,7 +353,9 @@ function timedS(segment: TrackPt[]): number | null {
 }
 
 /** One stretch of a track, measured. `map` is the map's height under each point: read before the GPS's own. */
-export function walkedStretch(segment: TrackPt[], map?: (number | null)[]): Stretch {
+export function walkedStretch(segment: TrackPt[], mapHeights?: (number | null)[]): Stretch {
+  // Again here, though heights read now are sound: a track keeps those an older app read.
+  const map = mapHeights?.length === segment.length ? soundHeights(segment, mapHeights) : mapHeights;
   const ownHeights = segment.map((p) => p[2]);
   // Mostly without times: a drawn line, with a time here and there.
   if (segment.length < 2 || segment.filter((p) => p[3] !== null).length * 2 <= segment.length) {

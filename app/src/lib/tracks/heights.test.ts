@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEM_ZOOM, heightsFor, withMapHeights, type DemTile } from './heights';
+import { DEM_ZOOM, heightsFor, mapHeightsFor, soundHeights, withMapHeights, type DemTile } from './heights';
 import type { ParsedTrack } from './gpx';
 
 // A 4x4 tile whose height is 100 m at the west edge and rises 10 m a pixel eastwards.
@@ -44,5 +44,67 @@ describe('heights read from the map', () => {
     expect(await withMapHeights(own, async () => tile())).toBeNull();
     const far: ParsedTrack = { name: 'Far', marks: [], segments: [[[28, -26, null, null], [28.01, -26, null, null]]] };
     expect(await withMapHeights(far, async () => null)).toBeNull();
+  });
+});
+
+describe('heights no ground here has', () => {
+  // Points every 10 m eastwards.
+  const line = (count: number, stepM = 10) => Array.from({ length: count }, (_, i): [number, number] => [29 + (i * stepM) / 97_300, -29]);
+
+  it('leaves real ground as it is: a cliff path, the highest summit about, the beach', () => {
+    const cliff = [2900, 2925, 2955, 2990, 3020, 3050];
+    expect(soundHeights(line(6), cliff)).toEqual(cliff);
+    expect(soundHeights(line(3), [3478, 3482, 3480])).toEqual([3478, 3482, 3480]); // Thabana Ntlenyana
+    expect(soundHeights(line(3), [2, 0, -3])).toEqual([2, 0, -3]);
+  });
+
+  it('fills one too high or too low for the country from the heights either side', () => {
+    expect(soundHeights(line(5), [3100, 3104, 6358, 3112, 3116])).toEqual([3100, 3104, 3108, 3112, 3116]);
+    expect(soundHeights(line(5), [3100, 3104, -195, 3112, 3116])).toEqual([3100, 3104, 3108, 3112, 3116]);
+  });
+
+  it('fills a jump no slope makes, though the height itself could be real', () => {
+    expect(soundHeights(line(7), [3100, 3102, 2723, 2740, 3108, 3110, 3112])).toEqual([3100, 3102, 3104, 3106, 3108, 3110, 3112]);
+  });
+
+  it('believes the longer stretch where the wrong heights come first or last, and holds its height to the end', () => {
+    expect(soundHeights(line(6), [2700, 2702, 3104, 3106, 3108, 3110])).toEqual([3104, 3104, 3104, 3106, 3108, 3110]);
+    expect(soundHeights(line(6), [3104, 3106, 3108, 3110, 2700, 6000])).toEqual([3104, 3106, 3108, 3110, 3110, 3110]);
+  });
+
+  it('allows a big step over a long gap between points', () => {
+    expect(soundHeights(line(3, 500), [1000, 1600, 1000])).toEqual([1000, 1600, 1000]);
+  });
+
+  it('gives none where the map has none, and none where not one can be believed', () => {
+    expect(soundHeights(line(3), [100, null, 104])).toEqual([100, null, 104]);
+    expect(soundHeights(line(2), [6000, -9000])).toEqual([null, null]);
+  });
+
+  /** The tile with some of its columns painted with other colours. */
+  const painted = (columns: Record<number, [number, number, number, number]>, base = 3080): DemTile => {
+    const t = tile(base);
+    for (const [x, rgba] of Object.entries(columns)) for (let y = 0; y < t.size; y++) t.data.set(rgba, (y * t.size + +x) * 4);
+    return t;
+  };
+
+  it('reads a point beside a spoilt cell from the good ones about it', async () => {
+    // 2, 127, 0: what the maps before 2027 hold where the ground crosses 3,107.2 m.
+    const got = await heightsFor([[lonAt(0.5), -33.95]], async () => painted({ 2: [2, 127, 0, 255] }));
+    expect(got).toEqual([3090]);
+  });
+
+  it('knows a spoilt cell on that contour though its height could be real, and leaves a true one', async () => {
+    // 3,090, 3,100, 3,110 and 3,120 m; the third holds 3,363 m (2, 10, 0).
+    expect(await heightsFor([[lonAt(0.5), -33.95]], async () => painted({ 2: [2, 10, 0, 255] }, 3090))).toEqual([3100]);
+    expect(await heightsFor([[lonAt(0.5), -33.95]], async () => tile(3090))).toEqual([3105]);
+  });
+
+  it("has no height past the region's edge, where its last tiles are empty", async () => {
+    const got = await mapHeightsFor(
+      { name: '', marks: [], segments: [[[lonAt(1 / 8), -33.95, null, 1], [lonAt(7 / 8), -33.95, null, 2]]] },
+      async () => painted({ 2: [0, 0, 0, 0], 3: [0, 0, 0, 0] })
+    );
+    expect(got).toEqual([[3080, null]]);
   });
 });
