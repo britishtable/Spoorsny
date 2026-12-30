@@ -28,9 +28,15 @@
 
   // The hike named in the address (?id=), read in the browser: the page is prerendered as one shell.
   let id = $state<string | null>(null);
+  // A link from a photo's pin on the map opens its viewer.
+  let photoId = $state<string | null>(null);
   let tracksRead = $state(false);
   onMount(() => {
-    const read = () => (id = new URLSearchParams(location.search).get('id') ?? '');
+    const read = () => {
+      const at = new URLSearchParams(location.search);
+      id = at.get('id') ?? '';
+      photoId = at.get('photo');
+    };
     read();
     window.addEventListener('popstate', read);
     void loadTracks().catch(() => {}).finally(() => (tracksRead = true));
@@ -162,10 +168,8 @@
   /** The hike deleted from this page. */
   let deletedId = $state<string | null>(null);
 
-  // Where its day, notes and description are changed: its route's page, or its track's.
-  let editHref = $derived(!hike || isLocked(hike, $viewer) ? null
-    : hike.routeId !== null ? `${base}/route/${hike.routeId}`
-    : hike.trackId !== null && $trackRecords.some((t) => t.id === hike!.trackId && !t.deleted) ? `${base}/tracks?id=${encodeURIComponent(hike.trackId)}` : null);
+  // Where its day, notes and description are changed: its route's page.
+  let editHref = $derived(hike && hike.routeId !== null && !isLocked(hike, $viewer) ? `${base}/route/${hike.routeId}` : null);
 
   function back(): void {
     if (history.length > 1) history.back();
@@ -239,7 +243,7 @@
       </section>
     {/if}
     {#if canReview(hike, localDate())}
-      {#key hike.id}<HikePhotos {hike} {track} editable={!isLocked(hike, $viewer)} />{/key}
+      {#key hike.id}<HikePhotos {hike} {track} editable={!isLocked(hike, $viewer)} openId={photoId} />{/key}
     {/if}
     {#if editHref}<p><a class="edit" href={editHref}>Edit this hike</a></p>{/if}
     <!-- One still going is discarded, not deleted: from the banner, which ends its recording too. -->

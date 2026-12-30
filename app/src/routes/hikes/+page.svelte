@@ -9,8 +9,10 @@
   import { goto, replaceState } from '$app/navigation';
   import { base } from '$app/paths';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import LineRow from '$lib/components/LineRow.svelte';
   import type { Visibility } from '$lib/data/types';
   import { loadRouteTitles, routeRegions, routeTitles } from '$lib/friends/route-titles';
+  import { hikeSummaryHref } from '$lib/hike/summary-view';
   import { journalLoaded } from '$lib/journal/store';
   import { filter, group, regions, rowOf, totals, years, type Filters, type GroupBy, type Row, type SortBy } from '$lib/library/list';
   import { hideAll, setOnMap, showOnMap, walkedOwnHikes } from '$lib/library/store';
@@ -20,7 +22,6 @@
   import { trackRequest } from '$lib/tracks/request';
   import { loadTracks, savedTracks } from '$lib/tracks/store';
   import type { Snapshot } from './$types';
-  import HikeRow from './HikeRow.svelte';
 
   /** So many rows are drawn at first, and so many more each time the end of them comes near. */
   const STEP = 60;
@@ -142,7 +143,9 @@
 {#snippet list(of: Row[])}
   <ul class="ks-group">
     {#each of as row (row.id)}
-      <HikeRow {row} busy={turning.has(row.id)} onshow={(on) => void turn(row, on)} />
+      <LineRow testid="hike-row" href={hikeSummaryHref(base, row.id)} title={row.title} shape={row.shape}
+        says={[`${row.day}${row.figures ? ` · ${row.figures}` : ''}`, `${row.about}${row.waiting ? ' · Downloading…' : ''}`]}
+        line={row.hasLine ? { onMap: row.onMap, waiting: row.waiting } : null} busy={turning.has(row.id)} onshow={(on) => void turn(row, on)} />
     {/each}
   </ul>
 {/snippet}

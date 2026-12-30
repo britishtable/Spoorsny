@@ -1,34 +1,37 @@
 <script lang="ts">
-  /** One hike in the list: its shape, its name and what it came to, and the eye that puts its line on the map. */
-  import { base } from '$app/paths';
-  import { hikeSummaryHref } from '$lib/hike/summary-view';
-  import type { Row } from '$lib/library/list';
-
-  let { row, busy, onshow }: {
-    row: Row;
+  /** A hike or a route to follow in its list: its shape, its name and what it comes to, and the eye that puts its line on the map. */
+  let { href, title, says, shape, line, busy, testid, onshow }: {
+    href: string;
+    title: string;
+    /** What is said under the name, a line each. */
+    says: string[];
+    /** Its small drawing (library/shape.ts); null for none. */
+    shape: string | null;
+    /** What of it can go on the map; null when it has no line. `waiting`: its points are still to download. */
+    line: { onMap: boolean; waiting: boolean } | null;
     /** Its line is being put on the map or taken off: the eye does nothing until it is. */
     busy: boolean;
+    testid: string;
     onshow: (on: boolean) => void;
   } = $props();
 </script>
 
-<li data-testid="hike-row">
-  <a href={hikeSummaryHref(base, row.id)}>
-    {#if row.shape}
-      <svg class="shape" viewBox="0 0 54 54" aria-hidden="true"><path d={row.shape} /></svg>
+<li data-testid={testid}>
+  <a {href}>
+    {#if shape}
+      <svg class="shape" viewBox="0 0 54 54" aria-hidden="true"><path d={shape} /></svg>
     {:else}
       <!-- No line, or none here yet: a plain mark in its place. -->
       <svg class="shape none" viewBox="0 0 54 54" aria-hidden="true"><path d="M27 37s-8-7.2-8-12.6a8 8 0 0 1 16 0C35 29.8 27 37 27 37z" /><circle cx="27" cy="24.4" r="2.6" /></svg>
     {/if}
     <span class="text">
-      <span class="title">{row.title}</span>
-      <span class="line">{row.day}{row.figures ? ` · ${row.figures}` : ''}</span>
-      <span class="line">{row.about}{row.waiting ? ' · Downloading…' : ''}</span>
+      <span class="title">{title}</span>
+      {#each says as said, i (i)}<span class="line">{said}</span>{/each}
     </span>
   </a>
-  {#if row.hasLine}
-    <button type="button" class="eye" aria-label="Show {row.title} on the map" aria-pressed={row.onMap} disabled={row.waiting} aria-busy={busy}
-      onclick={() => { if (!busy) onshow(!row.onMap); }}>
+  {#if line}
+    <button type="button" class="eye" aria-label="Show {title} on the map" aria-pressed={line.onMap} disabled={line.waiting} aria-busy={busy}
+      onclick={() => { if (!busy) onshow(!line.onMap); }}>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
     </button>
   {/if}

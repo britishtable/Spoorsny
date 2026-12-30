@@ -15,22 +15,22 @@ const PIN = { lon: 18.407, lat: -33.956, alongM: 350 };
 type MapHandle = { __maplibreMap?: import('maplibre-gl').Map };
 
 test.describe('Photos', () => {
-  test('a pinned photo shows on its track on the map, and opens in My tracks', { tag: '@core' }, async ({ page }) => {
-    // A track, made a hike.
-    await page.goto('tracks');
-    // The page is ready (hydrated) once it says there are no tracks; a file set before then is lost.
-    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
+  test("a pinned photo shows on its line on the map, and opens on its hike's page", { tag: '@core' }, async ({ page }) => {
+    // A route, walked.
+    await page.goto('routes');
+    // The page is ready (hydrated) once it says there are no routes; a file set before then is lost.
+    await expect(page.getByText(/^No routes to follow yet\./)).toBeVisible();
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
-    await expect(page.getByLabel('Track name')).toHaveValue('Photo test walk');
-    await page.getByRole('button', { name: 'Add as a hike' }).click();
+    await expect(page.getByLabel('Route name')).toHaveValue('Photo test walk');
+    await page.getByRole('button', { name: 'I walked this' }).click();
     await page.getByRole('button', { name: 'Save hike' }).click();
     await expect(page.getByRole('heading', { name: 'Photos' })).toBeVisible();
 
     // A pinned photo on that hike, as the app keeps it on the device.
-    const { trackId, photoId } = await page.evaluate(async (pin) => {
+    const { hikeId, photoId } = await page.evaluate(async (pin) => {
       const open = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
       const journal = await open(indexedDB.open('kaapspoor'));
-      const hikes = await open(journal.transaction('hikes').objectStore('hikes').getAll()) as { id: string; trackId: string }[];
+      const hikes = await open(journal.transaction('hikes').objectStore('hikes').getAll()) as { id: string }[];
       journal.close();
       const id = crypto.randomUUID();
       const photos = await open(indexedDB.open('spoorsny-photos', 1));
@@ -40,13 +40,12 @@ test.describe('Photos', () => {
         hasFull: false, hasThumb: false
       }));
       photos.close();
-      return { trackId: hikes[0].trackId, photoId: id };
+      return { hikeId: hikes[0].id, photoId: id };
     }, PIN);
 
     // On the map: a pin at zoom 13.
-    await page.reload();
-    await page.getByRole('button', { name: /^Photo test walk/ }).click();
-    await page.getByRole('button', { name: 'Show on map' }).click();
+    await page.goto('hikes');
+    await page.getByRole('button', { name: 'Show these on the map' }).click();
     await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
     await page.evaluate((pin) => {
       const map = (document.querySelector('[data-testid="map"]') as unknown as MapHandle).__maplibreMap!;
@@ -59,7 +58,7 @@ test.describe('Photos', () => {
       }), { timeout: 15_000 })
       .toBeGreaterThan(0);
 
-    // Tapping it opens the photo in My tracks.
+    // Tapping it opens the photo on its hike's page.
     const at = await page.evaluate((pin) => {
       const el = document.querySelector('[data-testid="map"]')!;
       const map = (el as unknown as MapHandle).__maplibreMap!;
@@ -68,7 +67,7 @@ test.describe('Photos', () => {
       return { x: box.left + p.x, y: box.top + p.y };
     }, PIN);
     await page.mouse.click(at.x, at.y);
-    await expect(page).toHaveURL(new RegExp(`tracks\\?id=${trackId}&photo=${photoId}`));
+    await expect(page).toHaveURL(new RegExp(`hike\\?id=${hikeId}&photo=${photoId}`));
     const viewer = page.getByRole('dialog');
     await expect(viewer.getByText('Photo 1 of 1')).toBeVisible();
     await expect(viewer.getByLabel('Description')).toHaveValue('The dam');

@@ -569,7 +569,7 @@ describe('With your friends', () => {
     expect(await screen.findByRole('link', { name: 'See it as your friends do' })).toBeTruthy();
   });
 
-  it('leads to where it is edited: its route, or its track; a hike with neither has no such place', async () => {
+  it('leads to where it is edited, its route; a hike on none has no such place', async () => {
     const edit = () => screen.queryByRole('link', { name: 'Edit this hike' })?.getAttribute('href');
     const routed = open((await hikeWith({ routeId: 'r1' }, summary())).id);
     await waitFor(() => expect(edit()).toBe('/route/r1'));

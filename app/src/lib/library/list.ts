@@ -11,7 +11,7 @@ import { shapePath } from './shape';
 
 /**
  * The Hikes list: what each row says, and how the rows are searched, filtered, grouped, sorted and added
- * up. Pure: the page gives it the hikes (rule.ts) and what they are looked up in, and draws what comes back.
+ * up; and what a row of Routes to follow says. Pure: the page gives it the hikes (rule.ts) and what they are looked up in, and draws what comes back.
  */
 
 export interface Row {
@@ -126,6 +126,25 @@ export function rowOf(h: OwnHike, ctx: RowContext): Row {
     waiting,
     shape: line && !waiting ? shapeOf(line.segments) : null,
     search: normalise([hike.title, routeName, regionLabel, hike.description, hike.notes].filter(Boolean).join(' '))
+  };
+}
+
+/** What a route to follow comes to: it has no day, and nobody but the hiker sees it. */
+export interface RouteRow {
+  /** "11.2 km · 640 m", and that it is still downloading. */
+  says: string;
+  /** Its points are still to download. */
+  waiting: boolean;
+  shape: string | null;
+}
+
+export function routeRowOf(t: SavedTrack): RouteRow {
+  const { distanceM, ascentM } = figuresOf(t);
+  const waiting = t.needsFile === true;
+  return {
+    says: joined([formatDistance(distanceM), ascentM === null ? null : metres(ascentM), waiting ? 'Downloading…' : null]),
+    waiting,
+    shape: waiting ? null : shapeOf(t.segments)
   };
 }
 

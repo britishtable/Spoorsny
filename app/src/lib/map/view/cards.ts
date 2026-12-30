@@ -7,6 +7,7 @@ import { base } from '$app/paths';
 import { climb, dayDistance } from '$lib/data/multi-day';
 import { lineEnd, lineStart } from '$lib/map/guidance';
 import { drivingUrl, openExternal, trailheadCard, trailheadPlace, type TrailheadEntry } from '$lib/data/trailheads';
+import { pageOfLine } from '$lib/library/pages';
 import { featureInfo } from '$lib/map/feature-info';
 import { closeCard, showCard, type Card, type Chip } from '$lib/map/info-card';
 import { landmarkFor, landmarkPopup, type LandmarkPopup } from '$lib/map/landmarks';
@@ -41,8 +42,8 @@ type Parts = {
   select: (routeId: string) => void;
   /** Moves the map to a spot, `dz` levels closer. */
   zoomTo: (at: [number, number], dz: number) => void;
-  /** Opens a photo in My tracks, on its track. */
-  openPhoto: (trackId: string, photoId: string) => void;
+  /** Opens a photo on its hike's page. */
+  openPhoto: (photoId: string) => void;
 };
 
 /** The card each thing on the map opens when it is tapped: what it is, and what can be done with it. */
@@ -147,12 +148,13 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
   function openTrackCard(t: SavedTrack, at?: [number, number]): void {
     const stretches = profileStretches(t);
     const figures = trackFacts(t);
+    const page = pageOfLine(base, t.id);
     const date = t.startedAt === null ? null : new Date(t.startedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     void open({
       title: t.name, sub: figures.source, at,
       chips: [...fact('Distance', figures.distance), ...fact('Climb', figures.climb), ...fact('Time', figures.time), ...fact('Date', date)],
       profile: t.ascentM !== null ? { points: joinedProfile(stretches).points, markerM: walkedAlongM(stretches, guide.along('track', t.id)) } : undefined,
-      link: { href: `${base}/tracks?id=${t.id}`, label: 'Details' },
+      link: page ? { href: page, label: 'Details' } : undefined,
       actions: [
         { label: 'Follow this track', tone: 'primary', run: () => guide.followTrack(t) },
         { label: 'Hide', run: () => { closeCard(); void setTrackVisible(t.id, false); } }
@@ -338,8 +340,7 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
       case 'photo': {
         // The photo is the answer, on another page: no list stays behind it.
         whatsHere.set(null);
-        const p = hit.data as { id: string; trackId: string };
-        return openPhoto(p.trackId, p.id);
+        return openPhoto((hit.data as { id: string }).id);
       }
       case 'track': {
         const t = get(savedTracks).find((x) => x.id === f.properties?.id);

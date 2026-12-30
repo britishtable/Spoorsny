@@ -83,8 +83,8 @@ describe('reading a GPX file', () => {
   });
 
   it('refuses a GPX with nothing to draw', () => {
-    expect(refusal(gpx('<wpt lat="1" lon="1"/>'))).toBe('This GPX file has no track in it.');
-    expect(refusal(gpx('<trk><trkseg><trkpt lat="1" lon="1"/></trkseg></trk>'))).toBe('This GPX file has no track in it.');
+    expect(refusal(gpx('<wpt lat="1" lon="1"/>'))).toBe('This GPX file has no route in it.');
+    expect(refusal(gpx('<trk><trkseg><trkpt lat="1" lon="1"/></trkseg></trk>'))).toBe('This GPX file has no route in it.');
   });
 
   it('refuses a file over 20 MB before reading it', () => {

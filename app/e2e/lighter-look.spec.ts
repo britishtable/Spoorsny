@@ -17,14 +17,11 @@ const drawn = (at: Locator) => at.evaluate((el) => {
 const textScale = (page: Page, scale: string) =>
   page.evaluate((s) => document.documentElement.style.setProperty('--ks-text-scale', s), scale);
 
-/** A track kept as a hike, open on its page. */
-async function trackWithHike(page: Page) {
-  await page.goto('tracks');
-  await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
+/** A route to follow, open on its page. */
+async function openRoute(page: Page) {
+  await page.goto('routes');
+  await expect(page.getByText(/^No routes to follow yet\./)).toBeVisible();
   await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
-  await page.getByRole('button', { name: 'Add as a hike' }).click();
-  await page.getByRole('button', { name: 'Save hike' }).click();
-  await expect(page.getByRole('button', { name: 'Edit hike' })).toBeVisible();
 }
 
 test('a list in Settings sits on the page, its rows parted by a line', { tag: '@core' }, async ({ page }) => {
@@ -40,31 +37,14 @@ test('a list in Settings sits on the page, its rows parted by a line', { tag: '@
   expect(await page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('the question before a track is deleted keeps an outline, and both its answers look like buttons', { tag: '@core' }, async ({ page }) => {
-  await trackWithHike(page);
+test('the question before a route is deleted keeps an outline, and both its answers look like buttons', { tag: '@core' }, async ({ page }) => {
+  await openRoute(page);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  const question = page.getByRole('alertdialog', { name: /Delete the track\?/ });
+  const question = page.getByRole('alertdialog', { name: /^Delete this route\?/ });
   await expect(question).toBeVisible();
   expect(await drawn(question)).toMatchObject({ top: '1px', radius: '16px' });
   // One above the other on a small phone, where a bare "Cancel" would read as a line of text.
   expect((await drawn(question.getByRole('button', { name: 'Cancel' }))).background).not.toBe('rgba(0, 0, 0, 0)');
-});
-
-test("an open track's hike buttons keep a gap between them, side by side or one under the other", { tag: '@core' }, async ({ page }) => {
-  await trackWithHike(page);
-  for (const [width, scale] of [[320, '1'], [320, '1.25'], [412, '1'], [412, '1.25']] as const) {
-    await page.setViewportSize({ width, height: 640 });
-    await textScale(page, scale);
-    const edit = (await page.getByRole('button', { name: 'Edit hike' }).boundingBox())!;
-    const make = (await page.getByRole('button', { name: 'Make a summary' }).boundingBox())!;
-    const at = `${width} px, text at ${scale}`;
-    if (make.y < edit.y + edit.height) {
-      expect(make.x - edit.x - edit.width, at).toBeGreaterThanOrEqual(6);
-    } else {
-      expect(make.y - edit.y - edit.height, at).toBeGreaterThanOrEqual(6);
-      expect(Math.abs(make.x - edit.x), at).toBeLessThan(1);
-    }
-  }
 });
 
 test("the admin's email field shows a whole address on a small phone, at the larger text too", { tag: '@core' }, async ({ page }) => {

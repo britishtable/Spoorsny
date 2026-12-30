@@ -72,7 +72,7 @@ export function parseGpx(source: string, fileName: string): ParsedTrack[] {
     // Named by the file when the track has no name of its own; numbered when the file has several.
     tracks.push({ name: t.name ?? (found.length > 1 ? `${fileBase} ${i + 1}` : fileBase), segments, marks: [] });
   });
-  if (tracks.length === 0) throw new GpxError('This GPX file has no track in it.');
+  if (tracks.length === 0) throw new GpxError('This GPX file has no route in it.');
 
   for (const wpt of children(root, 'wpt')) {
     const at = position(wpt);

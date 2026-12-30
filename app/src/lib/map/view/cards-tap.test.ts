@@ -88,9 +88,9 @@ describe('openHit', () => {
     expect(zoomTo).toHaveBeenCalledWith([18.3, -33.8], 2);
   });
 
-  it('opens a photo in My tracks on its track, with no card', () => {
+  it("opens a photo on its hike's page, with no card", () => {
     cards().openHit(hit('photo', { id: 'p1', trackId: 't1' }), AT);
-    expect(openPhoto).toHaveBeenCalledWith('t1', 'p1');
+    expect(openPhoto).toHaveBeenCalledWith('p1');
     expect(get(infoCard)).toBeNull();
   });
 

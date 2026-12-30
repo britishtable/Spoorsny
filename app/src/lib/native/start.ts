@@ -90,7 +90,7 @@ export async function startNative(): Promise<void> {
 	configurePacks(nativePackFs);
 	for (const id of Object.keys(PACKS)) void checkPack(id).catch(() => {});
 	void findRegionMaps();
-	// A GPX file opened or shared from another app becomes a track in My tracks.
+	// A GPX file opened or shared from another app becomes a route to follow.
 	void watchOpenedFiles((file) => void importOpened(file, goto)).catch(() => {});
 	void followInviteLinks().catch(() => {});
 	await backListener?.remove();

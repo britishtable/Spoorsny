@@ -66,7 +66,7 @@ async function overflowing(page: Page, within = 'body'): Promise<string[]> {
     }
     // Any text cut with an ellipsis, whatever its tag or class: a name in a span (.rn, .what) included.
     for (const el of root.querySelectorAll<HTMLElement>('*')) {
-      // An invisible control laid over another (the tracks page's file input) shows no text.
+      // An invisible control laid over another (Routes to follow's file input) shows no text.
       if (getComputedStyle(el).textOverflow !== 'ellipsis' || !el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true })) continue;
       if (el.scrollWidth > el.clientWidth + 1) out.push(`ellipsis ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${(el.textContent ?? '').trim().slice(0, 40)}" ${el.scrollWidth}>${el.clientWidth}`);
     }
@@ -321,12 +321,12 @@ test('settings holds', async ({ page }, testInfo) => {
   expect(await overflowing(page)).toEqual([]);
 });
 
-test('my tracks holds', async ({ page }, testInfo) => {
+test('routes to follow holds', async ({ page }, testInfo) => {
   await largerText(page);
-  await page.goto('tracks');
+  await page.goto('routes');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--ks-text-scale'))).toBe('1.25');
-  await shot(page, testInfo, 'tracks');
+  await shot(page, testInfo, 'routes');
   expect(await overflowing(page)).toEqual([]);
   expect(await short(page, 'header, main')).toEqual([]);
 });
@@ -502,9 +502,9 @@ test.describe('the narrowest phone', () => {
 
   test('while guiding with Larger text, the bar fits, and Stop guiding and Layers can both be tapped', { tag: '@core' }, async ({ page }, testInfo) => {
     await largerText(page, 'mpumalanga-escarpment');
-    await page.goto('tracks');
-    // The page is ready (hydrated) once it says there are no tracks; a file set before then is lost.
-    await expect(page.getByText('No tracks yet. Record a hike or import a GPX file.')).toBeVisible();
+    await page.goto('routes');
+    // The page is ready (hydrated) once it says there are no routes; a file set before then is lost.
+    await expect(page.getByText(/^No routes to follow yet\./)).toBeVisible();
     await page.getByLabel('Import GPX file').setInputFiles({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
     await page.getByRole('button', { name: 'Show on map' }).click();
     await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });

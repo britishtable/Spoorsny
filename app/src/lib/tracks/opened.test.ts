@@ -14,27 +14,27 @@ beforeEach(async () => {
 });
 
 describe('a file opened from another app', () => {
-  it('is imported, and My tracks is asked to open it', async () => {
+  it('is imported, and Routes to follow is asked to open it', async () => {
     const go = vi.fn();
     await importOpened({ name: 'walk.gpx', text: GPX }, go);
     const [t] = get(savedTracks);
     expect(t).toMatchObject({ name: 'From WhatsApp', source: 'imported' });
-    expect(get(openedTrack)).toEqual({ id: t.id });
-    expect(go).toHaveBeenCalledWith('/tracks');
+    expect(get(openedTrack)).toBeNull();
+    expect(go).toHaveBeenCalledWith(`/routes?id=${t.id}`);
   });
 
-  it('with several tracks is imported whole, and says how many', async () => {
+  it('with several routes is imported whole, and says how many', async () => {
     await importOpened({ name: 'trip.gpx', text: TWO }, vi.fn());
     expect(get(savedTracks)).toHaveLength(2);
-    expect(get(openedTrack)).toEqual({ note: 'Imported 2 tracks.' });
+    expect(get(openedTrack)).toEqual({ note: 'Imported 2 routes.' });
   });
 
-  it('that is not GPX says why, on My tracks, and imports nothing', async () => {
+  it('that is not GPX says why, on Routes to follow, and imports nothing', async () => {
     const go = vi.fn();
     await importOpened({ name: 'photo.jpg', text: 'JFIF' }, go);
     expect(get(savedTracks)).toEqual([]);
     expect(get(openedTrack)).toEqual({ problem: "This isn't a GPX file." });
-    expect(go).toHaveBeenCalledWith('/tracks');
+    expect(go).toHaveBeenCalledWith('/routes');
   });
 
   it('that was too big or could not be read says so', async () => {

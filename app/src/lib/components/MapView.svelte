@@ -37,6 +37,7 @@
   import type { Landmark } from '$lib/map/landmarks';
   import { EXPLORE_SOURCE, exploreFeatures, exploreLayer, quietLandmarks } from '$lib/map/explore-layer';
   import { placeRequest, placeFate } from '$lib/map/place-request';
+  import { hikeSummaryHref } from '$lib/hike/summary-view';
   import { savedTracks, loadTracks } from '$lib/tracks/store';
   import { MY_TRACKS_SOURCE, myTrackLayers, framing, tracksGeoJson } from '$lib/tracks/layer';
   import { PHOTO_PINS_SOURCE, photoPinLayers, photoPinsGeoJson } from '$lib/photos/layer';
@@ -762,8 +763,11 @@
     routeTitle: (id) => (openingEntries?.find((e) => e.id === id) ?? entries.find((e) => e.id === id))?.title,
     select: setSelected,
     zoomTo: (at, dz) => map?.easeTo({ center: at, zoom: map.getZoom() + dz }),
-    // A photo's pin opens it in My tracks, on its track.
-    openPhoto: (trackId, photoId) => void goto(`${base}/tracks?id=${trackId}&photo=${photoId}`)
+    // A photo's pin opens it on its hike's page.
+    openPhoto: (photoId) => {
+      const hikeId = $photoRecords.find((p) => p.id === photoId)?.hikeId;
+      if (hikeId) void goto(`${hikeSummaryHref(base, hikeId)}&photo=${encodeURIComponent(photoId)}`);
+    }
   });
   let mapBearing = $state(0);
 

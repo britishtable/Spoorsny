@@ -138,7 +138,7 @@ test('signed out, the menu keeps your record and the forecast, and leaves Friend
   await serveApi(page);
   await openMap(page);
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  await expect(page.getByRole('menuitem', { name: 'My tracks' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Routes to follow' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: "Places you've been" })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /Friends/ })).toHaveCount(0);
   await page.getByRole('menuitem', { name: /^Forecast: / }).click();
