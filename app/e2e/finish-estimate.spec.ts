@@ -92,7 +92,7 @@ test("says when the hiker will finish only once it knows the walk's pace", { tag
 test('a slow walk begun at midday in June is warned of the dark', async ({ context, page }, testInfo) => {
   test.setTimeout(120_000);
   const { strip } = await walkOn(context, page, '2026-06-21T12:40:00+02:00', 0.3);
-  const warning = strip.getByText(/^Turn back by \d\d:\d\d\. Going on to the end, you'd finish after dark · sunset 17:4\d$/);
+  const warning = strip.locator('.turn', { hasText: /Turn back by \d\d:\d\d\. Going on to the end, you'd finish after dark · sunset 17:4\d/ });
   await expect(warning).toBeVisible();
   await expect(warning).toHaveAttribute('data-tone', 'warn');
   const finish = strip.getByText(/^Finish about (18|19|2\d):\d\d$/);
