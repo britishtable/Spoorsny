@@ -8,6 +8,7 @@ let rec: typeof import('$lib/track/recorder');
 let store: typeof import('./store');
 let save: typeof import('./save-recording');
 let journal: typeof import('$lib/journal/store');
+let saving: typeof import('./being-saved');
 let emit: (f: TrackPoint) => void;
 const p = (lat: number, at: number): TrackPoint => ({ lon: 19.32, lat, at, accuracy: 5, alt: 800 });
 const input = (name: string, more: Partial<Parameters<typeof save.saveRecording>[0]> = {}) =>
@@ -38,6 +39,7 @@ beforeEach(async () => {
   store = await import('./store');
   save = await import('./save-recording');
   journal = await import('$lib/journal/store');
+  saving = await import('./being-saved');
   await rec.initTrack({ async start(onFix) { emit = onFix; return async () => {}; } });
   await rec.startTrack();
   emit(p(-33.48, 1_000));
@@ -170,6 +172,35 @@ describe('saving a recording into My tracks', () => {
     await expect(save.saveRecording(input('x'))).rejects.toThrow();
     expect(get(rec.trackState).points).toHaveLength(2);
     boom.mockRestore();
+  });
+
+  it.each([true, false])('says the track is being saved from before it is filed until all is saved (as a hike: %s)', async (asHike) => {
+    const seen: [string, boolean][] = [];
+    store.trackRecords.subscribe(([t]) => { if (t) seen.push(['track', saving.beingSaved(t.id)]); });
+    journal.hikes.subscribe((all) => { for (const h of all.values()) seen.push(['hike', saving.beingSaved(h.trackId!)]); });
+    const { trackId } = await save.saveRecording(input('x', { asHike }));
+    expect(seen).toEqual(asHike ? [['track', true], ['hike', true]] : [['track', true]]);
+    expect(saving.beingSaved(trackId)).toBe(false);
+  });
+
+  it('no longer says so once saving the track or its hike has failed', async () => {
+    const noHike = vi.spyOn(journal, 'logHike').mockRejectedValue(new Error('disk full'));
+    await expect(save.saveRecording(input('x', { asHike: true }))).rejects.toBeInstanceOf(save.HikeNotSavedError);
+    expect(saving.beingSaved(get(store.savedTracks)[0].id)).toBe(false);
+    noHike.mockRestore();
+
+    await rec.startTrack();
+    emit(p(-33.48, 1_000));
+    emit(p(-33.481, 60_000));
+    let during: [string, boolean] | null = null;
+    const noTrack = vi.spyOn(store, 'addTracks').mockImplementation(async (_tracks, _source, ids) => {
+      during = [ids![0], saving.beingSaved(ids![0])];
+      throw new Error('disk full');
+    });
+    await expect(save.saveRecording(input('x'))).rejects.toThrow('disk full');
+    expect(during).toEqual([expect.any(String), true]);
+    expect(saving.beingSaved(during![0])).toBe(false);
+    noTrack.mockRestore();
   });
 
   it('saves nothing from a recording of fewer than two points', async () => {

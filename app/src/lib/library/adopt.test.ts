@@ -15,9 +15,11 @@ async function open(device: IDBFactory) {
   vi.resetModules();
   const journal = await import('$lib/journal/store');
   const tracks = await import('$lib/tracks/store');
-  const { adoptRecordings } = await import('./adopt');
+  const { markBeingSaved } = await import('$lib/tracks/being-saved');
+  const { configureSession, restoreSession } = await import('$lib/account/session');
+  const { adoptRecordings, adoptWhenSignedOut } = await import('./adopt');
   const seedTrack = async (partial: Partial<SavedTrack>) => { await tracks.applyServerTrack(partial.id!, () => trackOf(partial)); };
-  return { ...journal, adoptRecordings, seedTrack };
+  return { ...journal, adoptRecordings, adoptWhenSignedOut, markBeingSaved, configureSession, restoreSession, seedTrack };
 }
 type App = Awaited<ReturnType<typeof open>>;
 
@@ -127,6 +129,29 @@ describe('adopting recordings', () => {
     expect(get(app.hikes).size).toBe(0);
   });
 
+  it('leaves a recording that is being saved, and takes it once that is over', async () => {
+    await app.seedTrack({ id: 't1' });
+    await app.seedTrack({ id: 't2' });
+    const saved = app.markBeingSaved('t1');
+    expect(await app.adoptRecordings()).toEqual({ adopted: 1 });
+    expect([...get(app.hikes).keys()]).toEqual(['t2']);
+    saved();
+    expect(await app.adoptRecordings()).toEqual({ adopted: 1 });
+    expect(get(app.hikes).has('t1')).toBe(true);
+  });
+
+  it.each(['alone', 'split from its hike'])('leaves a recording for ten minutes, as its hike may still be on the way: %s', async (how) => {
+    if (how !== 'alone') {
+      await app.applyServerHike(hikeOf({ id: 'h1', startedAt: '2026-12-01T08:00:00.000Z', finishedAt: '2026-12-01T09:00:00.000Z' }));
+    }
+    const addedAt = Date.parse('2026-12-01T10:00:00Z');
+    await app.seedTrack({ id: 't1', addedAt });
+    expect(await app.adoptRecordings(addedAt + 9 * 60_000)).toEqual({ adopted: 0 });
+    expect(get(app.hikes).has('t1')).toBe(false);
+    expect(await app.adoptRecordings(addedAt + 11 * 60_000)).toEqual({ adopted: 1 });
+    expect(get(app.hikes).has('t1')).toBe(true);
+  });
+
   it('makes nothing while the hikes on the device have not been read, or could not be', async () => {
     const device = globalThis.indexedDB as IDBFactory;
     await app.seedTrack({ id: 't1' });
@@ -137,5 +162,31 @@ describe('adopting recordings', () => {
     again.journalLoaded.set(true);
     expect(await again.adoptRecordings()).toEqual({ adopted: 0 });
     expect(get(again.hikes).size).toBe(0);
+  });
+});
+
+describe('adopting at app start', () => {
+  const user = { id: 'user-a', displayName: 'Anele', initials: 'A', role: 'USER' as const };
+  const signedIn = { accessToken: 'a', accessExpiresAt: '2099-01-01T00:00:00.000Z', refreshToken: 'r', user };
+
+  it('with no session, adopts once the hikes and the tracks have been read', async () => {
+    const device = globalThis.indexedDB as IDBFactory;
+    await app.seedTrack({ id: 't1' });
+    const again = await open(device);
+    await again.adoptWhenSignedOut();
+    expect(get(again.hikes).size).toBe(0);
+    await again.hydrate();
+    await again.adoptWhenSignedOut();
+    expect(get(again.hikes).get('t1')).toMatchObject({ visibility: 'PRIVATE', owner: null });
+  });
+
+  it('with a session, leaves it to the sync', async () => {
+    app.configureSession({ storage: { load: () => signedIn, save: () => {}, clear: () => {} } });
+    app.restoreSession();
+    await app.seedTrack({ id: 't1' });
+    await app.adoptWhenSignedOut();
+    expect(get(app.hikes).size).toBe(0);
+    // It is only the session that holds it back.
+    expect(await app.adoptRecordings()).toEqual({ adopted: 1 });
   });
 });

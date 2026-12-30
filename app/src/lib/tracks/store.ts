@@ -228,15 +228,15 @@ export function measure(
   };
 }
 
-/** Saves tracks read from one file, or one made from a recording. */
-export async function addTracks(parsed: ParsedTrack[], source: SavedTrack['source']): Promise<SavedTrack[]> {
+/** Saves tracks read from one file, or one made from a recording. `ids` are for a caller that must know them first. */
+export async function addTracks(parsed: ParsedTrack[], source: SavedTrack['source'], ids: string[] = []): Promise<SavedTrack[]> {
   await loadTracks();
   const addedAt = Date.now();
   const updatedAt = now();
   const owner = get(viewer);
   const saved = parsed.map((t, seq): SavedTrack & { seq: number } => ({
     ...t,
-    id: crypto.randomUUID(),
+    id: ids[seq] ?? crypto.randomUUID(),
     source,
     addedAt,
     seq,

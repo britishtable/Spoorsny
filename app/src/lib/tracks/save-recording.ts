@@ -4,6 +4,7 @@ import { hasLine, type TrackPoint } from '$lib/track/track';
 import { hikes, isLocked, logHike, updateHike, viewer } from '$lib/journal/store';
 import { saDate } from '$lib/journal/sa-date';
 import type { Visibility } from '$lib/data/types';
+import { markBeingSaved } from './being-saved';
 import * as store from './store';
 
 /** "Track 17 Dec 2026": the day the recording began. */
@@ -53,6 +54,16 @@ export interface SaveRecordingInput {
  * points. The recorder is emptied once the track is filed; if filing fails it is left as it was.
  */
 export async function saveRecording(input: SaveRecordingInput): Promise<{ trackId: string; hikeId: string | null }> {
+  const id = crypto.randomUUID();
+  const saved = markBeingSaved(id);
+  try {
+    return await save(input, id);
+  } finally {
+    saved();
+  }
+}
+
+async function save(input: SaveRecordingInput, id: string): Promise<{ trackId: string; hikeId: string | null }> {
   await flushTrack();
   const points = get(trackState).points;
   if (!hasLine(points)) throw new Error('nothing recorded');
@@ -60,7 +71,7 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ trackI
   const to = points[points.length - 1].at;
   const marks = get(waypoints).filter((w) => w.at >= from && w.at <= to);
   const name = input.name.trim() || defaultTrackName(points);
-  const [track] = await store.addTracks([store.fromRecording(points, marks, name)], 'recorded');
+  const [track] = await store.addTracks([store.fromRecording(points, marks, name)], 'recorded', [id]);
   // The track is filed: a hike that fails to save can be added from My tracks, the recording cannot.
   await clearTrack();
   // The phone's GPS heights wander by tens of metres: the map's, where it can be read now (My
