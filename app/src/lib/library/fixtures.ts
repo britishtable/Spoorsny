@@ -35,8 +35,8 @@ export interface Case {
     /** The live hikes, newest first, each with the id of its line. */
     hikes: { id: string; line: string | null }[];
     routes: string[];
-    /** Ids of the tracks a hike is made for, which are the new hikes' ids too. */
-    adopt: string[];
+    /** The tracks a hike is made for, by id, which is the new hike's id too, and the day it is dated. */
+    adopt: { id: string; date: string }[];
     pair: { hikeId: string; trackId: string }[];
     unread: number;
   };
@@ -44,7 +44,13 @@ export interface Case {
 
 const NOTHING: Case['expected'] = { hikes: [], routes: [], adopt: [], pair: [], unread: 0 };
 
-/** The rows of "Moving what exists" in the design of 30 December 2026, in its order; a row of two halves is two cases. */
+/** A hike with its times and no line, and a recording, both of 21 December 2026 (UTC times). */
+const timedHike = (id: string, from: string, to: string, date = '2026-12-21') =>
+  hikeOf({ id, date, startedAt: `2026-12-21T${from}Z`, finishedAt: `2026-12-21T${to}Z` });
+const recording = (id: string, from: string, to: string) =>
+  trackOf({ id, startedAt: Date.parse(`2026-12-21T${from}Z`), endedAt: Date.parse(`2026-12-21T${to}Z`) });
+
+/** The rows of "Moving what exists" in the design of 30 December 2026, in its order; a row of two halves is two cases. Then the rule's finer points. */
 export const CASES: Case[] = [
   {
     name: 'a recorded track a live hike points at is its line',
@@ -65,7 +71,7 @@ export const CASES: Case[] = [
     hikes: [],
     tracks: [trackOf({ id: 't1' })],
     tombstones: [],
-    expected: { ...NOTHING, adopt: ['t1'] }
+    expected: { ...NOTHING, adopt: [{ id: 't1', date: '2026-12-01' }] }
   },
   {
     name: 'an imported track no hike points at is a route to follow',
@@ -96,7 +102,7 @@ export const CASES: Case[] = [
     hikes: [hikeOf({ id: 'h1', trackId: 't1', date: null, deleted: true })],
     tracks: [trackOf({ id: 't1' })],
     tombstones: [],
-    expected: { ...NOTHING, adopt: ['t1'] }
+    expected: { ...NOTHING, adopt: [{ id: 't1', date: '2026-12-01' }] }
   },
   {
     name: 'a deleted track stays deleted',
@@ -118,5 +124,74 @@ export const CASES: Case[] = [
     tracks: [trackOf({ id: 't1', deleted: true, segments: [] })],
     tombstones: [],
     expected: { ...NOTHING, hikes: [{ id: 'h2', line: null }, { id: 'h1', line: null }] }
+  },
+  {
+    name: 'a live hike with no link and a recording’s own id has it as its line',
+    hikes: [hikeOf({ id: 't1' })],
+    tracks: [trackOf({ id: 't1' })],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 't1', line: 't1' }] }
+  },
+  {
+    name: 'a hike and a recording that share a minute are one hike',
+    hikes: [timedHike('h1', '05:00:00', '07:00:00')],
+    tracks: [recording('t1', '06:59:00', '09:00:00')],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 'h1', line: null }], pair: [{ hikeId: 'h1', trackId: 't1' }] }
+  },
+  {
+    name: 'a hike and a recording that share under a minute are two',
+    hikes: [timedHike('h1', '05:00:00', '07:00:00')],
+    tracks: [recording('t1', '06:59:01', '09:00:00')],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 'h1', line: null }], adopt: [{ id: 't1', date: '2026-12-21' }] }
+  },
+  {
+    name: 'a hike and a recording of different days are two, whatever their times',
+    hikes: [timedHike('h1', '05:00:00', '07:00:00', '2026-12-20')],
+    tracks: [recording('t1', '05:00:00', '07:00:00')],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 'h1', line: null }], adopt: [{ id: 't1', date: '2026-12-21' }] }
+  },
+  {
+    name: 'a recording is dated by the day in South Africa',
+    hikes: [],
+    tracks: [recording('t1', '22:30:00', '23:30:00')],
+    tombstones: [],
+    expected: { ...NOTHING, adopt: [{ id: 't1', date: '2026-12-22' }] }
+  },
+  {
+    name: 'a hike and its recording are of the same day by the day in South Africa',
+    hikes: [timedHike('h1', '22:30:00', '23:00:00', '2026-12-22')],
+    tracks: [recording('t1', '22:30:00', '23:30:00')],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 'h1', line: null }], pair: [{ hikeId: 'h1', trackId: 't1' }] }
+  },
+  {
+    name: 'two hikes and two recordings go together by the nearest start, each once',
+    hikes: [timedHike('late', '09:00:00', '10:00:00'), timedHike('early', '05:00:00', '08:00:00')],
+    tracks: [recording('long', '05:05:00', '11:00:00'), recording('short', '09:10:00', '09:50:00')],
+    tombstones: [],
+    expected: {
+      ...NOTHING, hikes: [{ id: 'late', line: null }, { id: 'early', line: null }],
+      pair: [{ hikeId: 'early', trackId: 'long' }, { hikeId: 'late', trackId: 'short' }]
+    }
+  },
+  {
+    name: 'of two recordings that overlap one hike the nearer start is its own, and the other becomes a hike',
+    hikes: [timedHike('h1', '09:00:00', '10:00:00')],
+    tracks: [recording('long', '05:05:00', '11:00:00'), recording('short', '09:10:00', '09:50:00')],
+    tombstones: [],
+    expected: {
+      ...NOTHING, hikes: [{ id: 'h1', line: null }],
+      adopt: [{ id: 'long', date: '2026-12-21' }], pair: [{ hikeId: 'h1', trackId: 'short' }]
+    }
+  },
+  {
+    name: 'a recording whose points are not downloaded yet is still a line, and still becomes a hike',
+    hikes: [hikeOf({ id: 'h1', trackId: 'owned' })],
+    tracks: [trackOf({ id: 'owned', segments: [], needsFile: true }), trackOf({ id: 'free', segments: [], needsFile: true })],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 'h1', line: 'owned' }], adopt: [{ id: 'free', date: '2026-12-01' }] }
   }
 ];

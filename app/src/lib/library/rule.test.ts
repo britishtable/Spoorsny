@@ -8,7 +8,7 @@ describe('the cases the server’s move is run on too', () => {
     expect({
       hikes: lib.hikes.map(({ hike, line }) => ({ id: hike.id, line: line?.id ?? null })),
       routes: lib.routes.map((t) => t.id),
-      adopt: lib.adopt.map((a) => a.id),
+      adopt: lib.adopt.map(({ id, date }) => ({ id, date })),
       pair: lib.pair,
       unread: lib.unread
     }).toEqual(expected);
@@ -107,4 +107,31 @@ it('only a live hike that never had a line, and a recording, are paired', () => 
   expect(library([{ ...h, deleted: true }], [trackOf()]).pair).toEqual([]);
   expect(library([{ ...h, trackId: 'gone' }], [trackOf()]).pair).toEqual([]);
   expect(library([h], [trackOf({ source: 'imported' })])).toMatchObject({ pair: [], routes: [{ id: 'track' }] });
+});
+it('a recording is dated by the day in South Africa, whatever zone the phone is set to', () => {
+  const t = trackOf({ id: 't', startedAt: Date.parse('2026-12-21T22:30:00Z'), endedAt: Date.parse('2026-12-22T01:00:00Z') });
+  expect(library([], [t]).adopt[0].date).toBe('2026-12-22');
+});
+it('a live hike with a recording’s own id and no link owns it, and is not paired with another', () => {
+  const h = hikeOf({ id: 't', startedAt: '2026-12-01T08:00:00Z', finishedAt: '2026-12-01T10:00:00Z' });
+  const lib = library([h], [trackOf({ id: 'other' }), trackOf({ id: 't' })]);
+  expect(lib.hikes[0].line?.id).toBe('t');
+  expect(lib).toMatchObject({ pair: [], adopt: [{ id: 'other' }], unread: 0 });
+});
+it('a recording another hike points at stays that hike’s, whoever has its id', () => {
+  const lib = library([hikeOf({ id: 't' }), hikeOf({ id: 'h', trackId: 't' })], [trackOf({ id: 't' })]);
+  expect(lib.hikes.map((h) => [h.hike.id, h.line?.id ?? null])).toEqual([['h', 't'], ['t', null]]);
+});
+it('a recording whose id is taken by a hike with another line is counted, not lost', () => {
+  const lib = library([hikeOf({ id: 't', trackId: 'other' })], [trackOf({ id: 't' }), trackOf({ id: 'other' })]);
+  expect(lib.hikes[0].line?.id).toBe('other');
+  expect(lib).toMatchObject({ adopt: [], pair: [], unread: 1 });
+});
+it('a tombstone under a recording’s own id stops it being paired too', () => {
+  const h = hikeOf({ id: 'h', startedAt: '2026-12-01T08:00:00Z', finishedAt: '2026-12-01T09:00:00Z' });
+  expect(library([h], [trackOf({ id: 't' })]).pair).toHaveLength(1);
+  expect(library([h], [trackOf({ id: 't' })], new Set(['t']))).toMatchObject({ pair: [], adopt: [], routes: [], unread: 0 });
+});
+it('a recording with only one of its two times is counted unread', () => {
+  expect(library([], [trackOf({ id: 'a', endedAt: null }), trackOf({ id: 'b', startedAt: null })])).toMatchObject({ adopt: [], pair: [], unread: 2 });
 });

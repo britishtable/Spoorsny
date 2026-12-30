@@ -1,4 +1,5 @@
 import type { Hike } from '$lib/data/types';
+import { saDate } from '$lib/journal/sa-date';
 import type { SavedTrack } from '$lib/tracks/store';
 
 /**
@@ -21,27 +22,20 @@ export interface Library {
   adopt: Adoption[];
   /** A hike with no line and its recording, split by "ended earlier". */
   pair: Pairing[];
-  /** Recorded tracks that are neither: no times, or under two points. */
+  /** Recorded tracks that are neither: no times, or under two points (or, not expected, an id a hike with another line has). */
   unread: number;
 }
 
 /** The least a hike and a recording must share to be one walk. */
 const OVERLAP_MS = 60_000;
 
-/** As localDate in journal/store.ts, which is not imported: it brings the stores and the database with it. */
-function localDay(ms: number): string {
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
 const instant = (iso: string | null): number | null => {
   const ms = iso === null ? NaN : Date.parse(iso);
   return Number.isFinite(ms) ? ms : null;
 };
 
-/** When a hike was walked: its start, else the first moment of its day; null when neither is known. */
-const walkedAt = (h: Hike): number | null => instant(h.startedAt) ?? instant(h.date === null ? null : `${h.date}T00:00:00`);
+/** When a hike was walked: its start, else the first moment of its day in South Africa; null when neither is known. */
+const walkedAt = (h: Hike): number | null => instant(h.startedAt) ?? instant(h.date === null ? null : `${h.date}T00:00:00+02:00`);
 
 const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -72,9 +66,9 @@ function timesOf(t: SavedTrack): Times | null {
 }
 
 /**
- * Hikes and the recordings of the same walk, nearest starts first, each used once. Only a hike that
- * points at no track: one whose track is missing or deleted had a line, and is not given another.
- * One logged by hand has no times to go by.
+ * Hikes and the recordings of the same walk, nearest starts first, each used once. `hikes` are
+ * those without a line. Only one that points at no track is paired: one whose track is missing or
+ * deleted had a line, and is not given another. One logged by hand has no times to go by.
  */
 function pairs(hikes: Hike[], recordings: Map<string, Times>): Pairing[] {
   const found: (Pairing & { apart: number })[] = [];
@@ -84,7 +78,7 @@ function pairs(hikes: Hike[], recordings: Map<string, Times>): Pairing[] {
     if (h.trackId !== null || start === null || end === null) continue;
     for (const [trackId, t] of recordings) {
       const shared = Math.min(end, t.end) - Math.max(start, t.start);
-      if (shared < OVERLAP_MS || localDay(t.start) !== h.date) continue;
+      if (shared < OVERLAP_MS || saDate(t.start) !== h.date) continue;
       found.push({ hikeId: h.id, trackId, apart: Math.abs(start - t.start) });
     }
   }
@@ -104,41 +98,50 @@ export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: Readonl
   const live = hikes.filter((h) => !h.deleted);
   const liveTracks = new Map(tracks.filter((t) => !t.deleted).map((t) => [t.id, t]));
 
-  /** Track id to the id of the hike whose line it is. */
-  const owner = new Map<string, string>();
-  for (const h of [...live].sort(oldestFirst)) {
-    if (h.trackId !== null && liveTracks.has(h.trackId) && !owner.has(h.trackId)) owner.set(h.trackId, h.id);
+  /** Hike id to its line. */
+  const lines = new Map<string, SavedTrack>();
+  const owned = new Set<string>();
+  const own = (h: Hike, t: SavedTrack | undefined) => {
+    if (!t || owned.has(t.id)) return;
+    owned.add(t.id);
+    lines.set(h.id, t);
+  };
+  for (const h of [...live].sort(oldestFirst)) if (h.trackId !== null) own(h, liveTracks.get(h.trackId));
+  // A hike made for a recording has its id: with its link lost, as when deleting the track half
+  // failed, the id still says whose it is.
+  for (const h of live) {
+    const t = liveTracks.get(h.id);
+    if (h.trackId === null && t?.source === 'recorded') own(h, t);
   }
 
   const routes: SavedTrack[] = [];
   const recordings = new Map<string, Times>();
   // An id a hike already has, live or deleted, is never given to a new one.
-  const taken = new Set([...tombstones, ...hikes.map((h) => h.id)]);
+  const taken = new Set(live.map((h) => h.id));
+  const gone = new Set([...tombstones, ...hikes.filter((h) => h.deleted).map((h) => h.id)]);
   let unread = 0;
   for (const t of liveTracks.values()) {
-    if (owner.has(t.id)) continue;
+    if (owned.has(t.id)) continue;
     if (t.source === 'imported') { routes.push(t); continue; }
-    if (taken.has(t.id)) continue;
-    const times = timesOf(t);
+    if (gone.has(t.id)) continue;
+    const times = taken.has(t.id) ? null : timesOf(t);
     if (times) recordings.set(t.id, times);
     else unread++;
   }
 
-  const pair = pairs(live, recordings);
+  const pair = pairs(live.filter((h) => !lines.has(h.id)), recordings);
   const paired = new Set(pair.map((p) => p.trackId));
   const adopt: Adoption[] = [];
   for (const [id, { start, end }] of recordings) {
     if (paired.has(id)) continue;
     adopt.push({
-      id, trackId: id, title: liveTracks.get(id)!.name, date: localDay(start),
+      id, trackId: id, title: liveTracks.get(id)!.name, date: saDate(start),
       startedAt: new Date(start).toISOString(), finishedAt: new Date(end).toISOString()
     });
   }
 
   return {
-    hikes: live.sort(newestFirst).map((hike) => ({
-      hike, line: hike.trackId !== null && owner.get(hike.trackId) === hike.id ? liveTracks.get(hike.trackId)! : null
-    })),
+    hikes: live.sort(newestFirst).map((hike) => ({ hike, line: lines.get(hike.id) ?? null })),
     routes, adopt, pair, unread
   };
 }
