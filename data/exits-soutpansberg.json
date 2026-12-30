@@ -1,0 +1,9 @@
+{
+  "region": "soutpansberg",
+  "checked": "2026-12-25",
+  "comment": "Ways out to a road, and shelters, for the emergency sheet. basis: \"landmark\" = from the sourced landmark named; \"page\" = from the page linked; \"map\" = OpenStreetMap only, found by tools/exits/find_map_exits.py, and the note says so. What may be listed, and what may not: app/scripts/exits.ts. The finder offers nothing here: the only listed trails are Zvakanaka Farm's, and they meet no named public road. No shelter: OpenStreetMap's huts in this box are Leshiba's lodges, for guests who have booked, and no page read says any building can be used unlocked.",
+  "exits": [
+    {"name": "Zvakanaka Farm campsite", "lon": 29.95225, "lat": -22.97608, "note": "The farm's entrance is on the gravel road to Witvlag, behind an electric gate with a code: 084 400 4595", "basis": "landmark", "landmark": "soutpansberg/zvakanaka-farm-campsite", "sources": [{"title": "Zvakanaka Farm: Contact and booking details (modified 2 December 2026)", "url": "https://www.zka.co.za/contact-booking-details/"}], "checked": "2026-12-25"}
+  ],
+  "shelters": []
+}

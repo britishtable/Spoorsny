@@ -624,6 +624,33 @@
      "sha256": "81ecd8205d877f02b14c707259ed7188b1623107a63c9a71534996c5e9a3fb9c"
     }
    ]
+  },
+  {
+   "id": "soutpansberg",
+   "bytes": 26495221,
+   "version": "fe7fc8a247b3d19c",
+   "files": [
+    {
+     "name": "trails",
+     "bytes": 2565015,
+     "sha256": "0b1630716f6b91a1f6d07af1b3d8b48c40e6eb064c339a1659af40e85dc8f156"
+    },
+    {
+     "name": "contours",
+     "bytes": 6574537,
+     "sha256": "5318a4b09819cc02c186c2fecfc6212714f8f3af547745afe0db0053a5c5dcd9"
+    },
+    {
+     "name": "hillshade",
+     "bytes": 11910043,
+     "sha256": "4e23c3a1f0f8cda1e9e308f8fc7d5420c17071f7a119da20877af29cd35384f3"
+    },
+    {
+     "name": "terrain",
+     "bytes": 5445626,
+     "sha256": "69b23d26d868e60ceddf313972c358c8cc3c13d806cff594f88648c94c6860aa"
+    }
+   ]
   }
  ],
  "country": [

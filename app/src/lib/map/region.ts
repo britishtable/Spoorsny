@@ -263,6 +263,19 @@ export const REGIONS: Region[] = [
     // from about 720 to 1,180 m and the kloof walks from 515 to 900 m, well under the peaks
     // (Smutsberg, 1,758 m).
     declination: -29, forecastHeightM: 800
+  },
+  // Limpopo's far north: the Soutpansberg from the Luvhondo hills and Lajuma in the west, past the
+  // Sand River gorge, Hanglip above Louis Trichardt and the N1 pass, to Entabeni, Lake Fundudzi,
+  // Thathe Vondo and the botanical garden in Thohoyandou. 60 km north of Magoebaskloof's box.
+  {
+    id: 'soutpansberg', label: 'Soutpansberg',
+    bbox: { west: 29.3, south: -23.1, east: 30.5, north: -22.8 },
+    // Lajuma to Hanglip and Zvakanaka Farm, where the two listed trails are. Entabeni, Lake Fundudzi
+    // and Thohoyandou are a pan east.
+    focus: { west: 29.4, south: -23.07, east: 30, north: -22.9 },
+    // 16.4 deg W (WMM-2025 for 2027.0 at the focus centre). The farm's walk runs from about 1,200
+    // to 1,400 m and Leshiba's plateau is at about the same height; Lajuma is 1,747 m.
+    declination: -16, forecastHeightM: 1300
   }
 ];
 

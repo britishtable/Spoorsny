@@ -157,6 +157,10 @@ describe('declination', () => {
     const { REGIONS } = await import('./region');
     expect(REGIONS.find((r) => r.id === 'baviaanskloof')?.declination).toBe(-29);
   });
+  it('the Soutpansberg is 16 degrees west (WMM-2025 at the middle of its focus gives 16.44)', async () => {
+    const { REGIONS } = await import('./region');
+    expect(REGIONS.find((r) => r.id === 'soutpansberg')?.declination).toBe(-16);
+  });
 });
 
 describe('forecastHeightM', () => {
@@ -174,7 +178,7 @@ describe('forecastHeightM', () => {
       'drakensberg-south': 3000, 'mpumalanga-escarpment': 1700, amathole: 1600, 'west-coast': 300,
       'groot-winterhoek': 1500, 'golden-gate': 2200, durban: 500, 'nelson-mandela-bay': 200,
       magoebaskloof: 1600,
-      'kzn-midlands': 1200, 'kzn-south-coast': 400, 'wild-coast': 100, pondoland: 100, baviaanskloof: 800
+      'kzn-midlands': 1200, 'kzn-south-coast': 400, 'wild-coast': 100, pondoland: 100, baviaanskloof: 800, soutpansberg: 1300
     };
     for (const [id, m] of Object.entries(want)) expect(regionById(id).forecastHeightM, id).toBe(m);
   });

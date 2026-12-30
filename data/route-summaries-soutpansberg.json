@@ -1,0 +1,10 @@
+{
+ "region": "soutpansberg",
+ "generated": "2026-12-25",
+ "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
+ "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
+ "summaries": {
+  "soutpansberg--zvakanaka-hiking-trail": "A loop from Zvakanaka Farm campsite. The high point, about 1420 m, is about halfway round. It meets Zvakanaka Loop Road.",
+  "soutpansberg--zvakanaka-loop-road": "A loop from Zvakanaka Farm campsite. The high point, about 1330 m, is about halfway round. It meets Zvakanaka Hiking Trail."
+ }
+}

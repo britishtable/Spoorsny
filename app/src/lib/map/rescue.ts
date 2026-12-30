@@ -287,6 +287,14 @@ export const RESCUE: Record<string, RescueSet[]> = {
     ],
     note: 'Go Baviaans, which runs the Leopard Trail: "There is no cell phone reception on the trail". It says its groups are given a satellite phone.',
     checked: '2026-12-25'
+  }],
+  // Limpopo, as for Magoebaskloof (read again in the MCSA's list v28 on 2026-12-25): it lists no
+  // team based in the province. A lodge's or farm's phone is on its own card, not here.
+  soutpansberg: [{
+    country: 'ZA', countryName: 'South Africa',
+    lines: [...MCSA_GAUTENG, POLICE, AMBULANCE, { name: 'Emergency, from a cell phone', number: '112', source: NSRI_EOC }],
+    note: 'The Gauteng mountain rescue team also assists in Limpopo, and may refer a call to a closer team.',
+    checked: '2026-12-25'
   }]
 };
 

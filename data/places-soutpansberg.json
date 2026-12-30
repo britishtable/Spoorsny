@@ -1,0 +1,234 @@
+{
+ "region": "soutpansberg",
+ "places": [
+  {
+   "osmId": "w463301193",
+   "name": "Zvakanaka Farm",
+   "kind": "forest",
+   "centre": [
+    29.9552,
+    -22.9779
+   ],
+   "lz": 12,
+   "managedBy": "Zvakanaka Farm (private)",
+   "about": "A private farm of 54 ha on the slopes north of Louis Trichardt, with grassland, a wetland and forest. Its two circular trails are the only ones listed in this region, and the farm writes of them as being for its guests.\nOpenStreetMap calls it Zvakanaka Cottages and Camping, and its outline takes in only the lower part of the farm.",
+   "trails": [
+    "Whole route (4.9 km by the farm's figure, 1½ to 2 hours without stopping)",
+    "Loop Road (about 40 minutes)",
+    "Short birding walks by the wetland (20 to 30 minutes)"
+   ],
+   "gettingIn": [
+    "By booking: 084 400 4595. \"On booking you will be given the code for the keypad for the electric gate.\" The farm's pages do not say whether you may come for the day.",
+    "From the N1 about 11 km north of Louis Trichardt, take the gravel road to Witvlag; the farm is about 700 m along it, on the left."
+   ],
+   "rules": [
+    "\"NO PETS of any sort are allowed on our farm.\"",
+    "On the mountain trails: \"If you see a yellow tag, follow the path\", and \"Don't continue unless you see a tag.\"",
+    "The farm's map writes \"FAR SIDE - PRIVATE\" across the south-east corner, and the line of both trails goes in behind the words. Ask the farm where to walk there."
+   ],
+   "facilities": [
+    "Two cabins, a cottage, a flat, a caravan and five campsites."
+   ],
+   "nature": [
+    "Narina trogon, crowned eagle, Verreaux's eagle and bushbuck, by the farm's list."
+   ],
+   "routes": [
+    "soutpansberg--zvakanaka-hiking-trail",
+    "soutpansberg--zvakanaka-loop-road"
+   ],
+   "sources": [
+    {
+     "title": "Zvakanaka Farm: Walking and hiking trails (modified 22 November 2025)",
+     "url": "https://www.zka.co.za/walking-and-hiking-trails-at-zvakanaka/"
+    },
+    {
+     "title": "Zvakanaka Farm Hiking Trails, the farm's map (PDF, uploaded November 2025)",
+     "url": "https://www.zka.co.za/wp-content/uploads/2025/11/Zvakanaka-Walking-Trails-Map.pdf"
+    },
+    {
+     "title": "Zvakanaka Farm: Contact and booking details (modified 2 December 2026)",
+     "url": "https://www.zka.co.za/contact-booking-details/"
+    },
+    {
+     "title": "Zvakanaka Farm: Campsite (modified 17 November 2025)",
+     "url": "https://www.zka.co.za/campsite/"
+    },
+    {
+     "title": "Zvakanaka Farm: home page (modified 22 November 2026)",
+     "url": "https://www.zka.co.za/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "w1248811047",
+   "name": "Medike Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    29.6356,
+    -22.9773
+   ],
+   "lz": 9,
+   "managedBy": "Endangered Wildlife Trust",
+   "about": "The Endangered Wildlife Trust's own reserve in the western Soutpansberg, 2,733 ha, acquired in 2018. It takes guests, and has trails that are on no map we can use.\nThe range has 594 kinds of tree and 542 of bird, by the Trust's count. Medike is where the Old Salt Trail starts and ends.",
+   "trails": [
+    "Old Salt Trail (73 km, five days, guided and booked)",
+    "The reserve's own hiking trails (the Trust gives no list or lengths)"
+   ],
+   "gettingIn": [
+    "The Trust's page invites you to book a stay and to walk its trails. It does not say whether you may come only for the day, or what it costs: write to bookings@ewt.org.",
+    "None of the trails is in OpenStreetMap, so nothing is drawn here."
+   ],
+   "safety": [
+    "The Trust on the Old Salt Trail: \"Hikers have to be prepared to walk long distances.\" Day four has a climb called The Chimney; one hiker told the Trust it is \"fairly technical\"."
+   ],
+   "facilities": [
+    "The Stone Cottage, the Rondavel and three bushveld campsites."
+   ],
+   "history": [
+    "The Old Salt Trail follows old trading routes, past rock art. It crosses several private properties: day by day about 11.5, 15.5, 15, 19 and 11 km, with nights at Leshiba (twice), Sigurwana and Lajuma."
+   ],
+   "sources": [
+    {
+     "title": "Endangered Wildlife Trust: Medike Nature Reserve (modified 24 November 2026)",
+     "url": "https://www.ewt.org/medike-nature-reserve/"
+    },
+    {
+     "title": "Endangered Wildlife Trust: Old Salt Trail Soutpansberg (29 September 2025)",
+     "url": "https://www.ewt.org/conservation-matters/old-salt-trail-soutpansberg-experience-nature-and-biodiversity/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "w1228888675",
+   "name": "Luvhondo Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    29.402,
+    -23.0363
+   ],
+   "lz": 9,
+   "about": "Private land round the highest peak of the Soutpansberg. No walk is offered here.\nThe Lajuma Research Centre, 430 ha of it, takes students, volunteers and research teams. Its pages say nothing of other walkers.",
+   "gettingIn": [
+    "Lajuma's address for enquiries is applications@lajuma.com.",
+    "The Endangered Wildlife Trust's guided Old Salt Trail comes through on its third day and stays at Lajuma Wilderness Camp."
+   ],
+   "nature": [
+    "All five South African primates, by the centre's account: chacma baboon, vervet monkey, samango monkey, and the lesser and greater bushbaby."
+   ],
+   "sources": [
+    {
+     "title": "Lajuma Research Centre: home page (undated; read 25 December 2026)",
+     "url": "https://lajuma.com/"
+    },
+    {
+     "title": "Endangered Wildlife Trust: Old Salt Trail Soutpansberg (29 September 2025)",
+     "url": "https://www.ewt.org/conservation-matters/old-salt-trail-soutpansberg-experience-nature-and-biodiversity/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "r17485410",
+   "name": "Entabeni Forest Reserve",
+   "kind": "reserve",
+   "centre": [
+    30.2838,
+    -23.003
+   ],
+   "lz": 11,
+   "managedBy": "SAFCOL (Entabeni plantation)",
+   "about": "Forest on the south side of the range, among SAFCOL's plantations. No walk is offered here: we found none that its managers list as open.\nSAFCOL, the state forestry company, lists Entabeni, Hanglip and Thathe Vondo among its forests. Its ecotourism page names \"Four signposted trails - Magoebaskloof, Kaapschehoop, Fanie Botha and Uitsoek\": none is in the Soutpansberg. It does not say whether the old hut trail from Hanglip and Entabeni is open or closed, so phone its ecotourism office first: 013 754 2724, Monday to Friday, 08:00 to 16:30.",
+   "rules": [
+    "The general rules for State forests, a paper of 2005 still on the forestry department's site: walking and other recreation \"may take place only at places designated for that purpose\", \"Access is restricted between 06:00 and 18:00\", and dogs \"are not permitted\".",
+    "The lines drawn in and round the forest are plantation tracks, not trails."
+   ],
+   "sources": [
+    {
+     "title": "SAFCOL: Hiking trails (undated; read 25 December 2026)",
+     "url": "https://safcol.co.za/hiking-trails/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SAFCOL: request for proposal RFB007/2026, list of sites (PDF, June 2026)",
+     "url": "https://safcol.co.za/wp-content/uploads/RFB007.2026-PHYSICAL-SECURITY-FOR-3-YEARS-FINAL.pdf"
+    },
+    {
+     "title": "Access to State Forests: general rules and conditions (PDF, 2005, on the Department of Forestry, Fisheries and the Environment's site)",
+     "url": "https://www.dffe.gov.za/sites/default/files/docs/strategy.framework/forestry/accesstostateforests_outdoorrecreationeducationculture.pdf"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "r7379849",
+   "name": "Thathe-Vondo Plantation",
+   "kind": "forest",
+   "centre": [
+    30.3125,
+    -22.9427
+   ],
+   "lz": 11,
+   "managedBy": "SAFCOL",
+   "about": "A SAFCOL plantation above Thohoyandou, south of Lake Fundudzi. Its tracks are plantation roads, and no walk is offered here.\nWikipedia says the forest of Thathe Vondo near by is sacred to the Vhatavhatsindi, the People of the Pool. We could read no page by the people who look after it, so we cannot say who may go in.",
+   "gettingIn": [
+    "SAFCOL names no trail here. Its ecotourism office is on 013 754 2724, Monday to Friday, 08:00 to 16:30."
+   ],
+   "sources": [
+    {
+     "title": "SAFCOL: Hiking trails (undated; read 25 December 2026)",
+     "url": "https://safcol.co.za/hiking-trails/"
+    },
+    {
+     "title": "SAFCOL: Ecotourism (modified 6 September 2026)",
+     "url": "https://safcol.co.za/ecotourism/"
+    },
+    {
+     "title": "SAFCOL: request for proposal RFB007/2026, list of sites (PDF, June 2026)",
+     "url": "https://safcol.co.za/wp-content/uploads/RFB007.2026-PHYSICAL-SECURITY-FOR-3-YEARS-FINAL.pdf"
+    },
+    {
+     "title": "Wikipedia: Lake Fundudzi (read 25 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Lake_Fundudzi"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "osmId": "w1317339972",
+   "name": "Thohoyandou National Botanical Garden",
+   "kind": "garden",
+   "centre": [
+    30.4652,
+    -22.9621
+   ],
+   "lz": 12,
+   "managedBy": "SANBI",
+   "about": "A botanical garden in the town of Thohoyandou, open every day. It is the easiest place in this region to walk without booking a stay.\nSANBI runs it, and says it is to become the country's eleventh national botanical garden.",
+   "fee": {
+    "chip": "R45 to R50 adult",
+    "note": "Adults R45 from April to August and R50 from September to March; students R35 and R40; children R20, and free under 6. Pensioners go in free on Tuesdays. SANBI's page of 8 April 2026."
+   },
+   "gettingIn": [
+    "451 Garden Route, Thohoyandou Unit D. Telephone 015 962 4258.",
+    "Winter season 08:00 to 17:00, summer season 08:00 to 18:00, Monday to Sunday. SANBI does not say which months it means.",
+    "The garden's own paths are hardly mapped, so follow the signs there."
+   ],
+   "sources": [
+    {
+     "title": "SANBI: Thohoyandou garden, visitor information (modified 8 April 2026)",
+     "url": "https://www.sanbi.org/gardens/thohoyandou/visitor-information/"
+    },
+    {
+     "title": "SANBI: Thohoyandou (modified 28 June 2024)",
+     "url": "https://www.sanbi.org/gardens/thohoyandou/"
+    }
+   ],
+   "checked": "2026-12-25"
+  }
+ ]
+}
