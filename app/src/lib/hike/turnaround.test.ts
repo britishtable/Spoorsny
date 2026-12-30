@@ -7,7 +7,9 @@ import type { HikePlan } from './plan';
 import type { HikeProgress } from './progress';
 
 const AT: [number, number] = [18.42, -33.96];
-const NOON = new Date(2026, 11, 22, 12, 0);
+/** A time of day in South Africa, whatever zone the tests run in. */
+const sast = (month: number, day: number, h: number, min = 0) => new Date(Date.UTC(2026, month - 1, day, h - 2, min));
+const NOON = sast(12, 22, 12);
 const SET = sunset(NOON, AT[1], AT[0])!;
 const plusMin = (d: Date, min: number) => new Date(d.getTime() + min * 60_000);
 
@@ -157,7 +159,7 @@ describe('turnaroundLine, loop and one way', () => {
     expect(line(plan(shape), pr, plusMin(SET, wholeLast + 1))).toEqual(DARK);
   });
   it('never says a morning walk of 8.3 km and 1,000 m ends at night', () => {
-    const morning = new Date(2026, 11, 28, 7, 0);
+    const morning = sast(12, 28, 7);
     const coords = Array.from({ length: 84 }, (_, i): Point3 => [AT[0], AT[1] + (i * 100) / 111_195, 200 + (i * 1000) / 83]);
     const start = progress({ doneM: 0, alongM: 0, furthestM: 0, leftM: 8300 });
     expect(line({ ...plan('one-way'), coords }, start, morning)).toBeNull();
@@ -185,10 +187,10 @@ describe('turnaroundLine, with the finish at the hiker\'s own pace', () => {
     expect(say('out-and-back', NOON, plusMin(SET, -120))!.tone).toBe('normal');
   });
   it('a party slow from midday in June is warned on every shape of walk', () => {
-    const june = new Date(2026, 5, 21, 12, 40);
+    const june = sast(6, 21, 12, 40);
     const set = sunset(june, AT[1], AT[0])!;
     for (const shape of ['one-way', 'loop', 'out-and-back', null] as const) {
-      const got = say(shape, june, new Date(2026, 5, 21, 19, 0));
+      const got = say(shape, june, sast(6, 21, 19));
       expect(got).toMatchObject({ tone: 'warn', text: expect.stringContaining(`after dark · sunset ${hhmm(set)}`) });
     }
   });

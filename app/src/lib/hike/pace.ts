@@ -5,6 +5,7 @@
 import { elevationAt, profilePoints } from '../map/profile';
 import { groundBetween } from '../map/trip-progress';
 import { haversineM } from '../map/snap';
+import { lastMidnight } from '../map/sun';
 import { walkS, type Ground } from '../map/walking-time';
 import { acceptFix, MIN_STEP_M, RECORD_STEP_M, trackSegments, type TrackPoint } from '../track/track';
 import type { TrackPt } from '../tracks/gpx';
@@ -118,10 +119,9 @@ function onLine(plan: HikePlan, crumbs: TrackPoint[], now: number): Learned | nu
 
 /** From today's part of a recording, its pauses and any driving left out. */
 function onTrack(track: TrackPoint[], now: number): Learned {
-  const startOfDay = new Date(now);
-  startOfDay.setHours(0, 0, 0, 0);
+  const startOfDay = lastMidnight(now);
   const pieces: TrackPoint[][] = [];
-  for (const stretch of trackSegments(track.filter((p) => p.at >= startOfDay.getTime() && p.at <= now))) {
+  for (const stretch of trackSegments(track.filter((p) => p.at >= startOfDay && p.at <= now))) {
     let piece: TrackPoint[] = [stretch[0]];
     let from = stretch[0];
     for (const p of stretch.slice(1)) {

@@ -69,7 +69,7 @@ describe('guidance and hiking mode', () => {
   });
 
   it('allows time for a followed day until the pace of the walk is known, then says when they arrive at it', () => {
-    const now = new Date(2026, 11, 10, 9, 0).getTime();
+    const now = Date.UTC(2026, 11, 10, 7);
     vi.useFakeTimers({ toFake: ['Date'], now });
     try {
       const guide = start();
@@ -83,7 +83,7 @@ describe('guidance and hiking mode', () => {
       vi.setSystemTime(now + 12_000);
       h.live.set({ on: true, fix: { lon: 18.41, lat: -33.98, accuracy: 5, at: now + 12_000 }, problem: null });
       flushSync();
-      expect(guide.info!.detail).toMatch(/^~5\d min left · arrive 09:5\d · sunset/);
+      expect(guide.info!.detail).toMatch(/^~5\d min left · arrive \d\d:5\d · sunset/);
     } finally {
       vi.useRealTimers();
       h.live.set({ on: true, fix: null, problem: null });

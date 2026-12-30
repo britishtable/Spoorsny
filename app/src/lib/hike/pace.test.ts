@@ -4,7 +4,7 @@ import { walkS } from '../map/walking-time';
 import { syntheticWalk } from './fixtures/synthetic-walk';
 import { paceSoFar, wholePace } from './pace';
 
-const T0 = new Date(2026, 11, 10, 6).getTime();
+const T0 = Date.UTC(2026, 11, 10, 4);
 const MIN = 60_000;
 /** A point a minute, north from here: `m` metres on, at `alt`. */
 const walk = (mins: number, mPerMin: number, over: { from?: number; m0?: number; alt?: (i: number) => number } = {}): TrackPoint[] =>

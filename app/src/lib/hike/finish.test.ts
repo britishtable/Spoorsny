@@ -35,16 +35,17 @@ function follow(plan: HikePlan, fixes: Step[], id = 'h') {
   return said;
 }
 
-/** The time of day said, in ms, on the day of `near`. */
+/** The time of day said, in ms, nearest to `near`. */
 function timeOf(text: string, near: number): number {
   const [, h, m] = /^Finish about (\d\d):(\d\d)$/.exec(text)!;
   const d = new Date(near);
   d.setHours(Number(h), Number(m), 0, 0);
-  return d.getTime();
+  // The day changes on the way in some zones: the one nearest.
+  return d.getTime() + Math.round((near - d.getTime()) / 86_400_000) * 86_400_000;
 }
 
 /** North on the flat unless told: a fix every 10 s, a speed in m/s for so many minutes each. */
-function legs(parts: { min: number; ms: number }[], start = new Date(2026, 11, 28, 7, 0).getTime()): Step[] {
+function legs(parts: { min: number; ms: number }[], start = Date.UTC(2026, 11, 28, 5, 0)): Step[] {
   const out: Step[] = [];
   let [m, at] = [0, start];
   for (const p of parts) for (let k = 0; k < p.min * 6; k++) {
@@ -72,7 +73,7 @@ describe('when the walk will finish', () => {
   it('a walk back for a dropped cap is not the way home', () => {
     // 6 km out and back. At 3 km, at 13:00, 210 m back for the cap and on again.
     const plan = planOf(north(6000), { shape: 'out-and-back' });
-    const steps = legs([{ min: 50, ms: 1 }, { min: 3.5, ms: -1 }, { min: 53.5, ms: 1 }, { min: 100, ms: -1 }], new Date(2026, 11, 28, 12, 10).getTime());
+    const steps = legs([{ min: 50, ms: 1 }, { min: 3.5, ms: -1 }, { min: 53.5, ms: 1 }, { min: 100, ms: -1 }], Date.UTC(2026, 11, 28, 10, 10));
     const said = follow(plan, steps);
     const [start, end] = [steps[0].at, steps[steps.length - 1].at];
     for (const s of said) {

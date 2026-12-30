@@ -1,3 +1,9 @@
+/** South Africa's clock: two hours ahead of UTC, all year. */
+const SAST_MS = 2 * 3_600_000;
+const DAY_MS = 86_400_000;
+/** The last midnight in South Africa, whatever zone the phone is set to. */
+export const lastMidnight = (at: number): number => Math.floor((at + SAST_MS) / DAY_MS) * DAY_MS - SAST_MS;
+
 /**
  * Sunset, computed offline: the NOAA solar calculator's equations (fractional year, equation of
  * time, declination, hour angle at the standard -0.833° altitude). Good to a minute or two.
@@ -8,9 +14,10 @@ export const sunrise = (date: Date, lat: number, lon: number): Date | null => su
 
 function sunAt(date: Date, lat: number, lon: number, side: 1 | -1): Date | null {
   const rad = Math.PI / 180;
-  // The phone's own calendar day: between midnight and 02:00 SAST the UTC date is still
-  // yesterday's, and that would give last night's sunset.
-  const y = date.getFullYear(), mo = date.getMonth(), d = date.getDate();
+  // South Africa's calendar day. The phone's own can be another, where it is set to another zone, and the
+  // UTC date is still yesterday's until 02:00: that would give last night's sunset.
+  const here = new Date(date.getTime() + SAST_MS);
+  const y = here.getUTCFullYear(), mo = here.getUTCMonth(), d = here.getUTCDate();
   const start = Date.UTC(y, 0, 1);
   const dayOfYear = Math.floor((Date.UTC(y, mo, d) - start) / 86_400_000) + 1;
   const g = ((2 * Math.PI) / 365) * (dayOfYear - 1);

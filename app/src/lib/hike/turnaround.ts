@@ -6,7 +6,7 @@
  * the ground is timed on the cautious side, and the hiker's own pace can only add to that. A quick
  * first half hour, or a pace learned on the way up, says too little about the way back.
  */
-import { hhmm, sunrise, sunset } from '../map/sun';
+import { hhmm, lastMidnight, sunrise, sunset } from '../map/sun';
 import { groundBetween, naismithS } from '../map/trip-progress';
 import { cautiousS, walkS } from '../map/walking-time';
 import { totalDistanceM, type Point3 } from '../map/profile';
@@ -43,7 +43,7 @@ export function turnaroundLine(input: {
     return turnBackBy(startedAt! + (downBy - startedAt!) / 2, now);
   }
   // Past midnight, a walk begun the day before is still in that day's dark, until the sun is up.
-  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  const midnight = lastMidnight(now.getTime());
   const up = sunrise(now, at[1], at[0]);
   const night = startedAt !== undefined && startedAt < midnight && up !== null && now < up;
   const set = sunset(night ? new Date(midnight - 1) : now, at[1], at[0]);
