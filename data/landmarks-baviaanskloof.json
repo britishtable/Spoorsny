@@ -1,0 +1,297 @@
+{
+ "region": "baviaanskloof",
+ "checked": "2026-12-25",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. Positions are OpenStreetMap's: Cedar Falls node 9707880892, Nuwekloof Pass node 336455440, Makkedaat Cave node 3655673389, Smitskraal node 3656904587, Rooihoek way 358590031, Doodsklip way 358595245, Bergplaas way 360994638, Grasnek Pass way 361375117, Interpretive Centre way 175764175, Komdomo way 361001173 ('Kommodo' there), Kouga Dam way 107336063, Cockscomb node 4461929178. Cedar Falls Base Camp is at the coordinates on Go Baviaans' own page. Bushman paintings that OpenStreetMap marks on private farms are left out: no landowner's page read sends the public to them.",
+ "landmarks": [
+  {
+   "id": "baviaanskloof/cedar-falls",
+   "name": "Cedar Falls",
+   "kind": "waterfall",
+   "lon": 23.71826,
+   "lat": -33.60371,
+   "text": "A waterfall in a narrow kloof of the Kouga mountains. Go Baviaans: \"At the foot of the cliffs a waterfall flows into a deep pool\". You reach it by a walk with two short swims, and only as a guest of Cedar Falls Base Camp.",
+   "sources": [
+    {
+     "title": "Go Baviaans: Cedar Falls Day Hike (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/project/cedar-falls-day-hike/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/cedar-falls-base-camp",
+   "name": "Cedar Falls Base Camp",
+   "kind": "camp",
+   "lon": 23.71593,
+   "lat": -33.57536,
+   "text": "Where the Leopard Trail and the Cedar Falls walk start and end, 7 km up a signposted road off the R332. Go Baviaans runs it, with a reception and places to stay. It is about an hour from Willowmore, by its directions. Go Baviaans: \"Access is only available via the R332 from Willowmore. The road from Patensie remains closed and inaccessible to all vehicles.\" Baviaans Tourism, October 2026, has Zandvlakte to Patensie \"Open to 4x4 vehicles only.\" The two disagree, so ask before you set out. Contact: 074 939 4395.",
+   "sources": [
+    {
+     "title": "Go Baviaans: Map and directions (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/map-and-directions/"
+    },
+    {
+     "title": "Go Baviaans: Leopard Trail, general information (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/project/leopard-trail-general-information/"
+    },
+    {
+     "title": "Baviaans Tourism: home page, road update of October 2026 (not the managing body)",
+     "url": "https://www.baviaans.co.za/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/nuwekloof-pass",
+   "name": "Nuwekloof Pass",
+   "kind": "pass",
+   "lon": 23.62624,
+   "lat": -33.48814,
+   "text": "The way into the Baviaanskloof from Willowmore, on the R332. At the bottom is the Baviaans Interpretive Centre, handed over in March 2022, where the Baviaans Canyon Trail starts. Thomas Bain built the road through the kloof between 1880 and 1890. \"There is no cellphone reception between Nuwekloof pass and Studtis\", says Bo-Kloof Guest Farm.",
+   "sources": [
+    {
+     "title": "Go Baviaans: Map and directions (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/map-and-directions/"
+    },
+    {
+     "title": "Baviaans Tourism: Interpretive and Visitor Info Centre at Nuwekloof (2022)",
+     "url": "https://www.baviaans.co.za/news/baviaanskloof-interpretive-and-visitor-info-centre-at-nuwekloof"
+    },
+    {
+     "title": "Baviaans Canyon Trail: information (undated; read 25 December 2026)",
+     "url": "https://baviaanscanyontrail.co.za/info/"
+    },
+    {
+     "title": "Kamerkloof: The Baviaanskloof road, from Baviaans Tourism (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za/baviaanskloof-road"
+    },
+    {
+     "title": "Bo-Kloof Guest Farm: home page (undated; read 25 December 2026)",
+     "url": "https://bokloof.co.za/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/makkedaat-cave",
+   "name": "Makkedaat Cave",
+   "kind": "cave",
+   "lon": 23.72738,
+   "lat": -33.52838,
+   "text": "A cave fitted out to sleep in, on a farm. Makkedaat Caves lets it to its guests, with beds, flush toilets and a hot shower, and uses it as the last stop of its own four-day, 24 km Rietrivier walk (8 to 12 people, booked at least two months ahead). That walk has no line on this map: OpenStreetMap has none by its name.",
+   "sources": [
+    {
+     "title": "Makkedaat Caves: Hiking trail (2024; read 25 December 2026)",
+     "url": "https://makkedaat.co.za/hiking-trail-baviaanskloof/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/smitskraal",
+   "name": "Smitskraal",
+   "kind": "picnic",
+   "lon": 24.38403,
+   "lat": -33.66722,
+   "text": "A picnic place for day visitors on the road through the reserve. The reserve's management warned in 2012: \"Day visitors to Smitskraal should exercise caution as this area is an important zone for buffalo movements.\"",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Visitor Guide (PDF, undated; posted September 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/09/Visitor-Guide-Final.pdf"
+    },
+    {
+     "title": "Baviaanskloof reserve management's notice to cyclists and hikers (17 May 2012), on ECTOUR",
+     "url": "https://www.ectour.org.za/news/baviaanskloof_special_notice_for_cyclists_and_hikers"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/rooihoek-camp-site",
+   "name": "Rooihoek Camp Site",
+   "kind": "camp",
+   "lon": 24.40937,
+   "lat": -33.66483,
+   "text": "A wilderness camp site of the reserve, near the head of the Kouga Dam, with six sites. It is booked ahead, and you need a combination code to get in. It has no fence: the reserve's management warned in 2012 that \"game species may therefore be encountered within the camp sites\", and to stay away from river beds and thick bush in the early morning and the late afternoon. OpenStreetMap notes that there is no drinking water.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Baviaanskloof World Heritage Site (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/baviaanskloof1/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Visitor Guide (PDF, undated; posted September 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/09/Visitor-Guide-Final.pdf"
+    },
+    {
+     "title": "Baviaanskloof reserve management's notice to cyclists and hikers (17 May 2012), on ECTOUR",
+     "url": "https://www.ectour.org.za/news/baviaanskloof_special_notice_for_cyclists_and_hikers"
+    },
+    {
+     "title": "OpenStreetMap, extract of December 2026",
+     "url": "https://www.openstreetmap.org/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/doodsklip-camp-site",
+   "name": "Doodsklip Camp Site",
+   "kind": "camp",
+   "lon": 24.43207,
+   "lat": -33.65848,
+   "text": "A wilderness camp site of the reserve, at the head of the Kouga Dam, with five sites. It is booked ahead, and you need a combination code to get in. It has no fence: the reserve's management warned in 2012 that \"game species may therefore be encountered within the camp sites\", and to stay away from river beds and thick bush in the early morning and the late afternoon.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Baviaanskloof World Heritage Site (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/baviaanskloof1/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Visitor Guide (PDF, undated; posted September 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/09/Visitor-Guide-Final.pdf"
+    },
+    {
+     "title": "Baviaanskloof reserve management's notice to cyclists and hikers (17 May 2012), on ECTOUR",
+     "url": "https://www.ectour.org.za/news/baviaanskloof_special_notice_for_cyclists_and_hikers"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/bergplaas-mountain-hut",
+   "name": "Bergplaas Mountain Hut",
+   "kind": "hut",
+   "lon": 24.4858,
+   "lat": -33.63051,
+   "text": "The reserve's own hut on the Bergplaas plateau, which its visitor guide calls a base camp for hikers. It sleeps 12, is booked ahead and needs a combination code, so it is no shelter to count on. The walks from here, to Pete's Pools and the Maqpeek trail, are \"day trip hikes only from Bergplaas and only by overnight visitors\"; neither has a named line in OpenStreetMap, so neither is drawn as a route. Buffalo bulls have been seen here: the management's notice of 2012 says walkers to Pete's Pools and the cable lookout \"must exercise caution at all times\".",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Baviaanskloof World Heritage Site (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/baviaanskloof1/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Visitor Guide (PDF, undated; posted September 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/09/Visitor-Guide-Final.pdf"
+    },
+    {
+     "title": "Baviaanskloof reserve management's notice to cyclists and hikers (17 May 2012), on ECTOUR",
+     "url": "https://www.ectour.org.za/news/baviaanskloof_special_notice_for_cyclists_and_hikers"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/combrinks-pass",
+   "name": "Combrink's Pass",
+   "kind": "pass",
+   "lon": 24.4986,
+   "lat": -33.6451,
+   "text": "The steep, narrow climb from Poortjies to the Bergplaas plateau, with a lookout point for day visitors.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Visitor Guide (PDF, undated; posted September 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/09/Visitor-Guide-Final.pdf"
+    },
+    {
+     "title": "Kamerkloof: The Baviaanskloof road, from Baviaans Tourism (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za/baviaanskloof-road"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/grasnek-pass",
+   "name": "Grasnek Pass",
+   "kind": "pass",
+   "lon": 24.34214,
+   "lat": -33.64938,
+   "text": "A pass on the reserve's 4x4 road, with a lookout point for day visitors. From the top you see the Baviaanskloof mountains and Scholtzberg.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Visitor Guide (PDF, undated; posted September 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/09/Visitor-Guide-Final.pdf"
+    },
+    {
+     "title": "Kamerkloof: The Baviaanskloof road, from Baviaans Tourism (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za/baviaanskloof-road"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/world-heritage-interpretive-centre",
+   "name": "World Heritage Interpretive Centre",
+   "kind": "place",
+   "lon": 24.58792,
+   "lat": -33.68816,
+   "text": "At the reserve's eastern entrance, with displays about the reserve and a picnic area. The parks agency: \"Guides are on hand to show visitors around the centre and explain all about the rich biodiversity, cultural heritage and natural wonders\". We found no opening hours for it.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Visitor Guide (PDF, undated; posted September 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/09/Visitor-Guide-Final.pdf"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/komdomo-camp-site",
+   "name": "Komdomo Camp Site",
+   "kind": "camp",
+   "lon": 24.61456,
+   "lat": -33.74077,
+   "text": "The reserve's office and its largest camp site, 27 sites on the Groot River, 27 km from Patensie on the R332. Day visitors have a picnic area and a bird trail; neither that nor the Komdomo river trail has a named line in OpenStreetMap. Office: 087 286 6494.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Visitor Guide (PDF, undated; posted September 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/09/Visitor-Guide-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Baviaanskloof World Heritage Site (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/baviaanskloof1/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/kouga-dam",
+   "name": "Kouga Dam",
+   "kind": "water",
+   "lon": 24.5875,
+   "lat": -33.7409,
+   "text": "An arch dam, 94.5 m high, on the Kouga River. It waters the Kouga and Gamtoos valleys and supplies Gqeberha. Wikipedia has it built between 1957 and 1969; Visit Eastern Cape says 1967 and calls it \"the first double-arched dam engineered in South Africa\". We found no page that says when the wall is open to visitors.",
+   "sources": [
+    {
+     "title": "Wikipedia: Kouga Dam (read 25 December 2026)",
+     "url": "https://en.wikipedia.org/wiki/Kouga_Dam"
+    },
+    {
+     "title": "Visit Eastern Cape: Kouga / Baviaans (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/kouga-baviaans/"
+    }
+   ],
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "baviaanskloof/cockscomb",
+   "name": "Cockscomb",
+   "kind": "peak",
+   "lon": 24.78384,
+   "lat": -33.57128,
+   "text": "The mountain above Patensie, 1,768 m by OpenStreetMap, named for five jagged crests like a rooster's comb. OpenStreetMap has no named path to the top, and we found no page that says whose land the way up crosses or who may walk it: ask first.",
+   "sources": [
+    {
+     "title": "Kamerkloof: The Baviaanskloof road, from Baviaans Tourism (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za/baviaanskloof-road"
+    },
+    {
+     "title": "Visit Eastern Cape: Kouga / Baviaans (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/regions/kouga-baviaans/"
+    },
+    {
+     "title": "OpenStreetMap, extract of December 2026",
+     "url": "https://www.openstreetmap.org/"
+    }
+   ],
+   "checked": "2026-12-25"
+  }
+ ]
+}

@@ -1,0 +1,114 @@
+{
+ "region": "baviaanskloof",
+ "places": [
+  {
+   "osmId": "w1298634241",
+   "name": "Baviaanskloof Nature Reserve",
+   "kind": "reserve",
+   "centre": [
+    23.80074,
+    -33.64022
+   ],
+   "lz": 9,
+   "managedBy": "Eastern Cape Parks and Tourism Agency",
+   "about": "Mountain wilderness on both sides of the Baviaanskloof and part of a World Heritage Site, with buffalo and a rough 4x4 road: phone the reserve before you go. Most of what crosses it is a rough 4x4 road, not a footpath. The only walks its page lists are four short ones and the guided ones, and two of the four are for people sleeping at Bergplaas.\nThe agency gives the site as 270,000 hectares on its web page and 2,040 square kilometres in its visitor guide. OpenStreetMap, whose outline this is, calls it the Cape Floral Protected Area.",
+   "trails": [
+    "Leopard Trail (four days, on a booking with Go Baviaans; only part of it is mapped)",
+    "Baviaans Canyon Trail (five days, on a booking; no line here)",
+    "Poortjies waterfall Trail and Komdomo river Trail (the agency lists them; not named on this map)",
+    "Bergplaas to Pete's Pools, and Maqpeek: \"day trip hikes only from Bergplaas and only by overnight visitors\" (not named on this map)"
+   ],
+   "gettingIn": [
+    "You need an entrance permit to camp, to visit for the day or to drive through. The visitor guide gives gate times of 06h00 to 16h00 in summer and 07h00 to 16h00 in winter.",
+    "Conservation fee by the 2024/2025 tariff, the newest we found: R63 an adult, R32 a child, and R90 for an adult from another country, for each night you stay. It may have gone up.",
+    "The agency's pages do not say whether the whole reserve is open at present. Phone before you go: Komdomo office 087 286 6494, reservations 043 492 0881.",
+    "Two accounts of the road from Patensie: Go Baviaans says it is closed to all vehicles (its words are under Safety), and Baviaans Tourism, October 2026, has Zandvlakte to Patensie \"Open to 4x4 vehicles only.\"",
+    "There is no petrol or diesel in the Baviaanskloof, says Baviaans Tourism: fill up in Patensie or Willowmore."
+   ],
+   "rules": [
+    "No pets in the wilderness area, says Baviaans Tourism.",
+    "Cyclists need permission and a support vehicle."
+   ],
+   "alerts": [
+    {
+     "text": "Go Baviaans, which runs the Leopard Trail in the reserve: \"Access is only available via the R332 from Willowmore. The road from Patensie remains closed and inaccessible to all vehicles.\"",
+     "date": "undated"
+    }
+   ],
+   "safety": [
+    "The reserve management's notice of 17 May 2012, the only one on buffalo we found: \"Buffalo are dangerous and extreme caution is to be exercised at all times when entering the reserve\". \"Walking in the reserve outside of designated camp sites and day visitor areas can result in encounters with buffalo that may result in injury.\"",
+    "The same notice: buffalo are most active in the early morning, the late afternoon and the evening. Keep away from river beds and thick bush at those times.",
+    "\"There is no cellphone reception in the Baviaanskloof.\", says Baviaans Tourism. Tell someone where you are going.",
+    "The road crosses rivers. We found no agency page that says at what water level it closes: ask at the gate."
+   ],
+   "facilities": [
+    "Komdomo camp site (27 sites, on the Groot River), and the wilderness camp sites Rooihoek and Doodsklip.",
+    "Bergplaas Trail Hut, which sleeps 12, and Geelhoutbos Lodge.",
+    "Book through the agency: 043 492 0881. Rooihoek, Doodsklip and Bergplaas need a combination code."
+   ],
+   "nature": [
+    "The agency counts seven of South Africa's nine biomes here: fynbos, forest, grassland, succulent Karoo, Nama-Karoo, subtropical thicket and savannah.",
+    "Cape buffalo, leopard and Cape mountain zebra; crowned eagle, blue crane, black harrier and Knysna turaco."
+   ],
+   "history": [
+    "Thomas Bain built the road through the kloof between 1880 and 1890.",
+    "The agency offers a guided walk to San rock art: ask at the reserve."
+   ],
+   "routes": [
+    "osm-way-362162009",
+    "osm-way-579520222"
+   ],
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Baviaanskloof World Heritage Site (undated; read 25 December 2026)",
+     "url": "https://visiteasterncape.co.za/parks/baviaanskloof1/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Visitor Guide (PDF, undated; posted September 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/09/Visitor-Guide-Final.pdf"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Tariff Guide 2024/2025 (PDF)",
+     "url": "http://bookonline.ecpta.co.za/sites/default/files/TariffGuide.pdf"
+    },
+    {
+     "title": "Baviaanskloof reserve management's notice to cyclists and hikers (17 May 2012), on ECTOUR",
+     "url": "https://www.ectour.org.za/news/baviaanskloof_special_notice_for_cyclists_and_hikers"
+    },
+    {
+     "title": "Go Baviaans: Map and directions (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/map-and-directions/"
+    },
+    {
+     "title": "Go Baviaans: Leopard Trail, general information (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/project/leopard-trail-general-information/"
+    },
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Reserves Hiking Guide (PDF, undated; posted November 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/11/EC-Reserves-Hiking-Guide.pdf"
+    },
+    {
+     "title": "Baviaans Canyon Trail: information (undated; read 25 December 2026)",
+     "url": "https://baviaanscanyontrail.co.za/info/"
+    },
+    {
+     "title": "Baviaans Tourism: home page, road update of October 2026 (not the managing body)",
+     "url": "https://www.baviaans.co.za/"
+    },
+    {
+     "title": "Baviaans Tourism: Baviaanskloof information (undated; not the managing body)",
+     "url": "https://www.baviaans.co.za/page/baviaanskloof_info"
+    },
+    {
+     "title": "Kamerkloof: The Baviaanskloof road, from Baviaans Tourism (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za/baviaanskloof-road"
+    },
+    {
+     "title": "OpenStreetMap, extract of December 2026",
+     "url": "https://www.openstreetmap.org/"
+    }
+   ],
+   "checked": "2026-12-25"
+  }
+ ]
+}

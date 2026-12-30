@@ -1,0 +1,13 @@
+{
+ "region": "baviaanskloof",
+ "generated": "2026-12-25",
+ "comment": "Worked out from the map data by app/scripts/route-summaries.ts (npm run summaries). Rebuild after the lines, names or tiles change; do not edit by hand.",
+ "basis": "From OpenStreetMap paths and tags and the height model; not checked on the ground.",
+ "summaries": {
+  "osm-way-1117805045": "The line is not a loop. The high point, about 790 m, is at one end.",
+  "osm-way-1117805047": "The high point, about 900 m, is at one end. It crosses the Baviaanskloof River (mapped as intermittent) and Voetpadskloof. It meets Dam se kloof.",
+  "osm-way-1117805051": "The high point, about 720 m, is at one end. It crosses the Baviaanskloof River (mapped as intermittent) and Dam se kloof (mapped as intermittent). It meets Voetpad se kloof.",
+  "osm-way-362162009": "The high point is about 1170 m. It crosses Gompakloof and Noemakloof (mapped as intermittent).",
+  "osm-way-579520222": "The line ends near Cedar Falls. The high point, about 1020 m, is at one end. It crosses Rietrivier (mapped as intermittent)."
+ }
+}

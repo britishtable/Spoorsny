@@ -216,6 +216,7 @@ own attribution belongs in the style's attribution string too.
 | 2026-12-25 | kzn-south-coast (`za`, a cut of the extract of 2026-12-16, street footpaths left out by `off-street.sh`: 180.5 of 288.2 km of path) | 7,976,525 B (~7.6 MB) | 16,758,237 B (~16.0 MB) | 19,863,918 B (~18.9 MB) | 42.5 MB (+ terrain 10,882,293 B, ~10.4 MB; 55,480,973 B, 55.5 MB in all) | not published yet |
 | 2026-12-25 | wild-coast (`za`, a cut of the extract of 2026-12-16; street footpaths left out by `off-street.sh` and footpaths ended at the rivers by `crossings.py`) | 3,456,376 B (~3.3 MB) | 12,242,387 B (~11.7 MB) | 16,646,389 B (~15.9 MB) | 30.8 MB (+ terrain 9,466,468 B, ~9.0 MB; 41,811,620 B, 41.8 MB in all) | not published yet |
 | 2026-12-25 | pondoland (the same) | 2,060,550 B (~2.0 MB) | 9,132,494 B (~8.7 MB) | 10,960,469 B (~10.5 MB) | 21.1 MB (+ terrain 6,366,819 B, ~6.1 MB; 28,520,332 B, 28.5 MB in all) | not published yet |
+| 2026-12-25 | baviaanskloof (`za`, a cut of the extract of 2026-12-16) | 1,353,828 B (~1.3 MB) | 17,673,122 B (~16.9 MB) | 14,978,353 B (~14.3 MB) | 32.4 MB (+ terrain 8,396,293 B, ~8.0 MB; 42,401,596 B, 42.4 MB in all) | not published yet |
 
 Publishing a rebuilt map, in this order:
 

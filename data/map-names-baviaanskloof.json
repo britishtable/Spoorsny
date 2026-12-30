@@ -1,0 +1,592 @@
+{
+ "region": "baviaanskloof",
+ "comment": "Names read from the map tiles by app/scripts/map-names.ts (npm run names). Rebuild after the tiles change; do not edit by hand.",
+ "names": [
+  {
+   "name": "Abseil Viewpoint",
+   "kind": "viewpoint",
+   "lon": 23.84326,
+   "lat": -33.72133
+  },
+  {
+   "name": "Agterberg",
+   "kind": "peak",
+   "lon": 24.4225,
+   "lat": -33.7592,
+   "ele": 941.832
+  },
+  {
+   "name": "Alwyn se Bak",
+   "kind": "cave",
+   "lon": 23.72612,
+   "lat": -33.52659,
+   "ele": 851
+  },
+  {
+   "name": "Bakkrans  Cave Accommodation",
+   "kind": "hut",
+   "lon": 24.02368,
+   "lat": -33.54748
+  },
+  {
+   "name": "Baviaans Mountain",
+   "kind": "peak",
+   "lon": 24.08944,
+   "lat": -33.52414,
+   "ele": 1225
+  },
+  {
+   "name": "Baviaanskloof",
+   "kind": "kloof",
+   "lon": 23.85028,
+   "lat": -33.52083
+  },
+  {
+   "name": "Baviaanskloof Laaste Kamp",
+   "kind": "camp",
+   "lon": 24.1909,
+   "lat": -33.60031
+  },
+  {
+   "name": "Baviaanskloof River",
+   "kind": "river",
+   "lon": 24.02581,
+   "lat": -33.55616
+  },
+  {
+   "name": "Baviaanskloof River",
+   "kind": "stream",
+   "lon": 23.63107,
+   "lat": -33.5237
+  },
+  {
+   "name": "Besemgoedkloof",
+   "kind": "kloof",
+   "lon": 23.97902,
+   "lat": -33.73296
+  },
+  {
+   "name": "Beyersvleispruit",
+   "kind": "river",
+   "lon": 24.70348,
+   "lat": -33.45103
+  },
+  {
+   "name": "Bezuidenhoutsberg",
+   "kind": "peak",
+   "lon": 23.84,
+   "lat": -33.4667,
+   "ele": 1604.1
+  },
+  {
+   "name": "Bo-Kloof Guest Farm campsite",
+   "kind": "camp",
+   "lon": 23.90708,
+   "lat": -33.529
+  },
+  {
+   "name": "Boesmansrivier",
+   "kind": "river",
+   "lon": 23.98391,
+   "lat": -33.68577
+  },
+  {
+   "name": "Boskloof",
+   "kind": "kloof",
+   "lon": 23.66229,
+   "lat": -33.56044
+  },
+  {
+   "name": "Boskloof",
+   "kind": "kloof",
+   "lon": 23.987,
+   "lat": -33.61756
+  },
+  {
+   "name": "Braamrivier",
+   "kind": "river",
+   "lon": 23.95204,
+   "lat": -33.7291
+  },
+  {
+   "name": "Bruintjieskraal",
+   "kind": "camp",
+   "lon": 24.61124,
+   "lat": -33.6964
+  },
+  {
+   "name": "Cedar Falls",
+   "kind": "waterfall",
+   "lon": 23.71826,
+   "lat": -33.60371
+  },
+  {
+   "name": "Cockscomb",
+   "kind": "peak",
+   "lon": 24.78384,
+   "lat": -33.57128,
+   "ele": 1768
+  },
+  {
+   "name": "Dam se kloof",
+   "kind": "kloof",
+   "lon": 23.98254,
+   "lat": -33.52183
+  },
+  {
+   "name": "Dawid se Bak",
+   "kind": "camp",
+   "lon": 23.72669,
+   "lat": -33.53477
+  },
+  {
+   "name": "Dienie Dowkloof",
+   "kind": "kloof",
+   "lon": 23.8918,
+   "lat": -33.50525
+  },
+  {
+   "name": "Diepkloof",
+   "kind": "kloof",
+   "lon": 23.73513,
+   "lat": -33.61063
+  },
+  {
+   "name": "Doodsklip Camp Site",
+   "kind": "camp",
+   "lon": 24.43245,
+   "lat": -33.65849
+  },
+  {
+   "name": "Doringkloof Bush Camp",
+   "kind": "camp",
+   "lon": 24.08748,
+   "lat": -33.5721,
+   "ele": 424
+  },
+  {
+   "name": "Duiwekloof Lodge and Wilderness Camp",
+   "kind": "camp",
+   "lon": 23.7545,
+   "lat": -33.50833
+  },
+  {
+   "name": "Dwaasrivier",
+   "kind": "river",
+   "lon": 23.63126,
+   "lat": -33.65217
+  },
+  {
+   "name": "Dwaasrivier",
+   "kind": "river",
+   "lon": 23.70734,
+   "lat": -33.6658
+  },
+  {
+   "name": "Eerstekloof",
+   "kind": "kloof",
+   "lon": 23.77425,
+   "lat": -33.69769
+  },
+  {
+   "name": "Elands River",
+   "kind": "stream",
+   "lon": 24.87575,
+   "lat": -33.61624
+  },
+  {
+   "name": "Elandsrivier",
+   "kind": "river",
+   "lon": 24.89948,
+   "lat": -33.62732
+  },
+  {
+   "name": "Erasmuskloof",
+   "kind": "kloof",
+   "lon": 24.76937,
+   "lat": -33.61475
+  },
+  {
+   "name": "Fonteinskloof",
+   "kind": "kloof",
+   "lon": 23.86037,
+   "lat": -33.55936
+  },
+  {
+   "name": "Gamtoos River",
+   "kind": "river",
+   "lon": 24.64084,
+   "lat": -33.75525
+  },
+  {
+   "name": "Gamtoos River",
+   "kind": "river",
+   "lon": 24.74326,
+   "lat": -33.73924
+  },
+  {
+   "name": "Geelkrans",
+   "kind": "camp",
+   "lon": 24.7255,
+   "lat": -33.74728
+  },
+  {
+   "name": "Gompakloof",
+   "kind": "kloof",
+   "lon": 23.77109,
+   "lat": -33.56681
+  },
+  {
+   "name": "Graskloof",
+   "kind": "kloof",
+   "lon": 23.79404,
+   "lat": -33.69439
+  },
+  {
+   "name": "Grasnek Pass",
+   "kind": "pass",
+   "lon": 24.34214,
+   "lat": -33.64938,
+   "ele": 451
+  },
+  {
+   "name": "Grassneck Pass",
+   "kind": "pass",
+   "lon": 24.3477,
+   "lat": -33.64935,
+   "ele": 430
+  },
+  {
+   "name": "Groot River",
+   "kind": "river",
+   "lon": 24.66176,
+   "lat": -33.61868
+  },
+  {
+   "name": "Groot-Graslaagte",
+   "kind": "stream",
+   "lon": 23.68232,
+   "lat": -33.61154
+  },
+  {
+   "name": "Groot-Karookloof",
+   "kind": "kloof",
+   "lon": 23.83212,
+   "lat": -33.49405
+  },
+  {
+   "name": "Groot-Nagoenakloof",
+   "kind": "kloof",
+   "lon": 23.95201,
+   "lat": -33.59705
+  },
+  {
+   "name": "Hadley Camp Site",
+   "kind": "camp",
+   "lon": 24.66614,
+   "lat": -33.57825
+  },
+  {
+   "name": "Houtkloof",
+   "kind": "kloof",
+   "lon": 23.69577,
+   "lat": -33.50562
+  },
+  {
+   "name": "Huisrivier",
+   "kind": "river",
+   "lon": 23.76454,
+   "lat": -33.70044
+  },
+  {
+   "name": "Klein-Graslaagte",
+   "kind": "stream",
+   "lon": 23.73139,
+   "lat": -33.62029
+  },
+  {
+   "name": "Klein-Karookloof",
+   "kind": "kloof",
+   "lon": 23.84804,
+   "lat": -33.50045
+  },
+  {
+   "name": "Klein-Nagoenakloof",
+   "kind": "kloof",
+   "lon": 23.97027,
+   "lat": -33.59563
+  },
+  {
+   "name": "Kommodo Camp Site",
+   "kind": "camp",
+   "lon": 24.6147,
+   "lat": -33.74122
+  },
+  {
+   "name": "Kouga River",
+   "kind": "river",
+   "lon": 23.71686,
+   "lat": -33.73012
+  },
+  {
+   "name": "Kouga River",
+   "kind": "river",
+   "lon": 23.90433,
+   "lat": -33.75898
+  },
+  {
+   "name": "Kouga River",
+   "kind": "river",
+   "lon": 24.46184,
+   "lat": -33.7003
+  },
+  {
+   "name": "Kouga Wilderness Bush Camp",
+   "kind": "camp",
+   "lon": 23.84275,
+   "lat": -33.7154
+  },
+  {
+   "name": "Kouga Wilderness Campsite",
+   "kind": "camp",
+   "lon": 23.84253,
+   "lat": -33.71654
+  },
+  {
+   "name": "Kougakop",
+   "kind": "peak",
+   "lon": 24.0042,
+   "lat": -33.69,
+   "ele": 1719.1
+  },
+  {
+   "name": "Krugerskop Kloof Wilderness Camp",
+   "kind": "camp",
+   "lon": 24.54064,
+   "lat": -33.65971
+  },
+  {
+   "name": "Kudu Bush Camp",
+   "kind": "camp",
+   "lon": 23.77211,
+   "lat": -33.51066
+  },
+  {
+   "name": "Kudu Kaya Campsite",
+   "kind": "camp",
+   "lon": 24.58313,
+   "lat": -33.65324
+  },
+  {
+   "name": "Louterwaterrivier",
+   "kind": "river",
+   "lon": 23.67065,
+   "lat": -33.75185
+  },
+  {
+   "name": "Mac",
+   "kind": "peak",
+   "lon": 24.55237,
+   "lat": -33.59898,
+   "ele": 1550
+  },
+  {
+   "name": "Makkedaat Cave",
+   "kind": "cave",
+   "lon": 23.72737,
+   "lat": -33.52838
+  },
+  {
+   "name": "Moordenaarskloof",
+   "kind": "kloof",
+   "lon": 23.89895,
+   "lat": -33.5765
+  },
+  {
+   "name": "Noagasrivier",
+   "kind": "stream",
+   "lon": 24.82476,
+   "lat": -33.49659
+  },
+  {
+   "name": "Noemakloof",
+   "kind": "kloof",
+   "lon": 23.79094,
+   "lat": -33.54921
+  },
+  {
+   "name": "Nuwekloof Pass",
+   "kind": "pass",
+   "lon": 23.62624,
+   "lat": -33.48814,
+   "ele": 1090
+  },
+  {
+   "name": "Opkomsrivier",
+   "kind": "river",
+   "lon": 24.02024,
+   "lat": -33.72653
+  },
+  {
+   "name": "Perdekop",
+   "kind": "peak",
+   "lon": 24.00568,
+   "lat": -33.71127,
+   "ele": 1196
+  },
+  {
+   "name": "Rietrivier",
+   "kind": "river",
+   "lon": 23.71852,
+   "lat": -33.56574
+  },
+  {
+   "name": "Rooihoek Camp Site",
+   "kind": "camp",
+   "lon": 24.40959,
+   "lat": -33.66477
+  },
+  {
+   "name": "Saagkuilskloof",
+   "kind": "kloof",
+   "lon": 23.66514,
+   "lat": -33.50223
+  },
+  {
+   "name": "Scholtzberg",
+   "kind": "peak",
+   "lon": 24.26,
+   "lat": -33.5717,
+   "ele": 1592.8848
+  },
+  {
+   "name": "Sepree River",
+   "kind": "river",
+   "lon": 23.59811,
+   "lat": -33.61707
+  },
+  {
+   "name": "Sepreekop",
+   "kind": "peak",
+   "lon": 23.55652,
+   "lat": -33.65149
+  },
+  {
+   "name": "Sipoonkop",
+   "kind": "peak",
+   "lon": 24.0133,
+   "lat": -33.6292,
+   "ele": 1485
+  },
+  {
+   "name": "Sipree River",
+   "kind": "river",
+   "lon": 23.59294,
+   "lat": -33.6734
+  },
+  {
+   "name": "Skilderkranskloof",
+   "kind": "kloof",
+   "lon": 23.97893,
+   "lat": -33.74708
+  },
+  {
+   "name": "Skrikrivier",
+   "kind": "river",
+   "lon": 23.89029,
+   "lat": -33.6679
+  },
+  {
+   "name": "Skrikrivierberg",
+   "kind": "peak",
+   "lon": 23.9867,
+   "lat": -33.715,
+   "ele": 1296
+  },
+  {
+   "name": "Smitskraal",
+   "kind": "picnic",
+   "lon": 24.38403,
+   "lat": -33.66722
+  },
+  {
+   "name": "Smitskraal Day Visitor Area",
+   "kind": "trailhead",
+   "lon": 24.39249,
+   "lat": -33.67041
+  },
+  {
+   "name": "Smutsberg",
+   "kind": "peak",
+   "lon": 23.80217,
+   "lat": -33.63868,
+   "ele": 1757.5
+  },
+  {
+   "name": "Spitskloof",
+   "kind": "kloof",
+   "lon": 23.87265,
+   "lat": -33.49511
+  },
+  {
+   "name": "Tierkloof",
+   "kind": "kloof",
+   "lon": 23.56649,
+   "lat": -33.67881
+  },
+  {
+   "name": "Tjandokloof",
+   "kind": "kloof",
+   "lon": 23.84321,
+   "lat": -33.56144
+  },
+  {
+   "name": "Uitspan",
+   "kind": "camp",
+   "lon": 23.70509,
+   "lat": -33.51585
+  },
+  {
+   "name": "Vaalboskloof",
+   "kind": "kloof",
+   "lon": 23.77011,
+   "lat": -33.74873
+  },
+  {
+   "name": "Vaalwater Bush Camp",
+   "kind": "camp",
+   "lon": 23.59248,
+   "lat": -33.4915
+  },
+  {
+   "name": "van Terrebert Cave",
+   "kind": "cave",
+   "lon": 23.72825,
+   "lat": -33.52536
+  },
+  {
+   "name": "Vleikloof",
+   "kind": "kloof",
+   "lon": 23.87184,
+   "lat": -33.57111
+  },
+  {
+   "name": "Voetpadskloof",
+   "kind": "kloof",
+   "lon": 23.96895,
+   "lat": -33.519
+  },
+  {
+   "name": "Waterkloof",
+   "kind": "kloof",
+   "lon": 23.71944,
+   "lat": -33.58694
+  },
+  {
+   "name": "Watervalkloof",
+   "kind": "kloof",
+   "lon": 23.81292,
+   "lat": -33.4813
+  }
+ ]
+}

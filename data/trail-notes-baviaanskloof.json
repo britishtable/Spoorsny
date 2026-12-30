@@ -1,0 +1,82 @@
+{
+ "region": "baviaanskloof",
+ "checked": "2026-12-25",
+ "comment": "Each text is written only from the listed pages, read in full on the 'checked' date. The Leopard Trail is not a multi-day hike here: OpenStreetMap has 28.6 of its 60 km. The operator of the Baviaans Canyon Trail publishes GPX files with no licence stated: not used.",
+ "trails": [
+  {
+   "osmWay": 362162009,
+   "name": "Leopard Trail",
+   "text": "This line is not the whole trail: do not use it to find the way. OpenStreetMap has 28.6 km of path under this name; the hike is a four-day circuit of about 60 km, by the Eastern Cape Parks and Tourism Agency's hiking guide. The trail is on reserve land and is run by the Another Way Trust as Go Baviaans, and you walk it only on a booking, 12 people at most. The agency grades it strenuous, with \"multiple shallow river crossings\". Go Baviaans: \"There is no cell phone reception on the trail, and very little vehicle access. All hiking groups are provided with a satellite phone for emergencies.\" It also says: \"This is a high-risk fire area.\" and \"The area has a variety of venomous snakes, including puff-adders and Cape cobra.\" Bookings: 074 939 4395 or reservations@gobaviaans.co.za.",
+   "sources": [
+    {
+     "title": "Eastern Cape Parks and Tourism Agency: Reserves Hiking Guide (PDF, undated; posted November 2020)",
+     "url": "https://www.visiteasterncape.co.za/wp-content/uploads/2020/11/EC-Reserves-Hiking-Guide.pdf"
+    },
+    {
+     "title": "Go Baviaans: Leopard Trail, general information (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/project/leopard-trail-general-information/"
+    }
+   ]
+  },
+  {
+   "osmWay": 579520222,
+   "name": "Cedar Falls",
+   "text": "For people staying at Go Baviaans' Cedar Falls Base Camp: \"The hike is only for guests staying in Cedar Falls Base Camp accommodation. No prior booking is required.\" A permit is required, and guests get it free. You walk up a river kloof to a waterfall and come back the same way, 4 to 6 hours in all. \"At two points you will need to swim a few metres to get through a narrow gorge\": Go Baviaans gives one swim of 10 m and one of 15 m, says the water is very cold in winter, and warns: \"Please go carefully as the slopes are slippery.\" No fires and no camping. The line here is OpenStreetMap's, about 6.5 km there and back. It starts about 700 m from the base camp, and Go Baviaans gives 3.7 km to the first pool alone, so the walk is longer than the line. Go Baviaans' page does not say when high water closes the kloof: ask at the base camp.",
+   "sources": [
+    {
+     "title": "Go Baviaans: Cedar Falls Day Hike (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/project/cedar-falls-day-hike/"
+    },
+    {
+     "title": "Go Baviaans: Day hikes (undated; read 25 December 2026)",
+     "url": "https://gobaviaans.co.za/day-hikes/"
+    }
+   ]
+  },
+  {
+   "osmWay": 1117805045,
+   "name": "Watervalkloof",
+   "text": "Bo-Kloof Guest Farm's walk up a narrowing kloof. The farm calls it Waterkloof; the name on the map is OpenStreetMap's. Bo-Kloof lets its guests and day visitors walk it: \"day visitors have to get a permit from Bo-Kloof reception\", R30 a person on the page we read. It takes at least an hour and a half: \"The hike involves some scrambling but no climbing and the further you go, the narrower and higher the kloof becomes.\" The farm gives about 3 km, and the line here is 3.3 km there and back: you walk back the way you came. There is no cellphone reception here, by the farm's account. Bo-Kloof: 044 923 2192. Its page says nothing about flood water: ask at reception.",
+   "sources": [
+    {
+     "title": "Bo-Kloof Guest Farm: Baviaanskloof activities (undated; read 25 December 2026)",
+     "url": "https://bokloof.co.za/baviaanskloof-activities/"
+    },
+    {
+     "title": "Bo-Kloof Guest Farm: home page (undated; read 25 December 2026)",
+     "url": "https://bokloof.co.za/"
+    }
+   ]
+  },
+  {
+   "osmWay": 1117805047,
+   "name": "Voetpad se kloof",
+   "text": "For Kamerkloof's guests: \"Kamerkloof's protected areas are accessible to our GUESTS only\". Kamerkloof describes it as \"A historical Anglo Boer War zig zag path up the side of a slot canyon\", with views into Dam se Kloof, and says it was once the only way out of the kloof during the war. It gives 3 to 4 hours and calls it moderate to difficult. The line here is OpenStreetMap's, 2.9 km one way. Its high end is a dead end on the map, so come back the same way. Kamerkloof: 083 602 1253 or 087 700 4466.",
+   "sources": [
+    {
+     "title": "Kamerkloof: Walking trails (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za/kamerkloof-walking-trails"
+    },
+    {
+     "title": "Kamerkloof (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za"
+    }
+   ]
+  },
+  {
+   "osmWay": 1117805051,
+   "name": "Dam se kloof",
+   "text": "For Kamerkloof's guests: \"Kamerkloof's protected areas are accessible to our GUESTS only\". It calls this walk Damsekloof: \"A popular walk up a lush slot canyon.\" There are rock pools, chain ladders and giant stinkwoods, and cycads and Baviaanskloof cedars above. It gives 2 to 3 hours and calls it moderate. The line here is OpenStreetMap's, 1.8 km one way. Kamerkloof's page says nothing about flood water, and this is a slot canyon: ask before you go. Kamerkloof: 083 602 1253 or 087 700 4466.",
+   "sources": [
+    {
+     "title": "Kamerkloof: Walking trails (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za/kamerkloof-walking-trails"
+    },
+    {
+     "title": "Kamerkloof (undated; read 25 December 2026)",
+     "url": "https://www.kamerkloof.co.za"
+    }
+   ]
+  }
+ ]
+}
