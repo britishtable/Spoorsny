@@ -20,6 +20,13 @@ export const FIGURES = 3;
 export const figuresMark = (t: { heightsFrom?: 'map'; terrain?: number }): number =>
   (t.heightsFrom === 'map' ? (t.terrain ?? 1) : 0) * 100 + FIGURES;
 
+/** Which copy on the account was put right (its `updatedAt` and mark), then the mark of what was sent for it. */
+export interface RepairSent {
+  of: string;
+  to: number;
+}
+export const copyOf = (updatedAt: string, mark: number | undefined): string => `${updatedAt} ${mark ?? 0}`;
+
 /** Slower than this along the path walked, for STOP_MIN_S or more, is a stop. m/s. */
 export const STOP_SPEED_MS = 0.2;
 export const STOP_MIN_S = 120;

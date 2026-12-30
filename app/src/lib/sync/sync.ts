@@ -9,6 +9,7 @@ import { summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
 import { applyServerTrack, loadTracks, onTrackWrite, trackRecords } from '$lib/tracks/store';
 import { pullTracks, pushTracks } from '$lib/tracks/sync';
+import { copyOf } from '$lib/tracks/walked';
 import { repairFigures } from './figures';
 import { pullNotes, pushNotes } from './notes';
 import { applyServerPhoto, loadPhotos, onPhotoWrite, photoRecords } from '$lib/photos/store';
@@ -125,6 +126,8 @@ function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike
 		summary = h.hideEnds && !local.hideEnds ? summaryAfterHideEnds(h, local.summary, null)! : local.summary;
 	}
 	if (summary) h.summary = summary;
+	// Sent for the very copy that came: it was refused.
+	if (summary && local?.repairSent?.of === copyOf(h.updatedAt, summary.actual.terrain)) h.repairSent = local.repairSent;
 	return h;
 }
 

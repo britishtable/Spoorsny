@@ -40,7 +40,17 @@ function fakeServer() {
 	let revision = 0;
 	/** Every call that matters, in order: "upload:<id>", "r2put:<id>", "track:<id>", "file:<id>", "r2get:<id>", "hike:<id>". */
 	const log: string[] = [];
-	const net = { down: false, r2Down: false, r2Put: 200, r2Get: 200, failTrackPut: new Set<string>(), garbleTrackPut: new Set<string>() };
+	const net = { down: false, r2Down: false, r2Put: 200, r2Get: 200, failTrackPut: new Set<string>(), garbleTrackPut: new Set<string>(),
+		/** The server's own time, with microseconds: nothing is kept as later. Null: whatever is sent. */
+		clock: null as string | null,
+		/** A server from before times were compared to the millisecond. */
+		micros: false };
+	/** When a write counts as made, and whether the copy kept is later than that. */
+	const madeAt = (at: string) => (net.clock !== null && Date.parse(at) > Date.parse(net.clock) ? net.clock : at);
+	const later = (kept: string, at: string) => {
+		const by = Date.parse(kept) - Date.parse(at);
+		return by > 0 || (net.micros && by === 0 && /\.\d{4,}Z$/.test(kept) && kept !== at);
+	};
 	const trackPuts: TrackWrite[] = [];
 	const hikePuts: HikeWrite[] = [];
 	/** The size each upload URL was signed for: storage refuses a body of any other length, as R2 does. */
@@ -120,14 +130,14 @@ function fakeServer() {
 			if ((w.line ?? []).reduce((n, s) => n + s.length, 0) > 2000) return problem(400, 'A line can have at most 2000 points.');
 			const row = rows.get(id);
 			if (row && row.owner !== user.id) return problem(409, 'This track id is already in use.');
-			if (row && (row.track.deleted || (!w.deleted && Date.parse(row.track.updatedAt) > Date.parse(w.updatedAt)))) {
+			if (row && (row.track.deleted || (!w.deleted && later(row.track.updatedAt, madeAt(w.updatedAt))))) {
 				return json(row.track);
 			}
 			const k = key(user.id, id);
 			if (!w.deleted && !objects.has(k)) return problem(409, 'Upload the track file first.');
 			const bytes = objects.get(k)?.size ?? 0;
 			if (w.deleted) objects.delete(k);
-			return json(store(user.id, id, w, bytes));
+			return json(store(user.id, id, { ...w, updatedAt: madeAt(w.updatedAt) }, bytes));
 		}
 		if (p === '/api/v1/tracks' && req.method === 'GET') {
 			const since = Number(url.searchParams.get('since') ?? 0);
@@ -140,11 +150,12 @@ function fakeServer() {
 		m = p.match(/^\/api\/v1\/hikes\/(.+)$/);
 		if (m && req.method === 'PUT') {
 			// Task 3: a hike may name a track the server does not hold yet.
-			const body = (await req.json()) as HikeWrite;
+			const sent = (await req.json()) as HikeWrite;
+			const body = { ...sent, updatedAt: madeAt(sent.updatedAt) };
 			log.push(`hike:${m[1]}`);
 			const old = hikeRows.get(m[1]);
 			// Last write wins, a write as old as the stored one too.
-			const r = old && Date.parse(old.body.updatedAt) > Date.parse(body.updatedAt) ? old : { owner: user.id, body, revision: ++revision };
+			const r = old && later(old.body.updatedAt, body.updatedAt) ? old : { owner: user.id, body, revision: ++revision };
 			hikeRows.set(m[1], r);
 			hikePuts.push(body);
 			return json({ id: m[1], ...r.body, plan: null, review: null, revision: r.revision });
@@ -819,6 +830,65 @@ describe('figures an older build measured', () => {
 			expect([sent.tracks, sent.hikes]).toEqual([1, 1]);
 			expect(new Set(sent.climbs).size).toBe(1);
 			expect(tracks.trackFacts(record(track.id)!).climb).toBe(`${sent.climbs[0]} m up`);
+		});
+
+		it.each([['compares to the millisecond', false], ['does not, and refuses it', true]])(
+			'a phone whose clock runs fast sends a climb put right once, to a server that %s', async (_, micros) => {
+				server.net.clock = '2026-12-20T09:00:00.123456Z';
+				server.net.micros = micros;
+				map.published = false;
+				const { track, hike } = await oldHike();
+				await syncNow();
+				expect(server.rows.get(track.id)!.track.updatedAt).toBe(server.net.clock);
+				map.edition = 2;
+				map.published = true;
+				map.read = flat(700);
+				const right = (t: tracks.SavedTrack): tracks.SavedTrack => ({ ...t, terrain: 2, mapHeights: steps(t, 300) });
+				const sent = await rounds(track, hike, right, right);
+				// A refusal is this phone's to remember: the other finds out for itself.
+				expect(sent.tracks).toBeLessThanOrEqual(micros ? 2 : 1);
+				expect(sent.hikes).toBeLessThanOrEqual(micros ? 2 : 1);
+				expect(tracks.trackFacts(record(track.id)!).climb).toMatch(/^\d{3} m up$/);
+				if (!micros) {
+					expect(server.rows.get(track.id)!.track).toMatchObject({ terrain: 203, ascentM: sent.climbs[0] });
+					expect(sent.climbs[0]).toBeLessThan(1000);
+					expect((server.hikeRows.get(hike.id)!.body.summary as unknown as { actual: object }).actual).toMatchObject({ terrain: 203 });
+					return;
+				}
+				// The copy there changes: worth another try.
+				server.net.clock = null;
+				server.net.micros = false;
+				const row = server.rows.get(track.id)!.track;
+				server.store('user-a', track.id, { ...row, updatedAt: '2026-12-20T09:00:00.200Z' }, 9);
+				await syncNow();
+				expect(server.rows.get(track.id)!.track).toMatchObject({ terrain: 203 });
+			});
+
+		it('a refused climb is not sent again after a restart either', async () => {
+			server.net.clock = '2026-12-20T09:00:00.123456Z';
+			server.net.micros = true;
+			const { track } = await oldHike();
+			map.edition = 2;
+			map.read = flat(700);
+			await syncNow();
+			await tracks.resetTracksForTests();
+			server.trackPuts.length = server.hikePuts.length = 0;
+			await syncNow();
+			await syncNow();
+			expect([server.trackPuts.length, server.hikePuts.length]).toEqual([0, 0]);
+			expect(tracks.trackFacts(record(track.id)!).climb).toBe('0 m up');
+		});
+
+		it('a track the map has no terrain for is asked about once', async () => {
+			await oldHike();
+			map.edition = 2;
+			let reads = 0;
+			map.read = async () => { reads++; return null; };
+			await syncNow();
+			const once = reads;
+			expect(once).toBeGreaterThan(0);
+			await syncNow();
+			expect(reads).toBe(once);
 		});
 
 		it.each([['a newer', 1, 0], ['an older', -1, 1]])('figures measured in %s way than this app\'s are left alone, or put right once', async (_, by, puts) => {

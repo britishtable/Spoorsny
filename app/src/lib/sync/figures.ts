@@ -5,7 +5,8 @@
  * Runs after a sync has read the account, on records with nothing waiting: they are then as the account has
  * them. One put right keeps its `updatedAt`, and last write wins, so it takes the place of that same version
  * and never of a change made on another phone, before or since. Only a device on the terrain this build lists
- * sends any, and never over figures measured as well or better: each says what it was measured on and how.
+ * sends any, and never over figures measured as well or better: each says what it was measured on and how. One the
+ * account refused is not sent again until its copy is another.
  */
 import { get } from 'svelte/store';
 import { applyServerHike, hikes } from '../journal/store';
@@ -13,8 +14,9 @@ import { asGood, trackOf, withWalked } from '../hike/summary-view';
 import type { HikeSummary } from '../hike/summary';
 import { whenArchivesFound } from '../map/tiles';
 import { trackRegion } from '../tracks/layer';
-import { applyServerTrack, figuresMark, loadTracks, measure, oldHeights, rereadHeights, trackRecords, wantsMapHeights, type SavedTrack } from '../tracks/store';
+import { applyServerTrack, figuresMark, loadTracks, measure, oldHeights, repairOf, repairRefused, rereadHeights, trackRecords, wantsMapHeights, type SavedTrack } from '../tracks/store';
 import { terrainReader } from '../tracks/terrain-reader';
+import { copyOf } from '../tracks/walked';
 import { stillSignedInAs } from './errors';
 
 /** The same to the hiker: whole metres and seconds, whatever was rounded on the way. */
@@ -50,7 +52,7 @@ export async function repairFigures(me: string): Promise<boolean> {
 			t = now();
 			if (!settled(t)) continue;
 		}
-		if (t.terrain !== edition || (t.measuredOn ?? 0) >= figuresMark(t)) continue;
+		if (t.terrain !== edition || (t.measuredOn ?? 0) >= figuresMark(t) || repairRefused(t, figuresMark(t))) continue;
 		stillSignedInAs(me);
 		const { segments } = t;
 		const measuredOn = figuresMark(t);
@@ -60,7 +62,7 @@ export async function repairFigures(me: string): Promise<boolean> {
 			const said = { ...c, measuredOn };
 			if (same(c.distanceM, distanceM) && same(c.ascentM, ascentM) && same(c.movingS, movingS)) return said;
 			if (!c.syncError) waiting = true;
-			return { ...said, distanceM, ascentM, movingS, pending: !c.syncError };
+			return { ...said, distanceM, ascentM, movingS, pending: !c.syncError, repairSent: repairOf(c, measuredOn) };
 		});
 	}
 
@@ -77,12 +79,14 @@ export async function repairFigures(me: string): Promise<boolean> {
 			const read = region && terrainReader(region);
 			if (!read?.published || read.edition === undefined || track.terrain !== read.edition) continue;
 		}
+		const repairSent = { of: copyOf(h.updatedAt, h.summary.actual.terrain), to: figuresMark(track) };
+		if (h.repairSent?.of === repairSent.of && h.repairSent.to === repairSent.to) continue;
 		const { actual, pace, profile } = withWalked(h.summary, track);
 		const summary = { ...h.summary, actual, pace, profile };
 		const right = sameFigures(h.summary, summary);
 		if (!right) waiting = true;
 		// One already right is not sent only to say so: it is kept here with what it is from.
-		await applyServerHike({ ...h, summary, pending: !right });
+		await applyServerHike(right ? { ...h, summary } : { ...h, summary, pending: true, repairSent });
 	}
 	return waiting;
 }

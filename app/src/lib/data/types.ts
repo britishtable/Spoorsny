@@ -1,3 +1,4 @@
+import type { RepairSent } from '../tracks/walked';
 import type { Exposure } from '../conditions/words';
 import type { SegmentRole } from './segments';
 import type { RouteShape } from '../hike/shape';
@@ -293,6 +294,8 @@ export interface Hike {
   routeFirst?: boolean;
   /** The server's last answer said nothing of `routeFirst`, as one from before it does: to be sent again (sync/sync.ts). This phone's own. */
   routeFirstWaiting?: true;
+  /** As a track's (tracks/store.ts): the last putting right of its summary's figures sent, for which copy; kept on this device. */
+  repairSent?: RepairSent;
   notesVisibility: Visibility; // always PRIVATE: notes are never shared; kept for old exports
   plan?: JournalPlan;
   review?: Review;

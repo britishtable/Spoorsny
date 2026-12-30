@@ -5,6 +5,7 @@ import { getMeta, setMeta } from '$lib/journal/db';
 import { Offline, problemDetail, request, stillSignedInAs } from '$lib/sync/errors';
 import { decodeTrackFile, encodeTrackFile } from './file';
 import { simplify } from './simplify';
+import { copyOf } from './walked';
 import { applyServerTrack, loadTracks, measure, trackRecords, type SavedTrack } from './store';
 
 /**
@@ -89,6 +90,7 @@ function fromServer(s: ServerTrack, me: string, local: SavedTrack | undefined): 
 		};
 	}
 	const measuredOn = s.terrain ?? undefined;
+	const updatedAt = new Date(s.updatedAt).toISOString();
 	const segments = keep?.segments ?? [];
 	const bbox = s.bbox?.length === 4 ? (s.bbox as SavedTrack['bbox']) : (keep?.bbox ?? measure({ segments }).bbox);
 	return settled({
@@ -106,7 +108,7 @@ function fromServer(s: ServerTrack, me: string, local: SavedTrack | undefined): 
 		segments,
 		marks: keep?.marks ?? [],
 		visible: keep?.visible ?? true,
-		updatedAt: new Date(s.updatedAt).toISOString(),
+		updatedAt,
 		deleted: false,
 		owner: me,
 		pending: false,
@@ -114,6 +116,8 @@ function fromServer(s: ServerTrack, me: string, local: SavedTrack | undefined): 
 		needsFile: segments.length === 0,
 		// What the figures were measured on comes with them, or is not known: never what was here before.
 		measuredOn,
+		// Sent for the very copy that came: it was refused.
+		repairSent: keep?.repairSent?.of === copyOf(updatedAt, measuredOn) ? keep.repairSent : undefined,
 		// An imported track's figures are from the map only where its points had no heights of their own.
 		...(measuredOn !== undefined && s.source === 'IMPORTED' && { heightsFrom: 'map' as const })
 	});

@@ -5,7 +5,7 @@ import { haversineM } from '$lib/map/snap';
 import { now, viewer } from '$lib/journal/store';
 import { trackSegments, type TrackPoint } from '$lib/track/track';
 import type { ParsedTrack, TrackPt } from './gpx';
-import { figuresMark, walkedTrack, type Walked } from './walked';
+import { copyOf, figuresMark, walkedTrack, type RepairSent, type Walked } from './walked';
 
 export { figuresMark };
 import { mapHeightsFor, soundHeights, withMapHeights, type TileReader } from './heights';
@@ -48,6 +48,8 @@ export interface SavedTrack extends ParsedTrack {
    * did not say.
    */
   measuredOn?: number;
+  /** The last putting right that was sent; kept on this device. While the account still has that copy, it refused it: not sent again. */
+  repairSent?: RepairSent;
   /**
    * A phone's recording only: the map's height under each point, segment by segment (null where it
    * has none). Its profile and climb read these; the points keep the GPS heights as recorded.
@@ -371,37 +373,58 @@ async function give(id: string, t: SavedTrack, read: TileReader, made: (c: Saved
   if (!kept) await edit(id, (c) => (fits(c) ? { ...c, ...made(c), ...from, measuredOn } : undefined));
 }
 
+/** What to keep of a putting right that is about to be sent: which copy it is of. */
+export const repairOf = (t: SavedTrack, to: number): RepairSent => ({ of: copyOf(t.updatedAt, t.measuredOn), to });
+/** Whether the account was sent this for the copy it still has. */
+export const repairRefused = (t: SavedTrack, to: number): boolean =>
+  t.repairSent?.to === to && t.repairSent.of === copyOf(t.updatedAt, t.measuredOn);
+
 /** Whether a track's heights are the map's, of older terrain than `edition`: what is not known is old. */
 export const oldHeights = (t: SavedTrack, edition: number | undefined): boolean =>
   t.heightsFrom === 'map' && edition !== undefined && (t.terrain ?? 0) < edition;
+
+/** Tracks the map had no terrain for, by its edition: not asked about again until the app starts again. */
+const noTerrain = new Set<string>();
 
 /**
  * Reads a track's heights again from the terrain here and measures it again, where they came from older terrain;
  * once, as the track then says which. Its figures change, and are sent, only where they are from older terrain
  * too and this is the terrain published: a phone with an older region keeps what it reads to itself. It is the
- * same version of the track, put right: its `updatedAt` stays, so on the account it takes the place of that version and never of a later change. Nothing changes where the
- * terrain cannot be read. True when the track now waits to be sent.
+ * same version of the track, put right: its `updatedAt` stays, so on
+ * the account it takes the place of that version and never of a later change. Nothing changes where the terrain
+ * cannot be read. True when the track now waits to be sent.
  */
 export async function rereadHeights(id: string, read: TileReader): Promise<boolean> {
   await loadTracks();
   const t = get(list).find((x) => x.id === id);
   if (!t || !oldHeights(t, read.edition) || t.deleted || t.needsFile || !t.segments.length || trackLocked(t, get(viewer))) return false;
+  const asked = `${id} ${read.edition}`;
+  if (noTerrain.has(asked)) return false;
   const beside = t.mapHeights !== undefined;
   const bare = { ...t, segments: t.segments.map((s) => s.map((p): TrackPt => [p[0], p[1], null, p[3]])) };
-  const mapHeights = beside ? await mapHeightsFor(t, read).catch(() => null) : null;
-  const filled = beside ? null : await withMapHeights(bare, read).catch(() => null);
-  if (!mapHeights && !filled) return false;
+  let mapHeights: Awaited<ReturnType<typeof mapHeightsFor>> = null;
+  let filled: ParsedTrack | null = null;
+  try {
+    if (beside) mapHeights = await mapHeightsFor(t, read);
+    else filled = await withMapHeights(bare, read);
+  } catch {
+    return false;
+  }
+  if (!mapHeights && !filled) {
+    noTerrain.add(asked);
+    return false;
+  }
   let sends = false;
   await mutate(id, (c) => {
     if (!c || c.deleted || !oldHeights(c, read.edition) || c.segments.length !== t.segments.length) return undefined;
     const points = mapHeights ? { segments: c.segments, mapHeights } : { segments: filled!.segments };
     const own = { ...c, ...points, terrain: read.edition };
     const measuredOn = figuresMark(own);
-    if (!read.published || (c.measuredOn ?? 0) >= measuredOn) return own;
+    if (!read.published || (c.measuredOn ?? 0) >= measuredOn || repairRefused(c, measuredOn)) return own;
     const figures = measure(points);
     const changed = !!filled || (['distanceM', 'ascentM', 'movingS'] as const).some((k) => Math.round(c[k] ?? -1) !== Math.round(figures[k] ?? -1));
     sends = changed && !c.syncError;
-    return { ...own, ...figures, measuredOn, pending: c.pending || sends, uploaded: filled ? false : c.uploaded };
+    return { ...own, ...figures, measuredOn, pending: c.pending || sends, uploaded: filled ? false : c.uploaded, ...(sends && !c.pending && { repairSent: repairOf(c, measuredOn) }) };
   });
   return sends;
 }
@@ -514,6 +537,7 @@ export async function resetTracksForTests(): Promise<void> {
   loading = null;
   list.set([]);
   loadedFlag.set(false);
+  noTerrain.clear();
   if (p) {
     try { (await p).close(); } catch { /* the open had failed */ }
   }
