@@ -1,7 +1,7 @@
 import { derived, type Readable } from 'svelte/store';
-import { hikes, visibleHikes, walkedHikes } from '$lib/journal/store';
+import { hikes, viewer, visibleHikes, walkedHikes } from '$lib/journal/store';
 import { layerVisibility } from '$lib/map/layer-groups';
-import { loadTracks, savedTracks, setTrackVisible, type SavedTrack } from '$lib/tracks/store';
+import { loadTracks, savedTracks, setTrackVisible, trackLocked, type SavedTrack } from '$lib/tracks/store';
 import { library, type OwnHike } from './rule';
 
 /**
@@ -14,6 +14,8 @@ interface Own {
   hikes: OwnHike[];
   routes: SavedTrack[];
   unread: number;
+  /** Recordings that are walks and have no hike yet. */
+  waiting: SavedTrack[];
   /** Every live track of the viewer's, in a list or not. */
   tracks: SavedTrack[];
   kinds: ReadonlyMap<string, Kind>;
@@ -28,12 +30,14 @@ interface Own {
  * hikes could run this twice.
  */
 const own: Readable<Own> = derived([visibleHikes, savedTracks, hikes], ([$visible, $tracks, $hikes]) => {
-  const { hikes: all, routes, unread } = library([...$hikes.values()], $tracks);
+  const { hikes: all, routes, unread, adopt, pair } = library([...$hikes.values()], $tracks);
   const mine = new Set($visible.map((h) => h.id));
   const listed = all.filter(({ hike }) => mine.has(hike.id));
   const toFollow = new Set(routes);
   const kinds = new Map($tracks.map((t): [string, Kind] => [t.id, toFollow.has(t) ? 'route' : 'hike']));
-  return { hikes: listed, routes, unread, tracks: $tracks, kinds };
+  const without = new Set([...adopt, ...pair].map((a) => a.trackId));
+  const waiting = $tracks.filter((t) => without.has(t.id));
+  return { hikes: listed, routes, unread, waiting, tracks: $tracks, kinds };
 });
 
 /** `own` as it is now, for what cannot wait or is asked often. Followed before the stores below, so whoever they tell finds it up to date. */
@@ -51,6 +55,10 @@ export const walkedOwnHikes: Readable<OwnHike[]> = derived([ownHikes, walkedHike
 export const ownRoutes: Readable<SavedTrack[]> = derived(own, ($o) => $o.routes);
 /** How many recordings cannot be read as a walk, and so are in neither list. */
 export const unreadRecordings: Readable<number> = derived(own, ($o) => $o.unread);
+/** How many recordings are still to become hikes (adopt.ts), and so are in neither list yet. */
+export const waitingRecordings: Readable<number> = derived(own, ($o) => $o.waiting.length);
+/** Of those, the ones of an account the viewer is signed out of: they wait until it is signed in. */
+export const recordingsToSignInFor: Readable<number> = derived([own, viewer], ([$o, $v]) => $o.waiting.filter((t) => trackLocked(t, $v)).length);
 
 /**
  * What each of the viewer's tracks is, by its id. Tells of every change that could alter what `kindOfLine`

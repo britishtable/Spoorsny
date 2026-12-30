@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { keepLines } from './helpers';
 
 test('a started and finished hike, and a past hike with no date, persist across reload', { tag: '@core' }, async ({ page }) => {
   // Route rows are an area's since the area map: the opening panel lists
@@ -166,6 +167,16 @@ test('Hikes shows a recorded hike once, with its shape, figures and who sees it'
   await expect(row.locator('svg.shape path')).toHaveAttribute('d', /^M[\d. L]+$/);
   await expect(page.getByText('1 hike · 6.2 km · 690 m climbed')).toBeVisible();
   await expect(page.getByText('track', { exact: false })).toHaveCount(0);
+});
+
+test('recordings that wait for their account to be signed in are said, and those of nobody become hikes', { tag: '@core' }, async ({ page }) => {
+  await page.goto('hikes');
+  await expect(page.getByText(/^No hikes yet\./)).toBeVisible();
+  const walked = { source: 'recorded', startedAt: Date.parse('2026-12-01T06:00:00Z'), endedAt: Date.parse('2026-12-01T08:00:00Z') };
+  await keepLines(page, [{ ...walked, id: 'theirs', name: 'Theirs', owner: 'someone' }, { ...walked, id: 'nobodys', name: 'Nobody’s' }]);
+  await expect(rows(page)).toHaveText([/Nobody’s/]);
+  await expect(page.getByText('Sign in to add 1 recording here.')).toBeVisible();
+  await expect(page.getByText(/still to be added/)).toHaveCount(0);
 });
 
 test('grouping by area folds regions with counts, and by date gives months with totals', { tag: '@core' }, async ({ page }) => {

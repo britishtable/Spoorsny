@@ -118,6 +118,44 @@ describe('Hikes', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  describe('recordings still to become hikes', () => {
+    const said = () => [...document.querySelectorAll('.waiting')].map((p) => p.textContent);
+
+    it('are said in one sentence, with hikes and with none, and no longer once they have become them', async () => {
+      await open([], [trackOf({ id: 'r1' })]);
+      expect(screen.getByText(/^No hikes yet\./)).toBeTruthy();
+      expect(said()).toEqual(['1 recording is still to be added here.']);
+      await applyServerTrack('r2', () => trackOf({ id: 'r2' }));
+      await vi.waitFor(() => expect(said()).toEqual(['2 recordings are still to be added here.']));
+      await replaceAll({ hikes: [hikeOf({ id: 'r1', trackId: 'r1' })], routeNotes: [] });
+      await vi.waitFor(() => expect(said()).toEqual(['1 recording is still to be added here.']));
+      expect(rows()).toHaveLength(1);
+      await replaceAll({ hikes: [hikeOf({ id: 'r1', trackId: 'r1' }), hikeOf({ id: 'r2', trackId: 'r2' })], routeNotes: [] });
+      await vi.waitFor(() => expect(said()).toEqual([]));
+    });
+
+    it("signed out, an account's wait for it to be signed in, apart from the others", async () => {
+      await open([walk], [line, trackOf({ id: 'a1', owner: 'user-a' })]);
+      expect(said()).toEqual(['Sign in to add 1 recording here.']);
+      await applyServerTrack('a2', () => trackOf({ id: 'a2', owner: 'user-a' }));
+      await vi.waitFor(() => expect(said()).toEqual(['Sign in to add 2 recordings here.']));
+      await applyServerTrack('mine', () => trackOf({ id: 'mine' }));
+      await vi.waitFor(() => expect(said()).toEqual(['1 recording is still to be added here.', 'Sign in to add 2 recordings here.']));
+      viewer.set('user-a');
+      await vi.waitFor(() => expect(said()).toEqual(['3 recordings are still to be added here.']));
+    });
+  });
+
+  it('offers the hikes shared with everyone only when there are some', async () => {
+    const page = await open([walk], [line]);
+    expect(screen.queryByRole('button', { name: 'Everyone' })).toBeNull();
+    page.unmount();
+    await open([walk, { ...other, trackId: null, visibility: 'PUBLIC', shareConfirmed: true }], [line]);
+    await fireEvent.click(screen.getByRole('button', { name: 'Everyone' }));
+    expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining('The other')]);
+    expect(location.search).toBe('?who=PUBLIC');
+  });
+
   it('keeps what is asked in the address, and reads it back', async () => {
     const { unmount } = await open([walk, other]);
     await fireEvent.click(screen.getByRole('radio', { name: 'Area' }));

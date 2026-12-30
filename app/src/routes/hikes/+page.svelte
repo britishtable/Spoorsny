@@ -15,7 +15,7 @@
   import { hikeSummaryHref } from '$lib/hike/summary-view';
   import { journalLoaded } from '$lib/journal/store';
   import { filter, group, regions, rowOf, totals, years, type Filters, type GroupBy, type Row, type SortBy } from '$lib/library/list';
-  import { hideAll, setOnMap, showOnMap, walkedOwnHikes } from '$lib/library/store';
+  import { hideAll, recordingsToSignInFor, setOnMap, showOnMap, waitingRecordings, walkedOwnHikes } from '$lib/library/store';
   import { REGIONS } from '$lib/map/region';
   import { NATIVE } from '$lib/native/flag';
   import { loadPhotos, photoCounts } from '$lib/photos/store';
@@ -26,7 +26,7 @@
   /** So many rows are drawn at first, and so many more each time the end of them comes near. */
   const STEP = 60;
   const SORTS: Record<SortBy, string> = { newest: 'Newest', longest: 'Longest', climb: 'Most climb' };
-  const WHO: [Visibility, string][] = [['FRIENDS', 'Friends'], ['PRIVATE', 'Only you']];
+  const WHO: [Visibility, string][] = [['FRIENDS', 'Friends'], ['PRIVATE', 'Only you'], ['PUBLIC', 'Everyone']];
   const NOTHING: Filters = { text: '', year: null, region: null, photos: false, visibility: null };
   const regionLabel = (id: string) => REGIONS.find((r) => r.id === id)?.label ?? id;
 
@@ -79,6 +79,8 @@
   let rows = $derived($walkedOwnHikes.map((h) => rowOf(h, {
     routeTitle: $routeTitles, routeRegion: $routeRegions, regionLabel, photos: (id) => $photoCounts.get(id) ?? 0
   })));
+  /** Few share a hike with everyone: it is offered only to those who have. */
+  let who = $derived(WHO.filter(([v]) => v !== 'PUBLIC' || rows.some((r) => r.visibility === v)));
   let found = $derived(filter(rows, asked));
   let groups = $derived(group(found, by, sort));
   let filtered = $derived(asked.year !== null || asked.region !== null || asked.photos || asked.visibility !== null);
@@ -159,6 +161,13 @@
   <button type="button" class="chip" aria-pressed={on} onclick={run}>{label}</button>
 {/snippet}
 
+<!-- Recordings that are in no list yet: they become hikes by themselves (library/adopt.ts), or once signed in. -->
+{#snippet waiting()}
+  {@const toAdd = $waitingRecordings - $recordingsToSignInFor}
+  {#if toAdd > 0}<p class="waiting">{toAdd === 1 ? '1 recording is' : `${toAdd} recordings are`} still to be added here.</p>{/if}
+  {#if $recordingsToSignInFor > 0}<p class="waiting">Sign in to add {$recordingsToSignInFor === 1 ? '1 recording' : `${$recordingsToSignInFor} recordings`} here.</p>{/if}
+{/snippet}
+
 <div class="ks-page">
   <h1>Hikes</h1>
   {#if !ready}
@@ -171,8 +180,10 @@
       <EmptyState text="No hikes yet. A hike is a walk you did: one you recorded in the app, or one you logged by hand from a route's page."
         action={{ label: 'Open the map', href: `${base}/` }} />
     {/if}
+    {@render waiting()}
   {:else}
     <p class="totals">{totals(rows)}</p>
+    {@render waiting()}
     <input class="ks-input" type="search" placeholder="Search hikes" aria-label="Search hikes" autocomplete="off"
       value={asked.text} oninput={(e) => ask({ text: e.currentTarget.value })} />
     <div class="chips" role="group" aria-label="Filters">
@@ -180,7 +191,7 @@
       {#each years(rows) as y (y)}{@render chip(String(y), asked.year === y, () => ask({ year: asked.year === y ? null : y }))}{/each}
       {#each regions(rows) as r (r.id)}{@render chip(r.label, asked.region === r.id, () => ask({ region: asked.region === r.id ? null : r.id }))}{/each}
       {#if rows.some((r) => r.photos > 0)}{@render chip('With photos', asked.photos, () => ask({ photos: !asked.photos }))}{/if}
-      {#each WHO as [who, label] (who)}{@render chip(label, asked.visibility === who, () => ask({ visibility: asked.visibility === who ? null : who }))}{/each}
+      {#each who as [v, label] (v)}{@render chip(label, asked.visibility === v, () => ask({ visibility: asked.visibility === v ? null : v }))}{/each}
     </div>
     <div class="order">
       <fieldset>
@@ -233,6 +244,8 @@
 <style>
   .ks-page h1:has(+ .totals) { margin-bottom: 0.15rem; }
   .totals { margin: 0 0 1rem; color: var(--ks-page-muted); font-variant-numeric: tabular-nums; }
+  .waiting { margin: 0 0 1rem; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
+  :global(.empty) + .waiting { margin-top: 1rem; }
   /* One row that scrolls sideways, to the page's own edges; wrapped where there is the room (and no finger to swipe). */
   .chips {
     display: flex; gap: 6px; margin: 0.4rem calc(-1 * var(--ks-page-side)); padding: 3px var(--ks-page-side);

@@ -5,6 +5,7 @@
   import { serialize, parse, merge, replaceEffect, exportableHikes, exportableNotes, exportableVisits, collectTracks, importTracks, trackIdsIn, type ExportedWords } from '$lib/journal/io';
   import { loadVisits, visitRecords } from '$lib/visits/store';
   import { loadLandmarkIndex } from '$lib/visits/landmark-index';
+  import { adoptWhenSignedOut } from '$lib/library/adopt';
   import { deleteLinesOfRemoved } from '$lib/library/remove';
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import { downloadTrackFile } from '$lib/tracks/sync';
@@ -274,6 +275,8 @@
       await replaceAll(merged());
       // Tracks are only ever added: one the phone already has stays as it is.
       await importTracks(text);
+      // A recording it brought without its hike gets one: signed in, by the sync.
+      await adoptWhenSignedOut().catch(() => {});
       pending = null;
     } catch (err) {
       error = (err as Error).message;

@@ -87,6 +87,21 @@ describe('settings', () => {
     await waitFor(() => expect([...get(hikes).values()].map((h) => h.routeId)).toEqual(['r9']));
   });
 
+  it('signed out, a recording a file brings without its hike becomes one at once', async () => {
+    journalLoaded.set(true);
+    render(Page);
+    const t = trackOf({ id: 'brought', name: 'Morning' });
+    const text = serialize({ hikes: [], routeNotes: [], tracks: [{ id: t.id, name: t.name, source: t.source, addedAt: t.addedAt, gpx: trackGpx(t) }] });
+    const file = new File([text], 'spoorsny-data.json', { type: 'application/json' });
+    vi.spyOn(file, 'text').mockResolvedValue(text);
+    const input = screen.getByLabelText(/import file/i) as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [file] });
+    await fireEvent.change(input);
+    await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+    await waitFor(() => expect(get(hikes).get('brought')).toMatchObject({ trackId: 'brought', title: 'Morning', visibility: 'PRIVATE' }));
+    await applyServerTrack('brought', () => null);
+  });
+
   describe('Replace and the lines of the hikes it removes', () => {
     const wipe = async () => {
       for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);

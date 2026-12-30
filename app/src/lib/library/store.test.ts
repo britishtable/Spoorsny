@@ -100,10 +100,28 @@ describe('the hikes and routes the pages read', () => {
     expect(get(app.unreadRecordings)).toBe(1);
   });
 
+  it('count the recordings still to become hikes, split from one or not, and those only signing in can add', async () => {
+    const counts = () => [get(app.waitingRecordings), get(app.recordingsToSignInFor)];
+    expect(counts()).toEqual([0, 0]);
+    await app.seedTrack({ id: 'mine' });
+    await app.seedTrack({ id: 'split', startedAt: Date.parse('2026-12-05T08:00:00Z'), endedAt: Date.parse('2026-12-05T10:00:00Z') });
+    await app.seedHike({ id: 'h1', date: '2026-12-05', startedAt: '2026-12-05T08:00:00.000Z', finishedAt: '2026-12-05T09:00:00.000Z' });
+    await app.seedTrack({ id: 'no-times', startedAt: null, endedAt: null });
+    expect(counts()).toEqual([2, 0]);
+    await app.seedTrack({ id: 'account', owner: 'user-a' });
+    expect(counts()).toEqual([3, 1]);
+    app.viewer.set('user-a');
+    expect(counts()).toEqual([3, 0]);
+    app.viewer.set('user-b');
+    expect(counts()).toEqual([2, 0]);
+    await app.seedHike({ id: 'h2', trackId: 'mine' });
+    expect(counts()).toEqual([1, 0]);
+  });
+
   it('run the rule once for each change, however many read it', async () => {
     await app.seedHike({ id: 'h1', owner: 'user-a' });
     await app.seedTrack({ id: 't1' });
-    const stop = [app.ownHikes, app.ownRoutes, app.unreadRecordings, app.ownHikes].map((s) => s.subscribe(() => {}));
+    const stop = [app.ownHikes, app.ownRoutes, app.unreadRecordings, app.waitingRecordings, app.recordingsToSignInFor, app.ownHikes].map((s) => s.subscribe(() => {}));
     const runs = async (change: () => unknown) => {
       const before = ran.times;
       await change();

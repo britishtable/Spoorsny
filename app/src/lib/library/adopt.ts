@@ -1,4 +1,4 @@
-import { get } from 'svelte/store';
+import { get, writable, type Readable } from 'svelte/store';
 import { session } from '$lib/account/session';
 import { getAllHikes, getMeta, setMeta } from '$lib/journal/db';
 import { adoptHike, hikes, journalLoaded, viewer } from '$lib/journal/store';
@@ -15,6 +15,10 @@ const GRACE_MS = 10 * 60_000;
 /** When this device first saw each recording that has no hike, by its id. Kept on the device, never sent. */
 const SINCE_KEY = 'unownedSince';
 type Since = Record<string, number>;
+
+const next = writable<number | null>(null);
+/** When (ms) the first of the recordings still in that wait has waited long enough; null when none is. The sync runs again then (sync/sync.ts). */
+export const nextAdoption: Readable<number | null> = { subscribe: next.subscribe };
 
 /** The hikes the rule says are missing, for recordings of `me` or of no account. */
 function missing(me: string | null): Adoption[] {
@@ -34,6 +38,8 @@ async function waited(me: string | null, now: number): Promise<Adoption[]> {
   const since: Since = Object.fromEntries(found.map(({ id }) => [id, Math.min(before[id] ?? now, now)]));
   const ids = Object.keys(since);
   if (ids.length !== Object.keys(before).length || ids.some((id) => since[id] !== before[id])) await setMeta(SINCE_KEY, since);
+  const waiting = ids.map((id) => since[id]).filter((at) => now - at <= GRACE_MS);
+  next.set(waiting.length ? Math.min(...waiting) + GRACE_MS : null);
   return found.filter(({ id }) => now - since[id] > GRACE_MS);
 }
 
@@ -70,7 +76,8 @@ export async function adoptRecordings(now = Date.now(), wait = true): Promise<{ 
 }
 
 /**
- * At app start, once the sign-in and the hikes have been read. With a session it does nothing: the sync
+ * At app start, once the sign-in and the hikes have been read, and after what may leave a recording without a hike:
+ * an import, or a save whose hike could not be written. With a session it does nothing: the sync
  * adopts, once it has pulled. Without one there is no wait: no other device can send a hike.
  */
 export async function adoptWhenSignedOut(): Promise<void> {

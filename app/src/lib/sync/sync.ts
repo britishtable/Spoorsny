@@ -4,7 +4,7 @@ import type { Hike } from '$lib/data/types';
 import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, onLocalWrite, now } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
-import { adoptRecordings } from '$lib/library/adopt';
+import { adoptRecordings, nextAdoption } from '$lib/library/adopt';
 import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
 import { summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
@@ -37,6 +37,8 @@ export interface SyncState {
 }
 
 const DEBOUNCE_MS = 2000;
+/** How long after a recording's wait for its hike is over the run that gives it one starts. */
+const ADOPT_AFTER_MS = 1000;
 
 /** How long a server that said nothing of `routeFirst` is left before it is sent again. */
 const ROUTE_FIRST_AGAIN_MS = 60 * 60_000;
@@ -369,6 +371,16 @@ export function startSync(): () => void {
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let user: string | null = null;
 
+	// A recording left to wait for its hike is given one by a run once the wait is over. Signed out there are no runs.
+	let adoptTimer: ReturnType<typeof setTimeout> | null = null;
+	const planAdoption = () => {
+		if (adoptTimer) clearTimeout(adoptTimer);
+		adoptTimer = null;
+		const at = get(nextAdoption);
+		if (user === null || at === null) return;
+		adoptTimer = setTimeout(() => { adoptTimer = null; trigger(); }, Math.max(0, at - Date.now()) + ADOPT_AFTER_MS);
+	};
+
 	const offSession = session.subscribe((s) => {
 		const id = s?.id ?? null;
 		// Sign-in, or the session restored at app start: retry refused hikes once, then sync.
@@ -378,8 +390,11 @@ export function startSync(): () => void {
 			requeued = requeueRefused(id).catch(() => undefined);
 			trigger();
 		}
+		const changed = id !== user;
 		user = id;
+		if (changed) planAdoption();
 	});
+	const offAdoption = nextAdoption.subscribe(planAdoption);
 	const debounced = () => {
 		if (timer) clearTimeout(timer);
 		timer = setTimeout(() => { timer = null; trigger(); }, DEBOUNCE_MS);
@@ -402,6 +417,7 @@ export function startSync(): () => void {
 
 	return () => {
 		offSession();
+		offAdoption();
 		offWrite();
 		offTrackWrite();
 		offPhotoWrite();
@@ -409,6 +425,7 @@ export function startSync(): () => void {
 		offWifiOnly();
 		offOutbox();
 		if (timer) clearTimeout(timer);
+		if (adoptTimer) clearTimeout(adoptTimer);
 		window.removeEventListener('online', trigger);
 		document.removeEventListener('visibilitychange', onVisible);
 	};

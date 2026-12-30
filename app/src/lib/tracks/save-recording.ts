@@ -4,6 +4,7 @@ import { hasLine, type TrackPoint } from '$lib/track/track';
 import { adoptHike, hikes, isLocked, logHike, updateHike, viewer } from '$lib/journal/store';
 import { saDate } from '$lib/journal/sa-date';
 import type { Visibility } from '$lib/data/types';
+import { adoptWhenSignedOut } from '$lib/library/adopt';
 import { adoptionOf } from '$lib/library/rule';
 import { markBeingSaved } from './being-saved';
 import * as store from './store';
@@ -61,6 +62,11 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ trackI
   const saved = markBeingSaved(id);
   try {
     return await save(input, id);
+  } catch (err) {
+    saved();
+    // Signed in, the next sync sees to it. Signed out, there is none: tried once more now, and then when the app starts.
+    if (err instanceof HikeNotSavedError) void adoptWhenSignedOut().catch(() => {});
+    throw err;
   } finally {
     saved();
   }

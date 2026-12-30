@@ -197,6 +197,17 @@ describe('saving a recording as a hike', () => {
     boom.mockRestore();
   });
 
+  it.each([true, false])('signed out, tries again at once to give a recording its hike when that could not be saved (with the form: %s)', async (form) => {
+    await journal.hydrate();
+    const boom = vi.spyOn(journal, form ? 'logHike' : 'adoptHike').mockRejectedValueOnce(new Error('disk busy'));
+    await expect(save.saveRecording(form ? input('Mine') : unasked)).rejects.toBeInstanceOf(save.HikeNotSavedError);
+    const [t] = get(store.savedTracks);
+    await vi.waitFor(() => expect([...get(journal.hikes).values()]).toEqual([
+      expect.objectContaining({ id: t.id, trackId: t.id, visibility: 'PRIVATE', finishedAt: new Date(60_000).toISOString() })
+    ]));
+    boom.mockRestore();
+  });
+
   it('shares the hike as asked', async () => {
     const out = await save.saveRecording(input('x', { visibility: 'PRIVATE' }));
     expect(get(journal.hikes).get(out.hikeId)!.visibility).toBe('PRIVATE');

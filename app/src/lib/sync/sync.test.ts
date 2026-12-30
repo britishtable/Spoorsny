@@ -83,7 +83,7 @@ function fakeServer() {
 		if (p === '/api/v1/auth/login') {
 			const { email } = await req.json();
 			const key = String(email)[0];
-			return json({ accessToken: `tok-${key}`, accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: `r-${key}` });
+			return json({ accessToken: `tok-${key}`, accessExpiresAt: new Date(Date.now() + 24 * 3600_000).toISOString(), refreshToken: `r-${key}` });
 		}
 		if (p === '/api/v1/auth/logout') return new Response(null, { status: 204 });
 		const key = (req.headers.get('Authorization') ?? '').replace('Bearer tok-', '');
@@ -1043,6 +1043,58 @@ describe('recordings without a hike in a run', () => {
 		await syncNow();
 		await vi.advanceTimersByTimeAsync(2000);
 		await vi.waitFor(() => expect(server.puts.map((p) => p.id)).toEqual(['t1']));
+	});
+
+	describe('one that has to wait', () => {
+		const GRACE = 10 * 60_000;
+		const runs = () => server.gets.length;
+		beforeEach(async () => {
+			await setMeta('unownedSince', {});
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+			startSync();
+			await syncNow();
+			await vi.advanceTimersByTimeAsync(5000);
+			await syncNow();
+			expect(get(hikes).has('t1')).toBe(false);
+		});
+
+		it('starts the run that adopts it, once its wait is over, and no other', async () => {
+			const before = runs();
+			await vi.advanceTimersByTimeAsync(GRACE - 10_000);
+			expect(runs()).toBe(before);
+			await vi.advanceTimersByTimeAsync(10_000);
+			await vi.waitFor(() => expect(get(hikes).has('t1')).toBe(true));
+			// The one that sends it, and then no more.
+			await vi.advanceTimersByTimeAsync(5000);
+			await vi.waitFor(() => expect(server.puts.map((p) => p.id)).toEqual(['t1']));
+			const after = runs();
+			await vi.advanceTimersByTimeAsync(3 * GRACE);
+			expect(runs()).toBe(after);
+		});
+
+		it('starts one for the earliest, then for the next', async () => {
+			await vi.advanceTimersByTimeAsync(4 * 60_000);
+			await tracks.applyServerTrack('t2', () => trackOf({ id: 't2', owner: 'user-a', uploaded: true }));
+			await syncNow();
+			await vi.advanceTimersByTimeAsync(6 * 60_000);
+			await vi.waitFor(() => expect([...get(hikes).keys()]).toEqual(['t1']));
+			await vi.advanceTimersByTimeAsync(4 * 60_000 + 5000);
+			await vi.waitFor(() => expect([...get(hikes).keys()].sort()).toEqual(['t1', 't2']));
+		});
+
+		it('starts none once its hike has come, nor when signed out', async () => {
+			server.store('user-a', 'h1', write({ trackId: 't1' }));
+			await syncNow();
+			const before = runs();
+			await vi.advanceTimersByTimeAsync(2 * GRACE);
+			expect(runs()).toBe(before);
+
+			await tracks.applyServerTrack('t2', () => trackOf({ id: 't2', owner: 'user-a', uploaded: true }));
+			await syncNow();
+			expect(vi.getTimerCount()).toBe(1);
+			await signOut();
+			expect(vi.getTimerCount()).toBe(0);
+		});
 	});
 
 	it('adopts none that a hike pulled in the same run has as its line', async () => {
