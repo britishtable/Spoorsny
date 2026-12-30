@@ -47,9 +47,9 @@ it('a write failure rejects and shares nothing', async () => {
 
 it('shares any named file, such as a GPX track', async () => {
 	fs.writeFile.mockResolvedValue({ uri: 'file:///cache/track.gpx' });
-	await shareFile('track.gpx', '<gpx/>', 'Spoorsny track');
+	await shareFile('track.gpx', '<gpx/>', 'Spoorsny hike');
 	expect(fs.writeFile).toHaveBeenCalledWith(expect.objectContaining({ path: 'track.gpx', data: '<gpx/>' }));
-	expect(share.share).toHaveBeenCalledWith({ title: 'Spoorsny track', files: ['file:///cache/track.gpx'] });
+	expect(share.share).toHaveBeenCalledWith({ title: 'Spoorsny hike', files: ['file:///cache/track.gpx'] });
 });
 
 it('shareBlob writes the bytes as base64 to the cache and shares that file', async () => {

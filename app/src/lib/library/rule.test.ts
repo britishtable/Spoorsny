@@ -32,6 +32,21 @@ it('an imported track a hike points at is that hike’s line, not a route', () =
   const lib = library([hikeOf({ id: 'h4', trackId: 't4' })], [trackOf({ id: 't4', source: 'imported' })]);
   expect(lib.routes).toEqual([]); expect(lib.hikes[0].line?.id).toBe('t4');
 });
+it.each([
+  ['Track 17 Dec 2026', 'Hike 17 Dec 2026'], ['Track 1 Jan 2027', 'Hike 1 Jan 2027'],
+  // September as an older and a newer phone shorten it.
+  ['Track 5 Sep 2026', 'Hike 5 Sep 2026'], ['Track 5 Sept 2026', 'Hike 5 Sept 2026']
+])('a recording under the name the app used to give, %s, is adopted as %s, its own name left alone', (name, title) => {
+  const t = trackOf({ source: 'recorded', name });
+  expect(library([], [t]).adopt[0].title).toBe(title);
+  expect(t.name).toBe(name);
+});
+it.each([
+  'Track', 'Track to the beacon', 'Track 17', 'Track 17 Dec', 'Track 17 December 2026', 'Track 07 Dec 2026', 'Track 32 Dec 2026', 'track 17 Dec 2026',
+  'Track 17 dec 2026', 'Track 17 Dec 2026 ', 'Track 17 Dec 2026 with Sam', 'Jeep Track 17 Dec 2026', 'Track 2026-12-17', 'Track 17 Dec 26'
+])('a recording the hiker named "%s" keeps that as its title', (name) => {
+  expect(library([], [trackOf({ source: 'recorded', name })]).adopt[0].title).toBe(name);
+});
 it('a live recording whose hike was deleted is adopted; the deleted hike stays deleted', () => {
   const lib = library([hikeOf({ id: 'h5', trackId: 't5', deleted: true })], [trackOf({ id: 't5', source: 'recorded' })]);
   expect(lib.hikes).toEqual([]); expect(lib.adopt.map((a) => a.id)).toEqual(['t5']);

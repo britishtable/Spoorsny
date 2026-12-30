@@ -15,7 +15,6 @@ const ALLOWED: Record<string, string> = {
   'Jeep or farm track': 'a road on the ground, as OpenStreetMap maps it',
   'Farm gates and stiles on paths and tracks, outside town.': 'roads on the ground',
   'Follows paths and tracks mapped in OpenStreetMap': 'roads on the ground',
-  'Spoorsny track …': 'the name inside an exported GPX file, whose contents stay as they are',
   'Upload the track file first.': "the server's own answer, compared with and never shown"
 };
 
