@@ -11,7 +11,14 @@ import type { SavedTrack } from '$lib/tracks/store';
 
 export interface OwnHike { hike: Hike; line: SavedTrack | null }
 /** A hike to be made for a recording. Its id is the track's, so every device makes the same one. */
-export interface Adoption { id: string; title: string; date: string | null; startedAt: string | null; finishedAt: string | null; trackId: string }
+export interface Adoption {
+  id: string; title: string; date: string | null; startedAt: string | null; finishedAt: string | null; trackId: string;
+  /**
+   * When it counts as written: a time of the track's own, so that every device says the same, and before anything
+   * the hiker wrote in it. The later write wins on the account, so theirs always does.
+   */
+  updatedAt: string;
+}
 export interface Pairing { hikeId: string; trackId: string }
 export interface Library {
   /** Live hikes, each with the line it owns, newest first. Not one made for a track another hike points at. */
@@ -104,7 +111,8 @@ export function adoptionOf(t: SavedTrack): Adoption {
   const start = t.startedAt!;
   return {
     id: t.id, trackId: t.id, title: t.name.replace(OLD_DEFAULT, 'Hike '), date: saDate(start),
-    startedAt: new Date(start).toISOString(), finishedAt: new Date(t.endedAt!).toISOString()
+    startedAt: new Date(start).toISOString(), finishedAt: new Date(t.endedAt!).toISOString(),
+    updatedAt: new Date(t.endedAt ?? t.addedAt).toISOString()
   };
 }
 

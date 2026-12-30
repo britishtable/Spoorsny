@@ -85,7 +85,7 @@ describe('adopting recordings', () => {
     await app.seedTrack({ id: 't6' });
     expect(await app.adopt()).toEqual({ adopted: 0 });
     // Nor when asked outright.
-    const asked = { id: 't6', trackId: 't6', title: 'Back', date: '2026-12-01', startedAt: null, finishedAt: null };
+    const asked = { id: 't6', trackId: 't6', title: 'Back', date: '2026-12-01', startedAt: null, finishedAt: null, updatedAt: '2026-12-01T10:00:00.000Z' };
     expect(await app.adoptHike(asked)).toBe(gone);
     expect(get(app.hikes).get('t6')).toBe(gone);
   });
@@ -93,7 +93,7 @@ describe('adopting recordings', () => {
   it('leaves a hike there already as it is when asked to make it', async () => {
     const mine = hikeOf({ id: 't1', title: 'My own words', visibility: 'FRIENDS' });
     await app.applyServerHike(mine);
-    const asked = { id: 't1', trackId: 't1', title: 'Track', date: '2026-12-01', startedAt: null, finishedAt: null };
+    const asked = { id: 't1', trackId: 't1', title: 'Track', date: '2026-12-01', startedAt: null, finishedAt: null, updatedAt: '2026-12-01T10:00:00.000Z' };
     expect(await app.adoptHike(asked)).toBe(mine);
     expect(get(app.hikes).get('t1')).toBe(mine);
   });

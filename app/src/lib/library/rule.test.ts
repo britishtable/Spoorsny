@@ -23,7 +23,7 @@ it('a track a live hike points at is that hike’s line, and is nowhere else', (
 });
 it('a recorded track no hike points at is adopted under its own id, titled by its name, dated by its first point', () => {
   const t = trackOf({ id: 't2', source: 'recorded', name: 'Tokai morning', startedAt: Date.parse('2026-12-21T06:10:00+02:00'), endedAt: Date.parse('2026-12-21T09:00:00+02:00') });
-  expect(library([], [t]).adopt).toEqual([{ id: 't2', trackId: 't2', title: 'Tokai morning', date: '2026-12-21', startedAt: new Date(t.startedAt!).toISOString(), finishedAt: new Date(t.endedAt!).toISOString() }]);
+  expect(library([], [t]).adopt).toEqual([{ id: 't2', trackId: 't2', title: 'Tokai morning', date: '2026-12-21', startedAt: new Date(t.startedAt!).toISOString(), finishedAt: new Date(t.endedAt!).toISOString(), updatedAt: new Date(t.endedAt!).toISOString() }]);
 });
 it('an imported track no hike points at is a route to follow', () => {
   expect(library([], [trackOf({ id: 't3', source: 'imported' })]).routes.map((r) => r.id)).toEqual(['t3']);

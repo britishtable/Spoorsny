@@ -237,10 +237,11 @@ async function writeHike(hike: Hike): Promise<void> {
   }
 }
 
-async function localWriteHike(hike: Hike): Promise<Hike> {
+/** `updatedAt` is now, but for a hike that is no change of the hiker's (adoptHike). */
+async function localWriteHike(hike: Hike, updatedAt = now()): Promise<Hike> {
   // Written while signed in: the hike is the viewer's now, so it can never upload to the next account.
   const owner = hike.owner ?? get(viewer);
-  const stamped: Hike = { ...hike, owner, updatedAt: now(), pending: true };
+  const stamped: Hike = { ...hike, owner, updatedAt, pending: true };
   delete stamped.syncError;
   // As the server has it: hidden ends are shown only when the hiker chose that, never by an old copy.
   const stored = get(hikes).get(hike.id);
@@ -295,7 +296,8 @@ export async function logHike(input: {
 
 /**
  * Makes the hike of a recording that has none, under the recording's own id, for the hiker alone to see.
- * One that has that id already, live or deleted, is given back as it is.
+ * One that has that id already, live or deleted, is given back as it is. Another device may have made it too, and
+ * the hiker have written in that one: this one is as old as the recording (Adoption), so that it never takes its place.
  */
 export async function adoptHike(a: Adoption): Promise<Hike> {
   const existing = get(hikes).get(a.id);
@@ -304,8 +306,8 @@ export async function adoptHike(a: Adoption): Promise<Hike> {
     // The server refuses a longer title.
     id: a.id, routeId: null, title: a.title.slice(0, HIKE_TITLE_MAX), description: '', hideEnds: false, trackId: a.trackId,
     date: a.date, notes: '', visibility: 'PRIVATE', shareConfirmed: true, notesVisibility: 'PRIVATE',
-    startedAt: a.startedAt, finishedAt: a.finishedAt, updatedAt: now(), deleted: false, owner: get(viewer), pending: true
-  });
+    startedAt: a.startedAt, finishedAt: a.finishedAt, updatedAt: a.updatedAt, deleted: false, owner: get(viewer), pending: true
+  }, a.updatedAt);
 }
 
 /**
