@@ -264,12 +264,14 @@ export async function pullTracks(client: Client, me: string): Promise<void> {
 		if (!res.data) throw new Error(`GET ${res.response.status}`);
 		for (const s of res.data.tracks) {
 			await applyServerTrack(s.id, (local) => {
-				// Never touch another account's record, nor a newer edit waiting to go up.
+				// Never touch another account's record.
 				if (local && local.owner !== null && local.owner !== me) return undefined;
-				if (local && local.pending && time(s.updatedAt) < time(local.updatedAt)) return undefined;
+				// A delete is final, whichever is the later: the account's own, whatever waits to go up here,
+				// and one made here that the account has not been told of yet.
 				if (s.deleted) return local ? null : undefined;
-				// Deleted here, and the account not told yet: a delete is final there, whichever is the later.
 				if (local?.deleted) return undefined;
+				// Nor a newer edit waiting to go up.
+				if (local && local.pending && time(s.updatedAt) < time(local.updatedAt)) return undefined;
 				return fromServer(s, me, local);
 			});
 		}

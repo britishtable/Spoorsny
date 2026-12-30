@@ -468,6 +468,30 @@ describe('tracks sync', () => {
 		expect(record(t.id)).toBeUndefined();
 	});
 
+	it('a pulled tombstone removes a track changed here since, that waits to go up', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		await syncNow();
+		const row = server.rows.get(t.id)!.track;
+		server.store('user-a', t.id, { ...row, deleted: true, updatedAt: '2026-12-21T12:30:00.000Z' } as TrackWrite, 0);
+		setClockForTests(() => '2026-12-21T15:00:00.000Z');
+		await tracks.renameTrack(t.id, 'Mine');
+		expect(record(t.id)).toMatchObject({ pending: true, updatedAt: '2026-12-21T15:00:00.000Z' });
+		await pullTracks(api()!, 'user-a');
+		expect(record(t.id)).toBeUndefined();
+	});
+
+	it('a pulled live track does not replace a deletion waiting to go up, though it is the later', async () => {
+		await signInAs('a');
+		const [t] = await tracks.addTracks([climb], 'recorded');
+		await syncNow();
+		await tracks.deleteTrack(t.id);
+		const row = server.rows.get(t.id)!.track;
+		server.store('user-a', t.id, { ...row, name: 'Renamed elsewhere', updatedAt: '2027-01-01T00:00:00.000Z' } as TrackWrite, row.fileBytes);
+		await pullTracks(api()!, 'user-a');
+		expect(record(t.id)).toMatchObject({ deleted: true, pending: true });
+	});
+
 	it('deleting a synced track sends the tombstone, and the record goes when the server has it', async () => {
 		await signInAs('a');
 		const [t] = await tracks.addTracks([climb], 'recorded');
