@@ -151,7 +151,7 @@ for (const { width, height, larger } of [
     expect(await reached(layers)).toBe(true);
     await shot(page, info, `whole-map-${width}`);
     const rest = strip.getByText(/^Elevation/);
-    const turn = strip.getByText(/^Turn back (before the end, )?by/);
+    const turn = strip.locator('.turn', { hasText: 'Turn back' });
     await expect(turn).toHaveAttribute('data-tone', 'warn');
     if (width === 320) {
       // The map's own controls have room above the bar, clear of the strip.

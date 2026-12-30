@@ -211,7 +211,7 @@ describe('HikeStrip ahead and turnaround', () => {
   });
 
   it('has the warning in full, and in short for where that has no room', () => {
-    const [text, short] = ["Turn back by 14:25. Going on to the end, you'd finish after dark · sunset 17:44", 'Turn back before the end, by 14:25 · sunset 17:44'];
+    const [text, short] = ["Turn back by 14:25. Going on to the end, you'd finish after dark · sunset 17:44", 'Turn back before the end, by 14:25'];
     h.turn.mockReturnValueOnce({ text, short, tone: 'warn' });
     show(progress());
     expect(screen.getByText(text).className).toContain('full');

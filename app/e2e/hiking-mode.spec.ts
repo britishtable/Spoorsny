@@ -190,7 +190,7 @@ test.describe('when to turn back', () => {
     await context.setGeolocation(at(line[0]));
     await startHike(page, true);
     await expect(page).toHaveURL(/\?hike=/, { timeout: 30_000 });
-    const turn = page.getByTestId('hike-strip').getByText(/^Turn back (before the end, )?by/);
+    const turn = page.getByTestId('hike-strip').locator('.turn', { hasText: 'Turn back' });
     await expect(turn).toBeVisible({ timeout: 15_000 });
     const text = (await turn.innerText()).trim();
     const [, h, m] = /^Turn back (?:before the end, )?by (\d\d):(\d\d)/.exec(text)!;
@@ -236,7 +236,7 @@ test.describe('when to turn back', () => {
       for (const font of ['100%', '130%']) {
         await page.addStyleTag({ content: `html { font-size: ${font}; }` });
         await page.screenshot({ path: testInfo.outputPath(`route-${width}-${font}.png`) });
-        expect(await cut(strip.getByText(/^Turn back (before the end, )?by/)), `font ${font}`).toEqual({ below: 0, wide: false });
+        expect(await cut(strip.locator('.turn', { hasText: 'Turn back' })), `font ${font}`).toEqual({ below: 0, wide: false });
       }
       if (width !== 320) return;
       // The places that are out of sight are hinted at, until they have been scrolled to.
@@ -266,7 +266,7 @@ test.describe('when to turn back', () => {
       for (const font of ['100%', '130%']) {
         await page.addStyleTag({ content: `html { font-size: ${font}; }` });
         await page.screenshot({ path: testInfo.outputPath(`free-${width}-${font}.png`) });
-        expect(await cut(strip.getByText(/^Turn back (before the end, )?by/)), `font ${font}`).toEqual({ below: 0, wide: false });
+        expect(await cut(strip.locator('.turn', { hasText: 'Turn back' })), `font ${font}`).toEqual({ below: 0, wide: false });
       }
     });
   }

@@ -87,7 +87,7 @@ describe('turnaroundLine, out and back', () => {
   });
   it('warns that the far end may be too far when only a quick hiker could reach it', () => {
     const now = plusMin(BY, -45);
-    expect(line(out, start, now)).toEqual({ text: `Turn back before the end, by ${hhmm(BY)} · sunset ${hhmm(SET)}`, tone: 'warn' });
+    expect(line(out, start, now)).toEqual({ text: `Turn back before the end, by ${hhmm(BY)} · sunset ${hhmm(SET)}`, short: `Turn back before the end, by ${hhmm(BY)}`, tone: 'warn' });
   });
   it('never moves earlier as the hiker walks on at a steady pace', () => {
     const now = plusMin(SET, -SUNSET_MARGIN_MIN - 100);
@@ -181,7 +181,7 @@ describe('turnaroundLine, with the finish at the hiker\'s own pace', () => {
     const [, by] = /^Turn back by (\d\d:\d\d)/.exec(got.text)!;
     expect(got.text).toBe(`Turn back by ${by}. Going on to the end, you'd finish after dark · sunset ${hhmm(SET)}`);
     // Where there is no room for that, still that the end is too far.
-    expect(got.short).toBe(`Turn back before the end, by ${by} · sunset ${hhmm(SET)}`);
+    expect(got.short).toBe(`Turn back before the end, by ${by}`);
     expect(say('out-and-back', NOON, plusMin(SET, -120))!.tone).toBe('normal');
   });
   it('a party slow from midday in June is warned on every shape of walk', () => {

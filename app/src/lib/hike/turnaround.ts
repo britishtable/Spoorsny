@@ -71,9 +71,8 @@ export function turnaroundLine(input: {
   const turn = (by: number, short: boolean) => {
     const said = turnBackBy(by, now);
     if (now.getTime() >= by || !(short || slow)) return said;
-    const tooFar = `Turn back before the end, by ${hhmm(new Date(by))} · ${dark}`;
-    if (!slow) return { text: tooFar, tone: 'warn' as const };
-    return { text: `${said.text}. Going on to the end, ${slow}`, short: tooFar, tone: 'warn' as const };
+    const tooFar = `Turn back before the end, by ${hhmm(new Date(by))}`;
+    return { text: slow ? `${said.text}. Going on to the end, ${slow}` : `${tooFar} · ${dark}`, short: tooFar, tone: 'warn' as const };
   };
 
   if (shape === 'out-and-back' && !back) {

@@ -768,8 +768,8 @@ test.describe('the strip on the smallest phone with Larger text', () => {
           for (const l of over) expect(apart(s, await box(l)), `${name}: ${l}`).toBe(true);
           const t = await box(turn);
           expect(t.y + t.height, `${name}: when to turn back`).toBeLessThanOrEqual(s.y + s.height + 0.5);
-          // However little room there is: that the end is too far, and the sunset.
-          expect(await turn.innerText(), name).toMatch(/^(Turn back before the end, by \d\d:\d\d|Turn back by \d\d:\d\d\. Going on to the end, you'd finish after dark) · sunset \d\d:\d\d$/);
+          // However little room there is, that the end is too far, in red. The sunset can go.
+          expect(await turn.innerText(), name).toMatch(/^(Turn back before the end, by \d\d:\d\d( · sunset \d\d:\d\d)?|Turn back by \d\d:\d\d\. Going on to the end, you'd finish after dark · sunset \d\d:\d\d)$/);
           const words = await strip.evaluate((el) => [...el.children].filter((c) => !c.classList.contains('ahead')).some((c) => c.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 0.5));
           expect(words, `${name}: a line of the strip is cut`).toBe(false);
         }).toPass({ timeout: 5_000 }).finally(() => shot(page, testInfo, `strip-${name}-${font}${slow ? '-slow' : ''}`));

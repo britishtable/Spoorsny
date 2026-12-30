@@ -85,7 +85,7 @@ test("says when the hiker will finish only once it knows the walk's pace", { tag
   expect(hours).toBeLessThan(atThatSpeed * 1.8);
   await expect(strip).not.toContainText('sunset');
 
-  await readWhole(page, [finish, strip.getByText(/^Turn back by/)]);
+  await readWhole(page, [finish, strip.locator('.turn', { hasText: 'Turn back' })]);
   await page.screenshot({ path: testInfo.outputPath('finish-320.png') });
 });
 
