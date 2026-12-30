@@ -2,9 +2,10 @@
   import { get } from 'svelte/store';
   import { base } from '$app/paths';
   import { hikes, routeNotes, viewer, replaceAll } from '$lib/journal/store';
-  import { serialize, parse, merge, replaceEffect, exportableHikes, exportableNotes, exportableVisits, collectTracks, importTracks, type ExportedWords } from '$lib/journal/io';
+  import { serialize, parse, merge, replaceEffect, exportableHikes, exportableNotes, exportableVisits, collectTracks, importTracks, trackIdsIn, type ExportedWords } from '$lib/journal/io';
   import { loadVisits, visitRecords } from '$lib/visits/store';
   import { loadLandmarkIndex } from '$lib/visits/landmark-index';
+  import { deleteLinesOfRemoved } from '$lib/library/remove';
   import { loadTracks, trackRecords } from '$lib/tracks/store';
   import { downloadTrackFile } from '$lib/tracks/sync';
   import { NATIVE } from '$lib/native/flag';
@@ -258,16 +259,21 @@
   async function applyImport(confirmed = false) {
     if (!pending) return;
     error = null;
+    // As asked, whatever is chosen while it runs.
+    const [text, how] = [pending, mode];
     try {
-      const incoming = parse(pending);
-      if (mode === 'replace' && !confirmed) {
+      const incoming = parse(text);
+      if (how === 'replace' && !confirmed) {
         confirming = replaceEffect(current(), incoming, get(viewer));
         return;
       }
       confirming = null;
-      await replaceAll(merge(current(), incoming, mode, get(viewer)));
+      const merged = () => merge(current(), incoming, how, get(viewer));
+      // A hike that goes takes its line with it: left, that would come back as a hike of its own or a route to follow.
+      if (how === 'replace') await deleteLinesOfRemoved(current().hikes, merged().hikes, trackIdsIn(text));
+      await replaceAll(merged());
       // Tracks are only ever added: one the phone already has stays as it is.
-      await importTracks(pending);
+      await importTracks(text);
       pending = null;
     } catch (err) {
       error = (err as Error).message;
@@ -373,7 +379,7 @@
           <p class="ks-row-title" id="replace-title">Replace what's on this phone?</p>
           <p class="ks-row-about" id="replace-about">
             This removes {count(confirming.hikes, 'hike', 'hikes')} and {count(confirming.notes, 'route note', 'route notes')}
-            from this phone and puts the file's in their place.
+            from this phone and puts the file's in their place. A hike's line goes with it, unless the file has that line.
             {#if confirming.fromAccount > 0}
               {count(confirming.fromAccount, 'of them is', 'of them are')} saved to your account and will be deleted there too.
             {/if}

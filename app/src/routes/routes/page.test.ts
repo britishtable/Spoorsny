@@ -13,10 +13,12 @@ vi.mock('$app/navigation', async () => {
 
 import Page from './+page.svelte';
 import { addTracks, applyServerTrack, savedTracks, loadTracks, trackRecords } from '$lib/tracks/store';
-import { hikes, journalLoaded, logHike, viewer } from '$lib/journal/store';
+import { applyServerHike, hikes, journalLoaded, logHike, viewer } from '$lib/journal/store';
+import { hikeOf } from '$lib/library/fixtures';
 import { saDate } from '$lib/journal/sa-date';
 import { trackRequest } from '$lib/tracks/request';
 import { guidance } from '$lib/map/guidance';
+import { ownRoutes } from '$lib/library/store';
 import { importOpened, openedTrack } from '$lib/tracks/opened';
 import type { ParsedTrack } from '$lib/tracks/gpx';
 
@@ -117,6 +119,61 @@ describe('Routes to follow', () => {
     await addTracks([{ ...plan, name: 'a' }, { ...plan, name: 'b' }], 'recorded');
     render(Page);
     expect(await screen.findByText('2 recordings could not be read.')).toBeTruthy();
+  });
+
+  describe('a recording whose hike was deleted', () => {
+    /** The deleted hike was made for it, under its id. */
+    async function left() {
+      const [t] = await addTracks([climb], 'recorded');
+      await applyServerHike(hikeOf({ id: t.id, trackId: t.id, title: '', date: null, deleted: true }));
+      return t;
+    }
+
+    it('is listed, with its eye, and opens as a route does', async () => {
+      const t = await left();
+      render(Page);
+      await waitFor(() => expect(rows()).toHaveLength(1));
+      expect(norm(rows()[0].textContent)).toBe('Hex day 2 1.1 km · 200 m · 1 h 00');
+      await fireEvent.click(screen.getByRole('button', { name: 'Show Hex day 2 on the map' }));
+      await waitFor(() => expect(get(savedTracks)[0].visible).toBe(false));
+      go(`/routes?id=${t.id}`);
+      await waitFor(() => expect(nameOf()).toBe('Hex day 2'));
+      expect(document.querySelector('.profile')).toBeTruthy();
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Follow' }).disabled).toBe(false);
+    });
+
+    it('says nothing of a file when its heights are from the map', async () => {
+      const t = await left();
+      await applyServerTrack(t.id, (c) => c && { ...c, heightsFrom: 'map', mapHeights: [[100, 300]] });
+      go(`/routes?id=${t.id}`);
+      render(Page, { heights: async () => {} });
+      await waitFor(() => expect(nameOf()).toBe('Hex day 2'));
+      expect(screen.queryByText(/the file had none/)).toBeNull();
+    });
+
+    it('is made a new hike by "I walked this", with its times, and the deleted one stays so', async () => {
+      const t = await left();
+      go(`/routes?id=${t.id}`);
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: 'I walked this' }));
+      await fireEvent.click(await screen.findByRole('button', { name: 'Save hike' }));
+      await waitFor(() => expect(h.goto).toHaveBeenCalled());
+      expect(get(hikes).get(t.id)!.deleted).toBe(true);
+      expect([...get(hikes).values()].filter((x) => !x.deleted)).toEqual([
+        expect.objectContaining({ trackId: t.id, title: 'Hex day 2', date: '1970-01-01', startedAt: new Date(1_000).toISOString() })
+      ]);
+      expect(get(ownRoutes)).toEqual([]);
+    });
+
+    it('is deleted for good', async () => {
+      const t = await left();
+      go(`/routes?id=${t.id}`);
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+      await fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(get(savedTracks)).toEqual([]));
+      expect(await screen.findByText(/^No routes to follow yet/)).toBeTruthy();
+    });
   });
 
   it('imports a GPX file and opens the new route', async () => {

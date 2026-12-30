@@ -23,7 +23,7 @@ export interface Pairing { hikeId: string; trackId: string }
 export interface Library {
   /** Live hikes, each with the line it owns, newest first. Not one made for a track another hike points at. */
   hikes: OwnHike[];
-  /** Imported tracks no live hike owns. */
+  /** Imported tracks no live hike owns, and recordings whose own hike was deleted: kept in reach, and no hike again. */
   routes: SavedTrack[];
   /** Recorded tracks that need a hike made. */
   adopt: Adoption[];
@@ -116,7 +116,7 @@ export function adoptionOf(t: SavedTrack): Adoption {
   };
 }
 
-/** `tombstones`: ids of deleted hikes not among `hikes`. A recording under one is never made a hike again. */
+/** `tombstones`: ids of deleted hikes not among `hikes`. A recording under one is never made a hike again: it is a route to follow. */
 export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: ReadonlySet<string> = new Set()): Library {
   const live = hikes.filter((h) => !h.deleted);
   const liveTracks = new Map(tracks.filter((t) => !t.deleted).map((t) => [t.id, t]));
@@ -147,8 +147,7 @@ export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: Readonl
   let unread = 0;
   for (const t of liveTracks.values()) {
     if (owned.has(t.id)) continue;
-    if (t.source === 'imported') { routes.push(t); continue; }
-    if (gone.has(t.id)) continue;
+    if (t.source === 'imported' || gone.has(t.id)) { routes.push(t); continue; }
     const times = taken.has(t.id) ? null : timesOf(t);
     if (times) recordings.set(t.id, times);
     else unread++;

@@ -42,23 +42,30 @@ export async function collectTracks(
   return { tracks, leftOut };
 }
 
+/** The entries for tracks in an export file, as they stand; none in one that has none or cannot be read. */
+function tracksIn(json: string): unknown[] {
+  try {
+    const list = (JSON.parse(json) as { tracks?: unknown } | null)?.tracks;
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The ids of the tracks an export file has, whether or not they can be read from it. */
+export function trackIdsIn(json: string): Set<string> {
+  return new Set(tracksIn(json).flatMap((t) => (t as Partial<ExportedTrack> | null)?.id ?? []));
+}
+
 /**
  * Puts back the tracks of a version 3 export that the phone doesn't have, under their own ids,
  * on no account and waiting to sync. A track the phone already has (by id) is left as it is.
  * An entry that is malformed or whose GPX doesn't read is skipped and counted.
  */
 export async function importTracks(json: string): Promise<{ restored: number; skipped: number }> {
-  let data: unknown;
-  try {
-    data = JSON.parse(json);
-  } catch {
-    return { restored: 0, skipped: 0 };
-  }
-  const list = (data as { tracks?: unknown } | null)?.tracks;
-  if (!Array.isArray(list)) return { restored: 0, skipped: 0 };
   let restored = 0;
   let skipped = 0;
-  for (const x of list) {
+  for (const x of tracksIn(json)) {
     const t = x as Partial<ExportedTrack> | null;
     if (
       !t || typeof t.id !== 'string' || !t.id || typeof t.name !== 'string' || typeof t.gpx !== 'string' ||

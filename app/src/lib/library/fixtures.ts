@@ -154,10 +154,34 @@ export const CASES: Case[] = [
     expected: NOTHING
   },
   {
-    name: 'a tombstone under the track’s own id keeps it from becoming a hike',
+    name: 'a tombstone under a live recording’s own id keeps it from becoming a hike, and it is a route to follow',
     hikes: [hikeOf({ id: 't1', trackId: 't1', date: null, deleted: true })],
     tracks: [trackOf({ id: 't1' }), trackOf({ id: 't2' })],
     tombstones: ['t2'],
+    expected: { ...NOTHING, routes: ['t1', 't2'] }
+  },
+  {
+    name: 'a recording with a tombstone under its own id is the line of another live hike that points at it',
+    hikes: [hikeOf({ id: 't1', trackId: 't1', date: null, deleted: true }), hikeOf({ id: 'own', trackId: 't1' })],
+    tracks: [trackOf({ id: 't1' })],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 'own', line: 't1' }] }
+  },
+  {
+    name: 'a recording with a tombstone under its own id is a route to follow whatever its times, and is not paired',
+    hikes: [
+      hikeOf({ id: 't1', trackId: 't1', date: null, deleted: true }),
+      hikeOf({ id: 'h1', startedAt: '2026-12-01T08:00:00Z', finishedAt: '2026-12-01T10:00:00Z' })
+    ],
+    tracks: [trackOf({ id: 't1' }), trackOf({ id: 't2', startedAt: null, endedAt: null })],
+    tombstones: ['t2'],
+    expected: { ...NOTHING, hikes: [{ id: 'h1', line: null }], routes: ['t1', 't2'] }
+  },
+  {
+    name: 'a deleted recording with a tombstone under its own id is nothing',
+    hikes: [hikeOf({ id: 't1', trackId: 't1', date: null, deleted: true })],
+    tracks: [trackOf({ id: 't1', deleted: true, segments: [] })],
+    tombstones: [],
     expected: NOTHING
   },
   {

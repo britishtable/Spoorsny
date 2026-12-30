@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * Routes to follow: the lines the hiker means to walk, imported from GPX files, apart from the walks they did
-   * (Hikes). Each can be shown on the map, followed, renamed, exported and deleted, and once walked is made a
+   * (Hikes); and a recording left when its hike was deleted. Each can be shown on the map, followed, renamed, exported and deleted, and once walked is made a
    * hike, which then has the line. The list and the open route are one page: the route is in the address (?id=).
    */
   import { onMount, tick } from 'svelte';
@@ -292,7 +292,7 @@
       <!-- No points yet: no profile to draw. -->
     {:else if open.ascentM !== null}
       <div class="profile"><RouteProfile {stretches} climbM={figuresOf(open).ascentM} /></div>
-      {#if open.heightsFrom === 'map'}<p class="note">Heights read from the map: the file had none.</p>{/if}
+      {#if open.heightsFrom === 'map' && open.source === 'imported'}<p class="note">Heights read from the map: the file had none.</p>{/if}
     {:else if reading === open.id}
       <p class="note">Reading heights from the map…</p>
     {:else}

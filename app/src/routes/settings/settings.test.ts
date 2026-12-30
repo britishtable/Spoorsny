@@ -7,7 +7,11 @@ vi.mock('$lib/native/flag', () => ({ get NATIVE() { return native.on; } }));
 vi.mock('$lib/native/export', () => ({ shareExport: native.shareExport, shareBlob: native.shareBlob }));
 vi.mock('$lib/native/track-health', () => ({ shareRecordingLog: native.shareLog }));
 import Page from './+page.svelte';
-import { hikes, viewer, replaceAll, logHike } from '$lib/journal/store';
+import { applyServerHike, hikes, journalLoaded, viewer, replaceAll, logHike } from '$lib/journal/store';
+import { serialize } from '$lib/journal/io';
+import { hikeOf, trackOf } from '$lib/library/fixtures';
+import { ownHikes, ownRoutes } from '$lib/library/store';
+import { applyServerTrack, trackGpx, trackRecords } from '$lib/tracks/store';
 import { configureSession, restoreSession, defaultHikeVisibility, type StoredSession } from '$lib/account/session';
 
 const json = (body: unknown, status = 200) =>
@@ -81,6 +85,101 @@ describe('settings', () => {
     await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
     await fireEvent.click(await screen.findByRole('button', { name: 'Replace them' }));
     await waitFor(() => expect([...get(hikes).values()].map((h) => h.routeId)).toEqual(['r9']));
+  });
+
+  describe('Replace and the lines of the hikes it removes', () => {
+    const wipe = async () => {
+      for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);
+      viewer.set(null);
+    };
+    beforeEach(wipe);
+    afterEach(wipe);
+    const live = () => get(trackRecords).filter((t) => !t.deleted).map((t) => t.id).sort();
+    const line = (id: string, over = {}) => applyServerTrack(id, () => trackOf({ id, ...over }));
+    async function replaceWith(text: string) {
+      render(Page);
+      const file = new File([text], 'spoorsny-data.json', { type: 'application/json' });
+      vi.spyOn(file, 'text').mockResolvedValue(text);
+      const input = screen.getByLabelText(/import file/i) as HTMLInputElement;
+      Object.defineProperty(input, 'files', { value: [file] });
+      await fireEvent.change(input);
+      await fireEvent.click(screen.getByLabelText('Replace'));
+      await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+      expect((await screen.findByRole('alertdialog')).textContent).toContain("A hike's line goes with it");
+      await fireEvent.click(screen.getByRole('button', { name: 'Replace them' }));
+      await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: /apply import/i }).disabled).toBe(true));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    }
+    const none = serialize({ hikes: [], routeNotes: [] });
+
+    it('deletes them, recorded and imported, and leaves what no removed hike has', async () => {
+      await line('recorded');
+      await line('imported', { source: 'imported' });
+      await line('plan', { source: 'imported' });
+      await applyServerHike(hikeOf({ id: 'h1', trackId: 'recorded' }));
+      await applyServerHike(hikeOf({ id: 'h2', trackId: 'imported' }));
+      await replaceWith(none);
+      expect(live()).toEqual(['plan']);
+      expect(get(hikes).size).toBe(0);
+      expect(get(ownRoutes).map((t) => t.id)).toEqual(['plan']);
+    });
+
+    it('keeps one the file has, and one a hike in the file points at', async () => {
+      for (const id of ['in-file', 'pointed-at', 'neither']) {
+        await line(id);
+        await applyServerHike(hikeOf({ id: `h-${id}`, trackId: id }));
+      }
+      const t = trackOf({ id: 'in-file' });
+      await replaceWith(serialize({
+        hikes: [hikeOf({ id: 'theirs', trackId: 'pointed-at' })], routeNotes: [],
+        tracks: [{ id: t.id, name: t.name, source: t.source, addedAt: t.addedAt, gpx: trackGpx(t) }]
+      }));
+      expect(live()).toEqual(['in-file', 'pointed-at']);
+      expect(get(ownHikes).find((o) => o.hike.id === 'theirs')?.line?.id).toBe('pointed-at');
+    });
+
+    it('signed in, deletes them from the account too, one not downloaded yet with them, and nothing comes back', async () => {
+      journalLoaded.set(true);
+      viewer.set('u1');
+      await line('t1', { owner: 'u1', uploaded: true });
+      await applyServerHike(hikeOf({ id: 't1', trackId: 't1', owner: 'u1' }));
+      await applyServerHike(hikeOf({ id: 'h2', trackId: 'on-its-way', owner: 'u1' }));
+      await replaceWith(none);
+      expect(live()).toEqual([]);
+      expect(get(trackRecords).map((t) => [t.id, t.deleted, t.pending]).sort()).toEqual([['on-its-way', true, true], ['t1', true, true]]);
+      expect([...get(hikes).values()].every((h) => h.deleted)).toBe(true);
+      expect(get(ownRoutes)).toEqual([]);
+    });
+
+    it("signed out, leaves an account's hikes and lines alone, and one another account's hike has", async () => {
+      await line('theirs', { owner: 'user-a' });
+      await line('shared');
+      await applyServerHike(hikeOf({ id: 'h-a', trackId: 'shared', owner: 'user-a' }));
+      await applyServerHike(hikeOf({ id: 'mine', trackId: 'theirs' }));
+      await applyServerHike(hikeOf({ id: 'mine-too', trackId: 'shared', date: '2026-11-01' }));
+      await replaceWith(none);
+      expect(live()).toEqual(['shared', 'theirs']);
+      expect([...get(hikes).keys()]).toEqual(['h-a']);
+    });
+
+    it('removes no hike when a line cannot be deleted, and says so', async () => {
+      await line('t1');
+      await applyServerHike(hikeOf({ id: 'h1', trackId: 't1' }));
+      const tracks = await import('$lib/tracks/store');
+      const boom = vi.spyOn(tracks, 'deleteTrack').mockRejectedValue(new Error('disk full'));
+      render(Page);
+      const file = new File([none], 'x.json');
+      vi.spyOn(file, 'text').mockResolvedValue(none);
+      const input = screen.getByLabelText(/import file/i) as HTMLInputElement;
+      Object.defineProperty(input, 'files', { value: [file] });
+      await fireEvent.change(input);
+      await fireEvent.click(screen.getByLabelText('Replace'));
+      await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+      await fireEvent.click(await screen.findByRole('button', { name: 'Replace them' }));
+      expect(await screen.findByText('disk full')).toBeTruthy();
+      expect([...get(hikes).keys()]).toEqual(['h1']);
+      boom.mockRestore();
+    });
   });
 
   it('changing the file or the mode puts the Replace question away', async () => {

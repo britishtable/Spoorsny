@@ -154,7 +154,7 @@ it('a recording whose id is taken by a hike with another line is counted, not lo
 it('a tombstone under a recording’s own id stops it being paired too', () => {
   const h = hikeOf({ id: 'h', startedAt: '2026-12-01T08:00:00Z', finishedAt: '2026-12-01T09:00:00Z' });
   expect(library([h], [trackOf({ id: 't' })]).pair).toHaveLength(1);
-  expect(library([h], [trackOf({ id: 't' })], new Set(['t']))).toMatchObject({ pair: [], adopt: [], routes: [], unread: 0 });
+  expect(library([h], [trackOf({ id: 't' })], new Set(['t']))).toMatchObject({ pair: [], adopt: [], routes: [{ id: 't' }], unread: 0 });
 });
 it('a recording with only one of its two times is counted unread', () => {
   expect(library([], [trackOf({ id: 'a', endedAt: null }), trackOf({ id: 'b', startedAt: null })])).toMatchObject({ adopt: [], pair: [], unread: 2 });

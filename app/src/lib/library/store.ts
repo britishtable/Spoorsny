@@ -47,7 +47,7 @@ export const walkedOwnHikes: Readable<OwnHike[]> = derived([ownHikes, walkedHike
   const walked = new Set($walked.map((h) => h.id));
   return $own.filter(({ hike }) => walked.has(hike.id));
 });
-/** Imported tracks no hike owns. */
+/** Imported tracks no hike owns, and recordings whose hike was deleted. */
 export const ownRoutes: Readable<SavedTrack[]> = derived(own, ($o) => $o.routes);
 /** How many recordings cannot be read as a walk, and so are in neither list. */
 export const unreadRecordings: Readable<number> = derived(own, ($o) => $o.unread);
