@@ -39,7 +39,7 @@
   } from '$lib/data/purposes';
   import { areaPlaces, listedOnce, loadParks, loadWriteUps, parkRows, placesInShape, readAreaShapes, shapeCentre, type ListedPlace } from '$lib/data/explore';
   import type { Landmark } from '$lib/map/landmarks';
-  import { placeRequest } from '$lib/map/place-request';
+  import { placeRequest, placeFromUrl } from '$lib/map/place-request';
   import type { PlaceEntry } from '$lib/map/places';
   import { drawnByDay, hikeDays, openHike } from '$lib/map/multi-day-state';
   import PurposeControl from '$lib/components/PurposeControl.svelte';
@@ -119,6 +119,21 @@
       enterArea(id);
     }
     setPurposeState(purposeFromUrl(page.url));
+  });
+  // A link from outside to a place on the map (?place, ?at: the games link each hole's flag): there,
+  // in whichever region it is, with its card, as a search pick goes. Once for each such address, so
+  // stepping Back to it later does not take the map away again.
+  let placeLinkTaken = '';
+  $effect(() => {
+    if (!browser) return;
+    const req = placeFromUrl(page.url);
+    const key = page.url.search;
+    untrack(() => {
+      if (!req || placeLinkTaken === key) return;
+      placeLinkTaken = key;
+      if (req.regionId !== get(currentRegion).id) currentRegion.set(regionById(req.regionId));
+      placeRequest.set(req);
+    });
   });
   // The store outlives this page; the purpose must not. Leaving home (a route's page, say) and
   // coming back renders from the address again, never from what was on before.
