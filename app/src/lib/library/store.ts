@@ -8,7 +8,15 @@ import { library, type OwnHike } from './rule';
  * on the map and take them off.
  */
 
-interface Own { hikes: OwnHike[]; routes: SavedTrack[]; unread: number; lines: Map<string, { kind: 'hike' | 'route'; track: SavedTrack }> }
+type Kind = 'hike' | 'route';
+interface Own {
+  hikes: OwnHike[];
+  routes: SavedTrack[];
+  unread: number;
+  /** Every live track of the viewer's, in a list or not. */
+  tracks: SavedTrack[];
+  kinds: ReadonlyMap<string, Kind>;
+}
 
 /**
  * The rule, run once for each change; all below reads this. As in adoption, every hike is looked at,
@@ -22,9 +30,9 @@ const own: Readable<Own> = derived([visibleHikes, savedTracks, hikes], ([$visibl
   const { hikes: all, routes, unread } = library([...$hikes.values()], $tracks);
   const mine = new Set($visible.map((h) => h.id));
   const listed = all.filter(({ hike }) => mine.has(hike.id));
-  const lines: Own['lines'] = new Map(routes.map((track) => [track.id, { kind: 'route', track }]));
-  for (const { line } of listed) if (line) lines.set(line.id, { kind: 'hike', track: line });
-  return { hikes: listed, routes, unread, lines };
+  const toFollow = new Set(routes);
+  const kinds = new Map($tracks.map((t): [string, Kind] => [t.id, toFollow.has(t) ? 'route' : 'hike']));
+  return { hikes: listed, routes, unread, tracks: $tracks, kinds };
 });
 
 /** `own` as it is now, for what cannot wait or is asked often. Followed before the stores below, so whoever they tell finds it up to date. */
@@ -39,34 +47,40 @@ export const ownRoutes: Readable<SavedTrack[]> = derived(own, ($o) => $o.routes)
 export const unreadRecordings: Readable<number> = derived(own, ($o) => $o.unread);
 
 /**
- * What a track is to the viewer; null for one in neither list. Reads what is known now: to hear of
- * changes, follow `ownHikes` and `ownRoutes`, not the tracks, which can tell of a change before this knows it.
+ * What each of the viewer's tracks is, by its id. Tells of every change that could alter what `kindOfLine`
+ * says: follow this to know when to ask again, not the tracks, which can tell of a change before it is known here.
  */
-export const kindOfLine = (id: string): 'hike' | 'route' | null => current.lines.get(id)?.kind ?? null;
+export const lineKinds: Readable<ReadonlyMap<string, Kind>> = derived(own, ($o) => $o.kinds);
 
-/** Writes those of `ids` that are a hike's line or a route and are not so already. */
-async function put(ids: Iterable<string>, on: boolean, may: (t: SavedTrack) => boolean = () => true): Promise<void> {
-  const changing = [...new Set(ids)].filter((id) => {
-    const track = current.lines.get(id)?.track;
-    return track !== undefined && track.visible !== on && may(track);
-  });
-  await Promise.all(changing.map((id) => setTrackVisible(id, on)));
+/**
+ * What a track is, as known now; null when it is not a live track of the viewer's. A recording still
+ * without a hike is a hike's all the same: it is a walk, and about to be given one.
+ */
+export const kindOfLine = (id: string): Kind | null => current.kinds.get(id) ?? null;
+
+/** The lines the lists show: those the hiker can put on the map. */
+const listedLines = (): SavedTrack[] => [...current.hikes.flatMap(({ line }) => line ?? []), ...current.routes];
+
+/** Writes those of `tracks` that are not so already. */
+async function put(tracks: SavedTrack[], on: boolean): Promise<void> {
+  await Promise.all(tracks.filter((t) => t.visible !== on).map((t) => setTrackVisible(t.id, on)));
 }
 
 /** Puts one line on the map, or takes it off. */
 export async function setOnMap(lineId: string, on: boolean): Promise<void> {
   await loadTracks();
-  await put([lineId], on);
+  await put(listedLines().filter((t) => t.id === lineId), on);
 }
 
 /** Turns these on and leaves the others as they are. One whose points have not downloaded has nothing to draw, and is skipped. */
 export async function showOnMap(lineIds: string[]): Promise<void> {
   await loadTracks();
-  await put(lineIds, true, (t) => !t.needsFile);
+  const asked = new Set(lineIds);
+  await put(listedLines().filter((t) => asked.has(t.id) && !t.needsFile), true);
 }
 
-/** Takes every hike's line and every route off the map. */
+/** Takes every line of the viewer's off the map: a recording still without a hike too, as nothing is to be left. */
 export async function hideAll(): Promise<void> {
   await loadTracks();
-  await put(current.lines.keys(), false);
+  await put(current.tracks, false);
 }

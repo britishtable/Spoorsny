@@ -71,7 +71,7 @@ describe('the hikes and routes the pages read', () => {
     app.viewer.set('user-b');
     expect(app.hikeIds()).toEqual([['h-b', null]]);
     expect(app.routeIds()).toEqual([]);
-    expect([app.kindOfLine('theirs'), app.kindOfLine('walked')]).toEqual([null, null]);
+    expect([app.kindOfLine('theirs'), app.kindOfLine('walked')]).toEqual([null, 'hike']);
   });
 
   it('signed out, keep an account’s hikes with their lines, and its routes', async () => {
@@ -108,22 +108,33 @@ describe('the hikes and routes the pages read', () => {
 });
 
 describe('what a line is', () => {
-  it('is a hike’s when a live hike owns it, a route for an import none owns, and neither otherwise', async () => {
+  it('is a hike’s when a live hike owns it, a route for an import none owns, and nothing for no live track', async () => {
     await app.seedTrack({ id: 'walked', source: 'imported' });
     await app.seedTrack({ id: 'gpx', source: 'imported' });
-    await app.seedTrack({ id: 'waiting' });
+    await app.seedTrack({ id: 'gone', deleted: true });
     await app.seedHike({ id: 'h1', trackId: 'walked' });
-    expect(['walked', 'gpx', 'waiting', 'nothing'].map(app.kindOfLine)).toEqual(['hike', 'route', null, null]);
+    expect(['walked', 'gpx', 'gone', 'nothing'].map(app.kindOfLine)).toEqual(['hike', 'route', null, null]);
     await app.seedHike({ id: 'h1', trackId: 'walked', deleted: true });
     expect(app.kindOfLine('walked')).toBe('route');
   });
 
+  it('is a hike’s for a recording still without one: to be given one, split from one, or not readable as a walk', async () => {
+    await app.seedTrack({ id: 'waiting' });
+    await app.seedTrack({ id: 'split', startedAt: Date.parse('2026-12-05T08:00:00Z'), endedAt: Date.parse('2026-12-05T10:00:00Z') });
+    await app.seedHike({ id: 'h1', date: '2026-12-05', startedAt: '2026-12-05T08:00:00.000Z', finishedAt: '2026-12-05T09:00:00.000Z' });
+    await app.seedTrack({ id: 'no-times', startedAt: null, endedAt: null });
+    expect(app.hikeIds()).toEqual([['h1', null]]);
+    expect(['waiting', 'split', 'no-times'].map(app.kindOfLine)).toEqual(['hike', 'hike', 'hike']);
+  });
+
   it('is already up to date for whoever is told of the change', async () => {
     const seen: (string | null)[] = [];
-    const stop = app.ownRoutes.subscribe(() => seen.push(app.kindOfLine('gpx')));
+    const note = () => { seen.push(app.kindOfLine('gpx')); };
+    const stops = [app.ownRoutes.subscribe(note), app.lineKinds.subscribe(note)];
     await app.seedTrack({ id: 'gpx', source: 'imported' });
-    stop();
-    expect(seen).toEqual([null, 'route']);
+    await app.seedHike({ id: 'h1', trackId: 'gpx' });
+    for (const stop of stops) stop();
+    expect(seen).toEqual([null, null, 'route', 'route', 'hike', 'hike']);
   });
 });
 
@@ -156,6 +167,13 @@ describe('putting lines on the map', () => {
   });
 
   it('hides every hike’s line and every route', async () => {
+    await app.hideAll();
+    expect(app.onMap()).toEqual([]);
+  });
+
+  it('hides a recording still waiting for its hike too, and one that cannot be read as a walk', async () => {
+    await app.seedTrack({ id: 'waiting', visible: true });
+    await app.seedTrack({ id: 'no-times', startedAt: null, endedAt: null, visible: true });
     await app.hideAll();
     expect(app.onMap()).toEqual([]);
   });
