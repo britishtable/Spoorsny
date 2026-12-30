@@ -159,12 +159,17 @@
   async function heightsFromMap(id: string): Promise<void> {
     const t = $savedTracks.find((x) => x.id === id);
     const region = t ? trackRegion(t) : null;
-    if (t && region && wantsMapHeights(t)) await giveHeights(id, terrainReader(region));
+    if (t && region && (wantsMapHeights(t) || t.heightsFrom === 'map')) await giveHeights(id, terrainReader(region));
   }
   let reading = $state<string | null>(null);
   $effect(() => {
     const id = open?.id;
-    if (!id || !open || !wantsMapHeights(open) || locked) return;
+    if (!id || !open || locked) return;
+    // Heights it has from the map are read again where the map's have been put right since, with nothing said.
+    if (!wantsMapHeights(open)) {
+      if (open.heightsFrom === 'map') void heights(id).catch(() => {});
+      return;
+    }
     reading = id;
     void heights(id).catch(() => {}).finally(() => { if (reading === id) reading = null; });
   });

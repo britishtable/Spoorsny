@@ -108,18 +108,24 @@ export async function refreshManifest(): Promise<void> {
   }
 }
 
-function serve(id: string, region: TileRegion, uris: string[]): void {
-  region.files.forEach((f, i) => registerArchive(tileFileUrl(f.name, id), fs!.toUrl(uris[i])));
+type Whole = { version: string; bytes: number; uris: string[]; terrain?: string };
+const terrainOf = (r: TileRegion | undefined) => r?.files.find((f) => f.name === 'terrain')?.sha256;
+
+function serve(id: string, region: TileRegion, found: Whole): void {
+  // Which terrain the copy holds, for the heights read from it (tracks/store.ts): `region` may be a newer one.
+  const listed = [site, bundled].map((m) => m?.regions.find((r) => r.id === id && r.version === found.version));
+  const terrain = found.terrain ?? terrainOf(listed.find((r) => r));
+  region.files.forEach((f, i) => registerArchive(tileFileUrl(f.name, id), fs!.toUrl(found.uris[i]), ...(f.name === 'terrain' ? [terrain] : [])));
 }
 
 /** What is whole on the phone for a region: its note and the four files' URIs, else null. */
 const onPhone = (id: string, region: TileRegion) => wholeAt(dirOf(id), region);
 
 /** A whole copy in one folder: its note and every file the region has, else null. */
-async function wholeAt(dir: string, region: TileRegion): Promise<{ version: string; bytes: number; uris: string[] } | null> {
+async function wholeAt(dir: string, region: TileRegion): Promise<Whole | null> {
   const text = await fs!.readText(noteOf(dir));
   if (!text) return null;
-  let note: { version?: unknown; bytes?: unknown };
+  let note: { version?: unknown; bytes?: unknown; terrain?: unknown };
   try {
     note = JSON.parse(text);
   } catch {
@@ -132,7 +138,7 @@ async function wholeAt(dir: string, region: TileRegion): Promise<{ version: stri
     if (!uri) return null;
     uris.push(uri);
   }
-  return { version: note.version, bytes: note.bytes, uris };
+  return { version: note.version, bytes: note.bytes, uris, ...(typeof note.terrain === 'string' ? { terrain: note.terrain } : {}) };
 }
 
 /**
@@ -165,7 +171,7 @@ export async function checkRegionPack(regionId: string): Promise<void> {
     set(regionId, { status: 'absent', progress: 0 });
     return;
   }
-  serve(regionId, region, found.uris);
+  serve(regionId, region, found);
   set(regionId, withUpdate(regionId, { status: 'ready', progress: 1, version: found.version, bytes: found.bytes }));
 }
 
@@ -234,7 +240,7 @@ export async function downloadRegionPack(regionId: string): Promise<void> {
       if (got !== f.bytes) throw new Error(`The ${f.name} file came through incomplete (${got ?? 0} of ${f.bytes} bytes)`);
       done += f.bytes;
     }
-    await fs.writeText(noteOf(fresh), JSON.stringify({ version: region.version, bytes: region.bytes }));
+    await fs.writeText(noteOf(fresh), JSON.stringify({ version: region.version, bytes: region.bytes, terrain: terrainOf(region) }));
     // The swap. The map lets go of the old copy, which waits aside until the new one is in
     // place and reads back whole; only then is it deleted.
     const aside = asideOf(dir);
@@ -256,7 +262,7 @@ export async function downloadRegionPack(regionId: string): Promise<void> {
       }
       throw e;
     }
-    serve(regionId, region, found.uris);
+    serve(regionId, region, found);
     set(regionId, withUpdate(regionId, { status: 'ready', progress: 1, version: found.version, bytes: found.bytes }));
     await fs.removeDir(aside).catch(() => {});
   } catch (e) {
@@ -266,7 +272,7 @@ export async function downloadRegionPack(regionId: string): Promise<void> {
     const old = await oldCopy(regionId).catch(() => null);
     if (old) {
       // Served again whether or not the swap had let go of it: registering twice is harmless.
-      serve(regionId, old.region, old.found.uris);
+      serve(regionId, old.region, old.found);
       set(regionId, withUpdate(regionId, { status: 'ready', progress: 1, version: old.found.version, bytes: old.found.bytes, error }));
     } else {
       set(regionId, { status: 'error', progress: 0, error });

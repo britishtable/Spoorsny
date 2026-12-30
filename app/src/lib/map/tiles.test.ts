@@ -9,6 +9,20 @@ vi.mock('$lib/native/flag', () => ({ NATIVE: true }));
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe('the version of an archive read from', () => {
+  it('is the published one, unless the phone has its own copy: then that copy’s, or none where it is not known', async () => {
+    vi.resetModules();
+    const { archiveHash, registerArchive, unregisterArchive } = await import('./tiles');
+    expect(archiveHash('k', 'site')).toBe('site');
+    registerArchive('k', 'https://localhost/a', 'phone');
+    expect(archiveHash('k', 'site')).toBe('phone');
+    registerArchive('k', 'https://localhost/a');
+    expect(archiveHash('k', 'site')).toBeUndefined();
+    unregisterArchive('k');
+    expect(archiveHash('k', 'site')).toBe('site');
+  });
+});
+
 describe('createTileProtocol (native)', () => {
   const KEY = tileFileUrl('trails', 'cape-town');
   const LOCAL = 'https://localhost/_capacitor_file_/data/packs/map-cape-town/trails.pmtiles';

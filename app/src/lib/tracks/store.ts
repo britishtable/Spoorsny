@@ -8,7 +8,7 @@ import type { ParsedTrack, TrackPt } from './gpx';
 import { FIGURES, walkedTrack, type Walked } from './walked';
 
 export { FIGURES };
-import { mapHeightsFor, withMapHeights, type TileReader } from './heights';
+import { mapHeightsFor, soundHeights, withMapHeights, type TileReader } from './heights';
 
 /**
  * My tracks: the tracks kept on this device, imported from GPX files or saved from a
@@ -36,6 +36,11 @@ export interface SavedTrack extends ParsedTrack {
    * had none, or kept beside a phone's recording in `mapHeights`.
    */
   heightsFrom?: 'map';
+  /**
+   * Which of the map's terrain they were read from (the archive's sha256); kept on this device. Absent
+   * where that is not known: terrain from before it was put right (rereadHeights).
+   */
+  terrain?: string;
   /**
    * A phone's recording only: the map's height under each point, segment by segment (null where it
    * has none). Its profile and climb read these; the points keep the GPS heights as recorded.
@@ -74,12 +79,35 @@ interface TracksDB extends DBSchema {
  * A track saved before accounts, as v2 wants it: every field kept, waiting for a first sync.
  * Also read on load, so a record the upgrade did not reach is still whole in memory.
  */
-function upgraded(t: SavedTrack): SavedTrack {
+function upgraded(kept: SavedTrack): SavedTrack {
+  const t = sound(kept);
   if (typeof t.updatedAt === 'string') return t;
   let movingS: number | null = null;
   try { movingS = whole(walkedTrack(t.segments ?? []).movingS); } catch { /* a figure, not the track: leave it unknown */ }
   const at = new Date(Number.isFinite(t.addedAt) ? t.addedAt : Date.now());
   return { ...t, updatedAt: at.toISOString(), deleted: false, owner: null, pending: true, uploaded: false, movingS };
+}
+
+/**
+ * The track with the heights no ground has taken out of those read from the map (heights.ts). One whose terrain
+ * is known was read soundly. Its own heights are never touched: a file may be of a walk anywhere.
+ */
+function sound(t: SavedTrack): SavedTrack {
+  if (t.heightsFrom !== 'map' || t.terrain !== undefined || !t.segments?.length) return t;
+  const mend = (s: TrackPt[], z: (number | null)[] | undefined) => (z?.length === s.length ? soundHeights(s, z) : z);
+  if (t.mapHeights) {
+    const mapHeights = t.mapHeights.map((z, i) => mend(t.segments[i] ?? [], z)!);
+    return mapHeights.every((z, i) => z === t.mapHeights![i]) ? t : { ...t, mapHeights };
+  }
+  let mended = false;
+  const segments = t.segments.map((s) => {
+    const own = s.map((p) => p[2]);
+    const z = mend(s, own)!;
+    if (z === own) return s;
+    mended = true;
+    return s.map((p, i): TrackPt => [p[0], p[1], z[i], p[3]]);
+  });
+  return mended ? { ...t, segments } : t;
 }
 
 let dbp: Promise<IDBPDatabase<TracksDB>> | null = null;
@@ -258,7 +286,8 @@ async function mutate(
   await loadTracks();
   const tx = (await db()).transaction('tracks', 'readwrite');
   const current = await tx.store.get(id);
-  const next = fn(current === undefined ? undefined : upgraded(current));
+  const made = fn(current === undefined ? undefined : upgraded(current));
+  const next = made ? sound(made) : made;
   if (next === null) await tx.store.delete(id);
   else if (next !== undefined) await tx.store.put(next);
   await tx.done;
@@ -303,9 +332,11 @@ export function wantsMapHeights(t: SavedTrack): boolean {
 /**
  * Gives a track that wantsMapHeights the map's, so it has a climb and a profile from the
  * terrain. Does nothing for any other, and nothing when the terrain cannot be read (no signal
- * and the region not downloaded): asking again later is harmless.
+ * and the region not downloaded): asking again later is harmless. One that has the map's gets
+ * them again where the map's have been put right since.
  */
 export async function giveHeights(id: string, read: TileReader): Promise<void> {
+  if (await rereadHeights(id, read)) notify();
   const t = await (await db()).get('tracks', id);
   if (!t || !wantsMapHeights(t) || t.deleted || t.needsFile || t.segments.length === 0) return;
   // Read-only here: don't read the terrain for a change that would be refused.
@@ -316,7 +347,7 @@ export async function giveHeights(id: string, read: TileReader): Promise<void> {
     if (!mapHeights) return;
     await edit(id, (c) =>
       wantsMapHeights(c) && c.segments.length === t.segments.length
-        ? { ...c, mapHeights, ...measure({ segments: c.segments, mapHeights }), heightsFrom: 'map' }
+        ? { ...c, mapHeights, ...measure({ segments: c.segments, mapHeights }), heightsFrom: 'map', terrain: read.terrain }
         : undefined);
     return;
   }
@@ -325,8 +356,41 @@ export async function giveHeights(id: string, read: TileReader): Promise<void> {
   // Only onto the points the heights were read for; the file goes up again with them.
   await edit(id, (c) =>
     wantsMapHeights(c) && c.segments.length === t.segments.length
-      ? { ...c, segments: filled.segments, ...measure(filled), heightsFrom: 'map', uploaded: false }
+      ? { ...c, segments: filled.segments, ...measure(filled), heightsFrom: 'map', terrain: read.terrain, uploaded: false }
       : undefined);
+}
+
+/** Whether a track's heights are the map's, of other terrain than `terrain`: what is not known is old. */
+export const oldHeights = (t: SavedTrack, terrain: string | undefined): boolean =>
+  t.heightsFrom === 'map' && terrain !== undefined && t.terrain !== terrain;
+
+/**
+ * Reads a track's heights again from the terrain here and measures it again, where they came from other terrain;
+ * once, as the track then says which. It is the same version of the track, put right: its `updatedAt` stays, so
+ * on the account it takes the place of that version and never of a later change. Nothing changes where the
+ * terrain cannot be read. True when the track now waits to be sent.
+ */
+export async function rereadHeights(id: string, read: TileReader): Promise<boolean> {
+  await loadTracks();
+  const t = get(list).find((x) => x.id === id);
+  if (!t || !oldHeights(t, read.terrain) || t.deleted || t.needsFile || !t.segments.length || trackLocked(t, get(viewer))) return false;
+  let failed = false;
+  const whole: TileReader = (z, x, y) => read(z, x, y).catch((e) => { failed = true; throw e; });
+  const beside = t.mapHeights !== undefined;
+  const bare = { ...t, segments: t.segments.map((s) => s.map((p): TrackPt => [p[0], p[1], null, p[3]])) };
+  const mapHeights = beside ? await mapHeightsFor(t, whole) : null;
+  const filled = beside ? null : await withMapHeights(bare, whole);
+  if (failed || (!mapHeights && !filled)) return false;
+  let sends = false;
+  await mutate(id, (c) => {
+    if (!c || c.deleted || !oldHeights(c, read.terrain) || c.segments.length !== t.segments.length) return undefined;
+    const points = mapHeights ? { segments: c.segments, mapHeights } : { segments: filled!.segments };
+    const figures = measure(points);
+    const changed = !!filled || (['distanceM', 'ascentM', 'movingS'] as const).some((k) => Math.round(c[k] ?? -1) !== Math.round(figures[k] ?? -1));
+    sends = changed && !c.syncError;
+    return { ...c, ...points, ...figures, terrain: read.terrain, pending: c.pending || sends, uploaded: filled ? false : c.uploaded };
+  });
+  return sends;
 }
 
 export async function renameTrack(id: string, name: string): Promise<void> {

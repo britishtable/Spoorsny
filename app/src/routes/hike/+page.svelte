@@ -18,7 +18,7 @@
   import { renderShareCard, shareHike } from '$lib/hike/share-image';
   import { cutOf, hidesEnds, pictureNote, pictureOf, type Cut } from '$lib/hike/share-picture';
   import { canReview, isLocked, journalLoaded, localDate, ownTitle, setSummary, viewer, visibleHikes } from '$lib/journal/store';
-  import { loadTracks, trackRecords, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
+  import { loadTracks, trackRecords, oldHeights, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
   import { mapHeightsFor } from '$lib/tracks/heights';
   import { trackRegion } from '$lib/tracks/layer';
   import { terrainReader } from '$lib/tracks/terrain-reader';
@@ -44,11 +44,13 @@
   let ground = $state.raw<{ of: SavedTrack['segments']; heights: (number | null)[][] } | null>(null);
   $effect(() => {
     const t = saved;
-    if (!t || !wantsMapHeights(t) || ground?.of === t.segments) return;
+    if (!t || (!wantsMapHeights(t) && t.heightsFrom !== 'map') || ground?.of === t.segments) return;
     const region = trackRegion(t);
     if (!region) return;
+    const read = terrainReader(region);
+    if (!wantsMapHeights(t) && !oldHeights(t, read.terrain)) return;
     let gone = false;
-    void mapHeightsFor(t, terrainReader(region)).then(
+    void mapHeightsFor(t, read).then(
       (heights) => { if (heights && !gone) ground = { of: t.segments, heights }; },
       () => {}
     );

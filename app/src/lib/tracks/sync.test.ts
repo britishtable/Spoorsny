@@ -13,6 +13,10 @@ import type { ParsedTrack } from './gpx';
 import { syntheticWalk } from '../hike/fixtures/synthetic-walk';
 import { makeSummary } from '../hike/summary-view';
 import { getMeta } from '$lib/journal/db';
+import type { DemTile } from './heights';
+
+const map = vi.hoisted(() => ({ terrain: undefined as string | undefined, read: async (): Promise<DemTile | null> => null }));
+vi.mock('./terrain-reader', () => ({ terrainReader: () => Object.assign(() => map.read(), { terrain: map.terrain }) }));
 
 type ServerTrack = components['schemas']['Track'];
 type TrackWrite = components['schemas']['TrackWrite'];
@@ -598,6 +602,46 @@ describe('figures an older build measured', () => {
 		await syncNow();
 		expect(record(track.id)!.distanceM).toBe(6305);
 		expect(get(hikes).get(hike.id)!.summary!.actual.distanceM).toBe(6305);
+	});
+
+	describe('from terrain that has been put right since', () => {
+		const flat = (m: number) => {
+			const v = (m + 10000) * 10;
+			return async () => ({ size: 1, data: new Uint8ClampedArray([(v >> 16) & 255, (v >> 8) & 255, v & 255, 255]) });
+		};
+		afterEach(() => { map.terrain = undefined; map.read = async () => null; });
+
+		it('are read again once from the terrain here, on the account and in the hike too, though measured already', async () => {
+			const { hike, track } = await oldHike();
+			await syncNow();
+			expect(record(track.id)!.ascentM).toBeGreaterThan(100);
+			map.terrain = 'new';
+			map.read = flat(700);
+			await syncNow();
+			expect(record(track.id)).toMatchObject({ ascentM: 0, terrain: 'new', pending: false, updatedAt: track.updatedAt });
+			expect(server.rows.get(track.id)!.track).toMatchObject({ ascentM: 0, updatedAt: track.updatedAt });
+			expect(get(hikes).get(hike.id)).toMatchObject({ pending: false, updatedAt: hike.updatedAt, summary: { actual: { ascentM: 0 } } });
+			expect(server.hikeRows.get(hike.id)!.body).toMatchObject({ summary: { actual: { ascentM: 0 } } });
+			const sent = [server.trackPuts.length, server.hikePuts.length];
+			map.read = async () => { throw new Error('read twice'); };
+			await syncNow();
+			expect([server.trackPuts.length, server.hikePuts.length]).toEqual(sent);
+		});
+
+		it('never undo what another phone changed', async () => {
+			const { track } = await oldHike();
+			await syncNow();
+			const later = '2026-12-22T09:00:00.000Z';
+			server.store('user-a', track.id, { ...server.trackPuts[0], name: 'Theirs', updatedAt: later }, 9);
+			map.terrain = 'new';
+			map.read = flat(700);
+			// Read again on a stale copy (My tracks opened before the sync): the account's newer one stands.
+			await tracks.giveHeights(track.id, Object.assign(map.read, { terrain: 'new' }));
+			expect(record(track.id)!.updatedAt).toBe(track.updatedAt);
+			await syncNow();
+			expect(server.rows.get(track.id)!.track).toMatchObject({ name: 'Theirs', updatedAt: later });
+			expect(record(track.id)).toMatchObject({ name: 'Theirs', updatedAt: later, pending: false });
+		});
 	});
 
 	it('are not put right without the account having been read first', async () => {

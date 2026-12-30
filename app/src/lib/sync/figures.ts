@@ -1,5 +1,6 @@
 /**
- * Puts right the figures an older build measured, once each: a track's own, and those kept with a hike.
+ * Puts right the figures an older build measured, or read from terrain put right since, once each: a track's
+ * own, and those kept with a hike.
  *
  * Runs after a sync has read the account, on records with nothing waiting: they are then as the account has
  * them. One put right keeps its `updatedAt`, and last write wins, so it takes the place of that same version
@@ -10,7 +11,10 @@ import { getMeta, setMeta } from '../journal/db';
 import { applyServerHike, hikes } from '../journal/store';
 import { trackOf, withWalked } from '../hike/summary-view';
 import type { HikeSummary } from '../hike/summary';
-import { applyServerTrack, FIGURES, loadTracks, measure, trackRecords, wantsMapHeights } from '../tracks/store';
+import { whenArchivesFound } from '../map/tiles';
+import { trackRegion } from '../tracks/layer';
+import { applyServerTrack, FIGURES, loadTracks, measure, oldHeights, rereadHeights, trackRecords, wantsMapHeights } from '../tracks/store';
+import { terrainReader } from '../tracks/terrain-reader';
 import { stillSignedInAs } from './errors';
 
 /** The same to the hiker: whole metres and seconds, whatever was rounded on the way. */
@@ -25,6 +29,17 @@ const sameFigures = (a: HikeSummary, b: HikeSummary) =>
 export async function repairFigures(me: string): Promise<boolean> {
 	await loadTracks();
 	let waiting = false;
+	// Which copy of a region is on the phone must be known first.
+	await whenArchivesFound();
+	for (const { id } of get(trackRecords)) {
+		stillSignedInAs(me);
+		const t = get(trackRecords).find((x) => x.id === id);
+		if (!t || t.heightsFrom !== 'map' || t.owner !== me || t.pending || t.deleted || t.needsFile) continue;
+		const region = trackRegion(t);
+		if (!region) continue;
+		const read = terrainReader(region);
+		if (oldHeights(t, read.terrain) && (await rereadHeights(id, read))) waiting = true;
+	}
 	// With the map's heights only: a recording without them yet is measured when it gets them.
 	for (const t of get(trackRecords)) {
 		if (t.heightsFrom !== 'map' || t.figures === FIGURES || t.owner !== me || t.pending || t.deleted || t.needsFile) continue;
@@ -45,16 +60,19 @@ export async function repairFigures(me: string): Promise<boolean> {
 		stillSignedInAs(me);
 		// Read now, not when the loop began: the hiker may have changed it since.
 		const h = get(hikes).get(id);
-		if (!h?.summary || done.has(id) || h.owner !== me || h.pending || h.deleted || h.syncError) continue;
+		if (!h?.summary || h.owner !== me || h.pending || h.deleted || h.syncError) continue;
 		const track = trackOf(h, get(trackRecords));
 		if (!track || wantsMapHeights(track)) continue;
-		const { actual, pace } = withWalked(h.summary, track);
-		const summary = { ...h.summary, actual, pace };
+		// Again for a track whose heights were read again.
+		const mark = track.terrain ? `${id} ${track.terrain.slice(0, 8)}` : id;
+		if (done.has(mark)) continue;
+		const { actual, pace, profile } = withWalked(h.summary, track);
+		const summary = { ...h.summary, actual, pace, profile };
 		if (!sameFigures(h.summary, summary)) {
 			await applyServerHike({ ...h, summary, pending: true });
 			waiting = true;
 		}
-		done.add(id);
+		done.add(mark);
 	}
 	if (done.size > before) await setMeta(key, [...done]);
 	return waiting;

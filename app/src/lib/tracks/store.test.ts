@@ -175,6 +175,70 @@ describe('the saved tracks', () => {
     expect(mod.profileStretches(own).flat().map((p) => p[2])).toEqual([300, 220, 330, 500]);
   });
 
+  /** Terrain that is one height all over, of the archive named. */
+  const flatTerrain = (m: number, terrain?: string) => {
+    const v = (m + 10000) * 10;
+    const read = vi.fn(async () => ({ size: 1, data: new Uint8ClampedArray([(v >> 16) & 255, (v >> 8) & 255, v & 255, 255]) }));
+    return Object.assign(read, { terrain });
+  };
+  const drawn: ParsedTrack = { name: 'Plan', segments: [Array.from({ length: 12 }, (_, i): [number, number, null, null] => [29 + i / 9000, -29.1, null, null])], marks: [] };
+
+  it('no figure or profile has a height no ground has, though an older app wrote it into the points', async () => {
+    const [t] = await mod.addTracks([drawn], 'imported');
+    const spoilt = drawn.segments.map((s) => s.map((p, i): [number, number, number, null] => [p[0], p[1], [3, 5, 7, 9].includes(i) ? 6358 : 3080, null]));
+    await mod.applyServerTrack(t.id, (c) => c && { ...c, segments: spoilt, heightsFrom: 'map' });
+    const got = get(mod.savedTracks)[0];
+    expect(mod.measure(got).ascentM).toBe(0);
+    expect(Math.max(...mod.profileStretches(got).flat().map((p) => p[2]!))).toBe(3080);
+    // A file's own heights are its own: it may be of another country.
+    const [own] = await mod.addTracks([{ ...drawn, segments: spoilt }], 'imported');
+    expect(own.segments).toEqual(spoilt);
+  });
+
+  it('reads the heights again, once, when the map here has other terrain than they were read from', async () => {
+    for (const [parsed, source] of [[drawn, 'imported'], [{ ...drawn, segments: [drawn.segments[0].map((p, i): [number, number, number, number] => [p[0], p[1], 5, i * 10_000])] }, 'recorded']] as [ParsedTrack, 'imported' | 'recorded'][]) {
+      const [t] = await mod.addTracks([parsed], source);
+      await mod.giveHeights(t.id, flatTerrain(100, 'old'));
+      await mod.applyServerTrack(t.id, (c) => c && { ...c, pending: false, uploaded: true });
+      const now = () => get(mod.savedTracks).find((x) => x.id === t.id)!;
+      const z = () => mod.profileStretches(now()).flat().map((p) => p[2]);
+      expect(now().terrain).toBe('old');
+      const before = now().updatedAt;
+
+      // The phone has the old region still, or one it cannot name: nothing to read.
+      for (const same of [flatTerrain(999, 'old'), flatTerrain(999)]) {
+        expect(await mod.rereadHeights(t.id, same)).toBe(false);
+        expect(same).not.toHaveBeenCalled();
+      }
+      const fresh = flatTerrain(160, 'new');
+      await mod.rereadHeights(t.id, fresh);
+      expect(z().every((v) => v === 160)).toBe(true);
+      // The file goes up again only where the points themselves changed; the version is the same one.
+      expect(now()).toMatchObject({ terrain: 'new', updatedAt: before, uploaded: source === 'recorded', pending: source === 'imported' });
+      const calls = fresh.mock.calls.length;
+      await mod.rereadHeights(t.id, fresh);
+      expect(fresh.mock.calls.length).toBe(calls);
+    }
+  });
+
+  it('takes heights with no record of their terrain for old ones', async () => {
+    const [t] = await mod.addTracks([drawn], 'imported');
+    await mod.giveHeights(t.id, flatTerrain(100));
+    expect(get(mod.savedTracks)[0].terrain).toBeUndefined();
+    await mod.giveHeights(t.id, flatTerrain(160, 'new'));
+    expect(get(mod.savedTracks)[0]).toMatchObject({ terrain: 'new' });
+    expect(get(mod.savedTracks)[0].segments[0][0][2]).toBe(160);
+  });
+
+  it('keeps the heights it has when the new terrain cannot be read, and tries again', async () => {
+    const [t] = await mod.addTracks([drawn], 'imported');
+    await mod.giveHeights(t.id, flatTerrain(100, 'old'));
+    const down = Object.assign(vi.fn(async () => { throw new Error('no signal'); }), { terrain: 'new' });
+    expect(await mod.rereadHeights(t.id, down)).toBe(false);
+    expect(get(mod.savedTracks)[0]).toMatchObject({ terrain: 'old' });
+    expect(get(mod.savedTracks)[0].segments[0][0][2]).toBe(100);
+  });
+
   it('leaves a track as it is when the terrain cannot be read', async () => {
     const [plain] = await mod.addTracks([flat], 'imported');
     await mod.giveHeights(plain.id, async () => { throw new Error('no signal'); });

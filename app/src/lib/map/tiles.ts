@@ -58,6 +58,8 @@ const carried: WholeFileSource[] = NATIVE
 
 // Archives on the phone (a downloaded region, a satellite pack), and the protocols they must reach.
 const extra: WholeFileSource[] = [];
+/** The sha256 of each, where the phone knows it. */
+const hashes = new Map<string, string | undefined>();
 const live = new Set<Protocol>();
 
 /**
@@ -65,7 +67,8 @@ const live = new Set<Protocol>();
  * `fileUrl` (on the phone, Capacitor's local-server URL for the file). Maps already open get
  * it at once.
  */
-export function registerArchive(key: string, fileUrl: string): void {
+export function registerArchive(key: string, fileUrl: string, sha256?: string): void {
+  hashes.set(key, sha256);
   const source = new WholeFileSource(fileUrl, key);
   const at = extra.findIndex((s) => s.getKey() === key);
   if (at >= 0) extra.splice(at, 1, source);
@@ -82,9 +85,17 @@ export function openArchive(key: string): PMTiles {
   return onPhone ? new PMTiles(onPhone) : new PMTiles(key);
 }
 
+/**
+ * Which version of an archive openArchive reads: `published` from its address, else that of the
+ * phone's copy, undefined when it is older than any the app can name.
+ */
+export const archiveHash = (key: string, published: string | undefined): string | undefined =>
+  extra.some((s) => s.getKey() === key) ? hashes.get(key) : published;
+
 /** Forgets a downloaded archive and its loaded bytes; maps already open stop reading it. */
 export function unregisterArchive(key: string): void {
   const at = extra.findIndex((s) => s.getKey() === key);
+  hashes.delete(key);
   if (at >= 0) extra.splice(at, 1)[0].evict();
   for (const p of live) p.tiles.delete(key);
 }

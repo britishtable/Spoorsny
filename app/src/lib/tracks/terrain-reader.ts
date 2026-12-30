@@ -1,5 +1,6 @@
 import { base } from '$app/paths';
-import { openArchive } from '$lib/map/tiles';
+import { archiveHash, openArchive } from '$lib/map/tiles';
+import { builtInHash } from '$lib/map/tile-manifest';
 import { tileArchiveUrl } from '$lib/map/style';
 import type { Region } from '$lib/map/region';
 import type { DemTile, TileReader } from './heights';
@@ -9,8 +10,10 @@ import type { DemTile, TileReader } from './heights';
  * map shades and tilts from. In the app that is the downloaded copy when there is one.
  */
 export function terrainReader(region: Region): TileReader {
-  const archive = openArchive(tileArchiveUrl('terrain', base, region));
-  return async (z, x, y): Promise<DemTile | null> => {
+  const key = tileArchiveUrl('terrain', base, region);
+  const archive = openArchive(key);
+  const terrain = archiveHash(key, builtInHash('terrain', region.id));
+  const read = async (z: number, x: number, y: number): Promise<DemTile | null> => {
     const tile = await archive.getZxy(z, x, y);
     if (!tile?.data) return null;
     // Exactly the stored colours: a height is spread across the three of them.
@@ -24,4 +27,5 @@ export function terrainReader(region: Region): TileReader {
     image.close();
     return { size: canvas.width, data: ctx.getImageData(0, 0, canvas.width, canvas.height).data };
   };
+  return Object.assign(read, { terrain });
 }

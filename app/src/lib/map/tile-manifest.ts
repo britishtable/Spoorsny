@@ -50,6 +50,9 @@ const builtInUrl = (name: string, place: string): string => {
  * is registered under, whichever version that copy is.
  */
 export const tileFileUrl = (name: string, regionId: string): string => builtInUrl(name, regionId);
+/** The sha256 of the archive at that address; undefined for one not listed. */
+export const builtInHash = (name: TileFileName, regionId: string): string | undefined =>
+  BUILT_IN.regions.find((r) => r.id === regionId)?.files.find((f) => f.name === name)?.sha256;
 /** The same for an archive of the whole country. */
 export const countryFileUrl = (name: string): string => builtInUrl(name, 'za');
 /** Where to download a file from: the version named by the list that offered it. */

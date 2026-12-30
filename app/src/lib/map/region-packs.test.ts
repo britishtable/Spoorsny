@@ -91,6 +91,27 @@ describe('region packs', () => {
     expect(registerArchive).not.toHaveBeenCalled();
   });
 
+  it('says which terrain a downloaded region holds: by its note, else by the list of its version, else not at all', async () => {
+    const terrain = () => registerArchive.mock.calls.filter((c) => c[0] === KEY('terrain')).at(-1)![2];
+    const { fs, files } = fakeFs();
+    mod.configureRegionPacks(fs, V1);
+    await mod.downloadRegionPack('hex-river');
+    expect(terrain()).toBe('a'.repeat(64));
+    // A newer list, with other terrain: the copy on the phone is still what it was.
+    const newer = { regions: [{ ...V2.regions[0], files: V2.regions[0].files.map((f) => ({ ...f, sha256: 'b'.repeat(64) })) }] };
+    mod.configureRegionPacks(fs, newer);
+    await mod.checkRegionPack('hex-river');
+    expect(terrain()).toBe('a'.repeat(64));
+    // Notes of an older app say the version only.
+    const note = 'packs/map-hex-river/pack.json';
+    files.set(note, JSON.stringify({ version: V2.regions[0].version, bytes: 100 }));
+    await mod.checkRegionPack('hex-river');
+    expect(terrain()).toBe('b'.repeat(64));
+    files.set(note, JSON.stringify({ version: V1.regions[0].version, bytes: 100 }));
+    await mod.checkRegionPack('hex-river');
+    expect(terrain()).toBeUndefined();
+  });
+
   it('treats four files without the finishing note as absent', async () => {
     const { fs, files } = fakeFs();
     for (const n of NAMES) files.set(`packs/map-hex-river/${n}.pmtiles`, 10);
@@ -122,7 +143,7 @@ describe('region packs', () => {
     expect(state()).toMatchObject({ status: 'ready', progress: 1, version: '1111111111111111' });
     expect(registerArchive.mock.calls.map((c) => c[0])).toEqual(NAMES.map(KEY));
     expect(registerArchive.mock.calls[0][1]).toBe('https://localhost/_f/packs/map-hex-river/trails.pmtiles');
-    expect(JSON.parse(files.get('packs/map-hex-river/pack.json') as string)).toEqual({ version: '1111111111111111', bytes: 100 });
+    expect(JSON.parse(files.get('packs/map-hex-river/pack.json') as string)).toEqual({ version: '1111111111111111', bytes: 100, terrain: 'a'.repeat(64) });
     expect([...files.keys()].some((k) => k.includes('.new'))).toBe(false);
     // By bytes across the four files, never going backwards, ending just under 1 until ready.
     expect(seen).toEqual([...seen].sort((a, b) => a - b));

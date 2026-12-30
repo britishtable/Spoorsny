@@ -13,7 +13,10 @@ export interface DemTile {
   data: Uint8ClampedArray;
 }
 /** Reads a terrain tile, or null where the map has none. */
-export type TileReader = (z: number, x: number, y: number) => Promise<DemTile | null>;
+export type TileReader = ((z: number, x: number, y: number) => Promise<DemTile | null>) & {
+  /** Which terrain it reads (the archive's hash); absent for a phone's copy too old to say. */
+  readonly terrain?: string;
+};
 
 /** The terrain archives' deepest zoom. */
 export const DEM_ZOOM = 12;
@@ -32,6 +35,8 @@ const HIGHEST_M = 3500;
 const STEEPEST = 4;
 /** Two heights this close are never a jump, however close the points. */
 const JUMP_MIN_M = 5;
+/** Of the runs of heights that agree, the longest so many are tried as the ones to believe. */
+const RUNS_TRIED = 8;
 
 const possible = (h: number) => h >= LOWEST_M && h <= HIGHEST_M;
 
@@ -66,9 +71,10 @@ function cell(t: DemTile, px: number, py: number): number | 'wrong' | null {
 
 /**
  * The heights along a line with those no ground has taken out: outside the country's range, or a jump from
- * their neighbours steeper than any slope. Of heights that disagree the longest run that agrees is believed,
- * and each further one, either way, that can be reached from the last believed. One taken out is read
- * between the believed ones either side, or is as the nearest at an end. Null stays null.
+ * their neighbours steeper than any slope. Of heights that disagree the most that agree along the line are
+ * believed. Where two such sets are as many, only what is in both is; with nothing in both (two points, say)
+ * nothing tells which is wrong, and all stay. One taken out is read between the believed ones either side, or
+ * is as the nearest at an end. Null stays null.
  */
 export function soundHeights(points: readonly (readonly [number, number, ...unknown[]])[], heights: (number | null)[]): (number | null)[] {
   const apart = (i: number, j: number) => haversineM([points[i][0], points[i][1]], [points[j][0], points[j][1]]);
@@ -77,17 +83,29 @@ export function soundHeights(points: readonly (readonly [number, number, ...unkn
     return rise <= JUMP_MIN_M || rise <= JUMP_MIN_M + STEEPEST * apart(i, j);
   };
   const could = heights.flatMap((h, i) => (h !== null && possible(h) ? [i] : []));
-  let [from, to] = [0, 0];
+  // Runs in which each agrees with the next, and from each run every further one, either way, that agrees with the last.
+  const runs: [number, number][] = [];
   for (let k = 0; k < could.length; ) {
     const start = k++;
     while (k < could.length && agree(could[k - 1], could[k])) k++;
-    if (k - start > to - from) [from, to] = [start, k];
+    runs.push([start, k]);
   }
-  const good = could.slice(from, to);
-  for (let k = to; k < could.length; k++) if (agree(good[good.length - 1], could[k])) good.push(could[k]);
-  const before: number[] = [];
-  for (let k = from - 1; k >= 0; k--) if (agree(before[before.length - 1] ?? good[0], could[k])) before.push(could[k]);
-  good.unshift(...before.reverse());
+  let sets: number[][] = [];
+  for (const [from, to] of runs.sort((a, b) => b[1] - b[0] - (a[1] - a[0])).slice(0, RUNS_TRIED)) {
+    const set = could.slice(from, to);
+    for (let k = to; k < could.length; k++) if (agree(set[set.length - 1], could[k])) set.push(could[k]);
+    const before: number[] = [];
+    for (let k = from - 1; k >= 0; k--) if (agree(before[before.length - 1] ?? set[0], could[k])) before.push(could[k]);
+    set.unshift(...before.reverse());
+    if (!sets.length || set.length > sets[0].length) sets = [set];
+    else if (set.length === sets[0].length) sets.push(set);
+  }
+  let good = sets[0] ?? [];
+  for (const s of sets.slice(1)) {
+    const other = new Set(s);
+    good = good.filter((i) => other.has(i));
+  }
+  if (!good.length) good = could;
   if (good.length === heights.length) return heights;
 
   const out = [...heights];

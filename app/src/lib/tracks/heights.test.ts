@@ -72,6 +72,21 @@ describe('heights no ground here has', () => {
     expect(soundHeights(line(6), [3104, 3106, 3108, 3110, 2700, 6000])).toEqual([3104, 3106, 3108, 3110, 3110, 3110]);
   });
 
+  it('keeps two that disagree where nothing says which is wrong, unless one cannot be', () => {
+    expect(soundHeights(line(2), [3104, 2700])).toEqual([3104, 2700]);
+    expect(soundHeights(line(2), [2700, 3104])).toEqual([2700, 3104]);
+    expect(soundHeights(line(2), [6358, 3104])).toEqual([3104, 3104]);
+  });
+
+  it('believes neither of two that disagree by where it comes: the points about them say', () => {
+    // The first stands alone; the last two are a step from it.
+    expect(soundHeights(line(3), [2700, 3104, 3106])).toEqual([3104, 3104, 3106]);
+    // One against one, and a third far enough along to go with either: neither is believed.
+    const at = (m: number): [number, number] => [29 + m / 97_300, -29];
+    expect(soundHeights([at(0), at(10), at(300)], [2700, 3104, 2900])).toEqual([2900, 2900, 2900]);
+    expect(soundHeights([at(0), at(10), at(300)], [3104, 2700, 2900])).toEqual([2900, 2900, 2900]);
+  });
+
   it('allows a big step over a long gap between points', () => {
     expect(soundHeights(line(3, 500), [1000, 1600, 1000])).toEqual([1000, 1600, 1000]);
   });
