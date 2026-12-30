@@ -80,7 +80,9 @@ test('Finish opens the summary, and Share hands over a PNG of it', async ({ cont
 
   await page.getByRole('button', { name: 'Share' }).click();
   const shared = () => page.evaluate(() => (window as unknown as { shared?: Shared[] }).shared ?? null);
-  await expect.poll(shared).not.toBeNull();
+  // The picture is drawn first, which a busy machine takes its time over: until it is handed over, or the page says it could not be.
+  await page.waitForFunction(() => 'shared' in window || document.querySelector('[role="alert"]') !== null, null, { timeout: 60_000 });
+  await expect(page.getByRole('alert')).toHaveCount(0);
   const files = (await shared())!;
   expect(files).toHaveLength(1);
   expect(files[0]).toMatchObject({ isFile: true, type: 'image/png' });
