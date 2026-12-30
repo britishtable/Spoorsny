@@ -120,7 +120,6 @@ GAME_URL=http://localhost:5199/games/whichroute/ SMOKE_QUICK=1 node tools/smoke.
 cp -r dist ../../app/build/games/whichroute
 ```
 
-- `npm run check` reads the generator, which imports the app's code, so the app's install must be there.
 - The build uses relative addresses. The share text (`src/lib/share.ts`) names the address and must change with it.
 - The map archives are read from tiles.spoorsny.app by the names in `app/src/lib/map/tile-regions.json`, and
   fonts from `/fonts` on the site.
