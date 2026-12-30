@@ -5,7 +5,7 @@ lines on it, and picks the line the profile belongs to. Every answer names the r
 on Spoorsny. Like Contour Golf it is a web page of its own, separate from the app, meant to be fun first
 and to lead people to Spoorsny second.
 
-It is made to be published at spoorsny.app/games/whichroute/. See "Putting it on the site" below.
+It is published at https://spoorsny.app/games/whichroute/. See "Putting it on the site" below.
 
 ![A profile to place](docs/question.png) ![Trying a line on](docs/trying.png) ![The answer](docs/answer.png) ![The score](docs/result.png)
 
@@ -109,7 +109,7 @@ line carries arrows.
 
 ## Putting it on the site
 
-Not wired yet. Like Contour Golf (`.github/workflows/deploy.yml`), after the app is built:
+The site's deploy (`.github/workflows/deploy.yml`) does this after the app and Contour Golf are built:
 
 ```sh
 cd games/whichroute
@@ -123,5 +123,5 @@ cp -r dist ../../app/build/games/whichroute
 - The build uses relative addresses. The share text (`src/lib/share.ts`) names the address and must change with it.
 - The map archives are read from tiles.spoorsny.app by the names in `app/src/lib/map/tile-regions.json`, and
   fonts from `/fonts` on the site.
-- Round 1 is 30 December 2026 (`EPOCH` in `src/engine/rules.ts`): move it to the day the game goes out.
+- Round 1 is 30 December 2026 (`EPOCH` in `src/engine/rules.ts`), the day the game went out.
 - If routes are redrawn, renamed or retired, make the rounds again.

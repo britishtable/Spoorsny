@@ -45,7 +45,9 @@ npm run build        # what the site's deploy runs
 
 ## Games
 
-`games/` holds Contour Golf, live at https://spoorsny.app/games/contourgolf/. `games/README.md` has the rules,
+`games/` holds Contour Golf, live at https://spoorsny.app/games/contourgolf/. A second game, Which route is this?, is a
+package of its own in `games/whichroute/` (its own `npm` scripts and README), live at
+https://spoorsny.app/games/whichroute/. `games/README.md` has the rules,
 the design choices and how the holes are made: read it before changing the game.
 
 - Games are web only and separate from the app. They share the map archives with `app/` and nothing else:
