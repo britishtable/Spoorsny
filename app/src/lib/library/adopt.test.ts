@@ -9,6 +9,9 @@ import { hikeOf, trackOf } from './fixtures';
 vi.mock('svelte/store', (original) => original());
 vi.mock('idb', (original) => original());
 
+const MIN = 60_000;
+const SEEN = Date.parse('2026-12-05T08:00:00Z');
+
 /** The app on one device: its stores, read from that device's own database. */
 async function open(device: IDBFactory) {
   globalThis.indexedDB = device;
@@ -18,8 +21,14 @@ async function open(device: IDBFactory) {
   const { markBeingSaved } = await import('$lib/tracks/being-saved');
   const { configureSession, restoreSession } = await import('$lib/account/session');
   const { adoptRecordings, adoptWhenSignedOut } = await import('./adopt');
+  const db = await import('$lib/journal/db');
+  /** Sees what is here, and comes back once the wait is over. */
+  const adopt = async () => {
+    await adoptRecordings(SEEN);
+    return adoptRecordings(SEEN + 11 * MIN);
+  };
   const seedTrack = async (partial: Partial<SavedTrack>) => { await tracks.applyServerTrack(partial.id!, () => trackOf(partial)); };
-  return { ...journal, adoptRecordings, adoptWhenSignedOut, markBeingSaved, configureSession, restoreSession, seedTrack };
+  return { ...journal, db, adopt, adoptRecordings, adoptWhenSignedOut, markBeingSaved, configureSession, restoreSession, seedTrack };
 }
 type App = Awaited<ReturnType<typeof open>>;
 
@@ -34,7 +43,7 @@ beforeEach(async () => {
 describe('adopting recordings', () => {
   it('makes one private hike for a recording that has none, under the track’s id', async () => {
     await app.seedTrack({ id: 't1', source: 'recorded', name: 'Morning' });
-    expect(await app.adoptRecordings()).toEqual({ adopted: 1 });
+    expect(await app.adopt()).toEqual({ adopted: 1 });
     expect(get(app.hikes).size).toBe(1);
     expect(get(app.hikes).get('t1')).toMatchObject({
       id: 't1', trackId: 't1', title: 'Morning', visibility: 'PRIVATE', shareConfirmed: true, pending: true, deleted: false,
@@ -45,15 +54,15 @@ describe('adopting recordings', () => {
   it('does nothing the second time, nor after a restart', async () => {
     const device = globalThis.indexedDB;
     await app.seedTrack({ id: 't1' });
-    await app.adoptRecordings();
+    await app.adopt();
     const made = get(app.hikes).get('t1');
-    expect(await app.adoptRecordings()).toEqual({ adopted: 0 });
+    expect(await app.adopt()).toEqual({ adopted: 0 });
     expect(get(app.hikes).size).toBe(1);
     expect(get(app.hikes).get('t1')).toBe(made);
 
     const again = await open(device as IDBFactory);
     await again.hydrate();
-    expect(await again.adoptRecordings()).toEqual({ adopted: 0 });
+    expect(await again.adopt()).toEqual({ adopted: 0 });
     expect(get(again.hikes).get('t1')).toEqual(made);
   });
 
@@ -61,7 +70,7 @@ describe('adopting recordings', () => {
     const split = hikeOf({ id: 'h9', visibility: 'FRIENDS', startedAt: '2026-12-01T08:00:00.000Z', finishedAt: '2026-12-01T09:00:00.000Z' });
     await app.applyServerHike(split);
     await app.seedTrack({ id: 't9', name: 'And home' });
-    expect(await app.adoptRecordings()).toEqual({ adopted: 1 });
+    expect(await app.adopt()).toEqual({ adopted: 1 });
     expect(get(app.hikes).get('h9')).toBe(split);
     expect(split.trackId).toBeNull();
     expect(get(app.hikes).get('t9')).toMatchObject({
@@ -74,7 +83,7 @@ describe('adopting recordings', () => {
     const gone = hikeOf({ id: 't6', trackId: 't6', date: null, title: '', deleted: true });
     await app.applyServerHike(gone);
     await app.seedTrack({ id: 't6' });
-    expect(await app.adoptRecordings()).toEqual({ adopted: 0 });
+    expect(await app.adopt()).toEqual({ adopted: 0 });
     // Nor when asked outright.
     const asked = { id: 't6', trackId: 't6', title: 'Back', date: '2026-12-01', startedAt: null, finishedAt: null };
     expect(await app.adoptHike(asked)).toBe(gone);
@@ -96,14 +105,14 @@ describe('adopting recordings', () => {
       app = await open(phone);
       await app.hydrate();
       await app.seedTrack({ id: 't1', name: 'Morning' });
-      expect(await app.adoptRecordings()).toEqual({ adopted: 1 });
+      expect(await app.adopt()).toEqual({ adopted: 1 });
       made.push(get(app.hikes).get('t1')!);
     }
-    // A's hike comes to B, by way of the account.
-    await app.applyServerHike({ ...made[0], pending: false });
-    expect(get(app.hikes).size).toBe(1);
-    expect(await app.adoptRecordings()).toEqual({ adopted: 0 });
-    expect(get(app.hikes).size).toBe(1);
+    // A's hike comes to B, by way of the account, renamed there meanwhile.
+    await app.applyServerHike({ ...made[0], title: 'Named on A', pending: false });
+    expect([...get(app.hikes).values()].map((h) => [h.id, h.title])).toEqual([['t1', 'Named on A']]);
+    expect(await app.adopt()).toEqual({ adopted: 0 });
+    expect([...get(app.hikes).values()].map((h) => [h.id, h.title])).toEqual([['t1', 'Named on A']]);
   });
 
   it('is the signed-in hiker’s own, and leaves another account’s recordings alone', async () => {
@@ -111,19 +120,20 @@ describe('adopting recordings', () => {
     await app.seedTrack({ id: 'theirs', owner: 'user-a' });
     await app.seedTrack({ id: 'mine', owner: 'user-b' });
     await app.seedTrack({ id: 'nobodys', owner: null });
-    expect(await app.adoptRecordings()).toEqual({ adopted: 2 });
+    expect(await app.adopt()).toEqual({ adopted: 2 });
     expect([...get(app.hikes).values()].map((h) => [h.id, h.owner]).sort()).toEqual([['mine', 'user-b'], ['nobodys', 'user-b']]);
   });
 
   it('signed out, leaves an account’s recordings for when it is signed in again', async () => {
     await app.seedTrack({ id: 'theirs', owner: 'user-a' });
-    expect(await app.adoptRecordings()).toEqual({ adopted: 0 });
+    expect(await app.adopt()).toEqual({ adopted: 0 });
     expect(get(app.hikes).size).toBe(0);
   });
 
   it('stops when someone else signs in meanwhile', async () => {
     await app.seedTrack({ id: 't1' });
-    const run = app.adoptRecordings();
+    await app.adoptRecordings(SEEN);
+    const run = app.adoptRecordings(SEEN + 11 * MIN);
     app.viewer.set('user-b');
     expect(await run).toEqual({ adopted: 0 });
     expect(get(app.hikes).size).toBe(0);
@@ -133,23 +143,91 @@ describe('adopting recordings', () => {
     await app.seedTrack({ id: 't1' });
     await app.seedTrack({ id: 't2' });
     const saved = app.markBeingSaved('t1');
-    expect(await app.adoptRecordings()).toEqual({ adopted: 1 });
+    expect(await app.adopt()).toEqual({ adopted: 1 });
     expect([...get(app.hikes).keys()]).toEqual(['t2']);
     saved();
-    expect(await app.adoptRecordings()).toEqual({ adopted: 1 });
+    expect(await app.adopt()).toEqual({ adopted: 1 });
     expect(get(app.hikes).has('t1')).toBe(true);
   });
 
-  it.each(['alone', 'split from its hike'])('leaves a recording for ten minutes, as its hike may still be on the way: %s', async (how) => {
-    if (how !== 'alone') {
+  describe('the wait, from when this device first saw a recording with no hike', () => {
+    const since = () => app.db.getMeta<Record<string, number>>('unownedSince');
+
+    it.each([
+      ['saved long ago', Date.parse('2026-12-01T10:00:00Z')], ['of no known time', NaN], ['by a clock that is ahead', Date.parse('2030-01-01T00:00:00Z')]
+    ])('is ten minutes, whenever it was saved: %s', async (_when, addedAt) => {
+      await app.seedTrack({ id: 't1', addedAt });
+      expect(await app.adoptRecordings(SEEN)).toEqual({ adopted: 0 });
+      expect(await app.adoptRecordings(SEEN + 9 * MIN)).toEqual({ adopted: 0 });
+      expect(await since()).toEqual({ t1: SEEN });
+      expect(await app.adoptRecordings(SEEN + 11 * MIN)).toEqual({ adopted: 1 });
+      await app.adoptRecordings(SEEN + 12 * MIN);
+      expect(await since()).toEqual({});
+    });
+
+    it('holds for a recording split from its hike too', async () => {
       await app.applyServerHike(hikeOf({ id: 'h1', startedAt: '2026-12-01T08:00:00.000Z', finishedAt: '2026-12-01T09:00:00.000Z' }));
-    }
-    const addedAt = Date.parse('2026-12-01T10:00:00Z');
-    await app.seedTrack({ id: 't1', addedAt });
-    expect(await app.adoptRecordings(addedAt + 9 * 60_000)).toEqual({ adopted: 0 });
-    expect(get(app.hikes).has('t1')).toBe(false);
-    expect(await app.adoptRecordings(addedAt + 11 * 60_000)).toEqual({ adopted: 1 });
-    expect(get(app.hikes).has('t1')).toBe(true);
+      await app.seedTrack({ id: 't1' });
+      expect(await app.adoptRecordings(SEEN)).toEqual({ adopted: 0 });
+      expect(await app.adoptRecordings(SEEN + 11 * MIN)).toEqual({ adopted: 1 });
+    });
+
+    it('goes on across a restart', async () => {
+      const device = globalThis.indexedDB as IDBFactory;
+      await app.seedTrack({ id: 't1' });
+      await app.adoptRecordings(SEEN);
+      const again = await open(device);
+      await again.hydrate();
+      expect(await again.adoptRecordings(SEEN + 11 * MIN)).toEqual({ adopted: 1 });
+    });
+
+    it('is over, and forgotten, when its hike arrives', async () => {
+      await app.seedTrack({ id: 't1' });
+      await app.adoptRecordings(SEEN);
+      await app.applyServerHike(hikeOf({ id: 'h1', trackId: 't1' }));
+      expect(await app.adoptRecordings(SEEN + 11 * MIN)).toEqual({ adopted: 0 });
+      expect([...get(app.hikes).keys()]).toEqual(['h1']);
+      expect(await since()).toEqual({});
+    });
+
+    it('is forgotten when the recording goes', async () => {
+      await app.seedTrack({ id: 't1' });
+      await app.adoptRecordings(SEEN);
+      await app.seedTrack({ id: 't1', deleted: true, segments: [] });
+      await app.adoptRecordings(SEEN + MIN);
+      expect(await since()).toEqual({});
+    });
+
+    it('starts again when the clock has been put back', async () => {
+      await app.seedTrack({ id: 't1' });
+      await app.adoptRecordings(SEEN);
+      await app.adoptRecordings(SEEN - 60 * MIN);
+      expect(await since()).toEqual({ t1: SEEN - 60 * MIN });
+    });
+  });
+
+  it('makes no hike for a recording that got one while the device was being read', async () => {
+    await app.seedTrack({ id: 't1' });
+    await app.seedTrack({ id: 't2' });
+    await app.adoptRecordings(SEEN);
+    const read = vi.spyOn(app.db, 'getAllHikes').mockImplementation(async () => {
+      await app.applyServerHike(hikeOf({ id: 'h1', trackId: 't1' }));
+      return [];
+    });
+    expect(await app.adoptRecordings(SEEN + 11 * MIN)).toEqual({ adopted: 1 });
+    expect([...get(app.hikes).keys()].sort()).toEqual(['h1', 't2']);
+    read.mockRestore();
+  });
+
+  it('reads the hikes on the device again only when there is one to make', async () => {
+    const read = vi.spyOn(app.db, 'getAllHikes');
+    await app.adoptRecordings(SEEN);
+    await app.seedTrack({ id: 't1' });
+    await app.adoptRecordings(SEEN);
+    expect(read).not.toHaveBeenCalled();
+    await app.adoptRecordings(SEEN + 11 * MIN);
+    expect(read).toHaveBeenCalledTimes(1);
+    read.mockRestore();
   });
 
   it('makes nothing while the hikes on the device have not been read, or could not be', async () => {
@@ -157,10 +235,10 @@ describe('adopting recordings', () => {
     await app.seedTrack({ id: 't1' });
     await app.applyServerHike(hikeOf({ id: 'h1', trackId: 't1' }));
     const again = await open(device);
-    expect(await again.adoptRecordings()).toEqual({ adopted: 0 });
+    expect(await again.adopt()).toEqual({ adopted: 0 });
     // As hydrate leaves it when the read fails.
     again.journalLoaded.set(true);
-    expect(await again.adoptRecordings()).toEqual({ adopted: 0 });
+    expect(await again.adopt()).toEqual({ adopted: 0 });
     expect(get(again.hikes).size).toBe(0);
   });
 });
@@ -172,6 +250,7 @@ describe('adopting at app start', () => {
   it('with no session, adopts once the hikes and the tracks have been read', async () => {
     const device = globalThis.indexedDB as IDBFactory;
     await app.seedTrack({ id: 't1' });
+    await app.adoptRecordings(SEEN);
     const again = await open(device);
     await again.adoptWhenSignedOut();
     expect(get(again.hikes).size).toBe(0);
@@ -184,9 +263,10 @@ describe('adopting at app start', () => {
     app.configureSession({ storage: { load: () => signedIn, save: () => {}, clear: () => {} } });
     app.restoreSession();
     await app.seedTrack({ id: 't1' });
+    await app.adoptRecordings(SEEN);
     await app.adoptWhenSignedOut();
     expect(get(app.hikes).size).toBe(0);
     // It is only the session that holds it back.
-    expect(await app.adoptRecordings()).toEqual({ adopted: 1 });
+    expect(await app.adopt()).toEqual({ adopted: 1 });
   });
 });

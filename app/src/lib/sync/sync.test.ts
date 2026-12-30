@@ -3,6 +3,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import { requeueRefused, syncNow, startSync as realStartSync, syncState } from './sync';
+import * as figures from './figures';
+import * as journalDb from '$lib/journal/db';
 import * as photos from '$lib/photos/store';
 import * as visits from '$lib/visits/store';
 import * as tracks from '$lib/tracks/store';
@@ -989,8 +991,42 @@ describe('recordings without a hike in a run', () => {
 		await wipeTracks();
 		await signInAs('a');
 		await tracks.applyServerTrack('t1', () => trackOf({ id: 't1', name: 'Morning', owner: 'user-a', uploaded: true }));
+		// Seen here without a hike long enough ago.
+		await setMeta('unownedSince', { t1: 0 });
 	});
 	afterEach(wipeTracks);
+
+	it('leaves one seen for the first time: its hike may still be on the way', async () => {
+		await setMeta('unownedSince', {});
+		await syncNow();
+		expect(get(hikes).has('t1')).toBe(false);
+		// The phone that saved it sends the hike after the track.
+		server.store('user-a', 'h1', write({ trackId: 't1' }));
+		await syncNow();
+		expect([...get(hikes).keys()]).toEqual(['h1']);
+		expect(await getMeta('unownedSince')).toEqual({});
+	});
+
+	it('a hike that cannot be written holds back nothing else, and shows as an error', async () => {
+		const full = vi.spyOn(journalDb, 'putHike').mockRejectedValue(new Error('disk full'));
+		const notes = vi.spyOn(journalDb, 'getMeta');
+		const repair = vi.spyOn(figures, 'repairFigures');
+		try {
+			server.net.logPhotoPulls = true;
+			await syncNow();
+			expect(full).toHaveBeenCalled();
+			expect(get(hikes).has('t1')).toBe(false);
+			expect(server.log).toEqual(expect.arrayContaining(['visits:get', 'photos:get']));
+			expect(notes.mock.calls.map(([key]) => key)).toContain('noteCursor:user-a');
+			expect(repair).toHaveBeenCalled();
+			expect(get(syncState).status).toBe('error');
+		} finally {
+			for (const spy of [full, notes, repair]) spy.mockRestore();
+		}
+		await syncNow();
+		expect(get(hikes).has('t1')).toBe(true);
+		expect(get(syncState).status).toBe('idle');
+	});
 
 	it('adopts one once the hikes and the tracks have been pulled, and the next run sends it', async () => {
 		await syncNow();

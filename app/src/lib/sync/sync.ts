@@ -285,7 +285,14 @@ async function runOnce(): Promise<void> {
 		stillSignedInAs(me);
 		// Only now, with the account's hikes and tracks both here, is a recording without a hike known to
 		// have none. A hike made is a local write like any other: the next run, which it starts, sends it.
-		await adoptRecordings();
+		// A failure here, as in the tracks, never holds back the rest.
+		let adoptionFailed = false;
+		try {
+			await adoptRecordings();
+		} catch (e) {
+			if (e instanceof Offline || e instanceof Stop) throw e;
+			adoptionFailed = true;
+		}
 		stillSignedInAs(me);
 		// After the hikes (a hike's tick shows only with its hike) and before the photos (a visit's photo needs its visit).
 		await visitPhase(() => pullVisits(client, me));
@@ -302,6 +309,10 @@ async function runOnce(): Promise<void> {
 			await pushTracks(client, me);
 			stillSignedInAs(me);
 			await push(client, me);
+		}
+		if (adoptionFailed) {
+			setStatus(me, 'error');
+			return;
 		}
 		engine.set({ user: me, status: 'idle', lastSyncedAt: now() });
 	} catch (e) {

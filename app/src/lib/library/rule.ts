@@ -14,7 +14,7 @@ export interface OwnHike { hike: Hike; line: SavedTrack | null }
 export interface Adoption { id: string; title: string; date: string | null; startedAt: string | null; finishedAt: string | null; trackId: string }
 export interface Pairing { hikeId: string; trackId: string }
 export interface Library {
-  /** Live hikes, each with the line it owns, newest first. */
+  /** Live hikes, each with the line it owns, newest first. Not one made for a track another hike owns. */
   hikes: OwnHike[];
   /** Imported tracks no live hike owns. */
   routes: SavedTrack[];
@@ -55,6 +55,9 @@ function oldestFirst(a: Hike, b: Hike): number {
   const y = walkedAt(b);
   return x === null || y === null ? newestFirst(a, b) : x - y || byId(a.id, b.id);
 }
+
+/** A hike of the shape adoption makes: under its track's own id. One the hiker made has an id of its own. */
+const madeForTrack = (h: Hike): boolean => h.id === h.trackId;
 
 interface Times { start: number; end: number }
 
@@ -115,7 +118,9 @@ export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: Readonl
     owned.add(t.id);
     lines.set(h.id, t);
   };
-  for (const h of [...live].sort(oldestFirst)) if (h.trackId !== null) own(h, liveTracks.get(h.trackId));
+  // One made for the track comes last: where the hiker's own hike turns up after all, the line is that one's.
+  const claims = [...live].sort((a, b) => Number(madeForTrack(a)) - Number(madeForTrack(b)) || oldestFirst(a, b));
+  for (const h of claims) if (h.trackId !== null) own(h, liveTracks.get(h.trackId));
   // A hike made for a recording has its id: with its link lost, as when deleting the track half
   // failed, the id still says whose it is.
   for (const h of live) {
@@ -142,8 +147,10 @@ export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: Readonl
   const paired = new Set(pair.map((p) => p.trackId));
   const adopt = [...recordings.keys()].filter((id) => !paired.has(id)).map((id) => adoptionOf(liveTracks.get(id)!));
 
+  /** Made for a track that is another hike's line: the same walk twice. It is kept, and not listed. */
+  const redundant = (h: Hike) => madeForTrack(h) && owned.has(h.id) && !lines.has(h.id);
   return {
-    hikes: live.sort(newestFirst).map((hike) => ({ hike, line: lines.get(hike.id) ?? null })),
+    hikes: live.filter((h) => !redundant(h)).sort(newestFirst).map((hike) => ({ hike, line: lines.get(hike.id) ?? null })),
     routes, adopt, pair, unread
   };
 }

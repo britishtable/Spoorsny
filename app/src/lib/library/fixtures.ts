@@ -98,6 +98,41 @@ export const CASES: Case[] = [
     expected: { ...NOTHING, hikes: [{ id: 'newer', line: null }, { id: 'older', line: 't1' }] }
   },
   {
+    name: 'a hike made for a recording never takes the line from the hiker’s own hike, and is then not listed',
+    hikes: [
+      hikeOf({ id: 'a-track', trackId: 'a-track', startedAt: '2026-12-01T08:00:00Z', finishedAt: '2026-12-01T10:00:00Z' }),
+      hikeOf({ id: 'own', trackId: 'a-track', startedAt: '2026-12-01T08:00:00Z', finishedAt: '2026-12-01T10:00:00Z' })
+    ],
+    tracks: [trackOf({ id: 'a-track' })],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 'own', line: 'a-track' }] }
+  },
+  {
+    name: 'a hike made for a recording gives way to the older of two others, and even to one walked later',
+    hikes: [
+      hikeOf({ id: 't1', trackId: 't1', startedAt: '2026-12-01T08:00:00Z', finishedAt: '2026-12-01T10:00:00Z' }),
+      hikeOf({ id: 'newer', trackId: 't1', startedAt: '2026-12-03T08:00:00Z', finishedAt: '2026-12-03T10:00:00Z' }),
+      hikeOf({ id: 'older', trackId: 't1', startedAt: '2026-12-02T08:00:00Z', finishedAt: '2026-12-02T10:00:00Z' })
+    ],
+    tracks: [trackOf({ id: 't1' })],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 'newer', line: null }, { id: 'older', line: 't1' }] }
+  },
+  {
+    name: 'a hike made for a recording has its line, and is listed, once the other hike on it is deleted',
+    hikes: [hikeOf({ id: 't1', trackId: 't1' }), hikeOf({ id: 'own', trackId: 't1', date: null, deleted: true })],
+    tracks: [trackOf({ id: 't1' })],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 't1', line: 't1' }] }
+  },
+  {
+    name: 'a hike made for a recording is still listed when its track is gone',
+    hikes: [hikeOf({ id: 't1', trackId: 't1' })],
+    tracks: [],
+    tombstones: [],
+    expected: { ...NOTHING, hikes: [{ id: 't1', line: null }] }
+  },
+  {
     name: 'a live recording whose hike was deleted becomes a new hike',
     hikes: [hikeOf({ id: 'h1', trackId: 't1', date: null, deleted: true })],
     tracks: [trackOf({ id: 't1' })],
