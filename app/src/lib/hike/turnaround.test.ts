@@ -61,7 +61,7 @@ describe('turnaroundLine, out and back', () => {
   const at = (alongM: number) => progress({ doneM: alongM, alongM, furthestM: alongM, leftM: 3000 - alongM });
   /** The time in "Turn back by 15:10", as minutes of the day. */
   const minutes = (l: ReturnType<typeof line>) => {
-    const [, h, m] = /^Turn back (?:early, )?by (\d\d):(\d\d)/.exec(l!.text)!;
+    const [, h, m] = /^Turn back (?:before the end, )?by (\d\d):(\d\d)/.exec(l!.text)!;
     return Number(h) * 60 + Number(m);
   };
 
@@ -78,7 +78,7 @@ describe('turnaroundLine, out and back', () => {
   it('says plainly when the far end is too far to come back from', () => {
     // Even at Naismith's pace the far end is out of reach.
     const late = line(out, start, plusMin(SET, -SUNSET_MARGIN_MIN - 90))!;
-    expect(late.text).toMatch(new RegExp(`^Turn back early, by \\d\\d:\\d\\d · sunset ${hhmm(SET)}$`));
+    expect(late.text).toMatch(new RegExp(`^Turn back before the end, by \\d\\d:\\d\\d · sunset ${hhmm(SET)}$`));
     // Turning then leaves time for the way back from as far as a quick hiker could have come.
     const [start0, by] = [plusMin(SET, -SUNSET_MARGIN_MIN - 90), minutes(late)];
     const outMin = by - (start0.getHours() * 60 + start0.getMinutes());
@@ -87,7 +87,7 @@ describe('turnaroundLine, out and back', () => {
   });
   it('warns that the far end may be too far when only a quick hiker could reach it', () => {
     const now = plusMin(BY, -45);
-    expect(line(out, start, now)).toEqual({ text: `Turn back early, by ${hhmm(BY)} · sunset ${hhmm(SET)}`, tone: 'warn' });
+    expect(line(out, start, now)).toEqual({ text: `Turn back before the end, by ${hhmm(BY)} · sunset ${hhmm(SET)}`, tone: 'warn' });
   });
   it('never moves earlier as the hiker walks on at a steady pace', () => {
     const now = plusMin(SET, -SUNSET_MARGIN_MIN - 100);
@@ -121,7 +121,7 @@ describe('turnaroundLine, out and back', () => {
     });
   });
   it('once turned, says nothing while a slow walk back is down well before dark, then warns', () => {
-    const back = progress({ phase: 'back', doneM: 2000, leftM: 2000, alongM: 2000 });
+    const back = progress({ phase: 'back', doneM: 2000, leftM: 2000, alongM: 2000, furthestM: 3000 });
     // 2 km and the 300 m back up to the start.
     const last = -SUNSET_MARGIN_MIN - cautiousS(ground(2000, 300, 0), null) / 60;
     expect(line(out, back, NOON)).toBeNull();
@@ -178,7 +178,10 @@ describe('turnaroundLine, with the finish at the hiker\'s own pace', () => {
   it('on the way out of an out and back, says so with the time to turn', () => {
     const got = say('out-and-back', NOON, plusMin(SET, 60))!;
     expect(got.tone).toBe('warn');
-    expect(got.text).toMatch(new RegExp(`^Turn back by \\d\\d:\\d\\d\\. At your pace you'd finish after dark · sunset ${hhmm(SET)}$`));
+    const [, by] = /^Turn back by (\d\d:\d\d)/.exec(got.text)!;
+    expect(got.text).toBe(`Turn back by ${by}. Going on to the end, you'd finish after dark · sunset ${hhmm(SET)}`);
+    // Where there is no room for that, still that the end is too far.
+    expect(got.short).toBe(`Turn back before the end, by ${by} · sunset ${hhmm(SET)}`);
     expect(say('out-and-back', NOON, plusMin(SET, -120))!.tone).toBe('normal');
   });
   it('a party slow from midday in June is warned on every shape of walk', () => {

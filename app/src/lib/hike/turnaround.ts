@@ -11,7 +11,7 @@ import { groundBetween, naismithS } from '../map/trip-progress';
 import { cautiousS, walkS } from '../map/walking-time';
 import { totalDistanceM, type Point3 } from '../map/profile';
 import type { HikePlan } from './plan';
-import { goneBack, type HikeProgress } from './progress';
+import { goneBack, turnUnsure, type HikeProgress } from './progress';
 
 /** The walk should end this long before sunset. */
 export const SUNSET_MARGIN_MIN = 30;
@@ -28,7 +28,7 @@ export function turnaroundLine(input: {
   startedAt?: number;
   /** When it will finish at the hiker's own pace (finish.ts), once that is known. It can only add a warning. */
   finishAt?: number | null;
-}): { text: string; tone: 'normal' | 'warn'; why?: string } | null {
+}): { text: string; tone: 'normal' | 'warn'; short?: string } | null {
   const { plan, progress, now, pace, at, startedAt, finishAt } = input;
   const { coords, shape } = plan;
   const free = plan.source === 'free' || progress.phase === 'free';
@@ -54,7 +54,8 @@ export function turnaroundLine(input: {
   /** Walking the line from one place on it to another, either way. */
   const takes = (fromM: number, toM: number) =>
     cautiousS(groundBetween(coords, fromM, toM), rough, pace) * 1000;
-  const back = progress.phase === 'back';
+  // Back for a dropped cap is not yet the way home: when to turn is still said.
+  const back = progress.phase === 'back' && !turnUnsure(plan, progress);
   // Before the start there is no progress along the line: all of it is left.
   const alongM = progress.alongM ?? 0;
   const endM = totalDistanceM(coords);
@@ -62,15 +63,17 @@ export function turnaroundLine(input: {
   const dark = `sunset ${hhmm(set)}`;
   /** Said when the hiker's own pace is too slow for the light, however cautious the rest is. */
   const slow = finishAt != null && finishAt > downBy && now < set
-    ? `At your pace you'd finish ${finishAt > set.getTime() ? 'after' : 'close to'} dark · ${dark}` : null;
-  /** When to turn; with too little light for the far end and back, a warning with the sunset. */
+    ? `you'd finish ${finishAt > set.getTime() ? 'after' : 'close to'} dark · ${dark}` : null;
+  /**
+   * When to turn. `short`: the far end may be too far to reach and come back from by then, a warning with the
+   * sunset. That is said in fewer words too (`short` of what is returned), for where there is no room.
+   */
   const turn = (by: number, short: boolean) => {
-    const said = turnBackBy(by, now, short && !slow);
+    const said = turnBackBy(by, now);
     if (now.getTime() >= by || !(short || slow)) return said;
-    if (!slow) return { text: `${said.text} · ${dark}`, tone: 'warn' as const };
-    // The part that can go where there is no room for it all.
-    const why = `. ${slow.slice(0, slow.lastIndexOf(' · '))}`;
-    return { text: `${said.text}${why} · ${dark}`, why, tone: 'warn' as const };
+    const tooFar = `Turn back before the end, by ${hhmm(new Date(by))} · ${dark}`;
+    if (!slow) return { text: tooFar, tone: 'warn' as const };
+    return { text: `${said.text}. Going on to the end, ${slow}`, short: tooFar, tone: 'warn' as const };
   };
 
   if (shape === 'out-and-back' && !back) {
@@ -100,7 +103,7 @@ export function turnaroundLine(input: {
   // Gone back along it, it could be to either end: the longer.
   const finish = now.getTime() + (back ? takes(alongM, 0)
     : Math.max(takes(leftFromM, endM), goneBack(plan, progress) ? takes(alongM, 0) : 0));
-  if (slow) return { text: slow, tone: 'warn' };
+  if (slow) return { text: `At your pace ${slow}`, tone: 'warn' };
   if (finish <= downBy) return null;
   return {
     text: now < set ? `At a slow pace this could run into dark · ${dark}` : `Sunset was at ${hhmm(set)}`,
@@ -108,11 +111,10 @@ export function turnaroundLine(input: {
   };
 }
 
-/** `short`: the far end may be too far to reach and come back from by then. */
-function turnBackBy(by: number, now: Date, short = false): { text: string; tone: 'normal' | 'warn' } {
+function turnBackBy(by: number, now: Date): { text: string; tone: 'normal' | 'warn' } {
   if (now.getTime() >= by) return { text: 'Turn back now to be down before dark', tone: 'warn' };
   return {
-    text: `Turn back ${short ? 'early, ' : ''}by ${hhmm(new Date(by))}`,
+    text: `Turn back by ${hhmm(new Date(by))}`,
     tone: now.getTime() >= by - WARN_MIN * 60_000 ? 'warn' : 'normal'
   };
 }

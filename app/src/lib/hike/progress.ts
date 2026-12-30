@@ -22,6 +22,7 @@ export interface HikeProgress {
   leftLabel: 'to the turnaround' | 'to the start' | 'to the end' | null;
   /** Position on the outbound line, held at the last fix that was on it. */
   alongM: number | null;
+  /** The furthest along it reached: held on the way back, where the hiker turned short of the far end. */
   furthestM: number;
   /** Where the hiker first came on to the line. */
   joinedAtM: number | null;
@@ -61,6 +62,21 @@ const TURN_FALL_FIXES = 3;
  */
 export const goneBack = (plan: HikePlan, p: HikeProgress): boolean =>
   plan.shape !== 'out-and-back' && p.phase === 'out' && p.alongM !== null && p.furthestM - p.alongM >= TURN_FALL_M;
+
+/** This far back from where they turned, or half of what they had walked, a hiker is on the way home. */
+const HOME_M = 500;
+/**
+ * On an out and back, whether a hiker who has come back some of the way may yet go on to the far end: they
+ * have not come far back, or are walking out again.
+ */
+export function turnUnsure(plan: HikePlan, p: HikeProgress): boolean {
+  if (plan.shape !== 'out-and-back' || p.alongM === null || (p.phase !== 'out' && p.phase !== 'back')) return false;
+  if (totalDistanceM(plan.coords) - p.furthestM <= TURN_END_M) return false;
+  if (p.phase === 'out') return p.furthestM - p.alongM >= TURN_FALL_M;
+  const backM = p.backM ?? p.alongM;
+  const home = Math.min(HOME_M, Math.max(TURN_FALL_M, (p.furthestM - (p.joinedAtM ?? 0)) / 2));
+  return p.furthestM - backM < home || p.alongM - backM >= HOLD_M;
+}
 
 /** Going back on themselves costs a hiker this many times going on, choosing between passes. */
 const BACKWARD_COST = 3;
@@ -268,9 +284,15 @@ function onTheWay(
   const off = joined && status.kind === 'off';
   const joinedAtM = before.joinedAtM ?? status.alongM;
   const alongM = off ? (before.alongM as number) : status.alongM;
-  const furthestM = off ? before.furthestM : Math.max(joined ? before.furthestM : 0, alongM);
-
   let phase: Phase = before.phase === 'back' ? 'back' : 'out';
+  // Turned short of the far end, and now well past where: that was only a walk back for something. One wild
+  // fix is not: the one before it was nearly there.
+  const early = phase === 'back' && total - before.furthestM > TURN_END_M;
+  const onAgain = early && !off && alongM - before.furthestM >= JITTER_M &&
+    before.furthestM - (before.alongM as number) <= HOLD_M;
+  if (onAgain) phase = 'out';
+  const furthestM = off || (early && !onAgain) ? before.furthestM : Math.max(joined ? before.furthestM : 0, alongM);
+
   // An off-route fix says nothing either way about falling back.
   let fallCount = off ? before.fallCount : 0;
   if (plan.shape === 'out-and-back' && phase === 'out' && !off) {

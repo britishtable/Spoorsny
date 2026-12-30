@@ -109,6 +109,20 @@ public class AlertPlannerTest {
     }
 
     @Test
+    public void aShortWalkBackAndOnAgainStillAnnouncesWhatIsAhead() {
+        AlertPlanner p = new AlertPlanner(line(), true, List.of(new AlertPlanner.Item("k", "Old Kiln", 1500, "left", 0)), SETTINGS);
+        walk(p, 0, 1000);
+        walk(p, 990, 800);
+        assertEquals("back", p.state().phase());
+        List<AlertPlanner.Alert> got = walk(p, 810, 1600);
+        assertEquals("out", p.state().phase());
+        assertEquals(List.of(new AlertPlanner.Alert("close", "Old Kiln, 150 m ahead, on your left")), got);
+        // At the far end the way back stays that.
+        walk(p, 1610, 2000);
+        assertEquals("back", p.state().phase());
+    }
+
+    @Test
     public void aSeededWayBackDoesNotAnnounceWhatIsBehindNorWhatWasShown() {
         // Turned on mid-hike at 1000 m on the way back down: the waterfall (1203) is behind, the
         // spring (850) was shown on screen already, the kiln (703) is still to come.

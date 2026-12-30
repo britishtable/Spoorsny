@@ -331,8 +331,13 @@ public final class AlertPlanner {
             netM = null;
         }
 
+        // Turned short of the far end, and now well past where: that was only a walk back for something. One
+        // wild fix is not: the one before it was nearly there.
+        boolean early = joined && back && total - furthest > s.turnEndM();
+        boolean onAgain = early && locAlong - furthest >= JITTER_M && furthest - along <= s.turnFallM() / 2;
+        if (onAgain) back = false;
         along = locAlong;
-        furthest = Math.max(joined ? furthest : 0, locAlong);
+        if (!early || onAgain) furthest = Math.max(joined ? furthest : 0, locAlong);
         if (outAndBack && !back) {
             double fall = furthest - locAlong;
             double prevFall = fallCount > 0 ? lastFall : 0;

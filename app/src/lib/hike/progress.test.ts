@@ -104,6 +104,23 @@ describe('stepProgress', () => {
     near(s.doneM, 1500 + 160);
   });
 
+  it('is on the way out again once well past where a short backtrack began, and not before', () => {
+    let s = walk(oab, [0, 1000, 900, 840, 800]);
+    expect(s.phase).toBe('back');
+    s = walk(oab, [900, 1000, 1025], s);
+    expect(s.phase).toBe('back');
+    s = walk(oab, [1040], s);
+    expect(s).toMatchObject({ phase: 'out', leftLabel: 'to the turnaround', turnedNow: false, backM: null });
+    near(s.doneM, 1040);
+    // Turning for good after that is still a turn.
+    expect(walk(oab, [1500, 1400, 1340, 1300], s).phase).toBe('back');
+  });
+
+  it('is not sent out again by one wild fix, nor at the far end', () => {
+    expect(walk(oab, [0, 1000, 900, 840, 800, 1050]).phase).toBe('back');
+    expect(walk(oab, [0, 1900, 1955, 1990, 2000]).phase).toBe('back');
+  });
+
   it('is not turned by jitter at the furthest point, or by one wild fix after resting there', () => {
     expect(walk(oab, [0, 1500, 1470, 1510]).phase).toBe('out');
     expect(walk(oab, [0, 1500, 1475, 1525, 1495, 1500, 1320]).phase).toBe('out');

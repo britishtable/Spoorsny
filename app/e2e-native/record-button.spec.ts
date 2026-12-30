@@ -725,7 +725,7 @@ test.describe('the strip on the smallest phone with Larger text', () => {
     await sheet.getByRole('radio', { name: 'Back the same way' }).check();
     await sheet.getByRole('button', { name: 'Start', exact: true }).click();
     const strip = page.getByTestId('hike-strip');
-    const turn = strip.getByText(/^Turn back .*by \d\d:\d\d.* · sunset \d\d:\d\d$/);
+    const turn = strip.locator('.turn[data-tone="warn"]');
     await expect(turn).toBeVisible({ timeout: 30_000 });
     // The paths beside the route are not in this build: two of them, by name, and all three places are ahead.
     await page.evaluate(() => {
@@ -747,7 +747,7 @@ test.describe('the strip on the smallest phone with Larger text', () => {
       localStorage.setItem('ks-hike-session', JSON.stringify(s));
     }, line as number[][]);
     await page.reload();
-    if (slow) await expect(turn).toContainText("At your pace you'd finish after dark", { timeout: 30_000 });
+    if (slow) await expect(turn).toContainText("Going on to the end, you'd finish after dark", { timeout: 30_000 });
     // The places may have given way to all that.
     await expect(strip.getByRole('button', { includeHidden: slow })).toHaveCount(3, { timeout: 30_000 });
     await mapReady(page);
@@ -768,6 +768,8 @@ test.describe('the strip on the smallest phone with Larger text', () => {
           for (const l of over) expect(apart(s, await box(l)), `${name}: ${l}`).toBe(true);
           const t = await box(turn);
           expect(t.y + t.height, `${name}: when to turn back`).toBeLessThanOrEqual(s.y + s.height + 0.5);
+          // However little room there is: that the end is too far, and the sunset.
+          expect(await turn.innerText(), name).toMatch(/^(Turn back before the end, by \d\d:\d\d|Turn back by \d\d:\d\d\. Going on to the end, you'd finish after dark) · sunset \d\d:\d\d$/);
           const words = await strip.evaluate((el) => [...el.children].filter((c) => !c.classList.contains('ahead')).some((c) => c.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 0.5));
           expect(words, `${name}: a line of the strip is cut`).toBe(false);
         }).toPass({ timeout: 5_000 }).finally(() => shot(page, testInfo, `strip-${name}-${font}${slow ? '-slow' : ''}`));

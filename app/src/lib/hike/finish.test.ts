@@ -4,6 +4,7 @@ import { groundBetween } from '../map/trip-progress';
 import { walkS } from '../map/walking-time';
 import { totalDistanceM, type Point3 } from '../map/profile';
 import { finishEstimator, type FinishWalk } from './finish';
+import { turnaroundLine } from './turnaround';
 import { crumbAt } from './pace';
 import { syntheticWalk } from './fixtures/synthetic-walk';
 import type { HikePlan } from './plan';
@@ -66,6 +67,31 @@ describe('when the walk will finish', () => {
     expect(first).toBeGreaterThanOrEqual(15);
     expect(first).toBeLessThan(25);
     expect(said[0].text).toBeNull();
+  });
+
+  it('a walk back for a dropped cap is not the way home', () => {
+    // 6 km out and back. At 3 km, at 13:00, 210 m back for the cap and on again.
+    const plan = planOf(north(6000), { shape: 'out-and-back' });
+    const steps = legs([{ min: 50, ms: 1 }, { min: 3.5, ms: -1 }, { min: 53.5, ms: 1 }, { min: 100, ms: -1 }], new Date(2026, 11, 28, 12, 10).getTime());
+    const said = follow(plan, steps);
+    const [start, end] = [steps[0].at, steps[steps.length - 1].at];
+    for (const s of said) {
+      const min = (s.at - start) / MIN;
+      if (min > 20 && s.text) expect(Math.abs(timeOf(s.text, start) - end) / MIN, `${min} min: ${s.text}`).toBeLessThan(12);
+      const line = turnaroundLine({ plan, progress: s.walk.progress!, now: new Date(s.at), pace: 1, at: [19.3, -33.5], startedAt: start });
+      if (min < 105) expect(line?.text, `${min} min`).toMatch(/^Turn back /);
+    }
+    // On past 3 km again, and on the way back, it is said.
+    for (const min of [40, 62, 90, 130]) expect(said.find((s) => (s.at - start) / MIN >= min)!.text, `${min} min`).not.toBeNull();
+  });
+
+  it('is said again once a hiker who turned early is clearly on the way back', () => {
+    const steps = legs([{ min: 50, ms: 1 }, { min: 45, ms: -1 }]);
+    const said = follow(planOf(north(6000), { shape: 'out-and-back' }), steps);
+    expect(said[53].text).toBeNull();
+    const s = said[65];
+    expect(Math.abs(timeOf(s.text!, s.at) - (steps[0].at + 100 * MIN)) / MIN).toBeLessThan(8);
+    expect(turnaroundLine({ plan: s.walk.plan, progress: s.walk.progress!, now: new Date(s.at), pace: 1, at: [19.3, -33.5] })).toBeNull();
   });
 
   it.each([1, 2, 3, 4])('is near the truth by the middle of a walk far quicker than the app allows for (walk %i)', (seed) => {

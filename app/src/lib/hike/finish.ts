@@ -9,7 +9,7 @@ import { walkS } from '../map/walking-time';
 import type { TrackPoint } from '../track/track';
 import { AGAIN_MS, paceKeeper, wholePace } from './pace';
 import type { HikePlan } from './plan';
-import { goneBack, TURN_END_M, type HikeProgress } from './progress';
+import { goneBack, TURN_END_M, turnUnsure, type HikeProgress } from './progress';
 
 const ROUND_MS = 5 * 60_000;
 /** The time said stays until the estimate is further from it than this. */
@@ -26,8 +26,8 @@ export interface FinishWalk {
 function toGoS({ plan, progress }: FinishWalk, pace: number): number | null {
   if (!progress || plan.source === 'free' || plan.coords.length < 2) return null;
   if (progress.off || progress.phase === 'free' || progress.phase === 'to-start') return null;
-  // Gone back along a line that is not walked back: it could be to either end.
-  if (progress.alongM === null || progress.leftM === null || goneBack(plan, progress)) return null;
+  // Gone back along a line that is not walked back, or a little way on one that is: it could be to either end.
+  if (progress.alongM === null || progress.leftM === null || goneBack(plan, progress) || turnUnsure(plan, progress)) return null;
   const { coords } = plan;
   const end = totalDistanceM(coords);
   const legs = progress.phase === 'back' ? [[progress.alongM, 0]]

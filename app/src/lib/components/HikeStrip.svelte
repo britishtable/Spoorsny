@@ -212,8 +212,9 @@
     {/if}
     {#if finish}<div class="turn">{finish.text}</div>{/if}
     {#if turnaround}
-      {@const [said, more] = turnaround.text.split(turnaround.why ?? '\n')}
-      <div class="turn" data-tone={turnaround.tone}>{said}{#if more}<span class="why">{turnaround.why}</span>{more}{/if}</div>
+      <div class="turn" data-tone={turnaround.tone}>
+        {#if turnaround.short}<span class="full">{turnaround.text}</span><span class="short">{turnaround.short}</span>{:else}{turnaround.text}{/if}
+      </div>
     {/if}
     {#if $pausedWords}<div class="paused">{$pausedWords}</div>{/if}
   </div>
@@ -263,6 +264,7 @@
   .strip:global(:not([data-tight='0'])) > :is(.turn, .paused, .sofar) { font-size: var(--ks-text-sm); line-height: 1.3; }
   .strip:global(:is([data-tight='2'], [data-tight='3'])) { padding-block: 0.25rem; }
   .strip:global(:is([data-tight='2'], [data-tight='3'])) .line1 { font-size: var(--ks-text-sm); }
-  /* With no room for it all, when to turn back and the sunset stay. */
-  .strip:global([data-tight='3']) > :is(.sofar, .turn:not([data-tone])), .strip:global([data-tight='3']) .why { display: none; }
+  /* With no room for it all, when to turn back stays, in fewer words. */
+  .strip:global([data-tight='3']) > :is(.sofar, .turn:not([data-tone])), .strip:global([data-tight='3']) .full { display: none; }
+  .strip:global(:not([data-tight='3'])) .short { display: none; }
 </style>
