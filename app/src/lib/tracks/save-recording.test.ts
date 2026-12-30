@@ -110,6 +110,24 @@ describe('saving a recording into My tracks', () => {
     expect(get(journal.activeHike)).toBeNull();
   });
 
+  it.each([
+    ['left alone', {}, true], ['an old answer', { hideEnds: false }, true], ['turned off by the hiker', { hideEnds: false, showEndsChosen: true as const }, false]
+  ])('a hike in progress that hides its ends: %s', async (_what, answer, hidden) => {
+    const started = await journal.startHike('r1');
+    await journal.applyServerHike({ ...get(journal.hikes).get(started.id)!, hideEnds: true });
+    await save.saveRecording({ name: '', asHike: true, routeId: 'r1', visibility: 'FRIENDS', activeHikeId: started.id, ...answer });
+    expect(get(journal.hikes).get(started.id)).toMatchObject({ hideEnds: hidden, trackId: get(store.savedTracks)[0].id });
+  });
+
+  it("signed out of the account of a hike in progress that hides its ends, logs one of its own as the switch showed", async () => {
+    const started = await journal.startHike('r1');
+    await journal.applyServerHike({ ...get(journal.hikes).get(started.id)!, hideEnds: true, owner: 'u1' });
+    const out = await save.saveRecording(input('', { asHike: true, activeHikeId: started.id, hideEnds: true }));
+    expect(out.hikeId).not.toBe(started.id);
+    expect(get(journal.hikes).get(out.hikeId!)!.hideEnds).toBe(true);
+    expect(get(journal.hikes).get(started.id)).toMatchObject({ hideEnds: true, finishedAt: null });
+  });
+
   it('ended while paused, the hike ends when it was ended, and never before its last point', async () => {
     const started = await journal.startHike('r1');
     const later = Date.parse(started.startedAt!) + 2 * 3_600_000;

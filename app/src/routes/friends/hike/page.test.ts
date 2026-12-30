@@ -342,7 +342,7 @@ describe("a friend's hike", () => {
       signIn();
       render(Page);
       await fireEvent.click(await screen.findByRole('button', { name: 'Share this hike' }));
-      expect(screen.getByText(/^Everyone you share this hike with will see exactly where it starts and ends/)).toBeTruthy();
+      expect(screen.getByText(/^Others see exactly where your line starts and ends/)).toBeTruthy();
       await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
       expect(await screen.findByText('Your friends can see this hike once it has been sent.')).toBeTruthy();
       server.hike = full({ mine: true, person: me });

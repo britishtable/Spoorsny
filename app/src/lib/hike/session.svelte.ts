@@ -364,7 +364,9 @@ async function finish(hikeId: string, answer: Finish): Promise<{ passed: Pass[];
   let open = !!hike && !hike.deleted && hike.finishedAt === null;
   const changed = {
     ...(hike && visibilityOf(hike) !== answer.visibility ? { visibility: answer.visibility } : {}),
-    ...(answer.routeFirst !== undefined && answer.routeFirst !== (hike?.routeFirst ?? false) ? { routeFirst: answer.routeFirst } : {})
+    ...(answer.routeFirst !== undefined && answer.routeFirst !== (hike?.routeFirst ?? false) ? { routeFirst: answer.routeFirst } : {}),
+    ...(answer.hideEnds !== undefined && answer.hideEnds !== hike?.hideEnds
+      ? { hideEnds: answer.hideEnds, ...(answer.showEndsChosen ? { showEndsChosen: answer.showEndsChosen } : {}) } : {})
   };
   if (hike && !open && !hike.deleted && !isLocked(hike, get(viewer)) && Object.keys(changed).length) {
     // Finished by an earlier try, or on another phone, while this was being asked: the answer still counts.
@@ -390,7 +392,8 @@ async function finish(hikeId: string, answer: Finish): Promise<{ passed: Pass[];
   // The recording this hike started is filed as its track, which also finishes it; a failed
   // filing keeps the points and the hike running, to be tried again.
   try {
-    await fileRecording(hikeId, open ? { routeId: hike!.routeId ?? null, visibility: answer.visibility, routeFirst: answer.routeFirst } : null);
+    await fileRecording(hikeId, open ? { routeId: hike!.routeId ?? null, visibility: answer.visibility, routeFirst: answer.routeFirst,
+      hideEnds: answer.hideEnds ?? hike!.hideEnds, showEndsChosen: answer.showEndsChosen } : null);
   } catch (e) {
     throw open ? e : new HikeFinishedError('recording', e);
   }

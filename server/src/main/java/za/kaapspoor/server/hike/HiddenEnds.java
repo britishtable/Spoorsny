@@ -54,8 +54,8 @@ public final class HiddenEnds {
     }
 
     /**
-     * SQL: how much of the track's line others are shown, from 0 to 1. A hike's figures are given to others
-     * for that part only: the whole distance beside the visible line would say how far inside the zone the
+     * SQL: how much of the track's line others are shown, from 0 to 1. A hike's distance and climb are given to
+     * others for that part only, while {@link FiguresOthersSee} says so: the whole distance beside the visible line would say how far inside the zone the
      * hiker started, and the roads there would do the rest.
      */
     public static String shownShareSql(String track) {

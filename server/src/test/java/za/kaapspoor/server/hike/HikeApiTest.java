@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -424,18 +426,117 @@ class HikeApiTest {
         JsonNode h = putOk(t, UUID.randomUUID(), body("n", at(0)));
         assertEquals("", h.get("title").asText());
         assertEquals("", h.get("description").asText());
-        // M4: the ends of a line are hidden unless the hiker says otherwise.
-        assertEquals(true, h.get("hideEnds").asBoolean());
+        // The ends of a line are shown unless the hiker says otherwise.
+        assertEquals(false, h.get("hideEnds").asBoolean());
     }
 
     @Test
-    void hideEndsIsOnUnlessTheHikerTurnsItOff() throws Exception {
+    void hideEndsIsOffUntilTheHikerTurnsItOnAndThenStaysOn() throws Exception {
         String t = register("a@example.com");
         ObjectNode b = body("n", at(0));
         b.put("title", "Walk");
-        assertEquals(true, putOk(t, UUID.randomUUID(), b).get("hideEnds").asBoolean());
-        b.put("hideEnds", false);
         assertEquals(false, putOk(t, UUID.randomUUID(), b).get("hideEnds").asBoolean());
+        assertEquals("false", jdbc.queryForObject("select column_default from information_schema.columns"
+                + " where table_name = 'hike' and column_name = 'hide_ends'", String.class));
+        UUID id = UUID.randomUUID();
+        b.put("hideEnds", true);
+        assertEquals(true, putOk(t, id, b).get("hideEnds").asBoolean());
+        // A write that does not say shows nobody ends that were hidden.
+        ObjectNode silent = body("n", at(1));
+        silent.put("title", "Walk");
+        assertEquals(true, putOk(t, id, silent).get("hideEnds").asBoolean());
+    }
+
+    /** A hike as an app from before showEndsChosen writes it, and as a newer one does when the switch was not touched. */
+    private ObjectNode walk(String notes, int second, boolean hideEnds) {
+        ObjectNode b = body(notes, at(second));
+        b.put("title", "Walk");
+        b.put("hideEnds", hideEnds);
+        return b;
+    }
+
+    @Test
+    void anotherPhonesStaleCopyNeverShowsEndsThatWereHidden() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        // Both phones have the hike with its ends shown. The first hides them.
+        ObjectNode shown = walk("n", 0, false);
+        shown.putObject("summary").put("line", "whole");
+        putOk(t, id, shown);
+        ObjectNode hidden = walk("n", 1, true);
+        hidden.putObject("summary").put("line", "cut");
+        putOk(t, id, hidden);
+        // The second has not heard, and sends its whole copy with new notes.
+        ObjectNode stale = walk("written on the other phone", 2, false);
+        stale.putObject("summary").put("line", "whole");
+        JsonNode h = putOk(t, id, stale);
+        assertEquals("written on the other phone", h.get("notes").asText());
+        assertEquals(true, h.get("hideEnds").asBoolean());
+        // Nor does its summary, made with the ends in it, take the place of the one without.
+        assertEquals("cut", h.get("summary").get("line").asText());
+        assertEquals(true, feed(t, "?since=0").get("hikes").get(0).get("hideEnds").asBoolean());
+    }
+
+    @Test
+    void hiddenEndsAreShownOnlyWhenTheHikerChoseIt() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        putOk(t, id, walk("n", 0, true));
+        assertEquals(true, putOk(t, id, walk("n", 1, false)).get("hideEnds").asBoolean());
+        ObjectNode no = walk("n", 2, false);
+        no.put("showEndsChosen", false);
+        assertEquals(true, putOk(t, id, no).get("hideEnds").asBoolean());
+        ObjectNode chosen = walk("n", 3, false);
+        chosen.put("showEndsChosen", true);
+        chosen.putObject("summary").put("line", "whole");
+        JsonNode h = putOk(t, id, chosen);
+        assertEquals(false, h.get("hideEnds").asBoolean());
+        assertEquals("whole", h.get("summary").get("line").asText());
+        // In the newest write, hiding them is taken whatever else is said, and the choice made before counts for that time only.
+        ObjectNode both = walk("n", 4, true);
+        both.put("showEndsChosen", true);
+        assertEquals(true, putOk(t, id, both).get("hideEnds").asBoolean());
+        assertEquals(true, putOk(t, id, walk("n", 5, false)).get("hideEnds").asBoolean());
+    }
+
+    /** The app measures old hikes again and sends each back as it is stored, with a new summary and the same updatedAt. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void figuresPutRightAreTakenAndLeaveTheEndsAsTheyAre(boolean hideEnds) throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        ObjectNode b = walk("n", 0, hideEnds);
+        b.putObject("summary").put("distanceM", 19000);
+        putOk(t, id, b);
+        ObjectNode repair = walk("n", 0, hideEnds);
+        repair.putObject("summary").put("distanceM", 8300);
+        JsonNode h = putOk(t, id, repair);
+        assertEquals(8300, h.get("summary").get("distanceM").asInt());
+        assertEquals(hideEnds, h.get("hideEnds").asBoolean());
+    }
+
+    @Test
+    void figuresPutRightFromACopyThatStillShowsTheEndsDoNotShowThem() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        putOk(t, id, walk("n", 0, false));
+        ObjectNode hidden = walk("n", 1, true);
+        hidden.putObject("summary").put("distanceM", 7600);
+        putOk(t, id, hidden);
+        // The old copy, and one as old as what is stored.
+        for (int second : new int[] {0, 1}) {
+            ObjectNode repair = walk("n", second, false);
+            repair.putObject("summary").put("distanceM", 8300);
+            JsonNode h = putOk(t, id, repair);
+            assertEquals(true, h.get("hideEnds").asBoolean());
+            assertEquals(7600, h.get("summary").get("distanceM").asInt());
+        }
+        // Put right again from the copy the answer gave: taken.
+        ObjectNode again = walk("n", 1, true);
+        again.putObject("summary").put("distanceM", 8300);
+        JsonNode h = putOk(t, id, again);
+        assertEquals(true, h.get("hideEnds").asBoolean());
+        assertEquals(8300, h.get("summary").get("distanceM").asInt());
     }
 
     @Test

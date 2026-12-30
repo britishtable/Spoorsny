@@ -1,37 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { HIDDEN_END_M, hideEndsDefault, trimEnds } from './hide-ends';
+import { HIDDEN_END_M, endsWords, trimEnds } from './hide-ends';
 import type { TrackPt } from './gpx';
 import { haversineM } from '$lib/map/snap';
 
 // 0.001 degrees of latitude is about 111 m.
 const pt = (lat: number): TrackPt => [19.32, lat, null, null];
-const trailhead: [number, number] = [19.32, -33.48];
-const summit: [number, number] = [19.32, -33.5];
-
-describe('hideEndsDefault', () => {
-  it('is false when both ends are within 300 m of a known point', () => {
-    const walk = [[pt(-33.4815), pt(-33.49), pt(-33.502)]];
-    expect(hideEndsDefault(walk, [trailhead, summit])).toBe(false);
-  });
-
-  it('is true when one end is 400 m from everything known', () => {
-    const walk = [[pt(-33.4815), pt(-33.49), pt(-33.4964)]];
-    expect(hideEndsDefault(walk, [trailhead, summit])).toBe(true);
-  });
-
-  it('reads the start from the first segment and the end from the last', () => {
-    const walk = [[pt(-33.4815), pt(-33.485)], [pt(-33.495), pt(-33.502)]];
-    expect(hideEndsDefault(walk, [trailhead, summit])).toBe(false);
-    expect(hideEndsDefault(walk, [trailhead])).toBe(true);
-  });
-
-  it('hides the ends when nothing is known to measure them against', () => {
-    expect(hideEndsDefault([[pt(-33.48), pt(-33.49)]], [])).toBe(true);
-  });
-
-  it('takes another radius', () => {
-    const walk = [[pt(-33.4815), pt(-33.4964)]];
-    expect(hideEndsDefault(walk, [trailhead, summit], 500)).toBe(false);
+describe('endsWords', () => {
+  it('says what others see, on and off', () => {
+    expect(endsWords(true, 'no')).toBe("Others don't see the first and last part of your line, at least 300 m at each end.");
+    expect(endsWords(false, 'no')).toMatch(/^Others see exactly where your line starts and ends\./);
   });
 });
 
@@ -92,5 +69,14 @@ describe('trimEnds', () => {
   it('leaves a walk alone with nothing to trim', () => {
     const w = [walk(100)];
     expect(trimEnds(w, 0)).toEqual(w);
+  });
+});
+
+describe('endsWords', () => {
+  it('with the ends shown, says so of a place the other hikes hide, or may', () => {
+    expect(endsWords(false, 'yes')).toBe('Others see exactly where your line starts and ends. Your other hikes hide this place. This one will show it. Turn this on to leave out at least 300 m at each end.');
+    expect(endsWords(false, 'unknown')).toBe('Others see exactly where your line starts and ends, even if your other hikes hide that place. Turn this on to leave out at least 300 m at each end.');
+    expect(endsWords(false, 'no')).toBe('Others see exactly where your line starts and ends. Turn this on to leave out at least 300 m at each end.');
+    expect(endsWords(true, 'yes')).toBe("Others don't see the first and last part of your line, at least 300 m at each end.");
   });
 });

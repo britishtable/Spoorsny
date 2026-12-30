@@ -46,8 +46,10 @@ class HideEndsMigrationTest {
         assertThat(jdbc.queryForObject("select hike_revision from app_user where id = ?", Long.class, user)).isEqualTo(8L);
         // A deleted hike is a tombstone with nothing to show: left as it is.
         assertThat(jdbc.queryForObject("select revision from hike where id = ?", Long.class, gone)).isEqualTo(5L);
-        // New rows start hidden too.
+        // It made new rows start hidden too. V32 ended that: run again, it leaves the database as it was.
         assertThat(jdbc.queryForObject("select column_default from information_schema.columns"
                 + " where table_name = 'hike' and column_name = 'hide_ends'", String.class)).isEqualTo("true");
+        jdbc.execute(new ClassPathResource("db/migration/V32__hide_ends_off_by_default.sql").getContentAsString(StandardCharsets.UTF_8));
+        assertThat(jdbc.queryForObject("select hide_ends from hike where id = ?", Boolean.class, off)).isTrue();
     }
 }

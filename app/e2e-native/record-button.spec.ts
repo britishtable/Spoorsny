@@ -532,6 +532,11 @@ test('a hike ended the moment the app opens again keeps its line', { tag: '@core
   await expect(sheet.getByText(/without a line/)).toHaveCount(0);
   expect((await journal(page))[0].finishedAt).toBeNull();
   letGo();
+  // Its line is known only now: how others see it is asked before it is saved.
+  await expect(sheet.getByText('This hike has a line. Check how others see it, then save.')).toBeVisible();
+  await expect(sheet.getByRole('switch', { name: 'Hide where it starts and ends' })).toBeVisible();
+  expect((await journal(page))[0].finishedAt).toBeNull();
+  await sheet.getByRole('button', { name: 'Save hike' }).click();
   await expect(page).toHaveURL(/\/hike\?id=/);
   const [hike] = await journal(page);
   expect(hike.finishedAt).not.toBeNull();

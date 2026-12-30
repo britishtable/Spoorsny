@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   // Every claim on this page was checked against the code on the date below. When what the app
   // keeps or sends changes, this page changes with it and the date moves.
-  const UPDATED = '28 December 2026';
+  const UPDATED = '29 December 2026';
   const MAIL = 'developer@studenttrove.co.za';
 </script>
 
@@ -97,7 +97,7 @@
     <li><strong>Your tracks.</strong> When you're signed in, the tracks in My tracks and the tracks of
       your hikes are kept with your account, so a new phone gets them back. Only you can see a track in
       My tracks. A hike's line is shown to the people you share that hike with, with at least 300
-      metres around where it starts and ends left off, unless you turn that off. The files are stored with
+      metres around where it starts and ends left off, if you turn that on. The files are stored with
       Cloudflare and deleted when you delete them or your account.</li>
     <li><strong>Your photos.</strong> When you add a photo to a hike, the app makes a smaller copy of it
       on your phone or in your browser, without the location and camera details the original carries,
@@ -145,12 +145,12 @@
       description, your review, your photos and where on the line each was taken, and the line itself.
       A hike you logged by hand is marked so. With no track it has no distance, climb, time or line of
       its own: if it was on one of our routes, they see the route's line instead.
-      When "Hide the ends" is on for a hike (it is unless you turn it off), at least 300
+      When "Hide where it starts and ends" is on for a hike (it is off unless you turn it on), at least 300
       metres around where the track starts and ends is left off the line they see. The hidden area is
       not centred on the spot, and it stays the same for every hike you start or end there, so that
       where the line stops doesn't show exactly where you were. A photo taken inside it is shown
-      without its place, and the distance, climb and time they see are for the part of the line that
-      is shown. If you turn it off for one hike, the people you share that hike with see exactly where
+      without its place, and the distance and climb they see are for the part of the line that
+      is shown. The time they see is the whole hike's, from start to finish. While it is off for a hike, the people you share that hike with see exactly where
       it starts and ends. We keep each hidden area with your account, and the spot it was made for,
       which nobody else is shown. We forget the spot when you delete the last track that uses it, and
       the area when you delete your account. They never see your notes, a hike you haven't ended,
@@ -287,8 +287,10 @@
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
-    <li>{UPDATED}: The website now counts visits, without cookies.</li>
-    <li>{UPDATED}: We now keep a picture of the map of each hike with a track.</li>
+    <li>{UPDATED}: "Hide where it starts and ends" is now off for a new hike unless you turn it on. Hikes you already have
+      stay as they are. Friends see the whole time a hike took, whether or not its ends are hidden.</li>
+    <li>28 December 2026: The website now counts visits, without cookies.</li>
+    <li>28 December 2026: We now keep a picture of the map of each hike with a track.</li>
     <li>26 December 2026: A hike you log by hand is shown to the people you share it with, like any other.
       Those logged by hand before this stay yours alone until you choose who sees them.
       This page now says what is kept, and who handles it, if you subscribe to Premium in the

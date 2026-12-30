@@ -115,10 +115,10 @@ describe('privacy policy', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(text).toContain("Your friends can see your display name, and the hikes you've ended and shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your description, your review, your photos and where on the line each was taken, and the line itself. A hike you logged by hand is marked so. With no track it has no distance, climb, time or line of its own: if it was on one of our routes, they see the route's line instead.");
-		expect(text).toContain('When "Hide the ends" is on for a hike (it is unless you turn it off), at least 300 metres around where the track starts and ends is left off the line they see. The hidden area is not centred on the spot, and it stays the same for every hike you start or end there, so that where the line stops doesn\'t show exactly where you were. A photo taken inside it is shown without its place, and the distance, climb and time they see are for the part of the line that is shown. If you turn it off for one hike, the people you share that hike with see exactly where it starts and ends.');
+		expect(text).toContain('When "Hide where it starts and ends" is on for a hike (it is off unless you turn it on), at least 300 metres around where the track starts and ends is left off the line they see. The hidden area is not centred on the spot, and it stays the same for every hike you start or end there, so that where the line stops doesn\'t show exactly where you were. A photo taken inside it is shown without its place, and the distance and climb they see are for the part of the line that is shown. The time they see is the whole hike\'s, from start to finish. While it is off for a hike, the people you share that hike with see exactly where it starts and ends.');
 		expect(text).toContain('We keep each hidden area with your account, and the spot it was made for, which nobody else is shown. We forget the spot when you delete the last track that uses it, and the area when you delete your account.');
 		expect(text).toContain("They never see your notes, a hike you haven't ended, one logged for a day still to come, where you are now, the times you set out and got back, or a hike set to Just me.");
-		expect(text).toContain('with at least 300 metres around where it starts and ends left off, unless you turn that off');
+		expect(text).toContain('with at least 300 metres around where it starts and ends left off, if you turn that on');
 		expect(text).toContain('The description is the part other people read. Your notes on a hike and your notes on a route are never shown to anyone.');
 		expect(text).toContain('A photo is shown to the people who can see its hike.');
 		expect(text).toContain('If you report a person, a review, a hike, a photo or a comment, we receive what you reported');
@@ -152,7 +152,7 @@ describe('privacy policy', () => {
 	it('dates the change that let friends see hikes', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
-		expect(text).toContain('Last updated 28 December 2026');
+		expect(text).toContain('Last updated 29 December 2026');
 		expect(text).toContain('24 December 2026: Friends can now see the hikes you share with them.');
 	});
 

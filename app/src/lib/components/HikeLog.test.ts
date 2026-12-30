@@ -29,7 +29,7 @@ vi.mock('$lib/api/config', () => ({ apiBaseUrl: () => cfg.url }));
 import HikeLog from './HikeLog.svelte';
 import { configureSession, restoreSession } from '../account/session';
 import {
-  activeHike, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer, newHikeVisibility
+  activeHike, applyServerHike, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer, newHikeVisibility
 } from '../journal/store';
 import { resetRouteLinesForTests } from '../map/route-lines-data';
 import type { Hike } from '../data/types';
@@ -218,6 +218,34 @@ describe('HikeLog', () => {
     await fireEvent.click(lead()!);
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(get(visibleHikes)[0].routeFirst).toBe(true));
+    // And hide its ends, which it does not until asked.
+    await fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const hide = screen.getByRole('switch', { name: 'Hide where it starts and ends' }) as HTMLInputElement;
+    expect(hide.checked).toBe(false);
+    await fireEvent.click(hide);
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(get(visibleHikes)[0].hideEnds).toBe(true));
+  });
+
+  it('ends hidden on another phone while a hike is being edited stay hidden, unless turned off here', async () => {
+    const shared = stored('h1', { startedAt: '2026-07-21T06:00:00.000Z', finishedAt: '2026-07-21T10:00:00.000Z', visibility: 'FRIENDS', trackId: 't1' });
+    await replaceAll({ hikes: [shared], routeNotes: [] });
+    render(HikeLog, { routeId: 'r1' });
+    const hide = () => screen.getByRole('switch', { name: 'Hide where it starts and ends' }) as HTMLInputElement;
+    const edit = async () => fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await edit();
+    expect(hide().checked).toBe(false);
+    await applyServerHike({ ...shared, hideEnds: true });
+    await waitFor(() => expect(hide().checked).toBe(true));
+    await fireEvent.input(screen.getByLabelText('Private notes'), { target: { value: 'windy' } });
+    await save();
+    await waitFor(() => expect(get(visibleHikes)[0].notes).toBe('windy'));
+    expect(get(visibleHikes)[0]).toMatchObject({ hideEnds: true });
+    await edit();
+    await fireEvent.click(hide());
+    await save();
+    await waitFor(() => expect(get(visibleHikes)[0]).toMatchObject({ hideEnds: false, showEndsChosen: true }));
   });
 
   it('shows a known date as D MMM YYYY without a timezone shift', async () => {

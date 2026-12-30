@@ -1473,15 +1473,24 @@ export interface components {
             windKmh: number;
         };
         FriendHike: {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Metres climbed of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent
+             */
             ascentM: number | null;
             /** Format: int32 */
             commentCount: number;
             /** Format: date */
             date: string | null;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Metres of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent
+             */
             distanceM: number | null;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden
+             */
             durationS: number | null;
             /** @description At most three, with no pins */
             firstPhotos: components["schemas"]["SharedPhoto"][];
@@ -1650,11 +1659,20 @@ export interface components {
             reversed: boolean;
         };
         HikeWithoutEnds: {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Metres climbed of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent
+             */
             ascentM: number | null;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Metres of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent
+             */
             distanceM: number | null;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden
+             */
             durationS: number | null;
             line: number[][][];
         };
@@ -1666,6 +1684,7 @@ export interface components {
             description?: string;
             /** Format: date-time */
             finishedAt?: string | null;
+            /** @description Others don't see where the hike's line starts and ends. True is taken unless the whole write is older than what is stored and so not taken: the answer then shows the ends, and the app sends the hiding again as a new edit. False is taken for a new hike, and for one stored as true only with showEndsChosen; otherwise the stored true stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is false in a new hike */
             hideEnds?: boolean;
             notes: string;
             /** @enum {string} */
@@ -1677,6 +1696,8 @@ export interface components {
             routeId?: string | null;
             /** @description The hiker chose who sees this hike in an app that says hikes logged by hand are shown. Until then one with no start and finish time is its owner's alone. Omitted, from an older app, it keeps the stored one unless the hike is shared more widely */
             shareConfirmed?: boolean;
+            /** @description The hiker turned hiding the ends off in this edit. Without it, from an older app or a phone with an old copy of the hike, hidden ends stay hidden */
+            showEndsChosen?: boolean;
             /** Format: date-time */
             startedAt?: string | null;
             /** @description At most 64 KB; omitted or null keeps the stored one */
@@ -2160,17 +2181,26 @@ export interface components {
             userId: string;
         };
         SharedHike: {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Metres climbed of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent
+             */
             ascentM: number | null;
             bbox: number[] | null;
             /** Format: date */
             date: string | null;
             description: string;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Metres of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent
+             */
             distanceM: number | null;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden
+             */
             durationS: number | null;
-            /** @description The line leaves off where the track starts and ends, and the figures are for the part sent */
+            /** @description The line leaves off where the track starts and ends, and the distance and climb are for the part sent; the time is the whole hike's */
             endsHidden: boolean;
             /** Format: uuid */
             id: string;

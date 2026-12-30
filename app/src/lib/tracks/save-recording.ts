@@ -35,7 +35,10 @@ export interface SaveRecordingInput {
   /** The route being followed, if any. */
   routeId: string | null;
   visibility: Visibility;
-  hideEnds: boolean;
+  /** Left out when the hiker did not change it: as the hike in progress has it, and off for a new one. */
+  hideEnds?: boolean;
+  /** The hiker turned hiding the ends off. */
+  showEndsChosen?: true;
   /** Its map comes before its photos for others; left out when it was not asked. */
   routeFirst?: boolean;
   /** The hike in progress (Start hike), if any: the track is that hike's, and finishes it. */
@@ -64,6 +67,9 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ trackI
   // tracks tries again when the track is opened).
   void mapHeights(track);
   const lead = input.routeFirst === undefined ? {} : { routeFirst: input.routeFirst };
+  const ends = {
+    ...(input.hideEnds === undefined ? {} : { hideEnds: input.hideEnds }), ...(input.showEndsChosen ? { showEndsChosen: true as const } : {})
+  };
   if (!input.asHike) return { trackId: track.id, hikeId: null };
   try {
     const active = input.activeHikeId ? get(hikes).get(input.activeHikeId) : undefined;
@@ -71,7 +77,7 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ trackI
       // Never finished before it began: the recording may have started first.
       const end = Math.max(to, input.endedAt ?? to, active.startedAt === null ? to : Date.parse(active.startedAt));
       await updateHike(active.id, {
-        finishedAt: new Date(end).toISOString(), trackId: track.id, visibility: input.visibility, hideEnds: input.hideEnds, ...lead,
+        finishedAt: new Date(end).toISOString(), trackId: track.id, visibility: input.visibility, ...ends, ...lead,
         ...(active.routeId === null && !active.title.trim() ? { title: name } : {})
       });
       return { trackId: track.id, hikeId: active.id };

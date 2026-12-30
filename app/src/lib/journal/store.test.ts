@@ -50,8 +50,8 @@ describe('hike store', () => {
     expect(h.pending).toBe(true);
     expect(h.updatedAt).toBe('2026-05-05T10:00:00.000Z');
     expect(h.visibility).toBe('FRIENDS');
-    // Hide the ends is on unless the hiker turns it off (M4).
-    expect(h).toMatchObject({ title: '', description: '', hideEnds: true, trackId: null });
+    // The ends are shown unless the hiker turns hiding on.
+    expect(h).toMatchObject({ title: '', description: '', hideEnds: false, trackId: null });
     expect(get(hikes).get(h.id)).toEqual(h);
     expect(await getAllHikes()).toEqual([h]);
   });
@@ -85,7 +85,7 @@ describe('hike store', () => {
     newHikeVisibility.set('PUBLIC');
     const started = await startHike('r1');
     expect(started.visibility).toBe('PUBLIC');
-    expect(started.hideEnds).toBe(true);
+    expect(started.hideEnds).toBe(false);
   });
 
   it('logHike keeps a hike with no route, its title, description, hidden ends and track', async () => {
@@ -116,6 +116,18 @@ describe('hike store', () => {
     await logHike({ routeId: 'r1', date: '2026-02-01', notes: '' });
     expect(get(visibleHikes)).toHaveLength(2);
     expect([...get(doneRouteIds)]).toEqual(['r1']);
+  });
+
+  it('hidden ends are shown again only by a change that says the hiker chose it', async () => {
+    const hike = await logHike({ routeId: 'r1', date: null, notes: '', hideEnds: true });
+    const now = () => get(hikes).get(hike.id)!;
+    await updateHike(hike.id, { hideEnds: false, notes: 'n' });
+    expect(now()).toMatchObject({ hideEnds: true, notes: 'n' });
+    await updateHike(hike.id, { hideEnds: false, showEndsChosen: true });
+    expect(now()).toMatchObject({ hideEnds: false, showEndsChosen: true });
+    await updateHike(hike.id, { hideEnds: true });
+    expect(now().hideEnds).toBe(true);
+    expect(now()).not.toHaveProperty('showEndsChosen');
   });
 
   it('deleteHike hides it and scrubs notes, plan and when it was hiked', async () => {

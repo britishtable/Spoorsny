@@ -12,19 +12,20 @@ import type { TrackPt } from './gpx';
 export const HIDDEN_END_M = 300;
 
 /**
- * Whether a hike should hide where its track starts and ends: true when the first point or the
- * last is more than `radiusM` from every known point (route starts and written places). A walk
- * from a trailhead to a summit gives nothing away; one from a front door does. With nothing
- * known to measure against, the ends are hidden.
+ * What the switch for hiding the ends says, on or off. It is off until the hiker turns it on. "At least": the
+ * server's hidden zone is wider than HIDDEN_END_M, and not centred on the end.
  */
-export function hideEndsDefault(segments: TrackPt[][], known: [number, number][], radiusM = HIDDEN_END_M): boolean {
-  const live = segments.filter((s) => s.length > 0);
-  if (live.length === 0) return true;
-  const first = live[0][0];
-  const last = live[live.length - 1].at(-1)!;
-  const near = (p: TrackPt) => known.some((k) => haversineM([p[0], p[1]], k) <= radiusM);
-  return !near(first) || !near(last);
-}
+export const endsWords = (hidden: boolean, others: OthersHide): string => hidden
+  ? "Others don't see the first and last part of your line, at least 300 m at each end."
+  : `Others see exactly where your line starts and ends${SHOWN_ANYWAY[others]} Turn this on to leave out at least 300 m at each end.`;
+
+/** Whether the hiker's other hikes hide the place where this one starts or ends (hike/ends-nearby.ts). */
+export type OthersHide = 'yes' | 'no' | 'unknown';
+const SHOWN_ANYWAY: Record<OthersHide, string> = {
+  yes: '. Your other hikes hide this place. This one will show it.',
+  no: '.',
+  unknown: ', even if your other hikes hide that place.'
+};
 
 /**
  * Whether a point is in a hidden end: within `m` metres, in a straight line, of the track's first

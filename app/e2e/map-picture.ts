@@ -62,7 +62,9 @@ export function account(line: Line, over: Record<string, unknown> = {}) {
       return { json: { hikes: newer ? [hike] : [], next: hike.revision, hasMore: false } };
     }
     if (method === 'PUT' && path === `/api/v1/hikes/${HIKE}`) {
-      hike = { ...hike, ...(body as object), revision: 2, mapPictureCurrent: false };
+      // As the account does: hidden ends are shown only when the hiker chose it.
+      const { showEndsChosen, ...write } = body as Record<string, unknown>;
+      hike = { ...hike, ...write, hideEnds: write.hideEnds === true || (hike.hideEnds === true && showEndsChosen !== true), revision: 2, mapPictureCurrent: false };
       return { json: hike };
     }
     if (path === `/api/v1/hikes/${HIKE}/without-ends`) {

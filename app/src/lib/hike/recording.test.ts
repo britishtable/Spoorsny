@@ -124,8 +124,14 @@ describe('fileRecording', () => {
     await fileRecording('a', { routeId: 'r1', visibility: 'PUBLIC' });
     expect(f.stopTrack).toHaveBeenCalledTimes(1);
     expect(f.saveRecording).toHaveBeenCalledWith({
-      name: '', asHike: true, routeId: 'r1', visibility: 'PUBLIC', hideEnds: true, activeHikeId: 'a'
+      name: '', asHike: true, routeId: 'r1', visibility: 'PUBLIC', hideEnds: false, activeHikeId: 'a'
     });
+  });
+
+  it('hides its ends only when the hiker said so', async () => {
+    claimRecording('a');
+    await fileRecording('a', { routeId: 'r1', visibility: 'FRIENDS', hideEnds: true });
+    expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ hideEnds: true }));
   });
 
   it('files it with the route first when the hiker said so', async () => {

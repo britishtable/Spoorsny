@@ -43,7 +43,7 @@ export async function saveUnsavedTrack(): Promise<void> {
   const { recording } = get(trackState);
   if (recording) await stopTrack();
   try {
-    await saveRecording({ name: '', asHike: false, routeId: null, visibility: 'PRIVATE', hideEnds: true });
+    await saveRecording({ name: '', asHike: false, routeId: null, visibility: 'PRIVATE', hideEnds: false });
   } catch (e) {
     if (recording) await startTrack().catch((err) => console.warn('track: recording', err));
     throw e;

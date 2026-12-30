@@ -2,7 +2,6 @@ package za.kaapspoor.server.hike;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -43,12 +42,14 @@ import za.kaapspoor.server.hikemap.MapPictures;
 import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.social.SocialCounts;
 import za.kaapspoor.server.social.SocialCounts.Counts;
+import za.kaapspoor.server.track.TrackService;
 import za.kaapspoor.server.web.BadRequestException;
 
 /**
  * Hikes as other people get them. Every read asks {@link HikeAccess} first, and selects only the columns
- * that may be shown: the notes, the phone's summary and the times a hike started and finished are never
- * read here, so they cannot be sent. Only a verified account may open someone else's hike.
+ * that may be shown: the notes are never read here, so they cannot be sent. Of the phone's summary only the
+ * owner's own distance, climb and time are read, as numbers, and the times a hike started and finished only to
+ * work out its day and how long it took. Only a verified account may open someone else's hike.
  */
 @Service
 public class SharedHikeService {
@@ -59,16 +60,32 @@ public class SharedHikeService {
     /** True when the row's hike h is :me's own and is wanted whole, not (:whole false) as the owner's friends get it. */
     private static final String WHOLE = "(h.user_id = :me and :whole)";
 
-    /** What a hike's figures are worked out from: its track's, and how much of the track's line :me is shown. */
-    private static final String FIGURES = """
-            t.id as track_id, t.distance_m, t.ascent_m, t.moving_s,
+    /**
+     * The whole hike's figures, the very ones its owner reads: those of the summary their phone made, and for a hike
+     * with none the track's. The time is from start to finish, never the time spent moving. Distance and climb are
+     * the track's to give, so there are none without one; nor is there a time for a hike with no times and no track.
+     */
+    private static final String WHOLE_FIGURES = "case when t.id is not null then coalesce("
+            + ownersFigure("distanceM", TrackService.MAX_DISTANCE_M) + ", t.distance_m)::double precision end as distance_m,"
+            + " case when t.id is not null then coalesce(round(" + ownersFigure("ascentM", TrackService.MAX_ASCENT_M)
+            + ")::integer, t.ascent_m) end as ascent_m,"
+            + " case when t.id is not null or h.finished_at is not null then coalesce("
+            + "nullif(round(" + ownersFigure("elapsedS", Integer.MAX_VALUE) + "), 0), "
+            + "case when coalesce(h.finished_at, t.ended_at) >= coalesce(h.started_at, t.started_at) then least(" + Integer.MAX_VALUE
+            + ", round(extract(epoch from coalesce(h.finished_at, t.ended_at) - coalesce(h.started_at, t.started_at)))) end"
+            + ")::integer end as elapsed_s";
+
+    /** What a hike's figures are worked out from: the whole hike's, and how much of the track's line :me is shown. */
+    private static final String FIGURES = WHOLE_FIGURES + """
+            , t.id as track_id,
               case when %s or not h.hide_ends or t.line is null then 1
                    else %s end as shown_share""".formatted(WHOLE, HiddenEnds.shownShareSql("t"));
 
     /**
      * The track is joined only when it is the hike's owner's and live: hike.track_id has no foreign key.
      * started_at and finished_at are read to work out the day and the time taken, and go no further.
-     * shown_share is how much of the track's line :me is shown: the figures are given for that part.
+     * shown_share is how much of the track's line :me is shown: {@link FiguresOthersSee} says what that does to
+     * the distance and climb.
      */
     private static final String COLUMNS = """
             h.id, h.user_id, h.title, h.route_id, h.hiked_on, h.started_at, h.finished_at, h.description,
@@ -89,7 +106,7 @@ public class SharedHikeService {
             + "where h.id = :id and h.deleted_at is null";
 
     /** The caller's own hike's track, and how much of it is left without its ends. */
-    private static final String WITHOUT_ENDS = "select t.distance_m, t.ascent_m, t.moving_s, "
+    private static final String WITHOUT_ENDS = "select " + WHOLE_FIGURES + ", "
             + HiddenEnds.shownShareSql("t") + " as shown_share"
             + " from hike h join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null"
             + " where h.id = ? and h.user_id = ? and h.deleted_at is null and t.line is not null";
@@ -175,6 +192,8 @@ public class SharedHikeService {
     private final Verification verification;
     private final SocialCounts social;
     private final MapPictures mapPictures;
+    /** Not final only so that a test can try the other setting. */
+    private FiguresOthersSee othersSee = FiguresOthersSee.NOW;
 
     SharedHikeService(JdbcTemplate jdbc, NamedParameterJdbcTemplate named, PhotoService photoFiles, HikeAccess access,
             SharedLines lines, PeopleSearchService people, Verification verification, SocialCounts social,
@@ -196,7 +215,7 @@ public class SharedHikeService {
 
     /**
      * One hike as :me may see it. {@code asFriends} gives its owner exactly what a friend of theirs gets: the line,
-     * pins and figures without the hidden ends, no times, and nothing at all while friends would get nothing.
+     * pins and figures as they get them, no clock times, and nothing at all while friends would get nothing.
      */
     @Transactional(readOnly = true)
     public SharedHike hike(UUID me, UUID id, boolean asFriends) {
@@ -246,8 +265,7 @@ public class SharedHikeService {
         double[][][] line = lines.withoutEnds(id);
         return jdbc.query(WITHOUT_ENDS, (rs, n) -> {
             double share = line == null ? 0 : rs.getDouble("shown_share");
-            return new HikeWithoutEnds(line, shown(rs.getDouble("distance_m"), share),
-                    shown((Integer) rs.getObject("ascent_m"), share, 10), shown((Integer) rs.getObject("moving_s"), share, 60));
+            return new HikeWithoutEnds(line, distance(rs, share), ascent(rs, share), (Integer) rs.getObject("elapsed_s"));
         }, id, me).stream().findFirst().orElseThrow(SharedHikeService::notFound);
     }
 
@@ -273,15 +291,16 @@ public class SharedHikeService {
     public record Totals(int hikes, double distanceM, int ascentM) {}
 
     /**
-     * The hikes {@link #hikesOf} lists, added up from the very figures :me is shown for each. Never from the
-     * tracks' own: a whole total beside hikes with their ends left off would say how much was left off.
+     * The hikes {@link #hikesOf} lists, added up from the very figures :me is shown for each: the whole hikes' for
+     * their owner. Never a whole total beside parts: that would say how much was left off.
      */
     @Transactional(readOnly = true)
     public Totals totalsOf(UUID me, UUID owner) {
         List<Totals> each = named.query(ALL_OF_ONE, new MapSqlParameterSource("me", me).addValue("owner", owner).addValue("whole", true),
                 (rs, n) -> {
-                    Double distance = distance(rs);
-                    Integer ascent = ascent(rs);
+                    double share = rs.getDouble("shown_share");
+                    Double distance = distance(rs, share);
+                    Integer ascent = ascent(rs, share);
                     return new Totals(1, distance == null ? 0 : distance, ascent == null ? 0 : ascent);
                 });
         return new Totals(each.size(), each.stream().mapToDouble(Totals::distanceM).sum(),
@@ -393,22 +412,17 @@ public class SharedHikeService {
         return byHike;
     }
 
-    private static Row row(ResultSet rs) throws SQLException {
+    private Row row(ResultSet rs) throws SQLException {
         Instant started = instant(rs, "started_at");
         Instant finished = instant(rs, "finished_at");
         LocalDate date = rs.getObject("hiked_on", LocalDate.class);
         if (date == null && finished != null) {
             date = finished.atZone(SA).toLocalDate();
         }
-        boolean tracked = rs.getObject("track_id") != null;
         double share = rs.getDouble("shown_share");
-        Integer duration = tracked ? shown((Integer) rs.getObject("moving_s"), share, 60)
-                : started != null && finished != null && !finished.isBefore(started)
-                        ? (Integer) (int) Math.min(Integer.MAX_VALUE, Duration.between(started, finished).toSeconds())
-                        : null;
         return new Row(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getString("title"), rs.getString("route_id"), date,
-                distance(rs), ascent(rs),
-                duration, rs.getString("description"), review(rs), share < 1, started == null && finished == null,
+                distance(rs, share), ascent(rs, share),
+                (Integer) rs.getObject("elapsed_s"), rs.getString("description"), review(rs), share < 1, started == null && finished == null,
                 rs.getObject("map_file", UUID.class), rs.getInt("map_width"), rs.getInt("map_height"), rs.getBoolean("route_first"));
     }
 
@@ -418,24 +432,32 @@ public class SharedHikeService {
                 : new MapPicture(mapPictures.url(me, r.id(), r.mapFile()), r.mapWidth(), r.mapHeight());
     }
 
-    /** What :me is shown of the hike's distance; null with no track, or when none of it is shown. */
-    private static Double distance(ResultSet rs) throws SQLException {
-        return rs.getObject("track_id") == null ? null : shown(rs.getDouble("distance_m"), rs.getDouble("shown_share"));
+    /** The distance to give someone shown this much of the line; null with no track, or when they are given none of it. */
+    private Double distance(ResultSet rs, double lineShown) throws SQLException {
+        return shown((Double) rs.getObject("distance_m"), othersSee.shareOf(lineShown));
     }
 
-    private static Integer ascent(ResultSet rs) throws SQLException {
-        return rs.getObject("track_id") == null ? null
-                : shown((Integer) rs.getObject("ascent_m"), rs.getDouble("shown_share"), 10);
+    private Integer ascent(ResultSet rs, double lineShown) throws SQLException {
+        Integer whole = (Integer) rs.getObject("ascent_m");
+        double share = othersSee.shareOf(lineShown);
+        if (whole == null || share >= 1) {
+            return whole;
+        }
+        Double part = shown(whole.doubleValue(), share);
+        return part == null ? null : (Integer) part.intValue();
     }
 
-    /** The part of a whole track's figure that goes with the part shown; null when none of it is shown. */
-    private static Double shown(double whole, double share) {
-        return share >= 1 ? (Double) whole : share <= 0 ? null : (Double) (Math.round(whole * share / 10) * 10.0);
+    /** The part of a whole figure that goes with the part shown, to the nearest 10; null when none of it is shown. */
+    private static Double shown(Double whole, double share) {
+        return whole == null || share >= 1 ? whole : share <= 0 ? null : (Double) (Math.round(whole * share / 10) * 10.0);
     }
 
-    private static Integer shown(Integer whole, double share, int nearest) {
-        return whole == null || share >= 1 ? whole
-                : share <= 0 ? null : (Integer) (int) (Math.round(whole * share / nearest) * nearest);
+    /** SQL: a figure of the summary the owner's phone made, as numeric; null unless it is a number from 0 to max. */
+    private static String ownersFigure(String name, double max) {
+        String value = "h.summary -> 'actual' -> '" + name + "'";
+        // One case inside the other: the cast is only ever made of a number. The app owns the summary's shape.
+        return "case when jsonb_typeof(" + value + ") = 'number' then case when (" + value + ")::numeric between 0 and "
+                + (long) max + " then (" + value + ")::numeric end end";
     }
 
     private static HikeDtos.Review review(ResultSet rs) throws SQLException {

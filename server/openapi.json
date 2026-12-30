@@ -697,6 +697,7 @@
       "FriendHike" : {
         "properties" : {
           "ascentM" : {
+            "description" : "Metres climbed of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "int32",
             "type" : [
               "integer",
@@ -715,6 +716,7 @@
             ]
           },
           "distanceM" : {
+            "description" : "Metres of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "double",
             "type" : [
               "number",
@@ -722,6 +724,7 @@
             ]
           },
           "durationS" : {
+            "description" : "Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden",
             "format" : "int32",
             "type" : [
               "integer",
@@ -1339,6 +1342,7 @@
       "HikeWithoutEnds" : {
         "properties" : {
           "ascentM" : {
+            "description" : "Metres climbed of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "int32",
             "type" : [
               "integer",
@@ -1346,6 +1350,7 @@
             ]
           },
           "distanceM" : {
+            "description" : "Metres of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "double",
             "type" : [
               "number",
@@ -1353,6 +1358,7 @@
             ]
           },
           "durationS" : {
+            "description" : "Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden",
             "format" : "int32",
             "type" : [
               "integer",
@@ -1405,6 +1411,7 @@
             ]
           },
           "hideEnds" : {
+            "description" : "Others don't see where the hike's line starts and ends. True is taken unless the whole write is older than what is stored and so not taken: the answer then shows the ends, and the app sends the hiding again as a new edit. False is taken for a new hike, and for one stored as true only with showEndsChosen; otherwise the stored true stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is false in a new hike",
             "type" : "boolean"
           },
           "notes" : {
@@ -1450,6 +1457,10 @@
           },
           "shareConfirmed" : {
             "description" : "The hiker chose who sees this hike in an app that says hikes logged by hand are shown. Until then one with no start and finish time is its owner's alone. Omitted, from an older app, it keeps the stored one unless the hike is shared more widely",
+            "type" : "boolean"
+          },
+          "showEndsChosen" : {
+            "description" : "The hiker turned hiding the ends off in this edit. Without it, from an older app or a phone with an old copy of the hike, hidden ends stay hidden",
             "type" : "boolean"
           },
           "startedAt" : {
@@ -3168,6 +3179,7 @@
       "SharedHike" : {
         "properties" : {
           "ascentM" : {
+            "description" : "Metres climbed of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "int32",
             "type" : [
               "integer",
@@ -3199,6 +3211,7 @@
             "type" : "string"
           },
           "distanceM" : {
+            "description" : "Metres of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent",
             "format" : "double",
             "type" : [
               "number",
@@ -3206,6 +3219,7 @@
             ]
           },
           "durationS" : {
+            "description" : "Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden",
             "format" : "int32",
             "type" : [
               "integer",
@@ -3213,7 +3227,7 @@
             ]
           },
           "endsHidden" : {
-            "description" : "The line leaves off where the track starts and ends, and the figures are for the part sent",
+            "description" : "The line leaves off where the track starts and ends, and the distance and climb are for the part sent; the time is the whole hike's",
             "type" : "boolean"
           },
           "id" : {
