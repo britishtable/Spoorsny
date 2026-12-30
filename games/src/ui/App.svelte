@@ -1,14 +1,16 @@
 <script lang="ts">
   import { route, go } from '../lib/route';
-  import { courseById, holeById, dailyHole, dayNumber, regionLabel } from '../lib/content';
-  import { progress, recordDaily, DAILY_TRIES } from '../lib/progress';
-  import { shareText } from '../lib/share';
+  import { content, courseById, holeById, dailyHole, dayNumber, regionLabel } from '../lib/content';
+  import { progress, recordDaily, recordWeekly, DAILY_TRIES } from '../lib/progress';
+  import { shareText, weeklyShareText, shareOrCopy } from '../lib/share';
+  import { weekNumber, weeklyCourse, daysToNextWeek } from '../lib/weekly';
+  import { unpackPins } from '../lib/challenge';
   import Home from './Home.svelte';
   import CourseCard from './CourseCard.svelte';
   import HowTo from './HowTo.svelte';
 
   // The map is most of the download, so it is fetched when a hole is opened, not for the home page.
-  const onHole = $derived($route.page === 'play' || $route.page === 'daily');
+  const onHole = $derived($route.page === 'play' || $route.page === 'daily' || $route.page === 'weekplay' || $route.page === 'challenge');
   const playModule = $derived(onHole ? import('./Play.svelte') : null);
 
   const day = dayNumber();
@@ -24,16 +26,29 @@
   const todays = $derived($progress.daily[day]);
   const i = $derived($route.page === 'play' ? $route.index : 0);
 
-  let copied = $state(false);
-  async function share() {
-    const text = shareText(day, today, $progress.daily[day]);
-    try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); copied = true; setTimeout(() => (copied = false), 2000); }
-    } catch { /* the share sheet was closed */ }
+  // The week's course: six holes for everyone, with scores of their own for the week.
+  const week = weekNumber(day);
+  const tutorial = new Set(content.courses.filter((c) => c.tutorial).flatMap((c) => c.holes));
+  const weekly = weeklyCourse(week, content.holes, tutorial);
+  const weekHoles = weekly.holes.map((id) => holeById(id)!);
+  const weekScores = $derived($progress.weekly[week] ?? {});
+  const wi = $derived($route.page === 'weekplay' ? $route.index : 0);
+  const weekPlaying = $derived($route.page === 'weekplay' ? weekHoles[$route.index] : undefined);
+  const nextWeek = daysToNextWeek(day);
+
+  // A friend's line to beat, from the address.
+  const dared = $derived($route.page === 'challenge' ? holeById($route.hole) : undefined);
+  const daredPins = $derived(dared && $route.page === 'challenge' ? unpackPins(dared, $route.pins) : null);
+
+  let copied = $state<'' | 'daily' | 'weekly'>('');
+  async function share(what: 'daily' | 'weekly') {
+    const text = what === 'daily' ? shareText(day, today, $progress.daily[day]) : weeklyShareText(week, weekHoles, weekScores);
+    if (await shareOrCopy(text)) { copied = what; setTimeout(() => (copied = ''), 2000); }
   }
   // An address that leads nowhere goes home.
-  $effect(() => { if (($route.page === 'play' && !playing) || ($route.page === 'course' && !course)) go('/'); });
+  $effect(() => {
+    if (($route.page === 'play' && !playing) || ($route.page === 'course' && !course) || ($route.page === 'weekplay' && !weekPlaying) || ($route.page === 'challenge' && !(dared && daredPins))) go('/');
+  });
 </script>
 
 {#if onHole && playModule}
@@ -44,8 +59,20 @@
   {#key 'daily'}
     <Play hole={today} label="Daily hole {day}, {regionLabel(today.region)}" triesAllowed={DAILY_TRIES} triesUsed={todays?.tries.length ?? 0}
       onwalk={(min, grade) => recordDaily(day, min, grade)} nextLabel="Done" onnext={() => go('/')} onback={() => go('/')}>
-      {#snippet extra()}<button class="btn" onclick={share}>{copied ? 'Copied' : 'Share'}</button>{/snippet}
+      {#snippet extra()}<button class="btn" onclick={() => share('daily')}>{copied === 'daily' ? 'Copied' : 'Share'}</button>{/snippet}
     </Play>
+  {/key}
+{:else if $route.page === 'weekplay' && weekPlaying}
+  {#key `week-${weekPlaying.id}`}
+    <Play hole={weekPlaying} label="Weekly course {week}, hole {wi + 1} of {weekHoles.length}"
+      onwalk={(min, grade) => recordWeekly(week, weekPlaying.id, min, grade)}
+      nextLabel={wi + 1 < weekHoles.length ? 'Next hole' : 'See the scorecard'}
+      onnext={() => go(wi + 1 < weekHoles.length ? `/weekly/${wi + 2}` : '/weekly')} onback={() => go('/weekly')} />
+  {/key}
+{:else if $route.page === 'challenge' && dared && daredPins}
+  {#key `dare-${$route.hole}-${$route.pins}`}
+    <Play hole={dared} label="A friend's line to beat, {regionLabel(dared.region)}" rival={daredPins}
+      nextLabel="More holes" onnext={() => go('/')} onback={() => go('/')} />
   {/key}
 {:else if $route.page === 'play' && course && playing}
   {#key playing.id}
@@ -60,10 +87,14 @@
 {/await}
 {:else if $route.page === 'course' && course}
   <CourseCard {course} />
+{:else if $route.page === 'weekly'}
+  <CourseCard course={weekly} scores={weekScores} at="#/weekly"
+    intro="Six holes across the mountains, the same for everyone this week. {nextWeek === 1 ? 'A new course comes tomorrow.' : `A new course comes on Monday, in ${nextWeek} days.`}"
+    onshare={() => share('weekly')} copied={copied === 'weekly'} />
 {:else if $route.page === 'how'}
   <HowTo />
 {:else}
-  <Home {day} {today} onshare={share} {copied} />
+  <Home {day} {today} onshare={() => share('daily')} copied={copied === 'daily'} {weekly} {weekScores} />
 {/if}
 
 <style>

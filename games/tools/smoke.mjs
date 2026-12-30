@@ -30,7 +30,7 @@ for (const [size, viewport, touch] of [['phone', { width: 390, height: 844 }, tr
   await shot(page, `${size}-home`);
   check((await page.locator('.courses li').count()) >= 2, `${size}: home lists courses`);
 
-  const playHole = async (hash, name) => {
+  const playHole = async (hash, name, after) => {
     await page.evaluate('delete window.__golf');
     await page.goto(URL_ + hash);
     await page.waitForFunction('window.__golf', null, { timeout: 60000 });
@@ -57,6 +57,9 @@ for (const [size, viewport, touch] of [['phone', { width: 390, height: 844 }, tr
     await page.getByLabel(/setter's line/).check();
     await page.waitForTimeout(500);
     await shot(page, `${size}-${name}-setter`);
+    const out = await page.getByRole('link', { name: /on Spoorsny/ }).getAttribute('href');
+    check(/^https:\/\/spoorsny\.app\/\?at=-\d+\.\d{5},\d+\.\d{5}$/.test(out ?? ''), `${size}: ${name}: the result links to the flag on Spoorsny (${out})`);
+    await after?.();
   };
   await playHole('#/course/first-steps/1', 'first');
   if (!QUICK) await playHole('#/course/cape-town/3', 'course3');
@@ -66,7 +69,53 @@ for (const [size, viewport, touch] of [['phone', { width: 390, height: 844 }, tr
   await page.waitForTimeout(1200);
   await shot(page, `${size}-scorecard`);
   check((await page.locator('ol li .stars').count()) >= (QUICK ? 1 : 2), `${size}: the scorecard shows the holes played`);
-  await playHole('#/daily', 'daily');
+  // A friend's line: the address a walk gives opens the same hole with that walk's time to beat.
+  let dare = null;
+  await playHole('#/course/cape-town/2', 'dare', async () => {
+    check((await page.getByRole('button', { name: 'Challenge a friend' }).count()) === 1, `${size}: a course hole offers to challenge a friend`);
+    dare = await page.evaluate('window.__golf.dare()');
+  });
+  check(/^#\/challenge\/[a-z0-9-]+\/[0-9a-z.-]+$/.test(dare ?? ''), `${size}: a walk gives a challenge address (${dare})`);
+  if (dare) {
+    await page.evaluate('delete window.__golf');
+    await page.goto(URL_ + dare);
+    await page.waitForFunction('window.__golf', null, { timeout: 60000 });
+    await page.waitForSelector('.rival');
+    check(/Your friend walked this in \d+ min/.test(await page.locator('.rival').innerText()), `${size}: the challenge names the friend's time before the walk`);
+    await shot(page, `${size}-challenge-start`);
+    await page.getByRole('button', { name: /Walk it/ }).click(); // straight at the flag, or stopped: either way no pins
+    const walked = await page.waitForSelector('.verdict', { timeout: 8000 }).then(() => true, () => false);
+    if (!walked) {
+      const spots = await page.evaluate('window.__golf.hole.ref.pins.map((p) => window.__golf.at(p))');
+      for (const [x, y] of spots) { await page.mouse.click(x, y); await page.waitForTimeout(250); }
+      await page.getByRole('button', { name: /Walk it/ }).click();
+      await page.waitForSelector('.verdict', { timeout: 20000 });
+    }
+    const vs = await page.locator('.vs').innerText();
+    check(/friend/.test(vs), `${size}: the result sets the walk against the friend's (${vs})`);
+    await page.getByLabel(/friend's line/).check();
+    await page.waitForTimeout(500);
+    await shot(page, `${size}-challenge-result`);
+    check((await page.getByRole('button', { name: 'Send your line back' }).count()) === 1, `${size}: a challenge can be sent back`);
+  }
+  for (const bad of ['#/challenge/no-such-hole/0', '#/challenge/cape-town-echo-halt-cave/not-pins']) {
+    await page.goto(URL_ + bad);
+    await page.waitForSelector('.courses li');
+    check(new URL(page.url()).hash === '#/', `${size}: a challenge address that makes no sense goes home (${bad})`);
+  }
+  // The week's course keeps its own scores.
+  await page.goto(URL_ + '#/weekly');
+  await page.waitForSelector('ol li');
+  check((await page.locator('ol li').count()) === 6 && (await page.locator('ol li .stars').count()) === 0, `${size}: the weekly course is six holes, none played`);
+  await playHole('#/weekly/1', 'weekly1');
+  await page.goto(URL_ + '#/weekly');
+  await page.waitForSelector('ol li .stars');
+  await page.waitForTimeout(1200);
+  await shot(page, `${size}-weekly`);
+  check((await page.locator('ol li .stars').count()) === 1, `${size}: the weekly scorecard shows the hole played`);
+  await playHole('#/daily', 'daily', async () => {
+    check((await page.getByRole('button', { name: 'Challenge a friend' }).count()) === 0, `${size}: the daily hole, with its three walks, offers no challenge`);
+  });
   await page.goto(URL_ + '#/');
   await page.waitForSelector('.mine');
   await shot(page, `${size}-home-after`);
