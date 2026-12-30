@@ -92,7 +92,10 @@
   });
   function openForm() {
     if (!open) return;
-    today = fDay = saDate(Date.now());
+    today = saDate(Date.now());
+    // The file's own day when it has times; never one ahead, as a wrong clock can give.
+    const walked = open.startedAt === null ? today : saDate(open.startedAt);
+    fDay = walked < today ? walked : today;
     fTitle = open.name.slice(0, HIKE_TITLE_MAX);
     fDescription = '';
     fPicked = false;

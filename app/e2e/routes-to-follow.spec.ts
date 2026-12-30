@@ -214,9 +214,9 @@ test.describe('Routes to follow', () => {
     await openEmpty(page);
     await importGpx(page, `<gpx><trk><name>Noisy walk</name><trkseg>${pts.join('')}</trkseg></trk></gpx>`);
     await expect(name(page)).toHaveValue('Noisy walk');
-    // Walked on the day the file has times for, the hike has those times.
+    // The day offered is the file's own, and the hike has its times.
     await page.getByRole('button', { name: 'I walked this' }).click();
-    await page.getByLabel('Day', { exact: true }).fill('2026-12-01');
+    await expect(page.getByLabel('Day', { exact: true })).toHaveValue('2026-12-01');
     await page.getByRole('button', { name: 'Save hike' }).click();
     await page.getByRole('button', { name: 'Make a summary' }).click();
     const chip = (label: string) => page.locator('.chips li').filter({ hasText: new RegExp(`^\\s*${label}\\s`) });

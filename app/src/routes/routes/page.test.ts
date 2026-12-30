@@ -325,20 +325,19 @@ describe('Routes to follow', () => {
       const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       const made = () => [...get(hikes).values()];
 
-      it('asks the day, today unless changed and never one ahead, and makes a hike with the line, in place of the route', async () => {
-        const t = await open();
+      it('asks the day, today when the file has no times, and makes a hike with the line, in place of the route', async () => {
+        const t = await open(plan);
         await fireEvent.click(screen.getByRole('button', { name: 'I walked this' }));
         const today = saDate(Date.now());
         expect([day().value, day().max, day().required]).toEqual([today, today, true]);
-        expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Hex day 2');
+        expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Plan');
         expect(screen.getAllByRole('radio').map((r) => [(r as HTMLInputElement).value, (r as HTMLInputElement).checked]))
           .toEqual([['PRIVATE', false], ['FRIENDS', true], ['PUBLIC', false]]);
         expect((screen.getByLabelText('Hide where it starts and ends') as HTMLInputElement).checked).toBe(false);
         await save();
         await waitFor(() => expect(made()).toHaveLength(1));
-        // The file's times are of another day, so of another walk.
         expect(made()[0]).toMatchObject({
-          routeId: null, title: 'Hex day 2', trackId: t.id, visibility: 'FRIENDS', shareConfirmed: true, hideEnds: false, date: today, startedAt: null, finishedAt: null
+          routeId: null, title: 'Plan', trackId: t.id, visibility: 'FRIENDS', shareConfirmed: true, hideEnds: false, date: today, startedAt: null, finishedAt: null
         });
         await waitFor(() => expect(h.goto).toHaveBeenCalledWith(`/hike?id=${made()[0].id}`, { replaceState: true }));
         // Nothing copied, nothing deleted; only no longer here.
@@ -346,10 +345,31 @@ describe('Routes to follow', () => {
         expect(screen.queryByLabelText('Route name')).toBeNull();
       });
 
+      it.each([
+        // Late in the evening by UTC, it is the next day in South Africa.
+        ['of an earlier day offers that day', '2026-12-01T22:30:00Z', '2026-12-02'],
+        ['of a day ahead, by a wrong clock, offers today', '2999-01-01T08:00:00Z', null]
+      ])('a file timed %s', async (_, start, offered) => {
+        const at = Date.parse(start);
+        await open({ ...climb, segments: [[[19.3, -33.4, 100, at], [19.3, -33.41, 300, at + 3_600_000]]] });
+        await fireEvent.click(screen.getByRole('button', { name: 'I walked this' }));
+        const today = saDate(Date.now());
+        expect([day().value, day().max]).toEqual([offered ?? today, today]);
+      });
+
+      it("leaves the file's times out when another day is chosen: they are of another walk", async () => {
+        await open();
+        await fireEvent.click(screen.getByRole('button', { name: 'I walked this' }));
+        await fireEvent.input(day(), { target: { value: '2026-12-06' } });
+        await save();
+        await waitFor(() => expect(made()).toHaveLength(1));
+        expect(made()[0]).toMatchObject({ date: '2026-12-06', startedAt: null, finishedAt: null });
+        await waitFor(() => expect(h.goto).toHaveBeenCalledOnce());
+      });
+
       it("takes the file's times when it is of the day asked, and keeps the choices made", async () => {
         await open();
         await fireEvent.click(screen.getByRole('button', { name: 'I walked this' }));
-        await fireEvent.input(day(), { target: { value: '1970-01-01' } });
         await fireEvent.click(screen.getByLabelText('Hide where it starts and ends'));
         await fireEvent.click(screen.getByRole('switch', { name: 'Show the route first' }));
         await save();
