@@ -27,7 +27,7 @@ test('a route page and an area page give the whole of a walk there and back @cor
 test('the estimated time of a walk there and back is for both ways @core', async ({ page }) => {
   await page.goto(`route/${PEAK}`, { waitUntil: 'networkidle' });
   await expect(chip(page, 'Distance')).toContainText('6.2 km there and back');
-  const estimate = page.getByText(/^≈ .*\(estimate\)$/).first();
+  const estimate = page.getByText(/^About [\d½]+(–[\d½]+)? (h|min) \(estimate\)$/).first();
   await expect(estimate).toHaveAttribute('title', /^Estimated for the line walked there and back/);
 });
 

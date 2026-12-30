@@ -19,14 +19,14 @@ describe('RoutePlan', () => {
   it("adds an estimate to the plan's figures when no source gives a time", () => {
     render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true });
     const t = screen.getByText(/\(estimate\)$/);
-    expect(t.textContent).toMatch(/^≈ \d/);
+    expect(t.textContent).toMatch(/^About \d/);
     expect(t.getAttribute('title')).toMatch(/Nothing says how rough it is/);
   });
 
   it('makes it longer on rougher ground', () => {
     const hours = (rough: number) => {
       const { container, unmount } = render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true, rough });
-      const [, h] = /≈ (\d+) h/.exec(container.querySelector('.estimate')!.textContent!)!;
+      const [, h] = /–(\d+)½? h/.exec(container.querySelector('.estimate')!.textContent!)!;
       unmount();
       return Number(h);
     };

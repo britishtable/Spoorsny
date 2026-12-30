@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hoursToday, noticeChips, placeChips, routeChips, splitSummary, textSection } from './card-shape';
-import { formatDuration } from './trip-progress';
-import { walkS } from './walking-time';
+import { typicalS } from './walking-time';
 import type { Notice } from '../data/notices';
 import type { PlaceEntry, PlaceGate } from './places';
 
@@ -146,8 +145,9 @@ describe('routeChips', () => {
     // The distance has said it: no second chip for the shape.
     expect(chips.map((c) => c.label)).toEqual(['Distance', 'Climb', 'Time']);
     // Out by the model, then back by it: 2.7 km up 300 m and down 40 m, then the other way about.
-    const s = walkS({ distanceM: 2700, climbM: 300, descentM: 40 }, null) + walkS({ distanceM: 2700, climbM: 40, descentM: 300 }, null);
-    expect(chips[2].value).toBe(`≈ ${formatDuration(Math.ceil(s / 600) * 600)} (estimate)`);
+    const s = typicalS({ distanceM: 2700, climbM: 300, descentM: 40 }, null) + typicalS({ distanceM: 2700, climbM: 40, descentM: 300 }, null);
+    expect(s / 3600).toBeCloseTo(2.85, 1);
+    expect(chips[2].value).toBe('About 2½–3½ h (estimate)');
     expect(chips[2].title).toMatch(/there and back/);
   });
   it('gives no time to a walk there and back that is too long for a day, though its line alone is not', () => {
@@ -209,13 +209,13 @@ describe('routeChips: an estimated time', () => {
 
   it('estimates from the line when no source gives a time, and says it is an estimate', () => {
     const t = routeChips({ ...r, publishedTime: false }, stats).find((c) => c.label === 'Time');
-    expect(t).toMatchObject({ value: '≈ 3 h 40 (estimate)', tone: 'muted' });
+    expect(t).toMatchObject({ value: 'About 2½–4 h (estimate)', tone: 'muted' });
     expect(t?.title).toMatch(/Estimated for the line as drawn.*Nothing says how rough/);
   });
   it('allows for the ground: the grade, or how OpenStreetMap rates it', () => {
     const time = (o: object) => routeChips({ ...r, publishedTime: false, ...o }, stats).find((c) => c.label === 'Time')?.value;
-    expect(time({ difficulty: 'Hiking (SAC T1)' })).toBe('≈ 3 h 20 (estimate)');
-    expect(time({ grade: '4 ***' })).toBe('≈ 4 h 40 (estimate)');
+    expect(time({ difficulty: 'Hiking (SAC T1)' })).toBe('About 2½–3½ h (estimate)');
+    expect(time({ grade: '4 ***' })).toBe('About 3½–5 h (estimate)');
   });
   it('never estimates where a source gives a time, or where that is not known', () => {
     expect(routeChips({ ...r, publishedTime: true }, stats).some((c) => /estimate/.test(c.value))).toBe(false);
