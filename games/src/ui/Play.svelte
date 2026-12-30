@@ -74,8 +74,11 @@
     if (!dare) return;
     if (await shareOrCopy(challengeText(hole, dare.pins, dare.min))) { dared = true; setTimeout(() => (dared = false), 2500); }
   }
-  /** The flag on Spoorsny's own map. */
-  const onSpoorsny = $derived.by(() => { const [lon, lat] = toLngLat(hole, hole.b); return `https://spoorsny.app/?at=${lat.toFixed(5)},${lon.toFixed(5)}`; });
+  /** The flag on Spoorsny's own map, with the place's card open (the app's ?place address). */
+  const onSpoorsny = $derived.by(() => {
+    const [lon, lat] = toLngLat(hole, hole.b);
+    return `https://spoorsny.app/?${new URLSearchParams({ place: hole.title, kind: hole.kind, at: `${lat.toFixed(5)},${lon.toFixed(5)}` })}`;
+  });
 
   /** What the line on the map would do if walked now: how far, how much up, and what stops it. */
   const plan = $derived.by(() => {

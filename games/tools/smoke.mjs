@@ -58,7 +58,8 @@ for (const [size, viewport, touch] of [['phone', { width: 390, height: 844 }, tr
     await page.waitForTimeout(500);
     await shot(page, `${size}-${name}-setter`);
     const out = await page.getByRole('link', { name: /on Spoorsny/ }).getAttribute('href');
-    check(/^https:\/\/spoorsny\.app\/\?at=-\d+\.\d{5},\d+\.\d{5}$/.test(out ?? ''), `${size}: ${name}: the result links to the flag on Spoorsny (${out})`);
+    const q = new URL(out ?? 'https://nowhere.invalid/').searchParams;
+    check((out ?? '').startsWith('https://spoorsny.app/?') && q.get('place') === (await page.evaluate('window.__golf.hole.title')) && /^-\d+\.\d{5},\d+\.\d{5}$/.test(q.get('at') ?? ''), `${size}: ${name}: the result links to the flag on Spoorsny (${out})`);
     await after?.();
   };
   await playHole('#/course/first-steps/1', 'first');

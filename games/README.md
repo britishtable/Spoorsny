@@ -85,7 +85,8 @@ the ground byte in blue. The page reads it into the same grid the generator solv
   so the time to beat cannot be made up, and shows the line only after the friend has walked. The daily
   hole is left out because an address would hand out more than its three walks.
 - **A way out to Spoorsny**: every result links to the flag on Spoorsny's own map
-  (`https://spoorsny.app/?at=<lat>,<lon>`).
+  (`https://spoorsny.app/?place=<name>&kind=<kind>&at=<lat>,<lon>`, which the app reads in
+  `app/src/lib/map/place-request.ts`).
 - **Every hole is a named place** (from `data/map-names-*.json`), so a hole is "Maclear's Beacon from
   Platteklip", not "hole 4712".
 - **The streak is quiet**: it shows from the second day and nothing is lost or shamed when it breaks.
@@ -113,4 +114,4 @@ The game is published at https://spoorsny.app/games/contourgolf/ by the site's o
   region's maps are rebuilt, the paths and heights under a hole can shift: run `npm run grid` and
   `npm run holes` again.
 - Daily hole 1 is 24 December 2026 (`EPOCH` in `src/lib/content.ts`).
-- Nothing on the site links to the game yet.
+- The website's menu ends with a row for the game (`app/e2e/game-link.spec.ts`); the Android app leaves it out.
