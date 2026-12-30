@@ -4,6 +4,7 @@ import {
   type Hike, type JournalPlan, type Review, type RouteNotes, type Visibility
 } from '../data/types';
 import type { HikeSummary } from '../hike/summary';
+import type { Adoption } from '../library/rule';
 import { getAllHikes, getAllRouteNotes, putHike, putRouteNotes, replaceAllData } from './db';
 import { currentRouteId } from '../data/former-ids';
 
@@ -286,6 +287,21 @@ export async function logHike(input: {
   if (input.routeFirst !== undefined) hike.routeFirst = input.routeFirst;
   if (input.plan) hike.plan = input.plan;
   return localWriteHike(hike);
+}
+
+/**
+ * Makes the hike of a recording that has none, under the recording's own id, for the hiker alone to see.
+ * One that has that id already, live or deleted, is given back as it is.
+ */
+export async function adoptHike(a: Adoption): Promise<Hike> {
+  const existing = get(hikes).get(a.id);
+  if (existing) return existing;
+  return localWriteHike({
+    // The server refuses a longer title.
+    id: a.id, routeId: null, title: a.title.slice(0, HIKE_TITLE_MAX), description: '', hideEnds: false, trackId: a.trackId,
+    date: a.date, notes: '', visibility: 'PRIVATE', shareConfirmed: true, notesVisibility: 'PRIVATE',
+    startedAt: a.startedAt, finishedAt: a.finishedAt, updatedAt: now(), deleted: false, owner: get(viewer), pending: true
+  });
 }
 
 /**

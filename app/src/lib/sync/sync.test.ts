@@ -5,8 +5,10 @@ import 'fake-indexeddb/auto';
 import { requeueRefused, syncNow, startSync as realStartSync, syncState } from './sync';
 import * as photos from '$lib/photos/store';
 import * as visits from '$lib/visits/store';
+import * as tracks from '$lib/tracks/store';
+import { trackOf } from '$lib/library/fixtures';
 import { configureSession, signIn, signOut, type TokenStorage, type StoredSession } from '$lib/account/session';
-import { hikes, visibleHikes, replaceAll, logHike, updateHike, setReview, setSummary, setClockForTests, visibilityOf } from '$lib/journal/store';
+import { hikes, visibleHikes, replaceAll, logHike, updateHike, setReview, setSummary, setClockForTests, visibilityOf, hydrate } from '$lib/journal/store';
 import { getMeta, setMeta, getOutboxFor, resetDbForTests } from '$lib/journal/db';
 import { fileReport, answerReport, pendingOutbox, hydrateOutbox } from '$lib/reports/outbox';
 import { serialize, parse, exportableHikes } from '$lib/journal/io';
@@ -41,7 +43,7 @@ function fakeServer() {
 	/** Hike ids the server refuses with a 400, as if their content were invalid. */
 	const refuse = new Set<string>();
 	const gets: { user: string; since: number }[] = [];
-	const net = { down: false, photosBroken: false, logPhotoPulls: false, visitsBroken: false };
+	const net = { down: false, photosBroken: false, logPhotoPulls: false, visitsBroken: false, hikePullBroken: false, trackPullDown: false };
 	let gate: Promise<void> | null = null;
 	const held = { count: 0 };
 	let pageSize = 50;
@@ -123,6 +125,7 @@ function fakeServer() {
 		if (p === '/api/v1/hikes' && req.method === 'GET') {
 			const since = Number(url.searchParams.get('since') ?? 0);
 			gets.push({ user: user.id, since });
+			if (net.hikePullBroken) return json({ detail: 'Broken' }, 500);
 			const mine = [...rows.values()]
 				.filter((r) => r.owner === user.id && r.hike.revision > since)
 				.map((r) => r.hike)
@@ -133,6 +136,7 @@ function fakeServer() {
 		}
 		// No tracks on this server: the tracks' own tests (tracks/sync.test.ts) cover them.
 		if (p === '/api/v1/tracks' && req.method === 'GET') {
+			if (net.trackPullDown) throw new TypeError('Failed to fetch');
 			return json({ tracks: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
 		}
 		// Photos only as far as the order of a run: their own tests (photos/sync.test.ts) cover the rest.
@@ -968,6 +972,64 @@ describe('visits in a run', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+});
+
+describe('recordings without a hike in a run', () => {
+	const wipeTracks = async () => {
+		await tracks.resetTracksForTests();
+		await new Promise<void>((resolve, reject) => {
+			const req = indexedDB.deleteDatabase('spoorsny-tracks');
+			req.onsuccess = () => resolve();
+			req.onerror = () => reject(req.error);
+		});
+	};
+	beforeEach(async () => {
+		await hydrate();
+		await wipeTracks();
+		await signInAs('a');
+		await tracks.applyServerTrack('t1', () => trackOf({ id: 't1', name: 'Morning', owner: 'user-a', uploaded: true }));
+	});
+	afterEach(wipeTracks);
+
+	it('adopts one once the hikes and the tracks have been pulled, and the next run sends it', async () => {
+		await syncNow();
+		expect(get(hikes).get('t1')).toMatchObject({ trackId: 't1', title: 'Morning', visibility: 'PRIVATE', owner: 'user-a', pending: true });
+		await syncNow();
+		expect(server.puts.map((p) => p.id)).toEqual(['t1']);
+		expect(server.puts[0].body).toMatchObject({ trackId: 't1', visibility: 'PRIVATE', shareConfirmed: true });
+		expect(get(hikes).get('t1')).toMatchObject({ pending: false });
+	});
+
+	it('starts the run that sends it', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		startSync();
+		await syncNow();
+		await vi.advanceTimersByTimeAsync(2000);
+		await vi.waitFor(() => expect(server.puts.map((p) => p.id)).toEqual(['t1']));
+	});
+
+	it('adopts none that a hike pulled in the same run has as its line', async () => {
+		server.store('user-a', 'h1', write({ trackId: 't1' }));
+		await syncNow();
+		expect([...get(hikes).keys()]).toEqual(['h1']);
+	});
+
+	it('adopts nothing when the pull of hikes or of tracks failed', async () => {
+		server.net.hikePullBroken = true;
+		await syncNow();
+		expect(get(syncState).status).toBe('error');
+		expect(get(hikes).has('t1')).toBe(false);
+
+		server.net.hikePullBroken = false;
+		server.net.trackPullDown = true;
+		await syncNow();
+		expect(get(syncState).status).toBe('offline');
+		expect(get(hikes).has('t1')).toBe(false);
+
+		server.net.trackPullDown = false;
+		await syncNow();
+		expect(get(hikes).has('t1')).toBe(true);
 	});
 });
 

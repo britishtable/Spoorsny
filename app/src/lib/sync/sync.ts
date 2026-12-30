@@ -4,6 +4,7 @@ import type { Hike } from '$lib/data/types';
 import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, onLocalWrite, now } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
+import { adoptRecordings } from '$lib/library/adopt';
 import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
 import { summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
@@ -281,6 +282,11 @@ async function runOnce(): Promise<void> {
 		stillSignedInAs(me);
 		if (await pull(client, me)) await push(client, me);
 		await pullTracks(client, me);
+		stillSignedInAs(me);
+		// Only now, with the account's hikes and tracks both here, is a recording without a hike known to
+		// have none. A hike made is a local write like any other: the next run, which it starts, sends it.
+		await adoptRecordings();
+		stillSignedInAs(me);
 		// After the hikes (a hike's tick shows only with its hike) and before the photos (a visit's photo needs its visit).
 		await visitPhase(() => pullVisits(client, me));
 		await photoPhase(() => pullPhotos(client, me));

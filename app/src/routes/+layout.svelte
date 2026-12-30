@@ -15,6 +15,7 @@
   import { startPremium } from '$lib/premium/entitlement';
   import { BUYING } from '$lib/premium/store';
   import { useHeldTesterCode } from '$lib/premium/tester-code';
+  import { adoptRecordings } from '$lib/library/adopt';
   import { startSync } from '$lib/sync/sync';
   import { hydrateOutbox } from '$lib/reports/outbox';
   import { refreshNotices } from '$lib/data/notices';
@@ -124,6 +125,8 @@
     Promise.allSettled([signedIn, hydrate(), hydrateOutbox()]).then(() => {
       if (gone) return;
       stop = startSync();
+      // Signed out, nothing more is to come: recordings without a hike get theirs. Signed in, a sync does it.
+      if (!get(session)) void adoptRecordings().catch(() => {});
       void import('$lib/hike/map-picture').then((m) => { if (!gone) stopPictures = m.startMapPictures(); }).catch(() => {});
     });
     // The website uploads photos only while it's open: it warns before closing while any wait.

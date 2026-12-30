@@ -93,6 +93,15 @@ function pairs(hikes: Hike[], recordings: Map<string, Times>): Pairing[] {
   return out;
 }
 
+/** The hike to be made for a recording that has times: its name, its day in South Africa, its start and end. */
+export function adoptionOf(t: SavedTrack): Adoption {
+  const start = t.startedAt!;
+  return {
+    id: t.id, trackId: t.id, title: t.name, date: saDate(start),
+    startedAt: new Date(start).toISOString(), finishedAt: new Date(t.endedAt!).toISOString()
+  };
+}
+
 /** `tombstones`: ids of deleted hikes not among `hikes`. A recording under one is never made a hike again. */
 export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: ReadonlySet<string> = new Set()): Library {
   const live = hikes.filter((h) => !h.deleted);
@@ -131,14 +140,7 @@ export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: Readonl
 
   const pair = pairs(live.filter((h) => !lines.has(h.id)), recordings);
   const paired = new Set(pair.map((p) => p.trackId));
-  const adopt: Adoption[] = [];
-  for (const [id, { start, end }] of recordings) {
-    if (paired.has(id)) continue;
-    adopt.push({
-      id, trackId: id, title: liveTracks.get(id)!.name, date: saDate(start),
-      startedAt: new Date(start).toISOString(), finishedAt: new Date(end).toISOString()
-    });
-  }
+  const adopt = [...recordings.keys()].filter((id) => !paired.has(id)).map((id) => adoptionOf(liveTracks.get(id)!));
 
   return {
     hikes: live.sort(newestFirst).map((hike) => ({ hike, line: lines.get(hike.id) ?? null })),
